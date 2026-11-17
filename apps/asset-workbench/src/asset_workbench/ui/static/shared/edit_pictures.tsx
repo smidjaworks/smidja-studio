@@ -296,10 +296,10 @@ function EditPicturesAsk(props: EditPicturesAskProps): JSX.Element {
         </div>
       </div>
       <div class="dialog-footer">
-        <span class="hint grow">{tn(total, "{n} render on the render line", "{n} renders on the render line")} · {mode.kept()}</span>
         {toGenerate && <button type="button" class="btn text" disabled={!form.instruction.trim() || action.busy}
           title={t("the picture and this prompt as a row of generate's prompts, to change and render there")}
           onClick={toGenerate}>{t("open in generate →")}</button>}
+        <span class="hint grow">{tn(total, "{n} render on the render line", "{n} renders on the render line")} · {mode.kept()}</span>
         <button type="button" class="btn text" onClick={onClose}>{t("cancel")}</button>
         <button type="button" class="btn filled" disabled={!isReady || action.busy}
           title={!isReady ? mode.notReady() : ""} onClick={begin}>{mode.go(total)}</button>

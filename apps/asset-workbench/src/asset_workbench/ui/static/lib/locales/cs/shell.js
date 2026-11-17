@@ -551,7 +551,6 @@ export default {
   "see the prompts…": "ukázat prompty…",
   "see what it saw…": "ukázat, co viděl…",
   "the describe pipeline": "popisovací pipeline",
-  "open in generate": "otevřít v tvorbě",
   "open generate's prompts step, then “from an image”, to insert": "otevři krok promptů v tvorbě a pak „z obrázku“, aby šlo vložit",
   "{what}: {n} of its renders failed": "{what}: selhalo {n} z jeho renderů",
   "the render failed": "render selhal",

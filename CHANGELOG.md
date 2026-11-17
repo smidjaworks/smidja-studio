@@ -12,6 +12,13 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Fixed
 
+- **Dialog feet follow one order (2026-11-17).** A quiet extra, then the space, then cancel or
+  close as a text button, the yes last: import into assets, a game's sources, refine (its stop
+  now stands where its run was) and its picture, the variant's *open in generate →* (now left of
+  the space) and the board's prompts (*open in generate →*). Recolour's *a variant in the
+  catalog* and *also its sets* moved from the foot to under the colour work, and compare's split
+  is the shared slider. `tests/ui/test_design_system.py` now fails on a tick, a choice or a field
+  in a dialog's foot, or a tonal cancel or close.
 - **A clip opened plays, and one thing is heard at a time (2026-11-16).** Opening a clip in the
   viewer left it on its first frame, and a track playing from a tile (its play, or `p`) went on
   under it. A clip now starts as it opens, with sound as mute says; a browser that will not start

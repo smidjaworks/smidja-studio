@@ -120,7 +120,7 @@ function RoundsBar({ rounds, shown, last, onView }: { rounds: RefineRound[]; sho
   </div>;
 }
 
-// The footer while idle: close, how many rounds to run unasked, use a round, and run the next.
+// The footer while idle: what is missing, close, how many rounds to run unasked, use a round, and run the next.
 function IdleFoot({ panel }: { panel: Panel }): JSX.Element {
   const { loop, want, shown, isLast, autoCount } = panel;
   const { rounds, failure } = loop;
@@ -128,8 +128,8 @@ function IdleFoot({ panel }: { panel: Panel }): JSX.Element {
   const isStarting = rounds.length === 0;
   const runLabel = failure ? t("try again") : isStarting ? t("start round 1") : t("run round {n}", { n: rounds.length + 1 });
   return <>
-    <button class="btn tonal small" onClick={panel.close} title={rounds.length || want.target.trim() || want.picture ? t("close") : t("close, change nothing")}>{t("close")}</button>
     <span class="hint grow">{isWanted || want.isWithoutPipeline ? "" : t("say what you want, or choose a picture, to start")}</span>
+    <button class="btn text small" onClick={panel.close} title={rounds.length || want.target.trim() || want.picture ? t("close") : t("close, change nothing")}>{t("close")}</button>
     <SelectBox className="rf-auto" label={t("rounds to run unasked")} value={String(autoCount)}
       options={Array.from({ length: MAX_AUTO }, (_, k): Choice => [String(k + 1), `${k + 1}×`])}
       onChange={(event) => panel.setAutoCount(Number(event.currentTarget.value))} />
@@ -146,9 +146,9 @@ function IdleFoot({ panel }: { panel: Panel }): JSX.Element {
 function PanelFoot({ panel }: { panel: Panel }): JSX.Element {
   return <div class="dialog-footer rf-foot">
     {isBusy(panel.loop)
-      ? <><button class="btn tonal small" onClick={() => panel.loops.stop(panel.loop)}>{t("stop")}</button>
-          <span class="hint grow">{t("stopping keeps what was rendered and described so far; closing leaves it running, on the row")}</span>
-          <button class="btn tonal small" onClick={panel.close}>{t("close")}</button></>
+      ? <><span class="hint grow">{t("stopping keeps what was rendered and described so far; closing leaves it running, on the row")}</span>
+          <button class="btn text small" onClick={panel.close}>{t("close")}</button>
+          <button class="btn filled small" onClick={() => panel.loops.stop(panel.loop)}>{t("stop")}</button></>
       : <IdleFoot panel={panel} />}
   </div>;
 }
@@ -181,8 +181,8 @@ function PictureDialog({ picked, onPick, onUse, onClose }: PictureDialogProps): 
     <DialogHeader title={t("the picture to match")} onClose={onClose} />
     <div class="dialog-body"><PicturePicker picked={picked} onPick={onPick} onUse={onUse} /></div>
     <div class="dialog-footer">
-      <button class="btn text" onClick={onClose}>{t("cancel")}</button>
       <span class="grow"></span>
+      <button class="btn text" onClick={onClose}>{t("cancel")}</button>
       <button class="btn filled" disabled={!picked}
         onClick={() => picked && onUse(picked)}>{t("use this picture")}</button>
     </div>

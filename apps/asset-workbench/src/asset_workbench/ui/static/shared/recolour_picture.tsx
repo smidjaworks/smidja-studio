@@ -2,11 +2,11 @@
 // picture big on the left (recolour_view.tsx), the colour work edit's colours tab does on the
 // right (colour_panel.tsx: the groups by hue, the picked group's knobs, the looks). What it makes
 // is a new picture beside the old one, kept in assets and linked to what it was made from; the
-// source is never changed. For a catalog character's picture the foot offers its variant, and
+// source is never changed. For a catalog character's picture the side offers its variant, and
 // the look laid on its frame sets too. It renders nothing on the line: the dialog stays open
 // while the server writes, then closes with a toast that shows what was made.
 
-import type { JSX } from "preact";
+import type { ComponentChildren, JSX } from "preact";
 import { useState } from "../vendor/hooks.module.js";
 import * as api from "../lib/api.js";
 import type { PictureRef } from "../lib/api.js";
@@ -56,32 +56,44 @@ function madeLine(made: RecolourMade): string {
   return parts.join(" · ");
 }
 
-type FootProps = { plan: Plan | null; options: Options; onOptions: (options: Options) => void; action: Action; isReady: boolean; onClose: () => void; onKeep: () => void };
+type KeepOptionsProps = { plan: Plan | null; options: Options; onOptions: (options: Options) => void; busy: boolean };
 
-// What it makes, the two things a character's picture can take with it, and the two ends.
-function RecolourFoot({ plan, options, onOptions, action, isReady, onClose, onKeep }: FootProps): JSX.Element {
+// The two things a character's picture can take with it, under the colour work; nothing for another picture.
+function KeepOptions({ plan, options, onOptions, busy }: KeepOptionsProps): JSX.Element | null {
   const character = plan?.character;
   const sets = plan?.sets || [];
+  if (!character && !sets.length) return null;
   return (
-    <div class="dialog-footer">
-      <span class="hint recolour-foot" role={action.problem ? "alert" : undefined}>
-        {action.problem || t("a new picture beside this one, kept in assets and linked to what it was made from")}</span>
-      {character && <Check label={t("a variant in the catalog")} checked={options.variant} disabled={action.busy}
+    <div class="rcp-keep">
+      {character && <Check label={t("a variant in the catalog")} checked={options.variant} disabled={busy}
         title={t("a character made as a variant of {name}, the new picture its portrait", { name: character.name })}
         onChange={() => onOptions({ ...options, variant: !options.variant })} />}
-      {sets.length > 0 && <Check label={t("also its sets ({n})", { n: sets.length })} checked={options.sets} disabled={action.busy}
+      {sets.length > 0 && <Check label={t("also its sets ({n})", { n: sets.length })} checked={options.sets} disabled={busy}
         title={t("the look laid on {sets} too, each as a new set; the originals stay", { sets: sets.map((set) => set.name).join(", ") })}
         onChange={() => onOptions({ ...options, sets: !options.sets })} />}
+    </div>
+  );
+}
+
+type FootProps = { action: Action; isReady: boolean; onClose: () => void; onKeep: () => void };
+
+// What it makes, and the two ends.
+function RecolourFoot({ action, isReady, onClose, onKeep }: FootProps): JSX.Element {
+  return (
+    <div class="dialog-footer">
+      <span class="hint grow" role={action.problem ? "alert" : undefined}>
+        {action.problem || t("a new picture beside this one, kept in assets and linked to what it was made from")}</span>
       <button type="button" class="btn text" disabled={action.busy} onClick={onClose}>{t("cancel")}</button>
       <button type="button" class="btn filled" disabled={!isReady || action.busy} onClick={onKeep}>{action.busy ? t("recolouring…") : t("keep the recolour")}</button>
     </div>
   );
 }
 
-type SideProps = { colours: ColourWork; busy: boolean };
+type SideProps = { colours: ColourWork; busy: boolean; children?: ComponentChildren };
 
-// The colour work beside the picture; until the groups are found it says what is going on.
-function RecolourSide({ colours, busy }: SideProps): JSX.Element {
+// The colour work beside the picture, and what it makes too under it; until the groups are found
+// it says what is going on.
+function RecolourSide({ colours, busy, children }: SideProps): JSX.Element {
   const { table } = colours;
   const palette = () => (table ? table.groups.map((group) => group.colour) : []);
   return (
@@ -90,6 +102,7 @@ function RecolourSide({ colours, busy }: SideProps): JSX.Element {
       {table && !table.groups.length && <p class="panel-hint">{t("no colours in this picture")}</p>}
       {table && table.groups.length > 0 && <ColourPanel colours={colours} busy={busy || colours.isFinding} palette={palette}
         words={{ refind: t("find the colours again"), noLooks: t("none kept yet. A look is what happens to each group, kept by name for this picture and what was made from the same source.") }} />}
+      {children}
     </div>
   );
 }
@@ -120,10 +133,11 @@ export function RecolourPictureDialog({ source, onClose, onMade = null }: Recolo
       <DialogHeader title={t("recolour {name}", { name: source.name })} step={facts} onClose={onClose} disabled={action.busy} />
       <div class="dialog-body rcp-body">
         <RecolourView url={urlOf(source)} colours={colours} mode={mode} onMode={setMode} />
-        <RecolourSide colours={colours} busy={action.busy} />
+        <RecolourSide colours={colours} busy={action.busy}>
+          <KeepOptions plan={plan} options={options} onOptions={setOptions} busy={action.busy} />
+        </RecolourSide>
       </div>
-      <RecolourFoot plan={plan} options={options} onOptions={setOptions} action={action} isReady={!!colours.paint}
-        onClose={onClose} onKeep={keep} />
+      <RecolourFoot action={action} isReady={!!colours.paint} onClose={onClose} onKeep={keep} />
     </Dialog>
   );
 }

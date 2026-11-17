@@ -246,7 +246,7 @@ step and the library place of before are this one place.
   names what was made and *show it* opens the new picture's history. Looks kept here are the
   game's (`recolours.json`, `set` `library:<id>`, `picture` the label), offered to pictures that
   share a root in the item history. For a picture a catalog character shows (its portrait, else
-  a reference; a variant answers for its original) the foot adds *a variant in the catalog*
+  a reference; a variant answers for its original) the side adds, under the colour work, *a variant in the catalog*
   (`<character> · <look>` with the new picture as its portrait) and *also its sets (N)*: the
   look laid on the frame sets made from this picture and the character's animations' sets, each
   as a new set (the derive op `recolour`, nothing opened, no sheet packed). The place reads its

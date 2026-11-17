@@ -189,3 +189,101 @@ def test_no_dialog_sets_its_own_size():
 def test_every_listed_dialog_size_is_still_there():
     boxes = _dialog_classes()
     assert sorted(set(DIALOG_OWN_SIZES) - boxes) == []
+
+
+# A dialog's foot is words (docs/design/patterns.md, A dialog): a quiet extra, then `.grow`, then
+# cancel or close as `.btn.text`, the yes last. A tick, a choice or a field is the body's. The
+# feet that still hold one, by "module:Function", each with why; the list only shrinks.
+FOOT_CONTROLS_KEPT = {
+    "shared/rotate_pick.tsx:ClipsFoot": "the clip pipeline: change view's pick and clips feet are "
+    "to be redesigned (PickFoot, ClipsFoot)",
+    "stages/prompts/describe_dialog.tsx:AnswerFoot": "the style name, typed where save style as… "
+    "was pressed",
+    "stages/prompts/refine_panel.tsx:IdleFoot": "how many rounds auto-run runs, beside it",
+}
+_FOOT_CONTROL = re.compile(r"<(Check|Switch|SelectBox|Select|Combo|TextField|TextArea)\b")
+_FOOT_FUNCTION = re.compile(r"^(?:export\s+)?function\s+([A-Z]\w*)\b", re.M)
+_TOP_LEVEL = re.compile(r"^(?:export\s+)?(?:async\s+)?(?:function|const|let|class|type)\b", re.M)
+_CANCEL = re.compile(r'\s*\{[^}<]*?\bt\("(?:cancel|close)"\)')
+
+
+def _div_at(source: str, start: int) -> str:
+    """The `<div` that starts at `start`, to the `</div>` that closes it."""
+    depth = 0
+    for match in re.finditer(r"<div\b|</div>", source[start:]):
+        depth += 1 if match.group(0) == "<div" else -1
+        if depth == 0:
+            return source[start : start + match.end()]
+    return source[start:]
+
+
+def _functions(source: str) -> dict[str, str]:
+    """Each top-level component of a module, by name: its source to the next declaration."""
+    starts = [m.start() for m in _TOP_LEVEL.finditer(source)] + [len(source)]
+    return {
+        match.group(1): source[match.start() : next(s for s in starts if s > match.start())]
+        for match in _FOOT_FUNCTION.finditer(source)
+    }
+
+
+def _feet() -> list[tuple[str, str]]:
+    """Every dialog foot of the page, ("module:line" or "module:Function", its source): each
+    `.dialog-footer` written out, each of the module's own components drawn in one, and each
+    named *Foot in or for a module that draws one (change view's steps hand theirs to the shell
+    as `foot`)."""
+    sources = {
+        module.relative_to(STATIC).as_posix(): module.read_text(encoding="utf-8")
+        for module in STATIC.rglob("*.tsx")
+        if "vendor" not in module.parts
+    }
+    drawing = [source for source in sources.values() if "dialog-footer" in source]
+    feet = []
+    for module, source in sources.items():
+        named: set[str] = set()
+        for match in re.finditer(r'<div class="dialog-footer', source):
+            block = _div_at(source, match.start())
+            feet.append((f"{module}:{source.count(chr(10), 0, match.start()) + 1}", block))
+            named |= set(re.findall(r"<([A-Z]\w*)\b", block))
+        for name, body in _functions(source).items():
+            is_foot = name.endswith(("Foot", "Footer")) and any(name in s for s in drawing)
+            if name in named or is_foot:
+                feet.append((f"{module}:{name}", body))
+    return feet
+
+
+def foot_faults(block: str) -> list[str]:
+    """What a foot holds that it should not: a form control, a cancel or close that is tonal."""
+    faults = [f"a {control} in the foot" for control in _FOOT_CONTROL.findall(block)]
+    for button in re.finditer(r"<button\b", block):
+        tag = _tag_at(block, button.start())
+        if re.search(r"\btonal\b", tag) and _CANCEL.match(block, button.start() + len(tag) + 1):
+            faults.append("a tonal cancel or close")
+    return faults
+
+
+def test_a_dialogs_foot_holds_no_field_and_no_tonal_cancel():
+    found = []
+    for where, block in _feet():
+        if where in FOOT_CONTROLS_KEPT:
+            continue
+        found += [f"{where}: {fault}" for fault in foot_faults(block)]
+    assert found == []
+
+
+def test_every_kept_foot_control_is_still_there():
+    feet = dict(_feet())
+    gone = [where for where in FOOT_CONTROLS_KEPT if not foot_faults(feet.get(where, ""))]
+    assert gone == []
+
+
+def test_the_foot_rule_reads_feet_as_meant():
+    tonal = '<button class="btn tonal small" onClick={() => go()}>{t("close")}</button>'
+    assert foot_faults(tonal) == ["a tonal cancel or close"]
+    either = '<button class="btn tonal" onClick={x}>{busy ? t("close") : t("cancel")}</button>'
+    assert foot_faults(either) == ["a tonal cancel or close"]
+    fine = '<button class="btn text" onClick={x}>{t("cancel")}</button><button class="btn tonal">{t("stay")}</button>'
+    assert foot_faults(fine) == []
+    assert foot_faults('<Check label={t("also")} /><SelectBox value={v} />') == [
+        "a Check in the foot",
+        "a SelectBox in the foot",
+    ]
