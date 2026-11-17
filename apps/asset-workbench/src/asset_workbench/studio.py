@@ -625,8 +625,15 @@ class Studio:
     def rename_set(self, name: str, to: str) -> dict:
         """Give a set built here a new name, with what the stages built from it (see
         ``set_admin.rename``); the open set follows. A footage folder is the person's own and
-        keeps its name: ``set_rename.rename_in``, which every rename goes through, refuses it
-        first. The answer is ``set_admin.rename``'s and which set is open now."""
+        keeps its name. ``set_rename.rename_in`` refuses one its project lists; a folder added
+        to the open game's sources is known only here, so it is refused here too. The answer is
+        ``set_admin.rename``'s and which set is open now."""
+        if self._footage(name) is not None:
+            raise Invalid(
+                "frameset.rename_footage",
+                "{name} is a folder of yours, read as it is; it keeps its name",
+                name=name,
+            )
         if not self._has_manifest(name):
             raise Missing("frameset.missing", "no frame set {name}", name=name)
         with self._bench_lock:
