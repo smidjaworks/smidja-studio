@@ -12,6 +12,7 @@
 
 import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import * as api from "../../lib/api.js";
+import { useBanner } from "../../ui/banner.js";
 import { playsOf } from "../../shared/catalog_slots.js";
 import { drawnFrom } from "../../shared/character_refs.js";
 import { GAP, bounds, freeSpot, newId } from "./model.js";
@@ -138,8 +139,10 @@ function owedLinks(data: CatalogData, boardId: string, cards: CharacterItem[], s
 }
 
 // The catalog's link from a character to this board follows its cards: put on, it is linked by
-// the card's id; taken off (or undone), unlinked. The catalog is read again after a write.
+// the card's id; taken off (or undone), unlinked. The catalog is read again after a write. A save
+// that fails is said and the cards seen stay as they were, so the next change tries it again.
 export function useCastLinks(boardId: string, items: ReadonlyArray<BoardItem> | undefined, cast: Cast): void {
+  const showBanner = useBanner();
   const seenRef = useRef<Map<string, string>>(new Map());
   const busyRef = useRef(false);
   const cards = cardsOf(items ?? []);
@@ -147,11 +150,12 @@ export function useCastLinks(boardId: string, items: ReadonlyArray<BoardItem> | 
   useEffect(() => {
     if (!cast.data || !items || busyRef.current) return;
     const owed = owedLinks(cast.data, boardId, cards, seenRef.current);
-    seenRef.current = new Map(cards.map((card) => [card.id, card.ref]));
-    if (!owed.length) return;
+    const seen = new Map(cards.map((card) => [card.id, card.ref]));
+    if (!owed.length) { seenRef.current = seen; return; }
     busyRef.current = true;
-    Promise.all(owed.map((body) => api.catalog.characters.save(body))).catch(() => undefined)
-      .then(() => { busyRef.current = false; return cast.reload(); });
+    Promise.all(owed.map((body) => api.catalog.characters.save(body)))
+      .then(() => { seenRef.current = seen; busyRef.current = false; return cast.reload(); })
+      .catch((error: Error) => { busyRef.current = false; showBanner.error(error); });
   }, [key, cast.data]);
 }
 

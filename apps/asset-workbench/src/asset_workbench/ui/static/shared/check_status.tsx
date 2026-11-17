@@ -6,6 +6,7 @@
 
 import type { JSX } from "preact";
 import { MenuButton } from "../ui/menus.js";
+import { useBanner } from "../ui/banner.js";
 import { IconChevronDown } from "../ui/icons.js";
 import { checkName, checkReason, isFailing, useChecks } from "../state/checks.js";
 import type { CheckState } from "../state/checks.js";
@@ -32,8 +33,9 @@ function CheckMark({ check, isAsking, onAsk, onSettings }: CheckMarkProps): JSX.
 type CheckMarksProps = { onSettings: () => void };
 
 export function CheckMarks({ onSettings }: CheckMarksProps): JSX.Element {
+  const showBanner = useBanner();
   const { checks, asking, runNow } = useChecks();
   const failing = checks.filter((check) => check.kind !== "comfy" && isFailing(check));
   return <>{failing.map((check) => <CheckMark key={check.id} check={check} isAsking={asking.has(check.id)}
-    onAsk={() => { runNow(check.id).catch(() => {}); }} onSettings={onSettings} />)}</>;
+    onAsk={() => { runNow(check.id).catch((error) => showBanner.error(error)); }} onSettings={onSettings} />)}</>;
 }

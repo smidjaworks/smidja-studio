@@ -37,7 +37,7 @@ export function PortraitMake({ data, live, owed, act, onOpenSet }: PortraitMakeP
       const here = (d.entries || []).find((e) => e.is_active);
       if (here && onOpenSet) onOpenSet({ project_path: here.path, set: result.name }, stage);
     })
-    .catch(() => null);
+    .catch((error: Error) => showBanner.error(error));
   const refresh = () => { act(Promise.resolve(), null); };
   // The moves with sides to make from one they have; a character facing one way has none.
   const cells = live.directions > 1 ? missingCells(data, live) : null;

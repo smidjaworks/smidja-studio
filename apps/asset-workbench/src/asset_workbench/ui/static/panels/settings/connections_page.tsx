@@ -99,12 +99,13 @@ function ConnectionRow({ state, connection }: { state: SettingsState; connection
 }
 
 export function ConnectionsPage({ state, section }: PageProps): JSX.Element {
+  const showBanner = useBanner();
   const connections = connectionsOf(state);
   const { checks, asking, runNow } = useChecks();
   const isTesting = asking.size > 0 || connections.some((connection) => connection.test.status === "testing");
   // A connection with a check is asked through it, so its row says the answer; else its own test.
   const ask = (connection: Connection): void => {
-    if (checks.some((check) => check.id === connection.section.id)) runNow(connection.section.id).catch(() => {});
+    if (checks.some((check) => check.id === connection.section.id)) runNow(connection.section.id).catch((error) => showBanner.error(error));
     else connection.run();
   };
   const testAll = (

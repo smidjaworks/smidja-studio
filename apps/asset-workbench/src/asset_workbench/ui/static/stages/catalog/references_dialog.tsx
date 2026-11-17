@@ -12,6 +12,7 @@ import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import * as api from "../../lib/api.js";
 import { rangeBetween } from "../../lib/collections.js";
 import { useAction } from "../../ui/action.js";
+import { useBanner } from "../../ui/banner.js";
 import { IconStar, IconX } from "../../ui/icons.js";
 import { PickerBody, PickerDialog, nameOf, readImageFile } from "../../shared/picker.js";
 import { DialogError } from "../../ui/dialog_error.js";
@@ -96,6 +97,7 @@ type ReferencesDialogProps = { character: Character; act: Act; role?: Schema<"Re
 
 export function ReferencesDialog({ character, act, role, onClose }: ReferencesDialogProps): JSX.Element {
   const board = (character.boards || []).find((b) => b.here && b.name != null && !b.removed);
+  const showBanner = useBanner();
   const have = new Set((character.references || []).map(keyOf));
   const { own, boards } = useBoardPictures(board);
   const picks = usePicks(have);
@@ -111,7 +113,7 @@ export function ReferencesDialog({ character, act, role, onClose }: ReferencesDi
   const take = (file: File) => readImageFile(file)
     .then((read) => api.board.picture({ upload: { name: read.name, data: read.data } }))
     .then((kept) => picks.add(boardItem({ source: kept.source, name: kept.name })))
-    .catch(() => {});
+    .catch((error: Error) => showBanner.error(error));
   // Refused, it says so here and stays open; added, the catalog is read again and it closes.
   const submit = () => run(() => api.catalog.characters.addReferences({
     id: character.id, pictures: picked.map(linkOf), ...(role ? { role } : {}),
