@@ -419,7 +419,9 @@ another branch.
   section's heading or its words, a heading's hit first, at most 12. The hits drop down as the
   lists' list under *N places say “…”*, each its heading, its page and the words around the match,
   marked; ↑↓ move, Enter or a click opens the section, Escape closes the list (a second Escape
-  closes the drawer); none found says *nothing in the guide says “…”*.
+  closes the drawer); none found says *nothing in the guide says “…”*, and an index that could
+  not be read *the guide could not be read* (`readOnce`, `lib/read_once.ts`, tried again by the next
+  search field).
 
   **Help for where you are** (T2): each place's head (`PageHead`) and each step's head has a ?
   after its title (`PlaceHelp`, `ui/place_help.tsx`, *help for this place (f1)*), and F1 from

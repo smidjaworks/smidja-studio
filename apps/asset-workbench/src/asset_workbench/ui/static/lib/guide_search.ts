@@ -6,8 +6,8 @@
 // word typed must be in the section's heading or its words; a hit in the heading ranks first.
 // The guide is English, so are the words matched; what is drawn around them is translated.
 
-import { useEffect, useState } from "../vendor/hooks.module.js";
-import { getJson } from "./api.js";
+import { readOnce, useOnce } from "./read_once.js";
+import type { OnceRead } from "./read_once.js";
 import type { GuidePlace } from "./guide_link.js";
 
 // One section of the guide, as search.json lists it.
@@ -18,27 +18,14 @@ export type GuideHit = { entry: GuideEntry; snippet: string };
 const SNIPPET = 90; // characters of a section's words shown under its heading
 const HITS_MAX = 12;
 
-let reading: Promise<GuideEntry[]> | null = null;
+const NO_ENTRIES: GuideEntry[] = [];
 
 // Every section, read once; a failed read is tried again by the next ask.
-function guideEntries(): Promise<GuideEntry[]> {
-  reading ??= getJson<GuideEntry[]>("/guide/search.json").catch(() => {
-    reading = null;
-    return [];
-  });
-  return reading;
-}
+const guideEntries = readOnce<GuideEntry[]>("/guide/search.json", NO_ENTRIES);
 
-// The guide's sections, [] until they are read (or when the guide has none).
-export function useGuideEntries(): GuideEntry[] {
-  const [entries, setEntries] = useState<GuideEntry[]>([]);
-  useEffect(() => {
-    let isLive = true;
-    guideEntries().then((read) => { if (isLive) setEntries(read); });
-    return () => { isLive = false; };
-  }, []);
-  return entries;
-}
+// The guide's sections, [] until they are read (or when the guide has none); `isFailed` when
+// they could not be.
+export const useGuideEntries = (): OnceRead<GuideEntry[]> => useOnce(guideEntries, NO_ENTRIES);
 
 // The words of a search, lower-cased.
 export const wordsOf = (query: string): string[] => query.toLowerCase().split(/\s+/).filter(Boolean);

@@ -37,7 +37,7 @@ type SideTab = readonly [string, JSX.Element | string];
 
 // The side list's rows, under their heads: the start, the runs, the places.
 function useSideTabs(): ReadonlyArray<SideTab | string> {
-  const runs = useGuideEntries().filter((entry) => entry.seconds !== undefined);
+  const runs = useGuideEntries().value.filter((entry) => entry.seconds !== undefined);
   return [
     t("start here"),
     [idOf(GUIDE_HOME), t("what Smidja Studio is")],

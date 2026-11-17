@@ -54,15 +54,16 @@ function searchKeys(list: HitList, count: number, open: (at: number) => void) {
 }
 
 type HitsProps = { listRef: RefObject<HTMLDivElement | null>; boxRef: RefObject<HTMLDivElement | null>; id: string;
-  rows: OptionRow[]; list: HitList; query: string; onOpen: (at: number) => void };
+  rows: OptionRow[]; list: HitList; query: string; isFailed: boolean; onOpen: (at: number) => void };
 
-function Hits({ listRef, boxRef, id, rows, list, query, onOpen }: HitsProps): JSX.Element {
+// `isFailed`: the guide's index could not be read, so nothing was searched.
+function Hits({ listRef, boxRef, id, rows, list, query, isFailed, onOpen }: HitsProps): JSX.Element {
   const style = useAnchoredList(boxRef, listRef, true);
   useScrollToHighlight(listRef, true, list.hi);
   return (
     <Options listRef={listRef} id={id} style={style} rows={rows} hi={list.hi} hit={wordsOf(query)[0] ?? ""}
       isOn={() => false} onHover={list.setHi} onPick={(row) => onOpen(Number(row.value))}
-      empty={t("nothing in the guide says “{query}”", { query: query.trim() })} />
+      empty={isFailed ? t("the guide could not be read") : t("nothing in the guide says “{query}”", { query: query.trim() })} />
   );
 }
 
@@ -73,7 +74,7 @@ function useHitList(): HitList {
 }
 
 export function GuideSearch({ onPick }: { onPick: (place: GuidePlace) => void }): JSX.Element {
-  const entries = useGuideEntries();
+  const { value: entries, isFailed } = useGuideEntries();
   const [query, setQuery] = useState("");
   const list = useHitList();
   const [id] = useState(() => nextId("guide-hits"));
@@ -91,7 +92,7 @@ export function GuideSearch({ onPick }: { onPick: (place: GuidePlace) => void })
           role="combobox" aria-expanded={isShown} aria-controls={id} onInput={handleInput} onFocus={() => list.setOpen(true)}
           onKeyDown={searchKeys(list, hits.length, open)} />
       </div>
-      {isShown && <Hits listRef={listRef} boxRef={boxRef} id={id} rows={hitRows(hits, query)} list={list} query={query} onOpen={open} />}
+      {isShown && <Hits listRef={listRef} boxRef={boxRef} id={id} rows={hitRows(hits, query)} list={list} query={query} isFailed={isFailed} onOpen={open} />}
     </div>
   );
 }
