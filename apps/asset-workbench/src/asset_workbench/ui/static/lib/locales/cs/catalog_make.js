@@ -111,6 +111,5 @@ export default {
   "{name} requires no animations yet; the variation follows her in all she gets": "{name} zatím nevyžaduje žádné animace; variace od ní převezme vše, co dostane",
   "a variation…": "variaci…",
   "a variation of {name}…": "variaci postavy {name}…",
-  "her in another form or outfit, or with items: it follows her animations": "ona v jiné podobě, oblečení nebo s předměty: přebírá její animace",
   "make a variation or a variant": "vytvořit variaci nebo variantu",
 };
