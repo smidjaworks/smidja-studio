@@ -45,6 +45,7 @@ for _handler in (
     media.add_picture,
     media.add_sound,
     characters.add_character,
+    characters.relate_characters,
     media.add_drawing,
     tools.add_group,
     tools.edit_note,

@@ -4,13 +4,17 @@ with the library id ``add_picture`` takes (``board_tools/characters.py``)."""
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from pathlib import Path
 from typing import NotRequired, TypedDict
+
+from sqlmodel import Session
 
 from ...catalog.repository import CatalogRepository
 from ...services.catalog_database import for_project
 from ...services.gallery_service import GalleryService
 from ...studio import Studio
+from ..catalog.catalog_service import CatalogService
 
 # How much of a description a row carries: enough to tell who the character is.
 DESCRIPTION_START = 160
@@ -118,3 +122,35 @@ def characters_of(catalog: dict, entries: dict[str, dict]) -> list[Character]:
     return [
         _character(row, slots.get(row["id"], []), types, entries) for row in catalog["characters"]
     ]
+
+
+# A tie as ``relate_characters`` answers it: the catalog's row in the tool's words.
+Related = TypedDict(
+    "Related",
+    {
+        "id": str,
+        "from": str,
+        "to": str,
+        "kind": str,
+        "label": str,
+        "both_ways": bool,
+        "changed": bool,
+    },
+)
+
+
+def related(session: Session, data: Mapping[str, object]) -> Related:
+    """Tie two characters in the catalog over ``session``, or change the tie they already have
+    (``CatalogService.relate_characters``), answered in the tool's words."""
+    repo = CatalogRepository(session)
+    before = {row["id"] for row in repo.relation_rows()}
+    kept = CatalogService(repo).relate_characters(data)
+    return {
+        "id": kept["id"],
+        "from": kept["from_id"],
+        "to": kept["to_id"],
+        "kind": kept["kind"],
+        "label": kept["label"],
+        "both_ways": kept["mutual"],
+        "changed": kept["id"] in before,
+    }

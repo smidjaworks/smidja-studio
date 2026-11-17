@@ -240,6 +240,63 @@ AddCharacterInput:
         `group` wins when both are given.
   required: [character_id]
 
+RelateCharactersInput:
+  type: object
+  additionalProperties: false
+  properties:
+    from:
+      type: string
+      minLength: 1
+      maxLength: 64
+      description: The id of the character the tie reads from (list_characters names them).
+    to:
+      type: string
+      minLength: 1
+      maxLength: 64
+      description: The id of the other character.
+    kind:
+      type: string
+      enum: [family, friend, ally, rival, enemy, mentor, serves, other]
+      description: >-
+        What kind of tie: `family`, `friend`, `ally`, `rival`, `enemy`, `mentor` (from teaches to),
+        `serves` (from serves to), or `other` when only the label says it.
+    label:
+      type: string
+      maxLength: 80
+      description: >-
+        Free words that finish "from is to's ...": `mother`, `older sister`, `rival since the frost
+        festival`.
+    both_ways:
+      type: boolean
+      description: Whether it holds both ways (sisters, rivals). Left out, one way.
+    note:
+      type: string
+      maxLength: 4000
+      description: Markdown for the writer, about the two of them.
+  required: [from, to, kind]
+
+CharactersRelated:
+  type: object
+  description: The tie as the catalog keeps it now.
+  properties:
+    id:
+      type: string
+    from:
+      type: string
+      description: The character it reads from; the one back when the two were already tied both ways.
+    to:
+      type: string
+    kind:
+      type: string
+    label:
+      type: string
+    both_ways:
+      type: boolean
+    changed:
+      type: boolean
+      description: True when the two already had this tie and it was changed, not made.
+  required: [id, from, to, kind, label, both_ways, changed]
+
 AddDrawingInput:
   type: object
   additionalProperties: false

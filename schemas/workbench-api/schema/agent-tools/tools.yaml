@@ -82,6 +82,12 @@
   output: Added
   says:
     - say: add a character's card
+- name: relate_characters
+  input: RelateCharactersInput
+  output: CharactersRelated
+  says:
+    - say: tie two characters as {kind}
+  detail: “{label}”
 - name: add_drawing
   input: AddDrawingInput
   output: Added

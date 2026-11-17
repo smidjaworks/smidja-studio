@@ -866,6 +866,115 @@
       }
     },
     {
+      "name": "relate_characters",
+      "description": "Tie two of the open game's catalog characters, by their ids (`from`, `to`; list_characters names them). The tie reads \"from is to's label\": `from` Ember Matron, `to` Fire Mage, `kind` family, `label` mother. `kind` is family, friend, ally, rival, enemy, mentor (from teaches to), serves (from serves to) or other; `label` says the rest in a few words; `both_ways` for a tie that holds both ways (sisters, rivals). Two characters have one tie each way, so when they already have one it is changed, not doubled. The tie is kept in the catalog, not on a board: the board shows it between the two characters' cards by itself. Answers the tie as kept.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "from": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "The id of the character the tie reads from (list_characters names them)."
+          },
+          "to": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "The id of the other character."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "family",
+              "friend",
+              "ally",
+              "rival",
+              "enemy",
+              "mentor",
+              "serves",
+              "other"
+            ],
+            "description": "What kind of tie: `family`, `friend`, `ally`, `rival`, `enemy`, `mentor` (from teaches to), `serves` (from serves to), or `other` when only the label says it."
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Free words that finish \"from is to's ...\": `mother`, `older sister`, `rival since the frost festival`."
+          },
+          "both_ways": {
+            "type": "boolean",
+            "description": "Whether it holds both ways (sisters, rivals). Left out, one way."
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 4000,
+            "description": "Markdown for the writer, about the two of them."
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "kind"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "description": "The tie as the catalog keeps it now.",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string",
+            "description": "The character it reads from; the one back when the two were already tied both ways."
+          },
+          "to": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "both_ways": {
+            "type": "boolean"
+          },
+          "changed": {
+            "type": "boolean",
+            "description": "True when the two already had this tie and it was changed, not made."
+          }
+        },
+        "required": [
+          "id",
+          "from",
+          "to",
+          "kind",
+          "label",
+          "both_ways",
+          "changed"
+        ]
+      },
+      "annotations": {
+        "title": "Relate characters",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "says": {
+        "lines": [
+          {
+            "say": "tie two characters as {kind}"
+          }
+        ],
+        "fills": {},
+        "detail": "“{label}”"
+      }
+    },
+    {
       "name": "add_drawing",
       "description": "Add a drawing to a board: strokes of a pen, marker or highlighter, each a colour, a width and its points as flat x, y pairs in a box of your own (y downwards). Use it for a sketch, a diagram, an arrow or a map of where things are. It is placed for you and sized on the board by `size`. Answers its id.",
       "inputSchema": {
