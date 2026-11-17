@@ -66,6 +66,18 @@ own names (`aborted`, `interrupted`, `parked`, `needs_review`, `todo`, `begun`) 
 
 *review* alone is the verb: the review stage, a button that opens something to decide on.
 
+## Names that mean two things
+
+- **version.** A frame set's version is *v<n>* (*make v2 the current*, *back to v1*) and a saved
+  prompt's is its own (*a prompt's versions*); the app's release is a number (*added in 1.0.0*).
+  Prose that could mean either says whose: *a set's version*, *a prompt's version*.
+- **layers and scene.** The rail's place is **layers**, and so is what it does in prose; a
+  **scene** is the catalog's entity. Words of the page that still say *scene* for layers (*open in
+  scene →*, the palette's *open in scene*) are left until the place's words are next touched.
+- **frame places.** Edit, sheet and layers together are *the frame places*; *step* is for
+  generate's stepper. Pick is something done to a set (*pick again…*, *pick frames from…*), not a
+  place.
+
 ## Web search
 
 The feature is **web search**. Who answers it is its **provider**, called by its own name:

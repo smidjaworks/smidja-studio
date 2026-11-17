@@ -21,7 +21,7 @@ function PipelineNote({ pipeline, kind }: PipelineNoteProps): JSX.Element {
 
 type ProjectStepperProps = { shell: Shell };
 
-// Only make has a stepper: the frames places each open one set or sheet (PlaceOpener).
+// Only make has a stepper: the frames places each open one set or sheet (SheetOpener).
 export function ProjectStepper({ shell }: ProjectStepperProps): JSX.Element | null {
   const { core, actions } = shell;
   const { studio, events } = core.projects;
