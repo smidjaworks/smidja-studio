@@ -1,6 +1,6 @@
 # Pick
 
-Choose which frames of a set to keep. The page opens with suggested picks that group near-duplicate frames and keep one of each run. It uses the same method as the [`pick-frames`](tool-frame-picker.md) tool.
+Choose which frames of a set to keep. Pick is not a place of the rail: on edit, **this set ▾ › pick again…** opens it on the open set, and a clip's **pick frames…** in the assets opens it in a dialog (see [Build](app-build.md)). The page opens with suggested picks that group near-duplicate frames and keep one of each run. It uses the same method as the [`pick-frames`](tool-frame-picker.md) tool.
 
 ## What you can do
 
@@ -11,6 +11,4 @@ Choose which frames of a set to keep. The page opens with suggested picks that g
 - **Size check**: flags picks where the character is taller or shorter than the rest, and can resize them on save.
 - **Likeness check**: the LLM looks at 3 to 32 frames and flags any that don't show the same character. For each one, keep it or unpick it.
 
-Saving writes the picks as a smaller set that edit and the sheet step use next.
-
-If the set already has cutouts and you save other picks, the cutouts are behind them. Edit and the sheet step say so in a band under the set bar: until you press **cut out again** the sheet packs the picks as they are. Your hand work in edit is kept: work on a frame you still pick goes into the new cutouts, and work on a frame you dropped comes back if you pick it again.
+Saving makes the set's next version, which edit, the sheet and layers use from then on. Picking again offers every frame the picks were made from, not only the ones kept. Your hand work in edit is kept: work on a frame you still pick is laid on it again, and work on a frame you dropped comes back if you pick it again.

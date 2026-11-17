@@ -40,7 +40,7 @@
 <li><a href="app-board.html">Board</a></li>
 <li><a href="app-recipes.html">Recipes</a></li>
 <li><a href="app-generate.html">Generate</a></li>
-<li><a href="app-build.html">Compose</a><ul class="side-sub"><li><a href="app-pick.html" aria-current="page">Pick</a><ul class="toc"><li class="lvl2"><a href="#what-you-can-do">What you can do</a></li></ul></li><li><a href="app-edit.html">Edit</a></li><li><a href="app-pack.html">Sheet</a></li><li><a href="app-animate.html">Animate</a></li><li><a href="app-compose.html">Scene</a></li></ul></li>
+<li><a href="app-build.html">Build</a><ul class="side-sub"><li><a href="app-pick.html" aria-current="page">Pick</a><ul class="toc"><li class="lvl2"><a href="#what-you-can-do">What you can do</a></li></ul></li><li><a href="app-edit.html">Edit</a></li><li><a href="app-pack.html">Sheet</a></li><li><a href="app-animate.html">Animate</a></li><li><a href="app-compose.html">Layers</a></li></ul></li>
 </ul>
 <p class="side-head">Kept</p><ul class="side-list">
 <li><a href="app-assets.html">Assets</a></li>
@@ -77,7 +77,7 @@
   <main class="doc">
 <h1 id="pick">Pick</h1>
 <p class="note">Full detail: <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/spec/sections/pick.md">the section spec</a>.</p>
-<p>Choose which frames of a set to keep. The page opens with suggested picks that group near-duplicate frames and keep one of each run. It uses the same method as the <a href="tool-frame-picker.html"><code>pick-frames</code></a> tool.</p>
+<p>Choose which frames of a set to keep. Pick is not a place of the rail: on edit, <strong>this set ▾ › pick again…</strong> opens it on the open set, and a clip's <strong>pick frames…</strong> in the assets opens it in a dialog (see <a href="app-build.html">Build</a>). The page opens with suggested picks that group near-duplicate frames and keep one of each run. It uses the same method as the <a href="tool-frame-picker.html"><code>pick-frames</code></a> tool.</p>
 <h2 id="what-you-can-do">What you can do</h2>
 <ul>
 <li>Change the grouping settings (threshold, what to compare against, scene cuts, which frame of a run to keep). The suggestions follow until you change a pick by hand, and the settings are remembered for the next visit.</li>
@@ -87,8 +87,7 @@
 <li><strong>Size check</strong>: flags picks where the character is taller or shorter than the rest, and can resize them on save.</li>
 <li><strong>Likeness check</strong>: the LLM looks at 3 to 32 frames and flags any that don't show the same character. For each one, keep it or unpick it.</li>
 </ul>
-<p>Saving writes the picks as a smaller set that edit and the sheet step use next.</p>
-<p>If the set already has cutouts and you save other picks, the cutouts are behind them. Edit and the sheet step say so in a band under the set bar: until you press <strong>cut out again</strong> the sheet packs the picks as they are. Your hand work in edit is kept: work on a frame you still pick goes into the new cutouts, and work on a frame you dropped comes back if you pick it again.</p>
+<p>Saving makes the set's next version, which edit, the sheet and layers use from then on. Picking again offers every frame the picks were made from, not only the ones kept. Your hand work in edit is kept: work on a frame you still pick is laid on it again, and work on a frame you dropped comes back if you pick it again.</p>
 <p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/guide/src/app-pick.md"><code>docs/guide/src/app-pick.md</code></a>.</p>
   </main>
 </div>

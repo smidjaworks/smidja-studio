@@ -40,7 +40,7 @@
 <li><a href="app-board.html">Board</a></li>
 <li><a href="app-recipes.html">Recipes</a></li>
 <li><a href="app-generate.html">Generate</a></li>
-<li><a href="app-build.html">Compose</a><ul class="side-sub"><li><a href="app-pick.html">Pick</a></li><li><a href="app-edit.html" aria-current="page">Edit</a><ul class="toc"><li class="lvl2"><a href="#tools">Tools</a></li><li class="lvl2"><a href="#layers">Layers</a></li><li class="lvl2"><a href="#panel">Panel</a></li><li class="lvl2"><a href="#colours">Colours</a></li><li class="lvl2"><a href="#size-strip">Size strip</a></li><li class="lvl2"><a href="#other">Other</a></li></ul></li><li><a href="app-pack.html">Sheet</a></li><li><a href="app-animate.html">Animate</a></li><li><a href="app-compose.html">Scene</a></li></ul></li>
+<li><a href="app-build.html">Build</a><ul class="side-sub"><li><a href="app-pick.html">Pick</a></li><li><a href="app-edit.html" aria-current="page">Edit</a><ul class="toc"><li class="lvl2"><a href="#tools">Tools</a></li><li class="lvl2"><a href="#layers">Layers</a></li><li class="lvl2"><a href="#panel">Panel</a></li><li class="lvl2"><a href="#colours">Colours</a></li><li class="lvl2"><a href="#size-strip">Size strip</a></li><li class="lvl2"><a href="#other">Other</a></li></ul></li><li><a href="app-pack.html">Sheet</a></li><li><a href="app-animate.html">Animate</a></li><li><a href="app-compose.html">Layers</a></li></ul></li>
 </ul>
 <p class="side-head">Kept</p><ul class="side-list">
 <li><a href="app-assets.html">Assets</a></li>
@@ -77,7 +77,7 @@
   <main class="doc">
 <h1 id="edit">Edit</h1>
 <p class="note">Full detail: <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/spec/sections/edit.md">the section spec</a>.</p>
-<p>Turn the picked frames into clean cutouts. You can paint, remove the background, resize, even out the character's height across the set, and place anchors. Edit writes a transparent picture per frame, which the sheet step reads.</p>
+<p>Turn a frame set's frames into clean cutouts. You can paint, remove the background, resize, even out the character's height across the set, and place anchors. Edit writes a transparent picture per frame, and every save is a new version of the set (see <a href="app-build.html">Build</a>), which the sheet and layers read.</p>
 <p>Edit also opens on a single picture: <strong>edit…</strong> in an asset's viewer. There it has no filmstrip; a row over the picture turns, flips and crops it, and <strong>save as a new asset</strong> or <strong>replace this one…</strong> keep it in your assets (see <a href="app-assets.html">Assets</a>).</p>
 <h2 id="tools">Tools</h2>
 <p>Hand <strong>h</strong>, restore brush <strong>b</strong>, eraser <strong>e</strong>, colour brush <strong>c</strong>, magic wand <strong>w</strong>, lasso <strong>l</strong>, pencil <strong>p</strong>, colour picker <strong>i</strong>, anchors <strong>a</strong>, transform <strong>t</strong>. Hold <strong>space</strong> to pan. <strong>[</strong> and <strong>]</strong> change the brush size. <strong>+</strong> and <strong>−</strong> zoom, <strong>0</strong> fits the frame and <strong>1</strong> shows it at its real size. The options bar at the top changes with the tool.</p>
@@ -110,8 +110,8 @@
 <ul>
 <li>Right-click the frame, an anchor or a filmstrip tile for quick actions. The frame's menu has a <strong>transform</strong> submenu, with <strong>turn by…</strong> for any angle and <strong>on every frame…</strong>.</li>
 <li>Zoom from 0.25× to 32×, with a pixel grid from 8×.</li>
-<li>The first press of <strong>save</strong> writes the cutouts; the second goes on to the next step.</li>
-<li>After picks are saved again, a band says the cutouts were made from earlier picks. <strong>Cut out again</strong> (or save) makes them from the picks you have now, with your hand work on the frames you kept.</li>
+<li>The first press of <strong>save</strong> writes the cutouts as the set's next version; the second goes on to the sheet.</li>
+<li>After you pick again, edit works on the new picks. Your hand work is kept: work on a frame you still pick is laid on it again, and work on a frame you dropped comes back if you pick it again.</li>
 </ul>
 <p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/guide/src/app-edit.md"><code>docs/guide/src/app-edit.md</code></a>.</p>
   </main>

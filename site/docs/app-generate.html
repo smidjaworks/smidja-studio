@@ -40,7 +40,7 @@
 <li><a href="app-board.html">Board</a></li>
 <li><a href="app-recipes.html">Recipes</a></li>
 <li><a href="app-generate.html" aria-current="page">Generate</a><ul class="toc"><li class="lvl2"><a href="#tabs">Tabs</a></li><li class="lvl2"><a href="#pipeline-step">Pipeline step</a></li><li class="lvl2"><a href="#render-step">Render step</a></li><li class="lvl3"><a href="#seeds">Seeds</a></li><li class="lvl3"><a href="#palette">Palette</a></li><li class="lvl2"><a href="#while-it-runs">While it runs</a></li></ul></li>
-<li><a href="app-build.html">Compose</a><ul class="side-sub"><li><a href="app-pick.html">Pick</a></li><li><a href="app-edit.html">Edit</a></li><li><a href="app-pack.html">Sheet</a></li><li><a href="app-animate.html">Animate</a></li><li><a href="app-compose.html">Scene</a></li></ul></li>
+<li><a href="app-build.html">Build</a><ul class="side-sub"><li><a href="app-pick.html">Pick</a></li><li><a href="app-edit.html">Edit</a></li><li><a href="app-pack.html">Sheet</a></li><li><a href="app-animate.html">Animate</a></li><li><a href="app-compose.html">Layers</a></li></ul></li>
 </ul>
 <p class="side-head">Kept</p><ul class="side-list">
 <li><a href="app-assets.html">Assets</a></li>
@@ -77,7 +77,7 @@
   <main class="doc">
 <h1 id="generate">Generate</h1>
 <p class="note">Full detail: <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/spec/sections/generate.md">the section spec</a>.</p>
-<p>Choose the ComfyUI pipeline, then render every prompt through it and watch the results come in. A render can be a picture, a video clip or an audio track. Only pictures can become frames for the build steps.</p>
+<p>Choose the ComfyUI pipeline, then render every prompt through it and watch the results come in. A render can be a picture, a video clip or an audio track. Only pictures can become frames for the frame places.</p>
 <h2 id="tabs">Tabs</h2>
 <p>Each tab is its own run setup, with its own pipeline, prompts and settings. Several tabs can use the same pipeline. All tabs share one render queue, and ComfyUI renders their jobs in turn. <strong>+ new tab</strong> duplicates a tab, starts a blank one, starts one from a pipeline, or reopens a closed one. Double-click a tab (or <em>rename…</em> on its right-click menu) to rename it. <strong>×</strong> closes a tab and keeps its files and renders; it does not close the last tab, or one with renders in the line. The render step shows only its own tab's renders; another tab's waiting in the same queue are named in an <strong>also in the line</strong> bar, each opening its tab.</p>
 <h2 id="pipeline-step">Pipeline step</h2>

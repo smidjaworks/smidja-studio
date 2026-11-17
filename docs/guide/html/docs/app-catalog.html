@@ -40,7 +40,7 @@
 <li><a href="app-board.html">Board</a></li>
 <li><a href="app-recipes.html">Recipes</a></li>
 <li><a href="app-generate.html">Generate</a></li>
-<li><a href="app-build.html">Compose</a><ul class="side-sub"><li><a href="app-pick.html">Pick</a></li><li><a href="app-edit.html">Edit</a></li><li><a href="app-pack.html">Sheet</a></li><li><a href="app-animate.html">Animate</a></li><li><a href="app-compose.html">Scene</a></li></ul></li>
+<li><a href="app-build.html">Build</a><ul class="side-sub"><li><a href="app-pick.html">Pick</a></li><li><a href="app-edit.html">Edit</a></li><li><a href="app-pack.html">Sheet</a></li><li><a href="app-animate.html">Animate</a></li><li><a href="app-compose.html">Layers</a></li></ul></li>
 </ul>
 <p class="side-head">Kept</p><ul class="side-list">
 <li><a href="app-assets.html">Assets</a></li>
@@ -80,12 +80,12 @@
 <p>What the game needs and how far along each part is: characters and their animations, backgrounds per area, props and other assets. Each game keeps its own catalog.</p>
 <h2 id="tabs">Tabs</h2>
 <ul>
-<li><strong>Coverage</strong>: characters down the side and animations across the top. Each cell shows its status per direction and how far it has got through the build steps (frames, picked, cutout, sheet, anim). Click a cell to edit it.</li>
+<li><strong>Coverage</strong>: characters down the side and animations across the top. Each cell shows its status per direction and how far it has got through the frame places (frames, picked, cutout, sheet, anim). Click a cell to edit it.</li>
 <li><strong>Characters</strong>: name, description, role, directions (1, 2, 4 or 8), standing height, portrait, references and tags. Fields you change wait for <strong>save</strong>: until then the form says <em>not saved</em>, the character's row carries a dot, and what you typed is kept while you look at another character, tab or place; <strong>revert</strong> puts the form back, and the browser asks before a reload would lose it. <strong>remove…</strong> first counts what goes with the character (its animation slots, scenes and sounds) and what is left without it (story steps, dialog lines, sprites placed in levels, cards on boards); removing an area counts its level and what was placed in it the same way, here and in levels. A character made on the idea board links back to it. Its views:
 <ul>
 <li><strong>gallery</strong>: every picture the character keeps: its references, promotional art and concept art, with filter chips to show one kind. Drop pictures on it, or <strong>add pictures…</strong>; they are added as the kind the filter shows. Click a picture to see it large beside the grid, give it a caption, and say what it is: <strong>reference</strong>, <strong>promotional</strong> or <strong>concept</strong>. Only references are used to make new pictures of the character (generate with a character, its card on a board); promotional and concept art is never sent to a render. <strong>use as portrait</strong> makes it the portrait, <strong>open in assets</strong> shows it there, <strong>take out of the gallery…</strong> removes it from the character (the picture stays in the assets). Shift-click or ctrl-click picks several, and the bar that comes up sets what they are all at once. The references in the details view are the gallery's references only; <strong>gallery →</strong> opens the gallery.</li>
 <li><strong>sheets</strong>: each animation type and direction, with the sheet or file it plays.</li>
-<li><strong>scenes</strong>: composed scenes with their layers. A card plays its composed animation while you point at it; open it for a player with frame stepping, <strong>view…</strong> for the full player, and <strong>open in scene</strong> to go back to compose. Saving in compose offers to add the animation here as a scene.</li>
+<li><strong>scenes</strong>: composed scenes with their layers. A card plays its composed animation while you point at it; open it for a player with frame stepping, <strong>view…</strong> for the full player, and <strong>open in scene</strong> to open its set in layers. Scenes are no longer made from layers; the ones made before keep their animation.</li>
 <li><strong>story</strong>: where the story names the character. Each quest it is in with all of the quest's steps, the ones it is not in dimmed, and what it says, by dialog or by expression. <strong>open the quest</strong>, <strong>open the dialog</strong> and a click on a line go to that place in the <a href="app-story.html">Story</a>.</li>
 <li><strong>reel</strong>: every animation side by side on one floor at one scale, playing together. Animations whose height is off are marked.</li>
 <li><strong>sides</strong>: one animation from every direction the character faces, each placed where it faces: one floor for a side view, a square from above for top-down, a diamond for isometric (set under game › about). A missing side shows the opposite one mirrored, or offers <strong>assign animation…</strong>; <strong>make the missing sides…</strong> opens the slot that makes them.</li>
@@ -107,7 +107,7 @@
 <li><strong>Sounds on an animation</strong>: open its cell and add sounds under the frames. Type the frame a sound starts on and a tick marks it on the strip; several sounds on one frame are takes the game picks between.</li>
 <li><strong>Make the missing directions</strong>: mirror an existing direction, or render a new view and a clip from it. Tick the view to use; a click enlarges it.</li>
 <li><strong>Assign to the catalog</strong>: put a kept sheet's animation on a character's animation type for the chosen directions. A new character, asset or background can also be made from pictures in the <a href="app-assets.html">Assets</a> (<strong>add to the catalog</strong>), or from the idea board.</li>
-<li>Click a sprite in the reel or line-up for a player with frame stepping, onion skin and the pixel grid. <strong>open in scene</strong> opens it in compose.</li>
+<li>Click a sprite in the reel or line-up for a player with frame stepping, onion skin and the pixel grid. <strong>open in scene</strong> opens it in layers.</li>
 </ul>
 <h2 id="relationships">Relationships</h2>
 <p>Who is whose mother, sister, rival or mentor. The catalog keeps these ties, so every board and every place that shows the characters agrees on them.</p>

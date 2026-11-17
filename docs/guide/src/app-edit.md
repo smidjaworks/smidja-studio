@@ -1,6 +1,6 @@
 # Edit
 
-Turn the picked frames into clean cutouts. You can paint, remove the background, resize, even out the character's height across the set, and place anchors. Edit writes a transparent picture per frame, which the sheet step reads.
+Turn a frame set's frames into clean cutouts. You can paint, remove the background, resize, even out the character's height across the set, and place anchors. Edit writes a transparent picture per frame, and every save is a new version of the set (see [Build](app-build.md)), which the sheet and layers read.
 
 Edit also opens on a single picture: **edit…** in an asset's viewer. There it has no filmstrip; a row over the picture turns, flips and crops it, and **save as a new asset** or **replace this one…** keep it in your assets (see [Assets](app-assets.md)).
 
@@ -45,5 +45,5 @@ A bar per frame shows the character's height against the median. **Normalise…*
 
 - Right-click the frame, an anchor or a filmstrip tile for quick actions. The frame's menu has a **transform** submenu, with **turn by…** for any angle and **on every frame…**.
 - Zoom from 0.25× to 32×, with a pixel grid from 8×.
-- The first press of **save** writes the cutouts; the second goes on to the next step.
-- After picks are saved again, a band says the cutouts were made from earlier picks. **Cut out again** (or save) makes them from the picks you have now, with your hand work on the frames you kept.
+- The first press of **save** writes the cutouts as the set's next version; the second goes on to the sheet.
+- After you pick again, edit works on the new picks. Your hand work is kept: work on a frame you still pick is laid on it again, and work on a frame you dropped comes back if you pick it again.

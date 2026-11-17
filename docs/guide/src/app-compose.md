@@ -16,7 +16,7 @@ The rail's layers place. Attach sprites to one of the sheet's animations (a swor
 - **+ shadow** draws a soft shadow under the feet: no picture needed. Set its size and softness; it shrinks when the character jumps.
 - **What plays**, as on the sheet: each frame as wide as it lasts, or the pictures in the order they play; drag or click to go there. A frame held longer has a coloured foot.
 - The timeline under it shows every frame: base frame, duration, layer frame, keys, and whether the layer is in front or behind.
-- Hold a frame longer: type its milliseconds in **position 3 plays**, or **×2** or **h** doubles it, **shift+h** releases it. Only the scene plays it longer; the sheet's animation keeps its timing.
+- Hold a frame longer: type its milliseconds in **position 3 plays**, or **×2** or **h** doubles it, **shift+h** releases it. Only layers plays it longer; the sheet's animation keeps its timing.
 - When the loop jumps where it starts again, a card shows the two frames, with **show the seam** and **it is fine**.
 
 The catalog's **open in scene** opens the right set here with its animation as the base. The layers place needs a saved sheet.
