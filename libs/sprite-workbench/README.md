@@ -1,7 +1,8 @@
 # sprite-workbench
 
 The build stages a browser host runs: pick, edit, pack (the sheet, with its named
-animations) and compose, each a page where the knobs of `pick-frames`, `remove-background`, `pack-sprites`
+animations) and compose (the host's *layers* place), on a frame set whose frames have
+versions, each a page where the knobs of `pick-frames`, `remove-background`, `pack-sprites`
 and `build-animation` can be turned with the result drawn on screen, a frame
 can be touched up by hand at its own pixels, and every save writes exactly
 what the command line would have: the same files, the same manifests.
@@ -39,15 +40,28 @@ uv run asset-workbench
 
 ## What is in it
 
-- `chain.py` holds the `Workbench`: which folder each stage reads, where it
-  writes, and the re-aiming that follows a pick or edit save. `stage_inputs`
-  decides it from the disk alone, so a workbench built anew reads what the
-  live one did: edit reads the picks once there are any; pack reads the
-  cutouts only when they were saved from the frames edit reads now
-  (`work.cutouts_of`: an edit save notes its frames' names and sizes in
-  `.edit/.state.json`), and otherwise what edit reads. Picks saved again
-  leave the cutouts `behind` (`state()["stages"]["edit"]["cutouts"]`) until an
-  edit save cuts them out again; the hand work is never deleted by either.
+- `versions.py` holds a set's **versions** ([ADR 0004](../../docs/adr/0004-frame-set-versions.md)):
+  v1 is the set's own folder, and every pick save, edit save and going back makes the next
+  one, a folder `<output_root>/versions/<set>/<n>/` never written again. `versions.json`
+  beside them lists each (`n`, `what`, `detail`, `at`, `count`, `by`, `base`) and says which is
+  `current` and which one edit works on (`edit_base`). `pick_source` is what pick chooses
+  from: what the current version was picked from when it is a pick, so picking again offers
+  every frame. Going back (`revert`) is a new version on top, never a rewind; `forget` drops
+  an older one (not v1, the current or edit's). A set from before versions is read into them
+  once (`adopt`: its `picked/<set>` as v2, its cutouts as v3 when they were current); nothing
+  is deleted.
+- `chain.py` holds the `Workbench`: which folder each stage reads, where it writes, and the
+  re-aiming that follows a save (`versions_of` reads a set's versions, adopting an old set
+  first). Pick, pack, animate and compose read the current version; edit reads `edit_base`
+  with its kept hand work and writes `cutouts/<set>/`, and `note_saved_edit` copies those
+  cutouts in as the next version (`note_saved_picks` does the same for pick's save, written
+  first to `versions/<set>/.pick/`), so the hand work is never laid on twice. A sheet is named
+  by the workbench (`sheet=`, the set's name by default), never after a version's folder.
+- `colours.py` holds a set's colour groups and a recoloured copy of it: sprite-packer's
+  `recolour` finds the groups in the frames as they show (the hand work laid on), the table
+  is kept beside that work (`.edit/.colours.json`) with the names and locks given to its
+  groups, and a **look** (what happens to which group, under a name) can be laid on another
+  set. `recolour` is a set operation (`operations.py`).
 - `pick.py` holds the pick stage, driving frame-picker's grouping in
   pieces: measure once, regroup under the page's knobs, and turn the
   clicked frames into the manifest `write_selected` writes.
@@ -115,7 +129,8 @@ uv run asset-workbench
   the re-aiming, the copy of a finished sheet, preview file or composed animation
   into a library folder (a sheet packed again, or an animation stored on it, copies
   the sheet over its own earlier library copy, picture and atlas whole; a copy is its
-  own when its atlas was packed from this workbench's set, picks or cutouts, and any
+  own when its atlas was packed from this workbench's set, one of its versions or its
+  cutouts, and any
   other file of that name is left alone; a composed animation takes its layers file
   along, and saved again with overwrite on replaces the copy whose layers file names
   the same base, sheet and animation), and the note in the host's activity log.
@@ -131,17 +146,21 @@ uv run asset-workbench
 
 ```
 out/
-  picked/capture/          frame_000018_t0.750s.png, manifest.json
-  cutouts/capture/         frame_000018_t0.750s.png, keyed to RGBA
+  versions/capture/        the set's versions (v1 is the set's own folder, not copied)
+    versions.json          each version, the current one and edit's
+    2/                     frame_000018_t0.750s.png, manifest.json (a pick)
+    3/                     the cutouts an edit save made, as a version
+    .pick/                 pick's save, before it becomes a version
+  cutouts/capture/         frame_000018_t0.750s.png, keyed to RGBA (edit's output)
     .edit/                 the edit page's hand work, one file per frame
     .previous/             the cutouts the last save replaced
   sheets/capture.png       the sheet
   sheets/capture.json      the atlas
-  anims/capture.gif        the animation
-  anims/capture.json       its manifest
+  anims/capture.walk.gif   a preview file of the sheet's animation `walk`
+  anims/capture.walk.json  its manifest
 <library>/                 only when the host names a library folder
   sheets/capture-capture.png   copies of every saved sheet, atlas beside
-  anims/capture-capture.gif    copies of every saved animation, manifest beside
+  anims/capture-capture.walk.gif   copies of every saved preview file, manifest beside
   anims/capture-capture.walk-compose.gif   a composed one, its .layers.json beside too
 ```
 
@@ -217,7 +236,7 @@ print(plan["order"], plan["effective"], plan["notes"])
 
 workbench = Workbench("frames/capture", output_root="out")
 workbench.pick.save([0, 4, 8])
-workbench.note_saved_picks()  # edit and pack now read the picks; cutouts of others are behind
+workbench.note_saved_picks()  # the picks are the next version; every stage reads it
 workbench.pack.save({}, workbench.sheet_output())
 workbench.note_saved_sheet()  # animations are made on the saved sheet
 workbench.animate.store("idle", {"frames": [0, 1], "fps": 6})
