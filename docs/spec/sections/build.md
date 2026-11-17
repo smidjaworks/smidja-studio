@@ -128,8 +128,12 @@ and mounts the step pages on whichever is open.
   picture as its start frame (the catalog's missing directions make their clips this way).
 - A set that is only a folder of frames (an "external" set) has no manifest: it can be mirrored
   but not duplicated or removed.
-- Deleting a set removes its `versions/`, `picked/`, `cutouts/`, `sheets/<name>.*` and `anims/<name>.*`;
-  sets made from it keep their own frames.
+- Deleting a set removes its `versions/`, `picked/`, `cutouts/`, and every file of its sheets
+  (its own and the ones started from it, `services/sheets.py` `of_set`: `sheets/<sheet>.*`, the
+  engines' files too) with their `anims/<sheet>.*`; the sheets it started drop out of
+  `sheets/sheets.json`. A file of another set or sheet whose name starts with the name and a dot
+  (`fox.2.walk.gif` beside set `fox`) is not its. The footprint, a rename and the prune rules read
+  the same list; sets made from it keep their own frames.
 - Every made set is recorded in the lineage store, so item history can walk back through it.
 - A step's page is imported the first time it opens (`build_host.tsx`, `PAGES`); a session that only
   makes images never pays for it.

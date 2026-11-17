@@ -34,6 +34,12 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   game's output folder); the app reads `versions.json` through sprite-workbench's
   `versions.stored` only. A footage set's thumbnail shows its current version, read under its
   own folder.
+- **What a set owns is one list (2026-11-17, review batch 1).** Removing set `fox` no longer
+  deletes (or counts) the animations of set `fox.2`; it takes its sheet's engine files too, and
+  the sheets started from it with their animations, and drops them from `sheets/sheets.json`, so
+  a new set of the name inherits none. Recolour packs from a sheet started under its own name,
+  layers offer its animations, and a set with only such a sheet no longer waits for a pick and
+  counts as built for a prune (`sheets.of_set`).
 - **Dialogs caption and say no one way (2026-11-17, D1).** Every caption in a dialog sits above
   its control in one look (12px, secondary): the upper-case *what goes in* and *pictures*, make
   moves' and change view's own captions, describe's and refine's, and the unstyled ones of build

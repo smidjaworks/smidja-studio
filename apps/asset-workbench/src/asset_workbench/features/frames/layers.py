@@ -14,6 +14,7 @@ from pathlib import Path
 from sprite_workbench.chain import current_frames
 from sprite_workbench.web.errors import Missing
 
+from ...services import sheets
 from ...studio import Studio
 
 
@@ -30,9 +31,12 @@ class StudioLayers:
         return current_frames(source, self._studio.output_root_of(name))
 
     def sheet(self, name: str) -> Path:
-        """The set's own saved sheet, named as `Workbench` names it: after the set.
-        KeyError when it has none, so its animations are not offered."""
-        sheet = self._studio.output_root_of(name) / "sheets" / f"{name}.png"
-        if not (sheet.is_file() and sheet.with_suffix(".json").is_file()):
-            raise Missing("sheet.missing", "frame set {name} has no saved sheet", name=name)
-        return sheet
+        """The set's saved sheet: its own (named after it) first, else the first sheet of its
+        own name started from it (`services/sheets.py`). Refused when it has none, so its
+        animations are not offered."""
+        root = self._studio.output_root_of(name)
+        for each in sheets.of_set(root, name):
+            sheet = root / "sheets" / f"{each}.png"
+            if sheet.is_file() and sheet.with_suffix(".json").is_file():
+                return sheet
+        raise Missing("sheet.missing", "frame set {name} has no saved sheet", name=name)

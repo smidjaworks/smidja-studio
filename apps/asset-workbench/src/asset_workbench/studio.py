@@ -258,7 +258,8 @@ class Studio:
             return False
         cutouts = root / "cutouts" / name
         cut = cutouts.is_dir() and any(p.suffix == ".png" for p in cutouts.iterdir())
-        return not cut and not (root / "sheets" / f"{name}.png").is_file()
+        packed = any((root / "sheets" / f"{s}.png").is_file() for s in sheets.of_set(root, name))
+        return not cut and not packed
 
     def _footage(self, name: str) -> dict | None:
         """The footage folder that is the set ``name``, unless a set built here has that name."""

@@ -106,3 +106,31 @@ def free(output_root: Path, sheet: str) -> bool:
     return not (Path(output_root) / "sheets" / f"{name}.png").exists() and name not in owners(
         output_root
     )
+
+
+def of_set(output_root: Path, set_name: str) -> list[str]:
+    """The sheets the set ``set_name`` is packed from (whose owner it is): its own, named after
+    it, once packed or started, then the sheets started under a name of their own from it."""
+    folder = Path(output_root) / "sheets"
+    started = owners(output_root)
+    own = started.get(set_name, set_name) == set_name and any(
+        (folder / f"{set_name}{end}").exists() for end in (".png", ".json")
+    )
+    named = sorted(sheet for sheet, owner in started.items() if owner == set_name)
+    return [*([set_name] if own else []), *(sheet for sheet in named if sheet != set_name)]
+
+
+def names(output_root: Path) -> set[str]:
+    """Every sheet's name: the pictures in ``sheets/``, and the sheets started."""
+    folder = Path(output_root) / "sheets"
+    packed = {f.stem for f in folder.glob("*.png")} if folder.is_dir() else set()
+    return packed | set(owners(output_root))
+
+
+def drop_owner(output_root: Path, set_name: str) -> None:
+    """Forget the sheets started from the set ``set_name``: it is gone, and so are they."""
+    held = owners(output_root)
+    kept = {sheet: owner for sheet, owner in held.items() if owner != set_name}
+    if kept != held:
+        folder = Path(output_root) / "sheets"
+        write_atomic(folder / OWNERS, json.dumps(kept, indent=2, sort_keys=True) + "\n")

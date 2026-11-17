@@ -89,10 +89,15 @@ def _owned(target: Target):
     return [s["name"] for s in target.sets if not s.get("external")]
 
 
+def _names(target: Target) -> list[str]:
+    """Every set's name, so a set named ``<name>.<more>`` keeps its own outputs."""
+    return [s["name"] for s in target.sets]
+
+
 def _built(target: Target, name: str) -> bool:
     """Whether a sheet or an animation was made from the set: what it came to, so the older
     versions and cutouts on the way there are only a way to redo it."""
-    found = set_admin.outputs(target.output_root, name)
+    found = set_admin.outputs(target.output_root, name, _names(target))
     return bool(found["sheets"] or found["animations"])
 
 
@@ -109,7 +114,9 @@ def _stage_folder(target: Target, kind: str) -> list[Candidate]:
         if not _built(target, name):
             continue
         paths = tuple(
-            p for p in set_admin.outputs(target.output_root, name)[kind] if not _hand_made(p)
+            p
+            for p in set_admin.outputs(target.output_root, name, _names(target))[kind]
+            if not _hand_made(p)
         )
         if paths:
             found.append(Candidate(name, name, paths, sum(set_admin.path_bytes(p) for p in paths)))
@@ -198,7 +205,7 @@ def source_sets(target: Target) -> list[Candidate]:
     for name in _owned(target):
         if name not in parents or target.used.get(name) or name == target.active:
             continue
-        if any(set_admin.outputs(target.output_root, name).values()):
+        if any(set_admin.outputs(target.output_root, name, _names(target)).values()):
             continue
         found.append(
             Candidate(
