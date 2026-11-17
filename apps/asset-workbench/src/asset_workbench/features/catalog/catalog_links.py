@@ -31,15 +31,20 @@ def known_project(registry: Registry, path: str) -> dict:
     return found
 
 
-def version_folder(registry: Registry, project: str | None, held: dict, version: int) -> Path:
-    """Where version ``version`` of the set ``held`` is: under its project's output root (the
-    open game's without ``project``). A version that is not there is refused."""
+def version_folder(
+    registry: Registry, project: str | None, held: dict, version: int | None
+) -> Path:
+    """Where version ``version`` of the set ``held`` is (None: its current one): under its
+    project's output root (the open game's without ``project``). A version that is not there is
+    refused."""
     if project:
         root = Path(known_project(registry, project).get("output_root") or Path(project) / "out")
     else:
         studio = registry.active()
         root = Path(studio.output_root) if studio else Path(held["path"]).parent.parent / "out"
     versions = versions_of(Path(held["path"]), root)
+    if version is None:
+        return versions.folder_of(versions.current)
     try:
         versions.get(version)
     except KeyError:

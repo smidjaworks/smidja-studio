@@ -66,3 +66,32 @@ def test_the_frame_sets_overview_lists_each_sheet_and_shows_its_picture(workbenc
         == 200
     )
     assert raw_status(workbench.base, f"/framesets/sheet/thumb?project={at}&name=forest") == 404
+
+
+def test_a_sets_thumbnail_without_a_version_is_of_its_current_one(workbench):
+    # Every place works on the current version (ADR 0004); the set's tile and band show it too.
+    import io
+
+    from conftest import get_bytes
+    from PIL import Image
+
+    source = workbench.project / "colours"
+    source.mkdir()
+    for at, colour in enumerate([(255, 0, 0), (0, 255, 0), (0, 0, 255)]):
+        Image.new("RGB", (32, 32), colour).save(source / f"f_{at}.png")
+    made = post_json(
+        workbench.base,
+        "/build/frames/import",
+        {"source": "folder", "path": str(source), "name": "colours"},
+    )
+    assert made[0] == 200, made
+    assert post_json(workbench.base, "/build/pick/save", {"indices": [2]})[0] == 200
+    url = f"/catalog/frameset/thumb?project={quote(str(workbench.project))}&name=colours&w=32"
+
+    def colour(query=""):
+        body = get_bytes(workbench.base, url + query)[0]
+        return Image.open(io.BytesIO(body)).convert("RGB").getpixel((16, 16))
+
+    # v2 is the blue frame alone: shown without a version; v1 begins with red.
+    assert colour()[2] > 200 and colour("&version=2")[2] > 200
+    assert colour("&version=1")[0] > 200

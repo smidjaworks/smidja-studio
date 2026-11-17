@@ -17,7 +17,7 @@
 import type { JSX } from "preact";
 import { useRef, useState } from "../../../vendor/hooks.module.js";
 import { useBanner } from "../../../ui/banner.js";
-import { folderName } from "../../../lib/format.js";
+import { setOfFolder } from "../../../lib/format.js";
 import * as api from "../api.js";
 import { StageHead } from "../chrome.js";
 import { usePackCells } from "./pack_cells.js";
@@ -122,7 +122,7 @@ export function PackStage({ stage, onSaved, onAssign, startView = "sheet" }: Pac
   const sets = useSheetSets(joining, () => notify(knobs), saves);
   const saved = useSavedAnimations(saves, view === "animations");
   const exporting = knobs.exports.length;
-  const name = folderName(stage.input) || "sheet";
+  const name = setOfFolder(stage.input).name || "sheet";
   const { snapped, sheet, zoom, cells } = sheetPicture(layout, knobs);
   const count = layout ? layout.source.count : stage.count;
   // The frames dragged on the sheet into another order (F2a), in the sheet view.

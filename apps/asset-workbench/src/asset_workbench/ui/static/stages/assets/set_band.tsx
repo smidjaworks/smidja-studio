@@ -29,11 +29,13 @@ function useBandVersions(set: ListedSet) {
     [set.project_path, set.name], { onError: showBanner.error });
   const [shown, setShown] = useState<number | null>(null);
   const held = versions.answer;
-  const version = held && shown !== null ? held.versions.find((each) => each.n === shown) ?? null : null;
+  // Nothing chosen is the current version: its frames play, not the set's first.
+  const on = held ? (shown ?? held.current) : null;
+  const version = held && on !== null ? held.versions.find((each) => each.n === on) ?? null : null;
   const makeCurrent = (n: number) => api.framesets.makeCurrent(set.project_path, set.name, n)
     .then((answer) => { versions.setAnswer(answer); setShown(null); showBanner.done(t("{what} is the current", { what: answer.made.what })); })
     .catch(showBanner.error);
-  return { held, shown, setShown, count: version ? version.count : set.count, makeCurrent };
+  return { held, shown, on, setShown, count: version ? version.count : set.count, makeCurrent };
 }
 
 type BandVersionsProps = { held: Versions; shown: number | null; onShow: (n: number | null) => void; onMakeCurrent: (n: number) => void };
@@ -65,8 +67,8 @@ export function SetBand({ set, onOpen, onShow, onRename, onRemove, onClose }: Se
   const versions = useBandVersions(set);
   const count = Math.max(1, versions.count || 0);
   const player = usePlayer(count, () => 1000 / FPS, { playing: true });
-  useEffect(() => { player.setAt(0); }, [versions.shown]);
-  const frameUrl = (at: number, width: number) => api.catalog.framesetThumbUrl(set.project_path, set.name, width, at, versions.shown);
+  useEffect(() => { player.setAt(0); }, [versions.on]);
+  const frameUrl = (at: number, width: number) => api.catalog.framesetThumbUrl(set.project_path, set.name, width, at, versions.on);
   return (
     <section class="fs-band" aria-label={t("{name}, opened in place", { name: set.name })}>
       <div class="fs-band-play">

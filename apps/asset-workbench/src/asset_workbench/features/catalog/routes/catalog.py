@@ -168,7 +168,8 @@ def frameset_thumb(
     """A frame set's first frame (the ``index``-th, the last if past the end), for a portrait that
     points at the set rather than at one picture and for the frame sets place's strips. Without
     ``project`` the set is looked for in the open game's folders, the open project's first.
-    ``version`` reads that version's frames (the set's own are version 1)."""
+    ``version`` reads that version's frames (the set's own are version 1); without it, the
+    current version's, the frames every place works on."""
     held = (
         set_named(known_project(registry, project), name)
         if project
@@ -176,9 +177,9 @@ def frameset_thumb(
     )
     if held is None:
         raise Missing("frameset.missing", "no frame set {name}", name=name)
-    folder = Path(held["path"])
-    if version is not None and version != 1:
-        folder = version_folder(registry, project, held, version)
+    folder = (
+        Path(held["path"]) if version == 1 else version_folder(registry, project, held, version)
+    )
     try:
         files = frameset.image_files(folder)
     except (
