@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>background-remover · Smidja Studio docs</title>
+  <meta name="theme-color" content="#2A2226">
+  <link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<!-- Written by docs/guide/build.py; edit the markdown it is made from, then run it. -->
+
+<header class="bar">
+  <nav class="wrap" aria-label="Site">
+    <a class="brand" href="../index.html"><img src="../assets/logo.svg" alt="">smidja studio</a>
+    <div class="links">
+      <a href="index.html">Docs</a>
+      <a href="guide.html">Guide</a>
+      <a href="examples.html">Examples</a>
+    </div>
+    <div class="spacer"></div>
+    <a class="btn small primary" href="https://github.com/ppincak/smidja-studio">github ↗</a>
+  </nav>
+</header>
+
+<div class="wrap docs">
+  <details class="side" id="side">
+    <summary>Contents</summary>
+    <nav aria-label="Docs">
+<a class="guide-link" href="guide.html"><span class="pixel">guide →</span><small>9 runs · 8 min · start here</small></a>
+<ul class="side-list">
+<li><a href="index.html">Overview</a></li>
+</ul>
+<p class="side-head">Make</p><ul class="side-list">
+<li><a href="app-board.html">Board</a></li>
+<li><a href="app-recipes.html">Recipes</a></li>
+<li><a href="app-generate.html">Generate</a></li>
+<li><a href="app-build.html">Compose</a><ul class="side-sub"><li><a href="app-pick.html">Pick</a></li><li><a href="app-edit.html">Edit</a></li><li><a href="app-pack.html">Sheet</a></li><li><a href="app-animate.html">Animate</a></li><li><a href="app-compose.html">Scene</a></li></ul></li>
+</ul>
+<p class="side-head">Kept</p><ul class="side-list">
+<li><a href="app-assets.html">Assets</a></li>
+<li><a href="app-framesets.html">Frame sets</a></li>
+<li><a href="app-prompts.html">Prompts</a></li>
+</ul>
+<p class="side-head">Plan</p><ul class="side-list">
+<li><a href="app-catalog.html">Catalog</a></li>
+<li><a href="app-level.html">Levels</a></li>
+<li><a href="app-story.html">Story</a></li>
+<li><a href="app-game.html">Game</a><ul class="side-sub"><li><a href="app-disk.html">Disk</a></li></ul></li>
+</ul>
+<p class="side-head">Around the app</p><ul class="side-list">
+<li><a href="app-shell.html">Shell</a></li>
+<li><a href="app-pickers.html">Pickers</a></li>
+<li><a href="app-log.html">Log</a></li>
+</ul>
+<details class="side-fold" open><summary>9 command-line tools</summary><ul class="side-list">
+<li><a href="tool-prompt-forge.html">prompt-forge</a></li>
+<li><a href="tool-comfy-batch.html">comfy-batch</a></li>
+<li><a href="tool-contact-sheet.html">contact-sheet</a></li>
+<li><a href="tool-frame-extractor.html">frame-extractor</a></li>
+<li><a href="tool-frame-picker.html">frame-picker</a></li>
+<li><a href="tool-background-remover.html" aria-current="page">background-remover</a><ul class="toc"><li class="lvl2"><a href="#usage">Usage</a></li><li class="lvl2"><a href="#how-it-decides">How it decides</a></li><li class="lvl2"><a href="#soft-edges">Soft edges</a></li><li class="lvl2"><a href="#methods">Methods</a></li><li class="lvl2"><a href="#options">Options</a></li></ul></li>
+<li><a href="tool-sprite-packer.html">sprite-packer</a></li>
+<li><a href="tool-animation-builder.html">animation-builder</a></li>
+<li><a href="tool-palette-extractor.html">palette-extractor</a></li>
+</ul></details>
+<ul class="side-list side-last">
+<li><a href="examples.html">Examples <small>real runs</small></a></li>
+</ul>
+    </nav>
+  </details>
+  <main class="doc">
+<h1 id="background-remover">background-remover</h1>
+<p class="note">Command: <code>remove-background</code></p>
+<p>Erases a flat background colour from an image and writes a cutout with real transparency. It works on one PNG or a whole folder.</p>
+<h2 id="usage">Usage</h2>
+<p>Run these from the tool's folder, <code>tools/background-remover/</code>.</p>
+<pre><code>uv sync
+uv run remove-background hero.png white
+uv run remove-background hero.png "#2b8a3e"
+uv run remove-background hero.png
+uv run remove-background picked/run "#00ff00" --soft 40 --despill -o clean/
+uv run remove-background render.png --method pixel --grid auto</code></pre>
+<p>The colour can be a hex code, a name or <code>r,g,b</code>. Leave it out and the tool uses the most common colour around the image's edge, and says which one it used. If the edge isn't one flat colour, a note suggests the colour and tolerance to use instead.</p>
+<h2 id="how-it-decides">How it decides</h2>
+<p>A pixel is removed when it matches the colour and can be reached from the image's edge without crossing anything else. White eyes on a character keyed off a white background stay, because the outline walls them off. Use <code>--everywhere</code> to remove every matching pixel.</p>
+<h2 id="soft-edges">Soft edges</h2>
+<ul>
+<li><code>--tolerance</code> (default 12): how far a colour channel can be from the key and still be removed.</li>
+<li><code>--soft</code>: a further band where pixels fade instead of vanishing. This keeps anti-aliased edges smooth.</li>
+<li><code>--despill</code>: removes the key colour's tint from faded edge pixels.</li>
+<li><code>--defringe</code> (default 2): cleans the pale ring the key leaves on the edge.</li>
+</ul>
+<p>These three work only with the default <code>smooth</code> method; the others refuse them.</p>
+<h2 id="methods">Methods</h2>
+<p><code>-m/--method</code> picks how background is told from sprite. All methods except <code>smooth</code> keep or clear each pixel, with nothing in between, which suits pixel art.</p>
+<div class="table-box"><table>
+<thead><tr><th>Method</th><th>What it removes</th></tr></thead>
+<tbody>
+<tr><td><code>smooth</code></td><td>matching pixels, faded at the edge (default)</td></tr>
+<tr><td><code>pixel</code></td><td>the same match, with hard edges</td></tr>
+<tr><td><code>checker</code></td><td>a painted transparency checkerboard</td></tr>
+<tr><td><code>outline</code></td><td>everything outside the sprite's dark outline, any background</td></tr>
+<tr><td><code>halo</code></td><td><code>pixel</code>, then repaints the pale rim in the sprite's colours</td></tr>
+</tbody>
+</table></div>
+<p><code>--grid auto</code> (or a size) snaps pixel art to its grid before keying. It needs one of the hard methods; <code>smooth</code> refuses it.</p>
+<p>A flag the chosen method would ignore is refused rather than ignored: <code>--halo-width</code> and <code>--halo-tolerance</code> need <code>halo</code>, <code>--outline-dark</code> and <code>--outline-gap</code> need <code>outline</code>, <code>checker</code> and <code>outline</code> take no colour, and <code>outline</code> refuses <code>--everywhere</code>.</p>
+<h2 id="options">Options</h2>
+<div class="table-box"><table>
+<thead><tr><th>Option</th><th>Default</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>input</code></td><td></td><td>image or folder</td></tr>
+<tr><td><code>color</code></td><td>sampled</td><td>colour to remove</td></tr>
+<tr><td><code>-o, --output</code></td><td><code>cutouts/&lt;name&gt;.png</code></td><td>output file or folder</td></tr>
+<tr><td><code>-t, --tolerance</code></td><td>12</td><td>match distance per channel</td></tr>
+<tr><td><code>-s, --soft</code></td><td>0</td><td>fade band beyond the tolerance</td></tr>
+<tr><td><code>--despill</code></td><td>off</td><td>remove key tint from faded pixels</td></tr>
+<tr><td><code>--defringe</code></td><td>2</td><td>rows of edge pixels to clean</td></tr>
+<tr><td><code>--everywhere</code></td><td>off</td><td>remove every matching pixel</td></tr>
+<tr><td><code>--border</code></td><td>1</td><td>how deep to sample the colour</td></tr>
+<tr><td><code>-m, --method</code></td><td><code>smooth</code></td><td><code>smooth</code>, <code>pixel</code>, <code>checker</code>, <code>outline</code>, <code>halo</code></td></tr>
+<tr><td><code>--grid</code></td><td>off</td><td><code>auto</code> or a block size; not with <code>smooth</code></td></tr>
+<tr><td><code>--halo-width</code></td><td>2</td><td>halo: rows to repaint</td></tr>
+<tr><td><code>--halo-tolerance</code></td><td>128</td><td>halo: how close to the key counts</td></tr>
+<tr><td><code>--outline-dark</code></td><td>60</td><td>outline: how dark the outline is</td></tr>
+<tr><td><code>--outline-gap</code></td><td>1</td><td>outline: bridge small breaks</td></tr>
+<tr><td><code>--recursive</code></td><td>off</td><td>include subfolders</td></tr>
+<tr><td><code>--dry-run</code></td><td>off</td><td>report, write nothing</td></tr>
+<tr><td><code>--force</code></td><td>off</td><td>overwrite</td></tr>
+<tr><td><code>-q, --quiet</code></td><td>off</td><td>no progress or summary; errors still print</td></tr>
+</tbody>
+</table></div>
+<p>A folder's cutouts land in <code>cutouts/</code> itself, one PNG per image under its own name (with <code>--recursive</code>, in the same subfolders). The output is always an RGBA PNG the same size as the input, so frames stay aligned.</p>
+<p>It can also be used as a Python library (<code>remove_background</code>, <code>sample_key</code>). See the <a href="https://github.com/ppincak/smidja-studio/blob/main/tools/background-remover/README.md">full README</a>.</p>
+<p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/guide/src/tool-background-remover.md"><code>docs/guide/src/tool-background-remover.md</code></a>.</p>
+  </main>
+</div>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Smidja Studio · MIT · © 2026 ppincak</span>
+    <div class="spacer"></div>
+    <a href="../index.html">Home</a>
+    <a href="https://github.com/ppincak/smidja-studio">GitHub</a>
+    <a href="https://github.com/ppincak/smidja-studio/blob/main/CHANGELOG.md">Changelog</a>
+  </div>
+</footer>
+
+<script>
+  // The contents stay open beside the page on a wide screen; on a phone they fold above it.
+  const side = document.getElementById("side");
+  if (side && window.matchMedia("(min-width: 900px)").matches) side.open = true;
+</script>
+</body>
+</html>

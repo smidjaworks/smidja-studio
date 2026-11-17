@@ -58,17 +58,17 @@ It runs, into `build\` (gitignored):
    --target runtime\Lib\site-packages`. `--no-sources` matters: without it the projects' own
    `editable = true` path sources install as links back into this checkout, which work only on the
    machine that built them. The build stops if any editable link is left.
-3. Copies the project site's docs (`site/docs`, `site/assets`, `site/style.css`, `site/index.html`)
-   into the package as `asset_workbench\guide\`, which the app serves under `/guide/` (the guide
-   drawer; a checkout serves `site/` itself). Static files only, about 20 MB, most of it the guide's
-   clips. Then byte-compiles everything, so the read-only install never writes `__pycache__`.
+3. Copies the built guide (`docs/guide/html/`: its pages, stylesheets, pictures, clips and
+   `help.json`) into the package as `asset_workbench\guide\`, which the app serves under `/guide/`
+   (the guide drawer and the "?" help; a checkout serves `docs/guide/html/` itself). Static files
+   only, about 20 MB, most of it the guide's clips. Then byte-compiles everything, so the read-only install never writes `__pycache__`.
 4. Draws `icon.ico` from the logo, writes `version.h` from `pyproject.toml`, and builds the
    launcher with `zig rc` and `zig cc`.
 5. Smoke test, from outside the checkout with a throwaway home: imports every local package,
    checks keyring's backend is `keyring.backends.Windows` and that the compiled page matches its
    sources, then serves with a game open and asks for the page, `/settings.json`,
    sprite-workbench's stylesheet, `/catalog.json` (the bundled migrations), `/ui/toggles.js` (a
-   compiled module) and `/guide/docs/index.html` (the docs came along), and stops it with `POST /quit`.
+   compiled module), `/guide/docs/index.html` and `/guide/help.json` (the guide came along), and stops it with `POST /quit`.
 6. Signs the launcher, compiles `asset-workbench.iss`, signs the setup exe.
 
 The stage is about 220 MB, most of it PyAV's FFmpeg (63 MB), numpy and openai.

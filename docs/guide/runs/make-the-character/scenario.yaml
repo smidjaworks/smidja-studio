@@ -1,5 +1,5 @@
 title: "Smidja Studio guide: make the character"
-covers: the site guide, run 2 (site/docs-src/guide.md)
+covers: the guide, run 2 (docs/guide/src/guide.md)
 viewport: {width: 1440, height: 860}
 theme: dusk
 needs_comfy: true

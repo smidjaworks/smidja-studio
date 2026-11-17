@@ -1,0 +1,187 @@
+# The guide
+
+The user documentation: an overview, one page per section of the app, one per tool, one of
+examples, and the guide's runs (a video each, step by step). It has one source, this folder,
+and two readers: the app serves what it builds in its guide drawer and its **?** popovers, and
+the project site ([`site/`](../../site/README.md)) carries a copy of it
+([ADR 0003](../adr/0003-one-guide-in-docs-guide.md)).
+
+```
+docs/guide/
+  src/              the pages, markdown written by hand: app-<section>.md, tool-<tool>.md, guide.md
+  build.py          the generator (stdlib only): src/ -> html/, and the site's copy
+  style.css         the pages' base stylesheet (tokens, bar, buttons, cards, foot), by hand
+  docs.css          the docs pages' own rules, on top of it, by hand
+  figures/          pictures the examples page shows that no tracked file holds
+  media.py          a recorded run -> media/<run>.mp4 and a still per step
+  media/            the runs' clips and stills
+  runs/<run>/       each run's recording, scenario.yaml (the demo-record skill)
+  html/             what build.py writes; never edit it
+    docs/*.html       the pages, and docs.css
+    style.css         copied from style.css
+    assets/logo.svg   the app's logo (apps/asset-workbench/branding/)
+    assets/docs/      the pictures the pages show, copied from where git holds them
+    assets/guide/     the runs' clips and stills, copied from media/
+    help.json         every help line, by "<page>#<heading id>"
+```
+
+## Building
+
+`html/` is committed, since neither the site nor the app builds it. After changing a source,
+regenerate and commit the result with it:
+
+```powershell
+python docs/guide/build.py           # rewrite what changed
+python docs/guide/build.py --check   # exit 1 when a file is stale (also runs its doctests)
+```
+
+`scripts/affected-tests.py` runs the check when anything here, the site's copy or a tool's
+examples changed, and always with `--all`; a change under `src/` or `html/` also runs
+asset-workbench's `core` and `ui` areas, which read the built guide.
+
+`build.py` writes `html/` and the site's copy of it: `site/docs/`, `site/assets/docs/`,
+`site/assets/guide/` and `site/style.css`, byte for byte what it wrote into `html/`. A static
+host serves `site/` as its root, so the site cannot link up into `docs/guide/`; the copy is the
+least bad way to keep one source. Never edit the copy: `--check` fails on it like on `html/`.
+`help.json` and the logo stay out of it (the site keeps its own logo).
+
+| page                    | made from                                                          |
+| ----------------------- | ------------------------------------------------------------------ |
+| `docs/index.html`       | the generator itself (`GROUPS`, `TOOLS`, the map's `MAP_IN`/`OUT`) |
+| `docs/guide.html`       | `src/guide.md` and the media in `media/`                           |
+| `docs/app-<name>.html`  | `src/app-<name>.md`                                                |
+| `docs/tool-<name>.html` | `src/tool-<name>.md`                                               |
+| `docs/examples.html`    | every `tools/*/examples/README.md`, plus the pictures in `FIGURES` |
+
+## Writing a page
+
+The `src/` pages are written for a user, by hand, and kept short: what the section or tool is
+for, what you can do there, its keys or options. The section's spec (`docs/spec/sections/`) and
+the tool's README hold the full detail, and each page links to them. A change a user would
+notice updates its `src/` page in the same commit. Write them plainly: present tense, no
+superlatives, no design-board references, no code names (files, routes, components, preference
+keys). A new section in `GROUPS` or tool in `TOOLS` needs its page; the generator stops without
+one. `GROUPS` follows the app's rail (make, kept, plan, then what is around every place); a
+section that lives inside another in the app (compose's steps, disk under game) is listed in
+`NESTED`, so the side list nests it and the map leaves it out.
+
+Links to a markdown file with a page go to that page; every other link into the repository goes
+to GitHub, `blob/main` for a file and `tree/main` for a folder, and must name something git
+holds (the build stops otherwise). Write them relative to the page: the repository's root is
+`../../../`. A picture is copied only when git tracks it, so the docs never point into an
+untracked `out/`.
+
+### Help lines
+
+A setting's **?** in the app (`HelpTip`) says one or two sentences and opens the guide at its
+section. Those sentences are written once, here: the section opens with a help line,
+
+```markdown
+#### Seed scope
+
+> help: How often the seed changes: for every image, once for each prompt, or once for the whole run.
+
+**image** gives every image its own; ...
+```
+
+The page shows it as the section's first paragraph; `build.py` also writes it to `help.json`
+under `app-generate#seed-scope`, which the app serves at `/guide/help.json` and the ? shows. A
+help line is one line of plain words (no markup: the popover shows text), right under its
+heading, and reads as well alone in the popover as atop the section; the rest of the section goes
+on from it without saying it again. The build stops on a help line anywhere else or with markup.
+
+- A **?** names its section as a literal, `guide={{ page: "app-generate", anchor: "seed-scope" }}`.
+  `tests/ui/test_guide_places.py` fails when a page or heading the app names is not in the built
+  guide, or a ?'s section has no help line.
+- **Renaming a heading** changes its id (`#### Send it as a picture` is `#send-it-as-a-picture`)
+  and breaks every ? and link to it: search asset-workbench's `ui/static` for the id first.
+- **Czech.** The help lines are translated in asset-workbench's `lib/locales/cs/help.js`, below
+  its mark, keyed by the English as every word of the page is ([i18n](../spec/i18n.md)). A changed
+  help line is a changed key: write its Czech in the same commit. The test fails while the lines
+  there and the guide's disagree, either way.
+
+### The guide's own shape
+
+The guide is written in its own shape: a `#` title, a short intro, then chapters. A chapter is
+a `##` heading with only runs under it; a run is a `###` heading, the run's video as
+`![what it shows, N seconds](../media/<run>.mp4)` (the length goes in the run list), and
+numbered steps that start with their time in the video, ``1. `0:04` **Pick frames.** ...``.
+The page has no docs side list: the runs stand listed by chapter beside the run shown, with the
+intro under them. Without its script every run stands one under the other with each step's
+still; with it one run shows, the one the address names, and a step plays the video from its
+time. A line out of that shape stops the generator.
+
+## The runs' media
+
+The guide's media in `media/` are one run each: `<run>.mp4` and a still per step,
+`<run>-<n>.jpg`. Each run is its own recording (`runs/<run>/scenario.yaml`). *Before you
+start* comes first: it shows the settings for ComfyUI and the LLM on an empty game of its own and
+leaves nothing behind, and *a board for a cast* follows the catalog run, on a new game of its own
+too (its layout follows where the model puts things: look at every still after a take). *On the
+edit page* is last, on a copy of Sii's game (`J:/smidja-demo/sii2-game-edit`), opened in place:
+copy it afresh before each take. Each run between carries on in the game the one before it made:
+*start on the board* starts a new game, which is then copied to `J:/smidja-demo/sii2-game`; the
+runs after it open that folder in place, so back it up before a take (a take changes it). Open
+only that folder as the game: a backup opened as a game of its own lists its renders a second
+time under its own name. Record each with the `demo-record` skill, in this order, then copy it
+in; the script prints each step's start time for `src/guide.md`:
+
+```powershell
+$rec = "uv run --project apps/asset-workbench --with pyyaml python .claude/skills/demo-record/scripts/record_demo.py"
+iex "$rec -o J:/smidja-demo/setup docs/guide/runs/before-you-start/scenario.yaml"
+iex "$rec -o J:/smidja-demo/board docs/guide/runs/start-on-the-board/scenario.yaml"
+cp -r J:/smidja-demo/board/run/project J:/smidja-demo/sii2-game
+iex "$rec -o J:/smidja-demo/character docs/guide/runs/make-the-character/scenario.yaml"
+iex "$rec -o J:/smidja-demo/board2 docs/guide/runs/more-of-the-board/scenario.yaml"
+iex "$rec -o J:/smidja-demo/walk docs/guide/runs/make-her-walk/scenario.yaml"
+iex "$rec -o J:/smidja-demo/sheet docs/guide/runs/sheet-and-animation/scenario.yaml"
+iex "$rec -o J:/smidja-demo/catalog docs/guide/runs/into-the-catalog/scenario.yaml"
+iex "$rec -o J:/smidja-demo/cast docs/guide/runs/a-board-for-a-cast/scenario.yaml"
+cp -r J:/smidja-demo/sii2-game J:/smidja-demo/sii2-game-edit
+iex "$rec -o J:/smidja-demo/on-the-edit-page docs/guide/runs/on-the-edit-page/scenario.yaml"
+python docs/guide/media.py J:/smidja-demo/setup before-you-start
+python docs/guide/media.py J:/smidja-demo/board start-on-the-board
+python docs/guide/media.py J:/smidja-demo/character make-the-character
+python docs/guide/media.py J:/smidja-demo/board2 more-of-the-board
+python docs/guide/media.py J:/smidja-demo/walk make-her-walk
+python docs/guide/media.py J:/smidja-demo/sheet sheet-and-animation
+python docs/guide/media.py J:/smidja-demo/catalog into-the-catalog
+python docs/guide/media.py J:/smidja-demo/cast a-board-for-a-cast
+python docs/guide/media.py J:/smidja-demo/on-the-edit-page on-the-edit-page
+python docs/guide/build.py
+```
+
+The walk and the sheet runs name frames by number (the front pose and the turn they drop,
+`frame_000` to `frame_015` now). Those follow the clip the walk run renders, and its prompt is
+written by the LLM anew each take, so the same seed does not give the same clip: look at the
+picks again after a new take. The walk on the page is joined from two recordings for that
+reason, the clip of one take (steps 1-4) and the pick steps recorded again on its game;
+`media.py` reads the joined video's `manifest.json` like any other.
+
+Record into a short folder outside the repository (`-o`): the page's toasts show where files
+were written, and that path ends up in the video. A new file in `media/` needs `git add` before
+`build.py` will use it.
+
+`figures/` holds what the examples page shows of a tool whose example writes it only into its
+untracked `out/` (`stage-cutout.png` is `tools/background-remover/examples/out/cutouts/frame_000005_t0.208s.png`,
+`stage-pixel.png` is `out/pixel-hard.png`). Replace one when its example changes; run the tool's
+`examples/run.ps1` to make them.
+
+## In the app
+
+asset-workbench serves `html/` read-only under `/guide/` (`features/core/routes/guide.py`): in a
+checkout from this folder, in an install from the copy `installer/build.ps1` puts in the package.
+It reads the files and never imports or runs anything from here. A page goes out without its
+Google Fonts links.
+
+The drawer (`ui/static/panels/guide_drawer.tsx`) dresses the page it loads, and so knows a few of
+the guide's names. Keep them, or change both sides:
+
+- `ui/static/guide_frame.css` hides and adjusts the guide's frame by its classes: `.bar`, `.foot`,
+  `.doc .source`, `.wrap.docs`, `.wrap.guide` and `.doc h1`-`h4`.
+- `FRAME_TOKENS` in `guide_drawer.tsx` sets the app's theme on the page by the tokens
+  `style.css` declares (`--bg-app`, `--text-body`, `--accent-brand`, `--font-ui`, ...): the guide
+  and the app name their colours alike, so the page takes the app's theme. A token renamed here
+  is one the drawer no longer sets.
+- `TITLE_TAIL` in `guide_drawer.tsx` strips ` · Smidja Studio docs`, what `build.py` puts after a
+  page's name in its `<title>`.

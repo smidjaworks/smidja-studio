@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Levels · Smidja Studio docs</title>
+  <meta name="theme-color" content="#2A2226">
+  <link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<!-- Written by docs/guide/build.py; edit the markdown it is made from, then run it. -->
+
+<header class="bar">
+  <nav class="wrap" aria-label="Site">
+    <a class="brand" href="../index.html"><img src="../assets/logo.svg" alt="">smidja studio</a>
+    <div class="links">
+      <a href="index.html">Docs</a>
+      <a href="guide.html">Guide</a>
+      <a href="examples.html">Examples</a>
+    </div>
+    <div class="spacer"></div>
+    <a class="btn small primary" href="https://github.com/ppincak/smidja-studio">github ↗</a>
+  </nav>
+</header>
+
+<div class="wrap docs">
+  <details class="side" id="side">
+    <summary>Contents</summary>
+    <nav aria-label="Docs">
+<a class="guide-link" href="guide.html"><span class="pixel">guide →</span><small>9 runs · 8 min · start here</small></a>
+<ul class="side-list">
+<li><a href="index.html">Overview</a></li>
+</ul>
+<p class="side-head">Make</p><ul class="side-list">
+<li><a href="app-board.html">Board</a></li>
+<li><a href="app-recipes.html">Recipes</a></li>
+<li><a href="app-generate.html">Generate</a></li>
+<li><a href="app-build.html">Compose</a><ul class="side-sub"><li><a href="app-pick.html">Pick</a></li><li><a href="app-edit.html">Edit</a></li><li><a href="app-pack.html">Sheet</a></li><li><a href="app-animate.html">Animate</a></li><li><a href="app-compose.html">Scene</a></li></ul></li>
+</ul>
+<p class="side-head">Kept</p><ul class="side-list">
+<li><a href="app-assets.html">Assets</a></li>
+<li><a href="app-framesets.html">Frame sets</a></li>
+<li><a href="app-prompts.html">Prompts</a></li>
+</ul>
+<p class="side-head">Plan</p><ul class="side-list">
+<li><a href="app-catalog.html">Catalog</a></li>
+<li><a href="app-level.html" aria-current="page">Levels</a><ul class="toc"><li class="lvl2"><a href="#the-list">The list</a></li><li class="lvl2"><a href="#the-editor">The editor</a></li><li class="lvl2"><a href="#tiles">Tiles</a></li><li class="lvl2"><a href="#play">Play</a></li><li class="lvl2"><a href="#split-a-picture-into-layers">Split a picture into layers</a></li><li class="lvl2"><a href="#budget">Budget</a></li><li class="lvl2"><a href="#export">Export</a></li></ul></li>
+<li><a href="app-story.html">Story</a></li>
+<li><a href="app-game.html">Game</a><ul class="side-sub"><li><a href="app-disk.html">Disk</a></li></ul></li>
+</ul>
+<p class="side-head">Around the app</p><ul class="side-list">
+<li><a href="app-shell.html">Shell</a></li>
+<li><a href="app-pickers.html">Pickers</a></li>
+<li><a href="app-log.html">Log</a></li>
+</ul>
+<details class="side-fold"><summary>9 command-line tools</summary><ul class="side-list">
+<li><a href="tool-prompt-forge.html">prompt-forge</a></li>
+<li><a href="tool-comfy-batch.html">comfy-batch</a></li>
+<li><a href="tool-contact-sheet.html">contact-sheet</a></li>
+<li><a href="tool-frame-extractor.html">frame-extractor</a></li>
+<li><a href="tool-frame-picker.html">frame-picker</a></li>
+<li><a href="tool-background-remover.html">background-remover</a></li>
+<li><a href="tool-sprite-packer.html">sprite-packer</a></li>
+<li><a href="tool-animation-builder.html">animation-builder</a></li>
+<li><a href="tool-palette-extractor.html">palette-extractor</a></li>
+</ul></details>
+<ul class="side-list side-last">
+<li><a href="examples.html">Examples <small>real runs</small></a></li>
+</ul>
+    </nav>
+  </details>
+  <main class="doc">
+<h1 id="levels">Levels</h1>
+<p class="note">Full detail: <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/spec/sections/level.md">the section spec</a>.</p>
+<p>Each catalog area as a level of the game: its parallax layers, the sprites and props placed in it, tile layers and markers. It exports as a Godot scene, a Tiled map or plain JSON.</p>
+<p>The place is experimental: settings › features turns it off. It stands on the catalog, so turning the catalog off turns it off too.</p>
+<h2 id="the-list">The list</h2>
+<p>Each level has a card with its layers, size and what stands in it. <strong>+ level</strong> makes a new area from a name, kind, layer preset, size and tile size.</p>
+<h2 id="the-editor">The editor</h2>
+<ul>
+<li><strong>Left</strong>: the level's layers, things and markers in draw order. Drag rows to restack them. <strong>+ add</strong> adds a prop, character, background layer, marker or tile layer.</li>
+<li><strong>Middle</strong>: the level with a camera strip under it. Turn on the grid, snap to tiles, animate sprites, and zoom.</li>
+<li><strong>Right</strong>: the selected thing's settings: position, scale, flip, in front or behind, solid. A repeating layer shows whether its edges meet, and <strong>mend the seam</strong> blends them.</li>
+</ul>
+<p>Right-click the level to add something at that point. Drag things to move them. Arrows nudge, <strong>[</strong> and <strong>]</strong> restack, <strong>h</strong> flips, <strong>Ctrl+D</strong> duplicates, <strong>Del</strong> removes.</p>
+<h2 id="tiles">Tiles</h2>
+<p>Select a tile layer, pick a tileset, and paint with the brush, box, fill or erase tool (<strong>B R F E</strong>). Mark which tiles are solid; the tile layer's collision is solid, one way or none. <strong>Edge check</strong> outlines places where neighbouring tiles don't meet cleanly.</p>
+<h2 id="play">Play</h2>
+<p><strong>▶ play</strong> runs a character through the level from the spawn marker. <strong>← →</strong> or <strong>A D</strong> move, <strong>↑</strong>, <strong>W</strong> or <strong>space</strong> jumps, <strong>X</strong> attacks, <strong>Esc</strong> goes back. Solid tiles and props stop the character. The side panel says what's missing, such as an animation with no sprite. Nothing is saved.</p>
+<h2 id="split-a-picture-into-layers">Split a picture into layers</h2>
+<p>Run a picture through a layered-image workflow and send each layer it returns to a background layer of the level. Not yet tried on a real ComfyUI.</p>
+<h2 id="budget">Budget</h2>
+<p>How much memory the level's pictures take in the game, by kind, against a budget you set (32 MB by default). It also lists sheets drawn much smaller than they were packed.</p>
+<h2 id="export">Export</h2>
+<p>Pick the engine in the dialog's title: <strong>Godot</strong> writes a scene into your Godot project, <strong>Tiled</strong> a <code>.tmx</code> map (most engines import one), <strong>JSON</strong> the level itself for a game that reads it; Tiled and JSON take any folder. Every file is listed first. Files you changed since they were written are kept unless you choose to replace them. The level remembers its engine, and with the live link on, every save writes the level again.</p>
+<p><strong>Ctrl+Z</strong> / <strong>Ctrl+Shift+Z</strong> undo and redo up to 100 steps.</p>
+<p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/guide/src/app-level.md"><code>docs/guide/src/app-level.md</code></a>.</p>
+  </main>
+</div>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Smidja Studio · MIT · © 2026 ppincak</span>
+    <div class="spacer"></div>
+    <a href="../index.html">Home</a>
+    <a href="https://github.com/ppincak/smidja-studio">GitHub</a>
+    <a href="https://github.com/ppincak/smidja-studio/blob/main/CHANGELOG.md">Changelog</a>
+  </div>
+</footer>
+
+<script>
+  // The contents stay open beside the page on a wide screen; on a phone they fold above it.
+  const side = document.getElementById("side");
+  if (side && window.matchMedia("(min-width: 900px)").matches) side.open = true;
+</script>
+</body>
+</html>

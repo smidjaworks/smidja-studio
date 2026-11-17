@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="docs.css">
 </head>
 <body>
-<!-- Written by site/build-docs.py; edit the markdown it is made from, then run it. -->
+<!-- Written by docs/guide/build.py; edit the markdown it is made from, then run it. -->
 
 <header class="bar">
   <nav class="wrap" aria-label="Site">
@@ -131,19 +131,23 @@
 <h3 id="render-options">Render options</h3>
 <p>A variant, edit with a pipeline, change view, make moves and a frame set's edit share one fold of render options under their own fields: how many seeds, and the ticks below where the maker has them. Folded, its line says what is set. A <strong>?</strong> after a tick says what it does and opens this section.</p>
 <h4 id="start-from-its-seed">Start from its seed</h4>
-<p>The first result starts from the seed the picture was made with, and the other seeds follow it, so the result stays closest to the picture. It is off, with why, for a picture made without a seed or one whose seed is too high to count on from.</p>
+<p>The first result starts from the seed the picture was made with, and the others follow it, so the results stay closest to the picture.</p>
+<p>It is off, with why, for a picture made without a seed or one whose seed is too high to count on from.</p>
 <h4 id="snap-to-its-colours">Snap to its colours</h4>
-<p>Every result is moved to the source picture's 16 colours, as a palette's snap does in generate, so an edit keeps the picture's colours exactly. Clips are not snapped.</p>
+<p>Every result is moved to the source picture's colours, so it keeps them exactly, at the cost of smooth shading.</p>
+<p>They are the picture's 16 colours, snapped as a palette's snap does in generate. Clips are not snapped.</p>
 <h4 id="skip-the-prompt-enhancer">Skip the prompt enhancer</h4>
-<p>Some pipelines (a Qwen-Image 2.1 edit) have a model rewrite the instruction before every picture. Skipping it sends your words as they are and is faster; leave it on when a short instruction should be filled out.</p>
+<p>A pipeline such as a Qwen-Image 2.1 edit has a model rewrite the instruction before every picture. Skipped, your words go as they are, and it is faster.</p>
+<p>Leave it on when a short instruction should be filled out.</p>
 <h3 id="the-clip-s-canvas">The clip's canvas</h3>
-<p>Make moves renders each clip at the size of its canvas. <strong>as the picture</strong> keeps the picture's own size. <strong>square</strong>, <strong>16:9</strong> or your <strong>own</strong> width and height give the character room to reach, walk or jump; the picture is never scaled or cut, so the canvas is never smaller than it. <strong>where the character sits</strong> places the picture on the canvas (feet on the bottom edge by default), and <strong>fill</strong> says what is round it: white, its corner colour, or transparent.</p>
+<p>Each clip is rendered at the canvas's size. Give the character room to reach or jump; the picture is never scaled or cut.</p>
+<p>In make moves, <strong>as the picture</strong> keeps the picture's own size. <strong>square</strong>, <strong>16:9</strong> or your <strong>own</strong> width and height give the character room to reach, walk or jump; the canvas is never smaller than the picture. <strong>where the character sits</strong> places the picture on the canvas (feet on the bottom edge by default), and <strong>fill</strong> says what is round it: white, its corner colour, or transparent.</p>
 <h2 id="history">History</h2>
 <p>Every render, kept picture and frame set remembers what it was made from. The viewer's history tab shows the chain back to the first prompt and what was made from it since.</p>
 <h2 id="keys">Keys</h2>
 <p>Arrows move, <strong>k</strong> or <strong>space</strong> keeps, <strong>d</strong> drops, <strong>s</strong> stars, <strong>x</strong> selects, <strong>p</strong> plays a track, <strong>Del</strong> removes (the question first says whether the catalog, a board or a level still uses it), <strong>Enter</strong> opens, <strong>Esc</strong> clears, <strong>-</strong> and <strong>=</strong> change the tile size.</p>
 <p>In the review: <strong>k</strong> keeps, <strong>d</strong> drops, <strong>s</strong> stars, <strong>→</strong> skips, <strong>←</strong> goes back, <strong>Esc</strong> returns to the assets. Both sets can be rebound in settings › keys.</p>
-<p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/site/docs-src/app-assets.md"><code>site/docs-src/app-assets.md</code></a>.</p>
+<p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/guide/src/app-assets.md"><code>docs/guide/src/app-assets.md</code></a>.</p>
   </main>
 </div>
 

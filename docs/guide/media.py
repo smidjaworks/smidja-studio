@@ -1,12 +1,13 @@
-"""Copy a recorded guide demo into site/assets/guide/: a smaller mp4 and one still per step.
+"""Copy a recorded guide demo into docs/guide/media/: a smaller mp4 and one still per step.
 
-    python site/guide-media.py <out folder of a demo-record run> <name>[:first-last] ...
+    python docs/guide/media.py <out folder of a demo-record run> <name>[:first-last] ...
 
-Writes site/assets/guide/<name>.mp4 and <name>-<n>.jpg, one still per caption scene, taken
+Writes docs/guide/media/<name>.mp4 and <name>-<n>.jpg, one still per caption scene, taken
 just before the scene ends so it shows what the step did, and prints each step's start time
-for site/docs-src/guide.md. One recording can make several runs: `<name>:1-5` cuts caption
+for docs/guide/src/guide.md. One recording can make several runs: `<name>:1-5` cuts caption
 scenes 1 to 5 (counted from 1) into their own video, its times starting at 0:00.
-Stdlib only; needs ffmpeg on PATH.
+Stdlib only; needs ffmpeg on PATH. Then `git add` them and run build.py, which copies them
+into html/assets/guide/ (and the site's copy).
 """
 
 from __future__ import annotations
@@ -16,7 +17,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-GUIDE = Path(__file__).resolve().parent / "assets" / "guide"
+GUIDE = Path(__file__).resolve().parent / "media"
 
 
 def ffmpeg(*args: str) -> None:
@@ -44,7 +45,9 @@ def cut(source: Path, name: str, steps: list[dict]) -> None:
         ffmpeg("-ss", f"{at:.2f}", "-i", str(video), "-frames:v", "1", "-q:v", "4", str(still))
         minutes, seconds = divmod(int(start), 60)
         print(f"{n}. `{minutes}:{seconds:02d}` {scene['caption']}")
-    print(f"wrote {video.relative_to(GUIDE.parent.parent)} ({video.stat().st_size // 1024} KB)")
+    print(
+        f"wrote {video.relative_to(GUIDE.parents[2]).as_posix()} ({video.stat().st_size // 1024} KB)"
+    )
 
 
 def main() -> int:

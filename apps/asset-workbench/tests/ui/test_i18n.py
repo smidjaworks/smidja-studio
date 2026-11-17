@@ -1,6 +1,8 @@
 """Every language the page speaks has a sentence for each of the server's codes, with the params
 that code is registered with, and one for each English sentence the page passes to t(), tn() or
-tx() (or tc(), keyed "context|english"), with the same {names}; a catalog holds no sentence nothing asks for (docs/spec/i18n.md)."""
+tx() (or tc(), keyed "context|english"), or reads from a file and draws with tw() (the rail, the
+settings rows, the agent tools, the guide's help lines), with the same {names}; a catalog holds no
+sentence nothing asks for (docs/spec/i18n.md)."""
 
 from __future__ import annotations
 
@@ -9,6 +11,7 @@ import re
 
 from asset_workbench.agent_tools import described as agent_tools
 from asset_workbench.feature_registry import FEATURES
+from asset_workbench.features.core.routes.guide import guide_root
 from asset_workbench.features.core.routes.static import STATIC
 from asset_workbench.settings_registry import described
 from asset_workbench.ui.pagebuild import page_modules
@@ -41,8 +44,13 @@ def _text(raw: str) -> str:
 
 def catalog(path) -> dict[str, str | dict[str, str] | None]:
     """A locale module's entries, one per line: "key": "words" | null | { one: "…", other: "…" }."""
+    return entries_of(path.read_text(encoding="utf-8"))
+
+
+def entries_of(text: str) -> dict[str, str | dict[str, str] | None]:
+    """The entries of a locale module's text (catalog)."""
     entries = {}
-    for line in path.read_text(encoding="utf-8").splitlines():
+    for line in text.splitlines():
         match = _ENTRY.match(line)
         if not match:
             continue
@@ -116,7 +124,17 @@ def sentences() -> tuple[dict[str, set[str]], list[str]]:
         for line in tool["says"]["lines"]:
             counted = names(line.get("one", "")) | ({"n"} if "one" in line else set())
             asked.setdefault(line["say"], names(line["say"]) | counted)
+    # What a "?" says (ui/help_tip.tsx, drawn with tw): the guide's help lines.
+    for line in help_lines().values():
+        asked.setdefault(line, names(line))
     return asked, problems
+
+
+def help_lines() -> dict[str, str]:
+    """The built guide's help lines by "<page>#<heading id>" (docs/guide/html/help.json)."""
+    root = guide_root()
+    assert root is not None, "no built guide (docs/guide/html/, docs/guide/README.md)"
+    return json.loads((root / "help.json").read_text(encoding="utf-8"))
 
 
 def test_every_code_has_a_sentence_with_its_params():

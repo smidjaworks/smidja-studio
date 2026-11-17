@@ -1,5 +1,5 @@
 title: "Smidja Studio guide: into the catalog"
-covers: the site guide, run 6 (site/docs-src/guide.md)
+covers: the guide, run 6 (docs/guide/src/guide.md)
 viewport: {width: 1440, height: 860}
 theme: dusk
 needs_comfy: false

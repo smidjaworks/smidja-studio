@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prompts · Smidja Studio docs</title>
+  <meta name="theme-color" content="#2A2226">
+  <link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<!-- Written by docs/guide/build.py; edit the markdown it is made from, then run it. -->
+
+<header class="bar">
+  <nav class="wrap" aria-label="Site">
+    <a class="brand" href="../index.html"><img src="../assets/logo.svg" alt="">smidja studio</a>
+    <div class="links">
+      <a href="index.html">Docs</a>
+      <a href="guide.html">Guide</a>
+      <a href="examples.html">Examples</a>
+    </div>
+    <div class="spacer"></div>
+    <a class="btn small primary" href="https://github.com/ppincak/smidja-studio">github ↗</a>
+  </nav>
+</header>
+
+<div class="wrap docs">
+  <details class="side" id="side">
+    <summary>Contents</summary>
+    <nav aria-label="Docs">
+<a class="guide-link" href="guide.html"><span class="pixel">guide →</span><small>9 runs · 8 min · start here</small></a>
+<ul class="side-list">
+<li><a href="index.html">Overview</a></li>
+</ul>
+<p class="side-head">Make</p><ul class="side-list">
+<li><a href="app-board.html">Board</a></li>
+<li><a href="app-recipes.html">Recipes</a></li>
+<li><a href="app-generate.html">Generate</a></li>
+<li><a href="app-build.html">Compose</a><ul class="side-sub"><li><a href="app-pick.html">Pick</a></li><li><a href="app-edit.html">Edit</a></li><li><a href="app-pack.html">Sheet</a></li><li><a href="app-animate.html">Animate</a></li><li><a href="app-compose.html">Scene</a></li></ul></li>
+</ul>
+<p class="side-head">Kept</p><ul class="side-list">
+<li><a href="app-assets.html">Assets</a></li>
+<li><a href="app-framesets.html">Frame sets</a></li>
+<li><a href="app-prompts.html" aria-current="page">Prompts</a><ul class="toc"><li class="lvl2"><a href="#writing-a-batch">Writing a batch</a></li><li class="lvl2"><a href="#your-own-prompts">Your own prompts</a></li><li class="lvl2"><a href="#the-list">The list</a></li><li class="lvl2"><a href="#each-row">Each row</a></li><li class="lvl2"><a href="#saved-prompts">Saved prompts</a></li><li class="lvl2"><a href="#other">Other</a></li></ul></li>
+</ul>
+<p class="side-head">Plan</p><ul class="side-list">
+<li><a href="app-catalog.html">Catalog</a></li>
+<li><a href="app-level.html">Levels</a></li>
+<li><a href="app-story.html">Story</a></li>
+<li><a href="app-game.html">Game</a><ul class="side-sub"><li><a href="app-disk.html">Disk</a></li></ul></li>
+</ul>
+<p class="side-head">Around the app</p><ul class="side-list">
+<li><a href="app-shell.html">Shell</a></li>
+<li><a href="app-pickers.html">Pickers</a></li>
+<li><a href="app-log.html">Log</a></li>
+</ul>
+<details class="side-fold"><summary>9 command-line tools</summary><ul class="side-list">
+<li><a href="tool-prompt-forge.html">prompt-forge</a></li>
+<li><a href="tool-comfy-batch.html">comfy-batch</a></li>
+<li><a href="tool-contact-sheet.html">contact-sheet</a></li>
+<li><a href="tool-frame-extractor.html">frame-extractor</a></li>
+<li><a href="tool-frame-picker.html">frame-picker</a></li>
+<li><a href="tool-background-remover.html">background-remover</a></li>
+<li><a href="tool-sprite-packer.html">sprite-packer</a></li>
+<li><a href="tool-animation-builder.html">animation-builder</a></li>
+<li><a href="tool-palette-extractor.html">palette-extractor</a></li>
+</ul></details>
+<ul class="side-list side-last">
+<li><a href="examples.html">Examples <small>real runs</small></a></li>
+</ul>
+    </nav>
+  </details>
+  <main class="doc">
+<h1 id="prompts">Prompts</h1>
+<p class="note">Full detail: <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/spec/sections/prompts.md">the section spec</a>.</p>
+<p>The LLM writes a batch of prompts from an anchor, a picture or an idea. You edit and cull them, and generate renders what is left. The prompts follow the pipeline: words for an image, a start picture for an image-to-video clip, lyrics and a caption for music.</p>
+<h2 id="writing-a-batch">Writing a batch</h2>
+<ul>
+<li>The writer is one line over the list: what to write about, the target model, how many, and the write button. <strong>From an image</strong> sits inside the idea field.</li>
+<li>The write button says what it does: <strong>add 8</strong>, <strong>refill 2 culled</strong> or <strong>replace all 8</strong>. Its arrow switches between them; replace all can be undone for 30 seconds.</li>
+<li>The rules and axes fold under the line. Folded, the line still shows what they are set to.</li>
+<li><strong>From an image</strong>: pick a picture and the LLM describes it. Tick the lines to add to the anchor or the rules. While renders wait, it waits its turn after them, and the dialog says its place in line. Not yet tried with a real model.</li>
+<li><strong>Clip prompts</strong>: pick renders or pictures, and each becomes a clip prompt that starts from that picture.</li>
+</ul>
+<h2 id="your-own-prompts">Your own prompts</h2>
+<ul>
+<li><strong>+ my own</strong> opens one field. Type a prompt, or paste a numbered list, bulleted list or one prompt a line: each item becomes a prompt.</li>
+<li><strong>A prompt matrix</strong>: choices in braces, <code>chibi {fire|ice} {fox|wolf} mage</code>, add a prompt for every combination (here four), each labelled with the words it took (<code>fire · fox</code>). An empty choice, <code>{big|} slime</code>, gives the prompt with and without the word. <code>\{</code> writes a brace.</li>
+<li>The prompts it will add show under the field. Untick one to leave it out. More than 64 asks you to tick that you want them all.</li>
+<li>Give them a label (it goes in front), tags, and tick <strong>also add them to the game's saved prompts</strong> to keep them there too.</li>
+<li><strong>Ways to write several</strong> sits beside the field, with examples to try. Hide it if you know them.</li>
+<li>Ctrl+Enter adds, Esc closes.</li>
+</ul>
+<h2 id="the-list">The list</h2>
+<ul>
+<li>A table: a box to select, the number, label, the prompt on one line, its takes, its state (new, rewritten, yours, saved, rendered, edited, kept, culled) and its actions on the row under the pointer.</li>
+<li>The list saves as you edit. There is no save button.</li>
+<li>Click a prompt, or press Enter, to edit its label, text and tags in place. Enter keeps the change, Esc leaves it as it was.</li>
+<li>Select rows to render, add to saved prompts, copy to another tab or remove them together. Esc clears the selection.</li>
+<li>Keys: ↑ ↓ move, X selects, Enter edits, R renders, D deletes. Change them in settings › keys.</li>
+<li>Filter the list by label or text.</li>
+</ul>
+<h2 id="each-row">Each row</h2>
+<ul>
+<li>Render it, copy it, add it to saved prompts, keep or cull it, or remove it.</li>
+<li><strong>Rewrite</strong>: a nudge (shorter, different pose, more detail) or your own words. <strong>Edit this one</strong> shows only what changed before you use it. The old text stays for undo.</li>
+<li><strong>Refine</strong>: render, describe and improve in rounds (up to 5 automatic ones) until the render matches what you asked for, or a reference picture.</li>
+</ul>
+<h2 id="saved-prompts">Saved prompts</h2>
+<ul>
+<li><strong>Saved prompts</strong> in the head opens a drawer of the game's saved prompts and styles. Search them and add them to the batch. A style adds one more clause to a prompt.</li>
+<li>The prompts place on the rail shows them as a full page. Each prompt has tags, its versions with a diff and restore, and its variations. You can save searches and copy prompts from another game.</li>
+</ul>
+<h2 id="other">Other</h2>
+<ul>
+<li><strong>Copy to tab</strong>, in the selection bar, puts the selected prompts into another generate tab, or a new one.</li>
+<li><strong>Download prompts.json</strong>, under ⋯ in the list's head, is for the <code>forge-prompts</code> and <code>batch-comfy</code> tools.</li>
+<li>For music, a prompt is a song's caption and its lyrics travel with it. <strong>What the writer is given</strong> picks what you hand it: an idea, <em>my lyrics</em> (kept word for word), or <em>instrumental</em>. Editing a song opens <strong>caption</strong> and <strong>lyrics</strong> tabs. A music pipeline has not yet been tried on a real ComfyUI.</li>
+</ul>
+<p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/guide/src/app-prompts.md"><code>docs/guide/src/app-prompts.md</code></a>.</p>
+  </main>
+</div>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Smidja Studio · MIT · © 2026 ppincak</span>
+    <div class="spacer"></div>
+    <a href="../index.html">Home</a>
+    <a href="https://github.com/ppincak/smidja-studio">GitHub</a>
+    <a href="https://github.com/ppincak/smidja-studio/blob/main/CHANGELOG.md">Changelog</a>
+  </div>
+</footer>
+
+<script>
+  // The contents stay open beside the page on a wide screen; on a phone they fold above it.
+  const side = document.getElementById("side");
+  if (side && window.matchMedia("(min-width: 900px)").matches) side.open = true;
+</script>
+</body>
+</html>

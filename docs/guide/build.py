@@ -1,24 +1,31 @@
-"""Write the user docs under site/docs/ from markdown.
+"""Write the guide, docs/guide/html/, from markdown, and the project site's copy of it.
 
-    python site/build-docs.py           write site/docs/*.html and site/assets/docs/*
-    python site/build-docs.py --check   write nothing; exit 1 when a page is stale
+    python docs/guide/build.py           write docs/guide/html/ and site/'s copy of it
+    python docs/guide/build.py --check   write nothing; exit 1 when a file is stale
 
-Stdlib only, run from anywhere. The pages are committed, since the site has no build step
-when it is served. What each page is made from:
+Stdlib only, run from anywhere. The output is committed: the site has no build step when it
+is served, and the app serves html/ as it is (docs/guide/README.md). What each page is made
+from:
 
 - index.html: written here (GROUPS, TOOLS, the map's MAP_IN and MAP_OUT).
-- guide.html: site/docs-src/guide.md, in its own shape (see Site.guide): each `##` is a run
-  with its video and numbered steps, each step's still beside it. guide-media.py makes them.
-- app-<section>.html and tool-<tool>.html: site/docs-src/<page>.md, short pages written for
+- guide.html: docs/guide/src/guide.md, in its own shape (see Site.guide): each `##` is a run
+  with its video and numbered steps, each step's still beside it. media.py makes them.
+- app-<section>.html and tool-<tool>.html: docs/guide/src/<page>.md, short pages written for
   a user. The section's spec (docs/spec/sections/) and the tool's README hold the rest; the
   page links to them. Every section in GROUPS and tool in TOOLS needs one.
 - examples.html: every tools/<tool>/examples/README.md, their quoted output as committed,
   with the tracked pictures in FIGURES shown under each tool's heading.
 
+Beside the pages: style.css and docs/docs.css (copied from docs/guide/), assets/logo.svg (the
+app's logo), assets/guide/ (the runs' clips and stills, from docs/guide/media/) and help.json,
+each section's help line by "<page>#<heading id>", for the app's "?" (see HELP). Everything but
+help.json and the logo is copied into site/ as well (SITE_COPY): a static host serves site/
+alone, so its links cannot reach docs/guide/.
+
 A link to a markdown file that has a page goes to that page; any other link into the
 repository goes to GitHub (blob/main for a file, tree/main for a folder). A picture is
-copied into site/assets/docs/ only when git tracks it; an untracked one becomes its alt
-text, so the site never points into an ignored folder.
+copied into html/assets/docs/ only when git tracks it; an untracked one becomes its alt
+text, so the guide never points into an ignored folder.
 
 The renderer below handles what these files use: headings, paragraphs, lists (nested),
 fenced code, tables, block quotes, links, images, code spans, bold and italics.
@@ -33,19 +40,40 @@ from __future__ import annotations
 
 import doctest
 import html
+import json
 import posixpath
 import re
 import shutil
 import subprocess
 import sys
+from collections.abc import Callable
 from pathlib import Path
 from typing import TypedDict
 
-SITE = Path(__file__).resolve().parent
-REPO = SITE.parent
-OUT = SITE / "docs"
-SRC = SITE / "docs-src"
-ASSETS = SITE / "assets" / "docs"
+GUIDE = Path(__file__).resolve().parent
+REPO = GUIDE.parent.parent
+SRC = GUIDE / "src"
+HTML = GUIDE / "html"
+OUT = HTML / "docs"
+HELP_FILE = HTML / "help.json"
+LOGO = REPO / "apps/asset-workbench/branding/smidja-studio/smidja-studio-logo.svg"
+# The site's copy of html/: what a static host serving site/ alone needs of it. The site keeps
+# its own logo, and help.json is for the app only.
+SITE = REPO / "site"
+SITE_COPY = ("docs/", "assets/docs/", "assets/guide/", "style.css")
+# The folders the build owns, in html/ and in site/: a file there it did not write is removed.
+OWNED = ("docs", "assets/docs", "assets/guide")
+# Repo paths of the runs' clips and stills (media.py writes them) and of the kept figures.
+MEDIA = "docs/guide/media/"
+FIGURES_DIR = "docs/guide/figures/"
+TEXT = (".html", ".css", ".json", ".svg")
+
+
+def text_bytes(path: Path) -> bytes:
+    """A hand-written text file as the build copies it: "\\n" lines, whatever the checkout has."""
+    return path.read_bytes().replace(b"\r\n", b"\n")
+
+
 GITHUB = "https://github.com/ppincak/smidja-studio"
 
 # The app's sections, grouped as its rail is (make, kept, plan), then what is around every
@@ -127,14 +155,16 @@ TOOLS = [
     ("palette-extractor", "extract-palette", "the colours of an image or a folder, as JSON"),
 ]
 
-# Tracked pictures shown under each tool on the examples page: (repo path, caption).
+# Tracked pictures shown under each tool on the examples page: (repo path, caption). What an
+# example writes only into its untracked out/ is kept in docs/guide/figures/.
+FRAME = "tools/background-remover/examples/input/frame_000005_t0.208s.png"
 FIGURES = {
-    "frame-extractor": [("site/assets/stage-frame.png", "a frame of samples/fox-girl.mp4")],
+    "frame-extractor": [(FRAME, "a frame of samples/fox-girl.mp4")],
     "background-remover": [
-        ("site/assets/stage-frame.png", "in: a frame on white"),
-        ("site/assets/stage-cutout.png", "out: example 4, --soft 40 --despill"),
+        (FRAME, "in: a frame on white"),
+        ("docs/guide/figures/stage-cutout.png", "out: example 4, --soft 40 --despill"),
         ("tools/background-remover/examples/pixel-art/fox-on-white.png", "in: pixel art on white"),
-        ("site/assets/stage-pixel.png", "out: -m pixel, hard edges"),
+        ("docs/guide/figures/stage-pixel.png", "out: -m pixel, hard edges"),
     ],
     "contact-sheet": [("tools/contact-sheet/examples/result/exported.png", "result/exported.png")],
     "sprite-packer": [("tools/sprite-packer/examples/result/fox.png", "result/fox.png")],
@@ -170,6 +200,7 @@ class Ctx:
         # Shared when several files make one page (the examples), so no two headings share an id.
         self.ids: dict[str, int] = {} if ids is None else ids
         self.toc: list[tuple[int, str, str]] = []
+        self.help: dict[str, str] = {}  # a heading's id -> the help line its section opens with
 
     def slug(self, text: str) -> str:
         base = "-".join(re.findall(r"[a-z0-9]+", text.lower())) or "part"
@@ -183,6 +214,29 @@ HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*#*\s*$")
 ITEM = re.compile(r"^(\s*)([-*+]|\d+[.)])\s+(.*)$")
 RULE = re.compile(r"^\s*([-*_])(\s*\1){2,}\s*$")
 TABLE_SEP = re.compile(r"^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$")
+# A section's help line: `> help: <sentence>`, first under its heading. The page shows it as the
+# section's first paragraph; help.json keeps it for the app's "?" on the setting the section is
+# about (ui/help_tip.tsx), so it is plain words, without markup, and one line.
+HELP = re.compile(r"^>\s*help:\s*(.+?)\s*$")
+
+
+def help_line(text: str, heading_id: str | None, ctx: Ctx | None) -> str:
+    """A help line as its page shows it, kept in ctx.help under the heading it follows.
+
+    >>> ctx = Ctx("a.md", None)
+    >>> render(["## Seed scope", "", "> help: How often it changes.", "", "More."], ctx)
+    '<h2 id="seed-scope">Seed scope</h2>\\n<p>How often it changes.</p>\\n<p>More.</p>'
+    >>> ctx.help
+    {'seed-scope': 'How often it changes.'}
+    """
+    where = ctx.src if ctx else "a help line"
+    if heading_id is None:
+        raise SystemExit(f"{where}: a help line opens a section, right under its heading: {text!r}")
+    if inline(text, None) != esc(text):
+        raise SystemExit(f"{where}: a help line is plain words, without markup: {text!r}")
+    if ctx is not None:
+        ctx.help[heading_id] = text
+    return f"<p>{esc(text)}</p>"
 
 
 def indent(line: str) -> int:
@@ -205,50 +259,70 @@ def render(lines: list[str], ctx: Ctx | None, tight: bool = False) -> str:
     """Markdown lines to HTML blocks, joined by newlines."""
     out: list[str] = []
     i, n = 0, len(lines)
+    # The id of the heading just written, while nothing has followed it: where a help line goes.
+    under: str | None = None
     while i < n:
         line = lines[i]
         if not line.strip():
             i += 1
-        elif m := FENCE.match(line):
-            fence, lang, body = m[2], m[3], []
+            continue
+        after, under = under, None
+        if m := HELP.match(line):
+            out.append(help_line(m[1], after, ctx))
             i += 1
-            while i < n and not lines[i].strip().startswith(fence):
-                body.append(lines[i][min(indent(lines[i]), len(m[1])) :])
-                i += 1
-            i += 1
-            cls = f' class="language-{lang}"' if lang else ""
-            out.append(f"<pre><code{cls}>{esc(chr(10).join(body))}</code></pre>")
         elif m := HEADING.match(line):
             out.append(heading(len(m[1]), m[2], ctx))
+            under = ctx.toc[-1][1] if ctx else ""
             i += 1
         elif RULE.match(line):
             out.append("<hr>")
             i += 1
-        elif line.lstrip().startswith("|") and i + 1 < n and TABLE_SEP.match(lines[i + 1]):
-            rows = [line, lines[i + 1]]
-            i += 2
-            while i < n and lines[i].lstrip().startswith("|"):
-                rows.append(lines[i])
-                i += 1
-            out.append(table(rows, ctx))
-        elif ITEM.match(line):
-            html_list, i = list_block(lines, i, ctx)
-            out.append(html_list)
-        elif line.lstrip().startswith(">"):
-            quote = []
-            while i < n and lines[i].lstrip().startswith(">"):
-                quote.append(re.sub(r"^\s*> ?", "", lines[i]))
-                i += 1
-            out.append(f"<blockquote>\n{render(quote, ctx)}\n</blockquote>")
         else:
-            para = [line.strip()]
-            i += 1
-            while i < n and lines[i].strip() and not starts_block(lines, i):
-                para.append(lines[i].strip())
-                i += 1
-            text = inline(" ".join(para), ctx)
-            out.append(text if tight else f"<p>{text}</p>")
+            block, i = other_block(lines, i, ctx, tight)
+            out.append(block)
     return "\n".join(out)
+
+
+def other_block(lines: list[str], i: int, ctx: Ctx | None, tight: bool) -> tuple[str, int]:
+    """The block starting at line i that spans lines: fenced code, a table, a list, a quote or
+    a paragraph; and the line after it."""
+    line = lines[i]
+    if m := FENCE.match(line):
+        return fenced(lines, i, m)
+    if line.lstrip().startswith("|") and i + 1 < len(lines) and TABLE_SEP.match(lines[i + 1]):
+        rows, end = run_of(lines, i + 2, lambda row: row.lstrip().startswith("|"))
+        return table([line, lines[i + 1], *rows], ctx), end
+    if ITEM.match(line):
+        return list_block(lines, i, ctx)
+    if line.lstrip().startswith(">"):
+        quote, i = run_of(lines, i, lambda row: row.lstrip().startswith(">"))
+        quote = [re.sub(r"^\s*> ?", "", row) for row in quote]
+        return f"<blockquote>\n{render(quote, ctx)}\n</blockquote>", i
+    para = [line.strip()]
+    i += 1
+    while i < len(lines) and lines[i].strip() and not starts_block(lines, i):
+        para.append(lines[i].strip())
+        i += 1
+    text = inline(" ".join(para), ctx)
+    return (text if tight else f"<p>{text}</p>"), i
+
+
+def run_of(lines: list[str], i: int, belongs: Callable[[str], bool]) -> tuple[list[str], int]:
+    """The lines from i on that belong, and the line after them."""
+    start = i
+    while i < len(lines) and belongs(lines[i]):
+        i += 1
+    return lines[start:i], i
+
+
+def fenced(lines: list[str], i: int, m: re.Match) -> tuple[str, int]:
+    fence, lang, body = m[2], m[3], []
+    i += 1
+    while i < len(lines) and not lines[i].strip().startswith(fence):
+        body.append(lines[i][min(indent(lines[i]), len(m[1])) :])
+        i += 1
+    cls = f' class="language-{lang}"' if lang else ""
+    return f"<pre><code{cls}>{esc(chr(10).join(body))}</code></pre>", i + 1
 
 
 def heading(level: int, text: str, ctx: Ctx | None) -> str:
@@ -264,6 +338,35 @@ def heading(level: int, text: str, ctx: Ctx | None) -> str:
     return f'<h{level} id="{hid}">{inner}</h{level}>'
 
 
+def item_body(lines: list[str], i: int, base: int) -> tuple[list[str], int]:
+    """A list item's lines from its marker at line i, unindented, and the line after them."""
+    m = ITEM.match(lines[i])
+    col = base + len(m[2]) + 1
+    body = [m[3]]
+    i += 1
+    n = len(lines)
+    while i < n:
+        line = lines[i]
+        if not line.strip():
+            j = i
+            while j < n and not lines[j].strip():
+                j += 1
+            if j < n and indent(lines[j]) >= col:
+                body.extend([""] * (j - i))
+                i = j
+                continue
+            break
+        ind = indent(line)
+        if ind >= col or (ind > base and ITEM.match(line)):
+            body.append(line[min(ind, col) :])
+        elif (ITEM.match(line) and ind <= base) or starts_block(lines, i):
+            break
+        else:
+            body.append(line.strip())
+        i += 1
+    return body, i
+
+
 def list_block(lines: list[str], i: int, ctx: Ctx | None) -> tuple[str, int]:
     first = ITEM.match(lines[i])
     base, ordered = len(first[1]), first[2][0].isdigit()
@@ -275,29 +378,7 @@ def list_block(lines: list[str], i: int, ctx: Ctx | None) -> tuple[str, int]:
         return bool(m and len(m[1]) == base and m[2][0].isdigit() == ordered)
 
     while i < n and same_kind(lines[i]):
-        m = ITEM.match(lines[i])
-        col = base + len(m[2]) + 1
-        body = [m[3]]
-        i += 1
-        while i < n:
-            line = lines[i]
-            if not line.strip():
-                j = i
-                while j < n and not lines[j].strip():
-                    j += 1
-                if j < n and indent(lines[j]) >= col:
-                    body.extend([""] * (j - i))
-                    i = j
-                    continue
-                break
-            ind = indent(line)
-            if ind >= col or (ind > base and ITEM.match(line)):
-                body.append(line[min(ind, col) :])
-            elif (ITEM.match(line) and ind <= base) or starts_block(lines, i):
-                break
-            else:
-                body.append(line.strip())
-            i += 1
+        body, i = item_body(lines, i, base)
         items.append(body)
         j = i
         while j < n and not lines[j].strip():
@@ -398,7 +479,7 @@ def repo_path(target: str, ctx: Ctx) -> str:
 
 
 def resolve(href: str, ctx: Ctx | None) -> str:
-    """A link as it was written to where it goes from site/docs/."""
+    """A link as it was written to where it goes from html/docs/."""
     if ctx is None or re.match(r"^([a-z]+:|#)", href):
         return href
     target, _, anchor = href.partition("#")
@@ -408,7 +489,9 @@ def resolve(href: str, ctx: Ctx | None) -> str:
         if anchor and "#" not in page:
             return f"{page}#{anchor}"
         return page
-    kind = "tree" if (REPO / path).is_dir() else "blob"
+    if path not in ctx.site.tracked and path not in ctx.site.folders:
+        raise SystemExit(f"{ctx.src}: a link to nothing git holds: {href}")
+    kind = "tree" if path in ctx.site.folders else "blob"
     return f"{GITHUB}/{kind}/main/{path}" + (f"#{anchor}" if anchor else "")
 
 
@@ -445,27 +528,34 @@ class Site:
             ["git", "ls-files", "-z"], cwd=REPO, capture_output=True, check=True
         ).stdout
         self.tracked = set(listed.decode("utf-8").split("\0")) - {""}
+        self.folders: set[str] = set()  # every folder holding a tracked file, for links
+        for path in self.tracked:
+            while (path := posixpath.dirname(path)) and path not in self.folders:
+                self.folders.add(path)
         self.pages: dict[str, str] = {"docs/spec/sections/README.md": "index.html"}
         for _, sections in GROUPS:
             for key, _, _ in sections:
                 self.pages[f"docs/spec/sections/{key}.md"] = f"app-{key}.html"
         for page in SRC.glob("*.md"):
-            self.pages[f"site/docs-src/{page.name}"] = f"{page.stem}.html"
+            self.pages[f"docs/guide/src/{page.name}"] = f"{page.stem}.html"
         for tool, _, _ in TOOLS:
             self.pages[f"tools/{tool}/README.md"] = f"tool-{tool}.html"
             self.pages[f"tools/{tool}"] = f"tool-{tool}.html"
             self.pages[f"tools/{tool}/examples/README.md"] = f"examples.html#ex-{tool}"
             self.pages[f"tools/{tool}/examples"] = f"examples.html#ex-{tool}"
-        self.copies: dict[str, str] = {}  # site/assets/docs/<name> -> repo path
-        self.guide_summary = guide_summary(self.read("site/docs-src/guide.md"))
+        self.copies: dict[str, str] = {}  # html/assets/<folder>/<name> -> repo path
+        self.help: dict[str, str] = {}  # "<page>#<heading id>" -> the section's help line
+        self.guide_summary = guide_summary(self.read("docs/guide/src/guide.md"))
 
     def asset(self, path: str) -> str:
-        """The src of a tracked picture: the site's own media as they are, others copied."""
-        if path.startswith("site/"):
-            return "../" + path[len("site/") :]
-        name = path.removeprefix("tools/").replace("/", "-")
+        """The src of a tracked picture or clip, copied beside the pages: a run's media into
+        assets/guide/, any other picture into assets/docs/."""
+        if path.startswith(MEDIA):
+            name = "guide/" + path.removeprefix(MEDIA)
+        else:
+            name = "docs/" + path.removeprefix("tools/").removeprefix(FIGURES_DIR).replace("/", "-")
         self.copies[name] = path
-        return f"../assets/docs/{name}"
+        return f"../assets/{name}"
 
     def read(self, path: str) -> str:
         return (REPO / path).read_text(encoding="utf-8")
@@ -539,13 +629,14 @@ class Site:
         put("guide.html", self.guide())
 
         def written(name: str, title: str, note: str) -> None:
-            src = f"site/docs-src/{name}.md"
+            src = f"docs/guide/src/{name}.md"
             if not (REPO / src).is_file():
                 raise SystemExit(
-                    f"missing: {src} (every page is written there; see site/README.md)"
+                    f"missing: {src} (every page is written there; see docs/guide/README.md)"
                 )
             ctx = Ctx(src, self)
             body = render(self.read(src).splitlines(), ctx)
+            self.help.update({f"{name}#{anchor}": line for anchor, line in ctx.help.items()})
             body = body.replace("</h1>", f'</h1>\n<p class="note">{note}</p>', 1)
             put(f"{name}.html", self.page(f"{name}.html", title, body, ctx.toc, src))
 
@@ -561,7 +652,15 @@ class Site:
             written(f"tool-{tool}", tool, f"Command: <code>{command}</code>")
         put("examples.html", self.examples())
         for name, path in sorted(self.copies.items()):
-            files[ASSETS / name] = (REPO / path).read_bytes()
+            files[HTML / "assets" / name] = (REPO / path).read_bytes()
+        files[HTML / "style.css"] = text_bytes(GUIDE / "style.css")
+        files[OUT / "docs.css"] = text_bytes(GUIDE / "docs.css")
+        files[HTML / "assets" / "logo.svg"] = text_bytes(LOGO)
+        lines = json.dumps(dict(sorted(self.help.items())), indent=2, ensure_ascii=False)
+        files[HELP_FILE] = (lines + "\n").encode("utf-8")
+        for path, data in list(files.items()):
+            if path.relative_to(HTML).as_posix().startswith(SITE_COPY):
+                files[SITE / path.relative_to(HTML)] = data
         return files
 
     def guide(self) -> str:
@@ -571,7 +670,7 @@ class Site:
         `![what it shows, N seconds](<video>.mp4)` and steps written ``1. `m:ss` text``, the
         time the step starts in the video. Step n shows `<video>-<n>.jpg`. Anything else stops
         the build, so a slip shows."""
-        src = "site/docs-src/guide.md"
+        src = "docs/guide/src/guide.md"
         ctx = Ctx(src, self)
         lines = self.read(src).splitlines()
         heads = [i for i, line in enumerate(lines) if line.startswith("## ")]
@@ -697,9 +796,9 @@ class Site:
         )
 
     def media(self, path: str, src: str) -> str:
-        """A guide picture or video, which git must hold (the site serves only what it does)."""
+        """A guide picture or video, which git must hold (the guide is served from what git holds)."""
         if path not in self.tracked:
-            raise SystemExit(f"{src}: {path} is missing or not added to git (see guide-media.py)")
+            raise SystemExit(f"{src}: {path} is missing or not added to git (see media.py)")
         return path
 
     def examples(self) -> str:
@@ -911,7 +1010,7 @@ PAGE = """<!doctype html>
   <link rel="stylesheet" href="docs.css">
 </head>
 <body>
-<!-- Written by site/build-docs.py; edit the markdown it is made from, then run it. -->
+<!-- Written by docs/guide/build.py; edit the markdown it is made from, then run it. -->
 
 <header class="bar">
   <nav class="wrap" aria-label="Site">
@@ -969,36 +1068,34 @@ def main() -> int:
     if failed:
         return 1
     files = Site().build()
-    stale = sorted(
-        p
-        for p in [*OUT.glob("*.html"), *(ASSETS.glob("*") if ASSETS.is_dir() else [])]
-        if p not in files
-    )
+    owned = [root / folder for root in (HTML, SITE) for folder in OWNED]
+    held = [p for folder in owned if folder.is_dir() for p in folder.rglob("*") if p.is_file()]
+    stale = sorted(p for p in held if p not in files)
 
     def same(path: Path, data: bytes) -> bool:
-        """A page checked out with CRLF (core.autocrlf) is still the same page."""
+        """A text file checked out with CRLF (core.autocrlf) is still the same file."""
         if not path.is_file():
             return False
         held = path.read_bytes()
-        return held == data or (path.suffix == ".html" and held.replace(b"\r\n", b"\n") == data)
+        return held == data or (path.suffix in TEXT and held.replace(b"\r\n", b"\n") == data)
 
     changed = sorted(p for p, data in files.items() if not same(p, data))
     for path in changed + stale:
         print(
             ("stale: " if check else "wrote: " if path in files else "removed: ")
-            + str(path.relative_to(REPO))
+            + path.relative_to(REPO).as_posix()
         )
     if check:
         return 1 if changed or stale else 0
-    OUT.mkdir(exist_ok=True)
-    ASSETS.mkdir(parents=True, exist_ok=True)
     for path in changed:
+        path.parent.mkdir(parents=True, exist_ok=True)
         with open(path, "wb") as f:  # bytes, so newlines stay "\n"
             f.write(files[path])
     for path in stale:
         path.unlink()
-    if ASSETS.is_dir() and not any(ASSETS.iterdir()):
-        shutil.rmtree(ASSETS)
+    for folder in owned:
+        if folder.is_dir() and not any(folder.iterdir()):
+            shutil.rmtree(folder)
     return 0
 
 

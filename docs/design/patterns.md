@@ -215,16 +215,19 @@ more in the guide →*, which opens the guide drawer at its section.
 - **Where.** Right after the label: `help` on a `Check` (outside its `<label>`, so the ?
   never ticks it) or a `Select`, after a section caption's words otherwise. One ? per setting;
   a choice's options keep their own `title`s.
-- **Words.** The popover's title is the setting's name as it reads on the page; the sentences
-  say what it does and what it costs, present tense, as the voice says
-  ([voice](foundations/voice.md)). They live with the setting's other words, through `t()`,
-  with Czech in the same commit. What is wrong *here* (this pipeline has no such picture) goes
-  in `note`, not in the sentences.
-- **The guide.** Every ? names its section: `guide={{ page, anchor }}`, a page of
-  `site/docs-src/` and a heading's id on it. A setting with a ? has a heading in the guide
-  (a `####` under its section, written for a user); add one with the ?, and rebuild the docs
-  (`python site/build-docs.py`). A ? without a section is a ? with nothing more to say: then
-  it is a hint.
+- **Words.** The popover's title is the setting's name as it reads on the page, through `t()`.
+  The sentences are the guide's, written once: the help line its section opens with
+  (`> help: …` under the heading in `docs/guide/src/`, plain words), which the page reads from
+  the built guide's `help.json` ([guide](../guide/README.md#help-lines)). They say what it does
+  and what it costs, present tense, as the voice says ([voice](foundations/voice.md)), and read
+  as well in the popover as atop the section. Their Czech is in `lib/locales/cs/help.js`, in the
+  same commit. What is wrong *here* (this pipeline has no such picture) goes in `note`, not in
+  the sentences.
+- **The guide.** Every ? names its section as a literal: `guide={{ page: "…", anchor: "…" }}`,
+  a page of `docs/guide/src/` and a heading's id on it. A setting with a ? has a heading in the
+  guide (a `####` under its section, written for a user) that opens with its help line; add
+  both with the ?, and rebuild the guide (`python docs/guide/build.py`). A ? without a section
+  is a ? with nothing more to say: then it is a hint.
 - A `title` that holds sentences on a setting is a ? waiting to be made; a `title` stays for a
   word or two on a button or an option.
 

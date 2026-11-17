@@ -31,9 +31,11 @@ libs/
   workbench-websearch/    web search and page reading behind one interface: Tavily, smidja-search
   export-model/           an export in no engine's words, and the engine Adapter
   export-{godot,unity,aseprite,tiled,json}/   one engine adapter each
-docs/                     design/ (design system), spec/ (conventions), adr/ (decisions), demos/
+docs/                     design/ (design system), spec/ (conventions), adr/ (decisions), demos/,
+                          guide/ (the user docs and guide: sources, build.py, the built html/)
 samples/                  fox-girl.mp4 (the documented runs), workflows/ (ComfyUI exports)
-site/                     the public project page: static HTML + CSS, not published yet
+site/                     the public project page: static HTML + CSS, not published yet;
+                          its docs/ are a copy docs/guide/build.py writes
 ```
 
 Libs marked stdlib-only in their README stay that way. No lib knows the app.
@@ -94,7 +96,10 @@ Libs marked stdlib-only in their README stay that way. No lib knows the app.
   `SHAPES` entry and a regenerated `events.yaml` (a test fails until both are
   done). Change a shape by raising `v`
   and registering an upgrader, never by editing old rows ([README](libs/workbench-events/README.md)).
-- `site/` links into the repo; nothing links to or imports from it.
+- `site/` links into the repo; nothing links to or imports from it. The guide's one source is
+  `docs/guide/`: the app serves its built `html/`, and `site/` carries a copy `build.py` writes,
+  never edited by hand ([ADR 0003](docs/adr/0003-one-guide-in-docs-guide.md)). A setting's ?
+  says its section's `> help:` line, never words of its own ([guide](docs/guide/README.md#help-lines)).
 - `[tool.uv] native-tls = true` stays in every `pyproject.toml` (TLS-inspecting proxy).
 
 ## Where to look
@@ -167,7 +172,8 @@ Around the code:
 - what is left to build: [next-steps](docs/next-steps.md); take a built item out of it
 - what changed: [CHANGELOG.md](CHANGELOG.md), under Unreleased
 - a release or the installer: [installer](apps/asset-workbench/installer/README.md)
-- the site and its docs pages: [site/README.md](site/README.md)
+- the user docs and the guide, the ?'s words, its runs' videos: [docs/guide](docs/guide/README.md)
+- the site's own page: [site/README.md](site/README.md)
 - factoring out a duplicate: [the duplicate review](docs/duplicate-code-review-2026-10-30.md)
   says which copies are meant
 
@@ -189,8 +195,8 @@ Around the code:
   committing; turn a rule off in `ruff.toml` with a reason, or
   `# noqa: CODE -- reason` for one line.
 - A change to a section's behaviour updates its `docs/spec/sections/` file in the
-  same commit, and, when a user would notice, its page in `site/docs-src/`, then
-  `python site/build-docs.py` ([site/README.md](site/README.md)).
+  same commit, and, when a user would notice, its page in `docs/guide/src/`, then
+  `python docs/guide/build.py` ([docs/guide](docs/guide/README.md)).
 - asset-workbench's Python is base plus areas (`catalog core frames gallery make
   refine`), listed in `tests/core/test_boundaries.py`: base never imports an area,
   an area imports another only along an `ALLOWED` edge with its reason, a route

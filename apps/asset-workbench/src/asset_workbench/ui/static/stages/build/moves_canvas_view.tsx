@@ -103,9 +103,7 @@ function CanvasSides({ moves, picture }: FieldsProps): JSX.Element {
 }
 
 // What the canvas is for, and its section of the guide (canvas 2026-11-16, TA).
-const CanvasHelp = (): JSX.Element => <HelpTip title={t("the clip's canvas")} guide={{ page: "app-assets", anchor: "the-clip-s-canvas" }}>
-  {t("Each clip is rendered at the canvas's size. Give the character room to reach or jump; the picture is never scaled or cut.")}
-</HelpTip>;
+const CanvasHelp = (): JSX.Element => <HelpTip title={t("the clip's canvas")} guide={{ page: "app-assets", anchor: "the-clip-s-canvas" }} />;
 
 /** The clip's canvas: its preset, its size, where the character sits and what is round it. */
 export function CanvasFields({ moves, picture }: FieldsProps): JSX.Element {

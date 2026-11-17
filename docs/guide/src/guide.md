@@ -1,6 +1,6 @@
 # Guide
 
-The workbench needs a running ComfyUI, which renders, and an LLM that speaks the OpenAI API (a local server such as ollama or LM Studio, or a cloud provider), which writes. The first run sets both up. Start the workbench as its [README](../../apps/asset-workbench/README.md) says, or with the Windows setup.
+The workbench needs a running ComfyUI, which renders, and an LLM that speaks the OpenAI API (a local server such as ollama or LM Studio, or a cloud provider), which writes. The first run sets both up. Start the workbench as its [README](../../../apps/asset-workbench/README.md) says, or with the Windows setup.
 
 A game is a folder: open one from **+ open**, under the title bar with the game tabs, or from the landing page. The Sii runs follow one character through a new game, each carrying on where the one before it stopped. *Before you start* and *a board for a cast* each open a new, empty game; *on the edit page* opens a copy of Sii's. A step plays its run's video from there.
 
@@ -8,7 +8,7 @@ A game is a folder: open one from **+ open**, under the title bar with the game 
 
 ### Before you start
 
-![Run 0, 42 seconds: settings for ComfyUI and the LLM, and the pipelines generate finds](../assets/guide/before-you-start.mp4)
+![Run 0, 42 seconds: settings for ComfyUI and the LLM, and the pipelines generate finds](../media/before-you-start.mp4)
 
 1. `0:00` **Settings and ComfyUI.** The gear in the title bar opens settings, a page over the whole window with its sections in a side list. The first time it opens on **connections**: ComfyUI and the LLM, each with how it stands, and **test all** to try them at once. Under **ComfyUI**, give the address ComfyUI serves on (`http://127.0.0.1:8188` when it runs on this machine) and press **test**. The **workflow folder** holds the pipelines imported for every game (**everywhere**). See [Shell](app-shell.md).
 2. `0:12` **The LLM.** Under **LLM**, pick a provider: its address and a model fill in. Local needs no key; for a cloud provider press **store key**, and the key goes to the OS keyring, one per provider, never into the settings file. **Custom** takes any address that speaks the OpenAI API.
@@ -20,7 +20,7 @@ A game is a folder: open one from **+ open**, under the title bar with the game 
 
 ### Start on the board
 
-![Run 1, 29 seconds; the model's answers are sped up](../assets/guide/start-on-the-board.mp4)
+![Run 1, 29 seconds; the model's answers are sped up](../media/start-on-the-board.mp4)
 
 1. `0:00` **An empty board.** A new game opens on the board, the place for its ideas before anything is made. **Talk to the board…** opens the chat. See [Board](app-board.md).
 2. `0:05` **Say what the game is about.** One line about the character; the board's model writes notes and reads a palette out of it, and puts them in a group.
@@ -29,7 +29,7 @@ A game is a folder: open one from **+ open**, under the title bar with the game 
 
 ### Make the character
 
-![Run 2, 53 seconds; the writer and the render are sped up](../assets/guide/make-the-character.mp4)
+![Run 2, 53 seconds; the writer and the render are sped up](../media/make-the-character.mp4)
 
 1. `0:00` **A first sketch.** The board's prompts wait in a generate tab. They are a start; a character you mean to keep wants one exact description. See [Generate](app-generate.md).
 2. `0:08` **Describe her once.** Write the character as the anchor, say what the variations may change (here only her eyes), and how many. **Replace all** swaps the board's prompts for the two the LLM writes. See [Prompts](app-prompts.md).
@@ -39,7 +39,7 @@ A game is a folder: open one from **+ open**, under the title bar with the game 
 
 ### More of the board
 
-![Run 3, 55 seconds; the model's answers are sped up](../assets/guide/more-of-the-board.mp4)
+![Run 3, 55 seconds; the model's answers are sped up](../media/more-of-the-board.mp4)
 
 1. `0:00` **Put her on the board.** **Pictures…** in the dock offers the game's renders and its assets. The picture lands in free space; drag it where it belongs.
 2. `0:15` **Ask about what is selected.** With the picture selected, the chat reads it as "this": here it reads the picture's colours into a swatch beside it.
@@ -48,7 +48,7 @@ A game is a folder: open one from **+ open**, under the title bar with the game 
 
 ### Make her walk
 
-![Run 4, 71 seconds; the clip render is sped up](../assets/guide/make-her-walk.mp4)
+![Run 4, 71 seconds; the clip render is sped up](../media/make-her-walk.mp4)
 
 1. `0:00` **A tab for the clip.** **+ new tab** opens a picture-to-video pipeline beside the others, in the same game.
 2. `0:07` **Start from a render.** Choose her picture as the clip's first frame and say what moves: here, a side-on walk as in a platformer. The LLM writes the clip prompt from the prompt that made the picture.
@@ -59,7 +59,7 @@ A game is a folder: open one from **+ open**, under the title bar with the game 
 
 ### Sheet and animation
 
-![Run 5, 44 seconds](../assets/guide/sheet-and-animation.mp4)
+![Run 5, 44 seconds](../media/sheet-and-animation.mp4)
 
 1. `0:00` **Cut them out.** Save the picks; on edit, the background tab removes the background from all of them. For pixel art, **halo** with the **pixel grid** (under **more**) keys hard on the art's own grid and leaves no pale rim. The cut frames are a new set; the old one stays. See [Edit](app-edit.md).
 2. `0:18` **Save the sheet.** The frames are packed into a sprite sheet and its atlas. See [Sheet](app-pack.md).
@@ -68,7 +68,7 @@ A game is a folder: open one from **+ open**, under the title bar with the game 
 
 ### Into the catalog
 
-![Run 6, 47 seconds](../assets/guide/into-the-catalog.mp4)
+![Run 6, 47 seconds](../media/into-the-catalog.mp4)
 
 1. `0:00` **Make her a character.** Select her kept render in the assets and add it to the catalog under her name and role; it becomes her portrait. See [Catalog](app-catalog.md).
 2. `0:17` **Give her the walk.** From the sheet, add it to the catalog as Sii's walk.
@@ -78,7 +78,7 @@ A game is a folder: open one from **+ open**, under the title bar with the game 
 
 ### A board for a cast
 
-![Run 7, 77 seconds; the model's answers are sped up](../assets/guide/a-board-for-a-cast.mp4)
+![Run 7, 77 seconds; the model's answers are sped up](../media/a-board-for-a-cast.mp4)
 
 1. `0:00` **One character first.** In a new game, ask the board's chat for one character: a note on who they are, one on what they wear, a palette, and a group named after them. See [Board](app-board.md).
 2. `0:06` **Then the next, one message each.** A message per character keeps each one's things in their own group. Ask for each group beside the last one, so the cast reads as a row.
@@ -92,7 +92,7 @@ A game is a folder: open one from **+ open**, under the title bar with the game 
 
 ### On the edit page
 
-![Run 8, 85 seconds; the background removal is sped up](../assets/guide/on-the-edit-page.mp4)
+![Run 8, 85 seconds; the background removal is sped up](../media/on-the-edit-page.mp4)
 
 1. `0:00` **Open edit on a set.** On compose, choose the frame set and press **edit**: its picks, one frame at a time, with the tools on the left, the layers beside them and the tabs on the right. See [Edit](app-edit.md).
 2. `0:12` **Compare methods.** On the background tab, **compare methods…** keys the frame with every method at once, side by side; **use this** takes one. A method that cannot key the frame says why (here checker, since the frames were never on a checkerboard).

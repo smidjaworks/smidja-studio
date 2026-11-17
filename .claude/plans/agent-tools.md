@@ -254,7 +254,7 @@ New modules. Each goes in a list of `tests/core/test_boundaries.py`, with `affec
 - `docs/spec/sections/board.md`: State, Routes, Code map, Decisions (2026-11-05, the canvas
   link).
 - `docs/spec/model-prompts.md` (the new group), `docs/spec/errors.md` (if it lists codes).
-- `site/docs-src/app-board.md`: *Talk to the board* section; run `python site/build-docs.py`.
+- `docs/guide/src/app-board.md`: *Talk to the board* section; run `python docs/guide/build.py`.
 - `AGENTS.md`: the tree loses `schemas/workbench-mcp`; the dependencies bullet says the relay
   takes no lib and that the tools are the server's.
 - `apps/workbench-mcp/README.md`.

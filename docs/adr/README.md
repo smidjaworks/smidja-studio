@@ -8,3 +8,4 @@ rejected, and is not edited afterwards except to mark it *superseded* by a later
 | -------------------------------------------------- | --------------------------------------------------------------------------------------------------- | -------- |
 | [0001](0001-agent-loop-on-pydantic-ai.md)          | Agents on PydanticAI (loop and providers' formats), with sessions, token usage and web search       | accepted |
 | [0002](0002-uploads-checked-by-workbench-files.md) | Files handed in are checked by one library, `workbench-files`, their content sniffed with puremagic | accepted |
+| [0003](0003-one-guide-in-docs-guide.md)            | The guide has one source, `docs/guide/`; the site keeps a generated copy, the app serves its build  | accepted |

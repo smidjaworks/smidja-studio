@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Animate · Smidja Studio docs</title>
+  <meta name="theme-color" content="#2A2226">
+  <link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<!-- Written by docs/guide/build.py; edit the markdown it is made from, then run it. -->
+
+<header class="bar">
+  <nav class="wrap" aria-label="Site">
+    <a class="brand" href="../index.html"><img src="../assets/logo.svg" alt="">smidja studio</a>
+    <div class="links">
+      <a href="index.html">Docs</a>
+      <a href="guide.html">Guide</a>
+      <a href="examples.html">Examples</a>
+    </div>
+    <div class="spacer"></div>
+    <a class="btn small primary" href="https://github.com/ppincak/smidja-studio">github ↗</a>
+  </nav>
+</header>
+
+<div class="wrap docs">
+  <details class="side" id="side">
+    <summary>Contents</summary>
+    <nav aria-label="Docs">
+<a class="guide-link" href="guide.html"><span class="pixel">guide →</span><small>9 runs · 8 min · start here</small></a>
+<ul class="side-list">
+<li><a href="index.html">Overview</a></li>
+</ul>
+<p class="side-head">Make</p><ul class="side-list">
+<li><a href="app-board.html">Board</a></li>
+<li><a href="app-recipes.html">Recipes</a></li>
+<li><a href="app-generate.html">Generate</a></li>
+<li><a href="app-build.html">Compose</a><ul class="side-sub"><li><a href="app-pick.html">Pick</a></li><li><a href="app-edit.html">Edit</a></li><li><a href="app-pack.html">Sheet</a></li><li><a href="app-animate.html" aria-current="page">Animate</a><ul class="toc"><li class="lvl2"><a href="#what-you-can-do">What you can do</a></li></ul></li><li><a href="app-compose.html">Scene</a></li></ul></li>
+</ul>
+<p class="side-head">Kept</p><ul class="side-list">
+<li><a href="app-assets.html">Assets</a></li>
+<li><a href="app-framesets.html">Frame sets</a></li>
+<li><a href="app-prompts.html">Prompts</a></li>
+</ul>
+<p class="side-head">Plan</p><ul class="side-list">
+<li><a href="app-catalog.html">Catalog</a></li>
+<li><a href="app-level.html">Levels</a></li>
+<li><a href="app-story.html">Story</a></li>
+<li><a href="app-game.html">Game</a><ul class="side-sub"><li><a href="app-disk.html">Disk</a></li></ul></li>
+</ul>
+<p class="side-head">Around the app</p><ul class="side-list">
+<li><a href="app-shell.html">Shell</a></li>
+<li><a href="app-pickers.html">Pickers</a></li>
+<li><a href="app-log.html">Log</a></li>
+</ul>
+<details class="side-fold"><summary>9 command-line tools</summary><ul class="side-list">
+<li><a href="tool-prompt-forge.html">prompt-forge</a></li>
+<li><a href="tool-comfy-batch.html">comfy-batch</a></li>
+<li><a href="tool-contact-sheet.html">contact-sheet</a></li>
+<li><a href="tool-frame-extractor.html">frame-extractor</a></li>
+<li><a href="tool-frame-picker.html">frame-picker</a></li>
+<li><a href="tool-background-remover.html">background-remover</a></li>
+<li><a href="tool-sprite-packer.html">sprite-packer</a></li>
+<li><a href="tool-animation-builder.html">animation-builder</a></li>
+<li><a href="tool-palette-extractor.html">palette-extractor</a></li>
+</ul></details>
+<ul class="side-list side-last">
+<li><a href="examples.html">Examples <small>real runs</small></a></li>
+</ul>
+    </nav>
+  </details>
+  <main class="doc">
+<h1 id="animate">Animate</h1>
+<p class="note">Full detail: <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/spec/sections/animate.md">the section spec</a>.</p>
+<p>A saved sheet holds named animations (idle, run, attack), each with its own frames and timing, like Godot's SpriteFrames or Aseprite's tags. They are stored in the sheet's atlas, and the engine files are rewritten to include them.</p>
+<h2 id="what-you-can-do">What you can do</h2>
+<ul>
+<li>Add, duplicate, rename and remove animations. Unsaved changes are marked with a • and survive a reload of the page; they are gone when the app's tab is closed. A new animation starts on every frame of the sheet, or, when other sets share the sheet, on this set's own frames.</li>
+<li>Drag an animation by its grip to put the list in another order (or <strong>alt+↑</strong> / <strong>alt+↓</strong> on the focused one). The order is saved in the sheet.</li>
+<li>The switch over the sheet strip says what a click does. On <strong>frames</strong>, click frames to put them in or take them out; <strong>+</strong> and <strong>-</strong> repeat a frame. Drag a frame (or press <strong>alt+←</strong> / <strong>alt+→</strong> on it) to play the frames in another order than the sheet's; the line under the strip says the order.</li>
+<li>Play a stretch of frames more than once: on <strong>runs</strong>, click the first frame and then the last (or, on frames, shift-click them, right-click, and choose <strong>play 3 – 6 more than once</strong>). Set ×2, ×3, ×4 in the row under the strip, or type runs in the <strong>runs</strong> field (<code>3-6x3, 8x2</code>). On runs, click a run's outline to pick it again; <strong>take the run off</strong> in its row removes it, and <strong>Esc</strong> lets go.</li>
+<li>Loop a stretch <strong>until the game says</strong> (a jump's hang): the player loops it until you press <strong>play the end</strong>. Saved, it becomes three animations, <code>jump_start</code>, <code>jump_loop</code> and <code>jump_end</code>, which the list shows as one; the game plays the loop and then the end when it moves on. Type it as <code>4-6x0</code>.</li>
+<li>Timing: fps or per-frame durations, holds (<code>last=400, 5-8=200</code>), loop count, reverse, boomerang.</li>
+<li>Play it with the row under the picture: a frame back, play or pause (<strong>space</strong>), a frame on, and the frame it is on. The same row sets the <strong>speed</strong> (½×, 1×, 2×: only how fast it plays here), the <strong>zoom</strong>, the <strong>onion skin</strong> (the frame before, faint, under this one), the <strong>pixel grid</strong> and what is <strong>behind</strong> it: a checker, dark or light. The scene has the same row.</li>
+<li>See what plays under the player: a <strong>timeline</strong>, each frame as wide as it lasts, with runs tinted and labelled, or the <strong>pictures</strong> in the order they play, each pass of a run in its own group. Drag the playhead or click anywhere to go there; on runs, clicking a run's part picks that run. The numbers played and the total time are written under it.</li>
+<li>Hold the frame on show longer: type its milliseconds in <strong>position 5 plays</strong>, or press <strong>×2</strong> or <strong>h</strong> to double it, <strong>shift+h</strong> to let it go. It is written into the holds field (<code>5=160</code>).</li>
+<li>Check the loop seam by playing the join between the last frame and the first.</li>
+<li>Write a gif, apng or webp preview file of an animation.</li>
+<li><strong>+ flip of "run"</strong> makes <code>run_left</code>: the same frames mirrored, left to right or up to down. It always plays at run's timing and changes when run does. The mirrored frames are added to the sheet, so every engine plays it as a normal animation.</li>
+</ul>
+<p>Nothing works here until the sheet has been saved once. Animations play the saved sheet: when the frames are edited after it was saved, a note says so until the sheet is saved again.</p>
+<p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/guide/src/app-animate.md"><code>docs/guide/src/app-animate.md</code></a>.</p>
+  </main>
+</div>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Smidja Studio · MIT · © 2026 ppincak</span>
+    <div class="spacer"></div>
+    <a href="../index.html">Home</a>
+    <a href="https://github.com/ppincak/smidja-studio">GitHub</a>
+    <a href="https://github.com/ppincak/smidja-studio/blob/main/CHANGELOG.md">Changelog</a>
+  </div>
+</footer>
+
+<script>
+  // The contents stay open beside the page on a wide screen; on a phone they fold above it.
+  const side = document.getElementById("side");
+  if (side && window.matchMedia("(min-width: 900px)").matches) side.open = true;
+</script>
+</body>
+</html>

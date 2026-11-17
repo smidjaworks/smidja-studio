@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Catalog · Smidja Studio docs</title>
+  <meta name="theme-color" content="#2A2226">
+  <link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<!-- Written by docs/guide/build.py; edit the markdown it is made from, then run it. -->
+
+<header class="bar">
+  <nav class="wrap" aria-label="Site">
+    <a class="brand" href="../index.html"><img src="../assets/logo.svg" alt="">smidja studio</a>
+    <div class="links">
+      <a href="index.html">Docs</a>
+      <a href="guide.html">Guide</a>
+      <a href="examples.html">Examples</a>
+    </div>
+    <div class="spacer"></div>
+    <a class="btn small primary" href="https://github.com/ppincak/smidja-studio">github ↗</a>
+  </nav>
+</header>
+
+<div class="wrap docs">
+  <details class="side" id="side">
+    <summary>Contents</summary>
+    <nav aria-label="Docs">
+<a class="guide-link" href="guide.html"><span class="pixel">guide →</span><small>9 runs · 8 min · start here</small></a>
+<ul class="side-list">
+<li><a href="index.html">Overview</a></li>
+</ul>
+<p class="side-head">Make</p><ul class="side-list">
+<li><a href="app-board.html">Board</a></li>
+<li><a href="app-recipes.html">Recipes</a></li>
+<li><a href="app-generate.html">Generate</a></li>
+<li><a href="app-build.html">Compose</a><ul class="side-sub"><li><a href="app-pick.html">Pick</a></li><li><a href="app-edit.html">Edit</a></li><li><a href="app-pack.html">Sheet</a></li><li><a href="app-animate.html">Animate</a></li><li><a href="app-compose.html">Scene</a></li></ul></li>
+</ul>
+<p class="side-head">Kept</p><ul class="side-list">
+<li><a href="app-assets.html">Assets</a></li>
+<li><a href="app-framesets.html">Frame sets</a></li>
+<li><a href="app-prompts.html">Prompts</a></li>
+</ul>
+<p class="side-head">Plan</p><ul class="side-list">
+<li><a href="app-catalog.html" aria-current="page">Catalog</a><ul class="toc"><li class="lvl2"><a href="#tabs">Tabs</a></li><li class="lvl2"><a href="#working-on-a-character">Working on a character</a></li><li class="lvl2"><a href="#game-export">Game export</a></li><li class="lvl2"><a href="#auto-tag-rules">Auto-tag rules</a></li></ul></li>
+<li><a href="app-level.html">Levels</a></li>
+<li><a href="app-story.html">Story</a></li>
+<li><a href="app-game.html">Game</a><ul class="side-sub"><li><a href="app-disk.html">Disk</a></li></ul></li>
+</ul>
+<p class="side-head">Around the app</p><ul class="side-list">
+<li><a href="app-shell.html">Shell</a></li>
+<li><a href="app-pickers.html">Pickers</a></li>
+<li><a href="app-log.html">Log</a></li>
+</ul>
+<details class="side-fold"><summary>9 command-line tools</summary><ul class="side-list">
+<li><a href="tool-prompt-forge.html">prompt-forge</a></li>
+<li><a href="tool-comfy-batch.html">comfy-batch</a></li>
+<li><a href="tool-contact-sheet.html">contact-sheet</a></li>
+<li><a href="tool-frame-extractor.html">frame-extractor</a></li>
+<li><a href="tool-frame-picker.html">frame-picker</a></li>
+<li><a href="tool-background-remover.html">background-remover</a></li>
+<li><a href="tool-sprite-packer.html">sprite-packer</a></li>
+<li><a href="tool-animation-builder.html">animation-builder</a></li>
+<li><a href="tool-palette-extractor.html">palette-extractor</a></li>
+</ul></details>
+<ul class="side-list side-last">
+<li><a href="examples.html">Examples <small>real runs</small></a></li>
+</ul>
+    </nav>
+  </details>
+  <main class="doc">
+<h1 id="catalog">Catalog</h1>
+<p class="note">Full detail: <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/spec/sections/catalog.md">the section spec</a>.</p>
+<p>What the game needs and how far along each part is: characters and their animations, backgrounds per area, props and other assets. Each game keeps its own catalog.</p>
+<h2 id="tabs">Tabs</h2>
+<ul>
+<li><strong>Coverage</strong>: characters down the side and animations across the top. Each cell shows its status per direction and how far it has got through the build steps (frames, picked, cutout, sheet, anim). Click a cell to edit it.</li>
+<li><strong>Characters</strong>: name, description, role, directions (1, 2, 4 or 8), standing height, portrait, references and tags. Fields you change wait for <strong>save</strong>: until then the form says <em>not saved</em>, the character's row carries a dot, and what you typed is kept while you look at another character, tab or place; <strong>revert</strong> puts the form back, and the browser asks before a reload would lose it. <strong>remove…</strong> first counts what goes with the character (its animation slots, scenes and sounds) and what is left without it (story steps, dialog lines, sprites placed in levels, cards on boards); removing an area counts its level and what was placed in it the same way, here and in levels. A character made on the idea board links back to it. Its views:
+<ul>
+<li><strong>sheets</strong>: each animation type and direction, with the sheet or file it plays.</li>
+<li><strong>scenes</strong>: composed scenes with their layers. A card plays its composed animation while you point at it; open it for a player with frame stepping, <strong>view…</strong> for the full player, and <strong>open in scene</strong> to go back to compose. Saving in compose offers to add the animation here as a scene.</li>
+<li><strong>story</strong>: where the story names the character. Each quest it is in with all of the quest's steps, the ones it is not in dimmed, and what it says, by dialog or by expression. <strong>open the quest</strong>, <strong>open the dialog</strong> and a click on a line go to that place in the <a href="app-story.html">Story</a>.</li>
+<li><strong>reel</strong>: every animation side by side on one floor at one scale, playing together. Animations whose height is off are marked.</li>
+<li><strong>sides</strong>: one animation from every direction the character faces, each placed where it faces: one floor for a side view, a square from above for top-down, a diamond for isometric (set under game › about). A missing side shows the opposite one mirrored, or offers <strong>assign animation…</strong>; <strong>make the missing sides…</strong> opens the slot that makes them.</li>
+<li><strong>sounds</strong>: one row per action, each animation and each voice line (<em>greet</em>, <em>win</em>), with its sounds. <strong>add…</strong> takes files from disk, tracks from the assets, or <strong>generate…</strong>, which opens a generate tab with a prompt made from the character's description and the action; pick an audio pipeline there. <strong>missing</strong> shows the actions with no sound yet.</li>
+</ul></li>
+<li><strong>Line-up</strong>: every character side by side, to check heights and pace. Show one animation with a height ruler and a table, or every animation in a grid. <strong>set from file</strong> saves the measured height as the character's standing height.</li>
+<li><strong>Backgrounds</strong>: areas down the side, layers across the top. Variants (night, rain) get their own rows.</li>
+<li><strong>Assets</strong>: everything else, in an editable tree of types (Sprite &gt; Prop &gt; Furniture).</li>
+<li><strong>Gaps</strong>: everything not approved yet, blockers first. Copy it as Markdown or CSV to hand to an artist.</li>
+<li><strong>Setup</strong>: animation types, requirement templates, layer presets, auto-tag rules, and backup and restore.</li>
+</ul>
+<h2 id="working-on-a-character">Working on a character</h2>
+<ul>
+<li><strong>Add references</strong> from the board, renders, the assets, frame sets or a file. A star makes one the portrait.</li>
+<li><strong>Make ▾</strong> beside the portrait has what any picture's menu has (see <a href="app-assets.html">Assets</a>, make from this picture): <strong>edit with a pipeline…</strong>; <strong>missing directions…</strong>, with the moves that lack sides under it, which opens the first of them; <strong>change view…</strong> renders the portrait from other sides and adds the views you pick as references (not yet tried on a real ComfyUI); <strong>make moves…</strong> makes the moves the character still owes, a clip each, onto one sheet assigned to it (see <a href="app-assets.html">Assets</a>, make moves).</li>
+<li><strong>Sounds on an animation</strong>: open its cell and add sounds under the frames. Type the frame a sound starts on and a tick marks it on the strip; several sounds on one frame are takes the game picks between.</li>
+<li><strong>Make the missing directions</strong>: mirror an existing direction, or render a new view and a clip from it. Tick the view to use; a click enlarges it.</li>
+<li><strong>Assign to the catalog</strong>: put a kept sheet's animation on a character's animation type for the chosen directions. A new character, asset or background can also be made from pictures in the <a href="app-assets.html">Assets</a> (<strong>add to the catalog</strong>), or from the idea board.</li>
+<li>Click a sprite in the reel or line-up for a player with frame stepping, onion skin and the pixel grid. <strong>open in scene</strong> opens it in compose.</li>
+</ul>
+<h2 id="game-export">Game export</h2>
+<p>Writes the approved animations (or, if you choose, those to review too with <strong>+ to review</strong>, or <strong>all</strong>) into your game's folder for Godot, Unity or plain files, with an optional <code>assets.json</code> manifest. The right side shows exactly what will be written. Sheets whose height drifts are held back. A file you changed in the game is kept unless you choose to replace it.</p>
+<h2 id="auto-tag-rules">Auto-tag rules</h2>
+<p>Rules like "prompt contains fox → tag fox" run when a render is kept. They only add tags.</p>
+<p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/guide/src/app-catalog.md"><code>docs/guide/src/app-catalog.md</code></a>.</p>
+  </main>
+</div>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Smidja Studio · MIT · © 2026 ppincak</span>
+    <div class="spacer"></div>
+    <a href="../index.html">Home</a>
+    <a href="https://github.com/ppincak/smidja-studio">GitHub</a>
+    <a href="https://github.com/ppincak/smidja-studio/blob/main/CHANGELOG.md">Changelog</a>
+  </div>
+</footer>
+
+<script>
+  // The contents stay open beside the page on a wide screen; on a phone they fold above it.
+  const side = document.getElementById("side");
+  if (side && window.matchMedia("(min-width: 900px)").matches) side.open = true;
+</script>
+</body>
+</html>
