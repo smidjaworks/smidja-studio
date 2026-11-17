@@ -192,6 +192,14 @@ def test_a_read_asked_twice_with_nothing_changed_is_refused_the_second_time():
     assert "above" in told(model, "c1")
 
 
+def test_a_refused_write_between_two_reads_changed_nothing_to_read_again():
+    calls = [Call("c0", "read"), Call("c1", "add", {"text": "a"}), Call("c2", "read")]
+    model = Model(Reply("", calls), Reply("done"))
+    turn = run_turn(model, table(["x", "y", "z"]), start())  # full: the add is refused
+    assert [row["status"] for row in turn.calls] == ["done", "refused", "refused"]
+    assert turn.calls[2]["error"]["code"] == "agent.repeated_call"
+
+
 class Stops(Watcher):
     """Hears every row, and stops the turn once ``after`` calls were made."""
 

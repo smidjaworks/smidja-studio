@@ -106,7 +106,8 @@ turn.text, turn.calls, turn.stopped, turn.limited
   (`Words.limited`) and the model is asked once more, for its last words: a call it still asks is
   not run. After a stop it is not asked again.
 - A tool marked `readOnlyHint` asked the same thing twice in a turn, with no other tool run
-  between, is refused (`agent.repeated_call`): its answer is already before the model.
+  between (a refused call ran nothing, so it does not count), is refused
+  (`agent.repeated_call`): its answer is already before the model.
 - `Table(pictures=True)` sends a tool's image to the model as an image, in its provider's form;
   without it the model reads the tool's words only (a model that cannot see).
 - `turn.usage` is what the turn used (`Usage`: requests, tokens in and out, cache reads,
