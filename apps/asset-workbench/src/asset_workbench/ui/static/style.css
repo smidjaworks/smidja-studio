@@ -3412,10 +3412,14 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .rot-head { font-size: 10.5px; letter-spacing: .07em; text-transform: uppercase; color: var(--text-tertiary); }
 .rot-field textarea { resize: vertical; }
 .rot-field input { width: 100%; box-sizing: border-box; }
-.rot-knobs { display: flex; flex-direction: column; gap: 12px; padding-top: 14px; border-top: 1px solid var(--border-subtle); }
+/* Change view's form takes its captions from the fields themselves (Select, TextArea, TextField),
+   each over its box as a variant's are. */
+.rot-form > .knob { flex-direction: column; align-items: stretch; gap: 6px; }
+.rot-form > .knob input { width: 100%; box-sizing: border-box; }
+.rot-form > label.field { margin: 0; }
+.rot-form textarea { width: 100%; box-sizing: border-box; resize: vertical; }
+.rot-form .fseg { align-self: flex-start; }
 .rot-knob { display: flex; align-items: center; gap: 12px; }
-.rot-knobs .fseg { align-self: flex-start; }
-.rot-seed { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 /* Render options (shared/render_options.tsx): one fold in every maker, its knobs in a column. */
 .ropt > .fold-body { display: flex; flex-direction: column; gap: 10px; padding-top: 8px; }
 .ropt-seeds { display: flex; align-items: center; gap: 12px; }

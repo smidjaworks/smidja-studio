@@ -4,7 +4,7 @@
 // pipeline, change view, make moves and a frame set's edit. Folded, its bar says what is set, so
 // the dialog stays about the words. A maker passes only the knobs it has (clips are not snapped);
 // what is its own (what is not wanted, in make moves) goes in as children, under the ticks.
-// A variant and edit with a pipeline also pass generate's knobs (`knobs`, edit_knobs.tsx), drawn
+// A variant, edit with a pipeline and change view also pass generate's knobs (`knobs`, edit_knobs.tsx), drawn
 // under the seeds and said in the bar after the seed.
 //
 // The values stay each maker's own preferences; whether the fold is open is one choice for all.

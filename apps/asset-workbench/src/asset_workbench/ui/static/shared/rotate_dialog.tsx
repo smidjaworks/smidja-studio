@@ -26,13 +26,15 @@ import { usePref } from "../lib/prefs.js";
 import { isSeedChoice } from "./render_options.js";
 import { t } from "../lib/i18n.js";
 import { useWorkflowPref, useWorkflows } from "./edit_workflows.js";
+import { useEditKnobs } from "./edit_knobs.js";
 import { ROTATE, canClip, newSession } from "./rotate_model.js";
 import type { RotateCharacter, RotateSession, RotateSource } from "./rotate_model.js";
 import { AskBody, AskFoot } from "./rotate_ask.js";
 import { ClipsBody, ClipsFoot, LandingBody, LandingFoot, PickBody, PickFoot } from "./rotate_pick.js";
 
 
-// The pipelines and the remembered knobs: how many seeds, from the picture's own, the enhancer, snap.
+// The pipelines and the remembered knobs: how many seeds, from the picture's own, the enhancer,
+// snap, generate's knobs.
 function useRotateKnobs() {
   const workflows = useWorkflows();
   const [workflow, setWorkflow] = useWorkflowPref("rotate.workflow", workflows, canEdit);
@@ -43,10 +45,13 @@ function useRotateKnobs() {
   // A prompt enhancer (an LLM rewriting the instruction before every picture) is the slow part
   // of a Qwen edit; skipped, the instruction goes to the model as written.
   const [skipEnhancer, setSkipEnhancer] = usePref("rotate.skip_enhancer", true);
+  // Generate's knobs, as a variant has them: the size, the seed strategy (`rotate.strategy`) and
+  // the pipeline's optional parameters.
+  const editKnobs = useEditKnobs(workflow, "rotate");
   const [clipWorkflow, setClipWorkflow] = useWorkflowPref("rotate.clip_workflow", workflows, canClip);
   return {
     workflows, workflow, setWorkflow, seeds, setSeeds, snap, setSnap, sameSeed, setSameSeed, skipEnhancer, setSkipEnhancer,
-    clipWorkflow, setClipWorkflow,
+    editKnobs, clipWorkflow, setClipWorkflow,
   };
 }
 

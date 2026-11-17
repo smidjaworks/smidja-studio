@@ -7,6 +7,7 @@ import { openDialog } from "../state/dialog_sessions.js";
 import { SNAP_COLOURS } from "./edit_render.js";
 import { SIDES, stillText, viewOf, viewText } from "./views.js";
 import type { Workflow } from "./pipelines_model.js";
+import type { KnobsBody } from "./edit_knobs.js";
 
 // The dialog's kind among the dialog sessions (state/dialog_sessions.ts); a picture's session is
 // `rotate:<its key>`.
@@ -97,12 +98,14 @@ export const facing = (session: RotateSession, faces: string): Partial<RotateSes
 export const tagsOf = (id: string, character: RotateCharacter | null): string[] =>
   ["rotate", sideLabel(id), ...(character ? [character.name] : [])];
 
-type ViewKnobs = { workflow: string; seeds: number; fromSeed: boolean; isEnhanced: boolean; skipEnhancer: boolean; snap: boolean };
+// `edit` is generate's knobs as the body takes them (edit_knobs.tsx `knobsBody`): the size, the
+// seed strategy and the changed parameters, the same a variant sends.
+type ViewKnobs = { workflow: string; seeds: number; fromSeed: boolean; isEnhanced: boolean; skipEnhancer: boolean; snap: boolean; edit: KnobsBody };
 
 // The edit render of one side.
 export function viewBody(source: RotateSource, image: string, side: AskedSide, knobs: ViewKnobs, character: RotateCharacter | null) {
   return {
-    workflow: knobs.workflow, images: [image], instruction: side.instruction, seeds: knobs.seeds,
+    workflow: knobs.workflow, images: [image], instruction: side.instruction, seeds: knobs.seeds, ...knobs.edit,
     ...(knobs.fromSeed ? { seed: source.seed } : {}),
     ...(knobs.isEnhanced && knobs.skipEnhancer ? { skip_enhancer: true } : {}),
     ...(knobs.snap ? { snap: SNAP_COLOURS } : {}),

@@ -477,6 +477,11 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Changed
 
+- **Change view has a variant's render options (2026-11-17).** Its render options now carry the
+  size (*as the source* unless typed), the seed strategy (`rotate.strategy`) and the pipeline's
+  own parameters, sent with every side as a variant sends them (one hook, `useEditKnobs`, for
+  both). Its form is in a variant's order: the pipeline first, each saying how many pictures it
+  takes, then the sides' words, then the render options; the fields carry their own captions.
 - **A clip's seek bar is a plain bar that shows the frame pointed at (2026-11-16).** The clip
   viewer's seek bar was a strip of ten frame thumbnails; it is now a plain bar, the part played
   lit, with the range's shading, its drag ends and `[` `]` working as before. Pointing at it
