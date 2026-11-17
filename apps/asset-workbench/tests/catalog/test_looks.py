@@ -101,7 +101,7 @@ def test_the_migration_keeps_every_scene_layers_slot_and_goes_back(tmp_path):
     engine = open_engine(tmp_path / "c.sqlite3")
     try:
         with engine.begin() as connection:
-            command.upgrade(_config(connection), "0024")
+            command.upgrade(_config(connection), "0026")
             idle = seed.anim_types()[0]["id"]
             for sql in (
                 "INSERT INTO characters (id, name, description, role, directions, artist, license,"
@@ -123,7 +123,7 @@ def test_the_migration_keeps_every_scene_layers_slot_and_goes_back(tmp_path):
             assert connection.execute(sa.text("SELECT count(*) FROM item_slots")).scalar() == 7
             assert connection.execute(sa.text("SELECT count(*) FROM animations")).scalar() == 1
         with engine.begin() as connection:
-            command.downgrade(_config(connection), "0024")
+            command.downgrade(_config(connection), "0026")
         with engine.connect() as connection:
             assert connection.execute(sa.text(layer)).scalar() == "a1"
             names = sa.inspect(connection).get_table_names()

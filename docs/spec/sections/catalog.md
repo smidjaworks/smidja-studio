@@ -222,7 +222,7 @@ chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in th
   status of that layer in that area, in the same grid as the matrix. A layer preset applied to an
   area makes one background to draw per layer; layers can be added one by one; variants (night, rain)
   are rows of their own and a cell shows the lowest.
-- **Looks** (a character's view, after *details*; `looks.tsx`, looks canvas 2026-11-17, L1a, L3, L5):
+- **Looks** (a character's view, after *gallery*; `looks.tsx`, looks canvas 2026-11-17, L1a, L3, L5):
   the same character holding or wearing other things, sharing her animations (a different body or
   palette is a variant, a character of its own). Left, her looks: *the base* first (*default* when
   no look is), each look's picture, name and *N attached · N drawn in*, *a new look…*, and the hint
