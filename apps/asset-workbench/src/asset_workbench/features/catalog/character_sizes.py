@@ -15,7 +15,7 @@ from pathlib import Path
 from PIL import Image
 
 from sprite_workbench.size import Measure, measure, median_height
-from sprite_workbench.web.errors import Missing
+from sprite_workbench.web.errors import Invalid, Missing
 
 from ... import frameset
 from ...services.registry import Registry
@@ -140,3 +140,46 @@ def standing_for(snapshot: dict, project_path: str, set_name: str | None) -> dic
                 "height": character["effective_height"],
             }
     return none
+
+
+def portrait_height(snapshot: dict, character_id: str, entry_of) -> dict:
+    """How tall the character stands in its portrait, in the portrait's pixels: its silhouette's
+    box (``size.measure``: the picture's own cut, else a default background cut). For a character
+    with no frame sets yet, the standing height to start from.
+
+    Missing when there is no such character or its picture is gone; Invalid when it has no
+    portrait from the library or nothing stands out of the picture's background.
+    """
+    character = next((c for c in snapshot["characters"] if c["id"] == character_id), None)
+    if character is None:
+        raise Missing("character.missing", "no character {id}", id=character_id)
+    portrait = character.get("portrait") or {}
+    if portrait.get("kind") != "library":
+        raise Invalid(
+            "catalog.no_portrait",
+            "{name} has no portrait from the assets to measure",
+            name=character["name"],
+        )
+    entry = entry_of(portrait["ref"])
+    if entry is None or not entry.get("file"):
+        raise Missing(
+            "library.image_missing", "no such image in the library: {id}", id=portrait["ref"]
+        )
+    try:
+        with Image.open(Path(entry["file"])) as image:
+            found = measure(image, max_side=1024)
+            size = image.size
+    except OSError:
+        raise Missing(
+            "library.image_missing", "no such image in the library: {id}", id=portrait["ref"]
+        ) from None
+    if not found.height:
+        raise Invalid(
+            "catalog.portrait_not_measured",
+            "nothing stands out of the portrait's background to measure",
+        )
+    return {
+        "height": found.height,
+        "width": found.width,
+        "picture": {"width": size[0], "height": size[1]},
+    }

@@ -244,6 +244,8 @@ CODES: dict[str, tuple[str, ...]] = {
     "coverage.status_unknown": ("allowed",),
     "catalog.no_images": (),
     "catalog.portrait_not_chosen": (),
+    "catalog.no_portrait": ("name",),
+    "catalog.portrait_not_measured": (),
     "library.image_missing": ("id",),
     "catalog.link_malformed": ("kinds",),
     "catalog.link_no_project": (),

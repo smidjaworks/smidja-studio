@@ -1,0 +1,30 @@
+get:
+  tags:
+  - Catalog
+  summary: How tall a character stands in its portrait
+  description: >-
+    The character's portrait (a picture of the assets) measured with the same character box edit
+    uses: its own cut when it has one, else a default background cut. A standing height to start
+    from for a character no frame set is linked to yet. 400 `catalog.no_portrait` when it has no
+    portrait from the assets, `catalog.portrait_not_measured` when nothing stands out of the
+    background.
+  operationId: getCharacterPortraitHeight
+  parameters:
+  - name: character_id
+    in: path
+    required: true
+    schema:
+      type: string
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/catalog.yaml#/PortraitHeight
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/CatalogUnreadable

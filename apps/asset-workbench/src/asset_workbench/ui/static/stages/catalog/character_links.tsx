@@ -10,6 +10,7 @@ import { RemoveDialog } from "../../shared/remove_dialog.js";
 import { Thumb } from "../../shared/thumb.js";
 import * as api from "../../lib/api.js";
 import { ReferencesDialog } from "./references_dialog.js";
+import { CatFold } from "./cat_fold.js";
 import { linkThumb, useLibrary } from "./portrait.js";
 import { drawnFrom } from "../../shared/character_refs.js";
 import type { Act, CatalogLink, Character, OpenBoard } from "./state.js";
@@ -36,8 +37,8 @@ export function References({ character, act, onGallery }: ReferencesProps): JSX.
   const classOf = (link: CatalogLink) =>
     "cat-ref" + (character.portrait && sameLink(link, character.portrait) ? " portrait" : "") + (link.ok === false ? " broken" : "");
   return (
-    <div class="cat-section">
-      <div class="cat-row"><h3>{t("references")}</h3>
+    <CatFold id="references" title={t("references")} summary={refs.length ? tn(refs.length, "{n} picture", "{n} pictures") : t("none yet")}>
+      <div class="cat-row">
         <span class="hint">{refs.length === 0 ? t("none yet") : t("the pictures it is drawn from, in order")}</span>
         <span class="grow"></span>
         {onGallery && <button type="button" class="btn text small" onClick={onGallery}>{t("gallery →")}</button>}</div>
@@ -54,7 +55,7 @@ export function References({ character, act, onGallery }: ReferencesProps): JSX.
       {removing && <RemoveDialog what={t("this reference")} kind={t("reference")}
         stays={t("The picture stays where it is; only its link to this character goes.")}
         onConfirm={() => write(all.filter((other) => other !== removing), t("removed a reference"))} onClose={() => setRemoving(null)} />}
-    </div>
+    </CatFold>
   );
 }
 
@@ -72,15 +73,16 @@ export function FromBoard({ character, act, onOpenBoard }: FromBoardProps): JSX.
     act(api.catalog.characters.save({ id: character.id, boards: next.map(({ project, board_id, item_ids }) => ({ project, board_id, item_ids })) }), message);
   const linkable = (boards || []).filter((b) => !links.some((l) => l.here && l.board_id === b.id));
   return (
-    <div class="cat-section cat-boards">
-      <div class="cat-row"><h3>{t("from the board")}</h3>
+    <CatFold id="boards" className="cat-boards" title={t("from the board")}
+      summary={links.length ? tn(links.length, "{n} board", "{n} boards") : t("not linked to a board")}>
+      <div class="cat-row">
         <span class="hint">{links.length === 0 ? t("not linked to a board") : t("the board it was made on, and its things there")}</span></div>
       {links.map((link) => <BoardLink key={link.project + link.board_id} link={link} onOpenBoard={onOpenBoard}
         onUnlink={() => write(links.filter((other) => other !== link), t("unlinked the board"))} />)}
       {linkable.length > 0 && <SelectBox label={t("link a board")} placeholder={t("link a board…")} value=""
         options={linkable.map((b) => ({ value: b.id, label: b.name, detail: tn(b.things, "{n} thing", "{n} things") }))}
         onChange={(e) => write([...links, { project: null, board_id: e.currentTarget.value, item_ids: [] }], t("linked the board"))} />}
-    </div>
+    </CatFold>
   );
 }
 

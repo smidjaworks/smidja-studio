@@ -592,4 +592,13 @@ export default {
   "assets.json says which animations a variation takes from the base": "assets.json říká, které animace variace přebírá ze základu",
   "the base's, copied": "základu, zkopírováno",
   "followed by {names}": "přebírá {names}",
+  // a character's folds and measuring its portrait
+  "{filled} of {slots} slots filled": "obsazeno {filled} z {slots} slotů",
+  "no item slots": "žádné sloty na předměty",
+  "{n} boards": { one: "{n} nástěnka", few: "{n} nástěnky", other: "{n} nástěnek" },
+  "measure the portrait": "změřit portrét",
+  "measuring…": "měří se…",
+  "set the standing height to how tall it stands in its portrait": "nastavit výšku postoje podle toho, jak vysoko stojí na svém portrétu",
+  "give it a portrait from the assets first": "nejdřív mu dej portrét z assetů",
+  "stands {n} px tall in its portrait": "na portrétu stojí {n} px vysoko",
 };
