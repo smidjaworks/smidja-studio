@@ -888,6 +888,47 @@ def test_a_characters_reference_is_found_in_the_catalog_and_put_on_the_board(wor
     assert item["source"] == {"kind": "library", "ref": refs[0]}
 
 
+def test_two_characters_are_tied_in_the_catalog_and_tied_again_changes_the_tie(workbench):
+    ids = []
+    for name in ("Ember Matron", "Fire Mage"):
+        _, made = post_json(workbench.base, "/catalog/characters/save", {"name": name})
+        ids.append(made["id"])
+    matron, mage = ids
+
+    tied = _call(
+        workbench.base,
+        "relate_characters",
+        {"from": matron, "to": mage, "kind": "family", "label": "mother"},
+    )
+    assert tied["result"]["changed"] is False and tied["result"]["both_ways"] is False
+    assert f'{matron} is {mage}\'s "mother" (family, one way)' in tied["text"]
+    again = _call(
+        workbench.base,
+        "relate_characters",
+        {"from": mage, "to": matron, "kind": "family", "label": "mother", "both_ways": True},
+    )
+    # The tie the two had, changed; it still reads from the mother.
+    assert again["result"]["id"] == tied["result"]["id"] and again["result"]["changed"] is True
+    [kept] = get_json(workbench.base, "/catalog.json")["character_relations"]
+    assert (kept["from_id"], kept["to_id"], kept["mutual"]) == (matron, mage, True)
+
+    status, body = post_json(
+        workbench.base,
+        "/agent/tools/relate_characters",
+        {"from": mage, "to": mage, "kind": "friend"},
+    )
+    assert status == 400 and body["code"] == "relation.same_ends"
+
+
+def test_a_tie_is_never_proposed():
+    refused(
+        "relation.ask_first",
+        Board().call,
+        "relate_characters",
+        **{"from": "c1", "to": "c2", "kind": "rival"},
+    )
+
+
 def test_a_bad_call_over_http_is_the_one_error_shape(workbench):
     status, body = post_json(workbench.base, "/agent/tools/add_note", {"text": 5})
     assert status == 400 and body["code"] == "agent.bad_args" and body["errors"]

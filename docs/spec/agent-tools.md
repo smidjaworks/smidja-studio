@@ -120,6 +120,16 @@ flowchart LR
   `read_board` reads it as `character c3: "Ember" (catalog 12)`. The catalog's link back to
   the board is the page's to keep ([board](sections/board.md)), so it appears when a page
   shows that board.
+- **A tie between two characters.** `relate_characters` (2026-11-17) writes the catalog, the one
+  tool that does: a tie from one character to another by their ids (`from`, `to`), its `kind`
+  (family, friend, ally, rival, enemy, mentor, serves, other), a `label` that finishes "from is
+  to's ...", `both_ways` and a `note` ([catalog](catalog.md#relationships)). Two characters that
+  already have a tie that way (or one both ways) get it changed, not doubled (`changed: true`).
+  Nothing goes on a board: a board shows the tie between the two cards by itself. It registers
+  with the board's part, since its caller is the open game; a proposed turn (ask first, a web
+  line) is not offered it, and a call is refused (`relation.ask_first`), as `run_recipe` is: the
+  catalog has no scratch copy. A tie to oneself is `relation.same_ends`, an unknown id
+  `catalog.missing`.
 - **The catalog's characters.** `list_characters` (2026-11-13) names the open game's
   catalog characters (`board_characters.listed`): each one's id, name, role and the first
   160 characters of its description, with the pictures it is drawn from: its `portrait`,

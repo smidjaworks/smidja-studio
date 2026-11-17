@@ -1,5 +1,6 @@
 """The board tools for the catalog's characters: who the open game has, and the pictures each is
-drawn from, named by the ids ``add_picture`` takes; and a character's card put on a board."""
+drawn from, named by the ids ``add_picture`` takes; a character's card put on a board; and a tie
+between two characters, kept in the catalog (the board shows it between their cards)."""
 
 from __future__ import annotations
 
@@ -65,3 +66,25 @@ def add_character(args: dict, caller: Caller) -> Answer:
         "name": found["name"],
     }
     return add(target, board, item, args.get("group"), args.get("near"))
+
+
+# The tool a proposed turn is not offered: a tie is kept in the catalog at once.
+TIES = "relate_characters"
+
+
+def _tie_fields(args: dict) -> dict[str, object]:
+    """The tool's words as the catalog's: ``from`` and ``to`` are the ends, ``both_ways`` mutual."""
+    fields: dict[str, object] = {"from_id": args["from"], "to_id": args["to"], "kind": args["kind"]}
+    for said, kept in (("label", "label"), ("both_ways", "mutual"), ("note", "note")):
+        if said in args:
+            fields[kept] = args[said]
+    return fields
+
+
+def relate_characters(args: dict, caller: Caller) -> Answer:
+    """Tie two catalog characters (``from`` is ``to``'s ``label``), or change their tie."""
+    tie = boards_of(caller).relate_characters(_tie_fields(args))
+    way = "both ways" if tie["both_ways"] else "one way"
+    said = "changed" if tie["changed"] else "made"
+    reads = f'{tie["from"]} is {tie["to"]}\'s "{tie["label"]}"'
+    return Answer(dict(tie), text=f"tie {tie['id']} {said}: {reads} ({tie['kind']}, {way})")

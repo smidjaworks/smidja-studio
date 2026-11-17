@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import itertools
 import threading
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -19,9 +20,11 @@ from workbench_sync import Batch, Op, OpError, Shape, apply, validate
 from ....agent_tools import FILES, Caller
 from ....board import as_board, clean, sync_refusal, synced
 from ....board_shapes import BoardDoc, Source
+from ....services.catalog_database import for_project
 from ....services.gallery_service import GalleryService
 from ....studio import Studio
 from .. import board_characters, board_pictures
+from ..board_characters import Related
 
 # Each client's batches are numbered in the order sent: the store takes a (client, seq) it has
 # seen as a resend and answers it without applying it again.
@@ -119,6 +122,11 @@ class Live:
     def characters(self) -> list[board_characters.Character]:
         return board_characters.listed(self.studio, self.gallery)
 
+    def relate_characters(self, data: Mapping[str, object]) -> Related:
+        """A tie between two of the game's characters, kept in its catalog at once."""
+        with for_project(self.studio.folder).writing() as session:
+            return board_characters.related(session, data)
+
 
 _SHAPE = Shape(("items", "edges"), synced)
 
@@ -191,3 +199,10 @@ class Scratch:
 
     def characters(self) -> list[board_characters.Character]:
         return self.live.characters()
+
+    def relate_characters(self, data: Mapping[str, object]) -> Related:
+        raise Invalid(
+            "relation.ask_first",
+            "a tie is kept in the catalog at once, and this turn only proposes; "
+            "ask for it in a line without the web, with ask first off",
+        )
