@@ -13,12 +13,23 @@ them (`libs/export-model`, `libs/export-godot`, `libs/export-unity`, `libs/expor
 
 ## What it holds
 
-| Module      | What it gives                                                                                                                                 |
-| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `names.py`  | `slug`, `unique`, `make_id` (an id from a pattern of `{character}`, `{variation}`, `{animation}`, `{direction}`), `inside`, `UNSAFE_IN_NAMES` |
-| `files.py`  | `FileSet` (path -> bytes or a file to copy, `held`, `primary`), `Held(name, why)`                                                             |
-| `target.py` | `GameFolder`: `plan(files)` and `write(files, conflicts)` over a ledger of what it wrote                                                      |
-| `bundle.py` | `bundle_zip`, `bundle_folder` (numbered, with a manifest); `zip_files` (a FileSet)                                                            |
+| Module      | What it gives                                                                                                             |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `names.py`  | `slug`, `unique`, `make_id(pattern, tokens)` (an id from a pattern of the host's own tokens), `inside`, `UNSAFE_IN_NAMES` |
+| `files.py`  | `FileSet` (path -> bytes or a file to copy, `held`, `primary`), `Held(name, why)`                                         |
+| `target.py` | `GameFolder`: `plan(files)` and `write(files, conflicts)` over a ledger of what it wrote                                  |
+| `bundle.py` | `bundle_zip`, `bundle_folder` (numbered, with a manifest); `zip_files` (a FileSet)                                        |
+
+`make_id` knows no tokens of its own: the host passes them, each with its value for one file,
+and the library fills the pattern with their slugs and tidies away what is left empty.
+asset-workbench's catalog export declares its tokens and default pattern
+(`{character}/{variation}/{animation}_{direction}`, in `features/catalog/exports/game.py`):
+
+```python
+make_id("{character}/{variation}/{animation}_{direction}",
+        {"character": "Snow Fox", "variation": "", "animation": "walk", "direction": "down"})
+# "snow_fox/walk_down": an empty token leaves no folder
+```
 
 ## A game folder
 
