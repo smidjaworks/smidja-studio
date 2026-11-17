@@ -16,7 +16,7 @@
 // Asked again after a failure, the variation it made is used again, not made twice.
 
 import type { JSX } from "preact";
-import { useState } from "../../vendor/hooks.module.js";
+import { useEffect, useState } from "../../vendor/hooks.module.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { useAction } from "../../ui/action.js";
 import { useBanner } from "../../ui/banner.js";
@@ -96,9 +96,10 @@ function VariationAsk(props: AskProps): JSX.Element {
   const choices = useChoices(props.data, props.session.state.made);
   const her = asPicture(base.portrait, choices.byId, base.name);
   const title = variationTitle(base.name);
-  const shared = { ...props, choices, her };
+  const [isBusy, setBusy] = useState(false);
+  const shared = { ...props, choices, her, onBusy: setBusy };
   return (
-    <Dialog label={title} size="large" className="fedit" onClose={onClose}>
+    <Dialog label={title} size="large" className="fedit" locked={isBusy} onClose={onClose}>
       <DialogHeader title={title} onClose={onClose} />
       {her && renders(choices.start)
         ? <RenderAsk key={choices.start + (choices.item?.asset.id ?? "")} {...shared} her={her} />
@@ -107,7 +108,15 @@ function VariationAsk(props: AskProps): JSX.Element {
   );
 }
 
-type PartProps = AskProps & { choices: Choices; her: EditPicture | null };
+type PartProps = AskProps & { choices: Choices; her: EditPicture | null; onBusy: (busy: boolean) => void };
+
+// The dialog is locked while a part's request runs: the part tells it.
+function useLockWhile(busy: boolean, onBusy: (busy: boolean) => void): void {
+  useEffect(() => {
+    onBusy(busy);
+    return () => onBusy(false);
+  }, [busy]);
+}
 
 // The pictures a render takes: her alone, or her and the item.
 const picturesOf = (her: EditPicture, start: Start, item: ItemPicture | null): EditPicture[] =>
@@ -120,6 +129,7 @@ function RenderAsk(props: PartProps & { her: EditPicture }): JSX.Element {
   const pictures = picturesOf(her, choices.start, choices.item);
   const form = useEditForm(pictures, isItems ? ITEMS_MODE : HER_MODE, isItems ? itemsText(choices.name || base.name, choices.item?.slot ?? "") : "");
   const { begin, action } = useBegin(props, pictures, form);
+  useLockWhile(action.busy, props.onBusy);
   const isReady = form.isReady && !!choices.name.trim() && (!isItems || !!choices.item);
   const onPreset = (preset: { name: string }) => { if (!choices.name.trim()) choices.setName(tw(preset.name)); };
   return (
@@ -179,6 +189,7 @@ function PlainAsk(props: PartProps): JSX.Element {
   const { base, data, choices, her } = props;
   const [picked, setPicked] = useState<FieldLink | null>(null);
   const made = useMake(props, picked);
+  useLockWhile(made.busy, props.onBusy);
   const isHave = choices.start === "have";
   return (
     <>

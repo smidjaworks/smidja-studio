@@ -143,7 +143,7 @@ export function MakeDialog(props: MakeDialogProps): JSX.Element {
   const yes = kind.group === "character" ? t("make character") : t("add {kind}", { kind: kind.picked.name.toLowerCase() });
   return (
     <Dialog size="medium" label={t("add to the catalog")} className="settings make-dialog" locked={busy} onClose={onClose}>
-      <DialogHeader title={tn(pictured.chosen.length, "add to the catalog from {n} image", "add to the catalog from {n} images")} disabled={busy} onClose={onClose} />
+      <DialogHeader title={tn(pictured.chosen.length, "add to the catalog from {n} image", "add to the catalog from {n} images")} onClose={onClose} />
       <div class="settings-main">
         <KindNav kind={kind} />
         <div class="settings-page make-page">

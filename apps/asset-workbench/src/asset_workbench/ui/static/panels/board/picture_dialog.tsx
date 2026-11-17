@@ -38,7 +38,7 @@ export function BoardPictureDialog({ sounds = false, onPicked, onClose }: BoardP
   };
   return (
     <Dialog size="large" wide className="bd-picture" label={sounds ? t("a sound for the board") : t("a picture for the board")} locked={isBusy} onClose={onClose}>
-      <DialogHeader title={sounds ? t("a sound for the board") : t("a picture for the board")} disabled={isBusy} onClose={onClose} />
+      <DialogHeader title={sounds ? t("a sound for the board") : t("a picture for the board")} onClose={onClose} />
       <div class="dialog-body">
         <PicturePicker moving={!sounds} tracks={sounds} picked={picked} onPick={setPicked} onUse={(choice) => { setPicked(choice); put(choice); }} />
       </div>

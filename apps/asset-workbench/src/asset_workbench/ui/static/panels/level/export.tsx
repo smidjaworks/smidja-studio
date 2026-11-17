@@ -141,7 +141,7 @@ type HeadProps = { engine: Engine; choices: Choice[]; isBusy: boolean; onEngine:
 function ExportHead({ engine, choices, isBusy, onEngine, onClose }: HeadProps): JSX.Element {
   const title = <>{t("export level to")} <SelectBox label={t("engine")} className="lv-engine" value={engine} options={choices} disabled={isBusy}
     onChange={(e) => onEngine(e.currentTarget.value as Engine)} /> <span class="hint">{WORDS[engine].what}</span></>;
-  return <DialogHeader disabled={isBusy} onClose={onClose} title={title} />;
+  return <DialogHeader onClose={onClose} title={title} />;
 }
 
 type LevelExportDialogProps = { areaId: string; level: Level; onExport: (state: ExportState) => void; onClose: () => void };

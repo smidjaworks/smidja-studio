@@ -168,7 +168,7 @@ export function ImportSheet(props: ImportSheetProps): JSX.Element {
   const isRunning = !!(job && job.running);
   return (
     <><Dialog size="medium" label={t("import frames")} locked={busy} onClose={onClose}>
-      <DialogHeader title={render ? t("extract frames from the clip") : t("import frames")} disabled={busy} onClose={onClose} />
+      <DialogHeader title={render ? t("extract frames from the clip") : t("import frames")} onClose={onClose} />
       <div class="dialog-body handoff">
         <div class="handoff-main">
           {render ? <ClipFrom render={render} /> : <SourceFrom state={state} />}

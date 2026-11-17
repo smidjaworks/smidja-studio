@@ -39,7 +39,7 @@ export function LevelPictureDialog({ areaId, title, step, onPlaced, onClose }: L
 
   return (
     <Dialog size="large" wide className="lv-picture" label={title} locked={isBusy} onClose={onClose}>
-      <DialogHeader title={title} step={step} disabled={isBusy} onClose={onClose} />
+      <DialogHeader title={title} step={step} onClose={onClose} />
       <div class="dialog-body">
         <PicturePicker picked={picked} onPick={setPicked} onUse={(choice) => { setPicked(choice); place(choice); }} />
       </div>

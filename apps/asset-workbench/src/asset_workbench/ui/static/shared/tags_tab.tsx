@@ -163,7 +163,7 @@ function MergeDialog({ row, tags, onMerge, onClose }: MergeDialogProps): JSX.Ele
   const go = () => { if (into) run(() => onMerge(into), { onDone: onClose }); };
   const title = t("merge {tag} into…", { tag: row.tag });
   return <Dialog label={title} size="small" locked={isBusy} onClose={onClose}>
-    <DialogHeader title={title} disabled={isBusy} onClose={onClose} />
+    <DialogHeader title={title} onClose={onClose} />
     <div class="dialog-body">
       <p class="hint">{t("Every item tagged {tag} gets the tag chosen instead; {tag} is kept as an old spelling of it.", { tag: row.tag })}</p>
       <SelectBox label={t("merge into")} value={into} searchable placeholder={t("choose a tag")}
