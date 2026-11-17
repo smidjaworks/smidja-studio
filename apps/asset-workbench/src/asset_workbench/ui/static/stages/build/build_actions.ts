@@ -3,7 +3,7 @@
 
 import * as api from "../../lib/api.js";
 import { useCommands } from "../../lib/commands.js";
-import { SAVED, THIS_SET, imports } from "./build_setbar.js";
+import { imports, savedKindOf, thisSetRows } from "./build_setbar.js";
 import type { BuildBase } from "./build.js";
 import { assignSavedSheet, duplicateSet, frameSubject, openFrameEdit } from "../../shared/set_make.js";
 import { runMake } from "../../shared/make_list.js";
@@ -91,7 +91,7 @@ function duplicate({ state, showBanner, reread }: BuildBase, failed: (error: unk
 
 // The newest sheet or animation saved from the open set, offered to the catalog.
 function assignSaved({ props, state, showBanner, sheets }: BuildBase, failed: (error: unknown) => void) {
-  assignSavedSheet(state!.active!, SAVED[props.name]) // "this set" acts only on an open set
+  assignSavedSheet(state!.active!, savedKindOf(props.name) ?? undefined) // "this set" acts only on an open set
     .then((found) => (found.saved ? sheets.setAssigning(found.saved) : showBanner(found.missing))).catch(failed);
 }
 
@@ -101,7 +101,7 @@ export function useBuildCommands({ props, state }: BuildBase, { thisSet, importF
   const activeSet = state && state.sets.find((set) => set.name === state.active);
   useCommands(active ? t("on {set}", { set: active }) : t("frames"), active
     ? [
-      ...THIS_SET(active, !!(activeSet && activeSet.external), props.name)
+      ...thisSetRows(active, !!(activeSet && activeSet.external), props.name)
         .flatMap((item) => (item === "divider" ? [] : [item]))
         .map((item) => ({ id: item.id, label: item.label, detail: t("this set · {what}", { what: item.desc }), disabled: item.disabled, run: () => thisSet(item.id) })),
       ...imports().map((item) => ({ id: "import:" + item.id, label: t("import {what}", { what: item.label }), detail: t("+ import… · {what}", { what: item.desc }), run: () => importFrom(item.id) })),

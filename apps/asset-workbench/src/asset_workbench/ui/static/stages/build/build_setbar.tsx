@@ -32,27 +32,30 @@ export const imports = () => [
 ];
 // The library kind a step's save makes, which "assign to catalog…" offers (while the catalog is
 // a place: with it turned off in settings › features the row is not there).
-export const SAVED: Record<string, string> = { pack: "sheet" };
+export const savedKindOf = (step: string): string | null => (step === "pack" ? "sheet" : null);
+const offersAssignOn = (step: string): boolean => savedKindOf(step) !== null;
 
 type SetAction = { id: string; label: string; desc: string; disabled?: boolean; danger?: boolean };
 
 // A folder of frames opened as it is was not made here: it can be mirrored, not copied or removed.
-export const THIS_SET = (set: string | null, external: boolean, step: string): (SetAction | "divider")[] => [
-  // Edit's place has no stepper: picking the frames again is a row (every pick save a version).
-  ...(step === "edit" ? [{ id: "pick", label: t("pick again…"), desc: t("choose which frames go on; the pick is the next version") }] : []),
-  ...(step === "edit" ? [{ id: "size", label: t("character size…"), desc: t("the heights of the frames, and a new set at one height") }] : []),
-  ...(step === "edit" ? [{ id: "recolour", label: t("recolour…"), desc: t("its colours as groups, moved in place or into a new set") }] : []),
-  // What the set can become, as its tile's menu says it (shared/set_make.tsx): the same rows first.
-  { id: "qwen-edit", label: t("edit with a pipeline…"), desc: t("an instruction for one frame or all of them, as a new set") },
-  { id: "mirror", label: t("mirrored copy…"), desc: t("every frame flipped, as a set of its own") },
-  { id: "moves", label: t("make moves…"), desc: t("from its first frame: a clip per move, on a sheet") },
-  duplicateRow(set, external),
-  ...(SAVED[step] ? assignRows() : []),
-  "divider",
-  { id: "manage", label: t("manage sets…"), desc: t("every set of this game: sizes, what uses them, remove") },
-  renameRow(external),
-  { id: "remove", label: t("remove set…"), desc: external ? t("a folder of yours; nothing here to delete") : t("asks first, and says what goes with it"), danger: true, disabled: external },
-];
+export function thisSetRows(set: string | null, external: boolean, step: string): (SetAction | "divider")[] {
+  return [
+    // Edit's place has no stepper: picking the frames again is a row (every pick save a version).
+    ...(step === "edit" ? [{ id: "pick", label: t("pick again…"), desc: t("choose which frames go on; the pick is the next version") }] : []),
+    ...(step === "edit" ? [{ id: "size", label: t("character size…"), desc: t("the heights of the frames, and a new set at one height") }] : []),
+    ...(step === "edit" ? [{ id: "recolour", label: t("recolour…"), desc: t("its colours as groups, moved in place or into a new set") }] : []),
+    // What the set can become, as its tile's menu says it (shared/set_make.tsx): the same rows first.
+    { id: "qwen-edit", label: t("edit with a pipeline…"), desc: t("an instruction for one frame or all of them, as a new set") },
+    { id: "mirror", label: t("mirrored copy…"), desc: t("every frame flipped, as a set of its own") },
+    { id: "moves", label: t("make moves…"), desc: t("from its first frame: a clip per move, on a sheet") },
+    duplicateRow(set, external),
+    ...(offersAssignOn(step) ? assignRows() : []),
+    "divider",
+    { id: "manage", label: t("manage sets…"), desc: t("every set of this game: sizes, what uses them, remove") },
+    renameRow(external),
+    { id: "remove", label: t("remove set…"), desc: external ? t("a folder of yours; nothing here to delete") : t("asks first, and says what goes with it"), danger: true, disabled: external },
+  ];
+}
 
 // "+ add footage…" at the foot of the set list: a row that opens the sources dialog, not a set.
 const ADD_FOOTAGE = "+add-footage";
@@ -122,7 +125,7 @@ export function SetBar(props: SetBarProps): JSX.Element {
         checked={replace} onChange={(e) => onReplace((e.currentTarget as HTMLInputElement).checked)} />
       <MenuButton label={t("+ import…")} title={t("frames from a folder, a video or your renders")} items={imports()}
         onPick={onImport} />
-      <MenuButton label={t("this set")} caret title={t("copy, flip or remove the open set")} items={THIS_SET(state.active, !!(active && active.external), step)}
+      <MenuButton label={t("this set")} caret title={t("copy, flip or remove the open set")} items={thisSetRows(state.active, !!(active && active.external), step)}
         disabled={!state.active} onPick={onThisSet} />
     </div>
   );
