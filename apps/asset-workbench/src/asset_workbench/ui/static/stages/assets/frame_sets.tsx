@@ -219,6 +219,9 @@ type SetGridProps = {
 // The tiles, or why there are none, with the key hints under them.
 function SetGrid({ state, actions, cursor, gridRef, bulkBar }: SetGridProps): JSX.Element {
   const { all, shown, query, focus, setFocus, selected } = state;
+  // Before the empty branch: a hook is called on every render. The first tile tells a grid that
+  // shows other sets (a group of its own when by source) from the one measured.
+  const columns = useColumns(gridRef, `${state.layout} ${state.tiles} ${shown.length} ${shown.length ? keyOf(shown[0]) : ""}`);
   if (shown.length === 0) {
     return <>{bulkBar}{all.length === 0
       ? <EmptyState icon={IconFilm} title={t("no frame sets from this source")}>{t("Pick all sources.")}</EmptyState>
@@ -233,7 +236,6 @@ function SetGrid({ state, actions, cursor, gridRef, bulkBar }: SetGridProps): JS
       onShow={actions.show} onOpen={actions.open} onSelect={actions.toggle} onRemove={actions.ask} makes={actions.makes(set)} keeps={actions.keeps(set)} />;
   };
   // The set in focus opens in a band under its row (board O), the grid kept in view.
-  const columns = useColumns(gridRef);
   const opened = shown.find((set) => keyOf(set) === focus) || null;
   const band = opened && <SetBand key={keyOf(opened)} set={opened} onOpen={actions.open} onShow={actions.show}
     onRename={(set) => state.setRenaming(set)} onRemove={actions.ask} onClose={() => setFocus(null)} />;
