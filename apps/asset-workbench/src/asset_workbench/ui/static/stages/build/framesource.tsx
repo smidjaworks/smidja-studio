@@ -52,7 +52,7 @@ function leafName(path: string): string {
 }
 
 // "cheerful-idle-loop" from a clip's prompt, so its set has a name worth keeping.
-function clipName(render: ImportRender): string {
+export function clipName(render: ImportRender): string {
   const words = (render.prompt || "").toLowerCase().match(/[a-z0-9]+/g) || [];
   return words.slice(0, 3).join("-") || "clip";
 }

@@ -241,10 +241,11 @@ type RangeRowProps = {
   onWhole: () => void;
   onSave?: (() => void) | null;
   onBuild?: (() => void) | null;
+  onImport?: (() => void) | null;
 };
 
 // The range set, a way back to the whole clip, and the ways on: keep the frame shown, build sprites.
-export function ClipRangeRow({ clip, isSaving, onWhole, onSave, onBuild }: RangeRowProps): JSX.Element {
+export function ClipRangeRow({ clip, isSaving, onWhole, onSave, onBuild, onImport }: RangeRowProps): JSX.Element {
   const { rangeStart, rangeEnd, isWhole } = clip;
   return (
     <div class="clip-range">
@@ -255,6 +256,7 @@ export function ClipRangeRow({ clip, isSaving, onWhole, onSave, onBuild }: Range
       <span class="grow"></span>
       {onSave && <button type="button" class="btn tonal small" disabled={isSaving} onClick={onSave}>
         {isSaving ? t("saving…") : t("save this frame to assets")}</button>}
+      {onImport && <button type="button" class="btn text small" onClick={onImport}>{t("every frame as a set…")}</button>}
       {onBuild && <button type="button" class="btn filled small" onClick={onBuild}>
         {t("pick frames from {what}…", { what: isWhole ? t("the clip") : `${rangeStart + 1} – ${rangeEnd + 1}` })}</button>}
     </div>

@@ -19,7 +19,7 @@ def _run_on(page, workbench):
         player.get_by_role("button", name="next frame").click()
     player.get_by_role("slider", name="frame").focus()
     page.keyboard.press("]")
-    player.get_by_role("button", name="pick frames from 1 – 12…").click()
+    player.get_by_role("button", name="every frame as a set…").click()
 
     sheet = page.get_by_role("dialog", name="import frames")
     sheet.get_by_role("checkbox", name="on to a sheet: pick, remove background, pack").check()

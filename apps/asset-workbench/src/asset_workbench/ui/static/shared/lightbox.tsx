@@ -76,6 +76,7 @@ type LightboxProps = {
   useLabel?: string;
   heading?: string;
   onBuildClip?: ((item: LightboxItem, range: ClipBuildRange) => void) | null;
+  onImportClip?: ((item: LightboxItem, range: ClipBuildRange) => void) | null;
   onFrameSaved?: ((image: unknown, frame: number) => void) | null;
   place?: string | null;
 };
@@ -150,13 +151,14 @@ function stageHint(item: LightboxItem, { onKeep, onMark, onMore, onDelete, onUse
 }
 
 function LightboxStage({ item, props }: { item: LightboxItem; props: LightboxProps }): JSX.Element {
-  const { items, index, onIndex, onClose, onBuildClip, onFrameSaved } = props;
+  const { items, index, onIndex, onClose, onBuildClip, onImportClip, onFrameSaved } = props;
   const showBanner = useBanner();
   const turning = props.turnOf ? props.turnOf(item) : null;
   return (
     <div class="lbx-stage" onClick={closeOnSelf(onClose)}>
       {turning ? <TurnStage key={item.id} item={item} target={turning} /> : <Media item={item} src={item.fullSrc || item.src} className="lbx-img" song={true}
-        clip={{ onBuild: onBuildClip && ((_clip, range) => onBuildClip(item, range)), onSaved: onFrameSaved,
+        clip={{ onBuild: onBuildClip && ((_clip, range) => onBuildClip(item, range)),
+          onImport: onImportClip && ((_clip, range) => onImportClip(item, range)), onSaved: onFrameSaved,
           onError: (error) => showBanner.error(error) }} />}
       <StageNav index={index} last={items.length - 1} onGo={(at) => onIndex(at)} />
       <div class="lbx-hint">{stageHint(item, props)}</div>
@@ -180,8 +182,9 @@ function LightboxStage({ item, props }: { item: LightboxItem; props: LightboxPro
 // turnOf(item) names a still picture for the quick turn on the stage ({id, label, replaceWhy,
 // onKept, onEditor}, use_turn.ts), or null; without it the picture has no turn strip.
 // onDelete(item) adds a delete button and the Delete key; the caller asks first and does the work.
-// onBuildClip(item, {start, end}) and onFrameSaved(image) give a clip's player its build sprites
-// and save this frame buttons (shared/clip_player.tsx).
+// onBuildClip(item, {start, end}), onImportClip(item, {start, end}) and onFrameSaved(image) give a
+// clip's player its pick frames…, every frame as a set… and save this frame buttons
+// (shared/clip_player.tsx).
 // place names the place it opens in ("assets", "pickers"): its sections are that place's choice,
 // with the eye in the head to change them; without one every section is shown.
 export function Lightbox(props: LightboxProps): JSX.Element | null {

@@ -7,7 +7,7 @@
 import { useState } from "../../vendor/hooks.module.js";
 import * as api from "../../lib/api.js";
 import { t, tn } from "../../lib/i18n.js";
-import { IconChecklist, IconUndo, IconX } from "../../ui/icons.js";
+import { IconChecklist, IconFilm, IconUndo, IconX } from "../../ui/icons.js";
 import { saveBlob } from "../../lib/download.js";
 import { isPicture, mediaOf } from "../../shared/pipeline_kind.js";
 import { countText } from "../../shared/assets_search.js";
@@ -41,11 +41,13 @@ export type AssetsWays = {
 function useDialogs() {
   const [building, setBuilding] = useState<RenderRow[] | null>(null);
   const [extracting, setExtracting] = useState<RenderRow | null>(null);
+  // A clip whose frames are picked in the pick frames… dialog (pick_frames.tsx).
+  const [picking, setPicking] = useState<RenderRow | null>(null);
   const [makingFor, setMakingFor] = useState<Entry[] | null>(null);
   const [comparing, setComparing] = useState<string[] | null>(null);
   const [exporting, setExporting] = useState<Entry[] | null>(null);
   const [assigning, setAssigning] = useState<Entry | null>(null);
-  return { building, setBuilding, extracting, setExtracting, makingFor, setMakingFor, comparing, setComparing, exporting, setExporting,
+  return { building, setBuilding, extracting, setExtracting, picking, setPicking, makingFor, setMakingFor, comparing, setComparing, exporting, setExporting,
     assigning, setAssigning };
 }
 
@@ -65,7 +67,7 @@ function useTakes(list: AssetsList, dialogs: Dialogs) {
     const renders = only(chosen, isHere, t("only this project's renders build a frame set"));
     const pictures = renders.filter(isPicture);
     const clips = renders.filter((item) => mediaOf(item) === "video");
-    if (!pictures.length && clips.length === 1) { dialogs.setExtracting(asRender(clips[0])); return true; }
+    if (!pictures.length && clips.length === 1) { dialogs.setPicking(asRender(clips[0])); return true; }
     const taken = only(renders, isPicture, t("a frame set is made of pictures; choose a clip on its own to extract its frames"));
     if (taken.length) dialogs.setBuilding(taken.map(asRender));
     return taken.length > 0;
@@ -121,12 +123,27 @@ export function useHandoffs(list: AssetsList, states: States, ways: AssetsWays) 
   // What the make list hears back: a recoloured picture is a new entry, so the list reads again.
   const madeContext: MakeContext = { recolour: { onMade: () => { list.changed(); list.pages.reload(); } } };
   // A tile's ⋯ menu: what the picture can become, then the keep lines.
-  const alsoFor = (chosen: Entry[]): ItemAction[] => [...makeActions(subjectsOf(chosen), madeContext, list.fail), ...keepFor(chosen)];
+  const alsoFor = (chosen: Entry[]): ItemAction[] => [
+    ...(ways.onBuilt ? clipMenu(chosen.filter(list.isHere), dialogs) : []),
+    ...makeActions(subjectsOf(chosen), madeContext, list.fail), ...keepFor(chosen)];
   return { ...dialogs, ...takes, ...exports, moreLike, alsoFor, keepFor, subjectsOf, madeContext, canCatalog: !!toCatalog,
     toCompare: (chosen: Entry[]) => dialogs.setComparing(chosen.map((item) => item.id)) };
 }
 
 export type Handoffs = ReturnType<typeof useHandoffs>;
+
+// One clip of this project's: its frames picked into a frame set, or every frame taken as one.
+function clipMenu(chosen: Entry[], dialogs: Dialogs): ItemAction[] {
+  const clip = chosen.length === 1 && mediaOf(chosen[0]) === "video" ? chosen[0] : null;
+  if (!clip) return [];
+  const group = t("make from this clip");
+  return [
+    { id: "pick-frames", group, label: t("pick frames…"), desc: t("choose the frames worth keeping; they become a frame set"),
+      icon: <IconFilm size="md" />, onPick: () => dialogs.setPicking(asRender(clip)) },
+    { id: "every-frame", group, label: t("every frame as a set…"), desc: t("the clip's frames as they are, no picking"),
+      icon: <IconFilm size="md" />, onPick: () => dialogs.setExtracting(asRender(clip)) },
+  ];
+}
 
 // A tile's and the viewer's keep lines, under their head: the catalog (something made of the
 // picture, or a kept sheet or animation assigned to a slot), and drop or restore.

@@ -5,10 +5,10 @@ from __future__ import annotations
 
 import re
 
-from conftest import MediaComfyClient, TrackComfyClient, post_json
+from conftest import MediaComfyClient, TrackComfyClient, get_json, post_json
 from playwright.sync_api import expect
 
-from e2e.conftest import open_assets, open_stage, seed_prompts
+from e2e.conftest import PICK_THUMBS, open_assets, open_stage, seed_prompts
 
 
 def _render(workbench, client):
@@ -74,24 +74,75 @@ def test_a_track_plays_on_its_tile_without_opening_it(workbench, page):
     expect(tile).not_to_have_class(re.compile("picked"))
 
 
-def test_build_sprites_on_a_clip_extracts_its_frames_and_lands_on_pick(workbench, page):
-    _render(workbench, MediaComfyClient)
+def _pick_frames(page, workbench):
+    """Build sprites on the one clip: the pick frames… dialog, once the clip's frames are read."""
     open_assets(page, workbench)
-
     page.locator(".gallery-tile").first.locator(".thumb img").click()
     page.get_by_role("button", name=re.compile("build sprites")).click()
+    dialog = page.get_by_role("dialog", name="pick frames from the clip")
+    expect(dialog.locator(PICK_THUMBS).first).to_be_visible(timeout=30000)
+    return dialog
 
-    sheet = page.get_by_role("dialog", name="import frames")
-    expect(sheet).to_contain_text("extract frames from the clip")
-    expect(sheet.get_by_label("path")).to_have_count(0)
-    expect(sheet.get_by_label("frame set name")).to_have_value("a-sprite-variation")
-    sheet.get_by_label("max frames").fill("2")
-    sheet.locator(".dialog-footer .btn.filled").click()
 
-    expect(page.locator(".build-scope .stage-title")).to_be_visible()
+def test_build_sprites_on_a_clip_picks_its_frames_into_a_set_and_lands_on_edit(workbench, page):
+    _render(workbench, MediaComfyClient)
+    dialog = _pick_frames(page, workbench)
+    expect(dialog.get_by_label("frame set name")).to_have_value("a-sprite-variation")
+
+    # The pick page opens with its suggestions picked: they are what is made.
+    dialog.get_by_role("button", name=re.compile(r"^make a-sprite-variation · \d")).click()
+
+    expect(dialog).to_have_count(0)
+    expect(page).to_have_url(re.compile(r"/edit/edit$"))
     expect(page.get_by_role("combobox", name="frame set")).to_have_attribute(
         "data-value", "a-sprite-variation"
     )
+    assert get_json(workbench.base, "/build/versions.json")["current"] == 2
+
+
+def test_cancelling_pick_frames_removes_the_set_it_read_from_the_clip(workbench, page):
+    _render(workbench, MediaComfyClient)
+    dialog = _pick_frames(page, workbench)
+    assert [s["name"] for s in get_json(workbench.base, "/build/frames/sets")["sets"]] == [
+        "a-sprite-variation"
+    ]
+
+    dialog.get_by_role("button", name="cancel", exact=True).click()
+
+    expect(dialog).to_have_count(0)
+    for _ in range(50):
+        if not get_json(workbench.base, "/build/frames/sets")["sets"]:
+            break
+        page.wait_for_timeout(100)
+    assert get_json(workbench.base, "/build/frames/sets")["sets"] == []
+
+
+def test_picking_a_clip_again_offers_a_new_version_of_the_set_made_from_it(workbench, page):
+    _render(workbench, MediaComfyClient)
+    dialog = _pick_frames(page, workbench)
+    dialog.get_by_role("button", name=re.compile(r"^make a-sprite-variation · \d")).click()
+    expect(page).to_have_url(re.compile(r"/edit/edit$"))
+
+    dialog = _pick_frames(page, workbench)
+    expect(dialog.get_by_label("frame set name")).to_have_value("a-sprite-variation-2")
+    dialog.get_by_role("button", name="or a new version of a-sprite-variation").click()
+    expect(dialog).to_contain_text("into a-sprite-variation, as its next version")
+    dialog.get_by_role("button", name=re.compile(r"^make a-sprite-variation · \d")).click()
+
+    expect(dialog).to_have_count(0)
+    names = [s["name"] for s in get_json(workbench.base, "/build/frames/sets")["sets"]]
+    assert names == ["a-sprite-variation"]
+    assert get_json(workbench.base, "/build/versions.json")["current"] == 3
+
+
+def test_every_frame_as_a_set_on_a_clips_menu_opens_the_import(workbench, page):
+    _render(workbench, MediaComfyClient)
+    open_assets(page, workbench)
+    page.locator(".gallery-tile").first.locator(".item-menu button").click()
+    page.get_by_role("menuitem", name=re.compile("^every frame as a set")).click()
+
+    sheet = page.get_by_role("dialog", name="import frames")
+    expect(sheet).to_contain_text("extract frames from the clip")
 
 
 def test_clips_chosen_together_are_left_out_with_a_word_on_why(workbench, page):
