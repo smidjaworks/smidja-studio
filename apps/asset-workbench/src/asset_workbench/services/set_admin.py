@@ -70,6 +70,11 @@ def older_versions(output_root: Path, name: str, *, keep_current: bool = True) -
     return found
 
 
+def _legacy_picks(folder: Path) -> bool:
+    """Whether picks saved before versions are there (one version, read in on next opening)."""
+    return folder.is_dir() and _files([folder]) > 0
+
+
 def _files(paths: list[Path]) -> int:
     return sum(
         len([f for f in p.iterdir() if f.is_file() and f.suffix.lower() in frameset.IMAGE_SUFFIXES])
@@ -114,7 +119,7 @@ def footprint(folder: Path, output_root: Path, name: str) -> dict:
         "frames": frames,
         # Picks kept from before versions are one version, read in when the set is next opened.
         "versions": len(older_versions(output_root, name, keep_current=False))
-        or int(_files([Path(output_root) / "picked" / name]) > 0),
+        or int(_legacy_picks(Path(output_root) / "picked" / name)),
         "cutouts": _files(found["cutouts"]),
         # Frames edit keeps hand work for, beside the cutouts (and gone with them).
         "hand_work": sum(kept_work.frames_kept(p) for p in found["cutouts"]),

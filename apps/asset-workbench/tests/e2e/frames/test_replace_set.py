@@ -51,13 +51,13 @@ def test_replacing_a_set_with_work_on_it_says_what_goes_and_waits(workbench, pag
     open_stage(page, workbench, "pick")
     ask_to_replace(page, tmp_path / "deer-source")
     ask = page.get_by_role("alertdialog", name="replace deer?")
-    expect(ask.get_by_role("row", name="picks 2")).to_be_visible()
+    expect(ask.get_by_role("row", name="versions 2")).to_be_visible()
     expect(ask.get_by_role("row", name="cutouts 2")).to_be_visible()
     expect(ask.get_by_role("row", name="frames with hand work in edit 1")).to_be_visible()
     ask.get_by_role("button", name="cancel").click()
     expect(ask).to_have_count(0)
-    # Nothing went: the picks and the hand work are where they were.
-    assert hand_work.is_dir() and (out / "picked" / "deer").is_dir()
+    # Nothing went: the versions and the hand work are where they were.
+    assert hand_work.is_dir() and (out / "versions" / "deer").is_dir()
     assert get_json(workbench.base, "/build/frames/footprint?name=deer")["hand_work"] == 1
 
     page.get_by_role("dialog", name="import frames").get_by_role(
@@ -65,7 +65,7 @@ def test_replacing_a_set_with_work_on_it_says_what_goes_and_waits(workbench, pag
     ).click()
     ask.get_by_role("button", name="replace set").click()
     expect(page.get_by_role("dialog", name="import frames")).to_have_count(0)
-    assert not (out / "picked" / "deer").exists() and not (out / "cutouts" / "deer").exists()
+    assert not (out / "versions" / "deer").exists() and not (out / "cutouts" / "deer").exists()
 
 
 def test_replacing_a_set_nothing_was_made_of_asks_nothing(workbench, page, tmp_path):

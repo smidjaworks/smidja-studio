@@ -139,7 +139,7 @@ class Workbench:
         current = self.versions.current_folder()
         # Pick measures every frame when it is made: made when first asked for, per version.
         held = self._pick
-        if held is not None and held.folder != current:
+        if held is not None and held.folder != self.pick_folder():
             self._pick = None
         if edit:
             self.edit = EditStage(
@@ -160,12 +160,12 @@ class Workbench:
 
     @property
     def pick(self) -> PickStage:
-        """The pick stage on the current version (its save is the next version)."""
-        current = self.versions.current_folder()
+        """The pick stage on what it chooses from (its save is the next version)."""
+        source = self.pick_folder()
         held = self._pick
-        if held is None or held.folder != current:
+        if held is None or held.folder != source:
             held = PickStage(
-                current,
+                source,
                 output=self.versions.pick_scratch(),
                 recursive=self.recursive,
                 sort=self.sort,
@@ -192,12 +192,16 @@ class Workbench:
     def current_folder(self) -> Path:
         return self.versions.current_folder()
 
+    def pick_folder(self) -> Path:
+        """What pick chooses from: the frames the current pick was made from, when it is one."""
+        return self.versions.folder_of(self.versions.pick_source())
+
     # ---- versions ------------------------------------------------------------------
 
     def note_saved_picks(self, picked: int | None = None) -> Version:
         """The pick save as the next version; every stage reads it (edit starts on it)."""
         count = picked if picked is not None else len(images_in(self.versions.pick_scratch()))
-        whole = len(images_in(self.versions.current_folder()))
+        whole = len(images_in(self.pick_folder()))
         what = f"picked {count} of {whole}" if whole and whole != count else f"picked {count}"
         version = self.versions.picked(what=what)
         self._aim(edit=True)

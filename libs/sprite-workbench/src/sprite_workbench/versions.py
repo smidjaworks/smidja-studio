@@ -188,12 +188,26 @@ class Versions:
         data["current"] = n
         return version
 
+    def pick_source(self) -> int:
+        """The version pick chooses from: what the current one was picked from when it is a
+        pick (so picking again offers every frame, not only the ones kept), else the current."""
+        current = self.get(self.current)
+        return current.base if current.by == "pick" and current.base else current.n
+
     def picked(self, *, what: str, detail: str | None = None) -> Version:
-        """The pick scratch as the next version; edit starts from it."""
+        """The pick scratch as the next version, made from what pick chose from; edit starts
+        from it."""
         with _LOCK:
             data = self._data()
+            source = self.pick_source()
             version = self._add(
-                data, self.pick_scratch(), what=what, detail=detail, by="pick", base=None, move=True
+                data,
+                self.pick_scratch(),
+                what=what,
+                detail=detail,
+                by="pick",
+                base=source,
+                move=True,
             )
             data["edit_base"] = version.n
             self._write(data)

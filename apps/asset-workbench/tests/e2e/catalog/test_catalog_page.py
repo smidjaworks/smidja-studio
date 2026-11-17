@@ -401,9 +401,8 @@ def test_a_linked_frame_set_shows_its_stages_in_the_cell_and_the_drawer_and_name
     )  # not every stage is done
 
     drawer.get_by_role("button", name="open in edit").click()
-    expect(
-        page.get_by_role("navigation", name="stages").locator("[aria-current=step] .step-name")
-    ).to_have_text("edit")
+    expect(page.locator(".places .place-edit")).to_have_attribute("aria-current", "page")
+    expect(page).to_have_url(re.compile(r"/edit/edit$"))
 
 
 def test_the_catalog_is_a_file_in_the_games_folder_and_comes_back_after_a_reload(workbench, page):

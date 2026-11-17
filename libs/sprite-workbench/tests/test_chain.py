@@ -137,7 +137,8 @@ def test_saved_picks_are_the_next_version_every_stage_reads(frames, tmp_path):
     assert workbench.edit.folder == folder
     assert workbench.edit.count == 3
     assert workbench.pack.folder == folder
-    assert workbench.pick.folder == folder
+    # Pick goes on choosing from every frame the pick was made from, not only the ones kept.
+    assert workbench.pick.folder == frames
     assert workbench.state()["stages"]["pack"]["input"] == str(folder)
     assert workbench.state()["stages"]["compose"]["input"] == str(folder)
     # The set's own frames are untouched: they are the first version.
@@ -322,3 +323,16 @@ def test_a_new_version_moves_the_stages_revision_on(frames, tmp_path):
     assert after["edit"]["revision"] != before["edit"]["revision"]
     assert after["compose"]["revision"] != before["compose"]["revision"]
     assert after["pick"]["revision"] != before["pick"]["revision"]
+
+
+def test_picking_again_chooses_from_what_the_pick_was_made_from(frames, tmp_path):
+    workbench = Workbench(frames, output_root=tmp_path / "out")
+    workbench.pick.save([0, 3, 6])
+    workbench.note_saved_picks(3)
+
+    workbench.pick.save([1, 2])
+    again = workbench.note_saved_picks(2)
+
+    assert again.n == 3 and again.base == 1 and again.what == "picked 2 of 9"
+    assert workbench.pick.folder == frames and workbench.pick.count == 9
+    assert workbench.pack.count == 2

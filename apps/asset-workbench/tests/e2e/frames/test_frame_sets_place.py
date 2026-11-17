@@ -11,6 +11,12 @@ from playwright.sync_api import expect
 from e2e.conftest import import_set, open_stage
 
 
+def open_sets(page, workbench):
+    """The frame sets: the assets' frame sets chip (build places rethink canvas 2026-11-17)."""
+    page.goto(f"{workbench.base}/#/assets?state=all&kind=frameset")
+    expect(page.locator(".place-assets")).to_have_attribute("aria-current", "page")
+
+
 def two_sets(workbench, tmp_path):
     def plain(n):
         return Image.new("RGBA", (16, 12), (10 * n, 0, 0, 255))
@@ -29,11 +35,10 @@ def test_manage_sets_opens_the_place_on_this_project_and_a_set_is_removed_from_t
     page.get_by_role("button", name="this set").click()
     page.get_by_role("menuitem", name="manage sets").click()
 
-    expect(page.locator(".place-framesets")).to_have_attribute("aria-current", "page")
-    expect(page.locator(".stage-title")).to_have_text("frame sets")
+    expect(page.locator(".place-assets")).to_have_attribute("aria-current", "page")
+    expect(page).to_have_url(re.compile(r"kind=frameset"))
     cards = page.locator(".gallery-tile")
     expect(cards).to_have_count(2)
-    expect(page.get_by_role("button", name="back to")).to_be_visible()
 
     page.get_by_role(
         "button", name="deer: make from it, show frames, open, copy, rename or remove"
@@ -53,8 +58,7 @@ def test_removing_a_set_the_catalog_links_to_names_what_loses_it(workbench, page
     root = two_sets(workbench, tmp_path)
     portrait = {"kind": "frameset", "ref": "deer", "project": str(workbench.project)}
     post_json(workbench.base, "/catalog/characters/save", {"name": "Fawn", "portrait": portrait})
-    open_stage(page, workbench, "pick")
-    page.locator(".place-framesets").click()
+    open_sets(page, workbench)
 
     page.get_by_role(
         "button", name="deer: make from it, show frames, open, copy, rename or remove"
@@ -78,8 +82,7 @@ def test_removing_a_set_the_catalog_links_to_names_what_loses_it(workbench, page
 
 def test_selecting_several_removes_them_in_one_go(workbench, page, tmp_path):
     root = two_sets(workbench, tmp_path)
-    open_stage(page, workbench, "pick")
-    page.locator(".place-framesets").click()
+    open_sets(page, workbench)
     expect(page.locator(".gallery-tile")).to_have_count(2)
 
     # A ticked card's button is named "deselect", so the first untouched one is always first.
@@ -96,19 +99,19 @@ def test_selecting_several_removes_them_in_one_go(workbench, page, tmp_path):
 
 def test_the_keys_select_open_and_remove_as_in_the_library(workbench, page, tmp_path):
     root = two_sets(workbench, tmp_path)
-    open_stage(page, workbench, "pick")
-    page.locator(".place-framesets").click()
+    open_sets(page, workbench)
     expect(page.locator(".gallery-tile")).to_have_count(2)
     expect(page.locator(".key-hints")).to_contain_text("bigger tiles")
     page.evaluate("document.activeElement.blur()")  # off the rail button the click left focused
 
     page.keyboard.press("ArrowRight")
-    page.keyboard.press("Enter")
-    expect(page.get_by_role("dialog", name="about this frame set")).to_be_visible()
+    page.keyboard.press("Enter")  # opens the set in place, under its row
+    band = page.locator(".fs-band")
+    expect(band).to_be_visible()
     page.keyboard.press("x")
     expect(page.get_by_role("group", name="selected frame sets")).to_contain_text("1 selected")
-    page.keyboard.press("Escape")  # closes the drawer first
-    expect(page.get_by_role("dialog", name="about this frame set")).to_have_count(0)
+    page.keyboard.press("Escape")  # closes the band first
+    expect(band).to_have_count(0)
     expect(page.get_by_role("group", name="selected frame sets")).to_contain_text("1 selected")
     page.keyboard.press("Escape")
     expect(page.get_by_role("group", name="selected frame sets")).to_have_count(0)
@@ -126,8 +129,7 @@ def test_the_keys_select_open_and_remove_as_in_the_library(workbench, page, tmp_
 
 def test_sort_by_size_puts_the_largest_first(workbench, page, tmp_path):
     two_sets(workbench, tmp_path)
-    open_stage(page, workbench, "pick")
-    page.locator(".place-framesets").click()
+    open_sets(page, workbench)
     names = page.locator(".gallery-tile .name")
     expect(names).to_have_text(["fox", "deer"])  # newest first: fox was imported last
     page.get_by_role("combobox", name="sort", exact=True).click()
@@ -139,18 +141,16 @@ def test_the_key_hints_sit_at_the_bottom_of_the_view_with_one_row_of_cards(
     workbench, page, tmp_path
 ):
     two_sets(workbench, tmp_path)
-    open_stage(page, workbench, "pick")
-    page.locator(".place-framesets").click()
+    open_sets(page, workbench)
     expect(page.locator(".gallery-tile")).to_have_count(2)
     hints = page.locator(".key-hints").bounding_box()
-    body = page.locator(".lib-split .stage-body").bounding_box()
+    body = page.locator(".assets-sets .lib-split .stage-body").bounding_box()
     assert abs((hints["y"] + hints["height"]) - (body["y"] + body["height"])) <= 2
 
 
 def test_the_open_button_shows_every_frame_and_steps_through_them(workbench, page, tmp_path):
     two_sets(workbench, tmp_path)
-    open_stage(page, workbench, "pick")
-    page.locator(".place-framesets").click()
+    open_sets(page, workbench)
     deer = page.locator(".gallery-tile", has=page.locator(".name", has_text="deer"))
     deer.get_by_role("button", name="show every frame").click()
 
@@ -176,34 +176,28 @@ def menu_of(page, name):
     ).click()
 
 
-def current_step(page):
-    return page.get_by_role("navigation", name="stages").locator("[aria-current=step] .step-name")
+def current_place(page):
+    return page.locator(".places .place[aria-current=page]")
 
 
-def test_a_set_opens_on_the_step_it_would_resume_at(workbench, page, tmp_path):
+def test_a_set_opens_in_edit(workbench, page, tmp_path):
     two_sets(workbench, tmp_path)
     # deer was packed; fox, the open set, has nothing saved yet.
     post_json(workbench.base, "/build/frames/open", {"name": "deer"})
     assert post_json(workbench.base, "/build/pack/save", {"mode": "grid"})[0] == 200
     post_json(workbench.base, "/build/frames/open", {"name": "fox"})
-    open_stage(page, workbench, "pick")
-    page.locator(".place-framesets").click()
+    open_sets(page, workbench)
 
     menu_of(page, "deer")
     page.get_by_role("menuitem", name="open the set").click()
-    expect(current_step(page)).to_have_text("sheet")
+    # From assets a set opens in edit (build places rethink canvas 2026-11-17).
+    expect(current_place(page)).to_have_class(re.compile(r"\bplace-edit\b"))
     expect(page.locator(".setbar-select")).to_contain_text("deer")
-
-    page.locator(".place-framesets").click()
-    menu_of(page, "fox")
-    page.get_by_role("menuitem", name="open the set").click()
-    expect(current_step(page)).to_have_text("pick")
 
 
 def test_a_sets_menu_duplicates_it_and_offers_its_sheet_to_the_catalog(workbench, page, tmp_path):
     root = two_sets(workbench, tmp_path)
-    open_stage(page, workbench, "pick")
-    page.locator(".place-framesets").click()
+    open_sets(page, workbench)
 
     menu_of(page, "deer")
     page.get_by_role("menuitem", name="assign to catalog…").click()

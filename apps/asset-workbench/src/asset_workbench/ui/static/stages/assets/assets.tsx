@@ -114,7 +114,7 @@ function AssetsPlace({ game, folder, tabNames = {}, workflows = [], onChanged, o
         onClose={() => setCopying(false)} />}
       <div class="stage-body">
         {list.address.kind === FRAME_SETS
-          ? <><AssetsFacets list={list} tabNames={tabNames} /><SetsInAssets game={game ?? null} onOpenSet={onOpenSet} onChanged={onChanged} /></>
+          ? <><AssetsFacets kindsOnly list={list} tabNames={tabNames} /><SetsInAssets game={game ?? null} onOpenSet={onOpenSet} onChanged={onChanged} /></>
           : <AssetsBody parts={parts} grid={grid} tile={tile} tabNames={tabNames} />}
       </div>
       <AssetsDialogs list={list} states={states} handoffs={handoffs} ways={ways} />
