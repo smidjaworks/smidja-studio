@@ -12,8 +12,7 @@ import { dropHashParam } from "../../lib/route.js";
 import { useBanner } from "../../ui/banner.js";
 import { EmptyState, Loading } from "../../ui/empty.js";
 import { IconArrowLeft, IconImage } from "../../ui/icons.js";
-import { loadPage, sendOverwrite } from "../build/build_host.js";
-import type { Page } from "../build/build_host.js";
+import { sendOverwrite, usePage } from "../build/build_host.js";
 import type { SinglePicture } from "../build/edit/single.js";
 import type { TurnStep } from "../../shared/turn_model.js";
 
@@ -54,18 +53,6 @@ function useWorkingSet(id: string): { ready: Ready | null; failed: string | null
   return { ready, failed };
 }
 
-// The edit step's page, loaded once; a load that fails is said, and the page says it could not open.
-function useEditPage(): { page: Page | null; failed: string | null } {
-  const showBanner = useBanner();
-  const [page, setPage] = useState<Page | null>(null);
-  const [failed, setFailed] = useState<string | null>(null);
-  useEffect(() => {
-    loadPage("edit").then((loaded) => setPage(() => loaded))
-      .catch((error: Error) => { showBanner.error(error); setFailed(errorText(error)); });
-  }, []);
-  return { page, failed };
-}
-
 function singleOf(id: string, opened: Opened, showBanner: ReturnType<typeof useBanner>): SinglePicture {
   const onKeep = async (how: "new" | "replace", crop: TurnStep | null): Promise<boolean> => {
     try {
@@ -86,7 +73,7 @@ export function PictureEditor({ id }: { id: string }): JSX.Element {
   const showBanner = useBanner();
   const working = useWorkingSet(id);
   const { ready } = working;
-  const edit = useEditPage();
+  const edit = usePage("edit");
   const Editor = edit.page;
   const failed = working.failed || edit.failed;
   const title = ready ? t("edit {name}", { name: ready.opened.label }) : t("edit…");
