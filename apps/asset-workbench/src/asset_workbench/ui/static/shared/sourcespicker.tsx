@@ -13,7 +13,7 @@ import { isKeptId } from "./kept_sources.js";
 import type { KeptSources } from "./kept_sources.js";
 import { PickerBody, PickerDialog } from "./picker.js";
 import type { PickerItem } from "./picker.js";
-import { rangeBetween } from "../lib/collections.js";
+import { useRangePick } from "../lib/range_pick.js";
 import { t, tn } from "../lib/i18n.js";
 
 // A choice: the tile's key in the picker (a library picture's own key, so its tile wears its
@@ -30,27 +30,23 @@ function useSourceChoice({ images, initial, keep, onError }: ChoiceOptions) {
   const [chosen, setChosen] = useState<Choice[]>(() => initial
     .filter((id) => isKeptId(id) || images.some((image) => image.id === id))
     .map((id) => (isKeptId(id) ? { key: id, id } : ofRender(id))));
-  const [last, setLast] = useState<string | null>(null);
   const keys = chosen.map((choice) => choice.key);
   const toggle = (choice: Choice) => setChosen((now) => (now.some((each) => each.key === choice.key)
     ? now.filter((each) => each.key !== choice.key) : [...now, choice]));
   // Shift-click takes every picture between the last one clicked and this one, in view order.
-  const takeRange = (item: PickerItem, view: PickerItem[]): boolean => {
-    const between = rangeBetween(view, (each) => each.key, last, item.key);
-    if (!between) return false;
-    const range = between.filter(isPicture).map((each) => ofRender(each.id));
-    setChosen((now) => [...now, ...range.filter((choice) => !now.some((each) => each.key === choice.key))]);
-    return true;
-  };
+  const pick = useRangePick((item: PickerItem) => item.key, {
+    plain: "toggle",
+    onToggle: (item) => toggle(ofRender(item.id)),
+    onRange: (between) => {
+      const range = between.filter(isPicture).map((each) => ofRender(each.id));
+      setChosen((now) => [...now, ...range.filter((choice) => !now.some((each) => each.key === choice.key))]);
+    },
+  });
   const click = (item: PickerItem, event: MouseEvent, view: PickerItem[]) => {
-    if (item.from === "library") {
-      if (keys.includes(item.key)) toggle({ key: item.key });
-      else keep?.keepLibrary(item).then((picture) => toggle({ key: item.key, id: picture.id })).catch(onError);
-      setLast(null);
-      return;
-    }
-    if (!(event.shiftKey && last && takeRange(item, view))) toggle(ofRender(item.id));
-    setLast(item.key);
+    if (item.from !== "library") { pick.click(item, event, view); return; }
+    if (keys.includes(item.key)) toggle({ key: item.key });
+    else keep?.keepLibrary(item).then((picture) => toggle({ key: item.key, id: picture.id })).catch(onError);
+    pick.forget();
   };
   // Files are kept one after another, so several chosen at once stay in the order they were given.
   const line = useRef<Promise<unknown>>(Promise.resolve());

@@ -8,9 +8,9 @@
 // (`POST /catalog/characters/add-references`, `pictures`).
 
 import type { JSX } from "preact";
-import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
+import { useEffect, useState } from "../../vendor/hooks.module.js";
 import * as api from "../../lib/api.js";
-import { rangeBetween } from "../../lib/collections.js";
+import { useRangePick } from "../../lib/range_pick.js";
 import { useAction } from "../../ui/action.js";
 import { useBanner } from "../../ui/banner.js";
 import { IconStar, IconX } from "../../ui/icons.js";
@@ -73,19 +73,16 @@ function useBoardPictures(board: CharacterBoard | undefined) {
 function usePicks(have: Set<string>) {
   const [picked, setPicked] = useState<PickerItem[]>([]);
   const [portrait, setPortrait] = useState<string | null>(null); // a picked key, or null to keep the portrait
-  const last = useRef<string | null>(null);
-  const toggle = (item: PickerItem) => setPicked((now) => (now.some((p) => p.key === item.key) ? now.filter((p) => p.key !== item.key) : [...now, item]));
-  const pickRange = (item: PickerItem, flat: PickerItem[]): boolean => {
-    const between = rangeBetween(flat, (one) => one.key, last.current, item.key);
-    if (!between) return false;
-    const range = between.filter((one) => !have.has(one.key));
-    setPicked((now) => [...now, ...range.filter((one) => !now.some((p) => p.key === one.key))]);
-    return true;
-  };
+  const pick = useRangePick((item: PickerItem) => item.key, {
+    plain: "toggle",
+    onToggle: (item) => setPicked((now) => (now.some((p) => p.key === item.key) ? now.filter((p) => p.key !== item.key) : [...now, item])),
+    onRange: (between) => {
+      const range = between.filter((one) => !have.has(one.key));
+      setPicked((now) => [...now, ...range.filter((one) => !now.some((p) => p.key === one.key))]);
+    },
+  });
   const click = (item: PickerItem, event: MouseEvent | undefined, flat: PickerItem[] | undefined) => {
-    if (have.has(item.key)) return;
-    if (!(event?.shiftKey && last.current && flat && pickRange(item, flat))) toggle(item);
-    last.current = item.key;
+    if (!have.has(item.key)) pick.click(item, event, flat ?? []);
   };
   const add = (item: PickerItem) => setPicked((now) => [...now, item]);
   const leave = (key: string) => { setPicked((now) => now.filter((p) => p.key !== key)); if (portrait === key) setPortrait(null); };

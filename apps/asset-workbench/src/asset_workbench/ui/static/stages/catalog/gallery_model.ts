@@ -2,9 +2,10 @@
 // many each role has, what is picked (click, shift-click a range, ctrl-click one more) and the
 // writes: a role or a caption on one or many, the portrait, taking pictures out, adding files.
 
-import { useRef, useState } from "../../vendor/hooks.module.js";
+import { useState } from "../../vendor/hooks.module.js";
 import * as api from "../../lib/api.js";
-import { rangeBetween, toggled } from "../../lib/collections.js";
+import { toggled } from "../../lib/collections.js";
+import { useRangePick } from "../../lib/range_pick.js";
 import { DRAWN_FROM } from "../../shared/character_refs.js";
 import type { RefRole } from "../../shared/character_refs.js";
 import { readImageFile } from "../../shared/picker.js";
@@ -33,13 +34,15 @@ export function assetsHref(character: Character, refs: ReadonlyArray<GalleryRef>
 // the range from the last one clicked among those shown.
 export function useGalleryPick() {
   const [picked, setPicked] = useState<Set<string>>(new Set());
-  const last = useRef<string | null>(null);
+  const pick = useRangePick((ref: GalleryRef) => ref.id, {
+    plain: "only",
+    onRange: (range) => setPicked(new Set(range.map((ref) => ref.id))),
+    onToggle: (ref) => setPicked((now: Set<string>) => toggled(now, ref.id)),
+    onOnly: (ref) => setPicked(new Set([ref.id])),
+  });
   const click = (id: string, event: MouseEvent, shown: ReadonlyArray<GalleryRef>) => {
-    const range = event.shiftKey ? rangeBetween(shown, (ref) => ref.id, last.current, id) : null;
-    if (range) setPicked(new Set(range.map((ref) => ref.id)));
-    else if (event.ctrlKey || event.metaKey) setPicked((now: Set<string>) => toggled(now, id));
-    else setPicked(new Set([id]));
-    last.current = id;
+    const ref = shown.find((one) => one.id === id);
+    if (ref) pick.click(ref, event, shown);
   };
   return { picked, click, clear: () => setPicked(new Set()), keepOnly: (ids: Set<string>) => setPicked(ids) };
 }
