@@ -4,7 +4,7 @@
 
 import type { JSX } from "preact";
 import { useEffect, useState } from "../../vendor/hooks.module.js";
-import { NumberField } from "../../ui/fields.js";
+import { Captioned, NumberField } from "../../ui/fields.js";
 import { Segmented } from "../../ui/toggles.js";
 import { AnchorGrid } from "../../ui/anchor_grid.js";
 import { HelpTip } from "../../ui/help_tip.js";
@@ -117,18 +117,18 @@ export function CanvasFields({ moves, picture }: FieldsProps): JSX.Element {
   };
   return (
     <div class="moves-canvas-fields" role="group" aria-label={t("the clip's canvas")}>
-      <span class="fedit-cap">{t("the clip's canvas")}<CanvasHelp /></span>
+      <span class="field-cap">{t("the clip's canvas")}<CanvasHelp /></span>
       <Segmented wide label={t("the clip's size")} value={canvas.preset} onChange={choose}
         options={PRESETS.map((preset) => ({ value: preset.value, label: tw(preset.label), title: tw(preset.title) }))} />
       <CanvasSides moves={moves} picture={picture} />
       {canvas.preset === "own" && <span class="hint">{t("never smaller than the picture: it is not scaled or cut")}</span>}
       {canvas.preset !== "picture" && <>
-        <span class="rot-cap">{t("where the character sits")}</span>
-        <AnchorGrid label={t("where the character sits")} value={canvas.anchor} options={ANCHOR_CELLS}
-          onChange={(anchor) => setCanvas({ anchor: anchor as CanvasAnchor })} caption={tw(anchorWords(canvas.anchor))} />
-        <span class="rot-cap">{t("fill")}</span>
-        <Segmented label={t("fill")} value={canvas.fill} onChange={(fill: CanvasFill) => setCanvas({ fill })}
-          options={FILLS.map((fill) => ({ value: fill.value, label: tw(fill.label), title: fill.title ? tw(fill.title) : undefined }))} />
+        <Captioned label={t("where the character sits")}>
+          <AnchorGrid label={t("where the character sits")} value={canvas.anchor} options={ANCHOR_CELLS}
+            onChange={(anchor) => setCanvas({ anchor: anchor as CanvasAnchor })} caption={tw(anchorWords(canvas.anchor))} /></Captioned>
+        <Captioned label={t("fill")}>
+          <Segmented label={t("fill")} value={canvas.fill} onChange={(fill: CanvasFill) => setCanvas({ fill })}
+            options={FILLS.map((fill) => ({ value: fill.value, label: tw(fill.label), title: fill.title ? tw(fill.title) : undefined }))} /></Captioned>
       </>}
     </div>
   );

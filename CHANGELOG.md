@@ -12,6 +12,14 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Fixed
 
+- **Dialogs caption and say no one way (2026-11-17, D1).** Every caption in a dialog sits above
+  its control in one look (12px, secondary): the upper-case *what goes in* and *pictures*, make
+  moves' and change view's own captions, describe's and refine's, and the unstyled ones of build
+  sprites, add to the catalog, the exports and normalise. The variant and edit dialogs' pipeline
+  select is captioned *pipeline*. What went wrong is one danger-tinted block with a warning icon
+  at the end of the body (`DialogError`), in place of the red lines among the fields or, in
+  describe, in the foot. `tests/ui/test_no_hand_rolled.py` fails on the old captions and on an
+  error line of a dialog's own.
 - **Dialog feet follow one order (2026-11-17).** A quiet extra, then the space, then cancel or
   close as a text button, the yes last: import into assets, a game's sources, refine (its stop
   now stands where its run was) and its picture, the variant's *open in generate →* (now left of

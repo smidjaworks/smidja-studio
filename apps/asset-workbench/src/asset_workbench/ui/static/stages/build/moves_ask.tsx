@@ -7,6 +7,7 @@
 import type { JSX } from "preact";
 import { EmptyState, GoTo } from "../../ui/empty.js";
 import { SelectBox } from "../../ui/select.js";
+import { Captioned } from "../../ui/fields.js";
 import { SEED_LIMIT, pipelineLabel, startEdit } from "../../shared/edit_render.js";
 import * as api from "../../lib/api.js";
 import { RenderOptions } from "../../shared/render_options.js";
@@ -103,7 +104,7 @@ export function AskBody({ moves, ask }: StepProps): JSX.Element {
       <div class="moves-form">
         <AskKnobs moves={moves} ask={ask} />
         <div class="moves-head">
-          <span class="fedit-cap">{t("moves · the game's animation types")}</span>
+          <span class="field-cap">{t("moves · the game's animation types")}</span>
           <span class="grow"></span>
           <button type="button" class="btn text small" disabled={!ask.chosen.length} aria-pressed={ask.isAllOpen}
             title={t("the whole text each chosen move's clip is asked with")} onClick={() => ask.openAll(!ask.isAllOpen)}>
@@ -135,10 +136,10 @@ function AskKnobs({ moves, ask }: StepProps): JSX.Element {
       {knobs.workflows && !ask.clips.length
         ? <EmptyState inline needs title={t("needs a video pipeline that starts from a picture")}
             action={<GoTo href="#/game?tab=pipelines">{t("pipelines")}</GoTo>}>{t("Import an image-to-video workflow, like MiniMax H3.")}</EmptyState>
-        : <div class="rot-field grow"><span class="rot-cap">{t("clip pipeline")}</span>
+        : <Captioned label={t("clip pipeline")} className="grow">
             <SelectBox label={t("clip pipeline")} value={knobs.workflow}
               options={ask.clips.map((wf) => ({ value: wf.ref, label: pipelineLabel(wf) }))}
-              onChange={(e) => knobs.setWorkflow(e.currentTarget.value)} /></div>}
+              onChange={(e) => knobs.setWorkflow(e.currentTarget.value)} /></Captioned>}
     </div>
   );
 }

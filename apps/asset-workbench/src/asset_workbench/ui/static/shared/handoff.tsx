@@ -10,6 +10,7 @@ import type { JSX } from "preact";
 import { OptionCards } from "../ui/options.js";
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
+import { DialogError } from "../ui/dialog_error.js";
 import { useBanner } from "../ui/banner.js";
 import { DescribePipelineSelect } from "./describe_pick.js";
 import * as api from "../lib/api.js";
@@ -97,7 +98,7 @@ function Verdict({ odd, onLeaveOut }: VerdictProps): JSX.Element {
 function MatchField({ match }: { match: MatchCheck }): JSX.Element {
   return (
     <div class="handoff-field lk-check" role="region" aria-label={t("do they match")}>
-      <span class="cap">{t("do they match")}</span>
+      <span class="field-cap">{t("do they match")}</span>
       <div class="handoff-choices">
         <button type="button" class="btn tonal small" disabled={match.running || !!match.why} title={match.why}
           onClick={match.run}>{match.result ? t("check again") : t("check they match")}</button>
@@ -116,7 +117,7 @@ function MatchField({ match }: { match: MatchCheck }): JSX.Element {
 function FramesField({ sheet }: { sheet: Sheet }): JSX.Element {
   const { frames, match, leftOut, setLeftOut } = sheet;
   return (
-    <div class="handoff-field"><span class="cap">{t("arrives as frames")}</span>
+    <div class="handoff-field"><span class="field-cap">{t("arrives as frames")}</span>
       <ol class="handoff-frames">
         {frames.map((image, index) => <li key={image.id}>
           <Thumb item={renderRef(image.id)} w={96} />
@@ -141,9 +142,9 @@ function HandoffSide({ sheet }: { sheet: Sheet }): JSX.Element {
   const { then, setThen, mode, setMode, cleanName, isTaken } = sheet;
   return (
     <div class="handoff-side">
-      <span class="cap">{t("then open")}</span>
+      <span class="field-cap">{t("then open")}</span>
       <OptionCards label={t("then open")} options={THEN.map((one) => ({ id: one.id, title: tw(one.title), body: tw(one.body) }))} value={then} onChange={setThen} />
-      <span class="cap">{t("if the name is used")}</span>
+      <span class="field-cap">{t("if the name is used")}</span>
       <ChipGroup className="handoff-choices" label={t("if the name is used")} value={mode} onChange={setMode} options={MODES.map(([id, label]): Segment => [id, tw(label)])} />
       <span class="hint">{tx("Copies go to {folder} in this game. The renders stay where they are.",
         { folder: <span class="mono">frames/{cleanName || "…"}/</span> })}{
@@ -167,18 +168,18 @@ export function BuildSheet({ images, onClose, onBuilt }: BuildSheetProps): JSX.E
       <DialogHeader title={tn(frames.length, "build sprites from {n} image", "build sprites from {n} images")} disabled={busy} onClose={onClose} />
       <div class="dialog-body handoff">
         <div class="handoff-main">
-          <label class="handoff-field"><span class="cap">{t("frame set name")}</span>
+          <label class="handoff-field"><span class="field-cap">{t("frame set name")}</span>
             <TextField bare label={t("frame set name")} value={name} maxLength={64} onInput={(event) => setName(event.currentTarget.value)} />
             <span class={"handoff-free" + (isTaken ? " taken" : "")}>{sets === null ? "" : isTaken ? t("taken") : t("free")}</span>
           </label>
-          <div class="handoff-field"><span class="cap">{t("order")}</span>
+          <div class="handoff-field"><span class="field-cap">{t("order")}</span>
             <ChipGroup className="handoff-choices" label={t("order")} value={order} onChange={setOrder}
               options={ORDERS.map((one) => ({ value: one.id, label: tw(one.label), title: tw(one.hint) }))} />
           </div>
           <MatchField match={sheet.match} />
           <FramesField sheet={sheet} />
           {note && <div class="handoff-note"><b>{t("note")}</b> {note}</div>}
-          {problem && <div class="note-error" role="alert">{problem}</div>}
+          <DialogError error={problem} />
         </div>
         <HandoffSide sheet={sheet} />
       </div>

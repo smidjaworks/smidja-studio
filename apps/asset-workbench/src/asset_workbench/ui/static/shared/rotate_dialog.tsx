@@ -15,6 +15,7 @@
 import type { ComponentChildren, JSX } from "preact";
 import { useState } from "../vendor/hooks.module.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
+import { DialogError } from "../ui/dialog_error.js";
 import { useAction } from "../ui/action.js";
 import { useBanner } from "../ui/banner.js";
 import { useProgress } from "../state/progress.js";
@@ -87,7 +88,7 @@ export function RotateShell({ rotate, className, foot, children }: RotateShellPr
   return (
     <Dialog label={t("change view")} size="large" wide className={"rot " + className} locked={action.busy} onClose={onClose}>
       <DialogHeader title={t("change the view of {name}", { name: source.name })} step={source.step || ""} onClose={onClose} />
-      <div class="dialog-body">{children}{action.problem && <p class="rot-err" role="alert">{action.problem}</p>}</div>
+      <div class="dialog-body">{children}<DialogError error={action.problem} /></div>
       <div class="dialog-footer">{foot}</div>
     </Dialog>
   );

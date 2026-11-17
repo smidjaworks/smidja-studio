@@ -16,6 +16,7 @@ import { t, tn } from "../lib/i18n.js";
 import { useAction } from "../ui/action.js";
 import { useBanner } from "../ui/banner.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
+import { DialogError } from "../ui/dialog_error.js";
 import { useAnswer } from "../lib/hooks.js";
 import { useProgress } from "../state/progress.js";
 import { useMatchCheck } from "./handoff_match.js";
@@ -151,7 +152,7 @@ export function MakeDialog(props: MakeDialogProps): JSX.Element {
           <LookField make={make} />
           <PicturesField make={make} />
           {make.showsMatch && <MatchField match={make.match} count={pictured.chosen.length} />}
-          {problem && <div class="note-error" role="alert">{problem}</div>}
+          <DialogError error={problem} />
         </div>
       </div>
       <div class="dialog-footer">

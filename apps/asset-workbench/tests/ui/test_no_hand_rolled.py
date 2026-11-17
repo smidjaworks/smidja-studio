@@ -223,7 +223,20 @@ PATTERNS = {
         r'window\.addEventListener\("pointermove"',
         {"app:lib/pointer.ts"},
     ),
+    # dialog captions canvas 2026-11-17, D1: one caption style, above; the upper-case micro head is
+    # for a group outside a form (docs/design/foundations/typography.md)
+    "a caption of its own (Captioned, a TextArea's label, .field-cap)": (
+        _CLASS + r"(rot-cap|fedit-cap|sent-text-cap|dsc-lbl)\b",
+        set(),
+    ),
+    "a dialog's error line of its own (DialogError)": (_CLASS + r"rot-err\b", set()),
 }
+
+# What went wrong in a dialog is a DialogError (D1): a file that draws a dialog holds no error line of
+# its own. The error classes a page has written by hand; a dialog's file allowed one, with why.
+DIALOG_DRAWN = re.compile(r"<(Dialog|PickerDialog)\b")
+ERROR_LINE = re.compile(_CLASS + r"[^\"]*\b(note-error|rot-err|dd-err|set-problem|job-error)\b")
+ERROR_LINES_KEPT: dict[str, str] = {}
 
 
 def sources():
@@ -244,6 +257,21 @@ def test_no_control_is_hand_rolled_where_a_shared_one_exists():
             if name not in allowed and matcher.search(text)
         ]
     assert not found, "hand-rolled, use the shared piece instead:\n" + "\n".join(found)
+
+
+def test_a_dialog_says_what_went_wrong_with_dialog_error():
+    found = [
+        name
+        for name, text in sources()
+        if name not in ERROR_LINES_KEPT and DIALOG_DRAWN.search(text) and ERROR_LINE.search(text)
+    ]
+    assert not found, "an error line of its own in a dialog, use DialogError:\n" + "\n".join(found)
+
+
+def test_the_error_line_rule_reads_as_meant():
+    assert ERROR_LINE.search('<p class="rot-err" role="alert">{x}</p>')
+    assert ERROR_LINE.search('<div class={"note-error " + more}>{x}</div>')
+    assert not ERROR_LINE.search('<div class="dialog-error" role="alert">')
 
 
 def test_every_allowed_file_still_exists():

@@ -71,7 +71,7 @@ function Adds({ read, chosen, off, sure, onFlip, onSure }: AddsProps): JSX.Eleme
   const isTooMany = read.count > MATRIX_MAX;
   return <div class="own-adds" role="group" aria-label={t("what will be added")}>
     <div class="own-adds-head">
-      <span class="dsc-lbl">{tn(chosen, "adds {n} prompt", "adds {n} prompts")}</span>
+      <span class="field-cap">{tn(chosen, "adds {n} prompt", "adds {n} prompts")}</span>
       <span class="grow"></span>
       {read.made.length > 1 && <span class="hint">{t("untick one to leave it out")}</span>}
     </div>
@@ -91,7 +91,7 @@ type HelperProps = { onTry: (text: string) => void; onHide: () => void };
 // The card of ways to write several at once, each with a "try".
 function Helper({ onTry, onHide }: HelperProps): JSX.Element {
   return <aside class="own-help" aria-label={t("ways to write several")}>
-    <div class="own-help-head"><span class="dsc-lbl">{t("ways to write several")}</span><span class="grow"></span>
+    <div class="own-help-head"><span class="field-cap">{t("ways to write several")}</span><span class="grow"></span>
       <button type="button" class="btn text small" onClick={onHide}>{t("hide")}</button></div>
     {WAYS.map((way) => <div class="own-way" key={way.code}>
       <code>{way.code}</code>

@@ -30,7 +30,7 @@ export function SentText({ title, composed, own, onOwn, hint, rows = 4, maxLengt
   return (
     <div class={"sent-text" + (isOwn ? " own" : "") + (mono ? " mono" : "")}>
       <div class="sent-text-head">
-        <span class="sent-text-cap">{aside ? `${title} · ${aside}` : title}</span>
+        <span class="field-cap">{aside ? `${title} · ${aside}` : title}</span>
         {isOwn && <span class="chip info" title={t("changed by hand; the parts no longer rewrite it")}>{t("yours")}</span>}
       </div>
       <TextArea bare rows={rows} label={title} value={isOwn ? own : composed} maxLength={maxLength}

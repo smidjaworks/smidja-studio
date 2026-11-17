@@ -102,6 +102,17 @@ picks, save the sheet). Everything else is tonal or text.
   `tests/ui/test_design_system.py` lists these and fails on a new one.
 - Sections are `Tabs` under the header (`.tabstrip`); a dot marks a tab with
   unsaved edits.
+- One caption style (D1): every field's caption sits above its control in `label.field`'s look
+  (12px, `--text-secondary`, 4px over it). It is the control's own `label` where that draws above
+  (`TextArea`), `Captioned` (`ui/fields.tsx`) where the control has none (a `SelectBox`, a bare
+  `TextField`, a `Segmented`, an `AnchorGrid`), and `.field-cap` over a group that is no single
+  control (*what goes in*, *pictures*). No select goes without one (*pipeline*). The upper-case
+  micro head is for a group outside a form, never a dialog's field. A control kept in the foot
+  keeps its caption beside it (a `Select`), so the foot stays one row.
+- What went wrong is one `DialogError` (`ui/dialog_error.tsx`) at the end of the body, or of the
+  form's column where the body has two: a danger-tinted block with a warning icon, `role=alert`,
+  the words through `errorText`. Never a red line among the fields or in the foot, so nothing
+  above it moves when it comes. `tests/ui/test_no_hand_rolled.py` holds the captions and the errors.
 - The foot: on the left a quiet extra (`.btn.text.remove`, *open in generate →*, a hint), then
   `.grow` (a hint may be it, `.hint.grow`, with any text extra before it), then cancel or
   close (`.btn.text`, never tonal) and the yes (filled, or `.btn.danger` when it removes)

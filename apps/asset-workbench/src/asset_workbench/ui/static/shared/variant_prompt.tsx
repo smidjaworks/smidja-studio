@@ -7,6 +7,7 @@
 import type { JSX } from "preact";
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { TextArea } from "../ui/fields.js";
+import { DialogError } from "../ui/dialog_error.js";
 import { useAction } from "../ui/action.js";
 import { useAnswer } from "../lib/hooks.js";
 import * as api from "../lib/api.js";
@@ -67,7 +68,7 @@ export function VariantPrompt({ value, onInput, state }: VariantPromptProps): JS
           title={draft.canRun || draft.isDrafting ? t("ask the writer for a varied prompt") : t("there is no prompt to draft from; write what the picture shows first")}
           onClick={draft.run}>{draft.isDrafting ? t("drafting…") : t("draft with the writer")}</button>
       </div>
-      {draft.problem && <p class="rot-err" role="alert">{draft.problem}</p>}
+      <DialogError error={draft.problem} />
     </div>
   );
 }

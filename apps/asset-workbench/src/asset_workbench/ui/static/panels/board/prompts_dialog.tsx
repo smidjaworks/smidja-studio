@@ -20,6 +20,7 @@ import { Check } from "../../ui/toggles.js";
 import { SelectBox } from "../../ui/select.js";
 import { NumberField } from "../../ui/fields.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
+import { DialogError } from "../../ui/dialog_error.js";
 import { useProgress } from "../../state/progress.js";
 import { openDialog, useSessionState } from "../../state/dialog_sessions.js";
 import { noteUndo, registerUndo, useTask } from "../../state/dialog_tasks.js";
@@ -186,10 +187,10 @@ function PromptsWhere({ dialog }: { dialog: PromptsState }): JSX.Element {
   return (
     <div class="bd-make-row">
       <NumberField label={t("how many")} value={count} min={1} max={MAX_COUNT} disabled={busy} onInput={(e) => update({ count: e.currentTarget.value })} />
-      <label class="handoff-field"><span class="cap">{t("into")}</span>
+      <label class="handoff-field"><span class="field-cap">{t("into")}</span>
         <SelectBox label={t("into tab")} value={into} disabled={busy} options={tabOptions}
           onChange={(e) => update({ into: e.currentTarget.value })} /></label>
-      {into === "new" && <label class="handoff-field grow"><span class="cap">{t("for")}</span>
+      {into === "new" && <label class="handoff-field grow"><span class="field-cap">{t("for")}</span>
         <SelectBox label={t("pipeline")} value={pipeline} disabled={busy || !pipelines.length} placeholder={t("no pipelines yet")}
           options={pipelines.map((workflow): Choice => [workflow.ref, titleOfPipeline(workflow)])} onChange={(e) => update({ pipeline: e.currentTarget.value })} /></label>}
     </div>
@@ -249,7 +250,7 @@ export function PromptsDialog(props: PromptsDialogProps): JSX.Element {
       <DialogHeader title={t("prompts from {what}", { what: name || tn(open.things, "{n} thing", "{n} things") })} onClose={onClose} />
       <div class="dialog-body bd-make">
         <ModelOffline what={t("writing prompts")} />
-        <div class="handoff-field"><span class="cap">{t("the writer reads")}</span>
+        <div class="handoff-field"><span class="field-cap">{t("the writer reads")}</span>
           {reads.length ? reads.map(([key, label]) => <Check key={key} label={label} checked={read[key]} disabled={isHeld}
             onChange={() => update((was) => ({ read: { ...was.read, [key]: !was.read[key] } }))} />)
             : <span class="hint">{t("only the name: put notes or pictures in it first")}</span>}
@@ -257,7 +258,7 @@ export function PromptsDialog(props: PromptsDialogProps): JSX.Element {
         <PromptsWhere dialog={{ ...dialog, busy: isHeld }} />
         <span class="hint">{read.pictures && parts.pictures.length ? t("Each picture is described by the describe pipeline, then the writer writes {prompts} for {target}; they wait in the tab's prompts step.", { prompts, target })
           : t("The writer writes {prompts} for {target}; they wait in the tab's prompts step.", { prompts, target })}</span>
-        {problem && <div class="note-error" role="alert">{problem}</div>}
+        <DialogError error={problem} />
       </div>
       <PromptsFooter dialog={dialog} finish={finish} onClose={onClose} />
     </Dialog>

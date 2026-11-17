@@ -8,7 +8,7 @@ import type { JSX } from "preact";
 import { useEffect } from "../vendor/hooks.module.js";
 import { EmptyState, GoTo } from "../ui/empty.js";
 import { Check } from "../ui/toggles.js";
-import { SelectBox } from "../ui/select.js";
+import { Select } from "../ui/select.js";
 import { TextArea } from "../ui/fields.js";
 import { pipelineLabel, startEdit } from "./edit_render.js";
 import { useEditRun } from "./edit_render.js";
@@ -135,10 +135,9 @@ function ClipColumn({ rotate, side }: { rotate: Rotate; side: ClipSide }): JSX.E
             onChange={(event) => update({ clipSource: (event.currentTarget as HTMLInputElement).checked })} /></>
           : null}</div>
       <div class="rot-big"><Thumb src={side.isOwn ? source.thumb : api.generate.thumbUrl(side.image, 320)} lazy={false} /></div>
-      {(!side.isOwn || session.clipSource) && <><label class="rot-field"><span class="rot-cap">{t("how it moves")}</span>
-        <TextArea bare rows={4} label={t("{side} clip", { side: sideText(side.id) })} value={motionOf(rotate, side.id)}
-          placeholder={t("what the character does in this clip")}
-          onInput={(event) => setMotion(event.currentTarget.value)} /></label>
+      {(!side.isOwn || session.clipSource) && <><TextArea rows={4} label={t("how it moves")} ariaLabel={t("{side} clip", { side: sideText(side.id) })}
+          value={motionOf(rotate, side.id)} placeholder={t("what the character does in this clip")}
+          onInput={(event) => setMotion(event.currentTarget.value)} />
         <button type="button" class="btn text small rot-draft" disabled={drafting !== null}
           title={t("ask the writer for the clip's prompt")} onClick={draft}>{drafting === side.id ? t("drafting…") : t("draft with the writer")}</button></>}
     </section>
@@ -172,10 +171,10 @@ export function ClipsFoot({ rotate }: StepProps): JSX.Element {
   return (
     <>
       {clipWorkflows.length
-        ? <div class="rot-knob"><span class="rot-cap">{t("clip pipeline")}</span>
-          <SelectBox label={t("clip pipeline")} value={knobs.clipWorkflow}
-            options={clipWorkflows.map((one) => ({ value: one.ref, label: pipelineLabel(one) }))}
-            onChange={(event) => knobs.setClipWorkflow(event.currentTarget.value)} /></div>
+        // a foot's control keeps its caption beside it (a knob), the foot's one row
+        ? <Select label={t("clip pipeline")} value={knobs.clipWorkflow}
+          options={clipWorkflows.map((one) => ({ value: one.ref, label: pipelineLabel(one) }))}
+          onChange={(event) => knobs.setClipWorkflow(event.currentTarget.value)} />
         : <EmptyState inline needs title={t("needs a video pipeline that starts from a picture")}
           action={<GoTo href="#/game?tab=pipelines">{t("pipelines")}</GoTo>}>{t("Import an image-to-video workflow.")}</EmptyState>}
       <span class="hint grow">{t("kept in assets; each clip is built into its own frame set")}</span>

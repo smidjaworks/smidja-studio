@@ -20,6 +20,7 @@
 import type { ComponentChildren, JSX } from "preact";
 import { useEffect, useState } from "../../vendor/hooks.module.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
+import { DialogError } from "../../ui/dialog_error.js";
 import { EmptyState, GoTo } from "../../ui/empty.js";
 import { useAction } from "../../ui/action.js";
 import { useBanner } from "../../ui/banner.js";
@@ -149,7 +150,7 @@ function MovesShell({ moves, foot, className = "", step = "", children }: MovesS
   return (
     <Dialog label={t("make moves")} size="large" wide className={"rot moves " + className} locked={action.busy} onClose={onClose}>
       <DialogHeader title={t("make moves of {name}", { name: source.name })} step={step || source.step || ""} onClose={onClose} />
-      <div class="dialog-body">{children}{action.problem && <p class="rot-err" role="alert">{action.problem}</p>}</div>
+      <div class="dialog-body">{children}<DialogError error={action.problem} /></div>
       <div class="dialog-footer">{foot}</div>
     </Dialog>
   );

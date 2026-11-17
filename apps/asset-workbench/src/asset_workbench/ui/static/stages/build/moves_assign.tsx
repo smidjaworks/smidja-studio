@@ -5,6 +5,7 @@
 import type { JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
 import { SelectBox } from "../../ui/select.js";
+import { DialogError } from "../../ui/dialog_error.js";
 import { useAction } from "../../ui/action.js";
 import { useBanner } from "../../ui/banner.js";
 import * as api from "../../lib/api.js";
@@ -68,13 +69,13 @@ export function AssignMoves(props: AssignMovesProps): JSX.Element {
   const { who, action } = assign;
   return (
     <div class="moves-assign">
-      <div class="moves-head"><span class="fedit-cap">{t("then · into the catalog")}</span><span class="grow"></span>
+      <div class="moves-head"><span class="field-cap">{t("then · into the catalog")}</span><span class="grow"></span>
         {!character && <SelectBox label={t("character")} value={owner}
           options={[{ value: "", label: t("no one") }, ...characters.map((one) => ({ value: one.id, label: one.name }))]}
           onChange={(e) => onOwner(e.currentTarget.value)} />}</div>
       {who && <AssignList sheet={sheet} assign={assign} />}
       {who && <AssignBar assign={assign} name={who.name} />}
-      {action.problem && <p class="rot-err" role="alert">{action.problem}</p>}
+      <DialogError error={action.problem} />
     </div>
   );
 }

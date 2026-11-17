@@ -10,6 +10,7 @@ import { ComfyOffline } from "../../shared/comfy_status.js";
 import { describeOption } from "../../shared/pipeline_kind.js";
 import { Chip, ChipGroup } from "../../ui/chip.js";
 import { RemoveDialog } from "../../shared/remove_dialog.js";
+import { DialogError } from "../../ui/dialog_error.js";
 import { t, tx } from "../../lib/i18n.js";
 
 export type DescribeState = Schema<"DescribeState">;
@@ -27,7 +28,7 @@ const TARGET_NAME: Record<Target, string> = { anchor: t("to anchor"), rules: t("
 type FieldProps<T> = { label: string; value: T; options: ReadonlyArray<Segment>; onChange: (value: T) => void };
 
 function Field<T>({ label, value, options, onChange }: FieldProps<T>): JSX.Element {
-  return <div class="dsc-seg-field"><div class="dsc-lbl">{label}</div>
+  return <div class="dsc-seg-field"><div class="field-cap">{label}</div>
     <Segmented label={label} value={value} options={options} onChange={onChange} /></div>;
 }
 
@@ -104,6 +105,7 @@ type AskFormProps = Omit<PresetActionsProps, "onAskRemove"> & {
   onSettings: (change: Partial<AskSettings>) => void;
   isRemoving: boolean;
   onRemoving: (removing: boolean) => void;
+  problem?: unknown;
 };
 
 // The second screen: what to look for, from a preset or typed, and how to answer.
@@ -113,7 +115,7 @@ export function AskForm(props: AskFormProps): JSX.Element {
   return <div class="dialog-body dsc-form">
     <ComfyOffline what={t("describing")} />
     <div class="dsc-ask">
-      <div class="dsc-lbl">{t("start from")}</div>
+      <div class="field-cap">{t("start from")}</div>
       <ChipGroup className="tag-row" label={t("question presets")} value={presetId}
         onChange={(id) => onChoose(presets.find((p) => p.id === id))}
         options={presets.map((p): [string, JSX.Element | string] => [p.id, p.builtin ? p.name : <><IconStar size="xs" filled /> {p.name}</>])} />
@@ -134,5 +136,6 @@ export function AskForm(props: AskFormProps): JSX.Element {
         options={config.workflows.map(describeOption)} onChange={(event) => onSettings({ workflow: event.currentTarget.value })} />}
       {isWithoutPipeline && <p class="note-warn" role="alert">{t("No describe pipeline is set up. Import a workflow with a Generate Text node from the pipeline step, or use the bundled starter.")}</p>}
     </div>
+    <DialogError error={props.problem} />
   </div>;
 }

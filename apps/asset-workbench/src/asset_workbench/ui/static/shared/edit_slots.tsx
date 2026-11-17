@@ -99,7 +99,7 @@ function SlotPicker({ state }: { state: PictureSlots }): JSX.Element | null {
 export function PictureSlotRows({ state }: { state: PictureSlots }): JSX.Element | null {
   if (!state.slots.length) return null;
   return <div class="fedit-slots">
-    <span class="fedit-cap">{t("pictures")}</span>
+    <span class="field-cap">{t("pictures")}</span>
     {state.slots.map((slot) => (isReference(slot)
       ? <ReferenceRow key={slot.node} slot={slot} state={state} />
       : <div class="fedit-slot" key={slot.node}><span>{slot.label} · {slot.node}</span>

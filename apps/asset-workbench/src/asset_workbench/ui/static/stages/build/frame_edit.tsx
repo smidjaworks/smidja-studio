@@ -20,7 +20,7 @@ import { EmptyState, GoTo } from "../../ui/empty.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { Segmented, Switch } from "../../ui/toggles.js";
 import { SelectBox } from "../../ui/select.js";
-import { TextArea, TextField } from "../../ui/fields.js";
+import { Captioned, TextArea, TextField } from "../../ui/fields.js";
 import { Chip } from "../../ui/chip.js";
 import type { EditPreset } from "../../shared/edit_render.js";
 import { EditTiles, RunCompare } from "../../shared/edit_tiles.js";
@@ -149,7 +149,7 @@ function FrameIn({ set, count, ask }: { set: string; count: number; ask: Ask }):
   const { frame, setFrame, mode } = ask;
   return (
     <div class="fedit-in">
-      <span class="fedit-cap">{t("what goes in")}</span>
+      <span class="field-cap">{t("what goes in")}</span>
       <img class="fedit-big" src={frameUrl(set, frame, 320)} alt={t("frame {n} of {set}", { n: frame + 1, set })} />
       <span class="hint">{t("frame {n} of {set}", { n: frame + 1, set })}</span>
       {mode === "one" && <div class="fedit-strip" role="listbox" aria-label={t("the frame to send")}>
@@ -169,11 +169,11 @@ function PipelineFields({ pipelines }: { pipelines: Pipelines }): JSX.Element {
       {workflows && !workflows.length
         ? <EmptyState inline needs title={t("needs a pipeline that takes a picture")}
             action={<GoTo href="#/game?tab=pipelines">{t("pipelines")}</GoTo>}>{t("Import an edit workflow, one with a Load Image node, like Qwen-Image edit.")}</EmptyState>
-        : <SelectBox label={t("pipeline")} value={workflow}
+        : <Captioned label={t("pipeline")}><SelectBox label={t("pipeline")} value={workflow}
             options={(workflows || []).map((pipeline) => ({ value: pipeline.ref, label: pipelineLabel(pipeline), detail: tn(pipeline.needs.length, "image · {n} picture", "image · {n} pictures") }))}
-            onChange={(e) => setWorkflow(e.currentTarget.value)} />}
+            onChange={(e) => setWorkflow(e.currentTarget.value)} /></Captioned>}
       {slots.length > 0 && <div class="fedit-slots">
-        <span class="fedit-cap">{t("pictures")}</span>
+        <span class="field-cap">{t("pictures")}</span>
         {slots.map((slot) => <div class="fedit-slot" key={slot.node}>
           <span>{slot.label} · {slot.node}</span><span class="fedit-gets">{t("← the frame")}</span></div>)}
         {slots.length > 1 && <span class="hint">{t("every picture the workflow takes gets the frame; take a slot you do not want out of the workflow")}</span>}

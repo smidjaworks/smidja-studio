@@ -1,5 +1,6 @@
-// A number (NumberField), a line of text (TextField), lines of text (TextArea), and a name that
-// is renamed where it stands (InlineName, in ui/inline_name.tsx, imported through here).
+// A number (NumberField), a line of text (TextField), lines of text (TextArea), a caption over a
+// control that has none of its own (Captioned), and a name that is renamed where it stands
+// (InlineName, in ui/inline_name.tsx, imported through here).
 
 import type { ComponentChildren, ComponentType, JSX, Ref, RefObject, TargetedEvent } from "preact";
 import { useEffect, useRef } from "../vendor/hooks.module.js";
@@ -219,5 +220,21 @@ export function TextArea({
       {box}
       {hint && <span class="hint">{hint}</span>}
     </label>
+  );
+}
+
+// A caption over what it names, in label.field's look (12px, secondary, 4px over it; dialog
+// captions canvas 2026-11-17, D1), over a control with no caption of its own: a SelectBox, a
+// TextField drawn bare, a Segmented, an AnchorGrid. The control keeps its own `label` as its name.
+// A control whose `label` draws above it (TextArea) takes its caption through that instead; a
+// group's head in a dialog (the pictures that go in) is a `.field-cap` of its own.
+type CaptionedProps = { label: Children; className?: string; children: ComponentChildren };
+
+export function Captioned({ label, className = "", children }: CaptionedProps): JSX.Element {
+  return (
+    <div class={"field-col" + (className ? ` ${className}` : "")}>
+      <span class="field-cap">{label}</span>
+      {children}
+    </div>
   );
 }

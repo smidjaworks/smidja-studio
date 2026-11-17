@@ -195,7 +195,7 @@ function NormaliseSide({ state, standing, goal }: NormaliseSideProps): JSX.Eleme
   const targets: [Which, string][] = [["median", t("set median")], ...standingTarget, ["custom", t("custom")]];
   return (
     <div class="norm-side">
-      <div class="cap">{t("target")}</div>
+      <div class="field-cap">{t("target")}</div>
       <Segmented label={t("target")} wide value={knobs.which} options={targets} onChange={(which: Which) => set({ which })} />
       {knobs.which === "custom"
         ? <NumberField label={t("height")} unit="px" min="1" max="4096" value={knobs.height}
@@ -204,7 +204,7 @@ function NormaliseSide({ state, standing, goal }: NormaliseSideProps): JSX.Eleme
         // "standing" is offered only when there is a standing height
         ? <p class="hint">{t("{name}'s standing height from the catalog. Every set of that character lands on the same number.", { name: standing!.name })}</p>
         : <p class="hint">{t("the median of the frames that have a character in them: {goal} px", { goal })}</p>}
-      <div class="cap">{t("place")}</div>
+      <div class="field-cap">{t("place")}</div>
       <Segmented label={t("anchor")} wide value={knobs.anchor} options={anchors()} onChange={(anchor: Anchor) => set({ anchor })} />
       <NumberField label={t("flag past")} unit="%" min="1" max="100" value={knobs.flag}
         title={t("a frame this far from the target is rescaled")}
@@ -228,7 +228,7 @@ function NormaliseMain({ state, revision, goal }: NormaliseMainProps): JSX.Eleme
   return (
     <div class="norm-main">
       <div class="norm-bar">
-        <span class="cap">{t("before and after, feet aligned")}</span>
+        <span class="field-cap">{t("before and after, feet aligned")}</span>
         <Segmented label={t("view")} value={view} options={[["side", t("side by side")], ["onion", t("onion skin")]]} onChange={setView} />
       </div>
       {drawn

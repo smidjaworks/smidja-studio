@@ -156,16 +156,16 @@ function GameSide({ options, where, set }: GameSideProps): JSX.Element {
   const engines = useSheetEngines();
   return (
     <div class="game-side">
-      <span class="cap">{t("where")}</span>
+      <span class="field-cap">{t("where")}</span>
       <Segmented wide label={t("engine")} value={options.engine} options={inWords(engines)} onChange={(engine) => set({ engine })} />
       <FolderField folder={where} label={t("game folder")}
         hint={t("The game's folder, already there. Nothing outside it is written.")} />
       <TextField label={t("id pattern")} value={options.pattern} placeholder="{character}/{animation}_{direction}"
         onInput={(e) => set({ pattern: e.currentTarget.value })} />
       <span class="hint">{"{character} {animation} {direction} · " + t("the id the game loads a sheet by")}</span>
-      <span class="cap">{t("which")}</span>
+      <span class="field-cap">{t("which")}</span>
       <Segmented wide label={t("which sheets")} value={options.which} options={inWords(WHICH)} onChange={(which) => set({ which })} />
-      <span class="cap">{t("also")}</span>
+      <span class="field-cap">{t("also")}</span>
       <Check label={t("frame data: pivots, boxes, points")} checked={options.frame_data}
         onChange={(e) => set({ frame_data: checkedOf(e) })} />
       <Check label={t("assets.json manifest")} checked={options.manifest}
@@ -186,7 +186,7 @@ function GameMain({ exporting }: GameMainProps): JSX.Element {
   const changed = plan?.counts ? plan.counts.changed : 0;
   return (
     <div class="game-main">
-      <div class="game-head"><span class="cap">{t("what will be written")}</span><span class="hint">{summary}</span></div>
+      <div class="game-head"><span class="field-cap">{t("what will be written")}</span><span class="hint">{summary}</span></div>
       {plan === null
         ? <Loading inline>{t("reading the catalog…")}</Loading>
         : plan.rows.length === 0
@@ -198,7 +198,7 @@ function GameMain({ exporting }: GameMainProps): JSX.Element {
       {changed > 0 && <><p class="hint warn">{tn(changed, "{n} file in the game's folder changed since the workbench wrote it, or was never written by it.",
           "{n} files in the game's folder changed since the workbench wrote them, or were never written by it.")}</p>
         <Segmented label={t("files changed in the game")} value={conflicts} options={conflictOptions()} onChange={exporting.setConflicts} /></>}
-      <span class="cap">{t("assets.json")}</span>
+      <span class="field-cap">{t("assets.json")}</span>
       <pre class="cat-preview" aria-label={t("assets.json")}>{plan ? plan.manifest : "…"}</pre>
     </div>
   );

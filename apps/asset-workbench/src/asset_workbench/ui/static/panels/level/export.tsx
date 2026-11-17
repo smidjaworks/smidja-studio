@@ -90,7 +90,7 @@ function ExportSide({ folder, words, plan, problem, isLive, onLive }: SideProps)
     <div class="game-side">
       <FolderField folder={folder} label={t("game folder")} hint={words.folder} />
       {problem ? <p class="hint warn">{problem}</p> : plan && <p class="hint">{words.primary}: <span class="mono">{plan.scene}</span></p>}
-      <span class="cap">{t("live link")}</span>
+      <span class="field-cap">{t("live link")}</span>
       {plan || isLive
         ? <Switch label={t("write every save into the game")} checked={isLive} onChange={(e) => onLive(checkedOf(e))} />
         : <p class="hint">{t("Choose the game's folder first.")}</p>}
@@ -119,7 +119,7 @@ function ExportFiles({ plan, problem, words, conflicts, onConflicts }: FilesProp
   const changed = plan ? plan.counts.changed : 0;
   return (
     <div class="game-main">
-      <div class="game-head"><span class="cap">{t("what will be written")}</span>
+      <div class="game-head"><span class="field-cap">{t("what will be written")}</span>
         <span class="hint">{plan ? `${tn(plan.rows.length, "{n} file", "{n} files")} · ` +
           t("{new} new · {update} to update · {unchanged} unchanged", { new: plan.counts.new, update: plan.counts.update, unchanged: plan.counts.unchanged }) +
           ` · ${changed} ${words.changed}` : ""}</span></div>
@@ -129,7 +129,7 @@ function ExportFiles({ plan, problem, words, conflicts, onConflicts }: FilesProp
       {changed > 0 && <><p class="hint warn">{tn(changed, "{n} file changed since the workbench wrote it: writing replaces what was added there.",
           "{n} files changed since the workbench wrote them: writing replaces what was added there.")}</p>
         <Segmented label={t("files changed since written")} value={conflicts} options={[["keep", words.keep], ["replace", t("replace")]]} onChange={onConflicts} /></>}
-      {plan && plan.held.length > 0 && <div class="lv-held"><span class="cap">{t("not going")}</span>
+      {plan && plan.held.length > 0 && <div class="lv-held"><span class="field-cap">{t("not going")}</span>
         {plan.held.map((held, i) => <span key={i} class="hint"><b>{held.name}</b>: {held.why}</span>)}</div>}
     </div>
   );

@@ -4,6 +4,7 @@
 
 import type { ComponentChildren, JSX } from "preact";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
+import { DialogError } from "../../ui/dialog_error.js";
 import { EmptyState, GoTo, Loading } from "../../ui/empty.js";
 import { IconFilm } from "../../ui/icons.js";
 import { Check, Segmented } from "../../ui/toggles.js";
@@ -29,7 +30,7 @@ function Shell({ title, step, isBusy, problem, foot, onClose, children }: ShellP
   return (
     <Dialog label={t("missing directions")} size="large" wide className="dirs" locked={isBusy} onClose={onClose}>
       <DialogHeader title={title} step={step} onClose={onClose} />
-      <div class="dialog-body dirs-body">{children}{problem && <p class="dd-err">{problem}</p>}</div>
+      <div class="dialog-body dirs-body">{children}<DialogError error={problem} /></div>
       <div class="dialog-footer">{foot}</div>
     </Dialog>
   );

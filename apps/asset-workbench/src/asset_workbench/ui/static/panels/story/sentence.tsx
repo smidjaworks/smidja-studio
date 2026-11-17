@@ -14,6 +14,7 @@ import { t, tn } from "../../lib/i18n.js";
 import * as api from "../../lib/api.js";
 import { useAction } from "../../ui/action.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
+import { DialogError } from "../../ui/dialog_error.js";
 import { Check } from "../../ui/toggles.js";
 import { toggled } from "../../lib/collections.js";
 import { TextArea } from "../../ui/fields.js";
@@ -95,7 +96,7 @@ function WrittenList({ writer }: { writer: WriterState }): JSX.Element {
     return <span class="hint">{t("The writer breaks it into steps, each with where, who, and the flags it needs and gives, listed here first: tick what should land. Ctrl+Enter writes.")}</span>;
   }
   return (
-    <div class="handoff-field"><span class="cap">{t("what lands in the quest")}</span>
+    <div class="handoff-field"><span class="field-cap">{t("what lands in the quest")}</span>
       <ul class="story-start-list story-write-list" aria-label={t("what the writer wrote")}>
         {writer.wrote.steps.map((step, index) => <WrittenRow key={index} step={step} isOff={writer.off.has(index)} isBusy={writer.busy} onFlip={() => writer.flip(index)} />)}
       </ul>
@@ -128,14 +129,14 @@ export function StepsDialog({ sessionId, quest, onAdded, onClose }: StepsDialogP
       <DialogHeader title={t("steps from writing")} step={quest.name} disabled={writer.isAdding} onClose={onClose} />
       <div class="dialog-body story-write-body">
         <ModelOffline what={t("writing steps")} />
-        <label class="handoff-field"><span class="cap">{t("what happens in the quest?")}</span>
+        <label class="handoff-field"><span class="field-cap">{t("what happens in the quest?")}</span>
           <TextArea bare className="notes-box story-write-text" rows="4" label={t("what happens in the quest")} value={text} maxLength={MAX} autoFocus disabled={busy}
             placeholder={t("Fox Girl asks the miller for the sluice key; he will not give it up until the imps are gone from the millrace. She clears them, he softens, and she opens the sluice.")}
             onInput={(e) => writer.setText(e.currentTarget.value)}
             onSubmit={() => writer.clean && writer.write()} />
           <span class="story-count mono">{text.length} / {MAX}</span></label>
         <WrittenList writer={writer} />
-        {writer.problem && <div class="note-error" role="alert">{writer.problem}</div>}
+        <DialogError error={writer.problem} />
       </div>
       <WriterFooter writer={writer} onClose={onClose} />
     </Dialog>
