@@ -133,7 +133,9 @@ SetVersions:
   properties:
     current:
       type: integer
-      description: The version pick, pack, compose and the catalog read.
+      description: >
+        The version pack, compose and the catalog read; pick reads what it was picked from
+        when it is a pick.
     edit_base:
       type: integer
       description: The version edit works on (its hand work is laid on it).

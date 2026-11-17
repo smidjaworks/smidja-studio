@@ -633,8 +633,9 @@ StageFolders:
     input:
       type: string
       description: >
-        The folder it reads: the set's current version (pick, pack, compose), or the version
-        edit works on (edit).
+        The folder it reads: the set's current version (pack, compose), the version edit works
+        on (edit), or what pick chooses from (pick): the version the current one was picked
+        from when it is a pick, so picking again offers every frame, else the current one.
     output:
       type: string
     count:
