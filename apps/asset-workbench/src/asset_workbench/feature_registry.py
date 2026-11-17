@@ -2,7 +2,8 @@
 
 A feature is one thing the page shows: each place of the rail (``lib/nav.json``), one
 ``Feature`` each, with the same id and label (``tests/ui/test_nav.py`` holds them together), and a
-part of a place (kind ``part``, under its place): the board's chat, and its web search. Only the
+part of a place (kind ``part``, under its place): the board's chat, and its web search. The guide
+is a place too (the docs beside the app), at the rail's foot below the game. Only the
 recipes, the catalog, the levels, the story, the board's chat and its web search can be turned
 off; every other place is locked on, since the flow runs through it. The levels and the story
 stand on the catalog (a level is one of its areas, a step is where its characters are), so each
@@ -60,6 +61,7 @@ FEATURES = Registry(
         ),
         _place("story", "acts, quests and their steps", requires=("catalog",), experimental=True),
         _place("game", "the open game: its disk, pipelines and footage", locked=True),
+        _place("guide", "the docs and the guide's runs, beside the app", locked=True),
         Feature(
             "board-chat",
             "part",

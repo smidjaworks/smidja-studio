@@ -247,6 +247,22 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   rest out, and the details' references strip shows references only. `POST
   /catalog/characters/refs/update` sets the role or caption of one or many; `add-references` and a
   save's links take a `role` and `caption`. The gallery's *export…* is not built.
+- **The guide moves, searches, helps where you are, and is a place (2026-11-17, canvas
+  SmEEXN2M T1 + T2 + T3).** The guide drawer has back, forward and the guide's start before its
+  title (a trail of its own, never the window's history), a search of the whole guide under its
+  head (hits drop down as you type: the section, its page, the words around the match; ↑↓,
+  Enter, Escape) and *open as a page →*. `docs/guide/build.py` writes `html/search.json` (every
+  section of the app's and tools' pages and every run, `{page, anchor, title, page_title, text}`,
+  a run's `seconds`), served at `/guide/search.json` and matched in the page, no library. Every
+  place's head and every step's head has a ? (*help for this place (f1)*), and F1 from anywhere
+  (the shell keymap's `help`, rebindable) opens the guide at the place's page, at the step's
+  section in a game's steps: nav.json's new `guide` per place, `STEPS`' `guide` per step;
+  `tests/ui/test_guide_places.py` holds both to the built guide. A new place, *guide* (a book,
+  under *game* at the rail's foot, locked on), at `#/guide?page=&at=`: the search and a list
+  (start here, the runs with their lengths, the places) beside the page in the drawer's frame;
+  the palette's *go to the guide* opens it, *open the guide* still the drawer. New parts:
+  `GuideFrame` (factored out of the drawer), `GuideNav`, `GuideSearch`, `PlaceHelp`; icons
+  `BookOpen`, `Home`.
 - **A look's tags, to keep or strike, in its head (2026-11-16, canvas K4dmxgN4 GB).** Grouping by
   look put only `look-a` on the pictures, and what the describe pipeline read was never shown.
   The writer now also names each character (*fox noble*) and picks up to 6 tags for what makes

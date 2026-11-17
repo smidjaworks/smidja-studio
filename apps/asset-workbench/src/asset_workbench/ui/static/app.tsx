@@ -31,6 +31,7 @@ await Promise.all([loadFlags(), loadModelPrompts()]);
 defineKeys("shell", {
   palette: { keys: ["ctrl+k"], label: w("open the palette") },
   closeActivity: { keys: ["escape"], label: w("close history or jobs"), fixed: true, hint: false },
+  help: { keys: ["f1"], label: w("help for this place") },
 });
 // The shell's knobs (lib/knobs.ts, settings › behaviour).
 defineKnobs("shell", {

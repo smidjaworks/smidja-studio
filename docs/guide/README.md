@@ -23,6 +23,7 @@ docs/guide/
     assets/docs/      the pictures the pages show, copied from where git holds them
     assets/guide/     the runs' clips and stills, copied from media/
     help.json         every help line, by "<page>#<heading id>"
+    search.json       every section of the app's and tools' pages and every run, with its words
 ```
 
 ## Building
@@ -43,7 +44,7 @@ asset-workbench's `core` and `ui` areas, which read the built guide.
 `site/assets/guide/` and `site/style.css`, byte for byte what it wrote into `html/`. A static
 host serves `site/` as its root, so the site cannot link up into `docs/guide/`; the copy is the
 least bad way to keep one source. Never edit the copy: `--check` fails on it like on `html/`.
-`help.json` and the logo stay out of it (the site keeps its own logo).
+`help.json`, `search.json` and the logo stay out of it (the site keeps its own logo).
 
 | page                    | made from                                                          |
 | ----------------------- | ------------------------------------------------------------------ |
@@ -174,14 +175,15 @@ checkout from this folder, in an install from the copy `installer/build.ps1` put
 It reads the files and never imports or runs anything from here. A page goes out without its
 Google Fonts links.
 
-The drawer (`ui/static/panels/guide_drawer.tsx`) dresses the page it loads, and so knows a few of
-the guide's names. Keep them, or change both sides:
+The guide drawer and the guide place show a page through one frame
+(`ui/static/panels/guide_frame.tsx`), which dresses the page it loads, and so knows a few of the
+guide's names. Keep them, or change both sides:
 
 - `ui/static/guide_frame.css` hides and adjusts the guide's frame by its classes: `.bar`, `.foot`,
   `.doc .source`, `.wrap.docs`, `.wrap.guide` and `.doc h1`-`h4`.
-- `FRAME_TOKENS` in `guide_drawer.tsx` sets the app's theme on the page by the tokens
+- `FRAME_TOKENS` in `guide_frame.tsx` sets the app's theme on the page by the tokens
   `style.css` declares (`--bg-app`, `--text-body`, `--accent-brand`, `--font-ui`, ...): the guide
   and the app name their colours alike, so the page takes the app's theme. A token renamed here
   is one the drawer no longer sets.
-- `TITLE_TAIL` in `guide_drawer.tsx` strips ` · Smidja Studio docs`, what `build.py` puts after a
+- `TITLE_TAIL` in `guide_frame.tsx` strips ` · Smidja Studio docs`, what `build.py` puts after a
   page's name in its `<title>`.

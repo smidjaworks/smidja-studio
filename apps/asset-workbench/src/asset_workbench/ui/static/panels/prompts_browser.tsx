@@ -92,7 +92,7 @@ type DetailHeadProps = { entry: LibraryPrompt; onEdit: () => void; onRemove: () 
 function DetailHead({ entry, onEdit, onRemove }: DetailHeadProps): JSX.Element {
   const showBanner = useBanner();
   return (
-    <PageHead className="pdetail-head" title={nameOf(entry)}
+    <PageHead className="pdetail-head" help={false} title={nameOf(entry)}
       hint={`${entry.project || ""}${entry.project ? " · " : ""}${t("saved {when}", { when: savedOn(entry.created) })}`}>
       <button type="button" class="icon-btn" aria-label={t("copy the prompt")} title={t("copy")}
         onClick={() => copyText(entry.prompt).then((ok) => ok && showBanner.done(t("prompt copied")))}><IconCopy size="md" /></button>

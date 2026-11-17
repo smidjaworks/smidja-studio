@@ -10,6 +10,7 @@ import * as api from "../lib/api.js";
 import { useBanner } from "../ui/banner.js";
 import { IconAlert, IconCheck, IconComfy, IconPlus } from "../ui/icons.js";
 import { EmptyState } from "../ui/empty.js";
+import { PlaceHelp } from "../ui/place_help.js";
 import { KINDS, KindTag, PipelineIcon, kindOf, makesLine } from "../shared/pipeline_kind.js";
 import type { PipelineKind } from "../shared/pipeline_kind.js";
 import { PipelineDialog } from "./pipeline_dialog.js";
@@ -168,7 +169,7 @@ export function PipelineStage({ selected, onSelect, onContinue, comfyHost, onMan
   const openInComfy = useOpenInComfy(comfyHost, current);
   return <div class="stage">
     <div class="stage-head">
-      <span class="stage-title">{t("choose a pipeline")}</span>
+      <span class="stage-title">{t("choose a pipeline")}</span><PlaceHelp />
       <span class="grow"></span>
       <div class="actions">
         <button type="button" class="btn tonal comfy" disabled={!comfyHost} onClick={openInComfy}

@@ -23,7 +23,8 @@ export type OptionRow = {
   value: string;
   label: ComponentChildren;
   desc: string;
-  detail?: string;
+  // a second line under the label: words, or words with a part marked (a guide hit's snippet)
+  detail?: ComponentChildren;
   search?: string;
   group?: string;
   action?: boolean;

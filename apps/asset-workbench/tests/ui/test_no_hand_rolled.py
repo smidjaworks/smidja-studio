@@ -36,7 +36,7 @@ PATTERNS = {
         r'addEventListener\("keydown"',
         {
             "app:lib/keys.ts",
-            "app:panels/guide_drawer.tsx",  # Escape inside the guide's iframe, another document
+            "app:panels/guide_frame.tsx",  # Escape inside the guide's iframe, another document
         },
     ),
     "an inline svg (ui/icons.tsx)": (

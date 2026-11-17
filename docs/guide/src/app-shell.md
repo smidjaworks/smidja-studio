@@ -20,7 +20,7 @@ The left edge lists the open game's places in three groups:
 - **kept**: the assets (renders to review and everything kept), frame sets, and saved prompts.
 - **plan**: the catalog, levels and the story.
 
-At the bottom is the game itself: disk use, pipelines, footage folders, its tags, and about, where the game's view is set.
+At the bottom is the game itself: disk use, pipelines, footage folders, its tags, and about, where the game's view is set. Under it is the **guide**, these docs as a place of their own.
 
 ## Steps
 
@@ -65,11 +65,18 @@ The first time it opens on **connections**: what the workbench talks to (ComfyUI
 
 ## Help and the guide
 
-A setting that is not obvious from its name has a small **?** after it. Press it for a sentence or two on what the setting does (and what is wrong with it here, when something is); Escape or a click elsewhere closes it. **read more in the guide →** opens these docs inside the app, in a panel over the right edge at that setting's section, in the app's colours. **open in a window** shows the same page in a browser tab. **open the guide** in Ctrl+K opens the docs at the overview. The docs come with the app, so they work offline.
+A setting that is not obvious from its name has a small **?** after it. Press it for a sentence or two on what the setting does (and what is wrong with it here, when something is); Escape or a click elsewhere closes it. **read more in the guide →** opens these docs inside the app, in a panel over the right edge at that setting's section, in the app's colours. The docs come with the app, so they work offline.
+
+Every place and every step has a **?** after its title too, and **F1** does the same from anywhere: it opens the docs at the page about where you are, at the step's own section when you are in a game's steps.
+
+In the panel, the arrows go back and forward through the pages you opened there, and the house goes to the overview. The field under them searches every page and run: the matches drop down as you type, each with its section, its page and the words found; the arrow keys move through them, Enter opens one, Escape closes the list. **open as a page →** shows the same page as the **guide** place, and **open in a window** in a browser tab. **open the guide** in Ctrl+K opens the panel at the overview.
+
+The **guide** place, at the foot of the rail, has the search and a list beside the page: where to start, every run with its video and its length, and a page for each place. **go to the guide** in Ctrl+K opens it. Its address keeps the page you are on, so a reload comes back to it.
 
 ## Keys
 
 - **Ctrl+K** opens a command box: type to find a game, frame set, prompt, picture or action.
+- **F1** opens the docs at the page about the place you are in.
 - Every key can be rebound in settings › keys.
 
 ## Starting and stopping

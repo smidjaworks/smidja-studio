@@ -14,6 +14,7 @@ import { StoryPlace } from "../panels/story/story.js";
 import { BoardPlace, showOnBoard } from "../panels/board/board.js";
 import { FrameSetsPlace } from "../panels/frame_sets.js";
 import { RecipesPlace } from "../panels/recipes/recipes.js";
+import { GuideView } from "../panels/guide_place.js";
 import { ProjectsView } from "./step_views.js";
 import type { GenerateTabsAnswer } from "./generate_tabs.js";
 import type { Shell } from "./shell.js";
@@ -92,6 +93,7 @@ const PLACE_VIEWS: Record<string, PlaceViewDraw> = {
   story: ({ shell }) => <StoryPlace version={shell.core.projects.version} onChanged={shell.core.projects.bump}
     onOpenCharacter={(id) => shell.actions.openInCatalog("character", id)} />,
   catalog: CatalogPlaceView,
+  guide: ({ shell }) => <GuideView key={"guide:" + shell.core.asks.visit} />,
   projects: ProjectsView,
 };
 
