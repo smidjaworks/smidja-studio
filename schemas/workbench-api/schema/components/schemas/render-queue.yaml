@@ -74,6 +74,16 @@ RenderEntryResult:
       description: Overrides the preset could not take, named `node.widget`.
       items:
         type: string
+    portrait_of:
+      type: object
+      description: >
+        An edit aimed at a character (`portrait_of`): the picture it was given (a library entry),
+        and whether it became its portrait (it had none) as well as a reference.
+      properties:
+        character_id: {type: string}
+        picture: {$ref: './catalog.yaml#/LinkInput'}
+        portrait: {type: boolean}
+      required: [character_id, picture, portrait]
 
 RenderEntry:
   type: object
@@ -291,6 +301,15 @@ FrameEditBody:
         Knob values patched into the graph, `{node_id: {widget: value}}`: a clip's length when
         make moves asks each move for its own, the steps, sampler or negative a variant is asked
         with. The enhancer's switch, when skipped, joins them.
+    portrait_of:
+      type: [string, 'null']
+      minLength: 1
+      maxLength: 8
+      description: >
+        A catalog character the first result is a picture of (a new variation's): when the render
+        lands the server keeps it in the library, makes it the character's portrait when it has
+        none and adds it to its gallery as a reference, with no page open. One the catalog lacks
+        is refused when asked (`catalog.missing`).
     skip_enhancer:
       type: boolean
       default: false
