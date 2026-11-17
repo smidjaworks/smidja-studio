@@ -1,8 +1,11 @@
 // What the build page (build.tsx) hands its step pages: each page loaded the first time its step
-// is opened, this app's pieces in islands the pages' scoped stylesheet does not reach, and the
+// is opened (usePage, which the picture editor in assets uses too), this app's pieces in islands the pages' scoped stylesheet does not reach, and the
 // "replace without asking" header their writes carry.
 
 import type { ComponentType, JSX } from "preact";
+import { useEffect, useState } from "../../vendor/hooks.module.js";
+import { useBanner } from "../../ui/banner.js";
+import { errorText } from "../../lib/i18n.js";
 import { setExtraHeaders } from "./api.js";
 import { LikenessBar } from "./likeness.js";
 import { OpenIn } from "../../shared/open_in.js";
@@ -45,6 +48,25 @@ export function loadPage(name: string): Promise<Page> {
     loading[name].catch(() => { delete loading[name]; });
   }
   return loading[name];
+}
+
+type LoadedPage = { page: Page | null; failed: string | null };
+
+// The page of step `name`, null while it loads. A page left over from the last step is not
+// handed out (edit given pick's folder would ask the server for frames that are not its own)
+// while this step's code is still coming. A load that fails is bannered, and said in `failed`.
+export function usePage(name: string): LoadedPage {
+  const showBanner = useBanner();
+  const [loaded, setLoaded] = useState<{ name: string; component: Page } | null>(null);
+  const [failed, setFailed] = useState<{ name: string; why: string } | null>(null);
+  useEffect(() => {
+    let isCurrent = true;
+    loadPage(name)
+      .then((component) => { if (isCurrent) setLoaded({ name, component }); })
+      .catch((error: Error) => { showBanner.error(error); if (isCurrent) setFailed({ name, why: errorText(error) }); });
+    return () => { isCurrent = false; };
+  }, [name]);
+  return { page: loaded && loaded.name === name ? loaded.component : null, failed: failed && failed.name === name ? failed.why : null };
 }
 
 // The "replace without asking" switch rides on every write the build pages make,

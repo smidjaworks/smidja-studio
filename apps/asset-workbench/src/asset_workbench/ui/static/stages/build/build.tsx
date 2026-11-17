@@ -21,8 +21,7 @@ import { RemoveDialog, type UsedRow } from "../../shared/remove_dialog.js";
 import { EmptyState, Loading } from "../../ui/empty.js";
 import { IconFilm } from "../../ui/icons.js";
 import { useAnswer } from "../../lib/hooks.js";
-import { HostGallery, HostLikenessBar, HostMenuButton, HostOpenIn, loadPage, sendOverwrite } from "./build_host.js";
-import type { Page } from "./build_host.js";
+import { HostGallery, HostLikenessBar, HostMenuButton, HostOpenIn, sendOverwrite, usePage } from "./build_host.js";
 import { ReplaceAsk, SetBar, THIS_SET } from "./build_setbar.js";
 import type { BuildState } from "./build_setbar.js";
 import { setActions, useBuildCommands } from "./build_actions.js";
@@ -34,22 +33,6 @@ export type BuildStageProps = {
   onSaved?: (() => void) | null; onContinue?: (() => void) | null; onNewSet: () => void;
   onStart?: ((step: string) => void) | null; onManage: () => void; onFootage?: (() => void) | null;
 };
-
-// The loaded page and the step it is for: a page left over from the last step must not be
-// drawn on this step's stage (edit given pick's folder would ask the server for frames
-// that are not its own) while this step's code is still coming.
-function useStepPage(name: string): Page | null {
-  const showBanner = useBanner();
-  const [loaded, setLoaded] = useState<{ name: string; component: Page } | null>(null);
-  useEffect(() => {
-    let isCurrent = true;
-    loadPage(name)
-      .then((component) => { if (isCurrent) setLoaded({ name, component }); })
-      .catch((error) => showBanner.error(error));
-    return () => { isCurrent = false; };
-  }, [name]);
-  return loaded && loaded.name === name ? loaded.component : null;
-}
 
 // The sets and the stages, read again on every tick. A set not seen yet is measured frame by
 // frame on that read, so it is watched; reloads after a save find it held and would only flash
@@ -163,7 +146,7 @@ function useBuildBase(props: BuildStageProps) {
   const sheets = useBuildSheets();
   // The likeness check on pick, kept here so the page being made again does not lose it.
   const like = useLikeness(active);
-  const Page = useStepPage(props.name);
+  const Page = usePage(props.name).page;
   const track = useProgress();
   return { props, track, ...base, replace, setReplace, asks, ...reads, sheets, like, Page };
 }
