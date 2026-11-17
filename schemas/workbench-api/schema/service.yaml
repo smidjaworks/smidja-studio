@@ -667,8 +667,8 @@ paths:
     $ref: ./paths/framesets@sheet@thumb.yaml
   /framesets/versions:
     $ref: ./paths/framesets@versions.yaml
-  /framesets/versions/current:
-    $ref: ./paths/framesets@versions@current.yaml
+  /framesets/versions/{n}/current:
+    $ref: ./paths/framesets@versions@{n}@current.yaml
   /disk/overview.json:
     $ref: ./paths/disk@overview.json.yaml
   /disk/prune-plan:

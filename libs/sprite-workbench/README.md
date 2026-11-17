@@ -46,7 +46,9 @@ uv run asset-workbench
   beside them lists each (`n`, `what`, `detail`, `at`, `count`, `by`, `base`) and says which is
   `current` and which one edit works on (`edit_base`). `pick_source` is what pick chooses
   from: what the current version was picked from when it is a pick, so picking again offers
-  every frame. Going back (`revert`) is a new version on top, never a rewind; `forget` drops
+  every frame. Going back (`revert`) is a new version on top, never a rewind; `make_current(n)`
+  is it as a host's route answers it (`versions.no_version` for an `n` there is not, then the
+  versions with the one `made`), the stages re-aimed when it is `Workbench.make_current`; `forget` drops
   an older one (not v1, the current, edit's or the current pick's base: `protected`). A set
   from before versions is read into them once (`adopt`: its `picked/<set>` as v2, picked from
   v1, its cutouts as v3 when they were current); nothing is deleted. `stored(output_root, name)`

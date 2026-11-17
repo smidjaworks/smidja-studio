@@ -619,6 +619,11 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Changed
 
+- **Making a version current has one shape (2026-11-17, review batch 3).** The assets' set
+  viewer makes version `n` current with `POST /framesets/versions/{n}/current?project&name`
+  (`n` in the path, no body), as the open set's `POST /build/versions/{n}/current` does. Both
+  go through sprite-workbench's `Versions.make_current`, which refuses an unknown `n`
+  (`versions.no_version`) and answers the versions with the one `made`.
 - **A frame set's frames have versions; edit, sheet and layers are places of their own
   (2026-11-17, build places rethink canvas).** Every pick save, edit save and going back is the
   set's next version (`versions/<set>/<n>/`, [ADR 0004](docs/adr/0004-frame-set-versions.md));

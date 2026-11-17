@@ -8,6 +8,7 @@ import pytest
 from conftest import scene
 
 from sprite_workbench.chain import Workbench
+from sprite_workbench.refusals import Missing
 
 
 @pytest.fixture()
@@ -191,6 +192,23 @@ def test_going_back_is_the_next_version_and_keeps_the_ones_after(frames, tmp_pat
     again = workbench.revert(3)
     # Back to an edit: edit works on what that edit was made on.
     assert again.n == 5 and workbench.versions.edit_base == 2
+
+
+def test_make_current_answers_the_versions_with_the_one_made_and_refuses_an_unknown(
+    frames, tmp_path
+):
+    workbench = Workbench(frames, output_root=tmp_path / "out")
+    workbench.pick.save([0, 3])
+    workbench.note_saved_picks()
+
+    answer = workbench.make_current(1)
+
+    assert answer["current"] == 3 and answer["made"]["what"] == "back to v1"
+    assert [v["n"] for v in answer["versions"]] == [3, 2, 1]
+    assert workbench.pack.count == workbench.versions.get(1).count
+    with pytest.raises(Missing) as refused:
+        workbench.make_current(9)
+    assert refused.value.code == "versions.no_version"
 
 
 def test_a_version_can_be_forgotten_but_not_the_current_or_the_first(frames, tmp_path):

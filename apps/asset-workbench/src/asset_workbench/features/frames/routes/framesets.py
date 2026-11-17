@@ -12,7 +12,6 @@ from pathlib import Path
 
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import Response
-from pydantic import BaseModel
 
 from sprite_workbench.chain import versions_of
 from sprite_workbench.versions import Versions
@@ -98,10 +97,6 @@ def rename(
     return set_rename.rename_in(registry, known_project(registry, project), name, body.to)
 
 
-class VersionBody(BaseModel):
-    n: int
-
-
 def _versions(registry: Registry, project: str, name: str, *, adopt: bool) -> tuple[Versions, dict]:
     """The versions of the set ``name`` in a known project, read without opening it: a set from
     before versions is read into them only by a change (``adopt``), never by a look."""
@@ -119,9 +114,9 @@ def versions(project: str, name: str, registry: Registry = Depends(get_registry)
     return dict(_versions(registry, project, name, adopt=False)[0].as_dict())
 
 
-@router.post("/versions/current")
+@router.post("/versions/{n}/current")
 def make_current(
-    body: VersionBody,
+    n: int,
     project: str,
     name: str = Query(...),
     registry: Registry = Depends(get_registry),
@@ -129,15 +124,11 @@ def make_current(
     """Version ``n`` of the set as the current again (a new version on top). The project's
     stages, when it is open, aim at it from their next use."""
     held, p = _versions(registry, project, name, adopt=True)
-    try:
-        held.get(body.n)
-    except KeyError:
-        raise Missing("versions.no_version", "no version {version}", version=body.n) from None
-    made = held.revert(body.n)
+    answer = held.make_current(n)
     studio = registry.studio_at(p["path"])
     if studio is not None:
         studio.forget_bench(name)
-    return {**held.as_dict(), "made": made.as_dict()}
+    return dict(answer)
 
 
 @router.get("/sheet/thumb")

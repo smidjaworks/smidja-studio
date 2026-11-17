@@ -88,3 +88,21 @@ def test_a_footage_sets_thumbnail_reads_its_own_folders_versions(bare_workbench,
     body = get_bytes(bare_workbench.base, "/catalog/frameset/thumb?name=clips-walk&w=8")[0]
 
     assert Image.open(io.BytesIO(body)).convert("RGB").getpixel((4, 4))[2] > 200
+
+
+def test_a_version_of_a_set_in_any_project_is_made_current_by_its_number(bare_workbench, tmp_path):
+    paths = two_projects(bare_workbench, tmp_path)
+    _versions(
+        Path(paths["forest"]) / "out",
+        "forest-walk",
+        [{"n": 1, "by": "import", "base": None}, {"n": 2, "by": "pick", "base": 1}],
+        current=2,
+        edit_base=2,
+    )
+    where = f"project={paths['forest']}&name=forest-walk"
+
+    status, made = post_json(bare_workbench.base, f"/framesets/versions/1/current?{where}", {})
+    _, refused = post_json(bare_workbench.base, f"/framesets/versions/9/current?{where}", {})
+
+    assert status == 200 and made["current"] == 3 and made["made"]["what"] == "back to v1"
+    assert refused["code"] == "versions.no_version"

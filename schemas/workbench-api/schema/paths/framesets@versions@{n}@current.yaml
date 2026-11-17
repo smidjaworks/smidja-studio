@@ -3,26 +3,22 @@ post:
   - Frame sets
   summary: Make a version of a frame set the current again, in any project
   description: >-
-    Version `n` as the next version, the ones after it kept. When the project is open its stages
-    aim at it from their next use.
+    Version `n` as the next version, the ones after it kept (`versions.no_version` when the set
+    has none), as `POST /build/versions/{n}/current` does for the open set. When the project is
+    open its stages aim at it from their next use.
   operationId: makeFrameSetVersionCurrent
   parameters:
+  - name: n
+    in: path
+    required: true
+    schema:
+      type: integer
   - $ref: ../components/parameters/parameters.yaml#/FrameSetProject
   - name: name
     in: query
     required: true
     schema:
       type: string
-  requestBody:
-    required: true
-    content:
-      application/json:
-        schema:
-          type: object
-          properties:
-            n:
-              type: integer
-          required: [n]
   responses:
     '200':
       description: OK.

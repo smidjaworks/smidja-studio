@@ -16,7 +16,7 @@ on one open set ([build](build.md)); this is the overview beside them.
   The **viewer** has the set's versions (`SetVersions`, `shared/frameset_versions.tsx`): a
   card per version, newest first, the current one marked; a click plays that version's frames
   (`/catalog/frameset/thumb?version=`), and on an older one *make v<n> the current* goes back to it
-  (`POST /framesets/versions/current`, a new version on top, the open project's stages told).
+  (`POST /framesets/versions/{n}/current`, a new version on top, the open project's stages told).
   The band opened in place holds the same versions as one row (`useSetVersions`, shared with the viewer).
 - **Layout** (`Segmented`, pref `framesets.layout`): *grid*, or *by source* (board B): a section
   per clip or folder the frames were taken from (a set's `origin`), else per first set of a chain,
