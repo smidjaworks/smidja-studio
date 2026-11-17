@@ -2,13 +2,14 @@
 
 ## Purpose
 See what the open game and its footage folders take on disk, by frame set and by what holds the bytes, and free what can
-be made again. The [frame sets place](framesets.md) says what one set is; this one says where the
-room went.
+be made again. The [frame sets](framesets.md) chip of the assets says what one set is; this one
+says where the room went.
 
 ## What the person sees
 - The first tab of the [game place](game.md) (`#/game`; the old `#/disk` lands there), one table
   (`panels/disk.tsx`, `DiskTab`). A source (the game's folder, each footage folder) is a raised row with its total and a `prune N MB…` button; its
-  sets sit under it, largest first, one column each for *frames*, *picks*, *cutouts*, *sheet*
+  sets sit under it, largest first, one column each for *frames*, *versions* (a set's versions after its first, and a `picked/`
+  from before versions), *cutouts*, *sheet*
   (sheets and animations), *total*, then *can be made again*. A set that holds nothing in a column
   shows `–`; a folder opened as it is shows `a folder`. A last row, *caches the stages keep*, holds
   what belongs to no set.
@@ -30,20 +31,20 @@ the plan route and the event need no change for a new rule. `risk` is `safe` (re
 | ---------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | `compose-cache`  | safe     | `compose/<set>-drawn/` (`-images/` is the person's and is never touched)                                                                   |
 | `thumbnails`     | safe     | `.asset-workbench/thumbs/` of the game: every thumbnail the page was shown, each made again on use (`services/thumbs_cache.py`)            |
-| `built-picks`    | safe     | `picked/<set>/` of a set that has a sheet or an animation                                                                                  |
+| `built-versions` | safe     | older versions of a set that has a sheet or an animation: not v1, the current or edit's; plus a `picked/<set>/` left from before versions  |
 | `built-cutouts`  | costly   | `cutouts/<set>/` of a set that has a sheet or an animation, unless it holds edit's kept work or hand-placed points (`anchors.json`)        |
 | `source-sets`    | way-back | a set others were made from that no catalog entry uses, nothing was built from and that is not open; removed through the host's own remove |
 | `board-pictures` | way-back | pictures dropped or pasted on a board and since taken off it, held by no board, removed or not ([board](board.md))                         |
 | `board-vectors`  | way-back | drawings' vector files (`vectors/`) no board, removed or not, names: rubbed out, changed or removed ([board](board.md))                    |
 
-Renders, the library and sets used by a catalog entry are never candidates. What uses a set is
+Renders, the kept assets (the library) and sets used by a catalog entry are never candidates. What uses a set is
 read from the catalog of each game that reads its folder (its own, or as footage), whichever game
 is open, or none (`features/catalog/catalog_links.set_users`).
 
 ## State
 Nothing of its own. Bytes are read from disk on each load (`services/set_admin.breakdown`,
 `disk_bytes`; a set's composed scene counts with its animations, the pictures added to its
-sheet with its sheet); the project's sets and output root are the frame sets place's
+sheet with its sheet); the project's sets and output root are the frame sets'
 (`services/catalog_links.sets_of`, `services/set_admin.project_root`).
 
 ## Routes

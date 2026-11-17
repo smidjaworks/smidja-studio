@@ -149,10 +149,12 @@ chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in th
     drawer: onion, zoom, speed; Escape closes it, not the drawer) and *open in scene →*: compose
     on the set the file was composed in, with the sheet animation it rides as the base (the
     library entry's provenance `set` and `animation`), else the scene step of its first layer
-    that is a slot, else disabled with why. A scene with no file has no player. *Or save one
-    from compose* is true: compose's save keeps the composed file in the library and its toast
-    offers *add to catalog as a scene…* (*update the scene {name}…* when the scene step was
-    opened from that scene's drawer), see [compose](compose.md).
+    that is a slot, else disabled with why. A scene with no file has no player. Scenes are no
+    longer made from layers: the layers place's way out is *make a set of it…*, a new frame set
+    ([compose](compose.md)), and the page no longer saves a composed file or offers it here. A
+    scene is added by name on this tab, and the scenes made before keep their files and play as
+    above. The tab's empty hint still says *or save one from compose: it offers to add itself
+    here*, which no longer holds. Whether `compose/save` and catalog scenes stay is open.
   - **reel** (`reel.tsx`, canvas C *all on one floor*): a floor strip per direction it has, in
     compass order, the direction named at its left. On a strip every anim type it requires or has
     a slot for stands side by side on one floor at one zoom (a file's pixel a game pixel), each by
@@ -476,7 +478,7 @@ templates, characters (and `from-images`, `add-references`, `refs/update`, `soun
   `views.ts` (change view, and the eight sides' words), `static/stages/build/moves.tsx` (make moves)
 - Tests: `tests/catalog/`, `tests/e2e/catalog/` (`test_missing_directions.py`; the reel, line-up,
   player, open in scene and the sides in `test_catalog_playing.py`; a scene's card and drawer
-  playing and compose's save offering itself in `test_catalog_scenes_play.py`), `tests/e2e/gallery/test_rotate.py` (change view, from a portrait too), `test_moves.py` (make moves, from a portrait too); the game export's are
+  playing, and layers making a set, in `test_catalog_scenes_play.py`), `tests/e2e/gallery/test_rotate.py` (change view, from a portrait too), `test_moves.py` (make moves, from a portrait too); the game export's are
   `tests/export/test_game_export.py` and `tests/e2e/export/test_game_export.py`.
 
 ## Decisions and open
@@ -495,7 +497,8 @@ templates, characters (and `from-images`, `add-references`, `refs/update`, `soun
   C1: a scene's composed file plays on its card while pointed at, and in a player at its drawer's
   top; compose's save keeps a library copy (`anims/<game>-<set>.<animation>-compose.<ext>`, with
   its manifest and layers file) and offers it to the catalog as a scene, new or the one it came
-  from. A playhead on the cards' ruler was not built: only the drawer's ruler shows one.
+  from. Since the build places rethink (2026-11-17) the page no longer saves a composed file, so
+  that offer is gone. A playhead on the cards' ruler was not built: only the drawer's ruler shows one.
 - 2026-10-29, sides (same canvas, its *sides* row): A (each side where it faces) with P2 (the
   game says how it is seen, side view, top-down or isometric, set once in game › about, not per
   character). B (a turnaround floor) and C (directions by animations) were not picked.

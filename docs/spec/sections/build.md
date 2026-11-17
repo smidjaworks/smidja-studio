@@ -1,7 +1,8 @@
-# Build (frame sets and the host of the build steps)
+# Build (frame sets and the host of the frame places)
 
-The build half is four steps (pick, edit, sheet, scene) whose pages sit beside this host
-(`stages/build/`) and whose stages and routes are `libs/sprite-workbench`'s. This file is the
+The frame places are three places of the rail (edit, sheet, layers) plus pick, an action reached
+from edit's *this set › pick again…* (or a clip's *pick frames from…*). Their pages sit beside
+this host (`stages/build/`) and their stages and routes are `libs/sprite-workbench`'s. This file is the
 host: frame sets, the bar
 above the pages, and how each step finds its frames. Each step has its own spec
 ([pick](pick.md), [edit](edit.md), [pack](pack.md) (the sheet step, whose animations view is
@@ -9,13 +10,13 @@ above the pages, and how each step finds its frames. Each step has its own spec
 open the sheet step on its animations (`app/stage.ts`, `setStage`).
 
 ## Purpose
-A **frame set** is the unit the build half works on: a folder of frames plus a manifest saying
+A **frame set** is the unit the frame places work on: a folder of frames plus a manifest saying
 where each came from. The host makes sets (from renders, a folder, a video), derives new ones
 (remove background, resize, normalise, mirror, duplicate), opens one at a time, removes them,
 and mounts the step pages on whichever is open.
 
 ## What the person sees
-- **Set bar** above every build step (`stages/build/build_setbar.tsx`, `SetBar`):
+- **Set bar** above every frame place (`stages/build/build_setbar.tsx`, `SetBar`):
   - a select of the project's sets (`name · N frames`); `a folder of frames, not built from
     renders` for an external folder; `↩ from <set>` to open the set this one was made from;
   - a chip `+N kept renders not in the set` that previews them and adds them in one click
@@ -24,21 +25,21 @@ and mounts the step pages on whichever is open.
     header on every write the pages make. Off, a save that would overwrite is refused and comes back as a question
     (`ReplaceAsk`: keep the old one / replace);
   - **+ import…** (a folder of images, a video, your renders) and **this set ▾** (character
-    size…, on edit only; what the set can become, in the words and order its tile in the frame
-    sets place has, `shared/set_make.tsx`: edit with a pipeline…, mirrored copy…, make moves…
+    size…, on edit only; what the set can become, in the words and order its card in the
+    assets' frame sets chip has, `shared/set_make.tsx`: edit with a pipeline…, mirrored copy…, make moves…
     (from its first frame); duplicate; rename set… (`RenameSetDialog`, as the
-    [frame sets place](framesets.md) has it; not for a footage set); manage sets…, which opens the
-    [frame sets place](framesets.md) on this project; on the sheet step, assign to catalog…
+    [frame sets](framesets.md) chip has it; not for a footage set); manage sets…, which opens the
+    assets on their [frame sets](framesets.md) chip; on the sheet place, assign to catalog…
     (not while the catalog is turned off in settings › features),
     the newest sheet saved from the set onto a character's anim type
     ([catalog](catalog.md); a set with none saved says to save first); remove set…). A set made from another
     shows `made from <set>` under its name in the select.
 - With no set yet, a start page with the same three doors (folder, video, renders).
 - Sheets: `framesource.tsx` (import: folder or video, with a range and a frame cap, new / add /
-  replace), `mirror.tsx` (flip left-right or upside down, into a set of its own),
+  replace), `shared/mirror_sheet.tsx` (flip left-right or upside down, into a set of its own),
   `frame_edit.tsx` (edit with a pipeline…, below),
   `shared/removeset.tsx` (says what goes, from the footprint routes, before a red delete; the
-  frame sets place uses it too), `normalise.tsx` (see
+  frame sets chip uses it too), `normalise.tsx` (see
   [edit](edit.md)), `likeness.tsx` (see [pick](pick.md)).
 
 - **Edit with a pipeline…** (`frame_edit.tsx`, `FrameEditSheet`; *edit with Qwen…* until canvas G2):
@@ -164,7 +165,7 @@ sprite-workbench's own routers mounted whole under the prefix. Contract: `schema
 ## Code map
 - `static/stages/build/` (`build.tsx` host, with `build_setbar.tsx` (the set bar), `build_host.tsx`
   (what the pages are handed), `build_actions.ts` and `build_sheets.tsx`; `framesource.tsx`,
-  `clip_lane.tsx` with `lane.ts`, `mirror.tsx`, `frame_edit.tsx`, `normalise.tsx`, `likeness.tsx`,
+  `clip_lane.tsx` with `lane.ts`, `static/shared/mirror_sheet.tsx` (the mirror dialog), `frame_edit.tsx`, `normalise.tsx`, `likeness.tsx`,
   `moves.tsx` with its `moves_*` parts; the pages `pick.tsx` (with `pick_parts.tsx`,
   `pick_model.ts`), `edit/`, `pack/`, `animate/` (each
   `pack.tsx` / `animate.tsx` with its `pack_*` / `animate_*` parts), `compose.tsx` with its `compose_*` parts, with `api.ts` their routes' client,

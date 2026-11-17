@@ -4,6 +4,12 @@ The rail's *layers* place (build places rethink canvas 2026-11-17). Its id is st
 old `#/projects/compose/...` address still opens it (see [shell](shell.md)). Layering **makes a set**:
 the way out is *make a set of it…*, no longer a composed animation file or a catalog scene.
 
+**Names.** The place is *layers*, and specs and the guide call it and its step that. Its step's id
+is `compose` (the stage, its routes, `compose.json`), and the address and the code name the step
+*scene* (`#/projects/layers/scene`, `app/steps.ts`), as some of the page's words still do (*a
+scene is made on a sheet*, the catalog's *open in scene →*). *Scene* in prose is the catalog's
+entity alone ([catalog](catalog.md), *scenes*), which layers no longer makes.
+
 ## Purpose
 Sprites attached to one animation of the open set's saved sheet (a weapon on a hand), each moving
 on its own frames, and the animation they make together. The **base** is a sheet animation
@@ -48,7 +54,7 @@ items yet; an attachment is not composed or exported per frame (docs/next-steps.
   still move it); and the **eye**: a layer's hides it, the base's hides the base in the preview
   only, alt+click shows that row alone (a *showing only …* note with *show all* over the
   preview; neither is saved). The head's `+` and the foot's *+ layer* open the source drawer,
-  *+ shadow* adds the shadow (one per scene) right under the base; up to 8 layers, at most 96
+  *+ shadow* adds the shadow (one per base set) right under the base; up to 8 layers, at most 96
   played positions. The foot's *opacity* slider is the selected layer's own (`opacity`, what a
   frame without a key shows). Right-click a row (or the foot's ⋯) for its menu, headed by its
   name: rename (F2), duplicate (ctrl+J, a copy right above it), replace the picture…, bring to
@@ -79,7 +85,7 @@ items yet; an attachment is not composed or exported per frame (docs/next-steps.
   frames line up with the base (see modes). A change applies to **this frame**, **from here**, or
   **all frames** (`SCOPES`). Its **look**: *blend* (normal, add, multiply, each with a line on what
   it does) and *opacity %*, which is keyed like a place, by the scope.
-- **A shadow under the base** (*+ shadow* in the strip's foot, one per scene): a soft dark
+- **A shadow under the base** (*+ shadow* in the strip's foot, one per base set): a soft dark
   ellipse drawn under the base's feet, no picture needed. Its inspector: *size %* (of what the
   base draws), *softness px*, *shrink as the pivot rises*, opacity, and a nudge; it starts behind
   the base (the row right under the base). It stays on the ground line of the lowest frame, so
@@ -188,7 +194,7 @@ compose/images/{name}` (one picture, the request body, as the next frame of `ima
   `moved`, `toFront`, `behindBase`, `nameOf`),
   `compose_model.ts`, `compose_state.ts` (the page's hooks), `compose_rows.tsx` (the strip's rows and menu), `compose_inspector.tsx`,
   `compose_player.tsx`, `compose_timeline.tsx`, `compose_sources.tsx` (drawer), `compose_strip.tsx`;
-  `edit/pills.tsx`; `compose_scene.tsx` (the save's offer to the catalog). The drawer's gallery tab is the host's `stages/build/compose_gallery.tsx`, passed
+  `edit/pills.tsx`. The drawer's gallery tab is the host's `stages/build/compose_gallery.tsx`, passed
   to the page as `Gallery`.
 - `libs/sprite-workbench/src/sprite_workbench/compose.py` (maths and `ComposeStage`),
   `anchors.py`, `animate.py`
@@ -198,8 +204,9 @@ compose/images/{name}` (one picture, the request body, as the next frame of `ima
   `tests/e2e/frames/test_compose_sheet.py`, `test_compose_blend_shadow.py`,
   `test_compose_layers_strip.py` (the stack, rename, lock, menu, solo), `test_animate_view.py` (the
   view row, what plays, the seam); opened from the catalog with a base,
-  `tests/e2e/catalog/test_catalog_playing.py`; the library copy and the scene it becomes,
-  `tests/catalog/test_catalog_routes.py` and `tests/e2e/catalog/test_catalog_scenes_play.py`.
+  `tests/e2e/catalog/test_catalog_playing.py`; the save's library copy,
+  `tests/catalog/test_catalog_routes.py`; *make a set of it…*,
+  `tests/e2e/catalog/test_catalog_scenes_play.py`.
 
 ## Decisions and open
 - 2026-11-13, scene + sheet animate controls canvas (https://claude.ai/artifact/MLVWGWDS26dGAm4NevsYAT),
@@ -209,8 +216,9 @@ compose/images/{name}` (one picture, the request body, as the next frame of `ima
   answered the sheet's whole timing. Who owns the scene's timing (row A) was not picked; the
   read-only *timing: idle's own* line stays.
 - 2026-11-13, the same canvas, C1: a composed animation is kept in the library like animate's
-  preview files, and offered to the catalog as a scene after the save. The page's change is the
-  save handler's alone (`useSceneOffer`).
+  preview files, and offered to the catalog as a scene after the save. The page's change was the
+  save handler's alone (`useSceneOffer`); since 2026-11-17 the page no longer saves, so the offer
+  is gone.
 - 2026-11-03, sheet canvas (https://claude.ai/artifact/3PjAwHLG25CyARCxCUSrWx), P2: the head's
   text play / pause went; `Transport` under the preview is the one control, as in animate, the
   sheet's play view and the frame set viewer.

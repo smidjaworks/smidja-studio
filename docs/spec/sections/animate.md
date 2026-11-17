@@ -24,7 +24,7 @@ store; the server mirrors `write_animation`'s arithmetic (gif's rounding include
   the new order (`animate/order`) and the engine files follow; what each one plays does not change.
 - **Editor**: the *name* (letters, digits, space, `_ . -`, up to 64; a name another one has is
   refused), the summary (played · ms · loop), **save to sheet**. The head has no play: under the
-  player its **view row** (`ViewBar`, canvas MLVWGWDS26dGAm4NevsYAT, V1, the scene's and the
+  player its **view row** (`ViewBar`, canvas MLVWGWDS26dGAm4NevsYAT, V1, the layers place's and the
   lightbox's too): `Transport` plays, pauses and steps (space plays and pauses anywhere in the
   view), its counter reading `6 / 11`; then *speed* ½× 1× 2× (only how fast it plays here, not the
   timing), *zoom* fit 1× 2× 4× (fit: the largest whole zoom in 640 × 300; past the box it
@@ -35,14 +35,14 @@ store; the server mirrors `write_animation`'s arithmetic (gif's rounding include
   fps *or* a per-frame duration *or* `durations`, `holds` (`last=400`, `5-8=200`: positions in the
   animation, counted from 1 like every frame on the page; the builder counts from 0, so the page
   shifts a hold down when it sends it and up when it opens a saved one), loop (0 forever), reverse, boomerang.
-- **Hold** under *what plays* (`HoldRow`, the scene's too): *position k plays [ms]* for the frame
+- **Hold** under *what plays* (`HoldRow`, the layers place's too): *position k plays [ms]* for the frame
   playing now, k its place among the frames the animation is made of (as the holds knob counts,
   before repeats and runs, so it can differ from the counter); the frame's ms is the placeholder,
   *×2* doubles it, `h` doubles it too and shift+h lets it go. Each writes the holds knob: the
   position's own `k=ms` is taken out and the new one put last, so it wins over a range that covers
   it (shift+h then leaves the range's hold). *as the timing says* (on a held one) lets it go too.
 - **Each step plays** under *what plays* (`StepTimes`, `animate/animate_steps.tsx`; build places
-  rethink canvas 2026-11-17, the scene's timeline rows moved here): a column per played step, its
+  rethink canvas 2026-11-17, the layers place's timeline rows moved here): a column per played step, its
   picture and how long it plays (`.tl-hold`, held ones in the accent). A click puts the playhead on
   that step, so the hold row says it; shift-click chooses more steps beside the one in view (a
   plain click lets them go), and the hold row then says *steps 6, 12 play* and writes one `k=ms`
@@ -97,7 +97,7 @@ store; the server mirrors `write_animation`'s arithmetic (gif's rounding include
   on the loop part. The list shows them as one row (*6 frames · start, loop, end*); renaming,
   saving and removing work on the three. It has no *+ flip of* (`animate.flip_of_parts`), one with
   flips cannot be split (`animate.parts_flipped`), and its preview file is not offered.
-- **Loop seam card** (`SeamCard`, the scene's too), as before: *show the seam*, *play there and
+- **Loop seam card** (`SeamCard`, the layers place's too), as before: *show the seam*, *play there and
   back*, *it is fine*.
 - **Preview file** (folded): format, scale, resize, resample, background, gif colours and dither,
   webp lossless and quality; *write gif file* once the animation is saved. These knobs are
@@ -105,8 +105,8 @@ store; the server mirrors `write_animation`'s arithmetic (gif's rounding include
 - *remove "X" from the sheet…*, asked first as every remove is (the host's `RemoveDialog`, through
   `api.askFirst` with `remove`; `animate_remove.ts`): *goes with it* counts the flips of it, and
   under the warning line it names what stays and is left without it: each catalog slot that is
-  this animation of the set's sheet (*catalog slot Fox › walk left*) and the set's scene when its
-  layers ride it. The button waits until those are read; a read that fails names nobody. A flip
+  this animation of the set's sheet (*catalog slot Fox › walk left*) and the set's layers document when
+  its layers ride it. The button waits until those are read; a read that fails names nobody. A flip
   asks the same way.
 - **Flips** (canvas C6): *+ flip of "X"* under the list makes `X_left` (or `X_up`), a flip of `X`.
   Its editor has the name, *mirror* (left – right / up – down), the line *timing, holds and loop
@@ -181,7 +181,7 @@ parts by the animation its parts are of, else `animate.order_mismatch`; `SheetSt
   says), `animate_actions.ts` (save, preview file, remove), `animate_file.tsx` (`PreviewFile`),
   `animate_flip.tsx` (`FlipEditor`), `animate_seq.tsx` (`PlayedSequence`, what plays));
   `static/stages/build/holds.tsx` (`HoldRow`, `holdKeys`: the hold of the position in view, the
-  scene's too); `static/shared/anim_play.tsx` (`ViewBar`, `PixelGrid`) and `anim_clock.ts`
+  layers place's too); `static/shared/anim_play.tsx` (`ViewBar`, `PixelGrid`) and `anim_clock.ts`
   (`useViewChoices`);
   `static/lib/history.ts` (the undo history and its keys)
 - `libs/sprite-workbench/src/sprite_workbench/animate.py` (`AnimateStage`, `SheetStage`,

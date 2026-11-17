@@ -1,10 +1,12 @@
 # Pick
 
 ## Purpose
-The folder of frames arrives measured; the selection leaves as a list of indices. It opens with
-the suggested frames picked (`pick-frames`' grouping), and while the person has not changed the
-picks by hand they follow the knobs. Saving writes the picks as a thinned set that edit, pack and
-animate read next.
+Pick is an action on a frame set, not a place of the rail: the edit place's set bar has *this set
+› pick again…* (the step `pick`, shown in the edit place), and a clip's *pick frames from…* opens
+the same page in a dialog ([assets](assets.md)). The frames arrive measured; the selection leaves
+as a list of indices. It opens with the suggested frames picked (`pick-frames`' grouping), and
+while the person has not changed the picks by hand they follow the knobs. A save makes the set's
+next version ([build](build.md), *Versions*), which every frame place reads from then on.
 
 ## What the person sees
 - A grid of frames; runs alternate two tones along the tiles' feet so where one ends shows
@@ -30,10 +32,14 @@ animate read next.
 - Selection is page state with undo (`useHistory`), keyed by folder + revision and kept in
   `sessionStorage` only once changed by hand; one that still follows the suggestions is worked out
   again. The knobs are not part of undo.
-- Save: `POST /pick/save {indices}` copies the picked frames to `picked/<set>/` and writes the
-  `pick-frames` manifest (`settings.mode = manual`, the grouping recorded as advice). It refuses a
-  non-empty output unless overwrite is on, and picks saved as fewer drop the un-picked files.
-  `SaveFlow.pick` then re-aims edit, pack and animate at the new picks.
+- What pick chooses from is `Versions.pick_source`: what the current version was picked from
+  when it is a pick, else the current version, so picking again offers every frame, not only the
+  ones kept.
+- Save: `POST /pick/save {indices}` writes the picked frames and the `pick-frames` manifest
+  (`settings.mode = manual`, the grouping recorded as advice) to the scratch
+  `versions/<set>/.pick/` (`PICK_SCRATCH`), which `note_saved_picks` moves in as the set's next
+  version (`services/saves.py`); edit works on it from then on (`edit_base`), and pack, animate
+  and compose read it as the current version.
 
 ## Likeness (the odd-one-out check)
 The describe pipeline describes each checked frame, each in its turn on the render line (the
