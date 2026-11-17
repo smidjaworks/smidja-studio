@@ -110,7 +110,7 @@ export function SetTile({ set, at, isCursor, isFocus, isSelected, onFocus, onSho
       onOpen={() => onShow(set)} dblOpen={false} openLabel={t("show every frame")} openTitle={t("show frames")}
       onSelect={set.external ? undefined : () => onSelect(set)}
       caption={<span class="fs-cap" title={`${set.name}
-${set.project}${set.from ? ` · ${t("made from {name}", { name: set.from })}` : ""}`}>
+${set.sourceLabel}${set.from ? ` · ${t("made from {name}", { name: set.from })}` : ""}`}>
         <span class="name">{set.name}</span><span class="mono lib-date">{sizeLine(set)}</span></span>}
       tools={menu} />
   );
