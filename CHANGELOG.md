@@ -238,7 +238,7 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   characters for the board's chat and MCP agents. New part: `RelationGraph` (a tie's row is the shared `ListRow`).
 - **A character's gallery (2026-11-17, canvas SmEEXN2M G2a).** A catalog character's references
   become its gallery: each picture says what it is, a reference, promotional art or concept art,
-  and carries a caption (alembic 0025; every picture there was stays a reference). A *gallery* view
+  and carries a caption (alembic 0026; every picture there was stays a reference). A *gallery* view
   after *details* shows them four to a row, whole, with *all / references / promotional / concept*
   chips, *drop pictures here, or add pictures…*, and a panel for the picked one (its facts, caption,
   *this picture is*, *use as portrait*, *open in assets →*, *take out of the gallery…*); several
