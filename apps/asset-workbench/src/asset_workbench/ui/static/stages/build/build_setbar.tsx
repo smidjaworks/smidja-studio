@@ -14,6 +14,7 @@ import { folderName, plural } from "../../lib/format.js";
 import { IconChevronDown } from "../../ui/icons.js";
 import { useClickAway } from "../../lib/hooks.js";
 import { assignRows, duplicateRow, renameRow } from "../../shared/set_make.js";
+import { versionLabel } from "../../shared/frameset_versions.js";
 import { SheetOpener } from "./sheet_opener.js";
 import { t, tn } from "../../lib/i18n.js";
 
@@ -68,7 +69,7 @@ function setOptions(sets: SetRow[], game: string | null | undefined, onFootage: 
   const held = current && current.versions;
   const now = held ? held.versions.find((each) => each.n === held.current) : undefined;
   const labelOf = (set: SetRow): string => (now && set.name === current?.name && held && held.versions.length > 1
-    ? `${set.name} · v${now.n} · ${tn(now.count, "{n} frame", "{n} frames")}`
+    ? `${set.name} · ${versionLabel(now.n)} ·${tn(now.count, "{n} frame", "{n} frames")}`
     : `${set.name} · ${tn(set.count, "{n} frame", "{n} frames")}`);
   const row = (set: SetRow): Choice => ({
     value: set.name, label: labelOf(set), detail: set.from ? t("made from {set}", { set: set.from }) : undefined,

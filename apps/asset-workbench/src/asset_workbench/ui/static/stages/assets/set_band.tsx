@@ -9,9 +9,7 @@ import { usePlayer } from "../../lib/player.js";
 import { Transport } from "../../shared/anim_play.js";
 import { FrameStrip } from "../../shared/viewer_shell.js";
 import { Segmented } from "../../ui/toggles.js";
-import { useBanner } from "../../ui/banner.js";
-import { useAnswer } from "../../lib/hooks.js";
-import * as api from "../../lib/api.js";
+import { useSetVersions, versionLabel } from "../../shared/frameset_versions.js";
 import { sizeLine } from "./frame_sets_model.js";
 import type { ListedSet } from "./frame_sets_model.js";
 import { t } from "../../lib/i18n.js";
@@ -22,27 +20,11 @@ const STRIP = 96;
 
 type Versions = Answer<"getFrameSetVersions">;
 
-// The set's versions, and the one whose frames are shown (null: the current one).
-function useBandVersions(set: ListedSet) {
-  const showBanner = useBanner();
-  const versions = useAnswer(() => (set.external ? null : api.framesets.versions(set.project_path, set.name)),
-    [set.project_path, set.name], { onError: showBanner.error });
-  const [shown, setShown] = useState<number | null>(null);
-  const held = versions.answer;
-  // Nothing chosen is the current version: its frames play, not the set's first.
-  const on = held ? (shown ?? held.current) : null;
-  const version = held && on !== null ? held.versions.find((each) => each.n === on) ?? null : null;
-  const makeCurrent = (n: number) => api.framesets.makeCurrent(set.project_path, set.name, n)
-    .then((answer) => { versions.setAnswer(answer); setShown(null); showBanner.done(t("{what} is the current", { what: answer.made.what })); })
-    .catch(showBanner.error);
-  return { held, shown, on, setShown, count: version ? version.count : set.count, makeCurrent };
-}
-
 type BandVersionsProps = { held: Versions; shown: number | null; onShow: (n: number | null) => void; onMakeCurrent: (n: number) => void };
 
 function BandVersions({ held, shown, onShow, onMakeCurrent }: BandVersionsProps): JSX.Element {
   const on = shown ?? held.current;
-  const options = [...held.versions].reverse().map((each) => ({ value: String(each.n), label: `v${each.n} ${each.what}` }));
+  const options = [...held.versions].reverse().map((each) => ({ value: String(each.n), label: `${versionLabel(each.n)} ${each.what}` }));
   return (
     <div class="fs-band-versions">
       <span class="cap">{t("versions")}</span>
@@ -64,23 +46,23 @@ type SetBandProps = {
 };
 
 export function SetBand({ set, onOpen, onShow, onRename, onRemove, onClose }: SetBandProps): JSX.Element {
-  const versions = useBandVersions(set);
+  const versions = useSetVersions(set);
+  const { frameUrl } = versions;
   const count = Math.max(1, versions.count || 0);
   const player = usePlayer(count, () => 1000 / FPS, { playing: true });
   useEffect(() => { player.setAt(0); }, [versions.on]);
-  const frameUrl = (at: number, width: number) => api.framesets.thumbUrl(set.project_path, set.name, width, at, versions.on);
   return (
     <section class="fs-band" aria-label={t("{name}, opened in place", { name: set.name })}>
       <div class="fs-band-play">
         <img class="fs-band-img" src={frameUrl(Math.min(player.at, count - 1), BIG)} alt={t("{name}, frame {n}", { name: set.name, n: player.at + 1 })} />
-        <Transport playing={player.playing} onToggle={player.toggle} onStep={(by) => { player.setPlaying(false); player.setAt((player.at + by + count) % count); }}>
+        <Transport playing={player.playing} onToggle={player.toggle} onStep={player.step}>
           <span class="mono hint">{player.at + 1} / {count} · {FPS} fps</span></Transport>
       </div>
       <div class="fs-band-body">
         <div class="fs-band-head"><b>{set.name}</b> <span class="hint">{t("frame set")} · {sizeLine(set)}{set.origin ? ` · ${t("from {source}", { source: set.origin })}` : ""}{set.from ? ` · ↩ ${set.from}` : ""}</span></div>
         {versions.held && <BandVersions held={versions.held} shown={versions.shown} onShow={versions.setShown} onMakeCurrent={versions.makeCurrent} />}
         <FrameStrip className="fs-band-strip" count={count} index={Math.min(player.at, count - 1)}
-          onPick={(at) => { player.setPlaying(false); player.setAt(at); }} cell={(at) => <img loading="lazy" src={frameUrl(at, STRIP)} alt="" />} />
+          onPick={player.goTo} cell={(at) => <img loading="lazy" src={frameUrl(at, STRIP)} alt="" />} />
         <div class="fs-band-actions">
           <button type="button" class="btn filled small" onClick={() => onOpen(set)}>{t("open in edit")}</button>
           <button type="button" class="btn tonal small" onClick={() => onShow(set)}>{t("full viewer")}</button>
