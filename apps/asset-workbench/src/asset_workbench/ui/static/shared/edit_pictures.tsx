@@ -252,14 +252,13 @@ function EditSent({ id, onResults, onClose }: { id: string; onResults: (() => vo
 
 // Putting the edit on the line: a picture that is no render here is copied into the project
 // first; then the dialog closes and the jobs pill follows the renders.
-// A look's body: her picture worked on, the items in the pipeline's references.
-function lookBody(form: EditForm, images: string[]): Record<string, unknown> {
+// A look's body: her picture worked on, the items in the pipeline's references; the server gives
+// the first result to the character `look.id` (a variation) as it lands, no page needed.
+function lookBody(form: EditForm, images: string[], look: LookOpen): Record<string, unknown> {
   const [her, ...items] = images;
-  return { ...bodyOf(form, [her]), slots: lookSlotsBody(form.slots, form.pictureSlots.chosen, items) };
+  return { ...bodyOf(form, [her]), slots: lookSlotsBody(form.slots, form.pictureSlots.chosen, items), portrait_of: look.id };
 }
 
-// A look's first result is saved as its picture (and her reference) as the line answers.
-const savedAsLook = (look: LookOpen) => (ids: string[]) => { api.catalog.looks.picture({ look_id: look.id, render_id: ids[0] }).catch(() => undefined); };
 
 function useBegin(id: string, pictures: EditPicture[], form: EditForm, onAsked: (asked: EditAsk) => void, look: LookOpen | null) {
   const track = useProgress();
@@ -268,7 +267,7 @@ function useBegin(id: string, pictures: EditPicture[], form: EditForm, onAsked: 
   const begin = () => action.run(async () => {
     const images = await Promise.all(pictures.map((picture) =>
       picture.render ?? api.generate.keepSource({ library_id: picture.library }).then((kept) => kept.id)));
-    startEdit(track, `${id}:run`, look ? lookBody(form, images) : bodyOf(form, images), form.mode.job(pictures), form.total, look ? savedAsLook(look) : undefined);
+    startEdit(track, `${id}:run`, look ? lookBody(form, images, look) : bodyOf(form, images), form.mode.job(pictures), form.total);
     onAsked({ instruction: form.instruction.trim().slice(0, ASKED_KEPT), total: form.total });
     launch(form.mode.launched(form.total));
   });

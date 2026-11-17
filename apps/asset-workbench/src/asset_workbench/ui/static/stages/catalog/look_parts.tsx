@@ -1,7 +1,8 @@
-// A look's parts (docs/design/components.md): ItemChip, an item a look holds (its picture, its name,
-// a way to take it out), and SlotRow, one of the game's slots in a look: its name, the item in it
+// A character's item parts (docs/design/components.md): ItemChip, an item it holds (its picture,
+// its name, a way to take it out), and SlotRow, one of the game's slots: its name, the item in it
 // or a box to pick one, attached or drawn in (an outfit only drawn in), front or behind while
-// attached, and what that costs. looks.tsx lays them out.
+// attached, and what that costs.
+// TODO(variations): laid out again by the variations spec's page section (the looks view is gone).
 
 import type { JSX } from "preact";
 import { Segmented } from "../../ui/toggles.js";
@@ -10,9 +11,9 @@ import { IconX } from "../../ui/icons.js";
 import { Avatar } from "../../shared/catalog_status.js";
 import { linkThumb } from "./portrait.js";
 import type { LibraryById } from "./portrait.js";
-import { itemsFor, slotHint } from "./looks_model.js";
-import type { How, Layer } from "./looks_model.js";
-import type { CatalogAsset, CatalogData, ItemSlot, LookSlot } from "./state.js";
+import { itemsFor, slotHint } from "./items_model.js";
+import type { How, Layer } from "./items_model.js";
+import type { CatalogAsset, CatalogData, CharacterItem, ItemSlot } from "./state.js";
 import { t } from "../../lib/i18n.js";
 
 type ItemChipProps = { asset: CatalogAsset; byId: LibraryById; detail?: string; onRemove?: () => void };
@@ -31,7 +32,7 @@ export function ItemChip({ asset, byId, detail, onRemove }: ItemChipProps): JSX.
 
 export type SlotChange = { asset_id?: string | null; how?: How; layer?: Layer };
 
-type SlotRowProps = { data: CatalogData; slot: ItemSlot; held: LookSlot | undefined; byId: LibraryById; onChange: (change: SlotChange) => void };
+type SlotRowProps = { data: CatalogData; slot: ItemSlot; held: CharacterItem | undefined; byId: LibraryById; onChange: (change: SlotChange) => void };
 
 export function SlotRow({ data, slot, held, byId, onChange }: SlotRowProps): JSX.Element {
   const item = held ? data.assets.find((a) => a.id === held.asset_id) : undefined;
@@ -53,7 +54,7 @@ function SlotPick({ data, slot, onPick }: { data: CatalogData; slot: ItemSlot; o
 }
 
 // Attached or drawn in (an outfit is only drawn in), and front or behind while attached.
-function SlotHow({ slot, held, onChange }: { slot: ItemSlot; held: LookSlot; onChange: (change: SlotChange) => void }): JSX.Element {
+function SlotHow({ slot, held, onChange }: { slot: ItemSlot; held: CharacterItem; onChange: (change: SlotChange) => void }): JSX.Element {
   const hows: [How, string][] = [["attached", t("attached")], ["drawn_in", t("drawn in")]];
   const layers: [Layer, string][] = [["front", t("in front")], ["behind", t("behind")]];
   return (

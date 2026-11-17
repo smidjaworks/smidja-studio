@@ -62,7 +62,7 @@ const moveNote = (type: AnimType, d: string): string =>
 // The dialog's kind among the dialog sessions; a cell's session is `dirs:<owner id>:<type id>`.
 export const DIRECTIONS = "dirs";
 // What the dialog is opened with (kept with its session): the cell, and its name for the jobs pill.
-export type DirectionsOpen = { kind: "cell" | "assetAnim" | "lookAnim"; ownerId: string; typeId: string; name: string };
+export type DirectionsOpen = { kind: "cell" | "assetAnim"; ownerId: string; typeId: string; name: string };
 
 // The missing directions of a cell, opened from any place: the shell draws the dialog from the
 // catalog as it is then (app/session_dialogs.tsx).

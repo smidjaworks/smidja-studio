@@ -25,7 +25,7 @@ function SlotForm({ data, item, act, onDone }: ListFormProps<ItemSlot, Lists>): 
   const save = () => act(api.catalog.itemSlots.save({ ...(item.id ? { id: item.id } : {}), name: draft.name, point: draft.point || null,
     layer: draft.layer, drawn_only: draft.drawn_only, type_id: draft.type_id || null }), t("saved {name}", { name: draft.name })).then((saved) => saved && onDone());
   const remove = () => act(api.catalog.itemSlots.remove(item.id as string), t("removed {name}", { name: item.name })).then((removed) => removed && onDone());
-  const held = data.looks.filter((look) => look.slots.some((s) => s.slot_id === item.id)).length;
+  const held = data.characters.filter((c) => c.items.some((s) => s.slot_id === item.id)).length;
   const types = [{ value: "", label: t("any type") }, ...data.asset_types.map((type) => ({ value: type.id, label: typePath(data.asset_types, type.id) }))];
   return (
     <div class="cat-inline">

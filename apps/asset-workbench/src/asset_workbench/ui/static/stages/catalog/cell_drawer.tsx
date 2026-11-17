@@ -25,7 +25,7 @@ import { t, tn } from "../../lib/i18n.js";
 type Status = Schema<"Status">;
 type Priority = Schema<"Priority">;
 type CellDrawerProps = Pick<CatalogContext, "data" | "act" | "reload" | "onOpenSet" | "onUseProject" | "onSoundTab"> & {
-  drawer: Extract<CatalogDrawer, { kind: "cell" | "assetAnim" | "lookAnim" }>;
+  drawer: Extract<CatalogDrawer, { kind: "cell" | "assetAnim" }>;
   still?: boolean;
   onClose: () => void;
 };
@@ -41,21 +41,14 @@ const ORDER = ["", "up", "up_right", "right", "down_right", "down", "down_left",
 
 type CellOwner = DirectionsOwner & { role?: string; directions?: number };
 
-// A look's drawn animation is a cell of its own, in her directions: named "Fox · with the staff".
-function lookOwner(data: CatalogData, lookId: string): CellOwner | undefined {
-  const look = data.looks.find((one) => one.id === lookId);
-  const her = look && data.characters.find((c) => c.id === look.character_id);
-  return look && her ? { id: look.id, name: `${her.name} · ${look.name}`, role: her.role, directions: her.directions } : undefined;
-}
-
 // Which owner field a cell's animations are found by.
-const OWNED_BY = { cell: "character_id", assetAnim: "asset_id", lookAnim: "look_id" } as const;
+const OWNED_BY = { cell: "character_id", assetAnim: "asset_id" } as const;
 
 // The cell's owner, type, compass and saved slots.
 export function cellOf(data: CatalogData, drawer: CellDrawerProps["drawer"]) {
   const isAsset = drawer.kind === "assetAnim";
   const owner: CellOwner | undefined = isAsset ? data.assets.find((a) => a.id === drawer.ownerId)
-    : drawer.kind === "lookAnim" ? lookOwner(data, drawer.ownerId) : data.characters.find((c) => c.id === drawer.ownerId);
+    : data.characters.find((c) => c.id === drawer.ownerId);
   const type = data.anim_types.find((a) => a.id === drawer.typeId);
   const layout = COMPASS[isAsset ? 1 : owner?.directions ?? 0] || COMPASS[1];
   const directions = layout.flat().filter((d): d is string => d !== null).sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b));

@@ -1,7 +1,7 @@
 // An item's part of an asset's drawer (looks canvas 2026-11-17, L2): its picture with the grip (where
 // a hand holds it, dragged on the picture; it meets the hand point placed in edit's anchors), the
 // slot it is held in or worn on, whether it is usually attached or drawn in and in front of her or
-// behind, who holds it (a character · look chip each) and give it to… a look of anyone's.
+// behind, who holds it (a chip each, a variation by its full name) and give it to… anyone.
 
 import type { JSX } from "preact";
 import { useRef } from "../../vendor/hooks.module.js";
@@ -13,8 +13,8 @@ import { Thumb } from "../../shared/thumb.js";
 import * as api from "../../lib/api.js";
 import { Field } from "./fields.js";
 import { linkThumb, useLibrary } from "./portrait.js";
-import { holdersOf, slotNamed } from "./looks_model.js";
-import type { How, Layer } from "./looks_model.js";
+import { holdersOf, slotNamed } from "./items_model.js";
+import type { How, Layer } from "./items_model.js";
 import type { Act, CatalogAsset, CatalogData } from "./state.js";
 import { t } from "../../lib/i18n.js";
 
@@ -73,17 +73,17 @@ function GripPicture({ asset, grip, onGrip }: GripPictureProps): JSX.Element {
 
 type HoldersProps = { data: CatalogData; asset: CatalogAsset; slotId: string | null; act: Act };
 
-// Who holds it, and give it to… any look of any character (in its usual slot).
+// Who holds it, and give it to… any character or variation (in its usual slot).
+// TODO(variations): the page section of the variations spec words this for variations.
 function Holders({ data, asset, slotId, act }: HoldersProps): JSX.Element {
   const holders = holdersOf(data, asset.id);
-  const nameOf = (id: string) => data.characters.find((c) => c.id === id)?.name ?? "";
-  const items = data.looks.filter((look) => !holders.some((h) => h.look.id === look.id))
-    .map((look) => ({ id: look.id, label: `${nameOf(look.character_id)} · ${look.name}` }));
-  const give = (lookId: string) => slotId && act(api.catalog.looks.slot({ look_id: lookId, slot_id: slotId, asset_id: asset.id }), t("gave {name}", { name: asset.name }));
+  const items = data.characters.filter((c) => !holders.some((h) => h.character.id === c.id))
+    .map((c) => ({ id: c.id, label: c.full_name }));
+  const give = (characterId: string) => slotId && act(api.catalog.characters.item({ character_id: characterId, slot_id: slotId, asset_id: asset.id }), t("gave {name}", { name: asset.name }));
   return (
     <Field label={t("who holds it")}>
       <div class="cat-chips">
-        {holders.map((h) => <Chip key={h.look.id + h.slot} title={h.slot}>{h.name} · {h.look.name}</Chip>)}
+        {holders.map((h) => <Chip key={h.character.id + h.slot} title={h.slot}>{h.character.full_name}</Chip>)}
         <MenuButton label={t("give it to…")} items={items} disabled={!slotId || !items.length} onPick={give}
           title={slotId ? (items.length ? "" : t("every look holds it already")) : t("choose the slot it is held in first")} />
       </div>

@@ -55,12 +55,13 @@ export const VARIANT_MODE: EditMode = {
   failed: (why) => t("the variants failed: {why}", { why }),
 };
 
-// A look's picture (looks canvas 2026-11-17, L5): the character (picture 1) holding or wearing
-// the items (pictures 2..), each in the slot it goes in. Its first result becomes the look's
-// picture and one of her references (POST /catalog/looks/picture); all wait in assets.
+// A variation's picture: the character (picture 1) holding or wearing the items (pictures 2..),
+// each in the slot it goes in. Its first result becomes the variation's picture and one of its
+// references (the edit's `portrait_of`, saved by the server as it lands); all wait in assets.
+// TODO(variations): opened by "make ▾ › a variation…" in the variations spec's page section.
 export const LOOK = "look";
 
-// The look a picture is made of: `slots[i]` is the slot the item in picture i + 2 goes in.
+// The character (a variation, `id`) a picture is made for: `slots[i]` is the slot the item in picture i + 2 goes in.
 export type LookOpen = { id: string; name: string; slots: string[] };
 
 const lookOf = (pictures: Pictures): string => t("a picture of {what}", { what: pictures[0]?.label || t("this look") });
