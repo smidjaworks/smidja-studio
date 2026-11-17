@@ -97,15 +97,15 @@ export function ScenePlayer({ scene, file, way, onView, onOpenScene }: ScenePlay
   );
 }
 
-type CueRulerProps = { cues: SceneCue[]; length: number; at: number };
+type CueRulerProps = { cues: SceneCue[]; length: number; at?: number | null };
 
-// Where each sound starts along the scene, and where the file is now.
-function CueRuler({ cues, length, at }: CueRulerProps): JSX.Element {
+// Where each sound starts along the scene, and where the file is now (`at`; a card's ruler has none).
+export function CueRuler({ cues, length, at = null }: CueRulerProps): JSX.Element {
   const left = (ms: number) => `${Math.min(100, (ms / length) * 100)}%`;
   return (
     <span class="cat-scene-ruler" aria-hidden="true">
       {cues.map((cue) => <i key={cue.id} style={{ left: left(cue.at_ms) }}></i>)}
-      <b class="cat-scene-head" style={{ left: left(at) }}></b>
+      {at !== null && <b class="cat-scene-head" style={{ left: left(at) }}></b>}
     </span>
   );
 }
