@@ -3,7 +3,7 @@ post:
   - Catalog
   summary: Make a variation
   description: >-
-    Makes a variation of a base: a character of its own name (and portrait, when sent) sharing the base's role, directions and template, with planned rows in every direction for each animation type of `own`; it follows the base's in the rest. A variation of a variation is refused (`catalog.variant_of_variant`). "Not needed" and "needed again" are `/catalog/requirements/set` (remove, default) on the variation; "make its own" is `/catalog/animations/save` with its id.
+    Makes a variation of a base: a character of its own name (and portrait, when sent) sharing the base's role, directions and template, with planned rows in every direction for each animation type of `own`; it follows the base's in the rest. A variation of a variation is refused (`catalog.variation_of_variation`). "Not needed" and "needed again" are `/catalog/requirements/set` (remove, default) on the variation; "make its own" is `/catalog/animations/save` with its id.
   operationId: makeVariation
   requestBody:
     required: true

@@ -226,6 +226,8 @@ export default {
   "catalog.unsaveable": "{what} nejde uložit: {reason}",
   "catalog.variant_of_itself": "postava nemůže být variantou sama sebe",
   "catalog.variant_of_variant": "varianta varianty se nedrží: odkaž na originál",
+  "catalog.variation_of_itself": "postava nemůže být variací sama sebe",
+  "catalog.variation_of_variation": "variace variace se nedrží: odkaž na originál",
 
   // ---- characters, chat, clips ------------------------------------------------
   "character.no_description": "{name} nemá popis, který by šel dát před prompty",
@@ -506,6 +508,8 @@ export default {
   "relation.ask_first": "pouto se do katalogu uloží hned a tenhle tah jen navrhuje; požádej o něj řádkem bez webu, s vypnutým „nejdřív se zeptej“",
   "look.ask_first": "předání předmětu mění katalog doopravdy a tenhle tah jen navrhuje; požádej o něj řádkem bez webu, s vypnutým „nejdřív se zeptej“",
   "look.not_found": "katalog nemá {what} {name}",
+  "item.ask_first": "předání předmětu mění katalog doopravdy a tenhle tah jen navrhuje; požádej o něj řádkem bez webu, s vypnutým „nejdřív se zeptej“",
+  "item.not_found": "katalog nemá {what} {name}",
   "recipe.no_group": "nástěnka {board} nemá skupinu {group}",
   "recipe.unknown_knob": "{recipe} nemá krok {steps}; kroky vyjmenuje list_recipes",
   "recipe.nothing_made": "není nic ponechaného v knihovně, co by šlo přiřadit",

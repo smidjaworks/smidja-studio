@@ -355,6 +355,8 @@ ErrorCode:
     - catalog.standing_height_too_large
     - catalog.variant_of_itself
     - catalog.variant_of_variant
+    - catalog.variation_of_itself
+    - catalog.variation_of_variation
     - catalog.reference_empty
     - catalog.reference_role
     - catalog.reference_caption
@@ -546,6 +548,8 @@ ErrorCode:
     - recipe.ask_first
     - look.ask_first
     - look.not_found
+    - item.ask_first
+    - item.not_found
     - recipe.no_group
     - recipe.unknown_knob
     - recipe.nothing_made

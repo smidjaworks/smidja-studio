@@ -82,7 +82,7 @@ def test_a_character_takes_its_slots_and_scenes_and_leaves_the_story_without_it(
         "relations": 0,
     }
     assert _counts(found["loses"]) == {
-        "variants": 1,
+        "variations": 1,
         "story_steps": 1,
         "dialog_lines": 2,
         "level_sprites": 1,

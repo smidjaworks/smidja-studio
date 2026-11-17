@@ -22,7 +22,7 @@ from ....services.gallery_service import GalleryService
 from ....services.saves import SaveFlow
 from ....studio import Studio
 from ....web.deps import get_catalog_db, get_gallery, get_save_flow, get_studio
-from ...catalog import variants
+from ...catalog import variations_made
 from ...catalog.catalog_service import CatalogService
 from .. import picture_recolour as pictures
 from .. import recolour as recolours
@@ -83,21 +83,23 @@ def _asked(
 
 def _character(
     db: CatalogDatabase, source: pictures.Source
-) -> tuple[dict, variants.VariantOf | None]:
+) -> tuple[dict, variations_made.VariationOf | None]:
     """The catalog as it is, and the character the picture shows (None for a render, which no
     character links, and for a picture no character uses)."""
     with db.reading() as session:
         if session is None or source["library"] is None:
             return {}, None
         snapshot = CatalogService(CatalogRepository(session)).snapshot()
-    return snapshot, variants.character_shown(snapshot, source["library"])
+    return snapshot, variations_made.character_shown(snapshot, source["library"])
 
 
 def _sets(
     studio: Studio, db: CatalogDatabase, source: pictures.Source
 ) -> list[recolours.FamilySet]:
     snapshot, character = _character(db, source)
-    theirs = variants.sets_of(snapshot, character["id"], str(studio.folder)) if character else []
+    theirs = (
+        variations_made.sets_of(snapshot, character["id"], str(studio.folder)) if character else []
+    )
     return pictures.sets_of(studio, source, theirs)
 
 
@@ -108,7 +110,7 @@ def plan(
     db: CatalogDatabase = Depends(get_catalog_db),
 ) -> dict:
     """What the dialog opens with: the picture's label and size, the looks it is offered, the
-    catalog character it shows (its portrait or one of its references; a variant answers for
+    catalog character it shows (its portrait or one of its references; a variation answers for
     its original) and the frame sets a look made on it could be laid on too."""
     _, character = _character(db, source)
     return {
@@ -163,20 +165,20 @@ def remove_look(
     return {"removed": look, "looks": pictures.looks_of(studio, source)}
 
 
-def _variant(
+def _variation(
     db: CatalogDatabase,
     studio: Studio,
-    character: variants.VariantOf,
+    character: variations_made.VariationOf,
     look: str,
     portrait: str,
     made: list[recolours.MadeSet],
-) -> variants.MadeVariant:
-    """The character's variant for the look, the new picture its portrait, its slots pointing
+) -> variations_made.MadeVariation:
+    """The character's variation for the look, the new picture its portrait, its slots pointing
     at the sets made; in a transaction of its own, after the library's and the sets'."""
     renamed = {each["source"]: each["name"] for each in made}
     with db.writing() as session:
         service = CatalogService(CatalogRepository(session))
-        return variants.make_variant(
+        return variations_made.make_variation(
             service,
             character["id"],
             look,
@@ -233,8 +235,8 @@ def make(
     names = [each["name"] for each in _sets(studio, db, source)] if body.sets else []
     entry = pictures.keep(studio, flow, parent, source, look["name"], data)
     made = _laid_on_sets(studio, look, names)
-    variant = (
-        _variant(db, studio, character, look["name"], entry["id"], made)
+    variation = (
+        _variation(db, studio, character, look["name"], entry["id"], made)
         if body.variant and character
         else None
     )
@@ -242,5 +244,5 @@ def make(
         "picture": {"id": entry["id"], "label": entry.get("label") or ""},
         "look": look["name"],
         "sets": made,
-        "variant": variant,
+        "variant": variation,
     }

@@ -2083,7 +2083,7 @@ RemovalCount:
         - items
         - sounds
         - relations
-        - variants
+        - variations
         - story_steps
         - dialog_lines
         - level_sprites

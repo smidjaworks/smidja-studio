@@ -214,7 +214,7 @@ def test_a_variation_of_a_variation_and_a_base_with_variations_as_one_are_refuse
     with pytest.raises(ValueError) as with_variations:
         catalog.save_character({"id": character, "variant_of": other})
 
-    assert of_variation.value.code == "catalog.variant_of_variant"
+    assert of_variation.value.code == "catalog.variation_of_variation"
     assert with_variations.value.code == "catalog.variation_has_variations"
 
 
@@ -494,7 +494,7 @@ def test_variations_and_items_over_http(workbench):
     status, refused = post_json(
         base, "/catalog/characters/variation", {"base_id": made["id"], "name": "Ash"}
     )
-    assert status == 400 and refused["code"] == "catalog.variant_of_variant"
+    assert status == 400 and refused["code"] == "catalog.variation_of_variation"
 
 
 def test_give_item_puts_an_item_on_a_variation_made_for_it(workbench):
@@ -528,11 +528,11 @@ def test_give_item_puts_an_item_on_a_variation_made_for_it(workbench):
 
 
 def test_a_recolour_variation_kept_under_its_old_name_is_answered_by_that_name(catalog):
-    from asset_workbench.features.catalog.variants import make_variant
+    from asset_workbench.features.catalog.variations_made import make_variation
 
     character, _, _ = fox(catalog)
     old = catalog.save_character({"name": "Snow Fox · ice", "variant_of": character})["id"]
 
-    made = make_variant(catalog, character, "ice", "/game", {})
+    made = make_variation(catalog, character, "ice", "/game", {})
 
     assert (made["id"], made["name"]) == (old, "Snow Fox · ice")

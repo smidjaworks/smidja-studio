@@ -109,7 +109,10 @@ def _character(session: Session, character: Character) -> Removal:
         ),
         "loses": _counts(
             [
-                ("variants", _rows(session, Character, col(Character.variant_of) == character.id)),
+                (
+                    "variations",
+                    _rows(session, Character, col(Character.variant_of) == character.id),
+                ),
                 (
                     "story_steps",
                     _rows(session, QuestStepWho, col(QuestStepWho.character_id) == character.id),

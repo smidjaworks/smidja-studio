@@ -432,7 +432,7 @@ when the page moves past it (a new set, other knobs) is aborted, so its stale 40
   (rename, lock, join, split), `colour_paint.ts` (the picture shown in a look), `colour_panel.tsx`
   with `colour_rows.tsx`; their rules are `style.css`'s; `sprite_workbench/colours.py` (the kept table, the
   `recolour` operation), `features/frames/recolour.py` (the family, the looks, the sets, the
-  packs), `features/catalog/variants.py`; the arithmetic is `tools/sprite-packer`'s `recolour.py`.
+  packs), `features/catalog/variations_made.py`; the arithmetic is `tools/sprite-packer`'s `recolour.py`.
   Tests: `libs/sprite-workbench/tests/test_colours.py`, `tests/frames/test_recolour.py`,
   `tests/e2e/frames/test_edit_recolour.py`
 - Tests: `libs/sprite-workbench/tests/{test_edit,test_edit_work,test_resize,test_size,test_anchors}.py`;
@@ -475,7 +475,7 @@ also in `edit.py` `SOURCE_OPS`; one op type more in the history is an entry in `
   as moves per group, in place or as new sets. Open: a row's eye (a group's move switched off
   without losing it) was drawn and not built; the `ColorBox` offers the frame's colours and,
   since canvas 2026-11-16 LA, the saved palettes kept for every game; the filmstrip's tiles do not show the preview; the catalog has no *recolour
-  it* for a variant whose sets are not all recoloured (`variants.lacking` answers which).
+  it* for a variation whose sets are not all recoloured (`variations_made.lacking` answers which).
 - Make from canvas 2026-11-15, 5B: the colours tab takes the whole column (a solo tab of
   `PanelTabs`). 5A moved the colour work's page modules to `static/shared/` and `Slider` to
   `ui/slider.tsx`, so a dialog of the host draws them. Open: *back to two docks* is for this
