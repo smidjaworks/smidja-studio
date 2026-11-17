@@ -48,7 +48,7 @@ function AssetsPlaceView({ shell, gameLabel }: PlaceViewProps): JSX.Element {
       onCatalog={isPlace("catalog") ? actions.madeInCatalog : null}
       onRecipes={isPlace("recipes") ? () => actions.goPlace("recipes") : null}
       onToPrompts={(row) => { sendVariant(shell, row, true); }}
-      onOpenSet={(opened) => actions.openFrameSet(opened, null)}
+      onOpenSet={(opened) => actions.openFrameSet(opened, opened.sheet ? "pack" : "edit")}
       importing={{ kinds: kindsOn(settings), listFirst: !!settings?.import_list_first }} />
   );
 }

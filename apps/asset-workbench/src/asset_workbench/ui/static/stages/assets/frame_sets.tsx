@@ -24,10 +24,11 @@ import { EmptyState, Loading, NoMatch } from "../../ui/empty.js";
 import { PageHead } from "../../ui/page_head.js";
 import { toggled } from "../../lib/collections.js";
 import { RemoveSelected, SelectionBar } from "../../shared/selection_bar.js";
-import { countLine, filterTest, keyOf, listedSets, matchingSets, removable, sourceGroups } from "./frame_sets_model.js";
-import type { ListedSet, RemovableSet, SetToRemove, SourceGroup } from "./frame_sets_model.js";
+import { countLine, filterTest, keyOf, listedSets, listedSheets, matchingSets, removable, sourceGroups } from "./frame_sets_model.js";
+import type { ListedSet, ListedSheet, RemovableSet, SetToRemove, SourceGroup } from "./frame_sets_model.js";
 import { usePref } from "../../lib/prefs.js";
-import { SetDrawer, SetTile, SetTools } from "./frame_sets_parts.js";
+import { SetTile, SetTools, SheetTile } from "./frame_sets_parts.js";
+import { SetBand, useColumns, withBand } from "./set_band.js";
 import { assignRows, copyName, duplicateRow, renameRow, savedSheetOf, setMakeActions } from "../../shared/set_make.js";
 import { AssignDialog } from "../../shared/assign_dialog.js";
 import type { ItemAction } from "../../shared/item_menu.js";
@@ -42,7 +43,7 @@ defineKeys("framesets", gridActions({
   ...TILE_SIZE_ACTIONS,
 }));
 
-type OpenedSet = { project_path: string; set: string };
+type OpenedSet = { project_path: string; set: string; sheet?: string };
 
 type FrameSetsPlaceProps = {
   game: string | null;
@@ -145,6 +146,8 @@ function useSetActions(state: FrameSetsState, { onOpenSet, onChanged }: Pick<Fra
   };
   const ask = (list: RemovableSet[]): void => { if (removable(list).length) setRemoving(removable(list)); };
   const open = (set: RemovableSet): void => onOpenSet({ project_path: set.project_path, set: set.name });
+  // A sheet opens on the sheet place, with the set it is packed from.
+  const openSheet = (row: ListedSheet): void => onOpenSet({ project_path: row.project_path, set: row.set, sheet: row.name });
   const show = (set: ListedSet): void => setViewing(keyOf(set));
   const toggle = (set: ListedSet): void => setSelected((before) => toggled(before, keyOf(set)));
   // The viewer's [ and ] go to the set before or after it, in the order the grid shows.
@@ -162,7 +165,7 @@ function useSetActions(state: FrameSetsState, { onOpenSet, onChanged }: Pick<Fra
     load();
     onChanged();
   };
-  return { ask, open, show, toggle, step, done, makes, keeps, assigned, mirrored, renamed };
+  return { ask, open, openSheet, show, toggle, step, done, makes, keeps, assigned, mirrored, renamed };
 }
 
 type SetActions = ReturnType<typeof useSetActions>;
@@ -228,23 +231,34 @@ function SetGrid({ state, actions, cursor, gridRef, bulkBar }: SetGridProps): JS
       onFocus={() => setFocus(focus === keyOf(set) ? null : keyOf(set))}
       onShow={actions.show} onOpen={actions.open} onSelect={actions.toggle} onRemove={actions.ask} makes={actions.makes(set)} keeps={actions.keeps(set)} />;
   };
+  // The set in focus opens in a band under its row (board O), the grid kept in view.
+  const columns = useColumns(gridRef);
+  const opened = shown.find((set) => keyOf(set) === focus) || null;
+  const band = opened && <SetBand key={keyOf(opened)} set={opened} onOpen={actions.open} onShow={actions.show}
+    onRename={(set) => state.setRenaming(set)} onRemove={actions.ask} onClose={() => setFocus(null)} />;
+  const laid = (sets: ListedSet[]) => withBand(sets, opened && sets.includes(opened) ? opened : null, columns, tile, band || null);
   return (
     <>
       {state.layout === "source"
-        ? <div ref={gridRef}>{sourceGroups(shown, state.all).map((group) => <SourceSection key={group.key} group={group} tiles={state.tiles} tile={tile} />)}</div>
-        : <div class={"gallery-grid " + tileClass(state.tiles)} ref={gridRef}>{shown.map(tile)}</div>}
+        ? <div ref={gridRef}>{sourceGroups(shown, state.all, listedSheets(state.projects, state.narrowed)).map((group) =>
+          <SourceSection key={group.key} group={group} tiles={state.tiles} laid={laid} onSheet={actions.openSheet} />)}</div>
+        : <div class={"gallery-grid " + tileClass(state.tiles)} ref={gridRef}>{laid(shown)}</div>}
       <KeyHints scope="framesets" dock={bulkBar} />
     </>
   );
 }
 
 // One source and the sets that came of it (build places rethink canvas 2026-11-17, B).
-function SourceSection({ group, tiles, tile }: { group: SourceGroup; tiles: string; tile: (set: ListedSet) => JSX.Element }): JSX.Element {
+type SourceSectionProps = { group: SourceGroup; tiles: string; laid: (sets: ListedSet[]) => JSX.Element[]; onSheet: (row: ListedSheet) => void };
+
+function SourceSection({ group, tiles, laid, onSheet }: SourceSectionProps): JSX.Element {
   return (
     <section class="prompt-group source-group" aria-label={t("{source} and what was made from it", { source: group.label })}>
       <div class="group-head"><span class="group-text" title={group.label}>{t("{source} and what was made from it", { source: group.label })}</span>
         <span class="hint">{tn(group.sets.length, "{n} frame set", "{n} frame sets")}</span></div>
-      <div class={"gallery-grid " + tileClass(tiles)}>{group.sets.map(tile)}</div>
+      <div class={"gallery-grid " + tileClass(tiles)}>{laid(group.sets)}
+        {group.sheets.map((row) => <SheetTile key={row.name} row={row} onOpen={onSheet} />)}</div>
+      {group.alsoOn.length > 0 && <p class="hint fs-also-on">{t("also on the sheet {names}", { names: group.alsoOn.map((row) => row.name).join(", ") })}</p>}
     </section>
   );
 }
@@ -297,8 +311,6 @@ export function FrameSetsPlace({ game, version, onChanged, onOpenSet, onBack, in
         <div class="stage-body">
           <SetsBody game={game} state={state} actions={actions} cursor={cursor} gridRef={gridRef} bulkBar={bulkBar} />
         </div>
-        {focused && <SetDrawer set={focused} onClose={() => setFocus(null)} onOpen={actions.open} onShow={actions.show} onRemove={actions.ask}
-          onRename={(set) => state.setRenaming(set)} />}
       </div>
       {viewed && <FrameSetViewer key={viewing} set={viewed} onClose={() => setViewing(null)} onOpen={actions.open} onStep={actions.step}
         onRemove={viewed.external ? undefined : (set) => { setViewing(null); actions.ask([set]); }} />}

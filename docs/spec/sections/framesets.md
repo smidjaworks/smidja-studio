@@ -10,7 +10,7 @@ The edit and sheet places work on one open set ([build](build.md)); this is the 
   `stages/assets/sets_in_assets.tsx`), shown while the game has a set, its count the sets': under
   the chips the sets are laid out as they were in the place of their own
   (`stages/assets/frame_sets.tsx`, `inAssets`): the same toolbar, a grid of `ImageTile` cards, the
-  key hints and a `lib-drawer` for the one in focus. The old address `#/framesets` is respelt
+  key hints, and the one in focus **opened in place** (below). The old address `#/framesets` is respelt
   `#/assets?state=all&kind=frameset` (`respellOld`), and the set bar's *manage sets…* opens it.
   The **viewer** has the set's **versions** (`SetVersions`, `shared/frameset_versions.tsx`): a
   card per version, newest first, the current one marked; a click plays that version's frames
@@ -19,7 +19,11 @@ The edit and sheet places work on one open set ([build](build.md)); this is the 
 - **Layout** (`Segmented`, pref `framesets.layout`): *grid*, or *by source* (board B): a section
   per clip or folder the frames were taken from (a set's `origin`), else per first set of a chain,
   headed *<source> and what was made from it* with its count; the first of the chain leads, the sets
-  made from it follow (`sourceGroups`, `frame_sets_model.ts`).
+  made from it follow (`sourceGroups`, `frame_sets_model.ts`). After them the **sheets** packed from
+  a set of the group (`SheetTile`: the sheet's picture, `GET /framesets/sheet/thumb`, *N frames ·
+  N animations* or *not packed yet*; a click opens it on the sheet place with its set), and
+  *also on the sheet <names>* for a sheet packed from another group's set that holds one of these.
+  The overview carries each project's `sheets` (`services/sheets.list_sheets`).
 - **Card**: the set's first frame, its name on a line of its own and `N frames · size` under it
   (so sets sharing a long prefix stay apart; the full name, the source and the set it was made
   from in the tooltip), a badge top right (`↩ <set>` when made from another, *folder* for an
@@ -51,11 +55,14 @@ The edit and sheet places work on one open set ([build](build.md)); this is the 
   by*, *remove…* and *open the set*. Keys: `← →` step, `home`/`end`, `space` plays, `[ ]` the set
   before / after in the grid's order, `esc` closes. Frames are the thumb route by `index` (640 px
   for the picture, 96 px for the strip), fetched up front so playing does not wait.
-- **Drawer** (`ui/drawer.tsx`, as the assets'): it floats over the grid's right edge on a light
-  scrim that still takes clicks (a click on another card shows that one), Escape closes it. Head:
-  name, `N frames · size`, `project · updated`; then the set's `History` (which says what it was
-  made from), *used by* (the catalog entries linking to the set), and a foot: a red-text
-  *remove…* at its start, then *show frames* and *open the set*.
+- **Opened in place** (board O, `stages/assets/set_band.tsx`, `SetBand`): a click on a card (or
+  `enter`) opens a band under the card's row, spanning the grid (`withBand` puts it after the
+  row's last tile; `useColumns` measures the grid's columns), so the grid stays in view; a click
+  again, *close* or `esc` closes it. It plays the set at 12 fps (`Transport`), says *frame set ·
+  N frames · size*, where its frames came from and the set it was made from, lists the versions
+  as one `Segmented` row (a click shows that version's frames; on an older one *make v<n> the
+  current*), the frames as a strip (`FrameStrip`), and *open in edit*, *full viewer*,
+  *rename…*, *remove…*. The drawer it replaced is gone; history and *used by* are in the viewer.
 - **Remove** asks first (`shared/removeset.tsx`, the dialog the set bar uses too, built on the shared
   `RemoveDialog` since canvas 2026-10-24, 1A): the counts of frames, picks, cutouts, sheets and
   animations, the size, and the sets made from it that stay; *remove set* / *remove N sets*, Enter removes.
@@ -73,8 +80,8 @@ The edit and sheet places work on one open set ([build](build.md)); this is the 
   titled *rename <set> · N frames*, the name in *new name*, and under it *moves with it*: the
   frames and frameset.json, picks, cutouts, the sheet, its animations, the composed scene and
   added pictures (each only when there is one), *N catalog links (names)*, *N other sheets that
-  join it*, *N sets made from it*, and *where its frames came from (history)*. The drawer's foot
-  has *rename…* too. A taken name, one an earlier set's outputs still hold, and a set an edit job
+  join it*, *N sets made from it*, and *where its frames came from (history)*. The band has
+  *rename…* too. A taken name, one an earlier set's outputs still hold, and a set an edit job
   waits to make are refused with what to do.
 - A folder of frames opened as it is (an *external* set) is listed but cannot be removed or
   renamed here: it is your own folder and keeps its name.

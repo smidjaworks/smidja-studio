@@ -1,0 +1,23 @@
+get:
+  tags:
+  - Frame sets
+  summary: A named sheet's picture, in any project
+  operationId: getSheetThumb
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/FrameSetProject
+  - name: name
+    in: query
+    required: true
+    schema:
+      type: string
+  - $ref: ../components/parameters/parameters.yaml#/ThumbWidth
+  responses:
+    '200':
+      description: A JPEG thumbnail, flattened over white.
+      content:
+        image/jpeg:
+          schema:
+            type: string
+            format: binary
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound

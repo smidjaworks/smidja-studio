@@ -672,6 +672,7 @@ export const framesets = {
   footprint: (project: string | null, name: string): Promise<Answer<"getFrameSetFootprint">> => getJson("/framesets/footprint" + query({ project, name })),
   remove: (project: string | null, name: string): Promise<Answer<"removeFrameSetIn">> => sendJson("DELETE", "/framesets" + query({ project, name })),
   rename: (project: string, name: string, to: string): Promise<Answer<"renameFrameSetIn">> => postJson("/framesets/rename" + query({ project, name }), { to }),
+  sheetThumbUrl: (project: string, name: string, w?: number): string => "/framesets/sheet/thumb" + query({ project, name, w }),
   // A set's versions in any project (versions.py), and one made the current again.
   versions: (project: string, name: string): Promise<Answer<"getFrameSetVersions">> => getJson("/framesets/versions" + query({ project, name })),
   makeCurrent: (project: string, name: string, n: number): Promise<Answer<"makeFrameSetVersionCurrent">> =>

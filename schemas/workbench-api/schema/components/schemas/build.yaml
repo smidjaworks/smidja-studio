@@ -415,7 +415,12 @@ FrameSetsOverview:
             type: array
             items:
               $ref: '#/SizedFrameSet'
-        required: [id, label, path, sets]
+          sheets:
+            type: array
+            description: The project's sheets by name, each with the sets on it.
+            items:
+              $ref: '#/SheetRow'
+        required: [id, label, path, sets, sheets]
     active:
       type: [object, 'null']
       description: The open project's id and folder, and its open set.

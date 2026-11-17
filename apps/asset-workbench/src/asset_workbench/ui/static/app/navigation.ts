@@ -18,7 +18,8 @@ import type { Studio } from "./projects.js";
 // Where an output came from: the project that made it and, for a frame set, the set (and, with
 // the scene step, the sheet animation the scene rides: the catalog's *open in scene*).
 // Where an output came from, as the catalog and the library name it.
-export type Lineage = Omit<CatalogLineage, "set"> & { set?: string };
+// `sheet`: a sheet of the set's to open on the sheet place (the assets' *by source*).
+export type Lineage = Omit<CatalogLineage, "set"> & { set?: string; sheet?: string };
 // A palette hit, with what was typed to find it.
 export type PaletteHit = Schema<"SearchHit"> & { q?: string };
 type Params = Record<string, string | null | undefined>;
@@ -88,6 +89,7 @@ function lineageOpeners(core: ShellCore, { landOn }: ProjectOpeners) {
       api.projects.openPath(pathOf(lineage))
         .then(([, id]) =>
           api.build.open(set)
+            .then(() => (lineage.sheet ? api.build.openSheet(lineage.sheet) : null))
             .then(() => (step === "compose" && lineage.base ? chooseSceneBase(lineage.base) : null))
             .then(() => Promise.all([api.state(), step ? null : api.events()]))
             .then(([answer, log]) => landOn(answer, id, step || resumeBuildStep(log ? log.events : [], set))))

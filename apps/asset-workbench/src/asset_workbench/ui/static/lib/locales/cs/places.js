@@ -43,7 +43,6 @@ export default {
   "{size} source, not ticked": "{size} zdroj, nezaškrtnuto",
 
   // ---- the frame sets place ----
-  "about this frame set": "o této sadě snímků",
   "all sources": "všechny zdroje",
   "back to {name}": "zpět na {name}",
   "Build one from kept renders in assets, import a folder or a video, or add footage to the game from its tab.": "Postav ji z ponechaných renderů v podkladech, importuj složku nebo video, nebo přidej hře záběry na její záložce.",

@@ -663,6 +663,8 @@ paths:
     $ref: ./paths/framesets.yaml
   /framesets/rename:
     $ref: ./paths/framesets@rename.yaml
+  /framesets/sheet/thumb:
+    $ref: ./paths/framesets@sheet@thumb.yaml
   /framesets/versions:
     $ref: ./paths/framesets@versions.yaml
   /framesets/versions/current:
