@@ -42,7 +42,7 @@ One box. Type a word to find it in prompts, tags and labels, or a term like `tag
 
 ## Sending work on
 
-- **Build sprites →**: copies the chosen renders into a frame set and opens the build steps on it. **Check they match** asks whether they all show the same character.
+- **Build sprites →**: copies the chosen renders into a frame set and opens it in pick, edit or the sheet, as you choose. **Check they match** asks whether they all show the same character.
 - **Add to the catalog**: makes a character, asset or background from the pictures (see [Catalog](app-catalog.md)). Kept sheets and animations can be assigned to a catalog character.
 - **Make from this picture** heads a tile's ⋯ menu and is part of the selection bar's **more**: a variant, edit with a pipeline, change view, make moves and recolour, the same entries in the same order wherever a picture is (the catalog's portrait and a board picture's right-click menu have them too). An entry that cannot run on what is chosen stays in its place, greyed, and says why (a view and moves take one picture; none takes a clip, a track or a sheet).
 - In the viewer it is **change it · make from it**: one button repeats the way you used last (a variant, until you use another), and its arrow lists every way, grouped as *change it*, *make from it* and *send to*. The viewer's ⋯ menu keeps open full file, drop and remove.

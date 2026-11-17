@@ -63,8 +63,15 @@ notice updates its `src/` page in the same commit. Write them plainly: present t
 superlatives, no design-board references, no code names (files, routes, components, preference
 keys). A new section in `GROUPS` or tool in `TOOLS` needs its page; the generator stops without
 one. `GROUPS` follows the app's rail (make, kept, plan, then what is around every place); a
-section that lives inside another in the app (compose's steps, disk under game) is listed in
-`NESTED`, so the side list nests it and the map leaves it out.
+section that lives inside another in the app (the frame places under build, disk under game) is
+listed in `NESTED`, so the side list nests it and the map leaves it out.
+
+**Page ids keep their old names.** A page is named after its section's id, not its title: the
+sheet place's page is `app-pack.md` and the layers place's `app-compose.md` (titled *Sheet* and
+*Layers*), pick, now an action of edit, keeps `app-pick.md`, and the frame sets chip of the assets
+keeps `app-framesets.md`. `lib/nav.json`'s `guide.page`, `app/steps.ts` and every ?'s anchor name
+them so; renaming one means renaming it in all of those and in `GROUPS`, with nothing to redirect
+an old link.
 
 Links to a markdown file with a page go to that page; every other link into the repository goes
 to GitHub, `blob/main` for a file and `tree/main` for a folder, and must name something git

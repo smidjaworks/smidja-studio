@@ -93,19 +93,19 @@ GROUPS = [
                 "named plans of steps run on the server, from a board to what you keep",
             ),
             ("generate", "Generate", "pipelines and the render line: images, clips, music"),
-            ("build", "Compose", "a game's frame sets, step by step, and the bar above them"),
-            ("pick", "Pick", "choose the frames worth keeping"),
+            ("build", "Build", "the frame places (edit, sheet, layers), versions, the set bar"),
+            ("pick", "Pick", "choose the frames worth keeping, from edit or a clip"),
             ("edit", "Edit", "paint, remove the background, resize, anchors"),
             ("pack", "Sheet", "a sprite sheet, its atlas and engine files"),
             ("animate", "Animate", "the sheet's named animations and their timing"),
-            ("compose", "Scene", "the last step: layers riding one of the sheet's animations"),
+            ("compose", "Layers", "sets laid over one of the sheet's animations, made a set"),
         ],
     ),
     (
         "Kept",
         [
             ("assets", "Assets", "review renders, keep them, search what is kept; history"),
-            ("framesets", "Frame sets", "every set of frames in a game: size, used by, remove"),
+            ("framesets", "Frame sets", "every set of frames in a game, in the assets: size, versions"),
             ("prompts", "Prompts", "a batch written by an LLM, the prompt library, refine"),
         ],
     ),
@@ -133,7 +133,7 @@ GROUPS = [
     ),
 ]
 
-# Sections that live inside another in the app: compose's steps, and disk, a tab of game.
+# Sections that live inside another in the app: the frame places, and disk, a tab of game.
 # The side list nests them under it, and the map shows only the section they live in.
 NESTED = {
     "build": ("pick", "edit", "pack", "animate", "compose"),

@@ -2,14 +2,14 @@
 
 Edit, sheet and layers are places of their own on the rail. They work on one frame set at a time: a folder of frames plus a record of where each one came from. Picking the frames is **pick frames…** on a clip in the assets (its ⋯ menu, or its player, for the range you set): the clip's frames open in a dialog, you pick, name the set and **make** it, and edit opens on it. **Cancel** leaves nothing behind. A clip you made a set from before offers **a new version of** that set instead. **Every frame as a set…** takes the clip as it is. On edit, **this set ▾ › pick again…** picks again from the set's frames.
 
-Every pick and every edit save is a new **version** of the set, kept: the frame set viewer in the assets lists them, plays any of them, and makes an older one the current again (a new version on top, nothing lost). The sheet place opens a **sheet** by name: the set's own, or one of its own started with **+ new sheet from <set>…**.
+Every pick and every edit save is a new **version** of the set (v1 is the set as it came, then v2, v3, …), kept: the frame set viewer in the assets lists them, plays any of them, and makes an older one the current again (a new version on top, nothing lost). The sheet place opens a **sheet** by name: the set's own, or one of its own started with **+ new sheet from <set>…**.
 
 ## The set bar
 
-A bar above every build step:
+A bar above every frame place (edit, sheet and layers):
 
 - Choose the open set. A set made from another can open its source.
-- **+ import…** makes a set from a folder of images, a video (with a range and a frame limit) or your renders. Replacing a set that already has picks, cutouts or hand work in edit asks first and counts what goes with the old frames; its saved sheet and scenes stay, still made of the old frames, until you pack again.
+- **+ import…** makes a set from a folder of images, a video (with a range and a frame limit) or your renders. Replacing a set that already has versions, cutouts or hand work in edit asks first and counts what goes with the old frames; its saved sheet and layers stay, still made of the old frames, until you pack again.
 - **this set ▾**: what the set can become first, in the words its tile in frame sets uses (edit with a pipeline, a mirrored copy, make moves from its first frame), then duplicate, manage sets, remove. Edit with a pipeline closes when its renders start; the jobs pill's **make the set…** opens it on the results. On edit it also offers character size and recolour (which shows the colours tab; see [Edit](app-edit.md)); on the sheet, add to catalog.
 - A chip offers to add kept renders that aren't in the set yet.
 - **replace without asking**: when off, a save that would overwrite something asks first.

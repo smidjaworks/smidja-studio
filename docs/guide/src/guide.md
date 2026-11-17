@@ -53,7 +53,7 @@ A game is a folder: open one from **+ open**, under the title bar with the game 
 1. `0:00` **A tab for the clip.** **+ new tab** opens a picture-to-video pipeline beside the others, in the same game.
 2. `0:07` **Start from a render.** Choose her picture as the clip's first frame and say what moves: here, a side-on walk as in a platformer. The LLM writes the clip prompt from the prompt that made the picture.
 3. `0:15` **Render the clip.** One clip, a few seconds long.
-4. `0:33` **Build sprites from it.** Open the clip in the assets and import its frames as a frame set.
+4. `0:33` **Build sprites from it.** Open the clip in the assets and choose **pick frames…**: its frames become a frame set to pick from.
 5. `0:41` **Let pick choose.** Pick groups the frames into runs and keeps one of each. A smooth clip makes long runs; finer runs (a lower **t**, measured against each run's first frame) keep a frame every few steps of the walk. See [Pick](app-pick.md).
 6. `0:59` **Drop what is not the walk.** Click a picked frame to unpick it: here her front pose and the turn. The tray plays the picks as a loop.
 
@@ -94,7 +94,7 @@ A game is a folder: open one from **+ open**, under the title bar with the game 
 
 ![Run 8, 85 seconds; the background removal is sped up](../media/on-the-edit-page.mp4)
 
-1. `0:00` **Open edit on a set.** On compose, choose the frame set and press **edit**: its picks, one frame at a time, with the tools on the left, the layers beside them and the tabs on the right. See [Edit](app-edit.md).
+1. `0:00` **Open edit on a set.** On edit, choose the frame set in the set bar: its picks, one frame at a time, with the tools on the left, the layers beside them and the tabs on the right. See [Edit](app-edit.md).
 2. `0:12` **Compare methods.** On the background tab, **compare methods…** keys the frame with every method at once, side by side; **use this** takes one. A method that cannot key the frame says why (here checker, since the frames were never on a checkerboard).
 3. `0:19` **Remove the background from all of them.** Choose **all 20** under *on*, then **remove background · new set**. The cut frames become a new set beside the old one, which stays as it was.
 4. `0:24` **Select and erase.** The wand (**W**) selects a colour region, here the shadow under her feet; **Del** erases it and **Esc** drops the selection.
