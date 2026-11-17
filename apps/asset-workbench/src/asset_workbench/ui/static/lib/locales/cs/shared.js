@@ -527,6 +527,8 @@ export default {
   "{what} is the current": "{what} je aktuální",
   "make v{n} the current": "udělat v{n} aktuální",
   "show the current": "ukázat aktuální",
+  "by source": "podle zdroje",
+  "{source} and what was made from it": "{source} a co z toho vzniklo",
   "versions of a saved prompt": "verze uloženého promptu",
   "versions, newest first": "verze, nejnovější první",
   "video": "video",

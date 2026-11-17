@@ -25,6 +25,12 @@ FrameSetSummary:
         renders), the derivation (`mirror`, `copy`, `edit`, `resize`, `remove-background`, ...),
         or `footage` for a footage folder the game reads as it is.
       examples: [video]
+    origin:
+      type: [string, 'null']
+      description: >-
+        The clip or folder its frames were taken from, by name, for a set taken in bulk (`video`,
+        `folder`); null otherwise. The assets' *by source* groups by it.
+      examples: [sii-walk.mp4]
     waits_for_pick:
       type: boolean
       description: >-
