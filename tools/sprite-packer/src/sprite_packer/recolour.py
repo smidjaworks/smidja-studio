@@ -26,7 +26,6 @@ art) keeps every colour as a shade. A set with more (a render) is reduced first,
 from __future__ import annotations
 
 import json
-import os
 import re
 from collections.abc import Callable, Iterable, Sequence
 from pathlib import Path
@@ -36,6 +35,7 @@ import numpy as np
 from PIL import Image
 
 from .images import find_images, load
+from .paths import folder_seen_from
 
 VERSION = 1
 
@@ -807,7 +807,8 @@ def recolour_folder(
         if on_progress is not None:
             on_progress(done, len(paths))
     manifest: RecolourManifest = {
-        "source": Path(os.path.relpath(folder, output)).as_posix(),
+        # From the manifest's folder; absolute when no relative path reaches it (another drive).
+        "source": folder_seen_from(folder, output),
         "count": len(files),
         "table": table,
         "look": look,

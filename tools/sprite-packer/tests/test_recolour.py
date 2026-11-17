@@ -363,6 +363,20 @@ def test_a_folder_is_recoloured_into_a_copy_with_a_manifest(folder, tmp_path):
     assert Image.open(folder / "frame_0.png").tobytes() == frames()[0].tobytes()
 
 
+def test_a_source_no_relative_path_reaches_is_named_in_full(folder, tmp_path, monkeypatch):
+    """On Windows a folder on another drive than the copy has no relative path to it."""
+    import os
+
+    def no_path(*_: object) -> str:
+        raise ValueError("path is on mount 'D:', start on mount 'C:'")
+
+    monkeypatch.setattr(os.path, "relpath", no_path)
+    table = folder_groups(folder)
+    manifest = recolour_folder(folder, tmp_path / "copy", {"groups": {}}, table=table)
+
+    assert manifest["source"] == str(folder.resolve())
+
+
 def test_a_dry_run_counts_and_writes_nothing(folder, tmp_path):
     out = tmp_path / "nowhere"
     manifest = recolour_folder(folder, out, {"groups": {"g1": {"hue": 30.0}}}, dry_run=True)
