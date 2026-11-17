@@ -174,6 +174,8 @@ CODES: dict[str, tuple[str, ...]] = {
     "edit.layer_duplicate_id": ("frame", "id"),
     "edit.layer_opacity_range": ("id", "frame"),
     "save.not_empty": ("path",),
+    "versions.no_version": ("version",),
+    "versions.keep_this_one": ("version",),
     "edit.anchors_before_resize": (),
     "edit.name_clash": ("name",),
     "compose.picture_bad_name": (),

@@ -57,13 +57,14 @@ class SaveFlow:
         self._events = events
 
     def pick(self, workbench: Workbench, indices: list[int], *, overwrite: bool = False) -> dict:
-        manifest = workbench.pick.save(indices, force=True if overwrite else None)
-        # New picks mean new inputs for everything downstream.
-        workbench.note_saved_picks()
+        manifest = workbench.pick.save(indices, force=True)
+        # The picks are the set's next version: everything downstream reads them.
+        version = workbench.note_saved_picks(manifest["frames_picked"])
         self._log(workbench, Picked(count=manifest["frames_picked"]))
         return {
             "written": manifest["frames_picked"],
-            "output": str(workbench.pick.output),
+            "output": str(workbench.current_folder()),
+            "version": version.as_dict(),
         }
 
     def edit(
@@ -78,8 +79,8 @@ class SaveFlow:
         summary = workbench.edit.save(
             frames, force=True if overwrite else None, size=size, anchors=anchors
         )
-        # New cutouts mean new inputs for both endings.
-        workbench.note_saved_edit()
+        # The cutouts are the set's next version: pack, animate and compose read it.
+        version = workbench.note_saved_edit(summary)
         self._log(workbench, Cutout(count=summary["images"]))
         return {
             "output": str(workbench.edit.output),
@@ -89,6 +90,7 @@ class SaveFlow:
             "cleared": summary["cleared"],
             "resize": summary["resize"],
             "anchors": summary["anchors"],
+            "version": version.as_dict(),
         }
 
     def pack(
@@ -392,8 +394,8 @@ def _composed_here(layers: Path, copy: Path) -> bool:
 
 def _packed_here(workbench: Workbench, copy: Path) -> bool:
     """Whether the library's sheet ``copy`` is this workbench's own earlier copy: its atlas says
-    it was packed from a folder this workbench packs (its set, its picks or its cutouts). Another
-    project's sheet of the same name was packed from that project's frames."""
+    it was packed from a folder of this workbench's set (its frames, a version, its cutouts).
+    Another project's sheet of the same name was packed from that project's frames."""
     try:
         atlas = json.loads(copy.with_suffix(".json").read_text(encoding="utf-8"))
         packed_from = atlas["source"]["dir"]
@@ -401,8 +403,11 @@ def _packed_here(workbench: Workbench, copy: Path) -> bool:
         return False
     if not isinstance(packed_from, str) or not packed_from:
         return False
-    mine = (workbench.folder, workbench.pick.output, workbench.edit.output)
+    mine = (workbench.folder, workbench.cutouts_folder())
     try:
-        return (copy.parent / packed_from).resolve() in {folder.resolve() for folder in mine}
+        source = (copy.parent / packed_from).resolve()
+        if source in {folder.resolve() for folder in mine}:
+            return True
+        return source.parent == workbench.versions.root.resolve()
     except OSError:
         return False

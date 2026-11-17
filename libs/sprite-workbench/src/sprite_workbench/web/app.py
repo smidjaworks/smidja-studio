@@ -14,9 +14,16 @@ from ..chain import Workbench
 from ..compose import Layers
 from ..services.saves import SaveFlow
 from . import errors
-from .routes import animate, compose, edit, pack, pick
+from .routes import animate, compose, edit, pack, pick, versions
 
-STAGE_ROUTERS = (pick.router, edit.router, pack.router, animate.router, compose.router)
+STAGE_ROUTERS = (
+    pick.router,
+    edit.router,
+    pack.router,
+    animate.router,
+    compose.router,
+    versions.router,
+)
 
 
 def create_app(
