@@ -16,6 +16,7 @@ import { FollowsMark } from "./variation_parts.js";
 import { useEffect, useState } from "../../vendor/hooks.module.js";
 import { useAnswer } from "../../lib/hooks.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
+import { DialogError } from "../../ui/dialog_error.js";
 import { useBanner } from "../../ui/banner.js";
 import { Check, Segmented } from "../../ui/toggles.js";
 import { TextField } from "../../ui/fields.js";
@@ -111,7 +112,7 @@ function useGameExport(onClose: () => void) {
   const options: Options = { ...DEFAULTS, ...stored };
   const [ticks, setTicks] = useState<Ticks>({});
   const [conflicts, setConflicts] = useState<Conflicts>("keep");
-  const { busy, run } = useAction();
+  const { busy, problem, run } = useAction({ inline: true });
   const set = (patch: Partial<Options>) => setOptions({ ...options, ...patch });
   const where = useFolder("folder", { value: options.folder, onChange: (folder) => set({ folder }) });
   const body = bodyOf(options);
@@ -126,7 +127,7 @@ function useGameExport(onClose: () => void) {
       onDone: onClose,
     });
   const tick = (row: PlanRow, isOn: boolean) => setTicks({ ...ticks, [row.animation_id]: isOn });
-  return { options, set, ticks, tick, conflicts, setConflicts, busy, where, body, go, ...planned };
+  return { options, set, ticks, tick, conflicts, setConflicts, busy, problem, where, body, go, ...planned };
 }
 
 type GameExportProps = { onClose: () => void };
@@ -224,6 +225,7 @@ function GameMain({ exporting }: GameMainProps): JSX.Element {
         <Segmented label={t("files changed in the game")} value={conflicts} options={conflictOptions()} onChange={exporting.setConflicts} /></>}
       <span class="field-cap">{t("assets.json")}</span>
       <pre class="cat-preview" aria-label={t("assets.json")}>{plan ? plan.manifest : "…"}</pre>
+      <DialogError error={exporting.problem} />
     </div>
   );
 }

@@ -5,12 +5,14 @@
 // layers are the same rows as catalog › Backgrounds, and removing the level removes the area and them.
 
 import type { JSX } from "preact";
-import { useRef, useState } from "../../vendor/hooks.module.js";
+import { useState } from "../../vendor/hooks.module.js";
 import { placeItem, setHashParams, useHashParam } from "../../lib/route.js";
 import { useBanner } from "../../ui/banner.js";
 import { SelectBox } from "../../ui/select.js";
 import { Captioned, NumberField, TextField } from "../../ui/fields.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
+import { DialogError } from "../../ui/dialog_error.js";
+import { useAction } from "../../ui/action.js";
 import { IconArrowRight, IconLevel, IconPlus } from "../../ui/icons.js";
 import * as api from "../../lib/api.js";
 import { useAnswer } from "../../lib/hooks.js";
@@ -94,18 +96,12 @@ function NewLevelFields({ draft, presets, onDraft, onMake }: { draft: Draft; pre
 }
 
 function NewLevel({ presets, onMade, onClose }: NewLevelProps): JSX.Element {
-  const showBanner = useBanner();
   const [draft, setDraft] = useState<Draft>({ name: "", kind: "level", preset_id: presets[0]?.id || "", w: "1920", h: "360", tile: "16" });
-  const [isBusy, setBusy] = useState(false);
-  // Held in a ref too: a second Enter before the redraw would otherwise make a second level.
-  const making = useRef(false);
+  // run ignores a second Enter while the first runs, so no second level is made.
+  const { busy: isBusy, problem, run } = useAction({ inline: true });
   const make = (): void => {
-    if (making.current) return;
-    making.current = true;
-    setBusy(true);
-    api.levels.make({ name: draft.name.trim(), kind: draft.kind, preset_id: draft.preset_id || null, w: Number(draft.w), h: Number(draft.h), tile: Number(draft.tile) })
-      .then((made) => onMade(made.area_id))
-      .catch((error) => { making.current = false; setBusy(false); showBanner.error(error); });
+    run(() => api.levels.make({ name: draft.name.trim(), kind: draft.kind, preset_id: draft.preset_id || null, w: Number(draft.w), h: Number(draft.h), tile: Number(draft.tile) }),
+      { onDone: (made) => onMade(made.area_id) });
   };
   return (
     <Dialog label={t("new level")} size="small" onClose={onClose} locked={isBusy}>
@@ -113,6 +109,7 @@ function NewLevel({ presets, onMade, onClose }: NewLevelProps): JSX.Element {
       <div class="dialog-body lv-form">
         <NewLevelFields draft={draft} presets={presets} onDraft={setDraft} onMake={make} />
         <p class="hint">{t("Makes the area in the catalog, with one background to draw per layer of the preset (status missing).")}</p>
+        <DialogError error={problem} />
       </div>
       <div class="dialog-footer">
         <button type="button" class="btn text" disabled={isBusy} onClick={onClose}>{t("cancel")}</button>

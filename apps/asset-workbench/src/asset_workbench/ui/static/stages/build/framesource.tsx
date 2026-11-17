@@ -9,6 +9,7 @@
 import type { JSX } from "preact";
 import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
+import { DialogError } from "../../ui/dialog_error.js";
 import { useBanner } from "../../ui/banner.js";
 import { clock, useJob, useProgress } from "../../state/progress.js";
 import type { TrackedJob } from "../../state/progress_model.js";
@@ -125,7 +126,7 @@ function useImport({ source: first = "folder", sets: given, render = null, onDon
   const [chosen, setChosen] = useState("");
   const fields = useImportFields(render);
   const [made, setMade] = useState<FrameSet | null>(null);
-  const { busy, run: act } = useAction();
+  const { busy, problem, run: act } = useAction({ inline: true });
   const folder = useSourceFolder(source, render, setChosen);
   // A folder is chosen by being open; a video by being clicked.
   const target = render ? render.id : source === "folder" ? folder.path : chosen;
@@ -145,7 +146,7 @@ function useImport({ source: first = "folder", sets: given, render = null, onDon
   // Replacing a set drops its picks, cutouts and hand work: asked first (shared/replace_set.tsx).
   const replaceAsk = useReplaceAsk();
   const start = () => (fields.mode === "replace" && sets.has(clean) ? replaceAsk.ask(clean, run) : run());
-  return { source, setSource, sets, chosen, setChosen, fields, made, busy, folder, target, clean, run: start, replaceAsk };
+  return { source, setSource, sets, chosen, setChosen, fields, made, busy, problem, folder, target, clean, run: start, replaceAsk };
 }
 
 export function ImportSheet(props: ImportSheetProps): JSX.Element {
@@ -172,6 +173,7 @@ export function ImportSheet(props: ImportSheetProps): JSX.Element {
       <div class="dialog-body handoff">
         <div class="handoff-main">
           {render ? <ClipFrom render={render} /> : <SourceFrom state={state} />}
+          <DialogError error={state.problem} />
         </div>
         <ImportSide state={state} render={render} isTaken={isTaken} />
       </div>

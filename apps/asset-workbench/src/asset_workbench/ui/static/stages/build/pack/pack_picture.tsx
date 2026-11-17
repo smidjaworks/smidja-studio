@@ -7,7 +7,8 @@
 import type { JSX } from "preact";
 import { useState } from "../../../vendor/hooks.module.js";
 import { Dialog, DialogHeader } from "../../../ui/dialog.js";
-import { useBanner } from "../../../ui/banner.js";
+import { DialogError } from "../../../ui/dialog_error.js";
+import { useAction } from "../../../ui/action.js";
 import { PicturePicker, rememberPicture } from "../../../shared/picturepicker.js";
 import { isSendable, sourceOf } from "../../../shared/sources.js";
 import * as api from "../api.js";
@@ -36,20 +37,12 @@ type SheetPictureDialogProps = {
 };
 
 export function SheetPictureDialog({ onKept, onClose }: SheetPictureDialogProps): JSX.Element {
-  const showBanner = useBanner();
   const [picked, setPicked] = useState<Choice | null>(null);
-  const [busy, setBusy] = useState(false);
-  const keep = async (choice: Choice | null) => {
-    if (!choice || busy) return;
-    setBusy(true);
-    try {
-      const kept: KeptPicture = await api.pack.keepPicture(choice.name || "picture.png", await blobOf(choice));
-      rememberPicture(choice);
-      onKept(kept);
-    } catch (error) {
-      showBanner.error(error as Error);
-      setBusy(false);
-    }
+  const { busy, problem, run } = useAction({ inline: true });
+  const keep = (choice: Choice | null) => {
+    if (!choice) return;
+    run(async () => api.pack.keepPicture(choice.name || "picture.png", await blobOf(choice)),
+      { onDone: (kept: KeptPicture) => { rememberPicture(choice); onKept(kept); } });
   };
   const title = t("a picture on the sheet");
   return (
@@ -57,6 +50,7 @@ export function SheetPictureDialog({ onKept, onClose }: SheetPictureDialogProps)
       <DialogHeader title={title} onClose={onClose} />
       <div class="dialog-body">
         <PicturePicker picked={picked} onPick={setPicked} onUse={(p: Choice) => { setPicked(p); keep(p); }} />
+        <DialogError error={problem} />
       </div>
       <div class="dialog-footer">
         <span class="hint">{t("one cell on the sheet, and an animation of one frame named after it")}</span>

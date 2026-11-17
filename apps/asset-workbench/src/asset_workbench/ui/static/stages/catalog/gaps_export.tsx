@@ -4,6 +4,8 @@
 import type { JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
+import { DialogError } from "../../ui/dialog_error.js";
+import { useAction } from "../../ui/action.js";
 import { useBanner } from "../../ui/banner.js";
 import { Segmented } from "../../ui/toggles.js";
 import { SelectBox } from "../../ui/select.js";
@@ -46,9 +48,8 @@ export function ExportCatalog({ data, scope: start = "project", onClose }: Expor
   const params = { format, group, include, scope };
   const [preview] = useAnswer(() => api.catalog.exportFile(params).then((blob) => blob.text()),
     [format, group, include, scope], { empty: "", onError: (e) => showBanner.error(e) });
-  const download = () =>
-    api.catalog.exportFile(params).then((blob) => { saveBlob(blob, `hand-off.${format}`); onClose(); })
-      .catch((e) => showBanner.error(e));
+  const action = useAction({ inline: true });
+  const download = () => action.run(() => api.catalog.exportFile(params), { onDone: (blob) => { saveBlob(blob, `hand-off.${format}`); onClose(); } });
   const copy = async () =>
     ((await copyText(preview || "")) ? showBanner.done(t("copied")) : showBanner.error(t("could not copy")));
   return (
@@ -65,10 +66,11 @@ export function ExportCatalog({ data, scope: start = "project", onClose }: Expor
         <Captioned label={t("preview")}>
           {preview === null ? <Loading slot className="cat-preview">{t("reading the preview…")}</Loading>
             : <pre class="cat-preview" aria-label={t("preview")}>{preview}</pre>}</Captioned>
+        <DialogError error={action.problem} />
       </div>
       <div class="dialog-footer">
         <button type="button" class="btn tonal" disabled={!preview} onClick={copy}>{t("copy")}</button>
-        <button type="button" class="btn filled" onClick={download}>{t("download .{format}", { format })}</button>
+        <button type="button" class="btn filled" disabled={action.busy} onClick={download}>{t("download .{format}", { format })}</button>
       </div>
     </Dialog>
   );

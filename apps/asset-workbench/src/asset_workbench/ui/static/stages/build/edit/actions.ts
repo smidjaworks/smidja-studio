@@ -33,7 +33,7 @@ export type ActionsEnv = {
 
 export type Actions = {
   removeBackground: (patch?: Partial<BgSettings>, only?: number[] | null) => Promise<void>;
-  derive: (body: DeriveAsk) => Promise<void>;
+  derive: (body: DeriveAsk, throws?: boolean) => Promise<void>;
   resizeSet: () => Promise<void>;
   report: () => Promise<void>;
 };
@@ -74,15 +74,17 @@ async function removeBackground(env: ActionsEnv, patch: Partial<BgSettings> = {}
 
 // A new set made from this one by the host; this page is made again on it,
 // so nothing here changes. It stays busy until then: the new set's stage comes a
-// moment later, and a look sent before it carries this set's revision (a 409).
-async function derive(env: ActionsEnv, body: DeriveAsk): Promise<void> {
+// moment later, and a look sent before it carries this set's revision (a 409). What the host
+// throws is shown as it is, or, `throws`, thrown on for the dialog that asked to say.
+async function derive(env: ActionsEnv, body: DeriveAsk, throws = false): Promise<void> {
   env.setBusy(true);
   try {
     await env.keepWork();
     await env.onDerive!({ ...body, frames: exportStore(env.store), revision: env.stage.revision }); // derive runs only with a host's onDerive
   } catch (error) {
-    env.showBanner.error(error as Error); // whatever the host throws is shown as it is
     env.setBusy(false);
+    if (throws) throw error;
+    env.showBanner.error(error as Error);
   }
 }
 
@@ -116,7 +118,7 @@ async function report(env: ActionsEnv): Promise<void> {
 export function makeActions(env: ActionsEnv): Actions {
   return {
     removeBackground: (patch, only) => removeBackground(env, patch, only),
-    derive: (body) => derive(env, body),
+    derive: (body, throws) => derive(env, body, throws),
     resizeSet: () => derive(env, { op: "resize", size: resizeKnobs(env.live.current.settings.resize) }),
     report: () => report(env),
   };

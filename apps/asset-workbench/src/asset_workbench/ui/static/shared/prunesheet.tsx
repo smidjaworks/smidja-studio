@@ -8,6 +8,7 @@ import { EmptyState, Loading } from "../ui/empty.js";
 import { IconDisk } from "../ui/icons.js";
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
+import { DialogError } from "../ui/dialog_error.js";
 import { useBanner } from "../ui/banner.js";
 import { Check } from "../ui/toggles.js";
 import { useAction } from "../ui/action.js";
@@ -57,12 +58,12 @@ type PruneSheetProps = { project: string | null; onClose: () => void; onDone: (a
 export function PruneSheet({ project, onClose, onDone }: PruneSheetProps): JSX.Element {
   const showBanner = useBanner();
   const { plan, off, toggle } = usePlan(project, (error) => { showBanner.error(error); onClose(); });
-  const { busy: isBusy, run } = useAction();
+  const { busy: isBusy, problem, run } = useAction({ inline: true });
   const ticked = plan ? plan.filter((rule) => !off.has(rule.id)) : [];
   const bytes = ticked.reduce((sum, rule) => sum + rule.bytes, 0);
   const prune = () => run(() => {
     const items = ticked.flatMap((rule) => rule.items.map((item) => ({ project: item.project, rule: rule.id, key: item.key })));
-    return api.disk.prune(items).then(onDone).catch((error) => showBanner.error(error));
+    return api.disk.prune(items).then(onDone);
   });
   return <Dialog label={t("prune intermediates")} locked={isBusy} onClose={onClose}>
     <DialogHeader title={t("prune intermediates")} onClose={onClose} />
@@ -75,6 +76,7 @@ export function PruneSheet({ project, onClose, onDone }: PruneSheetProps): JSX.E
         : <ul class="prune-rules" aria-label={t("what can be pruned")}>
             {plan.map((rule) => <RuleRow key={rule.id} rule={rule} isOn={!off.has(rule.id)} onToggle={() => toggle(rule.id)} />)}
           </ul>}
+      <DialogError error={problem} />
     </div>
     <div class="dialog-footer">
       <span class="hint grow">{plan && plan.length > 0 ? t("frees {size}", { size: bytesText(bytes) }) : ""}</span>

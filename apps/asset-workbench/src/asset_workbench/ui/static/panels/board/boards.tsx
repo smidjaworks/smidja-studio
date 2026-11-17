@@ -9,6 +9,7 @@ import { useState } from "../../vendor/hooks.module.js";
 import { TextField } from "../../ui/fields.js";
 import { TabStrip } from "../../ui/tab_strip.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
+import { DialogError } from "../../ui/dialog_error.js";
 import { useAction } from "../../ui/action.js";
 import { bounds, newId } from "./model.js";
 import type { BoardDoc, BoardEdge, BoardItem, Point } from "./model.js";
@@ -62,7 +63,7 @@ type SendDialogProps = {
 // Where `count` things go: another board, or a new one named here. `onPick({ id } | { name })`.
 export function SendDialog({ list, count, copy, onPick, onClose }: SendDialogProps): JSX.Element {
   const [name, setName] = useState("");
-  const { busy, run } = useAction();
+  const { busy, problem, run } = useAction({ inline: true });
   const go = (target: SendTarget) => { if (!busy) run(() => onPick(target), { onDone: (ok) => ok !== false && onClose() }); };
   const others = list.boards.filter((b) => b.id !== list.active);
   const things = tn(count, "{n} thing", "{n} things");
@@ -83,6 +84,7 @@ export function SendDialog({ list, count, copy, onPick, onClose }: SendDialogPro
         <p class="hint">{copy
           ? t("The copies take the relations among them; the things here stay as they are.")
           : t("Their relations to each other go with them; a relation to a thing left here goes.")}</p>
+        <DialogError error={problem} />
       </div>
       <div class="dialog-footer">
         <button type="button" class="btn text" disabled={busy} onClick={onClose}>{t("cancel")}</button>

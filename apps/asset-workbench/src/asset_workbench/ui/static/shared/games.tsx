@@ -8,6 +8,7 @@ import type { JSX } from "preact";
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import * as api from "../lib/api.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
+import { DialogError } from "../ui/dialog_error.js";
 import { SelectBox } from "../ui/select.js";
 import { IconFilm, IconFolder } from "../ui/icons.js";
 import { ListRow, ListRows } from "../ui/list_row.js";
@@ -47,15 +48,16 @@ function useSources({ adding: startAdding = false, onChanged, onBusy }: SourcesO
   const [isAdding, setAdding] = useState(startAdding);
   const [removing, setRemoving] = useState<SourceListed | null>(null);
   const folder = useFolder("folder");
-  const { busy: isBusy, run } = useAction();
+  const { busy: isBusy, problem, run } = useAction({ inline: true });
 
   useEffect(() => { api.sources.list().then(setListing).catch((error) => showBanner.error(error)); }, []);
   useEffect(() => { onBusy && onBusy(isBusy); }, [isBusy]);
 
   const changed = (answer: Listing) => { setListing(answer); onChanged && onChanged(); };
   const add = () => run(() => api.sources.add(folder.path), { onDone: (answer) => { changed(answer); setAdding(false); } });
-  const remove = (id: string) => api.sources.remove(id).then(changed).catch((error) => { showBanner.error(error); return false; });
-  return { listing, isAdding, setAdding, removing, setRemoving, folder, isBusy, add, remove };
+  // A refused remove is said by the RemoveDialog that asked.
+  const remove = (id: string) => api.sources.remove(id).then(changed);
+  return { listing, isAdding, setAdding, removing, setRemoving, folder, isBusy, problem, add, remove };
 }
 
 type Sources = ReturnType<typeof useSources>;
@@ -79,6 +81,7 @@ function SourcesBody({ sources }: { sources: Sources }): JSX.Element {
     {isAdding
       ? <FolderField folder={folder} open className="import-list" label={t("footage folder")} />
       : <button type="button" class="btn tonal src-more" onClick={() => setAdding(true)}>{t("+ add a folder…")}</button>}
+    <DialogError error={sources.problem} />
   </div>;
 }
 
@@ -173,7 +176,7 @@ export function MergeDialog({ proposal, onDone, onLater }: MergeDialogProps): JS
   const games = proposal.rows.filter((row) => !becomes[row.id]);
   const [restTo, setRestTo] = useState("");
   const rest = games.some((game) => game.id === restTo) ? restTo : games[0]?.id || "";
-  const { busy: isBusy, run } = useAction();
+  const { busy: isBusy, problem, run } = useAction({ inline: true });
   const make = (choice: Becomes) => run(() => api.games.merge(
     Object.fromEntries(Object.entries(choice).map(([id, game]) => [id, game || null])), rest || null), { onDone });
   return <Dialog size="medium" label={t("projects are games now")} locked={isBusy} onClose={onLater}>
@@ -187,6 +190,7 @@ export function MergeDialog({ proposal, onDone, onLater }: MergeDialogProps): JS
           onBecome={(value) => setBecomes((now) => ({ ...now, [row.id]: value }))} />)}
       </div>
       <MergeNote proposal={proposal} games={games} rest={rest} onRest={setRestTo} />
+      <DialogError error={problem} />
     </div>
     <div class="dialog-footer">
       <button type="button" class="btn text" disabled={isBusy} onClick={onLater}>{t("not now")}</button>

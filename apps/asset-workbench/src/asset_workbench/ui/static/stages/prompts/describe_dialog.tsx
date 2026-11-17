@@ -15,6 +15,7 @@ import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { useJob, useProgress } from "../../state/progress.js";
 import { stepText } from "../../state/progress_model.js";
 import { useBanner } from "../../ui/banner.js";
+import { useAction } from "../../ui/action.js";
 import { TextField } from "../../ui/fields.js";
 import { PicturePicker, rememberPicture } from "../../shared/picturepicker.js";
 import type { PictureChoice } from "../../shared/picturepicker.js";
@@ -67,7 +68,6 @@ function describeBody(question: string, settings: AskSettings, picked: PictureCh
 
 // The question presets: which is chosen (the session's), saving the question as one, and removing one.
 function usePresets(question: string, setQuestion: (text: string) => void, presetId: string, setPresetId: (id: string) => void) {
-  const showBanner = useBanner();
   const [config, setConfig] = useState<DescribeState | null>(null);
   // The name a question is being saved under (null: not saving), and a preset waiting to be removed.
   const [presetName, setPresetName] = useState<string | null>(null);
@@ -77,23 +77,26 @@ function usePresets(question: string, setQuestion: (text: string) => void, prese
   const choose = (chosen: DescribePreset | undefined) => { if (!chosen) return; setPresetId(chosen.id); setQuestion(chosen.text); };
   const isEdited = !preset || preset.text !== question;
   const withPresets = (answer: { presets: DescribePreset[] }) => setConfig((now) => now && { ...now, presets: answer.presets });
+  // A refused save or remove is said in the ask's DialogError.
+  const action = useAction({ inline: true });
   const save = () => {
     const name = (presetName || "").trim();
     if (!name) return;
     const id = preset && !preset.builtin && !isEdited ? preset.id : null;
-    api.describe.savePreset(name, question, id)
-      .then((answer) => { withPresets(answer); setPresetId(answer.saved.id); setPresetName(null); showBanner.done(t("saved “{name}”", { name: answer.saved.name })); })
-      .catch((error) => showBanner.error(error));
+    action.run(() => api.describe.savePreset(name, question, id), {
+      say: (answer) => t("saved “{name}”", { name: answer.saved.name }),
+      onDone: (answer) => { withPresets(answer); setPresetId(answer.saved.id); setPresetName(null); },
+    });
   };
-  const remove = () => preset && api.describe.removePreset(preset.id)
-    .then((answer) => {
+  const remove = () => preset && action.run(() => api.describe.removePreset(preset.id), {
+    onDone: (answer) => {
       withPresets(answer);
       const back = answer.presets.find((p) => p.id === preset.id);
       if (back) setQuestion(back.text); else choose(answer.presets[0]);
-    })
-    .catch((error) => showBanner.error(error));
+    },
+  });
   const startSaving = () => setPresetName(preset && !preset.builtin ? preset.name : "");
-  return { config, setConfig, presets, presetId, setPresetId, preset, choose, presetName, setPresetName, isRemoving, setRemoving, save, remove, startSaving };
+  return { config, setConfig, presets, presetId, setPresetId, preset, choose, presetName, setPresetName, isRemoving, setRemoving, save, remove, startSaving, problem: action.problem };
 }
 
 type Presets = ReturnType<typeof usePresets>;
@@ -286,7 +289,7 @@ export function DescribeDialog({ sessionId: id, initial, live, onDone, onClose }
       preset={presets.preset} onChoose={presets.choose} question={describe.question} onQuestion={describe.setQuestion}
       settings={describe.settings} onSettings={describe.changeSettings} presetName={presets.presetName}
       onPresetName={presets.setPresetName} onStartSaving={presets.startSaving} onSave={presets.save} onRemove={presets.remove}
-      isRemoving={presets.isRemoving} onRemoving={presets.setRemoving} problem={describe.problem} />}
+      isRemoving={presets.isRemoving} onRemoving={presets.setRemoving} problem={describe.problem || presets.problem} />}
     {result && <div class="dialog-body"><Result result={result} items={describe.items} onItems={describe.setItems}
       isRawShown={describe.isRawShown} onRawShown={describe.setRawShown} asked={describe.question} /></div>}
     <DescribeFoot describe={describe} phase={stepText(job || queued[0] || null)} canInsert={!!live && live.isShown()} onInsert={handleInsert} onClose={close} />

@@ -18,6 +18,7 @@
 
 import type { ComponentChildren, JSX } from "preact";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
+import { DialogError } from "../ui/dialog_error.js";
 import { useAction } from "../ui/action.js";
 import { t } from "../lib/i18n.js";
 import { useEnterAnswers } from "./confirm.js";
@@ -72,7 +73,7 @@ function UsedTable({ used, lead }: { used: ReadonlyArray<UsedRow>; lead: Compone
 export function RemoveDialog({
   what, kind, action, title, goes, lead = t("Goes with it:"), used, usedLead = t("Still used, and left without it:"), stays, undone = t("It cannot be undone."), onConfirm, onClose,
 }: RemoveDialogProps): JSX.Element {
-  const { busy, run } = useAction();
+  const { busy, problem, run } = useAction({ inline: true });
   const isCounting = goes === null || used === null;
   const handleYes = () => { if (!isCounting) run(onConfirm, { onDone: (answer) => answer !== false && onClose() }); };
   const { yesRef, handleKey } = useEnterAnswers("remove-dialog", handleYes, isCounting);
@@ -87,6 +88,7 @@ export function RemoveDialog({
         {used && used.length > 0 && <UsedTable used={used} lead={usedLead} />}
         {stays && <p class="hint">{stays}</p>}
         <p class="hint">{undone}</p>
+        <DialogError error={problem} />
       </div>
       <div class="dialog-footer">
         <span class="hint grow remove-keys"><kbd>enter</kbd> {t("remove")} · <kbd>esc</kbd> {t("keep")}</span>
