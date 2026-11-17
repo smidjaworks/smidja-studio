@@ -167,7 +167,7 @@ def test_a_library_picture_rotated_then_clipped_makes_a_clip_of_each_side(
     images = get_json(workbench.base, "/generate/images.json")["images"]
     clips = [i for i in images if i.get("label", "").endswith(" · back · clip")]
     assert len(clips) == 1 and clips[0]["tags"][:2] == ["rotate", "back"]
-    dialog.get_by_role("button", name="done").click()
+    dialog.locator(".dialog-footer").get_by_role("button", name="close", exact=True).click()
     expect(dialog).to_have_count(0)
 
 

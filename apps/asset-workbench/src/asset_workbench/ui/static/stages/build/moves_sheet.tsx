@@ -189,7 +189,7 @@ export function SheetFoot({ moves }: { moves: Moves }): JSX.Element {
       {open && stoppedSet && !isRunning && <button type="button" class="btn text"
         onClick={() => open(stoppedSet, "pick")}>{t("open {set} →", { set: stoppedSet.name })}</button>}
       {open && state?.sheet && <button type="button" class="btn text" onClick={() => open(state.result!, "pack")}>{t("open the sheet →")}</button>}
-      <button type="button" class="btn filled" disabled={isRunning} onClick={finish}>{t("done")}</button>
+      <button type="button" class="btn text" disabled={isRunning} onClick={finish}>{t("close")}</button>
     </>
   );
 }

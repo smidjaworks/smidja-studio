@@ -461,7 +461,7 @@ another branch.
   open: *…: the renders are ready* only when everything asked for was made, else how many did
   not run, *…: stopped; 1 of 2 were made* (a render stopped, or taken off the line while a
   restart held it), or *…: only 1 of 2 were made* (images failed inside a render that ended). The strip stays until it is
-  dismissed or the dialog's work is finished (kept, built, *done*), which forgets the session.
+  dismissed or the dialog's work is finished (kept, built, or *close* on its last step), which forgets the session.
   Asking again from the original entry (the picture's *change view…*) lands in the session.
   A launched session is kept in the project's preferences (`dialogs.index`, `dialogs.<slot>`; one
   over 7000 characters, such as make moves with every move's text written out, is kept as text
