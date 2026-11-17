@@ -9,7 +9,6 @@ image headers.
 from __future__ import annotations
 
 import json
-import os
 from collections.abc import Callable
 from pathlib import Path
 
@@ -19,6 +18,7 @@ from .animations import check_animations, whole_sheet
 from .engines import DEFAULT_FPS, ENGINES, export_path, write_exports
 from .images import Source, find_images, load, trim_transparent
 from .layout import DEFAULT_MAX_WIDTH, Layout, Sprite, expand, grid_layout, shelf_layout
+from .paths import folder_seen_from
 from .pixelsnap import snap_frames
 
 MODES = ("grid", "packed")
@@ -129,17 +129,6 @@ def _trimmed(source: Source) -> Source:
     return Source(path=source.path, image=image, source_size=source.source_size, offset=offset)
 
 
-def _folder_seen_from(folder: Path, here: Path | None) -> str:
-    """``folder`` as a path from ``here``: relative, or absolute when there is no ``here`` or
-    no relative path reaches it (another drive)."""
-    if here is not None:
-        try:
-            return Path(os.path.relpath(folder.resolve(), here.resolve())).as_posix()
-        except ValueError:
-            pass
-    return str(folder.resolve())
-
-
 def build_atlas(
     sources: list[Source],
     layout: Layout,
@@ -198,7 +187,7 @@ def build_atlas(
     return {
         "sheet": sheet,
         "source": {
-            "dir": _folder_seen_from(input_dir, atlas_dir) if input_dir else None,
+            "dir": folder_seen_from(input_dir, atlas_dir) if input_dir else None,
             "count": len(frames),
         },
         "settings": settings or {},
