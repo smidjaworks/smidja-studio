@@ -47,9 +47,10 @@ uv run asset-workbench
   `current` and which one edit works on (`edit_base`). `pick_source` is what pick chooses
   from: what the current version was picked from when it is a pick, so picking again offers
   every frame. Going back (`revert`) is a new version on top, never a rewind; `forget` drops
-  an older one (not v1, the current or edit's). A set from before versions is read into them
-  once (`adopt`: its `picked/<set>` as v2, its cutouts as v3 when they were current); nothing
-  is deleted.
+  an older one (not v1, the current, edit's or the current pick's base: `protected`). A set
+  from before versions is read into them once (`adopt`: its `picked/<set>` as v2, picked from
+  v1, its cutouts as v3 when they were current); nothing is deleted. `stored(output_root, name)`
+  reads `versions.json` as kept and writes nothing, for a host that only looks.
 - `chain.py` holds the `Workbench`: which folder each stage reads, where it writes, and the
   re-aiming that follows a save (`versions_of` reads a set's versions, adopting an old set
   first). Pick, pack, animate and compose read the current version; edit reads `edit_base`
