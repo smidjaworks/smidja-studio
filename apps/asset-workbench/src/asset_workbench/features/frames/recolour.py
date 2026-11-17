@@ -29,6 +29,7 @@ from workbench_core.jsonstore import write_atomic
 
 from ... import clock, lineage
 from ...projectdir import project_file
+from ...services import sheets
 from ...services.set_admin import renamed_sets
 from ...studio import Studio
 from .layers import StudioLayers
@@ -123,12 +124,21 @@ def sets_under(
 
 
 def _sheet_atlas(studio: Studio, name: str) -> Path:
+    """Where the set ``name``'s own sheet's atlas is (or goes): named after the set."""
     return Path(studio.output_root_of(name)) / "sheets" / f"{name}.json"
+
+
+def _saved_atlas(studio: Studio, name: str) -> Path | None:
+    """The atlas of a sheet saved from the set ``name``: its own first, else the first one
+    started under a name of its own from it (`services/sheets.py`). None without one."""
+    root = Path(studio.output_root_of(name))
+    found = (root / "sheets" / f"{each}.json" for each in sheets.of_set(root, name))
+    return next((atlas for atlas in found if atlas.is_file()), None)
 
 
 def has_sheet(studio: Studio, name: str) -> bool:
     """Whether a sheet was saved from the set ``name``."""
-    return _sheet_atlas(studio, name).is_file()
+    return _saved_atlas(studio, name) is not None
 
 
 def family_sets(studio: Studio, name: str) -> list[FamilySet]:
@@ -315,8 +325,9 @@ def pack_as_source(
     animations and all: the source's atlas is laid where the new sheet's will be, so the pack
     carries its animations over as a sheet packed again keeps its own. The sheet's file and
     the animations' names; (None, []) when the source has no sheet."""
+    held = _saved_atlas(studio, source)
     try:
-        atlas = json.loads(_sheet_atlas(studio, source).read_text(encoding="utf-8"))
+        atlas = json.loads(held.read_text(encoding="utf-8")) if held else None
     except (OSError, ValueError):
         return None, []
     if not isinstance(atlas, dict):

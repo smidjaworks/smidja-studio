@@ -9,8 +9,7 @@ from __future__ import annotations
 import json
 import os
 import shutil
-from collections.abc import Callable
-from glob import escape as glob_escape
+from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
@@ -22,34 +21,66 @@ from workbench_events import Removed
 
 from .. import frameset
 from ..events import EventLog
+from . import sheets
 
 if TYPE_CHECKING:
     from .registry import Registry
 
 
-def outputs(output_root: Path, name: str) -> dict[str, list[Path]]:
-    """What the stages wrote for a set, by kind: they key their folders by the set's name.
+def _of_another(file: str, name: str, others: set[str]) -> bool:
+    """Whether ``file`` (``<name>.<rest>``) is another set's or sheet's, whose name starts with
+    ``name.`` (set names may hold dots: ``fox`` and ``fox.2``)."""
+    return any(o != name and len(o) > len(name) and file.startswith(o + ".") for o in others)
+
+
+def named_files(folder: Path, name: str, others: set[str]) -> list[Path]:
+    """The files of ``folder`` (``sheets/``, ``anims/``) the name ``name`` starts: a sheet's
+    picture, atlas and engine files, or its animations (``<sheet>.<animation>.<ext>``), not
+    another's whose name starts ``name.``. ``others`` are the game's set names; every sheet's
+    name is added."""
+    if not folder.is_dir():
+        return []
+    taken = set(others) | sheets.names(folder.parent)
+    return [
+        f
+        for f in sorted(folder.iterdir())
+        if f.is_file()
+        and f.name != sheets.OWNERS
+        and f.name.startswith(name + ".")
+        and not _of_another(f.name, name, taken)
+    ]
+
+
+def outputs(output_root: Path, name: str, others: Iterable[str] = ()) -> dict[str, list[Path]]:
+    """What the stages wrote for a set, by kind: they key their folders by the set's name, and
+    its sheets' (``services/sheets.py``: its own and the ones started from it) by theirs.
+    ``others`` are the game's set names, so one named ``<name>.<more>`` keeps its own.
 
     Everything here goes with the set, so a new set of the same name starts with nothing."""
     root = Path(output_root)
+    held = set(others)
+    owned = sheets.of_set(root, name)
     found = {
         # Every version after the set's own frames (and picks kept from before versions).
         "versions": [root / "versions" / name, root / "picked" / name],
         "cutouts": [root / "cutouts" / name],
-        "sheets": [root / "sheets" / f"{name}.png", root / "sheets" / f"{name}.json"],
-        "animations": sorted((root / "anims").glob(f"{glob_escape(name)}.*"))
-        if (root / "anims").is_dir()
-        else [],
+        "sheets": [f for s in owned for f in named_files(root / "sheets", s, held)],
+        "animations": [f for s in owned for f in named_files(root / "anims", s, held)],
         # Compose's scene of the set (its layers file, the pictures dropped on it, its drawn
-        # cache) and the pictures added to its sheet in pack.
+        # cache) and the pictures added to its sheets in pack.
         "scenes": [
             root / "compose" / f"{name}.json",
             root / "compose" / f"{name}-images",
             root / "compose" / f"{name}-drawn",
         ],
-        "pictures": [root / "pack" / f"{name}-pictures"],
+        "pictures": [root / "pack" / f"{s}-pictures" for s in dict.fromkeys([name, *owned])],
     }
     return {kind: [p for p in paths if p.exists()] for kind, paths in found.items()}
+
+
+def set_names(folder: Path) -> set[str]:
+    """The names of the sets built in ``folder``."""
+    return {s["name"] for s in frameset.list_sets(folder)}
 
 
 def older_versions(output_root: Path, name: str, *, keep_current: bool = True) -> list[Path]:
@@ -107,7 +138,7 @@ def footprint(folder: Path, output_root: Path, name: str) -> dict:
         frames = len(frameset.read_set(folder, name)["frames"])
     except (KeyError, ValueError):
         raise Missing("frameset.missing", "no frame set {name}", name=name) from None
-    found = outputs(output_root, name)
+    found = outputs(output_root, name, set_names(folder))
     return {
         "name": name,
         "frames": frames,
@@ -117,8 +148,8 @@ def footprint(folder: Path, output_root: Path, name: str) -> dict:
         "cutouts": _files(found["cutouts"]),
         # Frames edit keeps hand work for, beside the cutouts (and gone with them).
         "hand_work": sum(kept_work.frames_kept(p) for p in found["cutouts"]),
-        # Counted without the .json each writer leaves beside its file.
-        "sheets": sum(p.suffix != ".json" for p in found["sheets"]),
+        # The pictures: not the atlas or an engine's files beside each.
+        "sheets": sum(p.suffix == ".png" for p in found["sheets"]),
         "animations": sum(p.suffix != ".json" for p in found["animations"]),
         "scenes": sum(p.suffix == ".json" for p in found["scenes"]),
         # The pictures a person added: on the sheet in pack, on the scene in compose.
@@ -135,14 +166,14 @@ def disk_bytes(folder: Path, output_root: Path, name: str) -> int:
     """What the set and everything the stages built from it take on disk."""
     held = [
         frameset.set_path(folder, name),
-        *(p for paths in outputs(output_root, name).values() for p in paths),
+        *(p for paths in outputs(output_root, name, set_names(folder)).values() for p in paths),
     ]
     return sum(path_bytes(p) for p in held if p.exists())
 
 
 def breakdown(folder: Path, output_root: Path, name: str) -> dict[str, int]:
     """Bytes a set takes, by what holds them: its own frames and each stage's output."""
-    found = outputs(output_root, name)
+    found = outputs(output_root, name, set_names(folder))
     return {
         "frames": path_bytes(frameset.set_path(folder, name))
         if frameset.set_path(folder, name).exists()
@@ -158,13 +189,15 @@ def breakdown(folder: Path, output_root: Path, name: str) -> dict[str, int]:
 def remove(folder: Path, output_root: Path, name: str) -> dict:
     """Delete a set and what the stages built from it; the answer is what went. KeyError if none."""
     gone = footprint(folder, output_root, name)
-    found = outputs(output_root, name)
+    found = outputs(output_root, name, set_names(folder))
     frameset.remove_set(folder, name)
     for paths in found.values():
         for path in paths:
             shutil.rmtree(path, ignore_errors=True) if path.is_dir() else path.unlink(
                 missing_ok=True
             )
+    # The sheets started from it went with it: a new set of its name inherits none.
+    sheets.drop_owner(output_root, name)
     return gone
 
 
@@ -228,11 +261,6 @@ def repointer(base: Path, moves: list[tuple[Path, Path]]) -> Callable[[str], str
     return repoint
 
 
-def _of_another(file: str, name: str, others: set[str]) -> bool:
-    """Whether ``file`` (``<name>.<rest>``) is another set's, whose name starts with ``name.``."""
-    return any(o != name and len(o) > len(name) and file.startswith(o + ".") for o in others)
-
-
 def rename_moves(
     output_root: Path, name: str, to: str, others: set[str]
 ) -> list[tuple[Path, Path]]:
@@ -252,14 +280,9 @@ def rename_moves(
     ]
     for kind in _NAMED_FILES:
         folder = root / kind
-        if folder.is_dir():
-            pairs += [
-                (f, folder / (to + f.name[len(name) :]))
-                for f in sorted(folder.iterdir())
-                if f.is_file()
-                and f.name.startswith(name + ".")
-                and not _of_another(f.name, name, others)
-            ]
+        pairs += [
+            (f, folder / (to + f.name[len(name) :])) for f in named_files(folder, name, others)
+        ]
     return [(old, new) for old, new in pairs if old.exists()]
 
 
