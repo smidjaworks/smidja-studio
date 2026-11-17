@@ -14,7 +14,8 @@ import { ShowMenu } from "../../shared/show_menu.js";
 import { AssetsSearch, countText, valuesOf, withValues } from "../../shared/assets_search.js";
 import type { SavedSearch } from "../../shared/assets_search.js";
 import { hasSweeps } from "../gallery_sweeps.js";
-import { KINDS, LAYOUTS, SORTS, STATES, asRenders } from "./assets_model.js";
+import { FRAME_SETS, KINDS, LAYOUTS, SORTS, STATES, asRenders } from "./assets_model.js";
+import { useSetCount } from "./sets_in_assets.js";
 import type { Layout } from "./assets_model.js";
 import type { AssetsList } from "./use_assets_list.js";
 
@@ -59,7 +60,9 @@ function FacetsPicks({ list }: FacetsProps): JSX.Element {
   const { address, counts, inCounts, marked } = list;
   const { state, kind, query } = address;
   const totalAll = counts.states.to_review + counts.states.kept + counts.states.dropped;
-  const kindCount = (id: string) => (id === "all" ? Object.values(inCounts.kinds).reduce((a, b) => a + b, 0) : inCounts.kinds[id] || 0);
+  const setCount = useSetCount();
+  const kindCount = (id: string) => (id === "all" ? Object.values(inCounts.kinds).reduce((a, b) => a + b, 0)
+    : id === FRAME_SETS ? setCount : inCounts.kinds[id] || 0);
   return (
     <div class="fbar-row">
       <Segmented label={t("review state")} value={state} onChange={(chosen) => { address.setState(chosen); marked.bulk.onClear(); }}

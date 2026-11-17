@@ -34,7 +34,7 @@ USE_KEYS_ALLOWED = {
 # Places whose KeyHints must read a scope (a hand list drifts from the keys).
 HINTS_WITH_SCOPE = [
     "app:stages/assets/assets.tsx",
-    "app:panels/frame_sets.tsx",
+    "app:stages/assets/frame_sets.tsx",
     "app:panels/board/board_parts.tsx",
     "app:panels/level/editor_parts.tsx",
     "app:shared/compare_view.tsx",

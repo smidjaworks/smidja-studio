@@ -2,8 +2,8 @@
 // set of the sources shown, in the chosen order, then narrowed by the words and the filter.
 // Pure, so the place's hook only gathers.
 
-import { bytesText } from "../lib/format.js";
-import { tn, w } from "../lib/i18n.js";
+import { bytesText } from "../../lib/format.js";
+import { tn, w } from "../../lib/i18n.js";
 
 type Overview = Schema<"FrameSetsOverview">;
 export type FrameSource = Overview["projects"][number];
