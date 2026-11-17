@@ -18,12 +18,45 @@ chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in th
   drawn, so a one-direction boss lines up with an eight-direction player. A cell is the lowest status
   among that animation's directions; a row ends in a ring of how much is approved; a linked cell shows
   five stage pips (frames, picked, cutouts, sheet, animation). A click opens the cell drawer.
-  A base's variations are rows under it (catalog.md, Variations and items): a type a variation
-  follows reads *attached · follows the base* with a link icon and the base's status, and opens
-  nothing; one it does not need is a dash; its own cells are real cells (the cell drawer, owned by
-  the variation) and its row ends in its own ring, or *follows the base* when it owns none. (The
-  fold-out and the cell marks of the variations design are still to be built.)
-- **Characters** (`characters.tsx`): a list and a form for the one chosen: name, description, role,
+  A base's variations (catalog.md, Variations and items; variations canvas 2026-11-17, C3) fold
+  out under its row: *variations: folded / shown* on the head (a `Segmented`, shown when any base
+  has variations; pref `catalog.coverage.variations`, global, folded at first) and a chevron by a
+  base's name for that family alone (not remembered). A base's row says *role · N variations*. A
+  variation's row has its own portrait, its name and what it owns (*1 own · 2 follow the base*,
+  *nothing own yet · all follow*, *· 1 not needed*); a type it follows is the base's cell, dashed
+  and faded with a `FollowsMark` (*the base's*) and the base's direction squares, opens nothing
+  and counts nowhere; one it does not need says *not needed*; its own cells are real cells (the
+  cell drawer, owned by the variation) and its row ends in its own ring (*0 / 0* when it owns
+  none).
+- **Characters** (`characters.tsx`; the list `character_list.tsx`, the head `character_head.tsx`):
+  the list holds each base with its variations under it (variations canvas 2026-11-17, S2:
+  indented, each with its own portrait, what it owns and follows, and its own ring), *+ a
+  variation…* under a family, and a base's row says *role · N variations*. The form's head is
+  two lines for every character (S1): its portrait (56px), its name (a variation's under its
+  base's, *Snow Fox Noble · Fire form*) and one line of facts (a base's role, directions, how
+  much is approved and *the base of N variations*; a variation's *a variation of …* and what it
+  owns), *make ▾*, remove and save on the first; the family strip (`family_strip.tsx`) under it
+  when the character has variations or is one: a `VariationChip` for the base (its
+  `variation_label`, else *the base*) and one per variation (its portrait, its name, what it owns
+  and follows), then *+ a variation…*; a chip opens that character as the list does, so every
+  view below shows the one picked. The views are on a line of their own under that, so a long
+  name never wraps. *make ▾* offers *a variation…* (on a variation *a variation of <base>…*) and,
+  on a base, *a variant…*; *a variation…* and both *+ a variation…* call `onNewVariation(base)`
+  (`useNewVariation` in `characters.tsx`), which opens the new-variation dialog (N1,
+  `new_variation.tsx`) once it is built and nothing before.
+  A base with variations names itself among them in details (*called among its variations*,
+  `variation_label`, saved with the form) in place of *variant of*.
+  A variation's details (`variation_details.tsx`, C1) are two halves: *its own* (portrait and its
+  *make ▾*, name, *what is different* (its description), tags, references, items, notes, the
+  boards it came from), edited as a base's are; and *follows the base* (role, directions,
+  template, its sounds and scenes, or *the base's* with the base's count, the ties *· shared*, the
+  story *<base>'s · its own lines later*), shown and not offered, with its standing height under
+  them (its own once typed; empty stands as tall as the base). A variation has no *requires*:
+  what it needs is said per type in its sheets.
+  Every character's details hold its **items** (`items_section.tsx`): a `SlotRow` per one of the
+  game's slots (an `ItemChip` or *pick an item…*, attached / drawn in, front / behind), each
+  change written at once (`POST /catalog/characters/items/save`).
+  A character's other details: name, description, role,
   directions (1, 2, 4, 8; the ones that fit how the game is seen, see [game](game.md): 1 or 2 for
   a side view, 1, 4 or 8 from above, and always the character's own), template, variant of,
   standing height, artist, licence, tags, portrait,
@@ -222,12 +255,23 @@ chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in th
   status of that layer in that area, in the same grid as the matrix. A layer preset applied to an
   area makes one background to draw per layer; layers can be added one by one; variants (night, rain)
   are rows of their own and a cell shows the lowest.
-- **Variations** (catalog.md, Variations and items): the looks view is gone with the looks (revision
-  0028 made each a variation). In the character list a variation reads *variant · a character of
-  its own* under its base; the head's *make ▾* offers *a variant…* on a base. The server side of the
-  variations design is built (`POST /catalog/characters/variation`, `/catalog/characters/items/save`,
-  an edit's `portrait_of` saving a variation's picture with no page open); its page (the family
-  strip, *make ▾ › a variation…*, own / follows / not needed per type) is not built yet.
+- **Variations** (catalog.md, Variations and items; variations canvas 2026-11-17, S1 + S2, C1-C3):
+  the looks view is gone with the looks (revision 0028 made each a variation); the list, the head,
+  the family strip and a variation's details are under *Characters* above. A variation's **sheets**
+  view (`sheets.tsx`, `sheets_variation.tsx`) shows its own types as a base's cards; a type it
+  follows as the base's card, dashed and faded, the base's lines shown only, a `FollowsMark`, *not
+  needed* (its requirement removed, `POST /catalog/requirements/set` `remove`) and *make its own*
+  (a planned row in each of the base's directions, `POST /catalog/animations/save` with the
+  variation's id: the type is its own from then); and a type it does not need as a slim row with
+  *needed again* (`default`). The line over them says *<name>'s own sheets; where it has none, the
+  base's plays (shown faded).* The play / sheet switch gains **the family** (C2,
+  `family_grid.tsx`) for a character with variations or one: a row per base and variation
+  (portrait and name, a click opens it), columns *picture*, *gallery*, each animation the base
+  requires, *sounds*, *scenes*; a cell is its own (*own · planned*, *own · 2*), missing, *not
+  needed*, or the base's (a `FollowsMark`, *base*, or *base: missing*), whose menu offers *make its
+  own* and *not needed*. Not remembered. The reel, sides, sounds and line-up read a variation's
+  row of the matrix and play the base's rows for a type it follows (`ownerOfType`,
+  `variation_model.ts`).
 - **Assets** (`assets.tsx`): everything that is not a character or a background. Asset types are an
   editable tree (Sprite > Prop > Furniture), each with the status a new asset of that type starts as.
   An item (filed under Item, or given a slot; looks canvas L2) shows in its drawer its picture with

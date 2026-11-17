@@ -222,6 +222,19 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Added
 
+- **A character's family in the catalog page (2026-11-17, variations canvas S1, S2, C1-C3).** The
+  character's head is two lines: its portrait, name (a variation's under its base's), facts,
+  *make ▾* (now with *a variation…*), remove and save, then the family strip of `VariationChip`s
+  (the base and each variation, what it owns; a click opens it) and the views on a line of their
+  own, so a long name no longer wraps a word a line. The list holds variations under their base
+  with their own portrait and ring. A variation's details show its own beside what follows the
+  base; every character has an items section. A variation's sheets show a followed type as the
+  base's card, faded, with *make its own* and *not needed*, and *needed again* for one it does
+  not need; sheets gain *the family*, every one of the family against every slot. Coverage folds
+  a base's variations out (*variations: folded / shown*, a chevron per base) with followed cells
+  marked *the base's* (`FollowsMark`). The reel, sides, sounds and line-up play the base's frames
+  where a variation follows them. The new-variation dialog is still to come.
+
 - **Relationships between characters (2026-11-17, TODO canvas SmEEXN2M, R1 + R2 + R3).** The
   catalog keeps ties between its characters: a kind (family, friend, ally, rival, enemy, mentor,
   serves, other), free words (*mother*, *rival since the frost festival*), both ways or one way,
@@ -551,7 +564,7 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   `variation` and makes it when missing. Recolour's variant is named after the recolour alone.
   Catalog revision 0028 (alembic) turns every look into a variation, and a dump with looks
   restores the same way. The looks view and the `/catalog/looks/*` routes are gone; the
-  variations page is still to come.
+  variations page is under Added.
 - **Change view shows the character large, with a direction pad (2026-11-17).** The picture is
   large and square on the left, the way it faces under it. The 400px ring of chips is now a 3×3
   pad of arrow-and-name buttons round a small thumb (`DirectionPad`, `shared/direction_pad.tsx`):
