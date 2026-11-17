@@ -15,7 +15,10 @@ from e2e.conftest import built, open_assets, open_stage  # noqa: F401  (built is
 def test_the_game_place_sits_at_the_rail_s_foot_and_keeps_its_tab_in_the_address(built, page):
     open_assets(page, built)
     expect(page.locator(".place-disk")).to_have_count(0)
-    game = page.locator(".places .place").last
+    # At the foot, with only the guide under it.
+    foot = page.locator(".places .place.foot")
+    expect(foot.last).to_have_class(re.compile(r"\bplace-guide\b"))
+    game = foot.nth(-2)
     expect(game).to_have_class(re.compile(r"\bplace-game\b"))
     game.click()
 

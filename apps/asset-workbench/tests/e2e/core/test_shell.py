@@ -181,6 +181,7 @@ def test_the_rail_names_its_runs(workbench, page):
             "levels",
             "story",
             "game",
+            "guide",
         ]
     )
 

@@ -26,6 +26,7 @@ RAIL = [
     "levels",
     "story",
     "game",
+    "guide",
 ]
 # What the rail shows with nothing turned: recipes is off until turned on.
 ON_RAIL = [p for p in RAIL if p != "recipes"]
