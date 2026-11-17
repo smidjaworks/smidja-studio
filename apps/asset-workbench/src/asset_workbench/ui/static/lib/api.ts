@@ -673,6 +673,9 @@ export const framesets = {
   remove: (project: string | null, name: string): Promise<Answer<"removeFrameSetIn">> => sendJson("DELETE", "/framesets" + query({ project, name })),
   rename: (project: string, name: string, to: string): Promise<Answer<"renameFrameSetIn">> => postJson("/framesets/rename" + query({ project, name }), { to }),
   sheetThumbUrl: (project: string, name: string, w?: number): string => "/framesets/sheet/thumb" + query({ project, name, w }),
+  // One frame of a set (its first unless `index`), of a version when `version` is given; `project` is its project's folder.
+  thumbUrl: (project: string | null | undefined, name: string, w?: number, index?: number, version?: number | null): string =>
+    "/catalog/frameset/thumb" + query({ project, name, w, index, version: version ?? undefined }),
   // A set's versions in any project (versions.py), and one made the current again.
   versions: (project: string, name: string): Promise<Answer<"getFrameSetVersions">> => getJson("/framesets/versions" + query({ project, name })),
   makeCurrent: (project: string, name: string, n: number): Promise<Answer<"makeFrameSetVersionCurrent">> =>
@@ -826,9 +829,6 @@ export const catalog = {
   framesets: (): Promise<Answer<"getCatalogFramesets">> => getJson("/catalog/framesets.json"),
   // The catalog character the open frame set belongs to and the height it stands at.
   standing: (): Promise<Answer<"getStandingHeight">> => getJson("/catalog/standing.json"),
-  // A frame set's first frame, for a link that points at the set; `project` is its project's folder.
-  framesetThumbUrl: (project: string | null | undefined, name: string, w?: number, index?: number, version?: number | null): string =>
-    "/catalog/frameset/thumb" + query({ project, name, w, index, version: version ?? undefined }),
   history: (kind: string, id: string): Promise<Answer<"getCatalogHistory">> => getJson("/catalog/history.json" + query({ kind, id })),
   // The hand-off as a file: format md|csv, group character|area|none, include gaps|all.
   exportFile: (params: Record<string, QueryValue>): Promise<Blob> => getBlob("/catalog/export" + query(params)),

@@ -78,8 +78,8 @@ export const SOURCES: Record<string, Source> = {
     starred: false,
   },
   frameset: {
-    thumbUrl: (picture, w) => api.catalog.framesetThumbUrl(picture.project, idOf(picture), w),
-    imageUrl: (picture) => api.catalog.framesetThumbUrl(picture.project, idOf(picture), 640),
+    thumbUrl: (picture, w) => api.framesets.thumbUrl(picture.project, idOf(picture), w),
+    imageUrl: (picture) => api.framesets.thumbUrl(picture.project, idOf(picture), 640),
     word: () => w("frame set"),
     media: () => "frames",
     name: (picture) => idOf(picture),

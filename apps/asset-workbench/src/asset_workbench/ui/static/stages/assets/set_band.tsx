@@ -68,7 +68,7 @@ export function SetBand({ set, onOpen, onShow, onRename, onRemove, onClose }: Se
   const count = Math.max(1, versions.count || 0);
   const player = usePlayer(count, () => 1000 / FPS, { playing: true });
   useEffect(() => { player.setAt(0); }, [versions.on]);
-  const frameUrl = (at: number, width: number) => api.catalog.framesetThumbUrl(set.project_path, set.name, width, at, versions.on);
+  const frameUrl = (at: number, width: number) => api.framesets.thumbUrl(set.project_path, set.name, width, at, versions.on);
   return (
     <section class="fs-band" aria-label={t("{name}, opened in place", { name: set.name })}>
       <div class="fs-band-play">

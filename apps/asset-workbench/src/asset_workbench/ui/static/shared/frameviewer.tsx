@@ -122,7 +122,7 @@ export function FrameSetViewer({ set, onClose, onOpen, onRemove, onStep }: Frame
   const count = Math.max(1, (shown ? shown.count : set.count) || 0);
   const rate = clamp(Number(fps) || 12, 1, 60);
   const { at: index, setAt: setIndex, playing, setPlaying, toggle } = usePlayer(count, () => 1000 / rate, { playing: false });
-  const frameUrl: FrameUrl = (at, width) => api.catalog.framesetThumbUrl(set.project_path, set.name, width, at, shown ? shown.n : null);
+  const frameUrl: FrameUrl = (at, width) => api.framesets.thumbUrl(set.project_path, set.name, width, at, shown ? shown.n : null);
   usePreloadedFrames(set, count, frameUrl, shown ? shown.n : null);
 
   const go = (at: number) => { setPlaying(false); setIndex(clamp(at, 0, count - 1)); };
