@@ -15,6 +15,7 @@ import { useAction } from "../ui/action.js";
 import type { Action } from "../ui/action.js";
 import { useBanner } from "../ui/banner.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
+import { DialogError } from "../ui/dialog_error.js";
 import { Check } from "../ui/toggles.js";
 import { ColourPanel } from "./colour_panel.js";
 import { useColourWork } from "./colour_work.js";
@@ -81,8 +82,7 @@ type FootProps = { action: Action; isReady: boolean; onClose: () => void; onKeep
 function RecolourFoot({ action, isReady, onClose, onKeep }: FootProps): JSX.Element {
   return (
     <div class="dialog-footer">
-      <span class="hint grow" role={action.problem ? "alert" : undefined}>
-        {action.problem || t("a new picture beside this one, kept in assets and linked to what it was made from")}</span>
+      <span class="hint grow">{t("a new picture beside this one, kept in assets and linked to what it was made from")}</span>
       <button type="button" class="btn text" disabled={action.busy} onClick={onClose}>{t("cancel")}</button>
       <button type="button" class="btn filled" disabled={!isReady || action.busy} onClick={onKeep}>{action.busy ? t("recolouring…") : t("keep the recolour")}</button>
     </div>
@@ -135,6 +135,7 @@ export function RecolourPictureDialog({ source, variant = false, onClose, onMade
         <RecolourView url={urlOf(source)} colours={colours} mode={mode} onMode={setMode} />
         <RecolourSide colours={colours} busy={action.busy}>
           <KeepOptions plan={plan} options={options} onOptions={setOptions} busy={action.busy} />
+          <DialogError error={action.problem} />
         </RecolourSide>
       </div>
       <RecolourFoot action={action} isReady={!!colours.paint} onClose={onClose} onKeep={keep} />

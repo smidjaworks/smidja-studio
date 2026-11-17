@@ -60,7 +60,8 @@ export async function recolourHere(e: Editor): Promise<void> {
 }
 
 // The look laid on `sets` as new sets by the host; this page is made again on the open set's, so
-// it stays busy until then (as a derive does, actions.ts).
+// it stays busy until then (as a derive does, actions.ts). A refusal is thrown on, for the
+// dialog that asked to say.
 export async function recolourSets(e: Editor, name: string, sets: string[], options: { pack: boolean; variant: boolean }): Promise<void> {
   const { colours } = e;
   if (!e.onRecolour || !colours.table) return;
@@ -73,7 +74,7 @@ export async function recolourSets(e: Editor, name: string, sets: string[], opti
       frames: exportStore(e.store) as unknown as RecolourAsk["frames"], revision: e.stage.revision, ...options,
     });
   } catch (error) {
-    e.showBanner.error(error as Error); // whatever the host throws is shown as it is
     e.setBusy(false);
+    throw error;
   }
 }

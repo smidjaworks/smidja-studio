@@ -270,6 +270,25 @@ def test_a_dialogs_foot_holds_no_field_and_no_tonal_cancel():
     assert found == []
 
 
+# A footer's buttons are words: no icon, except a direction arrow that is part of the words
+# (docs/design/patterns.md, A dialog). Every foot, a kept one too.
+_FOOT_ICON = re.compile(r"<(Icon(?!Arrow)\w+)\b")
+
+
+def test_a_dialogs_foot_holds_no_icon():
+    found = [
+        f"{where}: {icon}" for where, block in _feet() for icon in _FOOT_ICON.findall(block)
+    ]
+    assert found == []
+
+
+def test_the_foot_icon_rule_reads_as_meant():
+    assert _FOOT_ICON.findall('<button class="btn tonal"><IconCheck size="sm" /> save</button>') == [
+        "IconCheck"
+    ]
+    assert _FOOT_ICON.findall('<button class="btn text"><IconArrowLeft size="sm" /></button>') == []
+
+
 def test_every_kept_foot_control_is_still_there():
     feet = dict(_feet())
     gone = [where for where in FOOT_CONTROLS_KEPT if not foot_faults(feet.get(where, ""))]

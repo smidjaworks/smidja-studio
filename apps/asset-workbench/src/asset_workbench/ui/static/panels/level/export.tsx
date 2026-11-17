@@ -17,6 +17,7 @@ import { SelectBox } from "../../ui/select.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { EmptyState, Loading } from "../../ui/empty.js";
 import { FolderField, useFolder } from "../../shared/folder_browser.js";
+import { conflictChoices } from "../../shared/exportdialog.js";
 import { errorText, t, tn } from "../../lib/i18n.js";
 import { checkedOf } from "./model.js";
 import type { Level } from "./model.js";
@@ -128,7 +129,7 @@ function ExportFiles({ plan, problem, words, conflicts, onConflicts }: FilesProp
         : <FileTable plan={plan} words={words} />}
       {changed > 0 && <><p class="hint warn">{tn(changed, "{n} file changed since the workbench wrote it: writing replaces what was added there.",
           "{n} files changed since the workbench wrote them: writing replaces what was added there.")}</p>
-        <Segmented label={t("files changed since written")} value={conflicts} options={[["keep", words.keep], ["replace", t("replace")]]} onChange={onConflicts} /></>}
+        <Segmented label={t("files changed since written")} value={conflicts} options={conflictChoices(words.keep)} onChange={onConflicts} /></>}
       {plan && plan.held.length > 0 && <div class="lv-held"><span class="field-cap">{t("not going")}</span>
         {plan.held.map((held, i) => <span key={i} class="hint"><b>{held.name}</b>: {held.why}</span>)}</div>}
     </div>
