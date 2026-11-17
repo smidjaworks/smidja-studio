@@ -18,14 +18,17 @@ sheet and name.
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
+import uuid
 from collections.abc import Callable
 from pathlib import Path
 
 from sprite_packer import export_path, write_exports
 from workbench_events import Animated, BuildEvent, Composed, Cutout, EventSink, Packed, Picked
 
+from .. import atomic
 from ..animate import SUFFIX, animation_args
 from ..chain import Workbench
 from ..compose import ComposeStage
@@ -53,7 +56,7 @@ class SaveFlow:
         events: Callable[[Workbench], EventSink] | None = None,
     ) -> None:
         self._library_root = library_root or (lambda: None)
-        self._label = label or (lambda workbench: workbench.folder.name)
+        self._label = label or (lambda workbench: workbench.name)
         self._events = events
 
     def pick(self, workbench: Workbench, indices: list[int], *, overwrite: bool = False) -> dict:
@@ -214,7 +217,7 @@ class SaveFlow:
             "output": str(output),
             "layers_file": manifest["layers_file"],
             "animation": manifest["animation"],
-            "set": workbench.folder.name,
+            "set": workbench.name,
             "library_copy": extra["library_copy"],
             "note": extra["note"],
         }
@@ -235,7 +238,7 @@ class SaveFlow:
         destination = self._library_sheet(workbench)
         if destination is None or not destination.is_file():
             return
-        if not _packed_here(workbench, destination):
+        if not packed_here(workbench, destination):
             return  # another project's sheet of the same name: never written over
         output = workbench.sheet_output()
         try:
@@ -275,7 +278,7 @@ class SaveFlow:
         name = f"{_UNSAFE_IN_NAMES.sub('_', self._label(workbench))}-{output.name}"
         destination = root / subfolder / name
         again = destination.is_file() and (
-            (stage == "pack" and _packed_here(workbench, destination))
+            (stage == "pack" and packed_here(workbench, destination))
             or (again_if is not None and again_if(destination))
         )
         if destination.exists() and not again:
@@ -342,18 +345,12 @@ def _copy_whole(output: Path, destination: Path) -> None:
     """Copy a finished file and its manifest beside it, each under another name first, so a
     library never holds half a sheet. The manifest names its source folder from where it was
     written; the copy names it in full, since it no longer sits there."""
-    for source, target in (
-        (output, destination),
-        (output.with_suffix(".json"), destination.with_suffix(".json")),
-    ):
-        if source is not output and not source.is_file():
-            continue
-        partial = target.with_name(target.name + ".part")
-        if source is output:
-            shutil.copy2(source, partial)
-        else:
-            partial.write_text(_source_named_in_full(source), encoding="utf-8")
-        partial.replace(target)
+    _copy_file(output, destination)
+    manifest = output.with_suffix(".json")
+    if manifest.is_file():
+        atomic.write_bytes(
+            destination.with_suffix(".json"), _source_named_in_full(manifest).encode("utf-8")
+        )
 
 
 def _source_named_in_full(manifest: Path) -> str:
@@ -368,10 +365,15 @@ def _source_named_in_full(manifest: Path) -> str:
 
 
 def _copy_file(source: Path, target: Path) -> None:
-    """Copy one file under another name first, so the target is never half written."""
-    partial = target.with_name(target.name + ".part")
-    shutil.copy2(source, partial)
-    partial.replace(target)
+    """Copy one file under another name first, so the target is never half written; the
+    temporary copy goes when the copy fails (as ``atomic.write_bytes``'s does)."""
+    partial = target.with_name(f"{target.name}.{uuid.uuid4().hex[:8]}.part")
+    try:
+        shutil.copy2(source, partial)
+        os.replace(partial, target)
+    except BaseException:
+        partial.unlink(missing_ok=True)
+        raise
 
 
 def _layers_beside(animation: Path) -> Path:
@@ -392,10 +394,11 @@ def _composed_here(layers: Path, copy: Path) -> bool:
     return all(mine.get(key) == theirs.get(key) for key in ("base", "sheet", "animation"))
 
 
-def _packed_here(workbench: Workbench, copy: Path) -> bool:
+def packed_here(workbench: Workbench, copy: Path) -> bool:
     """Whether the library's sheet ``copy`` is this workbench's own earlier copy: its atlas says
-    it was packed from a folder of this workbench's set (its frames, a version, its cutouts).
-    Another project's sheet of the same name was packed from that project's frames."""
+    it was packed from a folder of this workbench's set (its frames, a version, its cutouts, or
+    its picks from before versions, ``picked/<name>``). Another project's sheet of the same name
+    was packed from that project's frames."""
     try:
         atlas = json.loads(copy.with_suffix(".json").read_text(encoding="utf-8"))
         packed_from = atlas["source"]["dir"]
@@ -403,7 +406,11 @@ def _packed_here(workbench: Workbench, copy: Path) -> bool:
         return False
     if not isinstance(packed_from, str) or not packed_from:
         return False
-    mine = (workbench.folder, workbench.cutouts_folder())
+    mine = (
+        workbench.folder,
+        workbench.cutouts_folder(),
+        workbench.output_root / "picked" / workbench.name,
+    )
     try:
         source = (copy.parent / packed_from).resolve()
         if source in {folder.resolve() for folder in mine}:

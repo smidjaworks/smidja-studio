@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from sprite_workbench import SaveFlow, Workbench
+from sprite_workbench import SaveFlow, Workbench, packed_here
 from workbench_events import Event
 
 
@@ -333,3 +333,24 @@ def test_another_projects_sheet_of_the_same_name_is_never_written_over(
 
     assert result["library_copy"] is None and "already in the library" in result["note"]
     assert (copy.read_bytes(), copy.with_suffix(".json").read_bytes()) == before
+
+
+def test_a_library_sheet_packed_from_picks_before_versions_is_this_sets_own(workbench, tmp_path):
+    copy = tmp_path / "library" / "sheets" / "capture.png"
+    copy.parent.mkdir(parents=True)
+    copy.write_bytes(b"png")
+    picked = workbench.output_root / "picked" / workbench.name
+    for packed_from, own in ((picked, True), (tmp_path / "elsewhere", False)):
+        atlas = {"source": {"dir": str(packed_from)}}
+        copy.with_suffix(".json").write_text(json.dumps(atlas), encoding="utf-8")
+
+        assert packed_here(workbench, copy) is own
+
+
+def test_the_library_copy_leaves_no_temporary_file(workbench, tmp_path):
+    library = tmp_path / "library"
+    flow = make_flow(tmp_path, library=library)
+
+    flow.pack(workbench, {})
+
+    assert not [f for f in library.rglob("*") if f.name.endswith((".part", ".tmp"))]

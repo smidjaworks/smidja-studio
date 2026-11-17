@@ -41,7 +41,7 @@ class LayersBody(BaseModel):
 def get_compose(
     workbench: Workbench = Depends(get_workbench), layers: Layers = Depends(get_layers)
 ) -> ComposeStage:
-    name = workbench.folder.name
+    name = workbench.name
     root = workbench.output_root / "compose"
     return ComposeStage(
         workbench.pack.folder,

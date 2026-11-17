@@ -432,3 +432,12 @@ def test_picking_again_chooses_from_what_the_pick_was_made_from(frames, tmp_path
     assert again.n == 3 and again.base == 1 and again.what == "picked 2 of 9"
     assert workbench.pick.folder == frames and workbench.pick.count == 9
     assert workbench.pack.count == 2
+
+
+def test_a_set_opened_as_dot_has_one_name_its_folders(frames, tmp_path, monkeypatch):
+    monkeypatch.chdir(frames)
+    workbench = Workbench(Path("."), output_root=tmp_path / "out")
+
+    assert workbench.name == "capture"
+    assert workbench.pack.name == workbench.name
+    assert workbench.versions.root.name == workbench.name

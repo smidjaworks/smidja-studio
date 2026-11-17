@@ -23,10 +23,10 @@ import os
 import shutil
 import threading
 from dataclasses import dataclass
-from datetime import UTC, datetime
 from pathlib import Path
-from typing import Literal, TypedDict
+from typing import Literal, TypedDict, cast
 
+from . import clock
 from .atomic import write_json
 from .outputs import images_in
 from .refusals import Missing
@@ -36,10 +36,6 @@ PICK_SCRATCH = ".pick"
 By = Literal["import", "pick", "edit", "revert"]
 
 _LOCK = threading.RLock()
-
-
-def now() -> str:
-    return datetime.now(UTC).isoformat(timespec="seconds")
 
 
 class VersionRow(TypedDict):
@@ -68,18 +64,24 @@ class MadeCurrent(StoredVersions):
     made: VersionRow
 
 
-def _load(root: Path) -> dict | None:
-    """The versions file under ``root`` as written; None when there is none, or it is not one."""
+def _load(root: Path) -> StoredVersions | None:
+    """The versions file under ``root`` as written; None when there is none, or it is not one.
+    Its rows are as written too: ``_kept_rows`` keeps the ones that are versions still."""
     try:
         data = json.loads((root / FILE).read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
     if not isinstance(data, dict) or not isinstance(data.get("versions"), list):
         return None
-    return data
+    return cast(StoredVersions, data)
 
 
-def _kept_rows(root: Path, rows: list) -> list:
+def _edit_base(data: StoredVersions) -> int:
+    """The version edit works on; a file from before ``edit_base`` was kept works on the current."""
+    return int(data.get("edit_base") or data["current"])
+
+
+def _kept_rows(root: Path, rows: list[VersionRow]) -> list[VersionRow]:
     """The rows whose folder is still there: a version cleared away (a prune) is gone too."""
     return [
         v
@@ -88,6 +90,10 @@ def _kept_rows(root: Path, rows: list) -> list:
         and isinstance(v.get("n"), int)
         and (v["n"] == 1 or (root / str(v["n"])).is_dir())
     ]
+
+
+def _newest_first(data: StoredVersions) -> list[Version]:
+    return sorted((_version(v) for v in data["versions"]), key=lambda v: v.n, reverse=True)
 
 
 def stored(output_root: str | Path, name: str) -> StoredVersions | None:
@@ -149,17 +155,17 @@ class Versions:
 
     # ---- reading ---------------------------------------------------------------
 
-    def _read(self) -> dict | None:
+    def _read(self) -> StoredVersions | None:
         return _load(self.root)
 
-    def _data(self) -> dict:
+    def _data(self) -> StoredVersions:
         data = self._read()
         if data is None:
             return self._first()
         data["versions"] = _kept_rows(self.root, data["versions"])
         return data
 
-    def _first(self) -> dict:
+    def _first(self) -> StoredVersions:
         count = len(images_in(self.folder))
         return {
             "current": 1,
@@ -182,8 +188,7 @@ class Versions:
 
     def all(self) -> list[Version]:
         """Every version, newest first."""
-        found = [_version(v) for v in self._data()["versions"]]
-        return sorted(found, key=lambda v: v.n, reverse=True)
+        return _newest_first(self._data())
 
     def get(self, n: int) -> Version:
         for v in self.all():
@@ -204,7 +209,7 @@ class Versions:
 
     @property
     def edit_base(self) -> int:
-        return int(self._data().get("edit_base") or self.current)
+        return _edit_base(self._data())
 
     def folder_of(self, n: int) -> Path:
         """Where version ``n``'s frames are."""
@@ -224,21 +229,21 @@ class Versions:
         data = self._data()
         return {
             "current": int(data["current"]),
-            "edit_base": int(data.get("edit_base") or data["current"]),
-            "versions": [v.as_dict() for v in self.all()],
+            "edit_base": _edit_base(data),
+            "versions": [v.as_dict() for v in _newest_first(data)],
         }
 
     # ---- writing ---------------------------------------------------------------
 
-    def _write(self, data: dict) -> None:
+    def _write(self, data: StoredVersions) -> None:
         write_json(self.root / FILE, data)
 
-    def _next(self, data: dict) -> int:
+    def _next(self, data: StoredVersions) -> int:
         return max(int(v["n"]) for v in data["versions"]) + 1
 
     def _add(
         self,
-        data: dict,
+        data: StoredVersions,
         source: Path,
         *,
         what: str,
@@ -256,7 +261,7 @@ class Versions:
             n=n,
             what=what,
             detail=detail,
-            at=now(),
+            at=clock.now(),
             count=len(images_in(target)),
             by=by,
             base=base,
@@ -301,7 +306,7 @@ class Versions:
         """Edit's cutouts, as saved just now, as the next version, made on ``edit_base``."""
         with _LOCK:
             data = self._data()
-            base = int(data.get("edit_base") or data["current"])
+            base = _edit_base(data)
             version = self._add(data, cutouts, what=what, detail=detail, by="edit", base=base)
             self._write(data)
             return version
@@ -323,9 +328,8 @@ class Versions:
                 link=n != 1,
             )
             # Edit works on what the version was made on when it was an edit, else on it.
-            data["edit_base"] = (
-                int(old["base"]) if old.get("by") == "edit" and old.get("base") else version.n
-            )
+            made_on = old.get("base")
+            data["edit_base"] = int(made_on) if old.get("by") == "edit" and made_on else version.n
             self._write(data)
             return version
 
@@ -377,7 +381,8 @@ class Versions:
             self._write(data)
 
 
-def _version(raw: dict) -> Version:
+def _version(raw: VersionRow) -> Version:
+    base = raw.get("base")
     return Version(
         n=int(raw["n"]),
         what=str(raw.get("what") or ""),
@@ -385,7 +390,7 @@ def _version(raw: dict) -> Version:
         at=raw.get("at"),
         count=int(raw.get("count") or 0),
         by=raw.get("by") or "import",
-        base=int(raw["base"]) if raw.get("base") else None,
+        base=int(base) if base else None,
     )
 
 
