@@ -32,8 +32,9 @@ export function VariationFields({ base, data, choices }: VariationFieldsProps): 
           options={STARTS.map(([value, label]) => [value, tw(label)])} />
         <span class="hint">{startHint(choices.start)}</span>
       </Captioned>
-      {!isRecolour && <TextField label={t("name")} value={choices.name} placeholder={t("Fire form")}
-        onInput={(event) => choices.setName(event.currentTarget.value)} />}
+      {!isRecolour && <Captioned label={t("name")}>
+        <TextField bare label={t("name")} value={choices.name} placeholder={t("Fire form")}
+          onInput={(event) => choices.setName(event.currentTarget.value)} /></Captioned>}
       {choices.start === "items" && <ItemField choices={choices} />}
       {!isRecolour && <OwnTypes base={base} data={data} choices={choices} />}
       <p class="hint">{t("another person, not her in another form (a sister, a rival)? make a character with + character and relate them")}</p>

@@ -9,7 +9,7 @@ import { useRef, useState } from "../../vendor/hooks.module.js";
 import { placeItem, setHashParams, useHashParam } from "../../lib/route.js";
 import { useBanner } from "../../ui/banner.js";
 import { SelectBox } from "../../ui/select.js";
-import { NumberField, TextField } from "../../ui/fields.js";
+import { Captioned, NumberField, TextField } from "../../ui/fields.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { IconArrowRight, IconLevel, IconPlus } from "../../ui/icons.js";
 import * as api from "../../lib/api.js";
@@ -79,10 +79,10 @@ function NewLevelFields({ draft, presets, onDraft, onMake }: { draft: Draft; pre
       <TextField label={t("name")} value={draft.name} placeholder={t("Whispering Woods 1-1")} autoFocus={true}
         onInput={(e) => set({ name: e.currentTarget.value })} onEnter={() => draft.name.trim() && onMake()} />
       <div class="lv-form-row">
-        <div class="knob"><span class="knob-label">{t("kind")}</span>
-          <SelectBox label={t("kind")} value={draft.kind} options={AREA_KINDS} onChange={(e) => set({ kind: kindOf(e.currentTarget.value) })} /></div>
-        <div class="knob"><span class="knob-label">{t("layer preset")}</span>
-          <SelectBox label={t("layer preset")} value={draft.preset_id} options={options} onChange={(e) => set({ preset_id: e.currentTarget.value })} /></div>
+        <Captioned label={t("kind")}>
+          <SelectBox label={t("kind")} value={draft.kind} options={AREA_KINDS} onChange={(e) => set({ kind: kindOf(e.currentTarget.value) })} /></Captioned>
+        <Captioned label={t("layer preset")}>
+          <SelectBox label={t("layer preset")} value={draft.preset_id} options={options} onChange={(e) => set({ preset_id: e.currentTarget.value })} /></Captioned>
       </div>
       <div class="lv-form-row three">
         <NumberField label={t("width")} unit="px" min={16} max={65536} step={16} value={draft.w} onInput={(e) => set({ w: e.currentTarget.value })} />

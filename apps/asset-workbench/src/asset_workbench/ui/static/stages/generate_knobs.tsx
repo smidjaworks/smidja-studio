@@ -7,7 +7,7 @@
 
 import type { JSX } from "preact";
 import { Select } from "../ui/select.js";
-import { NumberField } from "../ui/fields.js";
+import { Knob, NumberField } from "../ui/fields.js";
 import * as api from "../lib/api.js";
 import { useAnswer } from "../lib/hooks.js";
 import { trackOverrides, trackValues } from "./generate_track.js";
@@ -181,10 +181,9 @@ function StepsAndRate({ knobs, values, disabled, set }: KnobsPartProps): JSX.Ele
   return <>
     {knobs.steps && <NumberField label={t("steps")} min="1" max="200" value={values.steps} disabled={disabled}
       onInput={set("steps")} />}
-    {knobs.fps && <div class="knob">
-      <span class="knob-label">{t("frame rate")}</span>
+    {knobs.fps && <Knob label={t("frame rate")}>
       <span class="knob-fixed" title={t("the frame rate the workflow saves at; set it in ComfyUI")}>{t("{n} fps · fixed", { n: knobs.fps.value })}</span>
-    </div>}
+    </Knob>}
     {(knobs.steps || knobs.fps) && <div class="knob-readout">
       <span class="hint">{[knobs.steps && t("steps on {node}", { node: knobs.steps.source }), knobs.fps && t("fps from {node}", { node: knobs.fps.source })].filter(Boolean).join(" · ")}</span>
     </div>}

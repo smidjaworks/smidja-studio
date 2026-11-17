@@ -7,7 +7,7 @@ import type { JSX } from "preact";
 import { useEffect, useMemo, useState } from "../../../vendor/hooks.module.js";
 import * as api from "../../../lib/api.js";
 import { Dialog, DialogHeader } from "../../../ui/dialog.js";
-import { TextField } from "../../../ui/fields.js";
+import { Captioned, TextField } from "../../../ui/fields.js";
 import { Check, Switch } from "../../../ui/toggles.js";
 import { toggled } from "../../../lib/collections.js";
 import { checkedOf } from "./inputs.js";
@@ -132,8 +132,9 @@ export function RecolourDialog({ colours, display, busy, onClose, onMake }: Reco
       <DialogHeader onClose={onClose} title={t("recolour · new set")} />
       <div class="dialog-body recolour-body">
         <LookTiles colours={colours} display={display} onName={ask.setName} />
-        <TextField label={t("look name")} placeholder={t("name the look")} value={name} onInput={(event) => ask.setName(event.currentTarget.value)}
-          onEnter={() => { if (isReady) make(); }} />
+        <Captioned label={t("look name")}>
+          <TextField bare label={t("look name")} placeholder={t("name the look")} value={name} onInput={(event) => ask.setName(event.currentTarget.value)}
+            onEnter={() => { if (isReady) make(); }} /></Captioned>
         {ask.error && <p class="hint warn">{ask.error}</p>}
         {plan && <SetList plan={plan} chosen={ask.chosen} slug={slugOf(name.trim())} onToggle={ask.toggle} />}
         {plan && <MakeSwitches ask={ask} plan={plan} />}

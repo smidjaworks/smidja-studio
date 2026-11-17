@@ -9,7 +9,7 @@ import { EmptyState, GoTo, Loading } from "../../ui/empty.js";
 import { IconFilm } from "../../ui/icons.js";
 import { Check, Segmented } from "../../ui/toggles.js";
 import { SelectBox } from "../../ui/select.js";
-import { NumberField, TextField } from "../../ui/fields.js";
+import { Captioned, NumberField, TextField } from "../../ui/fields.js";
 import { directionText, statusMeta } from "../../shared/catalog_status.js";
 import { folderName } from "../../lib/format.js";
 import { t, tn, tw, w, errorText } from "../../lib/i18n.js";
@@ -129,11 +129,13 @@ function Pipelines({ dirs }: DirsProps): JSX.Element {
   return (
     <div class="dirs-pipes">
       {dirs.editOptions.length
-        ? <SelectBox label={t("edit pipeline")} value={dirs.editWf} options={dirs.editOptions} onChange={(e) => dirs.setEditWf(e.currentTarget.value)} />
+        ? <Captioned label={t("edit pipeline")}>
+          <SelectBox label={t("edit pipeline")} value={dirs.editWf} options={dirs.editOptions} onChange={(e) => dirs.setEditWf(e.currentTarget.value)} /></Captioned>
         : <EmptyState inline needs title={t("needs a pipeline that takes a picture")}
             action={<GoTo href="#/game?tab=pipelines">{t("pipelines")}</GoTo>}>{t("Import an edit workflow, one with a Load Image node.")}</EmptyState>}
       {dirs.clipOptions.length
-        ? <SelectBox label={t("clip pipeline")} value={dirs.clipWf} options={dirs.clipOptions} onChange={(e) => dirs.setClipWf(e.currentTarget.value)} />
+        ? <Captioned label={t("clip pipeline")}>
+          <SelectBox label={t("clip pipeline")} value={dirs.clipWf} options={dirs.clipOptions} onChange={(e) => dirs.setClipWf(e.currentTarget.value)} /></Captioned>
         : <EmptyState inline needs title={t("needs a video pipeline that starts from a picture")}
             action={<GoTo href="#/game?tab=pipelines">{t("pipelines")}</GoTo>}>{t("Import an image-to-video workflow.")}</EmptyState>}
     </div>

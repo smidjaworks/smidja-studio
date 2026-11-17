@@ -8,7 +8,7 @@ import { t, tn, tw, tx } from "../../lib/i18n.js";
 import { ModelOffline } from "../../shared/model_status.js";
 import { Segmented } from "../../ui/toggles.js";
 import { SelectBox } from "../../ui/select.js";
-import { NumberField, TextArea, TextField } from "../../ui/fields.js";
+import { Knob, NumberField, TextArea, TextField } from "../../ui/fields.js";
 import { SplitButton } from "../../ui/menus.js";
 import { FoldSection } from "../../ui/fold_section.js";
 import { TARGET_MODELS } from "../../lib/target_models.js";
@@ -128,11 +128,10 @@ export function Writer({ line, idea, anchorRef, onDescribe, isFromPictures, clip
     </div>
     {shape.fromPictures && clips.isWordsOpen && <button type="button" class="btn text small words-fold"
       onClick={() => clips.setWordsOpen(false)}>{t("back to pictures")}</button>}
-    {line.isMusic && <div class="knob song-mode">
-      <span class="knob-label">{t("what the writer is given")}</span>
+    {line.isMusic && <Knob label={t("what the writer is given")} className="song-mode">
       <Segmented label={t("what the writer is given")} value={line.song} onChange={line.setSong}
         options={SONG_MODES.map(([value, label, title]) => ({ value, label: tw(label), title: tw(title) }))} />
-    </div>}
+    </Knob>}
     {madeFrom}
     <FoldSection title={t("rules and axes")} summary={foldSummary(line.rules, axes)} changed={!!(line.rules.trim() || axes.length)} {...fold}>
       <TextArea label={t("rules for the writer (optional)")} value={line.rules} onInput={(event) => line.setRules(event.currentTarget.value)}

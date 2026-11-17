@@ -5,7 +5,7 @@ import type { JSX } from "preact";
 import { useState } from "../../../vendor/hooks.module.js";
 import { t, tn } from "../../../lib/i18n.js";
 import { Dialog, DialogHeader } from "../../../ui/dialog.js";
-import { number, NumberField } from "../../../ui/fields.js";
+import { Knob, number, NumberField } from "../../../ui/fields.js";
 import { SPECS, turnBy } from "./model/transform.js";
 import type { Edges, Spec } from "./model/transform.js";
 import { Segmented } from "../../../ui/toggles.js";
@@ -35,10 +35,10 @@ function TurnKnobRows({ text, setText, edge, setEdge, pixel, setPixel }: TurnKno
     <>
       <NumberField label={t("angle, clockwise")} value={text} min="-360" max="360" step="1" unit="°"
         onInput={(e) => setText(e.currentTarget.value)} />
-      <div class="knob"><span class="knob-label">{t("edges")}</span>
-        <Segmented label={t("edges")} value={edge} onChange={setEdge} options={[["grow", t("grow canvas")], ["crop", t("crop")]]} /></div>
-      <div class="knob"><span class="knob-label">{t("pixels")}</span>
-        <Segmented label={t("pixels")} value={pixel} onChange={setPixel} options={[["nearest", t("nearest")], ["smooth", t("smooth")]]} /></div>
+      <Knob label={t("edges")}>
+        <Segmented label={t("edges")} value={edge} onChange={setEdge} options={[["grow", t("grow canvas")], ["crop", t("crop")]]} /></Knob>
+      <Knob label={t("pixels")}>
+        <Segmented label={t("pixels")} value={pixel} onChange={setPixel} options={[["nearest", t("nearest")], ["smooth", t("smooth")]]} /></Knob>
       {edge === "grow" && <span class="hint">{t("a frame that grows grows every frame of the set with it, so they stay one size")}</span>}
     </>
   );

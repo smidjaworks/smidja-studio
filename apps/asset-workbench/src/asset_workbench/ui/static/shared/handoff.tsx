@@ -20,7 +20,7 @@ import { renderRef } from "./thumb.js";
 import { Thumb } from "./thumb.js";
 import { useAction } from "../ui/action.js";
 import { pad } from "../lib/format.js";
-import { TextField } from "../ui/fields.js";
+import { Captioned, TextField } from "../ui/fields.js";
 import { IconCheck } from "../ui/icons.js";
 import { StarButton } from "./star_button.js";
 import { MatchSummary, useMatchCheck } from "./handoff_match.js";
@@ -168,14 +168,14 @@ export function BuildSheet({ images, onClose, onBuilt }: BuildSheetProps): JSX.E
       <DialogHeader title={tn(frames.length, "build sprites from {n} image", "build sprites from {n} images")} onClose={onClose} />
       <div class="dialog-body handoff">
         <div class="handoff-main">
-          <label class="handoff-field"><span class="field-cap">{t("frame set name")}</span>
+          <Captioned label={<>{t("frame set name")}{" "}
+            <span class={"handoff-free" + (isTaken ? " taken" : "")}>{sets === null ? "" : isTaken ? t("taken") : t("free")}</span></>}>
             <TextField bare label={t("frame set name")} value={name} maxLength={64} onInput={(event) => setName(event.currentTarget.value)} />
-            <span class={"handoff-free" + (isTaken ? " taken" : "")}>{sets === null ? "" : isTaken ? t("taken") : t("free")}</span>
-          </label>
-          <div class="handoff-field"><span class="field-cap">{t("order")}</span>
+          </Captioned>
+          <Captioned label={t("order")}>
             <ChipGroup className="handoff-choices" label={t("order")} value={order} onChange={setOrder}
               options={ORDERS.map((one) => ({ value: one.id, label: tw(one.label), title: tw(one.hint) }))} />
-          </div>
+          </Captioned>
           <MatchField match={sheet.match} />
           <FramesField sheet={sheet} />
           {note && <div class="handoff-note"><b>{t("note")}</b> {note}</div>}

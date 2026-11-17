@@ -8,7 +8,7 @@ import { OptionCards } from "../ui/options.js";
 import { useState } from "../vendor/hooks.module.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { Segmented } from "../ui/toggles.js";
-import { NumberField } from "../ui/fields.js";
+import { Captioned, NumberField } from "../ui/fields.js";
 import { usePref } from "../lib/prefs.js";
 import { useAction } from "../ui/action.js";
 import { FolderField, useFolder } from "./folder_browser.js";
@@ -44,9 +44,9 @@ function ContactFields({ knobs, onChange }: ContactFieldsProps): JSX.Element {
         onInput={(event) => onChange({ ...knobs, columns: event.currentTarget.value })} />
       <NumberField label={t("tile")} unit="px" min="64" max="1024" step="32" value={knobs.tile}
         onInput={(event) => onChange({ ...knobs, tile: event.currentTarget.value })} />
-      <div class="export-caption"><span class="hint">{t("under each")}</span>
+      <Captioned label={t("under each")}>
         <Segmented label={t("under each")} value={knobs.caption} options={captions()}
-          onChange={(caption: string) => onChange({ ...knobs, caption })} /></div>
+          onChange={(caption: string) => onChange({ ...knobs, caption })} /></Captioned>
       <span class="hint">{t("Drawn by the contact-sheet tool. Clips and tracks are left out; the manifest (prompt, seed, star, tags of each) rides inside the PNG.")}</span>
     </div>
   );

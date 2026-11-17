@@ -21,7 +21,7 @@ import { Thumb, renderRef } from "../../shared/thumb.js";
 import { ProgressBar } from "../../shared/jobpanel.js";
 import { useAction } from "../../ui/action.js";
 import { folderName } from "../../lib/format.js";
-import { NumberField, TextField } from "../../ui/fields.js";
+import { Captioned, NumberField, TextField } from "../../ui/fields.js";
 import { Check } from "../../ui/toggles.js";
 import { t, tw, w } from "../../lib/i18n.js";
 import { useReplaceAsk } from "../../shared/replace_set.js";
@@ -194,8 +194,7 @@ type ImportState = ReturnType<typeof useImport>;
 // Extracting a rendered clip: the clip, its prompt and seed.
 function ClipFrom({ render }: { render: ImportRender }): JSX.Element {
   return (
-    <div class="handoff-field">
-      <span class="card-label">{t("from the clip")}</span>
+    <Captioned label={t("from the clip")}>
       <div class="import-clip">
         <Thumb item={renderRef(render.id)} lazy={false} />
         <div class="handoff-frame-text">
@@ -204,7 +203,7 @@ function ClipFrom({ render }: { render: ImportRender }): JSX.Element {
         </div>
       </div>
       <span class="hint">{tw(SOURCES[1].hint)}</span>
-    </div>
+    </Captioned>
   );
 }
 
@@ -214,12 +213,11 @@ function SourceFrom({ state }: { state: ImportState }): JSX.Element {
   const kind = SOURCES.find((entry) => entry.id === source)!; // every Source is in SOURCES
   return (
     <>
-      <div class="handoff-field">
-        <span class="card-label">{t("from")}</span>
+      <Captioned label={t("from")}>
         <ChipGroup className="handoff-choices" label={t("from")} value={source} onChange={setSource}
           options={SOURCES.map((entry) => [entry.id, tw(entry.label)])} />
         <span class="hint">{tw(kind.hint)}</span>
-      </div>
+      </Captioned>
       <FolderField folder={folder} open className="import-list" chosen={chosen} onFile={setChosen}
         empty={source === "video" ? t("no videos or subfolders here") : t("no subfolders here")} />
     </>
@@ -234,25 +232,22 @@ function ImportSide({ state, render, isTaken }: ImportSideProps): JSX.Element {
   const shownName = fields.isNamed ? fields.name : render ? clipName(render) : leafName(target);
   return (
     <div class="handoff-side">
-      <div class="handoff-field">
-        <span class="card-label">{t("frame set name")}
-          <span class={"handoff-free" + (isTaken ? " taken" : "")}>{clean ? (isTaken ? t("taken") : t("free")) : ""}</span></span>
+      <Captioned label={<>{t("frame set name")}{" "}
+        <span class={"handoff-free" + (isTaken ? " taken" : "")}>{clean ? (isTaken ? t("taken") : t("free")) : ""}</span></>}>
         <TextField bare label={t("frame set name")} value={shownName}
           onInput={(e) => fields.typeName(e.currentTarget.value)} />
-      </div>
-      <div class="handoff-field">
-        <span class="card-label">{t("if the name is taken")}</span>
+      </Captioned>
+      <Captioned label={t("if the name is taken")}>
         <ChipGroup className="handoff-choices" label={t("if the name is taken")} value={fields.mode} onChange={fields.setMode}
           options={MODES.map((entry) => [entry.id, tw(entry.label)])} />
-      </div>
+      </Captioned>
       {source === "video" && <RangeFields fields={fields} />}
-      {render && <div class="handoff-field">
-        <span class="card-label">{t("then")}</span>
+      {render && <Captioned label={t("then")}>
         <Check label={t("on to a sheet: pick, remove background, pack")} checked={fields.lane}
           title={t("each step with the knobs it was last left on; it stops at the first one that needs you")}
           // Check's change event comes from its checkbox input
           onChange={(e) => fields.setLane((e.currentTarget as HTMLInputElement).checked)} />
-      </div>}
+      </Captioned>}
       {!render && <div class="path" title={target}>{target || (source === "video" ? t("choose a video") : t("open the folder to use"))}</div>}
     </div>
   );
@@ -261,8 +256,7 @@ function ImportSide({ state, render, isTaken }: ImportSideProps): JSX.Element {
 // A video's range, and the cap on its frames.
 function RangeFields({ fields }: { fields: Fields }): JSX.Element {
   return (
-    <div class="handoff-field">
-      <span class="card-label">{t("range (optional)")}</span>
+    <Captioned label={t("range (optional)")}>
       <div class="handoff-choices handoff-range">
         <NumberField label={t("start")} unit="s" min={0} step={0.1} stepper={false} placeholder="0"
           value={fields.start} onInput={(e) => fields.setStart(e.currentTarget.value)} />
@@ -271,7 +265,7 @@ function RangeFields({ fields }: { fields: Fields }): JSX.Element {
         <NumberField label={t("max frames")} min={1} stepper={false} placeholder={t("all")}
           value={fields.cap} onInput={(e) => fields.setCap(e.currentTarget.value)} />
       </div>
-    </div>
+    </Captioned>
   );
 }
 

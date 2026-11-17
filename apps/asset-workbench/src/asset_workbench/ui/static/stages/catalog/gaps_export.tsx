@@ -10,7 +10,7 @@ import { SelectBox } from "../../ui/select.js";
 import { copyText, saveBlob } from "../../lib/download.js";
 import * as api from "../../lib/api.js";
 import { useAnswer } from "../../lib/hooks.js";
-import { Field } from "./fields.js";
+import { Captioned } from "../../ui/fields.js";
 import { Loading } from "../../ui/empty.js";
 import type { CatalogData } from "./state.js";
 import { t } from "../../lib/i18n.js";
@@ -29,8 +29,8 @@ type ChoiceFieldProps = { label: string; value: string; options: Segment[]; onCh
 
 function ChoiceField({ label, value, options, onChange }: ChoiceFieldProps): JSX.Element {
   return (
-    <Field label={label}>
-      <Segmented wide label={label} value={value} options={options} onChange={onChange} /></Field>
+    <Captioned label={label}>
+      <Segmented wide label={label} value={value} options={options} onChange={onChange} /></Captioned>
   );
 }
 
@@ -59,12 +59,12 @@ export function ExportCatalog({ data, scope: start = "project", onClose }: Expor
           <ChoiceField label={t("format")} value={format} options={[["md", "Markdown"], ["csv", "CSV"]]} onChange={setFormat} />
           <ChoiceField label={t("group by")} value={group} options={[["character", t("character")], ["area", t("area")], ["none", t("none")]]} onChange={setGroup} />
           <ChoiceField label={t("include")} value={include} options={[["gaps", t("gaps only")], ["all", t("everything")]]} onChange={setInclude} />
-          <Field label={t("scope")}>
-            <SelectBox label={t("export scope")} value={scope} options={scopeOptions(data)} onChange={(e) => setScope(e.currentTarget.value)} /></Field>
+          <Captioned label={t("scope")}>
+            <SelectBox label={t("export scope")} value={scope} options={scopeOptions(data)} onChange={(e) => setScope(e.currentTarget.value)} /></Captioned>
         </div>
-        <Field label={t("preview")}>
+        <Captioned label={t("preview")}>
           {preview === null ? <Loading slot className="cat-preview">{t("reading the preview…")}</Loading>
-            : <pre class="cat-preview" aria-label={t("preview")}>{preview}</pre>}</Field>
+            : <pre class="cat-preview" aria-label={t("preview")}>{preview}</pre>}</Captioned>
       </div>
       <div class="dialog-footer">
         <button type="button" class="btn tonal" disabled={!preview} onClick={copy}>{t("copy")}</button>

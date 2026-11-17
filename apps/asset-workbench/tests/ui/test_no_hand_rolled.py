@@ -97,7 +97,6 @@ PATTERNS = {
         r'class="knob cat-field"',
         {
             "app:stages/catalog/fields.tsx",
-            "app:shared/assign_dialog.tsx",  # shared/ sits below stages/catalog/ in the layers
         },
     ),
     "a set tag with its clear (TagChip)": (
@@ -232,6 +231,20 @@ PATTERNS = {
         set(),
     ),
     "a dialog's error line of its own (DialogError)": (_CLASS + r"rot-err\b", set()),
+    # a knob row's caption beside its control is Knob's (or Select's, Combo's, NumberField's); a
+    # dialog's field is Captioned (review 2026-11-17, UI-C1 and UI-S3)
+    "a knob row's caption of its own (Knob, Captioned)": (
+        _CLASS + r"knob-label\b",
+        {
+            "app:ui/fields.tsx",  # Knob, NumberField
+            "app:ui/select.tsx",  # Select
+            "app:ui/select_combo.tsx",  # Combo
+            "app:stages/catalog/fields.tsx",  # Field, the catalog's captioned field
+            "app:stages/generate_character.tsx",  # a .char-line's leading word, not a knob row
+            "app:stages/generate_sweep.tsx",  # the same .char-line
+            "app:stages/catalog/gallery_panel.tsx",  # .cat-gpanel-role: left for the micro-head pass (UI-S4)
+        },
+    ),
 }
 
 # What went wrong in a dialog is a DialogError (D1): a file that draws a dialog holds no error line of

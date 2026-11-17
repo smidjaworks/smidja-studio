@@ -6,7 +6,7 @@ import type { JSX } from "preact";
 import { useState } from "../vendor/hooks.module.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { Segmented, Switch } from "../ui/toggles.js";
-import { TextField } from "../ui/fields.js";
+import { Captioned, TextField } from "../ui/fields.js";
 import * as api from "../lib/api.js";
 import { usePref } from "../lib/prefs.js";
 import { useAction } from "../ui/action.js";
@@ -60,8 +60,9 @@ export function MirrorSheet({ set, taken, onClose, onDone }: MirrorSheetProps): 
       <div class="dialog-body mirror-body">
         <Segmented label={t("flip")} value={flip} onChange={(id: Flip) => choose(id)}
           options={FLIPS.map(([id, label]) => [id, tw(label)])} />
-        <TextField label={t("new frame set")} title={t("the mirrored copy's name")} value={name}
-          onInput={(e) => type(e.currentTarget.value)} />
+        <Captioned label={t("new frame set")}>
+          <TextField bare label={t("new frame set")} title={t("the mirrored copy's name")} value={name}
+            onInput={(e) => type(e.currentTarget.value)} /></Captioned>
         {isClash && <Switch label={t("replace the set called {name}", { name: name.trim() })}
           title={t("the old set stays until the new one is complete")}
           checked={replace} onChange={(e) => setReplace((e.currentTarget as HTMLInputElement).checked)} />}
