@@ -1,15 +1,21 @@
-# Frame sets (the place)
+# Frame sets (in assets)
 
 ## Purpose
 See and manage the open game's frame sets, from its own folder and every footage folder it reads: how
-big a set is on disk, what was made from it, which catalog entries use it, and remove it. The
-build half still works on one open set ([build](build.md)); this is the overview beside it.
+big a set is on disk, what was made from it, which catalog entries use it, its versions, and remove it.
+The edit and sheet places work on one open set ([build](build.md)); this is the overview beside them.
 
 ## What the person sees
-- A **place** on the rail (*frame sets*, `panels/places.ts`), laid out as the assets are
-  (`panels/frame_sets.tsx`): the same toolbar, a grid of `ImageTile` cards, the key hints and a
-  `lib-drawer` for the one in focus. Loading keeps the head; with no sets at all only the empty
-  message shows.
+- The **frame sets** kind chip of [assets](assets.md) (build places rethink canvas 2026-11-17, K;
+  `stages/assets/sets_in_assets.tsx`), shown while the game has a set, its count the sets': under
+  the chips the sets are laid out as they were in the place of their own
+  (`stages/assets/frame_sets.tsx`, `inAssets`): the same toolbar, a grid of `ImageTile` cards, the
+  key hints and a `lib-drawer` for the one in focus. The old address `#/framesets` is respelt
+  `#/assets?state=all&kind=frameset` (`respellOld`), and the set bar's *manage sets…* opens it.
+  The **viewer** has the set's **versions** (`SetVersions`, `shared/frameset_versions.tsx`): a
+  card per version, newest first, the current one marked; a click plays that version's frames
+  (`/catalog/frameset/thumb?version=`), and on an older one *make v<n> the current* goes back to it
+  (`POST /framesets/versions/current`, a new version on top, the open project's stages told).
 - **Card**: the set's first frame, its name on a line of its own and `N frames · size` under it
   (so sets sharing a long prefix stay apart; the full name, the source and the set it was made
   from in the tooltip), a badge top right (`↩ <set>` when made from another, *folder* for an
@@ -94,7 +100,7 @@ project it goes straight to the folder (`services/set_admin.py`, which both shar
 `schemas/workbench-api/schema/`.
 
 ## Code map
-- `static/panels/frame_sets.tsx`, `static/shared/frameviewer.tsx`, `static/shared/removeset.tsx`,
+- `static/stages/assets/frame_sets.tsx`, `static/stages/assets/sets_in_assets.tsx`, `static/shared/frameset_versions.tsx`, `static/shared/frameviewer.tsx`, `static/shared/removeset.tsx`,
   `static/lib/api.ts` (`framesets`)
 - `services/set_admin.py` (footprint, size, remove for any folder; `project_root`, `remove_in` for a
   known project, which the disk place shares), `features/catalog/catalog_links.py`

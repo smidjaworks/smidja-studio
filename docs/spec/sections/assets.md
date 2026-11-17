@@ -22,7 +22,8 @@ step and the library place of before are this one place.
   place opens on what waits, else on what is kept. A dropped tile is dimmed; its ⋯ menu restores it.
 - **From disk** (`Chip`, after the kinds, with its count): what was imported, the search's
   `imported:yes`. It is there while anything was, or while it is on.
-- **Kind** (`ChipGroup`, `?kind=`), **pipelines** (`SelectBox multiple`, writes `pipeline:` terms,
+- **Kind** (`ChipGroup`, `?kind=`; *frame sets*, `kind=frameset`, shows the game's frame sets under
+  the chips instead of the assets, see [frame sets](framesets.md)), **pipelines** (`SelectBox multiple`, writes `pipeline:` terms,
   shown while more than one made what is listed), **search** (`AssetsSearch`, below), sort
   (*newest first*, *oldest first*, *starred first*; the server's fourth, `kept`, is the order kept in,
   which the pickers read and the place does not offer), tile size, layout. Review state,

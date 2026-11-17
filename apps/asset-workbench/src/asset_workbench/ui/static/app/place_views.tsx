@@ -12,7 +12,6 @@ import { GamePlace } from "../panels/game.js";
 import { LevelsPlace } from "../panels/level/levels.js";
 import { StoryPlace } from "../panels/story/story.js";
 import { BoardPlace, showOnBoard } from "../panels/board/board.js";
-import { FrameSetsPlace } from "../panels/frame_sets.js";
 import { RecipesPlace } from "../panels/recipes/recipes.js";
 import { GuideView } from "../panels/guide_place.js";
 import { ProjectsView } from "./step_views.js";
@@ -49,6 +48,7 @@ function AssetsPlaceView({ shell, gameLabel }: PlaceViewProps): JSX.Element {
       onCatalog={isPlace("catalog") ? actions.madeInCatalog : null}
       onRecipes={isPlace("recipes") ? () => actions.goPlace("recipes") : null}
       onToPrompts={(row) => { sendVariant(shell, row, true); }}
+      onOpenSet={(opened) => actions.openFrameSet(opened, null)}
       importing={{ kinds: kindsOn(settings), listFirst: !!settings?.import_list_first }} />
   );
 }
@@ -79,10 +79,6 @@ const PLACE_VIEWS: Record<string, PlaceViewDraw> = {
   board: BoardView,
   assets: AssetsPlaceView,
   prompts: ({ shell, gameLabel }) => <PromptsPlace key={"prompts:" + shell.core.asks.visit + ":" + shell.core.activeId} game={gameLabel} />,
-  framesets: ({ shell, gameLabel }) => (
-    <FrameSetsPlace game={gameLabel} version={shell.core.projects.version} onChanged={shell.core.projects.bump}
-      onOpenSet={(opened) => shell.actions.openFrameSet(opened, null)} onBack={() => shell.core.place.setPlace("projects")} />
-  ),
   recipes: ({ shell }) => (
     <RecipesPlace key={"recipes:" + shell.core.asks.visit + ":" + shell.core.activeId}
       onOpenTab={(id: string) => api.generate.openTab(id).then((answer) => { shell.core.place.setPlace("projects"); shell.generateTabs.takeTabs(answer, "prompts"); }).catch(shell.generateTabs.handleError)}

@@ -31,7 +31,7 @@ import { NO_FILTER } from "../../shared/filter_bar.js";
 import { MarksBulk } from "../../shared/marks.js";
 import { isPicture } from "../../shared/pipeline_kind.js";
 import { ReviewStage } from "../assets_review.js";
-import { GESTURES, PAGE, asNext } from "./assets_model.js";
+import { FRAME_SETS, GESTURES, PAGE, asNext } from "./assets_model.js";
 import { useAssetsList } from "./use_assets_list.js";
 import type { AssetsList } from "./use_assets_list.js";
 import { useViewer } from "./use_viewer.js";
@@ -41,6 +41,7 @@ import type { States } from "./use_states.js";
 import { useHandoffs } from "./use_handoffs.js";
 import type { AssetsWays, Handoffs } from "./use_handoffs.js";
 import { useAssetsGrid } from "./use_grid.js";
+import { SetsInAssets } from "./sets_in_assets.js";
 import { AssetsFacets, AssetsHead } from "./assets_facets.js";
 import { LaidTiles, tileOf } from "./assets_groups.js";
 import type { TileContext } from "./assets_groups.js";
@@ -91,8 +92,8 @@ export function AssetsView(props: AssetsViewProps): JSX.Element {
   return editing ? <PictureEditor id={editing} /> : <AssetsPlace {...props} />;
 }
 
-function AssetsPlace({ game, folder, tabNames = {}, workflows = [], onChanged, onBuilt, onCatalog, onToPrompts, onRecipes = null, importing: importWays }: AssetsViewProps): JSX.Element {
-  const ways: AssetsWays = { onBuilt, onCatalog, onToPrompts };
+function AssetsPlace({ game, folder, tabNames = {}, workflows = [], onChanged, onBuilt, onCatalog, onToPrompts, onOpenSet, onRecipes = null, importing: importWays }: AssetsViewProps): JSX.Element {
+  const ways: AssetsWays = { onBuilt, onCatalog, onToPrompts, onOpenSet };
   const list = useAssetsList(folder, onChanged);
   const viewer = useViewer(list);
   const states = useStates(list, viewer);
@@ -112,7 +113,9 @@ function AssetsPlace({ game, folder, tabNames = {}, workflows = [], onChanged, o
       {isCopying && <CopyFromGame kind="library" onCopied={() => { list.changed(); list.pages.reload(); }}
         onClose={() => setCopying(false)} />}
       <div class="stage-body">
-        <AssetsBody parts={parts} grid={grid} tile={tile} tabNames={tabNames} />
+        {list.address.kind === FRAME_SETS
+          ? <><AssetsFacets list={list} tabNames={tabNames} /><SetsInAssets game={game ?? null} onOpenSet={onOpenSet} onChanged={onChanged} /></>
+          : <AssetsBody parts={parts} grid={grid} tile={tile} tabNames={tabNames} />}
       </div>
       <AssetsDialogs list={list} states={states} handoffs={handoffs} ways={ways} />
       {viewer.open !== null && viewer.items.length > 0 && <AssetsViewer list={list} viewer={viewer} states={states} handoffs={handoffs} />}

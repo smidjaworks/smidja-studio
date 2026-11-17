@@ -6,32 +6,32 @@
 // and tiles are frame_sets_parts.tsx.
 
 import type { JSX } from "preact";
-import { useRef, useState } from "../vendor/hooks.module.js";
-import { useHashParam } from "../lib/route.js";
-import { gridActions, useGridCursor } from "../lib/gridcursor.js";
-import { defineKeys } from "../lib/keymap.js";
-import { useBanner } from "../ui/banner.js";
-import { KeyHints } from "../ui/key_hints.js";
-import { IconChecklist, IconChevronLeft, IconCopy, IconFilm, IconPencil } from "../ui/icons.js";
-import { FrameSetViewer } from "../shared/frameviewer.js";
-import { RemoveSheet } from "../shared/removeset.js";
-import { RenameSetDialog } from "../shared/renameset.js";
-import type { RenamedSet } from "../shared/renameset.js";
-import * as api from "../lib/api.js";
-import { TILE_SIZE_ACTIONS, tileClass, tileSizeActions, useTileSize } from "../shared/tilesize.js";
-import { useAnswer } from "../lib/hooks.js";
-import { EmptyState, Loading, NoMatch } from "../ui/empty.js";
-import { PageHead } from "../ui/page_head.js";
-import { toggled } from "../lib/collections.js";
-import { RemoveSelected, SelectionBar } from "../shared/selection_bar.js";
+import { useRef, useState } from "../../vendor/hooks.module.js";
+import { useHashParam } from "../../lib/route.js";
+import { gridActions, useGridCursor } from "../../lib/gridcursor.js";
+import { defineKeys } from "../../lib/keymap.js";
+import { useBanner } from "../../ui/banner.js";
+import { KeyHints } from "../../ui/key_hints.js";
+import { IconChecklist, IconChevronLeft, IconCopy, IconFilm, IconPencil } from "../../ui/icons.js";
+import { FrameSetViewer } from "../../shared/frameviewer.js";
+import { RemoveSheet } from "../../shared/removeset.js";
+import { RenameSetDialog } from "../../shared/renameset.js";
+import type { RenamedSet } from "../../shared/renameset.js";
+import * as api from "../../lib/api.js";
+import { TILE_SIZE_ACTIONS, tileClass, tileSizeActions, useTileSize } from "../../shared/tilesize.js";
+import { useAnswer } from "../../lib/hooks.js";
+import { EmptyState, Loading, NoMatch } from "../../ui/empty.js";
+import { PageHead } from "../../ui/page_head.js";
+import { toggled } from "../../lib/collections.js";
+import { RemoveSelected, SelectionBar } from "../../shared/selection_bar.js";
 import { countLine, filterTest, keyOf, listedSets, matchingSets, removable } from "./frame_sets_model.js";
 import type { ListedSet, RemovableSet, SetToRemove } from "./frame_sets_model.js";
 import { SetDrawer, SetTile, SetTools } from "./frame_sets_parts.js";
-import { assignRows, copyName, duplicateRow, renameRow, savedSheetOf, setMakeActions } from "../shared/set_make.js";
-import { AssignDialog } from "../shared/assign_dialog.js";
-import type { ItemAction } from "../shared/item_menu.js";
-import { MirrorSheet } from "../shared/mirror_sheet.js";
-import { t, tn, w } from "../lib/i18n.js";
+import { assignRows, copyName, duplicateRow, renameRow, savedSheetOf, setMakeActions } from "../../shared/set_make.js";
+import { AssignDialog } from "../../shared/assign_dialog.js";
+import type { ItemAction } from "../../shared/item_menu.js";
+import { MirrorSheet } from "../../shared/mirror_sheet.js";
+import { t, tn, w } from "../../lib/i18n.js";
 
 // The frame sets' keys (lib/keymap.js), under the grid, as in the library; a click opens the drawer.
 defineKeys("framesets", gridActions({
@@ -48,7 +48,9 @@ type FrameSetsPlaceProps = {
   version: number;
   onChanged: () => void;
   onOpenSet: (opened: OpenedSet) => void;
-  onBack: () => void;
+  onBack?: (() => void) | null;
+  // In assets, under its kind chips (board K): no head of its own, the tiles in the assets' body.
+  inAssets?: boolean;
 };
 
 // What the place holds: the overview, how it is narrowed, filtered, searched and ordered, and
@@ -246,7 +248,18 @@ function SetsBody({ game, state, actions, cursor, gridRef, bulkBar }: SetGridPro
   );
 }
 
-export function FrameSetsPlace({ game, version, onChanged, onOpenSet, onBack }: FrameSetsPlaceProps): JSX.Element {
+// The head of the place, left out in assets, whose own head says where the sets are.
+function SetsHead({ game, state, onBack }: { game: string | null; state: FrameSetsState; onBack?: (() => void) | null }): JSX.Element {
+  const { overview, all } = state;
+  return (
+    <PageHead title={t("frame sets")} hint={game ? t("the sets of {game}, from every source", { game }) : t("the sets of this game, from every source")}
+      count={overview !== null && countLine(all, state.projects, state.narrowed)}>
+      {onBack && overview && overview.active && overview.active.set && <button type="button" class="btn text small" onClick={onBack}><IconChevronLeft size="md" /> {t("back to {name}", { name: overview.active.set })}</button>}
+    </PageHead>
+  );
+}
+
+export function FrameSetsPlace({ game, version, onChanged, onOpenSet, onBack, inAssets = false }: FrameSetsPlaceProps): JSX.Element {
   const state = useFrameSets(version);
   const { overview, all, shown, focus, setFocus, selected, setSelected, removing, setRemoving, viewing, setViewing } = state;
   const actions = useSetActions(state, { onOpenSet, onChanged });
@@ -260,11 +273,8 @@ export function FrameSetsPlace({ game, version, onChanged, onOpenSet, onBack }: 
     <RemoveSelected count={chosen.length} onClick={() => actions.ask(chosen)} />
   </SelectionBar>;
   return (
-    <div class="stage library">
-      <PageHead title={t("frame sets")} hint={game ? t("the sets of {game}, from every source", { game }) : t("the sets of this game, from every source")}
-        count={overview !== null && countLine(all, state.projects, state.narrowed)}>
-        {overview && overview.active && overview.active.set && <button type="button" class="btn text small" onClick={onBack}><IconChevronLeft size="md" /> {t("back to {name}", { name: overview.active.set })}</button>}
-      </PageHead>
+    <div class={inAssets ? "assets-sets" : "stage library"}>
+      {!inAssets && <SetsHead game={game} state={state} onBack={onBack} />}
       <div class="lib-split">
         <div class="stage-body">
           <SetsBody game={game} state={state} actions={actions} cursor={cursor} gridRef={gridRef} bulkBar={bulkBar} />

@@ -92,17 +92,6 @@
     }
   },
   {
-    "id": "framesets",
-    "feature": "framesets",
-    "label": "frame sets",
-    "icon": "film",
-    "path": "#/framesets",
-    "title": "the open game's frame sets: sizes, what uses them, remove",
-    "guide": {
-      "page": "app-framesets"
-    }
-  },
-  {
     "id": "prompts",
     "feature": "prompts",
     "label": "prompts",

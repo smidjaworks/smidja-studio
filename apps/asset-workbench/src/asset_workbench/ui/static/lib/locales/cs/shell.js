@@ -23,7 +23,6 @@ export default {
   "a sprite sheet of frame sets, and the animations it carries": "sprite sheet ze sad snímků a animace, které nese",
   "frame sets laid over each other, made into a new set": "sady snímků položené přes sebe, z nichž vznikne nová sada",
   "frame sets": "sady snímků",
-  "the open game's frame sets: sizes, what uses them, remove": "sady snímků otevřené hry: velikosti, co je používá, odstranění",
   "assets folder": "složka podkladů",
   "import takes": "import bere",
   "this game: its name and sources": "tato hra: její název a zdroje",

@@ -2,7 +2,7 @@
 // 404s stay as they are:
 //
 //   #/projects[/<id>]/generate[/<step>]      #/projects[/<id>]/compose[/<step>]
-//   #/board   #/catalog[/<tab>]   #/assets   #/prompts   #/framesets   #/game[?tab=<tab>]   #/levels[?level=<area id>]
+//   #/board   #/catalog[/<tab>]   #/assets   #/prompts   #/game[?tab=<tab>]   #/levels[?level=<area id>]
 //   #/settings[/<section>]
 //
 // Settings is the app's own dialog, not a place of the rail (it is no item of nav.json): it opens
@@ -52,10 +52,16 @@ const partsOf = (path: string): string[] => path.replace(/^\/?/, "").split("/").
 
 // The library's old address, #/library[?…], is the assets on what is kept (which is what the
 // library was), and the gallery step's (…/generate/gallery[?image=…]) the assets on everything,
-// its open image the open item: spelt so in place, before anything reads the address.
+// its open image the open item: spelt so in place, before anything reads the address. The frame
+// sets place's, #/framesets, is the assets' *frame sets* chip (build places rethink canvas 2026-11-17).
 export function respellOld(): void {
   const { path, query } = splitHash(location.hash);
   const parts = partsOf(path);
+  if (parts.length === 1 && parts[0] === "framesets") {
+    history.replaceState(history.state, "", "#/assets?state=all&kind=frameset");
+    window.dispatchEvent(new Event(PARAMS_EVENT));
+    return;
+  }
   const isLibrary = parts.length === 1 && parts[0] === "library";
   const isGallery = parts[0] === "projects" && parts[parts.length - 1] === "gallery";
   if (!isLibrary && !isGallery) return;

@@ -2852,6 +2852,7 @@ span.fchip > button:focus-visible { outline: 2px solid var(--accent-info); outli
 .lib-kinds { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
 .lib-split { position: relative; flex: 1; min-height: 0; display: flex; overflow-x: clip; }
 .lib-split .stage-body { flex: 1; min-width: 0; overflow: auto; }
+.assets-sets { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .gallery-tile.focus { border-color: var(--accent-info); box-shadow: inset 0 0 0 1px var(--accent-info); }
 /* Focused and selected: the one edge thickens, as the gallery's cursor does on a selection. */
 .gallery-tile.focus.picked { box-shadow: inset 0 0 0 2px var(--accent-info); }

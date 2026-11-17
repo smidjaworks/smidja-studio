@@ -47,7 +47,6 @@ def test_headings_name_runs_in_the_rails_order():
         "sheet",
         "layers",
         "assets",
-        "framesets",
         "prompts",
         "catalog",
         "levels",

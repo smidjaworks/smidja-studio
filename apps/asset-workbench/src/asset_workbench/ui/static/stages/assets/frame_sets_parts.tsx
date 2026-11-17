@@ -2,25 +2,25 @@
 // over the grid, and one set's tile with its badge and menu.
 
 import type { JSX } from "preact";
-import { dayText } from "../lib/format.js";
-import { setHashParams } from "../lib/route.js";
-import { SelectBox as Dropdown } from "../ui/select.js";
-import { QueryInput } from "../ui/query_input.js";
-import { IconArrowRight, IconChecklist, IconExpand } from "../ui/icons.js";
-import { ItemMenu } from "../shared/item_menu.js";
-import type { ItemAction } from "../shared/item_menu.js";
-import { History } from "../shared/history.js";
-import { ImageTile } from "../shared/imagetile.js";
-import * as api from "../lib/api.js";
-import { ChipGroup } from "../ui/chip.js";
-import { Thumb } from "../shared/thumb.js";
-import { TileSize } from "../shared/tilesize.js";
-import type { TileSizeName } from "../shared/tilesize.js";
-import { EmptyState } from "../ui/empty.js";
-import { Drawer } from "../ui/drawer.js";
+import { dayText } from "../../lib/format.js";
+import { setHashParams } from "../../lib/route.js";
+import { SelectBox as Dropdown } from "../../ui/select.js";
+import { QueryInput } from "../../ui/query_input.js";
+import { IconArrowRight, IconChecklist, IconExpand } from "../../ui/icons.js";
+import { ItemMenu } from "../../shared/item_menu.js";
+import type { ItemAction } from "../../shared/item_menu.js";
+import { History } from "../../shared/history.js";
+import { ImageTile } from "../../shared/imagetile.js";
+import * as api from "../../lib/api.js";
+import { ChipGroup } from "../../ui/chip.js";
+import { Thumb } from "../../shared/thumb.js";
+import { TileSize } from "../../shared/tilesize.js";
+import type { TileSizeName } from "../../shared/tilesize.js";
+import { EmptyState } from "../../ui/empty.js";
+import { Drawer } from "../../ui/drawer.js";
 import { FILTERS, SORTS, countOf, keyOf, sizeLine } from "./frame_sets_model.js";
 import type { FrameSource, ListedSet } from "./frame_sets_model.js";
-import { t, tw } from "../lib/i18n.js";
+import { t, tw } from "../../lib/i18n.js";
 
 type SetDrawerProps = {
   set: ListedSet;

@@ -56,7 +56,6 @@ FEATURES = Registry(
         _place("sheet", "a sprite sheet of frame sets, and the animations it carries", locked=True),
         _place("layers", "frame sets laid over each other, made into a new set", locked=True),
         _place("assets", "what the game made and keeps", locked=True),
-        _place("framesets", "the open game's frame sets", label="frame sets", locked=True),
         _place("prompts", "the open game's saved prompts and styles", locked=True),
         _place("catalog", "what the game needs and which of it exists"),
         _place(

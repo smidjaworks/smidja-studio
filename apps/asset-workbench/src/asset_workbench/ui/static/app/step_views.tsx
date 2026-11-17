@@ -59,7 +59,7 @@ function BuildView({ shell, gameLabel, step }: BuildViewProps): JSX.Element {
         const next = BUILD_NAMES[BUILD_NAMES.indexOf(step) + 1];
         if (next) goStep(next);
       }}
-      onManage={() => core.place.setPlace("framesets")}
+      onManage={() => shell.actions.visitAssets({ state: "all", kind: "frameset" })}
       onFootage={core.activeId ? () => core.asks.setSourcesAsk({ adding: true }) : null}
       game={gameLabel}
       onNewSet={() => core.place.setLibraryOpen(true)}

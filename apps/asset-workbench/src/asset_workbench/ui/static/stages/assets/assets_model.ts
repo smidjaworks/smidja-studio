@@ -33,10 +33,14 @@ export const STATES: [StateId, string][] = [
   ["all", w("all")],
 ];
 export const STATE_TERM: Record<StateId, string> = { to_review: "state:review", kept: "state:kept", dropped: "state:dropped", all: "state:all" };
+export const FRAME_SETS = "frameset";
 export const KINDS = [
   { id: "all", label: w("all") },
   { id: "still", label: w("stills") },
   { id: "clip", label: w("clips"), ifAny: true },
+  // The game's frame sets (build places rethink canvas 2026-11-17, K): not assets of the list,
+  // the frame sets place's tiles under the chips (sets_in_assets.tsx).
+  { id: FRAME_SETS, label: w("frame sets"), ifAny: true },
   { id: "track", label: w("tracks"), ifAny: true },
   { id: "sheet", label: w("sheets"), ifAny: true },
   { id: "animation", label: w("animations"), ifAny: true },
