@@ -2,62 +2,22 @@
 // over the grid, and one set's tile with its badge and menu.
 
 import type { JSX } from "preact";
-import { dayText } from "../../lib/format.js";
 import { setHashParams } from "../../lib/route.js";
 import { SelectBox as Dropdown } from "../../ui/select.js";
 import { QueryInput } from "../../ui/query_input.js";
-import { IconArrowRight, IconChecklist, IconExpand } from "../../ui/icons.js";
+import { IconArrowRight, IconExpand } from "../../ui/icons.js";
 import { ItemMenu } from "../../shared/item_menu.js";
 import type { ItemAction } from "../../shared/item_menu.js";
-import { History } from "../../shared/history.js";
 import { ImageTile } from "../../shared/imagetile.js";
 import * as api from "../../lib/api.js";
 import { ChipGroup } from "../../ui/chip.js";
 import { Thumb } from "../../shared/thumb.js";
 import { TileSize } from "../../shared/tilesize.js";
 import type { TileSizeName } from "../../shared/tilesize.js";
-import { EmptyState } from "../../ui/empty.js";
-import { Drawer } from "../../ui/drawer.js";
-import { FILTERS, LAYOUTS, SORTS, countOf, keyOf, sizeLine } from "./frame_sets_model.js";
+import { FILTERS, LAYOUTS, SORTS, countOf, sizeLine } from "./frame_sets_model.js";
 import { Segmented } from "../../ui/toggles.js";
-import type { FrameSource, ListedSet } from "./frame_sets_model.js";
-import { t, tw } from "../../lib/i18n.js";
-
-type SetDrawerProps = {
-  set: ListedSet;
-  onClose: () => void;
-  onOpen: (set: ListedSet) => void;
-  onShow: (set: ListedSet) => void;
-  onRemove: (list: ListedSet[]) => void;
-  onRename: (set: ListedSet) => void;
-};
-
-// The right-hand drawer, headed as the library's: what the set is, then its history (which says
-// what it was made from), the catalog entries using it, and the ways on.
-export function SetDrawer({ set, onClose, onOpen, onShow, onRemove, onRename }: SetDrawerProps): JSX.Element {
-  return (
-    <Drawer className="lib-drawer" label={t("about this frame set")} scrim onClose={onClose}
-      lead={<Thumb item={{ kind: "frameset", ref: set.name, project: set.project_path }} lazy={false} />}
-      title={set.name} titleTip={set.path}
-      meta={[
-        <span class="mono">{sizeLine(set)}</span>,
-        `${set.project}${set.updated ? ` · ${dayText(set.updated)}` : ""}${set.external ? ` · ${t("a folder opened as it is")}` : ""}`,
-      ]}
-      foot={<div class="lib-drawer-actions">
-        {!set.external && <button class="btn text small remove" onClick={() => onRemove([set])}>{t("remove…")}</button>}
-        {!set.external && <button class="btn text small" onClick={() => onRename(set)}>{t("rename…")}</button>}
-        <button class="btn tonal small" onClick={() => onShow(set)}>{t("show frames")}</button>
-        <button class="btn filled small" onClick={() => onOpen(set)}>{t("open the set →")}</button>
-      </div>}>
-      {!set.external && <History key={keyOf(set)} kind="frameset" id={set.name} project={set.project_path}
-        empty={t("Not made from another set, and nothing has been made from it yet.")} />}
-      <div class="cap">{t("used by")}</div>
-      {set.used_by.length === 0
-        ? <EmptyState inline icon={IconChecklist} title={t("nothing links to this set")}>{t("A catalog slot that links it shows here.")}</EmptyState>
-        : <ul class="fs-used">{set.used_by.map((use) => <li key={use}>{use}</li>)}</ul>}
-    </Drawer>
-  );
-}
+import type { FrameSource, ListedSet, ListedSheet } from "./frame_sets_model.js";
+import { t, tn, tw } from "../../lib/i18n.js";
 
 type SetToolsProps = {
   game: string | null;
@@ -153,5 +113,19 @@ export function SetTile({ set, at, isCursor, isFocus, isSelected, onFocus, onSho
 ${set.project}${set.from ? ` · ${t("made from {name}", { name: set.from })}` : ""}`}>
         <span class="name">{set.name}</span><span class="mono lib-date">{sizeLine(set)}</span></span>}
       tools={menu} />
+  );
+}
+
+// A sheet under the sets of its source (the assets' *by source*): its picture, frames and
+// animations; a click opens it on the sheet place.
+export function SheetTile({ row, onOpen }: { row: ListedSheet; onOpen: (row: ListedSheet) => void }): JSX.Element {
+  const detail = row.packed
+    ? `${tn(row.frames, "{n} frame", "{n} frames")} · ${tn(row.animations, "{n} animation", "{n} animations")}`
+    : t("not packed yet");
+  return (
+    <ImageTile item={{ prompt: row.name }} src={row.packed ? api.framesets.sheetThumbUrl(row.project_path, row.name, 320) : ""}
+      badge={<span class="kind-badge fs-badge fs-sheet">{t("sheet")}</span>} className="static fs-sheet-tile"
+      onClick={() => onOpen(row)} openLabel={t("open on the sheet place")} openTitle={t("open on the sheet place")} onOpen={() => onOpen(row)}
+      caption={<span class="fs-cap" title={row.sets.join(", ")}><b>{row.name}</b><span class="hint">{detail}</span></span>} />
   );
 }

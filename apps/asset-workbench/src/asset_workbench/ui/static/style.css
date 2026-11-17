@@ -5531,3 +5531,14 @@ label.knob-row input[type="range"] { width: 100%; min-width: 0; height: 16px; ma
   font-size: 11px; color: var(--text-secondary); }
 /* What a character's picture makes too: under the colour work, apart from it by a hairline. */
 .rcp-keep { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; padding-top: 10px; border-top: 1px solid var(--border-subtle); }
+/* A frame set opened in place under its row (build places rethink canvas 2026-11-17, O). */
+.fs-band { grid-column: 1 / -1; display: flex; gap: 16px; padding: 12px; border: 1px solid var(--accent-brand); border-radius: var(--radius-md); background: var(--bg-panel-raised); min-width: 0; }
+.fs-band-play { flex: none; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.fs-band-img { width: 200px; height: 200px; object-fit: contain; background: var(--bg-panel); border-radius: var(--radius-sm); image-rendering: pixelated; }
+.fs-band-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.fs-band-versions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.fs-band-strip { padding: 4px 0; }
+.fs-band-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+@media (max-width: 640px) { .fs-band { flex-direction: column; } .fs-band-img { width: 100%; } }
+.gallery-tile .kind-badge.fs-sheet { color: var(--accent-info); }
+.fs-also-on { margin: 4px 0 0; }

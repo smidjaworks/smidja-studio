@@ -69,7 +69,25 @@ export function countLine(all: ListedSet[], projects: FrameSource[], narrowed: F
 // The layouts of the sets (build places rethink canvas 2026-11-17, B): one grid, or by source.
 export const LAYOUTS: [string, string][] = [["grid", w("grid")], ["source", w("by source")]];
 
-export type SourceGroup = { key: string; label: string; sets: ListedSet[] };
+// A sheet of the game's, with the folder of the project it is in.
+export type ListedSheet = Schema<"SheetRow"> & { project_path: string };
+// `sheets` are packed from a set of the group; `alsoOn` hold one of its sets but are packed from
+// another group's (a sheet holding two sets shows under the first, and is named under the others).
+export type SourceGroup = { key: string; label: string; sets: ListedSet[]; sheets: ListedSheet[]; alsoOn: ListedSheet[] };
+
+export const listedSheets = (projects: FrameSource[], narrowed: FrameSource | null): ListedSheet[] =>
+  projects.filter((source) => !narrowed || source === narrowed)
+    .flatMap((source) => (source.sheets || []).map((row) => ({ ...row, project_path: source.path })));
+
+function withSheets(group: SourceGroup, sheets: ListedSheet[]): SourceGroup {
+  const names = new Set(group.sets.map((set) => set.name));
+  const here = sheets.filter((row) => row.project_path === group.sets[0].project_path);
+  return {
+    ...group,
+    sheets: here.filter((row) => names.has(row.set)),
+    alsoOn: here.filter((row) => !names.has(row.set) && row.sets.some((name) => names.has(name))),
+  };
+}
 
 // The set a chain of "made from" starts at, among the sets listed (itself when its parent is not).
 function rootOf(set: ListedSet, byName: Map<string, ListedSet>): ListedSet {
@@ -85,16 +103,16 @@ function rootOf(set: ListedSet, byName: Map<string, ListedSet>): ListedSet {
 // The sets shown, grouped by what they came from: the clip or folder the first of their chain was
 // taken from (`origin`), else that first set itself. In the order the groups first appear; in a
 // group, the first of the chain first.
-export function sourceGroups(shown: ListedSet[], all: ListedSet[]): SourceGroup[] {
+export function sourceGroups(shown: ListedSet[], all: ListedSet[], sheets: ListedSheet[] = []): SourceGroup[] {
   const byName = new Map(all.map((set) => [set.name, set]));
   const groups = new Map<string, SourceGroup>();
   for (const set of shown) {
     const root = rootOf(set, byName);
     const key = root.origin ? `origin:${root.origin}` : `set:${root.name}`;
-    const group = groups.get(key) ?? { key, label: root.origin || root.name, sets: [] };
+    const group = groups.get(key) ?? { key, label: root.origin || root.name, sets: [], sheets: [], alsoOn: [] };
     groups.set(key, group);
     if (set === root) group.sets.unshift(set);
     else group.sets.push(set);
   }
-  return [...groups.values()];
+  return [...groups.values()].map((group) => withSheets(group, sheets));
 }

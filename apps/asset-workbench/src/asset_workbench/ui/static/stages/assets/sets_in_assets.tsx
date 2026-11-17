@@ -14,7 +14,7 @@ export function useSetCount(): number {
   return answer ? answer.projects.reduce((sum, project) => sum + project.sets.length, 0) : 0;
 }
 
-export type OpenedSet = { project_path: string; set: string };
+export type OpenedSet = { project_path: string; set: string; sheet?: string };
 type SetsInAssetsProps = { game: string | null; onOpenSet?: ((opened: OpenedSet) => void) | null; onChanged?: (() => void) | null };
 
 export function SetsInAssets({ game, onOpenSet, onChanged }: SetsInAssetsProps): JSX.Element {

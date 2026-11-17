@@ -34,7 +34,7 @@ export type AssetsWays = {
   // "more like this": the prompt, and the picture when it is one, handed to the prompts step.
   onToPrompts?: ((row: MoreLike) => void) | null;
   // A frame set of the *frame sets* chip opened in edit.
-  onOpenSet?: ((opened: { project_path: string; set: string }) => void) | null;
+  onOpenSet?: ((opened: { project_path: string; set: string; sheet?: string }) => void) | null;
 };
 
 // The dialogs open, by the rows they were opened for.
