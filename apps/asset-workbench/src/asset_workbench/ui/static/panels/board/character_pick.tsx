@@ -8,7 +8,6 @@
 
 import type { JSX } from "preact";
 import { useEffect, useState } from "../../vendor/hooks.module.js";
-import * as api from "../../lib/api.js";
 import { t, tn } from "../../lib/i18n.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { EmptyState, GoTo, Loading, NoMatch } from "../../ui/empty.js";
@@ -17,19 +16,18 @@ import { Sprite, usePlayback } from "../../shared/anim_play.js";
 import type { Clock } from "../../shared/anim_play.js";
 import { Portrait } from "./character.js";
 import { CARD_W, cardHeight, cardsOf, createCharacter, madeOf, reelOf } from "./cast.js";
-import type { CatalogData, Character, Coverage, ReelSlot } from "./cast.js";
+import type { Cast, CatalogData, Character, Coverage, ReelSlot } from "./cast.js";
 import type { AddDialogProps } from "./kinds.js";
 
 type Read = { data: CatalogData; matrix: Coverage };
 
-// The catalog and its coverage, read as the dialog opens: null while read, false when it cannot be.
-function useCatalogRead(): Read | null | false {
-  const [read, setRead] = useState<Read | null | false>(null);
-  useEffect(() => {
-    Promise.all([api.catalog.read(), api.catalog.coverage()])
-      .then(([data, matrix]) => setRead({ data, matrix })).catch(() => setRead(false));
-  }, []);
-  return read;
+// The board's catalog (cast.ts), read again as the dialog opens: what the board holds meanwhile,
+// null while nothing is read, false when it cannot be. The board's cards follow the same read.
+function useCatalogRead(cast: Cast): Read | null | false {
+  const [isFailed, setFailed] = useState(false);
+  useEffect(() => { cast.reload().then((isRead) => setFailed(!isRead)); }, []);
+  if (cast.data && cast.matrix) return { data: cast.data, matrix: cast.matrix };
+  return isFailed ? false : null;
 }
 
 // "player · 2 of 3 made", or "player · nothing made".
@@ -105,8 +103,8 @@ function CastGrid({ read, query, there, picked, onPick, onPut, onClear }: GridPr
 const freeOf = (read: Read, query: string, there: ReadonlySet<string>): Character[] =>
   read.data.characters.filter((character) => matches(character, query) && !there.has(character.id));
 
-export function CharacterAddDialog({ at, things, onPut, onClose }: AddDialogProps): JSX.Element {
-  const read = useCatalogRead();
+export function CharacterAddDialog({ at, things, cast, onPut, onClose }: AddDialogProps): JSX.Element {
+  const read = useCatalogRead(cast);
   const [search, setSearch] = useState("");
   const [picked, setPicked] = useState<string | null>(null);
   const query = search.trim().toLowerCase();

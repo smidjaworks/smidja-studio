@@ -151,7 +151,7 @@ export function BoardDialogs({ board, actions, doc }: PartProps): JSX.Element {
       <BoardExport board={board} actions={actions} doc={doc} />
       {asking?.what === "send" && <SendDialog list={props.list} count={carried(doc.items, asking.ids).size} copy={asking.copy}
         onPick={(target) => others.send(target, asking.ids, asking.copy)} onClose={() => others.setAsking(null)} />}
-      {picking && Picker && <Picker at={picking.at} things={doc.items} onClose={() => setPicking(null)}
+      {picking && Picker && <Picker at={picking.at} things={doc.items} cast={board.cast} onClose={() => setPicking(null)}
         onPut={(item) => { edits.add(item, picking.isFree ? { near: picking.at } : {}); setPicking(null); }} />}
     </>
   );
