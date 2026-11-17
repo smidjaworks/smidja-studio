@@ -8,10 +8,10 @@ from sprite_workbench.web.errors import Missing
 
 from ....agent_tools import Answer, Caller
 from ....board_shapes import CharacterItem
-from ..board_characters import Character, Linked
+from ..board_characters import Character, Linked, named
 from .opened import new_id, opened
 from .tools import add
-from .workbench import boards_of
+from .workbench import Live, Scratch, boards_of
 
 # A card as the page puts one on (cast.ts, CARD): its head and its reel.
 CARD_W, CARD_H = 300, 176
@@ -26,7 +26,10 @@ def _picture(what: str, linked: Linked) -> str:
 
 def _lines(character: Character) -> list[str]:
     """A character as lines a model reads: who it is, then each picture it has."""
-    head = f'character {character["id"]} "{character["name"]}" ({character["role"]})'
+    kind = character["role"]
+    if "variation_of" in character:
+        kind += f", a variation of {character['variation_of']}"
+    head = f'character {character["id"]} "{character["name"]}" ({kind})'
     about = character.get("description")
     lines = [head + (f": {about}" if about else "")]
     if "portrait" in character:
@@ -45,15 +48,22 @@ def list_characters(args: dict, caller: Caller) -> Answer:
     return Answer({"characters": rows}, text=text or "the catalog has no characters")
 
 
-def add_character(args: dict, caller: Caller) -> Answer:
-    target = boards_of(caller)
-    found = next((row for row in target.characters() if row["id"] == args["character_id"]), None)
+def character_named(boards: Live | Scratch, said: str) -> Character:
+    """The catalog character ``said`` names (its id or its name, ``board_characters.named``);
+    refused, naming ``list_characters``, when the catalog has none."""
+    found = named(boards.characters(), said)
     if found is None:
         raise Missing(
             "agent.character.missing",
             "no character {id} in the catalog; list_characters names them",
-            id=args["character_id"],
+            id=said,
         )
+    return found
+
+
+def add_character(args: dict, caller: Caller) -> Answer:
+    target = boards_of(caller)
+    found = character_named(target, args["character"])
     board = opened(target, args.get("board"))
     item: CharacterItem = {
         "id": new_id(board),
@@ -72,9 +82,14 @@ def add_character(args: dict, caller: Caller) -> Answer:
 TIES = "relate_characters"
 
 
-def _tie_fields(args: dict) -> dict[str, object]:
-    """The tool's words as the catalog's: ``from`` and ``to`` are the ends, ``both_ways`` mutual."""
-    fields: dict[str, object] = {"from_id": args["from"], "to_id": args["to"], "kind": args["kind"]}
+def _tie_fields(boards: Live | Scratch, args: dict) -> dict[str, object]:
+    """The tool's words as the catalog's: ``from`` and ``to`` are the ends (an id or a name),
+    ``both_ways`` mutual."""
+    fields: dict[str, object] = {
+        "from_id": character_named(boards, args["from"])["id"],
+        "to_id": character_named(boards, args["to"])["id"],
+        "kind": args["kind"],
+    }
     for said, kept in (("label", "label"), ("both_ways", "mutual"), ("note", "note")):
         if said in args:
             fields[kept] = args[said]
@@ -83,7 +98,8 @@ def _tie_fields(args: dict) -> dict[str, object]:
 
 def relate_characters(args: dict, caller: Caller) -> Answer:
     """Tie two catalog characters (``from`` is ``to``'s ``label``), or change their tie."""
-    tie = boards_of(caller).relate_characters(_tie_fields(args))
+    boards = boards_of(caller)
+    tie = boards.relate_characters(_tie_fields(boards, args))
     way = "both ways" if tie["both_ways"] else "one way"
     said = "changed" if tie["changed"] else "made"
     reads = f'{tie["from"]} is {tie["to"]}\'s "{tie["label"]}"'
