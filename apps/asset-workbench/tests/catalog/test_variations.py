@@ -525,3 +525,14 @@ def test_give_item_puts_an_item_on_a_variation_made_for_it(workbench):
         {"character": "nobody", "slot": "head", "item": "Cloak"},
     )
     assert status == 404 and missing["code"] == "look.not_found"
+
+
+def test_a_recolour_variation_kept_under_its_old_name_is_answered_by_that_name(catalog):
+    from asset_workbench.features.catalog.variants import make_variant
+
+    character, _, _ = fox(catalog)
+    old = catalog.save_character({"name": "Snow Fox · ice", "variant_of": character})["id"]
+
+    made = make_variant(catalog, character, "ice", "/game", {})
+
+    assert (made["id"], made["name"]) == (old, "Snow Fox · ice")

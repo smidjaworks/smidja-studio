@@ -21,6 +21,7 @@ from .db import (
     Area,
     Background,
     Character,
+    CharacterItem,
     CharacterRelation,
     CharacterSound,
     DialogLine,
@@ -93,6 +94,10 @@ def _character(session: Session, character: Character) -> Removal:
             [
                 ("animations", len(slots)),
                 ("scenes", _rows(session, Scene, col(Scene.character_id) == character.id)),
+                (
+                    "items",
+                    _rows(session, CharacterItem, col(CharacterItem.character_id) == character.id),
+                ),
                 (
                     "sounds",
                     _rows(

@@ -2080,6 +2080,7 @@ RemovalCount:
       enum:
         - animations
         - scenes
+        - items
         - sounds
         - relations
         - variants
