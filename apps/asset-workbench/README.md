@@ -92,20 +92,25 @@ Closing a tab forgets the project from the tabs, never its folder.
 
 The project tabs run across the window under the title bar. Below them, a rail down the left
 edge picks the **place**, in three groups. *Make*: the **board** of the game's ideas,
-**recipes**, then **generate** (pipeline, prompts, render) and **compose** (pick, edit, sheet,
-scene), the open project's steps in two halves. *Kept*: the **assets** (renders to review, kept
-pictures, sheets and animations), **frame sets** and **prompts**. *Plan*: the **catalog**, its
-**levels**, the **story** and the **game** itself (disk, pipelines, footage sources). The rail is
-`ui/static/lib/nav.json`. Generate ends on an **on to compose** button, and compose
-shows how many frame sets wait for a pick. The open project's tab and its history button stay lit
-in every place; choosing another tab keeps the place.
+**recipes**, then **generate** (pipeline, prompts, render) and the frame places: **edit** (a
+frame set's frames by hand, and picking again from its set menu; every save a version),
+**sheet** (a sprite sheet and the animations it carries) and **layers** (frame sets laid over
+each other, made into a new set). *Kept*: the **assets** (renders to review, kept pictures,
+sheets, animations and, behind their *frame sets* chip, the game's frame sets) and **prompts**.
+*Plan*: the **catalog**, its **levels**, the **story** and the **game** itself (disk, pipelines,
+footage sources). The rail is `ui/static/lib/nav.json`; the specs say what each place does
+([docs/spec/sections](../../docs/spec/sections/README.md), [shell](../../docs/spec/sections/shell.md)).
+Generate ends on a **review N in assets →** button; going on from a render to its frames is the
+assets' **build sprites →**, and edit shows how many frame sets wait for a pick. The open
+project's tab and its history button stay lit in every place; choosing another tab keeps the
+place.
 
 A project is a **game**: its folder is the main one, and it can read frames from **footage
 folders** too (the tab's ▾ › **sources…**, or **+ add footage…** at the end of the set bar's
 dropdown); a footage folder opens as a frame set named after it and nothing is copied. Every place
-belongs to the open game: its library, prompts, frame sets, disk and catalog are its own, kept in
+belongs to the open game: its assets, prompts, frame sets, disk and catalog are its own, kept in
 `<game>/.asset-workbench/catalog.sqlite3`. With no game open there is no rail, only the landing page
-of your games. The library and prompts places have **copy from another game…** to bring pictures or
+of your games. The assets and prompts places have **copy from another game…** to bring pictures or
 prompts across. A workbench from before games offers once to **merge** its shared catalog: each
 project becomes a game or footage of the game whose folder holds it; the home catalog is backed up
 first and kept.
@@ -115,21 +120,25 @@ The address follows the page, so a reload, Back or a pasted link lands where you
 | Address                                                 | Page                                      |
 | ------------------------------------------------------- | ----------------------------------------- |
 | `#/projects/<id>/generate/<step>`                       | a step of generate (`render` and so on)   |
-| `#/projects/<id>/compose/<step>`                        | a step of compose (`pick` ... `scene`)    |
+| `#/projects/<id>/edit/<step>`                           | the edit place (`edit`, or `pick`)        |
+| `#/projects/<id>/sheet/pack`                            | the sheet place                           |
+| `#/projects/<id>/layers/scene`                          | the layers place                          |
 | `#/catalog/<tab>`                                       | the catalog, on a tab                     |
 | `#/assets?state=&kind=&q=&sort=&item=<id>`              | the assets, filtered, with an item open   |
 | `#/prompts`                                             | the prompts place                         |
 | `#/board`                                               | the board                                 |
-| `#/framesets`                                           | the frame sets place                      |
 | `#/levels?level=<area id>`                              | the levels place, on a level              |
 | `#/game?tab=<tab>`                                      | the game place, on a tab (`#/disk` too)   |
+| `#/settings/<section>`                                  | the settings dialog, on a section         |
 
 The older forms without `<id>` open the active project, an unknown `<id>` is ignored, and `?stage=<step>`
 still works as a way in. `#/projects/<id>/workflow/<step>` from before generate and compose opens the
-same step. A link from when the catalog was a project's view (`#/projects/<id>/catalog/<tab>`)
-opens the catalog on that tab. `#/library` and the gallery step
-(`#/projects/<id>/generate/gallery`) are only aliases now: they open the assets, on what is kept
-and on everything. Opening an image pushes a history entry (Back closes it); typing in a filter does not.
+same step, and `#/projects/<id>/compose/<step>`, from when one place held every frames step, opens
+that step's place (edit when it names none). A link from when the catalog was a project's view
+(`#/projects/<id>/catalog/<tab>`) opens the catalog on that tab. `#/library`, the gallery step
+(`#/projects/<id>/generate/gallery`) and `#/framesets` are only respelt now: they open the assets,
+on what is kept, on everything, and on the *frame sets* chip. Opening an image pushes a history
+entry (Back closes it); typing in a filter does not.
 
 ## The four stages
 
@@ -585,8 +594,9 @@ rather than failing the rest. Marks are stored with the render in `.asset-workbe
 travel into the library entry when you save, and can be changed there too. Library
 entries saved before this simply read as unmarked.
 
-The **library** place on the rail opens every image saved in the open game, as a
-page of its own; pick **generate** or **compose** on the rail to go back. A search box
+The **assets** place on the rail (the library, as the code and routes still call it) opens
+every image saved in the open game, as a page of its own; pick **generate** or a frame place on
+the rail to go back. A search box
 matches prompts, tags and project names (`project:` too); a sort (newest, oldest,
 starred first) narrows the list;
 a **file missing** toggle appears only when a saved file is no longer on disk, and
@@ -597,16 +607,23 @@ a link to it, and the history rail's kept rows open it.
 Pipeline leaves only its choice (`pipeline.json`); the last three leave the rest
 (`.asset-workbench/`, `renders/`, and the library index).
 
-### The build half
+### The frame places
 
-Renders become sprites without leaving the project. The steps are two places on the
-rail: **generate** (pipeline, prompts, render, gallery) and **compose** (pick, edit, sheet,
-scene). The build steps are sprite-workbench's own
-pages, mounted in this one. They need a frame set, but not the make half: with
-none, each opens a start page with three doors (see **Import frames** below).
-The set bar over them names the open set. **+ import…** brings frames in from outside (the
-same three doors); **this set ▾** acts on the open one: **duplicate**, **mirrored copy…** and
-**remove set…**.
+Renders become sprites without leaving the project. After **generate** (pipeline, prompts,
+render) come the frame places on the rail: **edit** (with **pick**, reached from the set bar's
+**this set ▾ › pick again…** or a clip's **pick frames from…**), **sheet** and **layers**
+([build](../../docs/spec/sections/build.md)). Their pages are sprite-workbench's stages,
+mounted in this one. They need a frame set, but not generate: with none, each opens a start
+page with three doors (see **Import frames** below). The set bar over them names the open set.
+**+ import…** brings frames in from outside (the same three doors); **this set ▾** acts on the
+open one: **duplicate**, **mirrored copy…**, **rename set…**, **manage sets…** (the assets'
+*frame sets* chip) and **remove set…**.
+
+A set's frames have **versions** ([ADR 0004](../../docs/adr/0004-frame-set-versions.md)): v1
+is the set's own folder, and every pick save, edit save and going back makes the next version,
+a folder under `<output root>/versions/<set>/` that is never written again. Sheet and layers
+read the current version; edit works on the one it started from. The frame set viewer in assets
+lists them and makes an older one the current again.
 Edit also sets the size the cutouts are saved at: a pixel-art size (256 to 16, or typed
 in), or **art**, the size the art was painted at. The whole set shares one size, snapped to
 its painted grid and trimmed to the sprite, and **saved size** shows a frame as it will be
@@ -645,7 +662,7 @@ came from in `frameset.json` (`source`), and each frame has no render id.
 **Duplicate and remove.** **this set ▾** → **duplicate** copies the open set unchanged as
 `<set>-copy` (or `-copy-2`, the first name free) and opens it; the manifest's `source` is
 `{"kind": "copy", "set": ...}` (`POST /build/frames/duplicate`). **remove set…** asks first,
-with the counts of what goes: the frames, and the picks, cutouts, sprite sheet and animation
+with the counts of what goes: the frames, and the versions, cutouts, sprite sheet and animation
 built from them (`GET /build/frames/footprint?name=`). Sheets and animations already saved to
 the library stay, and so do sets made from this one; their **↩ from** button goes away.
 `DELETE /build/frames/sets/<name>` does it, and the newest set left opens. A folder of frames
@@ -655,7 +672,7 @@ opened as it is can be mirrored but not copied or removed: it is yours, not the 
 as a set of its own (`<set>-left` by default): left to right for a walk facing the other way,
 or upside down. Each frame keeps what it recorded (render, seed, prompt, marks) and names the
 frame it mirrors (`mirrored_from`); the manifest's `source` says which set it came from. The
-copy opens, with picks, cutouts and sheets of its own, and the name, add and replace rules
+copy opens, with versions, cutouts and sheets of its own, and the name, add and replace rules
 are the same as for any set (`POST /build/frames/mirror` with `name`, `flip`, `mode`, and
 `source` to mirror a set other than the open one).
 
@@ -696,32 +713,13 @@ the seam after its last tile, and a card shows the two frames with **show the se
 (stand on the last frame, so ▶ is the jump), **play there and back** (turns boomerang on)
 and **it is fine**.
 
-**Compose** is the step after animate, and animate itself stays the plain animation of one set.
-Compose attaches the project's other frame sets to the open one, a sword to a deer's hand, and
-saves what they make together. A layer rides a **point** of the base, the `hand` that edit's
-anchors tool placed on each frame, by its own **grip** (its pivot, or a point of its own). Its
-frames line up with the base's by **fit** (spread over them), **runs** (it cycles on its own, and
-the file is as long as it takes to line up again), **once** (from a position, then rests) or
-**pin** (each position names the frame it shows). Drag the layer on the frame in view (or turn
-it with the turn tool) and that frame is **moved**: a key; arrows nudge, shift 5 px, **Del**
-follows the hand again, **ctrl+d** copies the previous frame's placement, and **apply to** says
-whether a change reaches this frame, the ones from here on or all of them. A frame between two
-keys is worked out (hold, linear or ease). The timeline has a column for each composed position:
-the base's frame, the layer's, where it was moved and whether it is in front of the base or
-behind it on that frame. A base frame without the point holds the layer where it was, works it
-out from the frames either side, or hides it, and a note says which frames. **save composed
-animation** writes `anims/<set>-compose.<gif|png|webp>` and `<set>-compose.layers.json` beside
-it, the layers and their keys for an engine that puts them together itself. The layers are kept
-in `<output root>/compose/<set>.json`.
-
-**Adding a layer** opens a drawer beside the layers: **gallery** (the project's renders and the
-library, several to pick, numbered in the order picked: one layer with those pictures as its
-frames), **frame sets** (each set with its first frame; click a frame to start the layer's window
-there, shift-click to end it) and **file** (pictures from disk). **ride** chooses the point. Dropping
-picture files on the preview adds a layer from them at once. Pictures are copied into
-`<output root>/compose/<set>-images/<name>/`, so a layer from the gallery outlives the gallery.
-A layer can use only a window of its set's frames (the same strip in the inspector), be
-**replaced** by other pictures keeping its point and keys, or **duplicated** with its keys.
+**Layers** lays the project's other frame sets over an animation of the open set's sheet, a
+sword on a deer's hand: each layer rides a point edit's anchors tool placed, keyed where it was
+moved by hand, its frames lined up with the base's. Its way out is **make a set of it…**: every
+composed position drawn into a new frame set, which opens in edit
+(`POST /build/layers/make-set`). It no longer saves a composed animation file, and scenes are no
+longer made from layers. The [compose spec](../../docs/spec/sections/compose.md) has the
+document, the modes and the keys.
 
 **Play from the sheet** on pack: **play** beside the preview animates the packed sheet itself,
 each frame cut from it at the box the atlas gives and put back at its offset (as an engine
@@ -744,7 +742,7 @@ knobs shows just those, each with what differs, **it is fine** and **unpick it**
 reply not in the format asked for is refused, not guessed at. `POST /build/likeness`
 takes `indices` and `workflow`, both optional; the check is recorded in the activity log.
 
-**The library** holds every kind: stills, clips, tracks, sheets and animations, with a filter and
+**The assets** hold every kind: stills, clips, tracks, sheets and animations, with a filter and
 a badge for each. Click a tile to see how it was made, with **open the frame set** and
 **the renders** to go back to the project that made it. Tags and stars set on the renders
 carry onto a sheet or animation built from them. A kept still keeps its render's settings,
@@ -778,7 +776,8 @@ Under the page: `POST /build/frames/build` makes a set from renders,
 lists videos for it), `/build/frames/open`
 switches, `GET /build/state.json` is what the pages are mounted with, and
 sprite-workbench's own routers answer under `/build/pick/*`, `/build/edit/*`,
-`/build/pack/*`, `/build/animate/*` and `/build/compose/*`. Its page code is served from its own package
+`/build/pack/*`, `/build/animate/*`, `/build/compose/*` and the set's versions
+(`/build/versions.json`, `/build/versions/{n}/current`). Its page code is served from its own package
 under `/build-ui/`; the few modules that must be one instance with this page's
 (Preact, htm, the banner) are mapped onto this page's copies by the import map in
 `index.html`, and its stylesheet is served scoped to the build pages
@@ -1051,7 +1050,7 @@ layers that import one way, `lib/` (html, hooks, the server client), `ui/` (gene
 icons, the banner), `state/` (the job provider), `shared/` (lightbox, marks, job panel and
 the build hand-off, used by more than one stage), `stages/` (one per step; `stages/build/`
 holds the build pages' shell, `stages/catalog/` the catalog's tabs) and `panels/` (activity, settings, the log, ctrl+K, and the
-places that are not steps: board, frame sets, library, prompts, levels, game), under `app.tsx` and its `app/`.
+places that are not steps: board, assets, prompts, catalog, levels, story, game), under `app.tsx` and its `app/`.
 [`spec/preact-structure.md`](../../docs/spec/preact-structure.md) explains the layout and where a
 new file goes; `tests/ui/test_ui_layers.py` fails on an import that points the wrong way.
 [`spec/ui-components.md`](../../docs/spec/ui-components.md) says which shared component a control
