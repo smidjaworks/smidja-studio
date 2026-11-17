@@ -76,3 +76,6 @@ export function RenameSetDialog({ set, onClose, onDone }: RenameSetDialogProps):
     </NameDialog>
   );
 }
+
+// What a host says once a set is renamed.
+export const renamedLine = (renamed: RenamedSet): string => t("renamed {was} to {name}", { was: renamed.was, name: renamed.name });

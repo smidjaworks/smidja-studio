@@ -55,10 +55,26 @@ export function copyName(set: string, taken: ReadonlyArray<string>): string {
 }
 
 // The newest sheet saved from `set` that assets still hold, which "assign to catalog…" offers.
-export function savedSheetOf(set: string, kind = "sheet"): Promise<Schema<"LibraryEntry"> | undefined> {
+function savedSheetOf(set: string, kind: string): Promise<Schema<"LibraryEntry"> | undefined> {
   return api.library.list().then((answer) => answer.entries
     .filter((entry) => entry.kind === kind && entry.exists !== false && (entry.provenance || {}).set === set)
     .sort((a, b) => String(b.created).localeCompare(String(a.created)))[0]);
+}
+
+// "duplicate": an unchanged copy of `set`, named after it and the first free number among `taken`.
+// Answers what the host says once it is made; the host reads its list again.
+export function duplicateSet(set: string, taken: ReadonlyArray<string>): Promise<string> {
+  return api.build.duplicate({ name: copyName(set, taken), source: set })
+    .then((built) => t("made {name}: a copy of {from}; {from} is unchanged", { name: built.name, from: set }));
+}
+
+// "assign to catalog…": the saved sheet (or animation, `kind`) the assign dialog opens on, or,
+// when assets hold none from `set`, the line that says so.
+export type SavedSheet = { saved: Schema<"LibraryEntry"> } | { saved: null; missing: string };
+
+export function assignSavedSheet(set: string, kind = "sheet"): Promise<SavedSheet> {
+  return savedSheetOf(set, kind).then((saved): SavedSheet => (saved ? { saved }
+    : { saved: null, missing: t("save the sheet first: nothing from {set} is in assets yet", { set }) }));
 }
 
 // A set as its rows read it, and what the place does for them: `onMirror` opens its mirror sheet,

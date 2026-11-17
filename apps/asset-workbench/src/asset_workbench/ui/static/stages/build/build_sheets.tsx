@@ -3,16 +3,16 @@
 
 import type { JSX } from "preact";
 import { ImportSheet } from "./framesource.js";
-import { MirrorSheet } from "../../shared/mirror_sheet.js";
-import { RemoveSheet } from "../../shared/removeset.js";
-import { RenameSetDialog } from "../../shared/renameset.js";
-import { AssignDialog } from "../../shared/assign_dialog.js";
+import { MirrorSheet, mirroredLine } from "../../shared/mirror_sheet.js";
+import { RemoveSheet, removedLine } from "../../shared/removeset.js";
+import { RenameSetDialog, renamedLine } from "../../shared/renameset.js";
+import { AssignDialog, assignedLine } from "../../shared/assign_dialog.js";
 import { plural } from "../../lib/format.js";
 import { EmptyState } from "../../ui/empty.js";
 import { IconFilm } from "../../ui/icons.js";
 import type { BuildState } from "./build_setbar.js";
 import type { BuildBase } from "./build.js";
-import { t, tn } from "../../lib/i18n.js";
+import { t } from "../../lib/i18n.js";
 
 // Nothing to build from yet: three ways to get frames, none of them needing the make half.
 export function StartBuild({ build }: { build: BuildBase }): JSX.Element {
@@ -57,27 +57,14 @@ export function SetSheets({ build, state }: { build: BuildBase; state: BuildStat
   return (
     <>
       {renamingSet && <RenameSetDialog set={{ name: renamingSet.name, count: renamingSet.count }} onClose={() => sheets.setRenaming(null)}
-        onDone={(result) => {
-          sheets.setRenaming(null);
-          showBanner.done(t("renamed {was} to {name}", { was: result.was, name: result.name }));
-          reread();
-        }} />}
+        onDone={(result) => { sheets.setRenaming(null); showBanner.done(renamedLine(result)); reread(); }} />}
       {sheets.removing && <RemoveSheet sets={[{ name: sheets.removing }]} onClose={() => sheets.setRemoving(null)}
-        onDone={(results) => {
-          const [result] = results as { name: string }[]; // one answer per set, each naming it
-          sheets.setRemoving(null);
-          showBanner.done(t("removed {name} and its picks, cutouts, sheet and animations", { name: result.name }));
-          reread();
-        }} />}
+        onDone={(results) => { sheets.setRemoving(null); showBanner.done(removedLine(results)); reread(); }} />}
       {sheets.assigning && <AssignDialog entry={sheets.assigning} onClose={() => sheets.setAssigning(null)}
-        onDone={(slots) => { sheets.setAssigning(null); showBanner.done(tn(slots.length, "assigned to {n} slot in the catalog", "assigned to {n} slots in the catalog")); }} />}
+        onDone={(slots) => { sheets.setAssigning(null); showBanner.done(assignedLine(slots)); }} />}
       {sheets.isMirroring && <MirrorSheet set={active} taken={taken}
         onClose={() => sheets.setMirroring(false)}
-        onDone={(result) => {
-          sheets.setMirroring(false);
-          showBanner.done(t("made {name}: {n} frames mirrored from {from}", { name: result.name, n: result.frames.length, from: result.source!.set })); // a mirror names its set
-          reread();
-        }} />}
+        onDone={(result) => { sheets.setMirroring(false); showBanner.done(mirroredLine(result)); reread(); }} />}
     </>
   );
 }

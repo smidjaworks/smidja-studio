@@ -14,8 +14,8 @@ import { useBanner } from "../../ui/banner.js";
 import { KeyHints } from "../../ui/key_hints.js";
 import { IconChecklist, IconChevronLeft, IconCopy, IconFilm, IconPencil } from "../../ui/icons.js";
 import { FrameSetViewer } from "../../shared/frameviewer.js";
-import { RemoveSheet } from "../../shared/removeset.js";
-import { RenameSetDialog } from "../../shared/renameset.js";
+import { RemoveSheet, removedLine } from "../../shared/removeset.js";
+import { RenameSetDialog, renamedLine } from "../../shared/renameset.js";
 import type { RenamedSet } from "../../shared/renameset.js";
 import * as api from "../../lib/api.js";
 import { TILE_SIZE_ACTIONS, tileClass, tileSizeActions, useTileSize } from "../../shared/tilesize.js";
@@ -29,10 +29,10 @@ import type { ListedSet, ListedSheet, RemovableSet, SetToRemove, SourceGroup } f
 import { usePref } from "../../lib/prefs.js";
 import { SetTile, SetTools, SheetTile } from "./frame_sets_parts.js";
 import { SetBand, useColumns, withBand } from "./set_band.js";
-import { assignRows, copyName, duplicateRow, renameRow, savedSheetOf, setMakeActions } from "../../shared/set_make.js";
-import { AssignDialog } from "../../shared/assign_dialog.js";
+import { assignRows, assignSavedSheet, duplicateRow, duplicateSet, renameRow, setMakeActions } from "../../shared/set_make.js";
+import { AssignDialog, assignedLine } from "../../shared/assign_dialog.js";
 import type { ItemAction } from "../../shared/item_menu.js";
-import { MirrorSheet } from "../../shared/mirror_sheet.js";
+import { MirrorSheet, mirroredLine } from "../../shared/mirror_sheet.js";
 import { t, tn, w } from "../../lib/i18n.js";
 
 // The frame sets' keys (lib/keymap.js), under the grid, as in the library; a click opens the drawer.
@@ -93,57 +93,42 @@ function useFrameSets(version: number) {
 
 type FrameSetsState = ReturnType<typeof useFrameSets>;
 
-// What is done to the sets: open, show, select, ask to remove, step the viewer, and what follows
-// a removal.
-function useSetActions(state: FrameSetsState, { onOpenSet, onChanged }: Pick<FrameSetsPlaceProps, "onOpenSet" | "onChanged">) {
+// The dialogs a set's menu and band open, and what follows each: its done line (said by the shared
+// dialog's module), the list read again, and the drawer and viewer let go of a set gone or renamed.
+function useSetDialogs(state: FrameSetsState, onChanged: () => void) {
   const showBanner = useBanner();
-  const { shown, viewing, setViewing, setSelected, setRemoving, setFocus, load } = state;
+  const failed = (error: unknown): void => { showBanner.error(error as Error); };
+  const changed = (line: string): void => { showBanner.done(line); state.load(); onChanged(); };
+  const letGo = (): void => { state.setFocus(null); state.setViewing(null); };
   // A set made from another (an edit, a mirrored copy) joins the list.
-  const made = (): void => { state.setMirroring(null); load(); onChanged(); };
-  const mirrored = (result: Answer<"mirrorFrameSet">): void => {
-    showBanner.done(t("made {name}: {n} frames mirrored from {from}", { name: result.name, n: result.frames.length, from: state.mirroring?.name || "" }));
-    made();
-  };
+  const made = (): void => { state.setMirroring(null); state.load(); onChanged(); };
+  const mirrored = (result: Answer<"mirrorFrameSet">): void => { state.setMirroring(null); changed(mirroredLine(result)); };
   // What a set can become, first in its tile's menu; a folder opened as it is makes nothing here.
   const makes = (set: ListedSet): ItemAction[] => (set.external ? [] : setMakeActions({
     set: { name: set.name, count: set.count, project: set.project_path }, taken: state.all.map((one) => one.name),
-    onMirror: () => state.setMirroring(set), onMade: made, onError: (error) => showBanner.error(error as Error),
+    onMirror: () => state.setMirroring(set), onMade: made, onError: failed,
   }));
-  // The rows "this set ▾" has beside the makes (shared/set_make.tsx): an unchanged copy, and the
-  // set's saved sheet offered to the catalog. A folder opened as it is has neither.
-  const failed = (error: unknown): void => { showBanner.error(error as Error); };
-  const duplicate = (set: ListedSet): void => {
-    api.build.duplicate({ name: copyName(set.name, state.all.map((one) => one.name)), source: set.name }).then((built) => {
-      showBanner.done(t("made {name}: a copy of {from}; {from} is unchanged", { name: built.name, from: set.name }));
-      made();
-    }).catch(failed);
-  };
+  // The rows "this set ▾" has beside the makes (shared/set_make.tsx): an unchanged copy, the set's
+  // saved sheet offered to the catalog, and a new name. A folder opened as it is has none.
+  const duplicate = (set: ListedSet): void => { duplicateSet(set.name, state.all.map((one) => one.name)).then(changed).catch(failed); };
   const assign = (set: ListedSet): void => {
-    savedSheetOf(set.name).then((saved) => {
-      if (saved) state.setAssigning(saved);
-      else showBanner(t("save the sheet first: nothing from {set} is in assets yet", { set: set.name }));
-    }).catch(failed);
-  };
-  const assigned = (slots: unknown[]): void => {
-    state.setAssigning(null);
-    showBanner.done(tn(slots.length, "assigned to {n} slot in the catalog", "assigned to {n} slots in the catalog"));
-    load();
-    onChanged();
+    assignSavedSheet(set.name).then((found) => (found.saved ? state.setAssigning(found.saved) : showBanner(found.missing))).catch(failed);
   };
   const keeps = (set: ListedSet): ItemAction[] => (set.external ? [] : [
     { ...duplicateRow(set.name, false), icon: <IconCopy size="md" />, onPick: () => duplicate(set) },
     ...assignRows().map((row) => ({ ...row, icon: <IconChecklist size="md" />, onPick: () => assign(set) })),
     { ...renameRow(false), icon: <IconPencil size="md" />, onPick: () => state.setRenaming(set) },
   ]);
-  // A set under its new name: the list read again, the drawer and viewer let go of the old one.
-  const renamed = (result: RenamedSet): void => {
-    showBanner.done(t("renamed {was} to {name}", { was: result.was, name: result.name }));
-    state.setRenaming(null);
-    setFocus(null);
-    setViewing(null);
-    load();
-    onChanged();
-  };
+  const assigned = (slots: unknown[]): void => { state.setAssigning(null); changed(assignedLine(slots)); };
+  const renamed = (result: RenamedSet): void => { state.setRenaming(null); letGo(); changed(renamedLine(result)); };
+  const done = (results: unknown[]): void => { state.setRemoving(null); state.setSelected(new Set()); letGo(); changed(removedLine(results)); };
+  return { makes, keeps, assigned, mirrored, renamed, done };
+}
+
+// Which sets are chosen and shown: open one, show it in the viewer, select it, ask to remove, and
+// step the viewer.
+function useSetSelection(state: FrameSetsState, onOpenSet: FrameSetsPlaceProps["onOpenSet"]) {
+  const { shown, viewing, setViewing, setSelected, setRemoving } = state;
   const ask = (list: RemovableSet[]): void => { if (removable(list).length) setRemoving(removable(list)); };
   const open = (set: RemovableSet): void => onOpenSet({ project_path: set.project_path, set: set.name });
   // A sheet opens on the sheet place, with the set it is packed from.
@@ -156,16 +141,12 @@ function useSetActions(state: FrameSetsState, { onOpenSet, onChanged }: Pick<Fra
     const next = shown[at + delta];
     if (next) setViewing(keyOf(next));
   };
-  const done = (results: unknown[]): void => {
-    showBanner.done(tn(results.length, "removed {n} set and what was built from it", "removed {n} sets and what was built from them"));
-    setRemoving(null);
-    setSelected(new Set());
-    setFocus(null);
-    setViewing(null);
-    load();
-    onChanged();
-  };
-  return { ask, open, openSheet, show, toggle, step, done, makes, keeps, assigned, mirrored, renamed };
+  return { ask, open, openSheet, show, toggle, step };
+}
+
+// What is done to the sets: what is chosen and shown, and what the dialogs do.
+function useSetActions(state: FrameSetsState, { onOpenSet, onChanged }: Pick<FrameSetsPlaceProps, "onOpenSet" | "onChanged">) {
+  return { ...useSetSelection(state, onOpenSet), ...useSetDialogs(state, onChanged) };
 }
 
 type SetActions = ReturnType<typeof useSetActions>;

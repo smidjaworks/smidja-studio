@@ -97,3 +97,10 @@ export function RemoveSheet({ sets, onClose, onDone }: RemoveSheetProps): JSX.El
     usedLead={t("The catalog links here. These lose their set, and the game export holds them back until they are given another:")}
     stays={staysLine(found, sets)} onConfirm={remove} onClose={onClose} />;
 }
+
+// What a host says once sets are removed (the set bar and the frame sets view alike): one by its name.
+export function removedLine(results: ReadonlyArray<unknown>): string {
+  if (results.length !== 1) return tn(results.length, "removed {n} set and what was built from it", "removed {n} sets and what was built from them");
+  const [result] = results as { name: string }[]; // one answer per set, each naming it
+  return t("removed {name} and its versions, sheet and animations", { name: result.name });
+}

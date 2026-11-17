@@ -183,3 +183,7 @@ export function AssignDialog(props: AssignDialogProps): JSX.Element {
     </Dialog>
   );
 }
+
+// What a host says once the saved sheet is assigned.
+export const assignedLine = (slots: ReadonlyArray<unknown>): string =>
+  tn(slots.length, "assigned to {n} slot in the catalog", "assigned to {n} slots in the catalog");

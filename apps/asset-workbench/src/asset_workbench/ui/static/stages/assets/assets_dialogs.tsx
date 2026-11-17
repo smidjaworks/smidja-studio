@@ -4,10 +4,9 @@
 
 import type { JSX } from "preact";
 import * as api from "../../lib/api.js";
-import { t, tn } from "../../lib/i18n.js";
 import { ExportDialog } from "../../shared/exportdialog.js";
 import { RemoveAssets } from "./remove_assets.js";
-import { AssignDialog } from "../../shared/assign_dialog.js";
+import { AssignDialog, assignedLine } from "../../shared/assign_dialog.js";
 import { BuildSheet } from "../../shared/handoff.js";
 import { MakeDialog, fromLibrary, fromRenders } from "../../shared/make_dialog.js";
 import { ImportSheet } from "../build/framesource.js";
@@ -60,7 +59,7 @@ function HandoffDialogs({ list, handoffs, ways }: AssetsDialogsProps): JSX.Eleme
         ]} onClose={() => handoffs.setMakingFor(null)}
         onMade={(made) => { handoffs.setMakingFor(null); if (ways.onCatalog) ways.onCatalog(made); }} />}
       {assigning && <AssignDialog entry={assigning} onClose={() => handoffs.setAssigning(null)}
-        onDone={(slots) => { handoffs.setAssigning(null); showBanner.done(tn(slots.length, "assigned to {n} slot in the catalog", "assigned to {n} slots in the catalog")); }} />}
+        onDone={(slots) => { handoffs.setAssigning(null); showBanner.done(assignedLine(slots)); }} />}
     </>
   );
 }
