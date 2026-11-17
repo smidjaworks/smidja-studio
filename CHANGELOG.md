@@ -49,6 +49,19 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   source in full, as the atlas's `source.dir` does.
 - **Board chat: a refused write no longer lets the model read everything again (2026-11-17,
   review batch 1).** A reading tool asked twice is refused unless a call that ran came between.
+- **Assets: frame sets and the picture editor (2026-11-17, review batch 1).** The frame sets'
+  grid measures its columns on every render path (a search that empties it no longer skips the
+  hook) and only when its layout changes; by source, two sources with a set or clip of the same
+  name are no longer chained or grouped together. The picture editor left while it was opening
+  closes its working set, so the set that was open comes back; a picture with no frame to edit,
+  or an edit page that does not load, says so instead of loading forever, in the page's language.
+- **Failures that said nothing are said (2026-11-17, review batch 1).** *Test all* in settings ›
+  connections and asking a check again from the title bar banner a refused or unreachable check;
+  a picture dropped on the references dialog that cannot be kept, and a move set's sheet that
+  cannot be opened, are bannered; the board's characters that fail to link in the catalog are
+  said and tried again on the next change, not forgotten.
+- **Export warnings are in the warning colour (2026-11-17, review batch 1).** *N files changed…*
+  in the level and game exports drew grey: `.hint.warn` is one rule for every place now.
 - **Dialogs caption and say no one way (2026-11-17, D1).** Every caption in a dialog sits above
   its control in one look (12px, secondary): the upper-case *what goes in* and *pictures*, make
   moves' and change view's own captions, describe's and refine's, and the unstyled ones of build
