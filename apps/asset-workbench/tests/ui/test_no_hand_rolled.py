@@ -48,8 +48,10 @@ PATTERNS = {
             "app:stages/build/edit/anchor_layer.tsx",  # the anchor marks drawn over the frame
             "app:stages/build/edit/select_ants.tsx",  # the selection's marching ants over the frame
             "app:panels/board/canvas_edges.tsx",  # the relations drawn between the board's things
+            "app:panels/board/catalog_ties.tsx",  # the catalog's ties drawn between character cards
             "app:panels/board/canvas.tsx",  # the stroke being drawn, before it is let go
             "app:panels/story/map_parts.tsx",  # the edges drawn between the quests
+            "app:stages/catalog/relation_graph.tsx",  # the ties drawn between characters
             "app:panels/story/flow_parts.tsx",  # the edges drawn between a dialog's blocks
             "app:panels/board/ink.tsx",  # a drawing's strokes
         },

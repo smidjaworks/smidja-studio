@@ -20,6 +20,7 @@ import board from "./cs/board.js";
 import catalogMake from "./cs/catalog_make.js";
 import catalogPlay from "./cs/catalog_play.js";
 import catalogSides from "./cs/catalog_sides.js";
+import catalogRelations from "./cs/catalog_relations.js";
 import compose from "./cs/compose.js";
 import edit from "./cs/edit.js";
 import editColours from "./cs/edit_colours.js";
@@ -54,5 +55,5 @@ import pictureEdit from "./cs/picture_edit.js";
 /** @type {import("../i18n.js").Catalog} */
 export default {
   errors,
-  ui: { ...shell, ...board, ...catalogMake, ...catalogPlay, ...rotate, ...moves, ...edit, ...editTransform, ...editColours, ...generate, ...prompts, ...gallery, ...updates, ...lineup, ...catalogSides, ...story, ...lane, ...tags, ...compose, ...level, ...sheet, ...build, ...editStep, ...catalog, ...shared, ...levelEditor, ...promptsStep, ...generateStep, ...places, ...recipes, ...variant, ...help, ...pictureEdit },
+  ui: { ...shell, ...board, ...catalogMake, ...catalogPlay, ...rotate, ...moves, ...edit, ...editTransform, ...editColours, ...generate, ...prompts, ...gallery, ...updates, ...lineup, ...catalogSides, ...catalogRelations, ...story, ...lane, ...tags, ...compose, ...level, ...sheet, ...build, ...editStep, ...catalog, ...shared, ...levelEditor, ...promptsStep, ...generateStep, ...places, ...recipes, ...variant, ...help, ...pictureEdit },
 };

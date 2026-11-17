@@ -63,6 +63,7 @@ export const TABS: ReadonlyArray<readonly [id: string, name: string]> = [
   ["coverage", "Coverage"],
   ["characters", "Characters"],
   ["lineup", "Line-up"],
+  ["relations", "Relations"],
   ["backgrounds", "Backgrounds"],
   ["assets", "Assets"],
   ["gaps", "Gaps"],

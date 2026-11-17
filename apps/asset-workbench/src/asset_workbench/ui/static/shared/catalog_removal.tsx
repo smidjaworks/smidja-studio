@@ -19,6 +19,7 @@ const SAID: Record<Count["what"], string> = {
   animations: w("animation slots"),
   scenes: w("scenes"),
   sounds: w("sounds"),
+  relations: w("ties to other characters"),
   level: w("its level"),
   backgrounds: w("backgrounds (its layers)"),
   sprites: w("placed sprites"),
