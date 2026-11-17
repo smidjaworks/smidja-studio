@@ -150,6 +150,7 @@ a { color: var(--accent-info); }
 /* words for a screen reader alone: a table's actions column head */
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .hint { color: var(--text-tertiary); font-size: 12px; }
+.hint.warn { color: var(--accent-warn); }
 
 /* The shell: a full-height column -- fixed bars on top, one scrolling area
    beneath -- so the app fills the window instead of a centered strip. */
@@ -804,7 +805,6 @@ button.badge:focus-visible { outline: 2px solid var(--accent-info); outline-offs
 .looks-bar { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 12px 16px;
   background: var(--bg-panel); border: 1px solid var(--border-strong); border-radius: var(--radius-md); }
 .looks-bar-text { display: flex; flex-direction: column; gap: 2px; flex: 1 1 360px; min-width: 0; color: var(--text-body); }
-.looks-tools .hint.warn { color: var(--accent-warn, var(--text-secondary)); }
 .look-group { display: flex; flex-direction: column; gap: 10px; }
 .look-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .look-name { font-weight: 600; color: var(--text-primary); }
@@ -3541,7 +3541,6 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .moves-said textarea, .moves-unwanted textarea { width: 100%; box-sizing: border-box; resize: vertical; font-size: 12px; }
 .moves-said .fseg button { white-space: normal; line-height: 1.2; }
 .moves-unwanted > .btn { align-self: flex-start; }
-.moves .dialog-footer .hint.warn { color: var(--accent-warn); }
 .moves-form { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .moves-knobs { display: flex; align-items: flex-end; gap: 14px; flex-wrap: wrap; }
 .moves-head { display: flex; align-items: baseline; gap: 10px; }
@@ -4148,7 +4147,6 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
 .recolour-new { font-size: 11px; color: var(--text-tertiary); }
 .recolour-switches { display: flex; flex-direction: column; gap: 6px; }
 .recolour-foot { margin-right: auto; }
-.recolour-body .hint.warn { color: var(--accent-warn); }
 
 /* "normalise · new set": the dialog that brings a set's frames to one character height. */
 .norm-sub { margin-left: 8px; font-weight: 400; }
@@ -4593,7 +4591,7 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
 .lv-head { display: flex; align-items: baseline; gap: 12px; padding: 12px 20px; border-bottom: 1px solid var(--border-subtle); flex-wrap: wrap; }
 .lv-title { margin: 0; font-size: 17px; font-weight: 600; color: var(--text-primary); }
 .lv-saved { margin-left: auto; }
-.lv-saved.warn, .lv-inspect .hint.warn { color: var(--accent-warn); }
+.lv-saved.warn { color: var(--accent-warn); }
 .lv-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 240px minmax(0, 1fr) 280px; }
 .lv-side { overflow-y: auto; background: var(--bg-bar); border-right: 1px solid var(--border-subtle); }
 .lv-side.right { border-right: none; border-left: 1px solid var(--border-subtle); }
@@ -4716,7 +4714,6 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
 .lv-cost-bar { width: 30%; }
 .lv-cost-bar span { display: block; height: 8px; border-radius: 4px; }
 .lv-head .fseg { margin-left: 12px; align-self: center; }
-.game-side .hint.warn { color: var(--accent-warn); }
 
 /* levels: a layer's seam, and splitting a picture into layers */
 .lv-seam { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 1px solid var(--border-subtle, var(--border-strong)); }
