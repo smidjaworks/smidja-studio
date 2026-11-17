@@ -331,7 +331,7 @@ def test_a_variant_takes_the_new_picture_as_its_portrait(workbench):
     made = recoloured(workbench, {**body, **green(groups_of(workbench, library_id=fox["id"]))})
 
     variant = made["variant"]
-    assert variant["name"] == "Fox · forest" and variant["variant_of"] == character
+    assert variant["name"] == "forest" and variant["variant_of"] == character
     catalog = get_json(workbench.base, "/catalog.json")
     held = next(c for c in catalog["characters"] if c["id"] == variant["id"])
     assert held["portrait"]["ref"] == made["picture"]["id"]
@@ -354,7 +354,7 @@ def test_also_its_sets_lays_the_picture_s_look_on_them(workbench, tmp_path):
     assert frame_of(workbench, "fox-idle").getpixel((3, 3))[0] > 100
     # The set that was open stays open: nothing was opened from the assets.
     assert get_json(workbench.base, "/build/frames/sets")["active"] == "fox-idle"
-    assert made["variant"]["slots"] and made["variant"]["name"] == "Fox · forest"
+    assert made["variant"]["slots"] and made["variant"]["name"] == "forest"
 
 
 def test_no_variant_is_made_for_a_picture_no_character_shows(workbench):

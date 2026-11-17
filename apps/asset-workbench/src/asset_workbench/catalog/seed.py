@@ -134,6 +134,5 @@ def empty_catalog() -> dict:
         "asset_types": asset_types() + item_types(),
         "assets": [],
         "item_slots": item_slots(),
-        "looks": [],
         "game": {"view": None},
     }

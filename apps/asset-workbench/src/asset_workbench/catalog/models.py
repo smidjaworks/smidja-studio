@@ -89,6 +89,8 @@ class CharacterBody(BaseModel):
     directions: int | None = None
     template_id: str | None = None
     variant_of: str | None = None
+    # What a base is called among its variations ("court robe"); blank: "the base".
+    variation_label: str | None = Field(default=None, max_length=64)
     standing_height: int | None = None
     portrait: Link | None = None
     # The character's gallery, in order (the pictures it is drawn from are its references);
@@ -188,8 +190,6 @@ class AnimationBody(BaseModel):
     id: str | None = None
     character_id: str | None = None
     asset_id: str | None = None
-    # A look's own slot (a look with an item drawn in): one owner of the three.
-    look_id: str | None = None
     anim_type_id: str | None = None
     direction: str | None = None
     # Several directions at once: the same change for each (a whole cell).
@@ -350,20 +350,8 @@ class ItemSlotBody(BaseModel):
     type_id: str | None = None
 
 
-class LookBody(BaseModel):
-    id: str | None = None
-    # Needed to make one; a look stays the look of the character it was made for.
-    character_id: str | None = None
-    name: str | None = None
-    # What its exports are named with (walk@<slug>); made from the name when left out.
-    slug: str | None = Field(default=None, max_length=48)
-    is_default: bool | None = None
-    picture: Link | None = None
-    note: str | None = None
-
-
-class LookSlotBody(BaseModel):
-    look_id: str
+class CharacterItemBody(BaseModel):
+    character_id: str
     slot_id: str
     # The item (an asset); null or left out empties the slot.
     asset_id: str | None = None
@@ -373,11 +361,14 @@ class LookSlotBody(BaseModel):
     loop_ref: str | None = None
 
 
-class LookPictureBody(BaseModel):
-    look_id: str
-    # A render of the open game's project (kept in the library on the way), or a library entry.
-    render_id: str | None = None
-    library_id: str | None = None
+class VariationBody(BaseModel):
+    # The base it is a variation of (a variation of a variation is refused).
+    base_id: str
+    # Its own short name ("Fire form"); out of its family it reads "<base> · <name>".
+    name: str = Field(min_length=1, max_length=64)
+    # The animation types it owns from the start: a planned row in every direction of each.
+    own: list[str] = Field(default=[], max_length=64)
+    portrait: Link | None = None
 
 
 class DumpBody(BaseModel):

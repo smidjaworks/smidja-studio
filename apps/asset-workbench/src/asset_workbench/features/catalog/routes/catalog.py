@@ -18,7 +18,7 @@ from sprite_workbench.web.errors import Invalid, Missing
 
 from .... import frameset, model_prompts
 from ....board_shapes import Item
-from ....catalog.db import Character, CharacterLook
+from ....catalog.db import Character
 from ....catalog.models import (
     AnimationBody,
     AnimTypeBody,
@@ -33,6 +33,7 @@ from ....catalog.models import (
     BackgroundFromImagesBody,
     CharacterBody,
     CharacterFromImagesBody,
+    CharacterItemBody,
     CharacterReferencesBody,
     CharacterRefsBody,
     CharacterRelationBody,
@@ -40,15 +41,13 @@ from ....catalog.models import (
     GameBody,
     ItemSlotBody,
     LayerPresetBody,
-    LookBody,
-    LookPictureBody,
-    LookSlotBody,
     PicturesBody,
     RequirementBody,
     SceneBody,
     SoundTabBody,
     TagRuleBody,
     TemplateBody,
+    VariationBody,
 )
 from ....catalog.removal import Removal
 from ....catalog.repository import CatalogRepository
@@ -245,6 +244,11 @@ class GameExportBody(BaseModel):
     folder: str = ""
     pattern: str = game_export.DEFAULT_PATTERN
     which: str = "approved"
+    # Each base and each of its variations in a folder of its own, or the bases alone.
+    variations: str = "each"
+    # A type a variation follows written again under its folder, from the base's sheet; else
+    # the manifest says it follows the base's.
+    write_followed: bool = False
     frame_data: bool = True
     manifest: bool = True
     hold_drift: bool = True
@@ -800,7 +804,7 @@ def remove_asset(body: IdBody, service: CatalogService = Depends(get_catalog_wri
     return {"removed": body.id}
 
 
-# ---- the game's slots and a character's looks ------------------------------------------
+# ---- the game's slots, a character's items and its variations ---------------------------
 
 
 @router.post("/catalog/item-slots/save")
@@ -816,51 +820,19 @@ def remove_item_slot(body: IdBody, service: CatalogService = Depends(get_catalog
     return {"removed": body.id}
 
 
-@router.post("/catalog/looks/save")
-def save_look(body: LookBody, service: CatalogService = Depends(get_catalog_writer)) -> dict:
-    return service.save_look(_sent(body))
-
-
-@router.post("/catalog/looks/remove")
-def remove_look(body: IdBody, service: CatalogService = Depends(get_catalog_writer)) -> dict:
-    service.remove_look(body.id)
-    return {"removed": body.id}
-
-
-@router.post("/catalog/looks/slots/save")
-def save_look_slot(
-    body: LookSlotBody, service: CatalogService = Depends(get_catalog_writer)
+@router.post("/catalog/characters/items/save")
+def save_character_item(
+    body: CharacterItemBody, service: CatalogService = Depends(get_catalog_writer)
 ) -> dict:
-    """Fill one of a look's slots with an item, or empty it; an outfit's is never attached."""
-    filled = service.save_look_slot(_sent(body))
-    return {"look_id": body.look_id, "slot_id": body.slot_id, "filled": filled}
+    """Fill one of a character's slots with an item, or empty it; an outfit's is never attached."""
+    filled = service.save_character_item(_sent(body))
+    return {"character_id": body.character_id, "slot_id": body.slot_id, "filled": filled}
 
 
-@router.post("/catalog/looks/picture")
-def look_picture(
-    body: LookPictureBody,
-    db: CatalogDatabase = Depends(get_catalog_db),
-    gallery: GalleryService = Depends(get_gallery),
-    studio: Studio = Depends(get_studio),
-    flow: SaveFlow = Depends(get_save_flow),
+@router.post("/catalog/characters/variation")
+def make_variation(
+    body: VariationBody, service: CatalogService = Depends(get_catalog_writer)
 ) -> dict:
-    """A picture made of a look (its render, kept in the library on the way, or a library entry)
-    becomes the look's picture and one of her references."""
-    if bool(body.render_id) == bool(body.library_id):
-        raise Invalid(
-            "catalog.look_picture_one", "a look's picture is one render or one library entry"
-        )
-    if body.library_id and gallery.entry(body.library_id) is None:
-        raise Missing(
-            "library.image_missing", "no such image in the library: {id}", id=body.library_id
-        )
-    with db.reading() as session:
-        if session is None or session.get(CharacterLook, body.look_id) is None:
-            raise Missing("catalog.missing", "no such {what}", what="look")
-    entry_id = body.library_id or flow.library_entries(studio, [body.render_id or ""])[0]["id"]
-    # As add-references: the library first, then the catalog's session.
-    with db.writing() as session:
-        saved = CatalogService(CatalogRepository(session)).look_picture(
-            body.look_id, {"kind": "library", "ref": entry_id}
-        )
-    return {**saved, "picture": {"kind": "library", "ref": entry_id, "project": None}}
+    """A new variation of a base: its name, its portrait, and planned rows for the animations it
+    owns from the start; it follows the base's in the rest."""
+    return service.make_variation(_sent(body))

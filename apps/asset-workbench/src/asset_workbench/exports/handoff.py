@@ -10,7 +10,6 @@ from ..catalog.vocab import STATUSES
 _STATUS_WORDS = {s: s.replace("_", " ") for s in STATUSES}
 _KIND_TITLES = {
     "slot": "Characters",
-    "look_slot": "Looks",
     "background": "Backgrounds",
     "asset": "Assets",
     "asset_animation": "Assets",
@@ -90,7 +89,7 @@ def to_markdown(
             f" ({head['detail']}"
             + (
                 f", {directions_of[owner_id]} directions"
-                if kind in ("slot", "look_slot") and directions_of.get(owner_id, 1) > 1
+                if kind == "slot" and directions_of.get(owner_id, 1) > 1
                 else ""
             )
             + ")"

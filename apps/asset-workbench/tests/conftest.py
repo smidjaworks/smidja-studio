@@ -969,10 +969,8 @@ WRITES = {
     "remove_asset",
     "save_item_slot",
     "remove_item_slot",
-    "save_look",
-    "remove_look",
-    "save_look_slot",
-    "look_picture",
+    "save_character_item",
+    "make_variation",
     # PromptLibrary
     "add",
     "tag",

@@ -909,14 +909,10 @@ paths:
     $ref: ./paths/catalog@item-slots@save.yaml
   /catalog/item-slots/remove:
     $ref: ./paths/catalog@item-slots@remove.yaml
-  /catalog/looks/save:
-    $ref: ./paths/catalog@looks@save.yaml
-  /catalog/looks/remove:
-    $ref: ./paths/catalog@looks@remove.yaml
-  /catalog/looks/slots/save:
-    $ref: ./paths/catalog@looks@slots@save.yaml
-  /catalog/looks/picture:
-    $ref: ./paths/catalog@looks@picture.yaml
+  /catalog/characters/items/save:
+    $ref: ./paths/catalog@characters@items@save.yaml
+  /catalog/characters/variation:
+    $ref: ./paths/catalog@characters@variation.yaml
   /catalog/game:
     $ref: ./paths/catalog@game.yaml
   /catalog/anim-types/reorder:

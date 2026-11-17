@@ -3,7 +3,7 @@ post:
   - Catalog
   summary: Save a slot
   description: >-
-    With an `id`, changes one of the game's slots; without one, adds a slot. A name another slot has is refused. Made drawn-only, what every look holds in it is drawn in from then on.
+    With an `id`, changes one of the game's slots; without one, adds a slot. A name another slot has is refused. Made drawn-only, what every character holds in it is drawn in from then on.
   operationId: saveItemSlot
   requestBody:
     required: true

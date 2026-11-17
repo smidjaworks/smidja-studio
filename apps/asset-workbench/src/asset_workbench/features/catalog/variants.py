@@ -1,10 +1,10 @@
-"""A character's recoloured variant: "<character> · <look>", a variant of the character.
+"""A character's recoloured variation, named by the look alone ("Ice"; out of its family it reads
+"Fox · Ice", ``catalog.family.full_name``).
 
-A recolour makes new frame sets from a character's; the variant is the catalog's word for
-what they are together. It starts as its original (the catalog's own rule for a variant:
-template, directions, role) and gets a slot for each of the original's whose frame set was
-recoloured, pointing at the new set. A slot whose set was not recoloured is left out: the
-variant then lacks that animation, and says so.
+A recolour makes new frame sets from a character's; the variation is the catalog's word for
+what they are together. It shares its base's template, directions and role, and gets a slot for
+each of the base's whose frame set was recoloured, pointing at the new set: those animations are
+its own. A slot whose set was not recoloured is left out: the variation follows the base's.
 """
 
 from __future__ import annotations
@@ -107,7 +107,13 @@ def sets_of(snapshot: dict, character_id: str, project: str) -> list[str]:
     return list(dict.fromkeys(refs))
 
 
-def variant_name(character: str, look: str) -> str:
+def variant_name(look: str) -> str:
+    """A recolour's variation is named by its look alone."""
+    return " ".join(look.split())[:MAX_NAME]
+
+
+def _old_name(character: str, look: str) -> str:
+    """The name a recolour gave its variant before variations: "<character> · <look>"."""
     return f"{character}{SEPARATOR}{look}"[:MAX_NAME]
 
 
@@ -127,23 +133,24 @@ def make_variant(
     *,
     portrait: dict | None = None,
 ) -> MadeVariant:
-    """Create (or fill in) the variant of ``character_id`` for ``look``: a character named
-    "<character> · <look>" with a slot for each of the original's whose frame set is a key of
+    """Create (or fill in) the variation of ``character_id`` for ``look``: a character named
+    ``look`` (one from before variations, "<character> · <look>", is found too) with a slot for each of the original's whose frame set is a key of
     ``renamed`` (source set -> the recoloured one). Made again for the same look, the variant
     of that name gains the slots it lacked and its links move to the newest sets. ``portrait``
     is the variant's own picture (a recoloured portrait), over the original's."""
     snapshot = service.snapshot()
     original = next(c for c in snapshot["characters"] if c["id"] == character_id)
-    name = variant_name(original["name"], look)
+    name = variant_name(look)
+    names = (name, _old_name(original["name"], look))
     held = next(
         (
             c
             for c in snapshot["characters"]
-            if c.get("variant_of") == character_id and c["name"] == name
+            if c.get("variant_of") == character_id and c["name"] in names
         ),
         None,
     )
-    body: dict = {"name": name, "variant_of": character_id}
+    body: dict = {"name": held["name"] if held else name, "variant_of": character_id}
     if held is not None:
         body["id"] = held["id"]
     portrait = portrait or _swapped(original.get("portrait"), project, renamed)

@@ -9,9 +9,12 @@ ones it removed. Each required type is one slot per direction, and a slot with n
 is missing. A removed requirement keeps any row that already exists, so work done is
 never hidden: its cell is marked ``extra``.
 
-A look of a character costs nothing while everything it holds is attached: each of its cells
-*follows* the base's. Once any of its items is drawn in, it needs every animation the base
-requires drawn again: its own slots, ``animations`` rows with its ``look_id``.
+A variation (a character whose ``variant_of`` is its base) requires what its base requires, its
+own additions and removals applied on top. Each such type is one of three: its *own* (it has a
+row of that type: its cells are its own, counted in its own done and total), *followed* (no row:
+the base's cell stands for it, marked ``follows``, counting nothing) or *not needed* (the
+variation removed it). A type only the variation added is its own from the start. A variation is
+a sub-row of its base, never a row of its own.
 """
 
 from __future__ import annotations
@@ -20,13 +23,18 @@ from collections import defaultdict
 
 from sprite_workbench.web.errors import Invalid
 
-from . import vocab
+from . import family, vocab
 
 
 def required_types(character: dict, templates: dict[str, dict]) -> set[str]:
-    """The animation type ids a character requires."""
+    """The animation type ids a character requires on its own (its template and its extras)."""
     template = templates.get(character.get("template_id") or "")
     wanted = set(template["anim_type_ids"]) if template else set()
+    return _with_extras(wanted, character)
+
+
+def _with_extras(wanted: set[str], character: dict) -> set[str]:
+    wanted = set(wanted)
     for anim_type_id, mode in (character.get("extras") or {}).items():
         if mode == "add":
             wanted.add(anim_type_id)
@@ -35,40 +43,38 @@ def required_types(character: dict, templates: dict[str, dict]) -> set[str]:
     return wanted
 
 
-def _ordered_characters(characters: list[dict]) -> list[dict]:
-    """Alphabetical, with each variant straight after the character it varies."""
+def required_of(character: dict, base: dict | None, templates: dict[str, dict]) -> set[str]:
+    """What a character requires: a base's own, or a variation's (its base's, with the
+    variation's own additions and removals on top)."""
+    if base is None:
+        return required_types(character, templates)
+    return _with_extras(required_types(base, templates), character)
+
+
+def _families(characters: list[dict]) -> list[tuple[dict, list[dict]]]:
+    """Each base (alphabetical) with its variations (alphabetical). A character whose base is
+    gone is a base of its own."""
     ids = {c["id"] for c in characters}
-    by_parent: dict[str | None, list[dict]] = defaultdict(list)
+    by_base: dict[str | None, list[dict]] = defaultdict(list)
     for c in characters:
-        parent = c.get("variant_of")
-        by_parent[parent if parent in ids else None].append(c)
-    ordered: list[dict] = []
-    for c in sorted(by_parent[None], key=lambda c: c["name"].lower()):
-        ordered.append(c)
-        ordered.extend(sorted(by_parent[c["id"]], key=lambda v: v["name"].lower()))
-    return ordered
+        by_base[family.base_of(c, ids)].append(c)
+    return [
+        (base, sorted(by_base[base["id"]], key=lambda v: v["name"].lower()))
+        for base in sorted(by_base[None], key=lambda c: c["name"].lower())
+    ]
 
 
-# A slot's key: (owner, animation type, direction); the owner is a character's id, or
-# ``look:<id>`` for a look's own slots.
+# A slot's key: (character id, animation type, direction).
 SlotKey = tuple[str, str, str]
 
 
 def _slots(data: dict) -> dict[SlotKey, dict]:
-    """Every character's and look's animation rows by their slot key."""
-    slots: dict[SlotKey, dict] = {}
-    for animation in data["animations"]:
-        owner = animation["character_id"] or (
-            "look:" + animation["look_id"] if animation.get("look_id") else None
-        )
-        if owner:
-            slots[(owner, animation["anim_type_id"], animation["direction"])] = animation
-    return slots
-
-
-def is_drawn(look: dict) -> bool:
-    """Whether a look needs its animations drawn again: something it holds is drawn in."""
-    return any(fill["how"] == "drawn_in" for fill in look.get("slots") or [])
+    """Every character's animation rows by their slot key."""
+    return {
+        (a["character_id"], a["anim_type_id"], a["direction"]): a
+        for a in data["animations"]
+        if a["character_id"]
+    }
 
 
 def _slot(direction: str, animation: dict | None) -> dict:
@@ -102,15 +108,10 @@ def _cell(owner: str, type_id: str, directions: list[str], required: set[str], s
     }
 
 
-def _cells(owner: str, directions: list[str], required: set[str], slots, types) -> dict:
-    """An owner's cells (by animation type) and its done and total required slots."""
-    having = {t for (o, t, _d) in slots if o == owner}
-    cells = {
-        type_id: _cell(owner, type_id, directions, required, slots)
-        for type_id in (required | having) & set(types)
-    }
-    done = sum(c["done"] for c in cells.values() if c["required"])
-    total = sum(c["total"] for c in cells.values() if c["required"])
+def _rolled(cells: dict) -> dict:
+    """An owner's cells with its done and total required slots."""
+    done = sum(c.get("done", 0) for c in cells.values() if c.get("required"))
+    total = sum(c.get("total", 0) for c in cells.values() if c.get("required"))
     return {
         "cells": cells,
         "done": done,
@@ -119,79 +120,135 @@ def _cells(owner: str, directions: list[str], required: set[str], slots, types) 
     }
 
 
-def _following(base: dict, required: set[str]) -> dict:
-    """A look's cells while all it holds is attached: the base's, each marked as followed."""
-    return {
-        type_id: {
-            **base["cells"][type_id],
-            "follows": True,
-            "required": False,
-            "done": 0,
-            "total": 0,
+def _cells(owner: str, directions: list[str], required: set[str], slots, types) -> dict:
+    """An owner's cells (by animation type) and its done and total required slots."""
+    having = {t for (o, t, _d) in slots if o == owner}
+    return _rolled(
+        {
+            type_id: _cell(owner, type_id, directions, required, slots)
+            for type_id in (required | having) & set(types)
         }
-        for type_id in required
-        if type_id in base["cells"]
+    )
+
+
+def own_types(character_id: str, slots) -> set[str]:
+    """The animation types a character has any row of: a variation's own."""
+    return {t for (o, t, _d) in slots if o == character_id}
+
+
+def _person(character: dict, base: dict | None) -> dict:
+    """What a coverage row says of who it is: name, full name, portrait."""
+    return {
+        "character_id": character["id"],
+        "name": character["name"],
+        "full_name": family.full_name(character["name"], base["name"] if base else None),
+        "portrait": character.get("portrait"),
     }
 
 
-def _look_row(look: dict, base: dict, directions: list[str], required: set[str], slots, types):
-    """A look's sub-row: its own cells when it is drawn, else a cell per required animation that
-    follows the base's (its status), with any rows it kept from being drawn as extra cells."""
-    drawn = is_drawn(look)
-    own = _cells("look:" + look["id"], directions, required if drawn else set(), slots, types)
-    if not drawn:
-        own["cells"] = {**_following(base, required), **own["cells"]}
-    fills = look.get("slots") or []
+def _variation_row(variation: dict, base: dict, base_row: dict, context) -> dict:
+    """A variation's sub-row: its own cells, the base's cells it follows (marked ``follows``,
+    counting nothing) and a ``not_needed`` cell for each type the base requires and it does not."""
+    templates, slots, types = context
+    directions = vocab.directions_of(base["directions"])
+    base_required = required_types(base, templates)
+    required = required_of(variation, base, templates)
+    own = own_types(variation["id"], slots)
+    mine = _cells(
+        variation["id"], directions, required & own | (required - base_required), slots, types
+    )
+    cells = dict(mine["cells"])
+    followed = [t for t in sorted(required & base_required - own) if t in types]
+    for type_id in followed:
+        cells[type_id] = {
+            **base_row["cells"][type_id],
+            "follows": True,
+            "required": False,
+            "extra": False,
+            "done": 0,
+            "total": 0,
+        }
+    not_needed = [t for t in sorted(base_required - required - own) if t in types]
+    for type_id in not_needed:
+        cells[type_id] = {
+            "not_needed": True,
+            "required": False,
+            "extra": False,
+            "status": "missing",
+            "done": 0,
+            "total": 0,
+            "slots": [],
+        }
     return {
-        "look_id": look["id"],
-        "name": look["name"],
-        "slug": look["slug"],
-        "drawn": drawn,
-        "attached": sum(1 for f in fills if f["how"] == "attached"),
-        "drawn_in": sum(1 for f in fills if f["how"] == "drawn_in"),
-        **own,
+        **_person(variation, base),
+        **_rolled(cells),
+        "own": len(mine["cells"]),
+        "follows": len(followed),
+        "not_needed": len(not_needed),
     }
 
 
 def coverage(data: dict) -> dict:
-    """The matrix: a row per character, a cell per animation type it requires or has rows for;
-    each row carries its looks as sub-rows (``looks``)."""
+    """The matrix: a row per base, a cell per animation type it requires or has rows for; each
+    row carries its variations as sub-rows (``variations``)."""
     templates = {t["id"]: t for t in data["templates"]}
     types = {a["id"]: a for a in data["anim_types"]}
     slots = _slots(data)
-    looks: dict[str, list[dict]] = defaultdict(list)
-    for look in data.get("looks") or []:
-        looks[look["character_id"]].append(look)
     rows = []
-    for character in _ordered_characters(data["characters"]):
-        directions = vocab.directions_of(character["directions"])
-        required = required_types(character, templates)
+    for base, variations in _families(data["characters"]):
+        directions = vocab.directions_of(base["directions"])
+        required = required_types(base, templates)
         row = {
-            "character_id": character["id"],
-            **_cells(character["id"], directions, required, slots, types),
+            **_person(base, None),
+            "variation_label": base.get("variation_label"),
+            **_cells(base["id"], directions, required, slots, types),
         }
-        row["looks"] = [
-            _look_row(look, row, directions, required, slots, types)
-            for look in looks[character["id"]]
+        row["variations"] = [
+            _variation_row(variation, base, row, (templates, slots, types))
+            for variation in variations
         ]
         rows.append(row)
-    used = {t for r in rows for owner in [r, *r["looks"]] for t in owner["cells"]}
+    used = {t for r in rows for owner in [r, *r["variations"]] for t in owner["cells"]}
     columns = [a for a in data["anim_types"] if a["id"] in used]
     return {"statuses": list(vocab.STATUSES), "anim_types": columns, "rows": rows}
 
 
-def _owners(character: dict, looks: list[dict]) -> list[tuple[str, str, str, dict]]:
-    """Who owes a character's required slots: she does, and each of her looks drawn again, as
-    (work item kind, slot owner key, the owner as said, what the item adds)."""
-    return [("slot", character["id"], character["name"], {})] + [
-        (
-            "look_slot",
-            "look:" + look["id"],
-            f"{character['name']} · {look['name']}",
-            {"look_id": look["id"], "character_id": character["id"]},
-        )
-        for look in looks
-        if is_drawn(look)
+def _owed(character: dict, base: dict | None, templates, slots) -> set[str]:
+    """The animation types a character owes slots of: a base all it requires, a variation only
+    its own required ones (the ones it follows or does not need are owed by nobody here)."""
+    required = required_of(character, base, templates)
+    if base is None:
+        return required
+    return required & own_types(character["id"], slots) | (
+        required - required_types(base, templates)
+    )
+
+
+def _slot_items(character: dict, base: dict | None, context) -> list[dict]:
+    """One work item per slot a character owes (``_owed``), done or not; a variation's say its
+    full name and the base it is a variation of (``variation_of``)."""
+    templates, types, position, slots = context
+    extra = {"variation_of": base["id"]} if base is not None else {}
+    owner = family.full_name(character["name"], base["name"] if base else None)
+    return [
+        {
+            "kind": "slot",
+            "owner_id": character["id"],
+            "owner": owner,
+            "detail": character["role"],
+            "what": types[type_id]["name"],
+            "direction": direction,
+            "status": animation["status"] if animation else "missing",
+            "priority": animation["priority"] if animation else "must",
+            "notes": animation["notes"] if animation else "",
+            "animation_id": animation["id"] if animation else None,
+            "anim_type_id": type_id,
+            "order": position.get(type_id, 0),
+            **extra,
+        }
+        for type_id in sorted(_owed(character, base, templates, slots) & set(types))
+        for direction in vocab.directions_of(character["directions"])
+        for animation in [slots.get((character["id"], type_id, direction))]
     ]
 
 
@@ -201,34 +258,11 @@ def work_items(data: dict) -> list[dict]:
     types = {a["id"]: a for a in data["anim_types"]}
     position = {a["id"]: i for i, a in enumerate(data["anim_types"])}
     items: list[dict] = []
+    context = (templates, types, position, _slots(data))
 
-    slots = _slots(data)
-    looks: dict[str, list[dict]] = defaultdict(list)
-    for look in data.get("looks") or []:
-        looks[look["character_id"]].append(look)
-    for character in _ordered_characters(data["characters"]):
-        required = required_types(character, templates)
-        for kind, key, owner, extra in _owners(character, looks[character["id"]]):
-            for type_id in required & set(types):
-                for direction in vocab.directions_of(character["directions"]):
-                    animation = slots.get((key, type_id, direction))
-                    items.append(
-                        {
-                            "kind": kind,
-                            "owner_id": extra.get("look_id", character["id"]),
-                            "owner": owner,
-                            "detail": character["role"],
-                            "what": types[type_id]["name"],
-                            "direction": direction,
-                            "status": animation["status"] if animation else "missing",
-                            "priority": animation["priority"] if animation else "must",
-                            "notes": animation["notes"] if animation else "",
-                            "animation_id": animation["id"] if animation else None,
-                            "anim_type_id": type_id,
-                            "order": position.get(type_id, 0),
-                            **extra,
-                        }
-                    )
+    for base, variations in _families(data["characters"]):
+        for character in [base, *variations]:
+            items.extend(_slot_items(character, None if character is base else base, context))
 
     areas = {a["id"]: a for a in data["areas"]}
     for background in data["backgrounds"]:
@@ -302,9 +336,8 @@ def _in_scope(item: dict, scope: str) -> bool:
         return True
     kind, _, ident = scope.partition(":")
     if kind == "character":
-        return (item["kind"] == "slot" and item["owner_id"] == ident) or (
-            item["kind"] == "look_slot" and item["character_id"] == ident
-        )
+        # A base's scope takes its variations' slots too.
+        return item["kind"] == "slot" and ident in (item["owner_id"], item.get("variation_of"))
     if kind == "area":
         return item["kind"] == "background" and item["owner_id"] == ident
     if kind == "assets":

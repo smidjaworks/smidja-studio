@@ -366,7 +366,7 @@ def test_a_variant_of_the_character_points_at_the_new_sets(workbench, tmp_path):
 
     assert status == 200, made
     variant = made["variant"]
-    assert variant["name"] == "Fox · green" and variant["variant_of"] == fox
+    assert variant["name"] == "green" and variant["variant_of"] == fox
     catalog = get_json(workbench.base, "/catalog.json")
     held = next(c for c in catalog["characters"] if c["id"] == variant["id"])
     assert held["variant_of"] == fox
@@ -397,7 +397,7 @@ def test_a_variant_made_again_for_the_same_look_is_the_same_character(workbench,
 
     assert second["id"] == first["id"]
     catalog = get_json(workbench.base, "/catalog.json")
-    assert [c["name"] for c in catalog["characters"] if c["variant_of"] == fox] == ["Fox · green"]
+    assert [c["name"] for c in catalog["characters"] if c["variant_of"] == fox] == ["green"]
     slot = next(a for a in catalog["animations"] if a["character_id"] == first["id"])
     assert slot["source"]["ref"] == "fox-green-2"
 

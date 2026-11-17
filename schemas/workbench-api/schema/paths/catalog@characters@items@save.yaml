@@ -1,23 +1,23 @@
 post:
   tags:
   - Catalog
-  summary: Save a look
+  summary: Fill a character's slot
   description: >-
-    With an `id`, changes that look and keeps every field the body leaves out; without one, makes a look of `character_id`, its slug made from its name.
-  operationId: saveLook
+    Puts an item in one of a character's slots (a base's or a variation's; one item per slot), attached or drawn in, front or behind; no `asset_id` empties it. A slot that is always drawn in refuses attached (`catalog.item_drawn_only`).
+  operationId: saveCharacterItem
   requestBody:
     required: true
     content:
       application/json:
         schema:
-          $ref: ../components/schemas/catalog.yaml#/CharacterLookBody
+          $ref: ../components/schemas/catalog.yaml#/CharacterItemBody
   responses:
     '200':
       description: OK.
       content:
         application/json:
           schema:
-            $ref: ../components/schemas/catalog.yaml#/SavedLook
+            $ref: ../components/schemas/catalog.yaml#/CharacterItemSaved
     '400':
       $ref: ../components/responses/errors.yaml#/BadRequest
     '404':

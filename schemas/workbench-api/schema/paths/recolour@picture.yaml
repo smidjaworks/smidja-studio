@@ -11,7 +11,7 @@ post:
     (`recolour.nothing_moves`), and the same recolour made again answers the picture there
     already. With `sets`, the look is laid on the picture's frame sets too (the plan's `sets`),
     each a new linked set named `<set>-<look>`, none opened; with `variant`, the character the
-    picture shows gains "<character> · <look>", a variant with the new picture as its portrait
+    picture shows gains a variation named `<look>`, with the new picture as its portrait
     and a slot for each set made.
   operationId: recolourPicture
   requestBody:

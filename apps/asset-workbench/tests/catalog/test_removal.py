@@ -70,7 +70,6 @@ def test_a_character_takes_its_slots_and_scenes_and_leaves_the_story_without_it(
     assert _counts(found["goes"]) == {
         "animations": 1,
         "scenes": 1,
-        "looks": 0,
         "sounds": 0,
         "relations": 0,
     }

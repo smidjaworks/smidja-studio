@@ -56,7 +56,7 @@ class MakeBody(PictureBody):
     name: str | None = Field(default=None, max_length=200)
     groups: dict[str, dict]
     table: dict
-    # Make "<character> · <look>", a variant of the character the picture shows, with the new
+    # Make a variation named <look> of the character the picture shows, with the new
     # picture as its portrait.
     variant: bool = False
     # Lay the look on the picture's frame sets too, each as a new linked set.
@@ -217,7 +217,7 @@ def make(
     the source's tags, and linked to the picture it was made from, which is not changed (a
     render is kept in the library first, so the link has both ends). With ``sets``, the look
     is laid on the picture's frame sets too, each a new linked set named ``<set>-<look>``;
-    with ``variant``, the character the picture shows gains "<character> · <look>", a variant
+    with ``variant``, the character the picture shows gains a variation named <look>
     with the new picture as its portrait and a slot for each set made."""
     source = _source(studio, gallery, body.library_id, body.render_id)
     look = colours.look_of(

@@ -369,10 +369,8 @@ ErrorCode:
     - catalog.sound_frame
     - catalog.sound_gain_range
     - catalog.grip_malformed
-    - catalog.look_slug_taken
-    - catalog.look_slug_empty
-    - catalog.look_slot_drawn_only
-    - catalog.look_picture_one
+    - catalog.item_drawn_only
+    - catalog.variation_has_variations
     - catalog.sound_no_track
     - catalog.sound_not_number
     - library.not_sound
@@ -681,6 +679,7 @@ ErrorCode:
     - export.images_gone
     - export.engine_unknown
     - export.which_unknown
+    - export.variations_unknown
     - export.conflicts_unknown
     - export.no_folder
     - export.not_engine_project
