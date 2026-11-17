@@ -141,7 +141,7 @@ export function GameExport({ onClose }: GameExportProps): JSX.Element {
     : t("nothing outside the game's folder is written");
   return (
     <Dialog size="large" label={t("export game assets")} locked={busy} onClose={onClose} className="game-export">
-      <DialogHeader disabled={busy} onClose={onClose}
+      <DialogHeader onClose={onClose}
         title={<>{t("export game assets")} <span class="hint">{t("approved sheets of the catalog, written into the game's folder")}</span></>} />
       <div class="dialog-body game-body">
         <GameSide options={exporting.options} where={exporting.where} set={exporting.set} />

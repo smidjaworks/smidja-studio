@@ -126,7 +126,7 @@ export function CopyFromGame({ kind, onCopied, onClose }: CopyFromGameProps): JS
   });
   return (
     <Dialog size="medium" label={t("copy {what} from another game", { what: tw(how.word) })} locked={busy} onClose={onClose}>
-      <DialogHeader title={t("copy from another game")} step={tw(how.word)} disabled={busy} onClose={onClose} />
+      <DialogHeader title={t("copy from another game")} step={tw(how.word)} onClose={onClose} />
       <div class="dialog-body copy-body"><CopyBody kind={kind} copyFrom={copyFrom} /></div>
       <div class="dialog-footer">
         <span class="hint">{kind === "library" ? t("the pictures stay where they are; the open game's assets list them too") : t("kept in the open game's saved prompts")}</span>

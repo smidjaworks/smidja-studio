@@ -188,7 +188,7 @@ export function LevelSplitDialog({ sessionId, open, onPlaced, onClose }: LevelSp
   const { results, isChoosing, picked } = split;
   return (
     <Dialog size="large" className="lv-split" label={t("split a picture into layers")} locked={split.isPlacing} onClose={onClose}>
-      <DialogHeader title={results ? t("place the layers") : t("split a picture into layers")} disabled={split.isPlacing} onClose={onClose}
+      <DialogHeader title={results ? t("place the layers") : t("split a picture into layers")} onClose={onClose}
         step={!results && (isChoosing ? t("1 of 2 · choose a picture") : t("2 of 2 · split"))} />
       {!results && isChoosing && <div class="dialog-body">
         <PicturePicker picked={picked} onPick={split.setPicked} onUse={(choice) => { split.setPicked(choice); split.setChoosing(false); }} /></div>}

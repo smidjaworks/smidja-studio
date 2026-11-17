@@ -130,7 +130,7 @@ export function RecolourPictureDialog({ source, variant = false, onClose, onMade
   const facts = plan ? `${plan.character ? plan.character.name + " · " : ""}${plan.picture.width}×${plan.picture.height}` : source.step || "";
   return (
     <Dialog label={t("recolour a picture")} size="large" locked={action.busy} onClose={onClose} className="rcp-dialog">
-      <DialogHeader title={t("recolour {name}", { name: source.name })} step={facts} onClose={onClose} disabled={action.busy} />
+      <DialogHeader title={t("recolour {name}", { name: source.name })} step={facts} onClose={onClose} />
       <div class="dialog-body rcp-body">
         <RecolourView url={urlOf(source)} colours={colours} mode={mode} onMode={setMode} />
         <RecolourSide colours={colours} busy={action.busy}>

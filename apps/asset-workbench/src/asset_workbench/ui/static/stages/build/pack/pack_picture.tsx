@@ -54,7 +54,7 @@ export function SheetPictureDialog({ onKept, onClose }: SheetPictureDialogProps)
   const title = t("a picture on the sheet");
   return (
     <Dialog size="large" wide className="pack-picture" label={title} locked={busy} onClose={onClose}>
-      <DialogHeader title={title} disabled={busy} onClose={onClose} />
+      <DialogHeader title={title} onClose={onClose} />
       <div class="dialog-body">
         <PicturePicker picked={picked} onPick={setPicked} onUse={(p: Choice) => { setPicked(p); keep(p); }} />
       </div>

@@ -88,7 +88,7 @@ export function ExportDialog({ count, onClose, onZip, onFolder, onBuild, onConta
 
   return (
     <Dialog size="medium" label={tn(count, "export {n} image", "export {n} images")} locked={busy} onClose={onClose}>
-      <DialogHeader title={tn(count, "export {n} image", "export {n} images")} disabled={busy} onClose={onClose} />
+      <DialogHeader title={tn(count, "export {n} image", "export {n} images")} onClose={onClose} />
       <div class="dialog-body export-body">
         <OptionCards label={t("how to export")} options={ways} value={way} onChange={setWay} />
         {way === "folder" && <FolderField folder={where} label={t("folder")}

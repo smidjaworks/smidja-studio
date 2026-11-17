@@ -103,7 +103,7 @@ export function PickFramesDialog({ render, onDone, onClose }: PickFramesProps): 
   const title = t("pick frames from {what}", { what: render.range && render.range.label ? render.range.label : t("the clip") });
   return (
     <Dialog size="large" wide className="pick-frames" label={title} locked={busy} onClose={() => leave(target)}>
-      <DialogHeader title={title} disabled={busy} onClose={() => leave(target)}>
+      <DialogHeader title={title} onClose={() => leave(target)}>
         {stage && <span class="hint mono">{tn(stage.count, "{n} frame", "{n} frames")}</span>}
       </DialogHeader>
       <div class="dialog-body pick-frames-body">

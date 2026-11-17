@@ -69,7 +69,7 @@ export function SendDialog({ list, count, copy, onPick, onClose }: SendDialogPro
   const title = copy ? t("copy {things} to", { things }) : t("move {things} to", { things });
   return (
     <Dialog className="bd-send" label={title} locked={busy} onClose={onClose}>
-      <DialogHeader title={title} disabled={busy} onClose={onClose} />
+      <DialogHeader title={title} onClose={onClose} />
       <div class="dialog-body">
         {others.length > 0 && <div class="bd-targets" role="group" aria-label={t("boards")}>
           {others.map((b) => <button type="button" key={b.id} class="btn tonal bd-target" disabled={busy} onClick={() => go({ id: b.id })}>

@@ -101,7 +101,7 @@ export function SourcesDialog({ game, adding = false, onChanged, onClose }: Sour
   const [isBusy, setBusy] = useState(false);
   const sources = useSources({ adding, onChanged, onBusy: setBusy });
   return <Dialog size="medium" label={t("{game} · sources", { game })} locked={isBusy} onClose={onClose}>
-    <DialogHeader title={t("{game} · sources", { game })} disabled={isBusy} onClose={onClose} />
+    <DialogHeader title={t("{game} · sources", { game })} onClose={onClose} />
     <div class="dialog-body">
       <SourcesBody sources={sources} />
     </div>
@@ -177,7 +177,7 @@ export function MergeDialog({ proposal, onDone, onLater }: MergeDialogProps): JS
   const make = (choice: Becomes) => run(() => api.games.merge(
     Object.fromEntries(Object.entries(choice).map(([id, game]) => [id, game || null])), rest || null), { onDone });
   return <Dialog size="medium" label={t("projects are games now")} locked={isBusy} onClose={onLater}>
-    <DialogHeader title={t("projects are games now")} disabled={isBusy} closeTitle={t("not now")} onClose={onLater} />
+    <DialogHeader title={t("projects are games now")} closeTitle={t("not now")} onClose={onLater} />
     <div class="dialog-body merge-body">
       <p class="hint">{t("Each game keeps its own assets, prompts, catalog and frame sets. Folders that live inside another project join it as footage.")}</p>
       <div class="merge-grid" role="table" aria-label={t("what each project becomes")}>

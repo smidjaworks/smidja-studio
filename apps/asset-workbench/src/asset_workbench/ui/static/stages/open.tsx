@@ -52,7 +52,7 @@ export function OpenDialog({ intent, closed = [], onOpened, onOpenedForFrames, o
   const openFolder = (then: Opened) => run(() => api.projects.openPath(path), { onDone: ([project, id]) => then(project, id) });
 
   return <Dialog size="medium" label={t("open a game")} locked={busy} onClose={onClose}>
-    <DialogHeader title={t("open a game")} disabled={busy} onClose={onClose} />
+    <DialogHeader title={t("open a game")} onClose={onClose} />
     <div class="dialog-body handoff open-dialog">
       <div class="handoff-main">
         <FolderField folder={folder} open

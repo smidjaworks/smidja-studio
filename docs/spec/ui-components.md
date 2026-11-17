@@ -201,8 +201,9 @@ one layer, the innermost.
   order they open and only the innermost answers, so a picker opened from a dialog closes
   first. The lightbox (`.lbx-scrim`) handles Escape itself and is left to close before any
   dialog; `Dialog` checks for it.
-- **A dialog busy with a job** is `locked`: neither Escape nor a click on the scrim closes it;
-  its stop button says how to end it.
+- **A dialog busy with a job** is `locked`: neither Escape, a click on the scrim nor its header's
+  × closes it (`DialogHeader` reads `locked` from the `Dialog` round it); its stop button says how
+  to end it.
 - **`ConfirmDialog`** takes every key in the capture phase while its question is open, so the
   page's own keys never see them.
 

@@ -126,7 +126,7 @@ export function StepsDialog({ sessionId, quest, onAdded, onClose }: StepsDialogP
   const { text, busy } = writer;
   return (
     <Dialog label={t("steps from writing")} className="story-write" locked={writer.isAdding} onClose={onClose}>
-      <DialogHeader title={t("steps from writing")} step={quest.name} disabled={writer.isAdding} onClose={onClose} />
+      <DialogHeader title={t("steps from writing")} step={quest.name} onClose={onClose} />
       <div class="dialog-body story-write-body">
         <ModelOffline what={t("writing steps")} />
         <label class="handoff-field"><span class="field-cap">{t("what happens in the quest?")}</span>

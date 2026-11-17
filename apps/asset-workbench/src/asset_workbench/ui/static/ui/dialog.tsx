@@ -10,7 +10,8 @@
 // to what had it, the button that opened it, when it closes.
 
 import type { ComponentChildren, JSX } from "preact";
-import { useEffect, useRef } from "../vendor/hooks.module.js";
+import { createContext } from "../vendor/preact.module.js";
+import { useContext, useEffect, useRef } from "../vendor/hooks.module.js";
 import { useKeys } from "../lib/keys.js";
 import { IconX } from "./icons.js";
 import { t } from "../lib/i18n.js";
@@ -38,6 +39,9 @@ type DialogProps = {
   onKey?: ((event: KeyboardEvent, key: string) => boolean | void) | null;
   children?: ComponentChildren;
 };
+
+// Whether the dialog drawn round a header is locked, so its close is held with Escape and the scrim.
+const LockedContext = createContext(false);
 
 // Focus into the box as it opens, unless a field inside took it; back to what had it as it closes.
 function useFocusInside(): { current: HTMLDivElement | null } {
@@ -68,7 +72,7 @@ export function Dialog({ label, onClose, size = "", wide = false, className = ""
     <div class={"dialog-scrim" + (scrimClass ? " " + scrimClass : "")}
       onClick={(event) => event.target === event.currentTarget && !locked && onClose()}>
       <div ref={boxRef} tabindex={-1} class={"dialog " + (size || "small") + (wide ? " wide" : "") + (className ? " " + className : "")} role={role} aria-label={label}>
-        {children}
+        <LockedContext.Provider value={locked}>{children}</LockedContext.Provider>
       </div>
     </div>
   );
@@ -83,16 +87,18 @@ type DialogHeaderProps = {
   children?: ComponentChildren;
 };
 
-// The dialog's title row with its close button. `disabled` holds the button while a job runs;
+// The dialog's title row with its close button, held while its `Dialog` is `locked` (or while
+// `disabled`, for a close held for another reason);
 // `step` is a quieter line after the title ("1 of 2 · choose a picture"); `children` sit between
 // the title and the close button (a view switch, a row of rounds; a `.grow` among them places them);
 // `closeTitle` says more than "close" where closing does something.
 export function DialogHeader({ title, step, onClose, disabled = false, closeTitle = t("close"), children }: DialogHeaderProps): JSX.Element {
+  const locked = useContext(LockedContext);
   return (
     <div class="dialog-header">
       <span>{title}{step && <span class="dsc-step">{step}</span>}</span>
       {children}
-      <button type="button" class="icon-btn" title={closeTitle} aria-label={t("close")} disabled={disabled} onClick={onClose}><IconX size="md" /></button>
+      <button type="button" class="icon-btn" title={closeTitle} aria-label={t("close")} disabled={disabled || locked} onClick={onClose}><IconX size="md" /></button>
     </div>
   );
 }

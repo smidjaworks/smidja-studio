@@ -129,7 +129,7 @@ export function RecolourDialog({ colours, display, busy, onClose, onMake }: Reco
   const make = () => onMake(name.trim(), sets.map((set) => set.name), ask.options);
   return (
     <Dialog label={t("recolour as new sets")} size="medium" locked={busy} onClose={onClose} className="recolour-dialog">
-      <DialogHeader onClose={onClose} disabled={busy} title={t("recolour · new set")} />
+      <DialogHeader onClose={onClose} title={t("recolour · new set")} />
       <div class="dialog-body recolour-body">
         <LookTiles colours={colours} display={display} onName={ask.setName} />
         <TextField label={t("look name")} placeholder={t("name the look")} value={name} onInput={(event) => ask.setName(event.currentTarget.value)}

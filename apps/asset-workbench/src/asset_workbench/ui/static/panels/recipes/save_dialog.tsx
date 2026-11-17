@@ -29,7 +29,7 @@ export function SaveRecipeDialog({ steps, suggested, onSaved, onClose }: SaveRec
   };
   return (
     <Dialog label={t("save as a recipe")} size="small" onClose={onClose} locked={isBusy}>
-      <DialogHeader title={t("save as a recipe")} step={t("the plan, by name, among the game's recipes")} disabled={isBusy} onClose={onClose} />
+      <DialogHeader title={t("save as a recipe")} step={t("the plan, by name, among the game's recipes")} onClose={onClose} />
       <div class="dialog-body rc-save">
         <TextField label={t("name")} value={name} onInput={(event) => setName((event.target as HTMLInputElement).value)} onEnter={save} autoFocus maxLength={80} />
         <span class="hint">{tn(steps.length, "{n} step, made on a board or a group of it", "{n} steps, made on a board or a group of it")}</span>

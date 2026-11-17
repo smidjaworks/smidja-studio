@@ -28,7 +28,7 @@ export function NameDialog({ title, label = t("board name"), max = 60, value = "
   };
   return (
     <Dialog label={title} locked={busy} onClose={onClose}>
-      <DialogHeader title={title} disabled={busy} onClose={onClose} />
+      <DialogHeader title={title} onClose={onClose} />
       <div class="dialog-body">
         <TextField label={label} value={name} maxLength={max} autoFocus onInput={(event) => setName(event.currentTarget.value)} onEnter={handleYes} />
         {children}
