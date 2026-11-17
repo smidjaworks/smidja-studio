@@ -54,3 +54,25 @@ export const VARIANT_MODE: EditMode = {
     "rendering {n} variants. Carry on; they are followed in the title bar."),
   failed: (why) => t("the variants failed: {why}", { why }),
 };
+
+// A look's picture (looks canvas 2026-11-17, L5): the character (picture 1) holding or wearing
+// the items (pictures 2..), each in the slot it goes in. Its first result becomes the look's
+// picture and one of her references (POST /catalog/looks/picture); all wait in assets.
+export const LOOK = "look";
+
+// The look a picture is made of: `slots[i]` is the slot the item in picture i + 2 goes in.
+export type LookOpen = { id: string; name: string; slots: string[] };
+
+const lookOf = (pictures: Pictures): string => t("a picture of {what}", { what: pictures[0]?.label || t("this look") });
+
+export const LOOK_MODE: EditMode = {
+  kind: LOOK, isVariant: false, tag: "look",
+  title: lookOf,
+  kept: () => t("the first becomes the look's picture and her reference; all wait in assets"),
+  go: (total) => tn(total, "render {n}", "render {n}"),
+  notReady: () => t("choose a pipeline and write an instruction"),
+  job: lookOf,
+  launched: (total) => tn(total, "rendering {n} picture of the look. Carry on; it is followed in the title bar.",
+    "rendering {n} pictures of the look. Carry on; they are followed in the title bar."),
+  failed: (why) => t("the look's picture failed: {why}", { why }),
+};

@@ -122,9 +122,12 @@ function MenuButtonList({ id, listRef, style, label, items, highlight, onHighlig
 // tick row (a *show…* menu's parts, assets canvas 2026-10-31, 7A): a box before its label, ticked
 // while `on`, and picking it leaves the list open, so several can be changed in one go. Items that
 // share a `group` are headed by it (`.dd-group`, as a SelectBox's groups): "make from this picture".
+// `name` names a worded trigger for assistive technology when its words are shared with another
+// menu on the page (a character's head *make ▾* beside her portrait's).
 type MenuButtonProps = {
   label: Children;
   title?: string;
+  name?: string;
   items: ReadonlyArray<MenuItem>;
   onPick: (id: string) => void;
   disabled?: boolean;
@@ -133,7 +136,7 @@ type MenuButtonProps = {
   caret?: boolean;
 };
 
-export function MenuButton({ label, title, items, onPick, disabled = false, className = "", icon = null, caret = false }: MenuButtonProps): JSX.Element {
+export function MenuButton({ label, title, name, items, onPick, disabled = false, className = "", icon = null, caret = false }: MenuButtonProps): JSX.Element {
   const menu = useMenuButton(items, onPick, disabled);
   const [id] = useState(() => nextId("dd-menu"));
   const wrapRef = useRef<HTMLDivElement | null>(null);
@@ -146,7 +149,7 @@ export function MenuButton({ label, title, items, onPick, disabled = false, clas
   return (
     <div class={"dd menu-btn" + (className ? " " + className : "")} ref={wrapRef} onKeyDown={menu.handleKeyDown} onFocusOut={handleFocusOut}>
       <button type="button" ref={menu.boxRef} class={(icon ? "icon-btn" : "btn tonal small") + (menu.isOpen ? " open" : "")} disabled={disabled} title={title}
-        aria-haspopup="menu" aria-expanded={menu.isOpen} aria-controls={id} aria-label={icon ? (label as string) : undefined}
+        aria-haspopup="menu" aria-expanded={menu.isOpen} aria-controls={id} aria-label={icon ? (label as string) : name}
         onClick={() => (menu.isOpen ? menu.close(false) : menu.show())}>{icon || label}{!icon && caret && <IconChevronDown size="sm" />}</button>
       {menu.isOpen && (
         <MenuButtonList id={id} listRef={listRef} style={style} label={typeof label === "string" ? label : title} items={items}

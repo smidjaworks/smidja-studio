@@ -1,6 +1,8 @@
 // The editor for one background or one asset, in the same drawer the matrix cells use. Both have a
 // status, a priority, a size, a linked file, tags and notes; an asset may also carry animations,
-// which are edited as cells of their own. Nothing is written until save.
+// which are edited as cells of their own. An item (an asset under Item, or one given a slot) has
+// its grip, slot, usual way and layer and who holds it too (item_fields.tsx). Nothing is written
+// until save.
 
 import type { JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
@@ -9,6 +11,8 @@ import { SelectBox } from "../../ui/select.js";
 import { NumberField, TextField } from "../../ui/fields.js";
 import { LAYER_OPTIONS, StatusTag } from "../../shared/catalog_status.js";
 import { LinkField } from "./link_field.js";
+import { ItemFields, itemDraft } from "./item_fields.js";
+import type { ItemDraft } from "./item_fields.js";
 import type { FieldLink } from "./link_field.js";
 import * as api from "../../lib/api.js";
 import { Drawer } from "../../ui/drawer.js";
@@ -28,7 +32,7 @@ type BackgroundDraft = Provenance & {
   area_id: string; name: string; type: Background["type"]; depth: string; w: string; h: string; tileable: boolean;
   variant: string; status: string; priority: string;
 };
-type AssetDraft = Provenance & { name: string; type_id: string; status: string; priority: string; w: string; h: string };
+type AssetDraft = Provenance & ItemDraft & { name: string; type_id: string; status: string; priority: string; w: string; h: string };
 type DrawerOf<Kind> = Extract<CatalogDrawer, { kind: Kind }>;
 type ItemDrawerProps = Pick<CatalogContext, "data" | "act" | "open"> & { drawer: DrawerOf<"background" | "asset">; still?: boolean; onClose: () => void };
 
@@ -101,9 +105,14 @@ function ProvenanceFields({ draft, set }: ProvenanceFieldsProps): JSX.Element {
 }
 
 function assetDraft(drawer: DrawerOf<"asset">, found: Asset | undefined): AssetDraft {
-  return found ? { ...found, type_id: found.type_id ?? "", w: text(found.w), h: text(found.h) }
-    : { name: "", type_id: drawer.typeId || "", status: "", priority: "must", w: "", h: "", source: null, artist: "", license: "", notes: "", tags: [] };
+  return found ? { ...found, ...itemDraft(found), type_id: found.type_id ?? "", w: text(found.w), h: text(found.h) }
+    : { name: "", type_id: drawer.typeId || "", status: "", priority: "must", w: "", h: "", source: null, artist: "", license: "", notes: "", tags: [], ...itemDraft(undefined) };
 }
+
+// An item: filed under Item (the seeded parent of weapons, accessories and outfits), or given a slot.
+const ITEM_PARENT = "Item";
+const isItem = (data: CatalogData, draft: AssetDraft): boolean =>
+  !!draft.slot_id || typePath(data.asset_types, draft.type_id || null).split(" › ")[0] === ITEM_PARENT;
 
 function AssetDrawer({ data, drawer, act, open, still, onClose }: ItemDrawerProps & { drawer: DrawerOf<"asset"> }): JSX.Element {
   const found = data.assets.find((a) => a.id === drawer.id);
@@ -114,6 +123,7 @@ function AssetDrawer({ data, drawer, act, open, still, onClose }: ItemDrawerProp
       ...(found ? { id: found.id } : {}), name: draft.name, type_id: draft.type_id || null, ...(draft.status ? { status: draft.status as Status } : {}),
       priority: draft.priority as Priority, w: wholeField(draft.w), h: wholeField(draft.h), // the form's choices are the schema's
       source: draft.source, artist: draft.artist, license: draft.license, notes: draft.notes, tags: draft.tags,
+      grip: draft.grip, slot_id: draft.slot_id, usually: draft.usually, layer: draft.layer,
     }), t("saved {name}", { name: draft.name })).then((saved) => { if (saved) { if (found) onClose(); else open({ kind: "asset", id: saved.id }); } });
   const remove = () => act(api.catalog.assets.remove((found as Asset).id), t("removed {name}", { name: (found as Asset).name })).then((removed) => removed && onClose()); // only a saved asset offers remove
   const mine = found ? data.animations.filter((a) => a.asset_id === found.id) : [];
@@ -133,6 +143,7 @@ function AssetDrawer({ data, drawer, act, open, still, onClose }: ItemDrawerProp
         <NumberField label={t("height")} value={draft.h} min={1} unit="px" stepper={false} onInput={(e) => set({ h: e.currentTarget.value })} />
         <PriorityField value={draft.priority} onChange={(priority) => set({ priority })} />
       </div>
+      {isItem(data, draft) && <ItemFields data={data} asset={found} draft={draft} set={set} act={act} />}
       <ProvenanceFields draft={draft} set={set} />
       {found && <AssetAnimations data={data} asset={found} open={open} />}
     </Drawer>

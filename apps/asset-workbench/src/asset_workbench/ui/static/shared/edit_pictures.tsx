@@ -34,11 +34,12 @@ import { Chip } from "../ui/chip.js";
 import { useProgress } from "../state/progress.js";
 import { forgetSession, openDialog, runOf, sessionId, useSessionState } from "../state/dialog_sessions.js";
 import { useLaunch } from "../state/dialog_watch.js";
-import { EDIT_PRESETS, presetText, SEED_LIMIT, SNAP_COLOURS, canEdit, editPipelineChoices, startEdit } from "./edit_render.js";
+import { EDIT_PRESETS, LOOK_PRESETS, presetText, SEED_LIMIT, SNAP_COLOURS, canEdit, editPipelineChoices, startEdit } from "./edit_render.js";
 import { useEditRun } from "./edit_render.js";
 import { Thumb } from "./thumb.js";
-import { EDIT, EDIT_MODE, VARIANT, VARIANT_MODE } from "./edit_modes.js";
-import type { EditMode, EditPicture } from "./edit_modes.js";
+import { EDIT, EDIT_MODE, LOOK, LOOK_MODE, VARIANT, VARIANT_MODE } from "./edit_modes.js";
+import type { EditMode, EditPicture, LookOpen } from "./edit_modes.js";
+import { modelPrompt } from "../lib/model_prompts.js";
 import { useWorkflowPref, useWorkflows } from "./edit_workflows.js";
 import { VariantPrompt, useOwnPrompt } from "./variant_prompt.js";
 import { usePref } from "../lib/prefs.js";
@@ -46,11 +47,11 @@ import { useAnswer } from "../lib/hooks.js";
 import * as api from "../lib/api.js";
 import { RenderOptions, isSeedChoice } from "./render_options.js";
 import { knobsBody, knobsOption, useEditKnobs } from "./edit_knobs.js";
-import { PictureSlotRows, slotsBody, usePictureSlots } from "./edit_slots.js";
+import { PictureSlotRows, lookSlotsBody, slotsBody, usePictureSlots } from "./edit_slots.js";
 import { t, tn, tw } from "../lib/i18n.js";
 
-export { EDIT, VARIANT };
-export type { EditPicture };
+export { EDIT, LOOK, VARIANT };
+export type { EditPicture, LookOpen };
 
 // Whether a Check was ticked by the change it hears.
 
@@ -68,7 +69,8 @@ type EditSession = { asked: EditAsk | null };
 
 // What the dialog is opened with (kept with its session); `variant` is a variant of the one picture,
 // `text` the words to start from (asked again from its results).
-export type EditOpen = { pictures: EditPicture[]; variant?: boolean; text?: string };
+// `look`: the pictures are a character and items, made into a picture of that look of hers.
+export type EditOpen = { pictures: EditPicture[]; variant?: boolean; text?: string; look?: LookOpen };
 // A variant handed to generate instead: the row's label and words, the picture and its own prompt.
 export type VariantRow = { label: string; prompt: string; own?: string; picture: { render?: string; library?: string; name?: string } };
 
@@ -79,6 +81,13 @@ export const editKey = (pictures: ReadonlyArray<EditPicture>): string => picture
 export const openEdit = (pictures: EditPicture[]): void => openDialog(EDIT, editKey(pictures), { pictures });
 // A variant opened on one picture, the same way.
 export const openVariant = (picture: EditPicture): void => openDialog(VARIANT, picture.key, { pictures: [picture], variant: true });
+// A look's picture: the character first, then each item (`look.slots` the slot each goes in).
+export const openLook = (pictures: EditPicture[], look: LookOpen): void => openDialog(LOOK, editKey(pictures), { pictures, look });
+
+// A look's instruction to start from: its name, and each item and the slot it goes in.
+export const lookText = (look: LookOpen): string => modelPrompt("look.instruction", {
+  name: look.name, items: look.slots.map((slot, at) => modelPrompt("look.item", { n: at + 2, slot })).join(", "),
+});
 
 const kindOf = (isVariant: boolean): string => (isVariant ? VARIANT : EDIT);
 const isRunning = (id: string): boolean => { const run = runOf(`${id}:run`); return !!run && run.made === null && !run.failed; };
@@ -120,7 +129,9 @@ function useEditForm(pictures: EditPicture[], mode: EditMode, text: string) {
   const chosen = (edits || []).find((one) => one.ref === workflow);
   return {
     mode, own, edits, workflow, setWorkflow, slots: shown, pictureSlots, knobs, instruction, setInstruction, seeds, setSeeds, setSameSeed, snap, setSnap,
-    skipEnhancer, setSkipEnhancer, each, one, hasSeed, seedFits, fromSeed: sameSeed && seedFits, total: pictures.length * each,
+    skipEnhancer, setSkipEnhancer, each, one, hasSeed, seedFits, fromSeed: sameSeed && seedFits,
+    // A look's pictures are one set (her and the items she holds); an edit's are each edited.
+    total: (mode.kind === LOOK ? 1 : pictures.length) * each,
     isEnhanced: !!chosen?.enhancer, isReady: !!(chosen && instruction.trim()),
   };
 }
@@ -164,9 +175,10 @@ function PipelineField({ form }: { form: EditForm }): JSX.Element {
 // edit and are added to the end of a variant's prompt.
 function EditText({ form }: { form: EditForm }): JSX.Element {
   const { mode, instruction, setInstruction } = form;
+  const isAdded = mode.isVariant || mode.kind === LOOK;
   const addPreset = (text: string) => {
     form.own.touch();
-    setInstruction(mode.isVariant && instruction.trim() ? `${instruction.trimEnd()}\n${text}` : text);
+    setInstruction(isAdded && instruction.trim() ? `${instruction.trimEnd()}\n${text}` : text);
   };
   return (
     <>
@@ -176,7 +188,7 @@ function EditText({ form }: { form: EditForm }): JSX.Element {
           placeholder={t("the same character holding a staff, same outfit and colours…")}
           onInput={(event) => setInstruction(event.currentTarget.value)} />}
       <div class="fedit-presets" role="group" aria-label={t("presets")}>
-        {EDIT_PRESETS.map((preset) => <Chip key={preset.label} title={presetText(preset)} onClick={() => addPreset(presetText(preset))}>{tw(preset.label)}</Chip>)}
+        {(mode.kind === LOOK ? LOOK_PRESETS : EDIT_PRESETS).map((preset) => <Chip key={preset.label} title={presetText(preset)} onClick={() => addPreset(presetText(preset))}>{tw(preset.label)}</Chip>)}
       </div>
     </>
   );
@@ -209,22 +221,23 @@ function bodyOf(form: EditForm, images: string[]): Record<string, unknown> {
 
 // `onGenerate`, for a variant: the picture and the prompt go to generate as a row instead.
 // `text`: the words to start from. `onResults` shows where the results wait (assets, to review).
+// `look`: a look's picture, its words started from the look, its first result saved as the look's.
 type EditPicturesDialogProps = {
-  pictures: EditPicture[]; variant?: boolean; text?: string;
+  pictures: EditPicture[]; variant?: boolean; text?: string; look?: LookOpen | null;
   onGenerate?: ((row: VariantRow) => void) | null; onResults?: (() => void) | null; onClose: () => void;
 };
 
 // `pictures`: [{key, render | library, thumb, label, seed}]. They go in the order given. Asked,
 // there is nothing more to show here; an edit that did not run is asked again from its words.
-export function EditPicturesDialog({ pictures, variant = false, text = "", onGenerate = null, onResults = null, onClose }: EditPicturesDialogProps): JSX.Element {
-  const mode = variant ? VARIANT_MODE : EDIT_MODE;
+export function EditPicturesDialog({ pictures, variant = false, text = "", look = null, onGenerate = null, onResults = null, onClose }: EditPicturesDialogProps): JSX.Element {
+  const mode = look ? LOOK_MODE : variant ? VARIANT_MODE : EDIT_MODE;
   const id = sessionId(mode.kind, editKey(pictures));
   const { state, update } = useSessionState<EditSession>(id, () => ({ asked: null }));
   const run = useEditRun(`${id}:run`);
   const failed = state.asked && run?.failed ? run.failed : null;
   if (state.asked && !failed) return <EditSent id={id} onResults={onResults} onClose={onClose} />;
-  return <EditPicturesAsk id={id} mode={mode} pictures={pictures} text={failed ? state.asked!.instruction : text}
-    problem={failed ? mode.failed(failed) : null} onGenerate={onGenerate} onAsked={(asked) => update({ asked })} onClose={onClose} />;
+  return <EditPicturesAsk id={id} mode={mode} pictures={pictures} text={failed ? state.asked!.instruction : text || (look ? lookText(look) : "")}
+    look={look} problem={failed ? mode.failed(failed) : null} onGenerate={onGenerate} onAsked={(asked) => update({ asked })} onClose={onClose} />;
 }
 
 // Opened again once asked: the results are in assets, so that is where it leads. Over, the
@@ -239,14 +252,23 @@ function EditSent({ id, onResults, onClose }: { id: string; onResults: (() => vo
 
 // Putting the edit on the line: a picture that is no render here is copied into the project
 // first; then the dialog closes and the jobs pill follows the renders.
-function useBegin(id: string, pictures: EditPicture[], form: EditForm, onAsked: (asked: EditAsk) => void) {
+// A look's body: her picture worked on, the items in the pipeline's references.
+function lookBody(form: EditForm, images: string[]): Record<string, unknown> {
+  const [her, ...items] = images;
+  return { ...bodyOf(form, [her]), slots: lookSlotsBody(form.slots, form.pictureSlots.chosen, items) };
+}
+
+// A look's first result is saved as its picture (and her reference) as the line answers.
+const savedAsLook = (look: LookOpen) => (ids: string[]) => { api.catalog.looks.picture({ look_id: look.id, render_id: ids[0] }).catch(() => undefined); };
+
+function useBegin(id: string, pictures: EditPicture[], form: EditForm, onAsked: (asked: EditAsk) => void, look: LookOpen | null) {
   const track = useProgress();
   const launch = useLaunch(id);
   const action = useAction({ inline: true });
   const begin = () => action.run(async () => {
     const images = await Promise.all(pictures.map((picture) =>
       picture.render ?? api.generate.keepSource({ library_id: picture.library }).then((kept) => kept.id)));
-    startEdit(track, `${id}:run`, bodyOf(form, images), form.mode.job(pictures), form.total);
+    startEdit(track, `${id}:run`, look ? lookBody(form, images) : bodyOf(form, images), form.mode.job(pictures), form.total, look ? savedAsLook(look) : undefined);
     onAsked({ instruction: form.instruction.trim().slice(0, ASKED_KEPT), total: form.total });
     launch(form.mode.launched(form.total));
   });
@@ -280,7 +302,7 @@ function useToGenerate({ id, onGenerate, onClose }: EditPicturesAskProps, form: 
 function EditPicturesAsk(props: EditPicturesAskProps): JSX.Element {
   const { id, mode, pictures, onAsked, onClose } = props;
   const form = useEditForm(pictures, mode, props.text);
-  const { begin, action } = useBegin(id, pictures, form, onAsked);
+  const { begin, action } = useBegin(id, pictures, form, onAsked, props.look ?? null);
   const toGenerate = useToGenerate(props, form);
   const { one, total, isReady } = form;
   const title = mode.title(pictures);

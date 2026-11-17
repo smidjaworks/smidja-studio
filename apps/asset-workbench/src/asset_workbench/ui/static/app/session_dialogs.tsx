@@ -17,9 +17,9 @@ import { closeDialog, forgetSession, keepSessions, loadSessions, registerDialogW
 import type { DialogSession } from "../state/dialog_sessions.js";
 import { undoCut } from "../state/dialog_tasks.js";
 import { useDialogWatch, useTaskEndings } from "../state/dialog_watch.js";
-import { EDIT, EditPicturesDialog, VARIANT } from "../shared/edit_pictures.js";
+import { EDIT, EditPicturesDialog, LOOK, VARIANT } from "../shared/edit_pictures.js";
 import type { EditOpen } from "../shared/edit_pictures.js";
-import { variantOf } from "../shared/edit_modes.js";
+import { LOOK_MODE, variantOf } from "../shared/edit_modes.js";
 import { sendVariant } from "./variant_generate.js";
 import { RotateDialog } from "../shared/rotate_dialog.js";
 import { ROTATE } from "../shared/rotate_model.js";
@@ -67,6 +67,11 @@ registerDialogWords(EDIT, {
 registerDialogWords(VARIANT, {
   title: (session) => variantOf((session.props as EditOpen).pictures),
   reopen: () => t("see the variants…"),
+  isReviewed: true,
+});
+registerDialogWords(LOOK, {
+  title: (session) => LOOK_MODE.title((session.props as EditOpen).pictures),
+  reopen: () => t("see the pictures…"),
   isReviewed: true,
 });
 registerDialogWords(DIRECTIONS, {
@@ -141,6 +146,12 @@ function VariantDrawn({ session, shell }: DrawnProps): JSX.Element {
     onGenerate={(row) => { sendVariant(shell, row); }} onClose={closeDialog} />;
 }
 
+// A look's picture: its first result is the look's, the rest wait in assets with it.
+function LookDrawn({ session, shell }: DrawnProps): JSX.Element {
+  const open = session.props as EditOpen;
+  return <EditPicturesDialog pictures={open.pictures} look={open.look} text={open.text} onResults={() => toResults(shell, "look")} onClose={closeDialog} />;
+}
+
 // Recolour renders nothing on the line, so nothing is kept of it: closed, its session is forgotten.
 function RecolourDrawn({ session, live }: DrawnProps): JSX.Element {
   return <RecolourPictureDialog source={(session.props as RecolourOpen).source} onMade={(live as RecolourLive | null)?.onMade}
@@ -202,7 +213,7 @@ function DescribeDrawn({ session, live }: DrawnProps): JSX.Element {
 
 // How each kind's dialog is drawn from its session.
 const DRAWN: Record<string, (props: DrawnProps) => JSX.Element | null> = {
-  [ROTATE]: RotateDrawn, [MOVES]: MovesDrawn, [EDIT]: EditDrawn, [VARIANT]: VariantDrawn, [DIRECTIONS]: DirectionsDrawn,
+  [ROTATE]: RotateDrawn, [MOVES]: MovesDrawn, [EDIT]: EditDrawn, [VARIANT]: VariantDrawn, [LOOK]: LookDrawn, [DIRECTIONS]: DirectionsDrawn,
   [RECOLOUR]: RecolourDrawn, [STEPS]: StepsDrawn, [FRAME_EDIT]: FrameEditDrawn,
   [SPLIT]: SplitDrawn,
   [BOARD_PROMPTS]: BoardPromptsDrawn, [DESCRIBE]: DescribeDrawn,

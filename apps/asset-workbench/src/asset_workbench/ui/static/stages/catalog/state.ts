@@ -14,6 +14,10 @@ export type Character = Schema<"Character">;
 export type AnimType = Schema<"AnimType">;
 export type CatalogAnimation = Schema<"Animation">;
 export type CatalogLink = Schema<"Link">;
+export type CharacterLook = Schema<"CharacterLook">;
+export type ItemSlot = Schema<"ItemSlot">;
+export type LookSlot = Schema<"LookSlot">;
+export type CatalogAsset = Schema<"Asset">;
 
 // Run a change, then read everything again; a refusal is shown and resolves to undefined.
 export type Act = <T>(promise: Promise<T>, message?: string | null) => Promise<T | undefined>;
@@ -30,7 +34,7 @@ export type OpenSoundTab = (tabs: Answer<"openCharacterSoundTab">) => void;
 // The drawer open over the page: a cell of the matrix (a character's or an asset's animation),
 // or one background or asset (`id` null for a new one).
 export type CatalogDrawer =
-  | { kind: "cell" | "assetAnim"; ownerId: string; typeId: string }
+  | { kind: "cell" | "assetAnim" | "lookAnim"; ownerId: string; typeId: string }
   | { kind: "background"; id: string | null; areaId?: string; name?: string }
   | { kind: "asset"; id: string | null; typeId?: string };
 
