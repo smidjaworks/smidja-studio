@@ -9,10 +9,15 @@ import { Transport } from "../../../shared/anim_play.js";
 import { usePlayer } from "../../../lib/player.js";
 import { boxStyle } from "./pack_model.js";
 import type { Layout, LayoutFrame } from "./pack_model.js";
+import { usePref } from "../../../lib/prefs.js";
+import { Segmented } from "../../../ui/toggles.js";
+import { VIEW_ZOOMS, viewScale } from "../../../shared/anim_clock.js";
+import type { Zoom } from "../../../shared/anim_clock.js";
 import { t } from "../../../lib/i18n.js";
 
-// The tallest the played frame is drawn; small frames are drawn a whole number of times larger.
+// The room *fit* draws the played frame in; small frames are drawn a whole number of times larger.
 const STAGE_HEIGHT = 240;
+const STAGE_WIDTH = 480;
 
 function frameSize(frames: LayoutFrame[]): [number, number] {
   return [
@@ -67,7 +72,8 @@ export function SheetPlayer({ src, layout, fps, pixelated }: SheetPlayerProps): 
   const { canvas, w, h } = useFrameCanvas(src, layout, at, pixelated);
   useEffect(() => { setAt((i) => (i < count ? i : 0)); }, [count]);
 
-  const zoom = Math.max(1, Math.floor(STAGE_HEIGHT / h));
+  const [chosen, setChosen] = usePref<Zoom>("pack.play.zoom", "fit", { valid: (value) => VIEW_ZOOMS.includes(value as Zoom) });
+  const zoom = viewScale(chosen, [w, h], STAGE_WIDTH, STAGE_HEIGHT);
   const frame = frames[Math.min(at, count - 1)];
   const verdict = check(layout);
 
@@ -85,6 +91,8 @@ export function SheetPlayer({ src, layout, fps, pixelated }: SheetPlayerProps): 
         <div class="controls">
           <Transport playing={playing} onToggle={() => setPlaying((p) => !p)} onStep={step} disabled={count < 1}>
             <span class="sheet-at">{t("frame {n} / {count}", { n: at + 1, count })}</span></Transport>
+          <Segmented label={t("zoom")} value={chosen} onChange={setChosen}
+            options={VIEW_ZOOMS.map((option) => ({ value: option, label: option === "fit" ? t("fit") : `${option}×` }))} />
         </div>
         <span class="stats">{t("{rate} fps", { rate })}</span>
         {frame && <span class="stats">{t("box {x},{y} {w}×{h}", { x: frame.x, y: frame.y, w: frame.w, h: frame.h })}</span>}

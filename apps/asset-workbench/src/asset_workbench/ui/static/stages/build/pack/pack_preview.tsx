@@ -76,9 +76,10 @@ function PreviewHead({ view, onView, sheet, played, laidOut }: PreviewHeadProps)
       </div>
       <Segmented label={t("preview")} value={view} onChange={onView} options={[
         { value: "sheet", label: t("sheet") },
-        { value: "play", label: t("play"), disabled: !played, title: t("play the sheet through the atlas the save would write") },
         { value: "data", label: t("data"), disabled: !laidOut, title: t("each frame's rect, pivot, boxes and points, as the atlas will carry them") },
         { value: "animations", label: t("animations"), title: t("the animations the saved sheet carries: idle, run, attack") },
+        // Last: a check of the atlas before a save, where animations is the sheet's real playing.
+        { value: "play", label: t("play"), disabled: !played, title: t("play the sheet through the atlas the save would write") },
       ]} />
     </div>
   );
