@@ -1,21 +1,16 @@
 """Where each stage reads and writes: the chain, held in one place.
 
-The pick stage reads the folder the workbench was opened on. The edit
-stage reads whatever the pick stage has written -- a folder left by an
-earlier session counts, and so does a save from the page, which re-aims the
-rest of the chain on the spot. The pack and animate stages read the edit
-stage's cutouts while those were saved from the frames edit reads now; cutouts
-of other frames (picks saved again since) are behind, and pack reads what edit
-reads until they are cut out again. ``stage_inputs`` is the one place that is
-decided, from what is on disk, so a workbench built anew reads what the live
-one did. Outputs land under one root with the same names the command
-line chain uses: ``<root>/picked/<name>/``, ``<root>/cutouts/<name>/``,
-``<root>/sheets/<name>.png`` and ``<root>/anims/<name>.<animation>.<suffix>``.
+A set's frames have versions (``versions.py``): its own folder first, then every pick, edit
+save and going back. Pick, pack, animate and compose read the current version; edit reads
+the version it works on (``edit_base``) with its kept hand work, and its save is the next
+version. Outputs land under one root with the names the command line chain uses:
+``<root>/versions/<name>/``, ``<root>/cutouts/<name>/`` (edit's output and its kept work),
+``<root>/sheets/<sheet>.png`` and ``<root>/anims/<sheet>.<animation>.<suffix>``.
 
-Animations are made on the saved sheet: the animate stage is the sheet's
-frames and the named animations its atlas carries, and there is none until a
-sheet is saved. Compose is made on it too: its base is one of those
-animations, played from the frames pack reads (where the anchors are).
+Animations are made on the saved sheet: the animate stage is the sheet's frames and the named
+animations its atlas carries, and there is none until a sheet is saved. A sheet is named
+(``sheet``); a set's own sheet has the set's name. Compose is made on it too: its base is one
+of those animations, played from the current frames (where the anchors are).
 """
 
 from __future__ import annotations
@@ -23,9 +18,7 @@ from __future__ import annotations
 import hashlib
 import threading
 from collections.abc import Callable, Iterable
-from dataclasses import dataclass
 from pathlib import Path
-from typing import Literal
 
 from animation_builder.sheet import is_sheet
 from frame_picker.images import find_images
@@ -36,41 +29,42 @@ from .edit import EditStage
 from .outputs import images_in
 from .pack import PackStage
 from .pick import PickStage
+from .versions import Version, Versions
 
 Progress = Callable[[int, int], None]
-Cutouts = Literal["none", "current", "behind"]
 
 
-@dataclass(frozen=True)
-class StageInputs:
-    """Where a set's later stages read, and how its cutouts stand to the frames edit reads."""
-
-    edit: Path
-    pack: Path
-    cutouts: Cutouts
-
-
-def stage_inputs(
-    folder: str | Path,
-    output_root: str | Path,
-    *,
-    recursive: bool = False,
-    sort: str = "natural",
-) -> StageInputs:
-    """What edit and pack read for the frames in ``folder``, from what is on disk now.
-
-    Edit reads the picks once there are any, else the folder. Pack reads the cutouts when
-    they were saved from the frames edit reads (``work.cutouts_of``); with none, or with
-    cutouts of other frames, it reads what edit reads. Asked when a workbench is built and
-    after every pick or edit save, so both give the same answer.
-    """
-    folder = Path(folder)
+def _legacy_cutouts_current(folder: Path, output_root: Path, recursive: bool, sort: str) -> bool:
+    """Whether a set from before versions had cutouts saved from the frames edit read then
+    (its picks once there were any, else its frames)."""
     name = folder.resolve().name
-    picked = Path(output_root) / "picked" / name
-    cutouts = Path(output_root) / "cutouts" / name
+    picked = output_root / "picked" / name
     edit = picked if images_in(picked) else folder
-    stand = kept_work.cutouts_of(cutouts, find_images(edit, recursive=recursive, sort=sort))
-    return StageInputs(edit=edit, pack=cutouts if stand == "current" else edit, cutouts=stand)
+    stand = kept_work.cutouts_of(
+        output_root / "cutouts" / name, find_images(edit, recursive=recursive, sort=sort)
+    )
+    return stand == "current"
+
+
+def versions_of(
+    folder: str | Path, output_root: str | Path, *, recursive: bool = False, sort: str = "natural"
+) -> Versions:
+    """The versions of the set ``folder``, a set from before versions read into them first."""
+    folder, output_root = Path(folder), Path(output_root)
+    versions = Versions(folder, output_root)
+    if not versions.exists():
+        name = folder.resolve().name
+        picked = output_root / "picked" / name
+        cutouts = output_root / "cutouts" / name
+        if images_in(picked) or images_in(cutouts):
+            current = _legacy_cutouts_current(folder, output_root, recursive, sort)
+            versions.adopt(picked, cutouts, current)
+    return versions
+
+
+def current_frames(folder: str | Path, output_root: str | Path) -> Path:
+    """Where the current version of the set ``folder`` is: what pack, compose and a layer read."""
+    return versions_of(folder, output_root).current_folder()
 
 
 def _revision(folder: Path, paths: Iterable[Path]) -> str:
@@ -83,6 +77,8 @@ def _revision(folder: Path, paths: Iterable[Path]) -> str:
     otherwise stamp the same.
     """
     digest = hashlib.sha1()
+    # Versions may hold the very same files (going back hard-links them): the folder tells them apart.
+    digest.update(str(folder).encode())
     for path in [*paths, folder / "manifest.json"]:
         try:
             stat = path.stat()
@@ -101,7 +97,11 @@ class NoSheet(ValueError):
 
 
 class Workbench:
-    """One folder of frames, and the stages it flows through."""
+    """One frame set, its versions, and the stages they flow through.
+
+    ``sheet`` names the sheet this workbench packs and animates (the set's own name by default):
+    a set can be on several sheets, each with a workbench of its own.
+    """
 
     def __init__(
         self,
@@ -112,6 +112,7 @@ class Workbench:
         sort: str = "natural",
         force: bool = False,
         on_progress: Progress | None = None,
+        sheet: str | None = None,
     ) -> None:
         self.folder = Path(folder)
         self.recursive = recursive
@@ -119,51 +120,100 @@ class Workbench:
         self.force = force
         self.output_root = Path(output_root)
         self._on_progress = on_progress
-
-        name = self.folder.resolve().name
-        self.pick = PickStage(
-            self.folder,
-            output=self.output_root / "picked" / name,
-            recursive=recursive,
-            sort=sort,
-            force=force,
-            on_progress=on_progress,
-        )
-        # A picked folder left by an earlier run counts, so the later stages open on it
-        # rather than re-reading frames already thinned; cutouts made from it likewise.
+        self.name = self.folder.resolve().name
+        self.sheet_name = sheet or self.name
+        self.versions = versions_of(self.folder, self.output_root, recursive=recursive, sort=sort)
+        self._pick: PickStage | None = None
         self._aim(edit=True)
         self._animate: SheetStage | None = None
         self._sheet_lock = threading.Lock()
         self.note_saved_sheet()
 
     def _aim(self, *, edit: bool) -> None:
-        """Aim the stages after pick by what is on disk (``stage_inputs``): pack always, and
-        the edit stage too when its frames may be others (``edit``). The sheet stays what it
-        is until it is packed again."""
-        inputs = stage_inputs(
-            self.folder, self.output_root, recursive=self.recursive, sort=self.sort
-        )
+        """Aim the stages at the versions as they are now: pick and pack at the current one,
+        and edit (when ``edit``) at the one it works on. The sheet stays what it is until it is
+        packed again."""
+        current = self.versions.current_folder()
+        # Pick measures every frame when it is made: made when first asked for, per version.
+        held = self._pick
+        if held is not None and held.folder != current:
+            self._pick = None
         if edit:
             self.edit = EditStage(
-                inputs.edit,
-                output=self.output_root / "cutouts" / self.folder.resolve().name,
+                self.versions.edit_folder(),
+                output=self.cutouts_folder(),
                 recursive=self.recursive,
                 sort=self.sort,
                 force=self.force,
             )
-        # How the cutouts stand to the frames edit reads; pack reads them only when current.
-        self.cutouts: Cutouts = inputs.cutouts
         self.pack = PackStage(
-            inputs.pack,
+            current,
             recursive=self.recursive,
             sort=self.sort,
             force=self.force,
-            pictures=self._pictures(inputs.pack),
+            pictures=self.output_root / "pack" / f"{self.sheet_name}-pictures",
         )
 
-    def _pictures(self, folder: Path) -> Path:
-        """Where the single pictures put on ``folder``'s sheet are kept (beside compose's)."""
-        return self.output_root / "pack" / f"{Path(folder).name}-pictures"
+    @property
+    def pick(self) -> PickStage:
+        """The pick stage on the current version (its save is the next version)."""
+        current = self.versions.current_folder()
+        held = self._pick
+        if held is None or held.folder != current:
+            held = PickStage(
+                current,
+                output=self.versions.pick_scratch(),
+                recursive=self.recursive,
+                sort=self.sort,
+                force=True,
+                on_progress=self._on_progress,
+            )
+            self._pick = held
+        return held
+
+    def cutouts_folder(self) -> Path:
+        """Edit's output and its kept hand work."""
+        return self.output_root / "cutouts" / self.name
+
+    def current_folder(self) -> Path:
+        return self.versions.current_folder()
+
+    # ---- versions ------------------------------------------------------------------
+
+    def note_saved_picks(self, picked: int | None = None) -> Version:
+        """The pick save as the next version; every stage reads it (edit starts on it)."""
+        count = picked if picked is not None else len(images_in(self.versions.pick_scratch()))
+        whole = len(images_in(self.versions.current_folder()))
+        what = f"picked {count} of {whole}" if whole and whole != count else f"picked {count}"
+        version = self.versions.picked(what=what)
+        self._aim(edit=True)
+        return version
+
+    def note_saved_edit(self, summary: dict | None = None) -> Version:
+        """Edit's cutouts as the next version; pick, pack and animate read it."""
+        edited = (summary or {}).get("edited") or 0
+        keyed = (summary or {}).get("keyed") or 0
+        resize = (summary or {}).get("resize")
+        if resize:
+            what = "resized"
+        elif keyed and not edited:
+            what = "cut out"
+        elif edited:
+            what = f"edited {edited} frame" + ("" if edited == 1 else "s")
+        else:
+            what = "saved from edit"
+        version = self.versions.edited(self.cutouts_folder(), what=what)
+        self._aim(edit=False)
+        return version
+
+    def revert(self, n: int) -> Version:
+        """Version ``n`` as the current again (the next version)."""
+        version = self.versions.revert(n)
+        self._aim(edit=True)
+        return version
+
+    def forget_version(self, n: int) -> None:
+        self.versions.forget(n)
 
     def note_saved_sheet(self) -> None:
         """Re-read the saved sheet the animate stage plays, or have none."""
@@ -194,19 +244,8 @@ class Workbench:
             raise NoSheet(f"{self.folder.name} has no saved sheet yet; pack it first")
         return self.animate
 
-    def note_saved_picks(self) -> None:
-        """Re-aim the edit, pack and animate stages at the new picks (``animate`` follows the
-        sheet the re-aimed pack stage names). Cutouts of the picks before are behind now: pack
-        reads the picks until they are cut out again, and the hand work stays where it is."""
-        self._aim(edit=True)
-
-    def note_saved_edit(self) -> None:
-        """Re-aim the pack and animate stages at the new cutouts (``animate`` follows the sheet
-        the re-aimed pack stage names)."""
-        self._aim(edit=False)
-
     def sheet_output(self) -> Path:
-        return self.output_root / "sheets" / f"{self.pack.folder.name}.png"
+        return self.output_root / "sheets" / f"{self.sheet_name}.png"
 
     def anim_output(self, fmt: str, name: str) -> Path:
         """Where a preview file of the sheet's animation ``name`` goes."""
@@ -215,9 +254,9 @@ class Workbench:
     def stage_revision(self, stage: str) -> str:
         """The stamp of the frames ``stage`` reads now (see ``_revision``)."""
         if stage == "pick":
+            current = self.versions.current_folder()
             return _revision(
-                self.pick.folder,
-                find_images(self.pick.folder, recursive=self.recursive, sort=self.sort),
+                current, find_images(current, recursive=self.recursive, sort=self.sort)
             )
         if stage == "animate":
             # The sheet's picture, not its atlas: storing an animation writes the atlas, and
@@ -230,13 +269,19 @@ class Workbench:
         return _revision(held.folder, held.paths)
 
     def sheet_behind(self) -> bool:
-        """Whether the frames pack reads were written after the saved sheet: the animations play
-        the sheet as saved, and the sheet step's preview already shows the new frames."""
+        """Whether the current version is newer than the saved sheet: the animations play the
+        sheet as saved, and the sheet step's preview already shows the new frames."""
         try:
             saved = self.sheet_output().stat().st_mtime_ns
         except OSError:
             return False
-        for path in [*self.pack.paths, self.pack.folder / "manifest.json"]:
+        folder = self.pack.folder
+        for path in [
+            folder,
+            *self.pack.paths,
+            folder / "manifest.json",
+            self.versions.root / "versions.json",
+        ]:
             try:
                 if path.stat().st_mtime_ns > saved:
                     return True
@@ -251,7 +296,7 @@ class Workbench:
         if revision is not None and revision != self.stage_revision(stage):
             raise StaleStage(
                 f"the frames {stage} reads have changed since this page opened "
-                "(another tab, or picks saved again); reload the page"
+                "(another tab, or a new version saved); reload the page"
             )
 
     def state(self) -> dict:
@@ -259,11 +304,13 @@ class Workbench:
         return {
             "input": str(self.folder),
             "output_root": str(self.output_root),
+            "sheet": self.sheet_name,
+            "versions": self.versions.as_dict(),
             "stages": {
                 "pick": {
-                    "input": str(self.pick.folder),
-                    "output": str(self.pick.output),
-                    "count": self.pick.count,
+                    "input": str(self.versions.current_folder()),
+                    "output": str(self.versions.pick_scratch()),
+                    "count": len(images_in(self.versions.current_folder())),
                     "revision": self.stage_revision("pick"),
                 },
                 "edit": {
@@ -271,7 +318,6 @@ class Workbench:
                     "output": str(self.edit.output),
                     "count": self.edit.count,
                     "revision": self.stage_revision("edit"),
-                    "cutouts": self.cutouts,
                 },
                 "pack": {
                     "input": str(self.pack.folder),

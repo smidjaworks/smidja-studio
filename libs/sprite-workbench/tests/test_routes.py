@@ -42,6 +42,11 @@ def get(client: TestClient, path: str) -> tuple[int, str, bytes]:
     return response.status_code, response.headers.get("Content-Type", ""), response.content
 
 
+def get_json(client: TestClient, path: str) -> tuple[int, dict]:
+    response = client.get(path)
+    return response.status_code, response.json()
+
+
 def post(client: TestClient, path: str, payload: dict) -> tuple[int, dict]:
     response = client.post(path, json=payload)
     return response.status_code, response.json()
@@ -118,7 +123,9 @@ def test_saving_picks_writes_and_re_aims_the_chain(site):
     assert status == 200
     assert payload["written"] == 3
 
-    picked = root / "picked" / workbench.folder.name
+    picked = root / "versions" / workbench.folder.name / "2"
+    assert payload["output"] == str(picked)
+    assert payload["version"]["n"] == 2
     assert sorted(p.name for p in picked.glob("frame_*")) == [
         "frame_000000.png",
         "frame_000004.png",
@@ -128,6 +135,19 @@ def test_saving_picks_writes_and_re_aims_the_chain(site):
     state = workbench.state()
     assert state["stages"]["pack"]["input"] == str(picked)
     assert state["stages"]["pack"]["count"] == 3
+
+    status, payload = get_json(base, "/versions.json")
+    assert status == 200
+    assert payload["current"] == 2
+    assert [v["n"] for v in payload["versions"]] == [2, 1]
+
+    status, payload = post(base, "/versions/1/current", {})
+    assert status == 200
+    assert payload["current"] == 3 and payload["made"]["what"] == "back to v1"
+    assert workbench.state()["stages"]["pack"]["count"] == RUNS * PER_RUN
+
+    status, payload = post(base, "/versions/9/current", {})
+    assert status == 404 and payload["code"] == "versions.no_version"
 
 
 def test_saving_an_empty_selection_is_refused(site):
@@ -219,9 +239,10 @@ def test_the_edit_endpoints_serve_originals_key_previews_and_save(site):
         assert edited.getpixel((3, 3))[3] == 0
         assert edited.getpixel((2, 2)) == (0, 0, 255, 255)
 
+    version = root / "versions" / workbench.folder.name / str(payload["version"]["n"])
     state = workbench.state()
-    assert state["stages"]["pack"]["input"] == str(cutouts)
-    assert state["stages"]["compose"]["input"] == str(cutouts)
+    assert state["stages"]["pack"]["input"] == str(version)
+    assert state["stages"]["compose"]["input"] == str(version)
     assert state["stages"]["pack"]["count"] == RUNS * PER_RUN
 
     status, payload = post(base, "/edit/save", {})

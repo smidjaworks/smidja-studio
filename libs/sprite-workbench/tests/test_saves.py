@@ -30,20 +30,15 @@ def make_flow(tmp_path: Path, events=None, library: Path | None = None) -> SaveF
     return SaveFlow(library_root=lambda: library, events=events)
 
 
-def test_a_second_pick_save_is_refused_unless_it_says_to_overwrite(workbench, tmp_path):
+def test_every_pick_save_is_a_version_of_its_own(workbench, tmp_path):
     flow = make_flow(tmp_path)
-    flow.pick(workbench, [0, 1])
+    first = flow.pick(workbench, [0, 1])
 
-    with pytest.raises(FileExistsError):
-        flow.pick(workbench, [0, 1])
+    second = flow.pick(workbench, [0])
 
-    result = flow.pick(workbench, [0], overwrite=True)
-
-    assert result["written"] == 1
-    # The stage's own setting is untouched: the next plain save refuses again.
-    assert workbench.pick.force is False
-    with pytest.raises(FileExistsError):
-        flow.pick(workbench, [0])
+    assert first["version"]["n"] == 2 and second["version"]["n"] == 3
+    assert second["written"] == 1
+    assert workbench.pack.count == 1
 
 
 def test_a_second_pack_and_preview_file_overwrite_only_when_told(workbench, tmp_path):
