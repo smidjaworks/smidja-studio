@@ -55,7 +55,7 @@ export function DirectionsDialog(props: DirectionsDialogProps): JSX.Element {
   const steps = <Steps phase={phase} />;
   if (phase === "ask") return shell(<>{steps}<AskBody dirs={dirs} props={props} base={base} /></>, <AskFoot dirs={dirs} onClose={onClose} />);
   if (phase === "views") return shell(<>{steps}<ViewsBody dirs={dirs} /></>, <ViewsFoot dirs={dirs} onClose={onClose} />);
-  return shell(<>{steps}<ClipsBody dirs={dirs} props={props} /></>, <button type="button" class="btn filled" onClick={() => dirs.finish(onClose)}>{t("done")}</button>);
+  return shell(<>{steps}<ClipsBody dirs={dirs} props={props} /></>, <button type="button" class="btn text" onClick={() => dirs.finish(onClose)}>{t("close")}</button>);
 }
 
 type BaseProps = { base: CatalogLink };

@@ -95,7 +95,7 @@ def test_a_mirror_is_linked_at_once_and_the_other_directions_go_view_then_clip(
     assert len(clips) == 1 and clips[0]["tags"] == ["Moss Imp", "idle", "up"]
     assert [i for i in images if i.get("label") == "Moss Imp · idle · down · view"]
     assert _slots(workbench, imp, kinds["idle"])["up"]["status"] == "in_progress"
-    dialog.get_by_role("button", name="done").click()
+    dialog.locator(".dialog-footer").get_by_role("button", name="close", exact=True).click()
     expect(dialog).to_have_count(0)
 
 

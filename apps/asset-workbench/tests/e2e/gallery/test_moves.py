@@ -115,7 +115,7 @@ def test_a_picture_makes_moves_onto_one_sheet(workbench, page, tmp_path, fox):
 
     dialog.get_by_role("button", name="keep and build the sheet…").click()
     dialog.get_by_role("button", name="build 2 moves").click()
-    done = dialog.get_by_role("button", name="done")
+    done = dialog.locator(".dialog-footer").get_by_role("button", name="close", exact=True)
     expect(done).to_be_enabled(timeout=120000)
     steps = dialog.get_by_role("list", name="moves to the sheet").get_by_role("listitem")
     expect(steps).to_have_count(2)

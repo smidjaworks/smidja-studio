@@ -67,6 +67,10 @@ export function BatchView({ event, onClose }: BatchViewProps): JSX.Element {
         <BatchGrid images={images} onOpen={setOpenIndex}
           onStar={(image) => marked.apply([image.id], { starred: !image.starred })} />
       </div>
+      <div class="dialog-footer">
+        <span class="grow"></span>
+        <button type="button" class="btn text" onClick={onClose}>{t("close")}</button>
+      </div>
       {openIndex !== null && images && <Lightbox
         items={images.map((image) => ({ ...image, src: api.generate.imageUrl(image.id) }))}
         index={openIndex} onIndex={setOpenIndex} onClose={() => setOpenIndex(null)}

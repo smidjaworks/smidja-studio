@@ -209,5 +209,5 @@ export function LandingBody({ rotate }: StepProps): JSX.Element {
 }
 
 export function LandingFoot({ rotate }: StepProps): JSX.Element {
-  return <button type="button" class="btn filled" onClick={rotate.finish}>{t("done")}</button>;
+  return <button type="button" class="btn text" onClick={rotate.finish}>{t("close")}</button>;
 }

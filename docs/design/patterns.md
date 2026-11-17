@@ -128,7 +128,10 @@ picks, save the sheet). Everything else is tonal or text.
   `.grow` (a hint may be it, `.hint.grow`, with any text extra before it), then cancel or
   close (`.btn.text`, never tonal) and the yes (filled, or `.btn.danger` when it removes)
   last; another way to finish (*write, stay here*) is tonal, between cancel and the yes. While
-  a job runs, its stop stands where the yes was. The foot holds words only: a tick, a choice or
+  a job runs, its stop stands where the yes was. A last step that leaves nothing to do ends on
+  *close* alone, never *done*; a dialog whose choices are its yes (send to a board: a tonal
+  button per board in the body) has cancel alone; a read-only one (a batch, a turn's calls) has
+  *close*. The foot holds words only: a tick, a choice or
   a field that changes what the yes does is the body's. `tests/ui/test_design_system.py` holds
   both, its `FOOT_CONTROLS_KEPT` the few feet not moved yet.
 - A remove is asked with `RemoveDialog`: the title is the question ("remove fox?"),
