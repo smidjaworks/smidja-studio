@@ -6,6 +6,7 @@ import json
 from collections.abc import Callable, Iterator
 from pathlib import Path
 
+from sprite_workbench.chain import versions_of
 from sprite_workbench.web.errors import Missing
 
 from ... import frameset, sources
@@ -28,6 +29,22 @@ def known_project(registry: Registry, path: str) -> dict:
     if found is None:
         raise Missing("project.unknown", "not a known project: {path}", path=path)
     return found
+
+
+def version_folder(registry: Registry, project: str | None, held: dict, version: int) -> Path:
+    """Where version ``version`` of the set ``held`` is: under its project's output root (the
+    open game's without ``project``). A version that is not there is refused."""
+    if project:
+        root = Path(known_project(registry, project).get("output_root") or Path(project) / "out")
+    else:
+        studio = registry.active()
+        root = Path(studio.output_root) if studio else Path(held["path"]).parent.parent / "out"
+    versions = versions_of(Path(held["path"]), root)
+    try:
+        versions.get(version)
+    except KeyError:
+        raise Missing("versions.no_version", "no version {version}", version=version) from None
+    return versions.folder_of(version)
 
 
 def set_named(project: dict, name: str) -> dict | None:

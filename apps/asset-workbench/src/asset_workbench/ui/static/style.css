@@ -2920,6 +2920,9 @@ span.fchip > button:focus-visible { outline: 2px solid var(--accent-info); outli
 .hist-root .hist-role { color: var(--text-secondary); background: var(--bg-panel-raised); }
 .hist-root .hist-role::before { border-color: var(--text-tertiary); }
 .hist-card { display: flex; flex-direction: column; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: var(--bg-panel-raised); }
+.hist-card.on { border-color: var(--accent-brand); }
+.fs-version-acts { display: flex; gap: 8px; margin-top: 8px; }
+.hist-thumb img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .hist-card-main {
   display: flex; align-items: center; gap: 10px; width: 100%; padding: 6px 8px; margin: 0; border: 0;
   background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: inherit;

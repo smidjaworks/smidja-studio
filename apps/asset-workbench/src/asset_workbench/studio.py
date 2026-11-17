@@ -753,6 +753,11 @@ class Studio:
                 use_sheet(self.active_sheet if name == self.active_set else None)
             return bench
 
+    def forget_bench(self, name: str) -> None:
+        """Drop the stages held for the set ``name``: its versions changed from outside them."""
+        with self._bench_lock:
+            self._benches.pop(name, None)
+
     def holds(self, bench: object) -> bool:
         """Whether ``bench`` is the build stages of one of this studio's sets."""
         with self._bench_lock:

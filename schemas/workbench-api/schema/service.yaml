@@ -661,6 +661,10 @@ paths:
     $ref: ./paths/framesets.yaml
   /framesets/rename:
     $ref: ./paths/framesets@rename.yaml
+  /framesets/versions:
+    $ref: ./paths/framesets@versions.yaml
+  /framesets/versions/current:
+    $ref: ./paths/framesets@versions@current.yaml
   /disk/overview.json:
     $ref: ./paths/disk@overview.json.yaml
   /disk/prune-plan:

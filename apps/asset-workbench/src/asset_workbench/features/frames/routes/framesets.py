@@ -10,13 +10,17 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
+from pydantic import BaseModel
+
+from sprite_workbench.chain import versions_of
+from sprite_workbench.web.errors import Missing
 
 from ....services import set_admin
 from ....services.registry import Registry
 from ....web.deps import get_registry
 from ....web.wire import RenameSetBody
-from ...catalog.catalog_links import known_project, set_users, sets_of
+from ...catalog.catalog_links import known_project, set_named, set_users, sets_of
 from .. import set_rename
 
 router = APIRouter(prefix="/framesets")
@@ -81,3 +85,43 @@ def rename(
     """Give a set a new name, whichever project it is in; what the stages built from it, the
     catalog links, the library's sheets and the history follow it."""
     return set_rename.rename_in(registry, known_project(registry, project), name, body.to)
+
+
+class VersionBody(BaseModel):
+    n: int
+
+
+def _versions(registry: Registry, project: str, name: str):
+    """The versions of the set ``name`` in a known project, read without opening it."""
+    p = known_project(registry, project)
+    held = set_named(p, name)
+    if held is None or held.get("external"):
+        raise Missing("frameset.missing", "no frame set {name}", name=name)
+    return versions_of(Path(held["path"]), set_admin.project_root(p)), p
+
+
+@router.get("/versions")
+def versions(project: str, name: str, registry: Registry = Depends(get_registry)) -> dict:
+    """A set's versions, newest first, whichever project it is in (the assets' set viewer)."""
+    return _versions(registry, project, name)[0].as_dict()
+
+
+@router.post("/versions/current")
+def make_current(
+    body: VersionBody,
+    project: str,
+    name: str = Query(...),
+    registry: Registry = Depends(get_registry),
+) -> dict:
+    """Version ``n`` of the set as the current again (a new version on top). The project's
+    stages, when it is open, aim at it from their next use."""
+    held, p = _versions(registry, project, name)
+    try:
+        held.get(body.n)
+    except KeyError:
+        raise Missing("versions.no_version", "no version {version}", version=body.n) from None
+    made = held.revert(body.n)
+    studio = registry.studio_at(p["path"])
+    if studio is not None:
+        studio.forget_bench(name)
+    return {**held.as_dict(), "made": made.as_dict()}
