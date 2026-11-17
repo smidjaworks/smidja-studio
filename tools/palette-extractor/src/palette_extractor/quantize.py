@@ -102,6 +102,9 @@ def _weighted_means(
     return moved
 
 
+# _keys/_rgb, the chunked search in nearest and the weighted _kmeans are also in sprite-packer's
+# recolour.py (_pack/_unpack, _nearest, _kmeans): tools stand alone, so each keeps its own; a
+# fix to one is looked for in the other.
 def _keys(pixels: np.ndarray) -> np.ndarray:
     """Each RGB row as one 24-bit integer, so colours sort and count as numbers."""
     wide = pixels.astype(np.uint32)

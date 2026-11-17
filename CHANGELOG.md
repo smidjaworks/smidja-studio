@@ -619,6 +619,12 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Changed
 
+- **Copies between tools say so; one way for a manifest to name its source (2026-11-17,
+  review batch 4).** sprite-packer's recolour and palette-extractor's quantize, and
+  animation-builder's and sprite-packer's `folder_seen_from`, each point at the other copy
+  (tools stand alone). [CONTRIBUTING](CONTRIBUTING.md#manifests) says a manifest names its
+  source as a relative `source.dir`; frame-picker, contact-sheet and frame-extractor say they
+  move to it when next changed.
 - **workbench-export knows no catalog words (2026-11-17, review batch 4).** `make_id(pattern,
   tokens)` takes the host's tokens as a mapping, each with its value for one file, and only
   fills, slugs and tidies; `DEFAULT_PATTERN` and `TOKENS` are gone from the library. The

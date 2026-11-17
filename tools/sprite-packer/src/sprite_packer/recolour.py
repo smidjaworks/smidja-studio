@@ -212,6 +212,9 @@ def _rgb(colour: str) -> tuple[int, int, int]:
     return int(colour[1:3], 16), int(colour[3:5], 16), int(colour[5:7], 16)
 
 
+# _pack/_unpack, the chunked nearest-centre search (_nearest) and the weighted k-means
+# (_kmeans) are also in palette-extractor's quantize.py (_keys/_rgb, nearest, _kmeans): tools
+# stand alone, so each keeps its own; a fix to one is looked for in the other.
 def _pack(rgb: np.ndarray) -> np.ndarray:
     wide = rgb.astype(np.uint32)
     return (wide[:, 0] << 16) | (wide[:, 1] << 8) | wide[:, 2]

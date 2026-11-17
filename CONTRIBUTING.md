@@ -225,6 +225,15 @@ If it writes a folder of files, write a `manifest.json` beside them recording
 the source, the settings used, and one entry per file. That is what lets the
 next stage in the chain trace a frame back to its moment in the video.
 
+### Manifests
+
+A manifest names the folder it was made from as `source.dir`, relative to the manifest's own
+folder (absolute only when no relative path reaches it, another drive), so a manifest names no
+drive or home folder and still reads when the whole tree moves. sprite-packer
+(`paths.folder_seen_from`) and animation-builder do this. frame-picker (`source.folder` as
+given), contact-sheet (`source` absolute) and frame-extractor (`path` absolute) do not yet: each
+moves to `source.dir` when it is next changed, keeping the old key readable for a while.
+
 ## Flags
 
 Shared across the tools, and worth keeping consistent in a new one:
