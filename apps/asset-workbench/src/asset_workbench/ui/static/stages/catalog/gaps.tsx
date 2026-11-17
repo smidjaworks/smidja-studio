@@ -53,8 +53,7 @@ const isAssetKind = (kind: WorkItem["kind"]): boolean => kind.startsWith("asset"
 function grouped(lines: ReadonlyArray<GapLine>): GapGroup[] {
   const groups = new Map<string, GapGroup>();
   for (const line of lines) {
-    const key = line.kind === "background" ? "area:" + line.owner_id : isAssetKind(line.kind) ? "assets"
-      : line.kind === "look_slot" ? "look:" + line.owner_id : "character:" + line.owner_id;
+    const key = line.kind === "background" ? "area:" + line.owner_id : isAssetKind(line.kind) ? "assets" : "character:" + line.owner_id;
     const group = groups.get(key) || { key, owner_id: line.owner_id, name: isAssetKind(line.kind) ? "Assets" : line.owner,
       detail: isAssetKind(line.kind) ? "" : line.detail, kind: line.kind, lines: [] };
     group.lines.push(line);
@@ -65,8 +64,9 @@ function grouped(lines: ReadonlyArray<GapLine>): GapGroup[] {
 
 // How much of an owner is approved, for the ring on its header.
 function percentOf(group: GapGroup, data: CatalogData, matrix: CoverageMatrix): number {
-  if (group.key.startsWith("character:")) return matrix.rows.find((r) => r.character_id === group.owner_id)?.percent ?? 0;
-  if (group.key.startsWith("look:")) return matrix.rows.flatMap((r) => r.looks).find((look) => look.look_id === group.owner_id)?.percent ?? 0;
+  if (group.key.startsWith("character:")) {
+    return matrix.rows.flatMap((r) => [r, ...r.variations]).find((r) => r.character_id === group.owner_id)?.percent ?? 0;
+  }
   const mine: ReadonlyArray<{ status: string }> = group.key === "assets" ? data.assets : data.backgrounds.filter((b) => b.area_id === group.owner_id);
   return mine.length ? Math.round(100 * mine.filter((b) => b.status === "approved").length / mine.length) : 0;
 }
@@ -75,7 +75,6 @@ function percentOf(group: GapGroup, data: CatalogData, matrix: CoverageMatrix): 
 const drawerOf = (line: GapLine): CatalogDrawer =>
   (line.kind === "slot" ? { kind: "cell", ownerId: line.owner_id, typeId: line.anim_type_id ?? "" }
     : line.kind === "asset_animation" ? { kind: "assetAnim", ownerId: line.owner_id, typeId: line.anim_type_id ?? "" }
-    : line.kind === "look_slot" ? { kind: "lookAnim", ownerId: line.owner_id, typeId: line.anim_type_id ?? "" }
     : line.kind === "background" ? { kind: "background", id: line.background_id ?? null }
     : { kind: "asset", id: line.asset_id ?? null });
 

@@ -847,6 +847,10 @@ export const catalog = {
     updateRefs: (body: BodyOf<"updateCharacterRefs">): Promise<Answer<"updateCharacterRefs">> => postJson("/catalog/characters/refs/update", body),
     // generate… on a character's sounds: a new generate tab with the action's sound prompt.
     soundTab: (body: BodyOf<"openCharacterSoundTab">): Promise<Answer<"openCharacterSoundTab">> => postJson("/catalog/characters/sound-tab", body),
+    // An item in one of a character's slots (a base's or a variation's; none empties it).
+    item: (body: BodyOf<"saveCharacterItem">): Promise<Answer<"saveCharacterItem">> => postJson("/catalog/characters/items/save", body),
+    // A new variation of a base, owning the types named and following the rest.
+    variation: (body: BodyOf<"makeVariation">): Promise<Answer<"makeVariation">> => postJson("/catalog/characters/variation", body),
   },
   // A tie between two characters ("from is to's label"); one per ordered pair, a tie both ways
   // the only one of its reverse pair too. The board shows them between character cards.
@@ -866,16 +870,8 @@ export const catalog = {
       getJson(`/catalog/played${query({ entry_id: entryId, animation })}`),
   },
   scenes: entity<"saveCatalogScene", "removeCatalogScene">("scenes"),
-  // The game's slots a look fills (main hand, head, shoulders, outfit...), edited in Setup.
+  // The game's slots a character fills (main hand, head, shoulders, outfit...), edited in Setup.
   itemSlots: entity<"saveItemSlot", "removeItemSlot">("item-slots"),
-  // A character's looks: the same body holding or wearing other things.
-  looks: {
-    ...entity<"saveLook", "removeLook">("looks"),
-    // An item in one of a look's slots (none empties it); attached or drawn in, front or behind.
-    slot: (body: BodyOf<"saveLookSlot">): Promise<Answer<"saveLookSlot">> => postJson("/catalog/looks/slots/save", body),
-    // A render (kept in the library on the way) or library entry made a look's picture and her reference.
-    picture: (body: BodyOf<"setLookPicture">): Promise<Answer<"setLookPicture">> => postJson("/catalog/looks/picture", body),
-  },
   areas: entity<"saveArea", "removeArea">("areas"),
   layerPresets: {
     ...entity<"saveLayerPreset", "removeLayerPreset">("layer-presets"),
