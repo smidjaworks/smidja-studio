@@ -12,7 +12,7 @@ import { Segmented } from "../../ui/toggles.js";
 import { TextArea, TextField } from "../../ui/fields.js";
 import { ConfirmButton, Field } from "./fields.js";
 import { kindOptions, nameOf } from "./relation_model.js";
-import type { Relation, RelationKind } from "./relation_model.js";
+import type { CharacterRelation, RelationKind } from "../../shared/relation_kinds.js";
 import type { Act, CatalogData } from "./state.js";
 
 type Ways = { mutual: boolean; onChange: (mutual: boolean) => void };
@@ -52,7 +52,7 @@ export function RelateForm({ data, act, fromId, onDone }: RelateFormProps): JSX.
   );
 }
 
-type TieEditorProps = { data: CatalogData; act: Act; relation: Relation; onGone: () => void };
+type TieEditorProps = { data: CatalogData; act: Act; relation: CharacterRelation; onGone: () => void };
 
 // The picked tie: its kind, label, which way and note, each written as it changes; reverse; remove.
 export function TieEditor({ data, act, relation, onGone }: TieEditorProps): JSX.Element {

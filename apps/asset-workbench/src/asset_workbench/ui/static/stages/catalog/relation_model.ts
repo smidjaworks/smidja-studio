@@ -7,14 +7,12 @@
 
 import type { Place } from "../../shared/plane.js";
 import { t, w } from "../../lib/i18n.js";
-import { RELATION_KINDS, kindWord, tieChip } from "../../shared/relation_kinds.js";
+import { RELATION_KINDS, kindWord } from "../../shared/relation_kinds.js";
+import type { CharacterRelation, RelationKind } from "../../shared/relation_kinds.js";
 import type { CatalogData, Character } from "./state.js";
 
-export type Relation = Schema<"CharacterRelation">;
-export type RelationKind = Schema<"RelationKind">;
-
-// The kinds, their words and how a tie is drawn are shared with the board (shared/relation_kinds.ts).
-export { hasArrow, kindWord } from "../../shared/relation_kinds.js";
+// The kinds, their words, how a tie is drawn and its chip are shared with the board
+// (shared/relation_kinds.ts): taken from there by their own names.
 
 // The kinds as a SelectBox's options.
 export const kindOptions = (): { value: RelationKind; label: string }[] =>
@@ -32,13 +30,10 @@ export const GROUPS: ReadonlyArray<{ id: string; name: string; kinds: RelationKi
 
 export const groupOf = (kind: RelationKind): string => GROUPS.find((group) => group.kinds.includes(kind))?.id ?? "other";
 
-// The words on a tie's chip: its label (or its kind), and ⇄ when it goes both ways.
-export const chipWords = tieChip;
-
 export const nameOf = (data: CatalogData, id: string): string => data.characters.find((c) => c.id === id)?.name ?? "?";
 
-// The tie said from where `seenFrom` stands: "Ember Matron is Fire Mage's mother", or both ways.
-export function tieSentence(data: CatalogData, relation: Relation): string {
+// The tie in words: "Ember Matron is Fire Mage's mother", or, both ways, its note's first line.
+export function tieSentence(data: CatalogData, relation: CharacterRelation): string {
   const words = relation.label || kindWord(relation.kind);
   if (relation.mutual) return t("both ways · {words}", { words: firstLine(relation.note) || words });
   return t("{from} is {to}'s {words}", { from: nameOf(data, relation.from_id), to: nameOf(data, relation.to_id), words });
@@ -47,9 +42,9 @@ export function tieSentence(data: CatalogData, relation: Relation): string {
 const firstLine = (note: string): string => note.trim().split("\n")[0].replace(/^[#>*\-\s]+/, "").slice(0, 80);
 
 // The ties `id` is in, either way.
-export const tiesOf = (relations: Relation[], id: string): Relation[] => relations.filter((r) => r.from_id === id || r.to_id === id);
+export const tiesOf = (relations: CharacterRelation[], id: string): CharacterRelation[] => relations.filter((r) => r.from_id === id || r.to_id === id);
 
-export const otherEnd = (relation: Relation, id: string): string => (relation.from_id === id ? relation.to_id : relation.from_id);
+export const otherEnd = (relation: CharacterRelation, id: string): string => (relation.from_id === id ? relation.to_id : relation.from_id);
 
 export const NODE_W = 210;
 export const NODE_H = 60;
@@ -85,7 +80,7 @@ export function layoutAround(centre: string, others: string[]): Map<string, Plac
 }
 
 // The ties shown when some groups are filtered out.
-export const shownTies = (relations: Relation[], hidden: string[]): Relation[] =>
+export const shownTies = (relations: CharacterRelation[], hidden: string[]): CharacterRelation[] =>
   relations.filter((relation) => !hidden.includes(groupOf(relation.kind)));
 
 // The characters in the order the maps lay them out: by name.
