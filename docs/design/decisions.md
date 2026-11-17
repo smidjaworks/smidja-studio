@@ -8,6 +8,22 @@ first, so a later change can see what it is overturning.
 Scope: these decisions were made in asset-workbench. Where sprite-workbench is
 affected it is said so.
 
+## 2026-11-17 · The frame places: versions as cards, sets by source, the sheet in the set bar
+
+The build places rethink canvas split the one compose place into three frame places (edit, sheet,
+layers) and gave a set's frames versions (ADR 0004). Three choices are not obvious from the class
+list. A set's versions are history cards (`SetVersions`, drawn with `History`'s `.hist-card`), not
+a list or a select of their own: a version is a step in what the set went through, and the item
+history already had the one look for a step (board K2; the band in assets keeps a one-row
+`Segmented` where a card column would not fit). The frame sets left their place for a kind chip of
+the assets and gained a *by source* layout (board B): each clip or folder with the sets made from
+it, then the sheets packed from them as `SheetTile`s, an `ImageTile` card with a *sheet* kind
+badge, so a sheet sits beside its sets in the same tile as everything else in assets. The sheet
+place has no stepper: its set bar opens a sheet by name (`SheetOpener`, a `SelectBox` with
+*+ new sheet from <set>…*), since a sheet, not a step, is what the place is on. Each step's ms
+(`StepTimes`) moved from the layers place's timeline to the sheet's *what plays*, where the timing
+is owned.
+
 ## 2026-11-17 · One caption style above; one error block at the body's end
 
 Dialogs had three captions: an upper-case 11px tertiary one (`.fedit-cap`, `.sent-text-cap`), a

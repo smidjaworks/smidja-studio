@@ -14,15 +14,17 @@ says how every view is laid out.
 ├──────────────────────────────────────────────────────────────────────────┤
 │ .tabs-bar    [ fox ● ] [ forest ] [ + open ▾ ]                            │ 44
 ├──────┬───────────────────────────────────────────────────────────────────┤
-│      │ .stepper   1 pipeline — 2 prompts — 3 render — 4 gallery          │ 58
+│      │ .stepper   1 pipeline — 2 prompts — 3 render   (generate only)    │ 58
 │.places├───────────────────────────────────────────────────────────────────┤
 │ 64   │ .stage-head   title · count · hint                     actions    │
-│      │ .knobs        the stage's inline controls                         │
-│board │                                                                   │
+│board▾│ .knobs        the stage's inline controls                         │
+│rcp ▾ │                                                                   │
 │gen ▾ │ content: the grid, workspace, list or canvas the stage is about   │
-│comp ─│                                                                   │
-│sets  │                                                                   │
-│lib   │ .key-hints   sticky at the foot                                   │
+│edit▾ │                                                                   │
+│sheet▾│                                                                   │
+│lyr ▾ │                                                                   │
+│assets│                                                                   │
+│prmpt │ .key-hints   sticky at the foot                                   │
 │ ...  ├───────────────────────────────────────────────────────────────────┤
 │ game │ .log-dock    (when settings › log is on)                          │
 └──────┴───────────────────────────────────────────────────────────────────┘
@@ -33,10 +35,11 @@ says how every view is laid out.
   `.bar-rule` between them.
 - The **places rail** is `NavRail` over `lib/nav.json`. The current place is
   brand with a 3px edge bar. Its places come in runs, each under a group head
-  (`.place-head`, a rule above all but the first): *make*, where board, generate and
-  compose read as one flow (a small chevron under the first two), *kept* and *plan*;
-  the game sits at the foot.
-- The **stepper** shows only in generate and compose: steps joined by hairlines,
+  (`.place-head`, a rule above all but the first): *make*, where board, recipes,
+  generate and the frame places (edit, sheet, layers) read as one flow (a small chevron
+  under each), *kept* (assets, prompts) and *plan*; the game sits at the foot.
+- The **stepper** shows only in generate (pipeline, prompts, render) and on a recipe's
+  steps: steps joined by hairlines,
   the current filled, a step that left evidence ticked, one that cannot be
   visited yet disabled with its reason.
 - The **history rail** slides in from under the title bar over `--rail-scrim`,
@@ -53,7 +56,7 @@ says how every view is laid out.
 
 ## A place
 
-A place (library, prompts, frame sets, catalog, levels, game) is one column (the
+A place (assets, prompts, catalog, levels, game) is one column (the
 board is a canvas, below):
 
 1. `PageHead`: title, count and what the page is on line one; its search
@@ -250,7 +253,7 @@ more in the guide →*, which opens the guide drawer at its section.
 
 ## A grid with a selection
 
-The gallery, the library, frame sets and pick are grids of tiles.
+The assets (and their frame sets chip) and pick are grids of tiles.
 
 - Tiles are `ImageTile` (`.gallery-tile`): `--bg-panel`, `--border-strong`,
   8px corners, the picture contained on a checker or the panel, a caption line
@@ -338,8 +341,8 @@ on a 2px left edge in the state colour.
 
 A place that leads to the next one in the flow ends on a dashed button
 (`.step-handoff`: a dashed `--border-strong` border, no fill, the next place's
-icon in `--accent-info`, its name over a note of what waits there): "on to
-compose · 3 frame sets not picked yet". A dashed
+icon in `--accent-info`, its name over a note of what waits there): generate's
+"review 3 in assets →". A dashed
 hairline joins it to the last step. The board's is the same idea floating over its canvas
 (`.bd-handoff`, a dashed `--accent-brand` border): it carries the board on, so it reads "make
 from the board… →" over what the make would read, and only once the board has made prompts
