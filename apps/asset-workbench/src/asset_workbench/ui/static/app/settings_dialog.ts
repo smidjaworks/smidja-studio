@@ -8,7 +8,8 @@ import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import * as api from "../lib/api.js";
 import { SETTINGS_PLACE } from "../lib/route.js";
 import { setShowDefaults } from "../lib/show_parts.js";
-import { recheckModel, takeModelSettings } from "../state/llm.js";
+import { takeModelSettings } from "../state/llm.js";
+import { useBanner } from "../ui/banner.js";
 import { onCheckAnswered } from "../state/checks.js";
 import { OPEN_SETTINGS_EVENT } from "../shared/show_menu.js";
 import type { Start } from "./start.js";
@@ -44,23 +45,28 @@ function useShown(start: Start) {
 }
 
 export function useSettingsDialog(start: Start) {
+  const showBanner = useBanner();
   const [settings, setSettings] = useState<Settings | null>(null);
   const shown = useShown(start);
   const { open } = shown;
+  // The one copy of the settings the page holds, read again here; what follows it (the defaults,
+  // the model's state) follows `settings`. A reread that fails keeps the copy held.
+  const reread = (): Promise<void> => api.settings.read().then(setSettings);
 
-  useEffect(() => { api.settings.read().then(setSettings).catch(() => {}); }, []);
+  // The first read failing leaves settings unread: said, not swallowed.
+  useEffect(() => { reread().catch(showBanner.error); }, []);
   // What tiles and the viewer show in each place by default (settings › gallery).
   // The settings carry the grids (tile_parts, viewer_sections) among their other fields.
   useEffect(() => { setShowDefaults(settings as Parameters<typeof setShowDefaults>[0]); }, [settings]);
   // Whether a model is ready, for every action that asks one (state/llm.tsx): from the settings as
-  // held here, and read again when the dialog closes (a test there is remembered by the server only).
+  // held here, read again when the dialog closes (a test there is remembered by the server only).
   useEffect(() => { takeModelSettings(settings); }, [settings]);
   const wasOpen = useRef(false);
-  useEffect(() => { if (wasOpen.current && !shown.isOpen) recheckModel(); wasOpen.current = shown.isOpen; }, [shown.isOpen]);
+  useEffect(() => { if (wasOpen.current && !shown.isOpen) reread().catch(() => {}); wasOpen.current = shown.isOpen; }, [shown.isOpen]);
   // A check keeps what it found as a test does (llm_tested, search_tested): read them again, so a
   // model that stopped answering is said where it is asked, and is ready again once it answers.
   useEffect(() => onCheckAnswered((check) => {
-    if (check.kind !== "comfy") api.settings.read().then(setSettings).catch(() => {});
+    if (check.kind !== "comfy") reread().catch(() => {});
   }), []);
   useEffect(() => {
     const handleOpen = (event: Event) => open((event as CustomEvent<string | null>).detail || null); // the event carries the section

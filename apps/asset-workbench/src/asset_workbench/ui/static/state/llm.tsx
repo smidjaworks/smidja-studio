@@ -4,15 +4,14 @@
 // model for it: it is read off the settings the server answers (GET /settings.json), which hold
 // the provider, whether its key is stored, and what its last connection test showed
 // (settings › LLM's *test*). The shell hands its settings in as it reads or changes them
-// (`takeModelSettings`), and they are read again when the settings dialog closes
-// (`recheckModel`), since a test there is remembered by the server only.
+// (`takeModelSettings`); the shell reads them again when the settings dialog closes
+// (app/settings_dialog.ts), since a test there is remembered by the server only.
 //
 // `ok` is false when the provider needs a key and has none, or its last test failed; true when
 // its last test passed at the base URL it is asked at now; null when it was never tested there
 // (or the settings are not read yet), which nobody can call ready or not.
 
 import { useEffect, useState } from "../vendor/hooks.module.js";
-import * as api from "../lib/api.js";
 
 type Settings = Answer<"getSettings">;
 
@@ -39,11 +38,6 @@ const listeners = new Set<() => void>();
 export function takeModelSettings(settings: Settings | null): void {
   ready = modelReadyOf(settings);
   for (const hear of listeners) hear();
-}
-
-// The settings read again (a test in settings is remembered by the server only).
-export function recheckModel(): void {
-  api.settings.read().then(takeModelSettings).catch(() => { /* the server not answering is not the model's state */ });
 }
 
 // `{ ok, why, provider, model }`, drawn again when the settings change.
