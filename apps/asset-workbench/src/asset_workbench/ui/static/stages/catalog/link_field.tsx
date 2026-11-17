@@ -6,7 +6,8 @@
 // "use" is pressed.
 
 import type { ComponentChildren, JSX } from "preact";
-import { useEffect, useState } from "../../vendor/hooks.module.js";
+import { useState } from "../../vendor/hooks.module.js";
+import { useAnswer } from "../../lib/hooks.js";
 import { PickerBody, PickerDialog } from "../../shared/picker.js";
 import { IconAlert, IconExpand, IconImage, IconStar } from "../../ui/icons.js";
 import { EmptySlot, Loading } from "../../ui/empty.js";
@@ -61,15 +62,12 @@ function Viewer({ items, heading, onClose }: ViewerProps): JSX.Element {
 const itemOf = (entry: LibraryEntry): ViewedItem =>
   ({ ...entry, entryId: entry.id, src: api.library.imageUrl(entry.id) }) as unknown as ViewedItem;
 
-// Every known project's frame sets, for the dialog's footer.
+// Every known project's frame sets, for the dialog's footer; none while read, or when they cannot be.
 function useFrameSets(): FrameSet[] {
-  const [sets, setSets] = useState<FrameSet[]>([]);
-  useEffect(() => {
-    api.catalog.framesets()
-      .then((answer) => setSets(answer.projects.flatMap((p) => p.sets.map((set) => ({ ...set, project: p.path, projectLabel: p.label })))))
-      .catch(() => {});
-  }, []);
-  return sets;
+  const [sets] = useAnswer(() => api.catalog.framesets()
+    .then((answer): FrameSet[] => answer.projects.flatMap((p) => p.sets.map((set) => ({ ...set, project: p.path, projectLabel: p.label })))),
+  [], { initial: [] });
+  return sets ?? [];
 }
 
 type LinkDialogProps = {
