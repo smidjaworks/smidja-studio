@@ -299,8 +299,8 @@ per-prompt actions), `comfy.py`. Contract: `schemas/workbench-api/schema/`.
 - Several pictures (canvas 2026-10-31 *Pictures*, https://claude.ai/artifact/1XifN6anxgxS2YauT41kdS):
   4B built, *the workflow's slots, one at a time*. The role is read from the wires, not the
   titles (the template titles both nodes *Load Image*): the first slot of an autogrow input is the
-  one the encoder works on and sets the result's size. An edit of frames (the set bar) still
-  fills every picture the workflow takes with the frame.
+  one the encoder works on and sets the result's size. An edit of frames (the set bar) asks the
+  same per slot, the frame in the render's place.
 - Generate tabs (canvas 2026-10-24): A (strip above the stepper), D (own prompts, copy to tab),
   F (one gallery, filtered by tab) and G (+ new tab menu, also in the line) built. B, C and E not
   picked. Compose keeps its set bar. The strip became the shared `TabStrip` when the board's boards

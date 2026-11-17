@@ -70,19 +70,30 @@ export function usePictureSlots(slots: ReadonlyArray<Slot>, workflow: string | n
 
 export type PictureSlots = ReturnType<typeof usePictureSlots>;
 
-const GETS: [Gets, string][] = [["none", t("nothing")], ["render", t("the render")], ["other", t("another picture…")]];
+// What the picture being edited is called in the rows: a render (a picture's edit, a variant) or the
+// frame (a frame set's edit, every frame in turn).
+export type SlotSubject = "render" | "frame";
+type SubjectWords = { itself: string; gets: string; edited: string; again: string };
+
+const wordsOf = (subject: SlotSubject): SubjectWords => (subject === "frame"
+  ? { itself: t("the frame"), gets: t("← the frame"), edited: t("← the frame · edited"), again: t("the frame again, as a reference") }
+  : { itself: t("the render"), gets: t("← the render"), edited: t("← the render · edited"), again: t("the render again, as a reference") });
+
+const getsOf = (words: SubjectWords): [Gets, string][] => [["none", t("nothing")], ["render", words.itself], ["other", t("another picture…")]];
+
+type ReferenceRowProps = { slot: Slot; state: PictureSlots; words: SubjectWords };
 
 // A reference's row: what it gets, the picture chosen for it, and what nothing means.
-function ReferenceRow({ slot, state }: { slot: Slot; state: PictureSlots }): JSX.Element {
+function ReferenceRow({ slot, state, words }: ReferenceRowProps): JSX.Element {
   const choice = state.choiceOf(slot.node);
   return <div class="fedit-slot">
     <span>{slot.label} · {slot.node}</span>
-    <Segmented label={t("what {what} gets", { what: slot.label })} value={choice.gets} options={GETS}
+    <Segmented label={t("what {what} gets", { what: slot.label })} value={choice.gets} options={getsOf(words)}
       onChange={(gets: Gets) => state.setGets(slot.node, gets)} />
     {choice.gets === "other" && choice.picture
       ? <button type="button" class="btn text small fedit-slot-pick" title={t("choose another picture")} onClick={() => state.setPicking(slot.node)}>
         <SourcePicture image={choice.picture} w={64} /><span>{nameOf(choice.picture)}</span></button>
-      : <span class="hint">{choice.gets === "none" ? t("a reference; left empty, it is taken out") : t("the render again, as a reference")}</span>}
+      : <span class="hint">{choice.gets === "none" ? t("a reference; left empty, it is taken out") : words.again}</span>}
   </div>;
 }
 
@@ -104,15 +115,16 @@ function SlotPicker({ state }: { state: PictureSlots }): JSX.Element | null {
     onClose={() => state.setPicking(null)} />;
 }
 
-// The pipeline's picture slots, each with what it gets.
-export function PictureSlotRows({ state }: { state: PictureSlots }): JSX.Element | null {
+// The pipeline's picture slots, each with what it gets; `subject` names the picture edited.
+export function PictureSlotRows({ state, subject = "render" }: { state: PictureSlots; subject?: SlotSubject }): JSX.Element | null {
   if (!state.slots.length) return null;
+  const words = wordsOf(subject);
   return <div class="fedit-slots">
     <span class="field-cap">{t("pictures")}</span>
     {state.slots.map((slot) => (isReference(slot)
-      ? <ReferenceRow key={slot.node} slot={slot} state={state} />
+      ? <ReferenceRow key={slot.node} slot={slot} state={state} words={words} />
       : <div class="fedit-slot" key={slot.node}><span>{slot.label} · {slot.node}</span>
-        <span class="fedit-gets">{slot.role === "edit" ? t("← the render · edited") : t("← the render")}</span></div>))}
+        <span class="fedit-gets">{slot.role === "edit" ? words.edited : words.gets}</span></div>))}
     <SlotPicker state={state} />
   </div>;
 }

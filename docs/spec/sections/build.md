@@ -119,8 +119,9 @@ and mounts the step pages on whichever is open.
 - The set bar's *this set › recolour…* (on edit) shows edit's colours tab.
 - An edit (render kind `edit`, `RenderJobs._prepare_edit`) keeps each frame it sends as a
   reference of the project first (`references/`), so a set changed or removed while the render
-  waits does not change what it edits. Every Load Image node gets the frame; a slot that should
-  get nothing (a clothing picture) is taken out of the workflow. The results are held under no
+  waits does not change what it edits. The node the workflow edits gets the frame; a reference
+  beside it gets nothing (taken out of the workflow), the frame again or another picture, chosen
+  per slot in the dialog (`PictureSlotRows`, `slots`) as a picture's edit does. The results are held under no
   prompt and out of the last run (`retry(merge=False)`), each with `edit: {set, frame,
   instruction}`, and are recorded in the history as `edited from` the set. A restart re-asks
   an edit whole; it keeps no plan to resume from. An edit may send held pictures (`images`)
