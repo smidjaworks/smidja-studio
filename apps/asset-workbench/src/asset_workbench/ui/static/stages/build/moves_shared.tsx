@@ -8,7 +8,7 @@ import type { JSX } from "preact";
 import { useEffect, useState } from "../../vendor/hooks.module.js";
 import { Check, Segmented } from "../../ui/toggles.js";
 import { SelectBox } from "../../ui/select.js";
-import { TextArea } from "../../ui/fields.js";
+import { Captioned, TextArea } from "../../ui/fields.js";
 import { t, tw } from "../../lib/i18n.js";
 import { FACES, KEEPS } from "./moves_model.js";
 import type { SaidFrom } from "./moves_model.js";
@@ -48,7 +48,7 @@ function SaidField({ moves, ask }: StepProps): JSX.Element {
   const label = t("the character, said in every move");
   return (
     <div class="moves-said" role="group" aria-label={label}>
-      <span class="fedit-cap">{label}</span>
+      <span class="field-cap">{label}</span>
       <TextArea bare rows={3} label={label} value={said.text} disabled={isReading}
         placeholder={isReading ? t("reading its prompt…") : t("nothing is said of it: the picture shows it")}
         onInput={(e) => write(e.currentTarget.value)} />
@@ -69,7 +69,7 @@ function Keeps({ moves }: { moves: Moves }): JSX.Element {
   const { session, update } = moves;
   return (
     <div class="moves-keeps" role="group" aria-label={t("for sprites, added to every move")}>
-      <span class="fedit-cap">{t("for sprites, added to every move")}</span>
+      <span class="field-cap">{t("for sprites, added to every move")}</span>
       {KEEPS.map((keep) => <Check key={keep.id} label={tw(keep.label)} checked={session.keeps[keep.id] !== false}
         // Check's change comes from its checkbox
         onChange={(e) => { const isOn = (e.currentTarget as HTMLInputElement).checked; update((now) => ({ keeps: { ...now.keeps, [keep.id]: isOn } })); }} />)}
@@ -83,9 +83,8 @@ export function UnwantedField({ moves, ask }: StepProps): JSX.Element | null {
   const label = t("not wanted, in every move");
   if (!ask.negative) return null;
   return (
-    <div class="rot-field moves-unwanted"><span class="fedit-cap">{label}</span>
-      <TextArea bare rows={2} label={label} value={session.unwanted} placeholder={ask.negative.value}
-        onInput={(e) => update({ unwanted: e.currentTarget.value })} /></div>
+    <div class="moves-unwanted"><TextArea rows={2} label={label} value={session.unwanted} placeholder={ask.negative.value}
+      onInput={(e) => update({ unwanted: e.currentTarget.value })} /></div>
   );
 }
 
@@ -108,10 +107,10 @@ export function AskShared({ moves, ask }: StepProps): JSX.Element {
   const { session } = moves;
   return (
     <div class="moves-shared">
-      <div class="rot-field"><span class="rot-cap">{t("this picture faces")}</span>
+      <Captioned label={t("this picture faces")}>
         <SelectBox label={t("this picture faces")} value={session.faces}
           options={FACES.map((face) => ({ value: face.value, label: tw(face.label) }))}
-          onChange={(e) => ask.faceTo(e.currentTarget.value)} /></div>
+          onChange={(e) => ask.faceTo(e.currentTarget.value)} /></Captioned>
       <span class="hint">{t("the other way is a mirrored copy, made on the sheet step")}</span>
       <SaidField moves={moves} ask={ask} />
       <Keeps moves={moves} />

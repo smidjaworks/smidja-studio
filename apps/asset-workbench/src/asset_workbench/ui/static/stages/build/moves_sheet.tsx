@@ -5,7 +5,8 @@
 
 import type { JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
-import { TextField } from "../../ui/fields.js";
+import { Captioned, TextField } from "../../ui/fields.js";
+import { DialogError } from "../../ui/dialog_error.js";
 import * as api from "../../lib/api.js";
 import * as buildApi from "./api.js";
 import { errorText, t, tn } from "../../lib/i18n.js";
@@ -139,15 +140,15 @@ export function MovesSheet({ moves }: { moves: Moves }): JSX.Element {
     <div class="moves-build">
       <div class="moves-build-main">
         <div class="moves-knobs">
-          <div class="rot-field grow"><span class="rot-cap">{t("frame sets and sheet")}</span>
+          <Captioned label={t("frame sets and sheet")} className="grow">
             <TextField bare label={t("frame sets and sheet")} value={name} disabled={isStarted} maxLength={80}
-              onInput={(e) => setName(e.currentTarget.value)} /></div>
+              onInput={(e) => setName(e.currentTarget.value)} /></Captioned>
           {!isStarted && <button type="button" class="btn filled" disabled={!name.trim()} onClick={start}>
             {tn(picked.length, "build {n} move", "build {n} moves")}</button>}
         </div>
         <span class="hint">{t("Each clip is extracted, thinned to the frames that stand out and cut out, as a frame set of its own, with the knobs each build page last remembered; the moves that went through share one sheet, an animation each.")}</span>
         <SheetLines moves={picked} state={started} />
-        {started && started.failed && <p class="rot-err" role="alert">{started.failed}</p>}
+        <DialogError error={started && started.failed} />
         {started && started.sheet && <AssignMoves sheet={started.sheet} types={catalog ? catalog.anim_types : []}
           characters={catalog ? catalog.characters : []} character={character} owner={owner} onOwner={setOwner} faces={session.faces} />}
       </div>

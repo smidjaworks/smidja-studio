@@ -69,9 +69,8 @@ function MoveSent({ type, ask }: RowProps): JSX.Element {
   return (
     <div class="move-sent">
       {isWritten(row) ? <H3Sent type={type} ask={ask} /> : <PlainSent type={type} ask={ask} />}
-      {ask.negative && <div class="rot-field"><span class="sent-text-cap">{t("not wanted")}</span>
-        <TextArea bare rows={2} label={t("not wanted in {move}", { move: type.name })} value={row.unwanted || ""}
-          placeholder={ask.negative.value} onInput={(e) => ask.setRow(type.id, { unwanted: e.currentTarget.value })} /></div>}
+      {ask.negative && <TextArea rows={2} label={t("not wanted")} ariaLabel={t("not wanted in {move}", { move: type.name })}
+        value={row.unwanted || ""} placeholder={ask.negative.value} onInput={(e) => ask.setRow(type.id, { unwanted: e.currentTarget.value })} />}
     </div>
   );
 }

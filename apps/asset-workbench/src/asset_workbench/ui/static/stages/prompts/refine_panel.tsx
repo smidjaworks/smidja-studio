@@ -7,6 +7,7 @@
 import type { JSX } from "preact";
 import { useEffect, useState } from "../../vendor/hooks.module.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
+import { DialogError } from "../../ui/dialog_error.js";
 import { MAX_AUTO, differing, isBusy, recordOf } from "../../state/refine.js";
 import { useJob } from "../../state/progress.js";
 import { SelectBox } from "../../ui/select.js";
@@ -164,8 +165,8 @@ function RoundSide({ panel, prompt }: { panel: Panel; prompt: string }): JSX.Ele
       "Starting renders “{prompt}” {n} times, has a vision model describe the pictures, and asks the writer for a prompt closer to what you want. Nothing on the row changes until you use a prompt.",
       { prompt })}</p>}
     {isRunning && <RoundSteps step={loop.step} isWaiting={isWaiting} job={job} />}
-    {loop.failure && !isRunning && <div class="note-error" role="alert">{tx("Stopped at {step}: {why}. Nothing on the row changed. Trying again repeats the round.",
-      { step: <b>{stepName(loop.failure.step)}</b>, why: loop.failure.message })}</div>}
+    {loop.failure && !isRunning && <DialogError error={loop.failure}>{tx("Stopped at {step}: {why}. Nothing on the row changed. Trying again repeats the round.",
+      { step: <b>{stepName(loop.failure.step)}</b>, why: loop.failure.message })}</DialogError>}
     {shown && <RoundCard round={shown} isLast={panel.isLast} isBusy={isRunning} isEditing={panel.isEditing}
       isGone={!!panel.gone[shown.n]} onGone={() => panel.setGone((now) => ({ ...now, [shown.n]: true }))}
       proposalText={panel.proposalText} keep={want.keep} onKeep={want.toggleKeep} onEditing={panel.setEditing}

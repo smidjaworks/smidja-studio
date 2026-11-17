@@ -8,6 +8,20 @@ first, so a later change can see what it is overturning.
 Scope: these decisions were made in asset-workbench. Where sprite-workbench is
 affected it is said so.
 
+## 2026-11-17 · One caption style above; one error block at the body's end
+
+Dialogs had three captions: an upper-case 11px tertiary one (`.fedit-cap`, `.sent-text-cap`), a
+12px one put by hand over a bare control (`.rot-cap`), and the components' own `label.field`; some
+selects had none (the variant dialog's pipeline). D1 of the dialog captions canvas keeps one:
+every caption in a dialog sits above its control in `label.field`'s look (12px, `--text-secondary`,
+4px over it), through the control's own `label` where it draws above (`TextArea`), `Captioned`
+where it has none, `.field-cap` over a group. The upper-case micro head stays for a group outside a
+form. A foot's control (change view's clip pipeline) keeps its caption beside it, as a `Select`,
+so the foot stays one row. What went wrong is one `DialogError` at the end of the body (or of its
+form's column): a danger-tinted block with a warning icon, never a red line in the middle of the
+fields or in the foot, so the fields above it do not move when it comes.
+`tests/ui/test_no_hand_rolled.py` holds both.
+
 ## 2026-11-16 · A connection that stops answering wears ComfyUI's offline mark
 
 A watched check that finds no answer (the LLM, the web search; TODO canvas (2), HB with HC's

@@ -61,7 +61,7 @@ function Proposal({ round, isEditing, isLast, proposalText, onProposal }: Pick<R
 
 export function RoundCard({ round, isLast, isBusy, isEditing, isGone, onGone, proposalText, keep, onKeep, onEditing, onProposal, onAskAgain, onUse }: RoundCardProps): JSX.Element {
   return <div class="rf-card" aria-label={t("round {n}", { n: round.n })}>
-    <div class="dsc-lbl">{t("round {n} · prompt used", { n: round.n })}</div>
+    <div class="field-cap">{t("round {n} · prompt used", { n: round.n })}</div>
     <div class="rf-used">{round.prompt}</div>
     <div class="rf-pair">
       <RoundRenders round={round} isGone={isGone} onGone={onGone} />
@@ -69,7 +69,7 @@ export function RoundCard({ round, isLast, isBusy, isEditing, isGone, onGone, pr
         <Seen round={round} keep={keep} onKeep={onKeep} /></div>
     </div>
     {round.note && <p class="note-warn" role="note">{t("note: {note}.", { note: round.note })}</p>}
-    <div class="dsc-lbl">{t("proposed for round {n}", { n: round.n + 1 })}</div>
+    <div class="field-cap">{t("proposed for round {n}", { n: round.n + 1 })}</div>
     <Proposal round={round} isEditing={isEditing} isLast={isLast} proposalText={proposalText} onProposal={onProposal} />
     {isLast && <div class="actions">
       <button type="button" class="btn tonal small" disabled={isBusy} onClick={() => onEditing(!isEditing)}>{isEditing ? t("done editing") : t("edit the proposal")}</button>

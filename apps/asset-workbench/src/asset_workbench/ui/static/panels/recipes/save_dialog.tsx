@@ -5,6 +5,7 @@ import type { JSX } from "preact";
 import { useRef, useState } from "../../vendor/hooks.module.js";
 import * as api from "../../lib/api.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
+import { DialogError } from "../../ui/dialog_error.js";
 import { TextField } from "../../ui/fields.js";
 import { errorText, t, tn } from "../../lib/i18n.js";
 import type { PlanStep, Recipe } from "./model.js";
@@ -32,7 +33,7 @@ export function SaveRecipeDialog({ steps, suggested, onSaved, onClose }: SaveRec
       <div class="dialog-body rc-save">
         <TextField label={t("name")} value={name} onInput={(event) => setName((event.target as HTMLInputElement).value)} onEnter={save} autoFocus maxLength={80} />
         <span class="hint">{tn(steps.length, "{n} step, made on a board or a group of it", "{n} steps, made on a board or a group of it")}</span>
-        {failed && <div class="note-error">{failed}</div>}
+        <DialogError error={failed} />
       </div>
       <div class="dialog-footer">
         <button type="button" class="btn text" disabled={isBusy} onClick={onClose}>{t("cancel")}</button>

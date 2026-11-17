@@ -7,6 +7,7 @@
 import type { JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
+import { DialogError } from "../../ui/dialog_error.js";
 import { Select } from "../../ui/select.js";
 import { TextField } from "../../ui/fields.js";
 import { useAction } from "../../ui/action.js";
@@ -106,7 +107,7 @@ function SceneOfferDialog({ offer, onClose }: SceneOfferDialogProps): JSX.Elemen
         <div class="scene-offer-pic checker"><img class="px" src={api.library.imageUrl(offer.id)} alt={t("the composed animation")} /></div>
         <div class="scene-offer-fields">
           <SceneFields choice={choice} />
-          {problem && <p class="note-error" role="alert">{problem}</p>}
+          <DialogError error={problem} />
         </div>
       </div>
       <div class="dialog-footer">

@@ -16,6 +16,7 @@ import { useBanner } from "../../ui/banner.js";
 import { useAction } from "../../ui/action.js";
 import { SelectBox } from "../../ui/select.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
+import { DialogError } from "../../ui/dialog_error.js";
 import { useJobs, useProgress } from "../../state/progress.js";
 import { stepText } from "../../state/progress_model.js";
 import { PicturePicker, rememberPicture } from "../../shared/picturepicker.js";
@@ -129,7 +130,7 @@ function SplitForm({ split, picked }: { split: Split; picked: PictureChoice }): 
       {state && workflows.length === 0
         ? <EmptyState inline needs title={t("needs Qwen-Image-Layered")} action={<GoTo href="#/game?tab=pipelines">{t("pipelines")}</GoTo>}>{t("Import its workflow; it has a Load Image node.")}</EmptyState>
         : <p class="hint">{t("Every picture the workflow saves comes back as a layer, back to front, kept in assets. Qwen-Image-Layered answers the picture's layers with see-through edges.")}</p>}
-      {split.problem && <div class="note-error" role="alert">{split.problem}</div>}
+      <DialogError error={split.problem} />
     </div>
   );
 }

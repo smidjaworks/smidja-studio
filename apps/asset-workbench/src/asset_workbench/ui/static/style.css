@@ -368,7 +368,10 @@ input::placeholder, textarea::placeholder { color: var(--text-tertiary); }
 .select.text { width: 12em; }
 
 label.field, div.field { display: block; margin: 10px 0; }
-label.field > span, div.field > span { display: block; color: var(--text-secondary); font-size: 12px; margin-bottom: 4px; }
+/* One caption above for every field in a dialog (dialog captions canvas 2026-11-17, D1): a TextArea's
+   own, Captioned's (ui/fields.tsx) over a control with none, .field-cap over a group in a dialog. */
+label.field > span, div.field > span, .field-cap { display: block; color: var(--text-secondary); font-size: 12px; margin-bottom: 4px; }
+.field-col { display: flex; flex-direction: column; min-width: 0; }
 /* "saved ✓" by a settings field for a moment after it was kept. */
 .field-saved { display: inline-flex; align-items: center; gap: 2px; margin-left: 6px; color: var(--accent-ok); font-size: 11px; }
 /* A small heading that separates settings into functional groups (ComfyUI / LLM / library). */
@@ -992,6 +995,11 @@ button.render-blocker:focus-visible { outline: 2px solid var(--accent-info); out
 .dialog-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-bottom: 1px solid var(--border-subtle); font-weight: 600; }
 .dialog-body { padding: 12px 14px; overflow-y: auto; }
 .dialog-footer { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 14px; border-top: 1px solid var(--border-subtle); }
+/* DialogError (ui/dialog_error.tsx, D1): what went wrong, one block at the body's end. */
+.dialog-error { display: flex; align-items: flex-start; gap: 8px; margin: 10px 0 0; padding: 8px 10px; font-size: 12px; line-height: 1.5;
+  color: var(--text-body); background: var(--accent-danger-bg); border: 1px solid var(--accent-danger); border-radius: var(--radius-sm); }
+.dialog-error > svg { flex: none; margin-top: 2px; color: var(--accent-danger); }
+.dialog-error > span { min-width: 0; overflow-wrap: anywhere; }
 /* Tabs inside a dialog: a strip under the header, the active one underlined in the brand colour. */
 .tabstrip { display: flex; gap: 2px; padding: 0 10px; border-bottom: 1px solid var(--border-subtle); overflow-x: auto; }
 .tabstrip-tab { position: relative; padding: 8px 10px; border: 0; border-bottom: 2px solid transparent; background: none;
@@ -3177,7 +3185,6 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 /* ---- describe an image (prompts step) ---------------------------------- */
 .dsc-form { display: block; }
 .dsc-step { margin-left: 10px; font-size: 12px; font-weight: 400; color: var(--text-secondary); }
-.dsc-lbl { font-size: 12px; color: var(--text-secondary); margin: 0 0 6px; }
 .dsc-picked { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-bottom: 1px solid var(--border-subtle); }
 .dsc-picked img { width: 56px; height: 56px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border-input); }
 .dsc-ask { min-width: 0; }
@@ -3336,7 +3343,6 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .fedit-form { gap: 12px; }
 .fedit-form label.field { margin: 0; }
 .fedit-form textarea { width: 100%; box-sizing: border-box; }
-.fedit-cap, .sent-text-cap { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--text-tertiary); }
 .fedit-big { width: 100%; aspect-ratio: 1; object-fit: contain; border-radius: var(--radius-md);
   background: var(--bg-panel); border: 1px solid var(--border-subtle); }
 .fedit-strip { display: flex; flex-wrap: wrap; gap: 4px; max-height: 120px; overflow-y: auto; }
@@ -3407,11 +3413,11 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .rot-w { left: 40px; top: 50%; }
 .rot-nw { left: 15%; top: 15%; }
 .rot-form { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
-.rot-field { display: flex; flex-direction: column; gap: 6px; }
-.rot-cap { font-size: 12px; color: var(--text-secondary); }
 .rot-head { font-size: 10.5px; letter-spacing: .07em; text-transform: uppercase; color: var(--text-tertiary); }
-.rot-field textarea { resize: vertical; }
-.rot-field input { width: 100%; box-sizing: border-box; }
+/* A clip's words (change view) and a move's not-wanted (make moves): a TextArea's own caption over it. */
+.rot-col > label.field, .move-sent > label.field, .moves-unwanted > label.field { margin: 0; }
+.rot-col > label.field textarea, .move-sent > label.field textarea { resize: vertical; }
+.field-col > input { width: 100%; box-sizing: border-box; }
 /* Change view's form takes its captions from the fields themselves (Select, TextArea, TextField),
    each over its box as a variant's are. */
 .rot-form > .knob { flex-direction: column; align-items: stretch; gap: 6px; }
@@ -3419,13 +3425,11 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .rot-form > label.field { margin: 0; }
 .rot-form textarea { width: 100%; box-sizing: border-box; resize: vertical; }
 .rot-form .fseg { align-self: flex-start; }
-.rot-knob { display: flex; align-items: center; gap: 12px; }
 /* Render options (shared/render_options.tsx): one fold in every maker, its knobs in a column. */
 .ropt > .fold-body { display: flex; flex-direction: column; gap: 10px; padding-top: 8px; }
 .ropt-seeds { display: flex; align-items: center; gap: 12px; }
 .ropt-cap { font-size: 12px; color: var(--text-secondary); }
 .ropt-tick { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.rot-err { margin: 10px 0 0; color: var(--accent-danger); }
 .dialog.rot-pick > .dialog-body { display: flex; flex-direction: column; gap: 10px; }
 /* A column per side (rotate pick canvas 2026-10-30, B), this picture first; many sides scroll across. */
 .rot-cols { flex: 1; min-height: 0; display: flex; overflow: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); }
@@ -4035,7 +4039,7 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
 .norm-body { display: grid; grid-template-columns: 292px minmax(0, 1fr); gap: 24px; overflow: auto; }
 .norm-side, .norm-main { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 /* A small all-caps caption over a group of fields or facts. */
-.lib-drawer .cap, .norm-side .cap, .norm-bar .cap { font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--text-tertiary); }
+.lib-drawer .cap { font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--text-tertiary); }
 .norm-side .hint { font-size: 11px; line-height: 1.5; }
 .norm-bar { display: flex; align-items: center; justify-content: space-between; }
 .norm-strips { display: flex; flex-direction: column; gap: 8px; padding: 10px; background: var(--bg-app); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); overflow-x: auto; }

@@ -241,7 +241,7 @@ function DescribeFoot({ describe, phase, canInsert, onInsert, onClose }: FootPro
   }
   return <div class="dialog-footer dsc-foot">
     <span class="hint grow">{isRunning ? t("{step} close this and it goes on; the title bar says when it is ready", { step: phase ? phase + "…" : t("starting…") })
-      : describe.problem ? <span class="note-error" role="alert">{describe.problem}</span> : ""}</span>
+      : ""}</span>
     <button class="btn text" onClick={onClose}>{isRunning ? t("close") : t("cancel")}</button>
     <button class="btn filled" disabled={isRunning || !picked || !question.trim() || isWithoutPipeline} onClick={describe.run}>
       {isRunning ? t("describing…") : t("describe")}</button>
@@ -287,7 +287,7 @@ export function DescribeDialog({ sessionId: id, initial, live, onDone, onClose }
       preset={presets.preset} onChoose={presets.choose} question={describe.question} onQuestion={describe.setQuestion}
       settings={describe.settings} onSettings={describe.changeSettings} presetName={presets.presetName}
       onPresetName={presets.setPresetName} onStartSaving={presets.startSaving} onSave={presets.save} onRemove={presets.remove}
-      isRemoving={presets.isRemoving} onRemoving={presets.setRemoving} />}
+      isRemoving={presets.isRemoving} onRemoving={presets.setRemoving} problem={describe.problem} />}
     {result && <div class="dialog-body"><Result result={result} items={describe.items} onItems={describe.setItems}
       isRawShown={describe.isRawShown} onRawShown={describe.setRawShown} asked={describe.question} /></div>}
     <DescribeFoot describe={describe} phase={stepText(job || queued[0] || null)} canInsert={!!live && live.isShown()} onInsert={handleInsert} onClose={close} />

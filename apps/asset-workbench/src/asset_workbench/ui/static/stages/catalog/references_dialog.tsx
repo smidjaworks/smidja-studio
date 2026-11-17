@@ -14,6 +14,7 @@ import { rangeBetween } from "../../lib/collections.js";
 import { useAction } from "../../ui/action.js";
 import { IconStar, IconX } from "../../ui/icons.js";
 import { PickerBody, PickerDialog, nameOf, readImageFile } from "../../shared/picker.js";
+import { DialogError } from "../../ui/dialog_error.js";
 import type { PickerItem } from "../../shared/picker.js";
 import { isPicture } from "../../shared/pipeline_kind.js";
 import { keyOf } from "../../shared/sources.js";
@@ -154,7 +155,7 @@ function PickedAside({ picked, portrait, problem, onPortrait, onLeave }: PickedA
       {picked.length === 0 ? <p class="hint">{t("click pictures to pick them; they are added in this order")}</p>
         : <ol class="pkr-picked-list">{picked.map((item) => <PickedRow key={item.key} item={item} isPortrait={item.key === portrait}
             onPortrait={onPortrait} onLeave={onLeave} />)}</ol>}
-      {problem && <div class="note-error" role="alert">{problem}</div>}
+      <DialogError error={problem} />
     </aside>
   );
 }

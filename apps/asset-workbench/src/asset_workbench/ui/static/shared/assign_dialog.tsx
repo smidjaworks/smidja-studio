@@ -10,6 +10,7 @@
 import type { JSX } from "preact";
 import { useState } from "../vendor/hooks.module.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
+import { DialogError } from "../ui/dialog_error.js";
 import { SelectBox } from "../ui/select.js";
 import { ChipGroup } from "../ui/chip.js";
 import { useAction } from "../ui/action.js";
@@ -171,7 +172,7 @@ export function AssignDialog(props: AssignDialogProps): JSX.Element {
         <div class="assign-fields">
           {isSheet && <AnimationField assigning={assigning} />}
           <SlotFields assigning={assigning} />
-          {problem && <p class="note-error" role="alert">{problem}</p>}
+          <DialogError error={problem} />
         </div>
       </div>
       <div class="dialog-footer">

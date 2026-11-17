@@ -28,7 +28,8 @@ import { useAction } from "../ui/action.js";
 import { EmptyState, GoTo } from "../ui/empty.js";
 import { Check } from "../ui/toggles.js";
 import { SelectBox } from "../ui/select.js";
-import { TextArea } from "../ui/fields.js";
+import { Captioned, TextArea } from "../ui/fields.js";
+import { DialogError } from "../ui/dialog_error.js";
 import { Chip } from "../ui/chip.js";
 import { useProgress } from "../state/progress.js";
 import { forgetSession, openDialog, runOf, sessionId, useSessionState } from "../state/dialog_sessions.js";
@@ -130,7 +131,7 @@ type EditForm = ReturnType<typeof useEditForm>;
 function EditInput({ pictures, one }: { pictures: EditPicture[]; one: EditPicture | null }): JSX.Element {
   return (
     <div class="fedit-in">
-      <span class="fedit-cap">{t("what goes in")}</span>
+      <span class="field-cap">{t("what goes in")}</span>
       {one
         ? <Thumb className="fedit-big" src={one.thumb} alt={one.label || t("the render")} lazy={false} />
         : <div class="fedit-strip">
@@ -151,9 +152,9 @@ function PipelineField({ form }: { form: EditForm }): JSX.Element {
       {edits && !edits.length
         ? <EmptyState inline needs title={t("needs a pipeline that takes a picture")}
           action={<GoTo href="#/game?tab=pipelines">{t("pipelines")}</GoTo>}>{t("Import an edit workflow, one with a Load Image node, like Qwen-Image edit.")}</EmptyState>
-        : <SelectBox label={t("pipeline")} value={workflow}
+        : <Captioned label={t("pipeline")}><SelectBox label={t("pipeline")} value={workflow}
           options={editPipelineChoices(edits || [])}
-          onChange={(event) => setWorkflow(event.currentTarget.value)} />}
+          onChange={(event) => setWorkflow(event.currentTarget.value)} /></Captioned>}
       <PictureSlotRows state={form.pictureSlots} />
     </>
   );
@@ -292,7 +293,7 @@ function EditPicturesAsk(props: EditPicturesAskProps): JSX.Element {
           <PipelineField form={form} />
           <EditText form={form} />
           <EditFields form={form} />
-          {(action.problem || props.problem) && <p class="rot-err" role="alert">{action.problem || props.problem}</p>}
+          <DialogError error={action.problem || props.problem} />
         </div>
       </div>
       <div class="dialog-footer">

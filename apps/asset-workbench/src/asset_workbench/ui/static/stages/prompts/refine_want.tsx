@@ -40,7 +40,7 @@ type WantProps = { want: WantForm; isBusy: boolean };
 // The lines to keep, as chips that stop keeping one, and a field to type another.
 function KeepLines({ want, isBusy }: WantProps): JSX.Element {
   return <>
-    <div class="dsc-lbl">{t("keep these")}</div>
+    <div class="field-cap">{t("keep these")}</div>
     <div class="tag-row" aria-label={t("lines to keep")}>
       {want.keep.map((line) => <Chip key={line} on={true} title={t("stop keeping this")}
         disabled={isBusy} onClick={() => want.toggleKeep(line)}><IconCheck size="xs" /> {line.length > 40 ? line.slice(0, 40) + "…" : line}</Chip>)}
@@ -54,9 +54,9 @@ function KeepLines({ want, isBusy }: WantProps): JSX.Element {
 // How each round runs: images per round, the seed, and the describe pipeline when there is a choice.
 function RoundOptions({ want, isBusy }: WantProps): JSX.Element {
   return <div class="rf-opts">
-    <div class="dsc-seg-field"><div class="dsc-lbl">{t("images per round")}</div>
+    <div class="dsc-seg-field"><div class="field-cap">{t("images per round")}</div>
       <Segmented label={t("images per round")} value={want.per} disabled={isBusy} onChange={want.setPer} options={COUNTS.map((count): Segment => [count, count])} /></div>
-    <div class="dsc-seg-field"><div class="dsc-lbl">{t("seed")}</div>
+    <div class="dsc-seg-field"><div class="field-cap">{t("seed")}</div>
       <Segmented label={t("seed")} value={want.sameSeed} disabled={isBusy} onChange={want.setSameSeed}
         options={[[true, t("same every round")], [false, t("new each round")]]} /></div>
     {want.pipelines && want.pipelines.length > 1 && <Select label={t("describe pipeline")} value={want.workflow} disabled={isBusy}
@@ -67,7 +67,7 @@ function RoundOptions({ want, isBusy }: WantProps): JSX.Element {
 
 export function WantColumn({ want, isBusy, onChoose }: WantProps & { onChoose: () => void }): JSX.Element {
   return <div class="rf-want">
-    <div class="dsc-lbl">{t("what you want")}</div>
+    <div class="field-cap">{t("what you want")}</div>
     <TextArea label={t("target")} ariaLabel={t("what you want")} rows="4" value={want.target} disabled={isBusy}
       placeholder={t("a hooded deer carrying a lantern, muted forest-green palette, side view")}
       onInput={(event) => want.setTarget(event.currentTarget.value)} />
