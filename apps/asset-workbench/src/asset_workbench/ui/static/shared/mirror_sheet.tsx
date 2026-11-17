@@ -5,6 +5,7 @@
 import type { JSX } from "preact";
 import { useState } from "../vendor/hooks.module.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
+import { DialogError } from "../ui/dialog_error.js";
 import { Segmented, Switch } from "../ui/toggles.js";
 import { Captioned, TextField } from "../ui/fields.js";
 import * as api from "../lib/api.js";
@@ -47,7 +48,7 @@ function useMirrorName(set: string) {
 export function MirrorSheet({ set, taken, onClose, onDone }: MirrorSheetProps): JSX.Element {
   const { flip, name, choose, type } = useMirrorName(set);
   const [replace, setReplace] = useState(false);
-  const { busy, run } = useAction();
+  const { busy, problem, run } = useAction({ inline: true });
   const isClash = taken.has(name.trim());
   const mirror = () => run(() => api.build.mirror({ name: name.trim(), flip, mode: isClash && replace ? "replace" : "new", source: set }), { onDone });
   // Replacing a set drops its picks, cutouts and hand work: asked first (replace_set.tsx).
@@ -67,6 +68,7 @@ export function MirrorSheet({ set, taken, onClose, onDone }: MirrorSheetProps): 
           title={t("the old set stays until the new one is complete")}
           checked={replace} onChange={(e) => setReplace((e.currentTarget as HTMLInputElement).checked)} />}
         <p class="hint">{t("Every frame is flipped and keeps its render, seed, prompt and marks. The copy opens with picks, cutouts and sheets of its own; {set} is left as it is.", { set })}</p>
+        <DialogError error={problem} />
       </div>
       <div class="dialog-footer">
         <button type="button" class="btn text" onClick={onClose}>{t("cancel")}</button>

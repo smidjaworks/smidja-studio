@@ -86,7 +86,7 @@ function useSplit(sessionId: string, { area, drawn }: SplitOpen, onPlaced: () =>
   const track = useProgress();
   const { state: now, update } = useSessionState<SplitState>(sessionId, FRESH);
   const task = useTask(sessionId);
-  const placing = useAction();
+  const placing = useAction({ inline: true });
   const [state] = useAnswer(() => api.levels.splitState(), [], { onError: (e) => showBanner.error(e) });
   const workflows: Workflow[] = state ? state.workflows : [];
   const chosen = now.workflow || workflows[0]?.ref || "";
@@ -104,7 +104,7 @@ function useSplit(sessionId: string, { area, drawn }: SplitOpen, onPlaced: () =>
     });
   };
   return {
-    ...now, state, drawn, workflows, chosen, split, placed, place, problem: task.problem,
+    ...now, state, drawn, workflows, chosen, split, placed, place, problem: task.problem || placing.problem,
     setPicked: (picked: PictureChoice | null) => update({ picked }), setChoosing: (isChoosing: boolean) => update({ isChoosing }),
     setWorkflow: (workflow: string) => update({ workflow }),
     setGoal: (at: number, goal: string) => update((held) => ({ goes: held.goes.map((each, k) => (k === at ? goal : each)) })),
@@ -153,6 +153,7 @@ function PlaceList({ split, results }: { split: Split; results: SplitLayer[] }):
             onChange={(e) => split.setGoal(i, e.currentTarget.value)} />
         </li>)}
       </ul>
+      <DialogError error={split.problem} />
     </div>
   );
 }

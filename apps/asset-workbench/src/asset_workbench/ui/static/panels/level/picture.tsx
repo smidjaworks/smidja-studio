@@ -5,8 +5,9 @@
 import type { JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
 import * as api from "../../lib/api.js";
-import { useBanner } from "../../ui/banner.js";
+import { useAction } from "../../ui/action.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
+import { DialogError } from "../../ui/dialog_error.js";
 import { PicturePicker, rememberPicture } from "../../shared/picturepicker.js";
 import type { PictureChoice } from "../../shared/picturepicker.js";
 import { isSendable, sourceOf } from "../../shared/sources.js";
@@ -25,16 +26,12 @@ type LevelPictureDialogProps = { areaId: string; title: string; step: string; on
 
 // `onPlaced({entry_id, w, h, name})` once the picture is in the library.
 export function LevelPictureDialog({ areaId, title, step, onPlaced, onClose }: LevelPictureDialogProps): JSX.Element {
-  const showBanner = useBanner();
   const [picked, setPicked] = useState<PictureChoice | null>(null);
-  const [isBusy, setBusy] = useState(false);
+  const { busy: isBusy, problem, run } = useAction({ inline: true });
 
   const place = (choice: PictureChoice | null): void => {
-    if (!choice || isBusy) return;
-    setBusy(true);
-    api.levels.picture({ area_id: areaId, ...pictureSource(choice) })
-      .then((answer) => { rememberPicture(choice); onPlaced(answer); })
-      .catch((e) => { showBanner.error(e); setBusy(false); });
+    if (!choice) return;
+    run(() => api.levels.picture({ area_id: areaId, ...pictureSource(choice) }), { onDone: (answer) => { rememberPicture(choice); onPlaced(answer); } });
   };
 
   return (
@@ -42,6 +39,7 @@ export function LevelPictureDialog({ areaId, title, step, onPlaced, onClose }: L
       <DialogHeader title={title} step={step} onClose={onClose} />
       <div class="dialog-body">
         <PicturePicker picked={picked} onPick={setPicked} onUse={(choice) => { setPicked(choice); place(choice); }} />
+        <DialogError error={problem} />
       </div>
       <div class="dialog-footer">
         <button type="button" class="btn text" disabled={isBusy} onClick={onClose}>{t("cancel")}</button>

@@ -10,6 +10,8 @@ import type { JSX } from "preact";
 import { useEffect, useState } from "../../vendor/hooks.module.js";
 import { Loading } from "../../ui/empty.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
+import { DialogError } from "../../ui/dialog_error.js";
+import { useAction } from "../../ui/action.js";
 import { useBanner } from "../../ui/banner.js";
 import { Check, Segmented } from "../../ui/toggles.js";
 import { Select } from "../../ui/select.js";
@@ -162,8 +164,10 @@ type Normalising = ReturnType<typeof useNormalise>;
 // `character` is edit's saved character knobs, the starting point; `hands()` the page's hand work;
 // `onNormalise(knobs)` makes the set (and closes the dialog when it is made).
 export function NormaliseDialog(props: NormaliseDialogProps): JSX.Element {
-  const { frames, busy, onClose, onNormalise } = props;
+  const { frames, onClose, onNormalise } = props;
   const state = useNormalise(props);
+  const action = useAction({ inline: true });
+  const busy = props.busy || action.busy;
   const { survey, changing } = state;
   const goal = survey ? survey.median : "?";
   return (
@@ -173,13 +177,13 @@ export function NormaliseDialog(props: NormaliseDialogProps): JSX.Element {
           "{n} frames · opens from the size strip and from “this set”")}</span></>} />
       <div class="dialog-body norm-body">
         <NormaliseSide state={state} standing={props.standing} goal={goal} />
-        <NormaliseMain state={state} revision={props.revision} goal={goal} />
+        <NormaliseMain state={state} revision={props.revision} goal={goal} problem={action.problem} />
       </div>
       <div class="dialog-footer">
         <span class="hint norm-foot">{t("makes a new linked frame set at {goal} px; the original stays, as with resize and remove background.", { goal })}</span>
         <button type="button" class="btn text" onClick={onClose}>{t("cancel")}</button>
         <button type="button" class="btn filled" disabled={busy || !survey || !changing}
-          onClick={() => onNormalise(state.sent).catch(() => {})}>{busy ? t("normalising…") : tn(changing, "normalise {n} frame · new set", "normalise {n} frames · new set")}</button>
+          onClick={() => action.run(() => onNormalise(state.sent))}>{busy ? t("normalising…") : tn(changing, "normalise {n} frame · new set", "normalise {n} frames · new set")}</button>
       </div>
     </Dialog>
   );
@@ -218,10 +222,10 @@ function NormaliseSide({ state, standing, goal }: NormaliseSideProps): JSX.Eleme
   );
 }
 
-type NormaliseMainProps = { state: Normalising; revision: string; goal: number | string };
+type NormaliseMainProps = { state: Normalising; revision: string; goal: number | string; problem: string };
 
-// Before and after, feet aligned, and the frames' table.
-function NormaliseMain({ state, revision, goal }: NormaliseMainProps): JSX.Element {
+// Before and after, feet aligned, the frames' table, and why the new set was not made.
+function NormaliseMain({ state, revision, goal, problem }: NormaliseMainProps): JSX.Element {
   const { view, setView, survey } = state;
   const drawn = drawnOf(survey);
   const isOnion = view === "onion";
@@ -238,6 +242,7 @@ function NormaliseMain({ state, revision, goal }: NormaliseMainProps): JSX.Eleme
           </div>
         : <Loading inline>{t("measuring the frames…")}</Loading>}
       {survey && <FrameTable state={state} survey={survey} goal={goal} />}
+      <DialogError error={problem} />
     </div>
   );
 }

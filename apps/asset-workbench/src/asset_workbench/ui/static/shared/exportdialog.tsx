@@ -7,6 +7,7 @@ import type { JSX } from "preact";
 import { OptionCards } from "../ui/options.js";
 import { useState } from "../vendor/hooks.module.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
+import { DialogError } from "../ui/dialog_error.js";
 import { Segmented } from "../ui/toggles.js";
 import { Captioned, NumberField } from "../ui/fields.js";
 import { usePref } from "../lib/prefs.js";
@@ -73,14 +74,14 @@ export function ExportDialog({ count, onClose, onZip, onFolder, onBuild, onConta
   const [chosenWay, setWay] = usePref("export.way", "zip", { valid: (way: unknown) => WAYS.some(({ id }) => id === way) });
   const [folder, setFolder] = useState("");
   const where = useFolder("folder", { value: folder, onChange: setFolder });
-  const { busy, run } = useAction();
+  const { busy, problem, run } = useAction({ inline: true });
   const [contact, setContact] = usePref<ContactKnobs>("export.contact", { columns: 4, tile: 256, caption: "prompt" }, { valid: isContactKnobs });
   const ways = WAYS.filter((way) => (way.id !== "build" || onBuild) && (way.id !== "contact" || onContact));
   // A way remembered from where it was offered may not be offered here.
   const way: WayId = ways.some((offered) => offered.id === chosenWay) ? (chosenWay as WayId) : "zip";
 
   // Each way closes the dialog itself on success (or the caller does, for build);
-  // on failure it stays open with the banner, so the folder typed is not lost.
+  // on failure it stays open and says why, so the folder typed is not lost.
   const handleExport = () =>
     run(() => (way === "zip" ? onZip() : way === "folder" ? onFolder(folder)
       : way === "contact" ? onContact!({ ...contact, columns: Number(contact.columns), tile: Number(contact.tile) })
@@ -94,6 +95,7 @@ export function ExportDialog({ count, onClose, onZip, onFolder, onBuild, onConta
         {way === "folder" && <FolderField folder={where} label={t("folder")}
           hint={t("A folder that does not exist is made. A file already there keeps its name and the new one gets a number, so exporting twice loses nothing.")} />}
         {way === "contact" && <ContactFields knobs={contact} onChange={setContact} />}
+        <DialogError error={problem} />
       </div>
       <div class="dialog-footer">
         <button class="btn text" onClick={onClose}>{t("cancel")}</button>

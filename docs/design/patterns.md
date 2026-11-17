@@ -122,7 +122,8 @@ picks, save the sheet). Everything else is tonal or text.
 - What went wrong is one `DialogError` (`ui/dialog_error.tsx`) at the end of the body, or of the
   form's column where the body has two: a danger-tinted block with a warning icon, `role=alert`,
   the words through `errorText`. Never a red line among the fields or in the foot, so nothing
-  above it moves when it comes. `tests/ui/test_no_hand_rolled.py` holds the captions and the errors.
+  above it moves when it comes, and never a toast: a dialog whose request can be refused runs it
+  through `useAction({ inline: true })` and stays open on its `problem`. `tests/ui/test_no_hand_rolled.py` holds the captions and the errors.
 - The foot: on the left a quiet extra (`.btn.text.remove`, *open in generate →*, a hint), then
   `.grow` (a hint may be it, `.hint.grow`, with any text extra before it), then cancel or
   close (`.btn.text`, never tonal) and the yes (filled, or `.btn.danger` when it removes)

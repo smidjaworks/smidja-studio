@@ -15,6 +15,7 @@ import { useAction } from "../../ui/action.js";
 import { Segmented, Switch } from "../../ui/toggles.js";
 import { SelectBox } from "../../ui/select.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
+import { DialogError } from "../../ui/dialog_error.js";
 import { EmptyState, Loading } from "../../ui/empty.js";
 import { FolderField, useFolder } from "../../shared/folder_browser.js";
 import { conflictChoices } from "../../shared/exportdialog.js";
@@ -113,10 +114,12 @@ function FileTable({ plan, words }: { plan: Plan; words: EngineWords }): JSX.Ele
   );
 }
 
-type FilesProps = { plan: Plan | null; problem: string; words: EngineWords; conflicts: Conflicts; onConflicts: (conflicts: Conflicts) => void };
+type FilesProps = {
+  plan: Plan | null; problem: string; words: EngineWords; conflicts: Conflicts; onConflicts: (conflicts: Conflicts) => void; refused: string;
+};
 
-// Every file the write would touch, what changed in the game, and what does not go.
-function ExportFiles({ plan, problem, words, conflicts, onConflicts }: FilesProps): JSX.Element {
+// Every file the write would touch, what changed in the game, what does not go, and a refused write.
+function ExportFiles({ plan, problem, words, conflicts, onConflicts, refused }: FilesProps): JSX.Element {
   const changed = plan ? plan.counts.changed : 0;
   return (
     <div class="game-main">
@@ -132,6 +135,7 @@ function ExportFiles({ plan, problem, words, conflicts, onConflicts }: FilesProp
         <Segmented label={t("files changed since written")} value={conflicts} options={conflictChoices(words.keep)} onChange={onConflicts} /></>}
       {plan && plan.held.length > 0 && <div class="lv-held"><span class="field-cap">{t("not going")}</span>
         {plan.held.map((held, i) => <span key={i} class="hint"><b>{held.name}</b>: {held.why}</span>)}</div>}
+      <DialogError error={refused} />
     </div>
   );
 }
@@ -154,7 +158,7 @@ export function LevelExportDialog({ areaId, level, onExport, onClose }: LevelExp
   const choices = useEngineChoices();
   const { plan, problem } = useExportPlan(areaId, folder, engine);
   const [conflicts, setConflicts] = useState<Conflicts>("keep");
-  const { busy: isBusy, run } = useAction();
+  const { busy: isBusy, problem: refused, run } = useAction({ inline: true });
   const words = WORDS[engine];
   const isLive = level.export.live;
   const writes = plan ? plan.counts.new + plan.counts.update + (conflicts === "replace" ? plan.counts.changed : 0) : 0;
@@ -171,7 +175,7 @@ export function LevelExportDialog({ areaId, level, onExport, onClose }: LevelExp
       <ExportHead engine={engine} choices={choices} isBusy={isBusy} onEngine={setEngine} onClose={onClose} />
       <div class="dialog-body game-body">
         <ExportSide folder={where} words={words} plan={plan} problem={problem} isLive={isLive} onLive={setLive} />
-        <ExportFiles plan={plan} problem={problem} words={words} conflicts={conflicts} onConflicts={setConflicts} />
+        <ExportFiles plan={plan} problem={problem} words={words} conflicts={conflicts} onConflicts={setConflicts} refused={refused} />
       </div>
       <div class="dialog-footer">
         <span class="hint game-foot">{words.foot}</span>

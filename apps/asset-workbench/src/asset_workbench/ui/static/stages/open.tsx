@@ -7,6 +7,7 @@ import type { JSX } from "preact";
 import { useEffect } from "../vendor/hooks.module.js";
 import * as api from "../lib/api.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
+import { DialogError } from "../ui/dialog_error.js";
 import { IconFolder } from "../ui/icons.js";
 import { FolderField, useFolder } from "../shared/folder_browser.js";
 import { useAction } from "../ui/action.js";
@@ -44,7 +45,7 @@ export function OpenDialog({ intent, closed = [], onOpened, onOpenedForFrames, o
   const isFootage = intent === "frames";
   const folder = useFolder("folder");
   const { path } = folder;
-  const { busy, run } = useAction();
+  const { busy, problem, run } = useAction({ inline: true });
 
   // The first listing never wins over a path already typed (or Enter already pressed).
   useEffect(() => { folder.start(); }, []);
@@ -57,6 +58,7 @@ export function OpenDialog({ intent, closed = [], onOpened, onOpenedForFrames, o
       <div class="handoff-main">
         <FolderField folder={folder} open
           badge={(entry) => entry.project && <span class="badge info" title={t("the workbench has worked in this folder")}>{t("game")}</span>} />
+        <DialogError error={problem} />
       </div>
 
       <div class="handoff-side">

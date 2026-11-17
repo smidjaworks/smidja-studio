@@ -6,6 +6,7 @@ import type { JSX } from "preact";
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import * as api from "../lib/api.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
+import { DialogError } from "../ui/dialog_error.js";
 import { Check } from "../ui/toggles.js";
 import { SelectBox } from "../ui/select.js";
 import { TextField } from "../ui/fields.js";
@@ -116,7 +117,7 @@ export function CopyFromGame({ kind, onCopied, onClose }: CopyFromGameProps): JS
   const showBanner = useBanner();
   const copyFrom = useCopyFrom(kind);
   const { how, game, chosen } = copyFrom;
-  const { busy, run } = useAction();
+  const { busy, problem, run } = useAction({ inline: true });
   const handleCopy = () => run(() => how.copy(game, [...chosen]), {
     onDone: () => {
       showBanner.done(t("copied {things}", { things: how.count(chosen.size) }));
@@ -127,7 +128,7 @@ export function CopyFromGame({ kind, onCopied, onClose }: CopyFromGameProps): JS
   return (
     <Dialog size="medium" label={t("copy {what} from another game", { what: tw(how.word) })} locked={busy} onClose={onClose}>
       <DialogHeader title={t("copy from another game")} step={tw(how.word)} onClose={onClose} />
-      <div class="dialog-body copy-body"><CopyBody kind={kind} copyFrom={copyFrom} /></div>
+      <div class="dialog-body copy-body"><CopyBody kind={kind} copyFrom={copyFrom} /><DialogError error={problem} /></div>
       <div class="dialog-footer">
         <span class="hint">{kind === "library" ? t("the pictures stay where they are; the open game's assets list them too") : t("kept in the open game's saved prompts")}</span>
         <span class="grow"></span>

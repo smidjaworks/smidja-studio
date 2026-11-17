@@ -4,6 +4,7 @@
 import type { ComponentChildren, JSX } from "preact";
 import { useLayoutEffect, useRef } from "../vendor/hooks.module.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
+import { DialogError } from "../ui/dialog_error.js";
 import { useAction } from "../ui/action.js";
 import { t } from "../lib/i18n.js";
 
@@ -40,13 +41,13 @@ type ConfirmDialogProps = {
 // `danger` draws the yes red, for a question that destroys something (a remove is a RemoveDialog);
 // a reset or any other question keeps the filled yes.
 export function ConfirmDialog({ title, body, action, danger = false, onConfirm, onClose }: ConfirmDialogProps): JSX.Element {
-  const { busy, run } = useAction();
+  const { busy, problem, run } = useAction({ inline: true });
   const handleYes = () => run(onConfirm, { onDone: (answer) => answer !== false && onClose() });
   const { yesRef, handleKey } = useEnterAnswers("confirm-dialog", handleYes);
   return (
     <Dialog role="alertdialog" className="confirm-dialog" scrimClass="confirm" label={title} locked={busy} onClose={onClose} onKey={handleKey}>
       <DialogHeader title={title} onClose={onClose} />
-      {body && <div class="dialog-body"><span class="hint">{body}</span></div>}
+      {(body || problem) && <div class="dialog-body">{body && <span class="hint">{body}</span>}<DialogError error={problem} /></div>}
       <div class="dialog-footer">
         <button class="btn text" onClick={onClose}>{t("cancel")}</button>
         <button class={"btn filled" + (danger ? " danger" : "")} ref={yesRef} disabled={busy} onClick={handleYes}>{action}</button>

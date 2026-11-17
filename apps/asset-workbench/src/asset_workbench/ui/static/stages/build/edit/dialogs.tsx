@@ -56,7 +56,7 @@ function Normalising({ editor: e }: EditorProps): JSX.Element | null {
   return <Normalise character={e.settings.character} standing={e.standing || null} frames={e.frames} revision={e.stage.revision}
     hands={() => exportStore(e.store)} busy={e.busy} onClose={() => e.setNormalising(false)} onKnobs={e.setCharacter}
     onNormalise={async (knobs) => {
-      await e.work.actions.derive({ op: "normalise", normalise: knobs });
+      await e.work.actions.derive({ op: "normalise", normalise: knobs }, true);
       e.setNormalising(false);
     }} />;
 }

@@ -7,8 +7,9 @@
 import type { JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
 import * as api from "../../lib/api.js";
-import { useBanner } from "../../ui/banner.js";
+import { useAction } from "../../ui/action.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
+import { DialogError } from "../../ui/dialog_error.js";
 import { PicturePicker, rememberPicture } from "../../shared/picturepicker.js";
 import type { PictureChoice } from "../../shared/picturepicker.js";
 import { isSendable, sourceOf } from "../../shared/sources.js";
@@ -26,21 +27,18 @@ function bodyOf(choice: PictureChoice): BodyOf<"chooseBoardPicture"> {
 
 // The picture dialog: the shared picker; `onPicked(answer)` once the board has the picture.
 export function BoardPictureDialog({ sounds = false, onPicked, onClose }: BoardPictureDialogProps): JSX.Element {
-  const showBanner = useBanner();
   const [picked, setPicked] = useState<PictureChoice | null>(null);
-  const [isBusy, setBusy] = useState(false);
+  const { busy: isBusy, problem, run } = useAction({ inline: true });
   const put = (choice: PictureChoice | null) => {
-    if (!choice || isBusy) return;
-    setBusy(true);
-    api.board.picture(bodyOf(choice))
-      .then((answer) => { if (!sounds) rememberPicture(choice); onPicked(answer); })
-      .catch((e) => { showBanner.error(e); setBusy(false); });
+    if (!choice) return;
+    run(() => api.board.picture(bodyOf(choice)), { onDone: (answer) => { if (!sounds) rememberPicture(choice); onPicked(answer); } });
   };
   return (
     <Dialog size="large" wide className="bd-picture" label={sounds ? t("a sound for the board") : t("a picture for the board")} locked={isBusy} onClose={onClose}>
       <DialogHeader title={sounds ? t("a sound for the board") : t("a picture for the board")} onClose={onClose} />
       <div class="dialog-body">
         <PicturePicker moving={!sounds} tracks={sounds} picked={picked} onPick={setPicked} onUse={(choice) => { setPicked(choice); put(choice); }} />
+        <DialogError error={problem} />
       </div>
       <div class="dialog-footer">
         <button type="button" class="btn text" disabled={isBusy} onClick={onClose}>{t("cancel")}</button>
