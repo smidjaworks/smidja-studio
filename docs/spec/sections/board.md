@@ -135,7 +135,18 @@ it into characters, prompts and palettes).
     by the card's id (`character_boards`, the character drawer's *from the board*),
     and unlinked when the last card goes. The page
     keeps this true (`useCastLinks`): when the board is opened, when a card is put on or taken
-    off, and when an undo or a redo brings one back or takes it away;
+    off, and when an undo or a redo brings one back or takes it away.
+    **The catalog's ties** (TODO canvas 2026-11-17, R3; `catalog_ties.tsx`): when two cards of
+    characters the catalog ties (`character_relations`, see [catalog](catalog.md)) are on one
+    board, the tie is drawn between them, under the things, as the catalog draws it
+    (`shared/relation_kinds.ts`: family, mentor, serves and other solid, friend and ally dotted,
+    rival and enemy dashed; an arrow only on a one-way mentor or serves), with a chip at its middle
+    marked with a link and *kept in the catalog* on hover, its label (else its kind) and ⇄ when it
+    is both ways. It is read-only and is **never written into the board's document**: it is a layer
+    of its own, read from the catalog the board already reads for its cards (`useBoardCast`,
+    again when the window is shown again), so the board stays the server's, changed by operations
+    ([sync](../sync.md)), and a tie changes only in the catalog (catalog › relations). A tie whose
+    two cards the board also relates itself stands 14 px aside, so both show;
   - **notes** drawn as markdown (`lib/markdown.tsx`: headings, lists, to-dos that tick in place,
     quotes, code, a rule, bold, italic, struck, links, `#hex` shown with its colour, and `[[name]]`
     that selects and shows the thing of that name, dim when nothing has it). A note is a sticky,
@@ -226,7 +237,12 @@ it into characters, prompts and palettes).
     the bar and *write a note…* / *edit the note…* on its menu do.
 - **Selection bar** over the canvas, what is selected decides it: a relation has its label (a
   `ComboBox` of suggestions: favourite weapon, lives in, rides, enemy of …), a `Switch` *loose*,
-  *note*, reverse and remove; several things have group / relate / remove; a group or picture its name
+  *note*, reverse and remove, and between two character cards *save to the catalog as ▾*
+  (`board_catalog_save.tsx`, a `MenuButton`: under *<from> is <to>'s…* the kinds of tie, each
+  saving the relation's name as the tie's label from its *from* card's character to its *to*
+  card's, a friend, an ally, a rival or an enemy both ways; then *just this label, as written*, a
+  tie of kind `other`). The relation stays on the board; the catalog's tie shows beside it, and a
+  pair the catalog ties already is said (`relation.exists`); several things have group / relate / remove; a group or picture its name
   (`TextField`); a picture also *its colours* (a swatch of its main colours) and, a still one, *make ▾*
   (the make list under its head, each entry with what it makes on a second line); a note a `Segmented`
   note/page and *write* (a page: *open*); a swatch its count, *colours…* and + (the sheet's add menu).
@@ -664,7 +680,10 @@ saved from. Contract: `schemas/workbench-api/schema/` (`paths/board@*.yaml`,
   what a slot plays is `shared/catalog_slots.ts`, shared with the catalog),
   `list.tsx` (`BoardList`, the list of what the board holds), `boards.tsx` (`BoardTabs`,
   `SendDialog`, `carried`, `parcel`), `canvas.tsx` (`BoardCanvas`) with `canvas_pointer.ts` (presses,
-  drags, lets-go), `canvas_edges.tsx` (the relations drawn) and `minimap.tsx` (`Minimap`),
+  drags, lets-go), `canvas_edges.tsx` (the relations drawn), `catalog_ties.tsx` (the catalog's
+  ties between cards, a read-only layer: `useCatalogTies`, `CatalogTieLines`, `CatalogTieLabels`),
+  `board_catalog_save.tsx` (`CatalogSave`, a relation's *save to the catalog as ▾*; the kinds and
+  their lines are `shared/relation_kinds.ts`) and `minimap.tsx` (`Minimap`),
   `kinds.tsx` (`KINDS`: what each kind is, see *Kinds*) with `kind_parts.tsx` (each kind's body,
   bar and thumb), `model.ts` (the board's types, geometry, relation suggestions, colours of a
   picture), `making.ts` (scope, what the writer reads), `make.tsx` (`CatalogDialog`, the palette
@@ -680,6 +699,7 @@ saved from. Contract: `schemas/workbench-api/schema/` (`paths/board@*.yaml`,
   `tests/e2e/core/test_board_live.py` (moving pictures, the switch, the dialog, the bar),
   `tests/e2e/core/test_board_sound.py` (a sound put on, named and played; the picture dialog offers no track),
   `tests/e2e/core/test_board_character.py` (a card put on from the dialog's tiles, its reel playing, its parts laid out; the catalog's link kept; a renamed and a gone character; the dialog's search and its mark of who is on the board),
+  `tests/e2e/core/test_board_catalog_ties.py` (the catalog's tie between two cards, kept out of the board; a relation saved to the catalog; none offered off two cards),
   `tests/e2e/core/test_board_sync.py` (changes from elsewhere, offline, parity) (the list: `test_the_list_beside_the_board_holds_everything_on_it` in `test_board_place.py`) (`BOARD_SHOTS=<folder>`
   writes screenshots).
 
@@ -1027,3 +1047,11 @@ items. `test_board.py` fails when the server's kinds, the page's and the schema'
   colours* (`kind_parts.tsx` `PictureBar`, `board_menus.ts` `becomes`): the same list, told
   (`MakeContext.told`, an entry's `about`), so it is found without a right-click. The menu stays
   as it is. A moving picture has none: every entry takes a still.
+- 2026-11-17, TODO canvas (https://claude.ai/artifact/SmEEXN2MouBnJ7btxh9LR5), R3 (with R1 and R2,
+  see [catalog](catalog.md)): the catalog owns the ties between characters and the board shows
+  them between cards. A tie is drawn from the catalog the board reads for its cards, as a layer
+  apart from the board's relations, never as board operations: the board's document has one
+  writer (the server, [sync](../sync.md)) and stays what the person drew; a tie copied into it
+  would go stale the moment the catalog changed it. A board relation becomes a tie only when
+  asked (*save to the catalog as ▾*) and stays on the board as drawn. Not built: picking a tie
+  on the board (it is edited in catalog › relations), a tie with only one card on the board.

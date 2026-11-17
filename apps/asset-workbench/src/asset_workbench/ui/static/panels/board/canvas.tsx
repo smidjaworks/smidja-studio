@@ -37,6 +37,7 @@ import { useCanvasPointer } from "./canvas_pointer.js";
 import type { PointerOptions } from "./canvas_pointer.js";
 import { EdgeLabels, EdgeLines, EdgeNote, placed } from "./canvas_edges.js";
 import type { EdgeHandlers } from "./canvas_edges.js";
+import { CatalogTieLabels, CatalogTieLines, useCatalogTies } from "./catalog_ties.js";
 
 export { Minimap } from "./minimap.js";
 
@@ -206,6 +207,7 @@ export function BoardCanvas(props: BoardCanvasProps): JSX.Element {
   // The wheel zooms at the pointer.
   useWheelZoom(pointer.stageRef, { view, onView, min: ZOOM_MIN, max: ZOOM_MAX });
   const lines = placed(doc.edges, pointer.byId);
+  const ties = useCatalogTies(doc);
   const parts = { props, pointer, menu };
   return (
     <div ref={pointer.stageRef} class={"bd-stage" + (isPanning ? " panning" : "") + (pen ? " drawing " + pen.tool : "")} tabindex={-1}
@@ -214,6 +216,8 @@ export function BoardCanvas(props: BoardCanvasProps): JSX.Element {
       onDblClick={(e) => doubleClickOn(e, props, pointer)} onContextMenu={menu("board", null)}>
       <div class="bd-world" style={`transform:translate(${view.x}px, ${view.y}px) scale(${view.zoom})`}>
         <GroupFrames {...parts} />
+        <CatalogTieLines ties={ties} />
+        <CatalogTieLabels ties={ties} />
         <EdgeLines lines={lines} selEdge={props.selEdge} ghost={pointer.ghost} handlers={edges} proposed={props.proposed} />
         <EdgeLabels lines={lines} selEdge={props.selEdge} noteEdit={props.noteEdit} handlers={edges} proposed={props.proposed} />
         <EdgeNote lines={lines} selEdge={props.selEdge} noteEdit={props.noteEdit} handlers={edges}

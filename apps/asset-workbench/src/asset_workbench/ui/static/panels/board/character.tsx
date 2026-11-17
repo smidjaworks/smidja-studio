@@ -34,7 +34,7 @@ import type { BodyProps, KindContext } from "./kinds.js";
 
 const CastContext = createContext<Cast | null>(null);
 export const CastProvider = CastContext.Provider;
-const useCast = (): Cast | null => useContext(CastContext);
+export const useCast = (): Cast | null => useContext(CastContext);
 
 // The character a card points at: undefined while the catalog is read, null once it has none.
 function useCharacter(item: CharacterItem): Character | null | undefined {

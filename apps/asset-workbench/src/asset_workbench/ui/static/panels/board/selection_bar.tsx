@@ -14,6 +14,7 @@ import { kindFor, nameOf, reading } from "./kinds.js";
 import type { KindContext } from "./kinds.js";
 import { becomes, makeItems } from "./board_menus.js";
 import { scopeOf } from "./making.js";
+import { CatalogSave } from "./board_catalog_save.js";
 import { t, tn, tw } from "../../lib/i18n.js";
 
 // What the bar's buttons ask the place to do (board.tsx `action`).
@@ -26,7 +27,8 @@ const leave = (e: KeyboardEvent) => (e.currentTarget as HTMLInputElement).blur()
 
 type EdgeBarProps = { doc: BoardDoc; edge: BoardEdge; fieldRef: FieldRef; onEdge: (id: string, patch: EdgePatch) => void; onAction: (what: BarAction) => void };
 
-// A relation's bar: its two ends, its name, loose, its note, reverse and remove.
+// A relation's bar: its two ends, its name, loose, its note, between two character cards *save to
+// the catalog as ▾*, reverse and remove.
 function EdgeBar({ doc, edge, fieldRef, onEdge, onAction }: EdgeBarProps): JSX.Element {
   const from = doc.items.find((it) => it.id === edge.from);
   const to = doc.items.find((it) => it.id === edge.to);
@@ -42,6 +44,7 @@ function EdgeBar({ doc, edge, fieldRef, onEdge, onAction }: EdgeBarProps): JSX.E
         onChange={() => onEdge(edge.id, { loose: !edge.loose })} />
       <button type="button" class="btn tonal small" title={edge.note ? t("edit its note") : t("write why the two are related, in markdown")}
         onClick={() => onAction("note")}>{t("note")}</button>
+      <CatalogSave doc={doc} edge={edge} />
       <button type="button" class="btn text small" onClick={() => onAction("reverse")}>{t("reverse")}</button>
       <button type="button" class="btn text small danger" onClick={() => onAction("remove")}>{t("remove")}</button>
     </div>

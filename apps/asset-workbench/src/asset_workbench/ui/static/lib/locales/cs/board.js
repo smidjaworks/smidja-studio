@@ -450,6 +450,7 @@ export default {
   "add sound “{name}”": "přidat zvuk „{name}“",
   "add a sound": "přidat zvuk",
   "add a character's card": "přidat kartu postavy",
+  "tie two characters as {kind}": "svázat dvě postavy jako {kind}",
   "add a drawing": "přidat kresbu",
   "make group “{name}”": "vytvořit skupinu „{name}“",
   "rewrite {thing}": "přepsat {thing}",
@@ -471,4 +472,11 @@ export default {
   "the models could not be read": "modely nejde přečíst",
   "save as palette…": "uložit jako paletu…",
   "its swatches' colours, kept for every game": "barvy jeho vzorníků, uchované pro každou hru",
+  // ---- the catalog's ties between character cards (catalog_ties.tsx, board_catalog_save.tsx)
+  "kept in the catalog; change it in catalog › relations": "uloženo v katalogu; změníš ho v katalogu › vztahy",
+  "{from} is {to}'s…": "{from} je pro {to}…",
+  "just this label, as written": "jen tento popisek, jak je napsaný",
+  "kept in the catalog: {from} and {to}": "uloženo v katalogu: {from} a {to}",
+  "save to the catalog as": "uložit do katalogu jako",
+  "keep this relation as a tie between the two characters in the catalog": "uložit tento vztah jako pouto obou postav v katalogu",
 };
