@@ -18,7 +18,8 @@ import { LinkField } from "./link_field.js";
 import type { FieldLink } from "./link_field.js";
 import { useLibrary } from "./portrait.js";
 import type { LibraryById, LibraryEntry } from "./portrait.js";
-import { ScenePicture, ScenePlayer, sceneFileOf, sceneWayOf } from "./scene_player.js";
+import { CueRuler, ScenePicture, ScenePlayer, sceneFileOf, sceneWayOf } from "./scene_player.js";
+import { msText } from "../../lib/format.js";
 import * as api from "../../lib/api.js";
 import { ConfirmButton, Field, NotesField, PriorityField, StatusField } from "./fields.js";
 import type { Act, CatalogData, Character, OpenSet } from "./state.js";
@@ -29,7 +30,6 @@ type SceneCue = Schema<"SceneCue">;
 type SceneLayer = { animation_id: string | null; label: string };
 type SceneForm = { name: string; status: string; priority: string; source: FieldLink | null; notes: string; layers: SceneLayer[] };
 
-const ms = (count: number): string => `${count} ms`;
 const gain = (db: number): string => (db ? `${db > 0 ? "+" : "−"}${Math.abs(db)} dB` : "0 dB");
 
 // Every slot of the catalog as a layer could name it: "Fox Girl · attack · right".
@@ -74,7 +74,7 @@ function SceneDrawer({ data, scene, character, act, still, viewing, onView, onOp
     source: form.source || null, notes: form.notes, layers: form.layers,
   }), t("saved {name}", { name: scene.name })).then((saved) => saved && onClose());
   const remove = () => act(api.catalog.scenes.remove(scene.id), t("removed {name}", { name: scene.name })).then((removed) => removed && onClose());
-  const facts = [scene.length_ms && ms(scene.length_ms), tn(scene.layers.length, "{n} layer", "{n} layers"),
+  const facts = [scene.length_ms && msText(scene.length_ms), tn(scene.layers.length, "{n} layer", "{n} layers"),
     tn(scene.cues.length, "{n} sound", "{n} sounds")].filter(Boolean).join(" · ");
   return (
     <Drawer still={still} escape={!viewing} label={`${character.name} ${scene.name}`} title={`${character.name} · ${scene.name}`} hint={`${t("scene")} · ${facts}`}
@@ -140,7 +140,7 @@ function CueTable({ cues }: CueTableProps): JSX.Element {
         <span role="columnheader">{t("track")}</span><span role="columnheader">{t("gain")}</span></div>
       {cues.map((cue) => (
         <div key={cue.id} class="cat-cue" role="row">
-          <span role="cell" class="mono">{ms(cue.at_ms)}</span><span role="cell" class="mono">{cue.frame == null ? "" : "#" + cue.frame}</span>
+          <span role="cell" class="mono">{msText(cue.at_ms)}</span><span role="cell" class="mono">{cue.frame == null ? "" : "#" + cue.frame}</span>
           <span role="cell">♪ {cue.label || cue.track_ref}</span><span role="cell" class="mono">{gain(cue.gain_db)}</span></div>
       ))}
     </div>
@@ -162,8 +162,7 @@ function SceneCard({ scene, byId, onOpen }: SceneCardProps): JSX.Element {
         <span class="cat-row"><b class="grow">{scene.name}</b><StatusTag status={scene.status} /></span>
         <span class="cat-chips">{scene.layers.map((layer, i) => <span key={i} class="badge">{layer.label || t("slot")}</span>)}
           {scene.cues.map((cue) => <span key={cue.id} class="badge info">♪ {cue.label || cue.track_ref}</span>)}</span>
-        {length && <span class="cat-scene-ruler" aria-hidden="true">{scene.cues.map((cue) => <i key={cue.id}
-          style={{ left: `${Math.min(100, (cue.at_ms / length) * 100)}%` }}></i>)}</span>}
+        {length && <CueRuler cues={scene.cues} length={length} />}
       </span>
     </button>
   );
