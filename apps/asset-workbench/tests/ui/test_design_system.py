@@ -276,16 +276,14 @@ _FOOT_ICON = re.compile(r"<(Icon(?!Arrow)\w+)\b")
 
 
 def test_a_dialogs_foot_holds_no_icon():
-    found = [
-        f"{where}: {icon}" for where, block in _feet() for icon in _FOOT_ICON.findall(block)
-    ]
+    found = [f"{where}: {icon}" for where, block in _feet() for icon in _FOOT_ICON.findall(block)]
     assert found == []
 
 
 def test_the_foot_icon_rule_reads_as_meant():
-    assert _FOOT_ICON.findall('<button class="btn tonal"><IconCheck size="sm" /> save</button>') == [
-        "IconCheck"
-    ]
+    assert _FOOT_ICON.findall(
+        '<button class="btn tonal"><IconCheck size="sm" /> save</button>'
+    ) == ["IconCheck"]
     assert _FOOT_ICON.findall('<button class="btn text"><IconArrowLeft size="sm" /></button>') == []
 
 
