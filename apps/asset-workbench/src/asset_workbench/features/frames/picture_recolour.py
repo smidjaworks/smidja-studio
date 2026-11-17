@@ -141,7 +141,9 @@ def looks_of(studio: Studio, source: Source) -> list[recolours.KeptLook]:
     return recolours.Looks(studio.folder).of(look_set(source), roots)
 
 
-def sets_of(studio: Studio, source: Source, character_sets: list[str]) -> list[recolours.FamilySet]:
+def picture_sets(
+    studio: Studio, source: Source, character_sets: list[str]
+) -> list[recolours.FamilySet]:
     """The frame sets a look made on the picture can be laid on: those made from the same
     source as it, and the ones its catalog character's animations are made of."""
     _, tops = roots_of(studio, source)

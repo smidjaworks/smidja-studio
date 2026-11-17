@@ -900,14 +900,6 @@
                     "endColumn": 20,
                     "lineCount": 1
                 }
-            },
-            {
-                "code": "reportArgumentType",
-                "range": {
-                    "startColumn": 12,
-                    "endColumn": 13,
-                    "lineCount": 3
-                }
             }
         ],
         "./src/asset_workbench/features/catalog/catalog_service.py": [

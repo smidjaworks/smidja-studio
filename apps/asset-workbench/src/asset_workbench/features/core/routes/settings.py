@@ -21,7 +21,7 @@ from .... import providers
 from ....feature_registry import FEATURES
 from ....services.llm_service import LlmService
 from ....services.model_service import ModelService
-from ....services.search_test import SEARCH_TESTED, ask_search, without
+from ....services.search_check import SEARCH_TESTED, ask_search, without
 from ....services.settings_service import SettingsService
 from ....settings_registry import BY_KEY, SEARCH_KEYS, SETTINGS, described, search_provider
 from ....web.deps import get_llm, get_models, get_settings
