@@ -7,7 +7,10 @@
     "icon": "board",
     "path": "#/board",
     "group": "flow",
-    "title": "the game's ideas: pictures, notes and colours, and what each became"
+    "title": "the game's ideas: pictures, notes and colours, and what each became",
+    "guide": {
+      "page": "app-board"
+    }
   },
   {
     "id": "recipes",
@@ -16,7 +19,10 @@
     "icon": "repeat",
     "path": "#/recipes",
     "group": "flow",
-    "title": "named plans of steps run on the server: a board into prompts, renders and what you keep"
+    "title": "named plans of steps run on the server: a board into prompts, renders and what you keep",
+    "guide": {
+      "page": "app-recipes"
+    }
   },
   {
     "id": "generate",
@@ -26,7 +32,10 @@
     "path": "#/projects/generate",
     "half": "make",
     "group": "flow",
-    "title": "the open game's prompts, renders and assets"
+    "title": "the open game's prompts, renders and assets",
+    "guide": {
+      "page": "app-generate"
+    }
   },
   {
     "id": "compose",
@@ -36,7 +45,10 @@
     "path": "#/projects/compose",
     "half": "build",
     "group": "flow",
-    "title": "the open game's frame sets: pick, edit, sheet and scene"
+    "title": "the open game's frame sets: pick, edit, sheet and scene",
+    "guide": {
+      "page": "app-build"
+    }
   },
   {
     "id": "assets",
@@ -48,7 +60,10 @@
     "aliases": [
       "#/library"
     ],
-    "title": "what the game made and keeps: renders to review, kept pictures, sheets and animations"
+    "title": "what the game made and keeps: renders to review, kept pictures, sheets and animations",
+    "guide": {
+      "page": "app-assets"
+    }
   },
   {
     "id": "framesets",
@@ -56,7 +71,10 @@
     "label": "frame sets",
     "icon": "film",
     "path": "#/framesets",
-    "title": "the open game's frame sets: sizes, what uses them, remove"
+    "title": "the open game's frame sets: sizes, what uses them, remove",
+    "guide": {
+      "page": "app-framesets"
+    }
   },
   {
     "id": "prompts",
@@ -64,7 +82,11 @@
     "label": "prompts",
     "icon": "bookmark",
     "path": "#/prompts",
-    "title": "the open game's saved prompts and styles"
+    "title": "the open game's saved prompts and styles",
+    "guide": {
+      "page": "app-prompts",
+      "anchor": "saved-prompts"
+    }
   },
   {
     "id": "catalog",
@@ -73,7 +95,10 @@
     "label": "catalog",
     "icon": "checklist",
     "path": "#/catalog",
-    "title": "what the game needs and which of it exists"
+    "title": "what the game needs and which of it exists",
+    "guide": {
+      "page": "app-catalog"
+    }
   },
   {
     "id": "levels",
@@ -81,7 +106,10 @@
     "label": "levels",
     "icon": "level",
     "path": "#/levels",
-    "title": "each area of the catalog as a level: its parallax, who stands where, its markers"
+    "title": "each area of the catalog as a level: its parallax, who stands where, its markers",
+    "guide": {
+      "page": "app-level"
+    }
   },
   {
     "id": "story",
@@ -89,7 +117,10 @@
     "label": "story",
     "icon": "story",
     "path": "#/story",
-    "title": "the game's story: acts, quests and their steps, and what each beat still needs"
+    "title": "the game's story: acts, quests and their steps, and what each beat still needs",
+    "guide": {
+      "page": "app-story"
+    }
   },
   {
     "id": "game",
@@ -101,6 +132,22 @@
     "aliases": [
       "#/disk"
     ],
-    "title": "the open game: what it takes on disk, its pipelines, the footage it reads"
+    "title": "the open game: what it takes on disk, its pipelines, the footage it reads",
+    "guide": {
+      "page": "app-game"
+    }
+  },
+  {
+    "id": "guide",
+    "feature": "guide",
+    "label": "guide",
+    "icon": "book-open",
+    "path": "#/guide",
+    "group": "foot",
+    "title": "the docs and the guide's runs, each with its video",
+    "guide": {
+      "page": "app-shell",
+      "anchor": "help-and-the-guide"
+    }
   }
 ]

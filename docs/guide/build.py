@@ -18,9 +18,11 @@ from:
 
 Beside the pages: style.css and docs/docs.css (copied from docs/guide/), assets/logo.svg (the
 app's logo), assets/guide/ (the runs' clips and stills, from docs/guide/media/) and help.json,
-each section's help line by "<page>#<heading id>", for the app's "?" (see HELP). Everything but
-help.json and the logo is copied into site/ as well (SITE_COPY): a static host serves site/
-alone, so its links cannot reach docs/guide/.
+each section's help line by "<page>#<heading id>", for the app's "?" (see HELP), and search.json,
+every section of the app's and the tools' pages and every run with its words, which the app's
+guide searches in the page (see sections_of()). Everything but help.json, search.json and the logo
+is copied into site/ as well (SITE_COPY): a static host serves site/ alone, so its links cannot
+reach docs/guide/.
 
 A link to a markdown file that has a page goes to that page; any other link into the
 repository goes to GitHub (blob/main for a file, tree/main for a folder). A picture is
@@ -56,6 +58,7 @@ SRC = GUIDE / "src"
 HTML = GUIDE / "html"
 OUT = HTML / "docs"
 HELP_FILE = HTML / "help.json"
+SEARCH_FILE = HTML / "search.json"
 LOGO = REPO / "apps/asset-workbench/branding/smidja-studio/smidja-studio-logo.svg"
 # The site's copy of html/: what a static host serving site/ alone needs of it. The site keeps
 # its own logo, and help.json is for the app only.
@@ -504,6 +507,62 @@ def image(alt: str, src: str, ctx: Ctx | None) -> str:
     return f'<img src="{ctx.site.asset(path)}" alt="{esc(alt, True)}">'
 
 
+class Section(TypedDict, total=False):
+    """One section of a page as the app's guide searches it: where it is, its heading, the page's
+    name and its words, plain. A run's carries its length in seconds too."""
+
+    page: str
+    anchor: str
+    title: str
+    page_title: str
+    text: str
+    seconds: int
+
+
+# A heading with its id, as heading() writes it; the tags a section's words are taken out of.
+SECTION_HEAD = re.compile(r'<h([1-6]) id="([^"]+)">(.*?)</h\1>', re.S)
+BLOCK_TAG = re.compile(
+    r"</?(?:p|li|ul|ol|pre|blockquote|table|thead|tbody|tr|td|th|h\d|div|br|section|figure)\b[^>]*>"
+)
+
+
+def plain(text: str) -> str:
+    """HTML as the words it shows, on one line.
+
+    >>> plain("<p>Some <strong>bold</strong> &amp; more.</p><ul><li>a</li><li>b</li></ul>")
+    'Some bold & more. a b'
+    """
+    text = re.sub(r"<[^>]+>", "", BLOCK_TAG.sub(" ", text))
+    return " ".join(html.unescape(text).split())
+
+
+def sections_of(page: str, page_title: str, body: str) -> list[Section]:
+    """Each heading of a page's body with the words under it, up to the next heading.
+
+    >>> body = '<h1 id="x">X</h1><p>Intro.</p><h2 id="a">A &amp; b</h2><p>Some <b>words</b>.</p>'
+    >>> sections_of("app-x", "X", body)[1]
+    {'page': 'app-x', 'anchor': 'a', 'title': 'A & b', 'page_title': 'X', 'text': 'Some words.'}
+    """
+    heads = list(SECTION_HEAD.finditer(body))
+    ends = [head.start() for head in heads[1:]] + [len(body)]
+    return [
+        {
+            "page": page,
+            "anchor": head[2],
+            "title": plain(head[3]),
+            "page_title": page_title,
+            "text": plain(body[head.end() : end]),
+        }
+        for head, end in zip(heads, ends)
+    ]
+
+
+def search_json(entries: list[Section]) -> bytes:
+    """The search index, one section a line."""
+    lines = ",\n".join(json.dumps(entry, ensure_ascii=False) for entry in entries)
+    return f"[\n{lines}\n]\n".encode()
+
+
 class Run(TypedDict):
     """One run of the guide, as its page shows it."""
 
@@ -545,6 +604,7 @@ class Site:
             self.pages[f"tools/{tool}/examples"] = f"examples.html#ex-{tool}"
         self.copies: dict[str, str] = {}  # html/assets/<folder>/<name> -> repo path
         self.help: dict[str, str] = {}  # "<page>#<heading id>" -> the section's help line
+        self.search: list[Section] = []  # every section of the app's and tools' pages, every run
         self.guide_summary = guide_summary(self.read("docs/guide/src/guide.md"))
 
     def asset(self, path: str) -> str:
@@ -637,6 +697,7 @@ class Site:
             ctx = Ctx(src, self)
             body = render(self.read(src).splitlines(), ctx)
             self.help.update({f"{name}#{anchor}": line for anchor, line in ctx.help.items()})
+            self.search += sections_of(name, title, body)
             body = body.replace("</h1>", f'</h1>\n<p class="note">{note}</p>', 1)
             put(f"{name}.html", self.page(f"{name}.html", title, body, ctx.toc, src))
 
@@ -658,6 +719,7 @@ class Site:
         files[HTML / "assets" / "logo.svg"] = text_bytes(LOGO)
         lines = json.dumps(dict(sorted(self.help.items())), indent=2, ensure_ascii=False)
         files[HELP_FILE] = (lines + "\n").encode("utf-8")
+        files[SEARCH_FILE] = search_json(self.search)
         for path, data in list(files.items()):
             if path.relative_to(HTML).as_posix().startswith(SITE_COPY):
                 files[SITE / path.relative_to(HTML)] = data
@@ -680,6 +742,18 @@ class Site:
         intro = render(lines[1 : heads[0]], ctx)
         runs = self.guide_runs(lines, ctx, src)
         total = sum(run["seconds"] for run in runs)
+        self.search += sections_of("guide", "Guide", title + "\n" + intro)
+        self.search += [
+            {
+                "page": "guide",
+                "anchor": run["id"],
+                "title": plain(run["title"]),
+                "page_title": "Guide",
+                "text": plain("".join(run["steps"])),
+                "seconds": run["seconds"],
+            }
+            for run in runs
+        ]
         rows, chapter = [], None
         for run in runs:
             if run["chapter"] != chapter:

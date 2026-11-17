@@ -11,6 +11,7 @@ import type { JSX } from "preact";
 import { t } from "../../lib/i18n.js";
 import { PromptsJob, PromptsOutcome } from "../../shared/jobpanel.js";
 import { IconBookmark, IconDownload } from "../../ui/icons.js";
+import { PlaceHelp } from "../../ui/place_help.js";
 import { KindChip } from "../clip_sources.js";
 import type { Workflow } from "../generate_tabs.js";
 import { PromptsDialogs } from "./dialogs.js";
@@ -99,7 +100,7 @@ export function PromptsStage({ pipeline, tabs, workflows = [], onTabsChanged, on
       && clips.picking === null });
   return <div class="stage prompts-stage">
     <div class="stage-head">
-      <span class="stage-title">{t("write variation prompts")}</span>
+      <span class="stage-title">{t("write variation prompts")}</span><PlaceHelp />
       <KindChip preset={stage.shape.preset} />
     </div>
     <WriterBody stage={stage} />

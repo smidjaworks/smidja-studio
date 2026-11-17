@@ -10,19 +10,22 @@
 
 import { navItems } from "../lib/route.js";
 import { w } from "../lib/i18n.js";
+import type { GuidePlace } from "../lib/guide_link.js";
 
 export type Half = "make" | "build";
-export type Step = { id: string; name: string; half: Half; event?: string };
+// `guide` is the guide's page on the step, and its section where the page tells of more than it:
+// what the place's "?" and F1 open while the step is shown (canvas 2026-11-17, T2).
+export type Step = { id: string; name: string; half: Half; event?: string; guide: GuidePlace };
 
 export const STEPS: ReadonlyArray<Step> = [
-  { id: "pipeline", name: w("pipeline"), half: "make" },
-  { id: "prompts", name: w("prompts"), half: "make" },
-  { id: "generate", name: w("render"), half: "make" },
-  { id: "pick", name: w("pick"), half: "build", event: "picked" },
-  { id: "edit", name: w("edit"), half: "build", event: "cutout" },
+  { id: "pipeline", name: w("pipeline"), half: "make", guide: { page: "app-generate", anchor: "pipeline-step" } },
+  { id: "prompts", name: w("prompts"), half: "make", guide: { page: "app-prompts" } },
+  { id: "generate", name: w("render"), half: "make", guide: { page: "app-generate", anchor: "render-step" } },
+  { id: "pick", name: w("pick"), half: "build", event: "picked", guide: { page: "app-pick" } },
+  { id: "edit", name: w("edit"), half: "build", event: "cutout", guide: { page: "app-edit" } },
   // The sheet step packs the frames and names the animations the sheet carries.
-  { id: "pack", name: w("sheet"), half: "build", event: "packed" },
-  { id: "compose", name: w("scene"), half: "build", event: "composed" },
+  { id: "pack", name: w("sheet"), half: "build", event: "packed", guide: { page: "app-pack" } },
+  { id: "compose", name: w("scene"), half: "build", event: "composed", guide: { page: "app-compose" } },
 ];
 export const MAKE_STEPS = STEPS.filter((step) => step.half === "make");
 export const BUILD_STEPS = STEPS.filter((step) => step.half === "build");

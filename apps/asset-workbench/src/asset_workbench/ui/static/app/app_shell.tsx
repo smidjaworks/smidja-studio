@@ -68,7 +68,8 @@ export function App({ start }: AppProps): JSX.Element {
         </div>}
       {/* Over the right edge like the rails, but over settings too: its "?"s open it. */}
       <div class="guide-layer">
-        <GuideDrawer place={shell.guide.place} asked={shell.guide.asked} open={shell.guide.isOpen} onClose={shell.guide.close} />
+        <GuideDrawer place={shell.guide.place} asked={shell.guide.asked} open={shell.guide.isOpen} onClose={shell.guide.close}
+          onAsPage={(place) => shell.actions.visitPlace("guide", { page: place.page, at: place.anchor })} />
       </div>
       <SessionDialogs shell={shell} />
       <RecipeLineWatch isOn={isProjectShown} />

@@ -15,6 +15,7 @@ import { StaleNote } from "../../shared/row_render.js";
 import { useFolds } from "../../ui/fold_section.js";
 import { EmptyState } from "../../ui/empty.js";
 import { IconComfy } from "../../ui/icons.js";
+import { PlaceHelp } from "../../ui/place_help.js";
 import { UNITS } from "../../shared/pipeline_kind.js";
 import { usePipelineShape } from "../clip_sources.js";
 import { RenderBar } from "../generate_bar.js";
@@ -123,7 +124,7 @@ export function GenerateStage({ pipeline, tab = "1", tabs, workflows = [], onTab
   const { run, preset, line } = stage;
   return <div class="stage">
     <div class="stage-head">
-      <span class="stage-title">{t("render the prompts")}</span>
+      <span class="stage-title">{t("render the prompts")}</span><PlaceHelp />
       <span class="hint">{tn(run.prompts.length, "{n} prompt ready", "{n} prompts ready")}{preset ? " · " + preset.name : ""}</span>
     </div>
     <div class="stage-body">

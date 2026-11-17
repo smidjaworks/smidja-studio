@@ -2,10 +2,13 @@
 page's modules name (a HelpTip's section, the palette's "open the guide") is a page of the built
 guide, docs/guide/html/docs/, with a heading of that id; a HelpTip names its section as a literal,
 and that section has a help line (docs/guide/html/help.json); and the Czech help lines in
-lib/locales/cs/help.js are exactly the guide's, so neither can change without the other."""
+lib/locales/cs/help.js are exactly the guide's, so neither can change without the other. Every
+place of the rail (nav.json's `guide`) and every step (app/steps.ts) names the page, and the
+section where one tells of it, that a place's "?" and F1 open."""
 
 from __future__ import annotations
 
+import json
 import re
 
 from asset_workbench.features.core.routes.guide import guide_root
@@ -79,3 +82,28 @@ def test_the_czech_help_lines_are_the_guide_s():
         "cs/help.js has, below its mark, what the guide no longer says:\n"
         + ("\n".join(sorted(czech - english)))
     )
+
+
+def test_every_place_of_the_rail_names_its_page_of_the_guide():
+    # A place's "?" and F1 open the guide at the page nav.json names for it (canvas 2026-11-17,
+    # T2). A step's section is a `{ page, anchor }` in app/steps.ts, held by the first test.
+    problems = []
+    for item in json.loads((STATIC / "lib" / "nav.json").read_text(encoding="utf-8")):
+        guide = item.get("guide")
+        if not isinstance(guide, dict) or "page" not in guide or set(guide) - {"page", "anchor"}:
+            problems.append(f'{item["id"]}: no "guide": {{"page": …, "anchor"?: …}}')
+            continue
+        ids = built_ids(guide["page"])
+        if ids is None:
+            problems.append(f"{item['id']}: no page {guide['page']}.html in the guide")
+        elif guide.get("anchor") and guide["anchor"] not in ids:
+            problems.append(f"{item['id']}: {guide['page']}.html has no heading #{guide['anchor']}")
+    assert not problems, "\n".join(problems)
+
+
+def test_every_step_names_its_section_of_the_guide():
+    steps = (STATIC / "app" / "steps.ts").read_text(encoding="utf-8")
+    listed = steps.split("export const STEPS", 1)[1].split("];", 1)[0]
+    named = re.findall(r'\{ id: "(\w+)",', listed)
+    guided = re.findall(r'\{ id: "(\w+)",[^\n]*\bguide: \{ page: "[\w-]+"', listed)
+    assert named and guided == named, "every step of STEPS names its guide: { page, anchor? }"

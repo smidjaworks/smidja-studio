@@ -1,12 +1,12 @@
 // What the ctrl+K palette can do from anywhere: the places, the open project's steps, the app's
-// own switches (the guide among them) and every settings tab. An entry of a place turned off is tagged with its feature,
+// own switches (the guide among them: its drawer, and its place) and every settings tab. An entry of a place turned off is tagged with its feature,
 // and the palette leaves it out (lib/commands.ts).
 
 import { useCommands } from "../lib/commands.js";
 import type { Command } from "../lib/commands.js";
 import { folderName } from "../lib/format.js";
 import { t, tw, w } from "../lib/i18n.js";
-import { navItems } from "../lib/route.js";
+import { isPlace, navItems } from "../lib/route.js";
 import { GUIDE_HOME, openGuide } from "../lib/guide_link.js";
 import { TABS } from "../stages/catalog/state.js";
 import { askImport } from "../stages/assets/import_ask.js";
@@ -26,9 +26,9 @@ const SETTINGS_NAMES: Record<string, string> = {
   behaviour: w("sizes, steps and delays of the places"), log: w("the log button"),
 };
 
-// The rail's places, and the catalog's tabs.
+// The rail's places, and the catalog's tabs. The guide is offered beside the drawer, under app.
 function placeCommands(core: ShellCore, actions: ShellActions): Command[] {
-  const places: Command[] = navItems().map((item) => ({
+  const places: Command[] = navItems().filter((item) => item.id !== "guide").map((item) => ({
     id: item.id, label: tw(item.label), detail: tw(item.title), experimental: item.experimental,
     run: () => actions.goPlace(item.id),
   }));
@@ -78,6 +78,9 @@ export function useShellCommands({ core, actions, isDark, toggleDark, logDock, s
     }] : []),
     { id: "dark", label: isDark ? t("dark mode off") : t("dark mode on"), detail: t("title bar"), run: toggleDark },
     { id: "guide", label: t("open the guide"), detail: t("the docs and the guide, in a drawer"), run: () => openGuide(GUIDE_HOME) },
+    ...(isPlace("guide") ? [{
+      id: "guide-place", label: t("go to the guide"), detail: t("the docs and the guide's runs, as a place"), run: () => actions.goPlace("guide"),
+    }] : []),
     ...(logDock.isShown ? [{
       id: "log", label: logDock.isOpen ? t("close the log") : t("open the log"), detail: t("title bar"),
       run: () => logDock.setOpen(!logDock.isOpen),

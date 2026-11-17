@@ -1,10 +1,12 @@
-"""`GET /guide/<path>`: the guide, served read-only for the guide drawer and the "?" help.
+"""`GET /guide/<path>`: the guide, served read-only for the guide drawer and place, and the "?" help.
 
 The guide's one source is the repository's `docs/guide/` (docs/guide/README.md); what it builds,
 `docs/guide/html/`, is static files, never code: nothing here imports from there, it only reads
 files. The folder is served as it is laid out, so a page's `../style.css` and `../assets/...`
 resolve as they do on the site: `/guide/docs/app-generate.html`. `/guide/help.json` holds each
-section's help line by "<page>#<heading id>", what a "?" says (ui/help_tip.tsx).
+section's help line by "<page>#<heading id>", what a "?" says (ui/help_tip.tsx);
+`/guide/search.json` every section and run with its words, which the guide's search matches in the
+page (lib/guide_search.ts).
 
 Where it is found:
 

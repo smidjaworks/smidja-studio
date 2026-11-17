@@ -3,15 +3,19 @@
 // a `<span class="grow">` pushes what follows to the right). Without children it is one line;
 // `aside` then sits at that line's right end (the board's "saved"). `place` is the place's item as
 // lib/route.ts hands it: an experimental one has the badge after the title, a button that says
-// what it means (experimental tag canvas 2026-11-04, 2C).
+// what it means (experimental tag canvas 2026-11-04, 2C). After the title a "?" (PlaceHelp) opens
+// the guide at the place's page (canvas 2026-11-17, T2); `help={false}` leaves it off a head that
+// is not a place's (a saved prompt's, in the prompts browser).
 
 import type { ComponentChildren, JSX } from "preact";
 import { ExperimentalMark, type Marked } from "./experimental_mark.js";
+import { PlaceHelp } from "./place_help.js";
 
 // count  a short tally after the title ("24 images · 3 projects")
 // hint   what the page holds, in a word or two
 // aside  a word at the right of the title line
 // place  the place this heads, with its marks (`experimental`, `added_in`)
+// help   the "?" for the place (on unless false)
 type PageHeadProps = {
   title: ComponentChildren;
   count?: ComponentChildren;
@@ -19,14 +23,16 @@ type PageHeadProps = {
   aside?: ComponentChildren;
   className?: string;
   place?: Marked;
+  help?: boolean;
   children?: ComponentChildren;
 };
 
-export function PageHead({ title, count, hint, aside = null, className = "", place, children }: PageHeadProps): JSX.Element {
+export function PageHead({ title, count, hint, aside = null, className = "", place, help = true, children }: PageHeadProps): JSX.Element {
   return (
     <div class={"page-head" + (className ? " " + className : "")}>
       <div class="page-head-top">
         <h2 class="stage-title">{title}</h2>
+        {help && <PlaceHelp />}
         {place && <ExperimentalMark item={place} explains />}
         {count && <span class="count">{count}</span>}
         {hint && <span class="hint">{hint}</span>}

@@ -17,7 +17,7 @@ import { useJobRows } from "../panels/jobs/use_jobs.js";
 import type { HistoryNode } from "../shared/history_model.js";
 import { useCatalog } from "../stages/catalog/state.js";
 import { useEdgeRails, useLogDock, useUnseen } from "./activity.js";
-import { useGuide } from "./guide.js";
+import { guideHere, useGuide } from "./guide.js";
 import { useSettingsDialog } from "./settings_dialog.js";
 import type { SettingsDialogState } from "./settings_dialog.js";
 import { useUpdateNotices } from "./update_notices.js";
@@ -138,7 +138,8 @@ export function useShell(start: Start) {
   const updates = useUpdateNotices(() => settingsDialog.open("updates"));
   const { job: liveJob } = useLiveJob();
   const partial = useShellCore(start, place);
-  const guide = useGuide(partial.activity, partial.jobsRail);
+  const guide = useGuide(partial.activity, partial.jobsRail,
+    () => guideHere(place.place, partial.steps.stage, partial.projects.hasFolder === true));
   const unseen = useUnseen(partial.projects.studio ? partial.projects.studio.folder : null, partial.projects.events, partial.activity.isShown);
   const open = useOpenProject(start, { ...partial, place }, settingsDialog);
   const { core, actions } = open;

@@ -26,13 +26,15 @@ another branch.
   game's *frame sets* from every source ([frame sets](framesets.md)), its saved *prompts* (what
   generate renders). *plan*: the *catalog* of what the game needs, the *levels* its
   areas are drawn as ([levels](level.md)) and its *story* ([story](story.md)). At its foot, apart from the runs, the
-  *game* itself: disk, pipelines, footage sources ([game](game.md)). Every place belongs to the open game, so with
+  *game* itself: disk, pipelines, footage sources ([game](game.md)), and under it the *guide*
+  (the docs as a place; *The guide in the app* below). Every place belongs to the open game, so with
   no game open there is no rail and every address lands on the landing page. The places are data,
   `static/lib/nav.json`, a list of items in rail order (`id`, `label`, `icon` named as `ui/icons.tsx`
   names it without `Icon`, kebab-case; `path`, the hash it opens; `title`; `group`, a class on the button (`foot` sits at the foot; the last of a run also gets `<group>-last`);
   `heading`, on a run's first item, the run's name drawn above it as a group head, a rule above
   every heading but the first (a hidden item hands its heading to the next one shown); `half`,
-  make or build, for the project's two places; `aliases`, old hashes that still open it), drawn by the
+  make or build, for the project's two places; `aliases`, old hashes that still open it; `guide`,
+  `{page, anchor?}`, the guide's page on the place, what its ? and F1 open), drawn by the
   shared `NavRail` (`ui/nav_rail.tsx`), which knows no place or run by name; the router (`lib/route.ts`) and the halves' places in `app/steps.ts`
   read the same list. A new place is an item there and a view in `app/place_views.tsx`'s `PLACE_VIEWS`; a new run
   is a `heading` on its first item (and its Czech in `cs/shell.js`).
@@ -399,6 +401,47 @@ another branch.
   drawer, a rail opened closes it, a pinned rail stays under it. Its layer is over the dialogs
   (z 26: settings is one, and its ?s open the guide beside it), under the palette and a question;
   Escape closes it first. It never pins.
+
+  **Moving and searching** (canvas 2026-11-17, T1): before the drawer's title, back, forward and
+  the guide's start (`GuideNav`, `panels/guide_nav.tsx`). They follow where the page has been in
+  the drawer, a trail kept by the drawer, not the frame's history (an iframe's entries are the
+  window's, so its back could leave the app); back and forward put the page there in place of its
+  entry, and the start is the overview. Its head also has *open as a page →*, which closes the
+  drawer and opens the guide place at the same page and section. Under the head a search of the
+  whole guide (`GuideSearch`, `panels/guide_search.tsx`): `docs/guide/build.py` writes every
+  section of the app's and the tools' pages and every run to `search.json` (`page`, `anchor`,
+  `title`, `page_title`, `text`, a run's `seconds`), served at `/guide/search.json` and read once
+  (`lib/guide_search.ts`). What is typed is matched in the page, no library: every word in the
+  section's heading or its words, a heading's hit first, at most 12. The hits drop down as the
+  lists' list under *N places say “…”*, each its heading, its page and the words around the match,
+  marked; ↑↓ move, Enter or a click opens the section, Escape closes the list (a second Escape
+  closes the drawer); none found says *nothing in the guide says “…”*.
+
+  **Help for where you are** (T2): each place's head (`PageHead`) and each step's head has a ?
+  after its title (`PlaceHelp`, `ui/place_help.tsx`, *help for this place (f1)*), and F1 from
+  anywhere, a field included (the shell keymap's `help`, which settings › keys can rebind; the
+  browser's own help is not opened), opens the drawer at the page on the place shown
+  (`openGuideHere()`, an event the shell answers with `guideHere` in `app/guide.ts`): in a
+  project's steps the step's own section (`STEPS`' `guide` in `app/steps.ts`: the pipeline step
+  `app-generate#pipeline-step`, the render step `#render-step`, prompts, pick, edit, sheet and
+  scene their pages, animate its own), else the page nav.json's `guide` names for the place (the
+  prompts place at `app-prompts#saved-prompts`, the guide place at the shell's *Help and the
+  guide*); with no game open, the guide's runs. The places' pages are one table, nav.json, beside
+  each place's label and icon, so a new place cannot come without its page;
+  `tests/ui/test_guide_places.py` holds every place's and every step's page and section to the
+  built guide. A dialog open over the page keeps its keys, F1 among them.
+
+  **The guide as a place** (T3; `panels/guide_place.tsx`, `GuideView`): *guide*, a book, at the
+  rail's foot under *game*, at `#/guide`, and `#/guide?page=<page>&at=<heading id>` for a page
+  and section (the address's query, as a place keeps what it shows; the page writes it as it
+  moves, in place, so a reload or a link comes back there). It cannot be turned off. A side list
+  (256px): *guide*, the search, then a vertical `Tabs` under three heads: *start here* (*what
+  Smidja Studio is*, the overview; *every run, step by step*, the guide's runs), *runs, with
+  video* (each run, its length under its name, from the search index) and *places* (every place
+  on, at its page). The page shown is lit. Beside it a `PageHead` (the page's name, its ?, *the
+  docs and the guide's runs*; then `GuideNav` and *open in a window ↗*) over the same frame the
+  drawer shows (`GuideFrame`, `panels/guide_frame.tsx`: the dressing above). The palette's *open
+  the guide* still opens the drawer; *go to the guide* (*app*) opens the place.
 - **A dialog that renders does not hold the window** (make from canvas 2026-11-15, 4A;
   `state/dialog_sessions.ts`, `state/dialog_watch.ts`, `app/session_dialogs.tsx`): edit with a
   pipeline, change view, make moves and the catalog's missing directions. Each is a *session*,
@@ -492,7 +535,7 @@ another branch.
   with that one open (the address is written before the place is drawn again). What was opened
   from here is kept (`command.recent`, shared) and shown first with nothing typed. A command that
   names a keymap action (`key: "board.fit"`) shows that key at its right, as bound now. The shell's
-  own keys are the `shell` scope of the keymap: ctrl+K, and Escape closing the history rail or the jobs bar
+  own keys are the `shell` scope of the keymap: ctrl+K, F1 (help for the place shown), and Escape closing the history rail or the jobs bar
   (fixed); no place may reuse a shell key.
 - **Starting and quitting**: from a checkout, `asset-workbench` serves from a console (Ctrl+C or
   the page's quit stops it). Installed, *Smidja Studio* starts `desktop.py` with no console: a tray
@@ -620,7 +663,7 @@ prompts, to copy from), `state.py`, `events.py`, `progress.py`, `settings.py`, `
 palette's `/search.json`), `guide.py` (`GET /guide/<path>`: the built guide, read-only, outside the
 API schema like static's files). The built guide, `docs/guide/html/`, is served as it is laid
 out, so a page's `../style.css` and `../assets/` resolve: `/guide/docs/app-generate.html`, and
-`/guide/help.json`, the help lines. Only what is inside that folder is served, judged by where a
+`/guide/help.json`, the help lines, and `/guide/search.json`, the search index. Only what is inside that folder is served, judged by where a
 path resolves (the generator and its sources sit beside it); anything else, or a page that is
 not there, is 404 `no_route`. An HTML page goes out without its Google Fonts links (the app asks
 nothing of the web for its own pages). An install reads the copy the installer puts in the

@@ -19,6 +19,7 @@ FIELDS = {
     "half",
     "aliases",
     "feature",
+    "guide",
 }
 
 
@@ -50,6 +51,7 @@ def test_headings_name_runs_in_the_rails_order():
         "levels",
         "story",
         "game",
+        "guide",
     ]
     assert {item["id"]: item["heading"] for item in items() if "heading" in item} == {
         "board": "make",
