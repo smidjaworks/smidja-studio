@@ -12,14 +12,15 @@ import { Avatar } from "../../shared/catalog_status.js";
 import { curve, usePlane } from "../../shared/plane.js";
 import type { Place } from "../../shared/plane.js";
 import { linkThumb, useLibrary } from "./portrait.js";
-import { GAP, NODE_H, NODE_W, chipWords, hasArrow } from "./relation_model.js";
-import type { Relation } from "./relation_model.js";
+import { GAP, NODE_H, NODE_W } from "./relation_model.js";
+import { hasArrow, tieChip } from "../../shared/relation_kinds.js";
+import type { CharacterRelation } from "../../shared/relation_kinds.js";
 import type { Character } from "./state.js";
 
 export type RelationGraphProps = {
   characters: Character[];
   places: Map<string, Place>;
-  relations: Relation[];
+  relations: CharacterRelation[];
   picked?: string | null;
   centre?: string | null;
   fitKey?: string;
@@ -55,7 +56,7 @@ export function RelationGraph(props: RelationGraphProps): JSX.Element {
   );
 }
 
-type EdgesProps = { relations: Relation[]; at: (id: string) => Place; picked: string | null; onPick: (id: string) => void };
+type EdgesProps = { relations: CharacterRelation[]; at: (id: string) => Place; picked: string | null; onPick: (id: string) => void };
 
 // The curves, an invisible wider one under each to click, then the chips over them.
 function RelationEdges({ relations, at, picked, onPick }: EdgesProps): JSX.Element {
@@ -71,7 +72,7 @@ function RelationEdges({ relations, at, picked, onPick }: EdgesProps): JSX.Eleme
       </svg>
       {drawn.map(({ relation, line }) => <button type="button" key={"c" + relation.id} class={"rel-chip" + (relation.id === picked ? " on" : "")}
         style={`left:${line.mx}px;top:${line.my}px`} aria-pressed={relation.id === picked} title={t("open the tie")}
-        onPointerDown={(e) => e.stopPropagation()} onClick={pick(relation.id)}>{chipWords(relation)}</button>)}
+        onPointerDown={(e) => e.stopPropagation()} onClick={pick(relation.id)}>{tieChip(relation)}</button>)}
     </>
   );
 }

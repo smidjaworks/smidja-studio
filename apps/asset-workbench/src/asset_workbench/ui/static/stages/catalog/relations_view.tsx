@@ -16,8 +16,9 @@ import { RemoveDialog } from "../../shared/remove_dialog.js";
 import { linkThumb, useLibrary } from "./portrait.js";
 import { RelateForm } from "./relation_forms.js";
 import { RelationGraph } from "./relation_graph.js";
-import { GROUPS, chipWords, groupOf, layoutAround, nameOf, otherEnd, showRelation, tieSentence, tiesOf } from "./relation_model.js";
-import type { Relation } from "./relation_model.js";
+import { GROUPS, groupOf, layoutAround, nameOf, otherEnd, showRelation, tieSentence, tiesOf } from "./relation_model.js";
+import { tieChip } from "../../shared/relation_kinds.js";
+import type { CharacterRelation } from "../../shared/relation_kinds.js";
 import type { Act, CatalogData, Character } from "./state.js";
 
 type RelationsViewProps = { data: CatalogData; character: Character; act: Act; onChoose: (id: string) => void; onGo: (tab: string) => void };
@@ -45,7 +46,7 @@ export function RelationsView({ data, character, act, onChoose, onGo }: Relation
   );
 }
 
-type TieRowProps = { data: CatalogData; tie: Relation; seenFrom: string; act: Act; onChoose: (id: string) => void; onMap: () => void };
+type TieRowProps = { data: CatalogData; tie: CharacterRelation; seenFrom: string; act: Act; onChoose: (id: string) => void; onMap: () => void };
 
 // One tie: the other end's portrait and name, the label, the tie in words, open → and its menu.
 function TieRow({ data, tie, seenFrom, act, onChoose, onMap }: TieRowProps): JSX.Element {
@@ -58,7 +59,7 @@ function TieRow({ data, tie, seenFrom, act, onChoose, onMap }: TieRowProps): JSX
     if (id === "remove") setRemoving(true);
   };
   return (
-    <ListRow lead={<Avatar name={other?.name ?? "?"} size="s" src={linkThumb(other?.portrait, byId, 96)} />} name={other?.name ?? "?"} kind={chipWords(tie)} line={tieSentence(data, tie)}>
+    <ListRow lead={<Avatar name={other?.name ?? "?"} size="s" src={linkThumb(other?.portrait, byId, 96)} />} name={other?.name ?? "?"} kind={tieChip(tie)} line={tieSentence(data, tie)}>
       <button type="button" class="btn text small" onClick={() => other && onChoose(other.id)}>{t("open →")}</button>
       <MenuButton label={t("the tie's menu")} icon={<IconMore size="md" />} onPick={pick}
         items={[{ id: "map", label: t("edit in the relations map") }, { id: "reverse", label: t("reverse") }, { id: "remove", label: t("remove…"), danger: true }]} />
@@ -68,7 +69,7 @@ function TieRow({ data, tie, seenFrom, act, onChoose, onMap }: TieRowProps): JSX
   );
 }
 
-type EgoMapProps = { data: CatalogData; character: Character; ties: Relation[]; onChoose: (id: string) => void; onMap: (id?: string) => void };
+type EgoMapProps = { data: CatalogData; character: Character; ties: CharacterRelation[]; onChoose: (id: string) => void; onMap: (id?: string) => void };
 
 // Her ties drawn: her in the middle, the others round her; a chip opens the tie on the whole map.
 function EgoMap({ data, character, ties, onChoose, onMap }: EgoMapProps): JSX.Element {
