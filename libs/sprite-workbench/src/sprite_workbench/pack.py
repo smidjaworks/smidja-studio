@@ -175,9 +175,14 @@ class PackSettings:
     own_at: int = 0
     # Sets whose frames sit on the sheet in another order: (set, its file names in that order).
     frame_order: tuple[tuple[str, tuple[str, ...]], ...] = ()
+    # Frames taken off the sheet, each set's by file name: they stay in their set, off this sheet.
+    left_out: tuple[tuple[str, tuple[str, ...]], ...] = ()
 
     def order_of(self, name: str) -> tuple[str, ...]:
         return next((files for set_name, files in self.frame_order if set_name == name), ())
+
+    def left_out_of(self, name: str) -> tuple[str, ...]:
+        return next((files for set_name, files in self.left_out if set_name == name), ())
 
     @property
     def snap_key(self) -> tuple:
@@ -285,6 +290,7 @@ def pack_settings(knobs: dict) -> PackSettings:
         own_animation=_own_animation(knobs),
         own_at=_own_at(knobs, len(joined)),
         frame_order=_frame_order(knobs),
+        left_out=_left_out(knobs),
     )
 
 
@@ -300,6 +306,20 @@ def _frame_order(knobs: dict) -> tuple[tuple[str, tuple[str, ...]], ...]:
             "frame_order must name each set's frames by their file names, in the order wanted",
         )
     return tuple((name, tuple(dict.fromkeys(files))) for name, files in chosen.items() if files)
+
+
+def _left_out(knobs: dict) -> tuple[tuple[str, tuple[str, ...]], ...]:
+    """``left_out``: {set: [the file names of its frames taken off the sheet]}."""
+    chosen = knobs.get("left_out") or {}
+    if not isinstance(chosen, dict) or not all(
+        isinstance(files, list) and all(isinstance(f, str) and f for f in files)
+        for files in chosen.values()
+    ):
+        raise Invalid(
+            "pack.left_out_malformed",
+            "left_out must name each set's frames taken off the sheet by their file names",
+        )
+    return tuple((name, tuple(sorted(set(files)))) for name, files in chosen.items() if files)
 
 
 def ordered(found: list[Path], order: tuple[str, ...] | list[str]) -> list[Path]:
@@ -466,7 +486,16 @@ class PackStage:
         paths: list[Path] = []
         spans = []
         for span, found in rows:
-            placed = ordered(found, settings.order_of(span["set"]))
+            off = set(settings.left_out_of(span["set"]))
+            placed = [
+                p for p in ordered(found, settings.order_of(span["set"])) if p.name not in off
+            ]
+            if not placed:
+                raise Invalid(
+                    "pack.all_left_out", "every frame of {set} is off the sheet", set=span["set"]
+                )
+            gone = sorted(p.name for p in found if p.name in off)
+            kept = [p for p in found if p.name not in off]
             files = [path.name for path in placed]
             spans.append(
                 {
@@ -475,7 +504,8 @@ class PackStage:
                     "first": len(paths),
                     "count": len(placed),
                     "files": files,
-                    **({"order": files} if placed != found else {}),
+                    **({"order": files} if placed != kept else {}),
+                    **({"left_out": gone} if gone else {}),
                 }
             )
             paths += placed
@@ -653,7 +683,7 @@ class PackStage:
         paths, spans = self.spans(settings, layers)
         joined = len(spans) > 1
         # A sheet of one set in another order keeps its span too: the order lives there.
-        spelled = joined or any("order" in span for span in spans)
+        spelled = joined or any("order" in span or "left_out" in span for span in spans)
         output = Path(output)
         force = self.force if force is None else force
         if not force:
@@ -704,7 +734,7 @@ def _public(span: dict) -> dict:
     a picture's name and an order the frames were put in come along when it has them."""
     return {
         **{key: span[key] for key in ("set", "animation", "first", "count", "own")},
-        **{key: span[key] for key in ("picture", "order") if key in span},
+        **{key: span[key] for key in ("picture", "order", "left_out") if key in span},
     }
 
 

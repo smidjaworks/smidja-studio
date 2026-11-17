@@ -22,8 +22,8 @@ export type SetRow = JoinedRow | typeof OWN;
 type Offered = { name: string; count: number };
 type Kept = { picture: string };
 type SavedSets = {
-  own: string; own_animation: string | null; own_at: number; own_order?: string[];
-  joined: (JoinedRow & { order?: string[] })[]; offered: Offered[];
+  own: string; own_animation: string | null; own_at: number; own_order?: string[]; own_left_out?: string[];
+  joined: (JoinedRow & { order?: string[]; left_out?: string[] })[]; offered: Offered[];
 };
 
 type SetsState = {
@@ -115,6 +115,13 @@ function rowActions({ joining, relayout, now, change, offered, rows, setPickingP
       joining.current = { ...now(), order };
       relayout();
     },
+    // A frame taken off the sheet (it stays in its set); none given brings every one back.
+    leaveOut: (set: string | null, file?: string) => {
+      const leftOut = now().leftOut;
+      const next = set === null || file === undefined ? {} : { ...leftOut, [set]: [...(leftOut[set] || []), file] };
+      joining.current = { ...now(), leftOut: next };
+      relayout();
+    },
     add: (name: string) => {
       if (name === A_PICTURE) { setPickingPicture(true); return; }
       const found = (offered || []).find((o) => o.name === name);
@@ -140,12 +147,15 @@ function takeSaved(joining: RefObject<Joining>, data: SavedSets): boolean {
   // The order the saved sheet has each set's frames in, when it is not the files' own.
   const pairs: [string, string[]][] = [[data.own, data.own_order || []], ...data.joined.map((row): [string, string[]] => [row.set, row.order || []])];
   const order = Object.fromEntries(pairs.filter(([, files]) => files.length));
+  const offPairs: [string, string[]][] = [[data.own, data.own_left_out || []], ...data.joined.map((row): [string, string[]] => [row.set, row.left_out || []])];
+  const leftOut = Object.fromEntries(offPairs.filter(([, files]) => files.length));
   joining.current = {
     joined: data.joined.map((row) => ({ set: row.set, picture: row.picture, animation: row.animation,
       count: row.picture ? 1 : counts.get(row.set) ?? row.count })),
     own: data.own_animation || "",
     ownAt: data.own_at || 0,
     order,
+    leftOut,
   };
-  return data.joined.length > 0 || Object.keys(order).length > 0;
+  return data.joined.length > 0 || Object.keys(order).length > 0 || Object.keys(leftOut).length > 0;
 }

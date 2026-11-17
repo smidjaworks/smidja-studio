@@ -1704,6 +1704,10 @@ button.size-chip:hover { color: var(--text-primary); }
    on the on-media wash, so the cell size chosen shows against the frames in it. */
 .pack-grid { position: absolute; inset: 0; pointer-events: none; }
 .pack-cell { position: absolute; box-sizing: border-box; border: 1px dashed color-mix(in srgb, var(--accent-info) 75%, transparent); }
+.pack-cell-x { position: absolute; right: 2px; top: 2px; width: 18px; height: 18px; padding: 0; display: none; place-items: center;
+  border-radius: 4px; background: color-mix(in srgb, var(--bg-app) 80%, transparent); color: var(--text-primary); }
+.pack-cell:hover .pack-cell-x, .pack-cell:focus-visible .pack-cell-x, .pack-cell-x:focus-visible { display: grid; }
+.pack-cell-x:hover { color: var(--accent-danger); }
 .pack-cell-n { position: absolute; left: 3px; top: 3px; padding: 0 4px; border-radius: 3px; font: 10.5px/16px var(--font-mono);
   color: var(--on-media-text); background: var(--on-media-bg); }
 .pack-region {

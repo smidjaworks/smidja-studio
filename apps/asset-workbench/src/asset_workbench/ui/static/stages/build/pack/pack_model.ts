@@ -42,14 +42,17 @@ export const tint = (at: number): string => `--tint: var(--id-${TINTS[at % TINTS
 // A set joining the open one on the sheet (a picture's row names its picture instead of a set).
 export type JoinedRow = { set: string; picture?: string; animation: string; count: number };
 // The sets on the sheet as the page keeps them: the joined rows, the open set's own animation
-// name, where its frames sit among theirs, and each set's frames in the order dragged.
-export type Joining = { joined: JoinedRow[]; own: string; ownAt: number; order: Record<string, string[]> };
+// name, where its frames sit among theirs, each set's frames in the order dragged, and the frames
+// taken off the sheet (each set's by file name; they stay in their set).
+export type Joining = {
+  joined: JoinedRow[]; own: string; ownAt: number; order: Record<string, string[]>; leftOut: Record<string, string[]>;
+};
 
 // The sets joining the open one as the server takes them: a name left empty is the set's own (a
 // picture's row names its picture instead of a set); `ownAt` is where the open set's frames sit
 // among theirs (first unless dragged, canvas O1); `order` each set's frames in the order dragged
 // on the sheet (F2a), by file name.
-export const joinedBody = ({ joined, own, ownAt = 0, order = {} }: Joining) => ({
+export const joinedBody = ({ joined, own, ownAt = 0, order = {}, leftOut = {} }: Joining) => ({
   sets: joined.map((row) => ({
     ...(row.picture ? { picture: row.picture } : { set: row.set }),
     ...(row.animation.trim() ? { animation: row.animation.trim() } : {}),
@@ -57,6 +60,7 @@ export const joinedBody = ({ joined, own, ownAt = 0, order = {} }: Joining) => (
   ...(joined.length && own.trim() ? { own_animation: own.trim() } : {}),
   ...(joined.length && ownAt ? { own_at: Math.min(ownAt, joined.length) } : {}),
   ...(Object.keys(order).length ? { frame_order: order } : {}),
+  ...(Object.keys(leftOut).length ? { left_out: leftOut } : {}),
 });
 // The sets menu's last item: one picture, not a set.
 export const A_PICTURE = "+picture";

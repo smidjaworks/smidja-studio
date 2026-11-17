@@ -11,9 +11,9 @@ import { FrameData } from "./pack_data.js";
 import { SheetAnimations } from "../animate/animate.js";
 import { boxStyle, tint } from "./pack_model.js";
 import type { GridCell, Layout, LayoutFrame, LayoutSheet } from "./pack_model.js";
-import { t } from "../../../lib/i18n.js";
+import { t, tn } from "../../../lib/i18n.js";
 
-type CellDrag = { overlay: JSX.Element | null; line: JSX.Element | null; ordered: boolean };
+type CellDrag = { overlay: JSX.Element | null; line: JSX.Element | null; ordered: boolean; leftOut: number };
 
 type PreviewCardProps = {
   view: string;
@@ -31,10 +31,11 @@ type PreviewCardProps = {
   picture: Omit<SheetPictureProps, "src">;
   cellDrag: CellDrag;
   onFileOrder: () => void;
+  onBringBack: () => void;
 };
 
 export function PreviewCard({ view, onView, layout, preview, snapPair, revision, onAnimationsSaved, frameData, onFrameData,
-  name, picture, cellDrag, onFileOrder }: PreviewCardProps): JSX.Element {
+  name, picture, cellDrag, onFileOrder, onBringBack }: PreviewCardProps): JSX.Element {
   const sheet = layout && layout.sheet;
   const snapped = layout && layout.pixel_snap;
   return (
@@ -48,7 +49,10 @@ export function PreviewCard({ view, onView, layout, preview, snapPair, revision,
             <SheetStats layout={layout} />
             {view === "sheet" && cellDrag.line && <div class="hint pack-order">{cellDrag.line}
               {cellDrag.ordered && <button type="button" class="btn text small"
-                title={t("every set's frames back in the order of their files")} onClick={onFileOrder}>{t("back to file order")}</button>}</div>}
+                title={t("every set's frames back in the order of their files")} onClick={onFileOrder}>{t("back to file order")}</button>}
+              {cellDrag.leftOut > 0 && <button type="button" class="btn text small"
+                title={t("put every frame taken off back on the sheet")} onClick={onBringBack}>
+                {tn(cellDrag.leftOut, "bring back {n} frame", "bring back {n} frames")}</button>}</div>}
             {view === "data" && layout
               ? <FrameData layout={layout} on={frameData} name={name} onTurnOn={onFrameData} />
               : view === "play" && preview && layout

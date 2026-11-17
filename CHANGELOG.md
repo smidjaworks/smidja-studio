@@ -586,6 +586,8 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   A character's standing height can be measured from its portrait (*measure the portrait*,
   `GET /catalog/characters/{id}/portrait-height.json`), and its lower sections (requires,
   references, items, from the board) fold to one line each.
+  A frame can be taken off the sheet (× on its cell, or delete): it stays in its set, the sheet
+  keeps it out (knob `left_out`), and *bring back* puts every one back.
 
 - **A character's looks are variations (2026-11-17, server side).** A look is now a variation: a
   character of its own (`variant_of` its base) sharing the base's role, directions and template

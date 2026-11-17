@@ -82,6 +82,14 @@ place of the rail; its id stays `pack`.
   file order**. On save, every saved animation's frames (`frames` and `knobs.frames`) follow
   their files by name, so `walk` still plays the same pictures wherever they sit; runs and parts
   are positions in the animation and need no change.
+- **Frames taken off**: a cell's × (shown on hover or focus) or *delete* on a focused cell takes
+  that frame off the sheet; the file stays in its set. The knob `left_out` (`{set: [file names]}`,
+  `pack.left_out_malformed`) leaves them out of the layout, and the atlas's span keeps them as
+  `left_out` (a sheet of one set gets a `sets` span then too), so the sheet opens again without
+  them (`GET /build/pack/sets` answers `own_left_out` and each joined row's `left_out`). A set's
+  last frame on the sheet has no ×; every frame of a set left out is `pack.all_left_out`. An
+  animation that played a frame taken off loses it on save, as with a frame gone from its set.
+  **bring back n frames** beside the order line puts every one back.
 - **Preview card** with four views: *sheet* (the composed sheet, shown at most 1280 wide,
   with an occupancy bar and `% used`; a grid sheet has its cells drawn over it, dashed and numbered
   from 1, `pack-grid`, the numbers left off past 16 columns), *data* (per frame, where it sits on

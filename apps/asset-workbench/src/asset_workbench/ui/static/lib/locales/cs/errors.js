@@ -577,6 +577,8 @@ export default {
   "pack.sets_malformed": "sets musí být seznam řádků, každý se sadou a její animací",
   "pack.sets_too_many": "na jeden arch se vejde nejvýš {max} sad",
   "pack.own_at_outside": "own_at musí být od 0 do {max}, počtu sad přidaných na arch",
+  "pack.left_out_malformed": "left_out musí u každé sady jmenovat jménem souboru snímky sundané z listu",
+  "pack.all_left_out": "všechny snímky {set} jsou mimo list",
   "pack.order_malformed": "frame_order musí u každé sady jmenovat její snímky jmény souborů, v požadovaném pořadí",
   "pack.no_picture_store": "tento hostitel nemá kam uložit obrázky pro arch",
   "pack.picture_too_large": "ten obrázek je příliš velký",
