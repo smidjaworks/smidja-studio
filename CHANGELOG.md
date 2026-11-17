@@ -108,10 +108,10 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 - **An animation being edited survives a reload (2026-11-16).** Animate's unsaved drafts lived
   in the page only, and a reload lost them without a word. They are now held for the session,
   per sheet, the way pick holds its selection, and come back with their *not saved yet* dots.
-- **A frame set opened from the frame sets place lands where it would resume (2026-11-16).** It
-  always opened on pick. It now opens on the step after the furthest one saved for it (edit
-  after picks, the sheet for a cut out or packed set, the scene once one was saved), and the
-  buttons read *open the set*. Its menu gains *duplicate* and *assign to catalog…*, the rows
+- **A frame set opened from the frame sets (now in assets) lands where it would resume
+  (2026-11-16).** It always opened on pick. It now opens on the step after the furthest one
+  saved for it (edit after picks, the sheet for a cut out or packed set, layers once they were
+  saved), and the buttons read *open the set*. Its menu gains *duplicate* and *assign to catalog…*, the rows
   *this set ▾* has.
 - **The sheet's save says what it did and leads on (2026-11-16).** Its message left out the
   server's note (why no library copy was made), never said that catalog slots had been filled,
@@ -143,8 +143,7 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   holds something unsaved, or while steps the story's writer wrote wait to be added.
 - **Levels and story go with the catalog (2026-11-16).** Both require it in the feature
   registry: with the catalog off they are off, and their rows in settings › features say *off
-  while catalog is off*. Compose's save no longer offers *add to catalog as a scene…* and the
-  set bar no *assign to catalog…* while the catalog is off.
+  while catalog is off*. The set bar has no *assign to catalog…* while the catalog is off.
 - **Whether a model is ready is said where a model is asked (2026-11-16).** One state for the
   page, read off the settings (no key stored, the last test failed, never tested, passed):
   the story's *steps from writing*, the prompt writer, the board's prompts dialog and the
@@ -220,9 +219,8 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   disk and the picks saved again, the sheet packed the new picks until the app restarted and the
   cutouts of the old picks after it, and nothing said so. What edit and the sheet read is now
   decided in one place from the disk (`stage_inputs`): the cutouts count only while they were
-  made from the picks as they are; otherwise the sheet packs the picks, and a band on edit and
-  the sheet step says *the cutouts were made from earlier picks*, with *cut out again*. Edit's
-  hand work is never deleted by it: work on a frame still picked goes into the new cutouts, work
+  made from the picks as they are; otherwise the sheet packs the picks (since 2026-11-17 a set's
+  versions decide it, and the band this added is gone). Edit's hand work is never deleted by it: work on a frame still picked goes into the new cutouts, work
   on a frame no longer picked waits for it to be picked again. Kept work without saved cutouts
   no longer aims the sheet at an empty folder after a restart.
 - **Replacing a frame set asks before the picks, cutouts and hand work go (2026-11-15).** Import
@@ -397,7 +395,7 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   `looks.name_too_long`, `looks.tag_is_a_look`, `looks.too_many_tags` and `looks.unplaced`. The
   model prompts `likeness.groups.*` and `likeness.add.*` ask for a name and tags.
 - **A frame set and a game can be renamed (2026-11-16).** *this set ▾ → rename set…* and the
-  frame sets place's *rename…* move the set's folder with its picks, cutouts, sheet,
+  frame sets' *rename…* (in assets) move the set's folder with its versions, cutouts, sheet,
   animations, composed scene and added pictures, rewrite the paths and set names inside them
   and in other sheets that join it, and carry its catalog links, library provenance, history
   and recolour looks over; the dialog lists what moves first. A footage set keeps its name.
@@ -555,13 +553,13 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   chooses which kinds are taken and whether the files are listed first, with tags for all of
   them, before anything is kept. `POST /assets/import` and `/assets/import/check`; the activity
   kind `imported`.
-- **Settings is a page with an address (2026-11-14).** It was a dialog, 880 × 640, that its
-  fourteen sections had outgrown. Now it takes the whole window under the title bar, with no
-  game's tabs and no rail, since the settings are the same for every game: a side list (the
-  way back, the search, the sections) and the section in one 760px column, centred. Its
-  address is `#/settings/<section>`, so a section can be linked to and reloaded. *← back to
-  board* (the place it was opened from), the gear again, Escape and the browser's Back all
-  return to that place as it was left; it opens with no game too.
+- **Settings has an address (2026-11-14, a large dialog since 2026-11-15).** It was a dialog,
+  880 × 640, that its fourteen sections had outgrown. It is a large dialog now (1120 wide, as
+  tall as the window lets it, up to 1000px) with the place you were in still in view behind it:
+  a side list (the search, the sections) and the section. Its address is
+  `#/settings/<section>`, so a section can be linked to and reloaded; the browser's Back, the
+  palette's command per section and the links that open a section reach it, and it opens with
+  no game too. ×, *close*, Escape and a press outside close it (`app/settings_dialog.ts`).
 - **Settings › connections (2026-11-14).** A first section listing what the workbench talks to,
   one row each: ComfyUI, the LLM, and web search while its feature is on, with what it is for,
   where it points, whether it answers, and *set up →* to its section. *test all* asks every one
@@ -671,13 +669,6 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   versions, the viewer's *N of M*, and a few labels read to a screen reader. The test that keeps
   English out (`tests/ui/test_untranslated.py`) now also reads a string an expression between
   tags answers and an attribute written as a template.
-- **Settings is a dialog again (2026-11-15).** Since 2026-11-14 settings took the whole window
-  and hid the game under it. It is a large dialog now (1120 wide, as tall as the window lets it,
-  up to 1000px), with the place you were in still in view behind it and the title bar as it
-  was. Everything the page brought stays: the address `#/settings/<section>`, the browser's
-  Back, the palette's command per section, the links that open a section, opening with no
-  game. *back to <place>* is gone; ×, *close*, Escape and a press outside close it.
-  `app/settings_page.ts` is `app/settings_dialog.ts`.
 - **Dialogs follow the window (2026-11-15).** A medium or large dialog was 640px tall on any
   screen. It is now 86% of the window's height, up to 820px (medium) and 1000px (large), still
   one height on every tab and step. The dialogs that show a grid of pictures or clips (the
@@ -915,8 +906,8 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   cue ruler showing where it is, *view…* for the full player, *open in scene →* back to compose
   on the set and animation it was made on). Compose's save now also keeps the composed file in
   the library (`anims/`, with its manifest and layers file; saved again with overwrite on, its own
-  copy is replaced) and its toast offers *add to catalog as a scene…*, or *update the scene …*
-  when the scene step was opened from one. `POST /build/compose/save` answers `set`,
+  copy is replaced). Its toast's *add to catalog as a scene…* went with the page's save on
+  2026-11-17: layers make a set instead. `POST /build/compose/save` answers `set`,
   `library_copy`, `note` and `library_id`; a library entry's provenance may name the
   `animation` a composed file rides, and `compose` joins its steps and the lineage ops.
 - **`recolour-sprites`, a second command in sprite-packer** (recolour canvas, row F). `--groups`
@@ -1339,7 +1330,7 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   reads its own game's library, and the assets place and its keeps write to the game the request
   began on. An animate save's catalog slot names the library sheet only when that copy was
   packed from this set.
-- **The disk and frame sets places read what uses a set from each game's own catalog**, so a
+- **Disk and the frame sets read what uses a set from each game's own catalog**, so a
   prune with no game open never offers a set a game links to.
 - **Keeping a picture whose copy is still in the library folder** from a forgotten entry keeps
   it again instead of refusing for good; another picture under that name is left alone.
@@ -1665,7 +1656,7 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   by run; *to review*, *kept*, *dropped* and *all* switch the state, and a dropped render is
   restored from its menu. The search is one box whose terms stand as chips, offering keys and
   then values with their counts; *filters* lays the terms out as chips and *saved* holds
-  searches. Generate ends on *review N in assets →*; *build sprites →* there goes on to compose.
+  searches. Generate ends on *review N in assets →*; *build sprites →* there opens the new set.
   `#/library` and the gallery step's address open the assets. The *as rendered* sort, the slim
   filter row and the library's drawer are gone (the viewer's history tab stands in), and the
   `gallery` and `library` key scopes are one `assets` scope: keys rebound in either go back to
