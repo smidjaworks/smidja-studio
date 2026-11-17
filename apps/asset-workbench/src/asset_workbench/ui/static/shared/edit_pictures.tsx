@@ -20,6 +20,10 @@
 // in assets, to review, under a band that names the picture (stages/assets/assets_groups.tsx),
 // and the strip's "see the edits…" leads there. The band's "again, with changes…" opens the
 // dialog on the same picture with the words it was asked with (`openAgain`).
+//
+// Its parts (the form, the pipeline field, the words, the render options, the bodies and the
+// opened-again step) are exported for catalog › make › a variation… (stages/catalog/new_variation.tsx),
+// the same dialog aimed at a new variation of a character.
 
 import type { JSX } from "preact";
 import { useEffect, useState } from "../vendor/hooks.module.js";
@@ -35,6 +39,7 @@ import { useProgress } from "../state/progress.js";
 import { forgetSession, openDialog, runOf, sessionId, useSessionState } from "../state/dialog_sessions.js";
 import { useLaunch } from "../state/dialog_watch.js";
 import { EDIT_PRESETS, LOOK_PRESETS, presetText, SEED_LIMIT, SNAP_COLOURS, canEdit, editPipelineChoices, startEdit } from "./edit_render.js";
+import type { EditPreset } from "./edit_render.js";
 import { useEditRun } from "./edit_render.js";
 import { Thumb } from "./thumb.js";
 import { EDIT, EDIT_MODE, LOOK, LOOK_MODE, VARIANT, VARIANT_MODE } from "./edit_modes.js";
@@ -90,7 +95,7 @@ export const lookText = (look: LookOpen): string => modelPrompt("look.instructio
 });
 
 const kindOf = (isVariant: boolean): string => (isVariant ? VARIANT : EDIT);
-const isRunning = (id: string): boolean => { const run = runOf(`${id}:run`); return !!run && run.made === null && !run.failed; };
+export const isRunning = (id: string): boolean => { const run = runOf(`${id}:run`); return !!run && run.made === null && !run.failed; };
 
 // Whether the pictures' edit (or variant) is still on the line: asking again waits for it.
 export const isEditRunning = (pictures: EditPicture[], isVariant: boolean): boolean => isRunning(sessionId(kindOf(isVariant), editKey(pictures)));
@@ -103,7 +108,7 @@ export function openAgain(pictures: EditPicture[], isVariant: boolean, text: str
 }
 
 // The edit being set up: the pipeline and what it takes, the instruction, the seeds and the knobs.
-function useEditForm(pictures: EditPicture[], mode: EditMode, text: string) {
+export function useEditForm(pictures: EditPicture[], mode: EditMode, text: string) {
   const workflows = useWorkflows();
   // The pipeline a frame set's edit uses too: one choice for "edit with a pipeline" everywhere.
   const [workflow, setWorkflow] = useWorkflowPref("frame_edit.workflow", workflows, canEdit);
@@ -136,10 +141,10 @@ function useEditForm(pictures: EditPicture[], mode: EditMode, text: string) {
   };
 }
 
-type EditForm = ReturnType<typeof useEditForm>;
+export type EditForm = ReturnType<typeof useEditForm>;
 
 // What goes in: the one render big, or a strip of them.
-function EditInput({ pictures, one }: { pictures: EditPicture[]; one: EditPicture | null }): JSX.Element {
+export function EditInput({ pictures, one }: { pictures: EditPicture[]; one: EditPicture | null }): JSX.Element {
   return (
     <div class="fedit-in">
       <span class="field-cap">{t("what goes in")}</span>
@@ -156,7 +161,7 @@ function EditInput({ pictures, one }: { pictures: EditPicture[]; one: EditPictur
 }
 
 // The pipeline and the pictures it takes, or what is needed when none can edit.
-function PipelineField({ form }: { form: EditForm }): JSX.Element {
+export function PipelineField({ form }: { form: EditForm }): JSX.Element {
   const { edits, workflow, setWorkflow } = form;
   return (
     <>
@@ -171,14 +176,20 @@ function PipelineField({ form }: { form: EditForm }): JSX.Element {
   );
 }
 
+type EditTextProps = { form: EditForm; presets?: ReadonlyArray<EditPreset> | null; onPreset?: ((preset: EditPreset) => void) | null };
+
 // An edit's instruction, or a variant's prompt; and the presets, which are the instruction of an
-// edit and are added to the end of a variant's prompt.
-function EditText({ form }: { form: EditForm }): JSX.Element {
+// edit and are added to the end of a variant's prompt. `presets` other than the mode's own; `onPreset`
+// hears which was added (a new variation takes its name).
+export function EditText({ form, presets = null, onPreset = null }: EditTextProps): JSX.Element {
   const { mode, instruction, setInstruction } = form;
   const isAdded = mode.isVariant || mode.kind === LOOK;
-  const addPreset = (text: string) => {
+  const shown = presets || (mode.kind === LOOK ? LOOK_PRESETS : EDIT_PRESETS);
+  const addPreset = (preset: EditPreset) => {
+    const text = presetText(preset);
     form.own.touch();
     setInstruction(isAdded && instruction.trim() ? `${instruction.trimEnd()}\n${text}` : text);
+    onPreset?.(preset);
   };
   return (
     <>
@@ -188,14 +199,14 @@ function EditText({ form }: { form: EditForm }): JSX.Element {
           placeholder={t("the same character holding a staff, same outfit and colours…")}
           onInput={(event) => setInstruction(event.currentTarget.value)} />}
       <div class="fedit-presets" role="group" aria-label={t("presets")}>
-        {(mode.kind === LOOK ? LOOK_PRESETS : EDIT_PRESETS).map((preset) => <Chip key={preset.label} title={presetText(preset)} onClick={() => addPreset(presetText(preset))}>{tw(preset.label)}</Chip>)}
+        {shown.map((preset) => <Chip key={preset.label} title={presetText(preset)} onClick={() => addPreset(preset)}>{tw(preset.label)}</Chip>)}
       </div>
     </>
   );
 }
 
 // The render options: the seeds, the picture's own seed, generate's knobs, snap and the enhancer.
-function EditFields({ form }: { form: EditForm }): JSX.Element {
+export function EditFields({ form }: { form: EditForm }): JSX.Element {
   return (
     <RenderOptions seeds={form.each} onSeeds={form.setSeeds} each={form.total > form.each}
       fromSeed={form.hasSeed ? { seed: form.one?.seed, checked: form.fromSeed, fits: form.seedFits, onChange: form.setSameSeed } : null}
@@ -207,7 +218,7 @@ function EditFields({ form }: { form: EditForm }): JSX.Element {
 
 // The edit's body, as the render line takes it; `images` are the pictures as the line loads them,
 // and every picture slot says what it gets.
-function bodyOf(form: EditForm, images: string[]): Record<string, unknown> {
+export function bodyOf(form: EditForm, images: string[]): Record<string, unknown> {
   return {
     workflow: form.workflow, images, instruction: form.instruction.trim(), seeds: form.each,
     tags: [form.mode.tag], ...knobsBody(form.knobs),
@@ -242,7 +253,7 @@ export function EditPicturesDialog({ pictures, variant = false, text = "", look 
 
 // Opened again once asked: the results are in assets, so that is where it leads. Over, the
 // session is forgotten (the same pictures then start a new edit); still rendering, it is kept.
-function EditSent({ id, onResults, onClose }: { id: string; onResults: (() => void) | null; onClose: () => void }): null {
+export function EditSent({ id, onResults, onClose }: { id: string; onResults: (() => void) | null; onClose: () => void }): null {
   useEffect(() => {
     if (isRunning(id)) onClose(); else forgetSession(id);
     onResults?.();
@@ -254,7 +265,7 @@ function EditSent({ id, onResults, onClose }: { id: string; onResults: (() => vo
 // first; then the dialog closes and the jobs pill follows the renders.
 // A look's body: her picture worked on, the items in the pipeline's references; the server gives
 // the first result to the character `look.id` (a variation) as it lands, no page needed.
-function lookBody(form: EditForm, images: string[], look: LookOpen): Record<string, unknown> {
+export function lookBody(form: EditForm, images: string[], look: LookOpen): Record<string, unknown> {
   const [her, ...items] = images;
   return { ...bodyOf(form, [her]), slots: lookSlotsBody(form.slots, form.pictureSlots.chosen, items), portrait_of: look.id };
 }

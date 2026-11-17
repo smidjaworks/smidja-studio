@@ -10,7 +10,8 @@ import type { RotateSource } from "./rotate_model.js";
 export const RECOLOUR = "recolour";
 
 // The picture to recolour, as change view takes one: a held render's id, or a library entry's.
-export type RecolourOpen = { source: RotateSource };
+// `variant`: "a variant in the catalog" starts ticked (catalog › make › a variation… › a recolour).
+export type RecolourOpen = { source: RotateSource; variant?: boolean };
 export type RecolourMade = Answer<"recolourPicture">;
 // `onMade(made)` hears the new picture was kept (assets reads again, a board places it).
 export type RecolourLive = { onMade?: ((made: RecolourMade) => void) | null };

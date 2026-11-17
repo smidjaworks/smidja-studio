@@ -33,6 +33,7 @@ import { ConfirmButton } from "./fields.js";
 import { blank, bodyOf, castOrder, draftOf, hasUnsaved, keepUnsaved, owedOf, unsavedOf } from "./character_model.js";
 import type { CharacterDraft } from "./character_model.js";
 import { CharacterDetails } from "./character_details.js";
+import { openNewVariation } from "./new_variation.js";
 import type { Act, CatalogData, CatalogDrawer, Character, CoverageMatrix, OpenBoard, OpenSet, OpenSoundTab } from "./state.js";
 import { t, tc, tn } from "../../lib/i18n.js";
 
@@ -147,10 +148,13 @@ function Unsaved({ onRevert }: { onRevert: () => void }): JSX.Element {
   );
 }
 
-// make ▾: a variant of her (not of a variant).
-function MakeMenu({ live, onVariant }: Pick<CharacterHeadProps, "onVariant"> & { live: Character }): JSX.Element {
-  const items = live.variant_of ? [] : [{ id: "variant", label: t("a variant…"), desc: t("a different body or palette: a character of its own") }];
-  return <MenuButton label={tc("catalog", "make")} name={t("make a look or a variant")} caret items={items} disabled={!items.length} onPick={() => onVariant(live.id)} />;
+// make ▾: a variation of her, or of her base on a variation (new_variation.tsx); a variant of her (not of a variant).
+function MakeMenu({ data, live, onVariant }: Pick<CharacterHeadProps, "data" | "onVariant"> & { live: Character }): JSX.Element {
+  const base = live.variant_of ? data.characters.find((c) => c.id === live.variant_of) : live;
+  const variation = base ? [{ id: "variation", label: base === live ? t("a variation…") : t("a variation of {name}…", { name: base.name }), desc: t("her in another form or outfit, or with items: it follows her animations") }] : [];
+  const items = [...variation, ...(live.variant_of ? [] : [{ id: "variant", label: t("a variant…"), desc: t("a different body or palette: a character of its own") }])];
+  return <MenuButton label={tc("catalog", "make")} name={t("make a variation or a variant")} caret items={items} disabled={!items.length}
+    onPick={(id) => (id === "variation" && base ? openNewVariation(base) : onVariant(live.id))} />;
 }
 
 // The form's head: its name and facts, the views, make ▾, remove, not saved, and add or save.
@@ -161,7 +165,7 @@ function CharacterHead({ data, draft, live, row, story, view, onView, onVariant,
       <div class="grow"><h2>{isFresh ? (draft.variant_of ? t("New variant") : t("New character")) : draft.name || t("Character")}</h2>
         {!isFresh && <div class="hint">{draft.role} · {tn(draft.directions, "{n} direction", "{n} directions")}{row && row.total ? " · " + t("{n} of {count} approved", { n: row.done, count: row.total }) : ""}</div>}</div>
       {live && <Segmented label={t("show")} className="cat-views" value={view} onChange={onView} options={views(data, live, row, story)} />}
-      {live && <MakeMenu live={live} onVariant={onVariant} />}
+      {live && <MakeMenu data={data} live={live} onVariant={onVariant} />}
       {draft.id && <ConfirmButton kind={t("character")} removal={{ kind: "character", id: draft.id, name: draft.name }} onConfirm={onRemove} />}
       {isUnsaved && <Unsaved onRevert={onRevert} />}
       <button type="button" class="btn filled" disabled={!draft.name.trim() || isSaving} onClick={onSave}>{isFresh ? t("add") : t("save")}</button>

@@ -502,7 +502,6 @@ export default {
   "follows the base": "řídí se základem",
   "this look": "tento vzhled",
   "a different body or palette: a character of its own": "jiné tělo nebo paleta: samostatná postava",
-  "make a look or a variant": "vytvořit vzhled nebo variantu",
   "catalog|make": "vytvořit",
   "variant · a character of its own": "varianta · samostatná postava",
   "held in / worn on": "drží v / nosí na",
