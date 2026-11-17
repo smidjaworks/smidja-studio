@@ -149,7 +149,7 @@ export function GameExport({ onClose }: GameExportProps): JSX.Element {
         <GameMain exporting={exporting} />
       </div>
       <div class="dialog-footer">
-        <span class="hint game-foot">{foot}</span>
+        <span class="hint grow">{foot}</span>
         <button type="button" class="btn text" onClick={onClose}>{t("cancel")}</button>
         <button type="button" class="btn filled" disabled={busy || !body.folder || chosen.length === 0} onClick={exporting.go}>
           {tn(chosen.length, "export {n} sheet", "export {n} sheets")}</button>

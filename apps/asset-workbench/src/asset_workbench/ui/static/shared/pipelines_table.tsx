@@ -112,7 +112,7 @@ function PipelineActions({ wf, has, pipelines, onRemove }: ActionsProps): JSX.El
     {wf.scope !== "starter" && <SelectBox label={t("treat {name} as", { name: wf.name })} value={wf.set_by_hand ? wf.type : ""}
       options={[["", t("{kind} (the guess)", { kind: kindName(wf.guessed) })] as Choice, ...Object.keys(KINDS).map((kind): Choice => [kind, kindName(kind)])]}
       onChange={(event) => pipelines.setKind(wf, event.currentTarget.value)} />}
-    {wf.scope !== "starter" && <button type="button" class="btn text small danger-text"
+    {wf.scope !== "starter" && <button type="button" class="btn text small danger"
       onClick={onRemove}>{t("remove…")}</button>}
   </td>;
 }

@@ -180,7 +180,7 @@ export function NormaliseDialog(props: NormaliseDialogProps): JSX.Element {
         <NormaliseMain state={state} revision={props.revision} goal={goal} problem={action.problem} />
       </div>
       <div class="dialog-footer">
-        <span class="hint norm-foot">{t("makes a new linked frame set at {goal} px; the original stays, as with resize and remove background.", { goal })}</span>
+        <span class="hint grow">{t("makes a new linked frame set at {goal} px; the original stays, as with resize and remove background.", { goal })}</span>
         <button type="button" class="btn text" onClick={onClose}>{t("cancel")}</button>
         <button type="button" class="btn filled" disabled={busy || !survey || !changing}
           onClick={() => action.run(() => onNormalise(state.sent))}>{busy ? t("normalising…") : tn(changing, "normalise {n} frame · new set", "normalise {n} frames · new set")}</button>

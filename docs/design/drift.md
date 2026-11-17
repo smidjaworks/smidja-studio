@@ -1,6 +1,6 @@
 # Drift
 
-Where the stylesheets break the system today, recounted on 2026-11-06 (first
+Where the stylesheets break the system today, recounted on 2026-11-17 (first
 counted 2026-10-27). Nothing here was changed when it was written down: the system
 was codified as it runs, and each item is a small change of look to be made on
 purpose, one at a time, with a look at the page. Strike an item when it is fixed;
@@ -45,10 +45,10 @@ mix `--accent-warn`; code wells take `--bg-panel-raised`; light theme's brand te
 
 | radius                          | rules         | do                                                                                                                                                                      |
 | ------------------------------- | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 10px, 12px                      | aw 17, bw 1   | a chip or tag drawn round with a fixed radius (`.fchip`, `.tag-chip`, `.cmp-tag`) is a pill: 999px; a panel (`.cat-list-box`, `.anim-stage`, `.pt`, `.clip-panel`) is 8 |
+| 10px, 12px                      | aw 19, bw 1   | a chip or tag drawn round with a fixed radius (`.fchip`, `.tag-chip`, `.cmp-tag`) is a pill: 999px; a panel (`.cat-list-box`, `.anim-stage`, `.pt`, `.clip-panel`) is 8 |
 | 13px, 14px                      | aw 8          | 14 is the empty glyph's square, keep; the rest take their role's radius                                                                                                 |
 | 9px, 7px                        | aw 8, bw 1    | an inner radius is the outer minus the border (8 − 1 = 7, right); 9 → 8                                                                                                 |
-| `4px`, `8px`, `6px` written out | aw 105, bw 18 | `--radius-sm` / `--radius-md` where it is the token's role; 4 is an inner radius and stays                                                                              |
+| `4px`, `8px`, `6px` written out | aw 82, bw 20  | `--radius-sm` / `--radius-md` where it is the token's role; 4 is an inner radius and stays; an 8 on a 16px count (`.rail-count`): 999px                                 |
 | 11px, 17px                      | aw 2          | a pill (`.rf-chip`, `.fchip` in the catalog) drawn with a fixed radius: 999px                                                                                           |
 
 ## Spacing

@@ -20,7 +20,7 @@ type ActButtonProps = { kind: SelectionAct; label: string; keyName: string; titl
 
 function ActButton({ kind, label, keyName, title, isDanger = false, isNone, onAct }: ActButtonProps): JSX.Element {
   return (
-    <button type="button" class={"btn tonal small sel-act" + (isDanger ? " danger-text" : "")} disabled={isNone}
+    <button type="button" class={"btn tonal small sel-act" + (isDanger ? " removes" : "")} disabled={isNone}
       title={title} onClick={() => onAct(kind)}>
       {keyName && <kbd class="sel-key">{keyName}</kbd>}<span>{label}</span>
     </button>
