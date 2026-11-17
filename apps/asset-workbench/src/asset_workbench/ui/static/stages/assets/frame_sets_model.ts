@@ -7,9 +7,10 @@ import { tn, w } from "../../lib/i18n.js";
 
 type Overview = Schema<"FrameSetsOverview">;
 export type FrameSource = Overview["projects"][number];
-// A set as the place shows it: the server's, with its source's label and folder, and whether
+// A set as the place shows it: the server's, with its source's label (`sourceLabel`) and folder
+// (`project_path`, what every call about the set takes as its `project`), and whether
 // another set was made from it.
-export type ListedSet = Schema<"SizedFrameSet"> & { project: string; project_path: string; parent_of: boolean };
+export type ListedSet = Schema<"SizedFrameSet"> & { sourceLabel: string; project_path: string; parent_of: boolean };
 // What removing a set reads of it, and what the remove sheet is given for each.
 export type RemovableSet = Pick<ListedSet, "name" | "external" | "project_path">;
 export type SetToRemove = { name: string; project: string };
@@ -27,7 +28,7 @@ export const FILTERS: SetFilter[] = [
 export const SORTS: SetSort[] = [
   { id: "newest", label: w("newest first"), by: (a, b) => (b.updated || "").localeCompare(a.updated || "") },
   { id: "largest", label: w("largest first"), by: (a, b) => (b.bytes || 0) - (a.bytes || 0) },
-  { id: "name", label: w("name"), by: (a, b) => a.name.localeCompare(b.name) || a.project.localeCompare(b.project) },
+  { id: "name", label: w("name"), by: (a, b) => a.name.localeCompare(b.name) || a.sourceLabel.localeCompare(b.sourceLabel) },
 ];
 
 export const keyOf = (set: ListedSet): string => `${set.path}\n${set.name}`;
@@ -42,7 +43,7 @@ export function listedSets(projects: FrameSource[], narrowed: FrameSource | null
   return projects
     .filter((source) => !narrowed || source === narrowed)
     .flatMap((source) => source.sets.map((set) => ({
-      ...set, project: source.label, project_path: source.path, parent_of: source.sets.some((other) => other.from === set.name),
+      ...set, sourceLabel: source.label, project_path: source.path, parent_of: source.sets.some((other) => other.from === set.name),
     })))
     .sort(order);
 }
@@ -50,7 +51,7 @@ export function listedSets(projects: FrameSource[], narrowed: FrameSource | null
 // The sets whose name, source or origin hold every word typed.
 export function matchingSets(all: ListedSet[], query: string): ListedSet[] {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-  return all.filter((set) => words.every((word) => `${set.name} ${set.project} ${set.from || ""}`.toLowerCase().includes(word)));
+  return all.filter((set) => words.every((word) => `${set.name} ${set.sourceLabel} ${set.from || ""}`.toLowerCase().includes(word)));
 }
 
 export const filterTest = (filter: string): ((set: ListedSet) => boolean) =>

@@ -28,8 +28,8 @@ defineKeys("viewer", {
 const BIG = 640;
 const STRIP = 96;
 
-// A frame sets place entry: a sized set, with the project it is in.
-export type FrameSet = Schema<"SizedFrameSet"> & { project: string; project_path: string };
+// A frame sets place entry: a sized set, with its source's label and its project's folder.
+export type FrameSet = Schema<"SizedFrameSet"> & { sourceLabel: string; project_path: string };
 
 type FrameUrl = (at: number, width: number) => string;
 
@@ -90,7 +90,7 @@ function FrameSetDetails({ set, versions, onShow }: FrameSetDetailsProps): JSX.E
       <Facts className="fsv-facts" items={[
         [t("frames"), set.count, { mono: true }],
         set.bytes != null && [t("on disk"), bytesText(set.bytes), { mono: true }],
-        [t("project"), set.project + (set.external ? " · " + t("a folder opened as it is") : ""), { wide: true }],
+        [t("project"), set.sourceLabel + (set.external ? " · " + t("a folder opened as it is") : ""), { wide: true }],
       ]} />
       {!set.external && <SetVersions project={set.project_path} name={set.name} versions={versions} onShow={onShow} />}
       {!set.external && <History kind="frameset" id={set.name} project={set.project_path}
