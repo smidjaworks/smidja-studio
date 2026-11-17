@@ -6,6 +6,10 @@
 // files are there: new, an update of what was written last, or changed in the game since (or never
 // written by the workbench); a changed file is kept unless the user says replace, and what is the
 // same is not written again. The server does the planning and the writing (features/catalog/exports/game.py).
+// A character's variations (variations canvas 2026-11-17, N2) each get a folder of their own under the
+// base's, `{variation}` in the id pattern, or are left out ("the base only"); a type a variation follows
+// is written again as a copy of the base's sheet when "write what one follows" is ticked, and else the
+// manifest names it. A row shows its variation's portrait, and a copy says it is the base's.
 
 import type { JSX } from "preact";
 import { useEffect, useState } from "../../vendor/hooks.module.js";
@@ -21,14 +25,16 @@ import * as api from "../../lib/api.js";
 import { useAction } from "../../ui/action.js";
 import { folderName } from "../../lib/format.js";
 import { EmptyState, Loading } from "../../ui/empty.js";
-import { IconChecklist } from "../../ui/icons.js";
-import { t, tn, tw, w } from "../../lib/i18n.js";
+import { IconChecklist, IconLink } from "../../ui/icons.js";
+import { Avatar } from "../../shared/catalog_status.js";
+import { t, tc, tn, tw, w } from "../../lib/i18n.js";
 
 type Plan = Answer<"planGameExport">;
 type PlanRow = Plan["rows"][number];
 type Body = BodyOf<"planGameExport">;
 // What is remembered of the dialog; an old one may still hold a `replace`, which is not sent.
-type Options = Pick<Body, "engine" | "folder" | "pattern" | "which" | "frame_data" | "manifest" | "hold_drift"> & { replace?: boolean };
+type Options = Pick<Body, "engine" | "folder" | "pattern" | "which" | "frame_data" | "manifest" | "hold_drift" | "variations" | "write_followed">
+  & { replace?: boolean };
 type Ticks = Record<string, boolean>;
 type Conflicts = "keep" | "replace";
 
@@ -38,6 +44,7 @@ type Choice = [string, string];
 const PLAIN: Choice = ["plain", w("plain")];
 const FIRST_ENGINES: Choice[] = [["godot", "Godot"], PLAIN];
 const WHICH: Choice[] = [["approved", w("approved")], ["review", w("+ to review")], ["all", w("all")]];
+const VARIATIONS: Choice[] = [["each", w("each its own folder")], ["base_only", w("the base only")]];
 // Why the plan is empty, by which sheets were asked for: a status is set by hand, so slots that
 // have their frame set and were never approved are the usual cause.
 const EMPTY: Record<string, string> = {
@@ -50,7 +57,7 @@ const conflictOptions = (): Segment[] => conflictChoices(t("keep the game's"));
 const inWords = (list: Choice[]): Segment[] => list.map(([id, label]) => [id, tw(label)]);
 const DEFAULTS: Options = {
   engine: "godot", folder: "", pattern: "{character}/{variation}/{animation}_{direction}", which: "approved",
-  frame_data: true, manifest: true, hold_drift: true,
+  frame_data: true, manifest: true, hold_drift: true, variations: "each", write_followed: false,
 };
 const isOption = (choices: Segment[], value: unknown): boolean => choices.some((choice) => (Array.isArray(choice) ? choice[0] : choice.value) === value);
 const valid = (value: unknown): boolean => {
@@ -100,7 +107,9 @@ function usePlan(body: Body, ticks: Ticks) {
 
 // The dialog's choices, the plan they make, and the export.
 function useGameExport(onClose: () => void) {
-  const [options, setOptions] = usePref("export.game", DEFAULTS, { valid });
+  const [stored, setOptions] = usePref("export.game", DEFAULTS, { valid });
+  // What was remembered before a choice was added takes the new choice's default.
+  const options: Options = { ...DEFAULTS, ...stored };
   const [ticks, setTicks] = useState<Ticks>({});
   const [conflicts, setConflicts] = useState<Conflicts>("keep");
   const { busy, run } = useAction();
@@ -162,7 +171,8 @@ function GameSide({ options, where, set }: GameSideProps): JSX.Element {
         hint={t("The game's folder, already there. Nothing outside it is written.")} />
       <TextField label={t("id pattern")} value={options.pattern} placeholder="{character}/{variation}/{animation}_{direction}"
         onInput={(e) => set({ pattern: e.currentTarget.value })} />
-      <span class="hint">{"{character} {animation} {direction} · " + t("the id the game loads a sheet by")}</span>
+      <span class="hint">{"{character} {variation} {animation} {direction} · " + t("the id the game loads a sheet by")}</span>
+      <VariationsField options={options} set={set} />
       <span class="field-cap">{t("which")}</span>
       <Segmented wide label={t("which sheets")} value={options.which} options={inWords(WHICH)} onChange={(which) => set({ which })} />
       <span class="field-cap">{t("also")}</span>
@@ -173,6 +183,21 @@ function GameSide({ options, where, set }: GameSideProps): JSX.Element {
       <Check label={t("hold back sets whose height drifts")} checked={options.hold_drift}
         onChange={(e) => set({ hold_drift: checkedOf(e) })} />
     </div>
+  );
+}
+
+// Each variation in a folder of its own, or the bases alone; and whether what one follows is copied.
+function VariationsField({ options, set }: Omit<GameSideProps, "where">): JSX.Element {
+  return (
+    <>
+      <span class="field-cap">{tc("catalog", "variations")}</span>
+      <Segmented wide label={tc("catalog", "variations")} value={options.variations} options={inWords(VARIATIONS)} onChange={(variations) => set({ variations })} />
+      <Check label={t("write what one follows from the base too")} checked={!!options.write_followed} disabled={options.variations === "base_only"}
+        onChange={(e) => set({ write_followed: checkedOf(e) })} />
+      <span class="hint">{options.write_followed
+        ? t("a copy of the base's sheet goes in each variation's folder, under the same animation names")
+        : t("assets.json says which animations a variation takes from the base")}</span>
+    </>
   );
 }
 
@@ -209,13 +234,14 @@ type PlanTableProps = { rows: PlanRow[]; isTicked: (row: PlanRow) => boolean; on
 function PlanTable({ rows, isTicked, onTick }: PlanTableProps): JSX.Element {
   return (
     <div class="game-table-wrap"><table class="game-table" aria-label={t("sheets to export")}>
-      <thead><tr><th></th><th>{t("id")}</th><th>{t("files")}</th><th>{t("size")}</th><th>{t("state")}</th></tr></thead>
+      <thead><tr><th></th><th></th><th>{t("id")}</th><th>{t("files")}</th><th>{t("size")}</th><th>{t("state")}</th></tr></thead>
       <tbody>
         {rows.map((row) => (
           <tr key={row.animation_id}>
             <td><Check ariaLabel={`export ${row.id}`} checked={isTicked(row)} disabled={!row.exportable}
               onChange={(e) => onTick(row, checkedOf(e))} /></td>
-            <td class="mono">{row.id}</td>
+            <td>{row.portrait && <Avatar size="s" name={row.owner || row.id} src={api.library.thumbUrl(row.portrait, 64)} />}</td>
+            <td class="mono">{row.id}<FollowsNote row={row} /></td>
             <td class="mono dim">{row.files.join(" ")}</td>
             <td class="mono">{row.size}</td>
             <td><span class={"badge " + row.tone} title={row.note || ""}>{row.state}</span></td>
@@ -224,4 +250,13 @@ function PlanTable({ rows, isTicked, onTick }: PlanTableProps): JSX.Element {
       </tbody>
     </table></div>
   );
+}
+
+// A copy of the base's sheet, or the variations that take this one and get no copy.
+// FollowsMark: the shared mark (link icon, "the base's") replaces this once it is in.
+function FollowsNote({ row }: { row: PlanRow }): JSX.Element | null {
+  if (row.follows) return <span class="cat-follows"><IconLink size="xs" /> {t("the base's, copied")}</span>;
+  if (!row.followed_by?.length) return null;
+  const names = row.followed_by.map((one) => one.variation).join(", ");
+  return <span class="cat-follows"><IconLink size="xs" /> {t("followed by {names}", { names })}</span>;
 }
