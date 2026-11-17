@@ -21,14 +21,12 @@ import { useViewChoices, ViewBar } from "../../shared/anim_play.js";
 import { StageHead } from "./chrome.js";
 import { ContextMenu } from "../../ui/menus.js";
 import { LayersStrip } from "./layers_strip.js";
-import { payload } from "./animate/animate.js";
 import { PlayedSequence } from "./animate/animate_seq.js";
 import { SeamCard } from "./animate/animate_seam.js";
-import { PreviewFile } from "./animate/animate_file.js";
 import { HoldRow } from "./holds.js";
 import type { Seam } from "./animate/animate_model.js";
 import { ComposePlayer } from "./compose_player.js";
-import { useSceneOffer } from "./compose_scene.js";
+import { NameDialog } from "../../shared/name_dialog.js";
 import { Timeline } from "./compose_timeline.js";
 import { Inspector } from "./compose_inspector.js";
 import { SourceDrawer, filesOf, pace } from "./compose_sources.js";
@@ -124,23 +122,21 @@ type ComposeEditorProps = Omit<ComposeStageProps, "stage"> & { stage: ComposeSta
 function ComposeEditor({ stage, composed, data, onSaved, Gallery, onStep }: ComposeEditorProps): JSX.Element {
   const showBanner = useBanner();
   const editor = useComposeEditor(stage, composed, data);
-  const { doc, plan, knobs } = composed;
-  const sceneOffer = useSceneOffer();
-  const save = async () => {
-    try {
-      const saved = await api.compose.save(payload(knobs));
-      sceneOffer.tell(saved, data.base.animation || sheet, t("written to {output} and {atlas}", { output: saved.output, atlas: saved.layers_file }));
-      if (onSaved) onSaved();
-    } catch (error) {
-      showBanner.error(error as Error);
-    }
-  };
+  const { doc } = composed;
+  const [isNaming, setNaming] = useState(false);
   const sheet = folderName(data.sheet).replace(/\.png$/i, "");
+  // The new set opens, and edit is where it goes on.
+  const makeSet = (name: string) => api.compose.makeSet(name).then((made) => {
+    showBanner.done(t("{name} made, with its layers drawn on", { name: made.name }));
+    if (onSaved) onSaved();
+    if (onStep) onStep("edit");
+    return made;
+  });
   const { layout, view } = editor;
   const rows = stripRows({ layers: doc.layers, data, sheet, selected: composed.selected, isBaseHidden: view.isBaseHidden, v: stage.revision });
   return (
     <div class="stage compose">
-      <ComposeHead stage={stage} composed={composed} data={data} sheet={sheet} onSave={save} />
+      <ComposeHead stage={stage} composed={composed} data={data} sheet={sheet} onSave={() => setNaming(true)} />
       <ComposeKnobs composed={composed} data={data} sheet={sheet} layout={layout} onStep={onStep} />
       <div class="compose-body">
         <StripSide editor={editor} composed={composed} data={data} sheet={sheet} rows={rows} Gallery={Gallery} />
@@ -150,9 +146,9 @@ function ComposeEditor({ stage, composed, data, onSaved, Gallery, onStep }: Comp
         </div>
       </div>
       {layout && <TimelineCard editor={editor} composed={composed} data={data} layout={layout} v={stage.revision} />}
-      <div class="compose-file"><PreviewFile knobs={knobs} set={composed.setKnob} /></div>
       {view.menu && <LayerMenuAt editor={editor} doc={doc.layers} rows={rows} menu={view.menu} onSelect={composed.setSelected} />}
-      {sceneOffer.dialog}
+      {isNaming && <NameDialog title={t("a set of {sheet} with its layers", { sheet })} label={t("set name")} max={64}
+        value={`${sheet}-layered`} yes={t("make the set")} onYes={makeSet} onClose={() => setNaming(false)} />}
     </div>
   );
 }
@@ -168,8 +164,8 @@ function ComposeHead({ stage, composed, data, sheet, onSave }: ComposeHeadProps)
       `${plan.animate.size[0]}×${plan.animate.size[1]}`, tn(doc.layers.length, "{n} layer", "{n} layers")].join(" · ")
     : tn(stage.count, "{n} frame", "{n} frames");
   return (
-    <StageHead title={t("scene")} count={count} folder={stage.input}
-      actions={<button class="btn filled" disabled={!plan} onClick={onSave}>{t("save composed animation")}</button>}>
+    <StageHead title={t("layers")} count={count} folder={stage.input}
+      actions={<button class="btn filled" disabled={!plan} onClick={onSave}>{t("make a set of it…")}</button>}>
       {animations.length > 0 && <Select label={t("on {sheet} ›", { sheet })} title={t("the sheet animation the layers ride")}
         value={data.base.animation} options={animations.map((a) => [a.name, a.name, pace(a)])}
         onChange={(e) => commit({ ...doc, base: e.currentTarget.value })} />}

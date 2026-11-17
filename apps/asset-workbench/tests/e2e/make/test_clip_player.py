@@ -100,7 +100,7 @@ def test_build_sprites_from_a_range_opens_the_import_with_its_seconds(workbench,
     player.get_by_role("slider", name="frame").focus()
     page.keyboard.press("]")
 
-    player.get_by_role("button", name="build sprites from 1 – 4…").click()
+    player.get_by_role("button", name="pick frames from 1 – 4…").click()
 
     sheet = page.get_by_role("dialog", name="import frames")
     expect(sheet).to_contain_text("extract frames from the clip")

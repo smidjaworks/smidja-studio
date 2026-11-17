@@ -188,7 +188,7 @@ class SaveFlow:
         """Save the composed animation and its layers file, next to the plain animation. It is
         named after the sheet animation it is made on: ``anims/<set>.<animation>-compose.gif``."""
         on = stage.base_name() if stage.sheet is not None else None
-        stem = f"{stage.folder.name}.{on}" if on else stage.folder.name
+        stem = f"{stage.name}.{on}" if on else stage.name
         output = (
             workbench.output_root
             / "anims"

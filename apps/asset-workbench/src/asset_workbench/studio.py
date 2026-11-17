@@ -510,6 +510,17 @@ class Studio:
         )
         return self._opened(built, mode, "mirror")
 
+    def layered_set(self, name: str, files: list[Path], source: str) -> dict:
+        """The layers place's frames, the base with its layers drawn on, as a new set made from
+        ``source`` and opened (build places rethink canvas 2026-11-17: layering makes a set)."""
+        if not files:
+            raise Invalid("compose.base_empty", "the base set has no frames")
+        built = frameset.import_set(
+            self.folder, files, name, source={"kind": "layers", "set": source}, mode="new"
+        )
+        self._link_set(built, [{**self.set_node(source), "role": "layered from"}], op="layers")
+        return self._opened(built, "new", "layers")
+
     def derive(
         self,
         op: str,

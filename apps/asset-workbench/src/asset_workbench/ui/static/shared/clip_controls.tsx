@@ -256,7 +256,7 @@ export function ClipRangeRow({ clip, isSaving, onWhole, onSave, onBuild }: Range
       {onSave && <button type="button" class="btn tonal small" disabled={isSaving} onClick={onSave}>
         {isSaving ? t("saving…") : t("save this frame to assets")}</button>}
       {onBuild && <button type="button" class="btn filled small" onClick={onBuild}>
-        {t("build sprites from {what}…", { what: isWhole ? t("the clip") : `${rangeStart + 1} – ${rangeEnd + 1}` })}</button>}
+        {t("pick frames from {what}…", { what: isWhole ? t("the clip") : `${rangeStart + 1} – ${rangeEnd + 1}` })}</button>}
     </div>
   );
 }

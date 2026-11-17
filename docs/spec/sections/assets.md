@@ -163,7 +163,7 @@ step and the library place of before are this one place.
   - Controls: first, previous frame (`,`), play (space), next frame (`.`), last; *frame N / M*
     with the time and fps; speed ¼ ½ 1 2×, loop (`l`), mute, zoom fit / 1:1 / 2× (pixelated),
     full screen. Speed, loop, mute and zoom are remembered.
-  - *build sprites from a – b…* opens the frame import with the range's start and end seconds
+  - *pick frames from a – b…* (build places rethink canvas 2026-11-17) opens the frame import with the range's start and end seconds
     filled in. Its *then · on to a sheet: pick, remove background, pack* (pref `import.lane`) runs
     the clip lane once the frames are out (canvas C7, `stages/build/clip_lane.tsx`): four steps in
     a list (extract, pick the frames that stand out, remove background, pack the sheet), each with

@@ -155,6 +155,7 @@ class Workbench:
             sort=self.sort,
             force=self.force,
             pictures=self.output_root / "pack" / f"{self.sheet_name}-pictures",
+            name=self.folder.name,
         )
 
     @property
