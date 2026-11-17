@@ -1,17 +1,17 @@
 """A clip in the viewer plays in the app's own player (players canvas V3 + V2): a plain seek bar
 that shows the frame pointed at above it (TODO canvas 2026-11-16, SA), it steps frame by frame, a
-range is set on it, build sprites opens with that range, and the frame shown can be saved to the
-gallery as a picture."""
+range is set on it, pick frames… and every frame as a set… take that range, and the frame shown
+can be saved to the gallery as a picture."""
 
 from __future__ import annotations
 
 import re
 
 import pytest
-from conftest import SAMPLES, MediaComfyClient, post_json
+from conftest import SAMPLES, MediaComfyClient, get_json, post_json
 from playwright.sync_api import expect
 
-from e2e.conftest import open_assets, seed_prompts
+from e2e.conftest import PICK_THUMBS, open_assets, seed_prompts
 
 
 @pytest.fixture
@@ -93,19 +93,47 @@ def test_a_clip_steps_by_frame_and_its_range_is_set_with_brackets(workbench, pag
     expect(player).to_contain_text("range: the whole clip")
 
 
-def test_build_sprites_from_a_range_opens_the_import_with_its_seconds(workbench, page, fox_clip):
+def _range_of_four(page, workbench):
     player = _open(page, workbench)
     for _ in range(3):
         player.get_by_role("button", name="next frame").click()
     player.get_by_role("slider", name="frame").focus()
     page.keyboard.press("]")
+    return player
 
-    player.get_by_role("button", name="pick frames from 1 – 4…").click()
+
+def test_every_frame_of_a_range_opens_the_import_with_its_seconds(workbench, page, fox_clip):
+    player = _range_of_four(page, workbench)
+
+    player.get_by_role("button", name="every frame as a set…").click()
 
     sheet = page.get_by_role("dialog", name="import frames")
     expect(sheet).to_contain_text("extract frames from the clip")
     expect(sheet.get_by_label("start")).to_have_value("0")
-    expect(sheet.get_by_label("end")).to_have_value("0.167")
+    expect(sheet.get_by_label("end")).to_have_value("0.146")
+
+
+def test_pick_frames_from_a_range_reads_only_its_frames_and_makes_a_set_of_the_picks(
+    workbench, page, fox_clip
+):
+    player = _range_of_four(page, workbench)
+
+    player.get_by_role("button", name="pick frames from 1 – 4…").click()
+
+    dialog = page.get_by_role("dialog", name="pick frames from 1 – 4")
+    thumbs = dialog.locator(PICK_THUMBS)
+    expect(thumbs).to_have_count(4, timeout=30000)
+    dialog.get_by_label("frame set name").fill("fox-steps")
+    make = dialog.get_by_role("button", name=re.compile(r"^make fox-steps · \d+ frames?$"))
+    expect(make).to_be_enabled()
+    picked = int(re.search(r"(\d+) frames?", make.inner_text()).group(1))
+    make.click()
+
+    expect(dialog).to_have_count(0)
+    expect(page).to_have_url(re.compile(r"/edit/edit$"))
+    versions = get_json(workbench.base, "/build/versions.json")
+    assert versions["current"] == 2 and versions["versions"][0]["count"] == picked
+    assert get_json(workbench.base, "/build/state.json")["active"] == "fox-steps"
 
 
 def test_the_frame_shown_is_saved_to_the_gallery_as_a_picture(workbench, page, fox_clip):

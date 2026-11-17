@@ -178,6 +178,9 @@ type PickStageProps = {
   standing?: Standing | null;
   // The open set's name: a frame's right-click then offers the make list.
   setName?: string | null;
+  // A host that saves the picks itself (the pick frames… dialog): told the picks as they change,
+  // and the tray draws no save button of its own.
+  onPicks?: ((picks: number[]) => void) | null;
 };
 
 // Everything the page shows: the frames and knobs, the picks, the size line and what it filters.
@@ -219,6 +222,8 @@ export function PickStage(props: PickStageProps): JSX.Element {
   };
   const count = selected.size;
   const focused = frames[grid.focus];
+  const { onPicks = null } = props;
+  useEffect(() => { if (onPicks) onPicks([...selected].sort((a, b) => a - b)); }, [selected]);
   return (
     <div class="stage">
       <PickHead pick={pick} folder={stage.input} standing={standing} />
@@ -228,7 +233,7 @@ export function PickStage(props: PickStageProps): JSX.Element {
       {props.setName && <FrameMenu set={props.setName} menu={frameMenu} />}
       {frames.length > 0 && <PicksTray picks={[...selected].sort((a, b) => a - b)} frames={frames} revision={stage.revision}
         onFind={grid.find} onUnpick={(i) => pick.choose((set) => toggled(set, i, false))}
-        onSave={save} saveLabel={(count ? tn(count, "save {n} pick", "save {n} picks") : t("save picks")) + (onContinue ? " →" : "")}
+        onSave={onPicks ? null : save} saveLabel={(count ? tn(count, "save {n} pick", "save {n} picks") : t("save picks")) + (onContinue ? " →" : "")}
         saveTitle={onContinue ? t("save the picks and go on to edit") : t("save the picks")}
         // an off-size index is in the size line's scope, so it has a drift
         drifts={Object.fromEntries(size.offIndices.filter((i) => selected.has(i)).map((i) => [i, percent(size.driftOf(i)!.drift)]))}

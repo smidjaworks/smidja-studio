@@ -23,7 +23,7 @@ import type { States } from "./use_states.js";
 type LightboxProps = Parameters<typeof Lightbox>[0];
 // The viewer hands back the items it was given: the assets' rows with their src (their `created`
 // is the server's date text where the viewer's type says a number, which it only shows).
-type AssetsLightboxProps = Omit<LightboxProps, "items" | "onKeep" | "onMore" | "onDelete" | "historyOf" | "editorOf" | "alsoOf" | "makeOf" | "turnOf" | "onMark" | "suggestOf" | "onBuildClip"> & {
+type AssetsLightboxProps = Omit<LightboxProps, "items" | "onKeep" | "onMore" | "onDelete" | "historyOf" | "editorOf" | "alsoOf" | "makeOf" | "turnOf" | "onMark" | "suggestOf" | "onBuildClip" | "onImportClip"> & {
   items: ViewerItem[];
   onKeep: (item: ViewerItem) => void;
   onMore: (item: ViewerItem) => void;
@@ -36,6 +36,7 @@ type AssetsLightboxProps = Omit<LightboxProps, "items" | "onKeep" | "onMore" | "
   onMark: (item: ViewerItem, change: MarkChange) => void;
   suggestOf: (item: ViewerItem) => { library_id: string };
   onBuildClip: (item: ViewerItem, range: ClipBuildRange) => void;
+  onImportClip: (item: ViewerItem, range: ClipBuildRange) => void;
 };
 const AssetsLightbox = Lightbox as unknown as (props: AssetsLightboxProps) => JSX.Element;
 
@@ -56,10 +57,11 @@ export function AssetsViewer({ list, viewer, states, handoffs }: AssetsViewerPro
   const { showBanner, isHere, marked, counts, all, pages, changed } = list;
   const { items, at } = viewer;
   const knownTags = [...new Set([...counts.tags.map(([tag]) => tag), ...all.flatMap(tagsOf)])];
-  const buildClip = (item: ViewerItem, range: ClipBuildRange) => {
+  // A clip's frames picked (pick frames…), or every frame taken as a set (the import sheet).
+  const clipTo = (open: typeof handoffs.setPicking) => (item: ViewerItem, range: ClipBuildRange) => {
     if (!isHere(item)) { showBanner(t("only this project's renders build a frame set")); return; }
     viewer.setOpen(null);
-    handoffs.setExtracting({ ...asRender(item), range });
+    open({ ...asRender(item), range });
   };
   // A picture kept as a new asset, or replaced: the list reads again (the viewer stays on what it shows).
   const turned = () => { changed(); pages.reload(); };
@@ -84,7 +86,7 @@ export function AssetsViewer({ list, viewer, states, handoffs }: AssetsViewerPro
       turnOf={(item) => turnTarget(item, turned, () => editPage(item))}
       onMark={(item, change) => marked.apply([item.id], change)}
       suggestOf={(item) => ({ library_id: item.id })}
-      onBuildClip={buildClip}
+      onBuildClip={clipTo(handoffs.setPicking)} onImportClip={clipTo(handoffs.setExtracting)}
       onFrameSaved={() => { showBanner.done(t("saved the frame; it waits for review")); changed(); pages.reload(); }}
       knownTags={knownTags} />
   );

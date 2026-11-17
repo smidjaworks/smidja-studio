@@ -163,8 +163,20 @@ step and the library place of before are this one place.
   - Controls: first, previous frame (`,`), play (space), next frame (`.`), last; *frame N / M*
     with the time and fps; speed ¼ ½ 1 2×, loop (`l`), mute, zoom fit / 1:1 / 2× (pixelated),
     full screen. Speed, loop, mute and zoom are remembered.
-  - *pick frames from a – b…* (build places rethink canvas 2026-11-17) opens the frame import with the range's start and end seconds
-    filled in. Its *then · on to a sheet: pick, remove background, pack* (pref `import.lane`) runs
+  - *pick frames from a – b…* (build places rethink canvas 2026-11-17, P) opens the pick frames
+    dialog (`stages/assets/pick_frames.tsx`) on the range; *every frame as a set…* beside it opens
+    the frame import with the range's start and end seconds filled in. The end handed over is half
+    a frame past the range's last frame, since the decode keeps a frame at the end's time.
+  - The pick frames dialog (also a clip's ⋯ menu › *make from this clip* › *pick frames…*, and
+    *build sprites* on one clip) reads the clip, or its range, into a new frame set as it opens
+    (named after the prompt, `-2`, `-3`… when taken; *stop* while it decodes), and mounts the pick
+    page in its body with the tray's own save left out (`PickStage` `onPicks`). Over the frames:
+    *into* the set's name, or, for each set made from the same clip before (the same `origin`),
+    *or a new version of <set>*, which removes the set just read and picks from that set's own
+    frames. *make <name> · n frames* saves the picks (the set's version 2, or the earlier set's
+    next version), renames the set when the name was changed, and opens edit on it. *cancel* (and
+    Escape) removes the set the dialog read. The menu's *every frame as a set…* opens the import.
+    The import's *then · on to a sheet: pick, remove background, pack* (pref `import.lane`) runs
     the clip lane once the frames are out (canvas C7, `stages/build/clip_lane.tsx`): four steps in
     a list (extract, pick the frames that stand out, remove background, pack the sheet), each with
     its status and what it did, run with the knobs each build page last remembered

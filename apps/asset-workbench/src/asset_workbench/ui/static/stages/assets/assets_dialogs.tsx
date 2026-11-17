@@ -11,6 +11,7 @@ import { AssignDialog } from "../../shared/assign_dialog.js";
 import { BuildSheet } from "../../shared/handoff.js";
 import { MakeDialog, fromLibrary, fromRenders } from "../../shared/make_dialog.js";
 import { ImportSheet } from "../build/framesource.js";
+import { PickFramesDialog } from "./pick_frames.js";
 import { CompareView } from "../../shared/compare_view.js";
 import { asRender } from "./use_handoffs.js";
 import type { AssetsWays, Handoffs } from "./use_handoffs.js";
@@ -42,7 +43,7 @@ function ChosenDialogs({ list, states, handoffs, ways }: AssetsDialogsProps): JS
 // On to compose and the catalog: a frame set, a clip's frames, something made of the pictures, a slot.
 function HandoffDialogs({ list, handoffs, ways }: AssetsDialogsProps): JSX.Element {
   const { showBanner, isHere } = list;
-  const { building, extracting, makingFor, assigning } = handoffs;
+  const { building, extracting, picking, makingFor, assigning } = handoffs;
   const onBuilt = ways.onBuilt || (() => {});
   const isHeldRender = (item: AssetsList["all"][number]) => isHere(item) && item.state !== "kept";
   return (
@@ -51,6 +52,8 @@ function HandoffDialogs({ list, handoffs, ways }: AssetsDialogsProps): JSX.Eleme
         onBuilt={(result, then) => { handoffs.setBuilding(null); onBuilt(result, then); }} />}
       {extracting && <ImportSheet render={extracting} onClose={() => handoffs.setExtracting(null)}
         onDone={(result, stage = "pick") => { handoffs.setExtracting(null); onBuilt(result, stage); }} />}
+      {picking && <PickFramesDialog render={picking} onClose={() => handoffs.setPicking(null)}
+        onDone={(result, then) => { handoffs.setPicking(null); onBuilt(result, then); }} />}
       {makingFor && <MakeDialog pictures={[
           ...fromRenders(makingFor.filter(isHeldRender).map(asRender)),
           ...fromLibrary(makingFor.filter((i) => !isHeldRender(i))),

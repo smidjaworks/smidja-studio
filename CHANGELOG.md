@@ -576,6 +576,12 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   file's save and the scene dialog leave the page. A clip's *build sprites from…* reads *pick
   frames from…*. Fixed: since versions, pack and compose named the sheet's own span and
   `compose.json` after the version folder's number; they take the set's name.
+  **Pick frames…** on a clip (the canvas's P; its ⋯ menu, its player, *build sprites* on one
+  clip) picks in a dialog: the clip (or the player's range) is read into a new set as it opens,
+  the pick page chooses in it, *make* saves the picks as the set's next version under the name
+  typed and opens edit, *cancel* removes the set. A set made from the same clip before is
+  offered instead (*or a new version of …*). *Every frame as a set…* keeps the import sheet and
+  its lane. Fixed: a player range of frames a – b read frame b + 1 too.
 
 - **A character's looks are variations (2026-11-17, server side).** A look is now a variation: a
   character of its own (`variant_of` its base) sharing the base's role, directions and template

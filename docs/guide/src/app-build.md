@@ -1,6 +1,6 @@
 # Build
 
-Edit, sheet and layers are places of their own on the rail. They work on one frame set at a time: a folder of frames plus a record of where each one came from. Picking the frames is **this set ▾ › pick again…** on edit, or **pick frames from…** on a clip in the assets.
+Edit, sheet and layers are places of their own on the rail. They work on one frame set at a time: a folder of frames plus a record of where each one came from. Picking the frames is **pick frames…** on a clip in the assets (its ⋯ menu, or its player, for the range you set): the clip's frames open in a dialog, you pick, name the set and **make** it, and edit opens on it. **Cancel** leaves nothing behind. A clip you made a set from before offers **a new version of** that set instead. **Every frame as a set…** takes the clip as it is. On edit, **this set ▾ › pick again…** picks again from the set's frames.
 
 Every pick and every edit save is a new **version** of the set, kept: the frame set viewer in the assets lists them, plays any of them, and makes an older one the current again (a new version on top, nothing lost). The sheet place opens a **sheet** by name: the set's own, or one of its own started with **+ new sheet from <set>…**.
 
