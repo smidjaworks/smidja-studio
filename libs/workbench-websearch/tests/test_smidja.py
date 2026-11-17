@@ -172,13 +172,13 @@ def test_a_service_that_is_not_running_says_so():
     assert failed.value.why == f"the search service is not running at {ADDRESS}"
 
 
-
 def test_an_answer_with_no_results_fails_with_a_code_as_tavilys_does():
     service, _ = smidja(search={"answer": "no results key"})
     with pytest.raises(SearchFailed) as failed:
         service.search(SearchRequest("fresnel"))
     assert failed.value.code == "failed"
     assert "the answer had no results" in failed.value.why
+
 
 def test_a_failed_read_is_a_read_failure():
     answer = http_error(ADDRESS, 503, {"code": "read.unavailable", "message": "no crawler"})
