@@ -12,6 +12,13 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Fixed
 
+- **Page logic said once (2026-11-17, review batch 5).** A set's versions, a shift-click's range,
+  duplicating a set and assigning its sheet, the set dialogs' done lines, a file read once, the
+  guide's frame, a build page's load and the catalog with its coverage are each one shared piece.
+  Removing one frame set says *removed x and its versions, sheet and animations* in the set bar and
+  in assets alike; removing assets whose uses cannot be read says it does not know, not that
+  nothing uses them; the guide search says when the guide could not be read; a scene's times past
+  a second read in seconds; the settings are held once, and a failed first read is said.
 - **English that escaped Czech, and words that said the same thing two ways (2026-11-17, review
   batch 6).** The selection bars' *N selected* and *remove N…*, the overwrite question (now *x
   already exists* / *from an earlier save; replace it?*), *and N more*, the sources picker's
