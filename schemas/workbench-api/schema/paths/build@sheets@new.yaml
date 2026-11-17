@@ -1,0 +1,27 @@
+post:
+  tags:
+  - Sheets
+  summary: Start a sheet
+  description: >-
+    A sheet of its own name, packed from a set, opened; nothing is packed until its pack is
+    saved. A name a sheet has already is refused.
+  operationId: newSheet
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/build.yaml#/NewSheetBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/build.yaml#/SheetList
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

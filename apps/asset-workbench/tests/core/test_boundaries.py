@@ -104,6 +104,7 @@ BASE = [
     # Saved palettes: generate, the colour box and the board all offer them.
     "services/saved_palettes",
     "services/set_admin",
+    "services/sheets",
     "services/gallery_service",
     "services/llm_models",
     "services/llm_service",

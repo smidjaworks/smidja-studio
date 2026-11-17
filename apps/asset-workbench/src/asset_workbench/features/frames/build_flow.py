@@ -114,15 +114,21 @@ class _Overwriting:
 
 
 def own_copy(workbench: Workbench, sheet: Path) -> bool:
-    """Whether the library copy ``sheet`` was packed from this workbench's set (its frames, picks
-    or cutouts), by the ``source.dir`` its atlas names: another project's sheet of the same name
-    is not this one's."""
+    """Whether the library copy ``sheet`` was packed from this workbench's set (its frames, a
+    version of them, or its cutouts), by the ``source.dir`` its atlas names: another project's
+    sheet of the same name is not this one's."""
     try:
         atlas = json.loads(sheet.with_suffix(".json").read_text(encoding="utf-8"))
         packed_from = (sheet.parent / atlas["source"]["dir"]).resolve()
     except (OSError, ValueError, KeyError, TypeError):
         return False
-    own = (workbench.folder, workbench.pick.output, workbench.edit.output)
+    own = (
+        workbench.folder,
+        workbench.cutouts_folder(),
+        workbench.output_root / "picked" / workbench.name,
+    )
+    if packed_from.parent == workbench.versions.root.resolve():
+        return True
     return any(packed_from == Path(folder).resolve() for folder in own)
 
 
@@ -328,9 +334,8 @@ class BuildFlow(SaveFlow):
         except (OSError, ValueError):
             held = {}
         steps = ["render", "build"]
-        for name, output in (("pick", workbench.pick.output), ("edit", workbench.edit.output)):
-            if output.is_dir() and any(output.iterdir()):
-                steps.append(name)
+        made = {v.by for v in workbench.versions.all()}
+        steps += [name for name in ("pick", "edit") if name in made]
         steps.append(stage)
         return {
             "set": held.get("name", workbench.folder.name),

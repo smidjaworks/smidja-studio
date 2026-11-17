@@ -10,7 +10,7 @@ import { showItem } from "../stages/catalog/catalog.js";
 import { showCharacter } from "../stages/catalog/characters.js";
 import type { Lineage as CatalogLineage } from "../stages/catalog/state.js";
 import type { HistoryNode } from "../shared/history_model.js";
-import { CLI_ID, halfOf, halfOfPlace, resumeBuildStep, resumeStage } from "./steps.js";
+import { CLI_ID, firstStepOf, halfOf, halfOfPlace, isBuildHalf, resumeBuildStep, resumeStage } from "./steps.js";
 import { keyOf } from "./stage.js";
 import type { ShellCore } from "./core.js";
 import type { Studio } from "./projects.js";
@@ -140,8 +140,9 @@ function placeVisits(core: ShellCore) {
   };
 }
 
-// A place of the rail chosen. Generate and compose show the project's steps, on the step that
-// half was last on: compose starts on pick, generate where the project would resume.
+// A place of the rail chosen. Generate, edit, sheet and layers show the project's steps, on the
+// step that place was last on: a frames place starts on its own step, generate where the project
+// would resume.
 function goPlaceOf(core: ShellCore) {
   return (id: string | undefined) => {
     const half = id ? halfOfPlace(id) : undefined;
@@ -150,7 +151,7 @@ function goPlaceOf(core: ShellCore) {
     const { activeId } = core;
     if (!activeId || halfOf(core.steps.stage) === half) return;
     const last = core.lastStep.current[activeId]?.[half];
-    core.steps.setStage(activeId, last || (half === "build" ? "pick"
+    core.steps.setStage(activeId, last || (isBuildHalf(half) ? firstStepOf(half)
       : resumeStage({ studio: core.projects.studio, pipeline: core.pipelines.activePipeline, buildOnly: false })));
   };
 }

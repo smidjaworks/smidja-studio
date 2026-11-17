@@ -556,6 +556,19 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Changed
 
+- **A frame set's frames have versions; edit, sheet and layers are places of their own
+  (2026-11-17, build places rethink canvas).** Every pick save, edit save and going back is the
+  set's next version (`versions/<set>/<n>/`, [ADR 0004](docs/adr/0004-frame-set-versions.md));
+  pick, pack, compose and the catalog read the current one, edit the one it works on. Going
+  back is a version on top (`POST /build/versions/{n}/current`). The *cutouts were made from
+  earlier picks* band and `stages.edit.cutouts` are gone; a set's footprint and the disk place
+  count `versions` instead of `picks`, and prune's `built-picks` is `built-versions` (older
+  versions). The rail's *compose* is three places, *edit* (pick again from its set menu),
+  *sheet* and *layers*; only generate keeps a stepper. A sheet is named: `GET /build/sheets`,
+  `POST /build/sheets/open` and `/build/sheets/new` start one from a set under a name of its
+  own. The sheet's animation editor has a row of each step's ms under *what plays*; shift-click
+  holds several at once.
+
 - **A character's looks are variations (2026-11-17, server side).** A look is now a variation: a
   character of its own (`variant_of` its base) sharing the base's role, directions and template
   (kept equal by the server), with its own name, portrait, items and animations. For each type

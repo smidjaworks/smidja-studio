@@ -90,8 +90,8 @@ def _owned(target: Target):
 
 
 def _built(target: Target, name: str) -> bool:
-    """Whether a sheet or an animation was made from the set: what it came to, so the picks
-    and cutouts on the way there are only a way to redo it."""
+    """Whether a sheet or an animation was made from the set: what it came to, so the older
+    versions and cutouts on the way there are only a way to redo it."""
     found = set_admin.outputs(target.output_root, name)
     return bool(found["sheets"] or found["animations"])
 
@@ -154,9 +154,24 @@ def thumbnails(target: Target) -> list[Candidate]:
     return [Candidate("thumbs", None, (folder,), set_admin.path_bytes(folder))]
 
 
-@rule("built-picks", "Picks of sets that were built", "Pick again to get them back.", "safe")
-def built_picks(target: Target) -> list[Candidate]:
-    return _stage_folder(target, "picks")
+@rule(
+    "built-versions",
+    "Older versions of sets that were built",
+    "The current version stays; going back to a cleared one is no longer possible.",
+    "safe",
+)
+def built_versions(target: Target) -> list[Candidate]:
+    found = []
+    for name in _owned(target):
+        if not _built(target, name):
+            continue
+        paths = (
+            *set_admin.older_versions(target.output_root, name),
+            *(p for p in [target.output_root / "picked" / name] if p.is_dir()),
+        )
+        if paths:
+            found.append(Candidate(name, name, paths, sum(set_admin.path_bytes(p) for p in paths)))
+    return found
 
 
 @rule(

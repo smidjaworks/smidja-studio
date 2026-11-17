@@ -1,0 +1,23 @@
+post:
+  tags:
+  - Sheets
+  summary: Open a sheet
+  description: Opens the set it is packed from; pack and animate then work on this sheet.
+  operationId: openSheet
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/build.yaml#/OpenBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/build.yaml#/SheetList
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

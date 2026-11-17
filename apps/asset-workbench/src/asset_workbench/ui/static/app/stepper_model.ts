@@ -64,7 +64,7 @@ export function blockedSteps(studio: Studio | null, pipeline: string | null): Se
 export function railBadges(studio: Studio | null, toReview: number): Record<string, Badge> {
   const waiting = (studio?.build?.sets || []).filter((set) => set.waits_for_pick);
   return {
-    ...(waiting.length ? { compose: { count: waiting.length, title: tn(waiting.length, "{n} frame set not picked yet", "{n} frame sets not picked yet") } } : {}),
+    ...(waiting.length ? { edit: { count: waiting.length, title: tn(waiting.length, "{n} frame set not picked yet", "{n} frame sets not picked yet") } } : {}),
     ...(toReview > 0 ? { assets: { count: toReview, title: tn(toReview, "{n} render to review", "{n} renders to review") } } : {}),
   };
 }

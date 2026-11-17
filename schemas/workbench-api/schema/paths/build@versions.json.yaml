@@ -1,0 +1,18 @@
+get:
+  tags:
+  - Versions
+  summary: The open set's versions
+  description: >-
+    Every version of the open frame set, newest first: v1 is the set's own frames, each pick
+    save, edit save and going back the next. Says which is the current one (what pick, pack,
+    compose and the catalog read) and which one edit works on.
+  operationId: getVersions
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/stages.yaml#/SetVersions
+    '409':
+      $ref: ../components/responses/errors.yaml#/StageConflict

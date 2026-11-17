@@ -9,7 +9,7 @@
 import { parseRoute, respellOld } from "../lib/route.js";
 import type { Route } from "../lib/route.js";
 import { TABS } from "../stages/catalog/state.js";
-import { STEP_NAMES } from "./steps.js";
+import { STEP_NAMES, firstStepOf, isBuildHalf } from "./steps.js";
 
 export type Start = {
   route: Route | null;
@@ -32,6 +32,6 @@ export function readStart(): Start {
   return {
     route,
     askedStage: asked && STEP_NAMES.includes(asked) ? asked : null,
-    hashStage: route?.stage || (route?.half === "build" ? "pick" : null),
+    hashStage: route?.stage || (route?.half && isBuildHalf(route.half) ? firstStepOf(route.half) : null),
   };
 }

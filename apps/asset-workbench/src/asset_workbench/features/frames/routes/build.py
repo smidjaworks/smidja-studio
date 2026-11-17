@@ -149,11 +149,12 @@ def state(
 
     ``stages`` is sprite-workbench's own workbench state for the open frame
     set (each stage's input folder and count, which is what its page takes as
-    ``stage``); without an open set it is null, and the page shows the way in.
+    ``stage``) and the set's versions; without an open set they are null, and the page shows
+    the way in.
     """
-    held = {"sets": studio.sets(), "active": studio.active_set}
+    held = {"sets": studio.sets(), "active": studio.active_set, "sheet": studio.active_sheet}
     if studio.active_set is None:
-        return {**held, "stages": None, "input": None}
+        return {**held, "stages": None, "input": None, "versions": None}
     # The first look at a set measures every frame, which is the long wait on a
     # big one; later looks find the bench held and report nothing.
     total = studio.unmeasured_frames()
@@ -164,7 +165,12 @@ def state(
         ).state()
     finally:
         job.done()
-    return {**held, "stages": workbench["stages"], "input": workbench["input"]}
+    return {
+        **held,
+        "stages": workbench["stages"],
+        "input": workbench["input"],
+        "versions": workbench["versions"],
+    }
 
 
 @router.get("/frames/sets")
@@ -285,6 +291,35 @@ def derive(body: DeriveBody, studio: Studio = Depends(get_studio)) -> dict:
 def open_set(body: OpenBody, studio: Studio = Depends(get_studio)) -> dict:
     studio.open_set(body.name)
     return {"sets": studio.sets(), "active": studio.active_set}
+
+
+class NewSheetBody(BaseModel):
+    name: str
+    set: str
+
+
+def _sheets_answer(studio: Studio) -> dict:
+    return {"sheets": studio.sheets(), "sheet": studio.active_sheet, "active": studio.active_set}
+
+
+@router.get("/sheets")
+def list_sheets(studio: Studio = Depends(get_studio)) -> dict:
+    """The game's sheets by name, each with the set it is packed from, and the one open."""
+    return _sheets_answer(studio)
+
+
+@router.post("/sheets/open")
+def open_sheet(body: OpenBody, studio: Studio = Depends(get_studio)) -> dict:
+    """Open a sheet: its set, packing under the sheet's name."""
+    studio.open_sheet(body.name)
+    return _sheets_answer(studio)
+
+
+@router.post("/sheets/new")
+def new_sheet(body: NewSheetBody, studio: Studio = Depends(get_studio)) -> dict:
+    """Start a sheet of its own name packed from a set, and open it."""
+    studio.new_sheet(body.name, body.set)
+    return _sheets_answer(studio)
 
 
 @router.post("/likeness")

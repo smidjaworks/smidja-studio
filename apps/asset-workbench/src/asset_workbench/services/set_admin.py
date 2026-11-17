@@ -32,7 +32,8 @@ def outputs(output_root: Path, name: str) -> dict[str, list[Path]]:
     Everything here goes with the set, so a new set of the same name starts with nothing."""
     root = Path(output_root)
     found = {
-        "picks": [root / "picked" / name],
+        # Every version after the set's own frames (and picks kept from before versions).
+        "versions": [root / "versions" / name, root / "picked" / name],
         "cutouts": [root / "cutouts" / name],
         "sheets": [root / "sheets" / f"{name}.png", root / "sheets" / f"{name}.json"],
         "animations": sorted((root / "anims").glob(f"{glob_escape(name)}.*"))
@@ -48,6 +49,25 @@ def outputs(output_root: Path, name: str) -> dict[str, list[Path]]:
         "pictures": [root / "pack" / f"{name}-pictures"],
     }
     return {kind: [p for p in paths if p.exists()] for kind, paths in found.items()}
+
+
+def older_versions(output_root: Path, name: str, *, keep_current: bool = True) -> list[Path]:
+    """The folders of the set's versions after its first: with ``keep_current``, not the current
+    one or the one edit works on (what a prune may clear away)."""
+    root = Path(output_root) / "versions" / name
+    try:
+        data = json.loads((root / "versions.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    if not isinstance(data, dict) or not isinstance(data.get("versions"), list):
+        return []
+    kept = {data.get("current"), data.get("edit_base")} if keep_current else set()
+    found = []
+    for row in data["versions"]:
+        n = row.get("n") if isinstance(row, dict) else None
+        if isinstance(n, int) and n != 1 and n not in kept and (root / str(n)).is_dir():
+            found.append(root / str(n))
+    return found
 
 
 def _files(paths: list[Path]) -> int:
@@ -92,7 +112,9 @@ def footprint(folder: Path, output_root: Path, name: str) -> dict:
     return {
         "name": name,
         "frames": frames,
-        "picks": _files(found["picks"]),
+        # Picks kept from before versions are one version, read in when the set is next opened.
+        "versions": len(older_versions(output_root, name, keep_current=False))
+        or int(_files([Path(output_root) / "picked" / name]) > 0),
         "cutouts": _files(found["cutouts"]),
         # Frames edit keeps hand work for, beside the cutouts (and gone with them).
         "hand_work": sum(kept_work.frames_kept(p) for p in found["cutouts"]),
@@ -126,7 +148,7 @@ def breakdown(folder: Path, output_root: Path, name: str) -> dict[str, int]:
         "frames": path_bytes(frameset.set_path(folder, name))
         if frameset.set_path(folder, name).exists()
         else 0,
-        "picks": sum(path_bytes(p) for p in found["picks"]),
+        "versions": sum(path_bytes(p) for p in found["versions"]),
         "cutouts": sum(path_bytes(p) for p in found["cutouts"]),
         # A sheet's added pictures count with the sheet, a composed scene with the animations.
         "sheets": sum(path_bytes(p) for p in [*found["sheets"], *found["pictures"]]),
@@ -220,6 +242,7 @@ def rename_moves(
     its atlas and engine files, the animations). ``others`` are the game's set names."""
     root = Path(output_root)
     pairs = [
+        (root / "versions" / name, root / "versions" / to),
         (root / "picked" / name, root / "picked" / to),
         (root / "cutouts" / name, root / "cutouts" / to),
         *(
@@ -260,7 +283,11 @@ def _rewrite_json(file: Path, names: dict[str, str], moves: list[tuple[Path, Pat
         held = json.loads(file.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return
-    changed = renamed_sets(held, names, repointer(file.parent, moves))
+    if file.name == "sheets.json" and isinstance(held, dict):
+        # The sheets named apart from their set (services/sheets.py): {sheet: set}.
+        changed: object = {k: names.get(v, v) if isinstance(v, str) else v for k, v in held.items()}
+    else:
+        changed = renamed_sets(held, names, repointer(file.parent, moves))
     if changed != held:
         write_atomic(file, json.dumps(changed, indent=2))
 

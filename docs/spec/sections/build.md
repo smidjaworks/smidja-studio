@@ -23,9 +23,6 @@ and mounts the step pages on whichever is open.
   - the **replace without asking** switch (remembered, `build.replace`), sent as an `X-Overwrite`
     header on every write the pages make. Off, a save that would overwrite is refused and comes back as a question
     (`ReplaceAsk`: keep the old one / replace);
-  - on edit and the sheet step, under the bar, *the cutouts were made from earlier picks*
-    (`cutouts_note.tsx`, a `WaitBand`) while `stages.edit.cutouts` is `behind`, with *cut out
-    again* (below, *Cutouts behind the picks*);
   - **+ import…** (a folder of images, a video, your renders) and **this set ▾** (character
     size…, on edit only; what the set can become, in the words and order its tile in the frame
     sets place has, `shared/set_make.tsx`: edit with a pipeline…, mirrored copy…, make moves…
@@ -67,33 +64,34 @@ and mounts the step pages on whichever is open.
 - A set is a **copy**; renders are never touched. Names are 1-64 of letters, digits, space,
   `.`, `-`, `_` (`frameset.clean_name`); reserved device names and staging suffixes are refused.
 - `mode` is `new` (refuse an existing name), `add` (append) or `replace` (swap the whole set;
-  the old one is kept until the new one is complete). Replacing a set also deletes its picks and
-  cutouts, because they address frames by position, and with the cutouts everything kept beside
+  the old one is kept until the new one is complete). Replacing a set also deletes its versions
+  and cutouts, because they address frames by position, and with the cutouts everything kept beside
   them: edit's hand work (`.edit/`), `anchors.json`, `.previous/`. So the page asks first
   (`shared/replace_set.tsx`, `useReplaceAsk`, in the import sheet, build sprites and the mirror
-  dialog): when the set has picks, cutouts or hand work, a `RemoveDialog` *replace <set>?* lists
-  them (picks, cutouts, frames with hand work in edit; the counts are the footprint route's,
+  dialog): when the set has versions, cutouts or hand work, a `RemoveDialog` *replace <set>?* lists
+  them (versions, cutouts, frames with hand work in edit; the counts are the footprint route's,
   `hand_work` being the frames `.edit/` keeps work for) and says that the saved sheet, its
   animations and scenes stay although they were made from the old frames. A set nothing was made
   of is replaced without a question. The server does not ask: a `replace` sent by anything else
   (a recipe, the API) replaces.
-- **Cutouts behind the picks.** What edit and pack read is decided in one place, from the disk
-  (`chain.stage_inputs`), when a set's stages are built and after every pick or edit save, so a
-  restart changes nothing. Edit reads the picks once there are any, else the set. Pack reads the
-  cutouts only while they are *current*: saved from the frames edit reads now. An edit save notes
-  those frames in `.edit/.state.json` (`frames`, a stamp of their names and sizes, not their
-  times); cutouts with no note (an earlier version's, the command line's) are current when their
-  names are the frames' names. Picks saved again with other frames (or frames added to a set with
-  no picks) leave the cutouts *behind*: pack, compose and a layer from the set read what edit
-  reads, the picks as they are, and `stages.edit.cutouts` says `behind` (`none` with no cutouts).
-  Nothing is deleted on the way: the old cutouts stay on disk until they are cut out again, and
-  the hand work stays whatever happens. *Cut out again* is edit's save with nothing sent and
-  overwrite on (edit's own save does the same): work on a frame still picked is laid on and goes
-  into its cutout; a frame newly picked has none and is cut out as it is; work on a frame no
-  longer picked stays in `.edit/` (edit's banner names it as not put back) and fits again when
-  the frame is picked again; cutouts of frames no longer picked go, a copy of the last save's in
-  `.previous/`; anchors are kept by frame name and stay. The same picks saved again leave the
-  cutouts current. Kept work with no cutouts saved yet is not cutouts: pack reads the picks.
+- **Versions** ([ADR 0004](../../adr/0004-frame-set-versions.md), sprite-workbench
+  `versions.py`). A set's frames have versions: v1 is the set's own folder, and every pick save,
+  edit save and going back is the next version, a folder `versions/<set>/<n>/` that is never
+  written again (`versions.json` beside them lists them and says which is `current` and which
+  one edit works on, `edit_base`). Pick, pack, compose, a layer from the set and the catalog read
+  the current version; edit reads `edit_base` and lays its kept hand work (`cutouts/<set>/.edit/`)
+  on it, writes its cutouts to `cutouts/<set>/`, and its save copies them in as the next version
+  (a real copy: edit writes over its cutouts in place). A pick save writes to the scratch
+  `versions/<set>/.pick/`, which is moved in, and edit works on it from then on. Going back to
+  version k is the next version (hard links of k's files); edit then works on what k was made on
+  when k was an edit save, else on the new version. A version can be forgotten (its folder goes)
+  but not v1, the current one or edit's; a prune of *older versions* clears the rest, and a
+  version whose folder is gone drops out of the list. A set from before versions is read in once
+  when its stages are first built: `picked/<set>` as v2, and `cutouts/<set>` as v3 while they
+  were saved from the frames edit read then (`work.cutouts_of`). Nothing is deleted on the way.
+  `GET /build/versions.json`, `POST /build/versions/{n}/current`, `DELETE /build/versions/{n}`.
+- **A sheet is named.** `Workbench(sheet=)` packs `sheets/<sheet>.png` (the set's own name by
+  default), never named after the version folder it reads.
 - Remove background, resize, normalise, mirror and duplicate **never edit in place**. Each makes
   a new linked set, opens it, and leaves the source as the way back (`Studio.derive`). Names
   come from `frameset.free_name(<source>-<suffix>)`: `nobg`, `art` / `64` / `64x48`, `h<height>`.
@@ -121,7 +119,7 @@ and mounts the step pages on whichever is open.
   picture as its start frame (the catalog's missing directions make their clips this way).
 - A set that is only a folder of frames (an "external" set) has no manifest: it can be mirrored
   but not duplicated or removed.
-- Deleting a set removes its `picked/`, `cutouts/`, `sheets/<name>.*` and `anims/<name>.*`;
+- Deleting a set removes its `versions/`, `picked/`, `cutouts/`, `sheets/<name>.*` and `anims/<name>.*`;
   sets made from it keep their own frames.
 - Every made set is recorded in the lineage store, so item history can walk back through it.
 - A step's page is imported the first time it opens (`build_host.tsx`, `PAGES`); a session that only
@@ -142,7 +140,7 @@ and mounts the step pages on whichever is open.
 
 ## State
 - Sets: `<project>/frames/<name>/` with `frame_000.png ...` and `frameset.json`.
-- Stage outputs under the project's output root: `picked/<name>/`, `cutouts/<name>/`,
+- Stage outputs under the project's output root: `versions/<name>/` (`versions.json`, `<n>/`), `cutouts/<name>/`,
   `sheets/<name>.png` + `.json`, `anims/<name>.<ext>`. All gitignored.
 - The open set (`Studio.active_set`) and each set's built stages (`Studio._benches`, one
   sprite-workbench `Workbench` per set, measuring every frame on first use).
@@ -151,13 +149,14 @@ and mounts the step pages on whichever is open.
   its log, library entry and catalog slots are that game's, even when another game was opened
   meanwhile (a recipe's pack); a game closed meanwhile answers `project.none_open`. A slot names
   the library copy of the sheet only when that copy's atlas `source.dir` is this set's frames,
-  picks or cutouts.
+  one of its versions or its cutouts.
 
 ## Routes
 `features/frames/routes/build.py`, prefix `/build`: `state.json`, `frames/{sets,newer,build,import,mirror,
 duplicate,footprint,open,derive}`, `DELETE frames/sets/{name}`, `likeness`;
 `features/frames/routes/recolour.py`, prefix `/build/recolour` (see [edit](edit.md#routes)). The step routes
-(`/build/pick/*`, `/build/edit/*`, `/build/pack/*`, `/build/animate/*`, `/build/compose/*`) are
+(`/build/pick/*`, `/build/edit/*`, `/build/pack/*`, `/build/animate/*`, `/build/compose/*`,
+`/build/versions*`) are
 sprite-workbench's own routers mounted whole under the prefix. Contract: `schemas/workbench-api/schema/`.
 
 ## Code map
@@ -172,10 +171,10 @@ sprite-workbench's own routers mounted whole under the prefix. Contract: `schema
   `stage_keys.ts`), `static/build.css`, `features/frames/routes/build_ui.py` (the scoped stylesheet), `features/frames/build_flow.py` (`BuildFlow`: what a save records), `features/frames/layers.py` (the sets a layer may come from), `features/make/render_jobs.py` (the `edit` render), `static/shared/removeset.tsx`, `services/set_admin.py` (footprint and removal)
 - `studio.py` (sets, derive, bench), `frameset.py` (the on-disk format), `lineage.py`
 - `libs/sprite-workbench/src/sprite_workbench/chain.py` (`Workbench`: what each stage reads;
-  `stage_inputs`, which `features/frames/layers.py` asks too), `work.py` (`cutouts_of`)
-- `static/stages/build/cutouts_note.tsx`, `static/shared/replace_set.tsx`
+  `current_frames`, which `features/frames/layers.py` asks too), `versions.py`, `work.py`
+- `static/shared/replace_set.tsx`
 - Tests: `tests/frames/`, `tests/make/test_frame_edit.py`, `tests/e2e/frames/`
-  (`test_mirror_set.py`, `test_remove_set.py`, `test_frame_edit.py`, `test_cutouts_behind.py`,
+  (`test_mirror_set.py`, `test_remove_set.py`, `test_frame_edit.py`,
   `test_replace_set.py`), `libs/sprite-workbench/tests/test_chain.py`.
 
 ## Decisions and open

@@ -2,8 +2,8 @@
 
 sprite-workbench's compose stage names a set and asks where its finished frames are, and where its
 saved sheet is (whose animations a layer may play); this answers for the open project. A set's
-finished frames are the cutouts when they were made from its picks as they are now, else its
-picks, else the set itself: `stage_inputs`, which is where `Workbench` aims the pack stage too.
+finished frames are its current version (`current_frames`), which is where `Workbench` aims the
+pack stage too.
 No bench is built for it: that measures every frame, and a layer only needs to read them.
 """
 
@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from sprite_workbench.chain import stage_inputs
+from sprite_workbench.chain import current_frames
 from sprite_workbench.web.errors import Missing
 
 from ...studio import Studio
@@ -27,12 +27,12 @@ class StudioLayers:
 
     def folder(self, name: str) -> Path:
         source = self._studio._folder_of(name)  # KeyError when there is no such set
-        return stage_inputs(source, self._studio.output_root_of(name)).pack
+        return current_frames(source, self._studio.output_root_of(name))
 
     def sheet(self, name: str) -> Path:
-        """The set's saved sheet, named as `Workbench` names it: after the folder pack reads.
+        """The set's own saved sheet, named as `Workbench` names it: after the set.
         KeyError when it has none, so its animations are not offered."""
-        sheet = self._studio.output_root_of(name) / "sheets" / f"{self.folder(name).name}.png"
+        sheet = self._studio.output_root_of(name) / "sheets" / f"{name}.png"
         if not (sheet.is_file() and sheet.with_suffix(".json").is_file()):
             raise Missing("sheet.missing", "frame set {name} has no saved sheet", name=name)
         return sheet

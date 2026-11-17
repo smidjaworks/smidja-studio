@@ -41,7 +41,7 @@ export const duplicateRow = (set: string | null, external: boolean) =>
   ({ id: "duplicate", label: t("duplicate"), desc: external ? t("import the folder first") : t("{set}-copy, the same frames", { set }), disabled: external });
 // "rename set…" (canvas 2026-11-16, NA): the set bar's "this set ▾" and a set's tile say it alike.
 export const renameRow = (external: boolean) =>
-  ({ id: "rename", label: t("rename set…"), desc: external ? t("a folder of yours; it keeps its name") : t("its frames, picks, cutouts, sheet and catalog links move with it"), disabled: external });
+  ({ id: "rename", label: t("rename set…"), desc: external ? t("a folder of yours; it keeps its name") : t("its frames, versions, cutouts, sheet and catalog links move with it"), disabled: external });
 const assignRow = () =>
   ({ id: "assign", label: t("assign to catalog…"), desc: t("this set's saved sheet as a character's anim type") });
 // None while the catalog is off: a hand-off into a place that is not there is not offered.

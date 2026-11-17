@@ -117,13 +117,15 @@ const aliases = (): Record<string, string> =>
   Object.fromEntries(navItems().flatMap((item) => (item.aliases || []).map((alias) => [segmentOf(alias), item.id])));
 const pathOf = (): Record<string, string> => Object.fromEntries(navItems().map((item) => [item.id, item.path]));
 
-// The project's two places, by the half of the chain they hold, and back ("workflow" is the old
-// view that held both).
+// The project's places, by the half of the chain they hold, and back ("workflow" is the old
+// view that held both; "compose" the old one place of every frames step, which opens on edit
+// unless its step says another).
 const viewOfHalf = (): Record<string, string> =>
   Object.fromEntries(navItems().filter((item) => item.half).map((item) => [item.half, segmentOf(item.path)]));
 const halfOfView = (): Record<string, string | null> => ({
   ...Object.fromEntries(Object.entries(viewOfHalf()).map(([half, view]) => [view, half])),
   workflow: null,
+  compose: "edit",
 });
 // A step whose name in the address is not its id (the stepper's name for it), and back.
 const SEGMENT_OF_STEP: Record<string, string> = { generate: "render", compose: "scene" };

@@ -1,0 +1,17 @@
+get:
+  tags:
+  - Sheets
+  summary: The game's sheets
+  description: >-
+    Every sprite sheet of the game by name, packed or only started, each with the set it is
+    packed from and the sets on it.
+  operationId: listSheets
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/build.yaml#/SheetList
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

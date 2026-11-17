@@ -373,13 +373,13 @@ def test_normalising_makes_a_new_set_at_one_character_height_and_leaves_the_open
     )
 
 
-def test_replacing_a_set_drops_the_picks_and_cutouts_of_the_old_one(workbench):
+def test_replacing_a_set_drops_the_versions_and_cutouts_of_the_old_one(workbench):
     ids = [image["id"] for image in render(workbench)[:3]]
     post_json(workbench.base, "/build/frames/build", {"render_ids": ids, "name": "deer-walk"})
     assert post_json(workbench.base, "/build/pick/save", {"indices": [0, 1]})[0] == 200
     assert post_json(workbench.base, "/build/edit/save", {"frames": {}})[0] == 200
     out = workbench.project / "out"
-    assert (out / "picked" / "deer-walk").is_dir() and (out / "cutouts" / "deer-walk").is_dir()
+    assert (out / "versions" / "deer-walk").is_dir() and (out / "cutouts" / "deer-walk").is_dir()
 
     status, _ = post_json(
         workbench.base,
@@ -389,7 +389,8 @@ def test_replacing_a_set_drops_the_picks_and_cutouts_of_the_old_one(workbench):
 
     assert status == 200
     assert (
-        not (out / "picked" / "deer-walk").exists() and not (out / "cutouts" / "deer-walk").exists()
+        not (out / "versions" / "deer-walk").exists()
+        and not (out / "cutouts" / "deer-walk").exists()
     )
     assert get_json(workbench.base, "/build/pick/frames.json")["count"] == 2
 
@@ -463,7 +464,7 @@ def test_removing_a_set_deletes_its_frames_and_what_the_stages_built_from_them(w
     found = get_json(workbench.base, "/build/frames/footprint?name=deer-walk")
     assert (
         found["frames"],
-        found["picks"],
+        found["versions"],
         found["cutouts"],
         found["sheets"],
         found["animations"],
@@ -476,7 +477,8 @@ def test_removing_a_set_deletes_its_frames_and_what_the_stages_built_from_them(w
     assert [s["name"] for s in removed["sets"]] == ["other"]
     assert not (workbench.project / "frames" / "deer-walk").exists()
     assert (
-        not (out / "picked" / "deer-walk").exists() and not (out / "cutouts" / "deer-walk").exists()
+        not (out / "versions" / "deer-walk").exists()
+        and not (out / "cutouts" / "deer-walk").exists()
     )
     assert not (out / "sheets" / "deer-walk.png").exists()
     assert not list((out / "anims").glob("deer-walk.*"))
@@ -513,7 +515,11 @@ def test_removing_the_last_set_leaves_none_open_and_an_unknown_one_is_a_404(work
     status, removed = post_json(workbench.base, "/build/frames/sets/deer-walk", {}, method="DELETE")
 
     assert status == 200 and removed["active"] is None and removed["sets"] == []
-    assert get_json(workbench.base, "/state.json")["build"] == {"sets": [], "active": None}
+    assert get_json(workbench.base, "/state.json")["build"] == {
+        "sets": [],
+        "active": None,
+        "sheet": None,
+    }
     assert not list((workbench.project / "frames").glob("deer-walk*"))
 
 
@@ -559,39 +565,30 @@ def _stages(workbench) -> dict:
     return get_json(workbench.base, "/build/state.json")["stages"]
 
 
-def test_picks_saved_again_leave_the_cutouts_behind_however_the_stages_are_built(workbench):
-    """Cutouts of earlier picks were packed again once the set's stages were built anew (a
-    restart, frames added): the sheet's frames depended on which had happened."""
+def test_every_save_is_a_version_and_going_back_is_one_too(workbench):
+    """Picks, an edit save and picks again are versions 2 to 4; the stages read the current one
+    however they are built (a restart, frames added), and going back is a version on top."""
     ids = [image["id"] for image in render(workbench)[:4]]
     post_json(workbench.base, "/build/frames/build", {"render_ids": ids[:3], "name": "deer-walk"})
     assert post_json(workbench.base, "/build/pick/save", {"indices": [0, 1]})[0] == 200
     assert post_json(workbench.base, "/build/edit/save", {"frames": {}})[0] == 200
-    cut = _stages(workbench)
-    assert cut["edit"]["cutouts"] == "current"
-    assert Path(cut["pack"]["input"]).parent.name == "cutouts"
-
-    overwrite = {"X-Overwrite": "1"}
-    again = post_json(workbench.base, "/build/pick/save", {"indices": [1, 2]}, headers=overwrite)
-    assert again[0] == 200
-    live = _stages(workbench)
-    assert live["edit"]["cutouts"] == "behind"
-    assert live["pack"]["input"] == live["edit"]["input"]
-    assert Path(live["pack"]["input"]).parent.name == "picked"
+    assert post_json(workbench.base, "/build/pick/save", {"indices": [1]})[0] == 200
+    versions = workbench.project / "out" / "versions" / "deer-walk"
+    state = get_json(workbench.base, "/build/state.json")
+    assert state["versions"]["current"] == 4
+    assert [v["by"] for v in state["versions"]["versions"]] == ["pick", "edit", "pick", "import"]
+    assert state["stages"]["pack"]["input"] == str(versions / "4")
+    assert state["stages"]["pack"]["count"] == 1
 
     # A frame added to the set drops the stages held for it: they are built from the disk again.
     added = {"render_ids": ids[3:], "name": "deer-walk", "mode": "add"}
     assert post_json(workbench.base, "/build/frames/build", added)[0] == 200
-    rebuilt = _stages(workbench)
-    assert rebuilt["edit"]["cutouts"] == "behind"
-    assert rebuilt["pack"]["input"] == live["pack"]["input"]
-    assert rebuilt["pack"]["count"] == 2
+    assert _stages(workbench)["pack"]["input"] == str(versions / "4")
 
-    assert (
-        post_json(workbench.base, "/build/edit/save", {"frames": {}}, headers=overwrite)[0] == 200
-    )
-    after = _stages(workbench)
-    assert after["edit"]["cutouts"] == "current"
-    assert Path(after["pack"]["input"]).parent.name == "cutouts" and after["pack"]["count"] == 2
+    status, back = post_json(workbench.base, "/build/versions/3/current", {})
+    assert status == 200 and back["current"] == 5 and back["made"]["what"] == "back to v3"
+    assert _stages(workbench)["pack"]["count"] == 2
+    assert _stages(workbench)["edit"]["input"] == str(versions / "2")
 
 
 def test_the_footprint_counts_the_frames_edit_keeps_hand_work_for(workbench):
@@ -604,7 +601,7 @@ def test_the_footprint_counts_the_frames_edit_keeps_hand_work_for(workbench):
     post_json(workbench.base, "/build/frames/build", {"render_ids": ids, "name": "deer-walk"})
     assert get_json(workbench.base, "/build/frames/footprint?name=deer-walk")["hand_work"] == 0
     assert post_json(workbench.base, "/build/pick/save", {"indices": [0, 1]})[0] == 200
-    picked = sorted((workbench.project / "out" / "picked" / "deer-walk").glob("*.png"))
+    picked = sorted((workbench.project / "out" / "versions" / "deer-walk" / "2").glob("*.png"))
     with Image.open(picked[0]) as frame:
         mask = Image.new("RGBA", frame.size, (255, 255, 255, 255))
     held = io.BytesIO()
@@ -615,4 +612,4 @@ def test_the_footprint_counts_the_frames_edit_keeps_hand_work_for(workbench):
 
     assert kept[0] == 200, kept
     found = get_json(workbench.base, "/build/frames/footprint?name=deer-walk")
-    assert (found["picks"], found["cutouts"], found["hand_work"]) == (2, 0, 1)
+    assert (found["versions"], found["cutouts"], found["hand_work"]) == (1, 0, 1)

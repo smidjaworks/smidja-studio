@@ -57,7 +57,7 @@ def test_each_rule_finds_only_what_can_be_made_again(tmp_path):
     assert found(target(folder)) == {
         "compose-cache": {"gone": None, "walk": "walk"},
         "thumbnails": {},
-        "built-picks": {"walk": "walk"},
+        "built-versions": {"walk": "walk"},
         "built-cutouts": {"walk": "walk"},
         "source-sets": {"raw": "raw"},
         "board-pictures": {},
@@ -79,7 +79,7 @@ def test_cutouts_holding_hand_work_or_hand_placed_points_are_not_offered(tmp_pat
     rules = found(target(folder))
 
     assert rules["built-cutouts"] == {}
-    assert rules["built-picks"] == {"walk": "walk"}
+    assert rules["built-versions"] == {"walk": "walk"}
 
 
 def test_the_kept_thumbnails_are_offered_whole_and_safe(tmp_path):
@@ -109,7 +109,7 @@ def test_what_a_prune_could_free_is_told_per_set(tmp_path):
     assert sorted(by_set) == ["raw", "walk"]
     assert [(r["rule"], r["risk"]) for r in by_set["walk"]] == [
         ("compose-cache", "safe"),
-        ("built-picks", "safe"),
+        ("built-versions", "safe"),
         ("built-cutouts", "costly"),
     ]
     assert all(r["bytes"] > 0 for rows in by_set.values() for r in rows)
@@ -125,7 +125,7 @@ def test_a_prune_deletes_the_keys_asked_for_and_leaves_a_key_no_rule_finds(tmp_p
     assert not (out / "compose" / "gone-drawn").exists()
     assert (out / "compose" / "walk-drawn").is_dir()
 
-    prune.prune(target(folder), "built-picks", ["walk", "run"], remove_set=pytest.fail)
+    prune.prune(target(folder), "built-versions", ["walk", "run"], remove_set=pytest.fail)
     assert not (out / "picked" / "walk").exists() and (out / "picked" / "run").is_dir()
     assert (out / "cutouts" / "walk").is_dir() and (out / "sheets" / "walk.png").is_file()
 
@@ -165,7 +165,7 @@ def test_a_rule_is_registered_once_with_a_known_risk(monkeypatch):
     monkeypatch.setattr(prune, "RULES", list(prune.RULES))
 
     with pytest.raises(ValueError, match="already registered"):
-        prune.rule("built-picks", "again", "", "safe")
+        prune.rule("built-versions", "again", "", "safe")
     with pytest.raises(ValueError, match="risk"):
         prune.rule("new", "new", "", "risky")
     with pytest.raises(KeyError):
@@ -201,13 +201,13 @@ def test_the_overview_sizes_each_set_and_counts_loose_caches_as_the_projects(
     assert sorted(sets) == ["raw", "raw-copy", "run", "walk"]
     assert sets["raw-copy"]["from"] == "raw"
     walk = sets["walk"]["kinds"]
-    assert walk["frames"] and walk["picks"] and walk["cutouts"] and walk["sheets"]
+    assert walk["frames"] and walk["versions"] and walk["cutouts"] and walk["sheets"]
     # What compose drew of the set is the set's, counted with its animations: it goes with it.
     assert walk["animations"] == (folder_out / "compose" / "walk-drawn" / "f0.png").stat().st_size
     assert sum(walk.values()) == sets["walk"]["bytes"]
     assert {r["rule"] for r in sets["walk"]["prunable"]} == {
         "compose-cache",
-        "built-picks",
+        "built-versions",
         "built-cutouts",
     }
     assert sets["run"]["prunable"] == []
@@ -221,9 +221,9 @@ def test_the_plan_lists_only_rules_that_found_something(bare_workbench, tmp_path
     plan = get_json(bare_workbench.base, "/disk/prune-plan")
 
     rows = {r["id"]: r for r in plan["rules"]}
-    assert sorted(rows) == ["built-cutouts", "built-picks", "compose-cache", "source-sets"]
+    assert sorted(rows) == ["built-cutouts", "built-versions", "compose-cache", "source-sets"]
     assert rows["compose-cache"]["count"] == 2
-    assert {(i["project"], i["key"]) for i in rows["built-picks"]["items"]} == {
+    assert {(i["project"], i["key"]) for i in rows["built-versions"]["items"]} == {
         (str(Path(folder)), "walk")
     }
 
@@ -237,10 +237,10 @@ def test_a_prune_deletes_only_what_a_rule_finds_and_logs_one_event(bare_workbenc
         "/disk/prune",
         {
             "items": [
-                {"project": folder, "rule": "built-picks", "key": "walk"},
+                {"project": folder, "rule": "built-versions", "key": "walk"},
                 {
                     "project": folder,
-                    "rule": "built-picks",
+                    "rule": "built-versions",
                     "key": "run",
                 },  # not built: no rule finds it
                 {"project": folder, "rule": "compose-cache", "key": "gone"},
@@ -250,7 +250,7 @@ def test_a_prune_deletes_only_what_a_rule_finds_and_logs_one_event(bare_workbenc
 
     assert status == 200
     assert sorted((p["rule"], p["key"]) for p in answer["pruned"]) == [
-        ("built-picks", "walk"),
+        ("built-versions", "walk"),
         ("compose-cache", "gone"),
     ]
     assert answer["freed"] == sum(p["bytes"] for p in answer["pruned"]) > 0
@@ -258,7 +258,7 @@ def test_a_prune_deletes_only_what_a_rule_finds_and_logs_one_event(bare_workbenc
     assert (out / "picked" / "run").is_dir() and (out / "cutouts" / "walk").is_dir()
     event = get_json(bare_workbench.base, "/events.json")["events"][0]
     assert event["kind"] == "pruned"
-    assert set(event["rules"]) == {"built-picks", "compose-cache"}
+    assert set(event["rules"]) == {"built-versions", "compose-cache"}
     assert event["freed"] == answer["freed"]
 
 
@@ -292,7 +292,7 @@ def test_a_prune_that_finds_nothing_logs_nothing(bare_workbench, tmp_path):
     status, answer = post_json(
         bare_workbench.base,
         "/disk/prune",
-        {"items": [{"project": folder, "rule": "built-picks", "key": "run"}]},
+        {"items": [{"project": folder, "rule": "built-versions", "key": "run"}]},
     )
 
     assert status == 200 and answer == {"freed": 0, "pruned": []}

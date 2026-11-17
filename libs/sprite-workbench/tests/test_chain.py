@@ -60,6 +60,19 @@ def test_a_sheet_of_its_own_name_is_packed_under_that_name(frames, tmp_path):
     assert workbench.state()["sheet"] == "hero"
 
 
+def test_a_workbench_moves_to_another_sheet_and_back(frames, tmp_path):
+    root = tmp_path / "out"
+    workbench = Workbench(frames, output_root=root)
+    workbench.pack.save({"columns": 3}, workbench.sheet_output())
+
+    workbench.use_sheet("hero")
+
+    assert workbench.sheet_output() == root / "sheets" / "hero.png"
+    assert workbench.animate is None
+    workbench.use_sheet(None)
+    assert workbench.animate is not None and workbench.animate.count == 9
+
+
 def test_picks_left_by_an_earlier_run_are_the_second_version(frames, tmp_path):
     root = tmp_path / "out"
     picked = root / "picked" / "capture"

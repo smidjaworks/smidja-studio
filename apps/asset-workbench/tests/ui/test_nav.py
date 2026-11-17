@@ -43,7 +43,9 @@ def test_headings_name_runs_in_the_rails_order():
         "board",
         "recipes",
         "generate",
-        "compose",
+        "edit",
+        "sheet",
+        "layers",
         "assets",
         "framesets",
         "prompts",
@@ -77,7 +79,12 @@ def test_paths_are_hashes_of_one_part_or_a_project_view():
 
 
 def test_each_half_of_the_chain_has_one_place():
-    assert sorted(item["half"] for item in items() if "half" in item) == ["build", "make"]
+    assert sorted(item["half"] for item in items() if "half" in item) == [
+        "edit",
+        "layers",
+        "make",
+        "sheet",
+    ]
 
 
 def test_every_icon_is_one_icons_js_has():

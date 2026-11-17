@@ -34,7 +34,7 @@ export default {
   "prune {size}…": "pročistit {size}…",
   "prune…": "pročistit…",
   "source / set": "zdroj / sada",
-  "The game's frames, picks, cutouts and sheets show here with the room they take.": "Snímky, výběry, výřezy a listy hry se tu ukážou i s místem, které zabírají.",
+  "The game's frames, versions, cutouts and sheets show here with the room they take.": "Snímky, verze, výřezy a listy hry se tu ukážou i s místem, které zabírají.",
   "total": "celkem",
   "Up to {size} can be made again. Sets other sets were made from are listed, never ticked for you.": "Až {size} se dá vytvořit znovu. Sady, ze kterých vznikly jiné sady, jsou uvedené, ale nikdy se samy nezaškrtnou.",
   "what this game takes, and what can be made again": "co tato hra zabírá a co se dá vytvořit znovu",

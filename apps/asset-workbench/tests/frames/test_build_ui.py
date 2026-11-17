@@ -18,7 +18,14 @@ def post_with(workbench, path, payload, headers):
 def test_build_state_has_no_stages_until_a_set_is_open(workbench):
     state = get_json(workbench.base, "/build/state.json")
 
-    assert state == {"sets": [], "active": None, "stages": None, "input": None}
+    assert state == {
+        "sets": [],
+        "active": None,
+        "sheet": None,
+        "stages": None,
+        "input": None,
+        "versions": None,
+    }
 
 
 def test_build_state_carries_what_the_stage_pages_take(workbench):
@@ -58,14 +65,17 @@ def test_a_resave_is_refused_in_this_apps_words_until_replace_is_switched_on(wor
     assert status == 200
 
 
-def test_the_overwrite_header_covers_every_stage(workbench):
+def test_the_overwrite_header_covers_every_stage_but_pick(workbench):
+    """A pick save is a version of its own, never over another: only the stages that write over
+    their output ask."""
     post_json(
         workbench.base,
         "/build/frames/build",
         {"render_ids": render_ids(workbench), "name": "deer-walk"},
     )
+    assert post_json(workbench.base, "/build/pick/save", {"indices": [0, 1]})[0] == 200
+    assert post_json(workbench.base, "/build/pick/save", {"indices": [0]})[0] == 200
     saves = [
-        ("/build/pick/save", {"indices": [0, 1]}),
         ("/build/edit/save", {"frames": {}}),
         ("/build/pack/save", {"mode": "grid"}),
         # An animation is stored in the sheet's atlas, always; its preview file is a save of its own.

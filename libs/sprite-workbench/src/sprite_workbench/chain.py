@@ -125,6 +125,9 @@ class Workbench:
         self.versions = versions_of(self.folder, self.output_root, recursive=recursive, sort=sort)
         self._pick: PickStage | None = None
         self._aim(edit=True)
+        # Pick measures every frame of the current version when it is made: made now, so the
+        # first look at a set is the one wait (on_progress hears it), not the pick page's.
+        _ = self.pick
         self._animate: SheetStage | None = None
         self._sheet_lock = threading.Lock()
         self.note_saved_sheet()
@@ -170,6 +173,16 @@ class Workbench:
             )
             self._pick = held
         return held
+
+    def use_sheet(self, sheet: str | None) -> None:
+        """Pack and animate the sheet named ``sheet`` (the set's own name when None): the set
+        opened from another sheet it is on, or a new sheet started from it."""
+        name = sheet or self.name
+        if name == self.sheet_name:
+            return
+        self.sheet_name = name
+        self._aim(edit=False)
+        self.note_saved_sheet()
 
     def cutouts_folder(self) -> Path:
         """Edit's output and its kept hand work."""

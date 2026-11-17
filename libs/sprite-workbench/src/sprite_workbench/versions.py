@@ -82,7 +82,11 @@ class Versions:
     def _data(self) -> dict:
         data = self._read()
         if data is None:
-            data = self._first()
+            return self._first()
+        # A version whose folder was cleared away (a prune) is gone from the list too.
+        data["versions"] = [
+            v for v in data["versions"] if int(v["n"]) == 1 or (self.root / str(v["n"])).is_dir()
+        ]
         return data
 
     def _first(self) -> dict:

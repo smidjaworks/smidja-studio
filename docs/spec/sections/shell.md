@@ -19,9 +19,11 @@ another branch.
   opens that project and keeps the place shown.
 - **Places rail** down the left edge (`panels/places.ts`), in three named runs. *make*: first the
   *board*, the game's ideas ([board](board.md)), *recipes*, a board planned into tool-call steps
-  ([recipes](recipes.md); off until turned on), then *generate* and *compose* (the open
-  project's steps, one half each; compose carries a count of the frame sets no pick was saved for,
-  read from the latest events). *kept*, what is visited most first: its *assets* (every render
+  ([recipes](recipes.md); off until turned on), then *generate* (the open project's make
+  steps), and the frames' three places (build places rethink canvas 2026-11-17): *edit* (a set's
+  frames by hand, pick again from its set menu; it carries a count of the frame sets no pick was
+  saved for, read from the latest events), *sheet* (pack and the sheet's animations) and *layers*
+  (sets laid over each other). *kept*, what is visited most first: its *assets* (every render
   waiting for review and everything kept, with a count of what waits; [assets](assets.md)), the
   game's *frame sets* from every source ([frame sets](framesets.md)), its saved *prompts* (what
   generate renders). *plan*: the *catalog* of what the game needs, the *levels* its
@@ -60,9 +62,10 @@ another branch.
   project, each its own pipeline and prompts; the pipeline, prompts and render steps are the active
   tab's, and switching tabs draws them again for it (see [generate](generate.md), Tabs). The strip
   is the shared `TabStrip` (`ui/tab_strip.tsx`), which the board's boards use too ([board](board.md)).
-- **Stepper** joined by hairlines, the half of the place shown: generate's (pipeline, prompts, render)
-  or compose's (pick, edit, sheet, scene; the sheet step is pack and names the sheet's
-  animations, see [animate](animate.md)). Each place numbers from 1. A step's id stays what the
+- **Stepper** joined by hairlines, on generate only: pipeline, prompts, render. Edit, sheet and
+  layers have none: each opens one set (its set bar), on its own step (edit's `edit`, with `pick`
+  reached by *this set › pick again…*; sheet's `pack`, which names the sheet's animations, see
+  [animate](animate.md); layers' `compose`). Each place numbers from 1. A step's id stays what the
   server and the stages call it (`generate`, `compose`); "render" and "scene" are its name, so no
   place holds a step of its own name. Generate ends on a dashed **review N in assets →** button
   (*on to assets* once nothing waits), which opens the assets on what waits; going on to compose
@@ -70,8 +73,8 @@ another branch.
   server says so (`waits_for_pick` on each of `build.sets`, `Studio._waits_for_pick`): one built from
   renders, a video or a folder, with no picks saved and nothing cut out or packed from it. A set
   made from another (mirror, copy, resize, remove background, an edit) and a footage folder never
-  wait; the compose place's badge counts the same sets. Generate and compose each come back
-  to the step they were last on (compose starts on pick). The current step is filled, one that has left evidence is ticked,
+  wait; the edit place's badge counts the same sets. Each place comes back to the step it was
+  last on (a frames place starts on its own step). The current step is filled, one that has left evidence is ticked,
   one that cannot be visited yet is disabled with a reason, one needing attention shows `!`.
   A project opens on its first unfinished step (`resumeStage`): generate if anything was rendered
   or a pipeline and prompts exist, prompts if a pipeline is chosen, else pipeline;
@@ -569,7 +572,8 @@ another branch.
   `/projects/remove` and `/quit`. Reads are not checked: until its next write or list read, a
   window left behind draws the open game's answers under the old game's tab.
 - **The address** is the route: `#/projects[/<id>]/generate[/<step>]` and
-  `#/projects[/<id>]/compose[/<step>]` with a step's name (`render`, `scene`), `#/catalog[/<tab>]`,
+  `#/projects[/<id>]/{edit,sheet,layers}[/<step>]` with a step's name (`render`, `scene`; the
+  old `compose` view still opens, on edit unless its step says another), `#/catalog[/<tab>]`,
   `#/assets`, `#/prompts`, `#/framesets[?project=<id>]`, `#/board`, `#/game[?tab=<tab>]` (the old
   `#/disk` lands on its first tab), `#/levels[?level=<area id>]`, then `?key=value` for what a page keeps (the assets' state, search,
   sort and open `?item=`; `?edit=<id>` is the edit page of that picture, pushed so Back returns

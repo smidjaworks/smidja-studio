@@ -38,16 +38,42 @@
     }
   },
   {
-    "id": "compose",
-    "feature": "compose",
-    "label": "compose",
-    "icon": "layers",
-    "path": "#/projects/compose",
-    "half": "build",
+    "id": "edit",
+    "feature": "edit",
+    "label": "edit",
+    "icon": "brush",
+    "path": "#/projects/edit",
+    "half": "edit",
     "group": "flow",
-    "title": "the open game's frame sets: pick, edit, sheet and scene",
+    "title": "a frame set's frames by hand: cut out, paint, resize; every save a version",
     "guide": {
-      "page": "app-build"
+      "page": "app-edit"
+    }
+  },
+  {
+    "id": "sheet",
+    "feature": "sheet",
+    "label": "sheet",
+    "icon": "columns",
+    "path": "#/projects/sheet",
+    "half": "sheet",
+    "group": "flow",
+    "title": "a sprite sheet of frame sets, and the animations it carries",
+    "guide": {
+      "page": "app-pack"
+    }
+  },
+  {
+    "id": "layers",
+    "feature": "layers",
+    "label": "layers",
+    "icon": "layers",
+    "path": "#/projects/layers",
+    "half": "layers",
+    "group": "flow",
+    "title": "frame sets laid over each other, made into a new set",
+    "guide": {
+      "page": "app-compose"
     }
   },
   {
