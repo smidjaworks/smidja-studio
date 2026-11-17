@@ -178,7 +178,7 @@ export function LevelExportDialog({ areaId, level, onExport, onClose }: LevelExp
         <ExportFiles plan={plan} problem={problem} words={words} conflicts={conflicts} onConflicts={setConflicts} refused={refused} />
       </div>
       <div class="dialog-footer">
-        <span class="hint game-foot">{words.foot}</span>
+        <span class="hint grow">{words.foot}</span>
         <button type="button" class="btn text" onClick={onClose}>{t("cancel")}</button>
         <button type="button" class="btn filled" disabled={isBusy || !plan || writes === 0} onClick={go}>
           {plan && writes === 0 ? t("nothing to write") : tn(writes, "export {n} file", "export {n} files")}</button>

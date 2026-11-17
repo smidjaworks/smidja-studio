@@ -87,7 +87,7 @@ function TagLine({ row, others, canMerge, quickMerge, apart, onMergeGroup, onKee
       <button type="button" class="btn text small" onClick={() => onAsk("rename")}>{t("rename…")}</button>
       {canMerge && <button type="button" class="btn text small" onClick={() => onAsk("merge")}>{t("merge into…")}</button>}
       {row.assets > 0 && <a class="btn text small" href={assetsHref(row.tag)}>{t("show in assets →")}</a>}
-      <button type="button" class="btn text small danger-text" onClick={() => onAsk("remove")}>{t("remove…")}</button>
+      <button type="button" class="btn text small danger" onClick={() => onAsk("remove")}>{t("remove…")}</button>
     </td>
   </tr>;
 }

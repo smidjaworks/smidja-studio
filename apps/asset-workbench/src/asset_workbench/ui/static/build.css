@@ -773,7 +773,7 @@ canvas.pixels {
 .tab-big { font-family: var(--font-mono); font-size: 16px; font-weight: 400; color: var(--text-primary); }
 .selection-acts { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
 .sel-act { flex-direction: column; gap: 2px; padding: 4px 0; }
-.sel-act.danger-text { color: var(--accent-danger); }
+.sel-act.removes { color: var(--accent-danger); }
 .sel-key { font-family: var(--font-mono); font-size: 10.5px; color: var(--text-tertiary); }
 .mark-row.k-pivot .mark-glyph { color: var(--accent-brand); }
 .mark-row.k-hurtbox .mark-glyph { color: var(--accent-ok); }

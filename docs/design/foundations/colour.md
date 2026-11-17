@@ -96,6 +96,7 @@ Assigned by index, so the same character keeps its colour. Plum dusk uses dark's
 | `--rail-scrim`      | the light wash behind the sliding history rail (still clicks) |
 | `--on-media-bg`     | the wash under a mark on a picture (a tile's tick box, star)   |
 | `--on-media-text`   | a mark's ring or icon on that wash; both the same every theme  |
+| `--on-media-veil`   | the dim over a picture outside a crop being drawn              |
 | `--checker-ground`  | the see-through squares behind a picture with no background    |
 | `--checker-panel`   | the same, smaller and lighter, for a swatch on a panel         |
 | `--mark-fill`       | a level's marker (a spawn, an exit) on the level's art         |
@@ -171,6 +172,7 @@ and pasted; the shapes and fonts are listed here too because they are tokens.
 | `--rail-scrim`        | `rgba(20, 10, 12, .28)`        | `rgba(0, 0, 0, .28)`            | `rgba(0, 0, 0, .18)`             |
 | `--on-media-bg`       | `rgba(20, 22, 26, .66)`        | `rgba(20, 22, 26, .66)`         | `rgba(20, 22, 26, .66)`          |
 | `--on-media-text`     | `#e6e6e8`                      | `#e6e6e8`                       | `#e6e6e8`                        |
+| `--on-media-veil`     | `rgba(0, 0, 0, .25)`           | `rgba(0, 0, 0, .25)`            | `rgba(0, 0, 0, .25)`             |
 | `--mark-fill`         | `#f6e27a`                      | `#f6e27a`                       | `#f6e27a`                        |
 | `--mark-ink`          | `#1d1a14`                      | `#1d1a14`                       | `#1d1a14`                        |
 | `--mark-box`          | `#4ad0e5`                      | `#4ad0e5`                       | `#4ad0e5`                        |
