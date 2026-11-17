@@ -13,10 +13,10 @@ the page only draws it, so what is drawn is what a save encodes. Compose borrows
 and encoder. The base's frames are the ones the sheet is packed from (where the anchors are),
 served by played position (`compose/base/{i}`, `compose/base-thumb/{i}`).
 
-A catalog look's attached item (docs/spec/catalog.md, *Looks and items*) is the same idea kept as
-data rather than drawn: its slot names the point (`hand`, `shoulders`, ...), the item's `grip` is
-its grip and the slot's layer says in front or behind. Compose does not read looks yet; a look's
-attachment is not composed or exported per frame (docs/next-steps.md).
+A catalog character's attached item (docs/spec/catalog.md, *Variations and items*) is the same
+idea kept as data rather than drawn: its slot names the point (`hand`, `shoulders`, ...), the
+item's `grip` is its grip and the slot's layer says in front or behind. Compose does not read
+items yet; an attachment is not composed or exported per frame (docs/next-steps.md).
 
 ## What the person sees
 - **Opened from the catalog with a base**: the catalog's *open in scene →* (a reel sprite's menu

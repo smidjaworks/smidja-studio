@@ -7,7 +7,6 @@ What the game needs and how far along each part is: characters and their animati
 - **Coverage**: characters down the side and animations across the top. Each cell shows its status per direction and how far it has got through the build steps (frames, picked, cutout, sheet, anim). Click a cell to edit it.
 - **Characters**: name, description, role, directions (1, 2, 4 or 8), standing height, portrait, references and tags. Fields you change wait for **save**: until then the form says *not saved*, the character's row carries a dot, and what you typed is kept while you look at another character, tab or place; **revert** puts the form back, and the browser asks before a reload would lose it. **remove…** first counts what goes with the character (its animation slots, scenes and sounds) and what is left without it (story steps, dialog lines, sprites placed in levels, cards on boards); removing an area counts its level and what was placed in it the same way, here and in levels. A character made on the idea board links back to it. Its views:
   - **gallery**: every picture the character keeps: its references, promotional art and concept art, with filter chips to show one kind. Drop pictures on it, or **add pictures…**; they are added as the kind the filter shows. Click a picture to see it large beside the grid, give it a caption, and say what it is: **reference**, **promotional** or **concept**. Only references are used to make new pictures of the character (generate with a character, its card on a board); promotional and concept art is never sent to a render. **use as portrait** makes it the portrait, **open in assets** shows it there, **take out of the gallery…** removes it from the character (the picture stays in the assets). Shift-click or ctrl-click picks several, and the bar that comes up sets what they are all at once. The references in the details view are the gallery's references only; **gallery →** opens the gallery.
-  - **looks**: the same character holding or wearing something else. See [Looks and items](#looks-and-items).
   - **sheets**: each animation type and direction, with the sheet or file it plays.
   - **scenes**: composed scenes with their layers. A card plays its composed animation while you point at it; open it for a player with frame stepping, **view…** for the full player, and **open in scene** to go back to compose. Saving in compose offers to add the animation here as a scene.
   - **story**: where the story names the character. Each quest it is in with all of the quest's steps, the ones it is not in dimmed, and what it says, by dialog or by expression. **open the quest**, **open the dialog** and a click on a line go to that place in the [Story](app-story.md).
@@ -57,28 +56,15 @@ On the map, drag a card to move it; **tidy** lays them out again. The chips at t
 
 Put two characters' cards on a board and the tie the catalog has between them shows as a line with a link mark. It is read only there: change it in the catalog. A relation you draw on the board between two characters' cards has **save to the catalog as ▾** in its bar: pick a kind, or **just this label, as written**, and it becomes a tie in the catalog.
 
-## Looks and items
+## Variations and items
 
-A **look** is the same character holding or wearing other things. It shares her body and her animations; a different body or palette is a **variant** instead, a character of its own. **make ▾** in a character's head offers **a new look…** and **a variant…**, and her looks are listed under her.
+A **variation** is another form of a character: a fire form, a winter coat, a recolour, the same body holding a staff. It is a character of its own under its base, sharing the base's role, directions and template, with its own name, portrait, items and animations. In the character list a variation stands under its base; **make ▾** in a base's head offers **a variant…**.
 
-An item is an asset, filed under **Item › Weapon**, **Accessory** or **Outfit**. In its drawer (Assets), drag the **grip** to where a hand holds it on the picture, and choose the slot it is **held in / worn on**, whether it is **usually** attached or drawn in, and its layer. **who holds it** lists the looks it is in; **give it to…** puts it in another. The slots (main hand, off hand, head, shoulders, back, waist, outfit) are the game's list, in **Setup**.
+For each animation the base needs, a variation either has its own, **follows the base** (it uses the base's frames and costs nothing), or does not need it. In **Coverage** a base's variations are rows under it: a followed cell reads *attached · follows the base*, one it does not need is a dash, and its own cells are counted in its own ring. **Gaps** lists a variation's own animations as a group of their own. Game export writes a variation's sheets under its own folder (*snow_fox/fire/walk_down*); a character with no variations is exported as before.
 
-In the character's **looks** view, each slot takes one item:
+An item is an asset, filed under **Item › Weapon**, **Accessory** or **Outfit**. In its drawer (Assets), drag the **grip** to where a hand holds it on the picture, and choose the slot it is **held in / worn on**, whether it is **usually** attached or drawn in, and its layer. **who holds it** lists the characters and variations that hold it; **give it to…** gives it to another. The slots (main hand, off hand, head, shoulders, back, waist, outfit) are the game's list, in **Setup**.
 
-- **attached**: the item rides a point of every animation she has (the hand, the shoulders), in front of her or **behind**. No new frames: the look follows the base.
-- **drawn in**: the item is drawn into her frames, so every animation she requires is owed again for that look. An outfit is always drawn in.
-
-For example, *Snow Fox Noble* **with the frost staff**:
-
-| Slot      | Item          | How      | Layer  |
-| --------- | ------------- | -------- | ------ |
-| main hand | Frost staff   | attached | front  |
-| shoulders | Winter cloak  | attached | behind |
-| head      | Frost circlet | drawn in |        |
-
-The staff and the cloak cost nothing; the circlet means her idle, walk and the rest are drawn again with it. In **Coverage**, **looks: shown** folds her looks out under her: an attached look's cells read *attached · follows the base*, a drawn one's are cells of their own, and **Gaps** lists them. Its animations are exported as *walk@frost-staff* (**exported as** sets the part after the @).
-
-**render its picture…** opens the edit dialog on her portrait and the items' pictures, the instruction started from the look's name and where each item goes; the presets add *in the right hand*, *on the back*, *worn as a cape* and the like. The first result becomes the look's picture and one of her references; all of them wait in Assets.
+The looks of earlier versions are variations now: each became a variation named as the look, holding what the look held, with the look's picture and its own animations.
 
 ## Game export
 
