@@ -23,7 +23,7 @@ class PreferencesBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     # A null forgets the key.
-    values: dict[str, Any]
+    values: dict[str, Any]  # pyright: ignore[reportExplicitAny] -- any JSON value, checked by the registry
     scope: Literal["both", "global"] = "both"
 
 

@@ -213,7 +213,7 @@ def import_frames(
         return studio.import_folder(body.path, body.name, mode=body.mode)
     job = board.job(watch, "decoding video", total=body.max_frames)
     # Keyword args of import_video, each of its own type.
-    decode: dict[str, Any] = dict(
+    decode: dict[str, Any] = dict(  # pyright: ignore[reportExplicitAny] -- see above
         mode=body.mode,
         start=body.start,
         end=body.end,

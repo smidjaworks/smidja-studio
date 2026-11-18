@@ -38,7 +38,9 @@ class Asking(Protocol):
 
 
 async def until_left(
-    request: Asking, work: Coroutine[Any, Any, Answer], look_s: float = LOOK_S
+    request: Asking,
+    work: Coroutine[Any, Any, Answer],  # pyright: ignore[reportExplicitAny] -- any coroutine, typeshed's own spelling
+    look_s: float = LOOK_S,
 ) -> Answer:
     """``work``'s answer; :class:`Left` once the request was disconnected (``work`` then
     cancelled and awaited, so what it keeps is kept before this raises)."""
