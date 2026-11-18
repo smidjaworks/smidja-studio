@@ -114,10 +114,12 @@ def test_an_exception_the_host_did_not_name_is_a_failed_call_and_the_turn_goes_o
         Reply("the list is full."),
     )
     turn = run_turn(model, table(["a", "b"]), start())
-    assert [row["status"] for row in turn.calls] == ["done", "refused"]
+    # A fault, not a refusal: its row says so, for a host that counts refusals.
+    assert [row["status"] for row in turn.calls] == ["done", "failed"]
     assert turn.calls[1]["error"] == {
         "code": "agent.tool_failed",
         "message": "add failed (Full); it may work later, or do without it",
+        "params": {"tool": "add", "why": "Full"},
     }
     assert "agent.tool_failed" in told(model, "c2") and turn.text == "the list is full."
 

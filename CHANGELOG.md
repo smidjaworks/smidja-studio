@@ -638,6 +638,11 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Changed
 
+- **A tool that broke is a failed call, not a refusal (2026-11-18, review LB-U6).**
+  workbench-agent writes a handler's fault as a `failed` row (`agent.tool_failed`, with its
+  `params`), and `Failed` is no `Refused` any more. The board's chat, the planner and the log's
+  sessions mark it with a warning and say *n failed*; an MCP call that crashed ends its turn
+  `failed`. Rows kept before, `refused` with that code, are shown as failed too.
 - **A check is asked by its id in the path (2026-11-18, review BE-I11).** `POST /checks/run` with
   `{id}` is `POST /checks/{check_id}/run`, the shape `PUT /checks/{check_id}` has; the page was
   its only caller. workbench-audit's `skip` takes a route as it is spelled (`{name}` is any one

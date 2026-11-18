@@ -5136,12 +5136,12 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
 .agent-call { display: flex; align-items: flex-start; gap: 8px; padding: 6px 8px; border-radius: var(--radius-sm);
   font-size: 12.5px; color: var(--text-body); }
 .agent-call:hover { background: var(--bg-panel-hover); }
-.agent-call.refused { background: var(--accent-danger-bg); }
+.agent-call.refused, .agent-call.failed { background: var(--accent-danger-bg); }
 .agent-call.off .agent-call-what > span:first-child { color: var(--text-tertiary); text-decoration: line-through; }
 .agent-call-mark { flex: none; display: inline-flex; margin-top: 2px; color: var(--text-tertiary); }
 .agent-call.done .agent-call-mark { color: var(--accent-ok); }
 .agent-call.running .agent-call-mark { color: var(--accent-brand); }
-.agent-call.refused .agent-call-mark { color: var(--accent-danger); }
+.agent-call.refused .agent-call-mark, .agent-call.failed .agent-call-mark { color: var(--accent-danger); }
 .agent-call-what { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .agent-call-id { font-family: var(--font-mono); font-size: 11px; color: var(--text-tertiary); overflow-wrap: anywhere; }
 .bd-chat-turn-foot { display: flex; align-items: center; gap: 8px; }

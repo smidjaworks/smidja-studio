@@ -133,8 +133,8 @@ def _call_said(row: Mapping[str, object]) -> str:
             first = " ".join(words[0].split())
             cut = first if len(first) <= TOLD_CHARS else first[:TOLD_CHARS] + "…"
             said += f' "{cut}"'
-    if row.get("status") == "refused":
-        return said + " refused"
+    if row.get("status") in ("refused", "failed"):
+        return f"{said} {row.get('status')}"
     result = row.get("result")
     made = cast("dict[str, object]", result).get("id") if isinstance(result, dict) else None
     return said + (f" -> {made}" if isinstance(made, str) and made else "")

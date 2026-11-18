@@ -450,13 +450,19 @@ BoardChatCall:
     id: {type: string}
     tool: {type: string, description: An agent tool's name (`GET /agent/tools`).}
     args: {type: object}
-    status: {type: string, enum: [done, refused]}
+    status:
+      type: string
+      enum: [done, refused, failed]
+      description: >-
+        `refused`: the call was not made (its error says why); `failed`: the tool broke while
+        making it (`agent.tool_failed`). Rows kept before `failed` say `refused` with that code.
     result: {description: 'The tool''s answer, as its outputSchema says.'}
     error:
       type: object
       properties:
         code: {type: string}
         message: {type: string}
+        params: {type: object, description: 'What the message was made from, when it was.'}
   required: [id, tool, args, status]
 
 BoardChatProposal:

@@ -269,7 +269,7 @@ def _items(rows: list[CallRow], running: CallRow | None = None) -> list[dict[str
     items: list[dict[str, object]] = [
         {
             "index": at,
-            "status": "failed" if row["status"] == "refused" else "done",
+            "status": "done" if row["status"] == "done" else "failed",
             "label": row["tool"],
             "call": row,
         }

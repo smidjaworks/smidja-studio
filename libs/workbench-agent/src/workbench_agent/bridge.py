@@ -28,7 +28,7 @@ import base64
 import json
 import logging
 from collections.abc import AsyncIterator
-from typing import Any, cast
+from typing import Any, Literal, cast
 
 from pydantic_ai import RunContext, Tool, ToolReturn
 from pydantic_ai.messages import (
@@ -42,7 +42,7 @@ from pydantic_ai.messages import (
 from pydantic_ai.toolsets import FunctionToolset
 
 from .errors import Failed, Refused, Repeated
-from .shapes import CallRow, Described, JsonObject
+from .shapes import CallError, CallRow, Described, JsonObject
 from .turn import Table, Turn, offered, told_of
 
 log = logging.getLogger(__name__)
@@ -107,8 +107,9 @@ class Bridge:
         """The call run, unless it only reads what this turn already read unchanged."""
         if name not in self._reads:
             row, told = self._run(name, args, asked)
-            # Only a call that ran may have changed what was read; a refused one changed nothing.
-            if row["status"] == "done":
+            # Only a call that ran may have changed what was read; a refused one changed nothing,
+            # and one that failed may have changed some of it.
+            if row["status"] != "refused":
                 self._read.clear()
             return row, told
         key = (name, json.dumps(args, sort_keys=True, default=str))
@@ -147,11 +148,13 @@ class Bridge:
         except (Refused, *self.table.refusals) as refused:
             code = getattr(refused, "code", "agent.refused")
             message = getattr(refused, "message", str(refused))
-            return self._refused(asked, code, message)
+            return self._refused(asked, code, message, params=_params_of(refused))
         except Exception as fault:  # a handler's fault: told, not the turn's end
             log.exception("tool %s failed", name)
             failed = Failed(tool=name, why=type(fault).__name__)
-            return self._refused(asked, failed.code, failed.message)
+            return self._refused(
+                asked, failed.code, failed.message, status="failed", params=_params_of(failed)
+            )
         told: object = told_of(answer)
         if self.table.pictures and answer.image is not None:
             picture = BinaryContent(
@@ -160,8 +163,22 @@ class Bridge:
             told = ToolReturn(return_value=told, content=[picture])
         return {**asked, "result": answer.result}, told
 
-    def _refused(self, asked: CallRow, code: str, message: str) -> tuple[CallRow, str]:
-        row: CallRow = {**asked, "status": "refused", "error": {"code": code, "message": message}}
+    def _refused(
+        self,
+        asked: CallRow,
+        code: str,
+        message: str,
+        *,
+        status: Literal["refused", "failed"] = "refused",
+        params: JsonObject | None = None,
+    ) -> tuple[CallRow, str]:
+        """The row of a call that did not answer (``failed`` for a handler's fault), and what the
+        model is told of it: the host's refused words either way, the message says which. The
+        error keeps its ``params`` when it has any, for a host's page to say it in its words."""
+        error: CallError = {"code": code, "message": message}
+        if params:
+            error["params"] = params
+        row: CallRow = {**asked, "status": status, "error": error}
         return row, self.table.words.refused(f"{message} ({code})")
 
     async def follow(
@@ -236,3 +253,16 @@ def _said(problem: object) -> str:
         said = cast("dict[str, object]", problem)
         return str(said.get("msg", said))
     return str(problem)
+
+
+def _params_of(said: object) -> JsonObject:
+    """What a refusal or a fault was said from (its ``params``), as JSON: a value that is not one
+    is kept as its words."""
+    params = getattr(said, "params", None)
+    if not isinstance(params, dict):
+        return {}
+    plain = (str, int, float, bool)
+    return {
+        str(key): value if value is None or isinstance(value, plain) else str(value)
+        for key, value in cast("dict[object, object]", params).items()
+    }

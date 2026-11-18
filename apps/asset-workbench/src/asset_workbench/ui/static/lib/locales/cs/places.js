@@ -169,6 +169,7 @@ export default {
   "refused": "odmítnuto",
   "no call": "žádné volání",
   "{n} refused: {why}": "{n} odmítnuto: {why}",
+  "{n} failed: {why}": "{n} selhalo: {why}",
   "its lines in the trail": "jeho řádky ve stopě",
   "the session could not be read: {why}": "sezení nešlo přečíst: {why}",
   "each turn's calls and transcript…": "volání a přepis každého kola…",

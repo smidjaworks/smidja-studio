@@ -71,7 +71,8 @@ class AgentSessions:
             calls=[row],
             usage=Usage(),
             ms=ms,
-            ended="done" if row.get("status") == "done" else "refused",
+            # A tool's fault is the turn's failing, not a refusal (rows kept before said refused).
+            ended=row["status"] if row.get("status") in ("done", "failed") else "refused",
         )
         turn = _turn_row("", at, record, "", current().get("request_id"))
         session = {"kind": "mcp", "project": project, "board": "", "client": client}

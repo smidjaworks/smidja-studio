@@ -10,7 +10,8 @@ import { msText, timeText } from "../../lib/format.js";
 import { callDetail, callSays } from "../../lib/agent_tools.js";
 import type { AgentTools, ToolCall } from "../../lib/agent_tools.js";
 import { errorText, t, tw, w } from "../../lib/i18n.js";
-import { AgentCallRow, AgentCalls } from "../../shared/agent_log.js";
+import { AgentCallRow, AgentCalls, callEnd } from "../../shared/agent_log.js";
+import type { CallEnd } from "../../shared/agent_log.js";
 import { many } from "./log_model.js";
 import { costText, useSession, whenText } from "./sessions_state.js";
 import type { AgentSession, AgentTurn } from "./sessions_state.js";
@@ -25,23 +26,30 @@ const ENDED: Record<AgentTurn["ended"], [string, string]> = {
   refused: [w("refused"), "danger"],
 };
 
-// A call as the chat keeps it: the tool, its arguments, done or refused (with why).
+// A call as the chat keeps it: the tool, its arguments, done, refused or failed (with why).
 type CallRow = ToolCall & { status?: string; error?: Schema<"Error"> };
 
 const NO_NAMES = new Map<string, string>();
 const callsOf = (turn: AgentTurn): CallRow[] => turn.calls as unknown as CallRow[];
-const isRefused = (call: CallRow): boolean => call.status === "refused";
+const endedAs = (end: CallEnd) => (call: CallRow): boolean => callEnd(call) === end;
 
-// What the turn did: its calls, said as the chat says them, and the first refusal's reason.
+// The calls that ended `end`, as one line: how many, and the first one's reason.
+function unmadeLine(calls: CallRow[], end: "refused" | "failed"): string {
+  const first = calls[0]?.error;
+  const why = first ? errorText(first) : "";
+  return end === "refused" ? t("{n} refused: {why}", { n: calls.length, why }) : t("{n} failed: {why}", { n: calls.length, why });
+}
+
+// What the turn did: its calls, said as the chat says them, and the first refusal's and fault's reason.
 function DidLine({ turn, tools }: { turn: AgentTurn; tools: AgentTools }): JSX.Element {
   const calls = callsOf(turn);
-  const done = calls.filter((call) => !isRefused(call)).map((call) => callSays(tools, call, NO_NAMES));
-  const refused = calls.filter(isRefused);
+  const done = calls.filter(endedAs("done")).map((call) => callSays(tools, call, NO_NAMES));
+  const unmade = (["refused", "failed"] as const).map((end) => [end, calls.filter(endedAs(end))] as const).filter(([, rows]) => rows.length > 0);
+  const said = unmade.map(([end, rows]) => unmadeLine(rows, end));
   return (
     <span class="did">
-      {done.length ? done.join(", ") : !refused.length && t("no call")}
-      {refused.length > 0 && <span class="ag-refused">{(done.length ? ", " : "") +
-        t("{n} refused: {why}", { n: refused.length, why: refused[0].error ? errorText(refused[0].error) : "" })}</span>}
+      {done.length ? done.join(", ") : !said.length && t("no call")}
+      {said.length > 0 && <span class="ag-refused">{(done.length ? ", " : "") + said.join(", ")}</span>}
       {turn.text && <span class="ag-reply"> · “{turn.text.length > 140 ? turn.text.slice(0, 139) + "…" : turn.text}”</span>}
     </span>
   );
@@ -104,10 +112,10 @@ type CallItemProps = { call: CallRow; tools: AgentTools };
 
 // A call as the chat draws it (shared/agent_log.tsx), with the arguments it was given under it.
 function CallItem({ call, tools }: CallItemProps): JSX.Element {
-  const refused = isRefused(call);
+  const end = callEnd(call);
   return (
-    <AgentCallRow status={refused ? "refused" : "done"} text={callSays(tools, call, NO_NAMES)}
-      hint={refused && call.error ? errorText(call.error) : callDetail(tools, call) || null}>
+    <AgentCallRow status={end} text={callSays(tools, call, NO_NAMES)}
+      hint={end !== "done" && call.error ? errorText(call.error) : callDetail(tools, call) || null}>
       <code class="ag-call-args">{call.tool} {JSON.stringify(call.args)}</code>
     </AgentCallRow>
   );
