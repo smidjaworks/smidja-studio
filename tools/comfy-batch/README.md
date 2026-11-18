@@ -206,7 +206,7 @@ on instead of losing the images after it (a failure before anything has succeede
 is still raised, since that is nearly always the setup). A failure that is raised still
 leaves `manifest.json` for the images saved before it, with the error under `failed`, so the
 next run into the folder is refused without `--force`. A ComfyUI that stops answering
-(including while an output is fetched or an image uploaded) is `Unreachable`. `should_stop` is asked
+(including while an image is uploaded, or for 10 minutes while an output is fetched) is `Unreachable`. `should_stop` is asked
 before each generation and a True ends the batch early with `stopped` set.
 
 `gate(prompt_index)` is the finer control: asked before each generation, it answers
@@ -243,7 +243,11 @@ meanwhile, `Gone` if ComfyUI forgot it (a restart), `Interrupted` if it was stop
 (`interrupt` on a ComfyUI that does not answer marks it stopped and raises `Unreachable`).
 `await_prompt(..., on_reach=...)` hears ComfyUI stop answering (`False`) and answer again (`True`);
 `run_batch` passes it on as a `reach` event (`reachable`). Once the prompt is done, its history
-entry is asked for with the same patience, so a dropped connection does not lose a finished render.
+entry is asked for with the same patience, and so is downloading what it made (`fetch_image`), so a
+dropped connection does not lose a finished render. While it asks, a server error (5xx) or an
+answer cut off mid-way counts as ComfyUI not answering, not as a failed prompt; a queue that
+times out or is reset is `Unreachable`. A failure `run_batch` records keeps the `prompt_id`
+ComfyUI gave it, when it gave one, so a caller can pick up what it made after all.
 `client.has_prompt(prompt_id)` says whether a prompt can still be waited on (queued, running, or
 finished with outputs), for a caller that queued it before a restart of its own. When Windows has no socket left to give
 (WinError 10055), the error says that instead of *No buffer space available*.

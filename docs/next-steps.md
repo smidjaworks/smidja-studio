@@ -219,6 +219,10 @@ export played once through as one; exporting its parts to the game folder, chain
   ComfyUI render saved as an animated WebP or PNG is not told apart from a still.
 - **An `edit` render cut off by a restart renders again:** the line keeps each image's ComfyUI
   prompt id and a generate render waits on it again after a restart; an edit render does not yet.
+- **A render ComfyUI forgot by restarting is made again:** a held render resumed after ComfyUI
+  itself restarted finds its prompt in neither ComfyUI's queue nor its history (`Gone`), though
+  the file may be in ComfyUI's output folder; nothing reads it from there. A retry of a failed
+  image does not yet send the `prompt_id` its failure keeps, so it renders the image again.
 - **The sheet's settings card is 440px:** it no longer resizes between tabs, but on a wide
   window it is narrower than before and *snap to the art's grid* wraps. A wider fixed track, or
   one set by the window, was not tried.

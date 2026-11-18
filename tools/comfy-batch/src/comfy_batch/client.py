@@ -121,6 +121,10 @@ class ComfyClient:
             raise ComfyError(f"ComfyUI rejected the workflow: {detail}") from None
         except urllib.error.URLError as exc:
             raise Unreachable(f"could not reach ComfyUI at {self.host}: {_why(exc)}") from None
+        except (OSError, ValueError) as exc:
+            # Timed out or cut off mid-answer: ComfyUI may well have taken the prompt, but no id
+            # came back to wait on. Said as ComfyUI not answering, never as a raw socket error.
+            raise Unreachable(f"ComfyUI at {self.host} stopped answering: {_why(exc)}") from None
         if payload.get("node_errors"):
             raise ComfyError(f"ComfyUI reported node errors: {payload['node_errors']}")
         return payload["prompt_id"]
@@ -170,8 +174,9 @@ class ComfyClient:
 
         ComfyUI not answering is :class:`Unreachable`.
         """
-        data = json.loads(self._ask(f"/history/{prompt_id}"))
-        return data.get(prompt_id, {})
+        data = self._ask(f"/history/{prompt_id}")
+        entry = data.get(prompt_id, {}) if isinstance(data, dict) else {}
+        return entry if isinstance(entry, dict) else {}
 
     def has_prompt(self, prompt_id: str) -> bool:
         """Whether ``prompt_id`` can still be waited on: queued, running, or finished with what
@@ -185,14 +190,22 @@ class ComfyClient:
         except ComfyError:
             return False
 
-    def _ask(self, path: str) -> bytes:
-        """A GET made while waiting: short, and any failure to answer is :class:`Unreachable`."""
+    def _ask(self, path: str) -> object:
+        """A GET made while waiting, read as JSON: short, and any failure to answer is
+        :class:`Unreachable`. A server error (5xx) and an answer cut off mid-way (an antivirus on
+        loopback does that, see :class:`_ClientClosesConnection`) are ComfyUI not answering
+        properly, not a verdict on the prompt; a 4xx is a refusal (:class:`ComfyError`)."""
         try:
-            return self._get(path, timeout=_ASK_TIMEOUT_S)
+            return json.loads(self._get(path, timeout=_ASK_TIMEOUT_S))
         except urllib.error.HTTPError as exc:
-            raise ComfyError(f"ComfyUI at {self.host} answered {exc.code} {exc.reason}") from None
+            said = f"ComfyUI at {self.host} answered {exc.code} {exc.reason}"
+            if exc.code >= 500:
+                raise Unreachable(said) from None
+            raise ComfyError(said) from None
         except OSError as exc:  # refused, reset, timed out mid-read
             raise Unreachable(f"ComfyUI at {self.host} stopped answering: {_why(exc)}") from None
+        except ValueError as exc:  # not JSON: the answer was cut off
+            raise Unreachable(f"ComfyUI at {self.host} answered in part: {exc}") from None
 
     def _where(self, prompt_id: str) -> str:
         """Where ``prompt_id`` stands: ``"done"`` or ``"queued"`` (running or pending).
@@ -203,7 +216,9 @@ class ComfyClient:
         """
         entry = self.history(prompt_id)
         if not entry:
-            queue = json.loads(self._ask("/queue"))
+            queue = self._ask("/queue")
+            if not isinstance(queue, dict):
+                raise Unreachable(f"ComfyUI at {self.host} answered /queue with no queue")
             rows = [*queue.get("queue_running", []), *queue.get("queue_pending", [])]
             if any(len(row) > 1 and row[1] == prompt_id for row in rows):
                 return "queued"
@@ -228,7 +243,18 @@ class ComfyClient:
 
     def fetch_image(self, filename: str, subfolder: str, type: str) -> bytes:
         """Download one output file: ComfyUI's /view serves images, clips and tracks alike.
-        A refusal is a :class:`ComfyError`; ComfyUI gone mid-download is :class:`Unreachable`."""
+        A refusal is a :class:`ComfyError`. ComfyUI gone mid-download is forgiven as a wait is
+        (for up to ``_UNREACHABLE_AFTER_S``, asking again meanwhile): the file is made, and a
+        dropped connection must not lose it. Silent for longer, it is :class:`Unreachable`."""
+        silence = _Silence(None)
+        while True:
+            try:
+                return self._fetch_once(filename, subfolder, type)
+            except Unreachable as exc:
+                silence.missed(exc)
+                time.sleep(_POLL_INTERVAL_S)
+
+    def _fetch_once(self, filename: str, subfolder: str, type: str) -> bytes:
         try:
             return self._get("/view", {"filename": filename, "subfolder": subfolder, "type": type})
         except urllib.error.HTTPError as exc:

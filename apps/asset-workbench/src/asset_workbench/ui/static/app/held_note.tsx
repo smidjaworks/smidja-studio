@@ -1,6 +1,7 @@
 // The note over the open project's steps while its render line is held: after a restart it
 // opens paused when a render was cut off or others were waiting, and it pauses itself when
-// ComfyUI stops answering with renders waiting, so nothing renders until the person says so.
+// ComfyUI stops answering (the render it was on held, to go on), so nothing renders until the
+// person says so.
 // `HeldLineNote` is the note itself, which the recipes line's note (recipe_held_note.tsx) draws too.
 
 import type { ComponentChildren, JSX } from "preact";
@@ -14,22 +15,35 @@ export { heldOf };
 
 type HeldLine = { line: RenderLine | null } & Pick<RenderControls, "resume" | "clear">;
 
+type Held = ReturnType<typeof heldOf>;
+
+// The renders waiting behind what was cut off, said after it.
+function waitingText({ leftOver, cutOff }: Held): string {
+  const waiting = leftOver.length - (cutOff ? 1 : 0);
+  if (waiting <= 0) return "";
+  return cutOff ? tn(waiting, ", and {n} render is waiting", ", and {n} renders are waiting")
+    : tn(waiting, ": {n} render is waiting", ": {n} renders are waiting");
+}
+
+// The render cut off in the middle, by a restart or by ComfyUI going quiet: held, it goes on
+// with what it had left (and picks up the image ComfyUI made meanwhile).
+function cutOffText({ heldBy, cutOff, cutOffLeft }: Held): string {
+  const words = { left: cutOffLeft, all: (cutOff?.items || []).length || "?" };
+  return heldBy === "comfy"
+    ? t("ComfyUI stopped answering in the middle of a render. {left} of its {all} images are still to make", words)
+    : t("the workbench restarted in the middle of a render. {left} of its {all} images are still to make", words);
+}
+
 // What the note says after "Rendering is paused:".
-function heldText(held: ReturnType<typeof heldOf>): string {
-  const { heldBy, leftOver, cutOff, cutOffLeft } = held;
-  if (heldBy === "comfy") {
+function heldText(held: Held): string {
+  const { heldBy, leftOver, cutOff } = held;
+  if (heldBy === "comfy" && !cutOff) {
     return tn(leftOver.length, "ComfyUI stopped answering, so the render after it waits. Start ComfyUI again, then resume.",
       "ComfyUI stopped answering, so the {n} renders after it wait. Start ComfyUI again, then resume.");
   }
-  const what = cutOff
-    ? t("the workbench restarted in the middle of a render. {left} of its {all} images are still to make",
-      { left: cutOffLeft, all: (cutOff.items || []).length || "?" })
-    : t("the workbench restarted with renders in its line");
-  const rest = leftOver.length - (cutOff ? 1 : 0) > 0
-    ? (cutOff ? tn(leftOver.length - 1, ", and {n} render is waiting", ", and {n} renders are waiting")
-      : tn(leftOver.length, ": {n} render is waiting", ": {n} renders are waiting"))
-    : "";
-  return `${what}${rest}.`;
+  const what = cutOff ? cutOffText(held) : t("the workbench restarted with renders in its line");
+  const end = heldBy === "comfy" ? " " + t("Start ComfyUI again, then resume.") : "";
+  return `${what}${waitingText(held)}.${end}`;
 }
 
 type HeldNoteProps = { renderLine: HeldLine };

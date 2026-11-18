@@ -1160,13 +1160,15 @@ class _Retry:
         error = None
         try:
             self._run_one(item, self._listener(at, item, ids, interrupted))
-        except Exception as exc:  # run_batch re-raises a first failure
+        except Unreachable:
+            # ComfyUI stopped answering: the items after this one would only fail the same way.
+            # Not said as failed: the item stays unfinished, with its prompt id, so a resume
+            # waits on it again and picks up what ComfyUI made meanwhile.
+            raise
+        except Exception as exc:  # noqa: BLE001 -- run_batch re-raises a first failure; kept on the item
             failure = comfy_failure(exc)
             error = failure["message"] if failure else str(exc)
             self.emit({"event": "failed", "error": error, "failure": failure}, at)
-            # ComfyUI stopped answering: the items after this one would only fail the same way.
-            if isinstance(exc, Unreachable):
-                raise
         self.run_ids.extend(ids)
         self.aborted += len(interrupted)
         self.outcomes.append(

@@ -7,7 +7,7 @@ import threading
 import time
 
 import pytest
-from conftest import capture_comfy, get_json, post_json
+from conftest import FakeComfyClient, capture_comfy, get_json, post_json
 
 from asset_workbench.features.make.render_queue import RenderQueue
 from asset_workbench.projectdir import state_file
@@ -134,7 +134,17 @@ def test_a_render_asked_for_while_the_line_is_paused_waits_for_resume(workbench)
     assert _ended(workbench, id)["state"] == "done"
 
 
-def test_comfyui_stopping_answering_fails_the_render_and_pauses_the_line_for_the_ones_waiting(
+class _StillMaking(FakeComfyClient):
+    """ComfyUI that went quiet with prompt ``job-2`` on it and finished it meanwhile."""
+
+    def has_prompt(self, prompt_id):
+        if prompt_id != "job-2":
+            return False
+        self.graphs.append({})  # what it was queued with, as the fake reads it on the wait
+        return True
+
+
+def test_comfyui_stopping_answering_holds_the_render_and_resume_picks_up_the_image_it_was_on(
     workbench,
 ):
     from comfy_batch import Unreachable
@@ -147,14 +157,16 @@ def test_comfyui_stopping_answering_fails_the_render_and_pauses_the_line_for_the
             died.append(n)
             raise Unreachable("ComfyUI at http://fake:8188 stopped answering")
 
-    clients = capture_comfy(workbench, on_wait=die_once)
+    clients = capture_comfy(workbench, client=_StillMaking, on_wait=die_once)
     # Both in line before the first runs, so one is waiting when ComfyUI goes.
     post_json(workbench.base, "/renders/pause", {})
     first, second = _ask(workbench), _ask(workbench)
     post_json(workbench.base, "/renders/resume", {})
 
-    failed = _ended(workbench, first)
-    assert failed["state"] == "failed" and "stopped answering" in failed["error"]
+    held = _until(lambda: (e := _entry(workbench, first))["state"] == "interrupted" and e)
+    assert "stopped answering" in held["error"]
+    on_it = [i for i in held["items"] if i["status"] == "running"]
+    assert [i["prompt_id"] for i in on_it] == ["job-2"]  # not failed: still to pick up
     assert clients[0].queued == 2  # the images after it were not each sent to fail
     line = get_json(workbench.base, "/renders")
     assert line["paused"] is True and line["reason"] == "comfy"
@@ -162,7 +174,21 @@ def test_comfyui_stopping_answering_fails_the_render_and_pauses_the_line_for_the
     assert _entry(workbench, second)["state"] == "waiting"
 
     post_json(workbench.base, "/renders/resume", {})
+
+    done = _ended(workbench, first)
+    assert done["state"] == "done" and len(done["result"]["run_image_ids"]) == 8
+    assert clients[1].queued == 6  # job-2 was waited on again, not rendered a second time
     assert _ended(workbench, second)["state"] == "done"
+
+
+def test_only_a_render_is_held_for_comfyui_not_answering_a_describe_fails(tmp_path):
+    from comfy_batch import Unreachable
+
+    line = RenderQueue(tmp_path)
+
+    assert line.keeps_job({"kind": "describe", "body": {}}, Unreachable("x")) is None
+    assert line.keeps_job({"kind": "queue", "body": {}}, Unreachable("x")) == "comfy"
+    assert line.keeps_job({"kind": "queue", "body": {}}, RuntimeError("x")) is None
 
 
 # ---- stopping -------------------------------------------------------------------

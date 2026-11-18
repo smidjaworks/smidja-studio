@@ -12,6 +12,13 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Fixed
 
+- **A render ComfyUI went quiet on is held, not lost (2026-11-18, TODO).** ComfyUI silent for
+  10 minutes used to fail the render, and the image it was finishing meanwhile was never picked
+  up. Now the render is held on the line (as a restart holds it), the line pauses with *ComfyUI
+  stopped answering in the middle of a render*, and resume waits on that image by its prompt id
+  and picks it up before making the rest. comfy-batch's client also rides out a dropped download
+  of a finished image, a server error or a cut-off answer while it asks, and says a queue that
+  timed out as ComfyUI not answering; a batch's `failures` keep the prompt id ComfyUI gave.
 - **The guide place has one list of pages (2026-11-18, canvas 1Ds4D4v2 G2).** The app's own side
   list beside the guide (*start here*, *runs, with video*, *places*) is gone: the site's list inside
   the page is the one, and a page chosen there still moves the address and the head. The search
