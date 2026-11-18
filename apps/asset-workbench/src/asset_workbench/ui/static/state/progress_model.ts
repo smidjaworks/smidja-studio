@@ -38,6 +38,8 @@ export type TrackedJob = {
   paused?: boolean;
   holding?: boolean;
   aborted?: boolean;
+  // ComfyUI stopped answering while the render waits on it: it goes on when ComfyUI is back.
+  isWaitingForComfy?: boolean;
 };
 
 // What a render's entry says it made, in the shape the render routes answer with.
@@ -134,7 +136,7 @@ function lineJob(job: TrackedJob, entry: RenderEntry, line: RenderLine, place: n
     ...(own ? {
       phase: own.phase, done: own.done, total: own.total, items: own.items, elapsed_ms: own.elapsed_ms,
       held: own.held || [], stopped_prompts: own.stopped_prompts || [], aborted: own.aborted,
-      cancelling: job.cancelling || own.cancelled, holding: own.paused,
+      cancelling: job.cancelling || own.cancelled, holding: own.paused, isWaitingForComfy: !!own.waiting_for_comfy,
     } : {}),
   };
 }
@@ -192,6 +194,8 @@ export function stripDetail(job: TrackedJob | null, idleMs: number) {
     }
     if (isSlow) detail += " · " + t("nothing new for {n} s", { n: Math.round(idleMs / 1000) });
   }
+  // A dropped connection is waited out: the render stands, it has not failed.
+  if (job.running && job.isWaitingForComfy) detail = [detail, t("waits for ComfyUI")].filter(Boolean).join(" · ");
   return { detail, slow: isSlow, percent, known: isKnown };
 }
 

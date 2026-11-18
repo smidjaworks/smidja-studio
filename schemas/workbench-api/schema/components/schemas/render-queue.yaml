@@ -39,6 +39,12 @@ RenderEntryItem:
       description: The words it is sung with, for a music pipeline.
     from_id:
       type: [string, 'null']
+    prompt_id:
+      type: [string, 'null']
+      description: >
+        The ComfyUI prompt it was queued as, once ComfyUI has it. A render a restart cut off
+        waits on that prompt again when it is resumed, while ComfyUI still has it (queued,
+        running, or done with what it made), instead of queueing the image a second time.
     status:
       type: [string, 'null']
       enum: [queued, running, done, failed, aborted, skipped, null]
@@ -141,6 +147,15 @@ RenderEntry:
             `layers`, as a `LevelSplit`).
     error:
       type: [string, 'null']
+    failure:
+      description: >
+        Why it failed, as an Error the page says in its own words, when the line can say it:
+        `comfy.prompt_gone` (ComfyUI forgot the prompt it waited on: it restarted, or the
+        prompt was taken off its queue there), `comfy.unreachable` (ComfyUI stopped answering
+        and did not come back within 10 minutes). Null otherwise; `error` has the words.
+      oneOf:
+        - type: 'null'
+        - $ref: './common.yaml#/Error'
     resumed:
       type: boolean
       description: Whether it is a render a restart interrupted, back in line.

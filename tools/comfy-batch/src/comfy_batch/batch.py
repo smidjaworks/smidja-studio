@@ -26,7 +26,7 @@ _HOLD_POLL_S = 0.2
 # (completed_generations, total_generations) over the whole batch.
 ProgressFn = Callable[[int, int], None]
 # One thing that happened to one generation: {"event": "queued" | "submitted" | "node" |
-# "step" | "done" | "failed" | "aborted" | "skipped", "index", "prompt_index",
+# "step" | "reach" | "done" | "failed" | "aborted" | "skipped", "index", "prompt_index",
 # "image_index", ...}. ``index`` counts generations across the whole batch,
 # ``image_index`` within its prompt.
 EventFn = Callable[[dict], None]
@@ -216,6 +216,11 @@ def run_batch(
                             "class_type": g.get(node, {}).get("class_type", ""),
                             **w,
                         }
+                    ),
+                    # ComfyUI stopped answering (False) while this generation waited, or
+                    # answered again (True): the wait rides it out and finds the prompt by its id.
+                    "on_reach": lambda reachable, w=where: emit(
+                        {"event": "reach", "reachable": reachable, **w}
                     ),
                 }
             entry = client.await_prompt(prompt_id, **waiting)

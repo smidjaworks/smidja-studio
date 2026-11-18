@@ -34,7 +34,7 @@ With no game open you see your games, newest first, and a card to start a new on
 
 The jobs pill opens a bar on the right that lists everything that is running or waiting, in four groups:
 
-- **running**: renders and recipe runs, each with how far it is and how long it has run. A render has **pause** and **stop now**; a recipe run has **open the run →** and **stop**.
+- **running**: renders and recipe runs, each with how far it is and how long it has run. A render has **pause** and **stop now**; a recipe run has **open the run →** and **stop**. A render whose connection to ComfyUI dropped says *waits for ComfyUI*: it goes on by itself when ComfyUI answers again, and picks up the image if ComfyUI finished it meanwhile. If ComfyUI was restarted and forgot the image, that image fails; if ComfyUI does not come back within 10 minutes, the render fails.
 - **here, on this page**: what the place you are looking at is doing, and work the page does itself, such as building a sheet of moves or importing files.
 - **waiting on the line**: what waits its turn, with its place in line and **take it off**. Describing a picture and splitting one into layers use ComfyUI too, so they wait their turn behind the renders asked before them: *describe · fox.png* is listed here until its turn comes, and its dialog says its place. A render the workbench restarted under is here too, marked *cut off by a restart*, with **resume**: it makes only the images it had left.
 - **waits for you**: a dialog whose renders are ready (its button opens it), a recipe run that asks you something (**answer…**), and a line paused after a restart (**resume**).

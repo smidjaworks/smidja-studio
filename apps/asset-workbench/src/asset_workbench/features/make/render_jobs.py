@@ -121,6 +121,8 @@ class ExactItem(BaseModel):
     lyrics: str | None = Field(None, max_length=8000)
     # The render it is more of, for "more like this" resumed.
     from_id: str | None = None
+    # The ComfyUI prompt it was queued as before a restart: waited on again while ComfyUI has it.
+    prompt_id: str | None = Field(None, max_length=200)
 
 
 class ItemsBody(BaseModel):
@@ -364,6 +366,9 @@ def track(job, keep=None):
             job.update_item(at, status="running", seed=event.get("seed"))
         elif kind == "submitted":
             job.submitted(event["prompt_id"], event["prompt_index"])
+            job.update_item(at, prompt_id=event["prompt_id"])
+        elif kind == "reach":
+            job.comfy_reached(event["reachable"])
         elif kind == "node":
             job.update_item(
                 at, node=event.get("class_type") or event["node"], step=None, steps=None
@@ -383,12 +388,26 @@ def track(job, keep=None):
                 steps=None,
             )
         elif kind == "failed":
-            job.update_item(at, status="failed", error=event["error"], step=None, steps=None)
+            job.update_item(
+                at,
+                status="failed",
+                error=event["error"],
+                failure=event.get("failure"),
+                step=None,
+                steps=None,
+            )
         elif kind == "aborted":
             job.update_item(at, status="aborted", step=None, steps=None)
         elif kind == "skipped":
             job.update_item(at, status="skipped", step=None, steps=None)
-        if keep is not None and kind in ("queued", "done", "failed", "aborted", "skipped"):
+        if keep is not None and kind in (
+            "queued",
+            "submitted",
+            "done",
+            "failed",
+            "aborted",
+            "skipped",
+        ):
             keep(items=job.items())
 
     return on_event

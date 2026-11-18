@@ -36,6 +36,7 @@ EMPTY: dict = {
     "aborted": False,
     "held": [],
     "stopped_prompts": [],
+    "waiting_for_comfy": False,
 }
 
 
@@ -120,6 +121,10 @@ class Job:
         """The ComfyUI prompt now rendering for ``prompt_index``, so an abort knows which to stop."""
         self._write(lambda entry: entry.update(_current=(prompt_id, prompt_index)))
 
+    def comfy_reached(self, reachable: bool) -> None:
+        """ComfyUI stopped answering the job's wait (False), or answers again (True)."""
+        self._write(lambda entry: entry.update(waiting_for_comfy=not reachable))
+
     def done(self) -> None:
         if self._board is not None:
             self._board.clear(self._id)
@@ -154,6 +159,9 @@ class ProgressBoard:
                     "aborted": False,
                     "held": [],
                     "stopped_prompts": [],
+                    # ComfyUI stopped answering while the job waits on it; it goes on when
+                    # ComfyUI answers again (or fails once ComfyUI has been silent too long).
+                    "waiting_for_comfy": False,
                     "started": time.monotonic(),
                     # Paused time is not running time: the clock leaves it out.
                     "_paused_at": None,

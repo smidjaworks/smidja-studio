@@ -119,7 +119,7 @@ def test_a_job_that_finished_before_the_socket_opened_is_not_waited_for(monkeypa
     client = ComfyClient("http://127.0.0.1:1")
     monkeypatch.setattr(client, "history", lambda pid: {"outputs": {"9": {}}})
 
-    client._await_ws("job-1", None, None)
+    client._await_ws(Socket(), "job-1", client._checker("job-1"), None, None)
 
 
 def test_the_socket_reports_steps_and_nodes_for_this_job_only(monkeypatch):
@@ -150,7 +150,9 @@ def test_the_socket_reports_steps_and_nodes_for_this_job_only(monkeypatch):
     monkeypatch.setattr(client, "history", lambda pid: {})
     steps, nodes = [], []
 
-    client._await_ws("job-1", lambda v, m: steps.append((v, m)), nodes.append)
+    client._await_ws(
+        Socket(), "job-1", client._checker("job-1"), lambda v, m: steps.append((v, m)), nodes.append
+    )
 
     assert steps == [(5, 20)]
     assert nodes == ["3"]
@@ -247,7 +249,7 @@ def test_waiting_for_a_prompt_that_was_stopped_raises_interrupted(monkeypatch):
     def no_socket(*args, **kwargs):
         raise OSError("no websocket")
 
-    monkeypatch.setattr(client, "_await_ws", no_socket)
+    monkeypatch.setattr(client, "_open_socket", no_socket)
 
     with pytest.raises(Interrupted):
         client.await_prompt("job-1")
@@ -266,7 +268,7 @@ def _history_failing(monkeypatch, client, failures):
         return {"outputs": {"9": {}}}
 
     monkeypatch.setattr(client, "history", history)
-    monkeypatch.setattr(client, "_await_ws", lambda *args, **kwargs: None)
+    monkeypatch.setattr(client, "_await_once", lambda *args, **kwargs: True)
     monkeypatch.setattr("comfy_batch.client._POLL_INTERVAL_S", 0.01)
     return calls
 

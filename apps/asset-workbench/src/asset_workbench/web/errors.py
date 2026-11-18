@@ -40,6 +40,9 @@ CODES: dict[str, tuple[str, ...]] = {
     "busy": (),
     "catalog.unreadable": (),
     "upstream.comfy": ("host",),
+    # A job that waited on ComfyUI and lost it: forgotten by a restart, or never back.
+    "comfy.prompt_gone": (),
+    "comfy.unreachable": (),
     "upstream.llm": (),
     "llm.no_model": (),
     "llm.key_withheld": (),

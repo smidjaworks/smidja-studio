@@ -22,6 +22,7 @@ from comfy_batch import Unreachable
 
 from ...jobs.comfy_turn import DESCRIBE, SPLIT
 from ...jobs.line import ENDED, MAX_WAITING, STATES, WAIT_S, Line
+from ...services.comfy_service import Failure, comfy_failure
 
 __all__ = ["CALLED", "ENDED", "KINDS", "MAX_WAITING", "STATES", "WAIT_S", "RenderQueue"]
 
@@ -33,8 +34,9 @@ KINDS = ("queue", "retry", "more", "prompts", "items", "edit")
 CALLED = (DESCRIBE, SPLIT)
 # An item's own status that means it still has to be made.
 UNFINISHED = ("queued", "running")
-# What an image is, enough to make it again exactly.
-ITEM_KEYS = ("prompt_index", "image_index", "seed", "prompt", "lyrics", "from_id")
+# What an image is, enough to make it again exactly, and the ComfyUI prompt it was queued as: a
+# render a restart cut off waits on that prompt again while ComfyUI still has it.
+ITEM_KEYS = ("prompt_index", "image_index", "seed", "prompt", "lyrics", "from_id", "prompt_id")
 
 
 def _made_so_far(entry: dict) -> list[str]:
@@ -132,6 +134,10 @@ class RenderQueue(Line):
     def stopped_answer(self, entry: dict | None) -> dict:
         made = ((entry or {}).get("result") or {}).get("run_image_ids") or []
         return {"run_image_ids": list(made), "failed": [], "skipped": [], "stopped": True}
+
+    def failure_of(self, error: BaseException) -> Failure | None:
+        # ComfyUI forgot the render it waited on, or never came back: said in the page's words.
+        return comfy_failure(error)
 
     def holds_line(self, error: BaseException) -> str | None:
         # ComfyUI stopped answering: what waits would fail the same way, so the line holds it

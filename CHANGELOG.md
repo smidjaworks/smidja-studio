@@ -20,6 +20,16 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   portrait* line up with the field's box, not with its box and caption. The sheet's settings
   card is one width (440px) beside the preview, so switching *sheet / data / animations / play*
   no longer resizes it.
+- **A render outlives a dropped connection to ComfyUI (2026-11-18).** comfy-batch's wait no
+  longer gives up after 15 s of silence: it keeps asking for up to 10 minutes, opens a new
+  websocket once ComfyUI answers, and finds the image by its prompt id, picked up if it finished
+  meanwhile. Meanwhile the jobs bar and the stage strip say *waits for ComfyUI* (the progress
+  job's `waiting_for_comfy`). An image ComfyUI forgot (a restart) fails with `comfy.prompt_gone`,
+  and ComfyUI gone for good fails the render with `comfy.unreachable` (the line entry's
+  `failure`), so a render never stays running. Each image's prompt id is kept in the line, and a
+  render a restart of the workbench cut off waits on that prompt again while ComfyUI still has it
+  instead of rendering the image twice (`ComfyClient.has_prompt`)
+  ([generate](docs/spec/sections/generate.md)).
 - **One code for one refusal (2026-11-17, review batch 3).** "No frame set is open" is
   `frameset.none_open` (409) from every route: likeness, mirror, duplicate, derive and recolour
   no longer answer `frameset.open_first`, `none_to_mirror`, `none_to_copy` (400) or

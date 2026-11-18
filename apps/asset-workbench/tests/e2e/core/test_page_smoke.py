@@ -567,7 +567,7 @@ def test_a_long_error_still_leaves_the_retry_button_inside_its_tile(workbench, p
     from comfy_batch.client import ComfyError
 
     class Wordy(FakeComfyClient):
-        def await_prompt(self, prompt_id, on_progress=None, on_node=None):
+        def await_prompt(self, prompt_id, on_progress=None, on_node=None, on_reach=None):
             if self.queued == 3:
                 raise ComfyError(
                     "Prompt outputs failed validation: " + "KSampler: value not in list; " * 4

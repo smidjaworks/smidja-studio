@@ -328,7 +328,9 @@ another branch.
   - *running*: a render running on the render line (*pause* / *resume*, *stop now*, *view*), a
     recipe run walking its steps (*recipes line · step 2 / 5: render*; *open the run →* and *stop*),
     a dialog's renders while one renders, a dialog's task (*open*, *hide*, *stop*), and any other
-    tracked job whose place is not on screen (*stop*, *view*).
+    tracked job whose place is not on screen (*stop*, *view*). A render whose ComfyUI stopped
+    answering stays here in the held colour, titled *… · waits for ComfyUI*, until ComfyUI answers
+    again or the render fails (see [generate](generate.md)); so does a paused one (*… · paused*).
   - *here, on this page*: the tracked job of the place on screen (its own panel shows it in full; it
     was in no shared place before), and work the page does itself (`state/page_work.ts`,
     `beginWork(id, label, {total, canStop, open})` → `step`, `isStopped`, `end`): make moves' sheet

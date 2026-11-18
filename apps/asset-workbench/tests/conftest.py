@@ -394,7 +394,7 @@ class FakeComfyClient:
         self.graphs.append(graph)
         return f"job-{self.queued}"
 
-    def await_prompt(self, prompt_id, on_progress=None, on_node=None):
+    def await_prompt(self, prompt_id, on_progress=None, on_node=None, on_reach=None):
         if on_node:
             on_node("3")
         if on_progress:
@@ -490,7 +490,7 @@ class MediaComfyClient(FakeComfyClient):
     media = "video"
     _bytes: dict = {}
 
-    def await_prompt(self, prompt_id, on_progress=None, on_node=None):
+    def await_prompt(self, prompt_id, on_progress=None, on_node=None, on_reach=None):
         super().await_prompt(prompt_id, on_progress=on_progress, on_node=on_node)
         if self.media == "video":
             return {

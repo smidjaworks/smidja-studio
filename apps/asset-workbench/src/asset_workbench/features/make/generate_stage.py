@@ -17,8 +17,10 @@ import uuid
 from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
+from typing import cast
 
 from comfy_batch import (
+    ComfyClient,
     Unreachable,
     auto_map,
     drop_nodes,
@@ -36,6 +38,7 @@ from ... import media as media_kinds
 from ...busy import Busy
 from ...marks import apply_marks, clean_tags, marks_of
 from ...projectdir import project_file
+from ...services.comfy_service import comfy_failure
 from ...services.file_facts import file_facts
 from ...services.references import origin_of, resolve_reference
 from .tabs import MAIN
@@ -1158,8 +1161,9 @@ class _Retry:
         try:
             self._run_one(item, self._listener(at, item, ids, interrupted))
         except Exception as exc:  # run_batch re-raises a first failure
-            error = str(exc)
-            self.emit({"event": "failed", "error": error}, at)
+            failure = comfy_failure(exc)
+            error = failure["message"] if failure else str(exc)
+            self.emit({"event": "failed", "error": error, "failure": failure}, at)
             # ComfyUI stopped answering: the items after this one would only fail the same way.
             if isinstance(exc, Unreachable):
                 raise
@@ -1204,6 +1208,8 @@ class _Retry:
     def _run_one(self, item: dict, hear) -> None:
         run_batch(
             graph=self.graph,
+            # Stands in for the client: everything but its first queue is the client's own.
+            client=cast("ComfyClient", _Adopting(self.client, item.get("prompt_id"))),
             prompts=[item["prompt"]],
             lyrics=[item["lyrics"]] if item.get("lyrics") is not None else None,
             node_map_overrides=self.node_map_overrides,
@@ -1214,7 +1220,6 @@ class _Retry:
                 if self.prompt_overrides
                 else None
             ),
-            client=self.client,
             base_seed=item["seed"],
             seed_strategy="fixed",
             seed_scope="image",
@@ -1226,6 +1231,31 @@ class _Retry:
             continue_on_error=True,
             should_stop=self.should_stop,
         )
+
+
+class _Adopting:
+    """A ComfyUI client for one image a restart cut off: its first queue waits on the prompt the
+    image was queued as before (``prompt_id``) while ComfyUI still has it -- queued, running, or
+    done with what it made -- instead of rendering it a second time. Everything else, and every
+    image without one, is the client's own."""
+
+    def __init__(self, client, prompt_id: str | None) -> None:
+        self._client = client
+        self._earlier = prompt_id
+
+    def queue(self, graph: dict[str, object]) -> str:
+        earlier, self._earlier = self._earlier, None
+        has_prompt = getattr(self._client, "has_prompt", None)
+        if earlier and has_prompt is not None:
+            try:
+                if has_prompt(earlier):
+                    return earlier
+            except Unreachable:
+                pass  # the queue below says ComfyUI is not answering
+        return self._client.queue(graph)
+
+    def __getattr__(self, name: str) -> object:
+        return getattr(self._client, name)
 
 
 def _render_setup(workflow_path, prompt_overrides, node_map_overrides, overrides, size, sweep):
