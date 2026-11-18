@@ -352,10 +352,15 @@ FrameEditBody:
       description: What every result is labelled in the gallery instead of `<set> · frame N · edited`.
     tags:
       type: [array, 'null']
-      maxItems: 8
+      maxItems: 12
       items:
         type: string
-      description: Tags every result is held with.
+      description: >
+        The edit's own words (`edited`, `rotate` and a side, `moves` and a move, a character's
+        name). Every result carries its picture's tags first (those typed or put by a rule, not
+        the app's), then these as the app's: cleaned and read through the game's old spellings,
+        cut when the result is full (never a tag of its picture), and one too long to be a tag
+        left off. At most 12 tags on a result, as on any picture.
     canvas:
       oneOf:
         - type: 'null'

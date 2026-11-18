@@ -738,7 +738,12 @@ class GenerateStage:
             image.get("queued_at"), image.get("completed_at")
         )
         extra = dict(extra or {})
-        tags = tag_service.words(extra.pop("tags", None))
+        typed = extra.pop("tags", None)
+        tags = tag_service.words(typed)
+        # An edit's: the picture it was made from (a render, ``ref:<name>``; None for a frame
+        # made from no render), whose tags its result carries before the edit's own words.
+        edited = "tags_from" in extra
+        tags_from = extra.pop("tags_from", None)
         entry = {
             "id": uuid.uuid4().hex[:8],
             "prompt_index": image.get("prompt_index"),
@@ -765,7 +770,10 @@ class GenerateStage:
             del self._index[:-MAX_IMAGES]
             del self.images[:-MAX_IMAGES]
             self.index_file.write(self._index)
-        self._file_rows([entry], {entry["id"]: tags} if tags else None)
+        if edited:
+            self._file_edit(entry, [str(t) for t in typed or ()], tags_from)
+        else:
+            self._file_rows([entry], {entry["id"]: tags} if tags else None)
         return entry["id"]
 
     def add_picture(self, file: Path, label: str) -> dict:
@@ -1014,6 +1022,44 @@ class GenerateStage:
                 self._unseeded.update(tags or {})
             return
         self.seeded(list(seed))
+
+    def _file_edit(self, entry: dict[str, object], words: list[str], made_from: object) -> None:
+        """An edit's result given its assets row now, carrying the tags of what it was made from
+        (``made_from``) by hand or by a rule, then the edit's ``words`` as the app's
+        (``TagService.inherit``): the server decides, so an edit, a variant, a rotation or moves
+        never drops the tags of its picture. A catalog that cannot be written to now leaves the
+        words to the assets' next sync."""
+        render_id = str(entry["id"])
+        try:
+            with self._catalog().writing() as session:
+                tags = tag_service.TagService(session)
+                row = tags.renders([entry], folder=self.folder, label=self.label_of())[render_id]
+                source = self._tags_source(tags, made_from)
+                written = tags.inherit(row, source, words)
+        except Exception:  # noqa: BLE001 -- the render is held; the assets' sync files its row
+            _log.warning("the row of edit %s waits for the next sync", render_id, exc_info=True)
+            with self._lock:
+                self._unseeded[render_id] = tag_service.words(words)
+            return
+        if written.cut:
+            _log.info("edit %s carries %s; left off: %s", render_id, written.tags, written.cut)
+
+    def _tags_source(
+        self, tags: tag_service.TagService, made_from: object
+    ) -> tag_service.Owner | None:
+        """Where an edit's picture keeps its tags: a held render's assets row (made now if it
+        has none), a library picture's own entry for a kept ``ref:`` copy of one, or None (a file
+        from disk, a render gone)."""
+        if not isinstance(made_from, str) or not made_from:
+            return None
+        if made_from.startswith("ref:"):
+            origin = origin_of(self.folder, made_from[4:])
+            return None if origin is None else tag_service.Owner("library", origin["library_id"])
+        try:
+            image = self.image(made_from)
+        except Missing:
+            return tags.row_of(made_from, self.folder)  # out of the index, its row stays
+        return tags.renders([image], folder=self.folder, label=self.label_of())[made_from]
 
     def retag(
         self,

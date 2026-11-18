@@ -30,6 +30,8 @@ from workbench_events import Rendered
 from ... import lineage, prompt_outputs
 from ...catalog.db import Character
 from ...catalog.repository import CatalogRepository
+from ...frameset import read_set
+from ...marks import MAX_TAGS
 from ...services.comfy_service import SEED_LIMIT, prompt_enhancer
 from ...services.media_knobs import media_knobs
 from ...services.references import store_reference
@@ -170,10 +172,12 @@ class EditBody(BaseModel):
     )
     # How many colours of the set's first frame to move every result to; none leaves them.
     snap: int | None = Field(None, ge=2, le=32)
-    # What every result is labelled and tagged with in the gallery, instead of `<set> · frame N ·
-    # edited` (or `<the render's label> · edited`).
+    # What every result is labelled with in the gallery, instead of `<set> · frame N · edited`
+    # (or `<the render's label> · edited`).
     label: str | None = Field(None, min_length=1, max_length=120)
-    tags: list[str] | None = Field(None, max_length=8)
+    # The edit's own words (`edited`, `rotate` and a side, `moves` and a move, a character's
+    # name): every result carries its picture's tags first, and these after them as the app's.
+    tags: list[str] | None = Field(None, max_length=MAX_TAGS)
     # Send the instruction straight to the model when the pipeline would have an LLM rewrite it
     # first (a prompt enhancer); a pipeline without one ignores it.
     skip_enhancer: bool = False
@@ -696,12 +700,14 @@ class RenderJobs:
             stored = store_reference(studio.folder, files[index].read_bytes(), files[index].suffix)
             refs.append("ref:" + stored.split("/", 1)[1])
         instruction = body.instruction.strip()
+        made_from = self._frame_renders(body.set)
         items = _edit_items(
             body,
             [
                 (
                     f"{body.set} · frame {index + 1} · edited",
                     {"set": body.set, "frame": index, "instruction": instruction},
+                    made_from[index] if index < len(made_from) else None,
                 )
                 for index in frames
             ],
@@ -793,7 +799,10 @@ class RenderJobs:
 
         items = _edit_items(
             body,
-            [(None if body.label else edited(image_id), edit_of(image_id)) for image_id in images],
+            [
+                (None if body.label else edited(image_id), edit_of(image_id), image_id)
+                for image_id in images
+            ],
         )
         first = studio.generate.source_file(images[0])
         colors = extract(first, body.snap, accents=SNAP_ACCENTS) if body.snap else None
@@ -958,6 +967,15 @@ class RenderJobs:
             except KeyError:
                 continue  # dropped from the index since; the history has nothing to link
             lineage.link(studio.folder, child, [parent], op="edit")
+
+    def _frame_renders(self, name: str | None) -> list[str | None]:
+        """The render each frame of set ``name`` was made from, by frame (None for one from no
+        render, and for every frame of a folder opened as a set): whose tags its edits carry."""
+        try:
+            frames = read_set(self.studio.folder, str(name))["frames"]
+        except Missing:
+            return []
+        return [f.get("render_id") if isinstance(f.get("render_id"), str) else None for f in frames]
 
     def _edit_frames(self, body: EditBody) -> tuple[list[Path], list[int]]:
         """The set's frame files and the frames asked for, each once; refused when the set
@@ -1214,9 +1232,13 @@ def _edit_seeds(body: EditBody) -> list[int]:
     return [base + k for k in range(body.seeds)]
 
 
-def _edit_items(body: EditBody, pictures: list[tuple[str | None, dict]]) -> list[dict]:
+def _edit_items(
+    body: EditBody, pictures: list[tuple[str | None, dict[str, object], str | None]]
+) -> list[dict[str, object]]:
     """One exact image per picture and seed, held under no prompt: each picture is
-    ``(the name its edits get, its edit)``, and ``body.label`` names them all when given."""
+    ``(the name its edits get, its edit, the picture whose tags they carry)``, and ``body.label``
+    names them all when given. The hold's ``tags`` are the edit's own words, and ``tags_from``
+    the picture (a render, ``ref:<name>``, None) whose tags come first (``GenerateStage._hold``)."""
     seeds = _edit_seeds(body)
     items = [
         {
@@ -1228,10 +1250,11 @@ def _edit_items(body: EditBody, pictures: list[tuple[str | None, dict]]) -> list
             "hold": {
                 "label": body.label or name,
                 **({"tags": list(body.tags)} if body.tags else {}),
+                "tags_from": tags_from,
                 "edit": edit,
             },
         }
-        for at, (name, edit) in enumerate(pictures)
+        for at, (name, edit, tags_from) in enumerate(pictures)
         for k in range(body.seeds)
     ]
     # Resumed after a restart, it leaves out what had ended (a skip of everything asks it whole).

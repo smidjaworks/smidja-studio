@@ -39,7 +39,9 @@ from ...services.tag_service import LookWords
 
 _log = logging.getLogger(__name__)
 
-# Most tags a look puts on its renders besides its look tag, so a render keeps room for its own.
+# Most words a look group carries to put on its renders besides its look tag (the writer's, or
+# kept in the group's head): a group's own size, never a picture's cap. A picture's is MAX_TAGS,
+# and a look's words are the app's there, so they never push out one typed.
 MAX_LOOK_TAGS = 8
 MAX_STRUCK = 24
 MAX_NAME = 40

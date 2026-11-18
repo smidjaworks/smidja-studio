@@ -25,7 +25,7 @@ from __future__ import annotations
 from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import Literal
+from typing import Literal, cast
 
 import sqlalchemy as sa
 from sqlalchemy import and_, delete, exists, func
@@ -234,6 +234,10 @@ class TagRepository:
             .order_by(table.c["ordinal"])
         ).all()
         return [(str(i), str(n), str(s)) for i, n, s in rows]
+
+    def sourced(self, owner: Owner) -> list[tuple[str, Source]]:
+        """``(name, where it came from)`` of what ``owner`` carries, in order."""
+        return [(name, cast(Source, source)) for _, name, source in self._links(owner)]
 
     def tags_of(self, kind: OwnerKind, ids: Iterable[str] | None = None) -> dict[str, list[str]]:
         """``{owner id: [names in their order]}`` for ``ids`` (every owner of ``kind`` with
