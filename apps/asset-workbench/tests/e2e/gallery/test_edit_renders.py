@@ -1,5 +1,5 @@
-"""Edit with a pipeline… on renders (canvas G2): chosen pictures through a pipeline that takes a
-picture, with an instruction; what comes back lands in the gallery as `<label> · edited`, linked
+"""Edit… on renders, saying what to change (canvas G2; TODO canvas 2026-11-18, E1): chosen
+pictures through a pipeline that takes a picture, with an instruction; what comes back lands in the gallery as `<label> · edited`, linked
 to the render it was made from. The dialog shows no results (gaps canvas 6B): they wait in assets,
 to review, under a band that names what they were made from. The fake ComfyUI answers every edit."""
 
@@ -21,7 +21,7 @@ def test_two_chosen_renders_are_edited_from_the_selection_bar(workbench, page, t
     page.locator(".gallery-tile").nth(0).click()
     page.locator(".gallery-tile").nth(1).click()
     page.get_by_role("group", name="selected images").get_by_role("button", name="more").click()
-    page.get_by_role("menuitem", name="edit with a pipeline…").click()
+    page.get_by_role("menuitem", name="edit…").click()
 
     dialog = page.get_by_role("dialog", name="edit 2 renders with a pipeline")
     # Only a pipeline that takes a picture is offered.
@@ -53,7 +53,7 @@ def test_one_render_is_edited_from_its_menu_starting_from_its_seed(workbench, pa
     _img2img(workbench, tmp_path)
     _gallery(workbench, page)
     page.locator(".gallery-tile").nth(2).locator(".item-menu button").click()
-    page.get_by_role("menuitem", name="edit with a pipeline…").click()
+    page.get_by_role("menuitem", name="edit…").click()
 
     dialog = page.get_by_role("dialog", name="edit 1 render with a pipeline")
     same = render_options(dialog).get_by_role("checkbox", name=re.compile("start from its seed"))

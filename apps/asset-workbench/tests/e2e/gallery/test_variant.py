@@ -1,5 +1,6 @@
-"""A variant… of a picture (make from canvas 2026-11-15, 2A + 2B): the edit dialog opens holding
-the prompt that made the picture, to be changed; its renders are `<label> · variant`, followed by
+"""A variant of a picture (make from canvas 2026-11-15, 2A + 2B; since TODO canvas 2026-11-18, E1,
+edit… with its words switched to *rewrite its prompt*): the edit dialog opens holding the prompt
+that made the picture, to be changed; its renders are `<label> · variant`, followed by
 the jobs pill like every make dialog; and "open in generate" makes the picture and the prompt a
 row of a tab whose pipeline takes a picture. The fake ComfyUI answers every edit."""
 
@@ -8,7 +9,7 @@ from __future__ import annotations
 import json
 import re
 
-from conftest import capture_comfy, get_json
+from conftest import capture_comfy, get_json, post_json
 from make.test_source_images import _edit_pipeline, _img2img
 from playwright.sync_api import expect
 
@@ -18,15 +19,85 @@ from e2e.gallery.test_add_to_catalog import _gallery
 SNOW = ", covered in snow"
 
 
-def _variant(page, at=2):
-    """The variant dialog of tile `at`, its prompt box once the picture's prompt is in it, and
-    that prompt."""
+def _edit(page, at=2):
+    """Tile `at`'s edit… (TODO canvas 2026-11-18, E1: once a variant… and edit with a
+    pipeline…), the dialog's words switch, and the dialog (named by the way its words are)."""
     page.locator(".gallery-tile").nth(at).locator(".item-menu button").click()
-    page.get_by_role("menuitem", name="a variant…").click()
+    page.get_by_role("menuitem", name="edit…").click()
+    dialog = page.locator(".fedit")
+    return dialog, dialog.get_by_role("group", name="what you write")
+
+
+def _variant(page, at=2):
+    """The edit dialog of tile `at` rewriting its prompt (a variant), its prompt box once the
+    picture's prompt is in it, and that prompt."""
+    _, words = _edit(page, at)
+    words.get_by_role("button", name="rewrite its prompt").click()
     dialog = page.get_by_role("dialog", name=re.compile("^a variant of"))
     box = dialog.get_by_label(re.compile("^prompt · the words that made it"))
     expect(box).to_have_value(re.compile("a sprite variation"))
     return dialog, box, box.input_value()
+
+
+def test_the_words_switch_keeps_each_text_is_remembered_and_takes_one_picture_for_a_prompt(
+    workbench, page, tmp_path
+):
+    _img2img(workbench, tmp_path)
+    _gallery(workbench, page)
+    dialog, words = _edit(page)
+    say = words.get_by_role("button", name="say what to change")
+    prompt = words.get_by_role("button", name="rewrite its prompt")
+    # Before any choice the words say what to change: an edit, as edit with a pipeline was.
+    expect(say).to_have_attribute("aria-pressed", "true")
+    expect(page.get_by_role("dialog", name="edit 1 render with a pipeline")).to_be_visible()
+    expect(dialog).to_contain_text("what to change, the rest stays")
+    expect(dialog.get_by_role("button", name="open in generate →")).to_have_count(0)
+    dialog.get_by_label("instruction").fill("holding a staff")
+
+    # Rewriting its prompt is the variant: its own prompt, its own title, button and foot.
+    prompt.click()
+    expect(page.get_by_role("dialog", name=re.compile("^a variant of"))).to_be_visible()
+    box = dialog.get_by_label(re.compile("^prompt · the words that made it"))
+    expect(box).to_have_value(re.compile("a sprite variation"))
+    expect(dialog).to_contain_text("change what should differ")
+    expect(dialog.get_by_role("button", name=re.compile(r"^render \d+ variants?$"))).to_be_visible()
+    expect(dialog.get_by_role("button", name="open in generate →")).to_be_visible()
+    box.fill("a fox in the snow")
+    # Each way keeps its own words.
+    say.click()
+    expect(dialog.get_by_label("instruction")).to_have_value("holding a staff")
+    prompt.click()
+    expect(box).to_have_value("a fox in the snow")
+    page.keyboard.press("Escape")
+    expect(dialog).to_have_count(0)
+
+    # The way chosen last is the person's, so another picture opens on its prompt.
+    eventually(
+        lambda: (
+            get_json(workbench.base, "/preferences.json")["global"].get("picture_edit.words")
+            == "prompt"
+        )
+    )
+    dialog, words = _edit(page, 3)
+    expect(words.get_by_role("button", name="rewrite its prompt")).to_have_attribute(
+        "aria-pressed", "true"
+    )
+    page.keyboard.press("Escape")
+
+    # Two pictures have a prompt each: the words say what to change, a prompt is not offered.
+    page.locator(".gallery-tile").nth(0).click()
+    page.locator(".gallery-tile").nth(1).click()
+    page.get_by_role("group", name="selected images").get_by_role("button", name="more").click()
+    page.get_by_role("menuitem", name="edit…").click()
+    two = page.get_by_role("dialog", name="edit 2 renders with a pipeline")
+    words = two.get_by_role("group", name="what you write")
+    expect(words.get_by_role("button", name="say what to change")).to_have_attribute(
+        "aria-pressed", "true"
+    )
+    expect(words.get_by_role("button", name="rewrite its prompt")).to_be_disabled()
+    expect(words.get_by_role("button", name="rewrite its prompt")).to_have_attribute(
+        "title", "takes one picture: each picture has its own prompt"
+    )
 
 
 def test_a_variant_opens_on_the_pictures_prompt_and_its_renders_are_followed(
@@ -83,6 +154,71 @@ def test_a_variant_opens_on_the_pictures_prompt_and_its_renders_are_followed(
     expect(page.locator(".toast", has_text="dropped 1")).to_be_visible()
     waiting = get_json(workbench.base, "/assets.json?q=state:review+tag:variant")["entries"]
     assert waiting == []
+
+
+def _kept_session(workbench):
+    """The one dialog session the open project keeps, and its slot."""
+    project = get_json(workbench.base, "/preferences.json")["project"] or {}
+    slots = project.get("dialogs.index") or []
+    return (slots[0], project.get(f"dialogs.{slots[0]}")) if len(slots) == 1 else (None, None)
+
+
+def _as_before(session):
+    """A variant session as it was kept before edit… was one entry: `variant:<key>`, its asked
+    words with no `variant`."""
+    key = session["key"]
+    asked = {k: v for k, v in session["state"]["asked"].items() if k != "variant"}
+    runs = {k.replace("edit:", "variant:", 1): v for k, v in session["runs"].items()}
+    props = {**session["props"], "variant": True}
+    return {
+        **session,
+        "id": f"variant:{key}",
+        "kind": "variant",
+        "state": {"asked": asked},
+        "props": props,
+        "runs": runs,
+    }
+
+
+def test_a_variant_session_from_before_still_reopens_and_asks_again_as_a_variant(
+    workbench, page, tmp_path
+):
+    _img2img(workbench, tmp_path)
+    _gallery(workbench, page)
+    dialog, _box, own = _variant(page)
+    render_options(dialog).get_by_role("group", name="seeds").get_by_role(
+        "button", name="1"
+    ).click()
+    dialog.get_by_role("button", name="render 1 variant").click()
+    expect(dialog).to_have_count(0)
+
+    # Asked as a prompt, the pictures' one session (`edit:`) says it was a variant.
+    def finished():
+        _slot, session = _kept_session(workbench)
+        return bool(session and session["runs"]) and all(
+            r["made"] is not None for r in session["runs"].values()
+        )
+
+    eventually(finished, seconds=20)
+    page.goto("about:blank")
+    slot, session = _kept_session(workbench)
+    assert session["kind"] == "edit" and session["state"]["asked"]["variant"] is True
+    post_json(workbench.base, "/preferences", {"values": {f"dialogs.{slot}": _as_before(session)}})
+    post_json(
+        workbench.base, "/preferences", {"values": {"picture_edit.words": "say"}, "scope": "global"}
+    )
+
+    page.goto(workbench.base + "/#/board")
+    strip = open_jobs(page).locator(".jstrip")
+    expect(strip).to_contain_text("a variant of")
+    strip.get_by_role("button", name="see the variants…").click()
+    band = page.locator(".source-group")
+    expect(band.locator(".gallery-tile")).to_have_count(1, timeout=20000)
+    expect(band.locator(".group-head")).to_contain_text("variants of")
+    # Again, with changes: the same way (its prompt), though the words last chosen say.
+    band.get_by_role("button", name="again, with changes…").click()
+    again = page.get_by_role("dialog", name=re.compile("^a variant of"))
+    expect(again.get_by_label(re.compile("^prompt · the words that made it"))).to_have_value(own)
 
 
 def test_each_picture_says_what_it_gets_and_generate_s_knobs_go_with_the_variant(

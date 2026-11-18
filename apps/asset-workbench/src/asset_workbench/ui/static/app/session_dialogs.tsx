@@ -1,5 +1,5 @@
 // The dialogs whose renders outlive them, drawn over whatever place is shown (make from canvas
-// 2026-11-15, 4A): a variant, edit with a pipeline, change view, make moves and a cell's missing directions;
+// 2026-11-15, 4A): edit… (an instruction, or a picture's prompt rewritten), change view, make moves and a cell's missing directions;
 // and recolour (5A), which renders nothing and is drawn here only so any place can open it.
 // So are the dialogs that wait for a model (state/dialog_tasks.ts: steps from writing, prompts
 // from the board, and split a picture into layers and describe an image, which wait their turn on
@@ -17,7 +17,7 @@ import { closeDialog, forgetSession, keepSessions, loadSessions, registerDialogW
 import type { DialogSession } from "../state/dialog_sessions.js";
 import { undoCut } from "../state/dialog_tasks.js";
 import { useDialogWatch, useTaskEndings } from "../state/dialog_watch.js";
-import { EDIT, EditPicturesDialog, LOOK, VARIANT } from "../shared/edit_pictures.js";
+import { EDIT, EditPicturesDialog, LOOK, VARIANT, isVariantSession } from "../shared/edit_pictures.js";
 import type { EditOpen } from "../shared/edit_pictures.js";
 import { LOOK_MODE, variantOf } from "../shared/edit_modes.js";
 import { sendVariant } from "./variant_generate.js";
@@ -61,16 +61,17 @@ registerDialogWords(MOVES, {
   title: (session) => t("make moves · {name}", { name: nameOf(session) }),
   reopen: () => t("pick the clips…"),
 });
-registerDialogWords(EDIT, {
-  title: (session) => t("edit with a pipeline · {what}", { what: tn((session.props as EditOpen).pictures.length, "{n} picture", "{n} pictures") }),
-  reopen: () => t("see the edits…"),
+// One session for the pictures, an edit or a variant by what was asked (TODO canvas 2026-11-18,
+// E1); a variant session from before (`variant:<key>`) still says so by its kind.
+const isVariantOf = (session: DialogSession): boolean => isVariantSession(session.kind, session.state, session.props);
+const EDIT_WORDS = {
+  title: (session: DialogSession) => (isVariantOf(session) ? variantOf((session.props as EditOpen).pictures)
+    : t("edit with a pipeline · {what}", { what: tn((session.props as EditOpen).pictures.length, "{n} picture", "{n} pictures") })),
+  reopen: (session: DialogSession) => (isVariantOf(session) ? t("see the variants…") : t("see the edits…")),
   isReviewed: true,
-});
-registerDialogWords(VARIANT, {
-  title: (session) => variantOf((session.props as EditOpen).pictures),
-  reopen: () => t("see the variants…"),
-  isReviewed: true,
-});
+};
+registerDialogWords(EDIT, EDIT_WORDS);
+registerDialogWords(VARIANT, EDIT_WORDS);
 registerDialogWords(LOOK, {
   title: (session) => LOOK_MODE.title((session.props as EditOpen).pictures),
   reopen: () => t("see the pictures…"),
@@ -141,15 +142,12 @@ function MovesDrawn({ session, live, shell }: DrawnProps): JSX.Element {
 // by run, each under the band that names its picture.
 const toResults = (shell: Shell, tag: string): void => shell.actions.visitAssets({ state: "to_review", q: "tag:" + tag });
 
+// Edit…, an edit or a variant (and a variant session from before, by its kind): a prompt's "open in
+// generate" hands the picture and its prompt to the prompts step as a row.
 function EditDrawn({ session, shell }: DrawnProps): JSX.Element {
   const open = session.props as EditOpen;
-  return <EditPicturesDialog pictures={open.pictures} text={open.text} onResults={() => toResults(shell, "edited")} onClose={closeDialog} />;
-}
-
-// A variant: "open in generate" hands the picture and its prompt to the prompts step as a row.
-function VariantDrawn({ session, shell }: DrawnProps): JSX.Element {
-  const open = session.props as EditOpen;
-  return <EditPicturesDialog pictures={open.pictures} variant text={open.text} onResults={() => toResults(shell, "variant")}
+  return <EditPicturesDialog kind={session.kind} pictures={open.pictures} variant={session.kind === VARIANT || open.variant} text={open.text}
+    onResults={(isVariant) => toResults(shell, isVariant ? "variant" : "edited")}
     onGenerate={(row) => { sendVariant(shell, row); }} onClose={closeDialog} />;
 }
 
@@ -233,7 +231,7 @@ function DescribeDrawn({ session, live }: DrawnProps): JSX.Element {
 
 // How each kind's dialog is drawn from its session.
 const DRAWN: Record<string, (props: DrawnProps) => JSX.Element | null> = {
-  [ROTATE]: RotateDrawn, [MOVES]: MovesDrawn, [EDIT]: EditDrawn, [VARIANT]: VariantDrawn, [LOOK]: LookDrawn, [VARIATION]: VariationDrawn, [DIRECTIONS]: DirectionsDrawn,
+  [ROTATE]: RotateDrawn, [MOVES]: MovesDrawn, [EDIT]: EditDrawn, [VARIANT]: EditDrawn, [LOOK]: LookDrawn, [VARIATION]: VariationDrawn, [DIRECTIONS]: DirectionsDrawn,
   [RECOLOUR]: RecolourDrawn, [STEPS]: StepsDrawn, [FRAME_EDIT]: FrameEditDrawn,
   [SPLIT]: SplitDrawn,
   [BOARD_PROMPTS]: BoardPromptsDrawn, [DESCRIBE]: DescribeDrawn,

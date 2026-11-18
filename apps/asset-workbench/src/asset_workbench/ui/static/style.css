@@ -3402,6 +3402,8 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .fedit-slot-pick span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fedit-presets { display: flex; flex-wrap: wrap; gap: 6px; }
 .fedit-presets .fchip, .fedit-form .fseg { align-self: flex-start; }
+/* What the words are (shared/edit_words.tsx): the switch, and what the chosen way means beside it. */
+.fedit-words { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .fedit-prompt { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .fedit-prompt-foot { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .fedit-asked { margin: 0 0 6px; font-size: 13px; color: var(--text-body); }

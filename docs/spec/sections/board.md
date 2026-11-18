@@ -315,7 +315,7 @@ it into characters, prompts and palettes).
   when the plane is narrow. `KeyHints` at the foot.
 - **Make from this picture** (make from canvas 2026-11-15, 1C): one picture's right-click menu
   opens with the make list (`shared/make_list.tsx`, the entries a tile's menu has in assets:
-  *edit with a pipeline…*, *change view…*, *make moves…*) under its head, above the picture's
+  *edit…*, *change view…*, *make moves…*) under its head, above the picture's
   other lines. A picture that moves (an animation, a sheet) keeps them, disabled, with the why.
   A picture from assets starts as its entry there; the board's own (pasted, dropped, from the
   web) is kept in assets first (`POST /library/keep`, `board_pictures`), then the dialog opens on

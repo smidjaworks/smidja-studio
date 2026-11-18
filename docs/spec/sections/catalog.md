@@ -340,7 +340,7 @@ several directions keeps each one's own.
 **Change view** (`shared/rotate_dialog.tsx`, *rotate* in the code, as in the [assets](assets.md)): a character with a
 portrait has a *make ▾* menu beside the portrait's *change* (moves canvas 2026-11-02,
 M5; make from canvas 2026-11-15, 1C): the make list (`shared/make_list.tsx`), the entries a
-tile's menu has, under *make from this picture*: *edit with a pipeline…*, *change view…* (its line:
+tile's menu has, under *make from this picture*: *edit…*, *change view…* (its line:
 the other sides of the portrait, as references) and *make moves…* (its line names the moves the
 character owes). A portrait that is not a picture in assets (a file, a board picture, a link that
 no longer resolves) keeps the entries, disabled, each saying *the portrait is not a picture in

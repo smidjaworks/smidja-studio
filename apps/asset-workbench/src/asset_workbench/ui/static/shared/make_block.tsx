@@ -2,8 +2,8 @@
 // from canvas 2026-11-15, 1B): *edit…*, the one filled button, opens the picture's edit page where
 // the place has one; beside it a `SplitButton` runs the entry used last (remembered for the
 // person, `viewer.make_last`) and its caret opens every entry of the make list (make_list.tsx)
-// grouped as *change it* (edit with a pipeline, recolour), *make from it* (a variant, change view,
-// make moves, the missing directions) and *send to* (add to the catalog, where the place has it),
+// grouped as *change it* (edit…, recolour), *make from it* (change view, make moves, the missing
+// directions) and *send to* (add to the catalog, where the place has it),
 // the one used last ticked. An entry that cannot run on this item is disabled, the why under it.
 
 import type { ComponentChildren, JSX } from "preact";
@@ -25,7 +25,9 @@ type MakeBlockProps = MakeOffer & { onPicked?: (() => void) | null };
 const CHANGES = new Set(["edit", "recolour"]);
 const groupOf = (id: string): string => (id === "catalog" ? t("send to") : CHANGES.has(id) ? t("change it") : t("make from it"));
 const CATALOG = "catalog";
-const FIRST = "variant";
+const FIRST = "edit";
+// A way remembered from before the list's *a variant…* became *edit…* (TODO canvas 2026-11-18, E1).
+const BEFORE: Record<string, string> = { variant: "edit" };
 
 type Way = { id: string; label: string; icon: ComponentChildren; why: string | null };
 
@@ -43,7 +45,7 @@ export function MakeBlock(props: MakeBlockProps): JSX.Element {
   const showBanner = useBanner();
   const [last, setLast] = usePref<string>("viewer.make_last", FIRST, { scope: "global" });
   const ways = waysOf(props);
-  const lastWay = ways.find((way) => way.id === last) || ways.find((way) => way.id === FIRST) || ways[0];
+  const lastWay = ways.find((way) => way.id === (BEFORE[last] ?? last)) ||ways.find((way) => way.id === FIRST) || ways[0];
   const run = (id: string) => {
     setLast(id);
     if (onPicked) onPicked();

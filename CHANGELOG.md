@@ -675,6 +675,15 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   `reportUnknownParameterType` and `reportExplicitAny`, with what broke them in the baseline;
   catalog items, variations, coverage, catalog links and the game export answer TypedDicts
   ([types](CONTRIBUTING.md#types-basedpyright)).
+- **Edit… is one entry for an edit and a variant (2026-11-18, TODO canvas E1).** *A variant…*
+  and *edit with a pipeline…* were two entries for one dialog; the make list (a tile's ⋯, the
+  selection bar's *more*, the viewer's split button, a board picture's menu, the catalog
+  portrait's *make ▾*, a frame in pick) now has *edit…*, with the variant's icon. Over the text
+  box a switch, *say what to change* | *rewrite its prompt*, picks the words: an instruction
+  (an edit) or the prompt that made the picture, changed (a variant, one picture only); each
+  keeps its own text, and the last way is remembered (`picture_edit.words`). The pictures have
+  one dialog session; a kept `variant:` session and a remembered `viewer.make_last` of
+  `variant` still work. Results, tags, lineage and the API are as they were.
 - **A tool that broke is a failed call, not a refusal (2026-11-18, review LB-U6).**
   workbench-agent writes a handler's fault as a `failed` row (`agent.tool_failed`, with its
   `params`), and `Failed` is no `Refused` any more. The board's chat, the planner and the log's
