@@ -1,6 +1,7 @@
 """Help for a setting and the guide in the app (canvas 2026-11-16, TA + TC): a "?" after a setting
 opens a popover saying what it does, Escape closes it; its "read more in the guide →" opens the
-guide drawer at the setting's section; the palette opens the guide too."""
+guide drawer at the setting's section; the palette opens the guide too. The guide place (canvas
+1Ds4D4v2, G2) has one list of pages, the site's own inside the frame, and its search in the head."""
 
 from __future__ import annotations
 
@@ -102,3 +103,27 @@ def test_the_palette_opens_the_guide(workbench, page):
     ).to_be_visible()
     page.keyboard.press("Escape")
     expect(drawer).to_have_count(0)
+
+
+def test_the_guide_place_follows_the_sites_own_list_and_searches_from_its_head(workbench, page):
+    page.goto(workbench.base + "/#/guide?page=app-shell")
+    place = page.locator(".guide-place")
+    frame = page.frame_locator("iframe.guide-frame")
+    expect(frame.get_by_role("heading", name="Shell", exact=True)).to_be_visible()
+    # One list of pages: the site's own, inside the frame; none of the app's beside it.
+    expect(page.locator(".guide-side")).to_have_count(0)
+    expect(place.get_by_role("tablist")).to_have_count(0)
+
+    frame.locator("#side").get_by_role("link", name="Board", exact=True).click()
+    expect(page).to_have_url(re.compile(r"#/guide\?page=app-board$"))
+    expect(place.locator(".page-head")).to_contain_text("Board")
+
+    search = place.locator(".page-head").get_by_role("combobox", name="search the guide")
+    search.fill("snap the results")
+    expect(page.locator(".dd-list")).to_contain_text("Snap the results to the palette")
+    page.keyboard.press("Enter")
+    expect(page).to_have_url(
+        re.compile(r"#/guide\?page=app-generate&at=snap-the-results-to-the-palette$")
+    )
+    place.get_by_role("button", name="back").click()
+    expect(page).to_have_url(re.compile(r"#/guide\?page=app-board$"))

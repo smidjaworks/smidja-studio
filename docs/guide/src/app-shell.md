@@ -71,7 +71,7 @@ Every place and every step has a **?** after its title too, and **F1** does the 
 
 In the panel, the arrows go back and forward through the pages you opened there, and the house goes to the overview. The field under them searches every page and run: the matches drop down as you type, each with its section, its page and the words found; the arrow keys move through them, Enter opens one, Escape closes the list. **open as a page →** shows the same page as the **guide** place, and **open in a window** in a browser tab. **open the guide** in Ctrl+K opens the panel at the overview.
 
-The **guide** place, at the foot of the rail, has the search and a list beside the page: where to start, every run with its video and its length, and a page for each place. **go to the guide** in Ctrl+K opens it. Its address keeps the page you are on, so a reload comes back to it.
+The **guide** place, at the foot of the rail, shows these docs the full width of the window, with their own list of pages beside the page, as on the web. The arrows, the house and the search sit in its head, and **open in a window** beside them. **go to the guide** in Ctrl+K opens it. Its address keeps the page you are on, so a reload comes back to it.
 
 ## Keys
 

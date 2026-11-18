@@ -1696,19 +1696,13 @@ i.seg { display: inline-block; width: 10px; height: 10px; margin-right: 6px; bor
 .guide-search .dd-box { align-items: center; padding-left: 10px; gap: 6px; color: var(--text-tertiary); }
 .guide-search .dd-box input.dd-input { color: var(--text-primary); }
 .dd-detail b { color: var(--text-secondary); font-weight: 600; }
-/* The guide place (panels/guide_place.tsx; canvas 2026-11-17, T3): its side list (the search, the
-   start, the runs with their lengths, the places) beside the page, in the drawer's frame. */
-.guide-place { flex: 1; min-height: 0; display: flex; }
-.guide-side { width: 256px; flex: none; display: flex; flex-direction: column; gap: 10px; padding: 16px 12px;
-  border-right: 1px solid var(--border-subtle); overflow: auto; }
-.guide-side-title { margin: 0 4px; font-size: 10.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
-  color: var(--text-tertiary); }
-.guide-side .tabstrip.vertical .tabstrip-tab { height: auto; min-height: 32px; padding: 6px 10px; text-align: left; }
-.guide-side-run { display: flex; flex-direction: column; gap: 2px; }
-.guide-side-len { font-size: 10.5px; color: var(--text-tertiary); }
-.guide-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.guide-main .page-head { padding: 16px 20px 10px; border-bottom: 1px solid var(--border-subtle); }
-.guide-main .guide-frame { min-height: 0; }
+/* The guide place (panels/guide_place.tsx; canvas 2026-11-17, T3; canvas 1Ds4D4v2, G2): a head (the
+   page's name, GuideNav, the search, "open in a window") over the page, the full width; the one
+   list of pages is the site's own, in the frame. */
+.guide-place { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.guide-place > .page-head { padding: 16px 20px 10px; border-bottom: 1px solid var(--border-subtle); }
+.guide-place .guide-search { width: 320px; max-width: 100%; }
+.guide-place .guide-frame { min-height: 0; }
 /* A place's "?" (PlaceHelp, ui/place_help.tsx; canvas 2026-11-17, T2), after its title. */
 .icon-btn.place-help { align-self: center; padding: 2px; border-radius: 50%; color: var(--text-tertiary); }
 .icon-btn.place-help:hover { color: var(--text-primary); }

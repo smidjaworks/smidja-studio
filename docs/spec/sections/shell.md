@@ -438,13 +438,15 @@ another branch.
   **The guide as a place** (T3; `panels/guide_place.tsx`, `GuideView`): *guide*, a book, at the
   rail's foot under *game*, at `#/guide`, and `#/guide?page=<page>&at=<heading id>` for a page
   and section (the address's query, as a place keeps what it shows; the page writes it as it
-  moves, in place, so a reload or a link comes back there). It cannot be turned off. A side list
-  (256px): *guide*, the search, then a vertical `Tabs` under three heads: *start here* (*what
-  Smidja Studio is*, the overview; *every run, step by step*, the guide's runs), *runs, with
-  video* (each run, its length under its name, from the search index) and *places* (every place
-  on, at its page). The page shown is lit. Beside it a `PageHead` (the page's name, its ?, *the
-  docs and the guide's runs*; then `GuideNav` and *open in a window ↗*) over the same frame the
-  drawer shows (`GuideFrame`, `panels/guide_frame.tsx`: the dressing above). The palette's *open
+  moves, in place, so a reload or a link comes back there). It cannot be turned off. A `PageHead`
+  (the page's name, its ?, *the docs and the guide's runs*; then `GuideNav`, the search, 320px,
+  its hits dropping down as in the drawer, and *open in a window ↗*) over the same frame the
+  drawer shows (`GuideFrame`, `panels/guide_frame.tsx`: the dressing above), the full width. The
+  one list of the guide's pages is the site's own, inside the frame (*guide →*, the overview, the
+  app's pages under *make*, *kept*, *plan*, *around the app*, the tools'), the page shown lit by
+  the site; a page chosen there is followed like any other, so the address and the head move
+  with it (canvas 1Ds4D4v2, G2: the app's own side list beside it, the search, *start here*,
+  *runs, with video* and *places*, said the same twice and is gone). The palette's *open
   the guide* still opens the drawer; *go to the guide* (*app*) opens the place.
 - **A dialog that renders does not hold the window** (make from canvas 2026-11-15, 4A;
   `state/dialog_sessions.ts`, `state/dialog_watch.ts`, `app/session_dialogs.tsx`): edit with a
