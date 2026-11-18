@@ -3,7 +3,7 @@
 A weapon rides a **point** of the base sprite (the ``hand`` the anchors tool placed), by its
 own **grip** (its pivot, or a point of its own), and may be nudged and turned on any frame.
 A ``compose.json`` document holds the layers; the maths here turns it into where every layer
-stands on every played position, and into the frames a composed animation is encoded from.
+stands on every played position, and into the composed frames the layers place makes a set of.
 
 The document, one per base frame set::
 
@@ -59,8 +59,7 @@ glow or a spark gives it; ``multiply``, darkening) and ``opacity`` (0 to 100), w
 change frame by frame like a place. ``set`` ``shadow:`` is drawn, not a picture: a soft ellipse
 under the base's feet (its pivot, else the bottom of what is drawn), ``size`` percent of the
 base's drawn width, blurred ``softness`` pixels, and with ``shrink`` smaller as the feet rise
-above the lowest frame's. It stays on that ground line; its keys nudge it. Blend and opacity are
-written to the layers file too, for an engine that puts the layers together itself.
+above the lowest frame's. It stays on that ground line; its keys nudge it.
 """
 
 from __future__ import annotations
@@ -81,7 +80,7 @@ from sprite_packer.mirror import packed_count
 from . import anchors as anchor_marks
 from .atomic import write_json
 from .pack import marked
-from .refusals import Exists, Invalid
+from .refusals import Invalid
 
 FILE = "compose.json"
 IMAGE = "image:"
@@ -1363,7 +1362,7 @@ class ComposeStage:
         return AnimateStage(self.cache, force=self.force)
 
     def plan(self, knobs: dict) -> dict:
-        """What Save would write: where the layers stand, and the animation's timing."""
+        """Where the layers stand, and the composed animation's timing."""
         document, base, layout = self._ready()
         stage = self._frames(knobs, document, base, layout)
         return {
@@ -1378,59 +1377,7 @@ class ComposeStage:
         self._frames({"resample": resample}, document, base, layout)
         return sorted(self.cache.glob("*.png"))
 
-    def save(self, knobs: dict, output: str | Path, *, force: bool | None = None) -> dict:
-        """Encode the composed frames and write the layers file beside the result."""
-        document, base, layout = self._ready()
-        stage = self._frames(knobs, document, base, layout)
-        output = Path(output)
-        sidecar = output.with_name(output.stem + ".layers.json")
-        if not (self.force if force is None else force) and sidecar.exists():
-            raise Exists(
-                "save.exists",
-                "{path} already exists; save with overwrite on to replace it",
-                path=sidecar,
-            )
-        timed = self._timed(knobs, base, layout, document.get("holds", {}))
-        planned = stage.plan(timed)
-        manifest = stage.save(timed, output, force=force)
-        # Reversed or boomeranged, the file plays other positions than the layout's.
-        durations = (
-            planned["durations"] if planned["order"] == list(range(layout["length"])) else None
-        )
-        kept = layers_file(document, base, layout, durations, name=self.name)
-        if self.sheet is not None:
-            kept.update(sheet=self.sheet.name, animation=self.base_name(document))
-        write_json(sidecar, kept)
-        return {**manifest, "layers_file": str(sidecar)}
-
 
 def _there(layer: dict, sets: dict[str, int]) -> bool:
     """Whether what a layer is made from is still there: a shadow always is."""
     return layer["set"] == SHADOW or layer["set"] in sets
-
-
-def layers_file(
-    document: dict,
-    base: Sheet,
-    layout: dict,
-    durations: Sequence[int] | None = None,
-    *,
-    name: str | None = None,
-) -> dict:
-    """The sockets for an engine that puts the layers together itself, and how long each
-    composed position plays (``durations``, holds included) when it is known."""
-    layers = []
-    for layer in document["layers"]:
-        kept = {k: v for k, v in layer.items() if k != "frames"}
-        kept["frames"] = [{"frame": stem, **key} for stem, key in layer["frames"].items()]
-        layers.append(kept)
-    kept = {
-        "version": VERSION,
-        "base": name or base.folder.name,
-        "frames": base.stems,
-        "length": layout["length"],
-        "layers": layers,
-    }
-    if durations is not None:
-        kept["durations"] = list(durations)
-    return kept

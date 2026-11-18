@@ -188,7 +188,7 @@ export function ScenesView({ data, character, act, onOpenSet }: ScenesViewProps)
       <div class="cat-row cat-scene-add">
         <TextField label="" placeholder={t("a new scene's name, like sword swing")} value={name} onInput={(e) => setName(e.currentTarget.value)} />
         <button type="button" class="btn tonal" disabled={!name.trim()} onClick={add}><IconPlus size="md" /> {t("scene")}</button>
-        <span class="hint">{t("or save one from compose: it offers to add itself here")}</span>
+        <span class="hint">{t("then choose its file: an animation from assets")}</span>
       </div>
       {shown && <SceneDrawer key={shown.id + shown.updated} data={data} scene={shown} character={character} act={act} still={still}
         viewing={!!viewed} onView={setViewed} onOpenSet={onOpenSet} onClose={() => setOpen(null)} />}

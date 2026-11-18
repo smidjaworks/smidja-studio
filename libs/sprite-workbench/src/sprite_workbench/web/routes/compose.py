@@ -1,5 +1,5 @@
-"""The compose stage's endpoints: the layers attached to the open set's sheet animation, and the
-animation they make.
+"""The compose stage's endpoints: the layers attached to the open set's sheet animation, and
+where they stand.
 
 Compose is made on the saved sheet: its base is one of the sheet's animations, so everything but
 the state (which says there is no sheet yet) is refused until there is one. The base's frames,
@@ -21,9 +21,8 @@ from ...chain import Workbench
 from ...compose import ComposeStage, Layers
 from ...positions import at
 from ...refusals import Missing, Refusal
-from ...services.saves import SaveFlow
 from ...thumbs import flatten_over_white, jpeg_thumbnail
-from ..deps import get_layers, get_save_flow, get_workbench
+from ..deps import get_layers, get_workbench
 from ..errors import answer
 from ..wire import CONTENT_TYPES, FRAME_CACHE, KnobBody
 
@@ -140,13 +139,3 @@ async def add_image(
 @router.post("/compose/plan")
 def plan(body: KnobBody, stage: ComposeStage = Depends(get_composing)) -> dict:
     return stage.plan(body.knobs())
-
-
-@router.post("/compose/save")
-def save(
-    body: KnobBody,
-    workbench: Workbench = Depends(get_workbench),
-    stage: ComposeStage = Depends(get_composing),
-    flow: SaveFlow = Depends(get_save_flow),
-) -> dict:
-    return flow.compose(workbench, stage, body.knobs())

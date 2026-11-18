@@ -34,17 +34,7 @@ from ...studio import Studio
 # The build steps a sheet's history names between it and its frame set.
 STEP_WORDS = {"pick": "picked", "edit": "cut out"}
 # How a kept sheet or animation came from its frame set, by the save that made it.
-ROLES = {"pack": "packed from", "animate": "animated from", "compose": "composed from"}
-
-
-def _composed_on(manifest: dict) -> str | None:
-    """The sheet animation a composed animation rides, as its layers file names it."""
-    try:
-        layers = json.loads(Path(manifest["layers_file"]).read_text(encoding="utf-8"))
-    except (OSError, ValueError, KeyError, TypeError):
-        return None
-    on = layers.get("animation") if isinstance(layers, dict) else None
-    return on if isinstance(on, str) else None
+ROLES = {"pack": "packed from", "animate": "animated from"}
 
 
 def _reworded(exc: FileExistsError) -> FileExistsError:
@@ -120,9 +110,6 @@ class _Overwriting:
     def export_animation(self, workbench: Workbench, name: str, knobs: dict) -> dict:
         return self._flow.export_animation(workbench, name, knobs, overwrite=True)
 
-    def compose(self, workbench: Workbench, stage, knobs: dict) -> dict:
-        return self._flow.compose(workbench, stage, knobs, overwrite=True)
-
 
 class BuildFlow(SaveFlow):
     """sprite-workbench's save flow, recording into the merged library.
@@ -163,15 +150,6 @@ class BuildFlow(SaveFlow):
         with _say_overwrite():
             return super().export_animation(workbench, name, knobs, overwrite=overwrite)
 
-    def compose(self, workbench: Workbench, stage, knobs: dict, *, overwrite: bool = False) -> dict:
-        """Save the composed animation; the answer names its library entry (``library_id``), for
-        the page to offer it to the catalog as a scene."""
-        with _say_overwrite():
-            saved = super().compose(workbench, stage, knobs, overwrite=overwrite)
-        kept = Path(saved["library_copy"] or saved["output"]).resolve()
-        saved["library_id"] = self._gallery.pinned(self._studio(workbench).folder).id_of(kept)
-        return saved
-
     def __init__(
         self,
         registry: Registry,
@@ -211,9 +189,6 @@ class BuildFlow(SaveFlow):
         project_id, label = self._identity(workbench)
         recorded = Path(extra["library_copy"]) if extra["library_copy"] else output
         provenance = self._provenance(workbench, stage)
-        if stage == "compose":
-            # The sheet animation it rides, for the catalog to open it in the scene step again.
-            provenance["animation"] = _composed_on(manifest)
         entry = gallery.make_build_entry(
             stage,
             manifest,
@@ -230,8 +205,6 @@ class BuildFlow(SaveFlow):
         # Packed again to the same file: the entry it updates keeps its id, and the link names it.
         entry["id"] = self._gallery.pinned(studio.folder).id_of(entry["file"]) or entry["id"]
         self._keep(studio, entry, provenance)
-        if stage == "compose":
-            return None  # a scene points at it once the person says which; no slot is filled
         filled = self._fill_catalog(
             studio, entry, provenance["set"], (manifest.get("sheet") or {}).get("animation")
         )

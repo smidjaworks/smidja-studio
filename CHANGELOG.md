@@ -638,6 +638,12 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Changed
 
+- **Layers saves no composed animation (2026-11-18, review batch 2).** `POST /build/compose/save`
+  is gone, with sprite-workbench's `SaveFlow.compose`, `ComposeStage.save` and `layers_file`, and
+  the app's composed-animation library entry: the layers place's way out is *make a set of it…*.
+  Catalog scenes stay (listed, played, edited, exported), and the composed files saved before
+  stay theirs; a scene's file is any library animation. The scenes tab no longer offers to save
+  one from compose.
 - **Copies between tools say so; one way for a manifest to name its source (2026-11-17,
   review batch 4).** sprite-packer's recolour and palette-extractor's quantize, and
   animation-builder's and sprite-packer's `folder_seen_from`, each point at the other copy

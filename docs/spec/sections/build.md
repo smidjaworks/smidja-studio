@@ -192,6 +192,9 @@ sprite-workbench's own routers mounted whole under the prefix. Contract: `schema
   `test_replace_set.py`), `libs/sprite-workbench/tests/test_chain.py`.
 
 ## Decisions and open
+- 2026-11-18, review batch 2 (BE-U1): the build half saves no composed animation any more
+  (`compose/save` and the app's `BuildFlow.compose` are gone); layers makes a set
+  ([compose](compose.md)), and catalog scenes are kept but not made from it.
 - 2026-11-15, cutouts behind the picks: with cutouts of earlier picks on disk the sheet packed
   the new picks until a restart and the old cutouts after it. Of the two, the picks win: what
   was picked last is what is packed, and the band says the hand work is not in it yet. Not

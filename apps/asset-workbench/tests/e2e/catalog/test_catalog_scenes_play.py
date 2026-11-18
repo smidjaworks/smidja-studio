@@ -1,13 +1,12 @@
-"""A catalog scene's composed file playing (catalog canvas C1): on its card while pointed at, at
-the top of its drawer with the transport, the full player and the way back to the scene step;
-and compose's save offering itself to the scene it was opened from."""
+"""A catalog scene's file playing (catalog canvas C1): on its card while pointed at, at the top of
+its drawer with the transport, and the full player; and the layers place making a set."""
 
 from __future__ import annotations
 
 import re
 
 import pytest
-from conftest import get_json, post_json
+from conftest import get_json, post_json, save_animation
 from playwright.sync_api import expect
 
 from e2e.catalog.test_catalog_page import open_catalog
@@ -16,14 +15,13 @@ from e2e.frames.test_animate_seam import dot_sheet
 
 
 def composed_scene(workbench, tmp_path):
-    """A swing composed on a sheet animation, and Fox Girl's scene playing it with one cue."""
+    """A swing's preview file, and Fox Girl's scene playing it with one cue (layers no longer
+    makes a composed file; a scene made before points at a library animation like this)."""
     dot_sheet(workbench, tmp_path, [20, 34, 48, 62], "swing-set")
-    stored = post_json(
-        workbench.base, "/build/animate/save", {"name": "swing", "knobs": {"fps": 8}}
-    )
-    assert stored[0] == 200, stored
-    status, saved = post_json(workbench.base, "/build/compose/save", {"format": "gif"})
+    status, saved = save_animation(workbench.base, name="swing")
     assert status == 200, saved
+    entries = get_json(workbench.base, "/library.json")["entries"]
+    ref = next(e["id"] for e in entries if e["kind"] == "animation")
     _, fox = post_json(
         workbench.base, "/catalog/characters/save", {"name": "Fox Girl", "directions": 1}
     )
@@ -33,7 +31,7 @@ def composed_scene(workbench, tmp_path):
         {
             "character_id": fox["id"],
             "name": "sword swing",
-            "source": {"kind": "library", "ref": saved["library_id"]},
+            "source": {"kind": "library", "ref": ref},
             "length_ms": saved["animation"]["duration_ms"],
             "cues": [{"label": "swish", "at_ms": 125}],
         },
