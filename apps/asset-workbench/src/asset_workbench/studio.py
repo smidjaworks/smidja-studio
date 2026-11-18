@@ -53,7 +53,7 @@ def _span(start: float | None, end: float | None) -> str | None:
     return f"{start or 0:g}–{end:g} s" if end is not None else f"from {start:g} s"
 
 
-def project_sets(folder: str | Path, frames: str | Path | None = None) -> list[dict]:
+def project_sets(folder: str | Path, frames: str | Path | None = None) -> list[frameset.ListedSet]:
     """A project's frame sets, without opening it: the ones built here, and the folder of
     frames it was opened on (``frames``) when that is a set of its own. The catalog lists
     every project's sets this way, since it is shared by all of them."""
@@ -239,7 +239,7 @@ class Studio:
             )
         return built
 
-    def _waits_for_pick(self, built: dict) -> bool:
+    def _waits_for_pick(self, built: frameset.ListedSet) -> bool:
         """Whether a set built here still waits for its frames to be picked: one built from
         renders, a video or a folder with no picks saved and nothing cut out or packed from it
         either (work that went on without a pick does not wait for one). A set made from another

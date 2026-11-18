@@ -19,7 +19,7 @@ from ...catalog.repository import CatalogRepository, LibraryRepository, LineageR
 from ...jobs import line
 from ...services import set_admin
 from ...services.catalog_database import for_project
-from ...services.registry import Registry
+from ...services.registry import KnownFolder, Registry
 from ...sources import same_path
 from ..catalog.catalog_links import games_reading, set_named
 from .recolour import Looks
@@ -52,7 +52,7 @@ def _first_frame(folder: Path, name: str) -> str | None:
     return str(frameset.set_path(folder, name) / frames[0]["file"]) if frames else None
 
 
-def _follow(registry: Registry, project: dict, name: str, to: str) -> int:
+def _follow(registry: Registry, project: KnownFolder, name: str, to: str) -> int:
     """Everything outside the set's folders that names it, in every game that reads it, names
     ``to``. Answers how many catalog links changed."""
     folder = Path(project["path"])
@@ -77,7 +77,7 @@ def _follow(registry: Registry, project: dict, name: str, to: str) -> int:
     return links
 
 
-def rename_in(registry: Registry, project: dict, name: str, to: str) -> dict:
+def rename_in(registry: Registry, project: KnownFolder, name: str, to: str) -> dict[str, object]:
     """Give the set ``name`` of a known project the name ``to``, through its studio when it is
     open. The answer is what moved, the catalog links that now name ``to`` and the open set."""
     held = set_named(project, name)

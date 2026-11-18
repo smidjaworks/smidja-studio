@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import threading
 from pathlib import Path
+from typing import TypedDict
 
 from sprite_workbench.web.errors import Gone, Invalid, Missing
 from workbench_core.jsonstore import JsonFile
@@ -11,6 +12,18 @@ from workbench_core.jsonstore import JsonFile
 from .. import clock, projects, sources
 from ..busy import Busy
 from ..studio import Studio
+
+
+class KnownFolder(TypedDict):
+    """A folder the open game reads (``Registry.known``): a game's own, or one of its footage
+    folders, with the game's folder it belongs to."""
+
+    id: str
+    label: str
+    path: str
+    frames: str | None
+    output_root: str | None
+    game: str
 
 
 class Registry:
@@ -93,7 +106,7 @@ class Registry:
         """The listed project ``entry_id`` (as ``entries`` gives it), or None."""
         return next((e for e in self.entries() if e["id"] == entry_id), None)
 
-    def known(self) -> list[dict]:
+    def known(self) -> list[KnownFolder]:
         """The folders the open game reads: its own, then each footage folder (see ``sources``),
         or with no game open every game's. Each as ``{id, label, path, frames, output_root}``, and
         ``game`` naming the game's folder; the catalog, frame sets and disk read sets from them."""
@@ -127,9 +140,18 @@ class Registry:
                 games = [
                     g for g in games if Path(g["path"]).resolve() == Path(active.folder).resolve()
                 ][:1]
-            found = []
+            found: list[KnownFolder] = []
             for game in games:
-                found.append({**game, "game": game["path"]})
+                found.append(
+                    {
+                        "id": game["id"],
+                        "label": game["label"],
+                        "path": game["path"],
+                        "frames": game["frames"],
+                        "output_root": game["output_root"],
+                        "game": game["path"],
+                    }
+                )
                 for source in sources.load(game["path"]):
                     found.append(
                         {

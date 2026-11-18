@@ -20,6 +20,7 @@ import shutil
 import threading
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import NotRequired, TypedDict
 
 from PIL import Image
 
@@ -135,13 +136,32 @@ def _origin(source: dict) -> str | None:
     return Path(str(path)).name if path else None
 
 
-def list_sets(project: Path) -> list[dict]:
+# A set as the listings answer it: its name, folder and frame count, when it was made and changed,
+# the set it was made from ("from", a keyword, hence the call form), and how. A folder of frames a
+# project was opened on is listed as ``external``, without kind or origin.
+ListedSet = TypedDict(
+    "ListedSet",
+    {
+        "name": str,
+        "path": str,
+        "count": int,
+        "created": str | None,
+        "updated": str | None,
+        "from": str | None,
+        "kind": NotRequired[str],
+        "origin": NotRequired[str | None],
+        "external": NotRequired[bool],
+    },
+)
+
+
+def list_sets(project: Path) -> list[ListedSet]:
     """Every set in the project, newest first, with what the page needs."""
     recover_sets(project)
     root = frames_root(project)
     if not root.is_dir():
         return []
-    found = []
+    found: list[ListedSet] = []
     for folder in sorted(root.iterdir()):
         manifest = folder / MANIFEST
         # A staging folder is a build, extract or removal in flight, or its leftover.

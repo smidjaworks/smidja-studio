@@ -24,7 +24,7 @@ from ..events import EventLog
 from . import sheets
 
 if TYPE_CHECKING:
-    from .registry import Registry
+    from .registry import KnownFolder, Registry
 
 
 def _of_another(file: str, name: str, others: set[str]) -> bool:
@@ -387,12 +387,12 @@ def rename(folder: Path, output_root: Path, name: str, to: str) -> dict:
     return {"name": to, "was": name, "moved": len(moves)}
 
 
-def project_root(project: dict) -> Path:
+def project_root(project: KnownFolder) -> Path:
     """Where a known project's stages write: its own output root, else out/ in its folder."""
     return Path(project.get("output_root") or Path(project["path"]) / "out")
 
 
-def remove_in(registry: Registry, p: dict, name: str) -> dict:
+def remove_in(registry: Registry, p: KnownFolder, name: str) -> dict[str, object]:
     """Delete a set and what the stages built from it in a known project: through its studio
     when it is open, straight to the folder when it is not."""
     studio = registry.studio_at(p["path"])
