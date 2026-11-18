@@ -1,8 +1,8 @@
 # Next steps: what is still not done
 
-Everything below was checked against main on 2026-10-27, on 2026-11-16, and again on 2026-11-17
-(after the build places rethink). It replaces `feature-ideas.md`,
-`feature-ideas-discussion.md`, `edit-next-steps.md` and `test-cleanup.md`; what those listed and
+Everything below was checked against main on 2026-10-27, on 2026-11-16, on 2026-11-17
+(after the build places rethink), and on 2026-11-18 (done items taken out). It replaces
+`feature-ideas.md`, `feature-ideas-discussion.md`, `edit-next-steps.md` and `test-cleanup.md`; what those listed and
 is now built is left out. The designs are on the
 [feature ideas canvas](https://claude.ai/artifact/WRzpAJSvEEJmELdka4gzUD), each board found by its
 code at the start of its title. A picked item follows the usual flow: its section spec, a
@@ -18,7 +18,8 @@ From the release review of 2026-10-28. The repository has a remote (`origin`,
 2. **Real runs** of what was never run on a real ComfyUI or LLM (§3), from a checklist in
    `docs/release/`; what still fails gets an *experimental* mark.
 3. **Docs a user can follow**: no first-run page naming the ComfyUI models and custom nodes each
-   starter workflow needs.
+   starter workflow needs. `samples/workflows/README.md` names the model files of four workflows
+   but no custom nodes, and the guide's first-run section only says ComfyUI and an LLM are needed.
 4. **Third-party notices** for what the setup bundles (Python, PyAV with FFmpeg, numpy, openai,
    puremagic, Preact/htm), and the `.iss`'s `LicenseFile`/`AppURL`.
 5. **Fold** `## Unreleased` of the CHANGELOG into 1.0.0 and give it its date when tagged
@@ -53,8 +54,9 @@ exported) but no longer made from layers: `compose/save` is gone. Left:
 - **Guide runs to re-take.** *Make her walk* (run 4) and *on the edit page* (run 8) still show the
   old frames UI: run 4 imports the clip's frames as a set where the clip now has *pick frames…*,
   run 8 opens edit from the compose place. Their captions say the new words; the videos do not.
-- **Words that still say scene for layers**: the palette's *open in scene*, the catalog's *open in
-  scene →*, the layers place's *a scene is made on a sheet* (voice, *Names that mean two things*).
+- **Words that still say scene for layers**: the palette's step label *scene*
+  (`panels/command_model.ts`), the catalog's *open in scene →* (reel, scene and slot players), the
+  layers place's *a scene is made on a sheet* (voice, *Names that mean two things*).
 - **Guide page ids** keep the old names (`app-pack`, `app-compose`, `app-pick`,
   `app-framesets`; docs/guide/README.md); renaming them is optional.
 
@@ -124,21 +126,19 @@ untracked; its item ids are used below). What was not done:
 - **Pick save keeps its 409 (LB-I6).** `overwrite` is gone, but the 409 stays: it also says no
   project or frame set is open (as pick/group does). Folding that into `frameset.none_open` would
   let the schema drop the 409.
-- **Plain click (10B, FE-D5).** Kept as a rule, not unified: a grid beside a detail panel (the
-  catalog gallery) picks one and its shift-range replaces; a grid that gathers (assets, the
-  references and sources pickers, pick's frames) toggles and its range adds. Pick's shift-range
-  goes by frame number and takes frames the filter hides.
 - **build.css differences kept (UI-S5).** `.btn.small` (square), `.hint`, `.card-label`, `.fields`,
   `.fields .knob`, `.checker`, `.filmstrip`, `.anim-name`, `.strip-run-row` still differ from
-  style.css on purpose (removing them changes edit, pick and pack); listed in drift.md.
+  style.css on purpose (removing them changes edit, pick and pack). drift.md lists `.btn.small`,
+  `.hint`, `.card-label` and `.fields`; `.checker`, `.filmstrip`, `.anim-name` and
+  `.strip-run-row` are not in it yet.
 - **Recolour yes words (UI-X7).** *keep the recolour* (a picture) and *recolour* (a new set) left
   apart: the two make different things.
 - **Open a game (6B-open).** The folder listing lists no files, so footage is not recognised by
   content: *as a game* is preselected only when the folder holds `.asset-workbench/`, else the door
   that opened the dialog decides.
 - **Dialogs not moved to `DialogError` (UI-X4).** The pipeline dialog's load failure, the make
-  dialog's describe-portrait toast, `sessions_turns` (read-only), pick frames and the assets import
-  dialog still banner.
+  dialog's describe-portrait toast and pick frames still banner; the assets import dialog hands its
+  error to the list (`list.fail`) and closes. (`sessions_turns` shows its error inline now.)
 - **The transform dialog's knob (UI-C1).** Its angle stays an inline `Knob`, not `Captioned`.
 - **Guide runs 4 and 8** show the old compose UI and need re-taking (see the frame places list).
 - **Untried live.** Nothing from the review was run against a real ComfyUI or LLM, and the built
@@ -243,10 +243,10 @@ export played once through as one; exporting its parts to the game folder, chain
   it sees).
 - Real ComfyUI/LLM runs never made: Qwen-Image-Layered split for levels, Qwen palette obedience,
   MiniMax Music 3 pipeline, prompt chat-edit, describe-from-image, change view (assets and catalog).
-- Make from canvas 2026-11-15, left: make moves' prompts were not reworked; a place's
-  own viewer *show* choice made before the *make from this* section does not gain it until reset;
-  a dialog session over 7000 characters is not kept across a reload. Run only on the fake
-  ComfyUI, and not looked at by a person.
+- Make from canvas 2026-11-15, left: a place's own viewer *show* choice made before the *make
+  from this* section does not gain it until reset; a dialog session over about 42,000 characters
+  (six kept parts) stays in memory only. Run only on the fake ComfyUI, and not looked at by a
+  person.
 - Turnaround caveat for 4A: Qwen-Image-Edit invents the unseen side; turns of 20–30° hold far
   better than 180°, so the view is checked by a person before the H3 clip. Change view's back and
   three-quarter-back views are the same bet, picked from seeds.
@@ -277,7 +277,11 @@ export played once through as one; exporting its parts to the game folder, chain
   *draft with the writer* is not switched off when no writer is set up: the page is not told
   whether one is. `POST /generate/more` has no caller left on the page (`api.generate.more`) and
   refuses a render held under no prompt (every edit and variant): drop both, or let it take them.
-- ~50 worktrees under `.claude/worktrees/`, all merged into main but one:
+- 48 worktrees (45 under `.claude/worktrees/`, a scratchpad `wt`, `J:/wt-ta1`); seven are locked
+  (td18-jobs, td18-all, td18-edit, td18-migrations and three agent ones) and need
+  `git worktree unlock` before removing. Seven branches look unmerged by hash, but six are on main
+  as rebased copies (fix-source-lineage, pipeline-import-dedupe, td18-assets, td18-edit,
+  td18-guide, variant-dialog-large). The one really unmerged:
   `worktree-library-key-hints` (81efaea, the library following the gallery: a click selects, the
   gallery's viewer replaces the lineage drawer). It no longer rebases (library.js, lightbox.js,
   style.css and two e2e tests conflict with 20 later commits); port it by hand onto today's
