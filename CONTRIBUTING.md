@@ -120,11 +120,19 @@ answer on Windows and in the Docker image. Bumping the pin: change it in every c
   -core, -events, -export, -files, -flags, -llm, -prompts, -sync, -websearch); the tools and
   the app
   are at standard.
+- **Signatures at standard.** A project at `standard` still checks its signatures as strict
+  does: asset-workbench and sprite-workbench turn on `reportMissingTypeArgument` (a bare `dict`
+  or `list`), `reportUnknownParameterType` (a parameter or return with no type, or a partly
+  unknown one) and `reportExplicitAny` (an `Any` written out) in `[tool.basedpyright]`. What
+  broke them when they came in (2026-11-18) is in the baseline; an `Any` that means anything
+  carries `# pyright: ignore[reportExplicitAny] -- reason`.
 - **Baselines.** A project that is not clean yet keeps its errors in
   `.basedpyright/baseline.json` (today asset-workbench and sprite-workbench, at `standard`).
   Errors in it are not reported; anything new is. The file only shrinks: fixing a file's
   errors and running `--writebaseline` takes them out, in the same commit. Never write it to
-  hide a new error.
+  hide a new error. basedpyright drops what was fixed on its own; after moving a line that
+  holds a recorded error, `--writebaseline` records it at its new place, and the file's count
+  of each rule must not grow.
 - **Shapes, not `dict`.** A JSON shape that crosses a function (a board item, a chat message,
   an export's frame) is a `TypedDict`; an internal value that never meets JSON is a frozen
   `dataclass`. JSON read from disk or the wire is `object` until it is checked:
