@@ -30,6 +30,9 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   render a restart of the workbench cut off waits on that prompt again while ComfyUI still has it
   instead of rendering the image twice (`ComfyClient.has_prompt`)
   ([generate](docs/spec/sections/generate.md)).
+- **The empty jobs bar and history line up (2026-11-18).** Their *nothing is running* / *nothing
+  yet* is the section's empty state as patterns.md draws it: at the top where the list would
+  start, the icon beside the title, not centred against the whole block halfway down the rail.
 - **One code for one refusal (2026-11-17, review batch 3).** "No frame set is open" is
   `frameset.none_open` (409) from every route: likeness, mirror, duplicate, derive and recolour
   no longer answer `frameset.open_first`, `none_to_mirror`, `none_to_copy` (400) or
