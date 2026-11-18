@@ -149,7 +149,7 @@ NOT_CHANGES = (
     "/build/edit/work",
     "/catalog/export/game/plan",
     # Asking a connection whether it answers, as settings' test does.
-    "/checks/run",
+    "/checks/{check_id}/run",
     "/generate/palette/extract",
     "/levels/export/plan",
     "/settings/test",

@@ -1,8 +1,8 @@
 """Whether each connection still answers: the checks, asked on their own intervals.
 
 ``GET /checks`` answers every check there is now (ComfyUI, the LLM, the web search while its
-feature is on) with its interval and its last answers; ``POST /checks/run`` asks one now and
-answers when it has; ``PUT /checks/{id}`` sets how often one is asked, kept in the settings'
+feature is on) with its interval and its last answers; ``POST /checks/{id}/run`` asks one now
+and answers when it has; ``PUT /checks/{id}`` sets how often one is asked, kept in the settings'
 ``check_every`` (only what differs from its default). The checks themselves, and the scheduler
 that runs them, are ``checks/`` (docs/spec/checks.md); settings › connections draws them.
 """
@@ -40,14 +40,6 @@ class CheckState(TypedDict):
 class ChecksAnswer(TypedDict):
     intervals: list[int]
     checks: list[CheckState]
-
-
-class RunBody(BaseModel):
-    """The check to ask now, by its id."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    id: str
 
 
 class EveryBody(BaseModel):
@@ -89,10 +81,10 @@ def read(checks: Scheduler = Depends(get_checks)) -> ChecksAnswer:
     }
 
 
-@router.post("/checks/run", response_model=None)
-async def run(body: RunBody, checks: Scheduler = Depends(get_checks)) -> CheckState:
+@router.post("/checks/{check_id}/run", response_model=None)
+async def run(check_id: str, checks: Scheduler = Depends(get_checks)) -> CheckState:
     """Ask one check now; answers once it has its answer (or one under way ends)."""
-    check = _check(checks, body.id)
+    check = _check(checks, check_id)
     await checks.run_now(check.id)
     return _state(checks, check)
 

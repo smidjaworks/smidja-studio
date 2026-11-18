@@ -8,12 +8,13 @@ post:
     not. What it showed is kept as a test is (`Settings.llm_tested`, `Settings.search_tested`).
     Not in the audit trail, as a test is not.
   operationId: runCheck
-  requestBody:
+  parameters:
+  - name: check_id
+    in: path
     required: true
-    content:
-      application/json:
-        schema:
-          $ref: ../components/schemas/checks.yaml#/RunCheckBody
+    description: The check, as `CheckState.id` names it.
+    schema:
+      type: string
   responses:
     '200':
       description: OK.

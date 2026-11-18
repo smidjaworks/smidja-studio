@@ -82,11 +82,18 @@ def _error_of(raw: bytes) -> tuple[str | None, str | None]:
     return str(said["message"])[:2000], (str(said["code"]) if said.get("code") else None)
 
 
+def _route_pattern(path: str) -> re.Pattern[str]:
+    """A route as its path matches it: each ``{name}`` part is any one segment."""
+    parts = re.split(r"\{[^}/]+\}", path)
+    return re.compile("[^/]+".join(re.escape(part) for part in parts))
+
+
 class AuditMiddleware:
     """ASGI middleware: one entry per mutating request.
 
     ``project()`` names what the request acts on (the host's open project); ``skip`` is paths
-    never recorded (a quit, a heartbeat).
+    never recorded (a quit, a heartbeat), each as the route spells it: a ``{name}`` part stands
+    for any one segment (``/checks/{id}/run``).
     """
 
     def __init__(
@@ -98,7 +105,11 @@ class AuditMiddleware:
     ) -> None:
         self.app = app
         self.project = project
-        self.skip = frozenset(skip)
+        self.skip = frozenset(path for path in skip if "{" not in path)
+        self.skip_like = [_route_pattern(path) for path in skip if "{" in path]
+
+    def _skipped(self, path: str) -> bool:
+        return path in self.skip or any(pattern.fullmatch(path) for pattern in self.skip_like)
 
     def _project(self) -> str | None:
         if self.project is None:
@@ -109,7 +120,11 @@ class AuditMiddleware:
             return None
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        if scope["type"] != "http" or scope["method"] not in MUTATING or scope["path"] in self.skip:
+        if (
+            scope["type"] != "http"
+            or scope["method"] not in MUTATING
+            or self._skipped(scope["path"])
+        ):
             await self.app(scope, receive, send)
             return
 

@@ -235,10 +235,10 @@ paths:
     $ref: ./paths/features.yaml
   /checks:
     $ref: ./paths/checks.yaml
-  /checks/run:
-    $ref: ./paths/checks@run.yaml
   /checks/{check_id}:
     $ref: ./paths/checks@{check_id}.yaml
+  /checks/{check_id}/run:
+    $ref: ./paths/checks@{check_id}@run.yaml
   /preferences.json:
     $ref: ./paths/preferences.json.yaml
   /preferences:
@@ -1377,8 +1377,6 @@ components:
       $ref: './components/schemas/checks.yaml#/CheckState'
     CheckAnswer:
       $ref: './components/schemas/checks.yaml#/CheckAnswer'
-    RunCheckBody:
-      $ref: './components/schemas/checks.yaml#/RunCheckBody'
     CheckEveryBody:
       $ref: './components/schemas/checks.yaml#/CheckEveryBody'
     Preferences:

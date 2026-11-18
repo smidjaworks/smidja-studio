@@ -90,7 +90,7 @@ def test_an_llm_that_stops_answering_is_marked_and_said_and_its_answer_clears_bo
     # It answers again, asked by the server (as its interval would): the page, which reads the
     # checks every 10 s, follows without a reload, the dialog still open.
     workbench.fakes.llm = FakeCompleter
-    status, _ = post_json(workbench.base, "/checks/run", {"id": "llm"})
+    status, _ = post_json(workbench.base, "/checks/llm/run", {})
     assert status == 200
     expect(steps.locator(".model-offline")).to_have_count(0, timeout=15000)
     expect(page.locator(".title-bar .check-status")).to_have_count(0)
@@ -99,7 +99,7 @@ def test_an_llm_that_stops_answering_is_marked_and_said_and_its_answer_clears_bo
 
 def test_the_title_bar_mark_asks_again_from_its_menu(workbench, page):
     workbench.fakes.llm = _Down
-    post_json(workbench.base, "/checks/run", {"id": "llm"})
+    post_json(workbench.base, "/checks/llm/run", {})
     open_stage(page, workbench, "prompts")
     mark = page.get_by_role("button", name="LLM: no answer")
     expect(mark).to_be_visible()
