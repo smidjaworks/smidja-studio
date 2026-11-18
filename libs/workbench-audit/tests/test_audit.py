@@ -271,12 +271,13 @@ def _app():
     app = Starlette(
         routes=[
             Route("/items/{id}", save, methods=["POST", "GET"]),
+            Route("/items/{id}/try", save, methods=["POST"]),
             Route("/refuse", refuse, methods=["POST"]),
             Route("/crash", crash, methods=["POST"]),
             Route("/read", read),
         ]
     )
-    app.add_middleware(AuditMiddleware, project=lambda: "deer", skip=("/quit",))
+    app.add_middleware(AuditMiddleware, project=lambda: "deer", skip=("/quit", "/items/{id}/try"))
     return app
 
 
@@ -285,6 +286,8 @@ def test_only_changing_requests_are_recorded(kept):
     client.get("/read")
     client.get("/items/3")
     client.post("/items/3", json={"name": "a", "api_key": "sk-1"})
+    # Skipped as the route spells it: any id.
+    client.post("/items/4/try", json={})
     [entry] = kept
     assert (entry.source, entry.action, entry.status, entry.project) == (
         "request",

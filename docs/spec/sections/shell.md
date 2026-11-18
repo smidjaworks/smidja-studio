@@ -234,7 +234,7 @@ another branch.
   connection is asked whether it still answers (TODO canvas 2026-11-16 (2), HB; *Connection
   checks* below): after the status a `SelectBox`, *never*, *every minute*, *every 5 min*, *every
   15 min*, *every hour* (`PUT /checks/{id}`, kept as it is chosen), and *check now*
-  (`POST /checks/run`). Once its check has answered, the status says that answer instead of the
+  (`POST /checks/{id}/run`). Once its check has answered, the status says that answer instead of the
   test's: *answered 2 minutes ago* with the time it took in mono, or *no answer: <why>*; *asking…*
   while one runs. *test all* in the head asks each connection through its check (each row then
   says the answer), or runs a section's own test where there is no check. Under the group: *Each
@@ -663,7 +663,7 @@ until the API's `events.yaml` is regenerated from it.
 `web/routes/`: `projects.py` (list, closed, summaries, activity, add, remove, open, the merge into
 games), `sources.py` (the open game's footage folders), `games.py` (another game's library and
 prompts, to copy from), `state.py`, `events.py`, `progress.py`, `settings.py`, `checks.py`
-(`GET /checks`, `POST /checks/run`, `PUT /checks/{id}`: settings › connections' checks), `features.py`
+(`GET /checks`, `POST /checks/{id}/run`, `PUT /checks/{id}`: settings › connections' checks), `features.py`
 (`GET /features.json`, `POST /features`: settings › features), `preferences.py`, `editors.py`,
 `browse.py`, `health.py` (`GET /health`, liveness), `updates.py` (the update check), `quit.py`, `static.py`, `audit.py` ([log](log.md)), `search.py` (the
 palette's `/search.json`), `guide.py` (`GET /guide/<path>`: the built guide, read-only, outside the

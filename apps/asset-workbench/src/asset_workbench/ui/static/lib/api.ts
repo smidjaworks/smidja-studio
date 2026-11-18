@@ -543,7 +543,7 @@ export const comfy = {
 // (state/checks.tsx); `run` asks one now, `setEvery` sets how often, in minutes (0: only when asked).
 export const checks = {
   list: (): Promise<Answer<"listChecks">> => getJson("/checks"),
-  run: (id: string): Promise<Answer<"runCheck">> => postJson("/checks/run", { id }),
+  run: (id: string): Promise<Answer<"runCheck">> => postJson(`/checks/${encodeURIComponent(id)}/run`, {}),
   setEvery: (id: string, every: number): Promise<Answer<"setCheckEvery">> =>
     sendJson("PUT", `/checks/${encodeURIComponent(id)}`, { every }),
 };

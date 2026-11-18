@@ -638,6 +638,10 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Changed
 
+- **A check is asked by its id in the path (2026-11-18, review BE-I11).** `POST /checks/run` with
+  `{id}` is `POST /checks/{check_id}/run`, the shape `PUT /checks/{check_id}` has; the page was
+  its only caller. workbench-audit's `skip` takes a route as it is spelled (`{name}` is any one
+  segment), so asking a check stays out of the audit trail.
 - **Layers saves no composed animation (2026-11-18, review batch 2).** `POST /build/compose/save`
   is gone, with sprite-workbench's `SaveFlow.compose`, `ComposeStage.save` and `layers_file`, and
   the app's composed-animation library entry: the layers place's way out is *make a set of it…*.

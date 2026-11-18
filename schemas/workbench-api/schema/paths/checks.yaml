@@ -5,7 +5,7 @@ get:
   description: >-
     Every check there is now, with its interval and its last answers, kept in memory since the
     server started. Asks nothing: a check is asked by the server on its interval, or by
-    `POST /checks/run`. Needs no open project. The page reads it every few seconds, so the title
+    `POST /checks/{check_id}/run`. Needs no open project. The page reads it every few seconds, so the title
     bar's marks and the model's state follow a check that fails or answers again.
   operationId: listChecks
   responses:

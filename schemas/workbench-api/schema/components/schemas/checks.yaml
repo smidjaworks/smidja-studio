@@ -84,15 +84,6 @@ CheckAnswer:
       description: When it ended.
   required: [ok, message, error, latency_ms, at]
 
-RunCheckBody:
-  type: object
-  additionalProperties: false
-  properties:
-    id:
-      type: string
-      description: The check to ask now.
-  required: [id]
-
 CheckEveryBody:
   type: object
   additionalProperties: false

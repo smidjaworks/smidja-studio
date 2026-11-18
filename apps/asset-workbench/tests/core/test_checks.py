@@ -225,11 +225,11 @@ def test_a_hosted_llm_is_not_asked_by_itself(workbench):
 
 
 def test_check_now_asks_the_llm_keeps_its_test_and_a_recovery_clears_the_failure(workbench):
-    status, llm = post_json(workbench.base, "/checks/run", {"id": "llm"})
+    status, llm = post_json(workbench.base, "/checks/llm/run", {})
     assert status == 200 and llm["last"]["ok"] is True and llm["last"]["message"] == "stub-model"
 
     workbench.fakes.llm = _Down
-    status, llm = post_json(workbench.base, "/checks/run", {"id": "llm"})
+    status, llm = post_json(workbench.base, "/checks/llm/run", {})
     assert status == 200 and llm["last"]["ok"] is False
     assert "the model is not there" in llm["last"]["message"]
     assert llm["last"]["error"]["code"] == "upstream.llm"
@@ -237,7 +237,7 @@ def test_check_now_asks_the_llm_keeps_its_test_and_a_recovery_clears_the_failure
     assert get_json(workbench.base, "/settings.json")["llm_tested"]["local"]["ok"] is False
 
     workbench.fakes.llm = FakeCompleter
-    status, llm = post_json(workbench.base, "/checks/run", {"id": "llm"})
+    status, llm = post_json(workbench.base, "/checks/llm/run", {})
     assert [a["ok"] for a in llm["history"]] == [True, False, True]
     assert get_json(workbench.base, "/settings.json")["llm_tested"]["local"]["ok"] is True
 
@@ -247,7 +247,7 @@ def test_check_now_asks_comfyui_afresh(workbench):
         down = True
 
     workbench.fakes.comfy = lambda: Down()
-    status, comfy = post_json(workbench.base, "/checks/run", {"id": "comfyui"})
+    status, comfy = post_json(workbench.base, "/checks/comfyui/run", {})
     assert status == 200 and comfy["last"]["ok"] is False
     assert comfy["last"]["error"]["code"] == "upstream.comfy"
     assert get_json(workbench.base, "/comfy/health")["ok"] is False
@@ -267,10 +267,10 @@ def test_an_unknown_check_or_interval_is_refused_by_code(workbench):
     status, refused = put_json(workbench.base, "/checks/llm", {"every": 7})
     assert status == 400 and refused["code"] == "check.every_unknown"
     assert refused["params"] == {"allowed": "0, 1, 5, 15, 60"}
-    status, refused = post_json(workbench.base, "/checks/run", {"id": "kettle"})
+    status, refused = post_json(workbench.base, "/checks/kettle/run", {})
     assert status == 404 and refused["code"] == "check.unknown"
     status, refused = put_json(workbench.base, "/checks/kettle", {"every": 5})
     assert status == 404 and refused["params"] == {"id": "kettle"}
     # Web search has no check while its feature is off.
-    status, refused = post_json(workbench.base, "/checks/run", {"id": "web_search"})
+    status, refused = post_json(workbench.base, "/checks/web_search/run", {})
     assert status == 404

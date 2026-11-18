@@ -446,7 +446,7 @@ def test_a_search_check_that_fails_says_a_code_the_page_translates(workbench, mo
         {"search_provider": "smidja-search", "search_service_key": "no"},
     )
 
-    status, web = post_json(workbench.base, "/checks/run", {"id": "web_search"})
+    status, web = post_json(workbench.base, "/checks/web_search/run", {})
 
     assert status == 200 and web["last"]["ok"] is False
     error = web["last"]["error"]

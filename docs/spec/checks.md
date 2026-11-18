@@ -57,7 +57,7 @@ LLM's `upstream.llm` (or the test's own code), the web search's `web.search_down
 
 - `GET /checks`: `{intervals, checks: [CheckState]}`, each with `every`, `default_every`,
   `running`, `last` and `history`. Asks nothing.
-- `POST /checks/run` `{id}`: asks it now, answers its `CheckState` once it has an answer. Not in the
+- `POST /checks/{id}/run`: asks it now, answers its `CheckState` once it has an answer. Not in the
   audit trail (`NOT_CHANGES`), as the settings' tests are not.
 - `PUT /checks/{check_id}` `{every}`: keeps the interval. Refusals: `check.unknown` (404, no such
   check now), `check.every_unknown` (400, not one of the intervals).
