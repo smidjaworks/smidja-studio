@@ -33,8 +33,10 @@ another branch.
   no game open there is no rail and every address lands on the landing page. The places are data,
   `static/lib/nav.json`, a list of items in rail order (`id`, `label`, `icon` named as `ui/icons.tsx`
   names it without `Icon`, kebab-case; `path`, the hash it opens; `title`; `group`, a class on the button (`foot` sits at the foot; the last of a run also gets `<group>-last`);
-  `heading`, on a run's first item, the run's name drawn above it as a group head, a rule above
-  every heading but the first (a hidden item hands its heading to the next one shown); `half`,
+  `heading`, on a run's first item, the run's name drawn above it as a group head, each run a
+  card of its own (`.place-run`, a hairline-bordered `--bg-panel` box, 8px corners, the runs 6px
+  apart; TODO canvas 2026-11-18-b, R5), the foot's places loose under them (a hidden item hands
+  its heading to the next one shown); `half`,
   make or build, for the project's two places; `aliases`, old hashes that still open it; `guide`,
   `{page, anchor?}`, the guide's page on the place, what its ? and F1 open), drawn by the
   shared `NavRail` (`ui/nav_rail.tsx`), which knows no place or run by name; the router (`lib/route.ts`) and the halves' places in `app/steps.ts`
@@ -898,3 +900,6 @@ the package. Nothing imports from `docs/guide/`: the files are read, never run.
 - 2026-11-18, TODO canvas 2026-11-18 (E1): *edit…* replaced *a variant…* and *edit with a
   pipeline…*; the pictures' edit and variant became one session kind (`edit`), what was asked
   saying which. Old `variant:` sessions keep their kind and are drawn by the same dialog.
+- 2026-11-18, TODO: settings had shrunk as a large dialog (min(1120px, 94vw) × min(1000px, 86vh),
+  since 0db3b193) after being the whole window. It is `Dialog`'s fourth size, `page`, now:
+  min(1440px, 96vw) × 92vh, its sections up to 900px wide. Only settings is a `page`.

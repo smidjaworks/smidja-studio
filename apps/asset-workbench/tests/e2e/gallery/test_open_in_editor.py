@@ -154,7 +154,7 @@ def test_a_pick_frame_has_the_icon_and_pressing_it_neither_picks_nor_enlarges(
 
 def _programs_tab(page):
     page.get_by_role("button", name="settings").click()
-    dialog = page.locator(".dialog.settings.large")
+    dialog = page.locator(".dialog.settings.page")
     dialog.get_by_role("tab", name="programs").click()
     return dialog
 

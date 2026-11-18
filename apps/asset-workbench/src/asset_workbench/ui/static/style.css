@@ -598,13 +598,19 @@ label.field > span, div.field > span, .field-cap { display: block; color: var(--
    (idea board canvas 2026-10-25, R2). */
 .place.flow::after { content: "▾"; position: absolute; bottom: -6px; left: 50%; transform: translateX(-50%);
   font-size: 8px; line-height: 8px; color: var(--text-faint); pointer-events: none; }
-/* A run's heading (nav.json's `heading` on the run's first item), a group head; past the first, a rule
-   above it sets the run off from the one before (places rail canvas 2026-10-26, C). */
+/* A run (make, kept, plan: nav.json's `heading` starts one) is a card of its own on the rail, its
+   heading at its top, the runs 8px apart (TODO canvas 2026-11-18-b, R5; before, a rule above each
+   heading, places rail canvas 2026-10-26, C). The foot's places stay loose at the rail's foot. */
+.place-run { flex: none; display: flex; flex-direction: column; gap: 2px; margin: 0 4px; padding: 4px 0;
+  border: 1px solid var(--border-subtle); border-radius: 8px; background: var(--bg-panel); }
+.place-run + .place-run { margin-top: 6px; }
+.place-run .place { border-radius: 6px; margin: 0 2px; }
+.place-run .place.on::before { left: -2px; }
 .place-head { position: relative; flex: none; height: 18px; padding: 0 4px; display: flex; align-items: center; justify-content: center;
   font-size: 10.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--text-tertiary); }
 .place-head span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.place-head:not(:first-child) { margin-top: 8px; }
-.place-head:not(:first-child)::before { content: ""; position: absolute; top: -5px; left: 12px; right: 12px; height: 1px; background: var(--border-strong); }
+/* The last flow place points at nothing below it. */
+.place.flow-last::after { content: none; }
 
 /* The build steps: a bar of frame sets above sprite-workbench's own page (which
    is scoped under .build-scope, see web/scopecss.py). */
@@ -1099,9 +1105,10 @@ button.render-blocker:focus-visible { outline: 2px solid var(--accent-info); out
    (tests/ui/test_design_system.py holds the few that may). */
 .dialog.medium { width: min(880px, 94vw); height: min(820px, 86vh); }
 .dialog.large { width: min(1120px, 94vw); height: min(1000px, 86vh); }
-.dialog.medium, .dialog.large { max-height: none; overflow: hidden; }
+.dialog.page { width: min(1440px, 96vw); height: 92vh; }
+.dialog.medium, .dialog.large, .dialog.page { max-height: none; overflow: hidden; }
 .dialog.wide { width: min(1600px, 94vw); }
-.dialog.medium > .dialog-body, .dialog.large > .dialog-body { flex: 1; min-height: 0; }
+.dialog.medium > .dialog-body, .dialog.large > .dialog-body, .dialog.page > .dialog-body { flex: 1; min-height: 0; }
 /* Pick frames… on a clip (stages/assets/pick_frames.tsx): the pick page scrolls inside the dialog,
    its own picks tray along the bottom of it, the dialog's foot below that. */
 .dialog.pick-frames > .pick-frames-body { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
@@ -1184,11 +1191,11 @@ button.render-blocker:focus-visible { outline: 2px solid var(--accent-info); out
 .set-problem span { display: block; margin-top: 2px; color: var(--text-secondary); }
 .set-foot { margin: auto 0 0; color: var(--text-tertiary); font-size: 12px; }
 .set-quiet { color: var(--text-tertiary); font-size: 12px; }
-/* In the large dialog the side list is wider and the section keeps to one column, so a row's
-   name and its control stay near each other. */
-.dialog.settings.large .settings-nav { width: 256px; padding: 16px 12px; }
-.dialog.settings.large .settings-page { padding: 20px 24px; }
-.dialog.settings.large .settings-page > * { max-width: 760px; }
+/* In the settings dialog (size page) the side list is wider and the section keeps to one column,
+   so a row's name and its control stay near each other. */
+.dialog.settings .settings-nav { width: 256px; padding: 16px 12px; }
+.dialog.settings .settings-page { padding: 20px 28px; }
+.dialog.settings .settings-page > * { max-width: 900px; }
 /* Settings › model prompts (panels/model_prompts_section.tsx): a list by group beside the one
    picked, its text, its variables and a preview with their samples. */
 .mp-top { display: flex; align-items: center; gap: 8px; }
@@ -1348,7 +1355,7 @@ button.render-blocker:focus-visible { outline: 2px solid var(--accent-info); out
 @keyframes toast-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 
 /* Cards: side-by-side panels a build stage lays its settings and preview on. The settings column is
-   one width, so the preview's tabs (sheet, data, animations, play) never move it, nor does the
+   one width, so the preview's tabs (sheet, animations, data) never move it, nor does the
    scrollbar a taller tab brings; the preview takes the rest, never wider than it (min-width 0). */
 .cards { display: grid; grid-template-columns: 440px minmax(0, 1fr); gap: 24px; padding: 18px 24px 24px; }
 .cards > .card { min-width: 0; }
@@ -1645,6 +1652,9 @@ i.seg { display: inline-block; width: 10px; height: 10px; margin-right: 6px; bor
 .clip-hover-bar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; height: 3px; background: var(--on-media-bg); pointer-events: none; }
 .clip-hover-bar > span { display: block; height: 100%; background: var(--on-media-text); }
 .rbox:has(.clip-hover-video) .media-badge, .thumb:has(.clip-hover-video) .media-badge { display: none; }
+/* An animation's frames are see-through: once its file has loaded, the still under it (its own
+   first frame) is hidden, or that frame would trail through every other like an onion skin. */
+.thumb:has(> .clip-hover-anim.is-ready) > img:not(.clip-hover-anim) { visibility: hidden; }
 .clip-hover-play { position: absolute; left: 50%; top: 50%; z-index: 1; width: 36px; height: 36px; margin: -18px 0 0 -18px; padding: 0;
   border: none; border-radius: 50%; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
   background: var(--on-media-bg); color: var(--on-media-text); }

@@ -22,7 +22,7 @@ def _connections(page):
     gear = page.get_by_title("settings", exact=True)
     expect(gear).to_be_visible()
     gear.click()
-    dialog = page.locator(".dialog.settings.large")
+    dialog = page.locator(".dialog.settings.page")
     dialog.get_by_role("tab", name=re.compile(r"^connections\b")).click()
     return dialog
 

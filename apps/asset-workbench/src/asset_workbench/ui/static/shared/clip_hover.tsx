@@ -8,7 +8,10 @@
 // An animation (a GIF, an animated WebP or PNG the sheet saved) plays the same way: its tile shows
 // the first frame (the thumbnail), and pointing at it or focusing it draws the file itself over
 // that still, so it moves; leaving drops it again (TODO 2026-11-18). It has no line or readout:
-// a picture that moves says nothing of how far it is.
+// a picture that moves says nothing of how far it is. Its frames are see-through, so once the file
+// has loaded the still under it is hidden (style.css, .clip-hover-anim.is-ready): left showing, the
+// first frame trailed through every other like an onion skin. The file is asked for as soon as
+// the pointer arrives, not after the wait, so it is there by the time it plays.
 
 import type { JSX } from "preact";
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
@@ -63,7 +66,19 @@ function ClipHoverLayer({ src, label }: { src: string; label: string }): JSX.Ele
 
 // An animation over its still: the file itself, which the browser plays as it draws it.
 function AnimHoverLayer({ src, label }: { src: string; label: string }): JSX.Element {
-  return <img class="clip-hover-video clip-hover-anim" src={src} alt={label} />;
+  const picture = useRef<HTMLImageElement | null>(null);
+  const [isReady, setReady] = useState(false);
+  useEffect(() => { if (picture.current?.complete) setReady(true); }, [src]);
+  return <img ref={picture} class={`clip-hover-video clip-hover-anim${isReady ? " is-ready" : ""}`} src={src} alt={label}
+    onLoad={() => setReady(true)} />;
+}
+
+// Ask for an animation's file as the pointer arrives, so the browser has it (or has started on
+// it) by the time the wait is over; the cache (max-age) keeps it for the <img> that plays it.
+function fetchAhead(src: string): void {
+  const ahead = new Image();
+  ahead.decoding = "async";
+  ahead.src = src;
 }
 
 // What plays over the still: a clip (a <video>, with its line and readout) or an animation.
@@ -96,6 +111,7 @@ export function useClipHover(src: string | null | undefined, label: string = t("
   const stop = () => { clearTimeout(timer.current); setPlaying(false); };
   const start = () => {
     if (still) return;
+    if (src && as === "animation") fetchAhead(src);
     clearTimeout(timer.current);
     timer.current = window.setTimeout(() => setPlaying(true), WAIT_MS);
   };

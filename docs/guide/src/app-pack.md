@@ -25,6 +25,5 @@ On the **sheet** preview, drag a frame's cell onto another to put it before that
 ## Preview
 
 - **sheet**: the packed sheet and how much of it is used. A grid sheet shows its cells, numbered.
-- **play**: the sheet played through the atlas, so a wrong order or a misplaced frame shows before saving. The controls under it step a frame back, play or pause, and step a frame on.
-- **data**: where each frame sits, with its pivot and points.
-- **animations**: the sheet's named animations. See [Animate](app-animate.md).
+- **animations**: the sheet's named animations, played. See [Animate](app-animate.md).
+- **data**: first a check of the atlas the save would write (every frame found, in packing order, how many were trimmed), so a wrong order or a misplaced frame shows before saving; then where each frame sits, with its pivot and points.

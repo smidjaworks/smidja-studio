@@ -19,6 +19,22 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   and picks it up before making the rest. comfy-batch's client also rides out a dropped download
   of a finished image, a server error or a cut-off answer while it asks, and says a queue that
   timed out as ComfyUI not answering; a batch's `failures` keep the prompt id ComfyUI gave.
+- **The rail's runs are cards (2026-11-18, TODO canvas R5).** *make*, *kept* and *plan* are each a
+  bordered box of their own with the heading at its top, so the places read as three groups; the
+  last of the flow no longer shows a ▾ into the next.
+- **A double-click in a character's gallery opens the picture big (2026-11-18, TODO canvas G2).** The
+  assets' viewer, stepping through the gallery, with the picture's star, tags, history and *open in
+  assets*; remove there takes it out of the gallery.
+- **An animation pointed at in assets no longer trails (2026-11-18, TODO).** Its frames are
+  see-through, and the still under the playing file, its own first frame, showed through every
+  other like an onion skin; it is hidden once the file has loaded. The file is asked for as the
+  pointer arrives rather than after the wait, so it plays sooner.
+- **The sheet page's preview views are sheet, animations, data (2026-11-18, TODO).** Animations,
+  the sheet's real playing, is second; *play* (the unsaved sheet played through its atlas) went,
+  and its check, every frame found in the atlas and in packing order, heads the data view.
+- **Settings is nearly the window again (2026-11-18, TODO).** As a large dialog it had shrunk to
+  1120 × 86% since it stopped being a page; it takes `Dialog`'s new size `page`, 96% × 92% of the
+  window, at most 1440 wide.
 - **The guide place has one list of pages (2026-11-18, canvas 1Ds4D4v2 G2).** The app's own side
   list beside the guide (*start here*, *runs, with video*, *places*) is gone: the site's list inside
   the page is the one, and a page chosen there still moves the address and the head. The search

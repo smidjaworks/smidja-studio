@@ -34,8 +34,9 @@ says how every view is laid out.
   title bar's actions come in scope groups (project, ComfyUI, app) with a 16px
   `.bar-rule` between them.
 - The **places rail** is `NavRail` over `lib/nav.json`. The current place is
-  brand with a 3px edge bar. Its places come in runs, each under a group head
-  (`.place-head`, a rule above all but the first): *make*, where board, recipes,
+  brand with a 3px edge bar. Its places come in runs, each a card of its own
+  (`.place-run`, hairline border on `--bg-panel`, 8px corners, 6px apart) with its
+  group head (`.place-head`) at its top: *make*, where board, recipes,
   generate and the frame places (edit, sheet, layers) read as one flow (a small chevron
   under each), *kept* (assets, prompts) and *plan*; the game sits at the foot.
 - The **stepper** shows only in generate (pipeline, prompts, render) and on a recipe's
@@ -195,7 +196,8 @@ inside would be placed from it.
 
 ## Settings
 
-Settings (`panels/settings/settings.tsx`) is a large `Dialog` over whichever place
+Settings (`panels/settings/settings.tsx`) is a `Dialog` of size `page` (nearly the window: 96% wide,
+at most 1440px, 92% tall; it had shrunk as a large one, TODO 2026-11-18) over whichever place
 is shown, which stays in view behind the scrim. Its header says *settings* and,
 quieter, *the same for every game*, since what it holds is the app's. The body is
 a side list (`.settings-nav`, 256px: the search, then the sections, a vertical
@@ -279,7 +281,8 @@ The assets (and their frame sets chip) and pick are grids of tiles.
 - A grid beside a detail panel picks one; a grid that gathers toggles (dialog consistency canvas
   2026-11-18, 10B; `useRangePick`, `lib/range_pick.ts`). Where the panel shows the one picked (a
   character's gallery) a plain click shows it alone, ctrl- or cmd-click adds or drops it, and
-  shift-click picks the range in its place, since the panel follows what was clicked. Where the
+  shift-click picks the range in its place, since the panel follows what was clicked, and a
+  double-click opens it in the viewer (`Lightbox`). Where the
   grid gathers for a bulk act or a pick (assets, the sources picker, the references dialog,
   pick's frames) a plain click adds or drops one and shift-click adds the range to what is
   gathered. Either way the grid's `KeyHints` say what a click does (*click: show it alone ·

@@ -37,7 +37,7 @@ def test_a_newer_version_is_told_once_and_the_gear_keeps_a_dot_until_looked_at(
     expect(page.locator(".bar-dot")).to_be_visible()
 
     page.get_by_role("button", name="see what's new…").click()
-    dialog = page.locator(".dialog.settings.large")
+    dialog = page.locator(".dialog.settings.page")
     expect(dialog.get_by_role("heading", name="9.0.0 is out")).to_be_visible()
     expect(dialog.get_by_text("the sentence writer reads the board")).to_be_visible()
     dialog.locator(".dialog-footer .btn").click()
@@ -53,7 +53,7 @@ def test_skipping_a_version_quiets_it_and_it_can_be_shown_again(page, workbench,
     feed.release("9.0.0")
     _open(page, workbench)
     page.get_by_role("button", name="see what's new…").click()
-    dialog = page.locator(".dialog.settings.large")
+    dialog = page.locator(".dialog.settings.page")
     dialog.get_by_role("button", name="skip this version").click()
     expect(dialog.get_by_text("9.0.0 skipped; told again when a newer one is out")).to_be_visible()
     dialog.get_by_role("button", name="show it again").click()
@@ -69,7 +69,7 @@ def test_an_installed_copy_downloads_the_setup_and_installs_it(page, workbench, 
     feed.release("9.0.0")
     _open(page, workbench)
     page.get_by_role("button", name="see what's new…").click()
-    dialog = page.locator(".dialog.settings.large")
+    dialog = page.locator(".dialog.settings.page")
     expect(dialog.get_by_text("installed with the Windows setup")).to_be_visible()
 
     dialog.get_by_role("button", name="download 9.0.0").click()
@@ -87,7 +87,7 @@ def test_a_checkout_is_told_what_to_type(page, workbench, feed, monkeypatch):
     feed.release("9.0.0")
     _open(page, workbench)
     page.get_by_role("button", name="see what's new…").click()
-    dialog = page.locator(".dialog.settings.large")
+    dialog = page.locator(".dialog.settings.page")
     expect(dialog.locator(".upd-steps pre")).to_have_text(
         "git pull\ncd apps/asset-workbench\nuv sync"
     )
@@ -97,7 +97,7 @@ def test_a_checkout_is_told_what_to_type(page, workbench, feed, monkeypatch):
 def test_the_check_setting_and_check_now_are_rows_the_search_finds(page, workbench):
     _open(page, workbench)
     page.get_by_role("button", name="settings", exact=True).click()
-    dialog = page.locator(".dialog.settings.large")
+    dialog = page.locator(".dialog.settings.page")
     dialog.get_by_role("searchbox", name="search settings").fill("new version")
     expect(dialog.get_by_text("check for a new version", exact=True)).to_be_visible()
     dialog.get_by_role("searchbox", name="search settings").fill("")

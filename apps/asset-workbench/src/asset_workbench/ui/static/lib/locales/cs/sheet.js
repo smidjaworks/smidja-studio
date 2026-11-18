@@ -82,8 +82,7 @@ export default {
   "the saved sheet's animations": "animace uloženého listu",
   "sheet preview": "náhled listu",
   "sheet preview · {width}×{height}": "náhled listu · {width}×{height}",
-  "play the sheet through the atlas the save would write": "přehrát list přes atlas, který by uložení zapsalo",
-  "each frame's rect, pivot, boxes and points, as the atlas will carry them": "obdélník, pivot, boxy a body každého snímku, jak je ponese atlas",
+  "each frame's rect, pivot, boxes and points, as the atlas will carry them, and whether every box is found": "obdélník, pivot, boxy a body každého snímku, jak je ponese atlas, a zda se našel každý box",
   "the animations the saved sheet carries: idle, run, attack": "animace, které uložený list nese: klid, běh, útok",
   "turn the knobs to see a sheet": "pohni nastavením a uvidíš list",
   "grid, {columns}×{rows} of {width}×{height} cells": "mřížka, {columns}×{rows} buněk {width}×{height}",
@@ -113,11 +112,8 @@ export default {
   "reading the sheet…": "čtu list…",
 
   // ---- pack: play through the atlas, frame data ------------------------------------------
-  "the cell playing now, on the sheet": "buňka, která právě hraje, na listu",
   "frame {n} of {count}": "snímek {n} z {count}",
   "frame {n} / {count}": "snímek {n} / {count}",
-  "{rate} fps": "{rate} fps",
-  "box {x},{y} {w}×{h}": "box {x},{y} {w}×{h}",
   "{count} of {count} frames found in the atlas, in packing order": "{count} z {count} snímků nalezeno v atlasu, v pořadí skládání",
   ", {n} trimmed and put back at their offsets": ", {n} oříznuto a vráceno na své posuny",
   "{inside} of {count} boxes lie inside the sheet": "{inside} z {count} boxů leží uvnitř listu",

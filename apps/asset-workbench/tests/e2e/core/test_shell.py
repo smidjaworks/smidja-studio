@@ -431,7 +431,7 @@ def open_settings(page, section: str | None = None):
     expect(gear).to_be_visible()
     if gear.get_attribute("aria-pressed") != "true":
         gear.click()
-    dialog = page.locator(".dialog.settings.large")
+    dialog = page.locator(".dialog.settings.page")
     expect(dialog).to_be_visible()
     if section:
         dialog.get_by_role("tab", name=re.compile("^" + re.escape(section) + r"\b")).click()
@@ -440,8 +440,8 @@ def open_settings(page, section: str | None = None):
 
 def close_settings(page):
     """Settings closed by the close of its foot; the place under it is the page's again."""
-    page.locator(".dialog.settings.large .dialog-footer .btn").click()
-    expect(page.locator(".dialog.settings.large")).to_have_count(0)
+    page.locator(".dialog.settings.page .dialog-footer .btn").click()
+    expect(page.locator(".dialog.settings.page")).to_have_count(0)
 
 
 def test_settings_are_a_dialog_over_the_place_and_closing_returns_to_its_address(workbench, page):
@@ -450,9 +450,11 @@ def test_settings_are_a_dialog_over_the_place_and_closing_returns_to_its_address
     expect(page.locator(".places .place-assets")).to_have_attribute("aria-current", "page")
     settings = open_settings(page, "ComfyUI")
 
-    # A large dialog; the game's tabs, the rail and its name in the title bar stay behind it.
+    # A page-sized dialog (96% of the window, at most 1440); the game's tabs, the rail and its name
+    # in the title bar stay behind it.
     expect(settings).to_have_attribute("role", "dialog")
-    assert round(settings.bounding_box()["width"]) == 1120
+    width = page.viewport_size["width"]
+    assert abs(settings.bounding_box()["width"] - min(1440, width * 0.96)) <= 1
     expect(page.locator(".tabs-bar")).to_be_visible()
     expect(page.locator(".places")).to_be_visible()
     expect(page.locator(".title-bar .subtitle")).to_be_visible()
@@ -478,12 +480,12 @@ def test_the_settings_dialog_fits_the_window_and_its_columns_scroll_apart(workbe
     settings = open_settings(page, "keys")
 
     box = settings.bounding_box()
-    assert round(box["width"]) == 1120
-    assert abs(box["height"] - min(1000, window[1] * 0.86)) <= 1
+    assert abs(box["width"] - min(1440, window[0] * 0.96)) <= 1
+    assert abs(box["height"] - window[1] * 0.92) <= 1
     assert box["y"] >= 0 and box["y"] + box["height"] <= window[1]
-    # The section is one column, at most 760px wide, and scrolls without the side list.
+    # The section is one column, at most 900px wide, and scrolls without the side list.
     section = settings.locator(".settings-page")
-    assert settings.locator(".settings-page > *").first.bounding_box()["width"] <= 760
+    assert settings.locator(".settings-page > *").first.bounding_box()["width"] <= 900
     foot = settings.locator(".dialog-footer").bounding_box()
     assert abs((foot["y"] + foot["height"]) - (box["y"] + box["height"])) <= 2
     if window[1] == 720:
@@ -523,7 +525,7 @@ def test_an_address_to_a_settings_section_opens_it_and_the_browsers_back_leaves(
     page.wait_for_function("() => location.hash.startsWith('#/')")
     before = page.evaluate("location.hash")
     page.evaluate("location.hash = '#/settings/log'")
-    settings = page.locator(".dialog.settings.large")
+    settings = page.locator(".dialog.settings.page")
     expect(settings.get_by_role("tab", name="log")).to_have_attribute("aria-selected", "true")
 
     page.go_back()
@@ -750,7 +752,7 @@ def test_the_side_list_and_the_column_stay_put_in_every_section(workbench, page)
             (round(nav["x"]), round(nav["width"]), round(column["x"]), round(column["width"]))
         )
         head = dialog.locator(".settings-page > *").first.bounding_box()
-        assert head["width"] <= 760, name
+        assert head["width"] <= 900, name
     # A long section scrolls in its column; the side list and the column do not move or resize.
     assert len(set(places)) == 1, places
 
@@ -820,7 +822,7 @@ def test_an_api_key_is_kept_in_the_keyring_never_shown_back_and_can_be_removed(w
     # Reopened, it says a key is stored and shows nothing of it; removing it forgets it.
     page.keyboard.press("Escape")
     # Leaving is a step back in history: wait for it, or the gear still reads as pressed.
-    expect(page.locator(".dialog.settings.large")).to_have_count(0)
+    expect(page.locator(".dialog.settings.page")).to_have_count(0)
     dialog = open_settings(page)
     dialog.get_by_role("tab", name="LLM").click()
     expect(dialog.locator(".set-stored")).to_have_text("stored")

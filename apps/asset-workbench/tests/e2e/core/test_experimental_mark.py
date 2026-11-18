@@ -58,7 +58,7 @@ def test_the_levels_head_badge_opens_what_experimental_means(workbench, page):
     expect(menu.locator(".exp-head-added")).to_have_text("added in 1.0.0")
 
     menu.get_by_role("menuitem", name="settings › features →").click()
-    dialog = page.locator(".dialog.settings.large")
+    dialog = page.locator(".dialog.settings.page")
     expect(dialog.get_by_role("tab", name="features")).to_have_attribute("aria-selected", "true")
     expect(dialog.get_by_role("group", name="places").locator(".badge.warn svg")).to_have_count(3)
 

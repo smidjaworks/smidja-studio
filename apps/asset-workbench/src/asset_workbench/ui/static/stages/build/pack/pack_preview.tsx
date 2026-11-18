@@ -1,12 +1,12 @@
 // The sheet page's preview card: the sheet as the knobs lay it out (its grid numbered, each joined
-// set's frames tinted, its cells dragged into another order), played through its atlas, its frame
-// data, or the saved sheet's animations (animate.tsx), as the Segmented in its head chooses.
+// set's frames tinted, its cells dragged into another order), the saved sheet's animations
+// (animate.tsx), or its frame data headed by the atlas check, as the Segmented in its head chooses.
 
 import type { JSX, RefObject } from "preact";
 import { EmptySlot, Loading } from "../../../ui/empty.js";
 import { IconGrid } from "../../../ui/icons.js";
 import { Segmented } from "../../../ui/toggles.js";
-import { SheetPlayer } from "./pack_play.js";
+import { AtlasCheck } from "./pack_check.js";
 import { FrameData } from "./pack_data.js";
 import { SheetAnimations } from "../animate/animate.js";
 import { boxStyle, tint } from "./pack_model.js";
@@ -37,10 +37,9 @@ type PreviewCardProps = {
 export function PreviewCard({ view, onView, layout, preview, snapPair, revision, onAnimationsSaved, frameData, onFrameData,
   name, picture, cellDrag, onFileOrder, onBringBack }: PreviewCardProps): JSX.Element {
   const sheet = layout && layout.sheet;
-  const snapped = layout && layout.pixel_snap;
   return (
     <div class="card wide">
-      <PreviewHead view={view} onView={onView} sheet={sheet} played={!!(preview && layout)} laidOut={!!layout} />
+      <PreviewHead view={view} onView={onView} sheet={sheet} laidOut={!!layout} />
       {view === "animations" && revision === null
         ? <Loading slot className="stage-slot">{t("reading the sheet…")}</Loading>
         : view === "animations"
@@ -54,9 +53,7 @@ export function PreviewCard({ view, onView, layout, preview, snapPair, revision,
                 title={t("put every frame taken off back on the sheet")} onClick={onBringBack}>
                 {tn(cellDrag.leftOut, "bring back {n} frame", "bring back {n} frames")}</button>}</div>}
             {view === "data" && layout
-              ? <FrameData layout={layout} on={frameData} name={name} onTurnOn={onFrameData} />
-              : view === "play" && preview && layout
-              ? <SheetPlayer src={preview} layout={layout} fps={12} pixelated={!!(snapped && snapped.size > 1)} />
+              ? <><AtlasCheck layout={layout} /><FrameData layout={layout} on={frameData} name={name} onTurnOn={onFrameData} /></>
               : !preview
               ? <EmptySlot className="stage-slot" icon={IconGrid}>{t("the sheet shows here")}</EmptySlot>
               : <SheetPicture {...picture} src={preview} />}
@@ -69,9 +66,11 @@ export function PreviewCard({ view, onView, layout, preview, snapPair, revision,
   );
 }
 
-type PreviewHeadProps = { view: string; onView: (view: string) => void; sheet: LayoutSheet | null; played: boolean; laidOut: boolean };
+type PreviewHeadProps = { view: string; onView: (view: string) => void; sheet: LayoutSheet | null; laidOut: boolean };
 
-function PreviewHead({ view, onView, sheet, played, laidOut }: PreviewHeadProps): JSX.Element {
+// Animations second: the sheet's real playing (TODO 2026-11-18). The play view that played the
+// unsaved sheet through its atlas went; its check heads the data view.
+function PreviewHead({ view, onView, sheet, laidOut }: PreviewHeadProps): JSX.Element {
   return (
     <div class="card-head">
       <div class="card-label">
@@ -80,10 +79,8 @@ function PreviewHead({ view, onView, sheet, played, laidOut }: PreviewHeadProps)
       </div>
       <Segmented label={t("preview")} value={view} onChange={onView} options={[
         { value: "sheet", label: t("sheet") },
-        { value: "data", label: t("data"), disabled: !laidOut, title: t("each frame's rect, pivot, boxes and points, as the atlas will carry them") },
         { value: "animations", label: t("animations"), title: t("the animations the saved sheet carries: idle, run, attack") },
-        // Last: a check of the atlas before a save, where animations is the sheet's real playing.
-        { value: "play", label: t("play"), disabled: !played, title: t("play the sheet through the atlas the save would write") },
+        { value: "data", label: t("data"), disabled: !laidOut, title: t("each frame's rect, pivot, boxes and points, as the atlas will carry them, and whether every box is found") },
       ]} />
     </div>
   );

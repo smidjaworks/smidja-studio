@@ -1122,20 +1122,14 @@ canvas.pixels {
 .seam-text { flex: 1 1 280px; display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: var(--text-secondary); }
 .seam-text b { color: var(--text-primary); }
 
-/* Pack's play view (stages/build/pack/pack_play.tsx): the sheet with the cell playing marked, the frame
-   drawn from it, and what the atlas check found. */
+/* The preview card's head on the sheet page, and the atlas check over the data view
+   (stages/build/pack/pack_check.tsx). */
 .card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .card-head .fseg { display: flex; gap: 2px; padding: 2px; border: 1px solid var(--border-strong); border-radius: 7px; }
 .card-head .fseg button { padding: 2px 12px; border: 0; border-radius: 5px; background: none; color: var(--text-secondary); font: inherit; font-size: 12px; cursor: pointer; }
 .card-head .fseg button.on { background: var(--bg-input); color: var(--text-body); }
 .card-head .fseg button:disabled { opacity: .5; cursor: default; }
-.sheet-play { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
-.sheet-mini { position: relative; flex: none; width: 200px; line-height: 0; }
-.sheet-mini img { width: 100%; height: auto; image-rendering: pixelated; }
-.sheet-now { position: absolute; outline: 2px solid var(--accent-info); outline-offset: -1px; }
-.sheet-stage { flex: 1 1 240px; min-height: 260px; }
-.sheet-side { flex: 0 1 240px; display: flex; flex-direction: column; gap: 8px; }
-.sheet-check { font-size: 12px; padding: 8px 10px; border-radius: 6px; line-height: 1.5; }
+.sheet-check { font-size: 12px; padding: 8px 10px; border-radius: 6px; line-height: 1.5; margin-bottom: 10px; }
 .sheet-check.ok { color: var(--accent-ok); background: var(--accent-ok-bg); }
 .sheet-check.bad { color: var(--accent-danger); background: var(--accent-danger-bg); }
 

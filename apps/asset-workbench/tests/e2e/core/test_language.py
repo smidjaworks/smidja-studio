@@ -28,7 +28,7 @@ def test_the_page_is_english_until_another_language_is_chosen(workbench, page):
 def test_picking_czech_in_settings_keeps_it_and_reloads_in_it(workbench, page):
     open_stage(page, workbench, "prompts")
     page.get_by_title("settings", exact=True).click()
-    dialog = page.locator(".dialog.settings.large")
+    dialog = page.locator(".dialog.settings.page")
     dialog.get_by_role("tab", name="appearance").click()
     dialog.get_by_role("combobox", name="language").click()
     page.get_by_role("option", name="čeština").click()
@@ -86,5 +86,5 @@ def test_the_shell_reads_in_czech(workbench, page):
     expect(page.get_by_title("nastavení", exact=True)).to_be_visible()
     expect(page.locator(".places .place-label").first).to_have_text("nástěnka")
     page.get_by_title("nastavení", exact=True).click()
-    dialog = page.locator(".dialog.settings.large")
+    dialog = page.locator(".dialog.settings.page")
     expect(dialog.get_by_role("tab", name="vzhled")).to_be_visible()
