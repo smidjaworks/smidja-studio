@@ -34,7 +34,7 @@ STATE = ".state.json"
 LAYOUT = ".layout.json"  # the set's layer layout: every frame's layers, in order, shown or not
 COLOURS = ".colours.json"  # the set's colour groups (colours.py), with their names and locks
 ASIDE = "aside"
-VERSION = 2  # 1 kept the first wire format's key, mask and paint; 2 keeps the stack as `work`
+VERSION = 2  # keeps the stack as `work`; 1 (the first wire format's key, mask, paint) is set aside
 
 _STAMPS: dict[tuple[str, int, int], str] = {}
 
@@ -77,7 +77,7 @@ def _mark(output: Path, what: str) -> str:
 def read(output: Path, paths: list[Path]) -> dict:
     """The work that fits the frames as they are now, by index, and the stems that do not.
 
-    ``frames`` maps an index to its work as a stack (``layers.upgrade``), whatever format it was kept in.
+    ``frames`` maps an index to its work as a stack.
     """
     where = folder(output)
     by_stem = {path.stem: index for index, path in enumerate(paths)}
@@ -89,16 +89,17 @@ def read(output: Path, paths: list[Path]) -> dict:
                 continue
             entry = _read(file)
             index = by_stem.get(file.stem)
-            if entry is None or index is None or entry.get("source") != stamp(paths[index]):
+            # A file of another version (the v1 files from before the stack are no longer read)
+            # is set aside like work whose frame changed, so the page says so.
+            if (
+                entry is None
+                or entry.get("v") != VERSION
+                or index is None
+                or entry.get("source") != stamp(paths[index])
+            ):
                 aside.append(file.stem)
                 continue
-            # A file from before the stack (v1) holds the first format's fields; read as a stack.
-            work = (
-                entry.get("work")
-                if entry.get("v", 1) >= 2
-                else {k: entry.get(k) for k in ("key", "mask", "paint")}
-            )
-            frames[index] = upgrade(work)
+            frames[index] = upgrade(entry.get("work"))
     return {"frames": frames, "set_aside": aside}
 
 

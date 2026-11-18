@@ -77,7 +77,8 @@ uv run asset-workbench
   A frame's hand work is a source (the original, or the key) and a stack
   of layers over it (`layers.py`: a `mask` replaces the alpha under it, a
   `pixels` layer is laid over); the first wire format (`key`, `mask`,
-  `paint`) is read as the stack it stands for. What a set can be made by
+  `paint`) a page sends is read as the stack it stands for, but a kept work
+  file is read only at its current version (2): an older one is set aside. What a set can be made by
   (remove background, resize, normalise, recolour) is a registry (`operations.py`)
   a host's derive reads. The set's layer layout (which layers every frame
   has, in order, shown or hidden) is kept beside the work and lays each

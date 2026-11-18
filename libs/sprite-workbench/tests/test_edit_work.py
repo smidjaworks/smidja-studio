@@ -140,8 +140,9 @@ def test_the_cutouts_read_as_images_without_the_work(stage):
     assert len(images_in(stage.output)) == FRAMES
 
 
-def test_a_file_kept_before_the_stack_reads_back_as_one(stage):
-    """Work kept in the first format (file v1: key, mask, paint) comes back as a stack."""
+def test_a_file_kept_before_the_stack_is_set_aside_not_read(stage):
+    """Work kept in the first format (file v1: key, mask, paint) is no longer read: it is named
+    as set aside, as work on a changed frame is, and the save leaves the frame as it was."""
     import json
 
     from sprite_workbench.work import folder, stamp
@@ -154,12 +155,10 @@ def test_a_file_kept_before_the_stack_reads_back_as_one(stage):
         )
     )
 
-    assert stage.work()["frames"][0] == {
-        "source": None,
-        "layers": [{"id": "mask", "kind": "mask", "png": erased()}],
-    }
+    found = stage.work()
+    assert found["frames"] == {} and found["set_aside"] == [stage.paths[0].stem]
     stage.save({})
-    assert cutout(stage, 0).getpixel((0, 0))[3] == 0
+    assert cutout(stage, 0).getpixel((0, 0))[3] == 255
 
 
 def painted(colour=(0, 0, 255, 255)) -> str:
