@@ -165,7 +165,7 @@ def test_the_canvas_grows_to_hold_a_sword_that_hangs_out(world):
     assert plan["canvas"]["origin"][0] > 0
 
 
-def test_the_composed_frames_are_drawn_behind_and_in_front_and_encoded(world, tmp_path):
+def test_the_composed_frames_are_drawn_behind_and_in_front(world):
     world.set_document({"layers": [layer(dx=-6, frames={"f_3": {"z": "behind"}})]})
     stage = world.plan({})
     assert stage["animate"]["count"] == 6 and stage["layout"]["length"] == 6
@@ -176,13 +176,6 @@ def test_the_composed_frames_are_drawn_behind_and_in_front_and_encoded(world, tm
     # Where they overlap, the pale blade covers the base in front and the base covers it behind.
     spot = (10, 10)
     assert front.getpixel(spot) != behind.getpixel(spot)
-    out = tmp_path / "out" / "comp.gif"
-    saved = world.save({"format": "gif"}, out)
-    assert out.is_file()
-    sockets = json.loads(Path(saved["layers_file"]).read_text())
-    assert sockets["layers"][0]["frames"] == [{"frame": "f_3", "z": "behind"}]
-    with pytest.raises(FileExistsError):
-        world.save({"format": "gif"}, out, force=False)
 
 
 def test_the_layers_are_one_stack_with_the_base_between_behind_and_front(world, tmp_path):
@@ -276,15 +269,6 @@ def test_a_hold_stretches_one_composed_position_and_nothing_else(world):
     assert world.set_document({"layers": [layer()]})["document"].get("holds") is None
 
 
-def test_the_layers_file_says_how_long_each_composed_position_plays(world, tmp_path):
-    world.set_document({"layers": [layer()], "holds": {"0": 250}})
-    saved = world.save({"fps": 10, "format": "gif"}, tmp_path / "anims" / "base-compose.gif")
-    kept = json.loads(Path(saved["layers_file"]).read_text())
-    assert kept["durations"] == [250, 100, 100, 100, 100, 100]
-    world.save({"fps": 10, "format": "gif", "boomerang": True}, tmp_path / "anims" / "back.gif")
-    assert "durations" not in json.loads((tmp_path / "anims" / "back.layers.json").read_text())
-
-
 def test_an_animation_of_frames_another_set_brought_plays_them_from_that_set(tmp_path):
     # Canvas C2: a sheet carries another set's frames after its own; compose reads them from there.
     own = tmp_path / "fox"
@@ -325,8 +309,6 @@ def test_a_layer_laid_on_by_add_lightens_and_by_multiply_darkens(world):
     assert seen["normal"] == (180, 190, 210, 255)
     assert seen["add"] == (255, 255, 250, 255)
     assert seen["multiply"] == (141, 60, 33, 255)
-    sockets = compose.layers_file(world.document(), world.base(), world.state()["plan"])
-    assert sockets["layers"][0]["blend"] == "multiply"
 
 
 def test_opacity_is_keyed_like_a_place_and_worked_out_between_keys(world):

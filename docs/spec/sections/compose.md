@@ -16,8 +16,8 @@ on its own frames, and the animation they make together. The **base** is a sheet
 (`fox-run › run`): its frames in its played order, at its own milliseconds and loop. A layer rides
 a **point** of the base (the `hand` placed in edit's anchors tool) by its own **grip** (its pivot,
 or a point of its own). The server works out where every layer stands on every played position;
-the page only draws it, so what is drawn is what a save encodes. Compose borrows animate's plan
-and encoder. The base's frames are the ones the sheet is packed from (where the anchors are),
+the page only draws it, so what is drawn is what *make a set of it…* makes. Compose borrows
+animate's plan. The base's frames are the ones the sheet is packed from (where the anchors are),
 served by played position (`compose/base/{i}`, `compose/base-thumb/{i}`).
 
 A catalog character's attached item (docs/spec/catalog.md, *Variations and items*) is the same
@@ -69,7 +69,7 @@ items yet; an attachment is not composed or exported per frame (docs/next-steps.
 - **Player**: base and layers drawn where the server says. Under it the **view row**, the sheet
   animations' own (`ViewBar`, canvas MLVWGWDS26dGAm4NevsYAT, V1): `Transport` (a frame back, play /
   pause, a frame on, its counter `1 / 8`) is the scene's one play control (the head keeps only
-  *save composed animation*, and space plays and pauses anywhere in the view, sheet canvas P2);
+  *make a set of it…*, and space plays and pauses anywhere in the view, sheet canvas P2);
   then *speed* ½× 1× 2× (only how fast it plays here), *zoom* fit 1× 2× 4× (fit: the largest whole
   zoom in 640 × 300; past the box it scrolls), *onion skin* (the position played before, layers and
   base, at 25 % beneath), *pixel grid* (from 3×), *behind* checker / dark / light, *show the point*,
@@ -142,7 +142,7 @@ survive a re-sorted folder), each `{dx, dy, rot, opacity, z}`. `set` `shadow:` i
   then rests: `before` / `after` are `first`, `last` or `hidden`), `pin` (each position names the
   frame it shows; null hides it).
 - `holds`: `{"<composed position, from 0>": ms}` (10 to 60000), the scene's own: a position plays
-  that long in the composed file and the layers file, while the sheet's animation, game export and
+  that long in the player, while the sheet's animation, game export and
   other scenes keep the base's timing. Over a base with no animation the holds go over the fps knob
   and count positions before reverse, as animate's do. A hold past the composed length is kept and
   plays nowhere. `PUT /compose/layers` without `holds` keeps them; `{}` lets them go.
@@ -154,32 +154,22 @@ survive a re-sorted folder), each `{dx, dy, rot, opacity, z}`. `set` `shadow:` i
   so undo holds the previous (`useHistory`). Each change is `PUT /compose/layers`, which checks it
   (`compose.clean`) and answers the state plus a plan.
 - Composed frames are drawn into a cache folder (`<output>/compose/<set>-drawn/`) only when the
-  document, resample or any source file changed; animate's stage then times and encodes them.
+  document, resample or any source file changed; animate's stage times them for the player.
 - Each position plays as long as its base frame does in the base animation, or its hold, and the
   file loops as it does (`ComposeStage._timed`, which hands the holds to animate as its `holds`).
   A stretched position only plays longer: a `time` layer is still sampled where it begins.
-- Save writes `anims/<set>.<animation>-compose.<ext>` and a `.layers.json` beside it (the sockets
-  for an engine that puts the layers together itself, naming the sheet and the animation, with
-  `durations` per composed position, holds included, unless the file is reversed or boomeranged); it
-  refuses an existing layers file unless overwrite is on. The layers file keeps each layer's
-  `blend`, `opacity` and a shadow's numbers, for an engine that lays the layers itself.
-- The save also copies the file, its manifest and its layers file into the library's `anims/`
-  (named `<game>-<set>.<animation>-compose.<ext>`, as animate's preview files are) and keeps it as an
-  animation entry (`BuildFlow._record`, op `compose`, *composed from* the set; its provenance names
-  the sheet `animation` it rides; the `composed` activity event as before). A save with overwrite
-  on replaces its own earlier copy (the copy's layers file names the same base, sheet and
-  animation, `_composed_here`); another file of that name stays, and `note` says so. No catalog
-  slot is filled with it: a scene points at it once the person says which. The answer carries
-  `set`, `library_copy`, `note` and `library_id`.
-- The page no longer saves (`compose/save` stays in the API for the agent tools and old
-  callers); the scene dialog (`compose_scene.tsx`) is gone.
+- Nothing is encoded here: *make a set of it…* (`POST /build/layers/make-set`) makes a new set of
+  the drawn positions (`ComposeStage.drawn_frames`) and opens it. There is no composed animation
+  file, layers file or library entry any more (`compose/save` was removed 2026-11-18, review
+  BE-U1). Composed files saved before stay in the library, their entries still say *composed
+  into* in an item's history, and the `composed` activity event is still read.
 
 ## Routes
 `libs/sprite-workbench/.../web/routes/compose.py` (under `/build`): `compose/state.json`,
 `PUT compose/layers` (`{layers, base}`), `compose/base/{i}`, `compose/base-thumb/{i}`,
 `compose/layer/{name}/{i}` (a sheet animation's frames in its played order), `POST
 compose/images/{name}` (one picture, the request body, as the next frame of `image:<name>`),
-`compose/plan`, `compose/save`; the app's `POST /build/layers/make-set` (`{name}`).
+`compose/plan`; the app's `POST /build/layers/make-set` (`{name}`).
 
 ## Code map
 - `static/stages/build/compose.tsx` (page, keys: the `compose` scope of the keymap, rebound in
@@ -204,8 +194,7 @@ compose/images/{name}` (one picture, the request body, as the next frame of `ima
   `tests/e2e/frames/test_compose_sheet.py`, `test_compose_blend_shadow.py`,
   `test_compose_layers_strip.py` (the stack, rename, lock, menu, solo), `test_animate_view.py` (the
   view row, what plays, the seam); opened from the catalog with a base,
-  `tests/e2e/catalog/test_catalog_playing.py`; the save's library copy,
-  `tests/catalog/test_catalog_routes.py`; *make a set of it…*,
+  `tests/e2e/catalog/test_catalog_playing.py`; *make a set of it…*,
   `tests/e2e/catalog/test_catalog_scenes_play.py`.
 
 ## Decisions and open

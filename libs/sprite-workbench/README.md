@@ -120,24 +120,22 @@ uv run asset-workbench
   `hand`). `compose.json` holds them, one per base set; `resolve` works out where every layer
   stands on every composed position (the grip on the point, keys for the frames moved by hand,
   the frames between keys worked out, the layer's own frames lined up with the base's by `fit`,
-  `runs`, `once` or `pin`) and `render` draws the frames, which animate's own stage then times
-  and encodes. The page only draws what `resolve` says, so the maths is in one place. The sets a
+  `runs`, `once` or `pin`) and `render` draws the frames (`drawn_frames`, which a host makes a
+  new set of: the app's *make a set of it*), timed by animate's own stage. The page only draws what `resolve` says, so the maths is in one place. The sets a
   layer may use come from the host (`Layers`: names and folders); alone, there are none. A layer
   may also be made of pictures imported into compose itself (`image:<name>`, kept beside
   `compose.json`, one frame each: `ComposeStage.add_image`), and may use only a window of its
   set's frames (`use: [first, last]`). Its `holds` stretch composed positions to milliseconds
-  of their own, in the composed file only; the sheet's animation keeps its timing.
+  of their own, in the composed timing only; the sheet's animation keeps its timing.
 - `thumbs.py` shrinks frames into the JPEG thumbnails pick's grid and
   the animations' sheet strip share.
 - `services/saves.py` is the `SaveFlow`: everything after a stage's save,
-  the re-aiming, the copy of a finished sheet, preview file or composed animation
+  the re-aiming, the copy of a finished sheet or preview file
   into a library folder (a sheet packed again, or an animation stored on it, copies
   the sheet over its own earlier library copy, picture and atlas whole; a copy is its
   own when its atlas was packed from this workbench's set, one of its versions or its
   cutouts, and any
-  other file of that name is left alone; a composed animation takes its layers file
-  along, and saved again with overwrite on replaces the copy whose layers file names
-  the same base, sheet and animation), and the note in the host's activity log.
+  other file of that name is left alone), and the note in the host's activity log.
 - `services/extraction.py` is stage zero, `extract_frames`: a video decoded
   into a folder of frames by frame-extractor's `write_frames`, for a host to
   open like any other folder.
@@ -165,7 +163,6 @@ out/
 <library>/                 only when the host names a library folder
   sheets/capture-capture.png   copies of every saved sheet, atlas beside
   anims/capture-capture.walk.gif   copies of every saved preview file, manifest beside
-  anims/capture-capture.walk-compose.gif   a composed one, its .layers.json beside too
 ```
 
 Each file is written by the tool whose page asked for it, so every manifest

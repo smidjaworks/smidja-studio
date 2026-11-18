@@ -47,15 +47,12 @@ from the app; a tool never learns about the app.
 ### The frame places, left (build places rethink canvas 2026-11-17)
 
 Edit, sheet and layers as places, a set's versions (ADR 0004), the frame sets in assets and
-*pick frames…* on a clip (P) are on main. Left:
+*pick frames…* on a clip (P) are on main. Catalog scenes are kept (listed, played, edited,
+exported) but no longer made from layers: `compose/save` is gone. Left:
 
 - **Guide runs to re-take.** *Make her walk* (run 4) and *on the edit page* (run 8) still show the
   old frames UI: run 4 imports the clip's frames as a set where the clip now has *pick frames…*,
   run 8 opens edit from the compose place. Their captions say the new words; the videos do not.
-- **Catalog scenes.** Layers no longer saves a composed file, so nothing makes a new catalog
-  scene. Open: drop `/build/compose/save` (still in the API for the agent tools) and mark scenes
-  legacy, or give layers a way to make a scene again. Until then the scenes tab's empty hint (*or
-  save one from compose: it offers to add itself here*) is wrong.
 - **Words that still say scene for layers**: the palette's *open in scene*, the catalog's *open in
   scene →*, the layers place's *a scene is made on a sheet* (voice, *Names that mean two things*).
 - **Guide page ids** keep the old names (`app-pack`, `app-compose`, `app-pick`,

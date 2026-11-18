@@ -183,7 +183,6 @@ export const compose = {
   addImage: (name: string, blob: Blob) =>
     postBlob<Answer<"addComposeImage">>(`${BUILD}/compose/images/${encodeURIComponent(name)}`, blob),
   plan: (body: SentBody) => postJson<Answer<"planCompose">>(BUILD + "/compose/plan", body),
-  save: (body: SentBody) => postJson<Answer<"saveCompose">>(BUILD + "/compose/save", body),
   // The layers place's way out (build places rethink canvas 2026-11-17): the base with its
   // layers drawn on, as a new set, made and opened.
   makeSet: (name: string) => postJson<Answer<"makeLayeredSet">>(BUILD + "/layers/make-set", { name }),

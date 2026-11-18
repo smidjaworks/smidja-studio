@@ -1,17 +1,16 @@
-"""The compose endpoints: the layers kept, the plan, a layer's frames and the save."""
+"""The compose endpoints: the layers kept, the plan and a layer's frames."""
 
 from __future__ import annotations
 
 import json
 from io import BytesIO
-from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
 from test_compose import Sets, anchored, sheet_of
 
-from sprite_workbench import SaveFlow, Workbench, create_app
+from sprite_workbench import Workbench, create_app
 
 
 @pytest.fixture()
@@ -68,18 +67,6 @@ def test_a_layer_frame_is_served_and_an_unknown_set_is_not(site):
     assert Image.open(BytesIO(got.content)).size == (6, 20)
     assert client.get("/compose/layer/sword/9").status_code == 404
     assert client.get("/compose/layer/axe/0").status_code == 404
-
-
-def test_save_writes_the_animation_and_the_layers_file_and_refuses_to_overwrite(site):
-    client, out = site
-    layer = {"id": "sword", "set": "sword", "to": "hand"}
-    client.put("/compose/layers", json={"layers": [layer]})
-    saved = client.post("/compose/save", json={"format": "gif"})
-    assert saved.status_code == 200, saved.text
-    assert (out / "anims" / "walk.walk-compose.gif").is_file()
-    assert Path(saved.json()["layers_file"]).name == "walk.walk-compose.layers.json"
-    again = client.post("/compose/save", json={"format": "gif"})
-    assert again.status_code == 409
 
 
 def test_pictures_are_imported_one_by_one_and_served_as_a_set(site):
@@ -190,35 +177,3 @@ def test_another_sets_sheet_animation_is_a_layer_that_keeps_its_timing(tmp_path)
         plan = client.put("/compose/layers", json={"layers": [layer]}).json()["plan"]
         # Base frames start at 0, 100, 200, 300ms; the swing is on frame 0 for 50ms, then 1 for 150.
         assert [row["child"] for row in plan["layers"]["blade"]] == [0, 1, 0, 1]
-
-
-class Overwriting(SaveFlow):
-    """A host whose every compose save may replace earlier output (the app's X-Overwrite)."""
-
-    def compose(self, workbench, stage, knobs, *, overwrite=False):
-        return super().compose(workbench, stage, knobs, overwrite=True)
-
-
-def test_a_save_is_copied_into_the_library_with_its_layers_and_replaces_only_its_own(tmp_path):
-    base = sheet_of(tmp_path / "walk", 4)
-    anchored(base, {n: [18, 20] for n in range(4)})
-    workbench = packed(Workbench(base, output_root=tmp_path / "out"))
-    workbench.animate.store("walk", {"fps": 10})
-    library = tmp_path / "assets"
-    with TestClient(create_app(workbench, Overwriting(library_root=lambda: library))) as client:
-        saved = client.post("/compose/save", json={"format": "gif"}).json()
-        copy = library / "anims" / "walk-walk.walk-compose.gif"
-        assert saved["library_copy"] == str(copy) and saved["note"] is None
-        assert saved["set"] == "walk"
-        layers = copy.with_name("walk-walk.walk-compose.layers.json")
-        assert json.loads(layers.read_text())["animation"] == "walk"
-
-        # Saved again, the library's copy of this very composition is replaced: no collision.
-        again = client.post("/compose/save", json={"format": "gif"})
-        assert again.status_code == 200, again.text
-        assert again.json()["library_copy"] == str(copy)
-
-        # A copy of another sheet animation under the same name is not this save's own: it stays.
-        layers.write_text('{"animation": "run"}')
-        other = client.post("/compose/save", json={"format": "gif"}).json()
-        assert other["library_copy"] is None and "already in the library" in other["note"]

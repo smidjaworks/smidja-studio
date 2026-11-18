@@ -6,9 +6,6 @@ preview file that includes the library: when the host names a library folder,
 the finished file and its manifest are copied into it, and `_record` is
 handed the result for the host to keep however it keeps its library.
 
-A composed animation goes the same way: its file, its manifest and its layers
-file are copied into the library and recorded, so a scene can point at it.
-
 An animation itself is not a file: it is stored in its sheet's atlas, so a
 save rewrites the atlas (and copies the sheet over its library copy, when that
 copy is this workbench's own), and `_record_animation` tells the host which
@@ -26,12 +23,10 @@ from collections.abc import Callable
 from pathlib import Path
 
 from sprite_packer import export_path, write_exports
-from workbench_events import Animated, BuildEvent, Composed, Cutout, EventSink, Packed, Picked
+from workbench_events import Animated, BuildEvent, Cutout, EventSink, Packed, Picked
 
 from .. import atomic
-from ..animate import SUFFIX, animation_args
 from ..chain import Workbench
-from ..compose import ComposeStage
 
 # Nothing a label can contain that a filename cannot, cross-platform.
 _UNSAFE_IN_NAMES = re.compile(r'[<>:"/\\|?*]')
@@ -185,43 +180,6 @@ class SaveFlow:
             "note": extra["note"],
         }
 
-    def compose(
-        self, workbench: Workbench, stage: ComposeStage, knobs: dict, *, overwrite: bool = False
-    ) -> dict:
-        """Save the composed animation and its layers file, next to the plain animation. It is
-        named after the sheet animation it is made on: ``anims/<set>.<animation>-compose.gif``."""
-        on = stage.base_name() if stage.sheet is not None else None
-        stem = f"{stage.name}.{on}" if on else stage.name
-        output = (
-            workbench.output_root
-            / "anims"
-            / f"{stem}-compose{SUFFIX[animation_args(knobs)['fmt']]}"
-        )
-        manifest = stage.save(knobs, output, force=True if overwrite else None)
-        layers = Path(manifest["layers_file"])
-        extra = self._copy_to_library(
-            workbench,
-            "compose",
-            output,
-            again_if=(lambda copy: _composed_here(layers, copy)) if overwrite else None,
-        )
-        if extra["library_copy"]:
-            # The sockets go along, for an engine reading the copy as it would the project's file.
-            try:
-                _copy_file(layers, _layers_beside(Path(extra["library_copy"])))
-            except OSError as exc:
-                extra["note"] = f"could not copy the layers file into the library: {exc}"
-        self._record(workbench, "compose", manifest, output, extra)
-        self._log(workbench, Composed(name=output.name))
-        return {
-            "output": str(output),
-            "layers_file": manifest["layers_file"],
-            "animation": manifest["animation"],
-            "set": workbench.name,
-            "library_copy": extra["library_copy"],
-            "note": extra["note"],
-        }
-
     def _library_sheet(self, workbench: Workbench) -> Path | None:
         """Where the sheet's library copy is, when there is one."""
         root = self._library_root()
@@ -254,8 +212,6 @@ class SaveFlow:
         stage: str,
         output: Path,
         manifest: dict | None = None,
-        *,
-        again_if: Callable[[Path], bool] | None = None,
     ) -> dict:
         """Copy the finished file and its manifest into the library, if any.
 
@@ -263,9 +219,7 @@ class SaveFlow:
         the copy landed, or a `note` when it did not happen -- no library
         named, a file of that name already there, or the disk refusing. A
         sheet packed again replaces its own earlier copy (one packed from this
-        workbench's frames), and so does any file ``again_if(copy)`` says is
-        this save's own (a composed animation saved again with overwrite on);
-        any other file of that name is left alone. A
+        workbench's frames); any other file of that name is left alone. A
         collision skips rather than refuses: the project's own output is
         already written, and undoing it now would leave a half-told story.
         """
@@ -277,10 +231,7 @@ class SaveFlow:
         subfolder = "sheets" if stage == "pack" else "anims"
         name = f"{_UNSAFE_IN_NAMES.sub('_', self._label(workbench))}-{output.name}"
         destination = root / subfolder / name
-        again = destination.is_file() and (
-            (stage == "pack" and packed_here(workbench, destination))
-            or (again_if is not None and again_if(destination))
-        )
+        again = destination.is_file() and stage == "pack" and packed_here(workbench, destination)
         if destination.exists() and not again:
             extra["note"] = (
                 f"{subfolder}/{name} is already in the library, "
@@ -374,24 +325,6 @@ def _copy_file(source: Path, target: Path) -> None:
     except BaseException:
         partial.unlink(missing_ok=True)
         raise
-
-
-def _layers_beside(animation: Path) -> Path:
-    """The layers file a composed animation keeps beside it: ``<stem>.layers.json``."""
-    return animation.with_name(animation.stem + ".layers.json")
-
-
-def _composed_here(layers: Path, copy: Path) -> bool:
-    """Whether the library's composed animation ``copy`` is an earlier save of the one whose
-    layers file is ``layers``: its own layers file names the same set, sheet and animation."""
-    try:
-        mine = json.loads(layers.read_text(encoding="utf-8"))
-        theirs = json.loads(_layers_beside(copy).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return False
-    if not isinstance(mine, dict) or not isinstance(theirs, dict):
-        return False
-    return all(mine.get(key) == theirs.get(key) for key in ("base", "sheet", "animation"))
 
 
 def packed_here(workbench: Workbench, copy: Path) -> bool:
