@@ -12,6 +12,14 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Fixed
 
+- **Catalog and sheet layout (2026-11-18).** A character's gallery is the app's grid of pictures:
+  `ImageTile` cards in a `.gallery-grid` with the assets' *S · M · L* tile size (pref
+  `catalog.gallery.tiles`), a tick on each to pick one more, instead of four tiles of its own that
+  grew with the window. The details' *references* and *items* start folded (a fold once opened or
+  folded is still remembered). The standing height's chip, *use median* and *measure the
+  portrait* line up with the field's box, not with its box and caption. The sheet's settings
+  card is one width (440px) beside the preview, so switching *sheet / data / animations / play*
+  no longer resizes it.
 - **One code for one refusal (2026-11-17, review batch 3).** "No frame set is open" is
   `frameset.none_open` (409) from every route: likeness, mirror, duplicate, derive and recolour
   no longer answer `frameset.open_first`, `none_to_mirror`, `none_to_copy` (400) or

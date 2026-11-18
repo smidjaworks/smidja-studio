@@ -9,6 +9,7 @@ import re
 from conftest import get_json, post_json
 from playwright.sync_api import expect
 
+from e2e.catalog.test_catalog_portrait import open_fold
 from e2e.conftest import open_assets, rendered
 
 
@@ -50,6 +51,7 @@ def test_a_tile_makes_a_character_from_its_item_menu_and_the_catalog_opens_on_it
 
     expect(page.get_by_text("made Mira")).to_be_visible()
     expect(page.locator(".cat-form")).to_contain_text("Mira")
+    open_fold(page, "references")
     expect(page.locator(".cat-ref")).to_have_count(1)
     expect(page.locator(".cat-ref.portrait")).to_have_count(1)
     (character,) = get_json(workbench.base, "/catalog.json")["characters"]
@@ -75,6 +77,7 @@ def test_the_selection_bar_makes_one_character_of_several_and_the_portrait_can_b
     expect(refs).to_have_count(2)
     _make(page, "Moss Imp")
 
+    open_fold(page, "references")
     expect(page.locator(".cat-ref")).to_have_count(2)
     (character,) = get_json(workbench.base, "/catalog.json")["characters"]
     assert [link["ref"] for link in character["references"]][1] == character["portrait"]["ref"]
@@ -102,6 +105,7 @@ def test_a_reference_can_be_removed_from_the_catalog_and_the_library_copy_stays(
     _select(page, [0, 1])
     _add_to_catalog(page)
     _make(page, "Mira")
+    open_fold(page, "references")
     expect(page.locator(".cat-ref")).to_have_count(2)
 
     page.locator(".cat-ref").first.get_by_role("button", name="remove this reference…").click()
@@ -133,6 +137,7 @@ def test_kept_pictures_make_a_character_that_links_those_entries(workbench, page
     _make(page, "Mira")
 
     expect(page.get_by_text("made Mira")).to_be_visible()
+    open_fold(page, "references")
     expect(page.locator(".cat-ref")).to_have_count(2)
     (character,) = get_json(workbench.base, "/catalog.json")["characters"]
     refs = [link["ref"] for link in character["references"]]

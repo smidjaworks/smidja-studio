@@ -9,7 +9,13 @@ import base64
 from conftest import TrackComfyClient, get_json, post_json, put_json
 from playwright.sync_api import expect
 
-from e2e.catalog.test_catalog_portrait import fox_girl, library_of_three, open_characters, picture
+from e2e.catalog.test_catalog_portrait import (
+    fox_girl,
+    library_of_three,
+    open_characters,
+    open_fold,
+    picture,
+)
 
 
 def test_several_library_pictures_are_added_at_once_and_one_starred_becomes_the_portrait(
@@ -23,6 +29,7 @@ def test_several_library_pictures_are_added_at_once_and_one_starred_becomes_the_
         {"id": made["id"], "references": [{"kind": "library", "ref": entries[0]["id"]}]},
     )
     open_characters(workbench, page)
+    open_fold(page, "references")
 
     page.get_by_role("button", name="add references…").click()
     dialog = page.get_by_role("dialog", name="choose references")
@@ -58,6 +65,7 @@ def test_a_track_render_is_not_offered_as_a_reference(workbench, page):
     assert 0 < len(pictures) < len(renders)
     fox_girl(workbench)
     open_characters(workbench, page)
+    open_fold(page, "references")
 
     page.get_by_role("button", name="add references…").click()
     dialog = page.get_by_role("dialog", name="choose references")
@@ -93,6 +101,7 @@ def test_its_board_comes_first_and_a_board_picture_is_kept_in_the_library(workbe
     )
     before = len(get_json(workbench.base, "/library.json")["entries"])
     open_characters(workbench, page)
+    open_fold(page, "references")
 
     page.get_by_role("button", name="add references…").click()
     dialog = page.get_by_role("dialog", name="choose references")

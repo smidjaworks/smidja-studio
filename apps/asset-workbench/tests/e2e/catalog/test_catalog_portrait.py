@@ -51,6 +51,15 @@ def fox_girl(workbench, entry=None):
     return post_json(workbench.base, "/catalog/characters/save", body)[1]
 
 
+def open_fold(page, name):
+    """Opens a section of a character's details that starts folded (references, items)."""
+    head = page.get_by_role("region", name=name, exact=True).locator(".fold-head")
+    expect(head).to_be_visible()
+    if head.get_attribute("aria-expanded") != "true":
+        head.click()
+    expect(head).to_have_attribute("aria-expanded", "true")
+
+
 def open_characters(workbench, page):
     open_assets(page, workbench)
     page.locator(".place-catalog").click()

@@ -61,7 +61,8 @@ chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in th
   a side view, 1, 4 or 8 from above, and always the character's own), template, variant of,
   standing height, artist, licence, tags, portrait,
   references. Template and requirement changes are written at once; the other fields by *save*.
-  Beside the standing height: the linked sets' chip and *use median* (their median), and
+  Beside the standing height, in a row as tall as its box (level with the box, not with its
+  caption): the linked sets' chip and *use median* (their median), and
   *measure the portrait* (`GET /catalog/characters/{id}/portrait-height.json`,
   `character_sizes.portrait_height`): the character's silhouette box in its portrait, the
   picture's own cut or a default background cut, as `sprite_workbench.size` measures frames, so a
@@ -70,7 +71,8 @@ chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in th
   `catalog.portrait_not_measured`.
   The lower sections, *requires*, *references*, *items* and *from the board*, each fold to one
   line saying what they hold (`cat_fold.tsx`, `FoldSection`: *Bronze · 6 animations*, *3 pictures*,
-  *2 of 4 slots filled*, *1 board*); open until folded, each remembered for every character
+  *2 of 4 slots filled*, *1 board*); *requires* and *from the board* open until folded,
+  *references* and *items* folded until opened, each remembered for every character
   (pref `catalog.character.fold.<id>`).
   Until then the form's head says *not saved* (a dot, `role=status`) with *revert* beside it,
   which puts the form back as it is saved, and the character's row in the list carries the same
@@ -106,11 +108,13 @@ chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in th
     every picture the character keeps: its references, its promotional and concept art. Filter
     chips *all / references / promotional / concept* with counts, then *drop pictures here, or add
     pictures…* (the references picker; files dropped from disk are kept as board pictures and added),
-    each added as what the filter shows (a reference under *all*). An even grid of four square
-    `GalleryTile`s: the whole picture (contain, never cropped), its role at the bottom-left and
-    *portrait* at the top-left on the media wash, its caption under it (its name when it has none),
-    the picked one ringed in accent-info. A click picks one, shift-click a range, ctrl-click one
-    more. One picked shows in the `GalleryPanel` (280px) beside the grid: the picture large, its
+    each added as what the filter shows (a reference under *all*), and the tile size *S · M · L*
+    (`TileSize`, pref `catalog.gallery.tiles`, global). The app's grid of pictures, as the assets'
+    (`.gallery-grid`, as many to a row as the size fits): `GalleryTile`s, each an `ImageTile` card,
+    the whole picture (contain, never cropped) on the checker, its role at the bottom-left and
+    *portrait* at the top-right on the media wash, its caption in the card's caption row (its name
+    when it has none), the picked one ringed in accent-info. A click picks one, shift-click a range,
+    ctrl-click or a tile's tick one more. One picked shows in the `GalleryPanel` (280px) beside the grid: the picture large, its
     facts (size, kind, where it came from), its caption (written when the field is left or on
     Enter), *this picture is* reference / promotional / concept (`Segmented`), the hint *promotional
     and concept pictures are never sent to a render*, *use as portrait* (tonal; written at once),

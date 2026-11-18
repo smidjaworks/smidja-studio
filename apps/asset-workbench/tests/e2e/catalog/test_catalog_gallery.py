@@ -10,8 +10,8 @@ from conftest import get_json, post_json
 from make.test_source_images import _img2img
 from playwright.sync_api import expect
 
-from e2e.catalog.test_catalog_portrait import library_of_three, open_characters
-from e2e.conftest import choose_pipeline, open_stage, seed_prompts
+from e2e.catalog.test_catalog_portrait import library_of_three, open_characters, open_fold
+from e2e.conftest import choose_pipeline, eventually, open_stage, seed_prompts
 
 
 def gallery_of_three(workbench):
@@ -55,7 +55,7 @@ def test_one_picture_set_promotional_leaves_the_references_and_the_render(
         "button", name="promotional"
     ).click()
 
-    expect(tiles.nth(0).locator(".cat-gtile-mark")).to_have_text("promotional")
+    expect(tiles.nth(0).locator(".cat-gtile-mark:not(.top)")).to_have_text("promotional")
     page.locator(".cat-gallery-bar").get_by_role("radio", name=re.compile("^promotional")).click()
     expect(tiles).to_have_count(1)
     (saved,) = get_json(workbench.base, "/catalog.json")["characters"]
@@ -68,6 +68,7 @@ def test_one_picture_set_promotional_leaves_the_references_and_the_render(
 
     # details keeps only the references in its strip
     page.locator(".cat-views").get_by_role("button", name="details").click()
+    open_fold(page, "references")
     expect(page.locator(".cat-ref")).to_have_count(2)
 
     # generate with a character offers and sends only the references
@@ -110,3 +111,48 @@ def test_several_picked_are_set_at_once_and_taken_out(workbench, page):
     expect(tiles).to_have_count(1)
     (saved,) = get_json(workbench.base, "/catalog.json")["characters"]
     assert [(r["ref"], r["role"]) for r in saved["references"]] == [(refs[0], "concept")]
+
+
+def test_the_gallery_is_the_apps_grid_of_pictures_with_its_tile_size_and_ticks(workbench, page):
+    gallery_of_three(workbench)
+    open_gallery(workbench, page)
+
+    tiles = page.locator(".cat-gallery-grid .gallery-tile")
+    expect(tiles).to_have_count(3)
+    middle = tiles.first.bounding_box()["width"]
+    page.get_by_role("group", name="tile size").get_by_role("button", name="L", exact=True).click()
+    eventually(lambda: tiles.first.bounding_box()["width"] > middle)
+
+    tiles.nth(0).click()
+    expect(page.get_by_role("complementary", name="the picked picture")).to_be_visible()
+    tiles.nth(2).locator(".sel-box").click()
+    expect(page.get_by_role("group", name="picked pictures")).to_contain_text("2 selected")
+    expect(tiles.nth(0)).to_have_class(re.compile("picked"))
+    expect(tiles.nth(1)).not_to_have_class(re.compile("picked"))
+
+
+def test_references_and_items_start_folded_and_one_opened_stays_open(workbench, page):
+    gallery_of_three(workbench)
+    open_characters(workbench, page)
+
+    def head(name):
+        return page.get_by_role("region", name=name, exact=True).locator(".fold-head")
+
+    expect(head("references")).to_have_attribute("aria-expanded", "false")
+    expect(head("items")).to_have_attribute("aria-expanded", "false")
+    expect(page.locator(".cat-ref")).to_have_count(0)
+    open_fold(page, "references")
+    expect(page.locator(".cat-ref")).to_have_count(3)
+    eventually(
+        lambda: (
+            get_json(workbench.base, "/preferences.json")["global"].get(
+                "catalog.character.fold.references"
+            )
+            is True
+        )
+    )
+
+    page.reload()
+    open_characters(workbench, page)
+    expect(head("references")).to_have_attribute("aria-expanded", "true")
+    expect(head("items")).to_have_attribute("aria-expanded", "false")

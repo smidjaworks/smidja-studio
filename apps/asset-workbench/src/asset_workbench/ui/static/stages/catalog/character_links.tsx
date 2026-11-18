@@ -37,7 +37,7 @@ export function References({ character, act, onGallery }: ReferencesProps): JSX.
   const classOf = (link: CatalogLink) =>
     "cat-ref" + (character.portrait && sameLink(link, character.portrait) ? " portrait" : "") + (link.ok === false ? " broken" : "");
   return (
-    <CatFold id="references" title={t("references")} summary={refs.length ? tn(refs.length, "{n} picture", "{n} pictures") : t("none yet")}>
+    <CatFold id="references" isOpenAtFirst={false} title={t("references")} summary={refs.length ? tn(refs.length, "{n} picture", "{n} pictures") : t("none yet")}>
       <div class="cat-row">
         <span class="hint">{refs.length === 0 ? t("none yet") : t("the pictures it is drawn from, in order")}</span>
         <span class="grow"></span>

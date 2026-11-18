@@ -1347,8 +1347,12 @@ button.render-blocker:focus-visible { outline: 2px solid var(--accent-info); out
 .toast-more { pointer-events: auto; align-self: center; }
 @keyframes toast-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 
-/* Cards: side-by-side panels a build stage lays its settings and preview on. */
-.cards { display: flex; flex-wrap: wrap; gap: 24px; padding: 18px 24px 24px; }
+/* Cards: side-by-side panels a build stage lays its settings and preview on. The settings column is
+   one width, so the preview's tabs (sheet, data, animations, play) never move it, nor does the
+   scrollbar a taller tab brings; the preview takes the rest, never wider than it (min-width 0). */
+.cards { display: grid; grid-template-columns: 440px minmax(0, 1fr); gap: 24px; padding: 18px 24px 24px; }
+.cards > .card { min-width: 0; }
+@media (max-width: 1000px) { .cards { grid-template-columns: minmax(0, 1fr); } }
 .card {
   flex: 1; min-width: 280px; display: flex; flex-direction: column; gap: 12px; padding: 16px;
   background: var(--bg-panel); border: 1px solid var(--border-strong);
@@ -4160,7 +4164,7 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
 .norm-table .norm-apply { text-align: right; }
 
 /* A character's sprite size: the standing height, what its sets measure, and "use median". */
-.cat-sprite-size { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.cat-sprite-size { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
 .cat-sprite-size .knob { width: 220px; }
 .badge.ok { background: var(--accent-ok-bg); color: var(--accent-ok); border-color: transparent; }
 
@@ -4304,27 +4308,18 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
 /* A character's details / sheets / scenes, and the files each slot is made of. */
 .cat-details { display: contents; }
 .cat-views .n { font-family: var(--font-mono, monospace); font-size: 11px; color: var(--text-secondary); margin-left: 4px; }
-/* A character's gallery (G2a): filter chips over an even grid of whole pictures, the picked one's
-   panel beside it, and the selection bar floating at the foot for several. */
+/* A character's gallery (G2a): filter chips and the tile size over the app's grid of pictures
+   (ImageTile cards in a .gallery-grid, sized by .tiles-s/m/l on the body), the picked one's panel
+   beside it, and the selection bar floating at the foot for several. */
 .cat-gallery { position: relative; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .cat-gallery-bar { flex-wrap: wrap; }
 .cat-gallery-body { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 16px; align-items: start; }
-.cat-gallery-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; align-content: start; }
+.cat-gallery-grid { align-content: start; }
 .cat-gallery-grid.empty-state { display: flex; grid-column: 1; max-width: none; }
-.cat-gtile { display: flex; flex-direction: column; gap: 6px; padding: 0; min-width: 0; font: inherit; color: inherit; text-align: left;
-  background: none; border: 0; cursor: pointer; }
-.cat-gtile-pic { position: relative; aspect-ratio: 1; display: flex; align-items: center; justify-content: center; overflow: hidden;
-  background: var(--bg-app); border: 2px solid var(--border-strong); border-radius: var(--radius-md); }
-.cat-gtile:hover .cat-gtile-pic { border-color: var(--text-tertiary); }
-.cat-gtile.on .cat-gtile-pic { border-color: var(--accent-info); }
-.cat-gtile.broken .cat-gtile-pic { border-style: dashed; }
-.cat-gtile:focus-visible { outline: none; }
-.cat-gtile:focus-visible .cat-gtile-pic { outline: 2px solid var(--accent-info); outline-offset: 2px; }
-.cat-gtile-pic .pic { object-fit: contain; }
-.cat-gtile-mark { position: absolute; left: 6px; bottom: 6px; padding: 1px 6px; border-radius: var(--radius-sm); font-size: 10.5px;
-  line-height: 16px; background: var(--on-media-bg); color: var(--on-media-text); pointer-events: none; }
-.cat-gtile-mark.top { top: 6px; bottom: auto; }
-.cat-gtile-caption { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* What a picture is (its foot) and *portrait* (top right, clear of the tick) on the media wash. */
+.cat-gtile-mark { position: absolute; left: 8px; bottom: 8px; z-index: 1; padding: 2px 6px; border-radius: 3px; font-size: 10.5px;
+  background: var(--on-media-bg); color: var(--on-media-text); pointer-events: none; }
+.cat-gtile-mark.top { top: 8px; right: 8px; bottom: auto; left: auto; }
 .cat-gpanel { position: sticky; top: 0; display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 12px;
   background: var(--bg-panel-raised); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); }
 .cat-gpanel > .hint { margin: 0; }
