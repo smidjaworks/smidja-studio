@@ -570,6 +570,8 @@ label.field > span, div.field > span, .field-cap { display: block; color: var(--
 .places {
   flex: none; width: 64px; box-sizing: border-box; padding: 8px 0; display: flex; flex-direction: column; gap: 2px;
   background: var(--bg-bar); border-right: 1px solid var(--border-subtle);
+  /* A short window scrolls the rail rather than hiding its foot (the runs' cards take room). */
+  overflow-x: hidden; overflow-y: auto; scrollbar-width: none;
 }
 .place {
   position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
@@ -601,7 +603,7 @@ label.field > span, div.field > span, .field-cap { display: block; color: var(--
 /* A run (make, kept, plan: nav.json's `heading` starts one) is a card of its own on the rail, its
    heading at its top, the runs 8px apart (TODO canvas 2026-11-18-b, R5; before, a rule above each
    heading, places rail canvas 2026-10-26, C). The foot's places stay loose at the rail's foot. */
-.place-run { flex: none; display: flex; flex-direction: column; gap: 2px; margin: 0 4px; padding: 4px 0;
+.place-run { flex: none; display: flex; flex-direction: column; gap: 2px; margin: 0 4px; padding: 2px 0;
   border: 1px solid var(--border-subtle); border-radius: 8px; background: var(--bg-panel); }
 .place-run + .place-run { margin-top: 6px; }
 .place-run .place { border-radius: 6px; margin: 0 2px; }
