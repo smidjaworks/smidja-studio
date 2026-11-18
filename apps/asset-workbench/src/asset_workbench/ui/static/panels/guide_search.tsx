@@ -1,5 +1,5 @@
 // Searching the guide (design canvas 2026-11-17, T1): a field under the guide drawer's head and
-// atop the guide place's side list. What is typed is looked for in every section of the guide
+// in the guide place's head. What is typed is looked for in every section of the guide
 // (lib/guide_search.ts) as it is typed, and the hits drop down as the lists' list (`.dd-list`,
 // ui/anchored_list.tsx's Options): each the section's heading, its page at the right and the
 // words around the match under it, headed by how many were found. ↑↓ move, Enter opens the one

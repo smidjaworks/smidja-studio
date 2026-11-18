@@ -12,6 +12,11 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Fixed
 
+- **The guide place has one list of pages (2026-11-18, canvas 1Ds4D4v2 G2).** The app's own side
+  list beside the guide (*start here*, *runs, with video*, *places*) is gone: the site's list inside
+  the page is the one, and a page chosen there still moves the address and the head. The search
+  moves into the head beside back, forward and the start; the page takes the full width. The
+  guide drawer is as it was.
 - **Catalog and sheet layout (2026-11-18).** A character's gallery is the app's grid of pictures:
   `ImageTile` cards in a `.gallery-grid` with the assets' *S · M · L* tile size (pref
   `catalog.gallery.tiles`), a tick on each to pick one more, instead of four tiles of its own that
