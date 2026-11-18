@@ -235,7 +235,9 @@ flowchart LR
   own board, the default for a tool that names none). A refused call goes back to the model as
   `refused: …` and counts toward the 12, and so does one PydanticAI answers itself (arguments that
   are not JSON, a tool not offered). A handler that raises what is no refusal is a fault: it is
-  logged and told to the model as `agent.tool_failed`, and the turn goes on. Bad arguments are
+  logged and told to the model as `agent.tool_failed`, and the turn goes on. Its row is `failed`,
+  not `refused` (a warning mark on the page, *n failed* in the log's sessions; rows kept before
+  said `refused` with that code and are shown as failed too). Bad arguments are
   told with their first five problems, each cut to 200 characters. A whole number written as a
   float (`40.0`) is no integer, and `Infinity`/`NaN` no number. A model that sees images
   (`workbench_llm.ModelInfo.seeing`: settings.json's `llm_models` `sees`, else a guess by its id)
@@ -276,7 +278,8 @@ The app's side:
   computer (an agent may, a chat's model may not); never one on another computer, a UNC path
   (`agent.remote_file`), which would send this computer's sign-in to it.
 - An agent's batches go by its `X-Agent-Client` name, never one starting `chat-` (a board chat's
-  own), else `agent`; a call that crashed is kept in its session too, as `agent.tool_failed`.
+  own), else `agent`; a call that crashed is kept in its session too, as a `failed` row
+  (`agent.tool_failed`), its turn ended `failed`.
   A thing added to a full board is refused (`agent.board_full`), and a relation the board did
   not keep is `agent.not_kept`; `remove` names an id twice as once.
 - `services/llm_models.py` builds the chat's PydanticAI model from the settings (an

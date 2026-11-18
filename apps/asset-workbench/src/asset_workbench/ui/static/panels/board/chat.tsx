@@ -24,7 +24,7 @@ import { EmptyState, Loading } from "../../ui/empty.js";
 import { Chip } from "../../ui/chip.js";
 import { Check, Switch } from "../../ui/toggles.js";
 import { IconChat, IconNote, IconPage, IconPalette, IconRectDashed, IconStop } from "../../ui/icons.js";
-import { AgentCallRow, AgentCallWhat, AgentCalls, AgentCompose, AgentMessage } from "../../shared/agent_log.js";
+import { AgentCallRow, AgentCallWhat, AgentCalls, AgentCompose, AgentMessage, callEnd } from "../../shared/agent_log.js";
 import { RemoveDialog } from "../../shared/remove_dialog.js";
 import { useJob } from "../../state/progress.js";
 import type { TrackedJob } from "../../state/progress.js";
@@ -166,10 +166,10 @@ function CallRows({ calls, words, onHover, runningAt = -1 }: CallRowsProps): JSX
   return (
     <AgentCalls>
       {calls.map((call, at) => {
-        const status = at === runningAt ? "running" : call.status;
+        const status = at === runningAt ? "running" : callEnd(call);
         return (
           <AgentCallRow key={call.id + at} status={status} isReading={isReading(call, words)} text={callText(call, words)}
-            hint={status === "refused" && call.error ? errorText(call.error) : null} detail={detailOf(call, words)} ring={ringOf(call)} onRing={onHover} />
+            hint={status !== "done" && status !== "running" && call.error ? errorText(call.error) : null} detail={detailOf(call, words)} ring={ringOf(call)} onRing={onHover} />
         );
       })}
     </AgentCalls>

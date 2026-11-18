@@ -29,19 +29,23 @@ class Image(TypedDict):
 
 
 class CallError(TypedDict):
-    """Why a call was refused, in the host's code and words."""
+    """Why a call was refused or failed, in the host's code and words, and the ``params`` the
+    words were made from when there were any."""
 
     code: str
     message: str
+    params: NotRequired[JsonObject]
 
 
 class CallRow(TypedDict):
-    """One call a turn made, or refused: what was asked, and its result or why not."""
+    """One call a turn made, or refused: what was asked, and its result or why not. ``failed``
+    is a handler's fault (``agent.tool_failed``), not a refusal; rows kept before it said
+    ``refused`` with that code."""
 
     id: str
     tool: str
     args: JsonObject
-    status: Literal["done", "refused"]
+    status: Literal["done", "refused", "failed"]
     result: NotRequired[JsonObject]
     error: NotRequired[CallError]
 

@@ -10,7 +10,7 @@ import { useRef, useState } from "../../vendor/hooks.module.js";
 import * as api from "../../lib/api.js";
 import { useBanner } from "../../ui/banner.js";
 import { IconAlert } from "../../ui/icons.js";
-import { AgentCallRow, AgentCalls, AgentCompose, AgentMessage } from "../../shared/agent_log.js";
+import { AgentCallRow, AgentCalls, AgentCompose, AgentMessage, callEnd } from "../../shared/agent_log.js";
 import { errorText, t } from "../../lib/i18n.js";
 import { stepLabel } from "./model.js";
 import type { PlanStep, RunTarget, StepDesc } from "./model.js";
@@ -21,10 +21,10 @@ type Exchange = { you: string; planned: Planned | null; failed: string | null };
 
 // One call the planner made: the step it planned, or why it was refused.
 function CallRow({ call, descs }: { call: Call; descs: Record<string, StepDesc> }): JSX.Element {
-  const isRefused = call.status === "refused";
+  const end = callEnd(call);
   const label = stepLabel(descs[call.tool || ""], call.tool || "");
-  return <AgentCallRow status={isRefused ? "refused" : "done"} text={isRefused ? label : t("planned {step} as {id}", { step: label, id: call.result?.step || "" })}
-    hint={isRefused && call.error ? errorText(call.error) : null} />;
+  return <AgentCallRow status={end} text={end !== "done" ? label : t("planned {step} as {id}", { step: label, id: call.result?.step || "" })}
+    hint={end !== "done" && call.error ? errorText(call.error) : null} />;
 }
 
 function ExchangeView({ exchange, descs }: { exchange: Exchange; descs: Record<string, StepDesc> }): JSX.Element {

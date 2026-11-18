@@ -1,21 +1,30 @@
-"""A tool call refused before its handler ran. Each carries a ``code`` the host files its own
-refusals under, the ``message`` as a sentence and the ``params`` it was built from."""
+"""A tool call refused before its handler ran, or one whose handler failed. Each carries a
+``code`` the host files its own refusals under, the ``message`` as a sentence and the ``params``
+it was built from."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 
 
-class Refused(Exception):
-    """A call that was not made: what a model is told, so it may try again."""
+class Said(Exception):
+    """A call that did not end in an answer, in words: its ``code``, and its ``message`` made
+    from ``template`` and the ``params``. Each kind names its own; this one is never raised."""
 
-    code = "agent.refused"
-    template = "the call was refused"
+    code: str
+    template: str
 
     def __init__(self, **params: object) -> None:
         self.params = params
         self.message = self.template.format(**params)
         super().__init__(self.message)
+
+
+class Refused(Said):
+    """A call that was not made: what a model is told, so it may try again."""
+
+    code = "agent.refused"
+    template = "the call was refused"
 
 
 class NoTool(Refused):
@@ -71,11 +80,11 @@ class Repeated(Refused):
     template = "{tool} was already asked just this in this turn; its answer is above, use it"
 
 
-class Failed(Refused):
+class Failed(Said):
     """A handler raised what is no refusal: a fault, logged by the host; the model is told the
-    tool failed, and may go on without it. It is a ``Refused`` only for its words: its row is
-    written ``refused`` like one, and a host that counts refusals tells a fault from them by its
-    code, ``agent.tool_failed``."""
+    tool failed, and may go on without it. Its row is written ``failed``, not ``refused``, so a
+    host that counts refusals does not count faults with them. (Rows kept before said
+    ``refused`` with this code, ``agent.tool_failed``.)"""
 
     code = "agent.tool_failed"
     template = "{tool} failed ({why}); it may work later, or do without it"

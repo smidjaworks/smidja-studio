@@ -26,7 +26,7 @@ relays. The architecture is in `docs/spec/agent-tools.md`.
 | `written.py` | `WrittenModel` (a model that writes its calls as JSON), `WrittenWords`, `Fallback` (sticks once fallen) |
 | `record.py`  | `Recorder` (the host's), `TurnRecord`, `Usage`                                                          |
 | `log.py`     | `ChatLog` over a `Store` (`read`, `write`, `turn_lock`), `you`, `said`, `history`                       |
-| `errors.py`  | `Refused` and its kinds: `NoTool`, `NoPart`, `BadArgs` (with every `Problem`), `Repeated`, `Failed`     |
+| `errors.py`  | `Refused` and its kinds: `NoTool`, `NoPart`, `BadArgs` (with every `Problem`), `Repeated`; `Failed`     |
 
 ## Tools
 
@@ -96,11 +96,11 @@ turn.text, turn.calls, turn.stopped, turn.limited
   Each call (handler and watcher) and the recorder are the host's sync code: they run in a worker
   thread (`asyncio.to_thread`, the context carried over), so the loop never waits on them. The
   tools run one at a time, in the order asked.
-- Each call is a row `{id, tool, args, status: done | refused, result | error}`, added to the
+- Each call is a row `{id, tool, args, status: done | refused | failed, result | error}`, added to the
   turn as it is made, so a turn the model fails part-way still says what it did. A call
   PydanticAI answers itself (arguments that are not JSON, a tool not offered) is a refused row
   too (`agent.bad_args`, `agent.no_tool`), read off the run's events.
-- A refused call goes back to the model as the tool's answer, in the host's words
+- A refused or failed call goes back to the model as the tool's answer, in the host's words
   (`Words.refused`), and counts toward the limit. From `Table.warn_at` (3) calls left, each answer
   ends with how many are (`Words.left`). Past the limit the calls left are told so
   (`Words.limited`) and the model is asked once more, for its last words: a call it still asks is
@@ -115,8 +115,9 @@ turn.text, turn.calls, turn.stopped, turn.limited
 - `Table(recorder=...)` is handed a `TurnRecord` once the turn ends, however it ends (`done`,
   `stopped`, `limited`, `failed`): the rows, the usage, the time, the model and the messages.
 - A handler that raises what is neither `Refused` nor one of `refusals` is a fault: it is
-  logged, and the call is a refused row whose answer tells the model the tool failed (`Failed`,
-  `agent.tool_failed`), so one broken tool never ends the turn. An exception anywhere else ends
+  logged, and the call is a `failed` row (not `refused`: a host counting refusals does not count
+  faults) whose answer tells the model the tool failed (`Failed`, `agent.tool_failed`), so one
+  broken tool never ends the turn. Rows kept before `failed` said `refused` with that code. An exception anywhere else ends
   the turn and is raised.
 - A cancelled `arun_turn` (the host's page left) is `stopped`, its record kept, and the
   cancel goes on.

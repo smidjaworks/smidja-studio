@@ -1,13 +1,23 @@
 // What a model did, drawn one way wherever a turn is shown (code review 2026-11-10, FE-X1): the
 // board's chat, the recipes planner and the log dock's sessions. A call is a row: its mark (a tick,
-// an eye for a read, a spinner while it runs, a cross when refused), its words, and under them an
-// id or why it was refused. Pointing at a row, or moving the focus onto it, rings the thing it
+// an eye for a read, a spinner while it runs, a cross when refused, a warning when the tool
+// failed), its words, and under them an id or why it was refused or failed. Pointing at a row, or moving the focus onto it, rings the thing it
 // touched. A line said is a message, the person's on the right. The line sent to a model is one
 // compose box, whose Enter sends and shift+Enter starts a new line.
 
 import type { ComponentChildren, JSX } from "preact";
 import { TextArea } from "../ui/fields.js";
-import { IconCheck, IconEye, IconSpinner, IconX } from "../ui/icons.js";
+import { IconCheck, IconEye, IconSpinner, IconWarn, IconX } from "../ui/icons.js";
+
+// How a kept call ended: made, refused (not made) or failed (the tool broke making it, not a
+// refusal). A row kept before `failed` said refused with the code agent.tool_failed.
+export type CallEnd = "done" | "refused" | "failed";
+type KeptCall = { status?: string; error?: { code?: string } | null };
+
+export function callEnd(call: KeptCall): CallEnd {
+  if (call.status === "failed" || (call.status === "refused" && call.error?.code === "agent.tool_failed")) return "failed";
+  return call.status === "refused" ? "refused" : "done";
+}
 
 type AgentCallsProps = { label?: string; numbered?: boolean; children: ComponentChildren };
 
@@ -32,6 +42,7 @@ export function AgentCallWhat({ text, detail, hint, children }: AgentCallWhatPro
 function markOf(status: string, isReading: boolean): JSX.Element {
   if (status === "running") return <IconSpinner size="sm" />;
   if (status === "refused") return <IconX size="sm" />;
+  if (status === "failed") return <IconWarn size="sm" />;
   return isReading ? <IconEye size="sm" /> : <IconCheck size="sm" />;
 }
 

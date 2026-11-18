@@ -94,8 +94,12 @@ def call_tool(
             message = str(getattr(refused, "message", refused))
             keep({**row, "status": "refused", "error": {"code": str(code), "message": message}})
         else:  # a crash: a logged 500 for the agent, and the call is in its session all the same
-            why: CallError = {"code": "agent.tool_failed", "message": type(refused).__name__}
-            keep({**row, "status": "refused", "error": why})
+            why: CallError = {
+                "code": "agent.tool_failed",
+                "message": type(refused).__name__,
+                "params": {"tool": name, "why": type(refused).__name__},
+            }
+            keep({**row, "status": "failed", "error": why})
         raise
     keep({**row, "result": answer.result})
     return answer.body()
