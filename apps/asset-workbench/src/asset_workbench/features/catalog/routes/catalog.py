@@ -19,6 +19,7 @@ from sprite_workbench.web.errors import Invalid, Missing
 
 from .... import frameset, model_prompts
 from ....board_shapes import Item
+from ....catalog.coverage import Coverage, Listing
 from ....catalog.db import Character
 from ....catalog.models import (
     AnimationBody,
@@ -225,18 +226,18 @@ def standing(
     return standing_for(service.snapshot(), str(studio.folder), studio.active_set)
 
 
-@router.get("/catalog/coverage.json")
-def coverage(service: CatalogService = Depends(get_catalog)) -> dict:
+@router.get("/catalog/coverage.json", response_model=None)
+def coverage(service: CatalogService = Depends(get_catalog)) -> Coverage:
     return service.coverage()
 
 
-@router.get("/catalog/gaps.json")
+@router.get("/catalog/gaps.json", response_model=None)
 def gaps(
     scope: str = "project",
     priority: str | None = None,
     status: list[str] = Query(default=[]),
     service: CatalogService = Depends(get_catalog),
-) -> dict:
+) -> Listing:
     return service.gaps(scope, priority, status)
 
 

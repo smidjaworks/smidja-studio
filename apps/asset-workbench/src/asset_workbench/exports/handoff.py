@@ -5,6 +5,7 @@ from __future__ import annotations
 import csv
 import io
 
+from ..catalog.coverage import Listing, WorkItem
 from ..catalog.vocab import STATUSES
 
 _STATUS_WORDS = {s: s.replace("_", " ") for s in STATUSES}
@@ -20,9 +21,15 @@ def _direction(value: str) -> str:
     return value.replace("_", " ") if value else "-"
 
 
-def _fold(items: list[dict]) -> list[dict]:
+class Folded(WorkItem):
+    """A work item standing for every direction of it that shares its status and priority."""
+
+    directions: list[str]
+
+
+def _fold(items: list[WorkItem]) -> list[Folded]:
     """Slots of one owner and animation that share a status and priority become one line ("left, right")."""
-    folded: dict[tuple, dict] = {}
+    folded: dict[tuple[str, ...], Folded] = {}
     for item in items:
         key = (
             item["kind"],
@@ -44,7 +51,7 @@ def _cell(text: str) -> str:
     return str(text).replace("|", r"\|").replace("\n", " ")
 
 
-def _directions_text(item: dict, every: int | None) -> str:
+def _directions_text(item: Folded, every: int | None) -> str:
     chosen = item["directions"]
     if not chosen:
         return "-"
@@ -54,7 +61,7 @@ def _directions_text(item: dict, every: int | None) -> str:
 
 
 def to_markdown(
-    title: str, listing: dict, directions_of: dict[str, int], group: str = "character"
+    title: str, listing: Listing, directions_of: dict[str, int], group: str = "character"
 ) -> str:
     """``directions_of`` maps an owner id to its direction count, so a full set reads "all 8"."""
     lines = [f"# Hand-off: {title}" if title else "# Hand-off", ""]
@@ -72,7 +79,7 @@ def to_markdown(
             )
         return "\n".join([*lines, ""])
     # Grouped: a section per character, area or asset type; the order follows `group`.
-    sections: dict[tuple[str, str], list[dict]] = {}
+    sections: dict[tuple[str, str], list[Folded]] = {}
     for item in items:
         sections.setdefault(
             (item["kind"] if item["kind"] != "asset_animation" else "asset", item["owner_id"]), []
@@ -108,7 +115,7 @@ def to_markdown(
     return "\n".join(lines)
 
 
-def to_csv(listing: dict) -> str:
+def to_csv(listing: Listing) -> str:
     out = io.StringIO()
     writer = csv.writer(out, lineterminator="\n")
     writer.writerow(

@@ -7,6 +7,7 @@ over the repository a request was given.
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
+from typing import cast
 
 from sprite_workbench.web.errors import Exists, Invalid, Missing
 
@@ -16,6 +17,7 @@ from ...catalog.repository import CatalogRepository
 from ...catalog.repository.items import HeldRow, HeldSent, ItemSlotRow, ItemSlotSent
 from ...catalog.repository.relations import RelationRow
 from ...catalog.repository.variations import NewVariation, VariationSent
+from ...catalog.rows import Snapshot
 from ...exports import handoff
 
 # Does this link still point at something? link -> bool; the route knows the library and the frame sets.
@@ -99,16 +101,20 @@ class CatalogService:
         data = self._read(lambda repo: repo.load(), seed.empty_catalog)
         return _with_health(data, check)
 
-    def coverage(self) -> dict:
-        return coverage.coverage(self.snapshot())
+    def rows(self) -> Snapshot:
+        """The tables of the snapshot that coverage reads, as their rows."""
+        return cast(Snapshot, self.snapshot())
+
+    def coverage(self) -> coverage.Coverage:
+        return coverage.coverage(self.rows())
 
     def gaps(
         self, scope: str = "project", priority: str | None = None, statuses: list[str] | None = None
-    ) -> dict:
-        return coverage.listing(self.snapshot(), scope, priority, statuses)
+    ) -> coverage.Listing:
+        return coverage.listing(self.rows(), scope, priority, statuses)
 
-    def summary(self) -> dict:
-        return coverage.summary(self.snapshot())
+    def summary(self) -> coverage.Summary:
+        return coverage.summary(self.rows())
 
     def history(self, kind: str, owner_id: str) -> list[dict]:
         return self._read(lambda repo: repo.history(kind, owner_id), list)
@@ -121,7 +127,7 @@ class CatalogService:
             raise Invalid("catalog.export.group_unknown", "group is character, area or none")
         if include not in ("gaps", "all"):
             raise Invalid("catalog.export.include_unknown", "include is gaps or all")
-        data = self.snapshot()
+        data = self.rows()
         listing = coverage.listing(data, scope, include_done=include == "all")
         if fmt == "csv":
             return handoff.to_csv(listing), "csv"
