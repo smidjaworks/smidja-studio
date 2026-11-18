@@ -104,6 +104,47 @@ everywhere a set is made), 4A (an export's engine or format as cards in the body
   (today's `.place-head`).
 - **9B, awaiting a pick.** The same at 11px, 400, .06em, tertiary.
 
+### Left from the code review of 2026-11-17
+
+All nine batches of `docs/code-review-2026-11-17.md` are on main (the review doc itself is
+untracked; its item ids are used below). What was not done:
+
+- **Strict typing, the rest (BE-I7).** asset-workbench and sprite-workbench run basedpyright with
+  `reportMissingTypeArgument`, `reportUnknownParameterType` and `reportExplicitAny`, and their
+  current violations sit in the baseline (asset-workbench 4439, sprite-workbench 614 on
+  2026-11-18). The biggest holders: `refine_runner`, `generate_stage`,
+  `catalog/repository/catalog.py`, `catalog_service`, `routes/catalog.py`, all passing row dicts
+  from `row()`/`load()`. Next: `load()` answers a full catalog TypedDict built on `catalog/rows.py`.
+  Not switched yet: `export-godot` (19 errors under the rules, nothing new since 2026-11-11) and the
+  tools (comfy-batch has a few new bare signatures).
+- **Old names kept on purpose (BE-I8/FE-I3).** The concept is *variation* in code, codes and words,
+  but the wire field `variant`, the page's stored kind value `"look"`, the `LOOK*` page symbols and
+  the prompt ids `look.*` stay, since stored sessions and saved prompt overrides use them. Renaming
+  them needs a read-old/write-new step for sessions and overrides.
+- **Pick save keeps its 409 (LB-I6).** `overwrite` is gone, but the 409 stays: it also says no
+  project or frame set is open (as pick/group does). Folding that into `frameset.none_open` would
+  let the schema drop the 409.
+- **Plain click (10B, FE-D5).** Kept as a rule, not unified: a grid beside a detail panel (the
+  catalog gallery) picks one and its shift-range replaces; a grid that gathers (assets, the
+  references and sources pickers, pick's frames) toggles and its range adds. Pick's shift-range
+  goes by frame number and takes frames the filter hides.
+- **build.css differences kept (UI-S5).** `.btn.small` (square), `.hint`, `.card-label`, `.fields`,
+  `.fields .knob`, `.checker`, `.filmstrip`, `.anim-name`, `.strip-run-row` still differ from
+  style.css on purpose (removing them changes edit, pick and pack); listed in drift.md.
+- **Recolour yes words (UI-X7).** *keep the recolour* (a picture) and *recolour* (a new set) left
+  apart: the two make different things.
+- **Open a game (6B-open).** The folder listing lists no files, so footage is not recognised by
+  content: *as a game* is preselected only when the folder holds `.asset-workbench/`, else the door
+  that opened the dialog decides.
+- **Dialogs not moved to `DialogError` (UI-X4).** The pipeline dialog's load failure, the make
+  dialog's describe-portrait toast, `sessions_turns` (read-only), pick frames and the assets import
+  dialog still banner.
+- **The transform dialog's knob (UI-C1).** Its angle stays an inline `Knob`, not `Captioned`.
+- **Guide runs 4 and 8** show the old compose UI and need re-taking (see the frame places list).
+- **Untried live.** Nothing from the review was run against a real ComfyUI or LLM, and the built
+  canvas rows were looked at only in screenshots (`r3`'s replace warning and the gallery's
+  several-picture pick have no shot).
+
 ## 2 · Feature boards not built
 
 Sizes: S days, M about a week, L several weeks.
