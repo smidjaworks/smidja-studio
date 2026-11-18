@@ -106,7 +106,6 @@ class Studio:
         self.generate = GenerateStage(self.folder)
         self.generate.tab_of = self.tabs.current_id
         self.generate.recipe_of = lambda: self.tabs.current().recipe_file
-        self.generate.aliases_of = self.tag_aliases
         self.events = EventLog(self.folder)
         # The line of renders, run on the server one at a time; kept in render_queue.json. Its
         # worker starts when the app hands it what renders (see web/deps.get_studio). Each
@@ -138,14 +137,6 @@ class Studio:
         # under way on one says which game it belongs to (``holds``).
         self._made: weakref.WeakSet[object] = weakref.WeakSet()
         self._bench_lock = threading.RLock()
-
-    def tag_aliases(self) -> dict[str, str]:
-        """The game's old spellings of its tags (``{alias: tag}``), from its catalog file."""
-        from .catalog.repository import aliases_of
-        from .services.catalog_database import for_project
-
-        with for_project(self.folder).reading() as session:
-            return aliases_of(session)
 
     def _add_line(self, name: str, line) -> None:
         """A line of jobs, each run for the tab it was asked in."""
@@ -337,6 +328,8 @@ class Studio:
             )
             for render_id in render_ids
         ]
+        tags = self.generate.tags_of(render_ids)
+        renders = [{**render, "tags": tags.get(render["id"], [])} for render in renders]
         source = {"kind": "edit", "set": from_set} if from_set else None
         built = frameset.build_set(
             self.folder, renders, name, order=order, mode=mode, source=source

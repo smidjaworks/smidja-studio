@@ -91,7 +91,8 @@ def source_of(
         "render": str(render_id),
         "file": file,
         "label": str(image.get("label") or file.stem),
-        "tags": list(image.get("tags") or []),
+        # A render's tags live on its assets row.
+        "tags": studio.generate.tags_of([str(render_id)]).get(str(render_id), []),
     }
 
 

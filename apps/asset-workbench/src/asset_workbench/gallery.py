@@ -8,14 +8,18 @@ The entries live in the catalog's file (``services/gallery_service.py``).
 from __future__ import annotations
 
 import json
+import os
 import uuid
+from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import TypedDict
 
 from comfy_batch import media_of
 
 from . import clock
 from . import media as media_kinds
+from .catalog.repository import LibraryRepository, Owner
 from .marks import marks_of
 from .services.file_facts import file_facts
 
@@ -179,3 +183,107 @@ def make_build_entry(
         "provenance": provenance,
         **marks_of({"tags": tags}),
     }
+
+
+# ---- the rows of a game's renders ---------------------------------------------------------------
+
+# A render's row waits for review; a picture imported from disk is kept at once.
+TO_REVIEW, KEPT = "to_review", "kept"
+
+
+def norm_file(file: str | Path) -> str:
+    """A file as two rows compare it: resolved, in the case the system compares."""
+    try:
+        return os.path.normcase(str(Path(file).resolve()))
+    except (OSError, TypeError, ValueError):
+        return os.path.normcase(str(file))
+
+
+class RenderMatch(TypedDict):
+    """Each render matched to its row (``match_renders``)."""
+
+    seen: set[str]
+    mirrored: dict[str, Mapping[str, object]]
+    new: list[tuple[str, Mapping[str, object]]]
+    rows: dict[str, str]
+
+
+def _fresh(taken: set[str]) -> str:
+    while True:
+        candidate = uuid.uuid4().hex[:8]
+        if candidate not in taken:
+            return candidate
+
+
+def match_renders(
+    images: Sequence[Mapping[str, object]],
+    rows: list[tuple[str, str | None, str | None, str, str]],
+    here: str,
+) -> RenderMatch:
+    """Each render matched to its row, by render id here or else by file.
+
+    ``seen``: the row ids matched; ``mirrored``: ``{row id: render}`` for the matched rows not
+    kept; ``new``: ``[(row id, render)]`` for the renders with no row yet, each given its own
+    id unless a row has it already; ``rows``: ``{render id: row id}`` of the matched ones.
+    """
+    by_render: dict[str, tuple[str, str]] = {}
+    for row_id, render_id, path, state, _ in rows:
+        if render_id and path in (here, None):
+            by_render.setdefault(render_id, (row_id, state))
+    by_file = {norm_file(file): (row_id, state) for row_id, _, _, state, file in rows}
+    taken = {row_id for row_id, *_ in rows}
+    matched: RenderMatch = {"seen": set(), "mirrored": {}, "new": [], "rows": {}}
+    for image in images:
+        render_id = str(image["id"])
+        found = by_render.get(render_id) or by_file.get(norm_file(str(image["file"])))
+        if found is not None:
+            matched["seen"].add(found[0])
+            matched["rows"][render_id] = found[0]
+            if found[1] != KEPT:
+                matched["mirrored"][found[0]] = image
+            continue
+        row_id = render_id if render_id not in taken else _fresh(taken)
+        taken.add(row_id)
+        matched["new"].append((row_id, image))
+    return matched
+
+
+def render_rows_of(
+    repo: LibraryRepository,
+    images: Sequence[Mapping[str, object]],
+    *,
+    folder: Path,
+    label: str,
+    seed: Mapping[str, list[str]] | None = None,
+) -> dict[str, str]:
+    """``{render id: row id}`` for ``images`` of the game in ``folder``: a render's tags live on
+    its row, so each has one, matched as ``match_renders`` matches it and made now when it has
+    none (to review; a picture imported from disk kept). ``seed`` is the tags a render carried in
+    ``images.json`` before they lived on its row: a row that has no tags takes them, once (the
+    caller forgets them after)."""
+    here = str(Path(folder).resolve())
+    matched = match_renders(images, repo.render_rows(), here)
+    seed = seed or {}
+    added = [
+        {
+            **render_row(
+                dict(image),
+                entry_id=row_id,
+                project_label=label,
+                project_path=folder,
+                state=KEPT if image.get("imported") else TO_REVIEW,
+            ),
+            "tags": list(seed.get(str(image["id"])) or []),
+        }
+        for row_id, image in matched["new"]
+    ]
+    if added:
+        repo.add(added)  # an entry is given the id of the row it became
+    found = {**matched["rows"], **{e["render_id"]: e["id"] for e in added}}
+    waiting = {found[i]: tags for i, tags in seed.items() if tags and i in matched["rows"]}
+    if waiting:
+        carried = repo.tags.tags_of("library", list(waiting))
+        for row_id, tags in waiting.items():
+            if not carried.get(row_id):
+                repo.tags.set_tags(Owner("library", row_id), tags, None, strict=False)
+    return found

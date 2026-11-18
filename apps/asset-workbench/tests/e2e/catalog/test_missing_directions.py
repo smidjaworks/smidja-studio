@@ -92,7 +92,7 @@ def test_a_mirror_is_linked_at_once_and_the_other_directions_go_view_then_clip(
     expect(dialog.get_by_text("in assets", exact=True)).to_have_count(2, timeout=20000)
     images = get_json(workbench.base, "/generate/images.json")["images"]
     clips = [i for i in images if i.get("label") == "Moss Imp · idle · up"]
-    assert len(clips) == 1 and clips[0]["tags"] == ["Moss Imp", "idle", "up"]
+    assert len(clips) == 1 and clips[0]["tags"] == ["moss imp", "idle", "up"]
     assert [i for i in images if i.get("label") == "Moss Imp · idle · down · view"]
     assert _slots(workbench, imp, kinds["idle"])["up"]["status"] == "in_progress"
     dialog.locator(".dialog-footer").get_by_role("button", name="close", exact=True).click()

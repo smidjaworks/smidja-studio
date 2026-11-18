@@ -4,9 +4,8 @@ A tag is a row of ``tags`` (revision 0029). What carries one points at it from a
 its own kind: an asset (``library_tags``), a saved prompt (``prompt_tags``), and the catalog's
 characters, backgrounds and assets (``character_tags``, ``background_tags``, ``asset_tags``).
 The auto-tag rules (``tag_rules``), the old spellings (``tag_aliases``) and the look-alikes that
-are not the same (``tag_pairs``) point at it too, and every one of them goes with it. The
-renders' tags are still in the game's ``images.json`` and are the service's
-(``features/gallery/tags.py``).
+are not the same (``tag_pairs``) point at it too, and every one of them goes with it. A render's
+tags are its assets row's (``library_tags``, ``GenerateStage.retag``): ``images.json`` carries none.
 
 ``TagRepository`` is the only code that reads or writes a join table: ``resolve`` turns what was
 typed into rows (``marks.clean_tags``, then the game's old spellings, then a row for a new tag),
@@ -79,6 +78,8 @@ STORE_KINDS: dict[str, tuple[OwnerKind, ...]] = {
 # a look's ``look-*``): an ``app`` tag when a writer does not say.
 APP_WORDS = frozenset({"edited", "variant", "variation", "rotate", "moves", "recolour"})
 # Everything that points at a tag, as ``(table, column)``: ``prune`` keeps a tag one of them names.
+# A rule or a pair would go with its tag (the cascade), and an old spelling would be forgotten and
+# typed back in as a tag of its own, so a tag only they name stays (no item counts it).
 _USERS = (
     *((str(model.__tablename__), "tag_id") for model, _ in LINKS.values()),
     ("tag_rules", "tag_id"),

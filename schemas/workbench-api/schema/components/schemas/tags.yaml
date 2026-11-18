@@ -1,9 +1,9 @@
 TagRow:
   type: object
   description: >-
-    One tag of the open game, with how many items of each store carry it. A render is an asset
-    too (every render has an assets row), so `total` counts the larger of `assets` and `renders`
-    rather than both.
+    One tag of the open game, with how many items of each store carry it. A render's tags are
+    its assets row's (every render has one), so `renders` counts among `assets` and `total` counts
+    them once: `catalog + assets + prompts`.
   properties:
     tag: {type: string}
     aliases:
@@ -13,7 +13,7 @@ TagRow:
     catalog: {type: integer, description: 'Characters, backgrounds and assets of the catalog.'}
     assets: {type: integer, description: 'Rows of the assets place, in any review state.'}
     prompts: {type: integer, description: Saved prompts.}
-    renders: {type: integer, description: Renders the game's images.json holds.}
+    renders: {type: integer, description: "Rows of the assets place that are this game's renders, in any state."}
     made: {type: boolean, description: Made by hand with `POST /tags/new`.}
     total: {type: integer}
   required: [tag, aliases, catalog, assets, prompts, renders, made, total]

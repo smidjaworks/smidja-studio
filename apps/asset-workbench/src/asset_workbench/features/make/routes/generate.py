@@ -422,7 +422,7 @@ def delete(
 
 @router.post("/generate/export")
 def export(body: IdsBody, studio: Studio = Depends(get_studio)) -> Response:
-    chosen = [studio.generate.image(image_id) for image_id in body.ids]
+    chosen = studio.generate.with_tags([studio.generate.image(i) for i in body.ids])
     return zip_response(export_zip(chosen, source=studio.folder.name), "renders.zip")
 
 
@@ -436,7 +436,7 @@ class ContactBody(BaseModel):
 @router.post("/generate/export-contact")
 def export_contact(body: ContactBody, studio: Studio = Depends(get_studio)) -> Response:
     """The chosen pictures on one PNG, each with its prompt and seed under it."""
-    chosen = [studio.generate.image(image_id) for image_id in body.ids]
+    chosen = studio.generate.with_tags([studio.generate.image(i) for i in body.ids])
     png, _ = contact_sheet(
         chosen,
         source=studio.folder.name,
@@ -451,7 +451,7 @@ def export_contact(body: ContactBody, studio: Studio = Depends(get_studio)) -> R
 def export_to_folder(
     body: FolderExportBody, studio: Studio = Depends(get_studio)
 ) -> dict[str, object]:
-    chosen = [studio.generate.image(image_id) for image_id in body.ids]
+    chosen = studio.generate.with_tags([studio.generate.image(i) for i in body.ids])
     return dict(export_folder(chosen, body.folder, source=studio.folder.name))
 
 

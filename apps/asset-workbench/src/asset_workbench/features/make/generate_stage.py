@@ -10,11 +10,12 @@ them wherever a picture is needed.
 
 from __future__ import annotations
 
+import logging
 import os
 import threading
 import time
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Mapping, Sequence
 from datetime import datetime
 from pathlib import Path
 from typing import cast
@@ -36,12 +37,18 @@ from workbench_core.jsonstore import JsonFile
 from ... import lineage, prompt_outputs
 from ... import media as media_kinds
 from ...busy import Busy
-from ...marks import apply_marks, clean_tags, marks_of
+from ...catalog.repository import LibraryRepository, Owner, TagWrite
+from ...catalog.repository.tags import Source
+from ...gallery import render_rows_of
+from ...marks import clean_tags
 from ...projectdir import project_file
+from ...services.catalog_database import CatalogDatabase, for_project
 from ...services.comfy_service import comfy_failure
 from ...services.file_facts import file_facts
 from ...services.references import origin_of, resolve_reference
 from .tabs import MAIN
+
+_log = logging.getLogger(__name__)
 
 # The index keeps the newest this many images; older run folders stay on disk.
 MAX_IMAGES = 500
@@ -181,6 +188,13 @@ class GenerateStage:
         # Every entry the index holds, files relative to the project. ``images`` is
         # the subset whose file still exists, with absolute paths for the routes.
         self._index: list[dict] = [e for e in self.index_file.read() if _is_entry(e)]
+        # A render's tags live on its assets row (``retag``); the ones an older images.json still
+        # carries wait here until the row takes them, once (``gallery.render_rows_of``).
+        self._unseeded: dict[str, list[str]] = {}
+        for entry in self._index:
+            old = clean_tags(entry.pop("tags", None), strict=False)
+            if old:
+                self._unseeded[entry["id"]] = old
         self.images: list[dict] = self._restore()
         self._skipped: list[str] = []
         # Each generate tab's newest render outcome, so the page can show it after the person
@@ -193,9 +207,8 @@ class GenerateStage:
         self.tab_of: Callable[[], str] = lambda: MAIN
         main_recipe = project_file(self.folder, "recipe")
         self.recipe_of: Callable[[], JsonFile] = lambda: main_recipe
-        # The game's old spellings of its tags (``{alias: tag}``), so a tag typed the old way
-        # saves as the one kept; the Studio points it at the game's catalog file.
-        self.aliases_of: Callable[[], dict[str, str]] = dict
+        # The game's name as its assets rows say it; the registry points it at the game's label.
+        self.label_of: Callable[[], str] = lambda: self.folder.name
 
     @property
     def _last_run(self) -> dict | None:
@@ -727,6 +740,8 @@ class GenerateStage:
         params["render_seconds"] = _seconds_between(
             image.get("queued_at"), image.get("completed_at")
         )
+        extra = dict(extra or {})
+        tags = clean_tags(extra.pop("tags", None), strict=False)
         entry = {
             "id": uuid.uuid4().hex[:8],
             "prompt_index": image.get("prompt_index"),
@@ -738,10 +753,9 @@ class GenerateStage:
             "media": image.get("media") or media_of(image.get("saved_as", "")),
             "params": params,
             "starred": False,
-            "tags": [],
             # The generate tab it was rendered in, for the gallery to tell the tabs apart.
             "tab": self.tab_of(),
-            **(extra or {}),
+            **extra,
         }
         if made_from:
             origin = self._link(entry, made_from)
@@ -754,6 +768,7 @@ class GenerateStage:
             del self._index[:-MAX_IMAGES]
             del self.images[:-MAX_IMAGES]
             self.index_file.write(self._index)
+        self._file_rows([entry], {entry["id"]: tags} if tags else None)
         return entry["id"]
 
     def add_picture(self, file: Path, label: str) -> dict:
@@ -778,7 +793,6 @@ class GenerateStage:
             "media": "image",
             "params": {k: facts[k] for k in ("width", "height") if k in facts},
             "starred": False,
-            "tags": [],
             "label": label,
             "imported": True,
         }
@@ -788,6 +802,7 @@ class GenerateStage:
             del self._index[:-MAX_IMAGES]
             del self.images[:-MAX_IMAGES]
             self.index_file.write(self._index)
+        self._file_rows([entry])
         return entry
 
     def fill_sizes(self, limit: int, tried: set[str]) -> int:
@@ -903,7 +918,7 @@ class GenerateStage:
                 restored.append(
                     {
                         **entry,
-                        **marks_of(entry),
+                        "starred": bool(entry.get("starred", False)),
                         "file": str(path),
                         "media": entry.get("media") or media_of(path.name),
                     }
@@ -951,51 +966,151 @@ class GenerateStage:
             )
         return image
 
-    def mark(self, image_ids: list[str], **change) -> list[dict]:
-        """Star and tag images (see ``marks.apply_marks``), and keep it on disk.
+    # ---- marks: the star here, the tags on the render's assets row ---------------------------
 
-        Every id is checked first, so a bad one changes nothing.
-        """
-        aliases = self.aliases_of()
+    def _catalog(self) -> CatalogDatabase:
+        return for_project(self.folder)
+
+    def _held(self, image_ids: list[str]) -> list[dict[str, object]]:
+        """The held renders ``image_ids``, each once; an unknown one is refused before anything."""
         with self._lock:
             held = {image["id"]: image for image in self.images}
-            missing = [i for i in image_ids if i not in held]
-            if missing:
-                raise Missing("render.missing", "no render {id} in this project", id=missing[0])
-            # Worked out for all before any is applied, so a bad tag changes nothing.
-            new = {i: apply_marks(held[i], aliases=aliases, **change) for i in image_ids}
-            index = {row["id"]: row for row in self._index}
-            for image_id, marks in new.items():
-                held[image_id].update(marks)
-                if image_id in index:
-                    index[image_id].update(marks)
-            self.index_file.write(self._index)
-            return [dict(held[i]) for i in image_ids]
+        missing = [i for i in image_ids if i not in held]
+        if missing:
+            raise Missing("render.missing", "no render {id} in this project", id=missing[0])
+        return [held[i] for i in dict.fromkeys(image_ids)]
 
-    def tag_counts(self) -> dict[str, int]:
-        """How many renders the index holds carry each tag (one whose file is gone too)."""
-        counts: dict[str, int] = {}
+    def unseeded(self) -> dict[str, list[str]]:
+        """``{render id: tags}`` an older images.json carried that no row has taken yet."""
         with self._lock:
-            for row in self._index:
-                for tag in clean_tags(row.get("tags"), strict=False):
-                    counts[tag] = counts.get(tag, 0) + 1
-        return counts
+            return dict(self._unseeded)
 
-    def rewrite_tags(self, mapping: dict[str, str | None]) -> int:
-        """Give every render the tag ``mapping`` names for each old one (``None`` takes it
-        off), kept on disk: the game place's rename, merge and remove. How many changed."""
-        touched: set[str] = set()
+    def seeded(self, render_ids: list[str]) -> None:
+        """The rows of ``render_ids`` took their old tags: forget them, here and on disk."""
         with self._lock:
-            for row in [*self._index, *self.images]:
-                tags = clean_tags(row.get("tags"), strict=False)
-                if not any(tag in mapping for tag in tags):
-                    continue
-                kept = [mapping.get(tag, tag) for tag in tags]
-                row["tags"] = clean_tags([tag for tag in kept if tag], strict=False)
-                touched.add(str(row.get("id")))
-            if touched:
+            gone = [i for i in render_ids if self._unseeded.pop(i, None) is not None]
+            if gone:
                 self.index_file.write(self._index)
-        return len(touched)
+
+    def _seed_of(self, images: Sequence[Mapping[str, object]]) -> dict[str, list[str]]:
+        """The old tags waiting for ``images``' rows (none for any other render, so a render held
+        meanwhile is not counted as seeded)."""
+        ids = {str(image["id"]) for image in images}
+        return {i: tags for i, tags in self.unseeded().items() if i in ids}
+
+    def _file_rows(
+        self, images: list[dict[str, object]], tags: dict[str, list[str]] | None = None
+    ) -> None:
+        """Give each of ``images`` its assets row now, carrying ``tags`` (``{render id: tags}``:
+        an edit's), so its tags have somewhere to live. A catalog that cannot be written to now
+        leaves it to the assets' next sync, which then puts ``tags`` on."""
+        seed = self._seed_of(images)
+        try:
+            with self._catalog().writing() as session:
+                render_rows_of(
+                    LibraryRepository(session),
+                    images,
+                    folder=self.folder,
+                    label=self.label_of(),
+                    seed={**seed, **(tags or {})},
+                )
+        except Exception:  # noqa: BLE001 -- the render is held; the assets' sync files its row
+            ids = [image["id"] for image in images]
+            _log.warning("the rows of renders %s wait for the next sync", ids, exc_info=True)
+            with self._lock:
+                self._unseeded.update(tags or {})
+            return
+        self.seeded(list(seed))
+
+    def retag(
+        self,
+        image_ids: list[str],
+        *,
+        tags: list[str] | None = None,
+        add: list[str] | None = None,
+        remove: list[str] | None = None,
+        source: Source = "hand",
+        strict: bool = True,
+    ) -> dict[str, TagWrite]:
+        """Tag renders on their assets rows (``TagRepository``): replace their tags, or take some
+        off and then put some on. ``strict`` refuses a tag too long, or too many for any of them,
+        and nothing changes; otherwise what does not fit is cut and reported. ``{render id:
+        what it carries now, what was added and what was cut}``."""
+        images = self._held(image_ids)
+        seed = self._seed_of(images)
+        done: dict[str, TagWrite] = {}
+        with self._catalog().writing() as session:
+            repo = LibraryRepository(session)
+            rows = render_rows_of(
+                repo, images, folder=self.folder, label=self.label_of(), seed=seed
+            )
+            writer = repo.tags
+            for image in images:
+                render_id = str(image["id"])
+                owner = Owner("library", rows[render_id])
+                write = TagWrite(tags=[])
+                if tags is not None:
+                    write = writer.set_tags(owner, tags, source, strict=strict)
+                if remove:
+                    writer.remove_tags(owner, remove)
+                if add:
+                    write = writer.add_tags(owner, add, source, strict=strict)
+                carried = writer.tags_of("library", [owner.id]).get(owner.id, [])
+                done[render_id] = TagWrite(tags=carried, added=write.added, cut=write.cut)
+        self.seeded(list(seed))
+        return done
+
+    def star(self, image_ids: list[str], starred: bool) -> None:
+        """Star renders or take their star off, kept in images.json."""
+        self._held(image_ids)
+        wanted = set(image_ids)
+        with self._lock:
+            for row in [*self.images, *self._index]:
+                if row["id"] in wanted:
+                    row["starred"] = starred
+            self.index_file.write(self._index)
+
+    def mark(
+        self,
+        image_ids: list[str],
+        *,
+        starred: bool | None = None,
+        tags: list[str] | None = None,
+        add_tags: list[str] | None = None,
+        remove_tags: list[str] | None = None,
+    ) -> list[dict[str, object]]:
+        """Star and tag images as a person does (``marks.apply_marks``'s words): the star in
+        images.json, the tags on each render's assets row (``retag``). Every id and tag is
+        checked first, so a bad one changes nothing. The renders as ``with_tags`` answers them."""
+        self._held(image_ids)
+        if tags is not None or add_tags or remove_tags:
+            self.retag(image_ids, tags=tags, add=add_tags, remove=remove_tags)
+        if starred is not None:
+            self.star(image_ids, bool(starred))
+        with self._lock:
+            held = {image["id"]: dict(image) for image in self.images}
+        return self.with_tags([held[i] for i in image_ids])
+
+    def tags_of(self, render_ids: list[str]) -> dict[str, list[str]]:
+        """``{render id: tags}`` of held renders, read from their rows in one query (an old
+        render's tags from images.json while no row has taken them)."""
+        wanted = set(render_ids)
+        found = {i: list(tags) for i, tags in self.unseeded().items() if i in wanted}
+        with self._catalog().reading() as session:
+            if session is None:
+                return found
+            repo = LibraryRepository(session)
+            rows = repo.rows_of_renders(list(wanted), str(self.folder.resolve()))
+            carried = repo.tags.tags_of("library", list(rows.values()))
+        for render_id, row_id in rows.items():
+            if carried.get(row_id):
+                found[render_id] = carried[row_id]
+        return found
+
+    def with_tags(self, images: Sequence[Mapping[str, object]]) -> list[dict[str, object]]:
+        """``images`` as the page reads them: each with the tags its row carries."""
+        tags = self.tags_of([str(image["id"]) for image in images])
+        return [{**image, "tags": tags.get(str(image["id"]), [])} for image in images]
 
     def delete(
         self, image_ids: list[str], *, keep_files: frozenset[str] = frozenset()
@@ -1030,7 +1145,7 @@ class GenerateStage:
         return left
 
     def payload(self) -> dict:
-        images = self.snapshot()
+        images = self.with_tags(self.snapshot())
         return {"count": len(images), "images": images, "last_run": self._last_run}
 
     def coverage(self, prompts: list[str]) -> dict:
