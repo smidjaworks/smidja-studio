@@ -221,14 +221,24 @@ per setup, shown on every generate step.
   image by ComfyUI's prompt id: picked up if it finished meanwhile, *failed* with
   `comfy.prompt_gone` if ComfyUI forgot it (a restart; the render goes on with its next image,
   and a render that had made nothing yet fails whole, its entry's `failure` the code). ComfyUI
-  silent for 10 minutes (`Unreachable`) fails the render with `comfy.unreachable` and, with
-  renders waiting behind it, pauses the line (`reason: comfy`) under the stepper note *ComfyUI
-  stopped answering*, to resume once it is back or clear: a render never stays running for
-  good. *Stop now* while ComfyUI is silent stops the render at once. A finished render's history
-  is asked for with the same patience. Windows out of sockets (WinError 10055) is `Unreachable`
-  too, and its message says the machine ran out of sockets, not that ComfyUI is down.
+  silent for 10 minutes (`Unreachable`) does not fail the render: it stops running and is held
+  on the line as a restart holds it (`interrupted`, its `error` saying why; `RenderQueue.keeps_job`),
+  and the line pauses (`reason: comfy`) under the stepper note *ComfyUI stopped answering in the
+  middle of a render. N of its M images are still to make*, to resume once it is back or clear:
+  a render never stays running for good. The image it was on is not marked failed; it keeps its
+  prompt id, so **resume** waits on it again and picks up what ComfyUI made meanwhile (below),
+  then makes the rest. A describe or a split cut off that way fails (its work cannot be run
+  again) and pauses the line only with renders behind it. A recipe step or a `/generate/queue`
+  waiting on a held render waits on until it is resumed or cleared. *Stop now* while ComfyUI is
+  silent stops the render at once. A finished render's history, and **downloading** what it
+  made, are asked for with the same patience. While waiting, a server error (5xx) or an answer
+  cut off mid-way is ComfyUI not answering, not a failed image. Queueing that ComfyUI never
+  answers (a timeout, a reset) is `Unreachable` too, never a raw socket error. Windows out of
+  sockets (WinError 10055) is `Unreachable` as well, and its message says the machine ran out of
+  sockets, not that ComfyUI is down.
 - **Each image's ComfyUI prompt id** is kept in the line's file as soon as ComfyUI gives it
-  (`items[].prompt_id`). A render a restart of the workbench cut off, resumed, waits on that
+  (`items[].prompt_id`), and an image that failed after ComfyUI took it keeps it in the run's
+  `failed` list too. A render a restart of the workbench (or ComfyUI's silence) cut off, resumed, waits on that
   prompt again while ComfyUI still has it (queued, running, or done with what it made:
   `ComfyClient.has_prompt`) instead of rendering the image a second time; one ComfyUI no
   longer has is queued anew. An `edit` resumed renders its images again.

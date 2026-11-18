@@ -6,8 +6,11 @@ The page only asks (``POST /renders``) and watches (``GET /renders``, and ``GET
 
 - a render resumed after a restart makes exactly the images it still had to make (their seeds
   and words were written down as ``items``), as the ``items`` kind;
-- a render that failed because ComfyUI stopped answering pauses the line (``reason``
-  ``comfy``) when renders wait behind it, since they would only fail the same way;
+- a render cut off because ComfyUI stopped answering does not fail: it is held on the line
+  (``interrupted``, as a restart leaves it) and the line pauses (``reason`` ``comfy``), so
+  **resume**, once ComfyUI is back, waits on the image it was on by its prompt id and picks up
+  what ComfyUI made meanwhile, then makes the rest. A describe or a split has nothing to go on
+  from: it fails, and the line pauses only when renders wait behind it;
 - a stopped render answers with the images it had made;
 - a describe or a split (``CALLED``) waits its turn here with its work, as ``jobs/comfy_turn.py``
   puts it.
@@ -17,6 +20,8 @@ handed in by :meth:`RenderQueue.bind`; tests drive the line with a fake.
 """
 
 from __future__ import annotations
+
+from collections.abc import Mapping
 
 from comfy_batch import Unreachable
 
@@ -138,6 +143,14 @@ class RenderQueue(Line):
     def failure_of(self, error: BaseException) -> Failure | None:
         # ComfyUI forgot the render it waited on, or never came back: said in the page's words.
         return comfy_failure(error)
+
+    def keeps_job(self, entry: Mapping[str, object], error: BaseException) -> str | None:
+        # ComfyUI not answering is no fault of the render's, and it may still be making the
+        # image: held, to wait on that image again on resume (its prompt id is in ``items``).
+        # A called job's work went when it ran, so it cannot be run again: it fails.
+        if isinstance(error, Unreachable) and entry["kind"] not in CALLED:
+            return "comfy"
+        return None
 
     def holds_line(self, error: BaseException) -> str | None:
         # ComfyUI stopped answering: what waits would fail the same way, so the line holds it

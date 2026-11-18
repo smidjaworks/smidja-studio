@@ -72,6 +72,7 @@ export default {
   "Rendering is paused:": "Renderování je pozastavené:",
   "the server stopped answering, so the wait for it was given up": "server přestal odpovídat, takže se na něj už nečeká",
   "ComfyUI stopped answering, so the {n} renders after it wait. Start ComfyUI again, then resume.": { one: "ComfyUI přestalo odpovídat, takže render po něm čeká. Spusť ComfyUI znovu a pokračuj.", few: "ComfyUI přestalo odpovídat, takže {n} rendery po něm čekají. Spusť ComfyUI znovu a pokračuj.", other: "ComfyUI přestalo odpovídat, takže {n} renderů po něm čeká. Spusť ComfyUI znovu a pokračuj." },
+  "ComfyUI stopped answering in the middle of a render. {left} of its {all} images are still to make": "ComfyUI přestalo odpovídat uprostřed renderu. Z jeho {all} obrázků zbývá udělat {left}",
   "the workbench restarted in the middle of a render. {left} of its {all} images are still to make": "workbench se restartoval uprostřed renderu. Z jeho {all} obrázků zbývá udělat {left}",
   "the workbench restarted with renders in its line": "workbench se restartoval s rendery ve frontě",
   ", and {n} renders are waiting": { one: " a čeká {n} render", few: " a čekají {n} rendery", other: " a čeká {n} renderů" },

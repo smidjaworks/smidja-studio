@@ -197,6 +197,7 @@ def run_batch(
         where = {"index": index, "prompt_index": p_index, "image_index": i}
         queued_at = _now()
         emit({"event": "queued", "seed": seed, **where})
+        prompt_id: str | None = None
         try:
             prompt_id = client.queue(patched)
             # Lets a caller that wants to abort this generation know which one it is.
@@ -261,7 +262,10 @@ def run_batch(
             if not continue_on_error or not images or isinstance(exc, Unreachable):
                 crash = exc
                 break
-            failures.append({**where, "seed": seed, "error": str(exc)})
+            # Its prompt id, when ComfyUI took it: a retry can pick up what it made after all
+            # (a download that failed) instead of rendering it a second time.
+            queued_as = {"prompt_id": prompt_id} if prompt_id else {}
+            failures.append({**where, "seed": seed, "error": str(exc), **queued_as})
             emit({"event": "failed", "error": str(exc), **where})
         else:
             images.extend(made)

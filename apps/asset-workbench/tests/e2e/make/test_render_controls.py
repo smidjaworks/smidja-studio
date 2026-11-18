@@ -356,11 +356,14 @@ def test_comfyui_stopping_answering_pauses_the_line_and_says_why(workbench, page
     post_json(workbench.base, "/renders/resume", {})
 
     note = page.locator(".waiting-note")
-    expect(note).to_contain_text("ComfyUI stopped answering", timeout=15000)
-    expect(note).to_contain_text("the render after it waits")
+    expect(note).to_contain_text(
+        "ComfyUI stopped answering in the middle of a render", timeout=15000
+    )
+    expect(note).to_contain_text("and 1 render is waiting")
     before = _images(workbench)
 
     note.get_by_role("button", name="resume").click()
 
     expect(note).to_have_count(0)
-    eventually(lambda: _images(workbench) == before + 8, seconds=30)
+    # The held render makes the 7 images it had left, then the one behind it its 8.
+    eventually(lambda: _images(workbench) == before + 15, seconds=30)
