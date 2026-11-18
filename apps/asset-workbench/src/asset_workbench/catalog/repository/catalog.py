@@ -10,8 +10,8 @@ from __future__ import annotations
 
 import json
 from collections import defaultdict
-from collections.abc import Callable
-from typing import cast
+from collections.abc import Callable, Iterable, Mapping
+from typing import TypedDict, cast
 
 from sqlalchemy import delete
 from sqlalchemy.exc import IntegrityError
@@ -19,7 +19,6 @@ from sqlmodel import Session, SQLModel, col, select
 
 from sprite_workbench.web.errors import Exists, Invalid, Missing
 
-from ...marks import clean_tags
 from .. import family, seed, tag_rules, vocab
 from ..db import (
     Animation,
@@ -58,7 +57,7 @@ from .mapper import link_fields, next_position, row
 from .refs import checked_caption, checked_role, ref_key, ref_row
 from .relations import RelationRepository
 from .story import StoryRepository
-from .tags import aliases_of
+from .tags import CATALOG_KINDS, Owner, OwnerKind, TagRepository
 from .variations import VariationRepository, looks_as_variations, refused_of_variation
 
 # Every table in dependency order (a parent before its children): the order a restore inserts in.
@@ -85,9 +84,7 @@ TABLES: tuple[type[SQLModel], ...] = (
     SceneLayer,
     SceneCue,
     CharacterSound,
-    Tag,
     StatusLog,
-    TagRule,
     GameInfo,
     Act,
     Quest,
@@ -303,12 +300,10 @@ class CatalogRepository(StoryRepository, RelationRepository, ItemRepository, Var
         if hasattr(item, "updated"):
             item.updated = now()
 
-    def _tags(self, kind: str, owner_id: str, tags) -> None:
+    def _tags(self, kind: OwnerKind, owner_id: str, tags: Iterable[str] | None) -> None:
         if tags is None:
             return
-        self._s.exec(delete(Tag).where(col(Tag.owner_kind) == kind, col(Tag.owner_id) == owner_id))
-        for tag in clean_tags(tags, aliases=aliases_of(self._s)):
-            self._s.add(Tag(owner_kind=kind, owner_id=owner_id, tag=tag))
+        TagRepository(self._s).set_tags(Owner(kind, owner_id), tags)
 
     def _log(self, kind: str, owner_id: str, label: str, before: str, after: str) -> None:
         if before != after:
@@ -325,9 +320,13 @@ class CatalogRepository(StoryRepository, RelationRepository, ItemRepository, Var
     # ---- reading everything --------------------------------------------------------
 
     def tags_by_owner(self) -> dict[tuple[str, str], list[str]]:
+        """``{(kind, id): [tag names, sorted]}`` of the catalog's characters, backgrounds and
+        assets."""
         found: dict[tuple[str, str], list[str]] = defaultdict(list)
-        for tag in self._s.exec(select(Tag).order_by(col(Tag.tag))).all():
-            found[(tag.owner_kind, tag.owner_id)].append(tag.tag)
+        repo = TagRepository(self._s)
+        for kind in CATALOG_KINDS:
+            for owner_id, names in repo.tags_of(kind).items():
+                found[(kind, owner_id)] = sorted(names)
         return found
 
     def load(self) -> dict:
@@ -416,9 +415,7 @@ class CatalogRepository(StoryRepository, RelationRepository, ItemRepository, Var
                     select(AssetType).order_by(col(AssetType.position), col(AssetType.name))
                 ).all()
             ],
-            "tag_rules": [
-                row(r) for r in s.exec(select(TagRule).order_by(col(TagRule.position))).all()
-            ],
+            "tag_rules": self.tag_rules(),
             "assets": [
                 item_row(a, tags=tags[("asset", a.id)])
                 for a in s.exec(select(Asset).order_by(col(Asset.name))).all()
@@ -711,10 +708,8 @@ class CatalogRepository(StoryRepository, RelationRepository, ItemRepository, Var
 
     def remove_character(self, character_id: str) -> None:
         self._s.delete(self._get(Character, character_id, "character"))
-        self._s.exec(
-            delete(Tag).where(col(Tag.owner_kind) == "character", col(Tag.owner_id) == character_id)
-        )
         self._flush("character")
+        TagRepository(self._s).prune()
 
     def apply_template(
         self, character_id: str, template_id: str | None, clear_overrides: bool
@@ -1177,6 +1172,8 @@ class CatalogRepository(StoryRepository, RelationRepository, ItemRepository, Var
     def remove_area(self, area_id: str) -> None:
         self._s.delete(self._get(Area, area_id, "area"))
         self._flush("area")
+        # Its backgrounds went with it, and their tags with them.
+        TagRepository(self._s).prune()
 
     def save_layer_preset(self, data: dict) -> dict:
         data = _named(self._get, LayerPreset, data)
@@ -1283,11 +1280,8 @@ class CatalogRepository(StoryRepository, RelationRepository, ItemRepository, Var
 
     def remove_background(self, background_id: str) -> None:
         self._s.delete(self._get(Background, background_id, "background"))
-        self._s.exec(
-            delete(Tag).where(
-                col(Tag.owner_kind) == "background", col(Tag.owner_id) == background_id
-            )
-        )
+        self._s.flush()
+        TagRepository(self._s).prune()
 
     # ---- levels -----------------------------------------------------------------------
 
@@ -1633,9 +1627,8 @@ class CatalogRepository(StoryRepository, RelationRepository, ItemRepository, Var
 
     def remove_asset(self, asset_id: str) -> None:
         self._s.delete(self._get(Asset, asset_id, "asset"))
-        self._s.exec(
-            delete(Tag).where(col(Tag.owner_kind) == "asset", col(Tag.owner_id) == asset_id)
-        )
+        self._s.flush()
+        TagRepository(self._s).prune()
 
     # ---- history ------------------------------------------------------------------
 
@@ -1651,38 +1644,68 @@ class CatalogRepository(StoryRepository, RelationRepository, ItemRepository, Var
     # ---- auto-tag rules ---------------------------------------------------------------
 
     def save_tag_rule(self, data: dict) -> dict:
+        """A rule's tag is read as the game's: an old spelling saves as the tag kept for it."""
         fields = tag_rules.checked(data)
+        tags = TagRepository(self._s)
+        before = None
+        (tag_id,) = tags.resolve([fields.pop("tag")])
         item = self._get(TagRule, data["id"], "tag rule") if data.get("id") else None
         if item is None:
             last = self._s.exec(select(TagRule).order_by(col(TagRule.position).desc())).first()
-            item = TagRule(position=(last.position + 1) if last else 0, **fields)
+            item = TagRule(position=(last.position + 1) if last else 0, tag_id=tag_id, **fields)
             self._s.add(item)
         else:
-            for key, value in fields.items():
+            before = item.tag_id
+            for key, value in {**fields, "tag_id": tag_id}.items():
                 setattr(item, key, value)
         self._flush("tag rule")
-        return row(item)
+        if before is not None:
+            tags.prune([before])
+        return self._rule_row(item)
 
     def remove_tag_rule(self, rule_id: str) -> None:
-        self._s.delete(self._get(TagRule, rule_id, "tag rule"))
+        rule = self._get(TagRule, rule_id, "tag rule")
+        assert isinstance(rule, TagRule)
+        tag_id = rule.tag_id
+        self._s.delete(rule)
         self._flush("tag rule")
+        TagRepository(self._s).prune([tag_id])
 
-    def tag_rules(self) -> list[dict]:
-        return [row(r) for r in self._s.exec(select(TagRule).order_by(col(TagRule.position))).all()]
+    def _rule_row(self, rule: TagRule, names: Mapping[str, str] | None = None) -> dict[str, object]:
+        """A rule as the page reads it: its tag by name."""
+        data: dict[str, object] = row(rule)
+        data.pop("tag_id", None)
+        name = names.get(rule.tag_id) if names is not None else None
+        if name is None:
+            found = self._s.get(Tag, rule.tag_id)
+            name = found.name if found is not None else ""
+        return {**data, "tag": name}
+
+    def tag_rules(self) -> list[dict[str, object]]:
+        rules = self._s.exec(select(TagRule).order_by(col(TagRule.position))).all()
+        names = dict(self._s.exec(select(Tag.id, Tag.name)).all())
+        return [self._rule_row(r, names) for r in rules]
 
     # ---- dump and restore --------------------------------------------------------------
 
     def dump(self) -> dict:
-        return {
-            "format": "asset-workbench-catalog",
-            "version": 1,
-            "tables": {
-                model.__tablename__: [
-                    item.model_dump() for item in self._s.exec(select(model)).all()
-                ]
-                for model in TABLES
-            },
+        """Every catalog table; the tags as ``{owner_kind, owner_id, tag}`` and the auto-tag
+        rules with their tag by name, as the document has always written them."""
+        tables: dict[str, list[dict[str, object]]] = {
+            str(model.__tablename__): [
+                item.model_dump() for item in self._s.exec(select(model)).all()
+            ]
+            for model in TABLES
         }
+        repo = TagRepository(self._s)
+        tables["tags"] = [
+            {"owner_kind": kind, "owner_id": owner_id, "tag": name}
+            for kind in CATALOG_KINDS
+            for owner_id, names in repo.tags_of(kind).items()
+            for name in names
+        ]
+        tables["tag_rules"] = self.tag_rules()
+        return {"format": "asset-workbench-catalog", "version": 1, "tables": tables}
 
     def restore(self, document: dict) -> None:
         """Replace everything with a dump's contents; nothing changes if any of it is wrong."""
@@ -1717,6 +1740,8 @@ class CatalogRepository(StoryRepository, RelationRepository, ItemRepository, Var
                         reason=str(error),
                     ) from None
             built.append((model, rows))
+        rules, tags = _dumped_rules(tables), _dumped_tags(tables)
+        self._s.exec(delete(TagRule))
         for model in reversed(TABLES):
             self._s.exec(delete(model))
         # The tables have no ORM relationships, so the unit of work cannot order the inserts:
@@ -1724,3 +1749,108 @@ class CatalogRepository(StoryRepository, RelationRepository, ItemRepository, Var
         for _model, rows in built:
             self._s.add_all(rows)
             self._flush("catalog")
+        self._restore_tags(rules, tags, dict(built))
+
+    def _restore_tags(
+        self,
+        rules: list[DumpedRule],
+        tags: Mapping[tuple[OwnerKind, str], list[str]],
+        built: Mapping[type[SQLModel], list[SQLModel]],
+    ) -> None:
+        """A dump's rules and tags, their names read as the game's tags. A tag of an item the
+        dump does not hold (one an old file kept after its item went) is left out."""
+        repo = TagRepository(self._s)
+        for rule in rules:
+            (tag_id,) = repo.resolve([rule["tag"]], strict=False)
+            self._s.add(
+                TagRule(
+                    id=rule["id"],
+                    position=rule["position"],
+                    field=rule["field"],
+                    op=rule["op"],
+                    value=rule["value"],
+                    tag_id=tag_id,
+                )
+            )
+        self._flush("catalog")
+        held = {
+            kind: {getattr(r, "id") for r in built.get(model, [])}  # noqa: B009
+            for kind, model in (
+                ("character", Character),
+                ("background", Background),
+                ("asset", Asset),
+            )
+        }
+        for (kind, owner_id), names in tags.items():
+            if owner_id in held[kind]:
+                repo.set_tags(Owner(kind, owner_id), names, strict=False)
+        repo.prune()
+
+
+def _bad_row(table: str, reason: str) -> Invalid:
+    return Invalid(
+        "catalog.dump.bad_row",
+        "a {table} row in the dump is wrong: {reason}",
+        table=table,
+        reason=reason,
+    )
+
+
+class DumpedRule(TypedDict):
+    """An auto-tag rule as the catalog document writes it: its tag by name."""
+
+    id: str
+    position: int
+    field: str
+    op: str
+    value: str
+    tag: str
+
+
+def _entries_of(tables: Mapping[str, object], table: str) -> list[Mapping[str, object]]:
+    """The rows of ``table`` in a dump; a row that is not an object is refused."""
+    entries = tables.get(table)
+    if entries is None:
+        return []
+    if not isinstance(entries, list):
+        raise _bad_row(table, "the table is not a list")
+    found: list[Mapping[str, object]] = []
+    for entry in entries:
+        if not isinstance(entry, Mapping):
+            raise _bad_row(table, "a row is not an object")
+        found.append({str(k): v for k, v in entry.items()})
+    return found
+
+
+def _dumped_rules(tables: Mapping[str, object]) -> list[DumpedRule]:
+    """A dump's auto-tag rules, each with its tag by name."""
+    found: list[DumpedRule] = []
+    for entry in _entries_of(tables, "tag_rules"):
+        texts = [entry.get(key) for key in ("id", "field", "op", "value", "tag")]
+        position = entry.get("position")
+        if not all(isinstance(t, str) for t in texts) or not isinstance(position, int):
+            raise _bad_row("tag_rules", "a rule has an id, position, field, op, value and tag")
+        rule_id, field, op, value, tag = (str(t) for t in texts)
+        found.append(
+            {
+                "id": rule_id,
+                "position": position,
+                "field": field,
+                "op": op,
+                "value": value,
+                "tag": tag,
+            }
+        )
+    return found
+
+
+def _dumped_tags(tables: Mapping[str, object]) -> dict[tuple[OwnerKind, str], list[str]]:
+    """A dump's tags, by item."""
+    found: dict[tuple[OwnerKind, str], list[str]] = defaultdict(list)
+    kinds: dict[str, OwnerKind] = {kind: kind for kind in CATALOG_KINDS}
+    for entry in _entries_of(tables, "tags"):
+        kind, tag = kinds.get(str(entry.get("owner_kind"))), entry.get("tag")
+        if kind is None or not isinstance(tag, str):
+            raise _bad_row("tags", "a tag names a character, background or asset and the tag")
+        found[(kind, str(entry.get("owner_id")))].append(tag)
+    return found

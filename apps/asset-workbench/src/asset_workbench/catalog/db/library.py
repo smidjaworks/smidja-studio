@@ -7,7 +7,7 @@ and restoring a catalog must not take the images away. They share the file, and 
 
 from __future__ import annotations
 
-from sqlalchemy import JSON, VARCHAR, Boolean, Column, ForeignKey, Index, Integer, Text
+from sqlalchemy import JSON, VARCHAR, Boolean, Column, ForeignKey, Index, Integer, Text, text
 from sqlmodel import Field, SQLModel
 
 
@@ -50,14 +50,21 @@ class LibraryEntry(SQLModel, table=True):
 
 
 class LibraryTag(SQLModel, table=True):
+    """An entry's tag (a row of ``tags``, revision 0029); see ``shared.py``."""
+
     __tablename__ = "library_tags"
-    __table_args__ = (Index("ix_library_tags_tag", "tag"),)
+    __table_args__ = (Index("ix_library_tags_tag_id", "tag_id"),)
 
     entry_id: str = Field(
         sa_column=Column(
             VARCHAR(40), ForeignKey("library_entries.id", ondelete="CASCADE"), primary_key=True
         )
     )
-    tag: str = Field(sa_column=Column(VARCHAR(24), primary_key=True))
+    tag_id: str = Field(
+        sa_column=Column(VARCHAR(8), ForeignKey("tags.id", ondelete="CASCADE"), primary_key=True)
+    )
     # Tags keep the order they were given in, as the JSON list did.
     ordinal: int = Field(sa_column=Column(Integer, nullable=False))
+    source: str = Field(
+        default="hand", sa_column=Column(VARCHAR(8), nullable=False, server_default=text("'hand'"))
+    )
