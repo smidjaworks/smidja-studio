@@ -178,8 +178,10 @@ def test_every_tag_of_the_game_is_counted_in_each_store(stocked):
     assert (fox["catalog"], fox["prompts"], fox["renders"]) == (1, 0, renders)
     assert fox["assets"] == renders and fox["total"] == 1 + renders  # a render is an asset: once
     assert _row(vocabulary, "foxgirl")["prompts"] == 1
+    # Tagged in the assets once kept: a render's tags are its row's, so the renders count it.
     castle = _row(vocabulary, "castle")
-    assert (castle["catalog"], castle["assets"], castle["renders"]) == (1, 1, 0)
+    assert (castle["catalog"], castle["assets"], castle["renders"]) == (1, 1, 1)
+    assert castle["total"] == 2
     assert vocabulary["tags"][0]["tag"] == "fox-girl"  # most used first
     assert {"tag": "fox-girl", "others": ["foxgirl"]} in vocabulary["look_alike"]
     assert {"tag": "pixel-art", "others": ["pixelart"]} in vocabulary["look_alike"]
@@ -281,6 +283,59 @@ def test_a_look_group_s_tag_follows_a_rename(stocked):
     _post(stocked, "/tags/rename", {"tag": "castle", "to": "keep"})
 
     assert looks.read()["groups"][0]["tag"] == "keep"
+
+
+def test_a_tag_removed_does_not_come_back_through_a_look(stocked):
+    first, second = stocked.renders[:2]
+    _post(stocked, "/generate/mark", {"ids": [first], "add_tags": ["look-a", "red"]})
+    _post(stocked, "/generate/mark", {"ids": [second], "add_tags": ["look-b"]})
+    looks = project_file(stocked.project, "looks")
+    looks.write(
+        {
+            "workflow": None,
+            "made": None,
+            "groups": [
+                {"summary": "fox", "ids": [first], "tag": "look-a", "tags": ["red"]},
+                {"summary": "deer", "ids": [second], "tag": "look-b", "struck": ["red"]},
+            ],
+        }
+    )
+
+    _post(stocked, "/tags/remove", {"tag": "red"})
+    groups = looks.read()["groups"]
+    assert groups[0]["tags"] == [] and groups[1]["struck"] == []
+    # The deer look folds into the fox look: its render takes the fox look's tags, not red.
+    _post(stocked, "/gallery/looks/merge", {"group": 1, "into": 0})
+
+    images = get_json(stocked.base, "/generate/images.json")["images"]
+    assert all("red" not in i["tags"] for i in images)
+    assert "look-a" in next(i for i in images if i["id"] == second)["tags"]
+
+
+def test_a_kept_asset_s_tags_stay_when_it_goes_back_to_review(stocked):
+    kept = stocked.renders[1]  # kept and tagged castle in the assets
+
+    _post(stocked, "/assets/state", {"ids": [kept], "state": "to_review"})
+    render(stocked, count=1)  # images.json changes, so the next read syncs the rows again
+
+    entries = get_json(stocked.base, "/assets.json?q=state:all")["entries"]
+    assert "castle" in next(e for e in entries if e["id"] == kept)["tags"]
+    images = get_json(stocked.base, "/generate/images.json")["images"]
+    assert "castle" in next(i for i in images if i["id"] == kept)["tags"]
+
+
+def test_a_render_s_tags_are_its_asset_s(stocked):
+    render_id = stocked.renders[2]
+
+    _post(stocked, "/generate/mark", {"ids": [render_id], "add_tags": ["Snow Fox"]})
+
+    entries = get_json(stocked.base, "/assets.json?q=state:all")["entries"]
+    assert next(e for e in entries if e["id"] == render_id)["tags"] == ["fox-girl", "snow fox"]
+    _post(stocked, "/assets/mark", {"ids": [render_id], "remove_tags": ["fox-girl"]})
+    images = get_json(stocked.base, "/generate/images.json")["images"]
+    assert next(i for i in images if i["id"] == render_id)["tags"] == ["snow fox"]
+    held = json.loads(project_file(stocked.project, "images").path.read_text(encoding="utf-8"))
+    assert all("tags" not in row for row in held)
 
 
 # ---- describe suggests tags ------------------------------------------------------------------

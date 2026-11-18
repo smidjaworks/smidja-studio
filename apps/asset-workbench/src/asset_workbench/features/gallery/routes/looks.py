@@ -113,37 +113,27 @@ def _describe(studio, ids, why, comfy, settings, describe, workflow, job, board,
 
 
 def _apply(studio: Studio, before: list[dict], after: list[dict]) -> tuple[list[dict], list[str]]:
-    """Move the look tags from the groups ``before`` to ``after`` on the renders themselves.
+    """Move the look tags from the groups ``before`` to ``after`` on the renders' rows, as the
+    app's (``source="app"``).
 
-    One render at a time: ``mark`` refuses a whole batch for one render that is full, and
-    one full render must not stop the rest being tagged. A render that cannot take all its
-    new tags still loses its old ones, takes what fits (its look tag first), and is named in
-    the second list.
+    One render at a time, so one no longer held does not stop the rest. A render that cannot take
+    all its new tags still loses its old ones, takes what fits (its look tag first), never at
+    the cost of a tag a person typed, and is named in the second list.
     """
     changed: list[dict] = []
     untagged: list[str] = []
     for render, (add, remove) in looks.retag(before, after).items():
         try:
-            changed += studio.generate.mark(
-                [render], add_tags=add or None, remove_tags=remove or None
-            )
+            write = studio.generate.retag(
+                [render], add=add, remove=remove, source="app", strict=False
+            )[render]
+            image = studio.generate.image(render)
         except KeyError:
             continue  # no longer held
-        except ValueError:
-            changed += _fit(studio, render, add, remove)
+        changed.append({**image, "tags": write.tags})
+        if write.cut:
             untagged.append(render)
     return changed, untagged
-
-
-def _fit(studio: Studio, render: str, add: list[str], remove: list[str]) -> list[dict]:
-    """A full render's old look tags off, then as many of its new ones as it has room for."""
-    changed = studio.generate.mark([render], remove_tags=remove) if remove else []
-    for tag in add:
-        try:
-            changed = studio.generate.mark([render], add_tags=[tag])
-        except ValueError:
-            break
-    return changed
 
 
 def _answer(saved: dict, changed: list[dict], untagged: list[str]) -> dict:

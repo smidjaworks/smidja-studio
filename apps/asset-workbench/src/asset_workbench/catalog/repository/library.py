@@ -185,6 +185,26 @@ class LibraryRepository:
             .order_by(col(LibraryEntry.position))
         ).first()
 
+    def rows_of_renders(self, render_ids: list[str], project_path: str) -> dict[str, str]:
+        """``{render id: row id}`` of the renders ``render_ids`` of the game in ``project_path``
+        that have a row, in any state (the first in order, as ``row_of``)."""
+        wanted = list(dict.fromkeys(render_ids))
+        if not wanted:
+            return {}
+        rows = self.session.exec(
+            select(LibraryEntry.render_id, LibraryEntry.id)
+            .where(
+                col(LibraryEntry.render_id).in_(wanted),
+                or_(PROJECT_PATH.in_([project_path]), PROJECT_PATH.is_(None)),
+            )
+            .order_by(col(LibraryEntry.position))
+        ).all()
+        found: dict[str, str] = {}
+        for render_id, row_id in rows:
+            if render_id:
+                found.setdefault(str(render_id), str(row_id))
+        return found
+
     def unsized(
         self, limit: int, skip: set[str] | frozenset[str] = frozenset()
     ) -> list[tuple[str, str]]:
@@ -495,7 +515,8 @@ class LibraryRepository:
 
     def mirror(self, entry_id: str, entry: dict) -> None:
         """Bring a row that mirrors a render (to review or dropped) up to what the render says
-        now: its words, settings and marks. Its file and state stay."""
+        now: its words, settings and star. Its file, state and tags stay: a render's tags live on
+        its row alone."""
         row = self.session.get(LibraryEntry, entry_id)
         if row is None:
             return
@@ -504,7 +525,6 @@ class LibraryRepository:
         row.extra = {k: v for k, v in entry.items() if k not in _OWN}
         row.starred = bool(entry.get("starred", False))
         self.session.add(row)
-        self.tags.set_tags(Owner("library", entry_id), entry.get("tags"), None, strict=False)
 
     def set_state(self, entry_ids: list[str], state: str) -> list[str]:
         """Put rows in ``state``; a row that becomes kept goes to the end of the order kept.

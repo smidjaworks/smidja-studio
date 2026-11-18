@@ -247,7 +247,8 @@ def test_held_pictures_go_through_the_workflow_and_each_result_names_its_start_f
     clip = next(
         i for i in get_json(workbench.base, "/generate/images.json")["images"] if i["id"] == clip_id
     )
-    assert clip["label"] == "Fox Girl · walk · up" and clip["tags"] == ["Fox Girl", "walk", "up"]
+    # Its tags are its asset row's, cleaned as every tag is (no longer as the page typed them).
+    assert clip["label"] == "Fox Girl · walk · up" and clip["tags"] == ["fox girl", "walk", "up"]
     # An edit's result keeps the prompt that made its picture: a variant of it starts there.
     assert clip["edit"] == {
         "image": view,

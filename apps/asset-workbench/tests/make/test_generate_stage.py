@@ -152,7 +152,28 @@ def test_marking_images_stars_and_tags_them_and_survives_a_new_stage(tmp_path):
     assert updated[0]["tags"] == ["frost", "pose"]
     again = GenerateStage(tmp_path / "project")
     assert again.images[0]["starred"] is True
-    assert again.images[0]["tags"] == ["frost", "pose"]
+    # The tags are the render's assets row's, not images.json's.
+    assert again.tags_of([image_id]) == {image_id: ["frost", "pose"]}
+    index = tmp_path / "project" / ".asset-workbench" / "images.json"
+    assert all("tags" not in row for row in json.loads(index.read_text(encoding="utf-8")))
+
+
+def test_a_render_s_old_images_json_tags_go_onto_its_row_once(tmp_path):
+    stage = GenerateStage(tmp_path / "project")
+    _queue(stage, tmp_path)
+    image_id = stage.images[0]["id"]
+    index = tmp_path / "project" / ".asset-workbench" / "images.json"
+    rows = json.loads(index.read_text(encoding="utf-8"))
+    rows[0]["tags"] = ["Snow Fox", "pose"]  # as an images.json from before kept them
+    index.write_text(json.dumps(rows), encoding="utf-8")
+
+    upgraded = GenerateStage(tmp_path / "project")
+    assert upgraded.tags_of([image_id]) == {image_id: ["snow fox", "pose"]}
+    upgraded.mark([image_id], remove_tags=["pose"])
+
+    again = GenerateStage(tmp_path / "project")
+    assert again.tags_of([image_id]) == {image_id: ["snow fox"]}
+    assert "tags" not in json.loads(index.read_text(encoding="utf-8"))[0]
 
 
 def test_a_bad_tag_or_unknown_id_marks_nothing(tmp_path):
@@ -221,7 +242,7 @@ def test_an_index_written_before_marks_existed_loads_as_unmarked(tmp_path):
     again = GenerateStage(tmp_path / "project")
 
     assert again.images[0]["starred"] is False
-    assert again.images[0]["tags"] == []
+    assert again.with_tags(again.images)[0]["tags"] == []
 
 
 def test_a_render_that_fails_outright_forgets_the_previous_runs_failures(tmp_path):

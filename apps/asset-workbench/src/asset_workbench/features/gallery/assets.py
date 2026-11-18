@@ -2,14 +2,16 @@
 
 A row of the catalog's ``library_entries`` is one asset. ``kept`` rows are the library;
 ``to_review`` and ``dropped`` rows mirror a render of the game's ``images.json`` (its words,
-settings and marks, as the render has them), so one paged query finds all of them.
+settings and star, as the render has them), so one paged query finds all of them.
 
-``sync`` keeps the rows in step with the renders, whenever the game's images.json changed since
-it last looked: a render with no row gets one (``to_review``; a picture imported from disk is
-kept at once), a row whose render is no longer held goes unless it is kept or its file is still
+A render is given its row when it is held (``GenerateStage``), and its tags live on that row
+alone: ``images.json`` carries none. ``sync`` keeps the rows in step with the renders, whenever
+the game's images.json changed since it last looked: a render with no row yet (one held before
+rows were made at hold) gets one (``to_review``; a picture imported from disk is kept at once),
+with the tags its images.json entry carried then, once (``gallery.render_rows_of``), a row whose render is no longer held goes unless it is kept or its file is still
 there (an asset kept once and sent back or dropped holds the library's copy, which outlives the
 render: it stays an asset, so no file is orphaned and no catalog link is left pointing at
-nothing), and a row that mirrors a render takes its marks and words again. The first sync of a game is its migration:
+nothing), and a row that mirrors a render takes its star and words again, never its tags. The first sync of a game is its migration:
 every library entry was kept by revision 0021, every render not in the library becomes to
 review, and the kept ids of the gallery's ``kept.json`` (which held what *save kept* had not
 saved yet) are kept, then the file is removed.
@@ -22,10 +24,8 @@ deletes a render as removing it from generate does, and forgets a kept file as t
 from __future__ import annotations
 
 import json
-import os
 import threading
-import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import TypedDict
 
@@ -83,11 +83,7 @@ _CATALOG_LINKS = (
 )
 
 
-def _norm(file: str | Path) -> str:
-    try:
-        return os.path.normcase(str(Path(file).resolve()))
-    except (OSError, TypeError, ValueError):
-        return os.path.normcase(str(file))
+_norm = gallery.norm_file
 
 
 class AssetsService:
@@ -136,6 +132,9 @@ class AssetsService:
             stamp = (stat.st_mtime_ns, stat.st_size, studio.generate.count)
         except OSError:
             stamp = (None, None, studio.generate.count)
+        # Tags waiting for a row (an older images.json's, or a hold's that could not be written)
+        # are a reason to look again too.
+        stamp = (*stamp, len(studio.generate.unseeded()))
         kept_file = project_file(studio.folder, "kept")
         with self._lock:
             if self._seen.get(here) == stamp and not kept_file.path.exists():
@@ -145,23 +144,17 @@ class AssetsService:
         self._migrate_kept(studio, kept_file)
 
     def _mirror(self, studio: Studio, here: str) -> None:
-        """Bring the rows of this game's renders in line with its ``images.json``."""
+        """Bring the rows of this game's renders in line with its ``images.json``. A render has
+        its row from when it was held (``GenerateStage``); one from before that is given it
+        here, with the tags it carried in ``images.json`` then (``gallery.render_rows_of``)."""
         images = studio.generate.snapshot()
         label = self._label(studio.folder)
+        held = {image["id"] for image in images}
+        seed = {i: tags for i, tags in studio.generate.unseeded().items() if i in held}
         with self._db_of(studio).writing() as session:
             repo = LibraryRepository(session)
             rows = repo.render_rows()
-            matched = _match_renders(images, rows, here)
-            added = [
-                gallery.render_row(
-                    image,
-                    entry_id=row_id,
-                    project_label=label,
-                    project_path=studio.folder,
-                    state=KEPT if image.get("imported") else TO_REVIEW,
-                )
-                for row_id, image in matched["new"]
-            ]
+            matched = gallery.match_renders(images, rows, here)
             # A row that waits for review mirrors its render; one whose render went goes too.
             # Not one that was kept once and sent back: its file is the library's copy, which
             # is still there, so the row stays an asset (with whatever the catalog links to it)
@@ -172,8 +165,8 @@ class AssetsService:
                 if not Path(file).is_file():
                     repo.remove(row_id)
             _refresh_mirrored(repo, matched["mirrored"], label, studio.folder)
-            if added:
-                repo.add(added)
+            gallery.render_rows_of(repo, images, folder=studio.folder, label=label, seed=seed)
+        studio.generate.seeded(list(seed))
 
     def _migrate_kept(self, studio: Studio, kept_file) -> None:
         """The gallery's ``kept.json`` of before: what it held is kept now, then it goes."""
@@ -505,13 +498,14 @@ class AssetsService:
         return changed
 
     def mark(self, studio: Studio | None, ids: list[str], **change) -> list[dict]:
-        """Star and tag rows (``marks.apply_marks``). A row that mirrors a render held here marks
-        the render too, so the two agree and the next sync changes nothing."""
+        """Star and tag rows (``marks.apply_marks``). The tags are the row's alone; a row that
+        mirrors a render held here stars the render too, so the next sync changes nothing."""
         rows = self._rows(studio, ids)
         for row in rows:
             apply_marks(row, **change)  # every change is checked before any is made
         marked = self._library_of(studio).mark(ids, **change)
-        if studio is not None:
+        starred = change.get("starred")
+        if studio is not None and starred is not None:
             held = {image["id"] for image in studio.generate.snapshot()}
             here = str(studio.folder.resolve())
             renders = [
@@ -522,7 +516,7 @@ class AssetsService:
                 and row.get("project_path") == here
             ]
             if renders:
-                studio.generate.mark(renders, **change)
+                studio.generate.star(renders, bool(starred))
         return marked
 
     def uses(self, studio: Studio | None, ids: list[str]) -> Uses:
@@ -583,54 +577,25 @@ class AssetsService:
         return self.facets("state:review", studio=studio)["states"][TO_REVIEW]
 
 
-def _fresh(taken: set[str]) -> str:
-    while True:
-        candidate = uuid.uuid4().hex[:8]
-        if candidate not in taken:
-            return candidate
-
-
-# What a mirrored row takes from its render when either changed: marks, words, settings.
-_MIRRORED = ("prompt", "label", "seed", "params", "starred", "tags", "tab", "run", "file_size")
+# What a mirrored row takes from its render when either changed: its star, words, settings and
+# the game's name. Never its tags: they live on the row (``GenerateStage.retag``).
+_MIRRORED = ("prompt", "label", "seed", "params", "starred", "tab", "run", "file_size", "project")
 
 
 def _differs(row: dict, fresh: dict) -> bool:
     return any(row.get(key) != fresh.get(key) for key in _MIRRORED)
 
 
-def _match_renders(images: list[dict], rows: list, here: str) -> dict:
-    """Each render matched to its row, by render id here or else by file.
-
-    ``seen``: the row ids matched; ``mirrored``: ``{row id: render}`` for the matched rows not
-    kept; ``new``: ``[(row id, render)]`` for the renders with no row yet, each given its own
-    id unless a row has it already.
-    """
-    by_render = {
-        render_id: (row_id, state)
-        for row_id, render_id, path, state, _ in rows
-        if render_id and path in (here, None)
-    }
-    by_file = {_norm(file): (row_id, state) for row_id, _, _, state, file in rows}
-    taken = {row_id for row_id, *_ in rows}
-    matched: dict = {"seen": set(), "mirrored": {}, "new": []}
-    for image in images:
-        found = by_render.get(image["id"]) or by_file.get(_norm(image["file"]))
-        if found is not None:
-            matched["seen"].add(found[0])
-            if found[1] != KEPT:
-                matched["mirrored"][found[0]] = image
-            continue
-        row_id = image["id"] if image["id"] not in taken else _fresh(taken)
-        taken.add(row_id)
-        matched["new"].append((row_id, image))
-    return matched
-
-
-def _refresh_mirrored(repo, mirrored: dict[str, dict], label: str, folder) -> None:
+def _refresh_mirrored(
+    repo: LibraryRepository,
+    mirrored: Mapping[str, Mapping[str, object]],
+    label: str,
+    folder: Path,
+) -> None:
     """Write each mirrored row again where its render changed."""
     for row in repo.rows(list(mirrored)):
         fresh = gallery.render_row(
-            mirrored[row["id"]],
+            dict(mirrored[row["id"]]),
             entry_id=row["id"],
             project_label=label,
             project_path=folder,

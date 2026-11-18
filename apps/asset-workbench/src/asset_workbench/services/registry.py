@@ -298,9 +298,14 @@ class Registry:
                 twin = next(
                     (s for s in self._open.values() if Path(s.folder).resolve() == folder), None
                 )
-                self._open[entry_id] = twin or Studio(
-                    Path(entry["path"]), entry.get("output_root"), entry.get("frames")
-                )
+                if twin is None:
+                    twin = Studio(
+                        Path(entry["path"]), entry.get("output_root"), entry.get("frames")
+                    )
+                    # The rows its renders are given at hold name the game as the list does.
+                    label = str(entry.get("label") or folder.name)
+                    twin.generate.label_of = lambda: label
+                self._open[entry_id] = twin
             projects.touch(entry)
             projects.save(entries, self.projects_path)
             self.active_id = entry_id

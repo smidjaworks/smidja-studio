@@ -161,7 +161,10 @@ def listed(studio: Studio, gallery: GalleryService) -> list[Listed]:
     }
     rows: list[Listed] = []
     shown: set[str | None] = set()
-    for image in reversed(studio.generate.snapshot()):
+    images = studio.generate.snapshot()
+    tags = studio.generate.tags_of([image["id"] for image in images])
+    for image in reversed(images):
+        image = {**image, "tags": tags.get(image["id"], [])}
         kind = media_kinds.library_kind(image.get("media") or media_of(image["file"]))
         library_id = kept_as.get(image["id"])
         shown.add(library_id)
