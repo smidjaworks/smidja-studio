@@ -18,7 +18,7 @@ from sprite_workbench.versions import Versions
 from sprite_workbench.web.errors import Missing
 
 from ....services import set_admin, sheets
-from ....services.registry import Registry
+from ....services.registry import KnownFolder, Registry
 from ....services.thumbs_cache import ThumbCache
 from ....web.deps import get_registry, get_thumb_cache
 from ....web.imaging import thumb_response
@@ -97,7 +97,9 @@ def rename(
     return set_rename.rename_in(registry, known_project(registry, project), name, body.to)
 
 
-def _versions(registry: Registry, project: str, name: str, *, adopt: bool) -> tuple[Versions, dict]:
+def _versions(
+    registry: Registry, project: str, name: str, *, adopt: bool
+) -> tuple[Versions, KnownFolder]:
     """The versions of the set ``name`` in a known project, read without opening it: a set from
     before versions is read into them only by a change (``adopt``), never by a look."""
     p = known_project(registry, project)

@@ -294,37 +294,37 @@ def _atlas_of(gallery: GalleryService):
     return read
 
 
-@router.post("/catalog/export/game/plan")
+@router.post("/catalog/export/game/plan", response_model=None)
 def game_export_plan(
     body: GameExportBody,
     service: CatalogService = Depends(get_catalog),
     registry: Registry = Depends(get_registry),
     gallery: GalleryService = Depends(get_gallery),
-) -> dict:
+) -> game_export.Planned:
     """The sheets an export would write, one row each, and the assets.json it would keep. Writes nothing."""
     return game_export.plan(
-        service.snapshot(),
+        service.rows(),
         registry,
-        body.model_dump(exclude={"only"}),
+        cast(game_export.ExportSent, body.model_dump(exclude={"only"})),
         body.only,
         atlas_of=_atlas_of(gallery),
     )
 
 
-@router.post("/catalog/export/game")
+@router.post("/catalog/export/game", response_model=None)
 def game_export_write(
     body: GameExportBody,
     service: CatalogService = Depends(get_catalog),
     registry: Registry = Depends(get_registry),
     gallery: GalleryService = Depends(get_gallery),
-) -> dict:
+) -> game_export.Exported:
     """Pack the ticked sheets into the game's folder, each with its atlas (and the engine's file), and
     keep an assets.json of them. A file changed in the game stops the write unless conflicts says
     keep or replace."""
     return game_export.export(
-        service.snapshot(),
+        service.rows(),
         registry,
-        body.model_dump(exclude={"only"}),
+        cast(game_export.ExportSent, body.model_dump(exclude={"only"})),
         body.only,
         atlas_of=_atlas_of(gallery),
     )

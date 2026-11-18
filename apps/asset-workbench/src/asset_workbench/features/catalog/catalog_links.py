@@ -11,16 +11,17 @@ from sprite_workbench.web.errors import Missing
 
 from ... import frameset, sources
 from ...catalog.repository import CatalogRepository
+from ...frameset import ListedSet
 from ...services import set_admin
 from ...services.catalog_database import CatalogDatabase, for_project
 from ...services.gallery_service import GalleryService
-from ...services.registry import Registry
+from ...services.registry import KnownFolder, Registry
 from ...sources import same_path
 from ...studio import project_sets
 from .catalog_service import CatalogService
 
 
-def known_project(registry: Registry, path: str) -> dict:
+def known_project(registry: Registry, path: str) -> KnownFolder:
     """A project the workbench knows, by its folder. Anything else is refused, so a frame-set
     route never reads a folder that is not a project's."""
     found = next((p for p in registry.known() if same_path(p["path"], path)), None)
@@ -29,7 +30,7 @@ def known_project(registry: Registry, path: str) -> dict:
     return found
 
 
-def version_folder(project: dict, held: dict, version: int | None) -> Path:
+def version_folder(project: KnownFolder, held: ListedSet, version: int | None) -> Path:
     """Where version ``version`` of the set ``held`` is (None: its current one), under the
     output root of ``project``, the ``known`` entry it was found in (a footage set's stages
     write under its own folder's). Read without reading a set from before versions in. A
@@ -40,12 +41,12 @@ def version_folder(project: dict, held: dict, version: int | None) -> Path:
     return versions.folder_of(versions.known(version).n)
 
 
-def set_named(project: dict, name: str) -> dict | None:
+def set_named(project: KnownFolder, name: str) -> ListedSet | None:
     """The set of ``project`` called ``name``, or None."""
     return next((s for s in project_sets_of(project) if s["name"] == name), None)
 
 
-def game_set(registry: Registry, name: str) -> tuple[dict, dict] | None:
+def game_set(registry: Registry, name: str) -> tuple[KnownFolder, ListedSet] | None:
     """The set called ``name`` among the known projects, the open one's first, with the
     ``known`` entry it is in: a set the open game works with, wherever its frames are (its own
     folder, a footage folder)."""
@@ -57,7 +58,7 @@ def game_set(registry: Registry, name: str) -> tuple[dict, dict] | None:
     return None
 
 
-def project_sets_of(project: dict) -> list[dict]:
+def project_sets_of(project: KnownFolder) -> list[ListedSet]:
     return project_sets(project["path"], project["frames"])
 
 
@@ -185,7 +186,7 @@ def snapshot_of(db: CatalogDatabase) -> dict:
         return CatalogService(None if session is None else CatalogRepository(session)).snapshot()
 
 
-def games_reading(games: list[str], project: dict) -> list[str]:
+def games_reading(games: list[str], project: KnownFolder) -> list[str]:
     """The folders of the games whose catalog may link to a set of ``project`` (a ``known``
     folder): the game it is known under, and each of ``games`` that is it or reads it as
     footage, each once."""
@@ -198,7 +199,7 @@ def games_reading(games: list[str], project: dict) -> list[str]:
     return list({str(Path(g).resolve()): g for g in found}.values())
 
 
-def set_users(registry: Registry) -> Callable[[dict, str], list[str]]:
+def set_users(registry: Registry) -> Callable[[KnownFolder, str], list[str]]:
     """``users(project, name)``: what links to a set of ``project`` (a ``known`` folder), from
     the catalog of every game that reads that folder (its own, or as footage), each read once.
 
@@ -208,13 +209,13 @@ def set_users(registry: Registry) -> Callable[[dict, str], list[str]]:
     snapshots: dict[str, dict] = {}
     readers: dict[str, list[str]] = {}
 
-    def reading(project: dict) -> list[str]:
+    def reading(project: KnownFolder) -> list[str]:
         folder = project["path"]
         if folder not in readers:
             readers[folder] = games_reading(games, project)
         return readers[folder]
 
-    def users(project: dict, name: str) -> list[str]:
+    def users(project: KnownFolder, name: str) -> list[str]:
         found: list[str] = []
         for game in reading(project):
             if game not in snapshots:

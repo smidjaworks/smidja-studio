@@ -37,7 +37,7 @@ class Target:
 
     folder: Path
     output_root: Path
-    sets: list[dict]
+    sets: list[frameset.ListedSet]
     used: dict[str, list[str]] = field(default_factory=dict)  # set name -> catalog entries using it
     active: str | None = None  # the set the project has open, when it is open
 
