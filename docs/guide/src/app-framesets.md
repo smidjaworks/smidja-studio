@@ -8,7 +8,7 @@ Every frame set in the open game, from its own folder and its footage folders: h
 - A card's **⋯** menu starts with **make from this set**: edit with a pipeline, a mirrored copy and make moves, the rows the set bar's **this set ▾** has. They open over the assets.
 - Click a card for its details: history, the catalog entries that use it (in any game that reads the set's folder), and **remove…**.
 - Lay them out as one **grid** or **by source**: each clip or folder with the sets made from it.
-- Open the viewer to play the set's frames, at 1 to 60 fps, with a strip of every frame under it. Its **versions** (v1, v2, …) list every pick and edit save of the set: click one to play it, and **make v<n> the current** to go back to it (a new version on top).
+- Open the viewer to play the set's frames, at 1 to 60 fps, with a strip of every frame under it. Its **version** select (v1, v2, …, each with its first frame) lists every pick and edit save of the set: choose one to play it, and **make v<n> the current** to go back to it (a new version on top).
 - Show a set's frames, or open it: it opens on the step it would resume at (edit after picks, the sheet once it is cut out or packed). The menu also has **duplicate**, **assign to catalog…** and **rename…**. The set bar's **manage sets…** opens them.
 - Tick several sets and remove them together. Remove first shows how many frames, versions, cutouts and sheets go with it, and names the catalog entries that link to the set: they lose it, and the game export holds them back until they are given another.
 

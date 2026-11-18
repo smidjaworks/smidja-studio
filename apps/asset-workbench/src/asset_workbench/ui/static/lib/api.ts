@@ -595,6 +595,10 @@ export const build = {
   // goes first here too, as the server answers the build steps for whichever set is open.
   open: (name: string): Promise<Answer<"openFrameSet">> => beforeChange(openedProject)
     .then(() => postJson("/build/frames/open", { name })),
+  // Version `n` of the open set made the current again (a version on top, versions.py); what waits
+  // on the set (edit's hand work on its way) goes first, as for another set.
+  makeCurrent: (n: number): Promise<Answer<"makeVersionCurrent">> => beforeChange(openedProject)
+    .then(() => postJson(`/build/versions/${n}/current`, {})),
   // The game's sheets by name (services/sheets.py); opening one opens the set it is packed from.
   sheets: (): Promise<Answer<"listSheets">> => getJson("/build/sheets"),
   openSheet: (name: string): Promise<Answer<"openSheet">> => beforeChange(openedProject)

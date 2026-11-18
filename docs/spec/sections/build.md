@@ -17,8 +17,13 @@ and mounts the step pages on whichever is open.
 
 ## What the person sees
 - **Set bar** above every frame place (`stages/build/build_setbar.tsx`, `SetBar`):
-  - a select of the project's sets (`name · N frames`); `a folder of frames, not built from
-    renders` for an external folder; `↩ from <set>` to open the set this one was made from;
+  - a select of the project's sets (`name · N frames`, the open one counting its current version's
+    frames); beside it the open set's **version** (`VersionSelect`, `shared/frameset_versions.tsx`,
+    dialog consistency canvas 2026-11-18, 2B: always shown, also with v1 alone; each option the
+    version's first frame, *v<n> what made it* and its line). Choosing an older one makes it the
+    current again (`POST /build/versions/{n}/current`, edit's hand work on its way saved first; a
+    version on top, nothing lost); `a folder of frames, not built from renders` for an external
+    folder; `↩ from <set>` to open the set this one was made from;
   - a chip `+N kept renders not in the set` that previews them and adds them in one click
     (`add N to <set>`) or sends the person to assets. Nothing changes until the click;
   - the **replace without asking** switch (remembered, `build.replace`), sent as an `X-Overwrite`
