@@ -140,7 +140,7 @@ function BoardPlane({ board, actions, doc }: PartProps): JSX.Element {
   };
   return (
     <BoardCanvas doc={shown.doc} proposed={shown.ghosts} view={views.view} onView={views.setView} selection={sel.selection} selEdge={sel.selEdge}
-      hover={lists.hover} changed={docs.changed} onSelect={handleSelect}
+      cast={board.cast} hover={lists.hover} changed={docs.changed} onSelect={handleSelect}
       editing={sel.editing} onEdit={edits.startEdit} mdFor={actions.mdFor}
       onNoteText={(id, text) => docs.patchItem(id, { text: text.slice(0, 20000) }, { history: false })}
       onBegin={docs.remember}
@@ -213,7 +213,7 @@ function OpenSheet({ board, actions, doc }: PartProps): JSX.Element | null {
   }
   const swatch = swatchOf(doc, sel.pageOpen);
   if (!swatch) return null;
-  return <SwatchSheet key={swatch.id} item={swatch} pictures={reading(doc.items, "pictures")} coloursOf={edits.pictureColours}
+  return <SwatchSheet key={swatch.id} item={swatch} pictures={reading(doc.items, "pictures", board.cast)} coloursOf={edits.pictureColours}
     saving={savingText(board)} onPatch={(patch) => docs.patchItem(swatch.id, patch, { history: false })} onClose={close} />;
 }
 

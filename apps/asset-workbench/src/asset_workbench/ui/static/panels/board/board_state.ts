@@ -101,7 +101,7 @@ function useContentHeights(docs: DocState, cast: Cast) {
   const items = docs.doc?.items;
   useEffect(() => {
     for (const it of items ?? []) {
-      const h = kindFor(it).tall?.(it);
+      const h = kindFor(it).tall?.(it, cast);
       if (h != null && h !== it.h) docs.patchItem(it.id, { h }, { history: false });
     }
   }, [items, cast.data, cast.matrix]);
@@ -115,7 +115,9 @@ export function useBoardState(props: BoardEditorProps) {
   const views = useBoardView(boardId, docs.doc !== null);
   const edits = useBoardEdits({ docs, sel, views });
   const pen = useBoardPen(docs, sel);
-  const making = useBoardMaking({ boardId, workflows: props.workflows ?? [], docs, tabs, onTabs, onOpenTab });
+  // The catalog, read while the board holds a character's card (cast.ts), before what reads it.
+  const cast = useBoardCast(hasCards(docs.doc?.items));
+  const making = useBoardMaking({ boardId, workflows: props.workflows ?? [], docs, cast, tabs, onTabs, onOpenTab });
   const others = useOtherBoards({ boardId, list, onList, docs, sel });
   // An add's dialog (kinds.tsx, `Dialog`: the picture dialog, the sounds), open for a point: the
   // board menu's, or (`isFree`) the middle of the view, from the dock. `id` is the add's.
@@ -125,9 +127,7 @@ export function useBoardState(props: BoardEditorProps) {
   const talk = useTalk(boardId);
   // What plays on the board (live.tsx): one clock, the head's switch.
   const live = useBoardLive(!!docs.doc?.items.some((it) => kindFor(it).plays?.(it)), props.onOpenSet ?? null);
-  // The catalog, read while the board holds a character's card (cast.ts): the cards' names and
-  // the catalog's links to this board follow it.
-  const cast = useBoardCast(hasCards(docs.doc?.items));
+  // The cards' names and the catalog's links to this board follow the catalog.
   useCastNames(docs.doc?.items, cast, docs.patchItem);
   useCastLinks(boardId, docs.doc?.items, cast);
   useContentHeights(docs, cast);

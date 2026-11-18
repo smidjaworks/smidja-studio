@@ -31,6 +31,7 @@ import type { TrackedJob } from "../../state/progress.js";
 import { pictureUrl } from "./model.js";
 import type { BoardDoc, BoardItem } from "./model.js";
 import { isContainer, kindFor } from "./kinds.js";
+import { useCast } from "./character.js";
 import { chipName, readsSummary, scopeOf } from "./making.js";
 import { callText, detailOf, isReading, ringOf, wordsOf } from "./chat_words.js";
 import type { RowWords } from "./chat_words.js";
@@ -317,7 +318,7 @@ function ChipIcon({ item }: { item: BoardItem }): JSX.Element {
 // The things selected on the board, which the model reads as "this": a chip each, and none.
 function ChatReads({ doc, selection, onSelection, isRunning }: ChatComposeProps): JSX.Element {
   const owners = doc.items.filter((it) => selection.has(it.id));
-  const summary = readsSummary(scopeOf(doc.items, selection).things);
+  const summary = readsSummary(scopeOf(doc.items, selection).things, useCast());
   const drop = (id: string) => onSelection(new Set([...selection].filter((key) => key !== id)));
   return (
     <div class="bd-reads">

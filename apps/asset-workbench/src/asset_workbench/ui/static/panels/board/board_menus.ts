@@ -14,14 +14,16 @@ import type { BoardDoc, BoardItem, PictureItem, Point } from "./model.js";
 import { ADDS, kindFor, nameOf, reading } from "./kinds.js";
 import { scopeOf } from "./making.js";
 import type { Scope } from "./making.js";
+import type { CastRead } from "./cast.js";
 
 // The menu open: on the plane, a thing (from the board or the list) or a relation; `point` the
 // board point it was opened at (the plane's adds go there), `at` where on screen.
 export type BoardMenu = { kind: "board" | "item" | "edge"; id: string | null; at: Point; point?: Point; fromList?: boolean };
 
-// The make section of a thing's or a selection's menu, for what the scope holds.
-export function makeItems(scope: Scope): MenuItem[] {
-  const has = (what: "pictures" | "notes" | "colours") => reading(scope.things, what).length > 0;
+// The make section of a thing's or a selection's menu, for what the scope holds (a character's
+// card as the board's catalog `cast` has it).
+export function makeItems(scope: Scope, cast: CastRead | null): MenuItem[] {
+  const has = (what: "pictures" | "notes" | "colours") => reading(scope.things, what, cast).length > 0;
   const hasWords = has("notes") || has("pictures") || !!(scope.group && ownName(scope.group));
   const items: MenuItem[] = [
     ...(has("pictures") ? [{ id: "make-catalog", label: t("add to the catalog…"), desc: t("a character, an asset or a background") }] : []),
@@ -67,9 +69,9 @@ function edgeItems(doc: BoardDoc, id: string | null): MenuItem[] {
   ];
 }
 
-function manyItems(doc: BoardDoc, selection: ReadonlySet<string>): MenuItem[] {
+function manyItems(doc: BoardDoc, selection: ReadonlySet<string>, cast: CastRead | null): MenuItem[] {
   return [
-    ...makeItems(scopeOf(doc.items, selection)),
+    ...makeItems(scopeOf(doc.items, selection), cast),
     { id: "group", label: t("group them"), key: keyOf("board", "group") },
     ...(selection.size === 2 ? [{ id: "relate", label: t("relate them"), key: keyOf("board", "relate") }] : []),
     { id: "move", label: t("move to board…") },
@@ -90,13 +92,13 @@ function kindItems(it: BoardItem): MenuItem[] {
   ];
 }
 
-function itemItems(doc: BoardDoc, it: BoardItem, isFromList: boolean): MenuItem[] {
+function itemItems(doc: BoardDoc, it: BoardItem, isFromList: boolean, cast: CastRead | null): MenuItem[] {
   const kind = kindFor(it);
   const group = it.group && doc.items.find((x) => x.id === it.group);
   return [
     ...(isFromList ? [{ id: "show", label: t("show on the board"), key: "dbl-click" }] : []),
     ...pictureMakeItems(it),
-    ...makeItems(scopeOf(doc.items, new Set([it.id]))),
+    ...makeItems(scopeOf(doc.items, new Set([it.id])), cast),
     ...kindItems(it),
     ...(kind.container ? [{ id: "ungroup", label: t("ungroup"), key: keyOf("board", "ungroup") }]
       : [{ id: "front", label: t("bring to front") }, { id: "back", label: t("send to back") }]),
@@ -109,13 +111,13 @@ function itemItems(doc: BoardDoc, it: BoardItem, isFromList: boolean): MenuItem[
 }
 
 // The open menu's entries.
-export function menuItems(menu: BoardMenu | null, doc: BoardDoc, selection: ReadonlySet<string>): MenuItem[] {
+export function menuItems(menu: BoardMenu | null, doc: BoardDoc, selection: ReadonlySet<string>, cast: CastRead | null): MenuItem[] {
   if (!menu) return [];
   if (menu.kind === "edge") return edgeItems(doc, menu.id);
   if (menu.kind === "item") {
     const it = doc.items.find((x) => x.id === menu.id);
     if (!it) return [];
-    return selection.size > 1 ? manyItems(doc, selection) : itemItems(doc, it, !!menu.fromList);
+    return selection.size > 1 ? manyItems(doc, selection, cast) : itemItems(doc, it, !!menu.fromList, cast);
   }
   return [
     ...ADDS.map((add) => ({ id: add.id, label: tw(add.here), ...(add.key ? { key: add.key } : {}) })),

@@ -10,6 +10,7 @@ import type { View } from "../../lib/view.js";
 import { inside, membersOf, overlaps } from "./model.js";
 import type { BoardDoc, BoardItem, Frame, Point, Stroke } from "./model.js";
 import { isContainer, kindFor } from "./kinds.js";
+import type { CastRead } from "./cast.js";
 import { SIZES, thin } from "./ink_model.js";
 import type { PenState } from "./ink.js";
 
@@ -31,6 +32,8 @@ export type PointerOptions = {
   onRelate: (from: string, to: string) => void;
   onStroke: (points: number[], pressure: number[] | null) => void;
   onErase: (point: Point, reach: number, cut: boolean, isFirst: boolean) => void;
+  // The board's catalog, which a card's height is worked out from (kinds.tsx, `tall`).
+  cast: CastRead | null;
 };
 
 type Drag =
@@ -227,7 +230,7 @@ function eraseAlong(drag: Extract<Drag, { mode: "erase" }>, e: PointerEvent, p: 
 
 // A move or a resize as the pointer moves: nothing until it has gone a few pixels.
 function framesAlong(drag: Extract<Drag, { mode: "move" | "resize" }>, e: PointerEvent, p: Point, options: PointerOptions): void {
-  const { view, onBegin, onItems } = options;
+  const { view, onBegin, onItems, cast } = options;
   const dx = p.x - drag.p.x;
   const dy = p.y - drag.p.y;
   if (!drag.moved && Math.abs(dx) + Math.abs(dy) < 3 / view.zoom) return;
@@ -237,15 +240,15 @@ function framesAlong(drag: Extract<Drag, { mode: "move" | "resize" }>, e: Pointe
     onItems(Object.fromEntries(drag.from.map((f) => [f.id, { x: Math.round(f.x + dx), y: Math.round(f.y + dy) }])));
     return;
   }
-  onItems({ [drag.item.id]: resized(drag.item, dx, dy, e.shiftKey) });
+  onItems({ [drag.item.id]: resized(drag.item, dx, dy, e.shiftKey, cast) });
 }
 
 // A thing's size as its handle is dragged: a kind that keeps its shape does (shift: free), one
 // as tall as its content (kinds.tsx, `tall`) changes its width only and is as high as that takes.
-function resized(it: BoardItem, dx: number, dy: number, isFree: boolean): Partial<Frame> {
+function resized(it: BoardItem, dx: number, dy: number, isFree: boolean, cast: CastRead | null): Partial<Frame> {
   const kind = kindFor(it);
   const w = Math.round(Math.max(24, it.w + dx));
-  if (kind.tall) return { w, h: kind.tall({ ...it, w }) ?? it.h };
+  if (kind.tall) return { w, h: kind.tall({ ...it, w }, cast) ?? it.h };
   const h = kind.keepsShape && !isFree ? (w * it.h) / it.w : it.h + dy;
   return { w, h: Math.round(Math.max(24, h)) };
 }

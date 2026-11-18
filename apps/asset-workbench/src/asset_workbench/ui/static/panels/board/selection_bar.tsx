@@ -14,6 +14,8 @@ import { kindFor, nameOf, reading } from "./kinds.js";
 import type { KindContext } from "./kinds.js";
 import { becomes, makeItems } from "./board_menus.js";
 import { scopeOf } from "./making.js";
+import { useCast } from "./character.js";
+import type { CastRead } from "./cast.js";
 import { CatalogSave } from "./board_catalog_save.js";
 import { t, tn, tw } from "../../lib/i18n.js";
 
@@ -80,9 +82,9 @@ type SelectionBarProps = {
 };
 
 // What a kind's bar is handed (kinds.tsx KindContext) for the one thing selected.
-function contextOf(props: SelectionBarProps, it: BoardItem, fieldRef: FieldRef): KindContext {
+function contextOf(props: SelectionBarProps, it: BoardItem, fieldRef: FieldRef, cast: CastRead | null): KindContext {
   const { doc, onItem, onAction, boardColours } = props;
-  const makes = makeItems(scopeOf(doc.items, new Set([it.id]))).filter((entry) => entry !== "divider");
+  const makes = makeItems(scopeOf(doc.items, new Set([it.id])), cast).filter((entry) => entry !== "divider");
   const nameField = (
     <span class="bd-bar-field" ref={fieldRef}>
       <TextField bare ariaLabel={t("name")} value={ownName(it)} placeholder={tw(kindFor(it).namePlaceholder) || t("name it")}
@@ -93,7 +95,7 @@ function contextOf(props: SelectionBarProps, it: BoardItem, fieldRef: FieldRef):
     nameField, patch: (patch, opts) => onItem(it.id, patch, opts), edit: () => onAction("edit"), coloursFrom: () => onAction("colours"),
     draw: () => onAction("draw"), remove: () => onAction("remove"), boardColours: boardColours ? boardColours() : [],
     things: doc.items, put: props.onPut, makes, becomes: becomes(it, true), make: (id) => props.onMake(id, it.id), openCatalog: props.onCatalog ?? null,
-    count: (id) => membersOf(doc.items, id).length, pictures: reading(doc.items, "pictures"), colours: (picture) => coloursOf(pictureUrl(picture, 200)),
+    count: (id) => membersOf(doc.items, id).length, pictures: reading(doc.items, "pictures", cast), colours: (picture) => coloursOf(pictureUrl(picture, 200)),
   };
 }
 
@@ -102,6 +104,7 @@ function contextOf(props: SelectionBarProps, it: BoardItem, fieldRef: FieldRef):
 export function BoardSelectionBar(props: SelectionBarProps): JSX.Element | null {
   const { doc, selection, selEdge, focusTick, onEdge, onAction } = props;
   useKeymapVersion();
+  const cast = useCast();
   // Naming asked for (a new group, a new relation, a double-click on a name): its field takes the keys.
   const fieldRef = useRef<HTMLSpanElement | null>(null);
   useEffect(() => { if (focusTick > 0) fieldRef.current?.querySelector("input")?.focus(); }, [focusTick]);
@@ -113,7 +116,7 @@ export function BoardSelectionBar(props: SelectionBarProps): JSX.Element | null 
   const kind = kindFor(it);
   return (
     <div class="bd-bar" onPointerDown={keep}>
-      {kind.bar ? kind.bar(it, contextOf(props, it, fieldRef)) : <span class="hint">{tw(kind.label)}</span>}
+      {kind.bar ? kind.bar(it, contextOf(props, it, fieldRef, cast)) : <span class="hint">{tw(kind.label)}</span>}
     </div>
   );
 }

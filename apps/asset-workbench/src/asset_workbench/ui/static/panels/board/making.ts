@@ -9,6 +9,7 @@ import { titleOf } from "../../lib/markdown.js";
 import { membersOf, ownName } from "./model.js";
 import type { BoardDoc, BoardItem, NoteItem, PictureItem } from "./model.js";
 import { isContainer, kindFor, nameOf, reading } from "./kinds.js";
+import type { CastRead } from "./cast.js";
 import { tn } from "../../lib/i18n.js";
 
 export const MAX_PALETTE = 16;
@@ -49,9 +50,9 @@ export type Parts = {
 };
 
 // A colour's name, where a swatch gives it one: the writer reads "coat #c84b2c".
-function colourNamesOf(things: ReadonlyArray<BoardItem>): Record<string, string> {
+function colourNamesOf(things: ReadonlyArray<BoardItem>, cast: CastRead | null): Record<string, string> {
   const names: Record<string, string> = {};
-  for (const swatch of reading(things, "colours")) {
+  for (const swatch of reading(things, "colours", cast)) {
     swatch.colours.forEach((colour, i) => { if (swatch.names?.[i] && !names[colour]) names[colour] = swatch.names[i]; });
   }
   return names;
@@ -65,29 +66,29 @@ function relationsOf(doc: BoardDoc, ids: ReadonlySet<string>): string[] {
       + (e.note?.trim() ? `: ${e.note.trim().replace(/\s+/g, " ")}` : ""));
 }
 
-// The scope's parts the writer can read.
-export function partsOf(doc: BoardDoc, scope: Scope): Parts {
+// The scope's parts the writer can read; a character's card is read from the board's catalog `cast`.
+export function partsOf(doc: BoardDoc, scope: Scope, cast: CastRead | null): Parts {
   const things = scope.things;
   const ids = new Set(things.map((thing) => thing.id));
   return {
-    pictures: reading(things, "pictures"),
-    notes: reading(things, "notes").filter((note) => note.text.trim()),
-    colours: [...new Set(reading(things, "colours").flatMap((swatch) => swatch.colours))].slice(0, MAX_PALETTE),
-    colourNames: colourNamesOf(things),
+    pictures: reading(things, "pictures", cast),
+    notes: reading(things, "notes", cast).filter((note) => note.text.trim()),
+    colours: [...new Set(reading(things, "colours", cast).flatMap((swatch) => swatch.colours))].slice(0, MAX_PALETTE),
+    colourNames: colourNamesOf(things, cast),
     relations: relationsOf(doc, ids),
     // A group's make may also read the notes of no group: the board's loose thoughts about the game.
-    loose: scope.group ? reading(doc.items, "notes").filter((it) => !it.group && it.text.trim() && !ids.has(it.id)) : [],
+    loose: scope.group ? reading(doc.items, "notes", cast).filter((it) => !it.group && it.text.trim() && !ids.has(it.id)) : [],
   };
 }
 
 // The palette of a scope: its swatches' colours.
-export const paletteOf = (doc: BoardDoc, scope: Scope): string[] => partsOf(doc, scope).colours;
+export const paletteOf = (doc: BoardDoc, scope: Scope, cast: CastRead | null): string[] => partsOf(doc, scope, cast).colours;
 
 // A scope's swatches' colours as "save as palette…" keeps them: every one, each once, with the
 // name a swatch gave it.
-export function namedColoursOf(scope: Scope): { hex: string; name?: string }[] {
-  const names = colourNamesOf(scope.things);
-  const hexes = [...new Set(reading(scope.things, "colours").flatMap((swatch) => swatch.colours))];
+export function namedColoursOf(scope: Scope, cast: CastRead | null): { hex: string; name?: string }[] {
+  const names = colourNamesOf(scope.things, cast);
+  const hexes = [...new Set(reading(scope.things, "colours", cast).flatMap((swatch) => swatch.colours))];
   return hexes.map((hex) => (names[hex] ? { hex, name: names[hex] } : { hex }));
 }
 
@@ -124,11 +125,11 @@ export function chipName(it: BoardItem): string {
 }
 
 // "2 notes · a page · a picture · a swatch": what the things read are.
-export function readsSummary(things: ReadonlyArray<BoardItem>): string {
-  const notes = reading(things, "notes");
+export function readsSummary(things: ReadonlyArray<BoardItem>, cast: CastRead | null): string {
+  const notes = reading(things, "notes", cast);
   const pages = notes.filter((note) => note.page).length;
-  const pictures = reading(things, "pictures").length;
-  const swatches = reading(things, "colours").length;
+  const pictures = reading(things, "pictures", cast).length;
+  const swatches = reading(things, "colours", cast).length;
   return [
     notes.length - pages && tn(notes.length - pages, "{n} note", "{n} notes"),
     pages && tn(pages, "{n} page", "{n} pages"),

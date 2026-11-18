@@ -25,8 +25,12 @@ export type Character = Schema<"Character">;
 type AnimType = Schema<"AnimType">;
 type Link = Schema<"Link">;
 
-// The game's catalog, null until read; `reload` reads it again.
-export type Cast = { data: CatalogData | null; matrix: Coverage | null; reload: () => Promise<boolean> };
+// The game's catalog and its coverage as a board has read them, each null until read: what a
+// card's height and what make… reads of it are worked out from (kinds.tsx, `tall`, `readsAs`).
+export type CastRead = { data: CatalogData | null; matrix: Coverage | null };
+
+// The board's catalog; `reload` reads it again.
+export type Cast = CastRead & { reload: () => Promise<boolean> };
 
 // A card's measures, as style.css draws them (`.bd-char-*`): a new card's width; its head alone
 // (a 44 px portrait in 8 px of padding and a 1 px border); the 8 px between its parts; a reel
@@ -56,19 +60,16 @@ export const createCharacter = (at: Point, character: { id: string; name: string
   ref: character.id, name: character.name,
 });
 
-// The catalog and its coverage as the board shown has read them, for what is asked with no
-// component to ask from (readingsOf, heightOf: the kinds' registry). Module state on purpose:
-// useBoardCast sets it from its own read and lets go of it when that board closes.
-type CastRead = { data: CatalogData; matrix: Coverage };
-let known: CastRead | null = null;
-const characterOf = (ref: string): Character | undefined => known?.data.characters.find((one) => one.id === ref);
+const characterOf = (cast: CastRead | null, ref: string): Character | undefined =>
+  cast?.data?.characters.find((one) => one.id === ref);
 
-// How high a card is (kinds.tsx, `tall`): what its character has, at the card's width; its head
-// alone once the catalog no longer has the character; null before the catalog is read.
-export function heightOf(card: CharacterItem): number | null {
-  if (!known) return null;
-  const character = characterOf(card.ref);
-  return character ? cardHeight(character, reelOf(known.data, known.matrix, character), card.w) : HEAD_H;
+// How high a card is (kinds.tsx, `tall`): what its character has in the board's catalog `cast`,
+// at the card's width; its head alone once the catalog no longer has the character; null before
+// the catalog is read.
+export function heightOf(card: CharacterItem, cast: CastRead | null): number | null {
+  if (!cast?.data || !cast.matrix) return null;
+  const character = characterOf(cast, card.ref);
+  return character ? cardHeight(character, reelOf(cast.data, cast.matrix, character), card.w) : HEAD_H;
 }
 
 // The catalog read again when the window is shown again (a tie or a name changed in another
@@ -87,16 +88,11 @@ function useReadOnShow(isNeeded: boolean, reload: () => Promise<unknown>): void 
 // shown again, and when asked (the character dialog asks as it opens). `reload` answers whether
 // it was read.
 export function useBoardCast(isNeeded: boolean): Cast {
-  const [read, setRead] = useState<CastRead | null>(null);
+  const [read, setRead] = useState<{ data: CatalogData; matrix: Coverage } | null>(null);
   const reload = (): Promise<boolean> => api.catalog.withCoverage()
     .then((answer) => { setRead(answer); return true; })
     .catch(() => false); // unread, a card shows its last name and nothing is linked
   useEffect(() => { if (isNeeded) reload(); }, [isNeeded]);
-  // Before the board's own effects (its cards' heights) run on it; the board's to the last.
-  useEffect(() => {
-    known = read;
-    return () => { if (known === read) known = null; };
-  }, [read]);
   useReadOnShow(isNeeded, reload);
   return { data: read?.data ?? null, matrix: read?.matrix ?? null, reload };
 }
@@ -198,10 +194,10 @@ export async function laidOut(card: CharacterItem, refs: string[], items: Readon
 }
 
 // What make… reads of a card (kinds.tsx, `readsAs`): the character's portrait and references as
-// pictures, its name and description as a note. Nothing of a character the catalog no longer
-// has, or before the catalog is read.
-export function readingsOf(card: CharacterItem): BoardItem[] {
-  const character = characterOf(card.ref);
+// pictures, its name and description as a note, from the board's catalog `cast`. Nothing of a
+// character the catalog no longer has, or before the catalog is read.
+export function readingsOf(card: CharacterItem, cast: CastRead | null): BoardItem[] {
+  const character = characterOf(cast, card.ref);
   if (!character) return [];
   const frame = { x: card.x, y: card.y, w: card.w, h: card.h };
   const refs = [...new Set([character.portrait, ...drawnFrom(character.references)].filter(isKept).map((link) => link.ref))];

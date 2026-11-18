@@ -19,13 +19,15 @@
 //   draws       is drawn with the pen: a double-click, Enter or "draw into" picks the pen up to
 //               draw into it (a drawing, ink.tsx)
 //   keepsShape  a resize keeps its shape unless shift is held
-//   tall(item)  how high it is, when its height is its content's and not the person's (a
-//               character's card: what the catalog has of it); null while that is not known.
+//   tall(item, cast)  how high it is, when its height is its content's and not the person's (a
+//               character's card: what the board's catalog `cast` has of it); null while that is
+//               not known.
 //               Its `h` follows (board_state.ts) and its handle changes its width only
 //   reads       what make… reads of it: "pictures" (its `source`), "notes" (its `text`) or
 //               "colours" (its `colours`)
-//   readsAs(item)  the things make… reads in its place, each read by its own kind's `reads` (a
-//               character's card: its portrait and references as pictures, its words as a note)
+//   readsAs(item, cast)  the things make… reads in its place, each read by its own kind's `reads`
+//               (a character's card: its portrait and references as pictures, its words as a
+//               note, from the board's catalog `cast`)
 //   create(at, fields)  a new one: `at` the board point it goes at (a picture's centre; for a
 //                       container, the frame of what it is to hold)
 //   nameOf(item)        what it is called in a list, a relation or a [[link]]
@@ -61,7 +63,7 @@ import { BoardPictureDialog } from "./picture_dialog.js";
 import type { BoardPicture } from "./picture_dialog.js";
 import { SoundBar, SoundBody } from "./sound.js";
 import { createCharacter, heightOf, readingsOf } from "./cast.js";
-import type { Cast } from "./cast.js";
+import type { Cast, CastRead } from "./cast.js";
 import { CharacterBar, CharacterBody } from "./character.js";
 import { CharacterAddDialog } from "./character_pick.js";
 import { Ink } from "./ink.js";
@@ -134,8 +136,8 @@ export type Kind<I extends BoardItem = BoardItem> = {
   draws?: boolean;
   keepsShape?: boolean;
   reads?: Reads;
-  readsAs?(item: I): BoardItem[];
-  tall?(item: I): number | null;
+  readsAs?(item: I, cast: CastRead | null): BoardItem[];
+  tall?(item: I, cast: CastRead | null): number | null;
   plays?(item: I): boolean;
   nameOf(item: I): string;
   icon(item: I): ComponentType<IconProps>;
@@ -340,13 +342,13 @@ export const isContainer = (item: BoardItem | null | undefined): boolean => !!ki
 export const nameOf = (item: BoardItem | null | undefined): string => (item ? kindFor(item).nameOf(item) : "?");
 
 // What make… reads of each, by what it is: "pictures", "notes" or "colours". A kind that gives
-// readings of its own (`readsAs`) is read as those in its place.
-export function reading(items: ReadonlyArray<BoardItem>, what: "pictures"): PictureItem[];
-export function reading(items: ReadonlyArray<BoardItem>, what: "notes"): NoteItem[];
-export function reading(items: ReadonlyArray<BoardItem>, what: "colours"): SwatchItem[];
-export function reading(items: ReadonlyArray<BoardItem>, what: Reads): BoardItem[];
-export function reading(items: ReadonlyArray<BoardItem>, what: Reads): BoardItem[] {
-  const read = items.flatMap((it) => { const kind = kindFor(it); return kind.readsAs ? kind.readsAs(it) : [it]; });
+// readings of its own (`readsAs`) is read as those in its place, from the board's catalog `cast`.
+export function reading(items: ReadonlyArray<BoardItem>, what: "pictures", cast: CastRead | null): PictureItem[];
+export function reading(items: ReadonlyArray<BoardItem>, what: "notes", cast: CastRead | null): NoteItem[];
+export function reading(items: ReadonlyArray<BoardItem>, what: "colours", cast: CastRead | null): SwatchItem[];
+export function reading(items: ReadonlyArray<BoardItem>, what: Reads, cast: CastRead | null): BoardItem[];
+export function reading(items: ReadonlyArray<BoardItem>, what: Reads, cast: CastRead | null): BoardItem[] {
+  const read = items.flatMap((it) => { const kind = kindFor(it); return kind.readsAs ? kind.readsAs(it, cast) : [it]; });
   return read.filter((it) => kindFor(it).reads === what);
 }
 
