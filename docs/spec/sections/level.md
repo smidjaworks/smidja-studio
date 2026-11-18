@@ -104,14 +104,16 @@ catalog's Scene (sprites + sound cues, a sword swing); a level is never called a
   on the selected layer (on every layer when none is) and counted in the inspector. A tileset whose
   pixels cannot be read is painted without the check.
 - **Export level** (`panels/level/export.tsx`, a medium `Dialog` in the catalog game export's
-  layout): its head reads *export level to [engine]* with the engine a `SelectBox` (Godot, Tiled, JSON,
-  from `/levels/engines.json`; the level's remembered one) and a hint of what that engine is written
-  as; the game folder (`FolderField`; the level's own, else the catalog game export's; Godot's holds
+  layout): its head is the plain title *export level*; the side's first field, *engine*, is
+  `OptionCards`, a card per engine (Godot, Tiled, JSON, from `/levels/engines.json`; the level's
+  remembered one chosen) with a line on what it writes (dialog consistency canvas 2026-11-18, 4A,
+  as every export dialog chooses its engine or format); the game folder (`FolderField`; the level's own, else the catalog game export's; Godot's holds
   project.godot, the others take any folder), the file it makes (the scene, the map, the level file),
   the **live link** (`Switch`, shown once the folder is taken), and *what will be
   written*: a row per file (path, size, *new*, *update*, *unchanged*, *changed in Godot* / *changed
   since written*), that file first. Changed files are said so with a `Segmented` *keep Godot's* (*keep
-  the game's*) / *replace*; the foot names what the engine needs (Godot 4.3, Tiled 1.10); *not going*
+  the game's*) / *replace* captioned *files changed since the workbench wrote them*
+  (`ConflictChoice`, `shared/exportdialog.tsx`, the game export's too); the foot names what the engine needs (Godot 4.3, Tiled 1.10); *not going*
   lists what stays behind and why. *export N files* writes; *nothing to write* when all is unchanged.
   With the link on, every save writes the level, never over a file changed in Godot; a failed live
   write is a warning toast.

@@ -571,7 +571,8 @@ packed by `workbench_export.zip_files`), in one of the formats below, each a mod
 a tab's menu for that tab's board. It says what leaves before anything is written: the board's
 name and, for the board shown, how many things, groups, relations and pictures it holds
 (`leavesLine`, `board_model.ts`); of another tab's board the page knows only how many things.
-Under it the format is chosen in a radio list (the shared `OptionCards`), a row each with its
+Under it the format is chosen in a radio list (the shared `OptionCards`, captioned *format* as
+every export dialog's engine or format is), a row each with its
 name, what the file holds and its extension: *a board file* (`.smidjaboard`, chosen at first),
 *a board zip* (`.zip`), *markdown* (`.zip`). The footer has the file's name at its left
 (`exportFile`: the board's name with anything but letters, digits, `.`, `-` and `_` made `_`,

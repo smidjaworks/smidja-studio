@@ -12,13 +12,16 @@ import { bytesText } from "../../lib/format.js";
 import { pref } from "../../lib/prefs.js";
 import * as api from "../../lib/api.js";
 import { useAction } from "../../ui/action.js";
-import { Segmented, Switch } from "../../ui/toggles.js";
-import { SelectBox } from "../../ui/select.js";
+import { Switch } from "../../ui/toggles.js";
+import { OptionCards } from "../../ui/options.js";
+import type { OptionCard } from "../../ui/options.js";
+import { Captioned } from "../../ui/fields.js";
+import { normalize } from "../../ui/anchored_list.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { DialogError } from "../../ui/dialog_error.js";
 import { EmptyState, Loading } from "../../ui/empty.js";
 import { FolderField, useFolder } from "../../shared/folder_browser.js";
-import { conflictChoices } from "../../shared/exportdialog.js";
+import { ConflictChoice } from "../../shared/exportdialog.js";
 import { errorText, t, tn } from "../../lib/i18n.js";
 import { checkedOf } from "./model.js";
 import type { Level } from "./model.js";
@@ -84,12 +87,23 @@ function useExportPlan(areaId: string, folder: string, engine: Engine) {
   return { plan, problem };
 }
 
-type SideProps = { folder: ReturnType<typeof useFolder>; words: EngineWords; plan: Plan | null; problem: string; isLive: boolean; onLive: (isOn: boolean) => void };
+type EngineProps = { engine: Engine; choices: Choice[]; onEngine: (engine: Engine) => void };
 
-// The game's folder, the file the level becomes, and the live link.
-function ExportSide({ folder, words, plan, problem, isLive, onLive }: SideProps): JSX.Element {
+// The engine, a card each with a line on what it writes (dialog consistency canvas 2026-11-18, 4A).
+function EngineCards({ engine, choices, onEngine }: EngineProps): JSX.Element {
+  const cards = normalize(choices).map((choice): OptionCard => ({
+    id: choice.value, title: choice.label, body: choice.value in WORDS ? WORDS[choice.value as Engine].what : undefined,
+  }));
+  return <Captioned label={t("engine")}><OptionCards label={t("engine")} options={cards} value={engine} onChange={(id) => onEngine(id as Engine)} /></Captioned>;
+}
+
+type SideProps = EngineProps & { folder: ReturnType<typeof useFolder>; words: EngineWords; plan: Plan | null; problem: string; isLive: boolean; onLive: (isOn: boolean) => void };
+
+// The engine, the game's folder, the file the level becomes, and the live link.
+function ExportSide({ folder, words, plan, problem, isLive, onLive, ...engine }: SideProps): JSX.Element {
   return (
     <div class="game-side">
+      <EngineCards {...engine} />
       <FolderField folder={folder} label={t("game folder")} hint={words.folder} />
       {problem ? <p class="hint warn">{problem}</p> : plan && <p class="hint">{words.primary}: <span class="mono">{plan.scene}</span></p>}
       <span class="field-cap">{t("live link")}</span>
@@ -132,21 +146,12 @@ function ExportFiles({ plan, problem, words, conflicts, onConflicts, refused }: 
         : <FileTable plan={plan} words={words} />}
       {changed > 0 && <><p class="hint warn">{tn(changed, "{n} file changed since the workbench wrote it: writing replaces what was added there.",
           "{n} files changed since the workbench wrote them: writing replaces what was added there.")}</p>
-        <Segmented label={t("files changed since written")} value={conflicts} options={conflictChoices(words.keep)} onChange={onConflicts} /></>}
+        <ConflictChoice keep={words.keep} value={conflicts} onChange={onConflicts} /></>}
       {plan && plan.held.length > 0 && <div class="lv-held"><span class="field-cap">{t("not going")}</span>
         {plan.held.map((held, i) => <span key={i} class="hint"><b>{held.name}</b>: {held.why}</span>)}</div>}
       <DialogError error={refused} />
     </div>
   );
-}
-
-type HeadProps = { engine: Engine; choices: Choice[]; isBusy: boolean; onEngine: (engine: Engine) => void; onClose: () => void };
-
-// The dialog's head: "export level to [engine]" and what that engine is written as.
-function ExportHead({ engine, choices, isBusy, onEngine, onClose }: HeadProps): JSX.Element {
-  const title = <>{t("export level to")} <SelectBox label={t("engine")} className="lv-engine" value={engine} options={choices} disabled={isBusy}
-    onChange={(e) => onEngine(e.currentTarget.value as Engine)} /> <span class="hint">{WORDS[engine].what}</span></>;
-  return <DialogHeader onClose={onClose} title={title} />;
 }
 
 type LevelExportDialogProps = { areaId: string; level: Level; onExport: (state: ExportState) => void; onClose: () => void };
@@ -172,9 +177,9 @@ export function LevelExportDialog({ areaId, level, onExport, onClose }: LevelExp
   });
   return (
     <Dialog size="large" label={t("export level")} locked={isBusy} onClose={onClose} className="game-export">
-      <ExportHead engine={engine} choices={choices} isBusy={isBusy} onEngine={setEngine} onClose={onClose} />
+      <DialogHeader title={t("export level")} onClose={onClose} />
       <div class="dialog-body game-body">
-        <ExportSide folder={where} words={words} plan={plan} problem={problem} isLive={isLive} onLive={setLive} />
+        <ExportSide engine={engine} choices={choices} onEngine={setEngine} folder={where} words={words} plan={plan} problem={problem} isLive={isLive} onLive={setLive} />
         <ExportFiles plan={plan} problem={problem} words={words} conflicts={conflicts} onConflicts={setConflicts} refused={refused} />
       </div>
       <div class="dialog-footer">

@@ -13,7 +13,6 @@ export default {
   "live · {engine}": "živě · {engine}",
   // ---- the dialog -------------------------------------------------------------------
   "export level": "exportovat úroveň",
-  "export level to": "exportovat úroveň do",
   "engine": "engine",
   "a scene, TileSets and SpriteFrames in its project": "scéna, TileSety a SpriteFrames v jeho projektu",
   "a .tmx map, which most engines import": "mapa .tmx, kterou umí načíst většina enginů",
@@ -41,7 +40,6 @@ export default {
   "needs the game's folder": "chce složku hry",
   "reading the level…": "čtu úroveň…",
   "{n} files changed since the workbench wrote them: writing replaces what was added there.": { one: "{n} soubor se změnil od chvíle, kdy ho workbench zapsal: zápis nahradí, co se tam přidalo.", few: "{n} soubory se změnily od chvíle, kdy je workbench zapsal: zápis nahradí, co se tam přidalo.", other: "{n} souborů se změnilo od chvíle, kdy je workbench zapsal: zápis nahradí, co se tam přidalo." },
-  "files changed since written": "soubory změněné od zápisu",
   "keep Godot's": "ponechat z Godotu",
   "keep the game's": "ponechat ze hry",
   "replace": "nahradit",

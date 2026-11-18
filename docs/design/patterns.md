@@ -134,6 +134,12 @@ picks, save the sheet). Everything else is tonal or text.
   *close*. The foot holds words only: a tick, a choice or
   a field that changes what the yes does is the body's. `tests/ui/test_design_system.py` holds
   both, its `FOOT_CONTROLS_KEPT` the few feet not moved yet.
+- An export dialog (a level, game assets, the board, images, the gaps hand-off) chooses its
+  engine or format in the body, first, as `OptionCards` under a caption (*engine*, *format*,
+  *how to export*), each card with a line on what it writes; never a select in the header, and
+  the title stays plain (*export level*). Where it writes into a game's folder, a file changed
+  there since is asked under one caption, *files changed since the workbench wrote them*
+  (`ConflictChoice`, `shared/exportdialog.tsx`). Dialog consistency canvas 2026-11-18, 4A.
 - A frame set made under a name (build sprites, import frames, a mirrored copy, an edit's
   results) says what a taken name does with `IfTaken`: *add to it · replace it · new name*; the
   choice is the answer, never asked again (3A).

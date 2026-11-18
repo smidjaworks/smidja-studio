@@ -234,9 +234,10 @@ def test_the_hand_off_previews_the_markdown_and_downloads_it(workbench, page):
     expect(preview).to_contain_text("## Moss Imp (enemy, 2 directions)")
     expect(preview).to_contain_text("| attack | all 2 | missing | must |")
 
-    dialog.get_by_role("button", name="CSV").click()
+    formats = dialog.get_by_role("radiogroup", name="format")
+    formats.get_by_role("radio", name=re.compile("^CSV")).click()
     expect(preview).to_contain_text("kind,owner,detail,asset,direction,status,priority,notes")
-    dialog.get_by_role("button", name="Markdown").click()
+    formats.get_by_role("radio", name=re.compile("^Markdown")).click()
     with page.expect_download() as download:
         dialog.get_by_role("button", name="download .md").click()
     assert download.value.suggested_filename == "hand-off.md"

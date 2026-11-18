@@ -53,6 +53,15 @@ def test_the_export_menu_plans_the_sheets_holds_back_the_drifting_one_and_writes
     page.get_by_role("button", name="export").click()
     page.get_by_role("menuitem", name=re.compile("^game assets")).click()
     dialog = page.get_by_role("dialog", name="export game assets")
+    # The engine is a card each, with what it writes (dialog consistency canvas 2026-11-18, 4A).
+    engines = dialog.get_by_role("radiogroup", name="engine")
+    expect(engines.get_by_role("radio", name=re.compile("^Godot"))).to_contain_text(
+        "each sheet as a SpriteFrames resource"
+    )
+    expect(engines.get_by_role("radio", name=re.compile("^Godot"))).to_have_attribute(
+        "aria-checked", "true"
+    )
+    expect(engines.get_by_role("radio", name=re.compile("^plain"))).to_be_visible()
 
     rows = dialog.locator(".game-table tbody tr")
     expect(rows).to_have_count(2)
@@ -120,7 +129,7 @@ def test_a_sheet_changed_in_the_game_says_so_and_is_kept_unless_replace_is_chose
     expect(
         dialog.get_by_text(re.compile(r"0 new · 2 to update · 1 changed in the game"))
     ).to_be_visible()
-    choice = dialog.get_by_role("group", name="files changed in the game")
+    choice = dialog.get_by_role("group", name="files changed since the workbench wrote them")
     expect(choice.get_by_role("button", name="keep the game's")).to_have_attribute(
         "aria-pressed", "true"
     )
@@ -134,7 +143,7 @@ def test_a_sheet_changed_in_the_game_says_so_and_is_kept_unless_replace_is_chose
 
     page.get_by_role("button", name="export").click()
     page.get_by_role("menuitem", name=re.compile("^game assets")).click()
-    dialog.get_by_role("group", name="files changed in the game").get_by_role(
+    dialog.get_by_role("group", name="files changed since the workbench wrote them").get_by_role(
         "button", name="replace"
     ).click()
     with page.expect_response("**/catalog/export/game") as answer:

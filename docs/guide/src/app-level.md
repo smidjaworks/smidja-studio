@@ -34,6 +34,6 @@ How much memory the level's pictures take in the game, by kind, against a budget
 
 ## Export
 
-Pick the engine in the dialog's title: **Godot** writes a scene into your Godot project, **Tiled** a `.tmx` map (most engines import one), **JSON** the level itself for a game that reads it; Tiled and JSON take any folder. Every file is listed first. Files you changed since they were written are kept unless you choose to replace them. The level remembers its engine, and with the live link on, every save writes the level again.
+Pick the engine from the cards at the top of the dialog, each saying what it writes: **Godot** writes a scene into your Godot project, **Tiled** a `.tmx` map (most engines import one), **JSON** the level itself for a game that reads it; Tiled and JSON take any folder. Every file is listed first. Files you changed since they were written are kept unless you choose to replace them. The level remembers its engine, and with the live link on, every save writes the level again.
 
 **Ctrl+Z** / **Ctrl+Shift+Z** undo and redo up to 100 steps.
