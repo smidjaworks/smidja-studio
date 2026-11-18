@@ -255,6 +255,8 @@ ErrorCode:
     - busy
     - catalog.unreadable
     - upstream.comfy
+    - comfy.prompt_gone
+    - comfy.unreachable
     - upstream.llm
     - llm.no_model
     - llm.key_withheld

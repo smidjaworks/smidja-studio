@@ -636,6 +636,7 @@ export default {
   "rendering is paused": "vykreslování je pozastavené",
   "recipes are paused": "recepty jsou pozastavené",
   "ComfyUI stopped answering": "ComfyUI přestalo odpovídat",
+  "waits for ComfyUI": "čeká na ComfyUI",
   "the workbench restarted": "workbench se restartoval",
   "the line was paused": "fronta byla pozastavena",
   "{n} renders wait": { one: "čeká {n} render", few: "čekají {n} rendery", other: "čeká {n} renderů" },

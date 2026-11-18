@@ -121,11 +121,17 @@ function trackedRow(job: TrackedJob, state: JobState, leave: Leave, review: RunR
   // A describe or a split on the line stops at once; it has no image to pause after.
   const isRender = job.render && !isCalled(job.entry);
   const controls = isRender ? renderButtons(job, renders) : [{ label: t("stop"), isDisabled: job.cancelling, onClick: () => cancel(job.id) }];
+  const standing = standingWord(job);
   return rowOf({
-    key: job.id, group: isHere ? "here" : "running", tone: job.paused ? "held" : "running", title: job.paused ? `${job.label} · ${t("paused")}` : job.label, line: where, job,
+    key: job.id, group: isHere ? "here" : "running", tone: standing ? "held" : "running", title: standing ? `${job.label} · ${standing}` : job.label, line: where, job,
     clockMs: job.elapsed_ms, bar: job.total ? percentOf(job.done, job.total) : "moving", buttons: [...controls, ...viewIt],
   });
 }
+
+// Why a running job stands, in its one word (docs/design/foundations/voice.md): paused by you, or
+// waiting for ComfyUI to answer again; null while it goes.
+const standingWord = (job: TrackedJob): string | null =>
+  (job.paused ? t("paused") : job.isWaitingForComfy ? t("waits for ComfyUI") : null);
 
 // The tracked jobs that are no dialog's or task's own (`owned`: those have a row of their own).
 export function trackedRows(state: JobState, owned: ReadonlySet<string>, leave: Leave, review: RunReview): JobRow[] {

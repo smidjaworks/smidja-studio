@@ -135,7 +135,7 @@ class ScriptedClient(FakeComfyClient):
         super().__init__()
         self.fail = set(fail)
 
-    def await_prompt(self, prompt_id, on_progress=None, on_node=None):
+    def await_prompt(self, prompt_id, on_progress=None, on_node=None, on_reach=None):
         if on_node:
             on_node("3")
         if on_progress:
@@ -341,7 +341,7 @@ class StoppableClient(ScriptedClient):
         super().__init__()
         self.interrupt = set(interrupt)
 
-    def await_prompt(self, prompt_id, on_progress=None, on_node=None):
+    def await_prompt(self, prompt_id, on_progress=None, on_node=None, on_reach=None):
         if len(self.queued) in self.interrupt:
             from comfy_batch import Interrupted
 
@@ -492,7 +492,7 @@ def test_a_comfyui_that_stopped_answering_ends_the_batch_even_when_continuing(tm
     from comfy_batch import Unreachable
 
     class DiesOnTheSecond(ScriptedClient):
-        def await_prompt(self, prompt_id, on_progress=None, on_node=None):
+        def await_prompt(self, prompt_id, on_progress=None, on_node=None, on_reach=None):
             if len(self.queued) == 2:
                 raise Unreachable("ComfyUI stopped answering")
             return super().await_prompt(prompt_id)

@@ -25,12 +25,15 @@ from collections.abc import Callable
 DEFAULT_TIMEOUT_S = 300.0
 _POLL_INTERVAL_S = 0.5
 # While waiting: how long one websocket read blocks, how often ComfyUI is asked whether
-# the prompt is still queued, how long one such ask may take, and for how long ComfyUI
-# may fail to answer before it counts as gone.
+# the prompt is still queued, and how long one such ask may take.
 _RECV_S = 5.0
 _CHECK_EVERY_S = 5.0
 _ASK_TIMEOUT_S = 10.0
-_UNREACHABLE_AFTER_S = 15.0
+# For how long ComfyUI may fail to answer a wait before it counts as gone: long enough to ride
+# out a dropped network or a ComfyUI being restarted, short enough that a wait never hangs on a
+# ComfyUI that does not come back. Meanwhile the wait keeps asking (and says so, ``on_reach``);
+# once ComfyUI answers again the prompt is found by its id.
+_UNREACHABLE_AFTER_S = 600.0
 _LOCAL_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
 # WSAENOBUFS: Windows has no socket (or no ephemeral port) left to give.
 _NO_SOCKETS = 10055
@@ -39,6 +42,8 @@ _NO_SOCKETS = 10055
 ProgressFn = Callable[[int, int | None], None]
 # The id of the node ComfyUI has just started running.
 NodeFn = Callable[[str], None]
+# False when ComfyUI stops answering a wait, True when it answers again.
+ReachFn = Callable[[bool], None]
 
 
 class ComfyError(RuntimeError):
@@ -143,7 +148,12 @@ class ComfyClient:
         first so that a prompt another client is running is never interrupted by
         mistake: ``/interrupt`` alone stops whatever happens to be running.
         """
-        queue = json.loads(self._get("/queue"))
+        try:
+            queue = json.loads(self._get("/queue"))
+        except OSError as exc:
+            # Nothing to ask: a wait on it ends as stopped instead of waiting ComfyUI out.
+            self._stopped.add(prompt_id)
+            raise Unreachable(f"ComfyUI at {self.host} stopped answering: {_why(exc)}") from None
         # Each entry is [number, prompt_id, graph, ...].
         if any(len(row) > 1 and row[1] == prompt_id for row in queue.get("queue_running", [])):
             self._stopped.add(prompt_id)
@@ -162,6 +172,18 @@ class ComfyClient:
         """
         data = json.loads(self._ask(f"/history/{prompt_id}"))
         return data.get(prompt_id, {})
+
+    def has_prompt(self, prompt_id: str) -> bool:
+        """Whether ``prompt_id`` can still be waited on: queued, running, or finished with what
+        it made in ComfyUI's history. A caller that queued it before a restart of its own waits
+        on it again instead of queueing it twice; one that failed, was stopped or was forgotten
+        is not. ComfyUI not answering is :class:`Unreachable`."""
+        try:
+            return self._where(prompt_id) in ("done", "queued")
+        except Unreachable:
+            raise
+        except ComfyError:
+            return False
 
     def _ask(self, path: str) -> bytes:
         """A GET made while waiting: short, and any failure to answer is :class:`Unreachable`."""
@@ -281,131 +303,218 @@ class ComfyClient:
         prompt_id: str,
         on_progress: ProgressFn | None = None,
         on_node: NodeFn | None = None,
+        on_reach: ReachFn | None = None,
     ) -> dict:
         """Block until ``prompt_id`` finishes, then return its history entry.
 
         ``on_progress`` hears the sampler's step count and ``on_node`` the node
         that is running; both come from the websocket, so the polling fallback
-        reports neither.
+        reports neither. A dropped connection is not the end of the wait: ComfyUI is
+        asked again until it answers (for up to ``_UNREACHABLE_AFTER_S``, then
+        :class:`Unreachable`), and the prompt is then found by its id, its outputs
+        picked up if it finished meanwhile, :class:`Gone` if ComfyUI forgot it.
+        ``on_reach`` hears ComfyUI stop answering (False) and answer again (True).
         """
+        silence = _Silence(on_reach)
+        check = self._checker(prompt_id, silence)
+        while not self._await_once(prompt_id, check, on_progress, on_node):
+            pass
+        return self._finished(prompt_id, silence)
+
+    def _await_once(
+        self,
+        prompt_id: str,
+        check: Callable[[], str],
+        on_progress: ProgressFn | None,
+        on_node: NodeFn | None,
+    ) -> bool:
+        """One socket's worth of waiting: True once the prompt is done, False when the socket
+        went with ComfyUI and is to be opened again now that ComfyUI answers."""
         try:
-            self._await_ws(prompt_id, on_progress, on_node)
+            ws = self._open_socket()
+        except Exception:  # noqa: BLE001 - ComfyUI down, or a proxy that lets no socket through
+            return self._after_socket(prompt_id, check)
+        try:
+            self._await_ws(ws, prompt_id, check, on_progress, on_node)
+            return True
         except (ComfyError, TimeoutError):
             raise  # an answer about the prompt, not trouble with the socket
-        except Exception:  # noqa: BLE001 - any ws trouble means fall back to polling
-            self._await_poll(prompt_id)
-        return self._finished(prompt_id)
+        except Exception:  # noqa: BLE001 - the socket dropped
+            return self._after_socket(prompt_id, check)
+        finally:
+            ws.close()
 
-    def _finished(self, prompt_id: str) -> dict:
-        """The history entry of a prompt that is done, forgiving ComfyUI the same short
-        silence the wait does: one refused request must not lose a finished render."""
-        since = time.monotonic()
+    def _after_socket(self, prompt_id: str, check: Callable[[], str]) -> bool:
+        """The socket would not open, or dropped: wait for ComfyUI to answer. One that was silent
+        meanwhile is asked for a socket again (False); one that answered all along has a socket
+        that does not work (a proxy in the way), so the wait polls to the end."""
+        where, waited = self._await_answer(prompt_id, check)
+        if where == "done":
+            return True
+        if waited:
+            return False
+        self._await_poll(prompt_id, check)
+        return True
+
+    def _finished(self, prompt_id: str, silence: _Silence) -> dict:
+        """The history entry of a prompt that is done, forgiving ComfyUI the same silence the
+        wait does: a dropped connection must not lose a finished render."""
         while True:
             try:
-                return self.history(prompt_id)
-            except Unreachable:
-                if time.monotonic() - since >= _UNREACHABLE_AFTER_S:
-                    raise
+                entry = self.history(prompt_id)
+            except Unreachable as exc:
+                silence.missed(exc)
                 time.sleep(_POLL_INTERVAL_S)
+                continue
+            silence.heard()
+            return entry
 
-    def _checker(self, prompt_id: str) -> Callable[[], str]:
-        """:meth:`_where`, forgiving ComfyUI a short silence (a slow answer, a busy moment)
-        before giving up on it; answers ``"unknown"`` while it is forgiving."""
-        silent_since: list[float] = []
+    def _checker(self, prompt_id: str, silence: _Silence | None = None) -> Callable[[], str]:
+        """:meth:`_where`, forgiving ComfyUI its silence (a slow answer, a dropped connection, a
+        restart) for up to ``_UNREACHABLE_AFTER_S``; answers ``"unknown"`` while it forgives.
+        A prompt stopped while ComfyUI is silent is :class:`Interrupted` at once."""
+        heard = silence or _Silence(None)
 
         def check() -> str:
             try:
                 where = self._where(prompt_id)
-            except Unreachable:
-                silent_since[:] = silent_since or [time.monotonic()]
-                if time.monotonic() - silent_since[0] >= _UNREACHABLE_AFTER_S:
-                    raise
+            except Unreachable as exc:
+                if prompt_id in self._stopped:
+                    raise Interrupted(f"{prompt_id} was stopped") from None
+                heard.missed(exc)
                 return "unknown"
-            silent_since.clear()
+            except ComfyError:
+                heard.heard()  # it answered: with how the prompt ended
+                raise
+            heard.heard()
             return where
 
         return check
 
-    def _await_ws(
-        self, prompt_id: str, on_progress: ProgressFn | None, on_node: NodeFn | None = None
-    ) -> None:
+    def _await_answer(self, prompt_id: str, check: Callable[[], str]) -> tuple[str, bool]:
+        """Ask until ComfyUI says where the prompt is: ``(where, waited)``, ``waited`` True when
+        it was silent first. Raises what the check raises (silent too long, gone, stopped)."""
+        waited = False
+        while True:
+            if prompt_id in self._stopped:
+                raise Interrupted(f"{prompt_id} was stopped")
+            where = check()
+            if where != "unknown":
+                return where, waited
+            waited = True
+            time.sleep(_POLL_INTERVAL_S)
+
+    def _open_socket(self):
         import websocket  # imported here so tests need no ws
 
-        read_timeout = getattr(websocket, "WebSocketTimeoutException", TimeoutError)
         scheme = "wss" if self.host.startswith("https") else "ws"
         base = self.host.split("://", 1)[1]
-        ws = websocket.create_connection(
+        return websocket.create_connection(
             f"{scheme}://{base}/ws?clientId={self.client_id}", timeout=_RECV_S
         )
-        check = self._checker(prompt_id)
+
+    def _await_ws(
+        self,
+        ws,
+        prompt_id: str,
+        check: Callable[[], str],
+        on_progress: ProgressFn | None,
+        on_node: NodeFn | None = None,
+    ) -> None:
+        import websocket
+
+        read_timeout = getattr(websocket, "WebSocketTimeoutException", TimeoutError)
         # No message names a prompt removed from ComfyUI's queue, and a ComfyUI hung with
         # the socket open says nothing at all; so every few seconds it is asked.
         lively = checked = time.monotonic()
-        try:
-            # The socket opens after the prompt is queued, so a quick or cached
-            # job can finish first and its "done" message never reaches us.
-            if check() == "done":
-                return
-            while True:
-                now = time.monotonic()
-                if now - checked >= _CHECK_EVERY_S:
-                    checked = now
-                    where = check()
-                    if where == "done":
-                        return
-                    if where == "queued":
-                        lively = now
-                if now - lively >= self.timeout:
-                    raise TimeoutError(f"no sign of {prompt_id} for {self.timeout:.0f} s")
-                try:
-                    message = ws.recv()
-                except read_timeout:
-                    continue
-                if isinstance(message, bytes):
-                    continue  # binary preview frame
-                event = json.loads(message)
-                kind, data = event.get("type"), event.get("data", {})
-                # Progress for other clients' jobs shares this socket's feed.
-                mine = data.get("prompt_id") in (None, prompt_id)
-                if data.get("prompt_id") == prompt_id:
-                    lively = time.monotonic()
-                if kind == "progress" and on_progress is not None and mine:
-                    on_progress(data.get("value", 0), data.get("max"))
-                elif (
-                    kind == "executing"
-                    and on_node is not None
-                    and data.get("node") is not None
-                    and mine
-                ):
-                    on_node(str(data["node"]))
-                elif kind == "execution_interrupted" and data.get("prompt_id") == prompt_id:
-                    raise Interrupted(f"{prompt_id} was stopped")
-                elif kind == "execution_error" and data.get("prompt_id") == prompt_id:
-                    raise ComfyError(f"generation failed: {data.get('exception_message')}")
-                elif (
-                    kind == "executing"
-                    and data.get("node") is None
-                    and data.get("prompt_id") == prompt_id
-                ):
+        # The socket opens after the prompt is queued, so a quick or cached
+        # job can finish first and its "done" message never reaches us.
+        if check() == "done":
+            return
+        while True:
+            now = time.monotonic()
+            if now - checked >= _CHECK_EVERY_S:
+                checked = now
+                where = check()
+                if where == "done":
                     return
-        finally:
-            ws.close()
+                # Still queued, or ComfyUI silent: its silence has a limit of its own.
+                lively = now
+            if now - lively >= self.timeout:
+                raise TimeoutError(f"no sign of {prompt_id} for {self.timeout:.0f} s")
+            try:
+                message = ws.recv()
+            except read_timeout:
+                continue
+            if isinstance(message, bytes):
+                continue  # binary preview frame
+            event = json.loads(message)
+            if self._heard(event, prompt_id, on_progress, on_node):
+                return
+            if event.get("data", {}).get("prompt_id") == prompt_id:
+                lively = time.monotonic()
 
-    def _await_poll(self, prompt_id: str) -> None:
-        check = self._checker(prompt_id)
+    @staticmethod
+    def _heard(
+        event: dict, prompt_id: str, on_progress: ProgressFn | None, on_node: NodeFn | None
+    ) -> bool:
+        """One message on the socket, passed on: True when it says the prompt is done."""
+        kind, data = event.get("type"), event.get("data", {})
+        ours = data.get("prompt_id") == prompt_id
+        # Progress for other clients' jobs shares this socket's feed.
+        mine = ours or data.get("prompt_id") is None
+        if kind == "progress" and on_progress is not None and mine:
+            on_progress(data.get("value", 0), data.get("max"))
+        elif kind == "executing" and on_node is not None and data.get("node") is not None and mine:
+            on_node(str(data["node"]))
+        elif kind == "execution_interrupted" and ours:
+            raise Interrupted(f"{prompt_id} was stopped")
+        elif kind == "execution_error" and ours:
+            raise ComfyError(f"generation failed: {data.get('exception_message')}")
+        return kind == "executing" and data.get("node") is None and ours
+
+    def _await_poll(self, prompt_id: str, check: Callable[[], str] | None = None) -> None:
+        asked = check or self._checker(prompt_id)
         lively = time.monotonic()
         while time.monotonic() - lively < self.timeout:
             # A prompt taken off the queue never reaches /history, and an interrupted one
             # is reported there as an error; either way it was us who stopped it.
             if prompt_id in self._stopped:
                 raise Interrupted(f"{prompt_id} was stopped")
-            where = check()
+            where = asked()
             if where == "done":
                 return
-            if where == "queued":
+            if where in ("queued", "unknown"):
+                # A silent ComfyUI is given its own limit by the check, not the timeout.
                 lively = time.monotonic()
             time.sleep(_POLL_INTERVAL_S)
         raise TimeoutError(f"no sign of {prompt_id} for {self.timeout:.0f} s")
+
+
+class _Silence:
+    """How long ComfyUI has failed to answer one wait, told to ``on_reach`` as the silence starts
+    and as it ends. :meth:`missed` raises what ComfyUI failed with once it is silent too long."""
+
+    def __init__(self, on_reach: ReachFn | None) -> None:
+        self._on_reach = on_reach
+        self._since: float | None = None
+
+    def missed(self, exc: Unreachable) -> None:
+        now = time.monotonic()
+        if self._since is None:
+            self._since = now
+            self._tell(False)
+        if now - self._since >= _UNREACHABLE_AFTER_S:
+            raise exc
+
+    def heard(self) -> None:
+        if self._since is not None:
+            self._since = None
+            self._tell(True)
+
+    def _tell(self, reachable: bool) -> None:
+        if self._on_reach is not None:
+            self._on_reach(reachable)
 
 
 class _ClientClosesConnection(http.client.HTTPConnection):

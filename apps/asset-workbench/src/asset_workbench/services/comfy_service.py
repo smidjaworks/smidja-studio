@@ -17,7 +17,7 @@ import threading
 import time
 from collections.abc import Callable
 from pathlib import Path
-from typing import Protocol, cast
+from typing import Protocol, TypedDict, cast
 
 from sprite_workbench.web.errors import Exists, Gone, Invalid, error_body
 from workbench_audit import audited_calls
@@ -65,6 +65,35 @@ COMFY_AUDITED = {
     "interrupt": {"target": lambda prompt_id, *_, **__: prompt_id, "outcome": lambda where: where},
     "upload_image": {"target": lambda data, filename, *_, **__: f"{filename} · {len(data)} bytes"},
 }
+
+
+class Failure(TypedDict):
+    """The API's Error object (``docs/spec/errors.md``), kept on a job that failed."""
+
+    code: str
+    message: str
+    params: dict[str, object]
+    errors: list[dict[str, object]]
+
+
+def comfy_failure(exc: BaseException) -> Failure | None:
+    """How a job that waited on ComfyUI failed, as an Error object the page says in its own
+    words: ComfyUI forgot the prompt (``comfy.prompt_gone``: it restarted while the job waited,
+    or the prompt was taken off its queue there), or it stopped answering and did not come back
+    (``comfy.unreachable``). None for any other failure, which is said in its own words."""
+    import comfy_batch
+
+    if isinstance(exc, comfy_batch.Gone):
+        body = error_body(
+            "comfy.prompt_gone",
+            "ComfyUI no longer knows this render: it restarted, or the render was taken off its "
+            "queue there",
+        )
+    elif isinstance(exc, comfy_batch.Unreachable):
+        body = error_body("comfy.unreachable", "ComfyUI stopped answering and did not come back")
+    else:
+        return None
+    return cast("Failure", body)
 
 
 def _default_factory(settings: dict):

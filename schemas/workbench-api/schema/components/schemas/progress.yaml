@@ -50,6 +50,13 @@ Job:
       description: The prompts (by `prompt_index`) of which nothing more is rendered.
       items:
         type: integer
+    waiting_for_comfy:
+      type: boolean
+      description: >
+        ComfyUI stopped answering while the job waits on it (a dropped connection, ComfyUI
+        restarting). The job is not over: it goes on when ComfyUI answers again, finding its
+        image by ComfyUI's prompt id, and fails (`comfy.unreachable`) only once ComfyUI has been
+        silent for 10 minutes.
   required:
     - label
     - phase
@@ -63,6 +70,7 @@ Job:
     - aborted
     - held
     - stopped_prompts
+    - waiting_for_comfy
 
 JobItem:
   type: object
@@ -109,6 +117,16 @@ JobItem:
     from_id:
       type: [string, 'null']
       description: The render this one is more of ("more like this").
+    prompt_id:
+      type: [string, 'null']
+      description: The ComfyUI prompt this image was queued as, once ComfyUI has it.
+    failure:
+      description: >
+        Why this image failed, when it is said in the page's own words: `comfy.prompt_gone`
+        (ComfyUI forgot it while the render waited on it) or `comfy.unreachable`.
+      oneOf:
+        - type: 'null'
+        - $ref: './common.yaml#/Error'
     frame:
       type: integer
       minimum: 0

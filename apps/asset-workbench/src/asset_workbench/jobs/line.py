@@ -38,7 +38,7 @@ import copy
 import logging
 import threading
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from contextlib import AbstractContextManager as ContextManager
 from contextlib import nullcontext
 from pathlib import Path
@@ -164,6 +164,11 @@ class Line:
 
     def holds_line(self, error: BaseException) -> str | None:
         """A pause reason when a job's failure means the jobs behind it would fail the same way."""
+        return None
+
+    def failure_of(self, error: BaseException) -> Mapping[str, object] | None:
+        """Why a job failed, as an Error object the page says in its own words (kept as the
+        entry's ``failure``, beside ``error``'s text); None (the default) leaves the text alone."""
         return None
 
     def keeps_job(self, entry: dict, error: BaseException) -> str | None:
@@ -560,6 +565,9 @@ class Line:
             else:
                 self._errors[entry_id] = error
                 self._end(entry, "failed", error=str(error))
+                failure = self.failure_of(error)
+                if failure is not None:
+                    entry["failure"] = dict(failure)
                 reason = self.holds_line(error)
                 if reason is not None and self._next() is not None:
                     self.paused, self.reason = True, reason
@@ -604,7 +612,10 @@ class Line:
                 if plan is not None:
                     entry["plan"] = plan
                 if items is not None:
-                    shape = [(i.get("status"), i.get("image_id")) for i in items]
+                    # A prompt id is kept as soon as ComfyUI gives it: what a resume waits on.
+                    shape = [
+                        (i.get("status"), i.get("image_id"), i.get("prompt_id")) for i in items
+                    ]
                     if shape == last[0] and plan is None:
                         return  # a step inside an item: nothing a resume needs
                     last[0] = shape

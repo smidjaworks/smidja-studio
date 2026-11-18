@@ -11,6 +11,8 @@ export default {
   "bad_request": null,
   "busy": "už se renderuje; počkej, až to doběhne",
   "catalog.unreadable": null,
+  "comfy.prompt_gone": "ComfyUI už tenhle render nezná: restartovalo se, nebo byl render odebrán z jeho fronty",
+  "comfy.unreachable": "ComfyUI přestalo odpovídat a už se neozvalo",
   "conflict": null,
   "conflict.exists": null,
   "conflict.no_sheet": null,

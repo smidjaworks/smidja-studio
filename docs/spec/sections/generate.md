@@ -212,14 +212,26 @@ per setup, shown on every generate step.
   on its tab; it counts as the tab's (a tab with one cannot be closed, as the server refuses).
   A render that made nothing (stopped before its first image) leaves no row in the activity log.
   A request that cannot run is refused when asked (`RenderJobs.validate`), not in the line.
-- **ComfyUI going away** mid-render ends the wait in seconds, not at a timeout (comfy-batch's
-  client asks where the prompt is every few seconds): cancelled in ComfyUI's own UI, the image
-  is *aborted*; removed from its queue or forgotten by a restart, the image *failed*; ComfyUI
-  not answering for 15 s (`Unreachable`), the render *failed* and, with renders waiting behind
-  it, the line pauses (`reason: comfy`) under the stepper note *ComfyUI stopped answering*, to
-  resume once it is back or clear. A finished render's history is asked for with the same 15 s
-  of patience. Windows out of sockets (WinError 10055) is `Unreachable` too, and its message
-  says the machine ran out of sockets, not that ComfyUI is down.
+- **ComfyUI going away** mid-render: comfy-batch's client asks where the prompt is every few
+  seconds, so the wait never outlives the prompt. Cancelled in ComfyUI's own UI, the image is
+  *aborted*; removed from its queue, the image *failed*. A **dropped connection** (the network
+  went, ComfyUI is being restarted) is waited out: the render stands, *waits for ComfyUI* (its
+  progress job's `waiting_for_comfy`, the jobs bar row in the held colour and the stage strip's
+  detail), the client keeps asking and opens a new websocket once ComfyUI answers, and finds the
+  image by ComfyUI's prompt id: picked up if it finished meanwhile, *failed* with
+  `comfy.prompt_gone` if ComfyUI forgot it (a restart; the render goes on with its next image,
+  and a render that had made nothing yet fails whole, its entry's `failure` the code). ComfyUI
+  silent for 10 minutes (`Unreachable`) fails the render with `comfy.unreachable` and, with
+  renders waiting behind it, pauses the line (`reason: comfy`) under the stepper note *ComfyUI
+  stopped answering*, to resume once it is back or clear: a render never stays running for
+  good. *Stop now* while ComfyUI is silent stops the render at once. A finished render's history
+  is asked for with the same patience. Windows out of sockets (WinError 10055) is `Unreachable`
+  too, and its message says the machine ran out of sockets, not that ComfyUI is down.
+- **Each image's ComfyUI prompt id** is kept in the line's file as soon as ComfyUI gives it
+  (`items[].prompt_id`). A render a restart of the workbench cut off, resumed, waits on that
+  prompt again while ComfyUI still has it (queued, running, or done with what it made:
+  `ComfyClient.has_prompt`) instead of rendering the image a second time; one ComfyUI no
+  longer has is queued anew. An `edit` resumed renders its images again.
 - Renders are held in `images.json`; the last recipe in `recipe.json`; the files under
   `<project>/renders/`. Each image has an id, seed, params and marks (star, tags).
 - Progress is watched through the progress board (`GET /progress/{id}`, `X-Progress-Id`). Every

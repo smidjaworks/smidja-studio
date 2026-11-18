@@ -5,7 +5,7 @@
 
 import { useCallback, useEffect } from "../vendor/hooks.module.js";
 import * as api from "../lib/api.js";
-import { t } from "../lib/i18n.js";
+import { errorText, t } from "../lib/i18n.js";
 import { ENDED, answerOf, cancelled, jobsAfterLine, toAdopt } from "./progress_model.js";
 import type { RenderEntry, RenderLine, TrackedJob } from "./progress_model.js";
 import type { JobStore, LineStore } from "./progress_store.js";
@@ -21,8 +21,10 @@ function settleRender(store: JobStore, lineStore: LineStore, job: TrackedJob, en
   const wait = lineStore.takePending(job.id);
   lineStore.ended.current.add(job.id);
   if (entry.state === "failed") {
-    const error = new Error(entry.error || t("the render failed"));
-    store.finish(job.id, job.stage, t("Render failed: {why}", { why: entry.error || t("unknown error") }));
+    // ComfyUI forgot the render, or never came back: said in the page's words (`failure`).
+    const why = entry.failure ? errorText(entry.failure) : entry.error;
+    const error = new Error(why || t("the render failed"));
+    store.finish(job.id, job.stage, t("Render failed: {why}", { why: why || t("unknown error") }));
     if (wait) wait.reject(error);
     return;
   }

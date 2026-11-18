@@ -183,3 +183,119 @@ def test_a_socket_that_closes_falls_back_to_polling_and_finds_comfyui_gone(monke
 
     with pytest.raises(Unreachable):
         client.await_prompt("job-1")
+
+
+class _Closed(Exception):
+    pass
+
+
+def _sockets(monkeypatch, *scripts):
+    """One websocket per script, handed out as the client opens them: a script is the messages
+    it hands out, then ``"drop"`` (the connection is lost) or nothing (it only times out)."""
+    opened: list[int] = []
+    left = [list(script) for script in scripts]
+
+    class ReadTimeout(Exception):
+        pass
+
+    class Socket:
+        def __init__(self, script):
+            self.script = script
+
+        def recv(self):
+            if not self.script:
+                raise ReadTimeout()
+            message = self.script.pop(0)
+            if message == "drop":
+                raise _Closed("Connection to remote host was lost.")
+            return json.dumps(message)
+
+        def close(self):
+            pass
+
+    def create_connection(*_args, **_kwargs):
+        opened.append(1)
+        return Socket(left.pop(0) if left else [])
+
+    monkeypatch.setitem(
+        sys.modules,
+        "websocket",
+        types.SimpleNamespace(
+            create_connection=create_connection, WebSocketTimeoutException=ReadTimeout
+        ),
+    )
+    monkeypatch.setattr(client_module, "_CHECK_EVERY_S", 60.0)
+    monkeypatch.setattr(client_module, "_UNREACHABLE_AFTER_S", 60.0)
+    return opened
+
+
+FINISHED = {"type": "executing", "data": {"node": None, "prompt_id": "job-1"}}
+
+
+def test_a_dropped_connection_is_waited_out_and_a_prompt_that_finished_meanwhile_picked_up(
+    monkeypatch,
+):
+    _sockets(monkeypatch, ["drop"])
+    # Queued as the socket opens; then ComfyUI is gone for a while, and back with it done.
+    client = _comfy(monkeypatch, QUEUED, QUEUED, DOWN, DOWN, DONE)
+    heard: list[bool] = []
+
+    entry = client.await_prompt("job-1", on_reach=heard.append)
+
+    assert entry["outputs"] == {"9": {}}
+    assert heard == [False, True]
+
+
+def test_the_socket_is_opened_again_when_comfyui_answers_again(monkeypatch):
+    opened = _sockets(monkeypatch, ["drop"], [FINISHED])
+    client = _comfy(monkeypatch, QUEUED, QUEUED, DOWN, QUEUED, QUEUED, QUEUED, QUEUED, DONE)
+    entry = client.await_prompt("job-1")
+
+    assert entry["outputs"] == {"9": {}}
+    assert len(opened) == 2
+
+
+def test_a_prompt_comfyui_forgot_while_it_was_away_is_gone(monkeypatch):
+    _sockets(monkeypatch, ["drop"])
+    # Back after a restart: in neither its history nor its queue.
+    client = _comfy(monkeypatch, QUEUED, QUEUED, DOWN, NOWHERE)
+    heard: list[bool] = []
+
+    with pytest.raises(Gone, match="ComfyUI restarted"):
+        client.await_prompt("job-1", on_reach=heard.append)
+    assert heard == [False, True]
+
+
+def test_a_comfyui_that_does_not_come_back_ends_the_wait_unreachable(monkeypatch):
+    _sockets(monkeypatch, ["drop"])
+    monkeypatch.setattr(client_module, "_UNREACHABLE_AFTER_S", 0.0)
+    client = _comfy(monkeypatch, QUEUED, QUEUED, DOWN)
+    heard: list[bool] = []
+
+    with pytest.raises(Unreachable):
+        client.await_prompt("job-1", on_reach=heard.append)
+    assert heard == [False]
+
+
+@pytest.mark.parametrize(
+    ("answers", "has"),
+    [((QUEUED,), True), ((DONE,), True), ((NOWHERE,), False)],
+    ids=["queued", "done", "forgotten"],
+)
+def test_has_prompt_says_whether_a_prompt_can_be_waited_on_again(monkeypatch, answers, has):
+    client = _comfy(monkeypatch, *answers)
+
+    assert client.has_prompt("job-1") is has
+
+
+def test_a_prompt_stopped_while_comfyui_is_away_ends_stopped(monkeypatch):
+    _sockets(monkeypatch, ["drop"])
+    client = _comfy(monkeypatch, QUEUED, QUEUED, DOWN)
+
+    def stop_while_away(reachable: bool) -> None:
+        if not reachable:
+            with pytest.raises(Unreachable):
+                client.interrupt("job-1")
+
+    with pytest.raises(Interrupted):
+        client.await_prompt("job-1", on_reach=stop_while_away)

@@ -199,7 +199,7 @@ dry_run=True)` plans the batch without one.
 
 To watch a batch, pass `on_event`: it hears each generation queue, reach ComfyUI
 (`submitted`), start a node (`class_type` of the node ComfyUI is running), advance a
-sampler step, finish (with the files it saved), fail, or be `aborted` or `skipped`,
+sampler step, lose ComfyUI and find it again (`reach`), finish (with the files it saved), fail, or be `aborted` or `skipped`,
 each tagged with its prompt and image index.
 `continue_on_error=True` records a failed generation under `failures` and carries
 on instead of losing the images after it (a failure before anything has succeeded
@@ -229,15 +229,23 @@ While it waits on a prompt, the client asks ComfyUI every few seconds where that
 | stopped by `interrupt`, or cancelled in ComfyUI's UI | `Interrupted` (an `aborted` event)  |
 | failed in ComfyUI                                    | `ComfyError("generation failed …")` |
 | removed from ComfyUI's queue, or ComfyUI restarted   | `Gone`                              |
-| ComfyUI did not answer for 15 s (crashed, closed)    | `Unreachable`                       |
+| ComfyUI did not answer for 10 min (crashed, closed)  | `Unreachable`                       |
 | no sign of the prompt for the client's `timeout`     | `TimeoutError`                      |
 
 All but the last are `ComfyError`s. The `timeout` counts time without a sign of the prompt
 (a message about it, or its place in the queue), so a long job still running is not cut
 off. `run_batch` records a `Gone` as one failed generation, like any other, but re-raises
 `Unreachable` even with `continue_on_error`: every generation after it would fail the same way.
-Once the prompt is done, its history entry is asked for with the same 15 s of patience, so one
-refused request does not lose a finished render. When Windows has no socket left to give
+A dropped connection is not the end of a wait: while ComfyUI does not answer (a network that
+went, a ComfyUI being restarted), the client keeps asking, for up to 10 minutes, and opens a new
+websocket once it answers again. The prompt is then found by its id: picked up if it finished
+meanwhile, `Gone` if ComfyUI forgot it (a restart), `Interrupted` if it was stopped meanwhile
+(`interrupt` on a ComfyUI that does not answer marks it stopped and raises `Unreachable`).
+`await_prompt(..., on_reach=...)` hears ComfyUI stop answering (`False`) and answer again (`True`);
+`run_batch` passes it on as a `reach` event (`reachable`). Once the prompt is done, its history
+entry is asked for with the same patience, so a dropped connection does not lose a finished render.
+`client.has_prompt(prompt_id)` says whether a prompt can still be waited on (queued, running, or
+finished with outputs), for a caller that queued it before a restart of its own. When Windows has no socket left to give
 (WinError 10055), the error says that instead of *No buffer space available*.
 
 `client.system_stats(timeout=3)` asks ComfyUI's `/system_stats` (its version and
