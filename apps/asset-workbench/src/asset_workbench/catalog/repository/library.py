@@ -10,7 +10,7 @@ Every reader that does not say otherwise reads the kept rows alone, so what knew
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from datetime import UTC, date, datetime, time, timedelta
 
 from sqlalchemy import and_, exists, func, not_, or_
@@ -28,7 +28,9 @@ from .tags import Owner, Source, TagRepository, TagWrite
 # The entry's fields that have a column of their own; everything else is kept in ``extra``.
 COLUMNS = ("kind", "prompt", "label", "project", "created", "render_id")
 # What is not kept in ``extra``.
-_OWN = ("id", "file", "starred", "tags", "state", *COLUMNS)
+# ``tag_source`` says where an entry's tags came from when it is not one typing them (a sheet's
+# are its frames', ``app``); none: by the word, ``tags.word_source``.
+_OWN = ("id", "file", "starred", "tags", "tag_source", "state", *COLUMNS)
 # The review states are ``library_query.STATES``; the library is the kept ones.
 KEPT = "kept"
 
@@ -86,6 +88,14 @@ def _as_dict(row: LibraryEntry, tags: list[str]) -> dict:
         if value is not None:
             entry[name] = value
     return {**entry, **row.extra, "starred": row.starred, "tags": tags, "state": row.state}
+
+
+_SOURCES: dict[str, Source] = {"hand": "hand", "rule": "rule", "app": "app"}
+
+
+def _source(entry: Mapping[str, object]) -> Source | None:
+    """Where an entry's tags came from, as its ``tag_source`` says; None (by the word) else."""
+    return _SOURCES.get(str(entry.get("tag_source")))
 
 
 def _local_day_stamps(first: str, last: str) -> tuple[str, str]:
@@ -496,7 +506,9 @@ class LibraryRepository:
         row.extra = {k: v for k, v in entry.items() if k not in _OWN}
         row.starred = row.starred or bool(entry.get("starred", False))
         self.session.add(row)
-        self.tags.add_tags(Owner("library", row.id), entry.get("tags"), None, strict=False)
+        self.tags.add_tags(
+            Owner("library", row.id), entry.get("tags"), _source(entry), strict=False
+        )
 
     def _insert(self, entry: dict, position: int) -> None:
         self.session.add(
@@ -511,7 +523,9 @@ class LibraryRepository:
             )
         )
         self.session.flush()
-        self.tags.set_tags(Owner("library", entry["id"]), entry.get("tags"), None, strict=False)
+        self.tags.set_tags(
+            Owner("library", entry["id"]), entry.get("tags"), _source(entry), strict=False
+        )
 
     def mirror(self, entry_id: str, entry: dict) -> None:
         """Bring a row that mirrors a render (to review or dropped) up to what the render says

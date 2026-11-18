@@ -20,7 +20,7 @@ from comfy_batch import media_of
 from . import clock
 from . import media as media_kinds
 from .catalog.repository import LibraryRepository, Owner
-from .marks import marks_of
+from .marks import MAX_TAGS, marks_of
 from .services.file_facts import file_facts
 
 
@@ -136,6 +136,7 @@ def make_build_entry(
     manifest: dict,
     file: Path,
     *,
+    tags: list[str],
     project_label: str,
     provenance: dict,
 ) -> dict:
@@ -144,8 +145,8 @@ def make_build_entry(
     Everything comes from the manifest the save returned or the file it wrote.
     `provenance` says how it was made: the frame set, the renders its frames
     were copied from, and the steps in between, so the library can lead back.
-    Tags are those the frames carried, so a set tagged in the gallery is still
-    found once it has been packed.
+    ``tags`` are its frames' (``frame_tags``), so a set tagged in the gallery is
+    still found once it has been packed; they are the app's (``tag_source``).
     """
     file = Path(file).resolve()
     if stage == "pack":
@@ -162,7 +163,6 @@ def make_build_entry(
         count = animation["frames"]
         extra = {"format": animation["format"]}
     frames = provenance.get("frames", [])
-    tags = sorted({tag for frame in frames for tag in frame.get("tags", [])})
     return {
         "id": uuid.uuid4().hex[:8],
         "file": str(file),
@@ -181,8 +181,22 @@ def make_build_entry(
         "project": project_label,
         "created": clock.now(),
         "provenance": provenance,
-        **marks_of({"tags": tags}),
+        "starred": False,
+        "tags": tags,
+        "tag_source": "app",
     }
+
+
+def frame_tags(render_ids: Sequence[object], carried: Mapping[str, list[str]]) -> list[str]:
+    """The tags of what a set's frames were made from: each frame's render's, as its row
+    carries them now (``carried``; a frame from no render, or one imported, brings none). The
+    ones most frames share first, then in the order first met; at most ``MAX_TAGS``."""
+    count: dict[str, int] = {}
+    for render_id in render_ids:
+        for tag in carried.get(render_id, []) if isinstance(render_id, str) else []:
+            count[tag] = count.get(tag, 0) + 1
+    met = list(count)
+    return sorted(met, key=lambda tag: (-count[tag], met.index(tag)))[:MAX_TAGS]
 
 
 # ---- the rows of a game's renders ---------------------------------------------------------------

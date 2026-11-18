@@ -186,10 +186,15 @@ class BuildFlow(SaveFlow):
         project_id, label = self._identity(workbench)
         recorded = Path(extra["library_copy"]) if extra["library_copy"] else output
         provenance = self._provenance(workbench, stage)
+        # The frames' tags are their renders' as their rows carry them now: a tag renamed or
+        # removed since the set was built is renamed or gone here too.
+        made_from = [frame.get("render_id") for frame in provenance["frames"]]
+        held = studio.generate.tags_of([i for i in made_from if isinstance(i, str)])
         entry = gallery.make_build_entry(
             stage,
             manifest,
             recorded,
+            tags=gallery.frame_tags(made_from, held),
             project_label=label,
             provenance={
                 **provenance,
@@ -292,7 +297,7 @@ class BuildFlow(SaveFlow):
         return {
             "set": held.get("name", workbench.name),
             "frames": [
-                {key: frame.get(key) for key in ("render_id", "seed", "prompt", "tags")}
+                {key: frame.get(key) for key in ("render_id", "seed", "prompt")}
                 for frame in held.get("frames", [])
             ],
             "steps": steps,

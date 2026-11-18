@@ -43,12 +43,59 @@ def test_the_whole_flow_from_renders_to_an_animation(workbench):
     assert sheet_entry["provenance"]["steps"] == ["render", "build", "pick", "edit", "pack"]
     # The tag set in the gallery is still on the packed sheet.
     assert sheet_entry["tags"] == ["walk"]
+    assert all("tags" not in frame for frame in sheet_entry["provenance"]["frames"])
     assert sheet_entry["exists"] is True
     assert sheet["output"].endswith("deer-walk.png")
     assert anim["animation"]["frames"] == 3
 
     kinds = [e["kind"] for e in get_json(workbench.base, "/events.json")["events"]]
     assert kinds[:5] == ["animated", "packed", "cutout", "picked", "built"]
+
+
+def _pack(workbench, ids, name):
+    assert (
+        post_json(workbench.base, "/build/frames/build", {"render_ids": ids, "name": name})[0]
+        == 200
+    )
+    assert (
+        post_json(workbench.base, "/build/pick/save", {"indices": list(range(len(ids)))})[0] == 200
+    )
+    assert post_json(workbench.base, "/build/pack/save", {"mode": "grid", "columns": 3})[0] == 200
+    entries = get_json(workbench.base, "/library.json")["entries"]
+    return next(e for e in entries if e["kind"] == "sheet" and e["provenance"]["set"] == name)
+
+
+def test_a_sheet_takes_its_frames_tags_as_they_are_now(workbench):
+    ids = [image["id"] for image in render(workbench, count=3)]
+    post_json(workbench.base, "/generate/mark", {"ids": ids, "add_tags": ["deer"]})
+    post_json(workbench.base, "/generate/mark", {"ids": ids[:1], "add_tags": ["walk", "red"]})
+    assert (
+        post_json(workbench.base, "/build/frames/build", {"render_ids": ids, "name": "old"})[0]
+        == 200
+    )
+
+    # Renamed and removed after the set was built: the sheet packed from it says so.
+    post_json(workbench.base, "/tags/rename", {"tag": "walk", "to": "stroll"})
+    post_json(workbench.base, "/tags/remove", {"tag": "red"})
+    assert post_json(workbench.base, "/build/pick/save", {"indices": [0, 1, 2]})[0] == 200
+    assert post_json(workbench.base, "/build/pack/save", {"mode": "grid", "columns": 3})[0] == 200
+
+    sheet = next(
+        e for e in get_json(workbench.base, "/library.json")["entries"] if e["kind"] == "sheet"
+    )
+    assert sheet["tags"] == ["deer", "stroll"]  # most frames share deer
+
+
+def test_a_sheet_s_tags_go_by_how_many_frames_share_them_then_first_met(workbench):
+    ids = [image["id"] for image in render(workbench, count=3)]
+    words = [f"t{n:02d}" for n in range(14)]
+    # The first frame alone carries t00-t11; the later two share t12 and t13.
+    post_json(workbench.base, "/generate/mark", {"ids": ids[:1], "add_tags": words[:12]})
+    post_json(workbench.base, "/generate/mark", {"ids": ids[1:], "add_tags": words[12:]})
+
+    sheet = _pack(workbench, ids, "many")
+
+    assert sheet["tags"] == ["t12", "t13", *words[:10]]  # never alphabetical, at most 12
 
 
 def test_the_stage_routes_refuse_until_a_set_is_open(workbench):

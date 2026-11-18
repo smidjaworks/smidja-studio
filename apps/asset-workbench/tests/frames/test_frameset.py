@@ -47,7 +47,8 @@ def test_a_set_copies_the_renders_and_remembers_where_each_came_from(tmp_path, r
         "frameset.json",
     ]
     assert [f["render_id"] for f in built["frames"]] == ["a", "b", "c"]
-    assert built["frames"][2]["tags"] == ["walk"]
+    # A frame's tags are its render's, read when it is packed: the manifest keeps none.
+    assert all("tags" not in frame for frame in built["frames"])
     assert built["frames"][0]["starred"] is True
     assert json.loads((folder / "frameset.json").read_text())["name"] == "deer-walk"
     # The renders themselves are untouched.
@@ -234,7 +235,7 @@ def test_a_mirrored_set_flips_every_frame_and_says_where_it_came_from(tmp_path):
     assert [f["mirrored_from"] for f in built["frames"]] == [
         f"deer-walk/frame_00{i}.png" for i in range(3)
     ]
-    assert built["frames"][0]["render_id"] == "r0" and built["frames"][0]["tags"] == ["walk"]
+    assert built["frames"][0]["render_id"] == "r0" and "tags" not in built["frames"][0]
     # The original is untouched.
     with Image.open(tmp_path / "frames" / "deer-walk" / "frame_000.png") as frame:
         assert frame.getpixel((0, 1)) == (255, 0, 0, 255)
