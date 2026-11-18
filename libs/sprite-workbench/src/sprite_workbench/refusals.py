@@ -8,11 +8,10 @@ translation on, the English sentence, the values it is built from, and the probl
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
-from typing import Any
 
 
 def sub_error(
-    code: str, message: str, field: str | None = None, params: Mapping[str, Any] | None = None
+    code: str, message: str, field: str | None = None, params: Mapping[str, object] | None = None
 ) -> dict:
     """One entry of an error's ``errors``."""
     return {
@@ -26,8 +25,8 @@ def sub_error(
 def error_body(
     code: str,
     message: str,
-    params: Mapping[str, Any] | None = None,
-    errors: Iterable[Mapping[str, Any]] = (),
+    params: Mapping[str, object] | None = None,
+    errors: Iterable[Mapping[str, object]] = (),
 ) -> dict:
     """The Error object on its own: what an answer's ``error`` field holds too."""
     return {
@@ -38,7 +37,7 @@ def error_body(
     }
 
 
-def _plain(value: Any) -> Any:
+def _plain(value: object) -> object:
     """A param as JSON carries it: a path or an enum by its words."""
     return (
         value if isinstance(value, (str, int, float, bool, type(None), list, dict)) else str(value)
@@ -61,8 +60,8 @@ class Refusal(Exception):
         message: str,
         *,
         status: int | None = None,
-        errors: Iterable[Mapping[str, Any]] = (),
-        **params: Any,
+        errors: Iterable[Mapping[str, object]] = (),
+        **params: object,
     ):
         self.code = code
         self.params = {k: _plain(v) for k, v in params.items()}

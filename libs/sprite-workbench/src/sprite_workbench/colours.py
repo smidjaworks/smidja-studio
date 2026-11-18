@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import json
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import TYPE_CHECKING, NotRequired, TypedDict, cast
 
@@ -166,14 +166,14 @@ def run(
     return recolour(images, table, {"groups": groups}), cast("dict", info)
 
 
-def suffix(knobs: dict, info: dict | None) -> str:
+def suffix(knobs: Mapping[str, object], info: Mapping[str, object] | None) -> str:
     """How a set recoloured by a look is named after its source: the look's name, as a set's
     name may hold it."""
     name = str((info or knobs).get("look") or knobs.get("name") or "")
     return re.sub(r"[^A-Za-z0-9_.-]+", "-", name).strip("-._ ") or "look"
 
 
-def detail(knobs: dict, info: dict | None) -> dict:
+def detail(knobs: Mapping[str, object], info: Mapping[str, object] | None) -> dict[str, object]:
     """What the new set's manifest records: the look's name first (the lineage's detail), then
     the moves and the table, so the recolour can be made again."""
     held = info or {}

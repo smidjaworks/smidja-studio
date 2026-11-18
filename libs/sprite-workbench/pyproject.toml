@@ -63,3 +63,8 @@ pythonVersion = "3.11"
 # The same answer on Windows and in the Linux container.
 pythonPlatform = "All"
 typeCheckingMode = "standard"
+# Strict's signature rules on top of standard (CLAUDE.md: no bare dict/list or Any in a
+# signature). What broke them when they came in (2026-11-18) sits in the baseline.
+reportMissingTypeArgument = "error"
+reportUnknownParameterType = "error"
+reportExplicitAny = "error"

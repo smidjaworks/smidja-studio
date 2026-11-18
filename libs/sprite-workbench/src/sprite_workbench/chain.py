@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import hashlib
 import threading
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Mapping
 from pathlib import Path
 
 from animation_builder.sheet import is_sheet
@@ -204,7 +204,7 @@ class Workbench:
         self._aim(edit=True)
         return version
 
-    def note_saved_edit(self, summary: dict | None = None) -> Version:
+    def note_saved_edit(self, summary: Mapping[str, object] | None = None) -> Version:
         """Edit's cutouts as the next version; pick, pack and animate read it."""
         edited = (summary or {}).get("edited") or 0
         keyed = (summary or {}).get("keyed") or 0
