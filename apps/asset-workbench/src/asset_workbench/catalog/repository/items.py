@@ -118,10 +118,14 @@ def _one(value: object, allowed: Collection[str], what: str) -> str:
     return cast(str, value)
 
 
-def _fraction(value: object) -> float:
-    if isinstance(value, (int, float, str)):
+def _fraction(value: object) -> float | None:
+    """A number (or its text) as a float; None for anything else."""
+    if not isinstance(value, (int, float, str)):
+        return None
+    try:
         return float(value)
-    raise TypeError(value)
+    except ValueError:
+        return None
 
 
 def _grip(value: object) -> tuple[float | None, float | None]:
@@ -129,13 +133,8 @@ def _grip(value: object) -> tuple[float | None, float | None]:
     if value in (None, {}):
         return None, None
     point = cast("dict[str, object]", value) if isinstance(value, dict) else {}
-    try:
-        x, y = _fraction(point["x"]), _fraction(point["y"])
-    except (KeyError, TypeError, ValueError):
-        raise Invalid(
-            "catalog.grip_malformed", "a grip is {{x, y}}, fractions of the picture"
-        ) from None
-    if not (0 <= x <= 1 and 0 <= y <= 1):
+    x, y = _fraction(point.get("x")), _fraction(point.get("y"))
+    if x is None or y is None or not (0 <= x <= 1 and 0 <= y <= 1):
         raise Invalid("catalog.grip_malformed", "a grip is {{x, y}}, fractions of the picture")
     return x, y
 
