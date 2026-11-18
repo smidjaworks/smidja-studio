@@ -10,7 +10,8 @@ animations is said by its own rows (``coverage.py``).
 from __future__ import annotations
 
 from collections import defaultdict
-from typing import TYPE_CHECKING
+from collections.abc import Collection
+from typing import TYPE_CHECKING, TypedDict, cast
 
 from sqlalchemy import update
 from sqlmodel import col, select
@@ -20,14 +21,93 @@ from sprite_workbench.web.errors import Invalid
 from .. import vocab
 from ..db import Asset, AssetType, Character, CharacterItem, ItemSlot
 from ..db.base import now
-from .mapper import next_position, row
+from .mapper import LinkRow, next_position, row
 from .part import RepositoryPart
 
 SLOT_NAME_MAX = 48
 POINT_MAX = 32
 
 
-def _one(value, allowed, what: str):
+class GripRow(TypedDict):
+    x: float
+    y: float
+
+
+class ItemRow(TypedDict):
+    """An asset as the catalog answers it (an item is an asset in a slot), its tags with it."""
+
+    id: str
+    name: str
+    type_id: str | None
+    status: str
+    priority: str
+    w: int | None
+    h: int | None
+    source: LinkRow | None
+    artist: str
+    license: str
+    notes: str
+    grip: GripRow | None
+    slot_id: str | None
+    usually: str | None
+    layer: str | None
+    created: str
+    updated: str
+    tags: list[str]
+
+
+class ItemSlotRow(TypedDict):
+    id: str
+    name: str
+    point: str | None
+    layer: str
+    drawn_only: bool
+    type_id: str | None
+    position: int
+
+
+class HeldRow(TypedDict):
+    """An item a character holds, in its ``items`` list (without the character's id)."""
+
+    slot_id: str
+    asset_id: str
+    how: str
+    layer: str
+    loop_ref: str | None
+
+
+class ItemSlotSent(TypedDict, total=False):
+    """What a slot's save sends: only what changes."""
+
+    id: str | None
+    name: str | None
+    point: str | None
+    layer: str | None
+    drawn_only: bool | None
+    type_id: str | None
+
+
+class HeldSent(TypedDict, total=False):
+    """What a character's item's save sends; no ``asset_id`` empties the slot."""
+
+    character_id: str
+    slot_id: str
+    asset_id: str | None
+    how: str | None
+    layer: str | None
+    loop_ref: str | None
+
+
+class ItemFieldsSent(TypedDict, total=False):
+    """An item's own fields, of what an asset's save sends."""
+
+    grip: object
+    slot_id: str | None
+    usually: str | None
+    layer: str | None
+
+
+def _one(value: object, allowed: Collection[str], what: str) -> str:
     if value not in allowed:
         raise Invalid(
             "catalog.not_one_of",
@@ -35,15 +115,22 @@ def _one(value, allowed, what: str):
             field=what,
             allowed=", ".join(map(str, allowed)),
         )
-    return value
+    return cast(str, value)
 
 
-def _grip(value) -> tuple[float | None, float | None]:
+def _fraction(value: object) -> float:
+    if isinstance(value, (int, float, str)):
+        return float(value)
+    raise TypeError(value)
+
+
+def _grip(value: object) -> tuple[float | None, float | None]:
     """A grip point ``{x, y}``, each a fraction of the picture (0 to 1), or none."""
     if value in (None, {}):
         return None, None
+    point = cast("dict[str, object]", value) if isinstance(value, dict) else {}
     try:
-        x, y = float(value["x"]), float(value["y"])
+        x, y = _fraction(point["x"]), _fraction(point["y"])
     except (KeyError, TypeError, ValueError):
         raise Invalid(
             "catalog.grip_malformed", "a grip is {{x, y}}, fractions of the picture"
@@ -53,17 +140,35 @@ def _grip(value) -> tuple[float | None, float | None]:
     return x, y
 
 
-def item_row(asset: Asset, **extra) -> dict:
+def item_row(asset: Asset, tags: list[str]) -> ItemRow:
     """An asset as the catalog answers it, its grip folded into one ``{x, y}`` (or null)."""
-    data = row(asset, "source", **extra)
+    data = row(asset, "source", tags=tags)
     x, y = data.pop("grip_x", None), data.pop("grip_y", None)
     data["grip"] = {"x": x, "y": y} if x is not None and y is not None else None
-    return data
+    return cast(ItemRow, data)
 
 
-def _held_row(held: CharacterItem) -> dict:
+def _held_row(held: CharacterItem) -> HeldRow:
     """An item a character holds, as its ``items`` list says it (without the character's id)."""
-    return {key: value for key, value in row(held).items() if key != "character_id"}
+    return {
+        "slot_id": held.slot_id,
+        "asset_id": held.asset_id,
+        "how": held.how,
+        "layer": held.layer,
+        "loop_ref": held.loop_ref,
+    }
+
+
+def _slot_row(slot: ItemSlot) -> ItemSlotRow:
+    return {
+        "id": slot.id,
+        "name": slot.name,
+        "point": slot.point,
+        "layer": slot.layer,
+        "drawn_only": slot.drawn_only,
+        "type_id": slot.type_id,
+        "position": slot.position,
+    }
 
 
 class ItemRepository(RepositoryPart):
@@ -75,17 +180,17 @@ class ItemRepository(RepositoryPart):
 
     # ---- reading ---------------------------------------------------------------------
 
-    def item_slot_rows(self) -> list[dict]:
+    def item_slot_rows(self) -> list[ItemSlotRow]:
         """The game's slots, in their order."""
         slots = self._s.exec(
             select(ItemSlot).order_by(col(ItemSlot.position), col(ItemSlot.name))
         ).all()
-        return [row(slot) for slot in slots]
+        return [_slot_row(slot) for slot in slots]
 
-    def items_by_character(self) -> dict[str, list[dict]]:
+    def items_by_character(self) -> dict[str, list[HeldRow]]:
         """What each character holds or wears, by its id, each in its slot's order."""
         order = {slot.id: slot.position for slot in self._s.exec(select(ItemSlot)).all()}
-        held: dict[str, list[dict]] = defaultdict(list)
+        held: dict[str, list[HeldRow]] = defaultdict(list)
         for fill in self._s.exec(select(CharacterItem)).all():
             held[fill.character_id].append(_held_row(fill))
         for fills in held.values():
@@ -94,12 +199,12 @@ class ItemRepository(RepositoryPart):
 
     # ---- the game's slots ----------------------------------------------------------------
 
-    def save_item_slot(self, data: dict) -> dict:
+    def save_item_slot(self, data: ItemSlotSent) -> ItemSlotRow:
         creating = not data.get("id")
         item = (
             ItemSlot(name="", position=next_position(self._s.exec(select(ItemSlot)).all()))
             if creating
-            else self._get(ItemSlot, data["id"], "slot")
+            else self._get(ItemSlot, data.get("id") or "", "slot")
         )
         if "name" in data or creating:
             name = " ".join(str(data.get("name") or "").split())[:SLOT_NAME_MAX]
@@ -125,7 +230,7 @@ class ItemRepository(RepositoryPart):
                 .where(col(CharacterItem.slot_id) == item.id)
                 .values(how="drawn_in")
             )
-        return row(item)
+        return _slot_row(item)
 
     def remove_item_slot(self, slot_id: str) -> None:
         """The slot goes, with what everyone held in it; an item it was usual for keeps none."""
@@ -135,7 +240,7 @@ class ItemRepository(RepositoryPart):
 
     # ---- a character's items ------------------------------------------------------------------
 
-    def save_character_item(self, data: dict) -> dict | None:
+    def save_character_item(self, data: HeldSent) -> HeldRow | None:
         """Fill one of a character's slots with an item, or empty it (no ``asset_id``). How it sits
         and on which side are the item's usual, else the slot's, unless sent."""
         character = self._get(Character, data.get("character_id") or "", "character")
@@ -146,7 +251,7 @@ class ItemRepository(RepositoryPart):
                 self._s.delete(held)
                 self._flush("slot")
             return None
-        item = self._get(Asset, data["asset_id"], "asset")
+        item = self._get(Asset, data.get("asset_id") or "", "asset")
         if held is None or held.asset_id != item.id:
             held = held or CharacterItem(
                 character_id=character.id, slot_id=slot.id, asset_id=item.id
@@ -161,7 +266,7 @@ class ItemRepository(RepositoryPart):
         self._flush("slot")
         return _held_row(held)
 
-    def _fill(self, held: CharacterItem, data: dict, slot: ItemSlot) -> None:
+    def _fill(self, held: CharacterItem, data: HeldSent, slot: ItemSlot) -> None:
         if "how" in data and data["how"] is not None:
             held.how = _one(data["how"], vocab.ITEM_HOWS, "how")
         if slot.drawn_only:
@@ -184,7 +289,7 @@ class ItemRepository(RepositoryPart):
 
     # ---- an item's own fields ---------------------------------------------------------------
 
-    def item_fields(self, item: Asset, data: dict) -> None:
+    def item_fields(self, item: Asset, data: ItemFieldsSent) -> None:
         """The fields an item has on top of an asset's: its grip, usual slot, how and layer."""
         if "grip" in data:
             item.grip_x, item.grip_y = _grip(data["grip"])

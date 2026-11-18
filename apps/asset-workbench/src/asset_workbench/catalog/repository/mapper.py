@@ -3,13 +3,21 @@
 from __future__ import annotations
 
 from collections.abc import Iterable
-from typing import Protocol
+from typing import Protocol, TypedDict
 
 from sqlmodel import SQLModel
 
 from sprite_workbench.web.errors import Invalid
 
 from ..vocab import LINK_KINDS
+
+
+class LinkRow(TypedDict):
+    """A link as the catalog answers it: a frame set (with its project) or a library entry."""
+
+    kind: str
+    ref: str
+    project: str | None
 
 
 class Placed(Protocol):
@@ -22,11 +30,11 @@ def next_position(rows: Iterable[Placed]) -> int:
     return max((r.position for r in rows), default=-1) + 1
 
 
-def link_of(kind: str | None, ref: str | None, project: str | None = None) -> dict | None:
+def link_of(kind: str | None, ref: str | None, project: str | None = None) -> LinkRow | None:
     return {"kind": kind, "ref": ref, "project": project} if kind and ref else None
 
 
-def link_fields(link, prefix: str) -> dict:
+def link_fields(link: object, prefix: str) -> dict[str, str | None]:
     """``{"kind", "ref", "project"}`` (or None) to the three columns a row keeps it in.
 
     The catalog is shared by every project, so a frame set is named together with the
