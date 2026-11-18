@@ -684,6 +684,11 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   keeps its own text, and the last way is remembered (`picture_edit.words`). The pictures have
   one dialog session; a kept `variant:` session and a remembered `viewer.make_last` of
   `variant` still work. Results, tags, lineage and the API are as they were.
+- **Refine's foot and the open dialog have one way to say yes (2026-11-18, dialog consistency
+  canvas 6A + 6B).** Refine's foot buttons are full size; *rounds to run unasked* moved into the
+  body beside the round's other settings, and *auto-run N rounds* is still one press. Opening a
+  game has one yes: *as a game* or *on frames or video* are cards beside the folder, starting on
+  as a game for a folder the workbench has worked in, else on the door's way.
 - **Every export dialog chooses its engine or format as cards in the body (2026-11-18, dialog
   consistency canvas 4A).** The level export (its title is now plain *export level*), game assets,
   the board, images and the gaps hand-off (Markdown and CSV are two cards) each show a card per

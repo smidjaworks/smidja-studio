@@ -81,8 +81,14 @@ another branch.
   or a pipeline and prompts exist, prompts if a pipeline is chosen, else pipeline;
   build-only projects open on pick.
 - **Open**: a `+ open` menu on the tabs (in every place) leads to the open dialog
-  (`stages/open.tsx`): a `FolderField` on the left, its list open, *closed games* on the right; *open game* opens the folder as
-  a game, or *open on frames or video* straight onto the build steps (footage door). Closing a tab keeps the game in a
+  (`stages/open.tsx`): a `FolderField` on the left, its list open; on the right *open it*, two
+  `OptionCards` (*as a game*, *on frames or video*, straight onto the build steps), then *closed
+  games*; the foot has one filled yes that says the way chosen (*open game*, *open on frames or
+  video*; dialog consistency canvas 2026-11-18, 6B). The way starts on what the folder holds: a
+  game when its listing has `.asset-workbench/` (said in a hint under the cards), else the door's
+  (the footage door: frames; else a game); a card the person chose wins. The listing names no
+  pictures or videos (`pick=folder` lists folders only), so a folder of footage is told from a
+  new game by the door, not by its files. Closing a tab keeps the game in a
   closed list that the dialog can reopen. Cancel leaves no half-made tab. The list starts on the
   drives (or home) only if nothing was typed yet (`useFolder`'s `start()`), and a listing never
   writes the path once the field was focused or typed in after it was asked (every `FolderField`):

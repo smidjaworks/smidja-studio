@@ -177,6 +177,11 @@ export default {
   "open on frames or video": "otevřít na snímcích nebo videu",
   "opening…": "otevírám…",
   "open game": "otevřít hru",
+  "open it": "jak otevřít",
+  "as a game": "jako hru",
+  "its prompts, renders and catalog, from the make steps on": "její prompty, rendery a katalog, od kroků tvorby dál",
+  "on frames or video": "na snímcích nebo videu",
+  "the workbench has worked in this folder: as a game is chosen": "workbench v této složce už pracoval: zvoleno jako hru",
 
   // ---- settings -----------------------------------------------------------------------
   "services": "služby",

@@ -4,7 +4,7 @@
 import type { JSX } from "preact";
 import { EmptyState } from "../../ui/empty.js";
 import { Segmented } from "../../ui/toggles.js";
-import { Select } from "../../ui/select.js";
+import { Select, SelectBox } from "../../ui/select.js";
 import { TextArea, TextField } from "../../ui/fields.js";
 import { IconCheck } from "../../ui/icons.js";
 import { describeOption } from "../../shared/pipeline_kind.js";
@@ -36,6 +36,17 @@ export type WantForm = {
 };
 
 type WantProps = { want: WantForm; isBusy: boolean };
+// How many rounds *auto-run* runs without asking: a setting of the round, so it sits with the
+// others (dialog consistency canvas 2026-11-18, 6A), and the foot keeps one press.
+export type AutoRounds = { count: number; most: number; onCount: (count: number) => void };
+
+// The rounds auto-run runs unasked, captioned as the round's other settings.
+function AutoRoundsField({ auto, isBusy }: { auto: AutoRounds; isBusy: boolean }): JSX.Element {
+  return <div class="dsc-seg-field"><div class="field-cap">{t("rounds to run unasked")}</div>
+    <SelectBox className="rf-auto" label={t("rounds to run unasked")} value={String(auto.count)} disabled={isBusy}
+      options={Array.from({ length: auto.most }, (_, k): Choice => [String(k + 1), `${k + 1}×`])}
+      onChange={(event) => auto.onCount(Number(event.currentTarget.value))} /></div>;
+}
 
 // The lines to keep, as chips that stop keeping one, and a field to type another.
 function KeepLines({ want, isBusy }: WantProps): JSX.Element {
@@ -52,7 +63,7 @@ function KeepLines({ want, isBusy }: WantProps): JSX.Element {
 }
 
 // How each round runs: images per round, the seed, and the describe pipeline when there is a choice.
-function RoundOptions({ want, isBusy }: WantProps): JSX.Element {
+function RoundOptions({ want, isBusy, auto }: WantProps & { auto: AutoRounds }): JSX.Element {
   return <div class="rf-opts">
     <div class="dsc-seg-field"><div class="field-cap">{t("images per round")}</div>
       <Segmented label={t("images per round")} value={want.per} disabled={isBusy} onChange={want.setPer} options={COUNTS.map((count): Segment => [count, count])} /></div>
@@ -62,10 +73,11 @@ function RoundOptions({ want, isBusy }: WantProps): JSX.Element {
     {want.pipelines && want.pipelines.length > 1 && <Select label={t("describe pipeline")} value={want.workflow} disabled={isBusy}
       title={t("the vision model that describes the renders and the picture to match")}
       options={want.pipelines.map(describeOption)} onChange={(event) => want.setWorkflow(event.currentTarget.value)} />}
+    <AutoRoundsField auto={auto} isBusy={isBusy} />
   </div>;
 }
 
-export function WantColumn({ want, isBusy, onChoose }: WantProps & { onChoose: () => void }): JSX.Element {
+export function WantColumn({ want, isBusy, auto, onChoose }: WantProps & { auto: AutoRounds; onChoose: () => void }): JSX.Element {
   return <div class="rf-want">
     <div class="field-cap">{t("what you want")}</div>
     <TextArea label={t("target")} ariaLabel={t("what you want")} rows="4" value={want.target} disabled={isBusy}
@@ -78,7 +90,7 @@ export function WantColumn({ want, isBusy, onChoose }: WantProps & { onChoose: (
         : <button type="button" class="btn tonal small" disabled={isBusy} onClick={onChoose}>{t("or choose a picture to match")}</button>}
     </div>
     <KeepLines want={want} isBusy={isBusy} />
-    <RoundOptions want={want} isBusy={isBusy} />
+    <RoundOptions want={want} isBusy={isBusy} auto={auto} />
     <p class="hint">{t("The same seed means a change in the picture comes from the prompt, not the dice.")}</p>
     {want.isWithoutPipeline && <p class="note-warn" role="alert">{t("No describe pipeline is set up. Import a workflow with a Generate Text node from the pipeline step, or use the bundled starter.")}</p>}
   </div>;
