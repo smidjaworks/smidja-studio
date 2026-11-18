@@ -108,6 +108,8 @@ type MarksBulkProps<T extends MarkedItem> = {
   marked: Marked<T>;
   onBuild?: ((items: T[]) => void) | null;
   onCatalog?: ((items: T[]) => void) | null;
+  // "match size to one picture…" under "more" (shared/match_size.tsx).
+  onMatch?: ((items: T[]) => void) | null;
   // The selection as the make list reads it (shared/make_list.tsx): its entries go under "more".
   makeOf?: ((items: T[]) => MakeSubject[]) | null;
   // What the place adds to a make (its callbacks).
@@ -145,7 +147,7 @@ export function Marks<T extends MarkedItem>({ marked, items, totals, shown, onBu
 // Each handler given, bound to the selection.
 const withAll = <T,>(items: T[], handler: ((items: T[]) => void) | null | undefined) => (handler ? () => handler(items) : undefined);
 
-export function MarksBulk<T extends MarkedItem>({ marked, onBuild, onCatalog, makeOf, makeContext, onExport, onKeep, allKept, onCompare, onDelete }: MarksBulkProps<T>): JSX.Element | null {
+export function MarksBulk<T extends MarkedItem>({ marked, onBuild, onCatalog, onMatch, makeOf, makeContext, onExport, onKeep, allKept, onCompare, onDelete }: MarksBulkProps<T>): JSX.Element | null {
   const showBanner = useBanner();
   if (marked.selected.size === 0) return null;
   const items = marked.bulk.items;
@@ -154,6 +156,7 @@ export function MarksBulk<T extends MarkedItem>({ marked, onBuild, onCatalog, ma
     onCompare={withAll(items, onCompare)}
     onBuild={withAll(items, onBuild)}
     onCatalog={withAll(items, onCatalog)}
+    onMatch={withAll(items, onMatch)}
     make={subjects && makeItems(subjects, makeContext)}
     onMake={subjects && ((id) => { runMake(id, subjects, makeContext).catch((error) => showBanner.error(error)); })}
     onExport={withAll(items, onExport)}

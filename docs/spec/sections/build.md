@@ -223,7 +223,8 @@ sprite-workbench's own routers mounted whole under the prefix. Contract: `schema
   *edit with a pipeline…*, named for no one model; it lists every image pipeline that takes a
   picture, and the renders in assets have it too ([assets](assets.md)).
 - The standing height of the catalog character the set belongs to (`/catalog/standing.json`) is
-  passed to the pages as `standing`, so pick, edit and normalise offer it as a target.
+  passed to the pages as `standing`, so pick, edit and normalise offer it as a target; normalise
+  also takes a frame of the set as the target (TODO canvas 2026-11-18-b, S3, [edit](edit.md)).
 - Edit with a pipeline (feature ideas canvas, 4A·1 and 4A·2, 2026-10-24) is a general edit, not a
   turnaround: the directions dialog (4A·3) is to be built on it. Not built yet: a slot left out of
   the graph from the sheet, the flicker check between neighbouring frames, "the start of a clip…",

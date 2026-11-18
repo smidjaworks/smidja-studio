@@ -49,6 +49,15 @@ STATES = library_query.STATES
 TO_REVIEW, KEPT, DROPPED = STATES
 
 
+class PictureCharacter(TypedDict):
+    """The catalog character a picture is of, and the height it stands at (its own, else its
+    base's; None when neither has one)."""
+
+    id: str
+    name: str
+    standing: int | None
+
+
 class Uses(TypedDict):
     """How many of some assets are used, by where: catalog entries that link to them, boards
     that show them, levels that place them, frame sets built from them."""
@@ -401,6 +410,33 @@ class AssetsService:
                 found.add(ref)
                 found |= self._children(repo, ref)
         return found
+
+    def character_of(
+        self, library_id: str, studio: Studio | None = None
+    ) -> PictureCharacter | None:
+        """The catalog character the picture ``library_id`` is of, as ``character:`` finds it (its
+        portrait or one of its references, or made from one), with its standing height; None
+        when it is of none. The first by name when several are."""
+        with self._db_of(studio).reading() as session:
+            if session is None:
+                return None
+            repo = LibraryRepository(session)
+            try:
+                rows = list(
+                    session.execute(
+                        text(
+                            "SELECT id, name, standing_height, variant_of FROM characters"
+                            " ORDER BY name"
+                        )
+                    )
+                )
+            except Exception:  # noqa: BLE001 -- a catalog with no characters has none to find
+                return None
+            own = {cid: height for cid, _name, height, _base in rows}
+            for cid, name, height, base in rows:
+                if library_id in self._of_characters(repo, [cid]):
+                    return {"id": cid, "name": name, "standing": height or own.get(base)}
+        return None
 
     # ---- writing ---------------------------------------------------------------------------
 

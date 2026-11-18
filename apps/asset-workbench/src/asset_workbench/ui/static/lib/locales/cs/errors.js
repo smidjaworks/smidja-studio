@@ -575,6 +575,7 @@ export default {
   "picture.replace_kept_only": "nahradit jde jen ponechaný asset; nejdřív ho ponech, nebo ulož jako nový asset",
   "picture.not_working_set": "{name} není pracovní sada obrázku",
   "picture.nothing_saved": "v editoru ještě nic není uložené",
+  "picture.no_character": "z pozadí obrázku {name} nevystupuje nic, co by šlo změřit",
   "pack.below_minimum": "{field} musí být >= {min}",
   "pack.cell_malformed": "cell musí vypadat jako 64x64, ne „{value}“",
   "pack.cell_too_small": "cell musí být aspoň 1x1",
@@ -777,6 +778,9 @@ export default {
   "size.not_whole": "{field} musí být celé číslo",
   "size.not_whole_value": "{field} musí být celé číslo, ne „{value}“",
   "size.out_of_range": "{field} musí být mezi {low} a {high}, ne {value}",
+  "size.no_character": "v obrázku nevystupuje nic, co by šlo změřit",
+  "size.reference_empty": "snímek {frame} nemá postavu k měření, takže nemůže být vzorem",
+  "size.reference_range": "vzor musí být snímek sady, 1 až {count}, ne {value}",
   "size.resample_unknown": "resample musí být jedno z: {allowed}, ne „{value}“",
   "size.target_range": "target musí být mezi 1 a {max}, ne {value}",
 

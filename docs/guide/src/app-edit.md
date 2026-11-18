@@ -2,7 +2,7 @@
 
 Turn a frame set's frames into clean cutouts. You can paint, remove the background, resize, even out the character's height across the set, and place anchors. Edit writes a transparent picture per frame, and every save is a new version of the set (see [Build](app-build.md)), which the sheet and layers read.
 
-Edit also opens on a single picture: **edit…** in an asset's viewer. There it has no filmstrip; a row over the picture turns, flips and crops it, and **save as a new asset** or **replace this one…** keep it in your assets (see [Assets](app-assets.md)).
+Edit also opens on a single picture: **edit…** in an asset's viewer. There it has no filmstrip; a row over the picture turns, flips and crops it, **match size to…** brings its character to another picture's height, and **save as a new asset** or **replace this one…** keep it in your assets (see [Assets](app-assets.md)).
 
 ## Tools
 
@@ -39,7 +39,7 @@ The tab's foot stays in sight and waits until a group is changed. **On this set*
 
 ## Size strip
 
-A bar per frame shows the character's height against the median. **Normalise…** makes a new set with every frame at one height. Untick a frame to keep it as it is, for example a crouch.
+A bar per frame shows the character's height against the median. **Normalise…** makes a new set with every frame at one height. Untick a frame to keep it as it is, for example a crouch. The target **a frame** takes one frame's own height: click a frame's number in the table to make it the reference, and the frames where the camera zoomed in go back to its size.
 
 ## Other
 

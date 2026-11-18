@@ -3,8 +3,9 @@ of the assets.
 
 The editor works on the open frame set, so opening the page makes the picture a set of one frame
 (``picture-<id>``, a working set) and opens it; the page then saves its work as the editor
-always does (into the set's cutouts). Keeping reads that saved frame, lays on the crop the page
-drew (a crop is the last step, in the saved frame's pixels), and keeps it as the quick turn does
+always does (into the set's cutouts). Keeping reads that saved frame, lays on the match size the
+page chose (``picture_match``: the character brought to a height on the frame's own canvas), then
+the crop the page drew (the last step, in the saved frame's pixels), and keeps it as the quick turn does
 (``picture_turn.keep_picture``: a new asset, or in the picture's place). Closing removes the
 working set and opens the set that was open before, so the frame sets place never keeps it.
 """
@@ -18,7 +19,7 @@ from sprite_workbench.web.errors import Invalid
 
 from ...frameset import clean_name
 from ...studio import Studio
-from . import picture_turn
+from . import picture_match, picture_turn
 
 PREFIX = "picture-"
 # What the item history says an edit on the page did.
@@ -67,20 +68,34 @@ def saved_frame(studio: Studio, name: str) -> Path:
     return found[0]
 
 
-def edited_png(studio: Studio, entry: dict, name: str, crop: picture_turn.TurnStep | None) -> bytes:
-    """The saved frame as a PNG, the crop laid on when there is one; one that is ``entry``'s
-    picture as it was is refused, since keeping it would keep a copy."""
+class Edited(TypedDict):
+    """The picture to keep, as a PNG, and what the item history says was done to it."""
+
+    data: bytes
+    detail: str
+
+
+def edited_png(
+    studio: Studio,
+    entry: dict[str, object],
+    name: str,
+    crop: picture_turn.TurnStep | None,
+    match: picture_match.MatchKnobs | None = None,
+) -> Edited:
+    """The saved frame as a PNG, the match and then the crop laid on when there are; one that is
+    ``entry``'s picture as it was is refused, since keeping it would keep a copy."""
     frame = saved_frame(studio, name)
     image = picture_turn.opened({"file": str(frame)})
+    said = [DETAIL]
+    if match is not None:
+        image, scale = picture_match.matched(image, match, picture_turn.label_of(entry))
+        said.append(picture_match.words_of(match, scale))
     if crop is not None:
+        said.append(picture_turn.words_of([crop]))
         image = picture_turn.turned(image, [crop])
     if picture_turn.same_picture(picture_turn.opened(entry), image):
         raise Invalid("picture.nothing_changes", "the picture is the same after these steps")
-    return picture_turn.png_of(image)
-
-
-def detail_of(crop: picture_turn.TurnStep | None) -> str:
-    return DETAIL if crop is None else f"{DETAIL}, {picture_turn.words_of([crop])}"
+    return {"data": picture_turn.png_of(image), "detail": ", ".join(said)}
 
 
 def close(studio: Studio, name: str, back: str | None) -> str | None:

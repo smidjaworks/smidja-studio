@@ -258,3 +258,29 @@ def test_the_set_bar_buttons_sit_ten_pixels_apart(workbench, page, tmp_path):
     imp = page.get_by_role("button", name="+ import…").bounding_box()
     this = page.get_by_role("button", name="this set").bounding_box()
     assert 8 <= this["x"] - (imp["x"] + imp["width"]) <= 12
+
+
+def test_normalise_to_a_frame_brings_the_others_to_the_frame_chosen_in_the_table(
+    workbench, page, tmp_path
+):
+    # TODO canvas 2026-11-18-b, S3: the target "a frame" is one frame's own height.
+    import_set(workbench, tmp_path, walker, count=6)
+    open_stage(page, workbench, "edit")
+    page.locator(".size-strip").get_by_role("button", name="normalise…").click()
+    dialog = page.get_by_role("dialog", name="normalise character size")
+    dialog.get_by_role("button", name="a frame", exact=True).click()
+    expect(dialog.locator(".norm-side")).to_contain_text("frame 001, measured 64 px tall")
+    expect(dialog.locator("tr.is-reference")).to_contain_text("reference")
+
+    dialog.get_by_role("button", name="004", exact=True).click()
+
+    expect(dialog.locator(".norm-side")).to_contain_text("frame 004, measured 44 px tall")
+    expect(dialog.locator("tr.is-reference")).to_contain_text("004")
+    expect(dialog.locator(".dialog-footer")).to_contain_text("at frame 004's 44 px")
+    footer = dialog.get_by_role("button", name=re.compile(r"^normalise \d+ frames? · new set$"))
+    expect(footer).to_have_text("normalise 5 frames · new set")
+    with page.expect_response("**/build/frames/derive") as made:
+        footer.click()
+    body = made.value.json()
+    assert body["name"] == "deer-h44"
+    assert all(abs(h - 44) <= 2 for h in heights_in(Path(body["path"])))

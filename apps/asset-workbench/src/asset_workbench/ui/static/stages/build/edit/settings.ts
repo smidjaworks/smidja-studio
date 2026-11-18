@@ -17,7 +17,8 @@ export type BgSettings = {
 export type ResizeSettings = {
   preset: string; width: number | string; height: number | string; fit: string; anchor: string; resample: string; trim: boolean;
 };
-export type CharacterSettings = { target: string; height: number | string; anchor: string; flag: number | string; resample: string; grow: boolean };
+// `reference` is the frame whose own height is the target when `target` is "frame".
+export type CharacterSettings = { target: string; height: number | string; anchor: string; flag: number | string; resample: string; grow: boolean; reference?: number };
 export type AnchorSettings = { place: MarkKind; apply: string; point: string; follow: boolean; shape: string; simplify: number; convex: boolean };
 export type TransformOn = "frame" | "selection" | "every";
 export type TransformSettings = { edges: Edges; pixels: string; on: TransformOn };
@@ -148,7 +149,7 @@ export function resizeKnobs(resize: ResizeSettings): ResizeKnobs | null {
   return { width, height, fit, anchor, resample, trim };
 }
 
-export type NormaliseKnobs = { target: number | null; anchor: string; flag: number; resample: string; grow: boolean };
+export type NormaliseKnobs = { target: number | null; anchor: string; flag: number; resample: string; grow: boolean; reference?: number | null };
 
 // The character knobs as the size survey and a normalise take them. A typed height that is
 // half entered is not a target yet, so the set's median stands in.
@@ -164,6 +165,7 @@ export function normaliseKnobs(character: CharacterSettings, extra = {}, standin
     flag: Number(character.flag) || 10,
     resample: character.resample,
     grow: !!character.grow,
+    reference: character.target === "frame" ? character.reference || 0 : null,
     ...extra,
   };
 }

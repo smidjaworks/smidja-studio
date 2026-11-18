@@ -463,4 +463,9 @@ export default {
   "from an earlier save; replace it?": "z dřívějšího uložení; nahradit?",
   "in {folder}, from an earlier save; replace it?": "v {folder}, z dřívějšího uložení; nahradit?",
   "{name} is hidden; strokes won't show": "{name} je skrytá; tahy nebudou vidět",
+  // ---- normalise to a frame (TODO canvas 2026-11-18-b, S3) ----
+  "a frame": "snímek",
+  "makes a new linked frame set at frame {n}'s {goal} px; the original stays.": "udělá novou propojenou sadu snímků ve výšce snímku {n}, {goal} px; původní zůstane.",
+  "frame {n}, measured {goal} px tall. Click a frame's number in the table to make it the reference: the frames the camera zoomed in on are scaled back to it.": "snímek {n}, naměřeno {goal} px. Klikni na číslo snímku v tabulce a bude vzorem: snímky, na které kamera přiblížila, se zmenší zpátky na něj.",
+  "make frame {n} the reference": "udělat ze snímku {n} vzor",
 };

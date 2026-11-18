@@ -181,7 +181,7 @@ function AssetsBody({ parts, grid, tile, tabNames }: AssetsBodyProps): JSX.Eleme
 
 type AssetsBulkProps = { parts: Parts };
 
-// The selection's bar: keep, compare, export, the catalog, the make list, build, remove.
+// The selection's bar: keep, compare, export, match size, the catalog, the make list, build, remove.
 function AssetsBulk({ parts }: AssetsBulkProps): JSX.Element {
   const { list, states, handoffs, ways } = parts;
   const { marked } = list;
@@ -191,6 +191,7 @@ function AssetsBulk({ parts }: AssetsBulkProps): JSX.Element {
     onCompare={handoffs.toCompare}
     onExport={handoffs.setExporting}
     onCatalog={ways.onCatalog ? handoffs.toCatalog : undefined}
+    onMatch={handoffs.toMatch}
     makeOf={handoffs.subjectsOf} makeContext={handoffs.madeContext}
     onBuild={ways.onBuilt ? handoffs.toBuild : undefined}
     onDelete={states.setRemoving} />;

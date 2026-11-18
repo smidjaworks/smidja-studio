@@ -1,5 +1,5 @@
 // What the assets place hands on: to compose (a frame set built or a clip's frames), the catalog,
-// a comparison, an export, a slot; and what a picture can become, which is the make list's
+// a comparison, an export, a slot, match size (shared/match_size.tsx); and what a picture can become, which is the make list's
 // (shared/make_list.tsx: edit with a pipeline, change view, make moves), the same rows on a
 // tile's menu, the viewer and the selection bar. Each hand-off holds the rows it opened a dialog
 // for; the dialogs are assets_dialogs.tsx (the make list's are the shell's).
@@ -47,8 +47,10 @@ function useDialogs() {
   const [comparing, setComparing] = useState<string[] | null>(null);
   const [exporting, setExporting] = useState<Entry[] | null>(null);
   const [assigning, setAssigning] = useState<Entry | null>(null);
+  // The pictures matched to one height in the match size dialog, by id.
+  const [matching, setMatching] = useState<string[] | null>(null);
   return { building, setBuilding, extracting, setExtracting, picking, setPicking, makingFor, setMakingFor, comparing, setComparing, exporting, setExporting,
-    assigning, setAssigning };
+    assigning, setAssigning, matching, setMatching };
 }
 
 export type Dialogs = ReturnType<typeof useDialogs>;
@@ -77,7 +79,11 @@ function useTakes(list: AssetsList, dialogs: Dialogs) {
     if (pictures.length) dialogs.setMakingFor(pictures);
     return pictures.length > 0;
   };
-  return { only, toBuild, toCatalog };
+  const toMatch = (chosen: Entry[]) => {
+    const pictures = only(chosen, isPicture, t("match size takes pictures"));
+    if (pictures.length) dialogs.setMatching(pictures.map((item) => item.id));
+  };
+  return { only, toBuild, toCatalog, toMatch };
 }
 
 // The exports: a zip, a folder, or a contact sheet of this project's rendered pictures.

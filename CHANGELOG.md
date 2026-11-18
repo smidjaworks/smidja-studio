@@ -351,6 +351,17 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Added
 
+- **Match size (2026-11-18, TODO canvas S1-S4).** A picture whose character got bigger, a clip
+  that zoomed in, is scaled so its character is as tall as a reference's, on the canvas it had:
+  the feet (or centre, or top) stay where they were, room that opens is see-through and what
+  passes the edge is cut. The edit page of one picture has *match size to…* (the ruler), laid on
+  as the picture is kept, before the crop; the assets' selection bar has *match size to one
+  picture…* under *more*, keeping each as a new asset or in its place. The reference is a
+  picture (a strip of the same catalog character's pictures, or *choose from assets…*) or the
+  catalog character's standing height. Normalise gained a fourth target, *a frame*: one frame's
+  own height, chosen by its number in the table. API: `POST /assets/picture/measure`,
+  `/assets/picture/match`, `edit/keep`'s `match`, the normalise knobs' `reference`;
+  `sprite_workbench.size.match_height`.
 - **A long assets grid draws only the pictures near the view; animations play on hover
   (2026-11-18).** A card far off screen keeps its square without its picture (`useNearView`, one
   IntersectionObserver per scrolling container, in `lib/hooks.ts`), so a thousand tiles scrolled

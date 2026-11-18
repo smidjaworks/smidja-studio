@@ -6,24 +6,27 @@ import type { JSX } from "preact";
 import { useState } from "../vendor/hooks.module.js";
 import { MenuButton } from "../ui/menus.js";
 import { TextField } from "../ui/fields.js";
-import { IconCheck, IconChecklist, IconChevronDown, IconColumns, IconStar } from "../ui/icons.js";
+import { IconCheck, IconChecklist, IconChevronDown, IconColumns, IconRuler, IconStar } from "../ui/icons.js";
 import { t } from "../lib/i18n.js";
 import { isMake } from "./make_list.js";
 import { RemoveSelected, SelectionBar } from "./selection_bar.js";
 
 // The rarer actions a selection bar keeps under "more", each only where it is offered: the make
 // list's rows for the selection (`make`, shared/make_list.tsx; `onMake(id)` hears one picked),
-// the catalog, compare.
+// match size (shared/match_size.tsx), the catalog, compare.
 type BulkActions = {
   make?: MenuItem[] | null;
   onMake?: ((id: string) => void) | null;
+  onMatch?: (() => void) | null;
   onCatalog?: (() => void) | null;
   onCompare?: (() => void) | null;
 };
 
-function moreItems(count: number, { make, onCatalog, onCompare }: BulkActions): MenuItem[] {
+function moreItems(count: number, { make, onMatch, onCatalog, onCompare }: BulkActions): MenuItem[] {
   const offered: (MenuItem | false | null | undefined)[] = [
     ...(make || []),
+    onMatch && { id: "match", label: t("match size to one picture…"), icon: <IconRuler size="md" />,
+      desc: t("each picture's character scaled to one height, on its own canvas") },
     onCatalog && { id: "catalog", label: t("add to the catalog…"), icon: <IconChecklist size="md" />, group: t("keep") },
     !!make?.length && onCompare && count >= 2 && "divider",
     onCompare && count >= 2 && {
@@ -74,7 +77,7 @@ type BulkBarProps = BulkActions & {
 export function BulkBar({ count, tags, allStarred, onStar, onTag, onUntag, onClear, onBuild, onExport, onKeep, allKept, onDelete, ...actions }: BulkBarProps): JSX.Element {
   const [isUntagging, setUntagging] = useState(false);
   const more = moreItems(count, actions);
-  const byId: Record<string, (() => void) | null | undefined> = { catalog: actions.onCatalog, compare: actions.onCompare };
+  const byId: Record<string, (() => void) | null | undefined> = { match: actions.onMatch, catalog: actions.onCatalog, compare: actions.onCompare };
   const pickMore = (id: string) => (isMake(id) ? actions.onMake?.(id) : byId[id]?.());
   const untag = isUntagging && tags.length > 0 && <div class="tag-row">
       {tags.map((tag) => <button type="button" class="tag-chip pick" key={tag}

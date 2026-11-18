@@ -203,8 +203,8 @@ step and the library place of before are this one place.
   class on what holds the grids (`tiles-s` ...), which style.css turns into the column width. At S
   a tile is its picture alone.
 - **Selection bar**: keep (un-keep once all are kept) / star joined, a tag box with untag, export, a *more* menu
-  (edit; change view and make moves, with one picture chosen; add to the catalog, compare; each with
-  its icon), one orange
+  (edit; change view and make moves, with one picture chosen; *match size to one picture…*; add to
+  the catalog, compare; each with its icon), one orange
   **build sprites →**, then a red **remove N…** last. Build, compare, edit and the contact sheet take
   the open project's renders; what else was chosen is left out, said in the banner. It floats over the grid,
   docked above the key hints (`KeyHints dock=`), and takes no room in the flow: selecting must never
@@ -606,6 +606,37 @@ step and the library place of before are this one place.
   `kept` in the activity at once, followed (`X-Progress-Id`) when there are many. There is no
   *save kept* any more.
 
+## Match size
+
+TODO canvas 2026-11-18-b, S1 + S2 + S4. A picture whose character got bigger (a video that zoomed
+in) is scaled so its character's silhouette is as tall as a reference's, on the canvas it had: the
+box's anchor line (feet, centre or top) stays on its row and the box's centre on its column; room
+that opens is see-through, what passes the edge is cut (`sprite_workbench.size.match_height`).
+
+- **The dialog** (`shared/match_size.tsx`, `MatchSizeDialog`): *match to* is a switch, *a
+  picture* or *the standing height* (S4). A picture: the **reference strip** offers the pictures
+  of the catalog character the (first) picture is of (`character:<id> kind:still`, the ones being
+  matched left out; the first is chosen), and *choose from assets…* any other still (a picker,
+  one click; the picture chosen joins the strip first). The standing height is the character's
+  own, else its base's; a picture of no character, or a character with none, says so. Then
+  *place* (feet, centre, top), *resample* (nearest, smooth), the facts (this one, reference or
+  target, scale, canvas) and the rule in one line.
+- **One picture** (the edit page of one picture, S1): *match size to another picture*, three
+  pictures: this one with its character's box, the reference, and after (this one scaled with
+  CSS about its box's anchor). *match size* hands the choice back; it is laid on as the picture is
+  kept (`edit/keep`'s `match`, before the crop; see [edit](edit.md)).
+- **Several** (the selection bar's *more*, S2): *match size to one picture*, a table of the
+  pictures (measured, → the target, the scale or *kept*), *keep as* new assets or in their place,
+  and *match N pictures · new assets*. Anything but a picture is left out, saying so. A picture
+  already at the height is left as it is; one with nothing to measure refuses the lot
+  (`picture.no_character`), before anything is kept.
+- **Measuring** (`POST /assets/picture/measure`): each picture's character box
+  (`sprite_workbench.size.measure`: its cut, else what a default cut keeps; on a copy at most
+  1024 px a side, answered in the picture's pixels), and the catalog character the first is of
+  (`AssetsService.character_of`, as `character:` finds it), with its standing height.
+- **Keeping** (`POST /assets/picture/match`): as the quick turn keeps, a new asset *<label> ·
+  edited* or in the picture's place; the item history says *matched to N px tall (×s)*.
+
 ## Import from disk (`stages/assets/use_import.ts`; import canvas 2026-11-15)
 Pictures (png, jpg, jpeg, webp, gif; 12 MB each) and sounds (wav, ogg, mp3, flac; 20 MB each) the
 person already has come in as kept assets of the open game: there is nothing to review in a file
@@ -741,7 +772,7 @@ data}], tags?}` in, `{files: [{name, outcome: new|held|refused, kind?, id?, erro
 order sent; the check keeps nothing and is not in the audit trail), `gallery.py` (`library.json?q=&sort=&limit=&offset=`,
 `library/{facets,mark,remove,export,export-folder,thumb,image}`), `picture.py`
 (`POST assets/picture/turn`, the quick turn; `assets/picture/edit`, `edit/keep`, `edit/close`,
-the edit page of one picture, see [edit](edit.md)), `looks.py` (`generate/likeness`,
+the edit page of one picture, see [edit](edit.md); `assets/picture/measure`, `match`, match size), `looks.py` (`generate/likeness`,
 `gallery/looks`, `merge`, `rename`, `edit`), `lineage.py`, `tags.py`. `web/routes/`: `prompt_library.py`
 (`library-collections*`), `generate.py` (`images.json`, `mark`, `delete`, `export*`,
 `backgrounds.json`, `prompts`).
@@ -750,6 +781,9 @@ the edit page of one picture, see [edit](edit.md)), `looks.py` (`generate/likene
 - `static/stages/assets/assets.tsx` (the place; its parts beside it: `assets_model.ts`, `use_address.ts`, `use_pages.ts`, `use_assets_list.ts`, `use_viewer.ts`, `use_states.ts`, `use_handoffs.tsx`, `use_grid.ts`, `use_import.ts` (with `import_model.ts`, `import_ask.ts`, `import_parts.tsx`, `import_dialog.tsx`), `assets_facets.tsx`, `assets_groups.tsx`, `assets_dialogs.tsx`, `remove_assets.tsx`, `assets_viewer.tsx`), `assets_review.tsx` (the review stage), `lib/show_parts.ts` and `shared/show_menu.tsx` (what a place shows), `gallery_looks.tsx` (with `gallery_look_tags.tsx`, a look's tags in its head), `gallery_sweeps.tsx`
 - `static/shared/`: `assets_search.tsx` (the search box, filters, saved; its grammar `assets_search_model.ts`), `asset_tile.tsx`, `marks.tsx` (with `bulk_bar.tsx`, `star_button.tsx`, `tag_editor.tsx`, `filter_bar.tsx`, `selection_bar.tsx`), `tag_vocab.ts`, `lightbox.tsx` (with `lightbox_details.tsx`, `lightbox_tools.tsx`), `history.tsx` (with `history_model.ts`), `open_in.tsx`, `handoff.tsx` (with `handoff_match.tsx`, `handoff_model.ts`),
   `exportdialog.tsx`, `make_dialog.tsx` (with `make_parts.tsx`, `make_model.ts`), `edit_pictures.tsx` (with `edit_workflows.ts`), `edit_render.tsx` (with `edit_tiles.tsx`, the result tiles, and `clip_hover.tsx`), `compare_view.tsx`, `rotate_dialog.tsx` (with `rotate_ask.tsx`, `rotate_pick.tsx`, `rotate_model.ts`), `views.ts`, `gallery_scope.tsx` (with `gallery_scope_model.ts`), `describe_pick.tsx`, `track_player.tsx` (with `track_audio.ts`), `clip_player.tsx` (with `clip_controls.tsx`); `static/stages/build/moves.tsx` (with `moves_picture.tsx`, `moves_canvas.ts`, `moves_canvas_view.tsx`, `moves_ask.tsx`, `moves_pick.tsx`, `moves_sheet.tsx`, `moves_assign.tsx`, `moves_model.ts`, `moves_row.tsx`, `moves_shared.tsx`, `moves_said.ts`) and `moves_seam.ts` (make moves)
+- Match size: `static/shared/match_size.tsx` (the dialog, `useMatch`), `match_size_side.tsx` (the
+  two columns), `match_size_parts.tsx` (`ReferenceStrip`, `MatchFigure`, `MatchTable`);
+  `features/gallery/picture_match.py`, `AssetsService.character_of`; `sprite_workbench.size.match_height`
 - `features/gallery/`: `picture_turn.py` (the quick turn's steps and keep; the replace is
   `services/saves.py` `SaveFlow.replaced_picture`), `assets.py` (`AssetsService`), `importing.py` (`AssetsImport`: the kinds, the
   refusals, what each file became; the keeping is `services/saves.py` `SaveFlow.imported_files`), `looks.py`, `likeness_service.py`,
@@ -916,3 +950,7 @@ the edit page of one picture, see [edit](edit.md)), `looks.py` (`generate/likene
   `viewer.make_last` of `variant` are read as before. Results, tags, lineage and the API are
   unchanged. The viewer's make block now has *edit…* twice when the place has the edit page
   of one picture (the filled button, and the split button's face before another entry is used).
+- 2026-11-18, TODO canvas 2026-11-18-b, S1 + S2 + S4: match size. The target is a height in pixels
+  the page reads from the reference (a picture measured, or the catalog character's standing
+  height), so the server keeps one rule for both; the picture keeps its canvas rather than
+  growing, since a frame of a clip has to stay the clip's size.

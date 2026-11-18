@@ -657,7 +657,110 @@ PictureEditKeepBody:
       oneOf:
         - $ref: '#/TurnStep'
         - type: 'null'
+    match:
+      description: Match size, laid on before the crop; none leaves the character's size as it is.
+      oneOf:
+        - $ref: '#/PictureMatchKnobs'
+        - type: 'null'
   required: [library_id, set]
+
+PictureMatchKnobs:
+  type: object
+  description: >
+    Where match size brings a picture's character: `target` pixels tall, scaled about its box on
+    the picture's own canvas, the `anchor` line of the box on the row it was on.
+  properties:
+    target:
+      type: integer
+      minimum: 1
+      maximum: 4096
+      description: The height the character is brought to, in pixels.
+    anchor:
+      type: string
+      enum: [feet, centre, top]
+      default: feet
+    resample:
+      type: string
+      enum: [nearest, smooth]
+      default: nearest
+  required: [target]
+
+PictureMeasureBody:
+  type: object
+  properties:
+    library_ids:
+      type: array
+      minItems: 1
+      maxItems: 200
+      items: {type: string}
+  required: [library_ids]
+
+PictureHeight:
+  type: object
+  description: >
+    One picture's character, measured: its silhouette's box in the picture's pixels (`height` 0
+    and the rest naught when nothing stands out of it), and the picture's size.
+  properties:
+    id: {type: string}
+    label: {type: string}
+    height: {type: integer}
+    width: {type: integer}
+    top: {type: integer}
+    left: {type: integer}
+    canvas_width: {type: integer}
+    canvas_height: {type: integer}
+  required: [id, label, height, width, top, left, canvas_width, canvas_height]
+
+PictureCharacter:
+  type: object
+  description: The catalog character a picture is of, and the height it stands at (its own, else its base's).
+  properties:
+    id: {type: string}
+    name: {type: string}
+    standing: {type: [integer, 'null']}
+  required: [id, name, standing]
+
+PictureHeights:
+  type: object
+  properties:
+    pictures:
+      type: array
+      items:
+        $ref: '#/PictureHeight'
+    character:
+      description: The catalog character the first picture is of, as `character:` finds it.
+      oneOf:
+        - $ref: '#/PictureCharacter'
+        - type: 'null'
+  required: [pictures, character]
+
+PictureMatchBody:
+  allOf:
+    - $ref: '#/PictureMatchKnobs'
+    - type: object
+      properties:
+        library_ids:
+          type: array
+          minItems: 1
+          maxItems: 200
+          items: {type: string}
+        keep:
+          $ref: '#/PictureKeep'
+      required: [library_ids]
+
+PictureMatched:
+  type: object
+  properties:
+    made:
+      type: array
+      items:
+        $ref: '#/KeptPicture'
+      description: What each picture matched made, in order.
+    same:
+      type: array
+      items: {type: string}
+      description: The pictures already at the height, left as they are.
+  required: [made, same]
 
 PictureEditCloseBody:
   type: object

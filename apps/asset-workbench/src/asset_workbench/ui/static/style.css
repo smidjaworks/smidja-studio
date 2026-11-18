@@ -4179,6 +4179,39 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
 .norm-table td { padding: 4px 8px; border-bottom: 1px solid var(--border-subtle); color: var(--text-body); }
 .norm-table .mono { font-family: var(--font-mono); }
 .norm-table .norm-apply { text-align: right; }
+/* The target "a frame": the reference frame's row, and the word beside its number. */
+.norm-table tr.is-reference td { background: var(--accent-info-bg); }
+.norm-ref-tag { margin-left: 8px; font-size: 11px; color: var(--text-secondary); }
+
+/* Match size (shared/match_size.tsx): a picture's character brought to a reference's height. */
+.match-sub { margin-left: 8px; font-weight: 400; }
+.match-body { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 24px; overflow: auto; }
+.match-side, .match-main { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.match-side .hint { margin: 0; font-size: 11px; line-height: 1.5; }
+.match-standing { font-size: 13px; color: var(--text-primary); }
+.match-figs { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+.match-fig { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.match-fig figcaption { font-size: 11.5px; color: var(--text-secondary); }
+.match-canvas { position: relative; overflow: hidden; border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+  background-color: var(--bg-panel-raised); background-image: var(--checker-ground); background-size: 12px 12px; }
+.match-moved { position: absolute; left: 0; top: 0; }
+.match-moved img { display: block; width: 100%; height: 100%; image-rendering: pixelated; user-select: none; }
+.match-box { position: absolute; border: 1px solid var(--accent-brand); pointer-events: none; }
+.match-line { position: absolute; left: 0; height: 0; border-top: 1px dashed var(--text-secondary); pointer-events: none; }
+.match-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.match-table th { text-align: left; font-weight: 500; font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--text-tertiary); padding: 4px 8px; border-bottom: 1px solid var(--border-subtle); }
+.match-table td { padding: 6px 8px; border-bottom: 1px solid var(--border-subtle); color: var(--text-body); }
+.match-table .mono { font-family: var(--font-mono); }
+.match-table-th { display: block; width: 40px; height: 40px; }
+.match-table-th img, .match-table-th .thumb-none { width: 100%; height: 100%; object-fit: contain; border-radius: var(--radius-sm); }
+.match-keep { display: flex; align-items: center; gap: 10px; }
+/* The reference strip: the pictures offered as a reference, the one chosen ringed. */
+.ref-strip { display: grid; grid-template-columns: repeat(4, 64px); gap: 6px; }
+.ref-strip-tile { width: 64px; height: 64px; padding: 2px; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); cursor: pointer;
+  background-color: var(--bg-panel-raised); background-image: var(--checker-ground); background-size: 12px 12px; }
+.ref-strip-tile:hover { border-color: var(--border-strong); }
+.ref-strip-tile.on { border-color: var(--accent-info); box-shadow: 0 0 0 1px var(--accent-info); }
+.ref-strip-tile img, .ref-strip-tile .thumb-none { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
 
 /* A character's sprite size: the standing height, what its sets measure, and "use median". */
 .cat-sprite-size { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
