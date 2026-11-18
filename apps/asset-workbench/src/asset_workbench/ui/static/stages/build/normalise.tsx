@@ -4,7 +4,8 @@
 // after with the feet aligned, and lists each frame's scale with a tick to force it either way:
 // a crouch stays short by being unticked. The measuring and the maths are the server's
 // (sprite_workbench.size); the pictures here are the frames themselves, moved with CSS by the
-// scale and offset the server answered.
+// scale and offset the server answered. The target "a frame" (TODO canvas 2026-11-18-b, S3) is one
+// frame's own height, picked by its number in the table: the frames a zoom made big go back to it.
 
 import type { JSX } from "preact";
 import { useEffect, useState } from "../../vendor/hooks.module.js";
@@ -27,7 +28,7 @@ const CELL = 96; // px: the height one frame is drawn at in the strips
 
 type Anchor = Schema<"NormaliseKnobs">["anchor"];
 type Resample = Schema<"NormaliseKnobs">["resample"];
-type Which = "median" | "standing" | "custom";
+type Which = "median" | "standing" | "custom" | "frame";
 type View = "side" | "onion";
 type SizeSurvey = Schema<"SizeSurvey">;
 type SizeFrame = SizeSurvey["frames"][number];
@@ -38,8 +39,9 @@ type Drawn = SizeSurvey & { cell: number[]; line: number; anchor: string; scales
 // Edit's saved character knobs: the dialog's starting point, and what it hands back.
 export type CharacterKnobs = {
   target: Which; height: number | string; anchor: Anchor; flag: number | string; resample: Resample; grow?: boolean;
+  reference?: number;
 };
-type Knobs = Omit<CharacterKnobs, "target" | "grow"> & { which: Which; grow: boolean };
+type Knobs = Omit<CharacterKnobs, "target" | "grow" | "reference"> & { which: Which; grow: boolean; reference: number };
 type Standing = { name: string; height: number };
 
 const anchors = (): [Anchor, string][] => [["feet", t("feet")], ["centre", t("centre")], ["top", t("top")]];
@@ -107,10 +109,11 @@ function useNormaliseKnobs(character: CharacterKnobs, standing: Standing | null,
     flag: character.flag,
     resample: character.resample,
     grow: !!character.grow,
+    reference: character.reference || 0,
   }));
   const set = (patch: Partial<Knobs>) => setKnobs((now: Knobs) => ({ ...now, ...patch }));
   useEffect(() => {
-    if (onKnobs) onKnobs({ target: knobs.which, height: knobs.height, anchor: knobs.anchor, flag: knobs.flag, resample: knobs.resample, grow: knobs.grow });
+    if (onKnobs) onKnobs({ target: knobs.which, height: knobs.height, anchor: knobs.anchor, flag: knobs.flag, resample: knobs.resample, grow: knobs.grow, reference: knobs.reference });
   }, [knobs]);
   const target = knobs.which === "custom" && Number(knobs.height) >= 1
     ? Number(knobs.height)
@@ -150,7 +153,7 @@ function useNormalise({ character, standing, revision, hands, onKnobs }: Normali
   const [view, setView] = useState<View>("side");
   const sent: Schema<"NormaliseKnobs"> = {
     target, anchor: knobs.anchor, flag: Number(knobs.flag) || 10, resample: knobs.resample, grow: knobs.grow,
-    force: [...ticks.forced], keep: [...ticks.kept],
+    force: [...ticks.forced], keep: [...ticks.kept], reference: knobs.which === "frame" ? knobs.reference : null,
   };
   const [survey] = useAnswer(() => api.build.editSize({ frames: hands(), normalise: sent, revision }), [JSON.stringify(sent)],
     { delay: 200, onError: (error) => showBanner.error(error) });
@@ -180,7 +183,9 @@ export function NormaliseDialog(props: NormaliseDialogProps): JSX.Element {
         <NormaliseMain state={state} revision={props.revision} goal={goal} problem={action.problem} />
       </div>
       <div class="dialog-footer">
-        <span class="hint grow">{t("makes a new linked frame set at {goal} px; the original stays, as with resize and remove background.", { goal })}</span>
+        <span class="hint grow">{state.knobs.which === "frame"
+          ? t("makes a new linked frame set at frame {n}'s {goal} px; the original stays.", { n: pad(state.knobs.reference + 1, 3), goal })
+          : t("makes a new linked frame set at {goal} px; the original stays, as with resize and remove background.", { goal })}</span>
         <button type="button" class="btn text" onClick={onClose}>{t("cancel")}</button>
         <button type="button" class="btn filled" disabled={busy || !survey || !changing}
           onClick={() => action.run(() => onNormalise(state.sent))}>{busy ? t("normalising…") : tn(changing, "normalise {n} frame · new set", "normalise {n} frames · new set")}</button>
@@ -196,7 +201,7 @@ function NormaliseSide({ state, standing, goal }: NormaliseSideProps): JSX.Eleme
   const { knobs, set, survey } = state;
   const cell = survey && survey.cell;
   const standingTarget: [Which, string][] = standing ? [["standing", `${standing.name} ${standing.height}`]] : [];
-  const targets: [Which, string][] = [["median", t("set median")], ...standingTarget, ["custom", t("custom")]];
+  const targets: [Which, string][] = [["median", t("set median")], ...standingTarget, ["custom", t("custom")], ["frame", t("a frame")]];
   return (
     <div class="norm-side">
       <div class="field-cap">{t("target")}</div>
@@ -207,6 +212,8 @@ function NormaliseSide({ state, standing, goal }: NormaliseSideProps): JSX.Eleme
         : knobs.which === "standing"
         // "standing" is offered only when there is a standing height
         ? <p class="hint">{t("{name}'s standing height from the catalog. Every set of that character lands on the same number.", { name: standing!.name })}</p>
+        : knobs.which === "frame"
+        ? <p class="hint">{t("frame {n}, measured {goal} px tall. Click a frame's number in the table to make it the reference: the frames the camera zoomed in on are scaled back to it.", { n: pad(knobs.reference + 1, 3), goal })}</p>
         : <p class="hint">{t("the median of the frames that have a character in them: {goal} px", { goal })}</p>}
       <div class="field-cap">{t("place")}</div>
       <Segmented label={t("anchor")} wide value={knobs.anchor} options={anchors()} onChange={(anchor: Anchor) => set({ anchor })} />
@@ -249,9 +256,26 @@ function NormaliseMain({ state, revision, goal, problem }: NormaliseMainProps): 
 
 type FrameTableProps = { state: Normalising; survey: SizeSurvey; goal: number | string };
 
+type FrameNumberProps = { state: Normalising; index: number };
+
+// A frame's number; with the target "a frame", a button that makes the frame the reference.
+function FrameNumber({ state, index }: FrameNumberProps): JSX.Element {
+  const { knobs, set } = state;
+  const number = pad(index + 1, 3);
+  if (knobs.which !== "frame") return <td class="mono">{number}</td>;
+  const isReference = knobs.reference === index;
+  return (
+    <td class="mono">
+      <button type="button" class="btn text small mono" aria-pressed={isReference}
+        title={t("make frame {n} the reference", { n: number })} onClick={() => set({ reference: index })}>{number}</button>
+      {isReference && <span class="norm-ref-tag">{t("reference")}</span>}
+    </td>
+  );
+}
+
 // Each frame's height, how far it is off, its scale, and the tick that forces it either way.
 function FrameTable({ state, survey, goal }: FrameTableProps): JSX.Element {
-  const { isApplied, toggle } = state;
+  const { isApplied, toggle, knobs } = state;
   const goalPx = Number(goal); // the survey has answered, so the goal is its median
   return (
     <table class="norm-table" aria-label={t("frames")}>
@@ -259,8 +283,8 @@ function FrameTable({ state, survey, goal }: FrameTableProps): JSX.Element {
       <tbody>
         {survey.frames.map((frame, i) => {
           const scale = survey.scales ? survey.scales[i] : null;
-          return <tr key={i}>
-            <td class="mono">{pad(i + 1, 3)}</td>
+          return <tr key={i} class={knobs.which === "frame" && knobs.reference === i ? "is-reference" : undefined}>
+            <FrameNumber state={state} index={i} />
             <td class="mono">{frame.height} px</td>
             <td><span class={"badge" + (frame.off ? " warn" : "")}>{percent((frame.height - goalPx) / goalPx)}</span></td>
             <td class="mono muted">{scale != null ? "×" + scale.toFixed(2) : isApplied(i) ? "…" : t("kept")}</td>

@@ -15,6 +15,7 @@ import { IconArrowLeft, IconImage } from "../../ui/icons.js";
 import { sendOverwrite, usePage } from "../build/build_host.js";
 import type { SinglePicture } from "../build/edit/single.js";
 import type { TurnStep } from "../../shared/turn_model.js";
+import type { MatchChoice } from "../../shared/match_size.js";
 
 type Opened = Answer<"openPictureEditor">;
 type Ready = { opened: Opened; stage: { input: string; revision: string } };
@@ -54,10 +55,11 @@ function useWorkingSet(id: string): { ready: Ready | null; failed: string | null
 }
 
 function singleOf(id: string, opened: Opened, showBanner: ReturnType<typeof useBanner>): SinglePicture {
-  const onKeep = async (how: "new" | "replace", crop: TurnStep | null): Promise<boolean> => {
+  const onKeep = async (how: "new" | "replace", crop: TurnStep | null, match: MatchChoice | null): Promise<boolean> => {
     try {
       const box = crop ? { op: "crop" as const, x: crop.x || 0, y: crop.y || 0, w: crop.w || 0, h: crop.h || 0 } : null;
-      await api.assets.keepEdit({ library_id: id, set: opened.set, keep: how, crop: box });
+      const size = match ? { target: match.target, anchor: match.anchor, resample: match.resample } : null;
+      await api.assets.keepEdit({ library_id: id, set: opened.set, keep: how, crop: box, match: size });
       showBanner.done(how === "new" ? t("kept as a new asset") : t("replaced; the picture it showed waits in dropped"));
       leaveEditor();
       return true;
@@ -66,7 +68,7 @@ function singleOf(id: string, opened: Opened, showBanner: ReturnType<typeof useB
       return false;
     }
   };
-  return { label: opened.label, replaceWhy: opened.kept ? null : t("only a kept asset is replaced; keep it first, or save as a new asset"), onKeep };
+  return { id, label: opened.label, replaceWhy: opened.kept ? null : t("only a kept asset is replaced; keep it first, or save as a new asset"), onKeep };
 }
 
 export function PictureEditor({ id }: { id: string }): JSX.Element {

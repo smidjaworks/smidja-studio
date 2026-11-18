@@ -626,6 +626,7 @@ CODES: dict[str, tuple[str, ...]] = {
     "picture.replace_kept_only": (),
     "picture.not_working_set": ("name",),
     "picture.nothing_saved": (),
+    "picture.no_character": ("name",),
     "job.missing": ("id",),
     "prompts.missing": ("id",),
     "prompts.version_missing": ("id",),

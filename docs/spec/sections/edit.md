@@ -16,7 +16,10 @@ The server makes the picture a working set of one frame, `picture-<id>` (`POST
 In this mode there is no size strip and no filmstrip; a turn row (`TurnRow`, the quick turn's)
 sits under the options bar: turn left or right and flip are the editor's own steps on the frame
 (undone with the rest), *crop* is a box dragged on the frame, laid on last as the picture is kept
-(*cropped to W × H as it is kept*, *no crop* drops it; a turn after it drops it too). The panel's
+(*cropped to W × H as it is kept*, *no crop* drops it; a turn after it drops it too), and *match
+size to…* (the ruler; TODO canvas 2026-11-18-b, S1 + S4) opens match size
+([assets](assets.md#match-size)) on the picture: its choice is laid on as the picture is kept,
+before the crop (*matched to the reference's N px as it is kept*, *no match* drops it). The panel's
 foot is *replace this one…* (a kept picture only; asks first) and *save as a new asset*: the
 frame is saved as edit always saves it, then kept (`edit/keep`) as the quick turn keeps
 ([assets](assets.md): a new asset *<label> · edited* made from it, or in its place with the old
@@ -210,8 +213,12 @@ frame that is the picture as it was is refused (`picture.nothing_changes`).
   nothing is measured (kept per set in `edit.measure`).
 - **Filmstrip**: a tile per frame (edited pixels once touched), a check for the batch, a mark on
   frames that carry anchors.
-- **Normalise dialog** (host): target height (the median, a typed height, or the catalog
-  character's `standing`), anchor line (feet, centre, top), drift band, resample (`nearest`,
+- **Normalise dialog** (host): target height (the median, a typed height, the catalog
+  character's `standing`, or *a frame*: one frame's own height, TODO canvas 2026-11-18-b, S3;
+  frame 001 first, a click on a frame's number in the table makes it the reference, its row
+  marked *reference*, so the frames a zoom made big go back to it; the knob is `reference`, a
+  frame outside the set or with nothing in it refused, `size.reference_range`,
+  `size.reference_empty`), anchor line (feet, centre, top), drift band, resample (`nearest`,
   `smooth`), grow the cell, a before/after strip with feet aligned, and a tick per frame to force
   or keep it (a crouch stays short by being unticked). Makes a new set. Reached from the size strip
   or the set bar's *character size…*, and opened once after a pick saved with *normalise on save*.
@@ -377,7 +384,8 @@ resize preview and the size survey are not asked while a derive is busy, and one
 when the page moves past it (a new set, other knobs) is aborted, so its stale 409 never comes back.
 
 ## Code map
-- One picture: `edit/single.tsx` (`SingleBar`, `SingleFoot`, `useSingleCrop`),
+- One picture: `edit/single.tsx` (`SingleBar`, `SingleFoot`, `useSingleSteps`: the crop and the
+  match size laid on at keep; the match size dialog is `shared/match_size.tsx`),
   `stages/assets/picture_editor.tsx` (the host), `features/gallery/picture_edit.py` and its routes
   in `features/gallery/routes/picture.py` (`/assets/picture/edit`, `edit/keep`, `edit/close`).
   Tests: `tests/gallery/test_picture_edit.py`, `tests/e2e/gallery/test_picture_editor.py`.
@@ -566,3 +574,6 @@ also in `edit.py` `SOURCE_OPS`; one op type more in the history is an entry in `
   closed with the window leaves it behind (`picture-<id>`, removable like any set, made again
   over the next time). The crop is a box laid on as the picture is kept, since the stage has no
   crop of a frame of its own (a set keeps one size).
+- 2026-11-18, TODO canvas 2026-11-18-b, S1 + S3: the edit page of one picture gained *match size
+  to…*, laid on at keep like the crop (the server measures the saved frame again, so turns made
+  after choosing it are fine); the normalise dialog gained the target *a frame*.

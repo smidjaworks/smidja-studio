@@ -8,6 +8,7 @@ from PIL import Image
 from sprite_workbench.size import (
     Measure,
     NormaliseSettings,
+    match_height,
     measure,
     median_height,
     normalise_set,
@@ -161,3 +162,56 @@ def test_the_centre_anchor_meets_on_the_centre_line():
     out, _ = normalise_set(frames, normalise_settings({"anchor": "centre"}))
     centres = [(m.box[1] + m.box[3]) / 2 for m in map(measure, out)]
     assert centres[2] == pytest.approx(centres[0], abs=1.5)
+
+
+# ---- a frame as the target, and one picture matched to a height (TODO canvas 2026-11-18-b, S) ----
+
+
+def test_a_reference_frame_is_the_target_and_brings_the_zoomed_frames_back_to_it():
+    frames = [knight(48), knight(50), knight(70), knight(72)]
+    out, info = normalise_set(frames, normalise_settings({"reference": 0}))
+    assert info["median"] == 48
+    assert info["target"] == "frame" and info["reference"] == 0
+    assert [measure(f).height for f in out] == [
+        48,
+        50,
+        pytest.approx(48, abs=1),
+        pytest.approx(48, abs=1),
+    ]
+
+
+def test_a_reference_outside_the_set_or_with_nothing_in_it_is_refused():
+    frames = [knight(48), Image.new("RGBA", (96, 96))]
+    with pytest.raises(Exception, match="1 to 2"):
+        normalise_set(frames, normalise_settings({"reference": 5}))
+    with pytest.raises(Exception, match="frame 2 has no character"):
+        normalise_set(frames, normalise_settings({"reference": 1}))
+
+
+def test_a_picture_matched_to_a_height_keeps_its_canvas_and_its_feet():
+    picture = knight(80, cell=128, foot=120)
+    out, scale = match_height(picture, 60)
+    found = measure(out)
+    assert out.size == (128, 128)
+    assert found.height == 60
+    assert found.foot == measure(picture).foot
+    assert scale == pytest.approx(0.75)
+
+
+def test_a_picture_matched_taller_is_cut_at_the_edge_not_grown():
+    picture = knight(100, cell=128, foot=120)
+    out, scale = match_height(picture, 150, anchor="feet")
+    assert out.size == (128, 128)
+    assert scale == pytest.approx(1.5)
+    assert measure(out).foot == measure(picture).foot
+
+
+def test_a_picture_already_at_the_height_comes_back_as_it_is():
+    picture = knight(64)
+    out, scale = match_height(picture, 64)
+    assert scale == 1.0 and out.tobytes() == picture.tobytes()
+
+
+def test_a_picture_with_nothing_in_it_is_refused():
+    with pytest.raises(Exception, match="nothing stands out"):
+        match_height(Image.new("RGBA", (32, 32)), 20)

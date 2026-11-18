@@ -1,0 +1,30 @@
+post:
+  tags:
+  - Assets
+  summary: Measure the character in some pictures
+  description: >
+    How tall the character stands in each picture (`sprite_workbench.size.measure`: the
+    silhouette's box, the picture's own cut, else what a default background cut would keep),
+    measured on a copy at most 1024 px on a side and answered in the picture's pixels, and the
+    catalog character the first picture is of, with its standing height: what match size's
+    dialog shows and matches to. Anything but a still is refused (`picture.not_a_picture`).
+  operationId: measurePictures
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/gallery.yaml#/PictureMeasureBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/gallery.yaml#/PictureHeights
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/ProjectConflict

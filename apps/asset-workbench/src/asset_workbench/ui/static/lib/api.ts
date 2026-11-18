@@ -390,6 +390,10 @@ export const assets = {
   openEditor: (libraryId: string): Promise<Answer<"openPictureEditor">> => postJson("/assets/picture/edit", { library_id: libraryId }),
   keepEdit: (body: BodyOf<"keepPictureEdit">): Promise<Answer<"keepPictureEdit">> => postJson("/assets/picture/edit/keep", body),
   closeEditor: (set: string, back: string | null): Promise<Answer<"closePictureEditor">> => postJson("/assets/picture/edit/close", { set, back }),
+  // Match size: how tall the character stands in each picture (and the catalog character the
+  // first is of), and pictures scaled so it is a height on their own canvas, kept.
+  measure: (libraryIds: string[]): Promise<Answer<"measurePictures">> => postJson("/assets/picture/measure", { library_ids: libraryIds }),
+  match: (body: BodyOf<"matchPictures">): Promise<Answer<"matchPictures">> => postJson("/assets/picture/match", body),
 };
 
 export const gallery = {

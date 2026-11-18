@@ -1,0 +1,31 @@
+post:
+  tags:
+  - Assets
+  summary: Match pictures' character to a height and keep them
+  description: >
+    Match size: each picture is scaled so its character is `target` pixels tall, on the canvas
+    it had, the `anchor` line of the character's box on the row it was on (room that opens is
+    see-through, what passes the edge is cut), and kept as `/assets/picture/turn` keeps (`keep`,
+    see `PictureKeep`). A picture already that tall is left as it is (`same`). Every picture is
+    measured before any is kept: one with nothing standing out of it refuses the lot
+    (`picture.no_character`), as does a replace of one that is not kept.
+  operationId: matchPictures
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/gallery.yaml#/PictureMatchBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/gallery.yaml#/PictureMatched
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/ProjectConflict

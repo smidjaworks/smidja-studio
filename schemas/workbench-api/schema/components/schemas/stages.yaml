@@ -626,7 +626,16 @@ NormaliseKnobs:
   properties:
     target:
       type: [integer, string, 'null']
-      description: A height in pixels, or `median` (or left out) for the median of the frames that have a character.
+      description: >
+        A height in pixels, or `median` (or left out) for the median of the frames that have a
+        character; `frame` (or anything, with `reference`) for the reference frame's height.
+    reference:
+      type: [integer, 'null']
+      minimum: 0
+      description: >
+        A frame (by position) whose own height is the target instead: the frames a zoom made big
+        go back to it. A frame outside the set (`size.reference_range`) or with nothing in it
+        (`size.reference_empty`) is refused.
     anchor:
       type: string
       enum: [feet, centre, top]
@@ -731,7 +740,10 @@ SizeSurvey:
       description: With `normalise`, the anchor in force.
     target:
       type: [integer, string]
-      description: With `normalise`, the target asked for (`median` or pixels).
+      description: With `normalise`, the target asked for (`median`, `frame` or pixels).
+    reference:
+      type: [integer, 'null']
+      description: With `normalise`, the reference frame whose height is the target, or null.
     resample:
       type: string
     grow:

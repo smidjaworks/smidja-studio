@@ -16,6 +16,12 @@ so the set lands on one height with the feet (or centre, or top) on one line.
   own box, then placed so the anchor line (feet, centre, top) matches the
   other frames'. Frames inside the band keep their pixels. The cell stays
   the size it was unless ``grow`` asks it to fit the largest scaled frame.
+  The target is the set's median, a height, or one frame's own height
+  (``reference``): the frames a zoom made big go back to that frame's.
+* **match_height**: one picture's character brought to a height, the picture
+  keeping its canvas: scaled about its box, its anchor line and the box's
+  centre where they were; room that opens is see-through, what passes the
+  edge is cut (a frame a video zoomed in on, matched to another picture).
 """
 
 from __future__ import annotations
@@ -198,10 +204,14 @@ class NormaliseSettings:
     # Frame indices forced either way: ``force`` rescaled though inside the band, ``keep`` left alone.
     force: tuple[int, ...] = ()
     keep: tuple[int, ...] = ()
+    # A frame (by position) whose own height is the target, instead of ``target``.
+    reference: int | None = None
 
     def as_knobs(self) -> dict:
+        target = "median" if self.target is None else self.target
         return {
-            "target": "median" if self.target is None else self.target,
+            "target": "frame" if self.reference is not None else target,
+            "reference": self.reference,
             "anchor": self.anchor,
             "flag": self.flag,
             "resample": self.resample,
@@ -226,6 +236,7 @@ def normalise_settings(knobs: dict | None) -> NormaliseSettings | None:
     """The page's knobs as settings, None for no normalise, or raise why not.
 
     ``knobs``: ``target`` (a height in pixels, or absent for the set's median),
+    ``reference`` (a frame's position, whose own height is the target instead),
     ``anchor`` (feet, centre or top), ``flag`` (percent), ``resample``
     (nearest or smooth), ``grow`` (the cell grows to fit), and ``force`` and
     ``keep``, lists of frame indices.
@@ -251,11 +262,15 @@ def normalise_settings(knobs: dict | None) -> NormaliseSettings | None:
             value=resample,
         )
     target = knobs.get("target")
-    if target in (None, "", "median"):
+    if target in (None, "", "median", "frame"):
         target = None
     else:
         target = _percent(target, "target", 1, MAX_HEIGHT)
+    reference = knobs.get("reference")
+    if reference is not None:
+        reference = _percent(reference, "reference", 0, 100_000)
     return NormaliseSettings(
+        reference=reference,
         target=target,
         anchor=anchor,
         flag=_percent(knobs.get("flag", DEFAULT_FLAG), "flag", 1, 100),
@@ -266,9 +281,30 @@ def normalise_settings(knobs: dict | None) -> NormaliseSettings | None:
     )
 
 
+def reference_height(measures: list[Measure], reference: int) -> int:
+    """The height of frame ``reference``, the target of a normalise to a frame."""
+    if not 0 <= reference < len(measures):
+        raise Invalid(
+            "size.reference_range",
+            "the reference must be a frame of the set, 1 to {count}, not {value}",
+            count=len(measures),
+            value=reference + 1,
+        )
+    if not measures[reference].height:
+        raise Invalid(
+            "size.reference_empty",
+            "frame {frame} has no character to measure, so it cannot be the reference",
+            frame=reference + 1,
+        )
+    return measures[reference].height
+
+
 def plan(measures: list[Measure], settings: NormaliseSettings) -> tuple[Survey, list[float | None]]:
     """The survey, and per frame the scale it gets (None: its pixels are kept)."""
-    found = survey(measures, target=settings.target, flag=settings.flag)
+    target = settings.target
+    if settings.reference is not None:
+        target = reference_height(measures, settings.reference)
+    found = survey(measures, target=target, flag=settings.flag)
     scales: list[float | None] = []
     for i, m in enumerate(measures):
         rescaled = (i in found.flagged or i in settings.force) and i not in settings.keep
@@ -344,3 +380,52 @@ def normalise_set(
     if not changed:
         info["note"] = "note: every frame is already within the band, so nothing was rescaled"
     return out, info
+
+
+def match_height(
+    image: Image.Image,
+    target: int,
+    *,
+    anchor: str = "feet",
+    resample: str = "nearest",
+    found: Measure | None = None,
+) -> tuple[Image.Image, float]:
+    """``image`` with its character ``target`` pixels tall, on the canvas it had, and the scale.
+
+    The picture is scaled about its character's box (``found``, measured when not given): the
+    box's anchor line (feet, centre or top) stays on the row it was on and the box's centre on
+    its column, so the character stands where it stood. Room that opens is see-through and what
+    passes the edge is cut. A character already ``target`` tall gives the picture back as it is.
+    """
+    if anchor not in ANCHORS:
+        raise Invalid(
+            "size.anchor_unknown",
+            "anchor must be one of {allowed}, not {value!r}",
+            allowed=", ".join(ANCHORS),
+            value=anchor,
+        )
+    if resample not in RESAMPLES:
+        raise Invalid(
+            "size.resample_unknown",
+            "resample must be one of {allowed}, not {value!r}",
+            allowed=", ".join(RESAMPLES),
+            value=resample,
+        )
+    target = _percent(target, "target", 1, MAX_HEIGHT)
+    rgba = image.convert("RGBA")
+    found = found if found is not None else measure(rgba)
+    if found.box is None:
+        raise Invalid("size.no_character", "nothing stands out of the picture to measure")
+    scale = target / found.height
+    if found.height == target:
+        return rgba, 1.0
+    w, h = rgba.size
+    nw, nh = max(1, round(w * scale)), max(1, round(h * scale))
+    filt = Image.Resampling.LANCZOS if resample == "smooth" else Image.Resampling.NEAREST
+    scaled = rgba.resize((nw, nh), filt)
+    left, _top, right, _bottom = found.box
+    line = _anchor_y(found.box, anchor)
+    centre = (left + right) / 2
+    canvas = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    canvas.paste(scaled, (round(centre - centre * nw / w), round(line - line * nh / h)))
+    return canvas, scale

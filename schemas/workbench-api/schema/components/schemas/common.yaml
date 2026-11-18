@@ -217,6 +217,9 @@ ErrorCode:
     - size.not_object
     - size.anchor_unknown
     - size.resample_unknown
+    - size.reference_range
+    - size.reference_empty
+    - size.no_character
     - resize.not_whole
     - resize.not_whole_value
     - resize.out_of_range
@@ -250,6 +253,7 @@ ErrorCode:
     - picture.replace_kept_only
     - picture.not_working_set
     - picture.nothing_saved
+    - picture.no_character
     - stage.no_folder
     - edit.layer_kind_unknown
     - busy
