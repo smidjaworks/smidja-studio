@@ -73,7 +73,7 @@ The looks of earlier versions are variations now: each became a variation named 
 
 ## Game export
 
-Writes the approved animations (or, if you choose, those to review too with **+ to review**, or **all**) into your game's folder for Godot, Unity or plain files, with an optional `assets.json` manifest. The right side shows exactly what will be written. Sheets whose height drifts are held back. A file you changed in the game is kept unless you choose to replace it.
+Writes the approved animations (or, if you choose, those to review too with **+ to review**, or **all**) into your game's folder for Godot, Unity or plain files (a card each, saying what it writes), with an optional `assets.json` manifest. The right side shows exactly what will be written. Sheets whose height drifts are held back. A file you changed in the game is kept unless you choose to replace it.
 
 A character's variations each get a folder under hers, with the same animation names, so the game swaps one for another: **variations** chooses **each its own folder** or **the base only**. An animation a variation follows is named in `assets.json`, pointing at the base's sheet; tick **write what one follows from the base too** to write a copy into the variation's folder as well. Each row shows the variation's portrait, and a copy says *the base's, copied*.
 

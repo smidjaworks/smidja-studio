@@ -11,6 +11,7 @@ import { t, tw, w } from "../../lib/i18n.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { OptionCards } from "../../ui/options.js";
 import type { OptionCard } from "../../ui/options.js";
+import { Captioned } from "../../ui/fields.js";
 import { exportFile } from "./board_others.js";
 
 // Each format: its name, what its file holds and the file's extension.
@@ -43,7 +44,8 @@ export function BoardExportDialog({ name, leaves, onExport, onClose }: BoardExpo
       <DialogHeader title={t("export the board")} onClose={onClose} />
       <div class="dialog-body bd-export-body">
         <p class="bd-export-what"><b>{name}</b> <span class="hint">{leaves}</span></p>
-        <OptionCards label={t("the format")} options={cards()} value={format} onChange={setFormat} />
+        <Captioned label={t("format")}>
+          <OptionCards label={t("format")} options={cards()} value={format} onChange={setFormat} /></Captioned>
       </div>
       <div class="dialog-footer bd-export-foot">
         <span class="hint mono bd-export-file">{exportFile(name, format)}</span>

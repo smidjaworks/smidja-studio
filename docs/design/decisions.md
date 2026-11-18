@@ -8,6 +8,16 @@ first, so a later change can see what it is overturning.
 Scope: these decisions were made in asset-workbench. Where sprite-workbench is
 affected it is said so.
 
+## 2026-11-18 · An export chooses its engine as cards in the body
+
+The level export chose its engine in a `SelectBox` inside its title, the game export in a wide
+`Segmented` under *where*, the gaps hand-off its format in a `Segmented`; the board and images
+exports already used `OptionCards`. The dialog consistency canvas (4A) gives every one cards in the
+body, each with a line on what it writes: the engine or format is the export's biggest choice, a
+line on what it writes is what tells Godot's from Unity's, and a select in a title is found last.
+The conflict question had two captions (*files changed since written*, *files changed in the game*)
+and is now one, `ConflictChoice`.
+
 ## 2026-11-18 · A taken name: the chips are the answer
 
 Making a set under a taken name was asked three ways: a `ChipGroup` *if the name is used* (build

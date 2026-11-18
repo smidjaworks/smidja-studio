@@ -87,7 +87,6 @@ export default {
   "as a board file, a board zip or markdown": "jako soubor nástěnky, zip nástěnky nebo markdown",
   "this board as one file: a board file, a board zip or markdown": "tato nástěnka jako jeden soubor: soubor nástěnky, zip nástěnky nebo markdown",
   "export the board": "exportovat nástěnku",
-  "the format": "formát",
   "a board file": "soubor nástěnky",
   "its things, relations and pictures under their own names; it can be brought back into any game": "její věci, vztahy a obrázky pod vlastními jmény; dá se vrátit do kterékoli hry",
   "a board zip": "zip nástěnky",

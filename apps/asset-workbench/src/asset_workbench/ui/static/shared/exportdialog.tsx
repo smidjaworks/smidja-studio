@@ -53,9 +53,19 @@ function ContactFields({ knobs, onChange }: ContactFieldsProps): JSX.Element {
   );
 }
 
-// What to do with a file changed in a game's folder since the workbench wrote it, for a Segmented:
-// `whose` names the copy kept ("Godot's", "the game's"). The level and the game export ask the same.
-export const conflictChoices = (keep: string): Segment[] => [["keep", keep], ["replace", t("replace")]];
+type Conflicts = "keep" | "replace";
+type ConflictChoiceProps = { keep: string; value: Conflicts; onChange: (value: Conflicts) => void };
+
+// What to do with a file changed in a game's folder since the workbench wrote it: keep it or replace
+// it, under one caption (dialog consistency canvas 2026-11-18, 4A). `keep` names the copy kept
+// ("keep Godot's", "keep the game's"). The level and the game export ask the same.
+export function ConflictChoice({ keep, value, onChange }: ConflictChoiceProps): JSX.Element {
+  const label = t("files changed since the workbench wrote them");
+  return (
+    <Captioned label={label}>
+      <Segmented label={label} value={value} options={[["keep", keep], ["replace", t("replace")]]} onChange={onChange} /></Captioned>
+  );
+}
 
 const YES: Record<WayId, string> = {
   zip: t("download zip"), folder: t("copy to folder"), contact: t("download contact sheet"), build: t("build sprites →"),
@@ -91,7 +101,8 @@ export function ExportDialog({ count, onClose, onZip, onFolder, onBuild, onConta
     <Dialog size="medium" label={tn(count, "export {n} image", "export {n} images")} locked={busy} onClose={onClose}>
       <DialogHeader title={tn(count, "export {n} image", "export {n} images")} onClose={onClose} />
       <div class="dialog-body export-body">
-        <OptionCards label={t("how to export")} options={ways} value={way} onChange={setWay} />
+        <Captioned label={t("how to export")}>
+          <OptionCards label={t("how to export")} options={ways} value={way} onChange={setWay} /></Captioned>
         {way === "folder" && <FolderField folder={where} label={t("folder")}
           hint={t("A folder that does not exist is made. A file already there keeps its name and the new one gets a number, so exporting twice loses nothing.")} />}
         {way === "contact" && <ContactFields knobs={contact} onChange={setContact} />}

@@ -9,6 +9,8 @@ import { useAction } from "../../ui/action.js";
 import { useBanner } from "../../ui/banner.js";
 import { Segmented } from "../../ui/toggles.js";
 import { SelectBox } from "../../ui/select.js";
+import { OptionCards } from "../../ui/options.js";
+import type { OptionCard } from "../../ui/options.js";
 import { copyText, saveBlob } from "../../lib/download.js";
 import * as api from "../../lib/api.js";
 import { useAnswer } from "../../lib/hooks.js";
@@ -26,6 +28,13 @@ export function scopeOptions(data: CatalogData): Choice[] {
     ...(data.assets.length ? [{ value: "assets", label: t("assets") }] : []),
   ];
 }
+
+// The two formats as cards, each with a line on what its file is (dialog consistency canvas
+// 2026-11-18, 4A). The names are proper names.
+const formatCards = (): OptionCard[] => [
+  { id: "md", title: "Markdown", body: t("a page to read, a table for each group") },
+  { id: "csv", title: "CSV", body: t("a row for each missing thing, for a spreadsheet") },
+];
 
 type ChoiceFieldProps = { label: string; value: string; options: Segment[]; onChange: (value: string) => void };
 
@@ -56,8 +65,9 @@ export function ExportCatalog({ data, scope: start = "project", onClose }: Expor
     <Dialog size="medium" label={t("hand-off for the artist")} onClose={onClose}>
       <DialogHeader title={t("hand-off for the artist")} onClose={onClose} />
       <div class="dialog-body cat-export">
+        <Captioned label={t("format")}>
+          <OptionCards label={t("format")} columns={2} options={formatCards()} value={format} onChange={setFormat} /></Captioned>
         <div class="cat-grid2">
-          <ChoiceField label={t("format")} value={format} options={[["md", "Markdown"], ["csv", "CSV"]]} onChange={setFormat} />
           <ChoiceField label={t("group by")} value={group} options={[["character", t("character")], ["area", t("area")], ["none", t("none")]]} onChange={setGroup} />
           <ChoiceField label={t("include")} value={include} options={[["gaps", t("gaps only")], ["all", t("everything")]]} onChange={setInclude} />
           <Captioned label={t("scope")}>

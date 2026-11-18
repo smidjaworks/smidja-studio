@@ -19,8 +19,10 @@ import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { DialogError } from "../../ui/dialog_error.js";
 import { useBanner } from "../../ui/banner.js";
 import { Check, Segmented } from "../../ui/toggles.js";
-import { TextField } from "../../ui/fields.js";
-import { conflictChoices } from "../../shared/exportdialog.js";
+import { Captioned, TextField } from "../../ui/fields.js";
+import { OptionCards } from "../../ui/options.js";
+import type { OptionCard } from "../../ui/options.js";
+import { ConflictChoice } from "../../shared/exportdialog.js";
 import { FolderField, useFolder } from "../../shared/folder_browser.js";
 import type { Folder } from "../../shared/folder_browser.js";
 import { usePref } from "../../lib/prefs.js";
@@ -55,7 +57,17 @@ const EMPTY: Record<string, string> = {
   review: w("No animation made from a frame set is approved or to review. Set its status in the coverage matrix, or choose “all”."),
   all: w("No animation is linked to a frame set yet. Link one in the coverage matrix."),
 };
-const conflictOptions = (): Segment[] => conflictChoices(t("keep the game's"));
+// What each engine writes beside a sheet's png and atlas, for its card (dialog consistency canvas
+// 2026-11-18, 4A); an engine not named here shows its name alone.
+const SHEET_WRITES: Record<string, string> = {
+  godot: w("each sheet as a SpriteFrames resource"),
+  unity: w("each sheet with the .png.meta Unity slices it by"),
+  aseprite: w("each sheet with Aseprite's JSON export beside it"),
+  plain: w("the sheets and their atlas JSON, for any engine"),
+};
+// The engines as cards, each with a line on what it writes.
+const engineCards = (engines: Choice[]): OptionCard[] =>
+  engines.map(([id, label]) => ({ id, title: tw(label), body: SHEET_WRITES[id] ? tw(SHEET_WRITES[id]) : undefined }));
 // A list's choices with their words in the page's language.
 const inWords = (list: Choice[]): Segment[] => list.map(([id, label]) => [id, tw(label)]);
 const DEFAULTS: Options = {
@@ -165,8 +177,9 @@ function GameSide({ options, where, set }: GameSideProps): JSX.Element {
   const engines = useSheetEngines();
   return (
     <div class="game-side">
-      <span class="field-cap">{t("where")}</span>
-      <Segmented wide label={t("engine")} value={options.engine} options={inWords(engines)} onChange={(engine) => set({ engine })} />
+      {/* a card's id is one of the engines the server listed */}
+      <Captioned label={t("engine")}>
+        <OptionCards label={t("engine")} options={engineCards(engines)} value={options.engine} onChange={(engine) => set({ engine: engine as Options["engine"] })} /></Captioned>
       <FolderField folder={where} label={t("game folder")}
         hint={t("The game's folder, already there. Nothing outside it is written.")} />
       <TextField label={t("id pattern")} value={options.pattern} placeholder="{character}/{variation}/{animation}_{direction}"
@@ -222,7 +235,7 @@ function GameMain({ exporting }: GameMainProps): JSX.Element {
         {held.length > 1 ? t("Tick it to export it anyway ({n} more held back).", { n: held.length - 1 }) : t("Tick it to export it anyway.")}</p>}
       {changed > 0 && <><p class="hint warn">{tn(changed, "{n} file in the game's folder changed since the workbench wrote it, or was never written by it.",
           "{n} files in the game's folder changed since the workbench wrote them, or were never written by it.")}</p>
-        <Segmented label={t("files changed in the game")} value={conflicts} options={conflictOptions()} onChange={exporting.setConflicts} /></>}
+        <ConflictChoice keep={t("keep the game's")} value={conflicts} onChange={exporting.setConflicts} /></>}
       <span class="field-cap">{t("assets.json")}</span>
       <pre class="cat-preview" aria-label={t("assets.json")}>{plan ? plan.manifest : "…"}</pre>
       <DialogError error={exporting.problem} />

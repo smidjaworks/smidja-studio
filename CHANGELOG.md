@@ -684,6 +684,11 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   keeps its own text, and the last way is remembered (`picture_edit.words`). The pictures have
   one dialog session; a kept `variant:` session and a remembered `viewer.make_last` of
   `variant` still work. Results, tags, lineage and the API are as they were.
+- **Every export dialog chooses its engine or format as cards in the body (2026-11-18, dialog
+  consistency canvas 4A).** The level export (its title is now plain *export level*), game assets,
+  the board, images and the gaps hand-off (Markdown and CSV are two cards) each show a card per
+  engine or format with a line on what it writes. Level and game export ask about files changed in
+  the game under one caption, *files changed since the workbench wrote them*.
 - **"If the name is taken" is one choice everywhere a set is made (2026-11-18, dialog consistency
   canvas 3A, review UI-X3).** Build sprites, import frames, a mirrored copy and frame edit's
   results all offer *add to it · replace it · new name* under *if the name is taken*, in the same

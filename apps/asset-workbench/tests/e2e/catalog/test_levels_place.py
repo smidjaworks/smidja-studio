@@ -3,6 +3,8 @@ slot with a sheet and a marker, and both kept; things added with a right click w
 
 from __future__ import annotations
 
+import re
+
 from conftest import get_json, post_json
 from playwright.sync_api import expect
 
@@ -182,9 +184,12 @@ def test_a_level_is_exported_as_a_tiled_map_into_any_folder_and_keeps_its_engine
 
     page.get_by_role("button", name="export…").click()
     dialog = page.get_by_role("dialog", name="export level")
-    dialog.get_by_role("combobox", name="engine").click()
-    page.get_by_role("option", name="Tiled").click()
-    expect(dialog.get_by_text("a .tmx map, which most engines import")).to_be_visible()
+    # The engine is a card in the body, each with what it writes (dialog consistency 2026-11-18, 4A).
+    engines = dialog.get_by_role("radiogroup", name="engine")
+    tiled = engines.get_by_role("radio", name=re.compile("^Tiled"))
+    expect(tiled).to_contain_text("a .tmx map, which most engines import")
+    expect(dialog.locator(".dialog-header > span")).to_have_text("export level")
+    tiled.click()
     dialog.get_by_placeholder("paste a path, or browse").fill(str(folder))
     rows = dialog.get_by_role("table", name="files to write").locator("tbody tr")
     expect(rows.first).to_contain_text("levels/moss_cave/moss_cave.tmx")
