@@ -8,6 +8,18 @@ first, so a later change can see what it is overturning.
 Scope: these decisions were made in asset-workbench. Where sprite-workbench is
 affected it is said so.
 
+## 2026-11-18 · A taken name: the chips are the answer
+
+Making a set under a taken name was asked three ways: a `ChipGroup` *if the name is used* (build
+sprites), one *if the name is taken* (import frames), and a `Switch` *replace the set called …* that
+came only on a clash (a mirrored copy, frame edit's results), and a replace was then asked again in
+a `RemoveDialog`. The dialog consistency canvas (3A) keeps the chips, `IfTaken`, in every one:
+*add to it* is a real use in build sprites and import frames, which the switch alone would drop,
+and chips that are always there are found before the yes is pressed, where a switch that appears
+on a clash moves the form. With the choice made in the dialog a second question is one too many;
+what a replace drops (versions, cutouts, hand work) is said under the chips instead, as a warn line,
+while the yes is still to press.
+
 ## 2026-11-18 · A set's version is one select with pictures
 
 The 2026-11-17 entry below drew a set's versions as history cards in the viewer, a `Segmented` in

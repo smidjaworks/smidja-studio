@@ -26,7 +26,6 @@ export const THEN = [
   { id: "edit", step: w("edit"), title: w("Cut out"), body: w("Straight to edit, to key out the background. For a single character or item.") },
   { id: "pack", step: w("pack"), title: w("Pack as a set"), body: w("Skips pick and edit. For tiles and icons already on a flat background.") },
 ];
-export const MODES: Array<[string, string]> = [["new", w("new set")], ["add", w("add to it")], ["replace", w("replace it")]];
 
 // The frames in the order the set will hold them, as the server will order them.
 export function ordered<Image extends HandoffImage>(images: ReadonlyArray<Image>, order: string): Image[] {

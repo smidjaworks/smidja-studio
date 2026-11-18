@@ -134,6 +134,9 @@ picks, save the sheet). Everything else is tonal or text.
   *close*. The foot holds words only: a tick, a choice or
   a field that changes what the yes does is the body's. `tests/ui/test_design_system.py` holds
   both, its `FOOT_CONTROLS_KEPT` the few feet not moved yet.
+- A frame set made under a name (build sprites, import frames, a mirrored copy, an edit's
+  results) says what a taken name does with `IfTaken`: *add to it · replace it · new name*; the
+  choice is the answer, never asked again (3A).
 - A remove is asked with `RemoveDialog`: the title is the question ("remove fox?"),
   the body says what goes, what uses it and is left without it (`used`: a table under a line in
   `--accent-warn`, counted by the server, never a guess) and what stays, the yes repeats the verb

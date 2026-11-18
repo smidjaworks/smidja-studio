@@ -72,14 +72,16 @@ and mounts the step pages on whichever is open.
 - `mode` is `new` (refuse an existing name), `add` (append) or `replace` (swap the whole set;
   the old one is kept until the new one is complete). Replacing a set also deletes its versions
   and cutouts, because they address frames by position, and with the cutouts everything kept beside
-  them: edit's hand work (`.edit/`), `anchors.json`. So the page asks first
-  (`shared/replace_set.tsx`, `useReplaceAsk`, in the import sheet, build sprites and the mirror
-  dialog): when the set has versions, cutouts or hand work, a `RemoveDialog` *replace <set>?* lists
-  them (versions, cutouts, frames with hand work in edit; the counts are the footprint route's,
-  `hand_work` being the frames `.edit/` keeps work for) and says that the saved sheet, its
-  animations and scenes stay although they were made from the old frames. A set nothing was made
-  of is replaced without a question. The server does not ask: a `replace` sent by anything else
-  (a recipe, the API) replaces.
+  them: edit's hand work (`.edit/`), `anchors.json`. Wherever a set is made (the import sheet,
+  build sprites, the mirrored copy, frame edit's results) the mode is one `ChipGroup` captioned
+  *if the name is taken*, *add to it · replace it · new name* (`IfTaken`, `shared/replace_set.tsx`,
+  dialog consistency canvas 2026-11-18, 3A), always in the same place, *new name* chosen to begin
+  with; it is sent only while the name is taken (else `new`), and the yes waits while a taken name
+  is on *new name*. Once *replace it* is chosen on a taken name, a warn line under the chips says
+  what goes (*Replacing <set> drops what was made of its frames: N versions, N cutouts, hand work on
+  N frames*; the footprint route's counts, `hand_work` being the frames `.edit/` keeps work for).
+  The choice is the answer: nothing is asked a second time. The server does not ask either: a
+  `replace` sent by anything else (a recipe, the API) replaces.
 - **Versions** ([ADR 0004](../../adr/0004-frame-set-versions.md), sprite-workbench
   `versions.py`). A set's frames have versions: v1 is the set's own folder, and every pick save,
   edit save and going back is the next version, a folder `versions/<set>/<n>/` that is never

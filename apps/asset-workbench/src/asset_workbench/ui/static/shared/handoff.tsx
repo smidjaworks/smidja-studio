@@ -25,9 +25,10 @@ import { IconCheck } from "../ui/icons.js";
 import { StarButton } from "./star_button.js";
 import { MatchSummary, useMatchCheck } from "./handoff_match.js";
 import type { MatchCheck, OddRender } from "./handoff_match.js";
-import { MODES, ORDERS, THEN, freeName, ordered, sizeNote } from "./handoff_model.js";
+import { ORDERS, THEN, freeName, ordered, sizeNote } from "./handoff_model.js";
 import type { HandoffImage } from "./handoff_model.js";
-import { useReplaceAsk } from "./replace_set.js";
+import { IfTaken, modeFor } from "./replace_set.js";
+import type { SetMode } from "./replace_set.js";
 import { t, tn, tw, tx } from "../lib/i18n.js";
 
 export { CHECK_MIN, MatchSummary, useMatchCheck } from "./handoff_match.js";
@@ -56,7 +57,7 @@ function useBuildSheet(images: ReadonlyArray<HandoffImage>, onBuilt: BuildSheetP
   const { sets, name, setName } = useSetName();
   const [order, setOrder] = usePref("handoff.order", "prompt", { valid: (id: unknown) => ORDERS.some((one) => one.id === id) });
   // Always a new set to begin with: adding to or replacing one is chosen each time.
-  const [mode, setMode] = useState("new");
+  const [mode, setMode] = useState<SetMode>("new");
   const [then, setThen] = usePref("handoff.then", "pick", { valid: (id: unknown) => THEN.some((one) => one.id === id) });
   const { busy, problem, run } = useAction({ inline: true });
   // Renders the check found odd and the person chose to leave out of the set.
@@ -66,15 +67,13 @@ function useBuildSheet(images: ReadonlyArray<HandoffImage>, onBuilt: BuildSheetP
   const frames = ordered(staying, order);
   const cleanName = name.trim();
   const isTaken = sets !== null && sets.has(cleanName);
-  const build = () =>
-    run(() => api.build.make({ render_ids: frames.map((frame) => frame.id), name: cleanName, order: order as "prompt", mode: mode as "new" }),
+  // The chips are the answer to a taken name (replace_set.tsx): nothing is asked again.
+  const submit = () =>
+    run(() => api.build.make({ render_ids: frames.map((frame) => frame.id), name: cleanName, order: order as "prompt", mode: modeFor(isTaken, mode) }),
       { onDone: (result) => onBuilt(result, then) });
-  // Replacing a set drops its picks, cutouts and hand work: asked first (replace_set.tsx).
-  const replaceAsk = useReplaceAsk();
-  const submit = () => (mode === "replace" && isTaken ? replaceAsk.ask(cleanName, build) : build());
   return {
     sets, name, setName, order, setOrder, mode, setMode, then, setThen, busy, problem, leftOut, setLeftOut, match, frames,
-    cleanName, isTaken, submit, replaceAsk, isBlocked: busy || !cleanName || (isTaken && mode === "new") || frames.length === 0,
+    cleanName, isTaken, submit, isBlocked: busy || !cleanName || (isTaken && mode === "new") || frames.length === 0,
   };
 }
 
@@ -144,8 +143,7 @@ function HandoffSide({ sheet }: { sheet: Sheet }): JSX.Element {
     <div class="handoff-side">
       <span class="field-cap">{t("then open")}</span>
       <OptionCards label={t("then open")} options={THEN.map((one) => ({ id: one.id, title: tw(one.title), body: tw(one.body) }))} value={then} onChange={setThen} />
-      <span class="field-cap">{t("if the name is used")}</span>
-      <ChipGroup className="handoff-choices" label={t("if the name is used")} value={mode} onChange={setMode} options={MODES.map(([id, label]): Segment => [id, tw(label)])} />
+      <IfTaken name={cleanName} isTaken={isTaken} mode={mode} onMode={setMode} />
       <span class="hint">{tx("Copies go to {folder} in this game. The renders stay where they are.",
         { folder: <span class="mono">frames/{cleanName || "…"}/</span> })}{
         mode === "replace" && isTaken ? " " + t("The old set is kept until the new one is complete.") : ""}</span>
@@ -189,6 +187,6 @@ export function BuildSheet({ images, onClose, onBuilt }: BuildSheetProps): JSX.E
         <button class="btn filled" disabled={sheet.isBlocked} onClick={sheet.submit}>
           {busy ? t("building…") : t("build and open {step}", { step: tw(THEN.find((one) => one.id === then)?.step || then) })}</button>
       </div>
-    </Dialog>{sheet.replaceAsk.dialog}</>
+    </Dialog></>
   );
 }

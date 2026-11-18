@@ -182,7 +182,9 @@ def test_the_sheet_refuses_a_taken_name_until_add_or_replace_is_chosen(workbench
     expect(build).to_be_disabled()
     expect(sheet).to_contain_text("that name is taken")
 
-    sheet.locator(".handoff-side .fchip").nth(1).click()  # add to it
+    taken = sheet.get_by_role("radiogroup", name="if the name is taken")
+    expect(taken.get_by_role("radio")).to_have_text(["add to it", "replace it", "new name"])
+    taken.get_by_role("radio", name="add to it").click()
     expect(build).to_be_enabled()
 
 

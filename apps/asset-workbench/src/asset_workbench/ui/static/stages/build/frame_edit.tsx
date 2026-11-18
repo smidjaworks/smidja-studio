@@ -21,7 +21,9 @@ import { EmptyState, GoTo } from "../../ui/empty.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { DialogError } from "../../ui/dialog_error.js";
 import { useAction } from "../../ui/action.js";
-import { Segmented, Switch } from "../../ui/toggles.js";
+import { Segmented } from "../../ui/toggles.js";
+import { IfTaken, modeFor } from "../../shared/replace_set.js";
+import type { SetMode } from "../../shared/replace_set.js";
 import { SelectBox } from "../../ui/select.js";
 import { Captioned, TextArea, TextField } from "../../ui/fields.js";
 import { Chip } from "../../ui/chip.js";
@@ -221,7 +223,7 @@ function EditResults({ id, set, asked, taken, onClose, onMade }: EditResultsProp
   const run = useEditResults(id, asked);
   const [chosen, setChosen] = useState<string | null>(null);
   const [name, setName] = useState(asked.name);
-  const [replace, setReplace] = useState(false);
+  const [mode, setMode] = useState<SetMode>("new");
   const { busy, problem, run: act } = useAction({ inline: true });
   const { done, ids } = run;
   const pick = asked.one ? chosen : null;
@@ -229,7 +231,7 @@ function EditResults({ id, set, asked, taken, onClose, onMade }: EditResultsProp
   const isClash = taken.has(name.trim());
   // The order has the server's default; the schema marks it required, so the body is named as one.
   const make = () => act(() => api.build.make({ render_ids: use, name: name.trim(), from_set: set,
-    mode: isClash && replace ? "replace" : "new" } as BodyOf<"buildFrameSet">), { onDone: onMade });
+    mode: modeFor(isClash, mode) } as BodyOf<"buildFrameSet">), { onDone: onMade });
   return (
     <Dialog label={t("edit with a pipeline")} size="large" className="fedit" locked={busy} onClose={onClose}>
       <DialogHeader title={asked.one ? t("edit with a pipeline · pick one") : t("edit with a pipeline")} step={set} onClose={onClose} />
@@ -242,9 +244,7 @@ function EditResults({ id, set, asked, taken, onClose, onMade }: EditResultsProp
         <div class="fedit-make">
           <Captioned label={t("new frame set")}>
             <TextField bare label={t("new frame set")} value={name} onInput={(e) => setName(e.currentTarget.value)} /></Captioned>
-          {/* the Switch's change event comes from its checkbox input */}
-          {isClash && <Switch label={t("replace the set called {name}", { name: name.trim() })} checked={replace}
-            onChange={(e) => setReplace((e.currentTarget as HTMLInputElement).checked)} />}
+          <IfTaken name={name.trim()} isTaken={isClash} mode={mode} onMode={setMode} />
           <span class="hint">{tn(use.length, "{n} frame, linked: edited from {set}. The rest stay in assets.",
             "{n} frames, linked: edited from {set}. The rest stay in assets.", { set })}</span>
         </div>
@@ -255,8 +255,8 @@ function EditResults({ id, set, asked, taken, onClose, onMade }: EditResultsProp
           onClick={() => { forgetSession(id); onClose(); }}>{t("let it go")}</button>}
         <button type="button" class="btn text" onClick={onClose}>{t("close")}</button>
         <button type="button" class="btn filled"
-          disabled={busy || !done || !use.length || !name.trim() || (isClash && !replace)}
-          title={!done ? t("wait for the edit to finish") : !use.length ? t("choose a result first") : isClash && !replace ? t("that name is taken") : ""}
+          disabled={busy || !done || !use.length || !name.trim() || (isClash && mode === "new")}
+          title={!done ? t("wait for the edit to finish") : !use.length ? t("choose a result first") : isClash && mode === "new" ? t("that name is taken") : ""}
           onClick={make}>{busy ? t("making…") : name.trim() ? t("make {name}", { name: name.trim() }) : t("make it")}</button>
       </div>
     </Dialog>
