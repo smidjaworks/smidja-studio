@@ -1239,7 +1239,7 @@ class _Adopting:
     done with what it made -- instead of rendering it a second time. Everything else, and every
     image without one, is the client's own."""
 
-    def __init__(self, client, prompt_id: str | None) -> None:
+    def __init__(self, client: ComfyClient, prompt_id: str | None) -> None:
         self._client = client
         self._earlier = prompt_id
 
