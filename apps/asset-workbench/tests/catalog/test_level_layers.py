@@ -28,7 +28,7 @@ def _png(colour, alpha):
 class LayersComfyClient(FakeComfyClient):
     """Answers three layers, back to front, and a preview that is not one of them."""
 
-    def await_prompt(self, prompt_id, on_progress=None, on_node=None):
+    def await_prompt(self, prompt_id, on_progress=None, on_node=None, on_reach=None):
         super().await_prompt(prompt_id, on_progress=on_progress, on_node=on_node)
         saved = [
             {"filename": f"layer_{i}.png", "subfolder": "", "type": "output"} for i in range(3)
