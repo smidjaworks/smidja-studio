@@ -305,7 +305,8 @@ and named **points** (up to 16, `[a-z][a-z0-9_-]{0,23}`).
   `cutouts/<set>/.edit/<stem>.json`, holding a stamp of the frame it was made on, and
   `.edit/.state.json` (when the work changed, when the cutouts were saved). The set's layout goes up
   with the frames when it changed (`layout` in the body), kept as `.edit/.layout.json`. Opening the
-  page reads `edit/work.json` (always as stacks; a file kept in the first format reads as one),
+  page reads `edit/work.json` (always as stacks; a work file of another version than 2, such as
+  one kept in the first format, is set aside rather than read),
   takes its `layout` first, and lays each frame's work over it as one "kept work" swap, leaving out a
   layer the layout does not have: undo goes back to the
   frame as it opened, but strokes from before the reload are not in the history. The page is busy
