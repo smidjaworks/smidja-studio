@@ -28,7 +28,16 @@ from .prompts import (  # noqa: F401
     SavedSearch,
 )
 from .scene import Scene, SceneCue, SceneLayer  # noqa: F401
-from .shared import GameTag, StatusLog, Tag, TagAlias, TagPair, TagRule  # noqa: F401
+from .shared import (  # noqa: F401
+    AssetTag,
+    BackgroundTag,
+    CharacterTag,
+    StatusLog,
+    Tag,
+    TagAlias,
+    TagPair,
+    TagRule,
+)
 from .story import (  # noqa: F401
     Act,
     Dialog,

@@ -26,8 +26,9 @@ from ..db import (
     PromptVersion,
     SavedPrompt,
     SavedSearch,
+    Tag,
 )
-from .tags import aliases_of
+from .tags import Owner, TagRepository
 
 MAX_PROMPT_LENGTH = 4000
 MAX_LYRICS_LENGTH = 8000
@@ -59,15 +60,15 @@ class PromptRepository:
 
     # ---- prompts -----------------------------------------------------------------------
 
+    @property
+    def tags(self) -> TagRepository:
+        """The one writer of the prompts' tags (``prompt_tags``)."""
+        return TagRepository(self.session)
+
     def _tags_for(self, ids: list[str]) -> dict[str, list[str]]:
-        found: dict[str, list[str]] = {i: [] for i in ids}
-        if ids:
-            rows = self.session.exec(
-                select(PromptTag).where(col(PromptTag.prompt_id).in_(ids)).order_by(PromptTag.tag)
-            ).all()
-            for r in rows:
-                found[r.prompt_id].append(r.tag)
-        return found
+        """Each prompt's tags, by name."""
+        found = self.tags.tags_of("prompt", ids)
+        return {i: sorted(found.get(i, [])) for i in ids}
 
     def _variations(self, ids: list[str]) -> dict[str, int]:
         """How many variations each of these prompts has."""
@@ -122,9 +123,7 @@ class PromptRepository:
         return parent_id
 
     def _set_tags(self, prompt_id: str, tags: list[str]) -> None:
-        self.session.exec(delete(PromptTag).where(col(PromptTag.prompt_id) == prompt_id))
-        for tag in tags:
-            self.session.add(PromptTag(prompt_id=prompt_id, tag=tag))
+        self.tags.set_tags(Owner("prompt", prompt_id), tags)
 
     @staticmethod
     def _matches(q: prompt_query.Query, *, parent: str | None = None, roots: bool = False) -> list:
@@ -133,8 +132,10 @@ class PromptRepository:
         ``parent`` keeps only that prompt's variations, ``roots`` only the prompts that are
         not a variation of anything.
         """
-        P, T = SavedPrompt, PromptTag
-        has_tag = lambda cond: exists().where(and_(T.prompt_id == P.id, cond))  # noqa: E731
+        P, T, N = SavedPrompt, aliased(PromptTag), aliased(Tag)
+        has_tag = lambda cond: exists().where(  # noqa: E731
+            and_(col(T.prompt_id) == col(P.id), col(N.id) == col(T.tag_id), cond)
+        )
         child = aliased(SavedPrompt)
         conds = []
         if parent is not None:
@@ -154,13 +155,13 @@ class PromptRepository:
                     col(P.key).contains(word, autoescape=True),
                     func.lower(P.label).contains(word, autoescape=True),
                     func.lower(P.project).contains(word, autoescape=True),
-                    has_tag(col(T.tag).contains(word, autoescape=True)),
+                    has_tag(col(N.name).contains(word, autoescape=True)),
                 )
             )
         for tag in q.tags:
-            conds.append(has_tag(T.tag == tag))
+            conds.append(has_tag(N.name == tag))
         for tag in q.not_tags:
-            conds.append(not_(has_tag(T.tag == tag)))
+            conds.append(not_(has_tag(N.name == tag)))
         if q.projects:
             conds.append(or_(*(func.lower(P.project) == p for p in q.projects)))
         for project in q.not_projects:
@@ -215,9 +216,11 @@ class PromptRepository:
     def facets(self) -> dict:
         """Every tag and project with how many prompts carry it, most used first: the search's suggestions."""
         tags = self.session.exec(
-            select(PromptTag.tag, func.count())
-            .group_by(PromptTag.tag)
-            .order_by(func.count().desc(), PromptTag.tag)
+            select(Tag.name, func.count())
+            .select_from(PromptTag)
+            .join(Tag, col(Tag.id) == col(PromptTag.tag_id))
+            .group_by(col(Tag.name))
+            .order_by(func.count().desc(), col(Tag.name))
         ).all()
         projects = self.session.exec(
             select(SavedPrompt.project, func.count())
@@ -241,7 +244,7 @@ class PromptRepository:
         """
         added: list[dict] = []
         ids: list[str | None] = []
-        aliases = aliases_of(self.session)
+        tagger = self.tags
         already = 0
         # The ones already saved, looked up at once rather than a query per item (an import
         # can bring thousands); SQLite takes some hundreds of values in one IN.
@@ -264,7 +267,7 @@ class PromptRepository:
                     "a saved prompt can be at most {max} characters",
                     max=MAX_PROMPT_LENGTH,
                 )
-            tags = clean_tags(item.get("tags"), aliases=aliases)
+            tags = tagger.clean(item.get("tags"))
             key = same(text)
             row = seen.get(key)
             wanted = item.get("parent_id")
@@ -284,10 +287,7 @@ class PromptRepository:
                 seen[key] = row
                 already += 1
                 ids.append(row.id)
-                old = self._tags_for([row.id])[row.id]
-                merged = clean_tags([*old, *tags])
-                if merged != old:
-                    self._set_tags(row.id, merged)
+                tagger.add_tags(Owner("prompt", row.id), tags)
                 if row.parent_id is None or (row.lyrics is None and lyrics):
                     row.parent_id = row.parent_id or self._parent_for(wanted, row.id)
                     row.lyrics = row.lyrics or lyrics
@@ -306,8 +306,7 @@ class PromptRepository:
             )
             self.session.add(row)
             self.session.flush()
-            for tag in tags:  # a new prompt has no tags to clear first
-                self.session.add(PromptTag(prompt_id=row.id, tag=tag))
+            tagger.set_tags(Owner("prompt", row.id), tags)
             seen[key] = row
             ids.append(row.id)
             added.append(self._entry(row, tags, 0, 0))
@@ -341,9 +340,7 @@ class PromptRepository:
         gone = set(clean_tags(remove))
         tags = [
             t
-            for t in clean_tags(
-                [*self._tags_for([row.id])[row.id], *(add or [])], aliases=aliases_of(self.session)
-            )
+            for t in self.tags.clean([*self._tags_for([row.id])[row.id], *(add or [])])
             if t not in gone
         ]
         self._set_tags(row.id, tags)

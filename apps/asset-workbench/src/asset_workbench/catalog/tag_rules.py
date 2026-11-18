@@ -4,13 +4,17 @@ A rule is ``field op value -> tag``. The words fields (prompt, label, project) a
 text contains the value, kind asks whether it is that kind, and size asks whether the longer side
 of the picture is over a number of pixels. The same rules run again over what is already in the
 library when the person asks.
+
+What a rule puts on goes through ``TagRepository.add_tags`` as the rule's (``source="rule"``): its
+tag is a row of ``tags``, so an old spelling typed into a rule saves as the tag kept for it, and
+a rule never pushes out a tag the person typed.
 """
 
 from __future__ import annotations
 
 from sprite_workbench.web.errors import Invalid
 
-from ..marks import MAX_TAGS, clean_tags
+from ..marks import clean_tags
 from ..media import LIBRARY_KINDS
 
 TEXT_FIELDS = ("prompt", "label", "project")
@@ -85,14 +89,4 @@ def tags_for(entry: dict, rules: list[dict]) -> list[str]:
     for rule in rules:
         if rule["tag"] not in have and rule["tag"] not in added and _holds(entry, rule):
             added.append(rule["tag"])
-    return added
-
-
-def apply_to(entry: dict, rules: list[dict]) -> list[str]:
-    """Put the rules' tags on ``entry`` (as many as fit); the tags that were added."""
-    added = tags_for(entry, rules)
-    room = max(0, MAX_TAGS - len(entry.get("tags") or []))
-    added = added[:room]
-    if added:
-        entry["tags"] = [*(entry.get("tags") or []), *added]
     return added

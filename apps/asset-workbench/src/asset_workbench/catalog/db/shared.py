@@ -1,19 +1,86 @@
-"""What every kind of owner shares: tags, and the history of its status."""
+"""What every kind of owner shares: the game's tags, and the history of its status.
+
+A tag is a row (``tags``, revision 0029); what carries it points at it from a join table of its
+own, with real foreign keys, so removing either end takes the link with it. Only
+``repository/tags.py`` (``TagRepository``) reads or writes a join table.
+"""
 
 from __future__ import annotations
 
-from sqlalchemy import VARCHAR, Column, Index, Integer
+from sqlalchemy import VARCHAR, Boolean, CheckConstraint, Column, ForeignKey, Index, Integer, text
 from sqlmodel import Field, SQLModel
 
 from .base import new_id, now
 
+# Where a link came from: typed by a person, put by an auto-tag rule, or written by the app
+# (``edited``, ``rotate``, ``moves``, a look's tag...).
+TAG_SOURCES = ("hand", "rule", "app")
+
+
+def _tag_id() -> Column[str]:
+    return Column(VARCHAR(8), ForeignKey("tags.id", ondelete="CASCADE"), primary_key=True)
+
+
+def _ordinal() -> Column[int]:
+    # Tags keep the order they were given in.
+    return Column(Integer, nullable=False)
+
+
+def _source() -> Column[str]:
+    return Column(VARCHAR(8), nullable=False, server_default=text("'hand'"))
+
 
 class Tag(SQLModel, table=True):
-    __tablename__ = "tags"
+    """One tag of the game, by name. ``made``: made by hand (*new tag…*), kept while nothing
+    carries it; any other tag goes once nothing does (``TagRepository.prune``)."""
 
-    owner_kind: str = Field(sa_column=Column(VARCHAR(16), primary_key=True))
-    owner_id: str = Field(sa_column=Column(VARCHAR(8), primary_key=True))
-    tag: str = Field(sa_column=Column(VARCHAR(24), primary_key=True))
+    __tablename__ = "tags"  # pyright: ignore[reportAssignmentType]
+
+    id: str = Field(default_factory=new_id, sa_column=Column(VARCHAR(8), primary_key=True))
+    name: str = Field(sa_column=Column(VARCHAR(24), nullable=False, unique=True))
+    made: bool = Field(
+        default=False, sa_column=Column(Boolean, nullable=False, server_default=text("0"))
+    )
+
+
+class CharacterTag(SQLModel, table=True):
+    __tablename__ = "character_tags"  # pyright: ignore[reportAssignmentType]
+    __table_args__ = (Index("ix_character_tags_tag_id", "tag_id"),)
+
+    character_id: str = Field(
+        sa_column=Column(
+            VARCHAR(8), ForeignKey("characters.id", ondelete="CASCADE"), primary_key=True
+        )
+    )
+    tag_id: str = Field(sa_column=_tag_id())
+    ordinal: int = Field(sa_column=_ordinal())
+    source: str = Field(default="hand", sa_column=_source())
+
+
+class BackgroundTag(SQLModel, table=True):
+    __tablename__ = "background_tags"  # pyright: ignore[reportAssignmentType]
+    __table_args__ = (Index("ix_background_tags_tag_id", "tag_id"),)
+
+    background_id: str = Field(
+        sa_column=Column(
+            VARCHAR(8), ForeignKey("backgrounds.id", ondelete="CASCADE"), primary_key=True
+        )
+    )
+    tag_id: str = Field(sa_column=_tag_id())
+    ordinal: int = Field(sa_column=_ordinal())
+    source: str = Field(default="hand", sa_column=_source())
+
+
+class AssetTag(SQLModel, table=True):
+    __tablename__ = "asset_tags"  # pyright: ignore[reportAssignmentType]
+    __table_args__ = (Index("ix_asset_tags_tag_id", "tag_id"),)
+
+    asset_id: str = Field(
+        sa_column=Column(VARCHAR(8), ForeignKey("assets.id", ondelete="CASCADE"), primary_key=True)
+    )
+    tag_id: str = Field(sa_column=_tag_id())
+    ordinal: int = Field(sa_column=_ordinal())
+    source: str = Field(default="hand", sa_column=_source())
 
 
 class StatusLog(SQLModel, table=True):
@@ -32,46 +99,53 @@ class StatusLog(SQLModel, table=True):
 
 
 class TagRule(SQLModel, table=True):
-    """When a render is kept to the library and ``field`` ``op`` ``value`` holds, it gets ``tag``."""
+    """When a render is kept to the library and ``field`` ``op`` ``value`` holds, it gets the tag
+    ``tag_id``. Removing the tag takes the rule with it."""
 
     __tablename__ = "tag_rules"
+    __table_args__ = (Index("ix_tag_rules_tag_id", "tag_id"),)
 
     id: str = Field(default_factory=new_id, sa_column=Column(VARCHAR(8), primary_key=True))
     position: int = Field(sa_column=Column(Integer, nullable=False))
     field: str = Field(sa_column=Column(VARCHAR(16), nullable=False))
     op: str = Field(sa_column=Column(VARCHAR(16), nullable=False))
     value: str = Field(sa_column=Column(VARCHAR(120), nullable=False))
-    tag: str = Field(sa_column=Column(VARCHAR(24), nullable=False))
+    tag_id: str = Field(
+        sa_column=Column(VARCHAR(8), ForeignKey("tags.id", ondelete="CASCADE"), nullable=False)
+    )
 
 
-# The game's one vocabulary of tags (the game place's tags tab) is every tag the catalog, the
-# assets, the saved prompts and the renders carry, with these three tables (revision 0022).
-# None is part of the catalog document: they speak for every store of the game.
+# What the game's one vocabulary of tags (the game place's tags tab) keeps beyond the tags
+# themselves (revisions 0022, 0029). None is part of the catalog document: they speak for every
+# store of the game.
 
 
 class TagAlias(SQLModel, table=True):
     """An old spelling of a tag, kept when the tag was renamed or merged: typed again, it saves
-    as ``tag``."""
+    as the tag ``tag_id``."""
 
     __tablename__ = "tag_aliases"
+    __table_args__ = (Index("ix_tag_aliases_tag_id", "tag_id"),)
 
     alias: str = Field(sa_column=Column(VARCHAR(24), primary_key=True))
-    tag: str = Field(sa_column=Column(VARCHAR(24), nullable=False))
-
-
-class GameTag(SQLModel, table=True):
-    """A tag made by hand (*new tag…*): in the vocabulary before anything carries it."""
-
-    __tablename__ = "game_tags"
-
-    tag: str = Field(sa_column=Column(VARCHAR(24), primary_key=True))
+    tag_id: str = Field(
+        sa_column=Column(VARCHAR(8), ForeignKey("tags.id", ondelete="CASCADE"), nullable=False)
+    )
 
 
 class TagPair(SQLModel, table=True):
     """Two tags that look alike but are not the same (*not the same*), so the pair is no longer
-    offered for a merge. ``a`` sorts before ``b``."""
+    offered for a merge. ``a_id`` sorts before ``b_id``."""
 
     __tablename__ = "tag_pairs"
+    __table_args__ = (
+        Index("ix_tag_pairs_b_id", "b_id"),
+        CheckConstraint("a_id < b_id", name="ordered"),
+    )
 
-    a: str = Field(sa_column=Column(VARCHAR(24), primary_key=True))
-    b: str = Field(sa_column=Column(VARCHAR(24), primary_key=True))
+    a_id: str = Field(
+        sa_column=Column(VARCHAR(8), ForeignKey("tags.id", ondelete="CASCADE"), primary_key=True)
+    )
+    b_id: str = Field(
+        sa_column=Column(VARCHAR(8), ForeignKey("tags.id", ondelete="CASCADE"), primary_key=True)
+    )

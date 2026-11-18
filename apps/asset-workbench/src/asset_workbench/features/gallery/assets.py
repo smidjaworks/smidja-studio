@@ -499,9 +499,9 @@ class AssetsService:
             if state == KEPT:
                 rules = self._gallery.rules()
                 for row in repo.rows(changed):
-                    before = list(row["tags"])
-                    if tag_rules.apply_to(row, rules) and row["tags"] != before:
-                        repo.set_marks(row["id"], {"starred": row["starred"], "tags": row["tags"]})
+                    added = tag_rules.tags_for(row, rules)
+                    if added:
+                        repo.add_tags(row["id"], added, "rule")
         return changed
 
     def mark(self, studio: Studio | None, ids: list[str], **change) -> list[dict]:

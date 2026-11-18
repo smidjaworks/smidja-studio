@@ -167,15 +167,20 @@ class GalleryService:
 
     def append(self, entries: list[dict]) -> None:
         """Record entries; one for a file already held updates that entry (see ``LibraryRepository.add``)."""
+        rules: list[dict[str, object]] = []
         if self._rules is not None:
             try:
                 rules = self._rules()
             except Exception:  # noqa: BLE001 -- an unreadable catalog must not stop a save
                 rules = []
-            for entry in entries:
-                tag_rules.apply_to(entry, rules)
+        by_rule = [tag_rules.tags_for(entry, rules) for entry in entries]
         with self._db.writing() as session:
-            LibraryRepository(session).add(entries)
+            repo = LibraryRepository(session)
+            repo.add(entries)
+            # The rules' tags go on after, as the rules', and never push out what was typed.
+            for entry, added in zip(entries, by_rule, strict=True):
+                if added:
+                    entry["tags"] = repo.add_tags(entry["id"], added, "rule").tags
 
     def replace_file(self, entry_id: str, file: Path, before: dict) -> dict:
         """Point the entry at ``file`` (its size read again, ``edited`` stamped) and record
@@ -212,8 +217,8 @@ class GalleryService:
             entries = repo.entries()
             changed = 0
             for entry in entries:
-                if tag_rules.apply_to(entry, rules):
-                    repo.set_marks(entry["id"], marks_of(entry))
+                added = tag_rules.tags_for(entry, rules)
+                if added and repo.add_tags(entry["id"], added, "rule").added:
                     changed += 1
             return {"tagged": changed, "entries": len(entries)}
 
