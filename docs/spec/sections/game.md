@@ -43,22 +43,25 @@ programs, the look, the log) stays in the title bar's settings.
   the catalog's items, the assets, the saved prompts and the renders carry is a row: the tag, *also
   written as* (its old spellings), then how many carry it in each store (catalog, assets, prompts,
   renders), most used first. The tool row has a search (over the tags and their old spellings), a
-  `Segmented` *all N / look alike N / used once N* and *+ new tag…* (a `NameDialog`; the tag is kept
-  in `game_tags` until something carries it).
+  `Segmented` *all N / look alike N / used once N* and *+ new tag…* (a `NameDialog`; the tag is a
+  row marked `made`, kept until something carries it and after).
   - **Look alike** (`catalog/tag_words.py`, no model): two tags that are the same once spaces,
     hyphens and underscores are taken out and a simple plural is made singular (`pixel-art`,
     `pixelart`, `pixel art`; `robe`, `robes`). The most used one keeps its row with a `badge warn`
     *N look alike* (the others in its title), *merge N into <tag>* (`btn tonal small`) and *not
     the same*, which records the pairs (`tag_pairs`) so they are not offered again.
   - **rename…** (`NameDialog`) and **merge into…** (a `Dialog` with a searchable `SelectBox`)
-    rewrite the tag everywhere at once (`features/gallery/tags.py`): the catalog's `tags`, the assets'
-    `library_tags`, the saved prompts' `prompt_tags`, the auto-tag rules, the tags made by hand,
-    the renders' `images.json` and a look group's tag in `looks.json`; an item that has both keeps
-    one. The old spelling is kept (`tag_aliases`): typed again anywhere (the tag box, a bulk tag,
-    a catalog form, a saved prompt) it saves as the kept tag (`marks.clean_tags(aliases=)`). A
-    rename to a name another tag has is refused (`tags.name_taken`): that is a merge.
+    change the tag everywhere at once (`TagService.rename`, `merge`): a tag is one row, so a rename
+    is that row renamed, and everything that carries it (the catalog's items, the assets and the
+    renders' rows, the saved prompts, the auto-tag rules, a look group's own tag, the ones it keeps
+    and the ones struck) follows with nothing else written; a merge points them at the kept tag,
+    and an item that has both keeps one. The old spelling is kept (`tag_aliases`): typed or written
+    again anywhere (the tag box, a bulk tag, a catalog form, a saved prompt, an import, a rule, an
+    edit's words) it saves as the kept tag (`TagRepository.resolve`). A rename to a name another
+    tag has is refused (`tags.name_taken`): that is a merge.
   - **remove…** (`RemoveDialog`, the stores that carry it as its table) takes the tag off
-    everything; its old spellings and the auto-tag rules that add it go too. The items stay.
+    everything, a look group's lists among them, so no later retag of the look puts it back; its
+    old spellings and the auto-tag rules that add it go too. The items stay.
   - **show in assets →** (while assets carry it) opens the assets on `tag:<tag>`, every state.
   - The hint under the table says what a merge does.
 - **about** (`panels/game_about.tsx`): the game's name and folder, and **view**, how the game is
@@ -78,19 +81,21 @@ pipeline stays a plain file, with no catalog row. The tags are `GET /tags.json` 
 brings the assets' rows up to the renders first, `AssetsService.sync`) and `POST
 /tags/{new,rename,merge,remove,apart}`, each answering the vocabulary again with what changed per
 store (`done.changed`); the tab hands that answer to every tag box on the page
-(`shared/tag_vocab.ts`). A render is an asset too (every render has an assets row), so a tag's
-*total* counts the larger of the two, not both; *used once* is a total of one. The tables are the
-catalog's revision 0022 ([catalog](../catalog.md#the-games-tags-revision-0022)).
+(`shared/tag_vocab.ts`). A render is an asset too: its tags are its assets row's, so the
+*renders* column counts this game's renders' rows that carry the tag, and a tag's *total* is
+catalog + assets + prompts, a render counted once among the assets; *used once* is a total of
+one. The tables are the catalog's revisions 0022, 0029 and 0030
+([catalog](../catalog.md#the-games-tags-revisions-0022-0029-0030)).
 
 ## Code map
 - `static/panels/game.tsx`, `static/panels/game_about.tsx`, `static/panels/disk.tsx`,
   `static/shared/pipelines_table.tsx` (with `pipelines_model.ts`), `static/shared/game_view.ts` (which counts and layout a
   view means), `catalog/db/game.py`,
   `static/shared/games.tsx`, `static/stages/pipeline_dialog.tsx`, `static/shared/tags_tab.tsx` (with `tags_tab_model.ts`),
-  `static/shared/tag_vocab.ts`, `features/gallery/tags.py`, `features/gallery/routes/tags.py`,
+  `static/shared/tag_vocab.ts`, `services/tag_service.py`, `features/gallery/routes/tags.py`,
   `catalog/repository/tags.py`, `catalog/tag_words.py`
 - Tests: `tests/e2e/core/test_game_place.py`, `tests/e2e/make/test_pipeline_kind.py`,
-  `tests/gallery/test_tags.py`, `tests/e2e/gallery/test_tags_tab.py`; the view in
+  `tests/gallery/test_tags.py`, `tests/gallery/test_tag_service.py`, `tests/e2e/gallery/test_tags_tab.py`; the view in
   `tests/catalog/test_catalog_routes.py` and `tests/e2e/catalog/test_catalog_playing.py`
 
 ## Decisions and open

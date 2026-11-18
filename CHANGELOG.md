@@ -12,6 +12,18 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Fixed
 
+- **Tags stay put, whatever path they take (2026-11-18, tags schema).** A tag added to an asset
+  while it was kept is still there when it goes back to review (the render's old copy no longer
+  writes over it). A tag removed or renamed in the game place's tags tab no longer comes back
+  through a look's *apply* or on a sheet or animation built from older frames: a sheet's tags are
+  its frames' renders' as they are now, the ones most frames share first. An edit, a variant, a
+  variation, a rotation and make moves keep the tags of the picture they were made from, then
+  add their own words (`edited`, `rotate` and the side, `moves` and the move, the character's
+  name); a name too long to be a tag is left off instead of cut short. Every way a tag comes in
+  (typed, an import, an auto-tag rule, a copy from another game, an edit) is spelled the same
+  way and reads an old spelling as the tag kept for it, and a picture holds at most 12 everywhere,
+  the app's words never pushing out one typed. Removing an area no longer leaves its
+  backgrounds' tags counted in the tags tab.
 - **A render ComfyUI went quiet on is held, not lost (2026-11-18, TODO).** ComfyUI silent for
   10 minutes used to fail the render, and the image it was finishing meanwhile was never picked
   up. Now the render is held on the line (as a restart holds it), the line pauses with *ComfyUI
@@ -704,6 +716,10 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Changed
 
+- **A tag is a row (2026-11-18, [ADR 0005](docs/adr/0005-tags-one-store-one-facade.md)).** The
+  catalog's revisions 0029 and 0030: one `tags` table that everything points at with cascading
+  keys and a source (hand, rule, app), a render's tags on its assets row only, look groups' tags
+  in `look_tags`, and `TagService` the one way in, held by `tests/core/test_tag_boundary.py`.
 - **No bare `dict`/`list` or `Any` in a signature, checked (2026-11-18, review BE-I7).**
   asset-workbench and sprite-workbench turn on `reportMissingTypeArgument`,
   `reportUnknownParameterType` and `reportExplicitAny`, with what broke them in the baseline;
