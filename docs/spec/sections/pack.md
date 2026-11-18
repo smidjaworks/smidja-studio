@@ -1,8 +1,9 @@
 # Pack (the sheet step)
 
 ## Purpose
-The **sheet** step: `pack-sprites`' knobs in a settings card, the sheet drawn in a preview card
-beside it, and the saved sheet's named animations made in the same card (see
+The **sheet** step: `pack-sprites`' knobs in a settings card (one width, 440px, so the preview's
+views and the scrollbar a taller one brings never move it; one column under 1000px), the sheet
+drawn in a preview card beside it, and the saved sheet's named animations made in the same card (see
 [animate](animate.md)). The layout is recomputed as the knobs turn; Save runs the real writer, so
 the sheet and atlas are exactly what the command writes, plus the engine files when an engine is
 ticked. Pack reads the set's current version (see [build](build.md), *Versions*) and writes

@@ -23,7 +23,7 @@ export function ItemsSection({ data, character, act }: ItemsSectionProps): JSX.E
   const filled = data.item_slots.filter((slot) => character.items.some((held) => held.slot_id === slot.id)).length;
   const summary = data.item_slots.length ? t("{filled} of {slots} slots filled", { filled, slots: data.item_slots.length }) : t("no item slots");
   return (
-    <CatFold id="items" title={t("items")} summary={summary}>
+    <CatFold id="items" isOpenAtFirst={false} title={t("items")} summary={summary}>
       <div class="cat-row">
         <span class="hint">{data.item_slots.length ? t("what it holds or wears, in each of the game's slots") : t("the game has no item slots yet")}</span>
         {!data.item_slots.length && <GoTo href="#/catalog/setup">{t("setup")}</GoTo>}</div>

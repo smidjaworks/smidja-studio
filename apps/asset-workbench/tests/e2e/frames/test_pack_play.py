@@ -51,3 +51,20 @@ def test_the_sheet_plays_through_its_atlas_and_says_what_it_found(workbench, pag
     views.get_by_role("button", name="sheet").click()
     expect(page.locator(".sheet-play")).to_have_count(0)
     expect(page.get_by_alt_text("sheet preview")).to_be_visible()
+
+
+def test_the_settings_card_keeps_its_width_on_every_view(workbench, page, tmp_path):
+    dot_set(workbench, tmp_path, [20, 30, 40, 50, 60, 70], "slide")
+    page.set_viewport_size({"width": 1400, "height": 700})
+    open_stage(page, workbench, "pack")
+    expect(page.get_by_role("button", name="save sheet")).to_be_enabled()
+    settings = page.locator(".cards > .card").first
+    views = page.get_by_role("group", name="preview")
+    widths = set()
+    for view in ("sheet", "data", "animations", "play", "sheet"):
+        views.get_by_role("button", name=view, exact=True).click()
+        expect(views.get_by_role("button", name=view, exact=True)).to_have_attribute(
+            "aria-pressed", "true"
+        )
+        widths.add(round(settings.bounding_box()["width"]))
+    assert widths == {440}

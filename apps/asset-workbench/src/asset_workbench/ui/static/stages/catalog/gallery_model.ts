@@ -30,8 +30,8 @@ export function assetsHref(character: Character, refs: ReadonlyArray<GalleryRef>
   return "#/assets?" + new URLSearchParams({ state: "all", q: term, ...one }).toString();
 }
 
-// What is picked, by id: a click picks one alone, ctrl- or cmd-click adds or drops one, shift-click
-// the range from the last one clicked among those shown.
+// What is picked, by id: a click picks one alone, ctrl- or cmd-click (or a tile's tick) adds or drops
+// one, shift-click the range from the last one clicked among those shown.
 export function useGalleryPick() {
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const pick = useRangePick((ref: GalleryRef) => ref.id, {
@@ -44,7 +44,8 @@ export function useGalleryPick() {
     const ref = shown.find((one) => one.id === id);
     if (ref) pick.click(ref, event, shown);
   };
-  return { picked, click, clear: () => setPicked(new Set()), keepOnly: (ids: Set<string>) => setPicked(ids) };
+  const toggle = (id: string) => setPicked((now: Set<string>) => toggled(now, id));
+  return { picked, click, toggle, clear: () => setPicked(new Set()), keepOnly: (ids: Set<string>) => setPicked(ids) };
 }
 
 const linkOf = ({ kind, ref, project }: GalleryRef) => ({ kind, ref, project });

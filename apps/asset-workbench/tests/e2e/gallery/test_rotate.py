@@ -13,6 +13,7 @@ from make.test_source_images import _edit_pipeline, _img2img
 from playwright.sync_api import expect
 
 from e2e.catalog.test_catalog_page import open_catalog
+from e2e.catalog.test_catalog_portrait import open_fold
 from e2e.conftest import eventually, render_options, rendered, reopen
 from e2e.gallery.test_add_to_catalog import _gallery
 
@@ -107,6 +108,7 @@ def test_a_characters_portrait_rotated_adds_the_picks_to_its_references(workbenc
     page.set_viewport_size({"width": 1400, "height": 900})
     open_catalog(workbench, page, tab="Characters")
     page.get_by_role("button", name=re.compile("^Mira")).first.click()
+    open_fold(page, "references")
     expect(page.locator(".cat-ref")).to_have_count(1)
     page.get_by_role("button", name="make", exact=True).click()
     page.get_by_role("menuitem", name=re.compile("^change view…")).click()

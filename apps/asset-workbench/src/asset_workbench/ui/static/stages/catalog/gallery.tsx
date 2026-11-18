@@ -1,5 +1,6 @@
 // A character's gallery (catalog canvas 2026-11-17, G2a): every picture it keeps, its references and
-// its promotional and concept art, in an even grid of whole pictures with filter chips over them.
+// its promotional and concept art, as the app's grid of pictures (`ImageTile` cards in a
+// `.gallery-grid`, S · M · L remembered like the assets'), with filter chips over them.
 // One picked shows in the panel beside the grid (gallery_panel.tsx); several picked bring up the
 // selection bar, which sets what they are, opens them in assets or takes them out. Only a reference
 // is ever sent to a render. Files dropped on it are added as what the filter shows (a reference
@@ -13,7 +14,8 @@ import { DropVeil } from "../../ui/drop_veil.js";
 import { EmptyState } from "../../ui/empty.js";
 import { IconImage, IconPlus } from "../../ui/icons.js";
 import { RemoveDialog } from "../../shared/remove_dialog.js";
-import { Thumb } from "../../shared/thumb.js";
+import { ImageTile } from "../../shared/imagetile.js";
+import { TileSize, tileClass, useTileSize } from "../../shared/tilesize.js";
 import { DRAWN_FROM } from "../../shared/character_refs.js";
 import type { RefRole } from "../../shared/character_refs.js";
 import { linkLabel, linkThumb, useLibrary } from "./portrait.js";
@@ -41,6 +43,7 @@ export function GalleryView({ character, act }: GalleryViewProps): JSX.Element {
   const [isAdding, setAdding] = useState(false);
   const [leaving, setLeaving] = useState<Set<string> | null>(null);
   const pick = useGalleryPick();
+  const [tiles, setTiles] = useTileSize("catalog.gallery", "global");
   const refs = character.references || [];
   const shown = shownOf(refs, filter);
   const picked = refs.filter((ref) => pick.picked.has(ref.id));
@@ -57,9 +60,11 @@ export function GalleryView({ character, act }: GalleryViewProps): JSX.Element {
         <span class="grow"></span>
         <span class="hint">{t("drop pictures here, or")}</span>
         <button type="button" class="btn tonal small" onClick={() => setAdding(true)}><IconPlus size="sm" /> {t("add pictures…")}</button>
+        <TileSize value={tiles} onChange={setTiles} />
       </div>
-      <div class="cat-gallery-body">
-        <GalleryGrid character={character} shown={shown} byId={byId} picked={pick.picked} onClick={(id, event) => pick.click(id, event, shown)} />
+      <div class={"cat-gallery-body " + tileClass(tiles)}>
+        <GalleryGrid character={character} shown={shown} byId={byId} picked={pick.picked} onClick={(id, event) => pick.click(id, event, shown)}
+          onTick={(id) => pick.toggle(id)} />
         {picked.length === 1 ? <GalleryPanel {...ways} link={picked[0]} isPortrait={isPortraitOf(character, picked[0])} />
           : <aside class="cat-gpanel"><p class="hint">{picked.length ? tn(picked.length, "{n} picked", "{n} picked") : t("pick a picture to see it here")}</p></aside>}
       </div>
@@ -72,38 +77,50 @@ export function GalleryView({ character, act }: GalleryViewProps): JSX.Element {
   );
 }
 
-type GalleryGridProps = { character: Character; shown: GalleryRef[]; byId: LibraryById; picked: Set<string>; onClick: (id: string, event: MouseEvent) => void };
+type GalleryGridProps = {
+  character: Character;
+  shown: GalleryRef[];
+  byId: LibraryById;
+  picked: Set<string>;
+  onClick: (id: string, event: MouseEvent) => void;
+  onTick: (id: string) => void;
+};
 
-// The pictures the filter shows, four to a row, each whole.
-function GalleryGrid({ character, shown, byId, picked, onClick }: GalleryGridProps): JSX.Element {
+// The pictures the filter shows, as many to a row as the tile size fits, each whole.
+function GalleryGrid({ character, shown, byId, picked, onClick, onTick }: GalleryGridProps): JSX.Element {
   if (shown.length === 0) {
     return <EmptyState inline icon={IconImage} title={t("no pictures here yet")} className="cat-gallery-grid">
       {t("Drop pictures here, or add some from assets, renders or the boards.")}</EmptyState>;
   }
   return (
-    <div class="cat-gallery-grid" role="group" aria-label={t("gallery of {name}", { name: character.name })}>
+    <div class="gallery-grid cat-gallery-grid" role="group" aria-label={t("gallery of {name}", { name: character.name })}>
       {shown.map((ref) => <GalleryTile key={ref.id} link={ref} byId={byId} isPortrait={isPortraitOf(character, ref)}
-        isPicked={picked.has(ref.id)} onClick={(event) => onClick(ref.id, event)} />)}
+        isPicked={picked.has(ref.id)} onClick={(event) => onClick(ref.id, event)} onTick={() => onTick(ref.id)} />)}
     </div>
   );
 }
 
-type GalleryTileProps = { link: GalleryRef; byId: LibraryById; isPortrait: boolean; isPicked: boolean; onClick: (event: MouseEvent) => void };
+type GalleryTileProps = {
+  link: GalleryRef;
+  byId: LibraryById;
+  isPortrait: boolean;
+  isPicked: boolean;
+  onClick: (event: MouseEvent) => void;
+  onTick: () => void;
+};
 
-// One picture: the whole of it on a square, what it is at the foot, *portrait* at the top, and its
-// caption under it (its name when it has none).
-export function GalleryTile({ link, byId, isPortrait, isPicked, onClick }: GalleryTileProps): JSX.Element {
-  const src = linkThumb(link, byId, 320);
+// One picture: the app's card (`ImageTile`), the whole picture on the checker, what it is at its
+// foot, *portrait* at the top right, the tick that adds it to the picked or takes it out, and its
+// caption under it (its name when it has none). One whose file is gone wears the card's `missing`.
+export function GalleryTile({ link, byId, isPortrait, isPicked, onClick, onTick }: GalleryTileProps): JSX.Element {
   const name = link.caption || linkLabel(link, byId);
+  const marks = <>
+    {isPortrait && <span class="cat-gtile-mark top">{t("portrait")}</span>}
+    <span class="cat-gtile-mark">{tw(roleOf(link))}</span>
+  </>;
   return (
-    <button type="button" class={"cat-gtile" + (isPicked ? " on" : "") + (link.ok === false ? " broken" : "")} aria-pressed={isPicked}
-      title={name} onClick={onClick}>
-      <span class="cat-gtile-pic">
-        {src ? <Thumb className="pic" src={src} lazy={false} alt={name} /> : <span class="hint">{t("missing")}</span>}
-        {isPortrait && <span class="cat-gtile-mark top">{t("portrait")}</span>}
-        <span class="cat-gtile-mark">{tw(roleOf(link))}</span>
-      </span>
-      <span class={"cat-gtile-caption" + (link.caption ? "" : " hint")}>{name}</span>
-    </button>
+    <ImageTile item={{ id: link.id, label: name }} src={linkThumb(link, byId, 320)} selected={isPicked} badge={null} overlay={marks}
+      className={"cat-gtile" + (link.ok === false ? " missing" : "")} onClick={onClick} onSelect={onTick}
+      caption={<span class={"name cat-gtile-caption" + (link.caption ? "" : " hint")} title={name}>{name}</span>} />
   );
 }

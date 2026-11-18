@@ -30,7 +30,8 @@ type SpriteSizeProps = {
 // frame sets measure. The sets are read from the animations that link them, so the chip is a
 // finding, not a field; "use median" sets the height from it. A variant that leaves the field
 // blank stands as tall as its original (shown as the placeholder). "measure the portrait" sets it
-// from the portrait instead, for a character no set is linked to yet.
+// from the portrait instead, for a character no set is linked to yet. The field's caption is over its
+// box, so the chip and the buttons are a row as tall as the box, at the foot beside it.
 export function SpriteSize({ draft, set, character, inherited }: SpriteSizeProps): JSX.Element {
   const id = draft.id;
   const [sizes] = useAnswer(() => (id ? api.catalog.characters.sizes(id) : null), [id, character && character.updated], { empty: null });
@@ -45,14 +46,16 @@ export function SpriteSize({ draft, set, character, inherited }: SpriteSizeProps
         placeholder={inherited ? String(inherited) : ""}
         title={t("how tall the character stands in the game's own pixels; pick, edit and normalise bring frames to it")}
         onInput={(e) => set({ standing_height: e.currentTarget.value })} />
-      {id && <span class={"badge" + (isDrifting ? " warn" : sets.length ? " ok" : "")} title={title || t("no linked frame set has been measured yet")}>
-        {sets.length ? tn(sets.length, "{n} set · {spread}", "{n} sets · {spread}", { spread }) : t("no linked sets measured")}</span>}
-      {id && <button type="button" class="btn tonal small" disabled={!sets.length}
-        title={t("set the standing height to the median of the linked sets")}
-        onClick={() => { if (sizes) set({ standing_height: String(sizes.median) }); }}>{t("use median")}</button>}
-      {id && <MeasurePortrait id={id} hasPortrait={!!(character && character.portrait && character.portrait.kind === "library")}
-        onHeight={(height) => set({ standing_height: String(height) })} />}
-      {!draft.standing_height && inherited ? <span class="hint">{t("stands as tall as its original: {n} px", { n: inherited })}</span> : null}
+      <div class="cat-row">
+        {id && <span class={"badge" + (isDrifting ? " warn" : sets.length ? " ok" : "")} title={title || t("no linked frame set has been measured yet")}>
+          {sets.length ? tn(sets.length, "{n} set · {spread}", "{n} sets · {spread}", { spread }) : t("no linked sets measured")}</span>}
+        {id && <button type="button" class="btn tonal small" disabled={!sets.length}
+          title={t("set the standing height to the median of the linked sets")}
+          onClick={() => { if (sizes) set({ standing_height: String(sizes.median) }); }}>{t("use median")}</button>}
+        {id && <MeasurePortrait id={id} hasPortrait={!!(character && character.portrait && character.portrait.kind === "library")}
+          onHeight={(height) => set({ standing_height: String(height) })} />}
+        {!draft.standing_height && inherited ? <span class="hint">{t("stands as tall as its original: {n} px", { n: inherited })}</span> : null}
+      </div>
     </div>
   );
 }
