@@ -290,7 +290,7 @@ step and the library place of before are this one place.
   `variant` is read as `edit`) and whose
   caret lists every entry grouped as *change it* (edit, recolour), *make from it*
   (change view, make moves) and *send to* (add to the catalog), the last used ticked;
-  beside it a filled *edit…*, the edit page of one picture (`#/assets?edit=<id>`, [edit](edit.md)),
+  beside it a filled *open in the editor →*, the edit page of one picture (`#/assets?edit=<id>`, [edit](edit.md)),
   for a still. The viewer's ⋯
   menu no longer repeats the list. An entry that cannot run stays in its place,
   disabled, with the why under it (a button's title in the viewer): *takes pictures; a clip, a
