@@ -31,6 +31,7 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass
 from io import BytesIO
 from pathlib import Path
@@ -308,7 +309,7 @@ def _frame_order(knobs: dict) -> tuple[tuple[str, tuple[str, ...]], ...]:
     return tuple((name, tuple(dict.fromkeys(files))) for name, files in chosen.items() if files)
 
 
-def _left_out(knobs: dict) -> tuple[tuple[str, tuple[str, ...]], ...]:
+def _left_out(knobs: Mapping[str, object]) -> tuple[tuple[str, tuple[str, ...]], ...]:
     """``left_out``: {set: [the file names of its frames taken off the sheet]}."""
     chosen = knobs.get("left_out") or {}
     if not isinstance(chosen, dict) or not all(

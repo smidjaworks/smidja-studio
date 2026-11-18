@@ -14,7 +14,6 @@ its handler's fallback code.
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping, Sequence
-from typing import Any
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -58,8 +57,8 @@ def answer(
     status: int,
     code: str,
     message: str,
-    params: Mapping[str, Any] | None = None,
-    errors: Iterable[Mapping[str, Any]] = (),
+    params: Mapping[str, object] | None = None,
+    errors: Iterable[Mapping[str, object]] = (),
 ) -> JSONResponse:
     return JSONResponse(error_body(code, message, params, errors), status_code=status)
 
