@@ -53,7 +53,7 @@ from ..db.base import now
 from ..db.character import VARIATION_NAME_MAX
 from ..db.story import Act, Dialog, DialogLine, Quest, QuestRelation, QuestStep, QuestStepWho
 from ..removal import Removal, removal
-from .items import ItemRepository, item_row
+from .items import ItemFieldsSent, ItemRepository, item_row
 from .mapper import link_fields, next_position, row
 from .refs import checked_caption, checked_role, ref_key, ref_row
 from .relations import RelationRepository
@@ -652,7 +652,7 @@ class CatalogRepository(StoryRepository, RelationRepository, ItemRepository, Var
                     character_id=character_id,
                     position=position,
                     kind=fields["ref_kind"],
-                    ref=fields["ref_ref"],
+                    ref=fields["ref_ref"] or "",  # never empty: the link has a kind
                     project=fields["ref_project"],
                     role=checked_role(role),
                     caption=checked_caption(
@@ -1621,7 +1621,7 @@ class CatalogRepository(StoryRepository, RelationRepository, ItemRepository, Var
                 data[key] = _count(data, key)
         before = item.status if not creating else "missing"
         self._apply(item, data, ASSET_FIELDS)
-        self.item_fields(item, data)
+        self.item_fields(item, cast("ItemFieldsSent", data))
         if "source" in data:
             for key, value in link_fields(data["source"], "source").items():
                 setattr(item, key, value)
@@ -1706,7 +1706,7 @@ class CatalogRepository(StoryRepository, RelationRepository, ItemRepository, Var
         built: list[tuple[type[SQLModel], list[SQLModel]]] = []
         for model in TABLES:
             rows = []
-            for entry in tables.get(model.__tablename__, []):
+            for entry in tables.get(str(model.__tablename__), []):
                 try:
                     rows.append(model(**entry))
                 except Exception as error:  # noqa: BLE001 -- a refusal of one row

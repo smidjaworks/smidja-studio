@@ -9,6 +9,7 @@ catalog (``catalog.sqlite3`` in its ``.asset-workbench/``), made on the first wr
 from __future__ import annotations
 
 from pathlib import Path
+from typing import cast
 
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import Response
@@ -51,7 +52,9 @@ from ....catalog.models import (
 )
 from ....catalog.removal import Removal
 from ....catalog.repository import CatalogRepository
+from ....catalog.repository.items import HeldSent, ItemSlotRow, ItemSlotSent
 from ....catalog.repository.relations import RelationRow
+from ....catalog.repository.variations import NewVariation, VariationSent
 from ....services.catalog_database import CatalogDatabase
 from ....services.gallery_service import GalleryService
 from ....services.registry import Registry
@@ -825,11 +828,11 @@ def remove_asset(body: IdBody, service: CatalogService = Depends(get_catalog_wri
 # ---- the game's slots, a character's items and its variations ---------------------------
 
 
-@router.post("/catalog/item-slots/save")
+@router.post("/catalog/item-slots/save", response_model=None)
 def save_item_slot(
     body: ItemSlotBody, service: CatalogService = Depends(get_catalog_writer)
-) -> dict:
-    return service.save_item_slot(_sent(body))
+) -> ItemSlotRow:
+    return service.save_item_slot(cast(ItemSlotSent, _sent(body)))
 
 
 @router.post("/catalog/item-slots/remove")
@@ -843,14 +846,14 @@ def save_character_item(
     body: CharacterItemBody, service: CatalogService = Depends(get_catalog_writer)
 ) -> dict:
     """Fill one of a character's slots with an item, or empty it; an outfit's is never attached."""
-    filled = service.save_character_item(_sent(body))
+    filled = service.save_character_item(cast(HeldSent, _sent(body)))
     return {"character_id": body.character_id, "slot_id": body.slot_id, "filled": filled}
 
 
-@router.post("/catalog/characters/variation")
+@router.post("/catalog/characters/variation", response_model=None)
 def make_variation(
     body: VariationBody, service: CatalogService = Depends(get_catalog_writer)
-) -> dict:
+) -> NewVariation:
     """A new variation of a base: its name, its portrait, and planned rows for the animations it
     owns from the start; it follows the base's in the rest."""
-    return service.make_variation(_sent(body))
+    return service.make_variation(cast(VariationSent, _sent(body)))

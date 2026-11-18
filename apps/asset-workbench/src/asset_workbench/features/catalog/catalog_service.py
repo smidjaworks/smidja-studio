@@ -13,7 +13,9 @@ from sprite_workbench.web.errors import Exists, Invalid, Missing
 from ...catalog import coverage, seed
 from ...catalog.removal import Removal, checked_kind
 from ...catalog.repository import CatalogRepository
+from ...catalog.repository.items import HeldRow, HeldSent, ItemSlotRow, ItemSlotSent
 from ...catalog.repository.relations import RelationRow
+from ...catalog.repository.variations import NewVariation, VariationSent
 from ...exports import handoff
 
 # Does this link still point at something? link -> bool; the route knows the library and the frame sets.
@@ -360,14 +362,14 @@ class CatalogService:
 
     # ---- writes: the game's slots, a character's items and variations ----------------------
 
-    def save_item_slot(self, data: dict) -> dict:
+    def save_item_slot(self, data: ItemSlotSent) -> ItemSlotRow:
         return self._writer.save_item_slot(data)
 
     def remove_item_slot(self, slot_id: str) -> None:
         self._writer.remove_item_slot(slot_id)
 
-    def save_character_item(self, data: dict) -> dict | None:
+    def save_character_item(self, data: HeldSent) -> HeldRow | None:
         return self._writer.save_character_item(data)
 
-    def make_variation(self, data: dict) -> dict:
+    def make_variation(self, data: VariationSent) -> NewVariation:
         return self._writer.make_variation(data)

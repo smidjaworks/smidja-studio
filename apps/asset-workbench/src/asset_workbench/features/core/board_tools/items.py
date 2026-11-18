@@ -19,6 +19,7 @@ from ....agent_tools import Answer, Caller
 from ....catalog import family
 from ....catalog.db import Asset, Character, ItemSlot
 from ....catalog.repository import CatalogRepository
+from ....catalog.repository.items import HeldSent
 from ....services.catalog_database import for_project
 from .characters import character_named
 from .workbench import Live, Scratch, boards_of
@@ -79,13 +80,12 @@ def give_item(args: dict, caller: Caller) -> Answer:
         if args.get("variation"):
             base = session.get(Character, character.variant_of) if character.variant_of else None
             character, made = _variation(repo, session, base or character, args["variation"])
-        sent = {k: args[k] for k in ("how", "layer") if k in args}
-        filled = (
-            repo.save_character_item(
-                {"character_id": character.id, "slot_id": slot.id, "asset_id": item.id, **sent}
-            )
-            or {}
-        )
+        sent: HeldSent = {"character_id": character.id, "slot_id": slot.id, "asset_id": item.id}
+        if "how" in args:
+            sent["how"] = args["how"]
+        if "layer" in args:
+            sent["layer"] = args["layer"]
+        filled = repo.save_character_item(sent) or {}
         base_name = (
             b.name
             if character.variant_of and (b := session.get(Character, character.variant_of))
