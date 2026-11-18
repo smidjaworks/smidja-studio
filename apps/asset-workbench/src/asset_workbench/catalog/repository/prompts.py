@@ -9,26 +9,23 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from sqlalchemy import and_, delete, exists, func, not_, or_
+from sqlalchemy import delete, exists, func, not_, or_
 from sqlalchemy.orm import aliased
 from sqlmodel import Session, col, select
 
 from sprite_workbench.web.errors import Invalid, Missing
 
-from ...marks import clean_tags
 from .. import prompt_query
 from ..db import (
     LibraryCollection,
     LibraryEntry,
     PromptOutput,
     PromptStyle,
-    PromptTag,
     PromptVersion,
     SavedPrompt,
     SavedSearch,
-    Tag,
 )
-from .tags import Owner, TagRepository
+from .tags import Owner, TagRepository, has_tag
 
 MAX_PROMPT_LENGTH = 4000
 MAX_LYRICS_LENGTH = 8000
@@ -61,13 +58,14 @@ class PromptRepository:
     # ---- prompts -----------------------------------------------------------------------
 
     @property
-    def tags(self) -> TagRepository:
-        """The one writer of the prompts' tags (``prompt_tags``)."""
+    def _tag_repo(self) -> TagRepository:
+        """The one writer of the prompts' tags (``prompt_tags``). Above the repositories, a saved
+        prompt is tagged through ``TagService``."""
         return TagRepository(self.session)
 
     def _tags_for(self, ids: list[str]) -> dict[str, list[str]]:
         """Each prompt's tags, by name."""
-        found = self.tags.tags_of("prompt", ids)
+        found = self._tag_repo.tags_of("prompt", ids)
         return {i: sorted(found.get(i, [])) for i in ids}
 
     def _variations(self, ids: list[str]) -> dict[str, int]:
@@ -122,9 +120,6 @@ class PromptRepository:
             node = self.session.get(SavedPrompt, node.parent_id) if node.parent_id else None
         return parent_id
 
-    def _set_tags(self, prompt_id: str, tags: list[str]) -> None:
-        self.tags.set_tags(Owner("prompt", prompt_id), tags)
-
     @staticmethod
     def _matches(q: prompt_query.Query, *, parent: str | None = None, roots: bool = False) -> list:
         """The query as SQL conditions on ``saved_prompts``; every one must hold.
@@ -132,10 +127,7 @@ class PromptRepository:
         ``parent`` keeps only that prompt's variations, ``roots`` only the prompts that are
         not a variation of anything.
         """
-        P, T, N = SavedPrompt, aliased(PromptTag), aliased(Tag)
-        has_tag = lambda cond: exists().where(  # noqa: E731
-            and_(col(T.prompt_id) == col(P.id), col(N.id) == col(T.tag_id), cond)
-        )
+        P = SavedPrompt
         child = aliased(SavedPrompt)
         conds = []
         if parent is not None:
@@ -155,13 +147,13 @@ class PromptRepository:
                     col(P.key).contains(word, autoescape=True),
                     func.lower(P.label).contains(word, autoescape=True),
                     func.lower(P.project).contains(word, autoescape=True),
-                    has_tag(col(N.name).contains(word, autoescape=True)),
+                    has_tag("prompt", col(P.id), containing=word),
                 )
             )
         for tag in q.tags:
-            conds.append(has_tag(N.name == tag))
+            conds.append(has_tag("prompt", col(P.id), tag))
         for tag in q.not_tags:
-            conds.append(not_(has_tag(N.name == tag)))
+            conds.append(not_(has_tag("prompt", col(P.id), tag)))
         if q.projects:
             conds.append(or_(*(func.lower(P.project) == p for p in q.projects)))
         for project in q.not_projects:
@@ -215,13 +207,7 @@ class PromptRepository:
 
     def facets(self) -> dict:
         """Every tag and project with how many prompts carry it, most used first: the search's suggestions."""
-        tags = self.session.exec(
-            select(Tag.name, func.count())
-            .select_from(PromptTag)
-            .join(Tag, col(Tag.id) == col(PromptTag.tag_id))
-            .group_by(col(Tag.name))
-            .order_by(func.count().desc(), col(Tag.name))
-        ).all()
+        tags = self._tag_repo.tag_counts("prompt")
         projects = self.session.exec(
             select(SavedPrompt.project, func.count())
             .where(SavedPrompt.project != "")
@@ -244,7 +230,7 @@ class PromptRepository:
         """
         added: list[dict] = []
         ids: list[str | None] = []
-        tagger = self.tags
+        tagger = self._tag_repo
         already = 0
         # The ones already saved, looked up at once rather than a query per item (an import
         # can bring thousands); SQLite takes some hundreds of values in one IN.
@@ -330,21 +316,12 @@ class PromptRepository:
         self.session.flush()
         return self._entry(row, self._tags_for([row.id])[row.id])
 
-    def tag(
-        self, entry_id: str, *, add: list[str] | None = None, remove: list[str] | None = None
-    ) -> dict:
-        """Add and remove tags on one saved prompt; an unknown id or a bad tag changes nothing."""
+    def entry(self, entry_id: str) -> dict[str, object]:
+        """One saved prompt as a search answers it (without its render); an unknown id is refused."""
         row = self.session.get(SavedPrompt, entry_id)
         if row is None:
             raise Missing("prompts.missing", "no saved prompt {id}", id=entry_id)
-        gone = set(clean_tags(remove))
-        tags = [
-            t
-            for t in self.tags.clean([*self._tags_for([row.id])[row.id], *(add or [])])
-            if t not in gone
-        ]
-        self._set_tags(row.id, tags)
-        return self._entry(row, sorted(tags))
+        return self._entry(row, self._tags_for([row.id])[row.id])
 
     def _version_counts(self, ids: list[str]) -> dict[str, int]:
         """How many earlier texts each of these prompts has kept."""
@@ -447,7 +424,7 @@ class PromptRepository:
             self.session.exec(delete(PromptVersion).where(col(PromptVersion.prompt_id) == row.id))
             # What was made from it stays where it is; only its pairings with the prompt go.
             self.session.exec(delete(PromptOutput).where(col(PromptOutput.prompt_id) == row.id))
-            self._set_tags(row.id, [])
+            self._tag_repo.set_tags(Owner("prompt", row.id), [])
             self.session.delete(row)
 
     # ---- styles ------------------------------------------------------------------------

@@ -19,7 +19,7 @@ from comfy_batch import media_of
 
 from . import clock
 from . import media as media_kinds
-from .catalog.repository import LibraryRepository, Owner
+from .catalog.repository import LibraryRepository
 from .marks import MAX_TAGS, marks_of
 from .services.file_facts import file_facts
 
@@ -273,8 +273,8 @@ def render_rows_of(
     """``{render id: row id}`` for ``images`` of the game in ``folder``: a render's tags live on
     its row, so each has one, matched as ``match_renders`` matches it and made now when it has
     none (to review; a picture imported from disk kept). ``seed`` is the tags a render carried in
-    ``images.json`` before they lived on its row: a row that has no tags takes them, once (the
-    caller forgets them after)."""
+    ``images.json`` before they lived on its row: a row made now is made with them. One there
+    already takes them through ``TagService.renders``, the way in for everything else."""
     here = str(Path(folder).resolve())
     matched = match_renders(images, repo.render_rows(), here)
     seed = seed or {}
@@ -293,11 +293,4 @@ def render_rows_of(
     ]
     if added:
         repo.add(added)  # an entry is given the id of the row it became
-    found = {**matched["rows"], **{e["render_id"]: e["id"] for e in added}}
-    waiting = {found[i]: tags for i, tags in seed.items() if tags and i in matched["rows"]}
-    if waiting:
-        carried = repo.tags.tags_of("library", list(waiting))
-        for row_id, tags in waiting.items():
-            if not carried.get(row_id):
-                repo.tags.set_tags(Owner("library", row_id), tags, None, strict=False)
-    return found
+    return {**matched["rows"], **{e["render_id"]: e["id"] for e in added}}

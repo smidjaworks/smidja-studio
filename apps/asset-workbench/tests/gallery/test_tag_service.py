@@ -1,0 +1,197 @@
+"""``TagService``, the one way into tags: every kind of owner is tagged through it, and a *by look*
+group's tags are rows of the game's (revision 0030), so renaming or removing a tag in the tags tab
+reaches a look with no ``looks.json`` written, and an older ``looks.json`` gives its tags to the
+catalog once."""
+
+from __future__ import annotations
+
+import json
+
+import pytest
+from sqlalchemy import text
+
+from asset_workbench.catalog.repository import (
+    CatalogRepository,
+    LibraryRepository,
+    PromptRepository,
+)
+from asset_workbench.features.gallery import looks
+from asset_workbench.services import tag_service
+from asset_workbench.services.tag_service import LookWords, Owner, TagService
+
+
+def _rows(session, query: str) -> list[tuple]:
+    return [tuple(r) for r in session.connection().execute(text(query)).all()]
+
+
+def test_every_kind_of_owner_is_tagged_through_the_service(tmp_path):
+    with tag_service.writing(tmp_path) as tags:
+        session = tags._session  # the test reads the rows the service wrote
+        LibraryRepository(session).add([{"id": "e1", "file": "/e1.png", "kind": "still"}])
+        (prompt,) = PromptRepository(session).add([{"prompt": "a fox"}], project="g")["ids"]
+        catalog = CatalogRepository(session)
+        character = catalog.save_character({"name": "Fox", "role": "player"})["id"]
+        area = catalog.save_area({"name": "Woods"})["id"]
+        background = catalog.save_background({"area_id": area, "name": "Sky", "type": "skybox"})
+        asset = catalog.save_asset({"name": "Lantern"})["id"]
+        owners = [
+            Owner("library", "e1"),
+            Owner("prompt", prompt),
+            Owner("character", character),
+            Owner("background", background["id"]),
+            Owner("asset", asset),
+        ]
+
+        written = tags.tag(owners, set=["Snow", "fox"])
+        tags.tag(owners, add=["dusk"], remove=["snow"])
+
+        assert all(w.tags == ["snow", "fox"] for w in written.values())
+        assert tags.tags_of(owners) == {owner: ["fox", "dusk"] for owner in owners}
+        assert LibraryRepository(session).entry("e1")["tags"] == ["fox", "dusk"]
+
+
+def test_a_full_owner_refuses_a_typed_tag_and_changes_nothing(tmp_path):
+    with tag_service.writing(tmp_path) as tags:
+        LibraryRepository(tags._session).add([{"id": "e1", "file": "/e1.png", "kind": "still"}])
+        owner = Owner("library", "e1")
+        tags.tag([owner], set=[f"t{n}" for n in range(12)])
+
+        with pytest.raises(ValueError):
+            tags.tag([owner], add=["one more"])
+        # Taken off first, so there is room.
+        assert tags.tag([owner], add=["one more"], remove=["t0"])[owner].added == ["one more"]
+
+
+def _looks_file(folder) -> dict:
+    return json.loads((folder / ".asset-workbench" / "looks.json").read_text(encoding="utf-8"))
+
+
+def _grouped(folder):
+    """One look of two renders, its own tag, two kept and one struck, and the renders' rows
+    carrying the look's tags (as the looks' routes put them on)."""
+    group = {
+        "summary": "red dress",
+        "ids": ["r1", "r2"],
+        "tag": "look-a",
+        "name": "Fox",
+        "tags": ["red hair", "blue robe"],
+        "struck": ["wine glass"],
+    }
+    saved = looks.save(folder, "describe.json", [group])
+    with tag_service.writing(folder) as tags:
+        LibraryRepository(tags._session).add(
+            [{"id": "e1", "file": "/e1.png", "kind": "still", "tags": ["look-a", "red hair"]}]
+        )
+    return saved
+
+
+def test_a_looks_tags_are_rows_and_the_file_keeps_only_who_is_in_it(tmp_path):
+    saved = _grouped(tmp_path)
+
+    (group,) = _looks_file(tmp_path)["groups"]
+    assert set(group) == {"id", "summary", "ids", "name"}
+    (read,) = looks.read(tmp_path, {"r1", "r2"})["groups"]
+    assert (read["tag"], read["tags"], read["struck"]) == (
+        "look-a",
+        ["red hair", "blue robe"],
+        ["wine glass"],
+    )
+    assert read == saved["groups"][0]
+    assert "id" not in looks.public(saved)["groups"][0]
+
+
+def test_a_renamed_tag_reaches_the_look_with_no_file_written(tmp_path):
+    _grouped(tmp_path)
+    before = (tmp_path / ".asset-workbench" / "looks.json").read_bytes()
+
+    with tag_service.writing(tmp_path) as tags:
+        ids = dict(_rows(tags._session, "SELECT name, id FROM tags"))
+        tags.rename(tmp_path, "red hair", "auburn hair")
+        tags.rename(tmp_path, "look-a", "fox look")
+        after = dict(_rows(tags._session, "SELECT name, id FROM tags"))
+
+    assert after["auburn hair"] == ids["red hair"]  # one row renamed
+    assert (tmp_path / ".asset-workbench" / "looks.json").read_bytes() == before
+    (read,) = looks.read(tmp_path, {"r1", "r2"})["groups"]
+    assert (read["tag"], read["tags"]) == ("fox look", ["auburn hair", "blue robe"])
+
+
+def test_a_removed_tag_leaves_the_look_by_the_cascade(tmp_path):
+    _grouped(tmp_path)
+    before = (tmp_path / ".asset-workbench" / "looks.json").read_bytes()
+
+    with tag_service.writing(tmp_path) as tags:
+        tags.remove(tmp_path, "red hair")
+        tags.remove(tmp_path, "look-a")
+
+    assert (tmp_path / ".asset-workbench" / "looks.json").read_bytes() == before
+    (read,) = looks.read(tmp_path, {"r1", "r2"})["groups"]
+    assert (read["tag"], read["tags"], read["struck"]) == (None, ["blue robe"], ["wine glass"])
+
+
+def test_a_look_keeps_its_own_tag_when_another_is_merged_into_it(tmp_path):
+    _grouped(tmp_path)
+
+    with tag_service.writing(tmp_path) as tags:
+        tags.merge(tmp_path, ["red hair"], "look-a")
+
+    (read,) = looks.read(tmp_path, {"r1", "r2"})["groups"]
+    assert (read["tag"], read["tags"]) == ("look-a", ["blue robe"])
+
+
+def test_a_group_gone_takes_its_tags_with_it(tmp_path):
+    _grouped(tmp_path)
+
+    looks.save(tmp_path, "describe.json", [{"summary": "blue", "ids": ["r3"], "tag": "look-b"}])
+
+    with tag_service.reading(tmp_path) as tags:
+        assert tags is not None
+        names = {n for (n,) in _rows(tags._session, "SELECT name FROM tags")}
+        links = _rows(tags._session, "SELECT role FROM look_tags")
+    assert links == [("look",)]
+    # The struck tag only the old group named is gone; what the asset carries stays.
+    assert "wine glass" not in names and {"look-a", "red hair", "look-b"} <= names
+
+
+def test_an_older_looks_file_gives_its_tags_to_the_catalog_once(tmp_path):
+    state = tmp_path / ".asset-workbench"
+    state.mkdir()
+    old = {
+        "workflow": "describe.json",
+        "made": "2026-10-12T10:00:00+00:00",
+        "groups": [
+            {
+                "summary": "red dress",
+                "ids": ["r1"],
+                "tag": "look-a",
+                "name": None,
+                "tags": ["Red Hair"],
+                "struck": ["wine glass"],
+            },
+            {"summary": "blue", "ids": ["r2"]},
+        ],
+    }
+    (state / "looks.json").write_text(json.dumps(old), encoding="utf-8")
+
+    first = looks.read(tmp_path, {"r1", "r2"})
+
+    groups = _looks_file(tmp_path)["groups"]
+    assert all("id" in g and not {"tag", "tags", "struck"} & set(g) for g in groups)
+    a, b = first["groups"]
+    assert (a["tag"], a["tags"], a["struck"]) == ("look-a", ["red hair"], ["wine glass"])
+    assert (b["tag"], b["tags"], b["struck"]) == (None, [], [])
+    # Once: read again, the same, and the file is not written again.
+    written = (state / "looks.json").read_bytes()
+    assert looks.read(tmp_path, {"r1", "r2"}) == first
+    assert (state / "looks.json").read_bytes() == written
+    with tag_service.reading(tmp_path) as tags:
+        assert tags is not None
+        assert tags.looks([a["id"]]) == {
+            a["id"]: LookWords(tag="look-a", tags=["red hair"], struck=["wine glass"])
+        }
+
+
+def test_the_service_names_its_owners_and_reads_back_none_for_an_untagged_one(tmp_path):
+    with tag_service.writing(tmp_path) as tags:
+        assert tags.tags_of([Owner("library", "nobody")]) == {}
+        assert isinstance(tags, TagService)

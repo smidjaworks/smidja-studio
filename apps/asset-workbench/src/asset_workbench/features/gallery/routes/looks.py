@@ -137,7 +137,7 @@ def _apply(studio: Studio, before: list[dict], after: list[dict]) -> tuple[list[
 
 
 def _answer(saved: dict, changed: list[dict], untagged: list[str]) -> dict:
-    return {"looks": saved, "images": changed, "untagged": untagged}
+    return {"looks": looks.public(saved), "images": changed, "untagged": untagged}
 
 
 def _ids(raw: list[str], minimum: int = MIN_FRAMES) -> list[str]:
@@ -204,7 +204,7 @@ def renders_likeness(
 
 @router.get("/gallery/looks")
 def saved_looks(studio: Studio = Depends(get_studio)) -> dict:
-    return {"looks": looks.read(studio.folder, _held(studio))}
+    return {"looks": looks.public(looks.read(studio.folder, _held(studio)))}
 
 
 @router.post("/gallery/looks")

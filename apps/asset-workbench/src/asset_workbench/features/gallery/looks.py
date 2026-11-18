@@ -1,9 +1,16 @@
 """The gallery's "by look" groups: renders sorted into the characters they show.
 
 One ``looks.json`` in the project, written whole each time: the describe pipeline used,
-when, and the groups (``{summary, ids, tag, name, tags, struck}``), the largest first. Read fresh, and against
+when, and the groups (``{id, summary, ids, name}``), the largest first. Read fresh, and against
 the renders still held, so a render that has dropped out of the index drops out of its
 group rather than leaving a hole; a group left with none is gone.
+
+A group's tags (``tag``, ``tags``, ``struck`` below) are not in the file: they are the game's tag
+rows, linked to the group's ``id`` (``look_tags``, through ``TagService``), so a tag renamed,
+merged or removed in the tags tab is renamed or gone here too with no file written. An older file
+that kept them (or has groups with no ``id``) gives them to the catalog once when it is read,
+and is written again without them. The page reads the groups as it always did: with their tags,
+without their ``id`` (``public``).
 
 Each group also tags its renders (``tag``: ``look-a`` unless renamed), so a look can be
 filtered on in the grid, searched, and carried to the library on keep like any tag. The
@@ -18,18 +25,26 @@ head (the writer's, or one typed; None shows "look A").
 
 from __future__ import annotations
 
+import logging
+from collections.abc import Mapping
 from pathlib import Path
 
 from sprite_workbench.web.errors import Invalid
 
 from ... import clock
-from ...marks import clean_tags
+from ...catalog.db.base import new_id
 from ...projectdir import project_file
+from ...services import tag_service
+from ...services.tag_service import LookWords
+
+_log = logging.getLogger(__name__)
 
 # Most tags a look puts on its renders besides its look tag, so a render keeps room for its own.
 MAX_LOOK_TAGS = 8
 MAX_STRUCK = 24
 MAX_NAME = 40
+# What a group kept in looks.json before its tags were rows of the catalog.
+_OLD_WORDS = ("tag", "tags", "struck")
 
 
 def letter(at: int) -> str:
@@ -42,60 +57,160 @@ def default_tag(at: int) -> str:
 
 def clean_tag(text: str) -> str:
     """One tag as the marks keep it (lower case, at most 24 characters); blank is refused."""
-    tags = clean_tags([text])
-    if not tags:
+    tag = tag_service.one(text)
+    if tag is None:
         raise Invalid("looks.tag_blank", "a look's tag cannot be blank")
-    return tags[0]
+    return tag
 
 
-def read(folder: Path, held: set[str]) -> dict | None:
-    """The saved groups, keeping only renders in ``held``; None when there are none."""
-    data = project_file(folder, "looks").read()
-    if not isinstance(data.get("groups"), list):
-        return None
-    groups = []
-    for group in data["groups"]:
-        if not isinstance(group, dict) or not isinstance(group.get("ids"), list):
-            continue
-        ids = [i for i in group["ids"] if isinstance(i, str) and i in held]
-        if ids:
-            # A file written before looks were tagged has none; the next grouping adds them.
-            tag = group.get("tag") if isinstance(group.get("tag"), str) else None
-            groups.append(
-                {"summary": str(group.get("summary") or ""), "ids": ids, "tag": tag} | _words(group)
-            )
-    if not groups:
-        return None
-    return {"workflow": data.get("workflow"), "made": data.get("made"), "groups": groups}
+def _listed(value: object) -> list[object]:
+    return value if isinstance(value, list) else []
 
 
-def _words(group: dict) -> dict:
-    """A group's name, tags and struck tags as they are kept (none for a file written before
-    looks had them)."""
+def _file_words(group: Mapping[str, object]) -> LookWords:
+    """The tags an older looks.json kept on a group, as stored names (none when it kept none)."""
+    tag = group.get("tag")
+    return LookWords(
+        tag=tag if isinstance(tag, str) and tag else None,
+        tags=tag_service.words(_listed(group.get("tags"))),
+        struck=tag_service.words(_listed(group.get("struck"))),
+    )
+
+
+def _groups_in(data: object) -> list[dict[str, object]]:
+    groups = data.get("groups") if isinstance(data, dict) else None
+    return [g for g in groups if isinstance(g, dict)] if isinstance(groups, list) else []
+
+
+def _file(folder: Path) -> dict[str, object]:
+    """``looks.json`` as kept now: each group with its ``id``, its tags in the catalog. An older
+    file is brought up to that once: each group is given an id, the tags it kept become its rows
+    and the file is written without them. A catalog that cannot be written to now leaves the file
+    as it was (its groups read with the tags it keeps) for the next read."""
+    file = project_file(folder, "looks")
+    data = file.read()
+    old = [
+        g
+        for g in _groups_in(data)
+        if not isinstance(g.get("id"), str) or any(key in g for key in _OLD_WORDS)
+    ]
+    if not old:
+        return data
+    for group in old:
+        if not isinstance(group.get("id"), str):
+            group["id"] = new_id()
+    try:
+        with tag_service.writing(folder) as tags:
+            for group in old:
+                tags.set_look(str(group["id"]), _file_words(group))
+    except Exception:  # noqa: BLE001 -- the groups still read; their tags move on the next read
+        _log.warning("the looks of %s keep their tags in looks.json for now", folder, exc_info=True)
+        return data
+    for group in old:
+        for key in _OLD_WORDS:
+            group.pop(key, None)
+    file.write(data)
+    return data
+
+
+def settle(folder: Path) -> None:
+    """Bring an older ``looks.json`` up to date (``_file``) in a transaction of its own: before a
+    change of the vocabulary, so the names it still keeps are rows the change reaches, never names
+    read back after it."""
+    _file(folder)
+
+
+def _words(group: Mapping[str, object], stored: LookWords) -> dict[str, object]:
+    """A group's name and its tags, as the page reads them."""
     name = group.get("name")
-
-    def listed(key: str, most: int) -> list[str]:
-        value = group.get(key)
-        return clean_tags(value, strict=False)[:most] if isinstance(value, list) else []
-
     return {
         "name": name if isinstance(name, str) and name else None,
-        "tags": listed("tags", MAX_LOOK_TAGS),
-        "struck": listed("struck", MAX_STRUCK),
+        "tag": stored.tag,
+        "tags": stored.tags[:MAX_LOOK_TAGS],
+        "struck": stored.struck[:MAX_STRUCK],
     }
 
 
+def read(folder: Path, held: set[str]) -> dict | None:
+    """The saved groups, keeping only renders in ``held``, each with its id and its tags; None
+    when there are none."""
+    data = _file(folder)
+    found: list[tuple[dict[str, object], list[str]]] = []
+    for group in _groups_in(data):
+        ids = [i for i in _listed(group.get("ids")) if isinstance(i, str) and i in held]
+        if ids:
+            found.append((group, ids))
+    if not found:
+        return None
+    with tag_service.reading(folder) as tags:
+        stored: dict[str, LookWords] = (
+            {} if tags is None else tags.looks(str(g["id"]) for g, _ in found)
+        )
+    groups = [
+        {"id": group["id"], "summary": str(group.get("summary") or ""), "ids": ids}
+        | _words(
+            group,
+            # Read before the catalog could take them (``_file``): the file's own.
+            _file_words(group)
+            if any(key in group for key in _OLD_WORDS)
+            else stored.get(str(group["id"]), LookWords()),
+        )
+        for group, ids in found
+    ]
+    return {"workflow": data.get("workflow"), "made": data.get("made"), "groups": groups}
+
+
+def members(folder: Path, held: set[str]) -> list[list[str]]:
+    """Each saved group's renders among ``held``, as the file keeps them; nothing is written and
+    the catalog is not read (a caller may be holding it)."""
+    groups = _groups_in(project_file(folder, "looks").read())
+    found = [[i for i in _listed(g.get("ids")) if isinstance(i, str) and i in held] for g in groups]
+    return [ids for ids in found if ids]
+
+
+def public(looks: Mapping[str, object] | None) -> dict[str, object] | None:
+    """The looks as the page reads them: a group without its ``id``."""
+    if looks is None:
+        return None
+    groups = [{k: v for k, v in g.items() if k != "id"} for g in _groups_in(looks)]
+    return {**looks, "groups": groups}
+
+
 def save(folder: Path, workflow: str | None, groups: list[dict], made: str | None = None) -> dict:
+    """Keep ``groups``: which renders each holds in looks.json, its tags as the catalog's rows
+    (a group no longer there loses its). The looks as ``read`` answers them."""
+    before = {str(g["id"]) for g in _groups_in(_file(folder)) if isinstance(g.get("id"), str)}
+    kept = [dict(g, id=g["id"] if isinstance(g.get("id"), str) else new_id()) for g in groups]
+    with tag_service.writing(folder) as tags:
+        stored = {
+            g["id"]: tags.set_look(
+                g["id"],
+                LookWords(
+                    tag=g.get("tag") or None,
+                    tags=tag_service.words(_listed(g.get("tags")), most=MAX_LOOK_TAGS),
+                    struck=tag_service.words(_listed(g.get("struck")), most=MAX_STRUCK),
+                ),
+            )
+            for g in kept
+        }
+        tags.forget_looks(before - set(stored))
     looks = {
         "workflow": workflow,
         "made": made or clock.now(),
         "groups": [
-            {"summary": g["summary"], "ids": list(g["ids"]), "tag": g.get("tag")} | _words(g)
-            for g in groups
+            {"id": g["id"], "summary": g["summary"], "ids": list(g["ids"]), "name": g.get("name")}
+            for g in kept
         ],
     }
     project_file(folder, "looks").write(looks)
-    return looks
+    return {
+        **looks,
+        "groups": [
+            {"id": g["id"], "summary": g["summary"], "ids": list(g["ids"])}
+            | _words(g, stored[g["id"]])
+            for g in kept
+        ],
+    }
 
 
 def look_tags(group: dict) -> list[str]:
@@ -212,7 +327,7 @@ def edited(looks: dict, group: int, change: dict) -> list[dict]:
     if change.get("tags") is not None:
         target["tags"] = _kept(groups, target, change["tags"])
     struck = change.get("struck")
-    struck = clean_tags(struck if struck is not None else target.get("struck") or [], strict=False)
+    struck = tag_service.words(struck if struck is not None else target.get("struck") or [])
     target["struck"] = [tag for tag in struck if tag not in (target.get("tags") or [])][:MAX_STRUCK]
     return groups
 
@@ -228,7 +343,7 @@ def _name(text: str | None) -> str | None:
 
 def _kept(groups: list[dict], target: dict, tags: list[str]) -> list[str]:
     """``tags`` cleaned as the marks keep them, the look's own tag left out."""
-    kept = [tag for tag in clean_tags(tags) if tag != target.get("tag")]
+    kept = [tag for tag in tag_service.typed(tags) if tag != target.get("tag")]
     taken = next((tag for tag in kept if any(g.get("tag") == tag for g in groups)), None)
     if taken:
         raise Invalid("looks.tag_is_a_look", "{tag} is a look's own tag", tag=taken)

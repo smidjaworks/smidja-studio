@@ -13,17 +13,16 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from datetime import UTC, date, datetime, time, timedelta
 
-from sqlalchemy import and_, exists, func, not_, or_
-from sqlalchemy.orm import aliased
+from sqlalchemy import func, not_, or_
 from sqlmodel import Session, col, select
 
 from sprite_workbench.web.errors import Invalid, Missing
 
 from .. import library_query
-from ..db import LibraryEntry, LibraryTag, Tag
+from ..db import LibraryEntry
 from ..db.base import now
 from .prompt_outputs import PromptOutputRepository
-from .tags import Owner, Source, TagRepository, TagWrite
+from .tags import Owner, Source, TagRepository, has_tag
 
 # The entry's fields that have a column of their own; everything else is kept in ``extra``.
 COLUMNS = ("kind", "prompt", "label", "project", "created", "render_id")
@@ -127,17 +126,13 @@ class LibraryRepository:
         return (top or 0) + 1
 
     def _tags_for(self, ids: list[str] | None) -> dict[str, list[str]]:
-        return self.tags.tags_of("library", ids)
+        return self._tag_repo.tags_of("library", ids)
 
     @property
-    def tags(self) -> TagRepository:
-        """The one writer of the entries' tags (``library_tags``)."""
+    def _tag_repo(self) -> TagRepository:
+        """The one writer of the entries' tags (``library_tags``). Above the repositories, an
+        entry is tagged through ``TagService``."""
         return TagRepository(self.session)
-
-    def add_tags(self, entry_id: str, tags: list[str], source: Source) -> TagWrite:
-        """Put ``tags`` on an entry after what it has (an auto-tag rule's, ``source="rule"``);
-        what is full is not pushed out, the cut is reported."""
-        return self.tags.add_tags(Owner("library", entry_id), tags, source, strict=False)
 
     # ---- reading -----------------------------------------------------------------------
 
@@ -235,12 +230,10 @@ class LibraryRepository:
         ``states`` is the review states kept when ``q`` names none (None: every one). What only
         the disk or another file can answer (``missing``, ``busy``, ``used``, ``from``, ``like``,
         ``character``) is not among them: the caller narrows by ids for those. The tags are read
-        through an alias, so the conditions also hold in a query over the tags themselves.
+        through an alias (``tags.has_tag``), so the conditions also hold in a query over the tags
+        themselves.
         """
-        E, T, N = LibraryEntry, aliased(LibraryTag), aliased(Tag)
-        has_tag = lambda cond: exists().where(  # noqa: E731
-            and_(col(T.entry_id) == col(E.id), col(N.id) == col(T.tag_id), cond)
-        )
+        E = LibraryEntry
         conds = state_conds(q, states)
         for word in q.words:
             conds.append(
@@ -248,13 +241,13 @@ class LibraryRepository:
                     func.lower(E.prompt).contains(word, autoescape=True),
                     func.lower(E.label).contains(word, autoescape=True),
                     PROJECT.contains(word, autoescape=True),
-                    has_tag(col(N.name).contains(word, autoescape=True)),
+                    has_tag("library", col(E.id), containing=word),
                 )
             )
         for tag in q.tags:
-            conds.append(has_tag(N.name == tag))
+            conds.append(has_tag("library", col(E.id), tag))
         for tag in q.not_tags:
-            conds.append(not_(has_tag(N.name == tag)))
+            conds.append(not_(has_tag("library", col(E.id), tag)))
         if q.projects:
             conds.append(or_(*(p == PROJECT for p in q.projects)))
         for project in q.not_projects:
@@ -365,15 +358,7 @@ class LibraryRepository:
         ]
 
     def _tag_counts(self, conds: list) -> list[list]:
-        rows = self.session.exec(
-            select(Tag.name, func.count())
-            .select_from(LibraryTag)
-            .join(Tag, col(Tag.id) == col(LibraryTag.tag_id))
-            .join(LibraryEntry, col(LibraryEntry.id) == col(LibraryTag.entry_id))
-            .where(*conds)
-            .group_by(col(Tag.name))
-            .order_by(func.count().desc(), col(Tag.name))
-        ).all()
+        rows = self._tag_repo.tag_counts("library", conds, on=LibraryEntry)
         return [[t, n] for t, n in rows]
 
     def _counts(self, what, conds: list, *, by_count: bool = False) -> list[list]:
@@ -506,7 +491,7 @@ class LibraryRepository:
         row.extra = {k: v for k, v in entry.items() if k not in _OWN}
         row.starred = row.starred or bool(entry.get("starred", False))
         self.session.add(row)
-        self.tags.add_tags(
+        self._tag_repo.add_tags(
             Owner("library", row.id), entry.get("tags"), _source(entry), strict=False
         )
 
@@ -523,7 +508,7 @@ class LibraryRepository:
             )
         )
         self.session.flush()
-        self.tags.set_tags(
+        self._tag_repo.set_tags(
             Owner("library", entry["id"]), entry.get("tags"), _source(entry), strict=False
         )
 
@@ -579,15 +564,13 @@ class LibraryRepository:
         self.session.add(row)
         self.session.flush()
 
-    def set_marks(self, entry_id: str, marks: dict, source: Source = "hand") -> None:
-        """Set an entry's star and replace its tags (``marks.apply_marks`` worked them out); a
-        tag it had keeps where it came from, a new one is ``source``."""
+    def set_star(self, entry_id: str, starred: bool) -> None:
+        """Star an entry or take its star off; its tags are ``TagService``'s."""
         row = self.session.get(LibraryEntry, entry_id)
         if row is None:
             raise Missing("library.missing", "no library entry {id}", id=entry_id)
-        row.starred = bool(marks["starred"])
+        row.starred = bool(starred)
         self.session.add(row)
-        self.tags.set_tags(Owner("library", entry_id), marks["tags"], source)
 
     def rename_set(
         self,
@@ -628,7 +611,8 @@ class LibraryRepository:
         PromptOutputRepository(self.session).forget("library", "", [entry_id])
         row = self.session.get(LibraryEntry, entry_id)
         if row is not None:
-            gone = self.tags.tags_of("library", [entry_id]).get(entry_id, [])
+            tags = self._tag_repo
+            gone = tags.tags_of("library", [entry_id]).get(entry_id, [])
             self.session.delete(row)
             self.session.flush()
-            self.tags.prune(self.tags.ids_of(gone).values())
+            tags.prune(tags.ids_of(gone).values())

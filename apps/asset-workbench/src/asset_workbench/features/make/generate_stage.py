@@ -37,11 +37,8 @@ from workbench_core.jsonstore import JsonFile
 from ... import lineage, prompt_outputs
 from ... import media as media_kinds
 from ...busy import Busy
-from ...catalog.repository import LibraryRepository, Owner, TagWrite
-from ...catalog.repository.tags import Source
-from ...gallery import render_rows_of
-from ...marks import clean_tags
 from ...projectdir import project_file
+from ...services import tag_service
 from ...services.catalog_database import CatalogDatabase, for_project
 from ...services.comfy_service import comfy_failure
 from ...services.file_facts import file_facts
@@ -189,10 +186,10 @@ class GenerateStage:
         # the subset whose file still exists, with absolute paths for the routes.
         self._index: list[dict] = [e for e in self.index_file.read() if _is_entry(e)]
         # A render's tags live on its assets row (``retag``); the ones an older images.json still
-        # carries wait here until the row takes them, once (``gallery.render_rows_of``).
+        # carries wait here until the row takes them, once (``TagService.renders``).
         self._unseeded: dict[str, list[str]] = {}
         for entry in self._index:
-            old = clean_tags(entry.pop("tags", None), strict=False)
+            old = tag_service.words(entry.pop("tags", None))
             if old:
                 self._unseeded[entry["id"]] = old
         self.images: list[dict] = self._restore()
@@ -741,7 +738,7 @@ class GenerateStage:
             image.get("queued_at"), image.get("completed_at")
         )
         extra = dict(extra or {})
-        tags = clean_tags(extra.pop("tags", None), strict=False)
+        tags = tag_service.words(extra.pop("tags", None))
         entry = {
             "id": uuid.uuid4().hex[:8],
             "prompt_index": image.get("prompt_index"),
@@ -1007,12 +1004,8 @@ class GenerateStage:
         seed = self._seed_of(images)
         try:
             with self._catalog().writing() as session:
-                render_rows_of(
-                    LibraryRepository(session),
-                    images,
-                    folder=self.folder,
-                    label=self.label_of(),
-                    seed={**seed, **(tags or {})},
+                tag_service.TagService(session).renders(
+                    images, folder=self.folder, label=self.label_of(), seed={**seed, **(tags or {})}
                 )
         except Exception:  # noqa: BLE001 -- the render is held; the assets' sync files its row
             ids = [image["id"] for image in images]
@@ -1029,36 +1022,24 @@ class GenerateStage:
         tags: list[str] | None = None,
         add: list[str] | None = None,
         remove: list[str] | None = None,
-        source: Source = "hand",
+        source: tag_service.Source = "hand",
         strict: bool = True,
-    ) -> dict[str, TagWrite]:
-        """Tag renders on their assets rows (``TagRepository``): replace their tags, or take some
+    ) -> dict[str, tag_service.TagWrite]:
+        """Tag renders on their assets rows (``TagService.tag``): replace their tags, or take some
         off and then put some on. ``strict`` refuses a tag too long, or too many for any of them,
         and nothing changes; otherwise what does not fit is cut and reported. ``{render id:
         what it carries now, what was added and what was cut}``."""
         images = self._held(image_ids)
         seed = self._seed_of(images)
-        done: dict[str, TagWrite] = {}
         with self._catalog().writing() as session:
-            repo = LibraryRepository(session)
-            rows = render_rows_of(
-                repo, images, folder=self.folder, label=self.label_of(), seed=seed
+            tags_in = tag_service.TagService(session)
+            rows = tags_in.renders(images, folder=self.folder, label=self.label_of(), seed=seed)
+            owners = [rows[str(image["id"])] for image in images]
+            written = tags_in.tag(
+                owners, set=tags, add=add, remove=remove, source=source, strict=strict
             )
-            writer = repo.tags
-            for image in images:
-                render_id = str(image["id"])
-                owner = Owner("library", rows[render_id])
-                write = TagWrite(tags=[])
-                if tags is not None:
-                    write = writer.set_tags(owner, tags, source, strict=strict)
-                if remove:
-                    writer.remove_tags(owner, remove)
-                if add:
-                    write = writer.add_tags(owner, add, source, strict=strict)
-                carried = writer.tags_of("library", [owner.id]).get(owner.id, [])
-                done[render_id] = TagWrite(tags=carried, added=write.added, cut=write.cut)
         self.seeded(list(seed))
-        return done
+        return {str(image["id"]): written[rows[str(image["id"])]] for image in images}
 
     def star(self, image_ids: list[str], starred: bool) -> None:
         """Star renders or take their star off, kept in images.json."""
@@ -1099,13 +1080,8 @@ class GenerateStage:
         with self._catalog().reading() as session:
             if session is None:
                 return found
-            repo = LibraryRepository(session)
-            rows = repo.rows_of_renders(list(wanted), str(self.folder.resolve()))
-            carried = repo.tags.tags_of("library", list(rows.values()))
-        for render_id, row_id in rows.items():
-            if carried.get(row_id):
-                found[render_id] = carried[row_id]
-        return found
+            carried = tag_service.TagService(session).render_tags(wanted, self.folder)
+        return {**found, **carried}
 
     def with_tags(self, images: Sequence[Mapping[str, object]]) -> list[dict[str, object]]:
         """``images`` as the page reads them: each with the tags its row carries."""

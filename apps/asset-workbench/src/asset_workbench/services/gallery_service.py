@@ -18,10 +18,11 @@ from sprite_workbench.web.errors import Missing
 
 from .. import clock
 from ..catalog import library_query, tag_rules
-from ..catalog.repository import LibraryRepository, aliases_of
-from ..marks import apply_marks, marks_of
+from ..catalog.repository import LibraryRepository
+from ..marks import marks_of
 from .catalog_database import CatalogDatabase
 from .file_facts import file_facts
+from .tag_service import Owner, TagService
 
 
 class GalleryService:
@@ -175,12 +176,14 @@ class GalleryService:
                 rules = []
         by_rule = [tag_rules.tags_for(entry, rules) for entry in entries]
         with self._db.writing() as session:
-            repo = LibraryRepository(session)
-            repo.add(entries)
+            LibraryRepository(session).add(entries)
             # The rules' tags go on after, as the rules', and never push out what was typed.
+            tags = TagService(session)
             for entry, added in zip(entries, by_rule, strict=True):
                 if added:
-                    entry["tags"] = repo.add_tags(entry["id"], added, "rule").tags
+                    owner = Owner("library", entry["id"])
+                    written = tags.tag([owner], add=added, source="rule", strict=False)
+                    entry["tags"] = written[owner].tags
 
     def replace_file(self, entry_id: str, file: Path, before: dict) -> dict:
         """Point the entry at ``file`` (its size read again, ``edited`` stamped) and record
@@ -193,20 +196,30 @@ class GalleryService:
             repo.add([before])
             return repo.entry(entry_id) or {}
 
-    def mark(self, entry_ids: list[str], **change) -> list[dict]:
-        """Star and tag entries (see ``marks.apply_marks``); a bad id changes nothing."""
+    def mark(
+        self,
+        entry_ids: list[str],
+        *,
+        starred: bool | None = None,
+        tags: list[str] | None = None,
+        add_tags: list[str] | None = None,
+        remove_tags: list[str] | None = None,
+    ) -> list[dict[str, object]]:
+        """Star entries, and tag them through ``TagService.tag`` (replace their tags, or take
+        some off and put some on); a bad id or a bad tag changes nothing."""
         with self._db.writing() as session:
             repo = LibraryRepository(session)
             held = {i: repo.entry(i) for i in entry_ids}
             missing = [i for i, entry in held.items() if entry is None]
             if missing:
                 raise Missing("library.missing", "no library entry {id}", id=missing[0])
-            aliases = aliases_of(session)
-            new = {i: apply_marks(held[i], aliases=aliases, **change) for i in entry_ids}
-            for entry_id, marks in new.items():
-                repo.set_marks(entry_id, marks)
-                held[entry_id].update(marks)
-            return [dict(held[i]) for i in entry_ids]
+            if tags is not None or add_tags or remove_tags:
+                owners = [Owner("library", i) for i in entry_ids]
+                TagService(session).tag(owners, set=tags, add=add_tags, remove=remove_tags)
+            if starred is not None:
+                for entry_id in dict.fromkeys(entry_ids):
+                    repo.set_star(entry_id, bool(starred))
+            return [repo.entry(i) or {} for i in entry_ids]
 
     def apply_rules(self, rules: list[dict]) -> dict:
         """Put the auto-tag rules' tags on every entry they match; how many entries gained a tag."""
@@ -215,10 +228,14 @@ class GalleryService:
         with self._db.writing() as session:
             repo = LibraryRepository(session)
             entries = repo.entries()
+            tags = TagService(session)
             changed = 0
             for entry in entries:
                 added = tag_rules.tags_for(entry, rules)
-                if added and repo.add_tags(entry["id"], added, "rule").added:
+                if not added:
+                    continue
+                owner = Owner("library", entry["id"])
+                if tags.tag([owner], add=added, source="rule", strict=False)[owner].added:
                     changed += 1
             return {"tagged": changed, "entries": len(entries)}
 

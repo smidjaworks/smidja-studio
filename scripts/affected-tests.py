@@ -106,6 +106,11 @@ SOURCE_AREAS = [
     ),
     (r"catalog/(prompt_query|db/prompts|repository/prompts)", {"catalog", "make", "refine"}),
     (r"catalog/|ui/static/stages/catalog/", {"catalog"}),
+    # The one way into tags: assets, renders, looks, prompts, sheets and the tags tab go through it.
+    (
+        r"services/tag_service\.py|catalog/repository/tags\.py",
+        {"catalog", "gallery", "make", "frames", "refine"},
+    ),
     (r"features/catalog/catalog_links\.py", {"catalog", "frames"}),
     # Chat edits, palettes and motion: what they tell the model is pinned by core's golden test.
     (r"features/make/(prompt_chat|palette_use|motion_service)\.py", {"core", "make"}),
