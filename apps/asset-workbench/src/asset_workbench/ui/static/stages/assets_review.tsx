@@ -107,13 +107,12 @@ function useReview(props: ReviewStageProps) {
   const { queue, at, said, setSaid, setAt, hold } = review;
   const items = queue || [];
   const item = items[at] || null;
-  const decide = (state: Said) => {
+  const decide = (state: Exclude<Said, "skipped">) => {
     if (!item) return;
     const target = item;
     const now = { ...said, [target.id]: state };
     setSaid(now);
     setAt(ahead(items, at, now));
-    if (state === "skipped") return;
     hold(onState(target, state === "kept" ? "kept" : "dropped").then((isDone) => {
       if (!isDone) setSaid((then) => { const rest = { ...then }; delete rest[target.id]; return rest; });
     }));
@@ -124,14 +123,22 @@ function useReview(props: ReviewStageProps) {
     review.setQueue((now) => (now || []).map((each) => (each.id === target.id ? { ...each, starred: !each.starred } : each)));
     hold(Promise.resolve(onStar(target)));
   };
-  const back = () => setAt((i) => Math.max(0, i - 1));
-  const own = handle("review", { keep: () => decide("kept"), drop: () => decide("dropped"), star, skip: () => decide("skipped"), back });
+  // Skip and back step one each way, so going back and on again comes back to where it was: skip
+  // passes over nothing (keep and drop go on to the next one not yet decided), and never undoes a
+  // keep or a drop gone back to.
+  const skip = () => {
+    if (!item) return;
+    if (!said[item.id]) setSaid((then) => ({ ...then, [item.id]: "skipped" }));
+    setAt((i) => Math.min(items.length, i + 1));
+  };
+  const back = () => setAt((i) => Math.max(0, Math.min(i, items.length) - 1));
+  const own = handle("review", { keep: () => decide("kept"), drop: () => decide("dropped"), star, skip, back });
   const handleKey = (event: KeyboardEvent, key: string) => {
     if (key === "escape" || isTyping(event)) return false;
     if (event.ctrlKey || event.metaKey || event.altKey) return false;
     return own(event, key);
   };
-  return { ...review, items, item, next: items[at + 1] || null, isDone: queue !== null && at >= items.length, decide, star, back, handleKey };
+  return { ...review, items, item, next: items[at + 1] || null, isDone: queue !== null && at >= items.length, decide, skip, star, back, handleKey };
 }
 
 type Review = ReturnType<typeof useReview>;
@@ -163,7 +170,7 @@ function Side({ review, item }: { review: Review; item: Entry }): JSX.Element {
     <div class="review-actions">
       <button type="button" class="btn tonal" onClick={() => review.decide("dropped")}>{t("drop")}</button>
       <StarButton on={!!item.starred} label={t("this render")} onClick={review.star} />
-      <button type="button" class="btn text" onClick={() => review.decide("skipped")}>{t("skip")}</button>
+      <button type="button" class="btn text" onClick={review.skip}>{t("skip")}</button>
       <button type="button" class="btn filled" onClick={() => review.decide("kept")}>
         <IconCheck size="sm" /> {t("keep")}</button>
     </div>

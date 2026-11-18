@@ -11,7 +11,9 @@
 //   tile from the queue to the picture. Where one of several is picked (a maker's results,
 //   shared/edit_tiles.tsx) it wears the pick tick and an enlarge button in its corners.
 // A card or a compact tile that holds a clip plays it in place while pointed at or focused
-// (shared/clip_hover.tsx).
+// (shared/clip_hover.tsx); a card of an animation plays it the same way. A card far off screen
+// (lib/hooks.ts useNearView) draws its square without the picture, so a long grid holds only the
+// pictures near the view.
 //   the pick tile (`pick`): `.ptile`, the one tile every picker draws (shared/picker.js): a
 //   square picture and a caption under it, a star, a full-size button and, when several are
 //   chosen in order, the number it was chosen as.
@@ -20,12 +22,14 @@
 // The pick and mini tiles are pick_tile.tsx's.
 
 import type { ComponentChildren, JSX } from "preact";
-import { useEffect, useState } from "../vendor/hooks.module.js";
+import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
+import { useNearView } from "../lib/hooks.js";
 import { IconCheck, IconExpand, IconPause, IconStar, IconStop } from "../ui/icons.js";
 import { MediaBadge, mediaOf } from "./pipeline_kind.js";
 import type { MediaCarrier } from "./pipeline_kind.js";
 import { TrackTile, TrackWave } from "./track_player.js";
 import { useClipHover } from "./clip_hover.js";
+import type { HoverPlay } from "./clip_hover.js";
 import { StarButton } from "./star_button.js";
 import { PickTick, TagChips } from "./marks.js";
 import { MiniTile, PickTile } from "./pick_tile.js";
@@ -92,6 +96,11 @@ export type CardProps = {
   openTitle?: string;
 };
 
+// What plays over a card's still while it is pointed at: a clip, an animation (the sheet's GIF or
+// WebP, whose thumbnail is its first frame), or nothing.
+const hoverPlayOf = (item: CardItem): HoverPlay | null =>
+  (mediaOf(item) === "video" ? "clip" : item.kind === "animation" ? "animation" : null);
+
 type CardPictureProps = Pick<CardProps, "item" | "src" | "playSrc" | "badge" | "overlay" | "selected" | "onOpen" | "dblOpen" | "onSelect" | "onStar">;
 
 // The card's picture (a track's waveform, which plays in place) with its marks over it.
@@ -99,12 +108,16 @@ function CardPicture({ item, src, playSrc, badge, overlay, selected = false, onO
   const handleDblClick = (event: MouseEvent) => {
     if (onOpen && !(event.target as Element).closest("button, input")) onOpen();
   };
-  const clip = useClipHover(mediaOf(item) === "video" ? playSrc : null, item.prompt || undefined);
-  return <div class="thumb" onDblClick={onOpen && dblOpen ? handleDblClick : undefined} {...clip.on}>
+  const plays = hoverPlayOf(item);
+  const clip = useClipHover(plays ? playSrc : null, item.prompt || undefined, plays || "clip");
+  // Far off screen the picture is not drawn: the square keeps its size, so nothing moves.
+  const box = useRef<HTMLDivElement | null>(null);
+  const isNear = useNearView(box);
+  return <div ref={box} class="thumb" onDblClick={onOpen && dblOpen ? handleDblClick : undefined} {...clip.on}>
     {playSrc && mediaOf(item) === "audio"
       ? <TrackTile id={item.id ?? ""} src={playSrc} lyrics={item.lyrics}
           label={item.label || (item.seed != null ? t("seed {seed}", { seed: item.seed }) : t("the track"))} />
-      : src ? <img loading="lazy" src={src} alt={item.prompt ?? undefined} /> : null}
+      : src && isNear ? <img loading="lazy" decoding="async" src={src} alt={item.prompt ?? undefined} /> : null}
     {clip.layer}
     {badge === undefined ? <MediaBadge item={item} /> : badge}
     {overlay}

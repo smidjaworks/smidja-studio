@@ -14,7 +14,8 @@ Everything generate made and everything the game keeps, in one place. A new rend
 - Open a picture for its details (its file, tags, prompt and parameters), its history, what it was made from, and more like it. The eye at the top of the viewer hides the sections you don't want. **Open in** sends a copy to an external editor (Aseprite, Photoshop, …); only the programs that open that kind of file are offered.
 - The tag box offers the game's own tags. **Suggest tags** asks the describe model what is in the picture: it picks from the game's tags first, says which words it kept under an existing tag ("said as kimono: kept as robe"), and lists the new ones apart. Nothing is added until you click a tag or **add the N from the list**.
 - **Compare** shows two to four renders side by side or overlaid, with the words their prompts don't share marked.
-- A clip's tile plays the clip in place while you point at it (muted, looping, with how far it is at the tile's foot); the file is loaded only then. With reduced motion on, it plays from the play mark on the tile instead.
+- A clip's tile plays the clip in place while you point at it (muted, looping, with how far it is at the tile's foot); the file is loaded only then. With reduced motion on, it plays from the play mark on the tile instead. An animation's tile shows its first frame and plays the same way while you point at it.
+- A long list draws only the pictures near what you see; the rest fill in as you scroll to them.
 - **By look**: the LLM sorts renders into groups that each show one character, names each one and picks a few tags for it (red hair, blue robe, …), which go on its pictures with the look's own tag. Groups can be renamed or merged and work as tags. In a look's head, ✕ strikes a tag the LLM picked (it stays, crossed out, so ✓ can take it back) and **+ tag** adds one; nothing changes on the pictures until **apply to N**.
 - **Copy from another game** brings in pictures kept in another game.
 
@@ -91,4 +92,4 @@ Every render, kept picture and frame set remembers what it was made from. The vi
 
 Arrows move, **k** or **space** keeps, **d** drops, **s** stars, **x** selects, **p** plays a track, **Del** removes (the question first says whether the catalog, a board or a level still uses it), **Enter** opens, **Esc** clears, **-** and **=** change the tile size.
 
-In the review: **k** keeps, **d** drops, **s** stars, **→** skips, **←** goes back, **Esc** returns to the assets. Both sets can be rebound in settings › keys.
+In the review: **k** keeps, **d** drops, **s** stars, **→** skips, **←** goes back, **Esc** returns to the assets. The arrows step one picture each way, so you can go back and on again; skipping never undoes a keep or a drop. Both sets can be rebound in settings › keys.

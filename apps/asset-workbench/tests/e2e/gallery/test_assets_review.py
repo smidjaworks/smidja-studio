@@ -166,3 +166,38 @@ def test_a_finished_render_offers_the_review_of_its_run(workbench, page):
     expect(page).to_have_url(re.compile(r"job="))
     expect(dialog.locator(".dialog-header")).to_contain_text("1 of 8 · this run")
     expect(page.get_by_role("combobox", name="search the assets")).to_have_count(1)
+
+
+def _at(dialog, n: int, total: int = 8) -> None:
+    expect(dialog.locator(".dialog-header")).to_contain_text(f"review · {n} of {total}")
+    expect(dialog.locator(".review-pic.lead img")).to_have_count(1)
+    expect(dialog.locator(".review-cell").nth(n - 1)).to_have_class(re.compile(r"\bnow\b"))
+
+
+def test_the_arrows_step_one_each_way_through_what_was_seen(workbench, page):
+    """Right to the last, left back to the first, right again: each key steps one, and right never
+    jumps past what was skipped to the end, where no picture is shown and left starts from the last."""
+    rendered(workbench)
+    dialog = _open(page, workbench)
+    for n in range(2, 9):
+        page.keyboard.press("ArrowRight")
+        _at(dialog, n)
+    for n in range(7, 0, -1):
+        page.keyboard.press("ArrowLeft")
+        _at(dialog, n)
+    page.keyboard.press("ArrowRight")
+    _at(dialog, 2)
+    page.keyboard.press("ArrowLeft")
+    _at(dialog, 1)
+
+
+def test_skipping_a_kept_one_gone_back_to_leaves_it_kept(workbench, page):
+    rendered(workbench)
+    dialog = _open(page, workbench)
+    page.keyboard.press("k")
+    _at(dialog, 2)
+    page.keyboard.press("ArrowLeft")
+    _at(dialog, 1)
+    page.keyboard.press("ArrowRight")
+    _at(dialog, 2)
+    expect(dialog.locator(".review-cell").nth(0)).to_have_class(re.compile(r"\bkept\b"))

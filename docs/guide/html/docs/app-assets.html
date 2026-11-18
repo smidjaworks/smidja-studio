@@ -90,7 +90,8 @@
 <li>Open a picture for its details (its file, tags, prompt and parameters), its history, what it was made from, and more like it. The eye at the top of the viewer hides the sections you don't want. <strong>Open in</strong> sends a copy to an external editor (Aseprite, Photoshop, …); only the programs that open that kind of file are offered.</li>
 <li>The tag box offers the game's own tags. <strong>Suggest tags</strong> asks the describe model what is in the picture: it picks from the game's tags first, says which words it kept under an existing tag ("said as kimono: kept as robe"), and lists the new ones apart. Nothing is added until you click a tag or <strong>add the N from the list</strong>.</li>
 <li><strong>Compare</strong> shows two to four renders side by side or overlaid, with the words their prompts don't share marked.</li>
-<li>A clip's tile plays the clip in place while you point at it (muted, looping, with how far it is at the tile's foot); the file is loaded only then. With reduced motion on, it plays from the play mark on the tile instead.</li>
+<li>A clip's tile plays the clip in place while you point at it (muted, looping, with how far it is at the tile's foot); the file is loaded only then. With reduced motion on, it plays from the play mark on the tile instead. An animation's tile shows its first frame and plays the same way while you point at it.</li>
+<li>A long list draws only the pictures near what you see; the rest fill in as you scroll to them.</li>
 <li><strong>By look</strong>: the LLM sorts renders into groups that each show one character, names each one and picks a few tags for it (red hair, blue robe, …), which go on its pictures with the look's own tag. Groups can be renamed or merged and work as tags. In a look's head, ✕ strikes a tag the LLM picked (it stays, crossed out, so ✓ can take it back) and <strong>+ tag</strong> adds one; nothing changes on the pictures until <strong>apply to N</strong>.</li>
 <li><strong>Copy from another game</strong> brings in pictures kept in another game.</li>
 </ul>
@@ -146,7 +147,7 @@
 <p>Every render, kept picture and frame set remembers what it was made from. The viewer's history tab shows the chain back to the first prompt and what was made from it since.</p>
 <h2 id="keys">Keys</h2>
 <p>Arrows move, <strong>k</strong> or <strong>space</strong> keeps, <strong>d</strong> drops, <strong>s</strong> stars, <strong>x</strong> selects, <strong>p</strong> plays a track, <strong>Del</strong> removes (the question first says whether the catalog, a board or a level still uses it), <strong>Enter</strong> opens, <strong>Esc</strong> clears, <strong>-</strong> and <strong>=</strong> change the tile size.</p>
-<p>In the review: <strong>k</strong> keeps, <strong>d</strong> drops, <strong>s</strong> stars, <strong>→</strong> skips, <strong>←</strong> goes back, <strong>Esc</strong> returns to the assets. Both sets can be rebound in settings › keys.</p>
+<p>In the review: <strong>k</strong> keeps, <strong>d</strong> drops, <strong>s</strong> stars, <strong>→</strong> skips, <strong>←</strong> goes back, <strong>Esc</strong> returns to the assets. The arrows step one picture each way, so you can go back and on again; skipping never undoes a keep or a drop. Both sets can be rebound in settings › keys.</p>
 <p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/guide/src/app-assets.md"><code>docs/guide/src/app-assets.md</code></a>.</p>
   </main>
 </div>

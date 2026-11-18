@@ -304,6 +304,51 @@ export function useNearEnd(ref: ElementRef, more: () => void, active: boolean, d
   }, deps);
 }
 
+// ---- what is near the view ----
+
+// How far beyond its container's view (above and below) an element still counts as near: a
+// screen or two, so what scrolls in is drawn before it shows.
+const NEAR_PX = 1200;
+
+// One IntersectionObserver per scrolling container, shared by every element watched in it (a grid
+// of a thousand tiles is one observer, not a thousand); `heard` says each element's answer to it.
+type NearWatch = { observer: IntersectionObserver; heard: Map<Element, (isNear: boolean) => void> };
+const nearWatches = new WeakMap<object, NearWatch>();
+
+function nearWatchOf(root: HTMLElement | null): NearWatch {
+  const key: object = root || document;
+  const known = nearWatches.get(key);
+  if (known) return known;
+  const heard = new Map<Element, (isNear: boolean) => void>();
+  const observer = new IntersectionObserver((entries) => {
+    for (const entry of entries) heard.get(entry.target)?.(entry.isIntersecting);
+  }, { root, rootMargin: `${NEAR_PX}px 0px` });
+  const made = { observer, heard };
+  nearWatches.set(key, made);
+  return made;
+}
+
+// Whether the element `ref` holds is on screen or within a screen or two of it, in its scrolling
+// container; followed as it scrolls. A long grid draws its heavy parts (a tile's picture) only
+// while near, so a thousand tiles scrolled past hold no pictures (TODO 2026-11-18); the element
+// itself stays, at its size, so the scroll height and every tile's place are kept. True until
+// the first answer, and always where the browser cannot tell.
+export function useNearView(ref: ElementRef): boolean {
+  const [isNear, setNear] = useState(true);
+  useEffect(() => {
+    const element = ref.current;
+    if (!element || typeof IntersectionObserver === "undefined") return undefined;
+    const watch = nearWatchOf(scroller(element));
+    watch.heard.set(element, setNear);
+    watch.observer.observe(element);
+    return () => {
+      watch.observer.unobserve(element);
+      watch.heard.delete(element);
+    };
+  }, []);
+  return isNear;
+}
+
 // ---- the theme ----
 
 // The look is two choices: the everyday theme, picked in settings (plum dusk or light), and

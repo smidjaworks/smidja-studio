@@ -53,7 +53,9 @@ step and the library place of before are this one place.
   on the checker, its prompt and facts at the right with *drop* / star / *skip* / *keep* (filled),
   and the queue as a strip at the foot (`.review-cell` kept green, dropped dim, skipped grey, the
   one now ringed; a cell goes to it) with *N still to do*. Keys, the `review` scope (rebindable):
-  `k` keep, `d` drop (the grid's key: `x` selects there, so it is no key here), `s` star, → skip, ← back, Esc back to the assets. *one / side by side*
+  `k` keep, `d` drop (the grid's key: `x` selects there, so it is no key here), `s` star, → skip, ← back, Esc back to the assets. → and ← step one each way, so going back
+  and on again returns where it was: skip marks only one with nothing said (a keep or a drop gone
+  back to stays), while `k` and `d` go on to the next one not yet decided. *one / side by side*
   (`review.mode`, remembered) shows the next one beside. The queue is read once as it opens (up
   to 1000), so a decision never moves what is shown; deciding the last says *kept N · dropped N
   · skipped N*. It is in the address (`?review=1`); leaving waits for the decisions still on
@@ -109,6 +111,13 @@ step and the library place of before are this one place.
 - **Tiles** (`shared/asset_tile.tsx`, `AssetTile` over `shared/imagetile.tsx`'s card; one tile for
   every state): a square picture on the checker (contain), then one caption row (the words,
   cut short where the column is narrow, then keep and the ⋯ menu at its end), then the tags.
+  The picture is the thumbnail (`/library/thumb/{id}`, `loading=lazy`, `decoding=async`), drawn
+  only while the tile is within about two screens of the view (`useNearView`, one
+  IntersectionObserver per scrolling container): a tile further off keeps its square, empty, so a
+  grid of a thousand holds only the pictures near the view and the scroll height never moves. A
+  clip plays over its still while pointed at or focused (`useClipHover`), and so does an
+  animation (kind `animation`: its thumbnail is the first frame, the file itself is drawn over
+  it, `img.clip-hover-anim`, without the clip's line or readout).
   While the tile is pointed at or focused its picture's lower right corner holds *open in* for
   the image programs and the enlarge button (not at S, where the tile is its picture alone). The
   ⋯ menu: a variant (a picture), edit with a pipeline (pictures), change view (a picture), make moves (a picture), add to the

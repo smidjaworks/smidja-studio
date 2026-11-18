@@ -4,6 +4,11 @@
 // again. The <video> exists only while it plays, so a grid of clips loads none of them. Under
 // prefers-reduced-motion nothing plays by itself: a play mark sits on the still and plays on a
 // click. ImageTile's card and compact tile both use it (shared/imagetile.tsx).
+//
+// An animation (a GIF, an animated WebP or PNG the sheet saved) plays the same way: its tile shows
+// the first frame (the thumbnail), and pointing at it or focusing it draws the file itself over
+// that still, so it moves; leaving drops it again (TODO 2026-11-18). It has no line or readout:
+// a picture that moves says nothing of how far it is.
 
 import type { JSX } from "preact";
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
@@ -56,6 +61,14 @@ function ClipHoverLayer({ src, label }: { src: string; label: string }): JSX.Ele
   </>;
 }
 
+// An animation over its still: the file itself, which the browser plays as it draws it.
+function AnimHoverLayer({ src, label }: { src: string; label: string }): JSX.Element {
+  return <img class="clip-hover-video clip-hover-anim" src={src} alt={label} />;
+}
+
+// What plays over the still: a clip (a <video>, with its line and readout) or an animation.
+export type HoverPlay = "clip" | "animation";
+
 type HoverHandlers = {
   onPointerEnter?: () => void; onPointerLeave?: () => void;
   onFocusIn?: () => void; onFocusOut?: (event: FocusEvent) => void;
@@ -64,18 +77,19 @@ type HoverHandlers = {
 export type ClipHover = { on: HoverHandlers; layer: JSX.Element | null; isPlaying: boolean };
 
 // The play mark under reduced motion: the clip plays on a click of it, and stops on another.
-function PlayMark({ isPlaying, onToggle }: { isPlaying: boolean; onToggle: () => void }): JSX.Element {
+function PlayMark({ isPlaying, as, onToggle }: { isPlaying: boolean; as: HoverPlay; onToggle: () => void }): JSX.Element {
   const handleClick = (event: MouseEvent) => { event.stopPropagation(); onToggle(); };
+  const words = as === "animation" ? [t("stop the animation"), t("play the animation")] : [t("stop the clip"), t("play the clip")];
   return <button type="button" class="clip-hover-play" aria-pressed={isPlaying}
-    aria-label={isPlaying ? t("stop the clip") : t("play the clip")} onClick={handleClick}
+    aria-label={isPlaying ? words[0] : words[1]} onClick={handleClick}
     onKeyDown={(event) => event.stopPropagation()}>{isPlaying ? <IconPause size="md" /> : <IconPlay size="md" />}</button>;
 }
 
 /**
- * `src` is the clip's file, or nothing for a tile that holds no clip (then nothing is drawn or
- * heard); `label` names the clip for a screen reader.
+ * `src` is the clip's (or the animation's) file, or nothing for a tile that holds neither (then
+ * nothing is drawn or heard); `label` names it for a screen reader; `as` says which it is.
  */
-export function useClipHover(src: string | null | undefined, label: string = t("a video clip")): ClipHover {
+export function useClipHover(src: string | null | undefined, label: string = t("a video clip"), as: HoverPlay = "clip"): ClipHover {
   const [isPlaying, setPlaying] = useState(false);
   const timer = useRef(0);
   const still = isStill();
@@ -92,8 +106,8 @@ export function useClipHover(src: string | null | undefined, label: string = t("
   useEffect(() => stop, [src]);
   if (!src) return { on: {}, layer: null, isPlaying: false };
   const layer = <>
-    {isPlaying && <ClipHoverLayer src={src} label={label} />}
-    {still && <PlayMark isPlaying={isPlaying} onToggle={() => setPlaying((now) => !now)} />}
+    {isPlaying && (as === "animation" ? <AnimHoverLayer src={src} label={label} /> : <ClipHoverLayer src={src} label={label} />)}
+    {still && <PlayMark isPlaying={isPlaying} as={as} onToggle={() => setPlaying((now) => !now)} />}
   </>;
   return { on: { onPointerEnter: start, onPointerLeave: stop, onFocusIn: start, onFocusOut: handleFocusOut }, layer, isPlaying };
 }
