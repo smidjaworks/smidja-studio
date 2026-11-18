@@ -76,6 +76,34 @@ exported) but no longer made from layers: `compose/save` is gone. Left:
 4. **Layers strip leftovers.** A mask's keep/cut on the colour brush; delete clearing a layer;
    "on N" and filmstrip marks count only loaded frames; light theme never looked at.
 
+### Dialog consistency canvas (2026-11-18), not built
+
+https://claude.ai/artifact/4agw32XYNpiZq14k6UfmJj, the review's batch 8 (code-review-2026-11-17).
+Built: 2B (a set's version as one select with pictures), 3A (*if the name is taken* chips
+everywhere a set is made), 4A (an export's engine or format as cards in the body), 6A-refine,
+6B-open and 10B. Left:
+
+- **1A, skipped.** Change view's ask in the variant's frame: a large dialog on `.fedit-body`, a
+  Captioned pipeline with `PictureSlotRows`, *this picture faces* under the picture, the words
+  under the pad.
+- **1B, skipped.** The same parts and captions, kept wide: the pad and its words side by side.
+- **5A, skipped for now.** A multi-step dialog's way back first, on the foot's left
+  (*← <the step it returns to>*), with the filled yes moving on and *…* for the same dialog's next step.
+- **5B, skipped for now.** The same, the way back just before cancel or close, at text weight.
+- **6B-refine, not picked.** One run button in refine's foot; running on unasked a tick in the body.
+- **6A-open, not picked.** The open dialog keeping its two yeses in order, the labels swapping by
+  the door and the filled one last.
+- **7A, skipped.** The catalog's compass as `DirectionPad` with a status dot per side, *start
+  from* as `OptionCards` in two columns, normalise's anchor as the middle column of `AnchorGrid`.
+- **7B, skipped.** `DirectionPad` plain with the statuses listed beside it, `OptionCards` in one
+  column, the full `AnchorGrid` with six cells disabled.
+- **8A, skipped.** Layers' *add a layer* as a real `Drawer` from the right (640px), the source
+  tabs in its body, *ride* captioned, files dropped anywhere on the place.
+- **8B, skipped.** The same as a wide `Dialog`, as the pickers are.
+- **9A, awaiting a pick.** One upper-case micro head, `.micro-head`: 10.5px, 600, .08em, tertiary
+  (today's `.place-head`).
+- **9B, awaiting a pick.** The same at 11px, 400, .06em, tertiary.
+
 ## 2 · Feature boards not built
 
 Sizes: S days, M about a week, L several weeks.
