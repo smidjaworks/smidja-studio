@@ -50,7 +50,7 @@ def test_a_mirrored_copy_is_made_from_the_this_set_menu_and_opened(workbench, pa
     assert manifest["source"] == {"kind": "mirror", "set": "deer", "flip": "horizontal"}
 
 
-def test_a_taken_name_is_refused_until_replace_is_switched_on(workbench, page, tmp_path):
+def test_a_taken_name_is_refused_until_add_or_replace_is_chosen(workbench, page, tmp_path):
     marked_set(workbench, tmp_path)
     assert post_json(workbench.base, "/build/frames/mirror", {"name": "deer-left"})[0] == 200
     post_json(workbench.base, "/build/frames/open", {"name": "deer"})
@@ -59,7 +59,11 @@ def test_a_taken_name_is_refused_until_replace_is_switched_on(workbench, page, t
     sheet = page.get_by_role("dialog", name="mirrored copy")
     make = sheet.get_by_role("button", name="make deer-left")
     expect(make).to_be_disabled()
-    sheet.get_by_text("replace the set called deer-left").click()
+    # One ChipGroup, as wherever a set is made (dialog consistency canvas 2026-11-18, 3A).
+    sheet.get_by_role("radiogroup", name="if the name is taken").get_by_role(
+        "radio", name="replace it"
+    ).click()
+    make = sheet.get_by_role("button", name="replace deer-left")
     expect(make).to_be_enabled()
     make.click()
     expect(sheet).to_have_count(0)

@@ -6,12 +6,13 @@ import type { JSX } from "preact";
 import { useState } from "../vendor/hooks.module.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { DialogError } from "../ui/dialog_error.js";
-import { Segmented, Switch } from "../ui/toggles.js";
+import { Segmented } from "../ui/toggles.js";
 import { Captioned, TextField } from "../ui/fields.js";
 import * as api from "../lib/api.js";
 import { usePref } from "../lib/prefs.js";
 import { useAction } from "../ui/action.js";
-import { useReplaceAsk } from "./replace_set.js";
+import { IfTaken, modeFor } from "./replace_set.js";
+import type { SetMode } from "./replace_set.js";
 import { t, tw, w } from "../lib/i18n.js";
 
 type Flip = BodyOf<"mirrorFrameSet">["flip"];
@@ -47,16 +48,15 @@ function useMirrorName(set: string) {
 // `set` is the set mirrored (the open one, or any of the game's), `taken` the names already used, `onDone(result)` the opened copy.
 export function MirrorSheet({ set, taken, onClose, onDone }: MirrorSheetProps): JSX.Element {
   const { flip, name, choose, type } = useMirrorName(set);
-  const [replace, setReplace] = useState(false);
+  const [mode, setMode] = useState<SetMode>("new");
   const { busy, problem, run } = useAction({ inline: true });
-  const isClash = taken.has(name.trim());
-  const mirror = () => run(() => api.build.mirror({ name: name.trim(), flip, mode: isClash && replace ? "replace" : "new", source: set }), { onDone });
-  // Replacing a set drops its picks, cutouts and hand work: asked first (replace_set.tsx).
-  const replaceAsk = useReplaceAsk();
-  const make = () => (isClash && replace ? replaceAsk.ask(name.trim(), mirror) : mirror());
+  const clean = name.trim();
+  const isClash = taken.has(clean);
+  // The chips are the answer to a taken name (replace_set.tsx): nothing is asked again.
+  const make = () => run(() => api.build.mirror({ name: clean, flip, mode: modeFor(isClash, mode), source: set }), { onDone });
 
   return (
-    <><Dialog label={t("mirrored copy")} locked={busy} onClose={onClose}>
+    <Dialog label={t("mirrored copy")} locked={busy} onClose={onClose}>
       <DialogHeader title={t("a mirrored copy of {set}", { set })} onClose={onClose} />
       <div class="dialog-body mirror-body">
         <Segmented label={t("flip")} value={flip} onChange={(id: Flip) => choose(id)}
@@ -64,20 +64,24 @@ export function MirrorSheet({ set, taken, onClose, onDone }: MirrorSheetProps): 
         <Captioned label={t("new frame set")}>
           <TextField bare label={t("new frame set")} title={t("the mirrored copy's name")} value={name}
             onInput={(e) => type(e.currentTarget.value)} /></Captioned>
-        {isClash && <Switch label={t("replace the set called {name}", { name: name.trim() })}
-          title={t("the old set stays until the new one is complete")}
-          checked={replace} onChange={(e) => setReplace((e.currentTarget as HTMLInputElement).checked)} />}
+        <IfTaken name={clean} isTaken={isClash} mode={mode} onMode={setMode} />
         <p class="hint">{t("Every frame is flipped and keeps its render, seed, prompt and marks. The copy opens with picks, cutouts and sheets of its own; {set} is left as it is.", { set })}</p>
         <DialogError error={problem} />
       </div>
       <div class="dialog-footer">
         <button type="button" class="btn text" onClick={onClose}>{t("cancel")}</button>
-        <button type="button" class="btn filled" disabled={busy || !name.trim() || (isClash && !replace)}
-          title={isClash && !replace ? t("that name is taken; pick another or replace it") : ""}
-          onClick={make}>{busy ? t("mirroring…") : name.trim() ? t("make {name}", { name: name.trim() }) : t("make it")}</button>
+        <button type="button" class="btn filled" disabled={busy || !clean || (isClash && mode === "new")}
+          title={isClash && mode === "new" ? t("that name is taken: pick add or replace, or another name") : ""}
+          onClick={make}>{busy ? t("mirroring…") : makeLabel(clean, modeFor(isClash, mode))}</button>
       </div>
-    </Dialog>{replaceAsk.dialog}</>
+    </Dialog>
   );
+}
+
+// The yes, by what it does to the name: make it, add to it, or replace it.
+function makeLabel(name: string, mode: SetMode): string {
+  if (!name) return t("make it");
+  return mode === "replace" ? t("replace {name}", { name }) : mode === "add" ? t("add to {name}", { name }) : t("make {name}", { name });
 }
 
 // What a host says once the mirrored copy is made.

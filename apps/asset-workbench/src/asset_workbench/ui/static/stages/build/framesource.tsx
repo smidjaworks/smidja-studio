@@ -25,20 +25,15 @@ import { folderName } from "../../lib/format.js";
 import { Captioned, NumberField, TextField } from "../../ui/fields.js";
 import { Check } from "../../ui/toggles.js";
 import { t, tw, w } from "../../lib/i18n.js";
-import { useReplaceAsk } from "../../shared/replace_set.js";
+import { IfTaken, modeFor } from "../../shared/replace_set.js";
+import type { SetMode as Mode } from "../../shared/replace_set.js";
 import { ClipLane } from "./clip_lane.js";
 
 type Source = "folder" | "video";
-type Mode = "new" | "add" | "replace";
 
 const SOURCES: { id: Source; label: string; pick: Source; hint: string }[] = [
   { id: "folder", label: w("a folder of images"), pick: "folder", hint: w("every image in it, in natural order (frame_2 before frame_10)") },
   { id: "video", label: w("a video"), pick: "video", hint: w("decoded into frames; set a range or a cap to keep it small") },
-];
-const MODES: { id: Mode; label: string }[] = [
-  { id: "new", label: w("new set") },
-  { id: "add", label: w("add to it") },
-  { id: "replace", label: w("replace it") },
 ];
 
 // A rendered clip to extract: its id, prompt and seed, and the range its player handed over.
@@ -133,7 +128,7 @@ function useImport({ source: first = "folder", sets: given, render = null, onDon
   const clean = (fields.isNamed ? fields.name : render ? clipName(render) : leafName(target)).trim();
   const run = () => {
     const body = {
-      source, name: clean, mode: fields.mode, start: number(fields.start), end: number(fields.end), max_frames: number(fields.cap),
+      source, name: clean, mode: modeFor(sets.has(clean), fields.mode), start: number(fields.start), end: number(fields.end), max_frames: number(fields.cap),
       ...(render ? { render_id: render.id } : { path: target }),
     };
     act(() => (source === "video"
@@ -143,10 +138,8 @@ function useImport({ source: first = "folder", sets: given, render = null, onDon
         : render && fields.lane ? setMade(result) : onDone(result)),
     });
   };
-  // Replacing a set drops its picks, cutouts and hand work: asked first (shared/replace_set.tsx).
-  const replaceAsk = useReplaceAsk();
-  const start = () => (fields.mode === "replace" && sets.has(clean) ? replaceAsk.ask(clean, run) : run());
-  return { source, setSource, sets, chosen, setChosen, fields, made, busy, problem, folder, target, clean, run: start, replaceAsk };
+  // The chips are the answer to a taken name (shared/replace_set.tsx): nothing is asked again.
+  return { source, setSource, sets, chosen, setChosen, fields, made, busy, problem, folder, target, clean, run };
 }
 
 export function ImportSheet(props: ImportSheetProps): JSX.Element {
@@ -187,7 +180,7 @@ export function ImportSheet(props: ImportSheetProps): JSX.Element {
           : <button class="btn text" disabled={busy} onClick={onClose}>{t("cancel")}</button>}
         <button class="btn filled" disabled={isBlocked} onClick={state.run}>{busy ? t("importing…") : render && fields.lane ? t("extract and run on") : t("import")}</button>
       </div>
-    </Dialog>{state.replaceAsk.dialog}</>
+    </Dialog></>
   );
 }
 
@@ -239,10 +232,7 @@ function ImportSide({ state, render, isTaken }: ImportSideProps): JSX.Element {
         <TextField bare label={t("frame set name")} value={shownName}
           onInput={(e) => fields.typeName(e.currentTarget.value)} />
       </Captioned>
-      <Captioned label={t("if the name is taken")}>
-        <ChipGroup className="handoff-choices" label={t("if the name is taken")} value={fields.mode} onChange={fields.setMode}
-          options={MODES.map((entry) => [entry.id, tw(entry.label)])} />
-      </Captioned>
+      <IfTaken name={clean} isTaken={isTaken} mode={fields.mode} onMode={fields.setMode} />
       {source === "video" && <RangeFields fields={fields} />}
       {render && <Captioned label={t("then")}>
         <Check label={t("on to a sheet: pick, remove background, pack")} checked={fields.lane}

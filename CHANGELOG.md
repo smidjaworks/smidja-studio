@@ -684,6 +684,12 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   keeps its own text, and the last way is remembered (`picture_edit.words`). The pictures have
   one dialog session; a kept `variant:` session and a remembered `viewer.make_last` of
   `variant` still work. Results, tags, lineage and the API are as they were.
+- **"If the name is taken" is one choice everywhere a set is made (2026-11-18, dialog consistency
+  canvas 3A, review UI-X3).** Build sprites, import frames, a mirrored copy and frame edit's
+  results all offer *add to it · replace it · new name* under *if the name is taken*, in the same
+  place (`IfTaken`), instead of two captions and a clash switch. Choosing *replace it* on a taken
+  name says under the chips what goes with the old frames (versions, cutouts, hand work); the
+  replace is no longer asked a second time.
 - **A set's version is one select with pictures (2026-11-18, dialog consistency canvas 2B, review
   UI-X2, UI-C13).** Edit's and layers' set bar, the set opened in the assets and the frame set viewer
   choose a version with the same `SelectBox`, its options newest first, each with the version's
