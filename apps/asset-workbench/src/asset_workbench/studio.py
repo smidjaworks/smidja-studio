@@ -328,8 +328,6 @@ class Studio:
             )
             for render_id in render_ids
         ]
-        tags = self.generate.tags_of(render_ids)
-        renders = [{**render, "tags": tags.get(render["id"], [])} for render in renders]
         source = {"kind": "edit", "set": from_set} if from_set else None
         built = frameset.build_set(
             self.folder, renders, name, order=order, mode=mode, source=source

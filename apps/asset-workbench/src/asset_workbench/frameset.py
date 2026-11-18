@@ -105,7 +105,6 @@ def folder_frames(folder: Path) -> list[dict]:
             "prompt": "",
             "prompt_index": None,
             "starred": False,
-            "tags": [],
             "source_file": f.name,
         }
         for f in image_files(folder)
@@ -226,7 +225,6 @@ def build_set(
                 "prompt": render.get("prompt", ""),
                 "prompt_index": render.get("prompt_index"),
                 "starred": bool(render.get("starred")),
-                "tags": list(render.get("tags") or []),
             },
         }
         for render in _ordered(renders, order)
@@ -261,7 +259,6 @@ def import_set(
                 "prompt": "",
                 "prompt_index": None,
                 "starred": False,
-                "tags": [],
                 "source_file": f"{source.get('path', '')}|{Path(file).name}",
             },
         }
@@ -270,6 +267,12 @@ def import_set(
     return _write_set(
         project, name, entries, "source_file", mode=mode, order="given", source=source
     )
+
+
+# What a frame copied into another set does not take: its file and size are the copy's own, and
+# a manifest written before frames derived their tags kept them (a frame's tags are its render's,
+# read when it is packed: ``gallery.frame_tags``).
+_NOT_COPIED = ("file", "size", "tags")
 
 
 def mirror_set(
@@ -310,7 +313,7 @@ def mirror_set(
             "key": f"{source}/{frame['file']}",
             "flip": flip,
             "meta": {
-                **{k: v for k, v in frame.items() if k not in ("file", "size")},
+                **{k: v for k, v in frame.items() if k not in _NOT_COPIED},
                 "mirrored_from": f"{source}/{frame['file']}",
             },
         }
@@ -343,7 +346,7 @@ def duplicate_set(project: Path, source: str, name: str) -> dict:
         {
             "source": folder / frame["file"],
             "key": f"{source}/{frame['file']}",
-            "meta": {k: v for k, v in frame.items() if k not in ("file", "size")},
+            "meta": {k: v for k, v in frame.items() if k not in _NOT_COPIED},
         }
         for frame in held["frames"]
     ]

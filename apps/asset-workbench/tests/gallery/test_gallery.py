@@ -141,3 +141,10 @@ def test_removing_an_entry_takes_its_tags_with_it(tmp_path, db):
 
     with sqlite3.connect(db.path) as raw:
         assert raw.execute("select count(*) from library_tags").fetchone() == (0,)
+
+
+def test_a_sheet_s_tags_are_its_frames_renders_most_shared_first():
+    carried = {"a": ["red", "fox"], "b": ["fox"], "c": ["fox", "blue"]}
+
+    # A frame imported from disk (no render) and one whose render has no row bring none.
+    assert gallery.frame_tags(["a", None, "b", "gone", "c"], carried) == ["fox", "red", "blue"]
