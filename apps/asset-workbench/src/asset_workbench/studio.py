@@ -19,6 +19,7 @@ from pathlib import Path
 
 from sprite_workbench import operations
 from sprite_workbench.outputs import images_in
+from sprite_workbench.versions import Versions
 from sprite_workbench.versions import stored as stored_versions
 from sprite_workbench.web.errors import Conflict, Exists, Invalid, Missing
 from workbench_events import Built, Removed
@@ -676,7 +677,9 @@ class Studio:
         with self._bench_lock:
             self._benches.pop(name, None)
         if mode == "replace":
-            for stage in ("versions", "picked", "cutouts"):
+            # Added to, the versions stay: each is a snapshot of its own frames.
+            Versions(frameset.set_path(self.folder, name), self.output_root).reset()
+            for stage in ("picked", "cutouts"):
                 shutil.rmtree(Path(self.output_root) / stage / name, ignore_errors=True)
 
     def _opened(self, built: dict, mode: str, source: str, *, opens: bool = True) -> dict:
