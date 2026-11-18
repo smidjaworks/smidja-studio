@@ -3,11 +3,11 @@ post:
   - Pick
   summary: Keep the chosen frames
   description: >-
-    Copies them into the picked folder with the manifest `pick-frames` writes (`"mode": "manual"`);
-    edit, pack and animate read the picks from then on.
+    The chosen frames become the set's next version, with the manifest `pick-frames` writes
+    (`"mode": "manual"`); edit, the sheet and layers read it from then on. A version is never
+    written over, so the save is never refused for what it would replace (409 only when no
+    project or frame set is open).
   operationId: savePicks
-  parameters:
-  - $ref: ../components/parameters/parameters.yaml#/Overwrite
   requestBody:
     required: true
     content:
