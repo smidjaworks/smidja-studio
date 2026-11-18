@@ -426,7 +426,7 @@ src/asset_workbench/catalog/
   prompt_query.py      the prompt library's search string, parsed
   library_query.py     the library's search, sort and counts, run in the database
   tag_rules.py         auto-tag rules: which tags a new library entry gets
-  migrations/          env.py, script.py.mako, versions/0001_initial_schema.py, 0002_prompt_library.py, 0003_prompt_parent.py, 0004_character_references.py, 0005_prompt_versions.py, 0006_library_collections.py, 0007_tag_rules.py, 0008_character_standing_height.py, 0009_activity.py, 0010_library_entries.py, 0011_library_unique_file.py, 0012_lineage.py, 0013_sheets_and_scenes.py, 0014_slot_animation_name.py, 0015_saved_prompt_lyrics.py, 0016_levels.py, 0017_character_boards.py, 0018_game_view.py, 0019_story.py, 0020_dialogs.py, 0021_review_state.py, 0022_tag_vocabulary.py, 0023_character_sounds.py, 0024_prompt_outputs.py, 0025_character_relations.py, 0026_character_ref_roles.py, 0027_character_looks.py, 0028_character_variations.py
+  migrations/          env.py, script.py.mako, versions/0001_initial_schema.py, 0002_prompt_library.py, 0003_prompt_parent.py, 0004_character_references.py, 0005_prompt_versions.py, 0006_library_collections.py, 0007_tag_rules.py, 0008_character_standing_height.py, 0009_activity.py, 0010_library_entries.py, 0011_library_unique_file.py, 0012_lineage.py, 0013_sheets_and_scenes.py, 0014_slot_animation_name.py, 0015_saved_prompt_lyrics.py, 0016_levels.py, 0017_character_boards.py, 0018_game_view.py, 0019_story.py, 0020_dialogs.py, 0021_review_state.py, 0022_tag_vocabulary.py, 0023_character_sounds.py, 0024_prompt_outputs.py, 0025_character_relations.py, 0026_character_ref_roles.py, 0027_character_looks.py, 0028_character_variations.py, 0029_tag_schema.py, 0030_look_tags.py
   alembic.ini          for the command line (autogenerate)
 services/catalog_database.py  the file's lifetime, reading and writing sessions
 features/catalog/catalog_service.py   the catalog over a request's repository: one method per save/remove, snapshot, export
@@ -440,7 +440,7 @@ features/catalog/routes/catalog.py          the routes below: parse the request,
 Tables: `anim_types`, `templates`, `template_anims`, `characters`, `character_req`,
 `animations` (a character's or an asset's, a check that exactly one owner is set),
 `areas`, `layer_presets`, `layer_preset_layers`, `backgrounds`, `asset_types`, `assets`,
-`tags` (owner kind, owner id, tag), `status_log`. Parents cascade to children that mean
+`tags` (owner kind, owner id, tag; a tag is a row since revision 0029, below), `status_log`. Parents cascade to children that mean
 nothing alone (a character's animations, an area's backgrounds, a template's links);
 `template_id`, `variant_of` and an asset's `type_id` become null when what they point at is
 deleted. `status_log.owner_id` is deliberately not a foreign key: history outlives what it
@@ -520,7 +520,8 @@ alone, so restoring a catalog never takes the images its links point at. `Galler
   an entry already holds, passes over a file that is gone (tried again at the next start), runs once
   per game per server, and is stopped before the server lets go of the catalogs. No revision: it
   lives in `extra`.
-- Tags have their own table, in the order given (`ordinal`), cascade on delete; not the shared `tags`.
+- Tags are links to the game's tags (`library_tags`), in the order given (`ordinal`), gone with
+  the entry or the tag; see [the game's tags](#the-games-tags-revisions-0022-0029-0030).
 - Ids are up to 40 characters: new ones are eight hex characters, entries carried over from
   sprite-workbench are longer. Recording an id already held is refused.
 - A file is in the library once (`ux_library_entries_file`, revision 0011; the copies earlier saves
@@ -551,7 +552,9 @@ table it is kept in: `library_entries.state` (`VARCHAR(12)`, `kept` by default, 
 - A `to_review` or `dropped` row mirrors a render in a project's `images.json`
   (`features/gallery/assets.py`, `AssetsService.sync`): rows are added for renders not yet held (with the
   render's id when it is free; a picture imported from disk is `kept` at once, pointing at the
-  render's file), their marks and fields follow the render, and a row whose render is gone goes.
+  render's file), their star and fields follow the render, and a row whose render is gone goes.
+  Tags are never mirrored: a render's tags are its row's alone (revision 0029 on), so one added
+  while the asset was kept stays when it goes back to review.
   It runs when `images.json` has changed since the last read (by its time, size and count), on
   the first read of the assets after that, not in the background.
 - Keeping is saving: a row set `kept` is copied into the library the way a save did (the file
@@ -570,28 +573,76 @@ table it is kept in: `library_entries.state` (`VARCHAR(12)`, `kept` by default, 
   `bytes:` (`>2mb`), `used:` (`catalog`, `level`, `board`, `frameset`, `none`), `from:<id>`,
   `like:<id>`, `character:<name>`. A term that does not read stays a word.
 
-### The game's tags (revision 0022)
+### The game's tags (revisions 0022, 0029, 0030)
 
 The game's tags are one vocabulary (tags canvas 2026-10-31, https://claude.ai/artifact/1XifN6anxgxS2YauT41kdS,
-board 10; the [game place's tags tab](sections/game.md)): every tag `tags`, `library_tags`,
-`prompt_tags` and the renders' `images.json` hold, counted per store (`catalog/repository/tags.py`,
-`features/gallery/tags.py`). Three tables keep what the stores cannot say:
+board 10; the [game place's tags tab](sections/game.md)), and since revision 0029 a tag is a row
+([ADR 0005](../adr/0005-tags-one-store-one-facade.md)). What carries one points at it from a join
+table of its own kind, with a foreign key that cascades both ways:
 
-| table         | columns                       | what it is                                                                                   |
-| ------------- | ----------------------------- | -------------------------------------------------------------------------------------------- |
-| `tag_aliases` | `alias` (PK), `tag`           | an old spelling, kept by a rename or a merge; `marks.clean_tags(aliases=)` saves it as `tag` |
-| `game_tags`   | `tag` (PK)                    | a tag made by hand (*new tag…*), listed before anything carries it                           |
-| `tag_pairs`   | `a`, `b` (PK, `a` before `b`) | two look-alike tags marked *not the same*, no longer offered for a merge                     |
+| table                                             | columns                                               | what it is                                                                                |
+| ------------------------------------------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `tags`                                            | `id` (PK), `name` (`VARCHAR(24)`, unique), `made`     | a tag of the game; `made` is one made by hand (*new tag…*), kept while nothing carries it |
+| `library_tags`                                    | `entry_id`, `tag_id` (PK), `ordinal`, `source`        | an asset's tags, a render's among them (its assets row is where they live)                |
+| `prompt_tags`                                     | `prompt_id`, `tag_id` (PK), `ordinal`, `source`       | a saved prompt's                                                                          |
+| `character_tags`, `background_tags`, `asset_tags` | `<owner>_id`, `tag_id` (PK), `ordinal`, `source`      | the catalog's, which the one `tags(owner_kind, owner_id, tag)` held before                |
+| `look_tags` (0030)                                | `look_id`, `tag_id` (PK), `ordinal`, `source`, `role` | a *by look* group's own tag (`look`), the ones it keeps (`kept`), the ones struck         |
+| `tag_aliases`                                     | `alias` (PK), `tag_id`                                | an old spelling, kept by a rename or a merge; every write reads it as its tag             |
+| `tag_pairs`                                       | `a_id`, `b_id` (PK, `a_id` before `b_id`)             | two look-alike tags marked *not the same*, no longer offered for a merge                  |
+| `tag_rules`                                       | `tag_id`                                              | the tag an auto-tag rule puts on                                                          |
 
-- Every save maps an old spelling to its tag: `CatalogRepository._tags`, `PromptRepository.add` and
-  `tag`, `GalleryService.mark` and `GenerateStage.mark` (`Studio.tag_aliases` reads the game's file).
-- `TagRepository.rewrite(mapping)` gives every row of each store the new tag for an old one
-  (`None` takes it off); an item that has both keeps one, an asset's tag keeps its place. The
-  auto-tag rules, the tags made by hand, the aliases (one of a renamed tag follows it, one of a
-  removed tag goes) and the pairs follow. A tag is never its own alias: renaming back to an old
-  spelling forgets that alias.
-- None of the three is in the catalog document (`dump`/`restore`): they speak for every store,
-  as the library and the prompts do. The downgrade drops them.
+- `source` says where a link came from: `hand` (typed), `rule` (an auto-tag rule) or `app` (the
+  app's own words: `edited`, `variant`, `variation`, `rotate`, `moves`, `recolour`, a look's
+  `look-*`, a sheet's derived tags). An owner carries at most 12 (`marks.MAX_TAGS`), one cap
+  everywhere; when it is full, a `rule` or `app` tag is cut and reported, and never pushes out
+  one typed.
+- `look_id` is a group's `id` in `looks.json`, which keeps only who is in each group, its summary
+  and its name. There is no table of groups, so it is no foreign key, and the app forgets a
+  group's links when the group goes. An older `looks.json` gives its tags here once when read.
+- Rename is one `UPDATE` of `tags.name` plus an alias; merge points the links at the kept tag
+  (an item that has both keeps one, in its place) and makes the others aliases; remove deletes the
+  row, and the cascades take every link, rule, alias and pair with it. A tag nothing points at,
+  and not `made`, goes after a write (`prune`). A tag is never its own alias: renaming back to an
+  old spelling forgets that alias.
+- Revision 0029 gathers every name of the old stores (the catalog's `tags`, `library_tags`,
+  `prompt_tags`, `tag_rules`, `tag_aliases`, `game_tags`, `tag_pairs`), cleans each as stored
+  tags are read, reads an old spelling as its tag, and rebuilds only the tag tables from rows read
+  first (never `library_entries` or `saved_prompts`, whose rebuild would cascade their tags away).
+  `source` is `app` for the app's words, `rule` where a rule puts that tag and holds for the
+  entry, `hand` otherwise; `game_tags` becomes `tags.made`; a catalog tag whose item is gone (a
+  background removed with its area) is left behind. Its downgrade writes the name columns back
+  and loses `source`. Revision 0030 adds `look_tags`; its downgrade drops it, and the groups lose
+  their tags.
+- The catalog document (`dump`/`restore`) keeps its format: `"tags": [{owner_kind, owner_id, tag}]`
+  is a view over the three catalog join tables, and a restore resolves the names, so older dumps
+  load. The vocabulary tables are not in it: they speak for every store, as the library and the
+  prompts do.
+
+One way in. `TagRepository` (`catalog/repository/tags.py`) is the store and the only code that
+names a join table: `resolve` cleans a name (`marks.clean_tags`), reads it through the old
+spellings and makes a row for a new one, so no caller can forget the aliases; then `set_tags`,
+`add_tags`, `remove_tags`, `tags_of`, the search pieces (`has_tag`, `tag_counts`) and the
+set-based `rewrite`. A repository that saves an owner with its tags (an asset kept or imported, a
+prompt, a catalog item, a restored dump) hands them to it in the same write. Above the
+repositories everything goes through `TagService` (`services/tag_service.py`): `tag(owners, set=,
+add=, remove=, source=, strict=)` and `tags_of` for every kind of owner, `renders` and
+`render_tags` for the renders' rows, `inherit` for a picture made from another, a look group's
+tags, the tags tab's vocabulary and its changes, and the readers `words`, `typed`, `one` and
+`carried`. `tests/core/test_tag_boundary.py` holds it: only the store imports `Tag` or a link
+model, only the store and `TagService` call `clean_tags`, and only the repositories and
+`TagService` use `TagRepository` or call a link writer.
+
+- A render's tags are its assets row's alone: the row is made when the render is held, and
+  `images.json` carries none. An older one's tags go onto the row once, when it has none.
+- A frame set records no tags. A sheet's or an animation's are derived when it is saved: its
+  frames' renders' tags as their rows carry them then, the ones most frames share first, then in
+  the order first met, at most 12, as the app's.
+- An edit's result (an edit, a variant, a variation, a rotation, moves) carries what its picture
+  carries by hand or by a rule, then the edit's own words as the app's (`TagService.inherit`). The
+  picture is the render (its row), the library entry a kept `ref:` copy came from
+  (`references.origin_of`), or for a frame of a set the render the frame was made from. A word
+  too long to be a tag (a long character name) is left off rather than cut short, and the edit
+  runs.
 - Routes: `GET /tags.json`, `POST /tags/{new,rename,merge,remove,apart,suggest}` (the `Tags` tag of
   the API schema).
 
@@ -908,6 +959,12 @@ the shared ones (`SelectBox`, `NumberField`, `TextField`, `Switch`, `TagEditor`,
   the migration, foreign keys, a file that is not a database, a file from a newer app), what a
   character requires, cells and percentages, deletes and cascades, backgrounds, assets,
   gaps, the hand-off, links, dump and restore.
+- `tests/catalog/test_tag_schema.py`: revision 0029 up and down over every old store (an orphaned
+  background tag, an alias, a pair), rename one row, merge and remove cascading, a full owner
+  keeping what was typed; `tests/gallery/test_tag_rows.py` (an import, a copy, a rule read old
+  spellings), `tests/gallery/test_tag_service.py` (every owner through `TagService`, look groups'
+  rows, a picture made from another inheriting), `tests/make/test_frame_edit.py` (an edit, a
+  rotation, moves, a `ref:` and a frame keep their picture's tags), `tests/core/test_tag_boundary.py`.
 - `tests/catalog/test_character_relations.py`: ties made, changed, turned round and removed; one
   per ordered pair and a tie both ways holding its reverse; a self-tie, an unknown kind, a long
   label refused; gone with either character and counted before; carried by a dump.

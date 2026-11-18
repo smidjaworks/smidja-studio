@@ -10,3 +10,4 @@ rejected, and is not edited afterwards except to mark it *superseded* by a later
 | [0002](0002-uploads-checked-by-workbench-files.md) | Files handed in are checked by one library, `workbench-files`, their content sniffed with puremagic | accepted |
 | [0003](0003-one-guide-in-docs-guide.md)            | The guide has one source, `docs/guide/`; the site keeps a generated copy, the app serves its build  | accepted |
 | [0004](0004-frame-set-versions.md)                 | A frame set's frames have versions; every stage reads the current one, edit its own base           | accepted |
+| [0005](0005-tags-one-store-one-facade.md)         | A tag is a row; one store per kind of tag, one cap of 12, one way in (`TagService`), held by a test | accepted |

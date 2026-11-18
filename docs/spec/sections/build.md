@@ -132,8 +132,13 @@ and mounts the step pages on whichever is open.
   prompt and out of the last run (`retry(merge=False)`), each with `edit: {set, frame,
   instruction}`, and are recorded in the history as `edited from` the set. A restart re-asks
   an edit whole; it keeps no plan to resume from. An edit may send held pictures (`images`)
-  instead of a set's frames, with its own `label` and `tags`: each result is then linked to its
-  picture as its start frame (the catalog's missing directions make their clips this way).
+  instead of a set's frames, with its own `label`: each result is then linked to its picture as
+  its start frame (the catalog's missing directions make their clips this way). `tags` are only
+  the edit's own words (`edited`, `rotate` and a side, `moves` and a move, a character's name,
+  at most 12); the server puts on each result first what its picture carries by hand or by a
+  rule (a held render's row, the library entry a kept `ref:` copy came from, a frame's render),
+  then these as the app's (`TagService.inherit`). A word too long to be a tag is left off and
+  the edit runs; one that does not fit is cut, never a tag of the picture.
 - A set that is only a folder of frames (an "external" set) has no manifest: it can be mirrored
   but not duplicated or removed.
 - Deleting a set removes its `versions/`, `picked/`, `cutouts/`, and every file of its sheets
@@ -160,7 +165,13 @@ and mounts the step pages on whichever is open.
   made on stale frames is refused with 409 (`Workbench.require_revision`).
 
 ## State
-- Sets: `<project>/frames/<name>/` with `frame_000.png ...` and `frameset.json`.
+- Sets: `<project>/frames/<name>/` with `frame_000.png ...` and `frameset.json`. A frame
+  records the render it was copied from (`render_id`), its seed and prompt, never tags (an
+  older manifest's are ignored and left out of a copy): a sheet's or an animation's tags are
+  derived when it is saved (`gallery.frame_tags`), its frames' renders' tags as their assets
+  rows carry them then, the ones most frames share first, then in the order first met, at
+  most 12, as the app's. A tag renamed or removed after the set was built is renamed or gone
+  on the sheet too; a frame from no render brings none.
 - Stage outputs under the project's output root: `versions/<name>/` (`versions.json`, `<n>/`), `cutouts/<name>/`,
   `sheets/<name>.png` + `.json`, `anims/<name>.<ext>`. All gitignored.
 - The open set (`Studio.active_set`) and each set's built stages (`Studio._benches`, one

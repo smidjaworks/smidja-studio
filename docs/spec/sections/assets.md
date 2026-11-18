@@ -233,7 +233,9 @@ step and the library place of before are this one place.
   together once all are described; a stopped run's descriptions are kept, so the next run
   describes only the rest. *Add to the looks* takes the same numbers from one picture up. The pick
   page's and the hand-off sheet's likeness checks stay at 32 (`MAX_FRAMES`): they find the odd
-  ones out against the rest in one message, which batches would split. Groups are stored in `looks.json`, can be
+  ones out against the rest in one message, which batches would split. Groups are stored in
+  `looks.json` (who is in each, its summary, name and id; its tags are the catalog's rows,
+  `look_tags`, so renaming or removing a tag reaches a look with no file written), can be
   renamed (the group's tag chip is an `InlineName`: Enter keeps, Esc or leaving gives up) or merged, and tag their renders (`look-a` unless renamed) so a look filters in any
   layout and stays on a kept render. Renders that arrived since wait under *not grouped yet*.
   - *A look's name and tags* (canvas K4dmxgN4 2026-11-16, GB; `gallery_look_tags.tsx`): the writer
@@ -250,8 +252,9 @@ step and the library place of before are this one place.
     has no tags. Merging moves a render onto the other look's tags; grouping again takes the old
     looks' tags off first. A look's tag is no tag a look keeps (`looks.tag_is_a_look`,
     `looks.tag_taken`), since a render moving between looks would mix them. A tag the render
-    carried before the look also gave it comes off with a strike. A render with too little room
-    takes its look tag first, then what fits, and is named in `untagged`.
+    carried before the look also gave it comes off with a strike. A look's tags go on as the
+    app's, so they never push out one typed: a render with too little room takes its look tag
+    first, then what fits, and is named in `untagged`.
 - **Recolour…** (`shared/recolour_picture.tsx`, `RecolourPictureDialog`; make from canvas
   2026-11-15, 5A): the make list's last entry, on one still (a clip, a track or a sheet keeps it
   disabled with the why: a recoloured sheet would lose its atlas). A large dialog: the picture big
@@ -691,7 +694,8 @@ they chose. No clips.
   and shared by every tag box: the catalog's forms, a saved prompt's row) under *this game's tags*,
   then the ones the place knows of. A tag typed as an old spelling (kept by a rename or a merge in
   the game place's [tags tab](game.md)) says *foxgirl is written fox-girl in this game* and is
-  added as the kept tag; the server maps it the same way on every save (`marks.clean_tags`).
+  added as the kept tag; the server maps it the same way on every save, whatever wrote it
+  (`TagRepository.resolve`, the one place a tag is cleaned and read through the old spellings).
 - **suggest tags** (`btn tonal small`, sparkles; a picture in the assets and generate viewers,
   `Lightbox suggestOf`): `POST /tags/suggest` (`{library_id}` or `{render_id}`) asks the describe
   pipeline, in its turn on the render line, for short tags with the game's tags in the question,
@@ -748,13 +752,19 @@ picture dropped from disk links to nothing.
 ## State
 - Whether a render is to review, kept or dropped is the `state` of its row in `library_entries`
   (catalog revision 0021, [review state](../catalog.md#review-state-revision-0021)); the rows of
-  renders not kept mirror `images.json` (`features/gallery/assets.py`): a row whose render is no
-  longer held goes with it. An asset kept once and then sent back to review or dropped is the
+  renders not kept follow `images.json` (`features/gallery/assets.py`) for the star and the
+  fields: a row whose render is no longer held goes with it. An asset kept once and then sent back to review or dropped is the
   exception: its row's file is the library's copy, and its catalog links stay, so when its render
   is removed in generate the row stays an asset (dropped or to review, its file there) rather
   than leaving a library file nothing lists and a catalog link to nothing; *remove…* then asks
   with who uses it, as for any asset. A project's `kept.json` of before
-  is kept once and removed. Marks (star, tags) are on the renders and their rows. The library is two tables in the open game's `catalog.sqlite3`,
+  is kept once and removed. A render's star is in `images.json` and on its row; its tags are its
+  row's alone: the row is made when the render is held, `images.json` carries none, and an older
+  one's tags went onto the row once, when it had none. So a tag added while an asset was kept
+  stays when it goes back to review. An edit's result (edit with a pipeline, a variant, a
+  variation, rotate, make moves) carries its picture's tags (those typed or put by a rule) and
+  then the edit's own words (`edited`, `rotate` and the side, `moves` and the move, the
+  character's name) as the app's; a word too long to be a tag is left off. The library is two tables in the open game's `catalog.sqlite3`,
   `library_entries` and `library_tags` (`services/gallery_service.py` over
   `catalog/repository/library.py`; see [catalog](../catalog.md#library-revisions-0010-0011)). The gallery
   stays in its project's folder; the library is the game's, kept with its catalog.

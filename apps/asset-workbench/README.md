@@ -421,7 +421,8 @@ entry (Back closes it); typing in a filter does not.
    ticked it takes the first 32 shown. Each
    group ("look A · 5 images · red dress, eyes open") has **keep all**, **build sprites
    from these** and, after the first, **merge into A**. Pictures the model left out are
-   a group of their own. The groups are kept in `<project>/.asset-workbench/looks.json`, so the layout is
+   a group of their own. The groups are kept in `<project>/.asset-workbench/looks.json` (who is
+   in each, its summary and name; a group's tags are rows of the game's catalog), so the layout is
    there after a reload, and renders that arrive later wait under "not grouped yet"
    until **group again**, or until **add these to the looks** files them under the looks
    that exist (`POST /gallery/looks` with `add`): the old looks keep their place, tag and
@@ -588,9 +589,10 @@ out, and the manifest the zip would carry rides inside the PNG as a text chunk n
 `manifest`, so the download stays one file (`POST /generate/export-contact`). **Send to the
 build half** (the gallery only) is the same hand-off as
 **build sprites**. In both outputs a file gone from disk is named under `skipped`
-rather than failing the rest. Marks are stored with the render in `.asset-workbench/images.json`,
-travel into the library entry when you save, and can be changed there too. Library
-entries saved before this simply read as unmarked.
+rather than failing the rest. A render's star is stored with it in `.asset-workbench/images.json`;
+its tags are its assets row's in the game's catalog, made when the render is held, so they stay
+the same whether the render is to review, kept or sent back. Library entries saved before marks
+existed simply read as unmarked.
 
 The **assets** place on the rail (the library, as the code and routes still call it) opens
 every image saved in the open game, as a page of its own; pick **generate** or a frame place on

@@ -243,7 +243,10 @@ per setup, shown on every generate step.
   `ComfyClient.has_prompt`) instead of rendering the image a second time; one ComfyUI no
   longer has is queued anew. An `edit` resumed renders its images again.
 - Renders are held in `images.json`; the last recipe in `recipe.json`; the files under
-  `<project>/renders/`. Each image has an id, seed, params and marks (star, tags).
+  `<project>/renders/`. Each image has an id, seed, params and a star. Its tags are its assets
+  row's (`library_tags`, [catalog](../catalog.md#the-games-tags-revisions-0022-0029-0030)): the
+  row is made when the render is held, the listing reads the rows' tags in one query, and
+  `images.json` carries none (an older one's went onto the row once).
 - Progress is watched through the progress board (`GET /progress/{id}`, `X-Progress-Id`). Every
   part of a render says what its pipeline makes (`media`) from the start, so the count reads
   *clip 2 / 3* or *track 2 / 3* for a video or an audio pipeline, *image 2 / 3* otherwise.
