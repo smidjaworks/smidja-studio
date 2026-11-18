@@ -59,7 +59,7 @@ class SaveFlow:
         self._label = label or (lambda workbench: workbench.name)
         self._events = events
 
-    def pick(self, workbench: Workbench, indices: list[int]) -> dict:
+    def pick(self, workbench: Workbench, indices: list[int]) -> dict[str, object]:
         manifest = workbench.pick.save(indices, force=True)
         # The picks are the set's next version: everything downstream reads them.
         version = workbench.note_saved_picks(manifest["frames_picked"])
