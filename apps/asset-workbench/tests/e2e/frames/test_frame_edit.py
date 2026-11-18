@@ -148,7 +148,7 @@ def test_a_frame_in_pick_offers_the_make_list_and_is_kept_in_assets_when_one_sta
     page.locator(".grid > div").nth(1).click(button="right")
     menu = page.get_by_role("menu", name="frame 2")
     expect(menu).to_contain_text("make from this picture")
-    menu.get_by_role("menuitem", name="edit with a pipeline…").click()
+    menu.get_by_role("menuitem", name="edit…").click()
 
     dialog = page.get_by_role("dialog", name="edit 1 render with a pipeline")
     expect(dialog).to_be_visible()

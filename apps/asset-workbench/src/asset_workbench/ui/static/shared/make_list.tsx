@@ -8,11 +8,11 @@
 // its place in the order, whose `open` starts its dialog.
 
 import type { ComponentChildren } from "preact";
-import { IconCompass, IconCopy, IconFilm, IconGrid, IconPalette, IconWand } from "../ui/icons.js";
+import { IconCompass, IconCopy, IconFilm, IconGrid, IconPalette } from "../ui/icons.js";
 import { t } from "../lib/i18n.js";
 import * as api from "../lib/api.js";
 import { isPicture } from "./pipeline_kind.js";
-import { openEdit, openVariant } from "./edit_pictures.js";
+import { openEdit } from "./edit_pictures.js";
 import { openRotate } from "./rotate_model.js";
 import type { RotateLive, RotateSource } from "./rotate_model.js";
 import { openMoves } from "./moves_open.js";
@@ -65,21 +65,13 @@ const allPictures = (subjects: ReadonlyArray<MakeSubject>): string | null =>
 const onePicture = (subjects: ReadonlyArray<MakeSubject>): string | null =>
   (subjects.length !== 1 ? t("takes one picture; choose one") : allPictures(subjects));
 
-// A variant: the picture as the source, the prompt that made it as the words to change.
-const VARIANT_ENTRY: MakeEntry = {
-  id: "variant",
-  label: () => t("a variant…"),
-  icon: () => <IconCopy size="md" />,
-  about: () => t("its prompt, changed"),
-  why: onePicture,
-  open: ([{ key, render, library, thumb, name, seed }]) => openVariant({ key, render, library, thumb, label: name, seed }),
-};
-
+// Edit… (TODO canvas 2026-11-18, E1; once *a variant…* and *edit with a pipeline…*): the pictures
+// through a pipeline that takes one, with an instruction, or one picture's prompt rewritten.
 const EDIT_ENTRY: MakeEntry = {
   id: "edit",
-  label: () => t("edit with a pipeline…"),
-  icon: () => <IconWand size="md" />,
-  about: () => t("an instruction to a picture pipeline"),
+  label: () => t("edit…"),
+  icon: () => <IconCopy size="md" />,
+  about: () => t("an instruction, or its prompt rewritten"),
   why: allPictures,
   open: (subjects) => openEdit(subjects.map(({ key, render, library, thumb, name, seed }) => ({ key, render, library, thumb, label: name, seed }))),
 };
@@ -126,7 +118,7 @@ const DIRECTIONS_ENTRY: MakeEntry = {
 };
 
 // The list, in the order every surface shows it.
-export const MAKE_LIST: ReadonlyArray<MakeEntry> = [VARIANT_ENTRY, EDIT_ENTRY, ROTATE_ENTRY, MOVES_ENTRY, RECOLOUR_ENTRY, DIRECTIONS_ENTRY];
+export const MAKE_LIST: ReadonlyArray<MakeEntry> = [EDIT_ENTRY, ROTATE_ENTRY, MOVES_ENTRY, RECOLOUR_ENTRY, DIRECTIONS_ENTRY];
 // The entries a place lists: all, but one that needs what the place does not have.
 export const listedMakes = (context: MakeContext): MakeEntry[] => MAKE_LIST.filter((entry) => !entry.when || entry.when(context));
 

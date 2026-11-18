@@ -183,7 +183,7 @@ refine loops (`/refine`, run, stop, resume, discard, improve-again).
   `refine_steps.py` (`RefineSteps`, the render, describe and improve a round calls),
   `routes/refine.py`
 - **A row handed to the step** (`state/prompt_offer.ts`, `stages/prompts/use_offer.ts`): the
-  viewer's *more like this* and a variant's *open in generate →* (assets.md, *A variant…*) leave
+  viewer's *more like this* and a variant's *open in generate →* (assets.md, *Edit…, rewrite its prompt: a variant*) leave
   a row for the step: `{label, prompt}` and, when the tab's pipeline takes a picture, the picture
   as the row's `source` (`{render_id, prompt, label?}`, the *from a picture* chip with *change
   picture*, as a clip prompt's). The step takes it once its list is read, or at once when it is

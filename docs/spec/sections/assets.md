@@ -120,7 +120,7 @@ step and the library place of before are this one place.
   it, `img.clip-hover-anim`, without the clip's line or readout).
   While the tile is pointed at or focused its picture's lower right corner holds *open in* for
   the image programs and the enlarge button (not at S, where the tile is its picture alone). The
-  ⋯ menu: a variant (a picture), edit with a pipeline (pictures), change view (a picture), make moves (a picture), add to the
+  ⋯ menu: edit (pictures), change view (a picture), make moves (a picture), add to the
   catalog, assign to catalog… (a kept sheet or animation), drop / restore, then a red *remove…* last; remove is offered
   only there; its `RemoveDialog` (`remove_assets.tsx`) first asks `/assets/uses` and, when the
   catalog links to the asset, a board shows it or a level places it, says so in the warning colour
@@ -200,7 +200,7 @@ step and the library place of before are this one place.
   class on what holds the grids (`tiles-s` ...), which style.css turns into the column width. At S
   a tile is its picture alone.
 - **Selection bar**: keep (un-keep once all are kept) / star joined, a tag box with untag, export, a *more* menu
-  (edit with a pipeline; a variant, change view and make moves, with one picture chosen; add to the catalog, compare; each with
+  (edit; change view and make moves, with one picture chosen; add to the catalog, compare; each with
   its icon), one orange
   **build sprites →**, then a red **remove N…** last. Build, compare, edit and the contact sheet take
   the open project's renders; what else was chosen is left out, said in the banner. It floats over the grid,
@@ -279,15 +279,17 @@ step and the library place of before are this one place.
   `tests/frames/test_recolour_picture.py`, `tests/e2e/gallery/test_recolour_picture.py`.
 - **Make from this picture** (`shared/make_list.tsx`, `MAKE_LIST`; make from canvas 2026-11-15,
   1A + 1B): what a picture can become is one list, read by every surface, so the entries, their
-  order and their words are the same everywhere: *a variant…*, *edit with a pipeline…*, *change
-  view…*, *make moves…*, *recolour…*. It heads a tile's ⋯ menu (*make from this picture*),
+  order and their words are the same everywhere: *edit…* (one entry since TODO canvas
+  2026-11-18, E1, for what were *a variant…* and *edit with a pipeline…*; it keeps the variant's
+  icon), *change view…*, *make moves…*, *recolour…*. It heads a tile's ⋯ menu (*make from this picture*),
   then a *keep* group (*add to the catalog…*, *assign to catalog…* for a kept sheet or
   animation, *drop* or *restore*), then *remove…*; and it is in the selection bar's *more*. In
   the viewer it is the *change it · make from it* block (`shared/make_block.tsx`, a viewer
   section the eye can hide; TODO canvas 2026-11-16 (2), VB): a `SplitButton` whose face runs the
-  entry used last (`viewer.make_last`, a global pref, *a variant…* until one is used) and whose
-  caret lists every entry grouped as *change it* (edit with a pipeline, recolour), *make from it*
-  (a variant, change view, make moves) and *send to* (add to the catalog), the last used ticked;
+  entry used last (`viewer.make_last`, a global pref, *edit…* until one is used; a stored
+  `variant` is read as `edit`) and whose
+  caret lists every entry grouped as *change it* (edit, recolour), *make from it*
+  (change view, make moves) and *send to* (add to the catalog), the last used ticked;
   beside it a filled *edit…*, the edit page of one picture (`#/assets?edit=<id>`, [edit](edit.md)),
   for a still. The viewer's ⋯
   menu no longer repeats the list. An entry that cannot run stays in its place,
@@ -295,8 +297,8 @@ step and the library place of before are this one place.
   track or a sheet is not one*, *takes one picture; choose one*. Picking an entry in the viewer
   closes the viewer, so the dialog is over the place. The dialogs are the shell's
   (`app/session_dialogs.tsx`), not this place's: see [shell](shell.md), *a dialog that renders*.
-- **Render options** (gaps canvas 2026-11-15, 5A; `shared/render_options.tsx`): a variant, edit
-  with a pipeline, change view, make moves and a frame set's edit ask for the same knobs the same
+- **Render options** (gaps canvas 2026-11-15, 5A; `shared/render_options.tsx`): edit… (either
+  way its words are), change view, make moves and a frame set's edit ask for the same knobs the same
   way, in one fold under their own fields: seeds as buttons (1, 2, 4, 8; *seeds each* where a
   maker renders several things), *start from its seed*, *snap to its colours (16)* and *skip the
   prompt enhancer (faster)*. A knob a maker lacks is left out (clips are not snapped; a source
@@ -306,8 +308,8 @@ step and the library place of before are this one place.
   snap off · enhancer skipped*. The values stay each maker's own preferences. *Start from its
   seed*, *snap to its colours* and *skip the prompt enhancer* each have a ? (`HelpTip`, design
   canvas 2026-11-16, TA; their tooltips became it) leading to its section of the guide's assets
-  page, *Render options*. A variant and edit
-  with a pipeline (one dialog), and change view, also carry generate's knobs (variant canvas VA,
+  page, *Render options*. Edit… (a variant and an edit
+  are one dialog), and change view, also carry generate's knobs (variant canvas VA,
   `shared/edit_knobs.tsx`, one hook `useEditKnobs` for both), drawn under the seeds in one grid: **size** (a `Combo` of generate's
   sizes, empty is *as the source*: the first picture's own size, sent as `size: "source"`),
   **seed strategy** (*increment* or *random*, `picture_edit.strategy`, change view's
@@ -318,8 +320,9 @@ step and the library place of before are this one place.
   them). Only a changed parameter is sent, as `overrides`. The bar then reads *2 seeds · from its
   seed · 768 × 768 · 20 steps · snap off*: the size (or *as the source*), *random seeds* when so,
   and each changed parameter. Make moves and a frame set's edit do not have them.
-- **A variant…** (make from canvas 2026-11-15, 2A + 2B; `shared/edit_pictures.tsx` in its variant
-  mode, `shared/edit_modes.ts`, `shared/variant_prompt.tsx`): one picture goes in as the source of
+- **Edit…, rewrite its prompt: a variant** (make from canvas 2026-11-15, 2A + 2B; one entry with
+  edit since TODO canvas 2026-11-18, E1; `shared/edit_pictures.tsx` in its variant
+  mode, `shared/edit_modes.ts`, `shared/variant_prompt.tsx`, `shared/edit_words.tsx`): one picture goes in as the source of
   a pipeline that takes a picture, and the text box is the **prompt**, opened holding the prompt
   that made the picture, to be changed where the variant should differ. It is the edit dialog,
   not a second one: the same pipeline choice, picture rows, presets (added to the end of the
@@ -331,8 +334,11 @@ step and the library place of before are this one place.
   render with `variant: true`, so the results are `<label> · variant`, tagged `variant`, linked
   to the picture as an edit's are (the history's *render* link, role *source image*), and their
   prompt is the whole prompt sent. Launched, it closes and the jobs bar follows it (*see the
-  variants…*), as every make dialog; its session is `variant:<the picture's key>`, apart from
-  the same picture's edit.
+  variants…*), as every make dialog. It is one session with the picture's edit,
+  `edit:<the picture's key>`; what was asked keeps `variant: true` (`asked.variant`), from which
+  the jobs strip says *a variant of …* and *see the variants…*, and its results are searched by
+  `tag:variant`. A session kept before E1, `variant:<the picture's key>`, is still drawn,
+  followed and opened again (by its kind) in this way.
   - **The picture's own prompt** (`GET /generate/own-prompt?render=` or `?library=`,
     `features/make/variant_service.py`): a render's `prompt`. The result of an edit with a
     pipeline holds only its instruction as `prompt`, so every new one also keeps the prompt that
@@ -370,8 +376,8 @@ step and the library place of before are this one place.
     a kind is picked by hand. The renders are kept in assets first (one already there is
     reused); the catalog then opens on what was made (a character's form, an asset's or a
     background's drawer). See [catalog](catalog.md).
-  - *Edit with a pipeline…* (`shared/edit_pictures.tsx`, `EditPicturesDialog`; canvas G2; a large
-    dialog), from the make list, for pictures (with a clip or a track among them it is disabled, saying so): a
+  - **Edit…** (`shared/edit_pictures.tsx`, `EditPicturesDialog`; canvas G2, once *edit with a
+    pipeline…*; a large dialog), from the make list, for pictures (with a clip or a track among them it is disabled, saying so): a
     held render as it is, a kept or a board picture copied into the project's references first
     (`POST /generate/sources/keep`); one `edit` render (`images`) through an image
     pipeline that takes a picture (pref `frame_edit.workflow`, shared with a frame set's edit).
@@ -383,6 +389,21 @@ step and the library place of before are this one place.
     (the picture again) or **another picture…**, which opens generate's source picker
     (`ImagePicker`: a render, or a picture from assets or disk kept first, a `ref:`); chosen, its
     thumb and name stand in the row and choose again. A new pipeline starts with nothing chosen.
+    **What you write** (TODO canvas 2026-11-18, E1; `shared/edit_words.tsx`, `EditWords`): a
+    `Segmented` over the text box, **say what to change** | **rewrite its prompt**, with a hint
+    beside it (*an instruction to the edit pipeline: what to change, the rest stays*; *the prompt
+    that made it is filled in; change what should differ*). Saying what to change is the edit
+    below; rewriting its prompt is the variant above (its prompt filled in, *back to its prompt*,
+    *draft with the writer*, *open in generate →*, `variant: true`, `· variant`). The title, the
+    hint in the foot and its button follow the way (*edit N renders with a pipeline* / *a variant
+    of …*; *render N edits* / *render N variants*). Each way keeps its own text while the dialog
+    is open, so switching back finds it as it was left; the picture's prompt is read as the
+    dialog opens on one picture, whichever way it shows. The last way chosen is the person's
+    (`picture_edit.words`, a global pref, *say* until one is chosen, or *prompt* for one whose
+    `viewer.make_last` was still *a variant…*). With more than one picture *rewrite its prompt*
+    is disabled, its title saying why (*takes one picture: each picture has its own prompt*), and
+    the words say what to change. *Again, with changes…* and an edit that failed open the way
+    they were asked, whatever was chosen last.
     The dialog always sends `slots` (`{node: "picture" | "none" | <id>}`); a body without it (a
     frame set's edit, the catalog's directions) still gives every node the picture. Each result
     is linked to every picture it was given, each by its node's title. The
@@ -403,8 +424,8 @@ step and the library place of before are this one place.
     them; a row carries its render's `edit`). Its head names what they were made from, *variants
     of <picture>* or *edits of <picture>: “<instruction>”* (*N pictures* for more than one), with
     the picture's thumbnail in front, and has **again, with changes…** (the same dialog on the
-    same picture with the words it was asked with, `openAgain`; disabled while its renders are
-    still on the line), **drop the rest** (drops what still waits of the group, shown once
+    same picture with the words it was asked with and the same way, `openAgain`; disabled while
+    its renders are still on the line, the picture's one session's or an old variant session's), **drop the rest** (drops what still waits of the group, shown once
     something of it is kept or dropped) and the group's *keep these N*. A picture copied in from
     the library (`ref:`) has no thumbnail here, and *again* does not offer its own seed.
   - *Change view…* (`shared/rotate_dialog.tsx`, *rotate* in the code, prefs and tags; rotate character
@@ -884,3 +905,11 @@ the edit page of one picture, see [edit](edit.md)), `looks.py` (`generate/likene
   shown in *made from*. Only a kept asset is replaced, since a render waiting for review is its
   render's file. EA, the edit page of one picture, is built too: the viewer's *edit…* and the
   strip's *open in the editor →* open the edit stage on the picture alone ([edit](edit.md)).
+- 2026-11-18, TODO canvas 2026-11-18, E1: *a variant…* and *edit with a pipeline…* became one
+  entry, *edit…*, with the variant's icon: one dialog whose words are switched (*say what to
+  change* | *rewrite its prompt*), the last way remembered (`picture_edit.words`). The two
+  were the same dialog, pipeline, rows, presets, options and render, apart in the words only.
+  The pictures have one dialog session; a stored `variant:<key>` session and a stored
+  `viewer.make_last` of `variant` are read as before. Results, tags, lineage and the API are
+  unchanged. The viewer's make block now has *edit…* twice when the place has the edit page
+  of one picture (the filled button, and the split button's face before another entry is used).

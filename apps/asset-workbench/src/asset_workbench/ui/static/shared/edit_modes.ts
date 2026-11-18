@@ -1,7 +1,9 @@
 // The two things the edit dialog does (edit_pictures.tsx) and the words of each: an edit with a
 // pipeline, whose text is an instruction, and a variant (make from canvas 2026-11-15, 2A), whose
-// text is the prompt that made the picture with what should differ changed. Each is a kind of
-// its own among the dialog sessions, so a picture can have an edit and a variant under way.
+// text is the prompt that made the picture with what should differ changed. Since one entry,
+// *edit…*, opens both (TODO canvas 2026-11-18, E1; edit_words.tsx switches them), the pictures
+// have one session (`edit:<keys>`) whichever they ask; `variant` is the kind a variant session
+// from before had, still drawn and followed.
 
 import { t, tn } from "../lib/i18n.js";
 
@@ -11,7 +13,7 @@ export type EditPicture = { key: string; render?: string; library?: string; thum
 type Pictures = ReadonlyArray<EditPicture>;
 
 export type EditMode = {
-  // The dialog's kind among the dialog sessions; its session is `<kind>:<the pictures' keys>`.
+  // The mode's kind (a look's, a variation's are their sessions'; an edit and a variant share `edit`).
   kind: string;
   isVariant: boolean;
   // What the results are tagged with, and (on the server) named after: `<label> · <tag>`.

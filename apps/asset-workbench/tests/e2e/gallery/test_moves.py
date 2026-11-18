@@ -156,8 +156,7 @@ def test_the_catalog_portrait_makes_the_moves_its_character_owes(workbench, page
     page.get_by_role("button", name="make", exact=True).click()
     expect(page.get_by_role("menuitem")).to_have_text(
         [
-            re.compile("^a variant…"),
-            re.compile("^edit with a pipeline…"),
+            re.compile("^edit…"),
             re.compile("^change view…the other sides of the portrait"),
             re.compile("^make moves…"),
             re.compile("^recolour…"),

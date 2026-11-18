@@ -476,8 +476,12 @@ another branch.
   render at all is no longer followed: no strip, and out of the preferences. The
   dialogs are mounted once, by the shell, over whatever place is shown; a place opens one
   (`openRotate`, `openMoves`, `openEdit`, `openDirections`) and never mounts it.
-  An edit with a pipeline and a variant have no results step: their button leads to assets,
-  *to review* ([assets](assets.md), the band over an edit's results). A frame set's edit
+  An edit and a variant (both *edit…*) have no results step: their button leads to assets,
+  *to review* ([assets](assets.md), the band over an edit's results). They are one session per
+  pictures, `edit:<keys>`, whichever way its words were asked; the strip's title and button
+  (*see the edits…* or *see the variants…*) follow what was asked (`asked.variant`). A
+  `variant:<key>` session kept before the two were one entry (2026-11-18) is still brought back,
+  followed and opened again, as a variant. A frame set's edit
   (`openFrameEdit`, `shared/set_make.tsx`) is such a session too, opened again on its results
   (*make the set…*).
 - **A dialog that waits for a model off the render line** (`state/dialog_tasks.ts`; gaps canvas
@@ -885,3 +889,6 @@ the package. Nothing imports from `docs/guide/`: the files are read, never run.
   popover. A recipe run, make moves' sheet build, an import and the job of the place on screen had no
   shared place before. Not built: a stop for an import, and a jobs row on the landing page or in
   settings (the pill is not shown there).
+- 2026-11-18, TODO canvas 2026-11-18 (E1): *edit…* replaced *a variant…* and *edit with a
+  pipeline…*; the pictures' edit and variant became one session kind (`edit`), what was asked
+  saying which. Old `variant:` sessions keep their kind and are drawn by the same dialog.

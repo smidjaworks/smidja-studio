@@ -132,7 +132,7 @@ per setup, shown on every generate step.
   left out is still `generate.source_missing`. A prompt's own picture (and a paste) goes to the
   picture to edit, references or not; only a graph needing several pictures says the prompts'
   pictures are not filled in. A prompt's own picture is not only a clip's: a variant opened in
-  generate and *more like this* add a row with one (assets.md, *A variant…*). Not yet sent to a real ComfyUI (see next-steps §3).
+  generate and *more like this* add a row with one (assets.md, *Edit…, rewrite its prompt: a variant*). Not yet sent to a real ComfyUI (see next-steps §3).
 - **Generate with a character** (`generate_character.tsx`): a catalog character's description goes
   before every prompt (`prompt_prefix`), and for a picture-starting pipeline its references become the
   source pictures (a picture chosen by hand wins). They fill the pictures a render needs (the
@@ -326,5 +326,5 @@ per-prompt actions), `comfy.py`. Contract: `schemas/workbench-api/schema/`.
   the ComfyUI icon; *no pipeline chosen* stays as it was.
 - 2026-11-15, make from canvas (1B): the run's viewer and a batch's viewer (the activity rail)
   hand the viewer the make list for the render shown (`makeOf`, `renderSubject`), so *make from
-  this* (edit with a pipeline…, change view…, make moves…) is in its details tab and its ⋯ menu,
+  this* (edit…, change view…, make moves…) is in its details tab and its ⋯ menu,
   as in assets. They have no *add to the catalog…* there.

@@ -172,7 +172,7 @@ export played once through as one; exporting its parts to the game folder, chain
 
 ## 5 · Housekeeping
 
-- A variant (assets.md, *A variant…*; 2026-11-15) is untried on a real ComfyUI and a real writer.
+- A variant (assets.md, *Edit…, rewrite its prompt: a variant*; 2026-11-15) is untried on a real ComfyUI and a real writer.
   *draft with the writer* is not switched off when no writer is set up: the page is not told
   whether one is. `POST /generate/more` has no caller left on the page (`api.generate.more`) and
   refuses a render held under no prompt (every edit and variant): drop both, or let it take them.

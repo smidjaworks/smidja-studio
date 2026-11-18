@@ -120,7 +120,7 @@ function SourceHead({ group, states }: { group: RunGroup; states: States }): JSX
   const name = sourceName(group);
   const pictures = sourcePictures(group, name);
   const waiting = items.filter((item) => item.state === "to_review");
-  const isBusy = isEditRunning(pictures, source.isVariant);
+  const isBusy = isEditRunning(pictures);
   const title = source.isVariant ? t("variants of {what}", { what: name })
     : t("edits of {what}: “{asked}”", { what: name, asked: source.instruction });
   return <GroupHead title={title} items={items} onKeepAll={states.keepAll}

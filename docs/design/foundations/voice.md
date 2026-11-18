@@ -37,7 +37,7 @@ person is putting it off, not cancelling anything.
 | choose pictures…       | (pictures the workbench already holds)                                                                                  |
 | use this               | use this one, use it, take this                                                                                         |
 | assign to catalog…     | add to catalog… (*add to the catalog…* makes something new of a picture; this puts a kept sheet or animation on a slot) |
-| make from this picture | make…, more…, send to (the head over edit with a pipeline…, change view…, make moves…, the same words in every menu)    |
+| make from this picture | make…, more…, send to (the head over edit…, change view…, make moves…, the same words in every menu)                    |
 | start from its seed    | start from this picture's seed, same seed                                                                               |
 | build sprites →        | send to build                                                                                                           |
 | download               | export, when it only saves a file                                                                                       |

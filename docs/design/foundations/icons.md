@@ -37,7 +37,7 @@ missing thumbnail (26–28).
   the icon itself is `aria-hidden`.
 - **A menu's rows all have an icon or none do.** An item menu (⋯), a selection bar's
   *more* and a right-click menu give every row an `md` icon (`item.icon`, drawn in
-  `.dd-icon`): edit with a pipeline a wand, change view a compass, add to the catalog the
+  `.dd-icon`): edit… two pages (copy), a frame set's edit with a pipeline a wand, change view a compass, add to the catalog the
   catalog's checklist, compare columns, open a file elsewhere external, rename a pencil,
   open an arrow, close an ✕, remove… a trash can. Tick menus (*show…*) and the keyboard
   menus of tabs and the board (their key at the right) stay without.

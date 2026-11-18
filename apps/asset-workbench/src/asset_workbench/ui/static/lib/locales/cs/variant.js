@@ -11,6 +11,13 @@ export default {
   // ---- the make list and the dialog ------------------------------------------------
   "a variant…": "varianta…",
   "a variant of {what}": "varianta: {what}",
+  // ---- what the words are (shared/edit_words.tsx) ----------------------------------
+  "what you write": "co píšeš",
+  "say what to change": "říct, co změnit",
+  "rewrite its prompt": "přepsat jeho prompt",
+  "an instruction to the edit pipeline: what to change, the rest stays": "pokyn pro pipeline úprav: co změnit, zbytek zůstane",
+  "the prompt that made it is filled in; change what should differ": "je vyplněný prompt, ze kterého vznikl; změň, co se má lišit",
+  "takes one picture: each picture has its own prompt": "bere jeden obrázek: každý obrázek má vlastní prompt",
   "they wait in assets, linked to what they were made from": "počkají v podkladech, propojené s tím, z čeho vznikly",
   "render {n} variants": { one: "vykreslit {n} variantu", few: "vykreslit {n} varianty", other: "vykreslit {n} variant" },
   "choose a pipeline and write the prompt": "vyber pipeline a napiš prompt",
