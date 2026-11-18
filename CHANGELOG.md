@@ -684,6 +684,10 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   keeps its own text, and the last way is remembered (`picture_edit.words`). The pictures have
   one dialog session; a kept `variant:` session and a remembered `viewer.make_last` of
   `variant` still work. Results, tags, lineage and the API are as they were.
+- **A character's gallery says what a click does (2026-11-18, dialog consistency canvas 10B).**
+  Key hints under the gallery read *click: show it alone · ctrl-click: add or drop it ·
+  shift-click: a range*, and the selection bar sits on them as in assets. The rule is written in
+  the patterns: a grid beside a detail panel picks one, a grid that gathers toggles.
 - **Refine's foot and the open dialog have one way to say yes (2026-11-18, dialog consistency
   canvas 6A + 6B).** Refine's foot buttons are full size; *rounds to run unasked* moved into the
   body beside the round's other settings, and *auto-run N rounds* is still one press. Opening a

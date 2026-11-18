@@ -113,14 +113,16 @@ chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in th
     (`.gallery-grid`, as many to a row as the size fits): `GalleryTile`s, each an `ImageTile` card,
     the whole picture (contain, never cropped) on the checker, its role at the bottom-left and
     *portrait* at the top-right on the media wash, its caption in the card's caption row (its name
-    when it has none), the picked one ringed in accent-info. A click picks one, shift-click a range,
-    ctrl-click or a tile's tick one more. One picked shows in the `GalleryPanel` (280px) beside the grid: the picture large, its
+    when it has none), the picked one ringed in accent-info. A click picks one alone (a grid beside a detail
+    panel picks one: patterns.md), shift-click the range in its place, ctrl-click or a tile's tick
+    adds or drops one; its `KeyHints` under the grid say so (*click: show it alone · ctrl-click: add
+    or drop it · shift-click: a range*; dialog consistency canvas 2026-11-18, 10B). One picked shows in the `GalleryPanel` (280px) beside the grid: the picture large, its
     facts (size, kind, where it came from), its caption (written when the field is left or on
     Enter), *this picture is* reference / promotional / concept (`Segmented`), the hint *promotional
     and concept pictures are never sent to a render*, *use as portrait* (tonal; written at once),
     *open in assets →* (the assets on `character:<name>`, the picture open) and *take out of the
-    gallery…* (asks; the picture stays in assets). Several picked bring up the selection bar at the
-    grid's foot: *they are …* (`Segmented`), *open in assets →* and *take out…*. Roles and captions go
+    gallery…* (asks; the picture stays in assets). Several picked bring up the selection bar, docked on the key
+    hints: *they are …* (`Segmented`), *open in assets →* and *take out…*. Roles and captions go
     by `POST /catalog/characters/refs/update`. An *export…* of the promotional pictures was not built.
   - **sheets** (`sheets.tsx`): a card per anim type it requires or has rows for, a line per
     direction with the file it plays (*play*) or its sheet (*sheet*), what it points at

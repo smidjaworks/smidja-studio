@@ -276,6 +276,14 @@ The assets (and their frame sets chip) and pick are grids of tiles.
   selects (shift-click a range) and Enter opens the viewer (`Lightbox`); in pick a click picks and
   `l` or a double-click enlarges; a frame set's card opens its drawer. Tiles shown to look at (an
   edit's results, a dialog's renders) enlarge on a click and are picked by their tick.
+- A grid beside a detail panel picks one; a grid that gathers toggles (dialog consistency canvas
+  2026-11-18, 10B; `useRangePick`, `lib/range_pick.ts`). Where the panel shows the one picked (a
+  character's gallery) a plain click shows it alone, ctrl- or cmd-click adds or drops it, and
+  shift-click picks the range in its place, since the panel follows what was clicked. Where the
+  grid gathers for a bulk act or a pick (assets, the sources picker, the references dialog,
+  pick's frames) a plain click adds or drops one and shift-click adds the range to what is
+  gathered. Either way the grid's `KeyHints` say what a click does (*click: show it alone ·
+  ctrl-click: add or drop it · shift-click: a range*), and the selection bar is its `dock`.
 - A tile that holds a clip plays it in place while pointed at or focused (`useClipHover`,
   through `ImageTile`'s `playSrc`): muted, looping, a thin line at the tile's foot and a mono
   readout on the `--on-media-*` wash. Nothing is loaded before that, and under reduced motion
