@@ -526,8 +526,8 @@ CODES: dict[str, tuple[str, ...]] = {
     "editor.cannot_open": ("name", "file"),
     "browse.no_folder": ("path",),
     "project.missing": ("id",),
-    "game.merge_into_merged": ("name",),
-    "game.merge_none_left": (),
+    "game.merge_into_merged": ("name",),  # retired: the one-off merge into games is gone
+    "game.merge_none_left": (),  # retired: the one-off merge into games is gone
     "level.split_needs_picture": (),
     "level.split_made_nothing": (),
     "level.split_not_picture": (),

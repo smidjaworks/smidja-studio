@@ -1,13 +1,12 @@
 // The dialogs the shell opens over any place: settings, open a folder, the ctrl+K palette, the
-// open game's sources, the one-time split of the old shared catalog into games, and the
-// "every pipeline" list a new generate tab starts from.
+// open game's sources, and the "every pipeline" list a new generate tab starts from.
 
 import type { JSX } from "preact";
 import { t } from "../lib/i18n.js";
 import { useComfyHealth } from "../state/comfy.js";
 import { OpenDialog } from "../stages/open.js";
 import { PipelineDialog } from "../stages/pipeline_dialog.js";
-import { MergeDialog, SourcesDialog } from "../shared/games.js";
+import { SourcesDialog } from "../shared/games.js";
 import { CommandPalette } from "../panels/command.js";
 import { Settings } from "../panels/settings/settings.js";
 import type { Studio } from "./projects.js";
@@ -26,8 +25,6 @@ export function ShellDialogs({ shell, gameLabel }: ShellDialogsProps): JSX.Eleme
       {asks.sourcesAsk && core.activeId &&
         <SourcesDialog game={gameLabel || t("this game")} adding={asks.sourcesAsk.adding}
           onChanged={projects.bump} onClose={() => asks.setSourcesAsk(null)} />}
-      {projects.merge &&
-        <MergeDialog proposal={projects.merge} onLater={() => projects.setMerge(null)} onDone={() => location.reload()} />}
     </>
   );
 }

@@ -2153,8 +2153,8 @@ button.log-tokens:hover { background: var(--bg-panel-hover); color: var(--text-p
 /* The open game's tab: a menu (sources…) beside its name. */
 .tab .tab-menu { display: inline-flex; }
 .tab .tab-menu .icon-btn { width: 20px; height: 20px; color: var(--text-secondary); }
-/* The sources and merge dialogs (shared/games.tsx). */
-.src-body, .merge-body { display: flex; flex-direction: column; gap: 10px; }
+/* The sources dialog (shared/games.tsx). */
+.src-body { display: flex; flex-direction: column; gap: 10px; }
 /* ListRow (ui/list_row.tsx): a row in a list of things; .opens when the whole row opens its thing. */
 .list-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .list-row { display: flex; align-items: center; gap: 14px; padding: 10px 14px; border: 1px solid var(--border-subtle);
@@ -2171,13 +2171,6 @@ button.log-tokens:hover { background: var(--bg-panel-hover); color: var(--text-p
 .list-row.opens:hover .list-row-open { color: var(--text-primary); }
 .src-more { align-self: flex-start; }
 .src-add-foot { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
-.merge-grid { display: flex; flex-direction: column; gap: 8px; }
-.merge-head, .merge-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, 1.4fr); gap: 12px; align-items: center; }
-.merge-head { padding: 0 14px; font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--text-tertiary); }
-.merge-row { padding: 10px 14px; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: var(--bg-panel-raised); }
-.merge-note { padding: 12px 14px; border: 1px dashed var(--border-strong); border-radius: var(--radius-md); font-size: 12.5px;
-  line-height: 1.6; color: var(--text-secondary); }
-.merge-note .dd { display: inline-block; min-width: 10em; vertical-align: middle; }
 /* Copy from another game: its library as ticked tiles, or its prompts as a ticked list. */
 .copy-body { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
 .copy-tools { display: flex; gap: 10px; align-items: center; }

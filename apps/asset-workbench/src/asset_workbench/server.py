@@ -72,12 +72,6 @@ def studio_server(
     ensure_built()
     resolved_settings_path = settings_path or settings.default_path()
     key_store = key_store or KeyringStore()
-    # Carry an old plaintext key off disk and into the keyring before anything
-    # reads the settings file for real.
-    try:
-        settings.migrate_legacy_key(resolved_settings_path, key_store)
-    except ValueError:
-        pass  # no usable keyring here; the key stays in the file and is retried next start
     settings_service = SettingsService(resolved_settings_path, key_store)
     registry = Registry(projects_path or projects.default_path())
     if studio is not None:

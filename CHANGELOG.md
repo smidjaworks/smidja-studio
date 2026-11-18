@@ -1047,6 +1047,16 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Removed
 
+- **One-off migrations of old files whose work is done (2026-11-18).** The one project and the
+  home are in today's shape, so these no longer run: moving a project's loose `prompts.json`,
+  `waiting.json`, `looks.json`, `pipeline.json`, `renders/images.json` and `renders/recipe.json`
+  into `.asset-workbench/` (`projectdir.adopt_legacy`, `readable`; loose files are not read);
+  taking the page's old `waiting.json` into the render line; carrying a plaintext `llm_api_key`
+  from `settings.json` into the keyring; and the once-only split of the home's shared catalog
+  into games (`GET /games/merge.json`, `POST /games/merge`, the *projects are games now* dialog,
+  its codes `game.merge_into_merged` and `game.merge_none_left` retired, kept registered; the
+  home's `games.json` marker is no longer read). Edit's kept work files of the first
+  format (v1) are set aside, named like work on a changed frame, instead of read as a stack.
 - **The board's *start from a sentence…*.** The chat does what it did (notes and a palette
   from a line, reading what is selected, ticking before anything lands with ask first), so
   the dialog, *pick on the board…*, *from a sentence…* under + new board and

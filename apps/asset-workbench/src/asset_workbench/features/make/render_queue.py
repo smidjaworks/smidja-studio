@@ -9,7 +9,6 @@ The page only asks (``POST /renders``) and watches (``GET /renders``, and ``GET
 - a render that failed because ComfyUI stopped answering pauses the line (``reason``
   ``comfy``) when renders wait behind it, since they would only fail the same way;
 - a stopped render answers with the images it had made;
-- the page's waiting list from before the line was kept on the server is taken in once;
 - a describe or a split (``CALLED``) waits its turn here with its work, as ``jobs/comfy_turn.py``
   puts it.
 
@@ -19,13 +18,10 @@ handed in by :meth:`RenderQueue.bind`; tests drive the line with a fake.
 
 from __future__ import annotations
 
-from pathlib import Path
-
 from comfy_batch import Unreachable
 
 from ...jobs.comfy_turn import DESCRIBE, SPLIT
 from ...jobs.line import ENDED, MAX_WAITING, STATES, WAIT_S, Line
-from ...projectdir import project_file
 
 __all__ = ["CALLED", "ENDED", "KINDS", "MAX_WAITING", "STATES", "WAIT_S", "RenderQueue"]
 
@@ -58,31 +54,6 @@ class RenderQueue(Line):
     DEFAULT_LABEL = "rendering"
     ID_PREFIX = "rq-"
     ITEM_KEYS = ITEM_KEYS
-
-    def __init__(self, folder: Path) -> None:
-        super().__init__(folder)
-        self._take_in_legacy_waiting(Path(folder))
-
-    def _take_in_legacy_waiting(self, folder: Path) -> None:
-        """The page's waiting list from before the line was kept here, taken in once."""
-        legacy_file = project_file(folder, "waiting")
-        legacy = [
-            e
-            for e in legacy_file.read()
-            if isinstance(e, dict)
-            and isinstance(e.get("id"), str)
-            and isinstance(e.get("body"), dict)
-        ]
-        known = {e["id"] for e in self.entries}
-        for old in legacy:
-            if old["id"] not in known and old.get("kind") in KINDS:
-                self.entries.append(
-                    self._new(old["kind"], old["body"], old.get("label", ""), old["id"])
-                )
-        self._open_paused_if_stale()
-        if legacy_file.path.exists():
-            self._save()
-            legacy_file.path.unlink(missing_ok=True)
 
     def resume_as(self, entry: dict) -> dict | None:
         """An interrupted render back in line, as exactly the images it had still to make. What

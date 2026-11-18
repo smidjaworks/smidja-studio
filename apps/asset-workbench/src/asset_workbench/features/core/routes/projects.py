@@ -12,10 +12,9 @@ from sprite_workbench.web.errors import Missing
 from .... import activity_days, sources
 from ....services.registry import Registry
 from ....services.thumbs_cache import ThumbCache
-from ....web.deps import get_home, get_registry, get_thumb_cache
+from ....web.deps import get_registry, get_thumb_cache
 from ....web.imaging import thumb_response
 from ....web.wire import IdBody
-from ..game_merge import GameMerge
 from ..summary import preview_files, summarize
 
 router = APIRouter()
@@ -80,30 +79,6 @@ def activity(days: int = 182, registry: Registry = Depends(get_registry)) -> dic
             for day in window
         ]
     }
-
-
-def merger(registry: Registry = Depends(get_registry), home: Path = Depends(get_home)) -> GameMerge:
-    return GameMerge(registry, home)
-
-
-@router.get("/games/merge.json")
-def merge_proposal(merge: GameMerge = Depends(merger)) -> dict:
-    """Whether the shared catalog is still to be split into games, and what each project would
-    become: a game, or footage of the project whose folder it is in."""
-    return merge.proposal()
-
-
-class MergeBody(BaseModel):
-    # Project id -> the id of the game it joins as footage, or None to stay a game.
-    becomes: dict[str, str | None]
-    # The game that takes the catalog and what no listed project saved; the first game if omitted.
-    rest_to: str | None = None
-
-
-@router.post("/games/merge")
-def merge(body: MergeBody, merge: GameMerge = Depends(merger)) -> dict:
-    """Split the shared catalog into the games chosen, and file footage under its game."""
-    return merge.apply(body.becomes, body.rest_to)
 
 
 @router.get("/projects/{entry_id}/preview/{index}")
