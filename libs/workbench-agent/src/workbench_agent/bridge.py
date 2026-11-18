@@ -107,9 +107,8 @@ class Bridge:
         """The call run, unless it only reads what this turn already read unchanged."""
         if name not in self._reads:
             row, told = self._run(name, args, asked)
-            # Only a call that ran may have changed what was read; a refused one changed nothing,
-            # and one that failed may have changed some of it.
-            if row["status"] != "refused":
+            # Only a call that ran may have changed what was read; one refused or failed did not.
+            if row["status"] == "done":
                 self._read.clear()
             return row, told
         key = (name, json.dumps(args, sort_keys=True, default=str))
