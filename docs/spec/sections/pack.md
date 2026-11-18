@@ -91,17 +91,16 @@ place of the rail; its id stays `pack`.
   last frame on the sheet has no ×; every frame of a set left out is `pack.all_left_out`. An
   animation that played a frame taken off loses it on save, as with a frame gone from its set.
   **bring back n frames** beside the order line puts every one back.
-- **Preview card** with four views: *sheet* (the composed sheet, shown at most 1280 wide,
+- **Preview card** with three views: *sheet* (the composed sheet, shown at most 1280 wide,
   with an occupancy bar and `% used`; a grid sheet has its cells drawn over it, dashed and numbered
-  from 1, `pack-grid`, the numbers left off past 16 columns), *data* (per frame, where it sits on
-  the sheet and its pivot, boxes and points; offers to turn frame data on), *animations* (the
-  saved sheet's animations, see [animate](animate.md)), and last *play* (the sheet played as an
-  animation through the atlas: each frame cut at its box and put back at its offset in its source
-  frame, so a wrong order, a box off by a pixel or a trimmed frame that jumps shows before saving;
-  a check before a save, so it comes after the animations, which are the sheet's real playing).
-  The *play* view's control is the shared `Transport` (its counter `frame 3 / 8`), as under every
-  other picture, with the zoom the players offer: fit, 1×, 2×, 4× (pref `pack.play.zoom`; fit is
-  whole numbers in a 480×240 room).
+  from 1, `pack-grid`, the numbers left off past 16 columns), *animations* second (the saved
+  sheet's animations, see [animate](animate.md), the sheet's real playing), and *data* (headed by
+  the atlas check, `AtlasCheck`: "6 of 6 frames found in the atlas, in packing order", how many
+  were trimmed and put back at their offsets, or how many boxes lie outside the sheet and whether
+  the frames are out of order; then per frame, where it sits on the sheet and its pivot, boxes and
+  points, offering to turn frame data on). There was a fourth, *play*, the unsaved sheet played
+  through its atlas; it went on 2026-11-18 (TODO), as the animations view plays the sheet and its
+  check is the data view's line.
 - With frame data on, the atlas also carries `drift`: frames whose character height is off the
   set's median, which game export uses to hold a sheet back.
 
@@ -141,15 +140,14 @@ Bodies are the knobs, as `KnobBody`; layout, preview and save take the host's `L
   (`usePackLayout`, the knobs and what they lay out; `useSavedAnimations`), `pack_sets.ts`
   (`useSheetSets`, the sets joining), `pack_sets_card.tsx` (`SetsCard`), `pack_settings.tsx`
   (`AtlasSettings`, `SnapSettings`, `ExportSettings`, `AnimationsLine`), `pack_preview.tsx`
-  (`PreviewCard`: sheet, data, animations, play), `pack_play.tsx` (`SheetPlayer`), `pack_data.tsx`,
+  (`PreviewCard`: sheet, animations, data), `pack_check.tsx` (`AtlasCheck`), `pack_data.tsx`,
   `pack_picture.tsx` (`SheetPictureDialog`, `keepFile`), `pack_cells.tsx` (`usePackCells`, the
   cells moved)), `stages/build/animate/animate.tsx` (`SheetAnimations`, the animations view); `stage_hooks.ts`
   (`useKnobs`)
 - `libs/sprite-workbench/src/sprite_workbench/pack.py` (`PackStage`, `pack_settings`, `spans`,
   `keep_picture`, `picture_file`, `ordered`, `carried_animations` with `_moves`,
   `set_animations_for`, `sheet_sets`, `marked`, `own_span`), `chain.py` (`_pictures`), `anchors.py`;
-  `static/ui/reorder.tsx` (`ReorderList`, the rows' drag), `static/lib/player.ts` (`usePlayer`,
-  the play view's loop)
+  `static/ui/reorder.tsx` (`ReorderList`, the rows' drag)
 - `tools/sprite-packer` is the packer, pixel snap, atlas, `animations.py` and engine writers;
   `write_sheet(paths=…)` packs files from several folders
 - Game export (many sheets at once, from the catalog): `static/stages/catalog/game_export.tsx`,
@@ -157,7 +155,7 @@ Bodies are the knobs, as `KnobBody`; layout, preview and save take the host's `L
   `PackStage.save(animations=...)`: the one the slot names, or every frame at the slot's fps when it
   names none.
 - Tests: `libs/sprite-workbench/tests/test_pack.py`; `tests/e2e/frames/{test_pack_exports,
-  test_pack_pixel_snap,test_pack_play,test_sheet_order,test_sheet_picture,test_sheet_cell_order}.py`;
+  test_pack_pixel_snap,test_pack_atlas_check,test_sheet_order,test_sheet_picture,test_sheet_cell_order}.py`;
   `tests/export/test_game_export.py`.
 
 ## Decisions and open

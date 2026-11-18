@@ -137,7 +137,12 @@ def test_the_gallery_says_what_a_click_does_and_docks_its_bar_on_the_hints(workb
     open_gallery(workbench, page)
     hints = page.locator(".cat-gallery-keys")
     expect(hints.locator(":scope > span")).to_have_text(
-        ["click show it alone", "ctrl-click add or drop it", "shift-click a range"]
+        [
+            "click show it alone",
+            "ctrl-click add or drop it",
+            "shift-click a range",
+            "double-click open it big",
+        ]
     )
     tiles = page.locator(".cat-gallery-grid .gallery-tile")
     tiles.nth(0).click()
@@ -176,3 +181,21 @@ def test_references_and_items_start_folded_and_one_opened_stays_open(workbench, 
     open_characters(workbench, page)
     expect(head("references")).to_have_attribute("aria-expanded", "true")
     expect(head("items")).to_have_attribute("aria-expanded", "false")
+
+
+def test_a_double_click_opens_the_picture_in_the_assets_viewer(workbench, page):
+    gallery_of_three(workbench)
+    open_gallery(workbench, page)
+    tiles = page.locator(".cat-gtile")
+    expect(tiles).to_have_count(3)
+    expect(page.locator(".cat-gallery-keys")).to_contain_text("open it big")
+
+    tiles.nth(1).locator(".thumb").dblclick()
+    viewer = page.get_by_role("dialog", name="image details")
+    expect(viewer).to_be_visible()
+    expect(viewer).to_contain_text("gallery of Fox Girl · 2 of 3")
+    page.keyboard.press("ArrowRight")
+    expect(viewer).to_contain_text("gallery of Fox Girl · 3 of 3")
+    page.keyboard.press("Escape")
+    expect(viewer).to_have_count(0)
+    expect(tiles).to_have_count(3)

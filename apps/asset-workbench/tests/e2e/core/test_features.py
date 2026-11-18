@@ -108,8 +108,8 @@ def turn_in_settings(page, dialog, place):
     with page.expect_navigation():
         row.locator(".switch").click()
     # The reload comes back to settings › features, where the switch was; closed, the place is the page's.
-    page.locator(".dialog.settings.large .dialog-footer .btn").click()
-    expect(page.locator(".dialog.settings.large")).to_have_count(0)
+    page.locator(".dialog.settings.page .dialog-footer .btn").click()
+    expect(page.locator(".dialog.settings.page")).to_have_count(0)
     expect(page.locator(".places")).to_be_visible()
 
 

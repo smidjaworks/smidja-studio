@@ -470,6 +470,7 @@ export default {
   "show it alone": "ukázat jen ji",
   "add or drop it": "přidat nebo odebrat",
   "a range": "rozsah",
+  "open it big": "otevřít ji velkou",
   "drop to add to {name}'s gallery": "pusť a přidej do galerie: {name}",
   "{n} files, added as {role}": { one: "{n} soubor, přidá se jako {role}", few: "{n} soubory, přidají se jako {role}", other: "{n} souborů, přidá se jako {role}" },
   "{n} picked": { one: "{n} vybraný", few: "{n} vybrané", other: "{n} vybraných" },

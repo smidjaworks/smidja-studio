@@ -55,7 +55,7 @@ def test_a_model_never_tested_is_said_quietly_and_the_line_opens_settings_on_the
     expect(line).to_contain_text("has not been tested yet, so writing steps may fail")
 
     line.get_by_role("button", name="settings › LLM…").click()
-    settings = page.locator(".dialog.settings.large")
+    settings = page.locator(".dialog.settings.page")
     expect(settings.get_by_role("tab", selected=True)).to_contain_text("LLM")
 
 

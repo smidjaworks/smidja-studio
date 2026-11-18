@@ -126,7 +126,7 @@ DIALOG_OWN_SIZES = {
     "review-shell": "the review takes the whole window, as a place does",
     "cmp-shell": "compare takes the whole window, as a place does",
 }
-_SIZES = {"small", "medium", "large", "wide"}
+_SIZES = {"small", "medium", "large", "page", "wide"}
 _SIZING = re.compile(r"(?:^|;)\s*(?:min-|max-)?(?:width|height)\s*:")
 
 

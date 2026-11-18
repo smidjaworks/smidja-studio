@@ -116,7 +116,13 @@ chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in th
     when it has none), the picked one ringed in accent-info. A click picks one alone (a grid beside a detail
     panel picks one: patterns.md), shift-click the range in its place, ctrl-click or a tile's tick
     adds or drops one; its `KeyHints` under the grid say so (*click: show it alone · ctrl-click: add
-    or drop it · shift-click: a range*; dialog consistency canvas 2026-11-18, 10B). One picked shows in the `GalleryPanel` (280px) beside the grid: the picture large, its
+    or drop it · shift-click: a range · double-click: open it big*; dialog consistency canvas 2026-11-18, 10B). A double-click
+    or a tile's enlarge button opens the assets' viewer (`GalleryViewer`, `gallery_viewer.tsx`, a
+    `Lightbox` with the assets' sections; TODO canvas 2026-11-18-b, G2) on the pictures the filter
+    shows, *gallery of Fox Girl · 2 of 5*: a library picture's star and tags, history, made from,
+    open in another program and tag suggestions, *open in assets* in its ⋯ menu, and remove (Delete)
+    takes it out of the gallery, asked first. Keep, make from it, the quick turn and more like this
+    stay the assets' own. One picked shows in the `GalleryPanel` (280px) beside the grid: the picture large, its
     facts (size, kind, where it came from), its caption (written when the field is left or on
     Enter), *this picture is* reference / promotional / concept (`Segmented`), the hint *promotional
     and concept pictures are never sent to a render*, *use as portrait* (tonal; written at once),

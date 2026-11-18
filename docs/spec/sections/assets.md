@@ -117,7 +117,10 @@ step and the library place of before are this one place.
   grid of a thousand holds only the pictures near the view and the scroll height never moves. A
   clip plays over its still while pointed at or focused (`useClipHover`), and so does an
   animation (kind `animation`: its thumbnail is the first frame, the file itself is drawn over
-  it, `img.clip-hover-anim`, without the clip's line or readout).
+  it, `img.clip-hover-anim`, without the clip's line or readout). Its frames are see-through, so
+  once the file has loaded the still under it is hidden (`.is-ready`), or the first frame would
+  trail through every other like an onion skin; the file is asked for as the pointer arrives,
+  not after the 120 ms wait.
   While the tile is pointed at or focused its picture's lower right corner holds *open in* for
   the image programs and the enlarge button (not at S, where the tile is its picture alone). The
   ⋯ menu: edit (pictures), change view (a picture), make moves (a picture), add to the

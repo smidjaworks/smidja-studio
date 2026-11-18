@@ -152,7 +152,7 @@ export function Settings({ settings, section = null, onChanged, onSection, onClo
   useKeepOnLeave(state.formState);
   return (
     <>
-      <Dialog size="large" label={t("settings")} className="settings" onClose={onClose}>
+      <Dialog size="page" label={t("settings")} className="settings" onClose={onClose}>
         <SettingsKeys state={state} onPalette={onPalette} />
         <DialogHeader title={t("settings")} step={t("the same for every game")} onClose={onClose} />
         <div class="settings-main">

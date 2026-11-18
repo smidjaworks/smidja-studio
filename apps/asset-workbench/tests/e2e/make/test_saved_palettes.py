@@ -91,7 +91,7 @@ def test_with_no_palette_saved_the_colour_box_shows_no_such_section(workbench, p
 
 def test_settings_lists_the_palettes_and_imports_renames_and_removes_one(workbench, page):
     page.goto(f"{workbench.base}/#/settings/palettes")
-    dialog = page.locator(".dialog.settings.large")
+    dialog = page.locator(".dialog.settings.page")
     expect(dialog.get_by_text("no saved palettes yet")).to_be_visible()
 
     extracted = {"name": "fox-girl", "colors": [{"hex": c["hex"]} for c in FOX]}

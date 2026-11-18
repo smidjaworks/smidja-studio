@@ -8,6 +8,15 @@ first, so a later change can see what it is overturning.
 Scope: these decisions were made in asset-workbench. Where sprite-workbench is
 affected it is said so.
 
+## 2026-11-18 · The rail's runs are cards
+
+The rail set its runs (make, kept, plan) apart by a hairline and 8px above each heading but the
+first, and they still read as one column (TODO 2026-11-18: hard to find one's way). Of the TODO
+canvas 2026-11-18-b's rail rows (a bigger gap, tinted runs, gaps alone, cards) R5 was picked: each
+run is a `.place-run` box. It is a structural panel, not a card in the README's sense: a hairline
+on `--bg-panel` at 8px corners, no shadow, so the rule stands. The foot (the game, the guide) is
+not a run and stays loose. The last flow place lost its ▾, which pointed into the next run.
+
 ## 2026-11-18 · The open dialog has one yes
 
 The open dialog had two yeses, *open game* and *open on frames or video*, whose filled and tonal

@@ -34,9 +34,12 @@ def _library(workbench, tmp_path, count: int = COUNT) -> None:
 
 
 def _animation(workbench, tmp_path) -> None:
-    frames = [Image.new("RGB", (16, 16), colour) for colour in ("red", "green", "blue")]
+    # See-through frames, as a sheet's are: the still under the playing file must not show.
+    frames = [Image.new("RGBA", (16, 16), (0, 0, 0, 0)) for _ in range(3)]
+    for index, frame in enumerate(frames):
+        frame.paste((255, 0, 0, 255), (index * 5, 4, index * 5 + 5, 12))
     gif = tmp_path / "walk.gif"
-    frames[0].save(gif, save_all=True, append_images=frames[1:], duration=120, loop=0)
+    frames[0].save(gif, save_all=True, append_images=frames[1:], duration=120, loop=0, disposal=2)
     GalleryService(for_project(workbench.project)).append(
         [
             {
@@ -113,6 +116,10 @@ def test_an_animation_plays_while_pointed_at(workbench, page, tmp_path):
     expect(playing).to_have_count(1)
     expect(playing).to_have_attribute("src", re.compile(r"/library/image/anim01$"))
     expect(tile.locator(".clip-hover-bar")).to_have_count(0)
+    # Once the file has loaded, its first frame (the still) is hidden, or it would trail through.
+    expect(playing).to_have_class(re.compile(r"\bis-ready\b"))
+    expect(still).to_have_css("visibility", "hidden")
 
     page.mouse.move(0, 0)
     expect(tile.locator(".clip-hover-anim")).to_have_count(0)
+    expect(still).to_have_css("visibility", "visible")

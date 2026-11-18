@@ -20,7 +20,7 @@ def test_the_log_button_is_hidden_until_settings_turn_it_on(workbench, page):
     expect(page.locator(".title-bar .activity-btn").first).to_be_visible()
     expect(log_button(page)).to_have_count(0)
     page.get_by_title("settings", exact=True).click()
-    dialog = page.locator(".dialog.settings.large")
+    dialog = page.locator(".dialog.settings.page")
     dialog.get_by_role("tab", name="log").click()
     dialog.locator(
         "label.switch",

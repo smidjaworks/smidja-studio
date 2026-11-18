@@ -20,7 +20,9 @@ import { t } from "../lib/i18n.js";
 // size         "small" 480 wide, as tall as it needs (a question, a short form); "medium" 880 and
 //              "large" 1120 wide, each one height whatever its tab or step shows, the body scrolling
 //              inside (canvas 2026-10-23, 5A). The height follows the window up to a ceiling: 86% of
-//              it, at most 820 (medium) or 1000 (large)
+//              it, at most 820 (medium) or 1000 (large); "page" a dialog that is a set of pages of
+//              its own (settings), nearly the window: 96% of its width, at most 1440, and 92% of
+//              its height (TODO 2026-11-18: settings had grown small as a large dialog)
 // wide         a medium or large dialog whose body is a grid of pictures or clips: its width follows
 //              the window too, 94% of it, at most 1600
 // className    extra classes on the box; scrimClass on the scrim
@@ -30,7 +32,7 @@ import { t } from "../lib/i18n.js";
 type DialogProps = {
   label: string;
   onClose: () => void;
-  size?: "" | "small" | "medium" | "large";
+  size?: "" | "small" | "medium" | "large" | "page";
   wide?: boolean;
   className?: string;
   scrimClass?: string;

@@ -194,7 +194,9 @@ one layer, the innermost.
   chip (a collection, a saved search) asks the same. On a thing it is the last, red line of its ⋯ `ItemMenu`; `OpenIn` only opens.
   A selection bar ends with a red "remove N…". A drawer or viewer has red-text "remove…" at the
   start of its foot. It is never a trash icon on a tile and never in another menu.
-- **A dialog's size** is one of `Dialog`'s three (5A): `small`, `medium`, `large`. Medium and large
+- **A dialog's size** is one of `Dialog`'s four (5A): `small`, `medium`, `large`, and `page` for a
+  dialog that is a set of pages of its own (settings only: 96% of the window's width, at most
+  1440px, and 92% of its height). Medium and large
   keep one height on every tab and step, which follows the window up to a ceiling (820 and 1000px,
   86% of the window); one whose body is a grid of pictures or clips is also `wide`. No dialog sets
   its own width or height (`tests/ui/test_design_system.py` lists the few that do).

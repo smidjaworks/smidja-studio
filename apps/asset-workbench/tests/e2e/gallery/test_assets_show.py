@@ -95,7 +95,7 @@ def test_settings_gallery_is_a_grid_of_parts_by_place(workbench, page):
     menu = _show(page)
     menu.get_by_role("menuitem", name=re.compile("settings › tiles and viewer")).click()
 
-    dialog = page.locator(".dialog.settings.large")
+    dialog = page.locator(".dialog.settings.page")
     grid = dialog.get_by_role("table", name="on tiles")
     expect(grid.get_by_role("columnheader", name="assets")).to_be_visible()
     expect(grid.get_by_role("columnheader", name="pickers")).to_be_visible()

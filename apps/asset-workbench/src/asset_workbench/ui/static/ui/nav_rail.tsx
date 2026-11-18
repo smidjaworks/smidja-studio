@@ -90,15 +90,30 @@ type NavRailProps = {
   label?: string;
 };
 
+// The shown items as runs: a run starts at a heading, and the foot (the game, the guide) is a run
+// of its own, drawn loose at the rail's foot.
+function runsOf(shown: ReadonlyArray<NavItem>): NavItem[][] {
+  const runs: NavItem[][] = [];
+  shown.forEach((item, at) => {
+    const before = shown[at - 1];
+    const starts = at === 0 || !!item.heading || (item.group === "foot") !== (before?.group === "foot");
+    if (starts) runs.push([item]);
+    else runs[runs.length - 1].push(item);
+  });
+  return runs;
+}
+
 export function NavRail({ items, current, onPick, badges = {}, hidden = [], label = t("places") }: NavRailProps): JSX.Element {
   const shown = shownItems(items, hidden);
+  const place = (item: NavItem) => <Place key={item.id} item={item} isLast={!!item.group && shown[shown.indexOf(item) + 1]?.group !== item.group}
+    isCurrent={current === item.id} badge={badges[item.id]} onPick={onPick} />;
   return (
     <nav class="places" aria-label={label}>
-      {shown.map((item, at) => [
-        item.heading && <div class="place-head" key={"head-" + item.id}><span>{tw(item.heading)}</span></div>,
-        <Place key={item.id} item={item} isLast={!!item.group && shown[at + 1]?.group !== item.group}
-          isCurrent={current === item.id} badge={badges[item.id]} onPick={onPick} />,
-      ])}
+      {runsOf(shown).map((run) => (run[0].group === "foot" ? run.map(place)
+        : <div class="place-run" key={"run-" + run[0].id} role="group" aria-label={run[0].heading ? tw(run[0].heading) : undefined}>
+          {run[0].heading && <div class="place-head" aria-hidden="true"><span>{tw(run[0].heading)}</span></div>}
+          {run.map(place)}
+        </div>))}
     </nav>
   );
 }
