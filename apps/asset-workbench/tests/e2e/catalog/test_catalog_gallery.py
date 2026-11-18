@@ -131,6 +131,26 @@ def test_the_gallery_is_the_apps_grid_of_pictures_with_its_tile_size_and_ticks(w
     expect(tiles.nth(1)).not_to_have_class(re.compile("picked"))
 
 
+def test_the_gallery_says_what_a_click_does_and_docks_its_bar_on_the_hints(workbench, page):
+    # A grid beside a detail panel picks one (dialog consistency canvas 2026-11-18, 10B).
+    gallery_of_three(workbench)
+    open_gallery(workbench, page)
+    hints = page.locator(".cat-gallery-keys")
+    expect(hints.locator(":scope > span")).to_have_text(
+        ["click show it alone", "ctrl-click add or drop it", "shift-click a range"]
+    )
+    tiles = page.locator(".cat-gallery-grid .gallery-tile")
+    tiles.nth(0).click()
+    tiles.nth(2).click(modifiers=["Shift"])
+    expect(
+        hints.locator(".bulk-dock").get_by_role("group", name="picked pictures")
+    ).to_contain_text("3 selected")
+    # A plain click shows the one alone again.
+    tiles.nth(1).click()
+    expect(page.get_by_role("group", name="picked pictures")).to_have_count(0)
+    expect(page.get_by_role("complementary", name="the picked picture")).to_be_visible()
+
+
 def test_references_and_items_start_folded_and_one_opened_stays_open(workbench, page):
     gallery_of_three(workbench)
     open_characters(workbench, page)

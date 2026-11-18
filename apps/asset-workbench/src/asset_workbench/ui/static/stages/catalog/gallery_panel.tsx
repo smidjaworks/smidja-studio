@@ -80,15 +80,13 @@ export function GalleryBulk({ character, writes, onTakeOut, onClear, links }: Ga
   const roles = new Set(links.map(roleOf));
   const ids = links.map((link) => link.id);
   return (
-    <div class="cat-gallery-dock">
-      <SelectionBar count={links.length} label={t("picked pictures")} onClear={onClear}>
+    <SelectionBar count={links.length} label={t("picked pictures")} onClear={onClear}>
         <span class="hint">{t("they are")}</span>
         <Segmented label={t("they are")} value={roles.size === 1 ? [...roles][0] : null} options={roleOptions()}
           onChange={(role: RefRole) => writes.setRole(ids, role)} />
         <a class="btn text small" href={assetsHref(character, links)}>{t("open in assets →")}</a>
         <span class="bulk-rule" aria-hidden="true"></span>
         <button type="button" class="btn text danger small" onClick={() => onTakeOut(new Set(ids))}>{t("take out…")}</button>
-      </SelectionBar>
-    </div>
+    </SelectionBar>
   );
 }
