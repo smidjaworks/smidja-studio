@@ -15,6 +15,7 @@ import { MakeDialog } from "../../shared/make_dialog.js";
 import { ownName, pictureUrl } from "./model.js";
 import type { BoardDoc, MadeLink, PictureItem } from "./model.js";
 import { nameOf } from "./kinds.js";
+import { useCast } from "./character.js";
 import { MAX_PALETTE, partsOf } from "./making.js";
 import type { Scope } from "./making.js";
 import { t } from "../../lib/i18n.js";
@@ -64,7 +65,7 @@ type CatalogDialogProps = { doc: BoardDoc; scope: Scope; boardId: string; onMade
 // an asset or a background (one, its source), through the catalog's own dialog; the notes start its
 // look, the group's name its name. A character remembers the board and the things it was made of.
 export function CatalogDialog({ doc, scope, boardId, onMade, onClose }: CatalogDialogProps): JSX.Element {
-  const parts = partsOf(doc, scope);
+  const parts = partsOf(doc, scope, useCast());
   const pictures = parts.pictures.map((p) => ({ id: p.id, kind: p.source.kind, ref: p.source.ref, name: p.name, src: pictureUrl(p, 320) }));
   return <MakeDialog pictures={pictures}
     name={(scope.group && ownName(scope.group)) || (pictures.length === 1 ? pictures[0].name || "" : "")}

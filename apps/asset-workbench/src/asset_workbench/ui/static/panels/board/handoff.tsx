@@ -16,6 +16,7 @@ import type { BoardDoc, Point } from "./model.js";
 import { isContainer } from "./kinds.js";
 import { makeItems } from "./board_menus.js";
 import { readsSummary, scopeOf } from "./making.js";
+import type { CastRead } from "./cast.js";
 import { waitingOf } from "./board_model.js";
 import type { PartProps } from "./board_parts.js";
 
@@ -26,11 +27,11 @@ export type Handoff =
   | { makes: null; title: string; line: string };
 
 // A make of these things, when anything can be made of them.
-function makeOf(doc: BoardDoc, ids: ReadonlySet<string>, title: string): Handoff | null {
+function makeOf(doc: BoardDoc, ids: ReadonlySet<string>, title: string, cast: CastRead | null): Handoff | null {
   const scope = scopeOf(doc.items, ids);
-  const makes = makeItems(scope).filter((entry) => entry !== "divider");
+  const makes = makeItems(scope, cast).filter((entry) => entry !== "divider");
   if (!makes.length) return null;
-  const reads = readsSummary(scope.things);
+  const reads = readsSummary(scope.things, cast);
   return { makes, ids, title, line: reads ? t("reads {what}", { what: reads }) : "" };
 }
 
@@ -43,17 +44,18 @@ function waiting(doc: BoardDoc): Handoff | null {
 }
 
 // The button for a board and its selection, or null for none. The whole board is its things in
-// no group and its groups (a group stands for what it holds, as a selected one does).
-export function handoffOf(doc: BoardDoc, selection: ReadonlySet<string>): Handoff | null {
+// no group and its groups (a group stands for what it holds, as a selected one does); a
+// character's card as the board's catalog `cast` has it.
+export function handoffOf(doc: BoardDoc, selection: ReadonlySet<string>, cast: CastRead | null): Handoff | null {
   const picked = doc.items.filter((it) => selection.has(it.id)).map((it) => it.id);
-  if (picked.length) return makeOf(doc, new Set(picked), t("make from the selection… →")) ?? waiting(doc);
+  if (picked.length) return makeOf(doc, new Set(picked), t("make from the selection… →"), cast) ?? waiting(doc);
   const all = doc.items.filter((it) => !it.group).map((it) => it.id);
-  return waiting(doc) ?? makeOf(doc, new Set(all), t("make from the board… →"));
+  return waiting(doc) ?? makeOf(doc, new Set(all), t("make from the board… →"), cast);
 }
 
 export function BoardHandoff({ board, actions, doc }: PartProps): JSX.Element | null {
   const [menuAt, setMenuAt] = useState<Point | null>(null);
-  const handoff = handoffOf(doc, board.sel.selection);
+  const handoff = handoffOf(doc, board.sel.selection, board.cast);
   const onGenerate = board.props.onGenerate;
   if (!handoff || (!handoff.makes && !onGenerate)) return null;
   const press = (e: MouseEvent) => {

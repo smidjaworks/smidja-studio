@@ -140,10 +140,10 @@ export function BoardDialogs({ board, actions, doc }: PartProps): JSX.Element {
   const Picker = picking && ADDS.find((add) => add.id === picking.id)?.Dialog;
   return (
     <>
-      {menu && <ContextMenu at={menu.at} label={t("the board")} items={menuItems(menu, doc, sel.selection)} onPick={actions.pickMenu} onClose={() => setMenu(null)} />}
+      {menu && <ContextMenu at={menu.at} label={t("the board")} items={menuItems(menu, doc, sel.selection, board.cast)} onPick={actions.pickMenu} onClose={() => setMenu(null)} />}
       {opened?.what === "catalog" && <CatalogDialog doc={doc} scope={opened.scope} boardId={props.boardId}
         onMade={making.made(opened.scope)} onClose={() => making.setMaking(null)} />}
-      {opened?.what === "saved-palette" && <SavePaletteDialog colours={namedColoursOf(opened.scope)} madeFrom="board swatches"
+      {opened?.what === "saved-palette" && <SavePaletteDialog colours={namedColoursOf(opened.scope, board.cast)} madeFrom="board swatches"
         value={scopeName(opened.scope)} onClose={() => making.setMaking(null)} />}
       {others.tabMenu && <ContextMenu at={others.tabMenu.at} label={t("the board {name}", { name: others.boardRow(others.tabMenu.id)?.name || "" })}
         items={tabItems(others.tabMenu.id, props.list.boards.length >= 2)} onPick={others.pickBoard} onClose={() => others.setTabMenu(null)} />}
