@@ -207,6 +207,8 @@ export default {
   "pick this one": "vybrat tenhle",
   "play the clip": "přehrát klip",
   "stop the clip": "zastavit klip",
+  "play the animation": "přehrát animaci",
+  "stop the animation": "zastavit animaci",
   "how far the clip is": "jak daleko klip je",
   "{at} / {length} s": "{at} / {length} s",
   "{n} s": "{n} s",

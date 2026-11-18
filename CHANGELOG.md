@@ -33,6 +33,12 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 - **The empty jobs bar and history line up (2026-11-18).** Their *nothing is running* / *nothing
   yet* is the section's empty state as patterns.md draws it: at the top where the list would
   start, the icon beside the title, not centred against the whole block halfway down the rail.
+- **The review's arrows step one each way (2026-11-18).** → skipped on to the next one with nothing
+  said, so after ← had gone back over what was skipped, → jumped past all of it, to the last one or
+  to the end where no picture is shown, and ← then started from there. → and ← now step one
+  picture each; skip marks only one with nothing said, so a keep or a drop gone back to stays;
+  `k` and `d` still go on to the next one not yet decided
+  ([assets](docs/spec/sections/assets.md)).
 - **One code for one refusal (2026-11-17, review batch 3).** "No frame set is open" is
   `frameset.none_open` (409) from every route: likeness, mirror, duplicate, derive and recolour
   no longer answer `frameset.open_first`, `none_to_mirror`, `none_to_copy` (400) or
@@ -316,6 +322,14 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   a set's footprint carries `hand_work`.
 
 ### Added
+
+- **A long assets grid draws only the pictures near the view; animations play on hover
+  (2026-11-18).** A card far off screen keeps its square without its picture (`useNearView`, one
+  IntersectionObserver per scrolling container, in `lib/hooks.ts`), so a thousand tiles scrolled
+  through hold only a few screens of pictures; thumbnails decode off the main thread. An
+  animation's tile shows its first frame and plays the file over it while pointed at or
+  focused, as a clip's does (`useClipHover(src, label, "animation")`)
+  ([assets](docs/spec/sections/assets.md)).
 
 - **A character's family in the catalog page (2026-11-17, variations canvas S1, S2, C1-C3).** The
   character's head is two lines: its portrait, name (a variation's under its base's), facts,
