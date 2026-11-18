@@ -11,6 +11,8 @@ dump restored) hands them to it in the same write. Everything else is here:
   ``tags_of`` reads them. An owner is an ``Owner``: an asset or a render's row (``library``), a
   saved prompt, a catalog character, background or asset.
 - ``renders`` finds (or makes) each held render's assets row, where its tags live.
+- ``inherit`` gives a picture made from another (an edit, a variant, a rotation, moves) what its
+  source carries by hand or by a rule, then the app's words for what was done to it.
 - a *by look* group's tags (``looks``, ``set_look``, ``forget_looks``): its own tag, the ones it
   keeps and the ones struck, kept as rows, so renaming a tag needs no ``looks.json`` written.
 - the vocabulary the game place's tags tab lists and changes: ``vocabulary``, ``new``,
@@ -26,6 +28,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
+from itertools import groupby
 from pathlib import Path
 from typing import TypedDict
 
@@ -155,6 +158,11 @@ def vocabulary(session: Session | None, folder: Path) -> Vocabulary:
     return TagService(session).vocabulary(folder)
 
 
+def _came(link: tuple[str, Source]) -> Source:
+    """Where a carried tag came from."""
+    return link[1]
+
+
 class TagService:
     """Tags over one ``Session``; the caller owns the transaction."""
 
@@ -249,6 +257,47 @@ class TagService:
         )
         have = self._repo.tags_of("library", list(rows.values()))
         return {render_id: have[row_id] for render_id, row_id in rows.items() if row_id in have}
+
+    def row_of(self, render_id: str, folder: Path) -> Owner | None:
+        """The assets row of the render ``render_id`` of the game in ``folder``; None when it has
+        none (a render no longer held, never filed)."""
+        rows = LibraryRepository(self._session).rows_of_renders(
+            [render_id], str(Path(folder).resolve())
+        )
+        return Owner("library", rows[render_id]) if render_id in rows else None
+
+    # ---- a picture made from another ----------------------------------------------------
+
+    def inherit(self, owner: Owner, source: Owner | None, words: Iterable[str]) -> TagWrite:
+        """``owner``, a picture made from ``source`` (an edit, a variant, a rotation, moves),
+        carries what ``source`` carries by hand or by a rule, each as it came there, and then
+        ``words``, the app's for what was done to it. The source's own app words (``edited``, a
+        look's) stay behind. Never refused: what does not fit is cut (the app's words before
+        anything typed), and a word too long to be a tag (a long character name) is left off
+        rather than cut short; both are reported in ``cut``."""
+        carried: list[tuple[str, Source]] = [] if source is None else self._repo.sourced(source)
+        added: list[str] = []
+        cut: list[str] = []
+        for came, run in groupby((c for c in carried if c[1] != "app"), key=_came):
+            write = self._repo.add_tags(owner, [name for name, _ in run], came, strict=False)
+            added, cut = [*added, *write.added], [*cut, *write.cut]
+        fitting, too_long = self._short(words)
+        write = self._repo.add_tags(owner, fitting, "app", strict=False)
+        now = self._repo.tags_of(owner.kind, [owner.id]).get(owner.id, [])
+        return TagWrite(tags=now, added=[*added, *write.added], cut=[*cut, *write.cut, *too_long])
+
+    def _short(self, words: Iterable[str]) -> tuple[list[str], list[str]]:
+        """``(the words that are tags, the ones too long to be one)``, as given."""
+        short: list[str] = []
+        long: list[str] = []
+        for word in words:
+            try:
+                self._repo.clean([word])
+            except Invalid:
+                long.append(word)
+            else:
+                short.append(word)
+        return short, long
 
     # ---- a look group's tags ------------------------------------------------------------
 

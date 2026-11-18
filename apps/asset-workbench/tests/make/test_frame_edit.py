@@ -5,6 +5,7 @@ seeds, and what comes back is held under no prompt, as edited from the set."""
 import json
 from pathlib import Path
 
+import pytest
 from conftest import capture_comfy, get_json, post_json, render
 from PIL import Image
 
@@ -284,6 +285,157 @@ def test_renders_edited_from_the_gallery_are_called_after_each_one(workbench, tm
     assert [m["label"] for m in made] == [f"{named[m['edit']['image']]} · edited" for m in made]
     assert {m["edit"]["image"] for m in made} == {first["id"], second["id"]}
     assert all(m["tags"] == ["edited"] for m in made)
+
+
+# ---- an edit's result carries its picture's tags, then the edit's own words -----------------
+
+
+def _images(workbench) -> dict:
+    return {i["id"]: i for i in get_json(workbench.base, "/generate/images.json")["images"]}
+
+
+def _tag(workbench, render_id, tags):
+    status, data = post_json(
+        workbench.base, "/generate/mark", {"ids": [render_id], "add_tags": tags}
+    )
+    assert status == 200, data
+
+
+def _made(workbench, done) -> list[dict]:
+    assert done["state"] == "done", done
+    images = _images(workbench)
+    return [images[i] for i in done["result"]["run_image_ids"]]
+
+
+@pytest.mark.parametrize(
+    "words",
+    [
+        ["edited"],  # edit with a pipeline… (a variant sends `variant`, a variation `variation`)
+        ["rotate", "left", "Snow Fox Noble"],  # rotate…: the side, the character's name
+        ["moves", "walk", "Snow Fox Noble"],  # make moves: the move, the character's name
+    ],
+)
+def test_an_edit_keeps_the_tags_of_its_picture_and_adds_its_own_words(workbench, tmp_path, words):
+    # The page sends only the edit's words; the server puts the picture's own tags first.
+    view = render(workbench)[0]["id"]
+    _tag(workbench, view, ["snow fox noble", "winter"])
+    ref = _img2img(workbench, tmp_path)
+
+    (made,) = _made(
+        workbench, _edit(workbench, workflow=ref, images=[view], instruction="x", tags=words)
+    )
+
+    assert made["tags"] == [
+        "snow fox noble",
+        "winter",
+        *[w.lower() for w in words if w.lower() != "snow fox noble"],
+    ]
+    assert _images(workbench)[view]["tags"] == ["snow fox noble", "winter"]
+
+
+def test_an_edit_of_an_edit_keeps_what_was_typed_and_not_the_first_edits_words(workbench, tmp_path):
+    view = render(workbench)[0]["id"]
+    _tag(workbench, view, ["fox"])
+    ref = _img2img(workbench, tmp_path)
+    (rotated,) = _made(
+        workbench,
+        _edit(workbench, workflow=ref, images=[view], instruction="x", tags=["rotate", "left"]),
+    )
+
+    (again,) = _made(
+        workbench,
+        _edit(workbench, workflow=ref, images=[rotated["id"]], instruction="y", tags=["edited"]),
+    )
+
+    assert rotated["tags"] == ["fox", "rotate", "left"]
+    assert again["tags"] == ["fox", "edited"]
+
+
+def test_an_edit_of_a_kept_library_picture_carries_its_tags(workbench, tmp_path):
+    from gallery.test_picture_turn import kept_picture
+
+    entry = kept_picture(workbench)  # imported into the assets tagged `fox`
+    status, kept = post_json(workbench.base, "/generate/sources/keep", {"library_id": entry["id"]})
+    assert status == 200, kept
+    ref = _img2img(workbench, tmp_path)
+
+    (made,) = _made(
+        workbench,
+        _edit(workbench, workflow=ref, images=[kept["id"]], instruction="x", tags=["variation"]),
+    )
+
+    assert made["tags"] == ["fox", "variation"]
+
+
+def test_an_edit_of_a_frame_carries_the_tags_of_the_render_it_came_from(workbench, tmp_path):
+    first, second = (image["id"] for image in render(workbench)[:2])
+    _tag(workbench, first, ["deer"])
+    status, built = post_json(
+        workbench.base, "/build/frames/build", {"render_ids": [first, second], "name": "deer-walk"}
+    )
+    assert status == 200, built
+    ref = _img2img(workbench, tmp_path)
+
+    (made,) = _made(
+        workbench, _edit(workbench, workflow=ref, set="deer-walk", frames=[0], instruction="x")
+    )
+
+    assert made["tags"] == ["deer"]
+
+
+def test_a_full_picture_keeps_every_typed_tag_and_the_edit_words_are_left_off(workbench, tmp_path):
+    view = render(workbench)[0]["id"]
+    typed = [f"t{n}" for n in range(12)]
+    _tag(workbench, view, typed)
+    ref = _img2img(workbench, tmp_path)
+
+    (made,) = _made(
+        workbench,
+        _edit(workbench, workflow=ref, images=[view], instruction="x", tags=["rotate", "left"]),
+    )
+
+    assert made["tags"] == typed
+
+
+def test_a_character_name_too_long_to_be_a_tag_is_left_off_and_the_edit_still_runs(
+    workbench, tmp_path
+):
+    view = render(workbench)[0]["id"]
+    ref = _img2img(workbench, tmp_path)
+    long_name = "Princess Aurelia of the Northern Snows"
+
+    (made,) = _made(
+        workbench,
+        _edit(workbench, workflow=ref, images=[view], instruction="x", tags=["rotate", long_name]),
+    )
+
+    assert made["tags"] == ["rotate"]
+
+
+def test_an_edit_sends_its_own_words_up_to_the_one_cap_of_12(workbench, tmp_path):
+    view = render(workbench)[0]["id"]
+    ref = _img2img(workbench, tmp_path)
+    words = [f"w{n}" for n in range(12)]
+
+    (made,) = _made(
+        workbench, _edit(workbench, workflow=ref, images=[view], instruction="x", tags=words)
+    )
+    status, data = post_json(
+        workbench.base,
+        "/renders",
+        {
+            "kind": "edit",
+            "body": {
+                "workflow": ref,
+                "images": [view],
+                "instruction": "x",
+                "tags": [*words, "w12"],
+            },
+        },
+    )
+
+    assert made["tags"] == words
+    assert status == 400 and data["code"] == "render.field_invalid", data
 
 
 def test_a_picture_can_be_rotated_from_its_own_seed_above_2_31(workbench, tmp_path):

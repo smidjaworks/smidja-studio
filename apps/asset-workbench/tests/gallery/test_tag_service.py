@@ -62,6 +62,86 @@ def test_a_full_owner_refuses_a_typed_tag_and_changes_nothing(tmp_path):
         assert tags.tag([owner], add=["one more"], remove=["t0"])[owner].added == ["one more"]
 
 
+def _two_rows(tags: TagService) -> tuple[Owner, Owner]:
+    LibraryRepository(tags._session).add(
+        [{"id": i, "file": f"/{i}.png", "kind": "still"} for i in ("src", "made")]
+    )
+    return Owner("library", "src"), Owner("library", "made")
+
+
+def _sources(session, entry: str) -> list[tuple]:
+    return _rows(
+        session,
+        "SELECT t.name, l.source FROM library_tags l JOIN tags t ON t.id = l.tag_id "
+        f"WHERE l.entry_id = '{entry}' ORDER BY l.ordinal",
+    )
+
+
+def test_a_picture_made_from_another_carries_its_typed_and_rule_tags_then_its_own_words(tmp_path):
+    with tag_service.writing(tmp_path) as tags:
+        source, made = _two_rows(tags)
+        tags.tag([source], set=["snow fox noble", "winter"])
+        tags.tag([source], add=["frost"], source="rule")
+        tags.tag([source], add=["edited", "look-a"], source="app")
+
+        written = tags.inherit(made, source, ["rotate", "Left", "foxgirl"])
+
+        # The source's app words (an edit's, a look's) stay behind; what was typed or put by a
+        # rule keeps where it came from, and the edit's words are the app's, cleaned.
+        assert written.tags == ["snow fox noble", "winter", "frost", "rotate", "left", "foxgirl"]
+        assert written.cut == []
+        assert _sources(tags._session, "made") == [
+            ("snow fox noble", "hand"),
+            ("winter", "hand"),
+            ("frost", "rule"),
+            ("rotate", "app"),
+            ("left", "app"),
+            ("foxgirl", "app"),
+        ]
+
+
+def test_an_edit_word_is_read_through_the_games_old_spellings(tmp_path):
+    with tag_service.writing(tmp_path) as tags:
+        source, made = _two_rows(tags)
+        tags.tag([source], set=["fox-girl"])
+        tags.rename(tmp_path, "fox-girl", "fox girl")
+
+        assert tags.inherit(made, source, ["Fox-Girl", "moves"]).tags == ["fox girl", "moves"]
+
+
+def test_a_full_source_keeps_its_typed_tags_and_the_edit_words_that_do_not_fit_are_reported(
+    tmp_path,
+):
+    with tag_service.writing(tmp_path) as tags:
+        source, made = _two_rows(tags)
+        typed = [f"t{n}" for n in range(12)]
+        tags.tag([source], set=typed)
+
+        written = tags.inherit(made, source, ["edited", "variant"])
+
+        assert written.tags == typed
+        assert written.cut == ["edited", "variant"]
+
+
+def test_a_word_too_long_to_be_a_tag_is_left_off_not_cut_short(tmp_path):
+    with tag_service.writing(tmp_path) as tags:
+        source, made = _two_rows(tags)
+        long_name = "princess aurelia of the northern snows"
+
+        written = tags.inherit(made, source, ["rotate", long_name])
+
+        assert written.tags == ["rotate"]
+        assert written.cut == [long_name]
+
+
+def test_a_picture_made_from_nothing_known_carries_only_its_own_words(tmp_path):
+    with tag_service.writing(tmp_path) as tags:
+        _, made = _two_rows(tags)
+
+        assert tags.inherit(made, None, ["edited"]).tags == ["edited"]
+        assert tags.inherit(made, Owner("library", "gone"), ["edited"]).tags == ["edited"]
+
+
 def _looks_file(folder) -> dict:
     return json.loads((folder / ".asset-workbench" / "looks.json").read_text(encoding="utf-8"))
 
