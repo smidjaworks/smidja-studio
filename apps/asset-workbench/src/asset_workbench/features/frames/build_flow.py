@@ -71,8 +71,9 @@ class _Overwriting:
     def __init__(self, flow: BuildFlow) -> None:
         self._flow = flow
 
+    # A pick makes the set's next version, which is never refused.
     def pick(self, workbench: Workbench, indices: list[int]) -> dict:
-        return self._flow.pick(workbench, indices, overwrite=True)
+        return self._flow.pick(workbench, indices)
 
     def edit(
         self,
@@ -121,10 +122,6 @@ class BuildFlow(SaveFlow):
 
     def overwriting(self) -> _Overwriting:
         return _Overwriting(self)
-
-    def pick(self, workbench: Workbench, indices: list[int], *, overwrite: bool = False) -> dict:
-        with _say_overwrite():
-            return super().pick(workbench, indices, overwrite=overwrite)
 
     def edit(
         self,

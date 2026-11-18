@@ -199,8 +199,10 @@ for router in STAGE_ROUTERS:
 a library of its own subclasses `SaveFlow` and overrides `_record`, which is
 handed each finished sheet or preview file and where its library copy landed,
 and `_record_animation`, told each animation stored (and the name it had).
-Every save takes `overwrite=True` to replace earlier output for that one call;
-without it a save over earlier output is refused with a `FileExistsError`.
+The saves that write a file of their own (edit, pack, an animation's preview file) take
+`overwrite=True` to replace earlier output for that one call; without it a save over earlier
+output is refused with a `FileExistsError`. A pick is the set's next version and an animation
+is kept in the sheet's atlas, so neither is ever refused for what it replaces.
 
 The pages live in asset-workbench (`ui/static/stages/build/`); they import that app's
 controls and preferences store directly. A page remembers its choices under `pick.knobs`

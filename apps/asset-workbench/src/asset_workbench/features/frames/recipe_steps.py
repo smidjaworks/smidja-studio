@@ -110,7 +110,7 @@ def pick(ctx: StepContext, args: dict) -> dict:
     suggested = [f["index"] for f in frames if f["suggested"]] or [f["index"] for f in frames]
     indices = _spaced(suggested, keep)
     ctx.check()
-    saved = ctx.app.build_flow.pick(bench, indices, overwrite=True)
+    saved = ctx.app.build_flow.pick(bench, indices)
     return {"set": name, "indices": indices, "frames": saved["written"]}
 
 

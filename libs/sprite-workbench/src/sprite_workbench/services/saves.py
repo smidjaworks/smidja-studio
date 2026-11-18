@@ -35,8 +35,13 @@ _UNSAFE_IN_NAMES = re.compile(r'[<>:"/\\|?*]')
 class SaveFlow:
     """The steps after a stage's `save`, one method per stage.
 
-    Every method takes `overwrite`, off by default: a host that has decided a
-    save may replace earlier output says so for that one call. The rest is
+    Only the saves that write a file of their own can be refused for what they would
+    replace (`Exists`, 409): `edit` (cutouts already there), `pack` (the sheet) and
+    `export_animation` (the preview file). They take `overwrite`, off by default: a host
+    that has decided a save may replace earlier output says so for that one call. `pick`
+    makes the set's next version and `animate`, `remove_animation` and
+    `order_animations` edit the sheet's atlas, so they are never refused for it and take
+    none. The rest is
     the host's to say, each part optional: `library_root` where finished
     sheets and animations are copied (None for nowhere), `label` the name a
     copy is filed under (the frame folder's by default), and `events` the log
@@ -54,7 +59,7 @@ class SaveFlow:
         self._label = label or (lambda workbench: workbench.name)
         self._events = events
 
-    def pick(self, workbench: Workbench, indices: list[int], *, overwrite: bool = False) -> dict:
+    def pick(self, workbench: Workbench, indices: list[int]) -> dict:
         manifest = workbench.pick.save(indices, force=True)
         # The picks are the set's next version: everything downstream reads them.
         version = workbench.note_saved_picks(manifest["frames_picked"])
