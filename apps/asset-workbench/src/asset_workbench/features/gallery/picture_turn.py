@@ -24,7 +24,7 @@ from PIL import Image
 
 from sprite_workbench.web.errors import Invalid, Missing
 
-from ...marks import clean_tags
+from ...services import tag_service
 from ...services.gallery_service import GalleryService
 from ...services.library_keeper import library_node
 from ...services.saves import Made, SaveFlow
@@ -175,7 +175,7 @@ def keep_picture(
         "op": "edit",
         "detail": detail,
     }
-    tags = clean_tags([*(entry.get("tags") or []), TAG], strict=False)
+    tags = tag_service.carried(entry.get("tags") or [], TAG)
     label = f"{label_of(entry)} · {TAG}"[:MAX_LABEL]
     new = flow.made_picture(studio, data, label=label, tags=tags, made=made)
     return {"id": new["id"], "label": label_of(new), "replaced": False, "before": None}

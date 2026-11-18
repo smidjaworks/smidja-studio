@@ -105,6 +105,8 @@ BASE = [
     "services/saved_palettes",
     "services/set_admin",
     "services/sheets",
+    # The one way into tags: everything above the repositories that tags goes through it.
+    "services/tag_service",
     "services/gallery_service",
     "services/llm_models",
     "services/llm_service",

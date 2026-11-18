@@ -25,7 +25,7 @@ from sprite_workbench import colours
 from sprite_workbench.web.errors import Invalid, Missing
 
 from ... import lineage
-from ...marks import clean_tags
+from ...services import tag_service
 from ...services.gallery_service import GalleryService
 from ...services.library_keeper import library_node
 from ...services.saves import Made, SaveFlow
@@ -190,5 +190,5 @@ def keep(
         "op": "recolour",
         "detail": look,
     }
-    tags = clean_tags([*source["tags"], TAG], strict=False)
+    tags = tag_service.carried(source["tags"], TAG)
     return flow.made_picture(studio, data, label=label_of(source, look), tags=tags, made=made)

@@ -32,6 +32,7 @@ from .shared import (  # noqa: F401
     AssetTag,
     BackgroundTag,
     CharacterTag,
+    LookTag,
     StatusLog,
     Tag,
     TagAlias,

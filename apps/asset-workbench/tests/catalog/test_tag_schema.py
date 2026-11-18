@@ -21,6 +21,7 @@ from asset_workbench.catalog.repository import (
     TagRepository,
 )
 from asset_workbench.marks import MAX_TAGS
+from asset_workbench.services.tag_service import TagService
 
 
 def _migrate(engine, target: str, *, down: bool = False) -> None:
@@ -299,6 +300,6 @@ def test_a_tag_nothing_carries_goes_unless_it_was_made_by_hand(session):
     tags.make("wine")
     _entry(session, "e1", ["beer"])
 
-    LibraryRepository(session).set_marks("e1", {"starred": False, "tags": []})
+    TagService(session).tag([Owner("library", "e1")], set=[])
 
     assert set(_ids(session)) == {"wine"}

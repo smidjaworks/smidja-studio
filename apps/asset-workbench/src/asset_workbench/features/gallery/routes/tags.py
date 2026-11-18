@@ -1,4 +1,4 @@
-"""The open game's tags (``features/gallery/tags.py``): the vocabulary the game place's tags tab lists,
+"""The open game's tags (``services/tag_service.py``): the vocabulary the game place's tags tab lists,
 renaming, merging and removing a tag in every store, and describe's tag suggestions for one
 picture (``features/gallery/tag_suggest.py``).
 
@@ -24,6 +24,8 @@ from ....services.gallery_service import GalleryService
 from ....services.llm_service import LlmError, LlmService
 from ....services.progress import ProgressBoard
 from ....services.settings_service import SettingsService
+from ....services.tag_service import Done, TagService
+from ....services.tag_service import vocabulary as tag_vocabulary
 from ....studio import Studio
 from ....web.deps import (
     get_comfy,
@@ -37,7 +39,7 @@ from ....web.deps import (
     get_write_session,
     progress_id,
 )
-from .. import tag_suggest, tags
+from .. import looks, tag_suggest
 from ..assets import AssetsService
 
 router = APIRouter()
@@ -76,6 +78,14 @@ class SuggestTagsBody(BaseModel):
     workflow: str | None = None
 
 
+def settled(studio: Studio = Depends(get_studio)) -> Studio:
+    """The open game, an older ``looks.json`` of it brought up to date first (``looks.settle``):
+    a look's tags are rows then, which a rename, merge or remove reaches. Before the change's own
+    session, which holds the catalog's write lock."""
+    looks.settle(studio.folder)
+    return studio
+
+
 def synced(request: Request, studio: Studio = Depends(get_studio)) -> Studio:
     """The open game, its assets' rows brought up to its renders first (``AssetsService.sync``),
     so a render made since the assets were last read is counted as an asset too. Only for a read:
@@ -92,62 +102,62 @@ def vocabulary(
 ) -> dict:
     """Every tag of the open game, most used first, with how many catalog items, assets, saved
     prompts and renders carry it and its old spellings; and the tags that look alike."""
-    return tags.vocabulary(session, studio)
+    return dict(tag_vocabulary(session, studio.folder))
 
 
-def _answer(done: dict, session: Session, studio: Studio) -> dict:
+def _answer(done: Done, session: Session, studio: Studio) -> dict:
     session.flush()
-    return {**tags.vocabulary(session, studio), "done": done}
+    return {**tag_vocabulary(session, studio.folder), "done": done}
 
 
 @router.post("/tags/new")
 def new_tag(
     body: NewTagBody,
+    studio: Studio = Depends(settled),
     session: Session = Depends(get_write_session, scope="function"),
-    studio: Studio = Depends(get_studio),
 ) -> dict:
-    return _answer(tags.make(session, studio, body.tag), session, studio)
+    return _answer(TagService(session).new(studio.folder, body.tag), session, studio)
 
 
 @router.post("/tags/rename")
 def rename_tag(
     body: RenameTagBody,
+    studio: Studio = Depends(settled),
     session: Session = Depends(get_write_session, scope="function"),
-    studio: Studio = Depends(get_studio),
 ) -> dict:
     """The tag is called ``to`` on everything that carries it; the old name is kept as an old
     spelling, so typed later it saves as ``to``."""
-    return _answer(tags.rename(session, studio, body.tag, body.to), session, studio)
+    return _answer(TagService(session).rename(studio.folder, body.tag, body.to), session, studio)
 
 
 @router.post("/tags/merge")
 def merge_tags(
     body: MergeTagsBody,
+    studio: Studio = Depends(settled),
     session: Session = Depends(get_write_session, scope="function"),
-    studio: Studio = Depends(get_studio),
 ) -> dict:
     """Each of ``tags`` becomes ``into`` on everything that carries it, and an old spelling of it."""
-    return _answer(tags.merge(session, studio, body.tags, body.into), session, studio)
+    return _answer(TagService(session).merge(studio.folder, body.tags, body.into), session, studio)
 
 
 @router.post("/tags/remove")
 def remove_tag(
     body: OneTagBody,
+    studio: Studio = Depends(settled),
     session: Session = Depends(get_write_session, scope="function"),
-    studio: Studio = Depends(get_studio),
 ) -> dict:
     """The tag off everything; its old spellings and the auto-tag rules that add it go too."""
-    return _answer(tags.remove(session, studio, body.tag), session, studio)
+    return _answer(TagService(session).remove(studio.folder, body.tag), session, studio)
 
 
 @router.post("/tags/apart")
 def keep_apart(
     body: TagListBody,
+    studio: Studio = Depends(settled),
     session: Session = Depends(get_write_session, scope="function"),
-    studio: Studio = Depends(get_studio),
 ) -> dict:
     """These tags look alike but are not the same: they are no longer offered for a merge."""
-    return _answer(tags.keep_apart(session, studio, body.tags), session, studio)
+    return _answer(TagService(session).apart(studio.folder, body.tags), session, studio)
 
 
 def _picture(body: SuggestTagsBody, studio: Studio, gallery: GalleryService) -> Path:
@@ -207,7 +217,7 @@ def suggest_tags(
     (``said_as``) and the new ones (``new``). Nothing is put on the picture. With the writer's
     model set up, it places the words spelling could not (``sorted_by``: ``writer``)."""
     file = _picture(body, studio, gallery)
-    known = tags.vocabulary(session, studio)
+    known = tag_vocabulary(session, studio.folder)
     vocabulary = [row["tag"] for row in known["tags"]]
     chosen, graph = describe_pipeline(comfy, settings, studio, body.workflow)
     comfy.require_reachable()

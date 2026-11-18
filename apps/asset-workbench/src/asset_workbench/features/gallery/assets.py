@@ -8,7 +8,7 @@ A render is given its row when it is held (``GenerateStage``), and its tags live
 alone: ``images.json`` carries none. ``sync`` keeps the rows in step with the renders, whenever
 the game's images.json changed since it last looked: a render with no row yet (one held before
 rows were made at hold) gets one (``to_review``; a picture imported from disk is kept at once),
-with the tags its images.json entry carried then, once (``gallery.render_rows_of``), a row whose render is no longer held goes unless it is kept or its file is still
+with the tags its images.json entry carried then, once (``TagService.renders``), a row whose render is no longer held goes unless it is kept or its file is still
 there (an asset kept once and sent back or dropped holds the library's copy, which outlives the
 render: it stays an asset, so no file is orphaned and no catalog link is left pointing at
 nothing), and a row that mirrors a render takes its star and words again, never its tags. The first sync of a game is its migration:
@@ -37,8 +37,8 @@ from workbench_events import Kept
 from ... import gallery, lineage
 from ...catalog import library_query, tag_rules
 from ...catalog.repository import LibraryRepository
-from ...marks import apply_marks
 from ...projectdir import project_file
+from ...services import tag_service
 from ...services.gallery_service import GalleryService
 from ...services.saves import Report, SaveFlow
 from ...studio import Studio
@@ -146,7 +146,7 @@ class AssetsService:
     def _mirror(self, studio: Studio, here: str) -> None:
         """Bring the rows of this game's renders in line with its ``images.json``. A render has
         its row from when it was held (``GenerateStage``); one from before that is given it
-        here, with the tags it carried in ``images.json`` then (``gallery.render_rows_of``)."""
+        here, with the tags it carried in ``images.json`` then (``TagService.renders``)."""
         images = studio.generate.snapshot()
         label = self._label(studio.folder)
         held = {image["id"] for image in images}
@@ -165,7 +165,9 @@ class AssetsService:
                 if not Path(file).is_file():
                     repo.remove(row_id)
             _refresh_mirrored(repo, matched["mirrored"], label, studio.folder)
-            gallery.render_rows_of(repo, images, folder=studio.folder, label=label, seed=seed)
+            tag_service.TagService(session).renders(
+                images, folder=studio.folder, label=label, seed=seed
+            )
         studio.generate.seeded(list(seed))
 
     def _migrate_kept(self, studio: Studio, kept_file) -> None:
@@ -355,9 +357,8 @@ class AssetsService:
         if not rows or studio is None or not rows[0].get("render_id"):
             return set()
         held = {image["id"] for image in studio.generate.snapshot()}
-        saved = looks.read(studio.folder, held) or {"groups": []}
         render_id = rows[0]["render_id"]
-        group = next((g["ids"] for g in saved["groups"] if render_id in g["ids"]), [])
+        group = next((ids for ids in looks.members(studio.folder, held) if render_id in ids), [])
         here = str(studio.folder.resolve())
         return {
             p["id"]
@@ -491,18 +492,19 @@ class AssetsService:
             changed = repo.set_state(ids, state)
             if state == KEPT:
                 rules = self._gallery.rules()
+                tags = tag_service.TagService(session)
                 for row in repo.rows(changed):
                     added = tag_rules.tags_for(row, rules)
                     if added:
-                        repo.add_tags(row["id"], added, "rule")
+                        owner = tag_service.Owner("library", row["id"])
+                        tags.tag([owner], add=added, source="rule", strict=False)
         return changed
 
     def mark(self, studio: Studio | None, ids: list[str], **change) -> list[dict]:
-        """Star and tag rows (``marks.apply_marks``). The tags are the row's alone; a row that
-        mirrors a render held here stars the render too, so the next sync changes nothing."""
+        """Star and tag rows (``GalleryService.mark``: the tags through ``TagService``, all of
+        them or none). The tags are the row's alone; a row that mirrors a render held here stars
+        the render too, so the next sync changes nothing."""
         rows = self._rows(studio, ids)
-        for row in rows:
-            apply_marks(row, **change)  # every change is checked before any is made
         marked = self._library_of(studio).mark(ids, **change)
         starred = change.get("starred")
         if studio is not None and starred is not None:

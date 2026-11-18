@@ -23,8 +23,9 @@ from collections.abc import Callable
 from sprite_workbench.web.errors import Invalid
 
 from ...jobs.comfy_turn import DESCRIBE, in_turn
-from ...marks import MAX_TAG_LENGTH, clean_tags
+from ...marks import MAX_TAG_LENGTH
 from ...model_prompts import Render, json_reply
+from ...services import tag_service
 from ...services.llm_reply import reply_object
 from ...services.progress import Job
 from ..make.refine_service import MAX_LINE_TEXT, MAX_LINES
@@ -236,7 +237,7 @@ def _words(entry: dict) -> dict:
     raw = entry.get("tags")
     said = raw if isinstance(raw, list) else []
     words = [" ".join(text.split())[:MAX_TAG_LENGTH] for text in said if isinstance(text, str)]
-    tags = [tag for tag in clean_tags(words, strict=False) if not tag.startswith("look-")]
+    tags = [tag for tag in tag_service.words(words) if not tag.startswith("look-")]
     return {"name": name or None, "tags": tags[:MAX_WRITER_TAGS]}
 
 

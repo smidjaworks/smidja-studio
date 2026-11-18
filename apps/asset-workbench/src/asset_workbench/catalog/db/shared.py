@@ -83,6 +83,27 @@ class AssetTag(SQLModel, table=True):
     source: str = Field(default="hand", sa_column=_source())
 
 
+class LookTag(SQLModel, table=True):
+    """A *by look* group's tags (revision 0030). ``looks.json`` keeps which pictures a group holds
+    and its ``id``; its tags live here, so renaming, merging or removing a tag needs no file
+    written. ``role`` says which list a tag is in: ``look`` (the group's own tag, ``look-a``),
+    ``kept`` (put on its pictures with it) or ``struck`` (said no to, kept so a strike can be
+    taken back). No owner table: a group goes from ``looks.json`` and ``TagService`` forgets its
+    links then."""
+
+    __tablename__ = "look_tags"  # pyright: ignore[reportAssignmentType]
+    __table_args__ = (Index("ix_look_tags_tag_id", "tag_id"),)
+
+    look_id: str = Field(sa_column=Column(VARCHAR(8), primary_key=True))
+    tag_id: str = Field(sa_column=_tag_id())
+    ordinal: int = Field(sa_column=_ordinal())
+    source: str = Field(default="app", sa_column=_source())
+    role: str = Field(
+        default="kept",
+        sa_column=Column(VARCHAR(8), nullable=False, server_default=text("'kept'")),
+    )
+
+
 class StatusLog(SQLModel, table=True):
     """One change of status. ``owner_id`` is not a foreign key: history outlives what it was about."""
 

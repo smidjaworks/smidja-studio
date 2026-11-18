@@ -43,7 +43,6 @@ from ..db import (
     SceneCue,
     SceneLayer,
     StatusLog,
-    Tag,
     TagRule,
     Template,
     TemplateAnim,
@@ -1677,13 +1676,12 @@ class CatalogRepository(StoryRepository, RelationRepository, ItemRepository, Var
         data.pop("tag_id", None)
         name = names.get(rule.tag_id) if names is not None else None
         if name is None:
-            found = self._s.get(Tag, rule.tag_id)
-            name = found.name if found is not None else ""
+            name = TagRepository(self._s).names([rule.tag_id]).get(rule.tag_id, "")
         return {**data, "tag": name}
 
     def tag_rules(self) -> list[dict[str, object]]:
         rules = self._s.exec(select(TagRule).order_by(col(TagRule.position))).all()
-        names = dict(self._s.exec(select(Tag.id, Tag.name)).all())
+        names = TagRepository(self._s).names()
         return [self._rule_row(r, names) for r in rules]
 
     # ---- dump and restore --------------------------------------------------------------

@@ -5,7 +5,7 @@ text contains the value, kind asks whether it is that kind, and size asks whethe
 of the picture is over a number of pixels. The same rules run again over what is already in the
 library when the person asks.
 
-What a rule puts on goes through ``TagRepository.add_tags`` as the rule's (``source="rule"``): its
+What a rule puts on goes through ``TagService.tag`` as the rule's (``source="rule"``): its
 tag is a row of ``tags``, so an old spelling typed into a rule saves as the tag kept for it, and
 a rule never pushes out a tag the person typed.
 """
@@ -14,7 +14,6 @@ from __future__ import annotations
 
 from sprite_workbench.web.errors import Invalid
 
-from ..marks import clean_tags
 from ..media import LIBRARY_KINDS
 
 TEXT_FIELDS = ("prompt", "label", "project")
@@ -65,10 +64,12 @@ def checked(data: dict) -> dict:
             ) from None
         if int(value) < 1:
             raise Invalid("tag_rule.size_too_small", "size must be at least 1 pixel")
-    tags = clean_tags([data.get("tag")])
-    if not tags:
+    # The tag is read as the game's when the rule is saved (``TagRepository.resolve``: cleaned,
+    # an old spelling read as the tag kept for it, too long refused).
+    tag = " ".join(str(data.get("tag") or "").split()).lower()
+    if not tag:
         raise Invalid("tag_rule.no_tag", "a rule needs a tag to put")
-    return {"field": field, "op": OPS[field], "value": value, "tag": tags[0]}
+    return {"field": field, "op": OPS[field], "value": value, "tag": tag}
 
 
 def _holds(entry: dict, rule: dict) -> bool:

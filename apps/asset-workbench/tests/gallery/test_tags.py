@@ -282,7 +282,9 @@ def test_a_look_group_s_tag_follows_a_rename(stocked):
 
     _post(stocked, "/tags/rename", {"tag": "castle", "to": "keep"})
 
-    assert looks.read()["groups"][0]["tag"] == "keep"
+    # The group's tag is a row now (revision 0030): the file keeps only who is in it.
+    assert get_json(stocked.base, "/gallery/looks")["looks"]["groups"][0]["tag"] == "keep"
+    assert "tag" not in looks.read()["groups"][0]
 
 
 def test_a_tag_removed_does_not_come_back_through_a_look(stocked):
@@ -302,7 +304,7 @@ def test_a_tag_removed_does_not_come_back_through_a_look(stocked):
     )
 
     _post(stocked, "/tags/remove", {"tag": "red"})
-    groups = looks.read()["groups"]
+    groups = get_json(stocked.base, "/gallery/looks")["looks"]["groups"]
     assert groups[0]["tags"] == [] and groups[1]["struck"] == []
     # The deer look folds into the fox look: its render takes the fox look's tags, not red.
     _post(stocked, "/gallery/looks/merge", {"group": 1, "into": 0})

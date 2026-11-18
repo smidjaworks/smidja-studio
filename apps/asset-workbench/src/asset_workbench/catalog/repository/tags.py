@@ -2,31 +2,34 @@
 
 A tag is a row of ``tags`` (revision 0029). What carries one points at it from a join table of
 its own kind: an asset (``library_tags``), a saved prompt (``prompt_tags``), and the catalog's
-characters, backgrounds and assets (``character_tags``, ``background_tags``, ``asset_tags``).
+characters, backgrounds and assets (``character_tags``, ``background_tags``, ``asset_tags``), and
+a *by look* group (``look_tags``, revision 0030: its own tag, the ones it keeps and the ones struck).
 The auto-tag rules (``tag_rules``), the old spellings (``tag_aliases``) and the look-alikes that
 are not the same (``tag_pairs``) point at it too, and every one of them goes with it. A render's
 tags are its assets row's (``library_tags``, ``GenerateStage.retag``): ``images.json`` carries none.
 
-``TagRepository`` is the only code that reads or writes a join table: ``resolve`` turns what was
+``TagRepository`` is the only code that reads or writes a join table, and the only one that
+names them in a query (``has_tag``, ``tag_counts``): ``resolve`` turns what was
 typed into rows (``marks.clean_tags``, then the game's old spellings, then a row for a new tag),
 so no caller can forget the aliases. Rename is one row, merge points the links at the kept tag,
 remove deletes the row and the cascades do the rest. A tag nothing points at any more goes
 unless it was made by hand (``prune``).
 
 Same contract as the other repositories: one class over one ``Session``; the caller owns the
-transaction.
+transaction. Above the repositories, everything that tags goes through ``services/tag_service.py``
+(``TagService``); ``tests/core/test_tag_boundary.py`` holds who may import what.
 """
 
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Literal
 
 import sqlalchemy as sa
-from sqlalchemy import delete, func
-from sqlalchemy.orm import aliased
+from sqlalchemy import and_, delete, exists, func
+from sqlalchemy.orm import Mapped, aliased
 from sqlmodel import Session, SQLModel, col, select
 
 from sprite_workbench.web.errors import Invalid
@@ -37,6 +40,7 @@ from ..db import (
     BackgroundTag,
     CharacterTag,
     LibraryTag,
+    LookTag,
     PromptTag,
     Tag,
     TagAlias,
@@ -48,6 +52,8 @@ from ..tag_words import pair
 OwnerKind = Literal["library", "prompt", "character", "background", "asset"]
 # Where a link came from: typed by a person, put by an auto-tag rule, or written by the app.
 Source = Literal["hand", "rule", "app"]
+# Which of a look group's lists a tag is in: its own tag, one it puts on its pictures, one struck.
+LookRole = Literal["look", "kept", "struck"]
 
 
 @dataclass(frozen=True)
@@ -82,6 +88,7 @@ APP_WORDS = frozenset({"edited", "variant", "variation", "rotate", "moves", "rec
 # typed back in as a tag of its own, so a tag only they name stays (no item counts it).
 _USERS = (
     *((str(model.__tablename__), "tag_id") for model, _ in LINKS.values()),
+    (str(LookTag.__tablename__), "tag_id"),
     ("tag_rules", "tag_id"),
     ("tag_aliases", "tag_id"),
     ("tag_pairs", "a_id"),
@@ -92,6 +99,16 @@ _PRUNE_ALL = sa.text(f"DELETE FROM tags WHERE made = 0 AND {_UNUSED}")
 _PRUNE_SOME = sa.text(f"DELETE FROM tags WHERE made = 0 AND id IN :ids AND {_UNUSED}").bindparams(
     sa.bindparam("ids", expanding=True)
 )
+
+
+@dataclass(frozen=True)
+class LookWords:
+    """A look group's tags: its own (``look-a``; None for the pictures the model could not place),
+    the ones it puts on its pictures, and the ones struck from it."""
+
+    tag: str | None = None
+    tags: list[str] = field(default_factory=list)
+    struck: list[str] = field(default_factory=list)
 
 
 def word_source(name: str) -> Source:
@@ -113,6 +130,29 @@ def _table(kind: OwnerKind) -> tuple[sa.Table, sa.Column[str], sa.Column[str]]:
     model, owner = LINKS[kind]
     table = SQLModel.metadata.tables[str(model.__tablename__)]
     return table, table.c[owner], table.c["tag_id"]
+
+
+def has_tag(
+    kind: OwnerKind,
+    owner: sa.ColumnElement[str] | Mapped[str],
+    name: str | None = None,
+    *,
+    containing: str | None = None,
+) -> sa.ColumnElement[bool]:
+    """The condition "the owner whose id is ``owner`` carries the tag ``name``" (or one whose name
+    contains ``containing``), for a search's ``where``. Read through aliases, so it also holds in
+    a query over the tags themselves (``tag_counts``)."""
+    table, owner_col, _ = _table(kind)
+    link = table.alias()
+    tag = aliased(Tag)
+    named = (
+        col(tag.name).contains(containing, autoescape=True)
+        if containing is not None
+        else col(tag.name) == name
+    )
+    return exists().where(
+        and_(link.c[owner_col.name] == owner, col(tag.id) == link.c["tag_id"], named)
+    )
 
 
 def aliases_of(session: Session | None) -> dict[str, str]:
@@ -214,6 +254,31 @@ class TagRepository:
         for owner_id, name in self.session.exec(query).all():
             found.setdefault(str(owner_id), []).append(str(name))
         return found
+
+    def tag_counts(
+        self,
+        kind: OwnerKind,
+        where: Sequence[sa.ColumnElement[bool]] = (),
+        on: type[SQLModel] | None = None,
+    ) -> list[tuple[str, int]]:
+        """How many owners of ``kind`` carry each tag, most first (then by name): a search's
+        facets. ``where`` narrows the owners, its conditions over ``on`` (the owners' table)."""
+        table, owner_col, tag_col = _table(kind)
+        query = select(Tag.name, func.count()).select_from(table).join(Tag, col(Tag.id) == tag_col)
+        if on is not None:
+            owners = SQLModel.metadata.tables[str(on.__tablename__)]
+            query = query.join(owners, owners.c["id"] == owner_col)
+        rows = self.session.exec(
+            query.where(*where).group_by(col(Tag.name)).order_by(func.count().desc(), col(Tag.name))
+        ).all()
+        return [(str(name), int(count)) for name, count in rows]
+
+    def names(self, ids: Iterable[str] | None = None) -> dict[str, str]:
+        """``{id: name}`` of the tags ``ids`` (every one with ``None``)."""
+        query = select(Tag.id, Tag.name)
+        if ids is not None:
+            query = query.where(col(Tag.id).in_(list(ids)))
+        return dict(self.session.exec(query).all())
 
     def counts(self) -> dict[str, Counter[str]]:
         """How many items of each store carry each tag."""
@@ -351,6 +416,85 @@ class TagRepository:
             self.prune([i for i, _ in held])
         return [n for _, n in held]
 
+    # ---- a look group's tags -----------------------------------------------------------
+
+    def looks_of(self, ids: Iterable[str]) -> dict[str, LookWords]:
+        """``{group id: its tags}`` of the look groups ``ids``; a group with none is left out."""
+        wanted = list(dict.fromkeys(ids))
+        if not wanted:
+            return {}
+        rows = self.session.exec(
+            select(LookTag.look_id, LookTag.role, Tag.name)
+            .select_from(LookTag)
+            .join(Tag, col(Tag.id) == col(LookTag.tag_id))
+            .where(col(LookTag.look_id).in_(wanted))
+            .order_by(col(LookTag.look_id), col(LookTag.ordinal))
+        ).all()
+        found: dict[str, dict[str, list[str]]] = {}
+        for look_id, role, name in rows:
+            found.setdefault(str(look_id), {}).setdefault(str(role), []).append(str(name))
+        return {
+            look_id: LookWords(
+                tag=next(iter(lists.get("look", [])), None),
+                tags=lists.get("kept", []),
+                struck=lists.get("struck", []),
+            )
+            for look_id, lists in found.items()
+        }
+
+    def set_look(self, look_id: str, words: LookWords) -> LookWords:
+        """A look group carries ``words`` and nothing else: its own tag first, a kept tag that is
+        its own tag left out, a struck one that is kept or its own left out. Cleaned as stored
+        (``strict=False``; the caller checked what was typed), an old spelling read as the tag
+        kept for it. What it carries now."""
+        own = self.clean([words.tag] if words.tag else [], strict=False)[:1]
+        kept = [t for t in self.clean(words.tags, strict=False) if t not in own]
+        struck = [t for t in self.clean(words.struck, strict=False) if t not in own + kept]
+        named: list[tuple[str, LookRole]] = [
+            *((t, "look") for t in own),
+            *((t, "kept") for t in kept),
+            *((t, "struck") for t in struck),
+        ]
+        before = self._look_tag_ids([look_id])
+        self.session.exec(delete(LookTag).where(col(LookTag.look_id) == look_id))
+        rows = self._rows_for([name for name, _ in named])
+        if rows:
+            self.session.exec(
+                sa.insert(LookTag).values(
+                    [
+                        {
+                            "look_id": look_id,
+                            "tag_id": tag_id,
+                            "ordinal": ordinal,
+                            "source": "app",
+                            "role": role,
+                        }
+                        for ordinal, ((tag_id, _), (_, role)) in enumerate(
+                            zip(rows, named, strict=True)
+                        )
+                    ]
+                )
+            )
+        self.prune(before)
+        return LookWords(tag=own[0] if own else None, tags=kept, struck=struck)
+
+    def forget_looks(self, ids: Iterable[str]) -> None:
+        """The look groups ``ids`` are gone: their links go, and a tag only they named."""
+        wanted = list(dict.fromkeys(ids))
+        if not wanted:
+            return
+        before = self._look_tag_ids(wanted)
+        self.session.exec(delete(LookTag).where(col(LookTag.look_id).in_(wanted)))
+        self.prune(before)
+
+    def _look_tag_ids(self, look_ids: list[str]) -> list[str]:
+        """The tag ids the look groups ``look_ids`` link to."""
+        return list(
+            self.session.exec(
+                select(LookTag.tag_id).where(col(LookTag.look_id).in_(look_ids))
+            ).all()
+        )
+
     # ---- the vocabulary ----------------------------------------------------------------
 
     def prune(self, ids: Iterable[str] | None = None) -> int:
@@ -410,6 +554,13 @@ class TagRepository:
                 bound,
             )
         for statement in (
+            # A look group keeps where the old tag was: its own tag stays its own, and a kept
+            # tag beats a struck one.
+            "DELETE FROM look_tags WHERE tag_id = :new AND look_id IN"
+            " (SELECT o.look_id FROM look_tags o WHERE o.tag_id = :old"
+            " AND (o.role = 'look' OR (o.role = 'kept' AND look_tags.role = 'struck')))",
+            "INSERT OR IGNORE INTO look_tags (look_id, tag_id, ordinal, source, role)"
+            " SELECT look_id, :new, ordinal, source, role FROM look_tags WHERE tag_id = :old",
             "UPDATE tag_rules SET tag_id = :new WHERE tag_id = :old",
             "UPDATE tag_aliases SET tag_id = :new WHERE tag_id = :old",
             "UPDATE tags SET made = 1 WHERE id = :new AND (SELECT made FROM tags WHERE id = :old)",

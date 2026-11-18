@@ -9,7 +9,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, Field
 
-from ....marks import clean_tags
+from ....services import tag_service
 from ....services.progress import ProgressBoard
 from ....services.saves import SaveFlow
 from ....services.settings_service import SettingsService
@@ -139,7 +139,7 @@ def import_files(
     """Pictures and sounds from the person's disk into the assets, kept at once: what became
     of each file, in order (``new``, ``held`` when it was there already, or ``refused`` with
     why), so one bad file does not stop the others."""
-    return importer.run(studio, _uploads(body), clean_tags(body.tags))
+    return importer.run(studio, _uploads(body), tag_service.typed(body.tags))
 
 
 @router.post("/assets/import/check", response_model=None)

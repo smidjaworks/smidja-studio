@@ -16,6 +16,7 @@ from ..catalog.db import SavedPrompt
 from ..catalog.repository import PromptOutputRepository, PromptRepository
 from ..catalog.repository.prompt_outputs import Output, PromptBehind
 from ..catalog.repository.prompts import MAX_PROMPT_LENGTH  # noqa: F401
+from .tag_service import Owner, TagService
 
 
 class PromptLibrary:
@@ -110,7 +111,12 @@ class PromptLibrary:
     def tag(
         self, entry_id: str, *, add: list[str] | None = None, remove: list[str] | None = None
     ) -> dict:
-        return self._writer.tag(entry_id, add=add, remove=remove)
+        """Take tags off one saved prompt and put some on (``TagService.tag``); an unknown id or a
+        bad tag changes nothing."""
+        repo = self._writer
+        repo.entry(entry_id)  # an unknown id is refused before anything
+        TagService(repo.session).tag([Owner("prompt", entry_id)], add=add, remove=remove)
+        return repo.entry(entry_id)
 
     def remove(self, entry_id: str) -> None:
         self._writer.remove(entry_id)
