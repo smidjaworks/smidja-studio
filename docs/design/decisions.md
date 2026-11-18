@@ -8,6 +8,19 @@ first, so a later change can see what it is overturning.
 Scope: these decisions were made in asset-workbench. Where sprite-workbench is
 affected it is said so.
 
+## 2026-11-18 · A set's version is one select with pictures
+
+The 2026-11-17 entry below drew a set's versions as history cards in the viewer, a `Segmented` in
+the assets band and words inside the set's label in edit's set bar: one thing chosen three ways. The
+dialog consistency canvas (2B) keeps one: `VersionSelect`, a `SelectBox` whose options carry the
+version's first frame (`thumb` on a choice, `.dd-thumb`), *v<n> what made it* and its line. Every
+save is a version, so the list grows; a select holds thirty as well as two and searches itself past
+eight, where cards or a `Segmented` run out of room. The picture is what tells two versions apart
+(a cut-out against its frames), so it rides in the closed box too. The set bar shows it always, v1
+alone included, so where the version is never moves; there a choice makes it the current again
+(what the frame places read), in the band and the viewer it only plays it, beside *make v<n> the
+current*. The cards stay what history is drawn as (`History`).
+
 ## 2026-11-17 · The frame places: versions as cards, sets by source, the sheet in the set bar
 
 The build places rethink canvas split the one compose place into three frame places (edit, sheet,

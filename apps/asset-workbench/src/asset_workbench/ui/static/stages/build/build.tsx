@@ -168,7 +168,8 @@ export function BuildStage(props: BuildStageProps): JSX.Element {
     <div class="project">
       <SetBar step={props.name} state={state} game={props.game} replace={build.replace} onReplace={build.setReplace}
         onOpen={actions.open} onNewSet={props.onNewSet} newer={build.newer} onAddNewer={actions.addNewer}
-        onImport={actions.importFrom} onThisSet={actions.thisSet} onFootage={props.onFootage} onSheet={build.reread} />
+        onImport={actions.importFrom} onThisSet={actions.thisSet} onFootage={props.onFootage} onSheet={build.reread}
+        onVersion={actions.makeCurrent} />
       {asks.asking && <ReplaceAsk path={asks.asking.path} onAnswer={asks.answer} />}
       {asks.confirming && <Asked question={asks.confirming} onAnswer={asks.confirmed} />}
       <div class="project build-scope">

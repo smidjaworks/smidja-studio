@@ -13,11 +13,13 @@ on one open set ([build](build.md)); this is the overview beside them.
   (`stages/assets/frame_sets.tsx`, `inAssets`): the same toolbar, a grid of `ImageTile` cards, the
   key hints, and the one in focus **opened in place** (below). The old address `#/framesets` is respelt
   `#/assets?state=all&kind=frameset` (`respellOld`), and the set bar's *manage sets…* opens it.
-  The **viewer** has the set's versions (`SetVersions`, `shared/frameset_versions.tsx`): a
-  card per version, newest first, the current one marked; a click plays that version's frames
-  (`/catalog/frameset/thumb?version=`), and on an older one *make v<n> the current* goes back to it
-  (`POST /framesets/versions/{n}/current`, a new version on top, the open project's stages told).
-  The band opened in place holds the same versions as one row (`useSetVersions`, shared with the viewer).
+  The **viewer** has the set's versions (`SetVersions`, `shared/frameset_versions.tsx`): one
+  `VersionSelect` (dialog consistency canvas 2026-11-18, 2B), a `SelectBox` whose options are the
+  versions newest first, each with its first frame, *v<n> what made it* and its line (*the current*,
+  *edit works on it*, when); a choice plays that version's frames (`/catalog/frameset/thumb?version=`),
+  and on an older one *make v<n> the current* goes back to it (`POST /framesets/versions/{n}/current`,
+  a new version on top, the open project's stages told). The band opened in place and edit's set bar
+  choose the version with the same select (`useSetVersions`, shared with the viewer).
 - **Layout** (`Segmented`, pref `framesets.layout`): *grid*, or *by source* (board B): a section
   per clip or folder the frames were taken from (a set's `origin`), else per first set of a chain,
   headed *<source> and what was made from it* with its count; the first of the chain leads, the sets
@@ -62,9 +64,9 @@ on one open set ([build](build.md)); this is the overview beside them.
   `enter`) opens a band under the card's row, spanning the grid (`withBand` puts it after the
   row's last tile; `useColumns` measures the grid's columns), so the grid stays in view; a click
   again, *close* or `esc` closes it. It plays the set at 12 fps (`Transport`), says *frame set ·
-  N frames · size*, where its frames came from and the set it was made from, lists the versions
-  as one `Segmented` row (a click shows that version's frames; on an older one *make v<n> the
-  current*), the frames as a strip (`FrameStrip`), and *open in edit*, *full viewer*,
+  N frames · size*, where its frames came from and the set it was made from, its version
+  (`VersionSelect` captioned *version*: a choice shows that version's frames; on an older one *make
+  v<n> the current* beside it), the frames as a strip (`FrameStrip`), and *open in edit*, *full viewer*,
   *rename…*, *remove…*. The drawer it replaced is gone; history and *used by* are in the viewer.
 - **Remove** asks first (`shared/removeset.tsx`, the dialog the set bar uses too, built on the shared
   `RemoveDialog` since canvas 2026-10-24, 1A): the counts of frames, versions, cutouts, sheets

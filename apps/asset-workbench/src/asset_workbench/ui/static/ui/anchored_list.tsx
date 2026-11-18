@@ -29,19 +29,22 @@ export type OptionRow = {
   group?: string;
   action?: boolean;
   partial?: boolean;
+  // a picture's address, drawn small before the label (a frame set's version)
+  thumb?: string;
 };
 
 export type ListStyle = Record<string, string | number>;
 
-// An option is "a", ["a", "Label", "description"], or { value, label, desc, detail, search }:
-// `detail` is a second line under the label, `search` more words it is found by.
+// An option is "a", ["a", "Label", "description"], or { value, label, desc, detail, search, thumb }:
+// `detail` is a second line under the label, `search` more words it is found by, `thumb` a picture.
 export function normalize(options: ReadonlyArray<Choice> | null | undefined): OptionRow[] {
   return (options || []).map((option: any): OptionRow =>
     Array.isArray(option)
       ? { value: String(option[0]), label: option[1] ?? String(option[0]), desc: option[2] || "" }
       : typeof option === "object" && option !== null
       ? { value: String(option.value), label: option.label ?? String(option.value), desc: option.desc || "", detail: option.detail || "",
-          search: option.search || "", group: option.group || "", action: !!option.action, partial: !!option.partial }
+          search: option.search || "", group: option.group || "", action: !!option.action, partial: !!option.partial,
+          thumb: option.thumb || undefined }
       : { value: String(option), label: String(option), desc: "" }
   );
 }
@@ -128,6 +131,12 @@ export const labelText = (row: OptionRow): string => (typeof row.label === "stri
 export const matches = (row: OptionRow, needle: string): boolean =>
   !needle || [row.label, row.desc, row.detail, row.search].some((text) => typeof text === "string" && text.toLowerCase().includes(needle));
 
+// An option's picture, small and whole on the checker: before its label in the list (28px) and in
+// a SelectBox's closed box (20px, `.dd-box .dd-thumb`).
+export function OptionThumb({ src }: { src: string }): JSX.Element {
+  return <span class="dd-thumb" aria-hidden="true"><img src={src} alt="" loading="lazy" /></span>;
+}
+
 // A row's label with the part the search found in bold.
 function FoundLabel({ label, hit }: { label: ComponentChildren; hit: string }): JSX.Element {
   const text = typeof label === "string" ? label : "";
@@ -152,6 +161,7 @@ function OptionLine({ row, isLit, isOn, hit, onHover, onPick }: OptionLineProps)
       onMouseMove={() => !isLit && onHover()}
       onMouseDown={(event) => { event.preventDefault(); onPick(); }}>
       <span class="dd-main">
+        {row.thumb && <OptionThumb src={row.thumb} />}
         <FoundLabel label={row.label} hit={hit} />
         {row.desc && <span class="dd-desc">{row.desc}</span>}
         {isOn && <span class="dd-check"><IconCheck size="sm" /></span>}

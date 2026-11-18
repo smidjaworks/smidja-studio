@@ -684,6 +684,12 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   keeps its own text, and the last way is remembered (`picture_edit.words`). The pictures have
   one dialog session; a kept `variant:` session and a remembered `viewer.make_last` of
   `variant` still work. Results, tags, lineage and the API are as they were.
+- **A set's version is one select with pictures (2026-11-18, dialog consistency canvas 2B, review
+  UI-X2, UI-C13).** Edit's and layers' set bar, the set opened in the assets and the frame set viewer
+  choose a version with the same `SelectBox`, its options newest first, each with the version's
+  first frame (`thumb` on a choice, a new part of `SelectBox`), *v<n> what made it* and its line. It
+  replaces the band's `Segmented` and the viewer's cards; the set bar shows it always, and choosing
+  an older version there makes it the current again (`POST /build/versions/{n}/current`).
 - **A tool that broke is a failed call, not a refusal (2026-11-18, review LB-U6).**
   workbench-agent writes a handler's fault as a `failed` row (`agent.tool_failed`, with its
   `params`), and `Failed` is no `Refused` any more. The board's chat, the planner and the log's

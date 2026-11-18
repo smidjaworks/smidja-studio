@@ -14,7 +14,8 @@ import { folderName, plural } from "../../lib/format.js";
 import { IconChevronDown } from "../../ui/icons.js";
 import { useClickAway } from "../../lib/hooks.js";
 import { assignRows, duplicateRow, renameRow } from "../../shared/set_make.js";
-import { versionLabel } from "../../shared/frameset_versions.js";
+import { VersionSelect } from "../../shared/frameset_versions.js";
+import * as api from "../../lib/api.js";
 import { SheetOpener } from "./sheet_opener.js";
 import { t, tn } from "../../lib/i18n.js";
 
@@ -71,9 +72,9 @@ function setOptions(sets: SetRow[], game: string | null | undefined, onFootage: 
   const isHeaded = footage.length > 0;
   const held = current && current.versions;
   const now = held ? held.versions.find((each) => each.n === held.current) : undefined;
-  const labelOf = (set: SetRow): string => (now && set.name === current?.name && held && held.versions.length > 1
-    ? `${set.name} · ${versionLabel(now.n)} ·${tn(now.count, "{n} frame", "{n} frames")}`
-    : `${set.name} · ${tn(set.count, "{n} frame", "{n} frames")}`);
+  // The version is the select beside this one's (VersionSelect); the open set counts its current frames.
+  const countOf = (set: SetRow): number => (now && set.name === current?.name ? now.count : set.count);
+  const labelOf = (set: SetRow): string => `${set.name} · ${tn(countOf(set), "{n} frame", "{n} frames")}`;
   const row = (set: SetRow): Choice => ({
     value: set.name, label: labelOf(set), detail: set.from ? t("made from {set}", { set: set.from }) : undefined,
     group: isHeaded ? (set.source ? t("{source} · footage", { source: set.source }) : game || t("this game")) : "",
@@ -90,19 +91,25 @@ type SetBarProps = {
   onImport: (door: string) => void; onThisSet: (action: string) => void; onFootage?: (() => void) | null;
   // The sheet place opens a sheet, not a set: what it reads again once one is opened or started.
   onSheet?: (() => void) | null;
+  // An older version of the open set chosen: it is made the current again (a version on top).
+  onVersion: (n: number) => void;
 };
 
-// The set the bar opens, or, on the sheet place, the sheet (sheet_opener.tsx).
-function Opener({ step, state, game, onOpen, onFootage, onSheet }: SetBarProps): JSX.Element {
+// The set the bar opens and its version, or, on the sheet place, the sheet (sheet_opener.tsx).
+function Opener({ step, state, game, onOpen, onFootage, onSheet, onVersion }: SetBarProps): JSX.Element {
   if ((step === "pack" || step === "animate") && onSheet) {
     return <SheetOpener set={state.active} sheet={state.sheet ?? null} onOpened={onSheet} />;
   }
+  const held = state.versions;
+  const active = state.active;
   return (
     <>
       <span class="setbar-label">{t("frame set")}</span>
-      <SelectBox className="setbar-select" label={t("frame set")} value={state.active || ""}
-        options={setOptions(state.sets, game, onFootage, { name: state.active, versions: state.versions })}
+      <SelectBox className="setbar-select" label={t("frame set")} value={active || ""}
+        options={setOptions(state.sets, game, onFootage, { name: active, versions: held })}
         onChange={(e) => (e.currentTarget.value === ADD_FOOTAGE ? onFootage!() : onOpen(e.currentTarget.value))} /* the row is offered only with onFootage */ />
+      {held && active && <VersionSelect className="setbar-version" held={held} value={held.current}
+        thumbOf={(n) => api.framesets.thumbUrl(null, active, 56, 0, n)} onChange={(n) => n !== held.current && onVersion(n)} />}
     </>
   );
 }

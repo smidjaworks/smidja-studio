@@ -511,7 +511,7 @@ export default {
   "versions": "verze",
   "the current": "aktuální",
   "edit works on it": "úpravy pracují na ní",
-  "play this version's frames": "přehrát snímky této verze",
+  "version": "verze",
   "{what} is the current": "{what} je aktuální",
   "make v{n} the current": "udělat v{n} aktuální",
   "show the current": "ukázat aktuální",
