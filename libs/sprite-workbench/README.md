@@ -86,8 +86,8 @@ uv run asset-workbench
   The hand work itself is kept as the page goes (`work.py`, one file per
   frame in `cutouts/<set>/.edit/`) and a reload picks it up again; a save
   and `composed_set` compose from it, so saving again never writes an
-  edited frame back to its source, and the cutouts a save replaces are
-  copied to `.previous/` first.
+  edited frame back to its source. The cutouts a save replaces are not
+  backed up: every save is the set's next version, and any version can be gone back to.
   `composed_set` hands back every frame with the page's hand work, keyed
   and resized, and writes nothing, for a host that makes a new set of them.
   The edit page takes the host's `onDerive(body)` the same way: given one,
@@ -155,7 +155,6 @@ out/
     .pick/                 pick's save, before it becomes a version
   cutouts/capture/         frame_000018_t0.750s.png, keyed to RGBA (edit's output)
     .edit/                 the edit page's hand work, one file per frame
-    .previous/             the cutouts the last save replaced
   sheets/capture.png       the sheet
   sheets/capture.json      the atlas
   anims/capture.walk.gif   a preview file of the sheet's animation `walk`

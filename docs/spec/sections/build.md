@@ -67,7 +67,7 @@ and mounts the step pages on whichever is open.
 - `mode` is `new` (refuse an existing name), `add` (append) or `replace` (swap the whole set;
   the old one is kept until the new one is complete). Replacing a set also deletes its versions
   and cutouts, because they address frames by position, and with the cutouts everything kept beside
-  them: edit's hand work (`.edit/`), `anchors.json`, `.previous/`. So the page asks first
+  them: edit's hand work (`.edit/`), `anchors.json`. So the page asks first
   (`shared/replace_set.tsx`, `useReplaceAsk`, in the import sheet, build sprites and the mirror
   dialog): when the set has versions, cutouts or hand work, a `RemoveDialog` *replace <set>?* lists
   them (versions, cutouts, frames with hand work in edit; the counts are the footprint route's,

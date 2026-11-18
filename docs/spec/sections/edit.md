@@ -331,7 +331,8 @@ and named **points** (up to 16, `[a-z][a-z0-9_-]{0,23}`).
   loaded still carries its own, keys again with the same library call, bakes the layers in, and
   writes. A frame with a key and no hand work equals what `remove-background` writes; a frame with
   no work is an RGBA copy, so the folder is whole. Saving again with nothing touched writes the
-  same cutouts. The cutouts it replaces are copied to `.previous/` first (one save back). Refuses
+  same cutouts. The cutouts it replaces are not backed up (no `.previous/` since 2026-11-18): the
+  save before is a version to go back to. Refuses
   existing cutouts (or `anchors.json`) unless overwrite is on; kept work alone does not count.
   Cutouts saved from fewer frames drop the old ones. Each save is the set's next version
   (`note_saved_edit`). Once saved, the foot's button reads *continue to sheet →*.

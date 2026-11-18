@@ -69,7 +69,8 @@ def test_saving_again_after_a_reload_keeps_the_saved_work(workbench, page, tmp_p
     with Image.open(first) as opened:
         assert opened.convert("RGBA").getpixel((8, 8))[3] == 0
         assert opened.convert("RGBA").getpixel((0, 0)) == BLUE
-    assert (output / ".previous" / first.name).is_file()
+    # Every save is a version, so the cutouts it replaced are not copied aside as well.
+    assert not (output / ".previous").exists()
 
 
 def test_work_still_waiting_goes_before_another_game_opens(workbench, page, tmp_path):

@@ -97,16 +97,15 @@ def test_a_new_set_is_made_with_the_kept_work(stage):
     assert images[0].getpixel((0, 0))[3] == 255
 
 
-def test_a_save_copies_the_cutouts_it_replaces(stage):
+def test_a_save_replaces_the_cutouts_and_copies_nothing_aside(stage):
+    # Every save is a version of its own, so the cutouts it replaces are not backed up here.
     stage.save({0: {"mask": erased()}})
     stage.keep_work({0: None})
 
     stage.save({})
 
-    previous = stage.output / ".previous" / stage.paths[0].name
-    with Image.open(previous) as opened:
-        assert opened.convert("RGBA").getpixel((0, 0))[3] == 0
     assert cutout(stage, 0).getpixel((0, 0))[3] == 255
+    assert not (stage.output / ".previous").exists()
 
 
 def test_work_on_a_frame_that_changed_is_set_aside(stage):

@@ -14,8 +14,8 @@ is complete for pack and animate. The command keeps no manifest, so neither
 does this stage: the save answers with a summary, not a file.
 
 The hand work itself is kept beside the cutouts as the page goes (``work``),
-and a save composes from it, so saving again never undoes it; the cutouts a
-save replaces are copied to ``.previous/`` first.
+and a save composes from it, so saving again never undoes it. Every save is the
+set's next version, so the cutouts it replaces are not backed up here.
 
 A save may also carry a size: the finished set is then brought to one
 pixel-art size (``resize``), and a preview shows one frame as that save
@@ -29,7 +29,6 @@ import binascii
 import hashlib
 import json
 import re
-import shutil
 import threading
 from collections import OrderedDict
 from collections.abc import Iterator
@@ -73,7 +72,6 @@ SOURCE_CACHE = 512  # entries; a shrunk RGBA PNG is tens of KB, so tens of MB
 KEYED_CACHE = 32
 LAYER_PREFIX = "data:image/png;base64,"
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
-PREVIOUS = ".previous"  # the cutouts a save replaced, beside the new ones
 MAX_LAYER = 16 << 20
 MAX_LAYERS = 16
 LAYER_ID = re.compile(r"[a-z][a-z0-9_-]{0,31}")
@@ -933,13 +931,6 @@ class EditStage:
                 name=twin,
             )
         output.mkdir(parents=True, exist_ok=True)
-        if earlier:
-            # The cutouts this save replaces, one save back, in case it was not what was meant.
-            previous = output / PREVIOUS
-            shutil.rmtree(previous, ignore_errors=True)
-            previous.mkdir()
-            for path in earlier:
-                shutil.copy2(path, previous / path.name)
         cutouts = []
         cleared = 0.0
         for index, path in enumerate(self.paths):
