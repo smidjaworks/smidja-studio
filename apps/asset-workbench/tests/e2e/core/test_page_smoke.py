@@ -1698,7 +1698,13 @@ def test_auto_run_goes_round_again_and_stops_when_the_writer_has_nothing_new(wor
 
     panel.get_by_role("combobox", name="rounds to run unasked").click()
     page.get_by_role("option", name="3×").click()
-    panel.get_by_role("button", name="auto-run 3").click()
+    # The count sits with the round's settings; the foot runs it in one press (canvas 2026-11-18, 6A).
+    expect(
+        panel.locator(".rf-opts").get_by_role("combobox", name="rounds to run unasked")
+    ).to_be_visible()
+    expect(panel.locator(".dialog-footer .dd")).to_have_count(0)
+    expect(panel.locator(".dialog-footer .btn.small")).to_have_count(0)
+    panel.get_by_role("button", name="auto-run 3 rounds").click()
 
     # Round 1 proposes the forest-green prompt; round 2 renders it and gets the same proposal back,
     # so there is nothing new and the third round is not run.

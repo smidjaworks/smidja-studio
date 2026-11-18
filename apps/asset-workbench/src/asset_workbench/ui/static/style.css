@@ -2415,7 +2415,7 @@ video.lbx-img { background: #000; }
 .pchat .field input { width: 100%; box-sizing: border-box; }
 /* The refine panel: what you want on the left, the round on the right. */
 .dd.rf-auto { min-width: 4.5em; }
-.rf-auto .dd-box { height: 28px; font-size: 11.5px; }
+.rf-auto .dd-box { height: 30px; }
 .rr-per { display: inline-flex; align-items: center; gap: 6px; }
 .rr-per .dd { min-width: 4em; }
 .rr-per .dd-box { height: 28px; }

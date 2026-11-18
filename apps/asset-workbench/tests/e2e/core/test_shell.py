@@ -74,7 +74,12 @@ def test_the_footage_door_opens_a_folder_straight_onto_the_build_start_page(bare
     path.fill(str(wb.project))
     path.press("Enter")
     expect(page.locator(".dialog .open-path")).to_have_text(str(wb.project))
-    # From footage, skipping the make steps is the main button.
+    # From footage, the way in starts on frames, and the one yes says so (canvas 2026-11-18, 6B).
+    ways = page.get_by_role("radiogroup", name="open it")
+    expect(ways.get_by_role("radio", name=re.compile("^on frames or video"))).to_have_attribute(
+        "aria-checked", "true"
+    )
+    expect(page.locator(".dialog .open-foot .btn:not(.text)")).to_have_count(1)
     start = page.get_by_role("button", name="open on frames or video")
     expect(start).to_have_class(re.compile(r"\bfilled\b"))
     start.click()
@@ -84,6 +89,29 @@ def test_the_footage_door_opens_a_folder_straight_onto_the_build_start_page(bare
     expect(page.locator(".start-build")).to_be_visible()
     expect(page.get_by_role("button", name="from a video")).to_be_visible()
     assert problems_beyond_no_project(page) == []
+
+
+@pytest.mark.allow_problems
+def test_a_folder_the_workbench_worked_in_opens_as_a_game_even_from_the_footage_door(
+    bare_workbench, page
+):
+    wb = bare_workbench
+    (wb.project / ".asset-workbench").mkdir()
+    page.goto(f"{wb.base}/")
+    page.get_by_role("button", name=re.compile("from footage")).click()
+    path = page.get_by_title("type or paste a path, then press Enter")
+    path.fill(str(wb.project))
+    path.press("Enter")
+    expect(page.locator(".dialog .open-path")).to_have_text(str(wb.project))
+    ways = page.get_by_role("radiogroup", name="open it")
+    expect(ways.get_by_role("radio", name=re.compile("^as a game"))).to_have_attribute(
+        "aria-checked", "true"
+    )
+    expect(page.locator(".dialog")).to_contain_text("as a game is chosen")
+    expect(page.locator(".dialog .open-foot .btn.filled")).to_have_text("open game")
+    # The person's choice wins over the folder's.
+    ways.get_by_role("radio", name=re.compile("^on frames or video")).click()
+    expect(page.locator(".dialog .open-foot .btn.filled")).to_have_text("open on frames or video")
 
 
 def test_the_open_menu_offers_a_folder_in_a_dialog_and_cancelling_it_leaves_the_project_as_it_was(

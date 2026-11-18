@@ -199,7 +199,6 @@ FOOT_CONTROLS_KEPT = {
     "to be redesigned (PickFoot, ClipsFoot)",
     "stages/prompts/describe_dialog.tsx:AnswerFoot": "the style name, typed where save style as… "
     "was pressed",
-    "stages/prompts/refine_panel.tsx:IdleFoot": "how many rounds auto-run runs, beside it",
 }
 _FOOT_CONTROL = re.compile(r"<(Check|Switch|SelectBox|Select|Combo|TextField|TextArea)\b")
 _FOOT_FUNCTION = re.compile(r"^(?:export\s+)?function\s+([A-Z]\w*)\b", re.M)

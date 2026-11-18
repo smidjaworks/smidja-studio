@@ -90,7 +90,10 @@ written for from pictures; a video pipeline without one takes words written for 
   tags, and a meta line with its actions. Applying a style adds its line after a prompt as one
   more clause (`withStyle`). Variations are nested under the prompt they came from.
 - **Refine panel** (`prompts/refine_panel.tsx`): say what you want, then go round (render, describe,
-  improve) until the render matches, in auto-run up to `MAX_AUTO = 5` rounds. It only proposes; "use
+  improve) until the render matches, in auto-run up to `MAX_AUTO = 5` rounds. How many is
+  *rounds to run unasked*, a `SelectBox` with the round's other settings in the body (images per
+  round, seed, describe pipeline); the foot is full-size words, *close*, *auto-run N rounds* (tonal,
+  one press), *use round N*, and the filled run (dialog consistency canvas 2026-11-18, 6A). It only proposes; "use
   ... prompt" changes the row and the stage keeps the old one for "keep old". A row can compare its
   rounds in a table and match a reference picture.
 - **Export**: download `prompts.json` for forge-prompts and comfy-batch.

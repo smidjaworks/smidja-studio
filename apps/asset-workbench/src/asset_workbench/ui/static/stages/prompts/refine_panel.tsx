@@ -10,7 +10,6 @@ import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { DialogError } from "../../ui/dialog_error.js";
 import { MAX_AUTO, differing, isBusy, recordOf } from "../../state/refine.js";
 import { useJob } from "../../state/progress.js";
-import { SelectBox } from "../../ui/select.js";
 import { PicturePicker } from "../../shared/picturepicker.js";
 import type { PictureChoice } from "../../shared/picturepicker.js";
 import { ComfyOffline } from "../../shared/comfy_status.js";
@@ -130,15 +129,13 @@ function IdleFoot({ panel }: { panel: Panel }): JSX.Element {
   const runLabel = failure ? t("try again") : isStarting ? t("start round 1") : t("run round {n}", { n: rounds.length + 1 });
   return <>
     <span class="hint grow">{isWanted || want.isWithoutPipeline ? "" : t("say what you want, or choose a picture, to start")}</span>
-    <button class="btn text small" onClick={panel.close} title={rounds.length || want.target.trim() || want.picture ? t("close") : t("close, change nothing")}>{t("close")}</button>
-    <SelectBox className="rf-auto" label={t("rounds to run unasked")} value={String(autoCount)}
-      options={Array.from({ length: MAX_AUTO }, (_, k): Choice => [String(k + 1), `${k + 1}×`])}
-      onChange={(event) => panel.setAutoCount(Number(event.currentTarget.value))} />
-    <button class="btn tonal small" disabled={!isWanted} aria-label={t("auto-run {n}", { n: autoCount })}
-      title={tn(autoCount, "run {n} round without asking", "run {n} rounds without asking")} onClick={() => panel.runRounds(autoCount)}>{t("auto-run")}</button>
-    {shown && <button class="btn tonal small"
+    <button class="btn text" onClick={panel.close} title={rounds.length || want.target.trim() || want.picture ? t("close") : t("close, change nothing")}>{t("close")}</button>
+    <button class="btn tonal" disabled={!isWanted}
+      title={tn(autoCount, "run {n} round without asking", "run {n} rounds without asking")} onClick={() => panel.runRounds(autoCount)}>
+      {tn(autoCount, "auto-run {n} round", "auto-run {n} rounds")}</button>
+    {shown && <button class="btn tonal"
       title={t("put round {n}'s prompt on the row", { n: shown.n })} onClick={() => panel.putOnRow(shown.prompt)}>{t("use round {n}", { n: shown.n })}</button>}
-    <button class="btn filled small" disabled={!isWanted || (!!shown && !isLast)} onClick={() => panel.runRounds(1)}
+    <button class="btn filled" disabled={!isWanted || (!!shown && !isLast)} onClick={() => panel.runRounds(1)}
       aria-label={failure ? t("try again") : isStarting ? t("start round 1") : t("accept and run round {n}", { n: rounds.length + 1 })}>
       {runLabel}</button>
   </>;
@@ -148,8 +145,8 @@ function PanelFoot({ panel }: { panel: Panel }): JSX.Element {
   return <div class="dialog-footer rf-foot">
     {isBusy(panel.loop)
       ? <><span class="hint grow">{t("stopping keeps what was rendered and described so far; closing leaves it running, on the row")}</span>
-          <button class="btn text small" onClick={panel.close}>{t("close")}</button>
-          <button class="btn filled small" onClick={() => panel.loops.stop(panel.loop)}>{t("stop")}</button></>
+          <button class="btn text" onClick={panel.close}>{t("close")}</button>
+          <button class="btn filled" onClick={() => panel.loops.stop(panel.loop)}>{t("stop")}</button></>
       : <IdleFoot panel={panel} />}
   </div>;
 }
@@ -209,7 +206,8 @@ export function RefinePanel(props: RefinePanelProps): JSX.Element {
       </DialogHeader>
       <div class="dialog-body rf-body">
         <ComfyOffline what={t("refining")} />
-        <WantColumn want={want} isBusy={isRunning} onChoose={() => setChoosing({ picked: null })} />
+        <WantColumn want={want} isBusy={isRunning} onChoose={() => setChoosing({ picked: null })}
+          auto={{ count: panel.autoCount, most: MAX_AUTO, onCount: panel.setAutoCount }} />
         <RoundSide panel={panel} prompt={props.row.prompt} />
       </div>
       <PanelFoot panel={panel} />

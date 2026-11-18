@@ -8,6 +8,15 @@ first, so a later change can see what it is overturning.
 Scope: these decisions were made in asset-workbench. Where sprite-workbench is
 affected it is said so.
 
+## 2026-11-18 · The open dialog has one yes
+
+The open dialog had two yeses, *open game* and *open on frames or video*, whose filled and tonal
+swapped by the door that led there, so the same dialog's main button moved. The dialog consistency
+canvas (6B) makes the way a choice in the body (`OptionCards` *open it*) and leaves one filled yes
+that says it, as a foot holds words only. It starts on what the folder holds where the page can
+tell (a game when `.asset-workbench/` is in it); the folder listing names no pictures or videos,
+so a folder of footage is still told by the door.
+
 ## 2026-11-18 · An export chooses its engine as cards in the body
 
 The level export chose its engine in a `SelectBox` inside its title, the game export in a wide
