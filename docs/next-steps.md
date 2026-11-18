@@ -128,7 +128,39 @@ export played once through as one; exporting its parts to the game folder, chain
   out yet. Also: the layers place reading a character's attached items, and the item's own loop
   (`character_items.loop_ref`) played anywhere.
 
+### Left from the TODO of 2026-11-18 ([canvas](https://claude.ai/artifact/1Ds4D4v2MZZVAYFZNjMj3W))
+
+- **The line-up redesign (row L), put off** (user, 2026-11-18: to be planned and designed more
+  thoroughly first). What is wrong today: two tool rows; the floor keeps a fixed column per
+  character, so at 1280 wide the third and fourth characters scroll out of sight; a missing
+  animation is *no walk / assign* pinned to a cell's right edge; the table beside wraps names and
+  needs two paragraphs to explain itself; in *every animation* an empty cell is as tall as a
+  sprite. Drawn, not picked: L1 the facts under each sprite (no table), L2 the floor over a
+  full-width table, L3 the cast as a side list with show/hide. All three put the play bar in the
+  floor's panel head, fit the floor to the cast, and draw a missing animation as a centred slot.
+- **The guide place, not picked:** G1 (the app's list carrying the site's tree, the frame hiding
+  `#side`) and G3 (G1 plus a docs | runs switch and the open page's sections). G2 is built: the
+  site's own list is the one nav. The runs, with video, are reached through the site's *guide →*.
+- **Edit vs variant, not picked:** E2 (variant only, the writer folding a change into the prompt)
+  and E3 (both entries with a hint). E1 is built: one *edit…* with a switch.
+- **The asset grid's tiles still pile up:** a long grid drops the pictures far from the view
+  (`useNearView`), not the tiles; full row virtualisation (unmounting tiles off screen, a spacer
+  keeping the height) is not built. Not measured on a library of about 1000 assets.
+- **Animated renders do not play on hover:** only a library entry of `kind: animation` does; a
+  ComfyUI render saved as an animated WebP or PNG is not told apart from a still.
+- **An `edit` render cut off by a restart renders again:** the line keeps each image's ComfyUI
+  prompt id and a generate render waits on it again after a restart; an edit render does not yet.
+- **The sheet's settings card is 440px:** it no longer resizes between tabs, but on a wide
+  window it is narrower than before and *snap to the art's grid* wraps. A wider fixed track, or
+  one set by the window, was not tried.
+
 ## 3 · Owed checks
+
+- From the TODO of 2026-11-18, never tried on the real thing: a render through a real ComfyUI
+  that drops its connection or restarts (*waits for ComfyUI*, `comfy.prompt_gone`,
+  `comfy.unreachable`); the review's ← / → on the screen the user saw stop (the cause found was
+  → skipping ahead; the exact report was not reproduced); the history rail's empty state after
+  its alignment fix (only the jobs bar's was looked at).
 
 - Agents on PydanticAI (docs/adr/0001): phases 0-2 and 4-8 are on main (every call to a
   model runs on PydanticAI with its `use`, OpenAI-compatible providers only; the log dock's tabs
