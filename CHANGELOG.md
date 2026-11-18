@@ -651,6 +651,11 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Changed
 
+- **No bare `dict`/`list` or `Any` in a signature, checked (2026-11-18, review BE-I7).**
+  asset-workbench and sprite-workbench turn on `reportMissingTypeArgument`,
+  `reportUnknownParameterType` and `reportExplicitAny`, with what broke them in the baseline;
+  catalog items, variations, coverage, catalog links and the game export answer TypedDicts
+  ([types](CONTRIBUTING.md#types-basedpyright)).
 - **A tool that broke is a failed call, not a refusal (2026-11-18, review LB-U6).**
   workbench-agent writes a handler's fault as a `failed` row (`agent.tool_failed`, with its
   `params`), and `Failed` is no `Refused` any more. The board's chat, the planner and the log's
