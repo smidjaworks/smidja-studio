@@ -57,7 +57,7 @@ export function MakeBlock(props: MakeBlockProps): JSX.Element {
       <div class="lbx-label">{t("change it · make from it")}</div>
       <div class="lbx-make-row">
         {onEdit && <button type="button" class="btn filled" onClick={onEdit}>
-          <IconPencil size="sm" /> {t("edit…")}</button>}
+          <IconPencil size="sm" /> {t("open in the editor →")}</button>}
         {lastWay && <SplitButton label={lastWay.label} onClick={() => run(lastWay.id)} disabled={!!lastWay.why} title={lastWay.why || ""}
           menuLabel={t("every way to change it or make from it")} onPick={run}
           items={ways.map((way) => ({ id: way.id, label: way.label, icon: way.icon, group: groupOf(way.id), disabled: !!way.why, desc: way.why || undefined, on: way.id === lastWay.id }))} />}
