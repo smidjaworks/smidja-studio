@@ -227,12 +227,8 @@ export const sources = {
   remove: (id: string): Promise<Answer<"removeSource">> => postJson("/sources/remove", { id }),
 };
 
-// Projects become games, once: what each would become, and making it so.
+// Another game's library and prompts, to copy from into the open one.
 export const games = {
-  proposal: (): Promise<Answer<"proposeGameMerge">> => getJson("/games/merge.json"),
-  merge: (becomes: BodyOf<"mergeGames">["becomes"], restTo: string | null = null): Promise<Answer<"mergeGames">> =>
-    postJson("/games/merge", { becomes, rest_to: restTo }),
-  // Another game's library and prompts, to copy from into the open one.
   library: (id: string, q = ""): Promise<Answer<"getGameLibrary">> => getJson(`/games/${encodeURIComponent(id)}/library.json${query({ q: q || undefined })}`),
   libraryThumb: (id: string, entry: string, w = 200): string => `/games/${encodeURIComponent(id)}/library/thumb/${encodeURIComponent(entry)}?w=${w}`,
   copyLibrary: (id: string, ids: string[]): Promise<Answer<"copyLibraryEntries">> => postJson("/library/copy", { game: id, ids }),

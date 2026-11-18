@@ -33,7 +33,7 @@ from .features.make.tabs import GenerateTabs
 from .features.refine.refine_runner import RefineLoops
 from .jobs.lines import Lines
 from .preferences import Preferences
-from .projectdir import adopt_legacy, project_file
+from .projectdir import project_file
 from .recipes.recipes import Recipes
 from .recipes.runs import RecipeLine
 from .services import set_admin, sheets
@@ -92,8 +92,6 @@ class Studio:
         # was not built here: how a project that began as a plain folder of
         # frames (sprite-workbench's kind) opens straight into the build half.
         self.frames = Path(frames) if frames else None
-        # Before any stage reads its file: a project from before .asset-workbench/ existed.
-        adopt_legacy(self.folder)
         # The choices the page made in this project, read before the shared ones.
         self.preferences = Preferences(project_file(self.folder, "preferences"))
         # The generate place's tabs: each its own pipeline, prompts and recipe (tabs.py).

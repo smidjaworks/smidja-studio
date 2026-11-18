@@ -382,23 +382,6 @@ def test_a_render_running_when_the_server_stopped_resumes_with_only_the_images_i
     assert runner.runs[1][0] == "queue"
 
 
-def test_an_old_waiting_list_is_taken_into_the_line_once(tmp_path):
-    old = state_file(tmp_path, "waiting.json")
-    old.parent.mkdir(parents=True, exist_ok=True)
-    old.write_text(
-        json.dumps(
-            [{"id": "w1", "kind": "prompts", "body": {"indices": [0]}, "label": "rendering"}]
-        ),
-        encoding="utf-8",
-    )
-
-    queue = RenderQueue(tmp_path)
-
-    assert [e["id"] for e in queue.state()["entries"]] == ["w1"]
-    assert not old.exists()
-    assert [e["id"] for e in RenderQueue(tmp_path).state()["entries"]] == ["w1"]
-
-
 def test_a_caller_that_gives_up_on_a_waiting_render_takes_it_off_the_line(tmp_path):
     release = threading.Event()
     runner = Runner(gate=release)

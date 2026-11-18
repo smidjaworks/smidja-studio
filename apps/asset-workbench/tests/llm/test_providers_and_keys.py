@@ -16,19 +16,6 @@ def test_the_registry_lists_the_providers_in_order_with_openai_among_them():
     )
 
 
-def test_a_legacy_plaintext_key_is_moved_into_the_keyring_and_stripped(tmp_path):
-    path = tmp_path / "settings.json"
-    # An old file still carrying the key in the clear, under the default provider.
-    settings.save({**settings.DEFAULTS, "llm_api_key": "sk-old"}, path)
-
-    key_store = InMemoryKeyStore()
-    settings.migrate_legacy_key(path, key_store)
-
-    assert key_store.get("llm:local") == "sk-old"
-    assert "sk-old" not in path.read_text(encoding="utf-8")
-    assert "llm_api_key" not in settings.load(path)
-
-
 class _OkCompleter:
     """A completer that always answers, so a test() exercises the happy path."""
 

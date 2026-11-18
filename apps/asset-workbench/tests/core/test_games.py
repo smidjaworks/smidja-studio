@@ -1,15 +1,10 @@
-"""A project is a game: footage folders as its sources, and the shared catalog split into games once."""
+"""A project is a game: footage folders as its sources, and other games' libraries to copy from."""
 
 from __future__ import annotations
-
-import json
-import sqlite3
-from contextlib import closing
 
 from conftest import get_json, post_json
 from PIL import Image
 
-from asset_workbench import lineage
 from asset_workbench.services.catalog_database import shared
 from asset_workbench.services.gallery_service import GalleryService
 
@@ -19,11 +14,6 @@ def frames(folder, count=3):
     for i in range(count):
         Image.new("RGB", (8, 8), "orange").save(folder / f"frame_{i:03d}.png")
     return folder
-
-
-def rows(path, sql):
-    with closing(sqlite3.connect(path)) as con:
-        return con.execute(sql).fetchall()
 
 
 def test_a_footage_folder_opens_as_a_set_of_the_game_and_builds_into_its_own_out(
@@ -91,162 +81,6 @@ def test_the_frame_sets_place_shows_the_game_and_its_footage_and_no_other_game(
         ("fox", []),
         ("sleeping", ["sleeping"]),
     ]
-
-
-def seed_home(home, project_label, extra_label=None):
-    """The shared catalog of before: library rows filed by project label, a prompt, an area,
-    and a history link between two library entries."""
-    db = shared(home / "catalog.sqlite3")
-    entries = [
-        {
-            "id": f"e{i}",
-            "file": str(home / f"e{i}.png"),
-            "prompt": "fox",
-            "project": project_label,
-            "created": f"2026-10-01T00:00:0{i}",
-        }
-        for i in range(3)
-    ]
-    if extra_label:
-        entries.append(
-            {
-                "id": "lost",
-                "file": str(home / "lost.png"),
-                "prompt": "?",
-                "project": extra_label,
-                "created": "2026-10-01T00:01:00",
-            }
-        )
-    GalleryService(db).append(entries)
-    store = lineage.Lineage(db, home / "lineage-thumbs")
-    store.record(
-        lineage.node(lineage.ref("library", None, "e1"), label="e1"),
-        [{**lineage.node(lineage.ref("library", None, "e0"), label="e0"), "role": "made from"}],
-        op="edit",
-    )
-    return db
-
-
-def test_with_shared_rows_the_split_is_proposed_with_footage_inside_its_game(
-    bare_workbench, tmp_path
-):
-    fox = tmp_path / "fox"
-    footage = frames(fox / "frames" / "sleeping")
-    ids = {}
-    for name, path, extra in (
-        ("fox", fox, {}),
-        ("sleeping", footage, {"output_root": str(footage / "out")}),
-    ):
-        ids[name] = post_json(bare_workbench.base, "/projects/add", {"path": str(path), **extra})[
-            1
-        ]["id"]
-    seed_home(bare_workbench.home, "fox", extra_label="input")
-
-    proposal = get_json(bare_workbench.base, "/games/merge.json")
-
-    assert proposal["needed"] is True
-    assert {r["label"]: r["becomes"] for r in proposal["rows"]} == {
-        "fox": None,
-        "sleeping": ids["fox"],
-    }
-    assert proposal["rest"] == [{"label": "input", "library": 1, "prompts": 0}]
-    assert proposal["moves"]["library"] == 4
-
-
-def test_making_one_game_moves_its_rows_files_its_footage_and_keeps_a_copy(
-    bare_workbench, tmp_path
-):
-    fox = tmp_path / "fox"
-    footage = frames(fox / "frames" / "sleeping")
-    ids = {}
-    for name, path in (("fox", fox), ("sleeping", footage)):
-        ids[name] = post_json(bare_workbench.base, "/projects/add", {"path": str(path)})[1]["id"]
-    seed_home(bare_workbench.home, "fox", extra_label="input")
-    status, _ = post_json(bare_workbench.base, "/catalog/areas/save", {"name": "Whispering Woods"})
-    assert status == 200
-
-    status, done = post_json(
-        bare_workbench.base, "/games/merge", {"becomes": {ids["sleeping"]: ids["fox"]}}
-    )
-
-    assert status == 200 and done["games"] == [ids["fox"]] and done["footage"] == [ids["sleeping"]]
-    game_file = fox / ".asset-workbench" / "catalog.sqlite3"
-    assert sorted(r[0] for r in rows(game_file, "SELECT id FROM library_entries")) == [
-        "e0",
-        "e1",
-        "e2",
-        "lost",
-    ]
-    assert rows(game_file, "SELECT name FROM areas") == [("Whispering Woods",)]
-    assert rows(game_file, "SELECT count(*) FROM lineage_links") == [(1,)]
-    assert rows(game_file, "SELECT count(*) FROM activity_events") == [(0,)]
-    # The home's file is left as it was, beside a copy.
-    assert rows(
-        bare_workbench.home / "catalog.sqlite3", "SELECT count(*) FROM library_entries"
-    ) == [(4,)]
-    assert list(bare_workbench.home.glob("catalog.before-games-*.sqlite3"))
-    assert [e["label"] for e in get_json(bare_workbench.base, "/projects.json")["entries"]] == [
-        "fox"
-    ]
-    assert get_json(bare_workbench.base, "/projects/closed.json")["entries"] == []
-    assert (
-        json.loads((fox / ".asset-workbench" / "sources.json").read_text())[0]["label"]
-        == "sleeping"
-    )
-    assert get_json(bare_workbench.base, "/games/merge.json")["needed"] is False
-
-    post_json(bare_workbench.base, "/projects/open", {"id": ids["fox"]})
-    library = get_json(bare_workbench.base, "/library.json")
-    assert sorted(e["id"] for e in library["entries"]) == ["e0", "e1", "e2", "lost"]
-
-
-def test_two_games_each_take_their_own_rows(bare_workbench, tmp_path):
-    ids = {}
-    for name in ("fox", "deer"):
-        (tmp_path / name).mkdir()
-        ids[name] = post_json(bare_workbench.base, "/projects/add", {"path": str(tmp_path / name)})[
-            1
-        ]["id"]
-    db = seed_home(bare_workbench.home, "fox")
-    GalleryService(db).append(
-        [
-            {
-                "id": "d0",
-                "file": str(bare_workbench.home / "d0.png"),
-                "prompt": "deer",
-                "project": "deer",
-                "created": "2026-10-02T00:00:00",
-            }
-        ]
-    )
-
-    status, _ = post_json(
-        bare_workbench.base, "/games/merge", {"becomes": {}, "rest_to": ids["deer"]}
-    )
-
-    assert status == 200
-    fox_rows = rows(
-        tmp_path / "fox" / ".asset-workbench" / "catalog.sqlite3", "SELECT id FROM library_entries"
-    )
-    deer_rows = rows(
-        tmp_path / "deer" / ".asset-workbench" / "catalog.sqlite3", "SELECT id FROM library_entries"
-    )
-    assert sorted(r[0] for r in fox_rows) == ["e0", "e1", "e2"] and deer_rows == [("d0",)]
-
-
-def test_footage_can_only_join_a_game_that_stays_one(bare_workbench, tmp_path):
-    ids = {}
-    for name in ("a", "b"):
-        (tmp_path / name).mkdir()
-        ids[name] = post_json(bare_workbench.base, "/projects/add", {"path": str(tmp_path / name)})[
-            1
-        ]["id"]
-
-    status, body = post_json(
-        bare_workbench.base, "/games/merge", {"becomes": {ids["a"]: ids["b"], ids["b"]: ids["a"]}}
-    )
-
-    assert status == 400 and "stays one" in body["message"]
 
 
 def two_games(bare_workbench, tmp_path):

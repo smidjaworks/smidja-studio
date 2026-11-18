@@ -11,7 +11,7 @@ import json
 from pathlib import Path
 
 from ...frameset import IMAGE_SUFFIXES
-from ...projectdir import readable
+from ...projectdir import state_file
 
 # How many renders a card previews.
 PREVIEWS = 4
@@ -29,7 +29,7 @@ def _json(path: Path):
 
 def _render_files(folder: Path) -> list[Path]:
     """The indexed renders whose file is still there, oldest first."""
-    index = _json(readable(folder, "images.json"))
+    index = _json(state_file(folder, "images.json"))
     found = []
     for entry in index if isinstance(index, list) else []:
         if not isinstance(entry, dict) or not isinstance(entry.get("file"), str):
@@ -47,7 +47,7 @@ def preview_files(folder: Path) -> list[Path]:
 
 
 def _prompt_count(folder: Path) -> int:
-    data = _json(readable(folder, "prompts.json"))
+    data = _json(state_file(folder, "prompts.json"))
     prompts = data.get("prompts") if isinstance(data, dict) else None
     return len(prompts) if isinstance(prompts, list) else 0
 
@@ -65,8 +65,8 @@ def summarize(
 ) -> dict:
     """Counts, previews and the stage a project is at.
 
-    ``frames_folder`` is the folder of frames a project was opened on (one migrated from
-    sprite-workbench has no sets of its own), counted as a set like any other.
+    ``frames_folder`` is the folder of frames a project was opened on (one that began as a
+    folder of frames has no sets of its own), counted as a set like any other.
 
     ``stage`` is the first milestone not yet reached (the one to work on
     next), or the last one when all four are done.

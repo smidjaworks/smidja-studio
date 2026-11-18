@@ -98,10 +98,6 @@ another branch.
   game reads, with how many frame sets each brings, *+ add footage folder* and *remove* (nothing on
   disk is touched). The set bar's dropdown groups its sets by source and ends on *+ add footage…*.
   A footage folder opens as an external set named after it, built into its own `out/`.
-- **Merge into games** (`MergeDialog`), offered once when the shared catalog of before still holds
-  rows: each saved project as a game or as footage of the project whose folder holds it (suggested
-  from the folders), who takes the catalog, and the counts that move. Applying backs up the home
-  catalog first and leaves its rows in place.
 - **History rail** (`panels/activity/activity.tsx`; the page's word is *history* since 2026-11-15, and only
   the word changed: the modules, `ActivityRail`, the `rail`/`rl-`/`activity-` classes, the `activity.pinned`
   and `activity.seen` preferences, `/events.json` and workbench-events' *activity event* keep the name the
@@ -626,11 +622,12 @@ another branch.
   chat line with the web is refused while `web-search` is off (`board.chat.web_off`), and the
   recipe tools are offered to the chat and to agents only while `recipes` is on
   (docs/spec/agent-tools.md).
-- **Per project**, in `<project>/.asset-workbench/`: `prompts.json`, `waiting.json`, `render_queue.json`, `images.json`, `recipe.json`, `looks.json`, `tabs.json` (the generate tabs; tab 2 and on keep their prompts, pipeline and recipe under `tabs/<id>/`),
+- **Per project**, in `<project>/.asset-workbench/`: `prompts.json`, `render_queue.json`, `images.json`, `recipe.json`, `looks.json`, `tabs.json` (the generate tabs; tab 2 and on keep their prompts, pipeline and recipe under `tabs/<id>/`),
   `pipeline.json`, `refine.json`, `preferences.json`, `sources.json`, `board.json` and `boards.json`
   ([board](board.md)), `references.json` (the library entry each copy in `references/` is,
-  [assets](assets.md#item-history-lineage)). Declared once in `projectdir.STATE`; projects from
-  before the folder existed are adopted. See `projectdir.py`.
+  [assets](assets.md#item-history-lineage)). Declared once in `projectdir.STATE`
+  (`projectdir.py`); state files left loose in a project from before the folder existed are not
+  read.
 - **The game's** `catalog.sqlite3` and `lineage-thumbs/`, in its `.asset-workbench/`: the catalog, the
   prompt library, the library and item history (`GameDatabase` follows the open project), and
   `sources.json`, its footage folders (`sources.py`).
@@ -638,7 +635,7 @@ another branch.
   `audit.sqlite3` (the audit trail, [log](log.md)),
   `catalog.sqlite3` (every project's activity log, `activity_events` keyed by project folder, see
   *Events* below; and the catalog files' tables for when no game is open, plus the shared rows of
-  before games, kept after the merge), `games.json` (the merge is done), shared preferences.
+  before games, left as they were), shared preferences.
 - **Preferences** (`GET/POST /preferences`, `lib/prefs.ts`) hold what is shared across projects (the
   pins of history and jobs, the catalog tab, view modes, what the history bar has shown per project:
   `activity.seen`);

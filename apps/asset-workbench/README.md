@@ -111,9 +111,7 @@ dropdown); a footage folder opens as a frame set named after it and nothing is c
 belongs to the open game: its assets, prompts, frame sets, disk and catalog are its own, kept in
 `<game>/.asset-workbench/catalog.sqlite3`. With no game open there is no rail, only the landing page
 of your games. The assets and prompts places have **copy from another game…** to bring pictures or
-prompts across. A workbench from before games offers once to **merge** its shared catalog: each
-project becomes a game or footage of the game whose folder holds it; the home catalog is backed up
-first and kept.
+prompts across.
 
 The address follows the page, so a reload, Back or a pasted link lands where you were:
 
@@ -886,9 +884,7 @@ Service on Linux) under the `asset-workbench` service, one entry per provider
 (`llm:<provider>`), so `settings.json`
 carries no secret and a screen-share or a copied response cannot leak one. The
 API never returns a key; the page is told only which providers have one set. Set
-or clear it from the page. An older install with a plaintext `llm_api_key` still in
-`settings.json` is migrated into the keyring on the next start and the plaintext
-is removed. A stored key is only ever sent to the URL it was saved with or the
+or clear it from the page. A stored key is only ever sent to the URL it was saved with or the
 provider's own: testing a different, unsaved base URL needs the key typed in the
 form, so a mistyped or hostile URL cannot carry a stored key off the machine.
 
@@ -978,11 +974,10 @@ to the project, so a reference picture does not travel with it), `images.json` (
 images and their parameters again), `recipe.json`, `pipeline.json`, `looks.json`,
 `render_queue.json` (the render line: what is running and waiting, the last few that ended,
 and for each started render how it is made and where each image stands, so a restart can
-resume it; an older project's `waiting.json` is taken into it once), `recipe_runs.json` (the
+resume it), `recipe_runs.json` (the
 recipes line, the same shape, each run with what its steps answered), `recipes.json` (the
 recipes the game saved) and `references.json` (which library entry each copy in `references/`
-is, so a render made from one is linked back to it in the item history). A project from before that folder existed has
-its loose files moved in the first time it is opened; nothing is overwritten.
+is, so a render made from one is linked back to it in the item history).
 Kept images are copied into the library folder and indexed, with saved prompts, styles and
 searches, in the game's catalog (`<game>/.asset-workbench/catalog.sqlite3`), and so is what was made
 from what, with its snapshots in the game's `lineage-thumbs/`. Every thumbnail the page is shown

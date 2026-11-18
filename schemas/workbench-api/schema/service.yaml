@@ -199,10 +199,6 @@ paths:
     $ref: ./paths/sources@add.yaml
   /sources/remove:
     $ref: ./paths/sources@remove.yaml
-  /games/merge.json:
-    $ref: ./paths/games@merge.json.yaml
-  /games/merge:
-    $ref: ./paths/games@merge.yaml
   /games/{game_id}/library.json:
     $ref: ./paths/games@{game_id}@library.json.yaml
   /games/{game_id}/library/thumb/{entry_id}:

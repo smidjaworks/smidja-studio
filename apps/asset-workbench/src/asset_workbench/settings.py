@@ -15,7 +15,7 @@ from typing import cast
 
 from workbench_core.jsonstore import JsonFile
 
-from .settings_registry import BY_KEY, GRID_ROWS_FIRST, IN_FILE
+from .settings_registry import GRID_ROWS_FIRST, IN_FILE
 
 # The settings kept in settings.json and what each starts as (settings_registry.py
 # describes them; the LLM key is not here -- it lives in the OS keyring).
@@ -81,24 +81,3 @@ def _fits(value, default) -> bool:
 def save(settings: dict, path: Path) -> None:
     """Write the settings atomically, keys sorted, so the file diffs cleanly."""
     JsonFile(path, sort_keys=True).write(settings)
-
-
-def migrate_legacy_key(path: Path, key_store) -> None:
-    """Move a plaintext ``llm_api_key`` from an old settings file into the keyring.
-
-    Before the keyring, the key sat in ``settings.json`` in the clear. ``load``
-    now drops that key (it is no longer a known setting), so read the raw file
-    once: if a non-empty key is there, hand it to the current provider's keyring
-    entry and rewrite the file without it. Idempotent -- a migrated file has no
-    key left to find.
-    """
-    try:
-        raw = JsonFile(path, sort_keys=True).read()
-    except OSError:
-        return
-    legacy = raw.get("llm_api_key")
-    if not isinstance(legacy, str) or not legacy:
-        return
-    settings = load(path)  # known keys only -- the legacy key is already gone here
-    key_store.set(BY_KEY["llm_api_key"].entry(settings["llm_provider"]), legacy)
-    save(settings, path)

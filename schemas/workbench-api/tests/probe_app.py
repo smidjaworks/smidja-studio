@@ -179,7 +179,6 @@ def session(s: Session, root: Path) -> None:
     s.call("POST", "/projects/open", body={})  # 400
     s.call("GET", "/projects.json")
     s.call("GET", "/projects/summaries.json")
-    s.call("GET", "/games/merge.json")
     s.call("GET", "/sources.json")
     footage = s.call("POST", "/sources/add", body={"path": str(walk)})
     s.call("POST", "/sources/add", body={"path": str(root / "gone")})  # 400
@@ -931,10 +930,6 @@ def session(s: Session, root: Path) -> None:
     s.call("GET", "/games/{game_id}/prompts.json", f"/games/{other['id']}/prompts.json")
     s.call("POST", "/prompt-library/copy", body={"game": other["id"], "ids": []})
     s.call("POST", "/prompt-library/copy", body={"game": "nobody", "ids": []})  # 404
-    s.call(
-        "POST", "/games/merge", body={"becomes": {other["id"]: other["id"]}}
-    )  # 400: a game is not its own footage
-    s.call("POST", "/games/merge", body={"becomes": {}})
 
     s.call("POST", "/projects/remove", body={"id": entry["id"]})
     s.call("GET", "/projects/closed.json")  # the project just closed
