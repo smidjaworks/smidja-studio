@@ -123,6 +123,9 @@ def test_pick_frames_from_a_range_reads_only_its_frames_and_makes_a_set_of_the_p
     dialog = page.get_by_role("dialog", name="pick frames from 1 – 4")
     thumbs = dialog.locator(PICK_THUMBS)
     expect(thumbs).to_have_count(4, timeout=30000)
+    # The heights are measured after the frames show (the long part): made before they are in,
+    # the set is renamed under the measuring, which then finds its frames gone (a 404).
+    expect(dialog.locator(".size-chip").first).to_contain_text("height", timeout=15000)
     dialog.get_by_label("frame set name").fill("fox-steps")
     make = dialog.get_by_role("button", name=re.compile(r"^make fox-steps · \d+ frames?$"))
     expect(make).to_be_enabled()
