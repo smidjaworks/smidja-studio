@@ -11,7 +11,7 @@ from PIL import Image, ImageDraw
 from playwright.sync_api import expect
 
 from e2e.catalog.test_catalog_page import open_catalog
-from e2e.conftest import import_set, open_assets
+from e2e.conftest import import_set, open_assets, page_until
 
 
 def figure(tall, clear_below=0, width=12):
@@ -151,12 +151,16 @@ def test_the_reel_stands_every_animation_on_a_floor_per_direction_and_steps_toge
 
     # Every sprite stands on the floor: walk's four clear rows go under the line.
     page.get_by_role("group", name="zoom").get_by_role("button", name="2×").click()
-    page.wait_for_timeout(200)
-    floor = left.locator(".anim-floor").evaluate("f => f.getBoundingClientRect().bottom")
-    feet = left.locator(".reel-sprite canvas").evaluate_all(
-        "cs => cs.map(c => c.getBoundingClientRect().bottom)"
-    )
-    assert [round(b - floor) for b in feet] == [8, 8]
+
+    def under_the_floor():
+        floor = left.locator(".anim-floor").evaluate("f => f.getBoundingClientRect().bottom")
+        feet = left.locator(".reel-sprite canvas").evaluate_all(
+            "cs => cs.map(c => c.getBoundingClientRect().bottom)"
+        )
+        return [round(b - floor) for b in feet]
+
+    # Drawn again at 2x once the zoom has been taken.
+    page_until(page, lambda: under_the_floor() == [8, 8], 5)
 
     page.get_by_text("mirror a missing side").click()
     expect(page.locator(".reel-empty")).to_have_count(3)
@@ -169,8 +173,7 @@ def test_the_reel_stands_every_animation_on_a_floor_per_direction_and_steps_toge
     idle = page.get_by_role("button", name="Fox Girl idle left").locator("canvas")
     before = (drawn(walk), drawn(idle))
     bar.get_by_role("button", name="a frame on").click()
-    page.wait_for_timeout(100)
-    assert drawn(walk) != before[0] and drawn(idle) != before[1]
+    page_until(page, lambda: drawn(walk) != before[0] and drawn(idle) != before[1], 5)
 
 
 def test_a_tile_opens_the_player_which_steps_frame_by_frame_and_goes_to_the_slot(
@@ -308,11 +311,14 @@ def test_the_line_up_stands_every_character_on_one_floor_and_checks_heights_and_
 
     # Feet on one line: Fox Girl's file has four clear rows under her, drawn at 2x under the floor.
     page.get_by_role("group", name="zoom").get_by_role("button", name="2×").click()
-    page.wait_for_timeout(200)
-    bottoms = actors.locator("canvas").evaluate_all(
-        "cs => cs.map(c => c.getBoundingClientRect().bottom)"
-    )
-    assert round(bottoms[0] - bottoms[1]) == 8 and round(bottoms[2] - bottoms[1]) == 0
+
+    def on_one_line():
+        bottoms = actors.locator("canvas").evaluate_all(
+            "cs => cs.map(c => c.getBoundingClientRect().bottom)"
+        )
+        return round(bottoms[0] - bottoms[1]) == 8 and round(bottoms[2] - bottoms[1]) == 0
+
+    page_until(page, on_one_line, 5)
 
     page.get_by_role("group", name="size").get_by_role("button", name="same height").click()
     expect(page.locator(".anim-ruler")).to_have_count(0)

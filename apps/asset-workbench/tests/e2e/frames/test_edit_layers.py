@@ -6,9 +6,11 @@ from __future__ import annotations
 
 import re
 
+from conftest import get_json
 from PIL import Image
 from playwright.sync_api import expect
 
+from e2e.conftest import page_until
 from e2e.frames.test_edit_tools import open_edit, pick
 from e2e.frames.test_edit_work import CLEAR, kept, reopen, save
 from e2e.frames.test_pixel_pencil import BLUE, RED, centre, pixel
@@ -29,9 +31,14 @@ def dot(page, x=8, y=8):
     page.mouse.click(*centre(page, x, y))
 
 
-def settled(page):
-    """The layout and the frames sent to the server."""
-    page.wait_for_timeout(900)
+def settled(page, workbench, check):
+    """The layout and the frames sent to the server: the work it keeps passes ``check``."""
+
+    def holds():
+        work = get_json(workbench.base, "/build/edit/work.json")
+        return work["frames"] and work["layout"] and check(work["layout"]["layers"])
+
+    page_until(page, holds, 10)
     kept(page)
 
 
@@ -117,14 +124,18 @@ def test_a_reload_and_a_save_keep_the_layout(workbench, page, tmp_path):
     page.get_by_role("textbox", name="layer name").fill("shine")
     page.keyboard.press("Enter")
     rows(page, "shine", "paint", "cut", "source")
-    settled(page)
+    settled(page, workbench, lambda layers: any(layer["name"] == "shine" for layer in layers))
 
     reopen(page)
     rows(page, "shine", "paint", "cut", "source")
     assert pixel(page, 4, 4) == RED
 
     row(page, "shine").get_by_role("button", name="hide shine").click()
-    settled(page)
+    settled(
+        page,
+        workbench,
+        lambda layers: any(l["name"] == "shine" and l.get("visible") is False for l in layers),
+    )
     output = save(page)
     with Image.open(sorted(output.glob("*.png"))[0]) as opened:
         assert opened.convert("RGBA").getpixel((4, 4)) == BLUE

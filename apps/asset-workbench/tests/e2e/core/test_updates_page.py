@@ -43,8 +43,13 @@ def test_a_newer_version_is_told_once_and_the_gear_keeps_a_dot_until_looked_at(
     dialog.locator(".dialog-footer .btn").click()
     expect(page.locator(".bar-dot")).to_have_count(0)
 
-    _open(page, workbench)
-    page.wait_for_timeout(500)
+    # The page has the version's news, and has drawn what it makes of it: no toast again.
+    with page.expect_response(lambda r: "/updates" in r.url and r.request.method == "GET"):
+        _open(page, workbench)
+    page.evaluate(
+        "() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame("
+        "() => setTimeout(done, 0))))"
+    )
     expect(toast).to_have_count(0)
     expect(page.locator(".bar-dot")).to_have_count(0)
 

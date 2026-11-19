@@ -9,7 +9,7 @@ from conftest import get_json, post_json
 from playwright.sync_api import expect
 
 from e2e.catalog.test_catalog_sheets import built
-from e2e.conftest import eventually
+from e2e.conftest import eventually, page_until
 
 
 def saved_level(workbench, area_id):
@@ -234,12 +234,15 @@ def test_play_mode_drops_the_character_on_solid_tiles_runs_it_and_says_what_it_f
     # A switch just clicked keeps the game's keys.
     page.get_by_text("boxes").click()
     expect(page.locator(".lv-box")).to_have_count(1)
+
+    def x() -> int:
+        return int(status.inner_text().split("·")[1].split(",")[0])
+
+    # Held until it has run past 140 (the page's own timer runs it on meanwhile).
     page.keyboard.down("ArrowRight")
-    page.wait_for_timeout(500)
+    page_until(page, lambda: x() > 140, 5)
     page.keyboard.up("ArrowRight")
     expect(status).to_contain_text(", 256")
-    x = int(status.inner_text().split("·")[1].split(",")[0])
-    assert x > 140
 
     page.keyboard.press("Escape")
     expect(
