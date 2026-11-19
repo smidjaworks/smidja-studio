@@ -16,10 +16,13 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   app has a button, *open generate →*: it opens that place in your game and keeps the run open
   in the guide's panel beside it. Only inside the app; the site shows the steps without it.
 - **Short clips in the docs pages.** A page can show a clip of one task under the paragraph
-  that tells of it (`![what it shows, N seconds](../media/<clip>.mp4)` in its source). No page
-  carries one yet: they are recorded with the guide's runs.
+  that tells of it (`![what it shows, N seconds](../media/<clip>.mp4)` in its source). The edit
+  page carries the first three: removing a background, selecting and erasing, and anchors.
 
 ### Changed
+
+- **The guide's nine runs are recorded again** on today's screens (settings as a dialog, the
+  frame places on the rail, a set's versions), and their steps are written from the new takes.
 
 - **The user docs are rewritten to be read, not looked up.** Every page of the app's guide
   (each place, each command-line tool, the overview) now explains its subject in full, in
@@ -34,6 +37,9 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   Where the picture stays put is chosen on the same 3×3 anchor grid edit's resize uses, its top,
   centre and feet cells, with what is kept beside it, instead of a row of three buttons. A match
   that fails is said at the end of the dialog's body, as every dialog says it, not in its foot.
+- **The pick frames… dialog shows its pick page styled.** The build pages' stylesheet skipped
+  everything inside a dialog, so the pick page mounted in one lost its grid, knobs and tray.
+- **The review button's hint names the right key**: d drops, not x.
 - **Pick frames leaves nothing behind, and answers a taken name (2026-11-19, review).** Escape
   while the clip is still being read stops the reading, as *stop* does, and a set the reading
   made after the dialog was closed is removed; a set that cannot be removed says so in a banner

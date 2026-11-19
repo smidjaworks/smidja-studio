@@ -3,49 +3,34 @@ covers: the guide, run 5 (docs/guide/src/guide.md)
 viewport: {width: 1440, height: 860}
 theme: dusk
 needs_comfy: false
-# Carries on in the game the runs before it made (opened in place, so back it up before a take).
+# Carries on in the game the runs before it made (opened in place, so back it up before a take):
+# "make her walk" saved its picks as version 2 of sii-walk, and edit opens on them.
 # Each caption scene is one step on the guide page.
 project: "J:/smidja-demo/sii2-game"
-start: "/?stage=pick"
+start: "/#/projects/edit"
 scenes:
-  # "Make her walk" left its picks unsaved, and a recording starts from a fresh home, so its last
-  # step is done again here, quickly, before the save.
-  - caption: "Save the picks; halo on the pixel grid cuts them out cleanly"
-    speed: 3
+  - caption: "On edit, halo on the pixel grid cuts every frame out, into a new set"
+    speed: 2
     actions:
-      - wait_for: {css: ".grid > div[title^='frame_100']", timeout: 60}
-      - pause: 1
-      - click: {role: button, name: "run grouping"}
-      - click: {role: combobox, name: "compare"}
-      - click: {role: option, name_re: "^first"}
-      - fill: {role: slider, name: "t", exact: true, text: "1"}
-      - pause: 1
-      - click: {css: ".grid > div[title^='frame_000']"}
-      - click: {css: ".grid > div[title^='frame_007']"}
-      - click: {css: ".grid > div[title^='frame_010']"}
-      - click: {css: ".grid > div[title^='frame_012']"}
-      - click: {css: ".grid > div[title^='frame_015']"}
-      - wait_for: {role: button, name_re: '^save \d+ picks', timeout: 30}
-      - pause: 1
-      - click: {role: button, name_re: '^save \d+ picks?'}
+      - wait_for: {css: "canvas.pixels", timeout: 60}
       - wait_for: {css: ".bg-tab", timeout: 60}
-      - pause: 1.5
-      - click: {css: ".ptabs-scope-seg button", has_text: "all "}
-      - pause: 0.6
+      - pause: 2
+      - click: {role: button, name_re: '^all \d+$', within: {role: group, name: "work on"}}
+      - pause: 1
       - click: {role: button, name: halo, exact: true, within: {role: group, name: method}}
-      - pause: 0.8
+      - pause: 1
       - click: {css: ".bg-tab .fold-more"}
-      - pause: 0.5
-      - click: {role: button, name: auto, exact: true, within: {role: group, name: "pixel grid"}}
       - pause: 0.8
+      - click: {role: button, name: auto, exact: true, within: {role: group, name: "pixel grid"}}
+      - pause: 1.2
       - click: {role: button, name_re: "^remove background", within: {css: ".bg-tab"}}
       - wait_for: {css: ".setbar-from", timeout: 600}
-      - pause: 1.5
-    hold: 4
+      - pause: 2
+    hold: 6
 
   - caption: "Pack them into a sprite sheet and save it"
     actions:
-      - click: {css: ".step", has_text: "sheet"}
+      - click: {css: ".place-sheet"}
       - wait_for: {role: button, name: "save sheet", timeout: 60}
       - pause: 1.5
       - click: {role: button, name: "save sheet"}
@@ -72,7 +57,6 @@ scenes:
       - click: {css: ".anim-file summary"}
       - pause: 0.8
       - click: {role: button, name: "write gif file"}
+      - wait_for: {css: ".toast", has_text: ".gif", timeout: 120}
       - pause: 1
-      - scroll: {y: -380}
-      - pause: 0.5
-    hold: 2
+    hold: 3

@@ -17,7 +17,9 @@ The host also draws its own pieces inside the wrapper (its dialogs and viewers,
 a toolbar or menu handed to a stage). Those are islands the stylesheet must not
 reach: every scoped rule skips anything inside an `ISLANDS` element, through a
 ``:where(:not(...))`` that adds no weight, so the stage's own `.badge` or `.hint`
-no longer restyles the host's.
+no longer restyles the host's. The other way round, a stage page the host mounts
+inside one of its dialogs sits in a wrapper of its own there, and what is inside
+that wrapper is the stage's again (`_MOUNTED`).
 """
 
 from __future__ import annotations
@@ -30,10 +32,15 @@ _ROOT_WITH_TAIL = re.compile(r"^(:root(?:\[[^\]]*\])*)\s+(.+)$", re.S)
 # The host's own pieces inside the wrapper: its dialogs, its viewers, and `.host-ui`, the
 # box the host puts round a toolbar or menu it hands a stage.
 ISLANDS = (".dialog-scrim", ".lbx-scrim", ".host-ui")
+# A stage page the host mounts inside one of its own dialogs (assets' "pick frames…" holds the
+# pick page): a wrapper of its own in there, whose insides are the stage's again.
+_MOUNTED = ":is(.dialog-scrim, .lbx-scrim) .build-scope :not(.host-ui, .host-ui *)"
 _SPARE = (
     ":where(:not("
     + ", ".join(part for island in ISLANDS for part in (island, island + " *"))
-    + "))"
+    + "), "
+    + _MOUNTED
+    + ")"
 )
 
 

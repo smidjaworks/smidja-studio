@@ -28,20 +28,18 @@ scenes:
       - click: {role: button, name: player, exact: true, within: {role: dialog, name: "add to the catalog"}}
       - pause: 0.8
       - click: {role: button, name: "make character", exact: true}
-      - wait_for: {css: ".cat-ref", timeout: 60}
+      - wait_for: {css: ".cat-item", has_text: "Sii", timeout: 60}
       - pause: 2
     hold: 3
 
   - caption: "Give her the walk from the sheet"
     actions:
-      - click: {css: ".places .place-label", has_text: "compose"}
-      - pause: 0.8
-      - click: {css: ".step", has_text: "sheet"}
+      - click: {css: ".place-sheet"}
       - wait_for: {role: button, name: "save sheet", timeout: 60}
       - pause: 1
       - click: {role: button, name: "this set"}
       - pause: 0.6
-      - click: {role: menuitem, name_re: "^add to catalog"}
+      - click: {role: menuitem, name_re: "^assign to catalog"}
       - wait_for: {role: dialog, name: "assign to the catalog", timeout: 30}
       - pause: 1
       - click: {role: combobox, name: "character or asset"}
@@ -57,7 +55,7 @@ scenes:
 
   - caption: "Sii in the catalog, walking"
     actions:
-      - click: {css: ".places .place-label", has_text: "catalog"}
+      - click: {css: ".place-catalog"}
       - wait_for: {css: ".cat-item", has_text: "Sii", timeout: 30}
       - pause: 0.8
       - click: {css: ".cat-item", has_text: "Sii"}

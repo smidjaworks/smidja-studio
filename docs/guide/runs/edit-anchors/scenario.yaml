@@ -1,0 +1,39 @@
+title: "Smidja Studio docs: a pivot and a box, copied to the next frame"
+covers: the docs, app-edit.md, Anchors
+viewport: {width: 1440, height: 860}
+theme: dusk
+needs_comfy: true
+# A clip, not a run: one task, one caption scene (docs/guide/README.md, Clips). On a fresh copy
+# of J:/smidja-demo/sii2-game-edit-src at sii2-game-edit, opened in place: it opens on the cut
+# walk (sii-walk-nobg). Points are pixels from the top-left of the edit canvas at fit (519x519
+# at 1440x860): her feet at (305, 478), the hurtbox dragged from (212, 28) to (418, 486).
+# The card scene only hides the page while it loads: media.py cuts from the caption scene on.
+project: "J:/smidja-demo/sii2-game-edit"
+start: "/#/projects/edit"
+scenes:
+  - card: "Edit\na pivot and a box, copied to the next frame"
+    actions:
+      - wait_for: {role: combobox, name: "frame set", has_text: "sii-walk-nobg", timeout: 60}
+      - wait_for: {css: "canvas.pixels", timeout: 60}
+      - wait_for: {css: ".film-tile", nth: 5, timeout: 60}
+      - pause: 2
+    hold: 1
+
+  - caption: "Place a pivot and a hurtbox, then copy them to the next frame"
+    actions:
+      - pause: 2
+      - click: {role: tab, name: anchors}
+      - pause: 2
+      - press: {key: a}
+      - pause: 1.5
+      - click: {role: button, name: pivot, exact: true, within: {css: ".edit-options"}}
+      - click: {css: "canvas.pixels", at: {x: 305, y: 478}}
+      - pause: 2.5
+      - click: {role: button, name: hurtbox, exact: true, within: {css: ".edit-options"}}
+      - drag: {css: "canvas.pixels", at: {x: 212, y: 28}, dx: 206, dy: 458}
+      - pause: 3
+      - click: {css: ".film-tile", nth: 1}
+      - pause: 2.5
+      - click: {role: button, name_re: "^copy previous"}
+      - pause: 3
+    hold: 3

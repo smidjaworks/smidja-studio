@@ -5,12 +5,12 @@ theme: dusk
 needs_comfy: true
 # Settings as the recorder copies them in (docs/guide/README.md): ComfyUI on this machine, the LLM a
 # provider whose key is already in the keyring. Nothing is rendered; the tests send one short
-# request each. A new, empty game, so none of the runs after it is touched. Settings is a page
-# over the whole window; the first time it opens on connections. One scene per guide step.
+# request each. A new, empty game, so none of the runs after it is touched. Settings is a dialog
+# over the place shown; the first time it opens on connections. One scene per guide step.
 project: empty
 start: "/#/board"
 scenes:
-  - caption: "Settings is a page: connections first, then ComfyUI's address and its test"
+  - caption: "Settings opens on connections; then ComfyUI's address and its test"
     actions:
       - wait_for: {css: ".bd-empty", timeout: 60}
       - pause: 1.5
@@ -18,7 +18,9 @@ scenes:
       - wait_for: {role: tabpanel, name: "connections"}
       - pause: 1.2
       - click: {role: button, name: "test all", within: {role: tabpanel, name: "connections"}}
-      - wait_for: {role: status, has_text: "connected", within: {role: tabpanel, name: "connections"}, timeout: 60}
+      - pause: 0.5
+      - wait_for: {role: button, name: "test all", within: {role: tabpanel, name: "connections"}, timeout: 90}
+      - wait_for: {role: status, has_text: "answered", within: {role: tabpanel, name: "connections"}, timeout: 60}
       - pause: 1.5
       - click: {role: tab, name: "ComfyUI"}
       - wait_for: {role: tabpanel, name: "ComfyUI"}
@@ -39,12 +41,12 @@ scenes:
       - pause: 1.5
     hold: 3
 
-  - caption: "Test sends the model one short request; back leaves settings"
+  - caption: "Test sends the model one short request; close leaves settings"
     actions:
       - click: {role: button, name: "test connection", within: {role: tabpanel, name: "LLM"}}
       - wait_for: {role: status, has_text: "replied", within: {role: tabpanel, name: "LLM"}, timeout: 120}
       - pause: 1.5
-      - click: {role: button, name_re: "^back to"}
+      - click: {role: button, name: "close", exact: true, within: {css: ".dialog-footer"}}
       - wait_for: {css: ".bd-empty"}
     hold: 2
 

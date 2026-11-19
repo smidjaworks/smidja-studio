@@ -6,9 +6,18 @@ needs_comfy: true
 # A new, empty game of its own: none of the runs before it is touched. The cast comes from the
 # board's model one message per character, then one for the ties: a turn stops after twelve calls,
 # and a character finished before the next keeps each group's palette inside its own frame. The
-# model words the notes and lays the groups in a row or a column as it likes; the groups are named
-# Bram, Sii and Wren, in that order, and both ties go to Sii, the one in the middle, so no arrow
-# runs behind a group whichever way they land. The scenes below find those names and labels.
+# model words the notes; the groups are named Bram, Sii and Wren, in that order, and both ties go
+# to Sii, the one in the middle. The scenes below find those names and labels.
+# Where things land is the model's choice of what each is placed near, so the messages for Sii and
+# Wren say it: both notes near the group before (the second slides under the first) and the
+# palette near the second note. That gives three groups in a row; "to the right of Bram's group"
+# alone gave a row one take and a group under Bram the next. Look at every still after a take,
+# and record again when the groups are not in a row.
+# A note added with N goes in the free space nearest the middle of the view, so before the two
+# places are written the wheel zooms in at the board's top left corner: both then land side by
+# side above the cast, not one on each side of a group. Fit takes no account of the dock, so
+# after each fit the wheel zooms out a little at the board's top edge, which lifts the cast
+# clear of it.
 project: empty
 start: "/#/board"
 scenes:
@@ -29,12 +38,12 @@ scenes:
   - caption: "One message each: two more join, each in a group of their own"
     speed: 3
     actions:
-      - type: {role: textbox, name: "ask the board", text: "Next Sii, a chibi fox-girl fire oracle, the same way, to the right of Bram's group, in a group called just Sii.", delay: 15}
+      - type: {role: textbox, name: "ask the board", text: "Next Sii, a chibi fox-girl fire oracle, the same way, in a group called just Sii. Place both her notes near Bram's group, and her palette near her second note.", delay: 15}
       - press: {role: textbox, name: "ask the board", key: Enter}
       - wait_for: {css: ".bd-group-title", has_text: "Sii", timeout: 300}
       - wait_for: {role: button, name: "stop after this change", state: hidden, timeout: 300}
       - pause: 1
-      - type: {role: textbox, name: "ask the board", text: "And Wren, a quick crow thief, the same way, to the right of Sii's group, in a group called just Wren.", delay: 15}
+      - type: {role: textbox, name: "ask the board", text: "And Wren, a quick crow thief, the same way, in a group called just Wren. Place both her notes near Sii's group, and her palette near her second note.", delay: 15}
       - press: {role: textbox, name: "ask the board", key: Enter}
       - wait_for: {css: ".bd-group-title", has_text: "Wren", timeout: 300}
       - wait_for: {role: button, name: "stop after this change", state: hidden, timeout: 300}
@@ -57,6 +66,8 @@ scenes:
       - click: {role: button, name: "close the chat"}
       - pause: 0.8
       - click: {role: button, name: "fit the board"}
+      - hover: {css: ".bd-stage", at: {x: 585, y: 6}}
+      - scroll: {y: 100}
       - pause: 1.5
     hold: 3
 
@@ -74,6 +85,9 @@ scenes:
       - press: {key: Escape}
       - pause: 0.4
       - press: {key: Escape}
+      - hover: {css: ".bd-stage", at: {x: 40, y: 40}}
+      - scroll: {y: -400}
+      - pause: 0.6
       - press: {key: n}
       - type: {label: "the note, in markdown", text: "# Hollowmere\nThe village under the old ash tree.", delay: 25}
       - press: {key: Escape}
@@ -85,6 +99,8 @@ scenes:
       - pause: 0.4
       - press: {key: Escape}
       - click: {role: button, name: "fit the board"}
+      - hover: {css: ".bd-stage", at: {x: 585, y: 6}}
+      - scroll: {y: 100}
       - pause: 1
       - click: {css: ".bd-note", has_text: "Hollowmere"}
       - click: {css: ".bd-note", has_text: "Cinderhall", modifiers: [Shift]}
@@ -99,8 +115,6 @@ scenes:
 
   - caption: "L relates the two selected; say what one is to the other"
     actions:
-      - click: {role: button, name: "fit the board"}
-      - pause: 1
       - click: {role: button, name_re: "^Sii group", within: {role: region, name: "on the board"}}
       - click: {css: ".bd-note", has_text: "Hollowmere", modifiers: [Shift]}
       - press: {key: l}
@@ -117,7 +131,6 @@ scenes:
       - pause: 0.6
       - press: {key: Escape}
       - press: {key: Escape}
-      - click: {role: button, name: "fit the board"}
       - pause: 1
     hold: 3
 

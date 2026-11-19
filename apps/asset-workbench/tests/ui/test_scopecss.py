@@ -67,7 +67,8 @@ def test_every_rule_spares_the_hosts_islands_without_weight():
 
     assert _SPARE == (
         ":where(:not(.dialog-scrim, .dialog-scrim *, .lbx-scrim, .lbx-scrim *,"
-        " .host-ui, .host-ui *))"
+        " .host-ui, .host-ui *),"
+        " :is(.dialog-scrim, .lbx-scrim) .build-scope :not(.host-ui, .host-ui *))"
     )
     assert f".build-scope .a{_SPARE}, .build-scope .b:hover{_SPARE} {{" in out
     assert f':root[data-theme="light"] .build-scope .x{_SPARE} {{' in out
