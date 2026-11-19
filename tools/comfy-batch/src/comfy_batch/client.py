@@ -112,6 +112,8 @@ class ComfyClient:
         self._api_key = (api_key or "").strip() or None
         # Whether the host is Comfy Cloud, told by its address unless said.
         self.cloud = cloud_dialect.is_cloud(self.host) if cloud is None else cloud
+        # How often a wait without a websocket asks: a hosted service is asked more gently.
+        self._poll_every = cloud_dialect.POLL_INTERVAL_S if self.cloud else _POLL_INTERVAL_S
         self._opener = _build_opener(self.host)
         # Prompt ids this client stopped itself, so a wait can tell that from a failure.
         self._stopped: set[str] = set()
@@ -608,7 +610,7 @@ class ComfyClient:
             if where in ("queued", "unknown"):
                 # A silent ComfyUI is given its own limit by the check, not the timeout.
                 lively = time.monotonic()
-            time.sleep(_POLL_INTERVAL_S)
+            time.sleep(self._poll_every)
         raise TimeoutError(f"no sign of {prompt_id} for {self.timeout:.0f} s")
 
 

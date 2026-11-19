@@ -23,6 +23,8 @@ import urllib.parse
 
 HOSTS = frozenset({"cloud.comfy.org"})
 PREFIX = "/api"
+# How often a job's record is asked for while a wait has no websocket to listen on.
+POLL_INTERVAL_S = 2.0
 # The route that says whose key this is: the one way to ask whether the key is taken.
 WHOSE_KEY = "/user"
 

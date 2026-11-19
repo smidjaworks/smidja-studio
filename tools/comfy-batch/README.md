@@ -179,7 +179,9 @@ published API reference (which calls that API experimental, so it may move):
 | `POST /interrupt` with the prompt's id    | no body: it stops what the account is running                             |
 | the socket ends a prompt with `executing` | `execution_success`, and then its job record is asked until it agrees     |
 
-Not enough credits (402) and no active subscription (429) are said in those words.
+Not enough credits (402) and no active subscription (429) are said in those words. A wait that
+cannot listen on the websocket asks for the job's record every 2 s (a ComfyUI of your own is
+asked every half second).
 
 ## Output
 
