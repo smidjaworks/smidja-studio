@@ -1,4 +1,5 @@
-from conftest import refused
+import pytest
+from conftest import get_json, post_json, refused
 
 from asset_workbench import settings
 from asset_workbench.services.settings_service import SettingsService
@@ -42,3 +43,22 @@ def test_a_hand_edited_value_of_the_wrong_type_falls_back_to_its_default(tmp_pat
     assert loaded["open_browser"] is True
     assert loaded["comfy_host"] == settings.DEFAULTS["comfy_host"]
     assert loaded["library_path"] is None
+
+
+@pytest.mark.parametrize(
+    ("path", "body", "code"),
+    [
+        ("/settings", {"comfy_host": "  "}, "settings.url_empty"),
+        ("/settings", {"llm_base_url": "ftp://127.0.0.1/v1"}, "settings.url_scheme"),
+        ("/settings", {"llm_model": 5}, "settings.not_text"),
+        ("/settings", {"open_browser": "yes"}, "settings.not_bool"),
+        ("/settings", {"llm_provider": "skynet"}, "settings.provider_unknown"),
+        ("/settings", {"describe_workflow": 7}, "settings.describe_not_preset"),
+        ("/settings/clear-key", {"provider": "skynet"}, "settings.key_provider_unknown"),
+    ],
+)
+def test_a_setting_the_page_sends_wrong_is_refused_by_its_code(workbench, path, body, code):
+    before = get_json(workbench.base, "/settings.json")
+    status, refused_body = post_json(workbench.base, path, body)
+    assert (status, refused_body["code"]) == (400, code), refused_body
+    assert get_json(workbench.base, "/settings.json") == before
