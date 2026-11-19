@@ -43,11 +43,26 @@ def _comfy(monkeypatch, *answers, timeout=5.0):
         ).encode()
 
     monkeypatch.setattr(client, "_get", get)
+    client.script = script  # what is left of it: the last answer stays
     return client
 
 
-def _poll(client):
-    client._await_poll("job-1")
+def no_socket(monkeypatch):
+    """ComfyUI's websocket cannot be opened (a proxy lets none through): a wait polls."""
+
+    def refused(*args, **kwargs):
+        raise OSError("no websocket here")
+
+    monkeypatch.setitem(sys.modules, "websocket", types.SimpleNamespace(create_connection=refused))
+
+
+def _poll(monkeypatch, client):
+    """The public wait, polling; every scripted answer but the last is asked for on the way."""
+    no_socket(monkeypatch)
+    try:
+        return client.await_prompt("job-1")
+    finally:
+        assert len(client.script) == 1, client.script
 
 
 def _socket(monkeypatch, messages):
@@ -85,7 +100,7 @@ def test_a_prompt_removed_from_comfyuis_queue_is_gone(monkeypatch):
     client = _comfy(monkeypatch, QUEUED, QUEUED, NOWHERE)
 
     with pytest.raises(Gone, match="no longer in ComfyUI's queue"):
-        _poll(client)
+        _poll(monkeypatch, client)
 
 
 def test_a_prompt_cancelled_in_comfyuis_own_ui_is_interrupted_not_failed(monkeypatch):
@@ -104,7 +119,7 @@ def test_a_prompt_cancelled_in_comfyuis_own_ui_is_interrupted_not_failed(monkeyp
     client = _comfy(monkeypatch, cancelled)
 
     with pytest.raises(Interrupted):
-        _poll(client)
+        _poll(monkeypatch, client)
 
 
 def test_a_prompt_that_failed_in_comfyui_is_a_failure(monkeypatch):
@@ -112,7 +127,7 @@ def test_a_prompt_that_failed_in_comfyui_is_a_failure(monkeypatch):
     client = _comfy(monkeypatch, failed)
 
     with pytest.raises(ComfyError, match="generation failed") as raised:
-        _poll(client)
+        _poll(monkeypatch, client)
     assert not isinstance(raised.value, (Interrupted, Gone, Unreachable))
 
 
@@ -120,14 +135,14 @@ def test_a_comfyui_that_stopped_answering_is_unreachable(monkeypatch):
     client = _comfy(monkeypatch, QUEUED, DOWN)
 
     with pytest.raises(Unreachable, match="stopped answering"):
-        _poll(client)
+        _poll(monkeypatch, client)
 
 
 def test_a_moment_of_silence_is_forgiven(monkeypatch):
     monkeypatch.setattr(client_module, "_UNREACHABLE_AFTER_S", 60.0)
     client = _comfy(monkeypatch, DOWN, DOWN, DONE)
 
-    _poll(client)
+    assert _poll(monkeypatch, client) == DONE["history"]
 
 
 def test_a_long_job_still_in_the_queue_is_not_timed_out(monkeypatch):
@@ -136,7 +151,7 @@ def test_a_long_job_still_in_the_queue_is_not_timed_out(monkeypatch):
     monkeypatch.setattr(client_module, "_POLL_INTERVAL_S", 0.05)
     client = _comfy(monkeypatch, *([QUEUED, QUEUED] * 10), DONE, timeout=0.2)
 
-    _poll(client)
+    assert _poll(monkeypatch, client) == DONE["history"]
 
 
 def test_a_silent_socket_still_finds_a_removed_prompt(monkeypatch):

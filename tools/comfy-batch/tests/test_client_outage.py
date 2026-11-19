@@ -6,6 +6,7 @@ import json
 import urllib.error
 
 import pytest
+from test_client_waiting import no_socket
 from test_workflow import txt2img
 
 import comfy_batch.client as client_module
@@ -26,6 +27,7 @@ def _scripted(monkeypatch, *answers):
     the last answer stays."""
     client = ComfyClient("http://127.0.0.1:1")
     script = list(answers)
+    client.script = script  # what is left of it: the last answer stays
 
     def get(path, query=None, *, timeout=None):
         answer = script[0] if len(script) == 1 else script.pop(0)
@@ -90,8 +92,12 @@ def test_a_wait_rides_out_a_server_error_and_a_cut_off_answer(monkeypatch):
     monkeypatch.setattr(client_module, "_UNREACHABLE_AFTER_S", 60.0)
     done = json.dumps({"job-1": {"outputs": {"9": {}}, "status": {"completed": True}}}).encode()
     client = _scripted(monkeypatch, _http_error(500), b"{trunc", done)
+    no_socket(monkeypatch)
 
-    client._await_poll("job-1")
+    entry = client.await_prompt("job-1")
+
+    assert entry == {"outputs": {"9": {}}, "status": {"completed": True}}
+    assert client.script == [done]
 
 
 # ---- queueing ------------------------------------------------------------------------
