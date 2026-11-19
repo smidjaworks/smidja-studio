@@ -518,7 +518,8 @@ class ComfyService:
         self._factory = factory or _default_factory
         self._health_lock = threading.Lock()
         self._health: tuple[float, dict] | None = None  # (monotonic time asked, answer)
-        self._health_key = ""  # the key that answer was asked with: a changed one asks afresh
+        # A digest of the key that answer was asked with (never the key): a changed one asks afresh.
+        self._health_key = ""
         # ComfyUI builds /object_info on its one event loop, seconds on a big install, and
         # answers nothing else meanwhile. So one ask at a time, its answer shared with whoever
         # waited for it; and while it is being answered, ComfyUI is plainly up.
@@ -556,7 +557,8 @@ class ComfyService:
         behind it and time out, calling a working ComfyUI offline.
         """
         host = self._settings.get()["comfy_host"]
-        key = self._settings.secret(KEY_SETTING, host)
+        secret = self._settings.secret(KEY_SETTING, host)
+        key = hashlib.sha256(secret.encode("utf-8")).hexdigest() if secret else ""
         with self._health_lock:
             now = time.monotonic()
             if key != self._health_key:
