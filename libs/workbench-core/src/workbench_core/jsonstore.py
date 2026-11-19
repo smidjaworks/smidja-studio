@@ -197,6 +197,21 @@ def _read(path: Path, kind: type[Held]) -> Held:
     return data
 
 
+@overload
+def read_json(path: Path, kind: type[JsonObject] = ...) -> JsonObject: ...
+@overload
+def read_json(path: Path, kind: type[JsonList]) -> JsonList: ...
+def read_json(path: Path, kind: type[JsonObject] | type[JsonList] = dict) -> JsonObject | JsonList:
+    """A JSON file's object (or list, ``kind``) for a reader that only looks: empty when the file
+    is missing, unreadable, broken or of the other shape. Unlike ``JsonFile`` nothing is set
+    aside, since nothing read here is written back."""
+    try:
+        data = json.loads(read_text_shared(Path(path)))
+    except (OSError, ValueError):
+        return kind()
+    return data if isinstance(data, kind) else kind()
+
+
 class JsonFile(Generic[Held]):
     """One JSON file holding a list or an object, read fresh and written atomically.
 

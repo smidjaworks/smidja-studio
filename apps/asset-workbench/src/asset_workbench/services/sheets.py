@@ -9,13 +9,12 @@ packed has no atlas to say so.
 
 from __future__ import annotations
 
-import json
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from pathlib import Path
-from typing import TypedDict
+from typing import TypedDict, cast
 
-from workbench_core.jsonstore import JsonFile, JsonObject
+from workbench_core.jsonstore import JsonFile, JsonObject, read_json
 
 from .. import frameset
 
@@ -39,12 +38,7 @@ class SheetRow(TypedDict):
 
 def owners(output_root: Path) -> dict[str, str]:
     """The sheets started under a name of their own, each with the set it is packed from."""
-    try:
-        held = json.loads((Path(output_root) / "sheets" / OWNERS).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return {}
-    if not isinstance(held, dict):
-        return {}
+    held = read_json(Path(output_root) / "sheets" / OWNERS)
     return {str(k): str(v) for k, v in held.items() if isinstance(v, str)}
 
 
@@ -62,12 +56,31 @@ def record_owner(output_root: Path, sheet: str, set_name: str) -> None:
     _change_owners(output_root, record)
 
 
-def _atlas(path: Path) -> dict:
-    try:
-        held = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return {}
-    return held if isinstance(held, dict) else {}
+def atlas_file(output_root: Path, sheet: str) -> Path:
+    """Where the sheet ``sheet``'s atlas is (or goes)."""
+    return Path(output_root) / "sheets" / f"{sheet}.json"
+
+
+def atlas(output_root: Path, sheet: str) -> JsonObject:
+    """The sheet ``sheet``'s atlas; empty when it is not packed or its atlas cannot be read."""
+    return read_json(atlas_file(output_root, sheet))
+
+
+def joined_into(output_root: Path, set_name: str) -> list[str]:
+    """The other sets' sheets that hold the set ``set_name``'s frames: pack joined it in, and the
+    sheet's atlas says so (its ``sets``). Those sheets stay as packed, but cannot be packed again
+    with it."""
+    found = []
+    for file in sorted((Path(output_root) / "sheets").glob("*.json")):
+        if file.stem == set_name or file.name == OWNERS:
+            continue
+        spans = read_json(file).get("sets")
+        if isinstance(spans, list) and any(
+            isinstance(span, dict) and span.get("set") == set_name
+            for span in cast("list[object]", spans)
+        ):
+            found.append(file.stem)
+    return found
 
 
 def _row(name: str, owner: str, atlas: dict, packed: bool) -> SheetRow:
@@ -97,7 +110,7 @@ def list_sheets(output_root: Path, set_names: list[str]) -> list[SheetRow]:
         name = picture.stem
         owner = started.get(name) or (name if name in known else None)
         if owner in known:
-            rows[name] = _row(name, owner, _atlas(atlas_file), True)
+            rows[name] = _row(name, owner, read_json(atlas_file), True)
     for name, owner in started.items():
         if name not in rows and owner in known:
             rows[name] = _row(name, owner, {}, False)
@@ -147,3 +160,14 @@ def drop_owner(output_root: Path, set_name: str) -> None:
         return {sheet: owner for sheet, owner in held.items() if owner != set_name}
 
     _change_owners(output_root, drop)
+
+
+def renamed_owners(output_root: Path, names: Mapping[str, str]) -> None:
+    """The sheets started from a set renamed (``names``: ``{old: new}``) name it by its new name."""
+    if not set(names) & set(owners(output_root).values()):
+        return
+
+    def rename(held: JsonObject) -> JsonObject:
+        return {k: names.get(v, v) if isinstance(v, str) else v for k, v in held.items()}
+
+    _change_owners(output_root, rename)

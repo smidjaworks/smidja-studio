@@ -11,7 +11,6 @@ be called while the same request holds the catalog's writing session (writers go
 
 from __future__ import annotations
 
-import os
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any, TypeAlias
@@ -22,6 +21,7 @@ from .. import clock
 from ..catalog import library_query, tag_rules
 from ..catalog.repository import LibraryRepository
 from ..marks import marks_of
+from ..sources import norm_file
 from .catalog_database import CatalogDatabase
 from .file_facts import file_facts
 from .tag_service import Owner, TagService
@@ -112,20 +112,14 @@ class GalleryService:
         return {**facets, "missing": len(gone)}
 
     def files(self) -> frozenset[str]:
-        """The resolved files the library's entries point at, as `os.path.normcase` spells them.
+        """The resolved files the library's entries point at, as `sources.norm_file` spells them.
 
         With no library folder an entry is the render's own file, so deleting the render
         must leave it be.
         """
         with self._db.reading() as session:
             files = [] if session is None else LibraryRepository(session).files()
-        found = set()
-        for file in files:
-            try:
-                found.add(os.path.normcase(str(Path(file).resolve())))
-            except (OSError, TypeError):
-                continue
-        return frozenset(found)
+        return frozenset(norm_file(file) for file in files)
 
     def entry(self, entry_id: str) -> dict | None:
         with self._db.reading() as session:

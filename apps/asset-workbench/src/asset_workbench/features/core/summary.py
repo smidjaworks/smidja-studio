@@ -7,8 +7,9 @@ is read-only and tolerates a missing or half-written file by counting zero.
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
+
+from workbench_core.jsonstore import read_json
 
 from ...frameset import IMAGE_SUFFIXES
 from ...projectdir import state_file
@@ -20,18 +21,10 @@ PREVIEWS = 4
 MILESTONES = ("prompts", "renders", "frames", "sheet")
 
 
-def _json(path: Path):
-    try:
-        return json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return None
-
-
 def _render_files(folder: Path) -> list[Path]:
     """The indexed renders whose file is still there, oldest first."""
-    index = _json(state_file(folder, "images.json"))
     found = []
-    for entry in index if isinstance(index, list) else []:
+    for entry in read_json(state_file(folder, "images.json"), list):
         if not isinstance(entry, dict) or not isinstance(entry.get("file"), str):
             continue
         path = Path(entry["file"])
@@ -47,8 +40,7 @@ def preview_files(folder: Path) -> list[Path]:
 
 
 def _prompt_count(folder: Path) -> int:
-    data = _json(state_file(folder, "prompts.json"))
-    prompts = data.get("prompts") if isinstance(data, dict) else None
+    prompts = read_json(state_file(folder, "prompts.json")).get("prompts")
     return len(prompts) if isinstance(prompts, list) else 0
 
 

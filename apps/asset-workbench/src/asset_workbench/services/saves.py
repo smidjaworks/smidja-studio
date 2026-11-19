@@ -25,6 +25,7 @@ from sprite_workbench.web.errors import Invalid, Missing
 
 from .. import clock, gallery
 from ..frameset import IMAGE_SUFFIXES
+from ..sources import norm_file
 from ..studio import Studio
 from .file_facts import file_facts
 from .gallery_service import GalleryService
@@ -128,7 +129,7 @@ class SaveFlow:
             entry = held.get((render_id, here))
             if entry is None:
                 image = studio.generate.image(render_id)  # one not held: render.missing
-                entry = by_file.get(os.path.normcase(str(Path(image["file"]).resolve())))
+                entry = by_file.get(norm_file(image["file"]))
                 if entry is None:
                     missing.append(image)
                     continue
@@ -222,7 +223,7 @@ class SaveFlow:
         for at in range(len(uploads)):
             entry = entries[at]
             answer.append(
-                (entry, entry["id"] not in met and _normcased(entry["file"]) not in before)
+                (entry, entry["id"] not in met and norm_file(entry["file"]) not in before)
             )
             met.add(entry["id"])
         return answer
@@ -245,9 +246,7 @@ class SaveFlow:
         """Where ``_copy_in`` puts a stored file's entry: its copy in the library folder, or itself."""
         root = self._settings.library_root()
         stem = self._landing_stem(studio)
-        return lambda picture: os.path.normcase(
-            str(((root / f"{stem}{picture.name}") if root else picture).resolve())
-        )
+        return lambda picture: norm_file((root / f"{stem}{picture.name}") if root else picture)
 
     def _landing_stem(self, studio: Studio) -> str:
         """What a file copied into the library folder is named with first: ``<project label>-``."""
@@ -293,7 +292,7 @@ class SaveFlow:
                 )
             self._record(studio, entries, notes)
             # A copy may have landed under another name than ``landed`` guessed (see ``_land``).
-            where.update({p: _normcased(e["file"]) for p, e in zip(missing, entries, strict=True)})
+            where.update({p: norm_file(e["file"]) for p, e in zip(missing, entries, strict=True)})
             library = held()
         return [library[where[p]] for p in pictures]
 
@@ -325,7 +324,7 @@ class SaveFlow:
                 report(done, len(images))
             source = Path(image["file"])
             recorded = source
-            if root is None and os.path.normcase(str(source.resolve())) in held:
+            if root is None and norm_file(source) in held:
                 already += 1
                 continue
             if root is not None:
@@ -334,7 +333,7 @@ class SaveFlow:
                 run = source.parent.name if source.parent.name.startswith("run-") else None
                 stem = f"{safe_label}-{run}-" if run else f"{safe_label}-"
                 destination = root / f"{stem}{source.name}"
-                if _normcased(destination) in held:
+                if norm_file(destination) in held:
                     already += 1
                     continue
                 try:
@@ -415,10 +414,6 @@ def _before_entry(entry: dict, file: Path) -> dict:
         "created": clock.now(),
         **file_facts(file),
     }
-
-
-def _normcased(file: str | Path) -> str:
-    return os.path.normcase(str(Path(file).resolve()))
 
 
 def _land(source: Path, destination: Path) -> Path:

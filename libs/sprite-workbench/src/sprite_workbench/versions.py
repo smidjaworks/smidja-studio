@@ -96,11 +96,16 @@ def _newest_first(data: StoredVersions) -> list[Version]:
     return sorted((_version(v) for v in data["versions"]), key=lambda v: v.n, reverse=True)
 
 
+def root_of(output_root: str | Path, name: str) -> Path:
+    """Where the versions of the set ``name`` are kept under ``output_root``."""
+    return Path(output_root) / "versions" / name
+
+
 def stored(output_root: str | Path, name: str) -> StoredVersions | None:
     """The versions of the set ``name`` as kept under ``output_root``, read without writing
     anything: None for a set that has only its own frames, or one from before versions that is
     not read in yet (``adopt``, when its stages are first built)."""
-    root = Path(output_root) / "versions" / name
+    root = root_of(output_root, name)
     data = _load(root)
     if data is None:
         return None
@@ -151,7 +156,7 @@ class Versions:
     def __init__(self, folder: str | Path, output_root: str | Path) -> None:
         self.folder = Path(folder)
         self.name = self.folder.resolve().name
-        self.root = Path(output_root) / "versions" / self.name
+        self.root = root_of(output_root, self.name)
 
     # ---- reading ---------------------------------------------------------------
 
