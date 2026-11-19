@@ -209,7 +209,7 @@ def read_json(path: Path, kind: type[JsonObject] | type[JsonList] = dict) -> Jso
         data = json.loads(read_text_shared(Path(path)))
     except (OSError, ValueError):
         return kind()
-    return data if isinstance(data, kind) else kind()
+    return cast("JsonObject | JsonList", data) if isinstance(data, kind) else kind()
 
 
 class JsonFile(Generic[Held]):
