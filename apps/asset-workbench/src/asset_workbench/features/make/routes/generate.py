@@ -269,9 +269,7 @@ def keep_source(
         label, suffix = Path(upload.name).name, Path(upload.name).suffix
         entry = None
     else:
-        entry = gallery.entry(body.library_id)
-        if entry is None:
-            raise Gone("library.image_gone", "no such image in the library")
+        entry = gallery.require(body.library_id or "")
         file = Path(entry["file"])
         if entry.get("kind") == "animation" or media_of(file.name) != "image":
             raise Invalid(
@@ -321,9 +319,7 @@ def prompt_of(
     held = studio.generate.image
     if render is not None:
         return _own(own_prompt(held(render), held))
-    entry = gallery.entry(library or "")
-    if entry is None:
-        raise Gone("library.image_gone", "no such image in the library")
+    entry = gallery.require(library or "")
     if _here(entry, studio):
         try:
             return _own(own_prompt(held(entry["render_id"]), held))

@@ -389,8 +389,10 @@ def match_height(
     anchor: str = "feet",
     resample: str = "nearest",
     found: Measure | None = None,
+    name: str = "the picture",
 ) -> tuple[Image.Image, float]:
     """``image`` with its character ``target`` pixels tall, on the canvas it had, and the scale.
+    A picture with nothing standing out of it is refused (``size.no_character``), saying ``name``.
 
     The picture is scaled about its character's box (``found``, measured when not given): the
     box's anchor line (feet, centre or top) stays on the row it was on and the box's centre on
@@ -415,7 +417,9 @@ def match_height(
     rgba = image.convert("RGBA")
     found = found if found is not None else measure(rgba)
     if found.box is None:
-        raise Invalid("size.no_character", "nothing stands out of the picture to measure")
+        raise Invalid(
+            "size.no_character", "nothing stands out of {name}'s background to measure", name=name
+        )
     scale = target / found.height
     if found.height == target:
         return rgba, 1.0

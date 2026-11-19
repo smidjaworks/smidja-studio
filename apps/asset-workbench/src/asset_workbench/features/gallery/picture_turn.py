@@ -64,15 +64,13 @@ class Kept(TypedDict):
 
 def picture_entry(gallery: GalleryService, library_id: str) -> dict:
     """The library entry ``library_id``, which must be a still picture."""
-    entry = gallery.entry(library_id)
-    if entry is None:
-        raise Missing("library.image_missing", "no such image in the library: {id}", id=library_id)
-    kind = entry.get("kind") or "still"
-    if kind != "still":
-        raise Invalid(
-            "picture.not_a_picture", "a {kind} is not turned or edited, only a picture", kind=kind
-        )
-    return entry
+    return gallery.still(library_id, _not_turned)
+
+
+def _not_turned(kind: str) -> Invalid:
+    return Invalid(
+        "picture.not_a_picture", "a {kind} is not turned or edited, only a picture", kind=kind
+    )
 
 
 def label_of(entry: dict) -> str:

@@ -68,7 +68,7 @@ chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in th
   picture's own cut or a default background cut, as `sprite_workbench.size` measures frames, so a
   character no set is linked to yet gets a height in the pixels its renders share. A portrait not
   from the assets is `catalog.no_portrait`; one with nothing standing out of its background
-  `catalog.portrait_not_measured`.
+  `size.no_character`, as a picture's match size says it.
   The lower sections, *requires*, *references*, *items* and *from the board*, each fold to one
   line saying what they hold (`cat_fold.tsx`, `FoldSection`: *Bronze · 6 animations*, *3 pictures*,
   *2 of 4 slots filled*, *1 board*); *requires* and *from the board* open until folded,

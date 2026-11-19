@@ -103,7 +103,7 @@ def test_a_picture_with_nothing_in_it_refuses_the_whole_match(workbench):
         {"library_ids": [figure_row["id"], empty["id"]], "target": 40},
     )
 
-    assert status == 400 and refused["code"] == "picture.no_character"
+    assert status == 400 and refused["code"] == "size.no_character"
     assert refused["params"]["name"] == "empty"
 
 

@@ -88,7 +88,7 @@ def test_a_run_on_what_is_not_there_is_refused_when_asked(workbench):
     assert status == 400 and refused["code"] == "recipe.unknown_knob"
     assert refused["params"]["steps"] == "nope"
     status, refused = _tool(workbench, "run_recipe", {"recipe": "clip-to-sheet", "render": "gone"})
-    assert status == 404 and refused["code"] == "board.picture.render_gone"
+    assert status == 404 and refused["code"] == "render.missing"
 
 
 class _Pinned:

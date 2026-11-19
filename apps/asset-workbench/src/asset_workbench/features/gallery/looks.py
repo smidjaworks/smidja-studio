@@ -57,14 +57,6 @@ def default_tag(at: int) -> str:
     return f"look-{letter(at)}"
 
 
-def clean_tag(text: str) -> str:
-    """One tag as the marks keep it (lower case, at most 24 characters); blank is refused."""
-    tag = tag_service.one(text)
-    if tag is None:
-        raise Invalid("looks.tag_blank", "a look's tag cannot be blank")
-    return tag
-
-
 def _listed(value: object) -> list[object]:
     return value if isinstance(value, list) else []
 
@@ -303,7 +295,7 @@ def renamed(looks: dict, group: int, tag: str) -> list[dict]:
     groups = [dict(g, ids=list(g["ids"])) for g in looks["groups"]]
     if not 0 <= group < len(groups):
         raise Invalid("looks.no_group", "no such group")
-    tag = clean_tag(tag)
+    tag = tag_service.one_required(tag)
     # A tag a look keeps is no look's own tag either, or moving a render would mix the two.
     if any(g.get("tag") == tag for at, g in enumerate(groups) if at != group) or any(
         tag in (g.get("tags") or []) for g in groups

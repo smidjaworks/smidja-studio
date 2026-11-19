@@ -176,7 +176,7 @@ def test_keeping_twice_changes_nothing_and_an_unknown_id_changes_nothing(workben
     status, refused = post_json(
         workbench.base, "/assets/state", {"ids": [images[1]["id"], "nope"], "state": "kept"}
     )
-    assert status == 404 and refused["code"] == "assets.unknown"
+    assert status == 404 and refused["code"] == "library.missing"
     assert len(get_json(workbench.base, "/library.json")["entries"]) == 1
 
 
@@ -432,7 +432,7 @@ def test_uses_counts_where_the_assets_to_remove_are_still_used(workbench):
     assert nothing == {"catalog": 0, "board": 0, "level": 0, "frameset": 0}
 
     status, refused = post_json(workbench.base, "/assets/uses", {"ids": ["nope"]})
-    assert status == 404 and refused["code"] == "assets.unknown"
+    assert status == 404 and refused["code"] == "library.missing"
 
     # A sheet is no render's: its row has no render to look up, and is still answered for.
     status, packed = post_json(workbench.base, "/build/pack/save", {"mode": "grid", "columns": 1})

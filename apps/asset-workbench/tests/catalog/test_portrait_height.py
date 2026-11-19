@@ -6,7 +6,7 @@ import pytest
 from PIL import Image
 
 from asset_workbench.features.catalog.character_sizes import portrait_height
-from sprite_workbench.web.errors import Invalid, Missing
+from sprite_workbench.web.errors import Gone, Invalid, Missing
 
 
 def snapshot(portrait):
@@ -41,10 +41,16 @@ def test_no_portrait_a_gone_picture_or_nothing_to_measure_is_refused(tmp_path):
     with pytest.raises(Invalid) as no_portrait:
         portrait_height(snapshot(None), "c", files.get)
     assert no_portrait.value.code == "catalog.no_portrait"
-    with pytest.raises(Missing):
+    with pytest.raises(Missing) as no_entry:
         portrait_height(snapshot({"kind": "library", "ref": "gone"}), "c", files.get)
+    assert no_entry.value.code == "library.missing"
+    files["lost"] = {"file": str(tmp_path / "lost.png")}
+    with pytest.raises(Gone) as no_file:
+        portrait_height(snapshot({"kind": "library", "ref": "lost"}), "c", files.get)
+    assert no_file.value.code == "library.image_gone"
     with pytest.raises(Invalid) as empty:
         portrait_height(snapshot({"kind": "library", "ref": "empty"}), "c", files.get)
-    assert empty.value.code == "catalog.portrait_not_measured"
+    assert empty.value.code == "size.no_character"
+    assert empty.value.params == {"name": "empty"}
     with pytest.raises(Missing):
         portrait_height(snapshot(None), "nobody", files.get)

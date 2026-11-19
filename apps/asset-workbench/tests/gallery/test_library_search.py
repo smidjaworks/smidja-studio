@@ -233,7 +233,7 @@ def test_renders_named_are_kept_in_the_library_as_their_assets(workbench):
     ]
     assert len(get_json(workbench.base, "/library.json")["entries"]) == 2
     status, refused = post_json(workbench.base, "/library/keep", {"render_ids": ["nope"]})
-    assert status == 404 and refused["code"] == "render.no_longer_held"
+    assert status == 404 and refused["code"] == "render.missing"
 
 
 def test_a_copy_left_in_the_library_folder_is_kept_again_not_refused(workbench):

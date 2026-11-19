@@ -747,6 +747,15 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Changed
 
+- **One refusal code per meaning (2026-11-19, review batch 2).** A library entry that is not
+  there is `library.missing` everywhere (`GalleryService.require`, and `still` for a picture
+  that must be a still), retiring `library.image_missing`, `library.entry_missing` and
+  `assets.unknown`; `library.image_gone` (404) now says only that an entry's file is gone from
+  the disk. A render not held is the generate stage's own `render.missing`, retiring
+  `render.gone`, `render.no_longer_held` and `board.picture.render_gone`. Nothing to measure is
+  `size.no_character`, naming the picture, retiring `picture.no_character` and
+  `catalog.portrait_not_measured`. A blank look tag is `tags.blank` (`tag_service.one_required`),
+  retiring `looks.tag_blank`.
 - **A tag is a row (2026-11-18, [ADR 0005](docs/adr/0005-tags-one-store-one-facade.md)).** The
   catalog's revisions 0029 and 0030: one `tags` table that everything points at with cascading
   keys and a source (hand, rule, app), a render's tags on its assets row only, look groups' tags

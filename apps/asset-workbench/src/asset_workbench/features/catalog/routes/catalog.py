@@ -427,8 +427,8 @@ def _kept(
     if only_portrait:
         picked = [picked[body.portrait]]
     for kind, ref in picked:
-        if kind == "library" and gallery.entry(ref) is None:
-            raise Missing("library.image_missing", "no such image in the library: {id}", id=ref)
+        if kind == "library":
+            gallery.require(ref)
     of = lambda kind: [ref for k, ref in picked if k == kind]  # noqa: E731 -- read once below
     board_files = [studio.boards.picture_file(name) for name in of("board")]  # KeyError: gone
     return (
@@ -573,10 +573,8 @@ def add_character_references(
                 "a link is {{kind: {kinds}, ref}}",
                 kinds=" or ".join(PICTURE_KINDS),
             )
-        if picture.kind == "library" and gallery.entry(picture.ref) is None:
-            raise Missing(
-                "library.image_missing", "no such image in the library: {id}", id=picture.ref
-            )
+        if picture.kind == "library":
+            gallery.require(picture.ref)
     with db.reading() as session:
         if session is None or session.get(Character, body.id) is None:
             raise Missing("catalog.missing", "no such {what}", what="character")
@@ -693,9 +691,7 @@ def remove_animation(body: IdBody, service: CatalogService = Depends(get_catalog
 @router.get("/catalog/sheet-animations")
 def sheet_animations(entry_id: str, gallery: GalleryService = Depends(get_gallery)) -> dict:
     """A library sheet's named animations, which the assign dialog offers once the sheet is picked."""
-    entry = gallery.entry(entry_id)
-    if entry is None:
-        raise Missing("library.entry_missing", "no such entry in the library")
+    entry = gallery.require(entry_id)
     return {"animations": catalog_assign.sheet_animations(entry)}
 
 
@@ -705,9 +701,7 @@ def played_entry(
 ) -> dict:
     """What a library sheet or animation file plays, for a place that draws it live by its
     library id (a picture on a board): a sheet's ``animation``, or its first."""
-    entry = gallery.entry(entry_id)
-    if entry is None:
-        raise Missing("library.entry_missing", "no such entry in the library")
+    entry = gallery.require(entry_id)
     return dict(played.played(entry, animation or None))
 
 

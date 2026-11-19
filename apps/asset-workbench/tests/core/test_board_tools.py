@@ -958,7 +958,7 @@ def test_a_bad_call_over_http_is_the_one_error_shape(workbench):
     status, body = post_json(workbench.base, "/agent/tools/paint", {})
     assert status == 404 and body["code"] == "agent.no_tool"
     status, body = post_json(workbench.base, "/agent/tools/add_picture", {"render_id": "gone"})
-    assert status == 404 and body["code"] == "board.picture.render_gone"
+    assert status == 404 and body["code"] == "render.missing"
 
 
 def test_a_file_on_another_computer_is_never_opened():

@@ -31,7 +31,7 @@ from typing import TypedDict
 
 from sqlalchemy import text
 
-from sprite_workbench.web.errors import Invalid, Missing
+from sprite_workbench.web.errors import Invalid
 from workbench_events import Kept
 
 from ... import gallery, lineage
@@ -39,7 +39,7 @@ from ...catalog import library_query, tag_rules
 from ...catalog.repository import LibraryRepository
 from ...projectdir import project_file
 from ...services import tag_service
-from ...services.gallery_service import GalleryService
+from ...services.gallery_service import GalleryService, no_entry
 from ...services.saves import Report, SaveFlow
 from ...studio import Studio
 from ..make.backgrounds import BackgroundCheck
@@ -481,7 +481,7 @@ class AssetsService:
         rows = self._library_of(studio).rows(wanted)
         if len(rows) != len(wanted):
             missing = set(wanted) - {row["id"] for row in rows}
-            raise Missing("assets.unknown", "no asset {id}", id=sorted(missing)[0])
+            raise no_entry(sorted(missing)[0])
         return rows
 
     def _flip(self, studio: Studio | None, ids: list[str], state: str) -> list[str]:

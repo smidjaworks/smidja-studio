@@ -58,15 +58,14 @@ class Facts(TypedDict):
     height: int
 
 
+def _not_recoloured(kind: str) -> Invalid:
+    return Invalid(
+        "recolour.not_a_picture", "a {kind} is not recoloured, only a picture", kind=kind
+    )
+
+
 def _from_library(gallery: GalleryService, library_id: str) -> Source:
-    entry = gallery.entry(library_id)
-    if entry is None:
-        raise Missing("library.image_missing", "no such image in the library: {id}", id=library_id)
-    kind = entry.get("kind") or "still"
-    if kind != "still":
-        raise Invalid(
-            "recolour.not_a_picture", "a {kind} is not recoloured, only a picture", kind=kind
-        )
+    entry = gallery.still(library_id, _not_recoloured)
     file = Path(entry["file"])
     return {
         "library": library_id,

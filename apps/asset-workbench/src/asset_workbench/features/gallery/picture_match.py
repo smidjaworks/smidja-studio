@@ -21,7 +21,6 @@ from typing import Literal, TypedDict
 from PIL import Image
 
 from sprite_workbench.size import Measure, match_height, measure
-from sprite_workbench.web.errors import Invalid
 
 from ...services.gallery_service import GalleryService
 from ...services.saves import SaveFlow
@@ -91,15 +90,13 @@ def height_of(entry: dict[str, object]) -> PictureHeight:
 def matched(image: Image.Image, knobs: MatchKnobs, name: str) -> tuple[Image.Image, float]:
     """``image`` with its character ``knobs["target"]`` tall on its own canvas, and the scale; a
     picture with nothing standing out of it is refused, naming it."""
-    found = measured_box(image)
-    if found.box is None:
-        raise Invalid(
-            "picture.no_character",
-            "nothing stands out of {name}'s background to measure",
-            name=name,
-        )
     return match_height(
-        image, knobs["target"], anchor=knobs["anchor"], resample=knobs["resample"], found=found
+        image,
+        knobs["target"],
+        anchor=knobs["anchor"],
+        resample=knobs["resample"],
+        found=measured_box(image),
+        name=name,
     )
 
 
