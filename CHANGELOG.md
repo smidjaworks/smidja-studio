@@ -21,6 +21,13 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Changed
 
+- **The server's duplicates folded into one place each (2026-11-19, review).** One way to read a
+  picture handed to a ComfyUI run, to measure a library picture's character, to put the
+  auto-tag rules on, to turn picks into library ids, to compare two paths, to find a catalog
+  character, to read a JSON file leniently (workbench-core's `read_json`) and to write a set's
+  manifest; one `{name, data}` upload body, whose name is now 1 to 200 characters wherever a
+  file is handed in. What is answered and refused is otherwise unchanged.
+
 - **The guide's nine runs are recorded again** on today's screens (settings as a dialog, the
   frame places on the rail, a set's versions), and their steps are written from the new takes.
 
