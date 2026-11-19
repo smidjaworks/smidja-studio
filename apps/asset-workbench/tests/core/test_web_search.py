@@ -171,6 +171,12 @@ def test_a_long_page_says_where_the_rest_starts():
     assert '"offset": 500' in answer.text
 
 
+def test_a_page_that_cannot_be_read_is_refused_with_why():
+    the_searcher = searcher(Tavily(extract=_status(500)), known=["https://x.example/"])
+    said = refused("web.read_failed", read, {"url": "https://x.example/"}, the_searcher)
+    assert "HTTP 500" in said.params["why"]
+
+
 def test_a_page_that_led_elsewhere_says_where_it_was_read_from():
     page = web.Page("https://moved.example/luna", "Luna", "moth", 4)
     told = web.page_text("https://example.org/luna", page)
