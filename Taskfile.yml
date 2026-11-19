@@ -75,6 +75,11 @@ tasks:
       - gitleaks git . --no-banner --redact --staged
       - gitleaks git . --no-banner --redact --pre-commit
 
+  release:
+    desc: "Release Smidja Studio: task release -- 1.1.0 [--dry-run] (CONTRIBUTING.md, Releasing)"
+    cmds:
+      - python scripts/release.py {{.CLI_ARGS}}
+
   hooks:push:
     desc: Install the pre-push secret scan into this clone, without the ruff pre-commit hook
     vars:

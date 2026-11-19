@@ -100,11 +100,11 @@ line) is the cheapest certificate with immediate SmartScreen reputation; an OV c
 
 ## Release
 
-By hand, there is no CI: run `./build.ps1` (with `AW_SIGN_COMMAND` set to sign it), tag the
-commit `asset-workbench-v<version>` with the version in `pyproject.toml`, and attach
-`build\SmidjaStudio-Setup-<version>.exe` and its `.sha256` to that tag's release, e.g.
-`gh release create asset-workbench-v<version> build\SmidjaStudio-Setup-<version>.exe build\SmidjaStudio-Setup-<version>.exe.sha256`.
-The app's update check reads the latest release (`ASSET_WORKBENCH_RELEASES` points it at another
+From this machine, there is no CI: `task release -- <version>` (`scripts/release.py`) raises the
+version, cuts the CHANGELOG into the notes, runs `./build.ps1` (with `AW_SIGN_COMMAND` set it
+signs), tags the commit `asset-workbench-v<version>`, and attaches
+`build\SmidjaStudio-Setup-<version>.exe` and its `.sha256` to that tag's GitHub release
+(CONTRIBUTING.md, *Releasing*). The app's update check reads the latest release (`ASSET_WORKBENCH_RELEASES` points it at another
 feed): the tag's version after its last `v`, the notes, and the setup, which it refuses to start
 without a `.sha256` that matches.
 
