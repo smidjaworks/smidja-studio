@@ -15,6 +15,14 @@ uv run --project ../background-remover remove-background picked/<name> --soft 40
 uv run --project ../sprite-packer pack-sprites cutouts --trim
 ```
 
+When the frames drift in size, survey the cutouts and normalise before the pack:
+
+```powershell
+uv run --project ../frame-sizer size-frames cutouts
+uv run --project ../frame-sizer size-frames cutouts --normalise
+uv run --project ../sprite-packer pack-sprites sized/cutouts --trim
+```
+
 ## "gif" / "animation" from a video
 
 The same first three stages, then:

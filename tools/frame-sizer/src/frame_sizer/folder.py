@@ -1,0 +1,131 @@
+"""A folder of frames surveyed, normalised or resized, and the folder written.
+
+What the command does, as functions: :func:`survey_folder` measures and writes nothing;
+:func:`size_folder` writes every frame (same name, PNG) into the output folder with a
+``manifest.json`` beside them: the folder read, what was done and each frame's way through it.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+from collections.abc import Callable
+from pathlib import Path
+
+from PIL import Image
+
+from .images import find_images
+from .resize import ResizeSettings, resize_set
+from .size import DEFAULT_FLAG, NormaliseSettings, is_cut, measure, normalise_set, survey
+
+MANIFEST = "manifest.json"
+ANCHORS_FILE = "anchors.json"  # a set's marks (sprite-packer's); they sit on the old pixels
+
+
+def load_frames(
+    folder: str | Path,
+    *,
+    sort: str = "natural",
+    on_progress: Callable[[int, int], None] | None = None,
+) -> tuple[list[Path], list[Image.Image]]:
+    """The folder's images in order, each read as RGBA."""
+    paths = find_images(folder, sort=sort)
+    if not paths:
+        raise ValueError(f"no images found in {folder}")
+    images = []
+    for path in paths:
+        with Image.open(path) as image:
+            images.append(image.convert("RGBA"))
+        if on_progress is not None:
+            on_progress(len(images), len(paths))
+    return paths, images
+
+
+def survey_folder(
+    folder: str | Path,
+    *,
+    flag: int = DEFAULT_FLAG,
+    target: int | None = None,
+    sort: str = "natural",
+    on_progress: Callable[[int, int], None] | None = None,
+) -> dict:
+    """Each frame's character height against the set's median (or ``target``); nothing written.
+
+    The answer is the survey (``frames``, ``median``, ``min``, ``max``, ``flag``, ``flagged``)
+    with each frame's ``file`` and, under ``uncut``, the frames with no transparency, whose
+    height is the whole frame's.
+    """
+    paths, images = load_frames(folder, sort=sort, on_progress=on_progress)
+    found = survey([measure(image) for image in images], target=target, flag=flag).as_dict()
+    for path, entry in zip(paths, found["frames"]):
+        entry["file"] = path.name
+    found["uncut"] = [path.name for path, image in zip(paths, images) if not is_cut(image)]
+    return found
+
+
+def size_folder(
+    folder: str | Path,
+    output: str | Path,
+    *,
+    normalise: NormaliseSettings | None = None,
+    resize: ResizeSettings | None = None,
+    sort: str = "natural",
+    dry_run: bool = False,
+    on_progress: Callable[[int, int], None] | None = None,
+) -> dict:
+    """Normalise or resize the folder's frames into ``output``, and answer the manifest.
+
+    Exactly one of ``normalise`` and ``resize``. A dry run does the work and writes nothing.
+    """
+    if (normalise is None) == (resize is None):
+        raise ValueError("size_folder takes a normalise or a resize, one of them")
+    folder, output = Path(folder), Path(output)
+    paths, images = load_frames(folder, sort=sort, on_progress=on_progress)
+    if normalise is not None:
+        frames, info = normalise_set(images, normalise)
+        how = "normalise"
+    else:
+        assert resize is not None
+        frames, info = resize_set(images, resize)
+        how = "resize"
+    manifest = {
+        "source": {"dir": _seen_from(folder, output), "count": len(paths)},
+        how: info,
+        "uncut": [path.name for path, image in zip(paths, images) if not is_cut(image)],
+        "anchors_left": (folder / ANCHORS_FILE).is_file(),
+        "files": [
+            _entry(path, image, frame, info, index)
+            for index, (path, image, frame) in enumerate(zip(paths, images, frames))
+        ],
+    }
+    if not dry_run:
+        _write(output, manifest, frames)
+    return manifest
+
+
+def _entry(path: Path, before: Image.Image, after: Image.Image, info: dict, index: int) -> dict:
+    scales = info.get("scales")
+    entry = {
+        "source": path.name,
+        "file": f"{path.stem}.png",
+        "from": list(before.size),
+        "to": list(after.size),
+    }
+    if scales is not None:
+        entry["scale"] = scales[index]
+    return entry
+
+
+def _write(output: Path, manifest: dict, frames: list[Image.Image]) -> None:
+    output.mkdir(parents=True, exist_ok=True)
+    for entry, frame in zip(manifest["files"], frames):
+        frame.save(output / entry["file"])
+    (output / MANIFEST).write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+
+
+def _seen_from(folder: Path, output: Path) -> str:
+    """The source folder as a path from the manifest's own folder (absolute across drives)."""
+    try:
+        return Path(os.path.relpath(folder.resolve(), output.resolve())).as_posix()
+    except ValueError:
+        return folder.resolve().as_posix()

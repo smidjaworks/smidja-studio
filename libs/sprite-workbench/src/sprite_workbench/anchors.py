@@ -24,7 +24,7 @@ from sprite_packer.anchors import (
 )
 from sprite_packer.anchors import clean as checked
 
-from .refusals import invalid_from
+from .refusals import invalid_on
 
 __all__ = [
     "BOXES",
@@ -41,10 +41,5 @@ __all__ = [
     "write",
 ]
 
-
-def clean(raw: object, sizes: dict[str, tuple[int, int]]) -> dict:
-    """``sprite_packer.anchors.clean``, its complaint an ``Invalid`` with the same code."""
-    try:
-        return checked(raw, sizes)
-    except AnchorError as error:
-        raise invalid_from(error) from None
+# ``sprite_packer.anchors.clean``, its complaint an ``Invalid`` with the same code.
+clean = invalid_on(AnchorError)(checked)

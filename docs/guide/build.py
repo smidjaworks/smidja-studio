@@ -156,6 +156,7 @@ TOOLS = [
         "remove-background",
         "key a flat background out; hard edges for pixel art",
     ),
+    ("frame-sizer", "size-frames", "a set brought to one character height, or one size"),
     ("sprite-packer", "pack-sprites", "a folder of images into a sheet plus an atlas"),
     ("animation-builder", "build-animation", "gif, apng or animated webp"),
     ("palette-extractor", "extract-palette", "the colours of an image or a folder, as JSON"),

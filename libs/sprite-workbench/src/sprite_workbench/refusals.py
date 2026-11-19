@@ -7,8 +7,12 @@ translation on, the English sentence, the values it is built from, and the probl
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
-from typing import Protocol
+import functools
+from collections.abc import Callable, Iterable, Mapping
+from typing import ParamSpec, Protocol, TypeVar, cast
+
+_P = ParamSpec("_P")
+_R = TypeVar("_R")
 
 
 def sub_error(
@@ -134,6 +138,23 @@ def invalid_from(error: Coded) -> Invalid:
     refusal = Invalid(error.code, str(error))
     refusal.params = {name: _plain(value) for name, value in error.params.items()}
     return refusal
+
+
+def invalid_on(kind: type[Exception]) -> Callable[[Callable[_P, _R]], Callable[_P, _R]]:
+    """A tool's function whose coded complaint (``kind``, a ``Coded``) is said as an ``Invalid``:
+    ``survey = invalid_on(SizeError)(frame_sizer.size.survey)``."""
+
+    def said(work: Callable[_P, _R]) -> Callable[_P, _R]:
+        @functools.wraps(work)
+        def run(*args: _P.args, **kwargs: _P.kwargs) -> _R:
+            try:
+                return work(*args, **kwargs)
+            except kind as error:
+                raise invalid_from(cast(Coded, error)) from None
+
+        return run
+
+    return said
 
 
 # Every code a failure can carry, with the names of the params its message is built from. The

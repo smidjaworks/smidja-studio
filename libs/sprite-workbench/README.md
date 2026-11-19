@@ -96,12 +96,15 @@ uv run asset-workbench
   **remove background** and **resize** leave the frames alone and hand it
   the hand work with the key or the size; without it the key lands on the
   page, undoably, and the size is applied at save.
-- `resize.py` is edit's resize: sprite-packer's pixel snap on the set's
-  one detected grid, a crop to the box holding every frame's sprite, and the
-  fit (pad, crop or stretch) at the centre or the feet, with a `note` when
-  the scale is not a whole step.
+- `resize.py` is edit's resize: pixel snap on the set's one detected grid, a crop to the box
+  holding every frame's sprite, and the fit (pad, crop or stretch) at the centre or the feet, with a
+  `note` when the scale is not a whole step. The work is frame-sizer's (`frame_sizer.resize`, what
+  `size-frames --to` runs); this module re-exports it and says a knob out of range as an `Invalid`.
 - `size.py` measures the character in a frame (its alpha's box) and plans a normalise: every frame
-  brought to one height with the feet on one line.
+  brought to one height with the feet on one line. The work is frame-sizer's (`frame_sizer.size`,
+  `size-frames --normalise`); this module hands it a `silhouette` that keys a frame not yet cut with
+  background-remover's smooth key, so an uncut frame is measured as a cut would leave it, and says
+  the tool's `SizeError` as an `Invalid` with the same code.
 - `anchors.py` is `anchors.json` beside a set's frames: a pivot, a hurtbox, a hitbox and named
   points per frame, in the frame's own pixels. The file, its checks and what the atlas carries are
   sprite-packer's (`sprite_packer.anchors`, so `pack-sprites` reads what edit writes); this module

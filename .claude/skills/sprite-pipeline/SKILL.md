@@ -1,12 +1,13 @@
 ---
 name: sprite-pipeline
 description: >
-  Run this repo's sprite tools (extract-frames, pick-frames, remove-background, pack-sprites,
-  build-animation) from nothing more than a path and a goal. Works out which stage the input is
-  at, chooses the flags from what the footage actually looks like, and runs one stage or the
-  whole chain. Use when the user hands over a video, a folder of frames, or a folder of
-  cutouts and says extract, pick, thin out, cut out, remove background, sprite sheet, pack,
-  gif, animate, or "run the pipeline", or just pastes a path from frames/, picked/, cutouts/.
+  Run this repo's sprite tools (extract-frames, pick-frames, remove-background, size-frames,
+  pack-sprites, build-animation) from nothing more than a path and a goal. Works out which stage
+  the input is at, chooses the flags from what the footage actually looks like, and runs one
+  stage or the whole chain. Use when the user hands over a video, a folder of frames, or a folder
+  of cutouts and says extract, pick, thin out, cut out, remove background, resize, same height,
+  sprite sheet, pack, gif, animate, or "run the pipeline", or just pastes a path from frames/,
+  picked/, cutouts/, sized/.
 ---
 
 # Sprite pipeline driver
@@ -62,6 +63,8 @@ The goal word sets the last stage (`references/recipes.md`):
 - "frames", "extract" → stop after `extract-frames`
 - "pick", "thin", "dedupe", "keyframes" → stop after `pick-frames`
 - "cut out", "remove background", "transparent" → stop after `remove-background`
+- "same height", "normalise", "resize", "32x32", "smaller" → `size-frames` (`stages.md`); before
+  a pack or an animation, survey with it and normalise only when frames are flagged
 - "sheet", "atlas", "spritesheet", "pack", "godot", "unity" → `pack-sprites`
 - "gif", "webp", "apng", "animation", "preview", "loop" → `build-animation`
 - "everything", "both" → both endings from the same cutouts
@@ -89,7 +92,7 @@ stage you are about to run.
 
 - Work from the folder of the **first** tool you run and reach the later ones with
   `uv run --project ../<tool> <command>`, so every output lands side by side: `frames/`,
-  `picked/`, `cutouts/`, `sheets/`, `anims/`. Git already ignores all of these.
+  `picked/`, `cutouts/`, `sized/`, `sheets/`, `anims/`. Git already ignores all of these.
 - Turn the user's path into one relative to that folder.
 - Feed each stage the exact folder the previous one printed after `written to`. Don't
   reconstruct it.

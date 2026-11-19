@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>frame-sizer · Smidja Studio docs</title>
+  <meta name="theme-color" content="#2A2226">
+  <link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<!-- Written by docs/guide/build.py; edit the markdown it is made from, then run it. -->
+
+<header class="bar">
+  <nav class="wrap" aria-label="Site">
+    <a class="brand" href="../index.html"><img src="../assets/logo.svg" alt="">smidja studio</a>
+    <div class="links">
+      <a href="index.html">Docs</a>
+      <a href="guide.html">Guide</a>
+      <a href="examples.html">Examples</a>
+    </div>
+    <div class="spacer"></div>
+    <a class="btn small primary" href="https://github.com/ppincak/smidja-studio">github ↗</a>
+  </nav>
+</header>
+
+<div class="wrap docs">
+  <details class="side" id="side">
+    <summary>Contents</summary>
+    <nav aria-label="Docs">
+<a class="guide-link" href="guide.html"><span class="pixel">guide →</span><small>9 runs · 10 min · start here</small></a>
+<ul class="side-list">
+<li><a href="index.html">Overview</a></li>
+</ul>
+<p class="side-head">Make</p><ul class="side-list">
+<li><a href="app-board.html">Board</a></li>
+<li><a href="app-recipes.html">Recipes</a></li>
+<li><a href="app-generate.html">Generate</a></li>
+<li><a href="app-build.html">Build</a><ul class="side-sub"><li><a href="app-pick.html">Pick</a></li><li><a href="app-edit.html">Edit</a></li><li><a href="app-pack.html">Sheet</a></li><li><a href="app-animate.html">Animate</a></li><li><a href="app-compose.html">Layers</a></li></ul></li>
+</ul>
+<p class="side-head">Kept</p><ul class="side-list">
+<li><a href="app-assets.html">Assets</a></li>
+<li><a href="app-framesets.html">Frame sets</a></li>
+<li><a href="app-prompts.html">Prompts</a></li>
+</ul>
+<p class="side-head">Plan</p><ul class="side-list">
+<li><a href="app-catalog.html">Catalog</a></li>
+<li><a href="app-level.html">Levels</a></li>
+<li><a href="app-story.html">Story</a></li>
+<li><a href="app-game.html">Game</a><ul class="side-sub"><li><a href="app-disk.html">Disk</a></li></ul></li>
+</ul>
+<p class="side-head">Around the app</p><ul class="side-list">
+<li><a href="app-shell.html">Shell</a></li>
+<li><a href="app-pickers.html">Pickers</a></li>
+<li><a href="app-log.html">Log</a></li>
+</ul>
+<details class="side-fold" open><summary>10 command-line tools</summary><ul class="side-list">
+<li><a href="tool-prompt-forge.html">prompt-forge</a></li>
+<li><a href="tool-comfy-batch.html">comfy-batch</a></li>
+<li><a href="tool-contact-sheet.html">contact-sheet</a></li>
+<li><a href="tool-frame-extractor.html">frame-extractor</a></li>
+<li><a href="tool-frame-picker.html">frame-picker</a></li>
+<li><a href="tool-background-remover.html">background-remover</a></li>
+<li><a href="tool-frame-sizer.html" aria-current="page">frame-sizer</a><ul class="toc"><li class="lvl2"><a href="#setting-it-up">Setting it up</a></li><li class="lvl2"><a href="#which-frames-are-off">Which frames are off?</a></li><li class="lvl2"><a href="#bringing-them-to-one-height">Bringing them to one height</a></li><li class="lvl2"><a href="#bringing-a-set-to-one-size">Bringing a set to one size</a></li><li class="lvl2"><a href="#options">Options</a></li><li class="lvl2"><a href="#what-it-writes">What it writes</a></li></ul></li>
+<li><a href="tool-sprite-packer.html">sprite-packer</a></li>
+<li><a href="tool-animation-builder.html">animation-builder</a></li>
+<li><a href="tool-palette-extractor.html">palette-extractor</a></li>
+</ul></details>
+<ul class="side-list side-last">
+<li><a href="examples.html">Examples <small>real runs</small></a></li>
+</ul>
+    </nav>
+  </details>
+  <main class="doc">
+<h1 id="frame-sizer">frame-sizer</h1>
+<p class="note">Command: <code>size-frames</code></p>
+<p>frame-sizer keeps a character the same size from frame to frame. Frames cut from a video, or painted one by one by an image model, seldom hold the character at one height: the camera zooms a little, or the model draws one frame a head taller. Played back, the sprite seems to shrink for a moment. frame-sizer measures the character in every frame, tells you which frames are off, and brings them back to the set's height with the feet on one line. It can also bring a whole set to one size, such as 32 by 32, and put pixel art back on the grid it was painted on.</p>
+<p>It works on <em>cutouts</em>: frames with the background already taken out, as <a href="tool-background-remover.html"><code>background-remover</code></a> writes them, because the character is whatever the background removal kept. Run it after background-remover and before <a href="tool-sprite-packer.html"><code>sprite-packer</code></a> or <a href="tool-animation-builder.html"><code>animation-builder</code></a>.</p>
+<h2 id="setting-it-up">Setting it up</h2>
+<p>The tool is a project of its own. Install it once from its folder:</p>
+<pre><code>cd tools/frame-sizer
+uv sync</code></pre>
+<p>Then run the commands below from that folder.</p>
+<h2 id="which-frames-are-off">Which frames are off?</h2>
+<p>Give it a folder of cutouts and nothing else, and it only looks:</p>
+<pre><code>uv run size-frames cutouts/fox-girl</code></pre>
+<p>It prints a line per frame: the character's height in pixels, and how far that is from the set's own height (the median of all frames), as a percentage. A frame more than 10% off is marked <code>off</code>, and the last line says how many there are. Nothing is written.</p>
+<p>10% is what most sets need. <code>--flag 4</code> looks closer, and <code>--target 64</code> compares every frame with a height you choose instead of the median.</p>
+<h2 id="bringing-them-to-one-height">Bringing them to one height</h2>
+<p>Add <code>--normalise</code> and it fixes what it found:</p>
+<pre><code>uv run size-frames cutouts/fox-girl --normalise</code></pre>
+<p>Each frame marked off is scaled to the set's height, then moved so its feet stand on the same row as the other frames'. The frames that were already fine keep every pixel. The result goes into <code>sized/fox-girl/</code>, one picture per frame under its old name, ready for sprite-packer.</p>
+<p>Some frames are short on purpose: a crouch, a landing. Name them with <code>--keep</code> and they are left alone. Frames count from 1, so <code>--keep 4,9</code> leaves the fourth and the ninth. <code>--rescale 2</code> does the opposite and rescales a frame even though it was inside the band.</p>
+<p>When a camera zoomed out partway through a clip, the median may already be the wrong height. <code>--reference 1</code> uses the first frame's height as the target instead, so the frames that shrank grow back to it.</p>
+<p>Feet are the usual line to keep, since a character stands on the ground. <code>--anchor centre</code> or <code>--anchor top</code> keeps the middle or the top of the character still instead, which suits something floating. The frames keep their size, so a frame scaled up is cut off at the edge; <code>--grow</code> lets every frame grow to fit the largest.</p>
+<h2 id="bringing-a-set-to-one-size">Bringing a set to one size</h2>
+<p><code>--to</code> brings every frame to one size:</p>
+<pre><code>uv run size-frames cutouts/slime --to 32x32 --anchor feet</code></pre>
+<p>The set is handled as one, so a walk stays steady:</p>
+<ol>
+<li>Pixel art is put back on its grid first. An image model asked for pixel art paints each art pixel as a soft block of screen pixels; the tool finds the block size and turns each block back into one pixel.</li>
+<li>The set is cropped to the smallest box that holds the character in every frame. <code>--no-trim</code> keeps the whole frame instead.</li>
+<li>That box is scaled into the size. <code>--fit pad</code> (the default) fits it inside and fills the rest with transparency, <code>--fit crop</code> fills the size and cuts what spills over, and <code>--fit stretch</code> ignores the proportions. <code>--anchor feet</code> stands the character on the bottom edge; the default centres it.</li>
+</ol>
+<p><code>--to art</code> stops after the first two steps and gives you the art at the size it was painted at. For a render that is not pixel art, add <code>--resample smooth</code>, which blends pixels instead of keeping them hard.</p>
+<p>When the scale does not divide evenly, some pixels come out wider than others. The tool says so in a note and names a size that keeps them even.</p>
+<h2 id="options">Options</h2>
+<div class="table-box"><table>
+<thead><tr><th>Option</th><th>Default</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>input</code></td><td></td><td>a folder of cutouts</td></tr>
+<tr><td><code>-o, --output</code></td><td><code>sized/&lt;folder&gt;</code></td><td>where the frames are written</td></tr>
+<tr><td><code>--normalise</code></td><td>off</td><td>bring the frames to one height</td></tr>
+<tr><td><code>--to</code></td><td></td><td>bring the set to one size: <code>64x64</code>, <code>32</code>, or <code>art</code></td></tr>
+<tr><td><code>--anchor</code></td><td><code>feet</code>; <code>centre</code> with <code>--to</code></td><td>the line that stays put: <code>feet</code>, <code>centre</code>, <code>top</code></td></tr>
+<tr><td><code>--resample</code></td><td><code>nearest</code>; <code>snap</code> with <code>--to</code></td><td><code>nearest</code> or <code>smooth</code>; <code>--to</code> also <code>snap</code></td></tr>
+<tr><td><code>--flag</code></td><td>10</td><td>how many percent off counts as off</td></tr>
+<tr><td><code>--target</code></td><td>the median</td><td>the height to bring frames to, in pixels</td></tr>
+<tr><td><code>--reference</code></td><td></td><td>use this frame's height as the target</td></tr>
+<tr><td><code>--keep</code></td><td></td><td>frames to leave alone, like <code>4,9</code></td></tr>
+<tr><td><code>--rescale</code></td><td></td><td>frames to rescale even though inside the band</td></tr>
+<tr><td><code>--grow</code></td><td>off</td><td>let the frames grow to hold the largest</td></tr>
+<tr><td><code>--fit</code></td><td><code>pad</code></td><td>with <code>--to</code>: <code>pad</code>, <code>crop</code> or <code>stretch</code></td></tr>
+<tr><td><code>--no-trim</code></td><td>off</td><td>with <code>--to</code>: keep the whole frame</td></tr>
+<tr><td><code>--sort</code></td><td><code>natural</code></td><td>frame order: <code>natural</code>, <code>name</code>, <code>mtime</code>, <code>none</code></td></tr>
+<tr><td><code>--dry-run</code></td><td>off</td><td>say what would change, write nothing</td></tr>
+<tr><td><code>--force</code></td><td>off</td><td>write into a folder that already has files</td></tr>
+<tr><td><code>-q, --quiet</code></td><td>off</td><td>no summary; errors still print</td></tr>
+</tbody>
+</table></div>
+<h2 id="what-it-writes">What it writes</h2>
+<pre><code>sized/
+  fox-girl/
+    frame_000005_t0.208s.png
+    ...
+    manifest.json</code></pre>
+<p>Every frame is written as a PNG under its own name. <code>manifest.json</code> records the folder that was read, what was done, and for each frame its size before and after and how much it was scaled.</p>
+<p>A frame with no transparent pixels at all has not had its background removed, so the tool cannot tell the character from the background and measures the whole frame. It tells you how many such frames it found; run background-remover on them first.</p>
+<p>If the folder holds the anchors placed in Smidja Studio's edit (<code>anchors.json</code>: where the character stands and where it can be hit), they are not copied, because the frames moved and the marks would no longer fit them. The tool says so. Place them again on the new frames.</p>
+<p>The examples page shows each of these commands run on the sample cutouts, with what they printed.</p>
+<p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/guide/src/tool-frame-sizer.md"><code>docs/guide/src/tool-frame-sizer.md</code></a>.</p>
+  </main>
+</div>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Smidja Studio · MIT · © 2026 ppincak</span>
+    <div class="spacer"></div>
+    <a href="../index.html">Home</a>
+    <a href="https://github.com/ppincak/smidja-studio">GitHub</a>
+    <a href="https://github.com/ppincak/smidja-studio/blob/main/CHANGELOG.md">Changelog</a>
+  </div>
+</footer>
+
+<script>
+  // The contents stay open beside the page on a wide screen; on a phone they fold above it.
+  const side = document.getElementById("side");
+  if (side && window.matchMedia("(min-width: 900px)").matches) side.open = true;
+</script>
+</body>
+</html>

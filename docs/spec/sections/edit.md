@@ -433,8 +433,9 @@ when the page moves past it (a new set, other knobs) is aborted, so its stale 40
 - `libs/sprite-workbench/src/sprite_workbench/`: `edit.py` (EditStage), `layers.py` (layer kinds and
   the fold), `operations.py` (what a set can be made by), `work.py` (kept work), `resize.py`, `size.py`,
   `anchors.py`, `compose.py` reads the same anchors
-- `tools/background-remover` is the key; `tools/sprite-packer`'s pixel snap is resize's `snap`, and
-  its `anchors.py` is the anchors file and its checks (`pack-sprites` carries it too)
+- `tools/background-remover` is the key; `tools/frame-sizer` is the measure, the normalise and the
+  resize (`size.py`, `resize.py` here are facades; `size-frames` runs the same); `tools/sprite-packer`'s
+  `anchors.py` is the anchors file and its checks (`pack-sprites` carries it too)
 - `static/stages/build/normalise.tsx`
 - Recolour: `colours.ts` (the open set's source and the preview on the canvas), `colour_over.ts`
   (the look laid on frames), `colour_acts.ts` (the two ends), `panel_colours.tsx` (the tab),
@@ -446,7 +447,8 @@ when the page moves past it (a new set, other knobs) is aborted, so its stale 40
   packs), `features/catalog/variations_made.py`; the arithmetic is `tools/sprite-packer`'s `recolour.py`.
   Tests: `libs/sprite-workbench/tests/test_colours.py`, `tests/frames/test_recolour.py`,
   `tests/e2e/frames/test_edit_recolour.py`
-- Tests: `libs/sprite-workbench/tests/{test_edit,test_edit_work,test_resize,test_size,test_anchors}.py`;
+- Tests: `libs/sprite-workbench/tests/{test_edit,test_edit_work,test_size,test_anchors}.py`,
+  `tools/frame-sizer/tests/{test_size,test_resize,test_cli}.py`;
   `tests/e2e/frames/{test_edit_panel,test_edit_methods,test_edit_resize,test_undo,test_anchors,
   test_anchor_shapes,test_character_size,test_edit_after_new_picks,test_pixel_pencil,
   test_edit_tools,test_edit_select,test_edit_context_menu,test_edit_work,test_edit_model,

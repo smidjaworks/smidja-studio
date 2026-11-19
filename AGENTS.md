@@ -9,9 +9,9 @@ apps/
   asset-workbench/        browser app that drives everything below (FastAPI + Preact)
   workbench-mcp/          MCP server for the boards (Go): relays the running app's agent tools
 tools/                    command-line tools, each importable and runnable
-  frame-extractor -> frame-picker -> background-remover -> cutouts/
-                                                             |-> sprite-packer
-                                                             `-> animation-builder
+  frame-extractor -> frame-picker -> background-remover -> cutouts/ -> frame-sizer -> sized/
+                                                                                    |-> sprite-packer
+                                                                                    `-> animation-builder
   prompt-forge -> comfy-batch -> renders/ -> contact-sheet
   palette-extractor       any image(s) -> palettes/<name>.json
 schemas/
@@ -48,15 +48,17 @@ Libs marked stdlib-only in their README stay that way. No lib knows the app.
   copied between tools on purpose; never factor it out. The one exception:
   sprite-packer takes the export adapters; no tool takes any other lib.
 - `libs/sprite-workbench` consumes frame-extractor, frame-picker,
-  background-remover, sprite-packer and animation-builder as libraries, and
-  records its saves as workbench-events.
+  background-remover, frame-sizer, sprite-packer and animation-builder as libraries, and
+  records its saves as workbench-events. Pixel work a tool could do is that tool's: sprite-workbench
+  wraps it (`size`, `resize`, `anchors` are facades), a tool's coded `ValueError` said as an
+  `Invalid` through `refusals.invalid_on`.
 - `apps/asset-workbench` consumes prompt-forge, comfy-batch, contact-sheet, palette-extractor,
   sprite-workbench, workbench-core, workbench-events, workbench-agent,
   workbench-audit, workbench-export, workbench-files, workbench-flags, workbench-llm,
   workbench-prompts, workbench-sync, workbench-websearch, export-model,
   export-godot, export-unity, export-tiled and export-json, all through uv path sources. It repeats
-  sprite-workbench's and sprite-packer's own path sources (the export adapters
-  too), since uv reads those from the root project only.
+  sprite-workbench's (frame-sizer among them) and sprite-packer's own path sources (the export
+  adapters too), since uv reads those from the root project only.
 - Only asset-workbench takes workbench-core, `sqlmodel` and `alembic` (the
   catalog). Changing an entity needs a new alembic revision; a test fails when
   they disagree.

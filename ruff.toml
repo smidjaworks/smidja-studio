@@ -123,6 +123,7 @@ known-first-party = [
     "export_json",
     "export_model",
     "export_tiled",
+    "frame_sizer",
     "export_unity",
     "frame_extractor",
     "frame_picker",
