@@ -1,6 +1,6 @@
 # Guide
 
-The workbench needs a running ComfyUI, which renders, and an LLM that speaks the OpenAI API (a local server such as ollama or LM Studio, or a cloud provider), which writes. The first run sets both up. Start the workbench as its [README](../../../apps/asset-workbench/README.md) says, or with the Windows setup.
+The workbench needs a running ComfyUI, which renders, and an LLM that speaks the OpenAI API (a local server such as ollama or LM Studio, or a cloud provider), which writes. The first run sets both up. Start the workbench with the Windows setup, or from its source as the [overview](index.md#install) shows.
 
 A game is a folder: open one from **+ open**, under the title bar with the game tabs, or from the landing page. The Sii runs follow one character through a new game, each carrying on where the one before it stopped. *Before you start* and *a board for a cast* each open a new, empty game; *on the edit page* opens a copy of Sii's. A step plays its run's video from there.
 

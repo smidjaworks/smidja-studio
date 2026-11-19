@@ -1,50 +1,120 @@
 # frame-picker
 
-Thins a folder of frames down to the ones that differ. A video gives hundreds of near-identical stills; this groups neighbouring frames that look the same and keeps one from each group, optionally the sharpest. It writes a smaller folder and a `manifest.json` saying why each frame was kept.
+frame-picker thins a folder of frames down to the ones worth keeping. A video gives hundreds of stills, and most of them are the frame before again. This tool finds the few that really differ: it gathers neighbouring frames that look alike into a group and keeps one frame from each group, the sharpest one if you ask.
 
-## Usage
+It sits in the middle of the sprite chain. [`frame-extractor`](tool-frame-extractor.md) fills a folder with frames, frame-picker thins it, and [`background-remover`](tool-background-remover.md) or [`sprite-packer`](tool-sprite-packer.md) takes the smaller folder from there. It writes the kept frames to a new folder with a `manifest.json` that says which frame each pick stands for and why.
 
-Run these from the tool's folder, `tools/frame-picker/`.
+If you would sooner choose with your own eyes, Smidja Studio's [pick step](app-pick.md) shows the same groups as thumbnails and lets you click the frames to keep.
+
+## Setting it up
+
+The tool is a project of its own. Install it once from its folder:
 
 ```
+cd tools/frame-picker
 uv sync
-uv run pick-frames frames/capture --unique
-uv run pick-frames frames/capture --unique --dry-run
-uv run pick-frames frames/capture -t 10 --pick sharpest
-uv run pick-frames frames/capture --scenes --max 16 -o out/contact
-uv run pick-frames frames/capture --every 5
 ```
 
-Output goes to `picked/<folder>/` by default. To pick by hand with the same grouping, use the app's [pick step](app-pick.md).
+Then run the commands below from that folder.
 
-## How it groups
+## A first run
 
-- `--unique` starts a new group when a frame's perceptual hash differs from the previous one by more than `-t`. 0 keeps only identical frames, 5 is a good start, 10 is loose. Giving `-t` alone turns `--unique` on.
-- `--scenes` starts a new group at a hard cut. Giving `--scene-threshold` alone turns `--scenes` on.
-- `--compare` sets what a frame is compared with: `last` (the frame before it), `first` (the first frame of its group), or `all` (also drops groups that repeat an earlier one).
-- `--pick` chooses which frame of a group to keep: `first`, `middle` or `sharpest`.
+Ask first how many frames would be kept. `--dry-run` copies nothing, so it is a cheap way to try settings. Here it is on the sixteen sample frames that come with the tool:
+
+```
+uv run pick-frames examples/input --unique --dry-run
+```
+
+```
+4 of 16 frames
+dry run: nothing written
+```
+
+Then pick for real, on your own folder:
+
+```
+uv run pick-frames frames/capture --unique
+```
+
+The kept frames are copied to `picked/capture/`, a folder named after the one you gave. `-o` names another folder. Your original frames are not touched.
+
+## How frames are grouped
+
+Nothing is grouped until you ask. There are two ways to group, and you can use both at once.
+
+`--unique` groups near-duplicates. The tool reduces each frame to a tiny fingerprint of how it looks, which ignores compression noise and a one-pixel wobble but notices the subject moving. A frame starts a new group when its fingerprint differs from the one before by more than the threshold, `-t`. A threshold of 0 groups only frames that are identical in miniature, 2 is strict, 5 is the default and a good start, and 10 is loose. Giving `-t` alone turns `--unique` on, so you need not write both.
+
+`--scenes` starts a new group at a hard cut, where the colours of the picture change all at once. `--scene-threshold` (0 to 1, default 0.25) says how big a change counts as a cut, and giving it alone turns `--scenes` on. Use it for footage with several shots, when you want one frame per shot.
+
+With both, a group ends on whichever notices a change first.
+
+`--compare` decides what each frame is measured against:
+
+| `--compare` | Measured against                                                                                                 |
+| ----------- | ---------------------------------------------------------------------------------------------------------------- |
+| `last`      | the frame just before it, so a group ends when something moves between neighbours (the default)                  |
+| `first`     | the frame that opened the group, so a slow drift ends the group once it has moved far enough from where it began |
+| `all`       | as `first`, and a group that repeats one already kept is dropped, for footage that moves away and comes back     |
+
+## Which frame of a group is kept
+
+`--pick` chooses the one frame each group gives: `first` (the default), `middle`, or `sharpest`. `sharpest` is usually what you want from video. The frames of a group show the same thing, but some of them caught motion blur, and this takes the crispest:
+
+```
+uv run pick-frames examples/input --unique --pick sharpest -o examples/out/picked
+```
+
+```
+4 of 16 frames
+written to examples\out\picked
+```
+
+To find out whether the threshold suits your footage, look at `group_size` in the manifest, which says how many frames each pick stands for. If every group has one frame, the threshold is too tight. One enormous group means it is too loose.
+
+## Other ways to thin
+
+- `--every N` looks at only every Nth frame. It works without any grouping (`--every 5` alone keeps every fifth frame), but it picks by counting and not by looking, so it can miss a quick movement and keep several copies of a still pose.
+- `--min-sharpness` drops frames blurrier than a value, whatever group they are in.
+- `--max N` keeps at most N frames, spread evenly over what the other steps kept.
+
+These run in a fixed order: every Nth frame, then the sharpness floor, then grouping, then the pick from each group, then the maximum.
+
+```
+uv run pick-frames frames/capture --scenes --max 16 -o out/contact
+```
 
 ## Options
 
-| Option              | Default            | Meaning                                    |
-| ------------------- | ------------------ | ------------------------------------------ |
-| `input`             |                    | folder of frames                           |
-| `-o, --output`      | `picked/<folder>/` | output folder                              |
-| `--recursive`       | off                | include subfolders                         |
-| `--sort`            | `natural`          | `natural`, `name`, `mtime`, `none`         |
-| `--every`           |                    | consider only every Nth frame              |
-| `--unique`          | off                | group near-duplicates                      |
-| `-t, --threshold`   | 5                  | hash distance that ends a group, 0 to 64   |
-| `--compare`         | `last`             | `last`, `first`, `all`                     |
-| `--scenes`          | off                | end a group at a scene cut                 |
-| `--scene-threshold` | 0.25               | how big a change counts as a cut, 0 to 1   |
-| `--pick`            | `first`            | `first`, `middle`, `sharpest`              |
-| `--min-sharpness`   |                    | drop frames blurrier than this             |
-| `--max`             |                    | keep at most this many, evenly spread      |
-| `--dry-run`         | off                | report the picks, write nothing            |
-| `--force`           | off                | write into a non-empty folder              |
-| `-q, --quiet`       | off                | no progress or summary; errors still print |
+| Option              | Default            | Meaning                                               |
+| ------------------- | ------------------ | ----------------------------------------------------- |
+| `input`             |                    | the folder of frames                                  |
+| `-o, --output`      | `picked/<folder>/` | the output folder                                     |
+| `--recursive`       | off                | include subfolders                                    |
+| `--sort`            | `natural`          | frame order: `natural`, `name`, `mtime`, `none`       |
+| `--every`           |                    | consider only every Nth frame                         |
+| `--unique`          | off                | group near-duplicates and keep one of each            |
+| `-t, --threshold`   | 5                  | how different a frame must be to end a group, 0 to 64 |
+| `--compare`         | `last`             | `last`, `first`, `all`                                |
+| `--scenes`          | off                | end a group at a scene cut                            |
+| `--scene-threshold` | 0.25               | how big a change counts as a cut, 0 to 1              |
+| `--pick`            | `first`            | `first`, `middle` or `sharpest` frame of each group   |
+| `--min-sharpness`   |                    | drop frames blurrier than this                        |
+| `--max`             |                    | keep at most this many, evenly spread                 |
+| `--dry-run`         | off                | report the picks, write nothing                       |
+| `--force`           | off                | write into a folder that is not empty                 |
+| `-q, --quiet`       | off                | no progress or summary; errors still print            |
 
-Picked frames keep their file names, so a frame from `extract-frames` still carries its frame number and timestamp.
+## What it writes
 
-It can also be used as a Python library (`pick_frames`, `write_picks`), including your own grouping rule. See the [full README](https://github.com/ppincak/smidja-studio/blob/main/tools/frame-picker/README.md).
+```
+picked/capture/
+  frame_000000_t0.000s.png
+  frame_000024_t1.000s.png
+  manifest.json
+```
+
+Picked frames keep their file names, so a frame that came from `extract-frames` still carries its frame number and time.
+
+`manifest.json` records the folder the frames came from, the settings used, how many frames were looked at and how many kept, and one entry per pick: its file, its sharpness, which group it belongs to and how many frames that group had.
+
+The examples page walks through these settings on the sixteen sample frames, with the frames each one kept.

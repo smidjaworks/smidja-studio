@@ -76,23 +76,31 @@
   </details>
   <main class="doc">
 <h1 id="disk">Disk</h1>
-<p class="note">Full detail: <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/spec/sections/disk.md">the section spec</a>.</p>
-<p>The first tab of the game place. It shows what the game and its footage folders take on disk, and frees what can be made again.</p>
+<p>Disk is the first tab of the <a href="app-game.html">game place</a>. Come here when you want to know where the room on your drive went, or when you want some of it back. It shows what the open game and its footage folders take on disk, set by set, and it can remove the things the app is able to make again.</p>
+<p>A footage folder is a folder outside the game that the game reads frames from. A frame set is one group of frames you work on together, such as the frames of one walk, with everything made from them along the way.</p>
 <h2 id="the-table">The table</h2>
+<p>The table has a row for each source: the game's own folder, and each footage folder. A source's row shows its total and has its own <strong>prune…</strong> button, which says how much it could free. Under each source are its frame sets, largest first. While the folders are being read, the place says <em>measuring the folders…</em>.</p>
+<p>The columns say what holds the bytes:</p>
 <ul>
-<li>One row per source (the game's folder and each footage folder) with its total and its own <strong>prune…</strong>, and its frame sets under it, largest first.</li>
-<li>Columns: frames, versions (a set's older versions), cutouts, sheet, total, and what can be made again.</li>
-<li>A last row holds caches that belong to no set.</li>
+<li><strong>frames</strong>: the set's frames as they came in.</li>
+<li><strong>versions</strong>: the set's later versions. Every time you save picked or edited frames the set gets a new version, and the older ones stay on disk.</li>
+<li><strong>cutouts</strong>: the frames with their background removed.</li>
+<li><strong>sheet</strong>: the sprite sheets and animations made from the set.</li>
+<li><strong>total</strong>: everything the set takes.</li>
+<li><strong>can be made again</strong>: how much a prune would tick for you. An extra note, such as <em>12 MB source, not ticked</em>, is the part that is the only way back to something. A prune lists it but never ticks it for you.</li>
 </ul>
+<p>A set that holds nothing in a column shows a dash. A footage folder that was opened as it is shows <em>a folder</em>. The last row, <em>caches the stages keep</em>, holds what belongs to no set.</p>
 <h2 id="prune">Prune</h2>
-<p><strong>prune…</strong> lists what can be removed, one row per kind, with its size and what it costs to make again. Safe items start ticked. Items that are the only way back to something start unticked. The red button says how much it frees and removes only what is ticked. Opened from a source's row, it lists only that source.</p>
-<p>What it can offer:</p>
+<p><strong>prune…</strong> above the table opens a list of everything that can be removed. There is one row for each kind of thing: what it is, what it costs you to make it again, how many items there are, their size, and a tick. Opened from a source's row, the list holds only that source.</p>
+<p>Nothing is removed until you press the red button. The button says how much it frees (<em>remove 3 MB</em>), and it removes only what is ticked. Afterwards a line says how much went, and the table is read again.</p>
+<p>What starts ticked depends on how hard the thing is to get back:</p>
 <ul>
-<li>Safe: the drawn frames layers keeps, the thumbnails the page keeps, and the older versions of a set that already has a sheet or an animation (never the current one or the one edit works on).</li>
-<li>Costly: the cutouts of a set that already has a sheet or an animation, unless edit keeps hand work there or they hold points you placed by hand.</li>
-<li>The only way back: a set others were made from that nothing uses, pictures taken off every board, and drawings no board holds any more.</li>
+<li><strong>Safe</strong>, ticked for you. These are made again the next time they are needed: the drawn frames the layers place keeps, the thumbnails the page keeps, and the older versions of a set that already has a sheet or an animation. The first version, the current one and the one the editor works on are never offered.</li>
+<li><strong>Costly</strong>, ticked for you. Getting these back takes a run: the cutouts of a set that already has a sheet or an animation. They are not offered when the editor keeps hand work there, or when they hold points you placed by hand.</li>
+<li><strong>The only way back</strong>, never ticked for you. Once these go, they cannot be made again: a frame set that other sets were made from and that nothing uses, pictures that were taken off every board, and drawings that no board holds any more. Tick them yourself only when you are sure.</li>
 </ul>
-<p>Renders, your kept assets and any set a catalog entry uses are never offered, in any game that reads that set's folder.</p>
+<p>Some things are never offered at all: your renders, everything you kept in the assets, and any frame set a catalog entry uses. A footage folder can be read by more than one game, so a set is left alone when a catalog entry uses it in any game that reads its folder.</p>
+<p>When there is nothing to remove, the place says <em>nothing to make again</em>.</p>
 <p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/guide/src/app-disk.md"><code>docs/guide/src/app-disk.md</code></a>.</p>
   </main>
 </div>

@@ -33,6 +33,8 @@ libs/
   export-{godot,unity,aseprite,tiled,json}/   one engine adapter each
 docs/                     design/ (design system), spec/ (conventions), adr/ (decisions), demos/,
                           guide/ (the user docs and guide: sources, build.py, the built html/)
+                          two sets: everything but guide/ is for whoever changes the code,
+                          guide/src is for whoever uses the app, in another voice
 samples/                  fox-girl.mp4 (the documented runs), workflows/ (ComfyUI exports)
 site/                     the public project page: static HTML + CSS, not published yet;
                           its docs/ are a copy docs/guide/build.py writes
@@ -100,6 +102,10 @@ Libs marked stdlib-only in their README stay that way. No lib knows the app.
   `docs/guide/`: the app serves its built `html/`, and `site/` carries a copy `build.py` writes,
   never edited by hand ([ADR 0003](docs/adr/0003-one-guide-in-docs-guide.md)). A setting's ?
   says its section's `> help:` line, never words of its own ([guide](docs/guide/README.md#help-lines)).
+- The user pages (`docs/guide/src/`) are written for someone who has never seen the code:
+  conversational, task by task, self-contained. They link to each other only, never to a spec,
+  a README or source (the build stops), and the specs' terse voice stays out of them
+  ([writing a page](docs/guide/README.md#writing-a-page)).
 - `[tool.uv] native-tls = true` stays in every `pyproject.toml` (TLS-inspecting proxy).
 
 ## Where to look

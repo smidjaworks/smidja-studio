@@ -44,7 +44,7 @@
 </ul>
 <p class="side-head">Kept</p><ul class="side-list">
 <li><a href="app-assets.html">Assets</a></li>
-<li><a href="app-framesets.html" aria-current="page">Frame sets</a><ul class="toc"><li class="lvl2"><a href="#what-you-can-do">What you can do</a></li><li class="lvl2"><a href="#keys">Keys</a></li></ul></li>
+<li><a href="app-framesets.html" aria-current="page">Frame sets</a><ul class="toc"><li class="lvl2"><a href="#finding-a-set">Finding a set</a></li><li class="lvl2"><a href="#looking-at-a-set">Looking at a set</a></li><li class="lvl3"><a href="#versions">Versions</a></li><li class="lvl2"><a href="#what-you-can-do-with-a-set">What you can do with a set</a></li><li class="lvl3"><a href="#renaming">Renaming</a></li><li class="lvl3"><a href="#removing">Removing</a></li><li class="lvl3"><a href="#a-folder-of-your-own">A folder of your own</a></li><li class="lvl2"><a href="#keys">Keys</a></li></ul></li>
 <li><a href="app-prompts.html">Prompts</a></li>
 </ul>
 <p class="side-head">Plan</p><ul class="side-list">
@@ -76,22 +76,66 @@
   </details>
   <main class="doc">
 <h1 id="frame-sets">Frame sets</h1>
-<p class="note">Full detail: <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/spec/sections/framesets.md">the section spec</a>.</p>
-<p>Every frame set in the open game, from its own folder and its footage folders: how big each one is, what was made from it, and what uses it. They are in the assets, under the <strong>frame sets</strong> chip; the set bar's <strong>manage sets…</strong> opens them there.</p>
-<h2 id="what-you-can-do">What you can do</h2>
+<p>A <strong>frame set</strong> is a named group of frames that <a href="app-edit.html">Edit</a>, <a href="app-pack.html">Sheet</a> and <a href="app-compose.html">Layers</a> work on, one set at a time (see <a href="app-build.html">Build</a>). After a while a game has many of them: the set picked from a clip, the one with its background removed, a mirrored copy, a recoloured one. This is the overview of them all. You come here to find a set, to see what was made from what, to look through a set's frames and versions, and to rename or remove sets you no longer need.</p>
+<p>The sets live in the <a href="app-assets.html">Assets</a>, under the <strong>frame sets</strong> chip, which appears once the game has a set. <strong>this set ▾ › manage sets…</strong> in the bar above edit, sheet and layers opens the same view. It shows every set of the open game, from its own folder and from any footage folders it reads.</p>
+<h2 id="finding-a-set">Finding a set</h2>
+<p>Each set is a card with its first frame, its name, and how many frames it has and how much room it takes on disk. A badge marks a set that was made from another one, with that set's name, and a set that is a folder of your own.</p>
+<p>The bar over the cards narrows them down:</p>
 <ul>
-<li>Browse the sets as cards. Filter by all / made from another / unused, search by name, pick a source, and sort by newest, largest or name.</li>
-<li>A card's <strong>⋯</strong> menu starts with <strong>make from this set</strong>: edit with a pipeline, a mirrored copy and make moves, the rows the set bar's <strong>this set ▾</strong> has. They open over the assets.</li>
-<li>Click a card for its details: history, the catalog entries that use it (in any game that reads the set's folder), and <strong>remove…</strong>.</li>
-<li>Lay them out as one <strong>grid</strong> or <strong>by source</strong>: each clip or folder with the sets made from it.</li>
-<li>Open the viewer to play the set's frames, at 1 to 60 fps, with a strip of every frame under it. Its <strong>version</strong> select (v1, v2, …, each with its first frame) lists every pick and edit save of the set: choose one to play it, and <strong>make v&lt;n&gt; the current</strong> to go back to it (a new version on top).</li>
-<li>Show a set's frames, or open it: it opens on the step it would resume at (edit after picks, the sheet once it is cut out or packed). The menu also has <strong>duplicate</strong>, <strong>assign to catalog…</strong> and <strong>rename…</strong>. The set bar's <strong>manage sets…</strong> opens them.</li>
-<li>Tick several sets and remove them together. Remove first shows how many frames, versions, cutouts and sheets go with it, and names the catalog entries that link to the set: they lose it, and the game export holds them back until they are given another.</li>
-<li>Rename a set and everything made from it moves with it: its frames, versions, cutouts, sheet, animations and layers, the catalog links that name it and its history. The dialog lists what moves first. The set bar's <strong>this set ▾</strong> has <strong>rename set…</strong> too.</li>
+<li>The chips show <strong>all</strong> sets, only those <strong>made from another</strong>, or only the <strong>unused</strong> ones.</li>
+<li>The search finds sets by name, by source, or by the set they were made from.</li>
+<li>When the game reads footage folders, a <strong>source</strong> select shows the sets of one folder.</li>
+<li><strong>sort</strong> orders them <strong>newest first</strong>, <strong>largest first</strong> or by <strong>name</strong>, and <strong>size</strong> changes how big the cards are.</li>
 </ul>
-<p>A folder opened as it is (an external set) is listed but can't be removed or renamed here: it's your own folder and keeps its name.</p>
+<p>The <strong>layout</strong> is one <strong>grid</strong>, or <strong>by source</strong>. By source groups the sets under the clip or folder their frames came from, with the first set leading and the sets made from it after. Each group ends with the sheets packed from its sets, and a click on a sheet opens it in the sheet place.</p>
+<h2 id="looking-at-a-set">Looking at a set</h2>
+<p>Click a card, or press <strong>Enter</strong> on it, and the set opens in place: a band appears under the card's row while the grid stays in view. The band plays the set's frames and shows them as a strip. It says where the frames came from and which set this one was made from. Its buttons are <strong>open in edit</strong>, <strong>full viewer</strong>, <strong>rename…</strong>, <strong>remove…</strong> and <strong>close</strong>.</p>
+<p>The <strong>full viewer</strong> (also the ↗ on a card) shows the frames at full size. You can step through them, play them at 1 to 60 frames a second, and jump around with the strip of every frame under the picture. Beside the picture are the set's facts, its history, and <strong>used by</strong>: the entries in the <a href="app-catalog.html">Catalog</a> that use this set, in any game that reads the set's folder.</p>
+<h3 id="versions">Versions</h3>
+<p>Both the band and the viewer have a <strong>version</strong> select. Every time picks or an edit are saved for a set, the set gets a new version (v1, v2, and so on), and the old ones are kept. The select lists them, each with its first frame and what made it.</p>
+<p>Choosing a version here only plays it, so you can look back without changing anything. If you want to return to an older one, press <strong>make v&lt;n&gt; the current</strong>. Going back does not delete the later versions: it adds a new version on top with the older one's frames.</p>
+<h2 id="what-you-can-do-with-a-set">What you can do with a set</h2>
+<p>A card's <strong>⋯</strong> menu holds everything a set can do:</p>
+<ul>
+<li><strong>make from this set</strong> starts something new from it: <strong>edit with a pipeline…</strong>, <strong>mirrored copy…</strong> and <strong>make moves…</strong>. These are the same rows as in <strong>this set ▾</strong> above the frame places, and they open over the assets. See <a href="app-build.html">Build</a>.</li>
+<li><strong>show frames</strong> opens the viewer.</li>
+<li><strong>open the set</strong> opens it in the frame places, on the step you would go on with: edit once its frames are picked, the sheet once it is cut out or packed.</li>
+<li><strong>duplicate</strong> copies it unchanged, as <code>&lt;set&gt;-copy</code>.</li>
+<li><strong>assign to catalog…</strong> gives the set's saved sheet to a character in the catalog. Save the sheet first.</li>
+<li><strong>rename…</strong> and <strong>remove…</strong> are described below.</li>
+</ul>
+<h3 id="renaming">Renaming</h3>
+<p>Renaming a set moves everything made from it along: its frames, versions, cutouts, sheet, animations and layers, the catalog entries that name it, and its history. The dialog lists what moves before you confirm. <strong>this set ▾ › rename set…</strong> above the frame places does the same.</p>
+<h3 id="removing">Removing</h3>
+<p><strong>remove…</strong> asks first. The dialog counts what goes with the set: its frames, versions, cutouts, sheets and animations, and how much room that frees. Sets that were made from this one stay, and so do the renders the frames came from and any sheets and animations already kept in the assets.</p>
+<p>When catalog entries link to the set, the dialog names them. They lose the set, and the game export holds them back until you give them another. Removing is still allowed.</p>
+<p>To remove several sets at once, tick them on their cards (or press <strong>x</strong>) and use the bar that appears.</p>
+<h3 id="a-folder-of-your-own">A folder of your own</h3>
+<p>A folder that the app reads as it is, such as a footage folder, is listed with the other sets but cannot be renamed or removed here. It is your own folder, and it keeps its name.</p>
 <h2 id="keys">Keys</h2>
-<p>Arrows move, <strong>x</strong> selects, <strong>Del</strong> removes, <strong>Enter</strong> opens the details, <strong>Esc</strong> closes, <strong>-</strong> and <strong>=</strong> change the card size. In the viewer: arrows step, <strong>space</strong> plays, <strong>Home</strong> and <strong>End</strong> go to the first and last frame, <strong>[</strong> and <strong>]</strong> to the previous and next set.</p>
+<p>In the grid:</p>
+<div class="table-box"><table>
+<thead><tr><th>Key</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td>arrows</td><td>move between cards</td></tr>
+<tr><td><strong>x</strong></td><td>tick or untick the card</td></tr>
+<tr><td><strong>Enter</strong></td><td>open the set in place</td></tr>
+<tr><td><strong>Del</strong></td><td>remove the ticked sets, or the one in focus</td></tr>
+<tr><td><strong>Esc</strong></td><td>close the open set, then clear the ticks</td></tr>
+<tr><td><strong>-</strong> and <strong>=</strong></td><td>smaller and larger cards</td></tr>
+</tbody>
+</table></div>
+<p>In the viewer:</p>
+<div class="table-box"><table>
+<thead><tr><th>Key</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><strong>←</strong> and <strong>→</strong></td><td>step a frame back or on</td></tr>
+<tr><td><strong>space</strong></td><td>play or pause</td></tr>
+<tr><td><strong>Home</strong>, <strong>End</strong></td><td>the first and the last frame</td></tr>
+<tr><td><strong>[</strong> and <strong>]</strong></td><td>the previous and next set</td></tr>
+<tr><td><strong>Esc</strong></td><td>close the viewer</td></tr>
+</tbody>
+</table></div>
 <p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/guide/src/app-framesets.md"><code>docs/guide/src/app-framesets.md</code></a>.</p>
   </main>
 </div>

@@ -1,38 +1,95 @@
 # contact-sheet
 
-Lays a folder of images out on one page, with each image's prompt and seed (or file name) under it. Use it to look over a batch of renders, share one, or keep a record of which seed made which picture. For a sprite sheet with an atlas, use [`pack-sprites`](tool-sprite-packer.md).
+contact-sheet lays a folder of images out on one page, with a line under each image saying what made it: its prompt and seed when they are known, or its file name. Use it to look over a batch of renders at once, to share a batch as one picture, or to keep a record of which seed gave which picture.
 
-## Usage
+It usually comes after [`comfy-batch`](tool-comfy-batch.md), whose output folder it can read as it is, but any folder of images works, a folder of frames included.
 
-Run these from the tool's folder, `tools/contact-sheet/`.
+A contact sheet is for people to look at. The images are scaled to fit and nothing records where each one sits, so a game engine cannot use it. For a sprite sheet an engine can read, use [`pack-sprites`](tool-sprite-packer.md).
+
+## Setting it up
+
+The tool is a project of its own. Install it once from its folder:
 
 ```
+cd tools/contact-sheet
 uv sync
-uv run contact-sheet renders/deer
-uv run contact-sheet exported -c 6 --tile 192 --caption seed
-uv run contact-sheet frames/deer-walk --dry-run
 ```
 
-The first command writes `sheets/deer-contact.png` and a `.json` beside it: the sheet is named after the folder it lays out.
+Then run the commands below from that folder.
 
-## Layout
+## A first run
 
-Each image is scaled down to fit a square tile and centred. Images smaller than the tile keep their size, so pixel art stays sharp. Prompts and seeds come from a `manifest.json` (or a frame set's `frameset.json`) beside the images. Files that don't open as images are skipped and named.
+Point it at a folder:
+
+```
+uv run contact-sheet renders/deer
+```
+
+This writes `sheets/deer-contact.png` and a `sheets/deer-contact.json` beside it. The sheet is named after the folder it lays out; `-o` names another file.
+
+To see how big a sheet would be before writing it, add `--dry-run`. Here it is on the sample folder that comes with the tool:
+
+```
+uv run contact-sheet examples/input --dry-run
+```
+
+```
+7 images on a 1104x608 sheet (4 across, 2 down, captioned by name)
+dry run: nothing written
+
+note: there is no manifest beside the images, so each is captioned with its file
+      name. If the prompts and seeds are written down elsewhere, point at them:
+        contact-sheet <folder> --manifest path/to/manifest.json
+```
+
+## How the page is laid out
+
+Each image is scaled down to fit a square tile and centred in it. The tile is 256 pixels unless you set `--tile`. An image smaller than the tile keeps its own size, so pixel art is never blurred by enlarging. Transparent parts show the sheet's light background, so a cutout reads as the shape it is.
+
+Tiles run in rows of four, 16 pixels apart. `--columns` (or `-c`) changes how many go in a row: more columns give a wider, shorter sheet.
+
+A file in the folder that does not open as an image is left out, and a note names it.
+
+## What goes under each image
+
+`--caption` chooses the line under each tile.
+
+| Caption  | Under each image                                                               |
+| -------- | ------------------------------------------------------------------------------ |
+| `auto`   | the prompt and seed when any prompt is known, else the file name (the default) |
+| `prompt` | the prompt, wrapped to the tile in up to three lines, and the seed             |
+| `seed`   | the seed alone                                                                 |
+| `name`   | the file name                                                                  |
+| `none`   | nothing                                                                        |
+
+The prompts and seeds are read from a manifest beside the images. A *manifest* is the JSON file a tool writes to record what it made: the `manifest.json` that comfy-batch or Smidja Studio's export writes, or a frame set's `frameset.json`. It is found without your help when it sits in the folder. When it is kept somewhere else, point at it with `--manifest`. An image the manifest does not mention gets no prompt.
+
+A strip of seeds is handy for choosing a seed by eye: small tiles, more of them in a row, and only the seed under each.
+
+```
+uv run contact-sheet exported -c 6 --tile 192 --caption seed
+```
 
 ## Options
 
 | Option          | Default                       | Meaning                                    |
 | --------------- | ----------------------------- | ------------------------------------------ |
-| `input`         |                               | folder of images                           |
-| `-o, --output`  | `sheets/<folder>-contact.png` | output sheet                               |
-| `-c, --columns` | 4                             | images per row, 1 to 12                    |
+| `input`         |                               | the folder of images                       |
+| `-o, --output`  | `sheets/<folder>-contact.png` | the sheet to write                         |
+| `-c, --columns` | 4                             | images in a row, 1 to 12                   |
 | `--tile`        | 256                           | tile size in pixels, 64 to 1024            |
 | `--caption`     | `auto`                        | `auto`, `prompt`, `seed`, `name`, `none`   |
 | `--manifest`    | beside the images             | where the prompts and seeds are            |
 | `--sort`        | `natural`                     | `natural`, `name`, `mtime`, `none`         |
 | `--recursive`   | off                           | include subfolders                         |
-| `--dry-run`     | off                           | report the size, write nothing             |
+| `--dry-run`     | off                           | report the sheet's size, write nothing     |
 | `--force`       | off                           | overwrite an existing sheet                |
 | `-q, --quiet`   | off                           | no progress or summary; errors still print |
 
-It can also be used as a Python library (`write_contact_sheet`, `compose`). See the [full README](https://github.com/ppincak/smidja-studio/blob/main/tools/contact-sheet/README.md).
+`--sort` sets the order of the images on the page. `natural` reads numbers in names as numbers, so `frame_2` comes before `frame_10`; `name` is plain alphabetical order; `mtime` is oldest file first; `none` takes them as the folder lists them.
+
+## What it writes
+
+The sheet, a PNG, and a `.json` file of the same name beside it. The JSON records the sheet's size, the folder it came from, the settings, the files that were skipped, and for each image its place on the sheet (counted along each row), its file name, and its prompt and seed where known.
+
+The examples page shows four runs with their sheets, one of them a folder exported from Smidja Studio, captioned by prompt and seed.

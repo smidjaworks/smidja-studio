@@ -1,46 +1,134 @@
 # Prompts
 
-The LLM writes a batch of prompts from an anchor, a picture or an idea. You edit and cull them, and generate renders what is left. The prompts follow the pipeline: words for an image, a start picture for an image-to-video clip, lyrics and a caption for music.
+The prompts step is where you get the words ready before anything is rendered. It is the middle step of [Generate](app-generate.md), between choosing a pipeline and rendering. You end up with a batch: the list of prompts the render step sends through the pipeline, one or more renders each.
+
+You can have the LLM write the batch for you, from an anchor (a base prompt the others are variations of), from a rough idea or from a picture. You can also type or paste prompts of your own, with no model involved. Either way you then edit the list, throw out what you do not want, and render what is left.
+
+The step follows the tab's pipeline. For an image pipeline the prompts are words. For a video pipeline that starts from a picture, each prompt is written from a picture and the clip starts from it. A video pipeline without a start picture takes words written for a clip. For a music pipeline a prompt is a song: a caption and its lyrics.
 
 ## Writing a batch
 
-- The writer is one line over the list: what to write about, the target model, how many, and the write button. **From an image** sits inside the idea field.
-- The write button says what it does: **add 8**, **refill 2 culled** or **replace all 8**. Its arrow switches between them; replace all can be undone for 30 seconds.
-- The rules and axes fold under the line. Folded, the line still shows what they are set to.
-- **From an image**: pick a picture and the LLM describes it. Tick the lines to add to the anchor or the rules. While renders wait, it waits its turn after them, and the dialog says its place in line. Not yet tried with a real model.
-- **Clip prompts**: pick renders or pictures, and each becomes a clip prompt that starts from that picture.
+The writer is one line over the list. From left to right it holds:
+
+- the idea field, where you type the anchor prompt or a rough idea of what to write about (for music, the song or its lyrics),
+- the target model, which decides how the prompts are worded. It starts on *qwen* for an image pipeline, *h3* for a video pipeline and *music* for an audio one, until you pick another,
+- how many prompts to write,
+- the write button.
+
+The write button says what it will do. On an empty list it reads **write 8**. Once there are prompts it reads **add 8**, which adds new prompts after the ones you have. Its arrow switches to the other ways, each with a line on what it does: **refill 2 culled** rewrites only the prompts you culled and leaves the rest, and **replace all 8** throws the batch away and writes a new one. Replace all is the only one that loses work, so it is red and can be undone for 30 seconds. Choosing a way from the arrow never writes anything by itself.
+
+Under the line, **rules and axes** fold away. The rules are instructions the writer applies to every prompt, such as *keep each prompt under 40 words, no background description*. The axes, separated by commas, name what should differ from one prompt to the next, such as *element, rarity tier*. Both are optional. Folded, the line still shows what they are set to, or *none*.
+
+While the writer works, the list stays on screen and the new prompts appear as they are written. A write belongs to the tab it was started in, so another tab's prompts step is not held up by it.
+
+### From an image
+
+Inside the idea field sits **from an image**. Pick a picture and say what to look for: a set of labelled lines or a question in your own words, a short, normal or long answer, and how freely the model may word it. The describe pipeline, a pipeline that reads a picture and says what is in it, then describes the picture, and the answer comes back as lines. Tick the lines you want and add them to the anchor or to the rules. The dialog only reads; your batch changes only when you write.
+
+You do not have to wait with the dialog open. Close it and the describing goes on; the jobs bar holds it and a message says when it is ready. It takes its turn in the render line, the queue of work waiting for ComfyUI: asked while renders wait, the dialog says its place in line, and you can take it off the line again.
+
+A question you ask often can be saved as a preset by naming it. Describing from an image has not yet been tried with a real model.
+
+### Clip prompts
+
+For a video pipeline that starts from a picture, you choose the pictures and each one becomes a clip prompt that starts from it. When the picture is a render, its clip prompt is written from the prompt that made it. The pictures can also come from the assets or from disk: choose several at once, drop them on the panel, or paste them. Such a picture has no prompt, so its clip is written from the words you type for it, or else from what the describe pipeline reads off it.
+
+Each row keeps its picture and says where it came from, and **change picture** on the row offers the same three places.
 
 ## Your own prompts
 
-- **+ my own** opens one field. Type a prompt, or paste a numbered list, bulleted list or one prompt a line: each item becomes a prompt.
-- **A prompt matrix**: choices in braces, `chibi {fire|ice} {fox|wolf} mage`, add a prompt for every combination (here four), each labelled with the words it took (`fire · fox`). An empty choice, `{big|} slime`, gives the prompt with and without the word. `\{` writes a brace.
-- The prompts it will add show under the field. Untick one to leave it out. More than 64 asks you to tick that you want them all.
-- Give them a label (it goes in front), tags, and tick **also add them to the game's saved prompts** to keep them there too.
-- **Ways to write several** sits beside the field, with examples to try. Hide it if you know them.
-- Ctrl+Enter adds, Esc closes.
+**+ my own** opens a dialog with one field. What it makes is read from what you type; there is nothing to switch:
+
+- A single prompt is one prompt.
+- A pasted numbered list, a bulleted list, blocks separated by blank lines, or one prompt per line becomes one prompt for each item.
+- Choices in braces become a prompt matrix, described below.
+
+The prompts it will add are listed under the field, each with its label and a box. Untick one to leave it out. A prompt that is already in the batch, or repeated further up, is left out and says so.
+
+You can give them a label, which goes in front of each, and tags. Tick **also add them to the game's saved prompts** to keep them there too. Beside the field, **ways to write several** shows examples you can try; hide it once you know them. **Ctrl+Enter** adds the prompts and **Esc** closes the dialog.
+
+### A prompt matrix
+
+Write choices in braces, separated by bars, and you get a prompt for every combination. `chibi {fire|ice} {fox|wolf} mage` adds four prompts, each labelled with the words it took: `fire · fox`, `fire · wolf` and so on. If you typed a label, it goes before those words.
+
+An empty choice, `{big|} slime`, gives the prompt once with the word and once without. To write a real brace or bar, put a backslash before it: `\{`, `\}`, `\|`.
+
+A matrix grows fast. One that makes more than 64 prompts waits until you tick that you want them all, and one that makes more than 512 is refused.
 
 ## The list
 
-- A table: a box to select, the number, label, the prompt on one line, its takes, its state (new, rewritten, yours, saved, rendered, edited, kept, culled) and its actions on the row under the pointer.
-- The list saves as you edit. There is no save button.
-- Click a prompt, or press Enter, to edit its label, text and tags in place. Enter keeps the change, Esc leaves it as it was.
-- Select rows to render, add to saved prompts, copy to another tab or remove them together. Esc clears the selection.
-- Keys: ↑ ↓ move, X selects, Enter edits, R renders, D deletes. Change them in settings › keys.
-- Filter the list by label or text.
+The batch is a table, one row per prompt. A row shows a box to select it, its number, its label, the prompt on one line, its takes (small thumbnails of up to three of its renders, which open the assets) and its state. The actions for a row appear when you point at it or move to it with the keyboard.
+
+The state says where a prompt stands:
+
+- *new* or *rewritten*: just written by the LLM.
+- *yours*: one you added yourself.
+- *saved*: put in from the saved prompts.
+- *rendered*: it has renders.
+- *edited*: changed since it was rendered.
+- *kept*: a render made with this text was kept in the assets.
+- *culled*: marked as not wanted. A culled prompt is not rendered, and the write button's refill writes a new one in its place.
+
+The head of the list counts the prompts and says how many are rendered and kept. The list saves as you edit: there is no save button.
+
+Click a prompt, or press **Enter** on its row, to edit it in place. The label, the text and the tags open under the row, along with an earlier version of the text if there is one. **Enter** keeps the change, **Shift+Enter** starts a new line, and **Esc** leaves it as it was.
+
+To work on several prompts at once, select their rows. The box in the head selects every row shown. A bar appears with **render ×N**, **add to saved prompts**, **copy to tab** and **remove N…**, which asks before it removes. **Esc** clears the selection.
+
+The filter in the head narrows the list by label or text.
 
 ## Each row
 
-- Render it, copy it, add it to saved prompts, keep or cull it, or remove it.
-- **Rewrite**: a nudge (shorter, different pose, more detail) or your own words. **Edit this one** shows only what changed before you use it. The old text stays for undo.
-- **Refine**: render, describe and improve in rounds (up to 5 automatic ones) until the render matches what you asked for, or a reference picture.
+On a row you can render it, copy its text, add it to the saved prompts, keep or cull it, or remove it. Rendering a row waits only on its own render, so you can send other rows while it runs; the line queues them.
+
+Rewrite has the writer change one prompt. Give it a quick nudge (*shorter*, *different pose*, *more detail*, *change the element*) or say what you want in your own words. It works in two ways. **new variation** writes a fresh prompt, with the writer seeing the others so it does not repeat them. **edit this one** changes only what you ask for: you see the prompt with the changed words marked, you can keep asking, and **use this** puts the result on the row. Either way the row keeps the old text, and **keep old** brings it back.
+
+A prompt of your own or from the saved prompts also has **write variations of this one**.
+
+Refine improves a prompt by looking at what it renders. Say what you want, and each round renders the prompt, describes the render and improves the prompt from the difference. You run rounds one at a time, or let it run up to 5 by itself; the panel also sets the images per round, the seed and the describe pipeline. Refine only proposes: **use round N** puts that round's prompt on the row, and the old one stays for **keep old**. You can compare the rounds in a table, and you can have it match a reference picture instead of a description.
+
+Refine loops run in the app, so they survive a reload of the page or a switch to another game. A round cut off by a restart comes back as interrupted, to resume without rendering again or to discard. Refine does not apply to songs, since nothing describes a track.
+
+A prompt sent here from the assets, by **more like this** or by a variant opened in generate, is added after the rows you have as one of your own, and a message says so. When the tab's pipeline starts from a picture, the row carries the picture and has **render it**.
 
 ## Saved prompts
 
-- **Saved prompts** in the head opens a drawer of the game's saved prompts and styles. Search them and add them to the batch. A style adds one more clause to a prompt.
-- The prompts place on the rail shows them as a full page. Each prompt has tags, its versions with a diff and restore, and its variations. You can save searches and copy prompts from another game.
+Saved prompts are the game's own library of prompts worth keeping, apart from any one batch. A prompt goes there with **add to saved prompts** on its row or in the selection bar, or with **add all to saved prompts** and **add kept to saved prompts** under **⋯** in the list's head.
 
-## Other
+In the head, **saved prompts** opens a drawer with the game's saved prompts and its styles. Search them and put the ones you want into the batch. Each saved prompt shows the newest kept picture made with the same text, if there is one, its text and its tags. A style is a clause kept by name, such as a look or a rule: applying it adds its line to the end of a prompt.
 
-- **Copy to tab**, in the selection bar, puts the selected prompts into another generate tab, or a new one.
-- **Download prompts.json**, under ⋯ in the list's head, is for the `forge-prompts` and `batch-comfy` tools.
-- For music, a prompt is a song's caption and its lyrics travel with it. **What the writer is given** picks what you hand it: an idea, *my lyrics* (kept word for word), or *instrumental*. Editing a song opens **caption** and **lyrics** tabs. A music pipeline has not yet been tried on a real ComfyUI.
+The prompts place on the rail shows the same library as a full page: the saved prompts as a list beside the one you picked. There you can:
+
+- edit a prompt's text in place. An edit keeps the earlier text as a version, and the versions are listed with what changed and a way to restore one.
+- ask the writer for a change while you edit, with **ask the writer** under the box, in the same way as a row's **edit this one**.
+- give it tags.
+- see its variations, the prompts written from it, nested under it.
+- search, and save a search by name. Plain words must all appear in the prompt, its label or a tag; `tag:idle` and `label:` narrow it, `-tag:old` leaves things out, and quotes hold a phrase together.
+- bring prompts over from another game with **copy from another game…**: pick the game, tick its prompts, and they are saved here.
+
+Removing a saved prompt, a style or a saved search asks first. A removed prompt takes its earlier versions with it; its variations stay as prompts of their own.
+
+## Songs
+
+For a music pipeline, a prompt is a song's caption, the short description of how it should sound, and its lyrics travel with it wherever the prompt goes. The choice **what the writer is given** picks what you hand over: an idea, **my lyrics** (kept word for word) or **instrumental**.
+
+A song's row shows the caption on one line, then its sections and how many lines are sung. Editing a song opens **caption** and **lyrics** tabs, and a strip of section names puts a section mark on its own line where the cursor is.
+
+A music pipeline has not yet been tried on a real ComfyUI.
+
+## Moving prompts elsewhere
+
+In the selection bar, **copy to tab** puts the selected prompts after the prompts of another generate tab, or into **a new tab with these prompts…**, which opens on its pipeline step. The menu says what each tab's pipeline will want of them, such as a start picture or lyrics. The prompts stay in this tab too.
+
+Under **⋯** in the list's head, **download prompts.json** saves the batch as a file for the `forge-prompts` and `batch-comfy` command-line tools.
+
+## Keys
+
+- **↑** and **↓** move from row to row.
+- **X** selects the row.
+- **Enter** edits it.
+- **R** renders it.
+- **D** deletes it and moves on to the next.
+- **Esc** clears the selection, then leaves the row.
+
+You can change these in settings › keys.

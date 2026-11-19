@@ -60,7 +60,7 @@
 </ul>
 <details class="side-fold" open><summary>9 command-line tools</summary><ul class="side-list">
 <li><a href="tool-prompt-forge.html">prompt-forge</a></li>
-<li><a href="tool-comfy-batch.html" aria-current="page">comfy-batch</a><ul class="toc"><li class="lvl2"><a href="#usage">Usage</a></li><li class="lvl2"><a href="#how-it-reads-a-workflow">How it reads a workflow</a></li><li class="lvl2"><a href="#seeds">Seeds</a></li><li class="lvl2"><a href="#options">Options</a></li><li class="lvl2"><a href="#output">Output</a></li></ul></li>
+<li><a href="tool-comfy-batch.html" aria-current="page">comfy-batch</a><ul class="toc"><li class="lvl2"><a href="#setting-it-up">Setting it up</a></li><li class="lvl2"><a href="#a-first-run">A first run</a></li><li class="lvl2"><a href="#how-it-reads-a-workflow">How it reads a workflow</a></li><li class="lvl2"><a href="#more-pictures-another-size">More pictures, another size</a></li><li class="lvl2"><a href="#seeds">Seeds</a></li><li class="lvl2"><a href="#changing-the-render-settings">Changing the render settings</a></li><li class="lvl2"><a href="#options">Options</a></li><li class="lvl2"><a href="#what-it-writes">What it writes</a></li></ul></li>
 <li><a href="tool-contact-sheet.html">contact-sheet</a></li>
 <li><a href="tool-frame-extractor.html">frame-extractor</a></li>
 <li><a href="tool-frame-picker.html">frame-picker</a></li>
@@ -77,47 +77,80 @@
   <main class="doc">
 <h1 id="comfy-batch">comfy-batch</h1>
 <p class="note">Command: <code>batch-comfy</code></p>
-<p>Renders a batch of prompts through a running ComfyUI and saves the images, clips and audio it makes, with a manifest that ties each file to its prompt and seed. The prompts come from a <a href="tool-prompt-forge.html"><code>prompt-forge</code></a> <code>prompts.json</code>, a JSON list, or the command line.</p>
-<h2 id="usage">Usage</h2>
-<p>Run these from the tool's folder, <code>tools/comfy-batch/</code>.</p>
-<p>Export the workflow from ComfyUI with <strong>Save (API Format)</strong>, then:</p>
-<pre><code>uv sync
-uv run batch-comfy prompts/deer.json --workflow flux.json
-uv run batch-comfy prompts/deer.json --workflow sdxl.json --size 768x768 --images-per-prompt 4
-uv run batch-comfy --workflow flux.json --prompt "a red potion" --prompt "a blue potion"
-uv run batch-comfy prompts/deer.json --workflow flux.json --dry-run</code></pre>
-<p>ComfyUI must be running (default <code>http://127.0.0.1:8188</code>) with the models the workflow uses.</p>
+<p>comfy-batch renders a list of prompts through ComfyUI and collects what comes out: images, and video clips and audio tracks too. You hand it a workflow you exported from ComfyUI and the prompts; it queues each one, waits for it, and saves the results in one folder.</p>
+<p>Reach for it when you want many renders from one workflow without clicking through ComfyUI for each. The prompts usually come from a <code>prompts.json</code> written by <a href="tool-prompt-forge.html"><code>prompt-forge</code></a>, but a plain JSON list of prompts or a few prompts typed on the command line work as well. Beside the files it writes a <em>manifest</em>, a JSON file that ties every file to the prompt and seed that made it, so a picture you like can be made again. <a href="tool-contact-sheet.html"><code>contact-sheet</code></a> reads that manifest to lay the whole batch out on one page.</p>
+<h2 id="setting-it-up">Setting it up</h2>
+<p>The tool is a project of its own. Install it once from its folder:</p>
+<pre><code>cd tools/comfy-batch
+uv sync</code></pre>
+<p>Then run the commands below from that folder.</p>
+<p>ComfyUI must be running, with the models your workflow uses installed. comfy-batch expects it at <code>http://127.0.0.1:8188</code>, which is where ComfyUI serves on your own machine; <code>--host</code> names another address.</p>
+<p>The workflow must be saved from ComfyUI with <strong>Save (API Format)</strong>. The plain <strong>Save</strong> writes a different kind of file, which comfy-batch cannot read.</p>
+<h2 id="a-first-run">A first run</h2>
+<p>See the plan before anything is rendered. A dry run does not contact ComfyUI and writes nothing:</p>
+<pre><code>uv run batch-comfy examples/input/prompts.json --workflow examples/input/workflow.json --dry-run</code></pre>
+<pre><code>mapped positive=6, seed=3.seed
+would queue 3 generations (3 prompts x 1)
+dry run: nothing written</code></pre>
+<p>The first line says where in the workflow the prompt and the seed will be set (more on that below). The second says how much work it would be: three prompts, one image each.</p>
+<p>Then render for real, with your own files:</p>
+<pre><code>uv run batch-comfy prompts/deer.json --workflow flux.json</code></pre>
+<p>Each prompt is queued and waited for, the files are downloaded into <code>renders/</code>, and a summary says what was made.</p>
+<p>Without a prompts file, give the prompts on the command line:</p>
+<pre><code>uv run batch-comfy --workflow flux.json --prompt "a red potion" --prompt "a blue potion"</code></pre>
 <h2 id="how-it-reads-a-workflow">How it reads a workflow</h2>
-<p>It follows the graph's wiring to find the sampler, the positive prompt node, the seed and the latent size, so you don't edit the JSON by hand. It also finds the lyrics field of a music model. When a graph is unusual, pin nodes yourself: <code>--node-map positive=6,seed=3,latent=5</code>.</p>
-<p>The render settings (<code>--steps</code>, <code>--cfg</code>, <code>--sampler</code>, <code>--scheduler</code>, <code>--denoise</code>, <code>--negative</code>) override the workflow's saved values for the whole batch. A setting the graph has no field for is reported and left alone.</p>
+<p>A workflow is a graph of connected nodes, and comfy-batch has to know which node holds the prompt text, which holds the seed, and which sets the picture's size. It works this out from the wiring, so you do not edit the workflow file by hand. It finds the sampler (the node that makes the picture), follows the sampler's positive input back to the text node that feeds it, and so tells the prompt from the negative prompt even though both are the same kind of node. It finds the seed and the size in the same way, and for a music model it also finds the field for the lyrics.</p>
+<p>The <code>mapped</code> line of every run says what it found. When a workflow is unusual and it picks the wrong node, name the nodes yourself by their ids, and your choice wins:</p>
+<pre><code>uv run batch-comfy prompts/deer.json --workflow custom.json --node-map positive=6,seed=3,latent=5</code></pre>
+<p>Some workflows have no size to set: one that starts from a picture, or one whose width and height are wired in from another node. The manifest says so, and <code>--size</code> does nothing there.</p>
+<h2 id="more-pictures-another-size">More pictures, another size</h2>
+<p><code>--images-per-prompt</code> renders several pictures for each prompt, and <code>--size</code> sets the size of the picture as <code>WxH</code>:</p>
+<pre><code>uv run batch-comfy prompts/deer.json --workflow sdxl.json --size 768x768 --images-per-prompt 4</code></pre>
 <h2 id="seeds">Seeds</h2>
-<p><code>--seed</code> sets the base. <code>--seed-strategy</code> is <code>fixed</code>, <code>increment</code> (default) or <code>random</code>. <code>--seed-scope</code> changes it per <code>image</code> (default), per <code>prompt</code>, or once per <code>batch</code>. A random run can be repeated from its base seed.</p>
+<p>A <em>seed</em> is the number a render starts from: the same prompt, settings and seed give the same picture, and another seed gives another picture. Three options decide which seeds a batch uses.</p>
+<ul>
+<li><code>--seed</code> is the number the batch starts from (0 unless you say).</li>
+<li><code>--seed-strategy</code> says how the seed moves on. <code>increment</code>, the default, adds one each time. <code>fixed</code> keeps the same seed throughout. <code>random</code> draws seeds at random; the manifest records the base seed, so even a random run can be repeated.</li>
+<li><code>--seed-scope</code> says how often it moves on. <code>image</code>, the default, gives every picture its own seed. <code>prompt</code> gives each prompt one seed for all its pictures. <code>batch</code> uses one seed for the whole run, which is useful when you want to compare prompts and nothing else.</li>
+</ul>
+<h2 id="changing-the-render-settings">Changing the render settings</h2>
+<p>A workflow renders with the values it was saved with. To change them for a whole batch without touching the file, use <code>--steps</code>, <code>--cfg</code>, <code>--sampler</code>, <code>--scheduler</code> and <code>--denoise</code>, which set the matching fields of the sampler, and <code>--negative</code>, which sets the negative prompt:</p>
+<pre><code>uv run batch-comfy prompts/deer.json --workflow sdxl.json --steps 30 --cfg 6.5 --sampler euler</code></pre>
+<p>A setting you do not give is left as the workflow has it. The run prints an <code>overrode</code> line naming each field it set. A setting the workflow has no field for (a negative prompt on a workflow without one, say) is not dropped silently: a <code>note:</code> says it was left unchanged, and the manifest records both what was applied and what was skipped.</p>
+<p>A music workflow also takes the words to sing. A prompts file can carry lyrics with each prompt; <code>--lyrics</code> gives the same words to every prompt that has none of its own.</p>
 <h2 id="options">Options</h2>
 <div class="table-box"><table>
 <thead><tr><th>Option</th><th>Meaning</th></tr></thead>
 <tbody>
-<tr><td><code>prompts_file</code></td><td>a <code>prompts.json</code>, or a JSON list of strings</td></tr>
-<tr><td><code>--workflow</code></td><td>API-format workflow JSON (required)</td></tr>
-<tr><td><code>--prompt</code></td><td>a prompt to render; repeatable</td></tr>
-<tr><td><code>--host</code></td><td>ComfyUI address</td></tr>
-<tr><td><code>--size</code></td><td>latent size as <code>WxH</code></td></tr>
-<tr><td><code>--seed</code></td><td>base seed (default 0)</td></tr>
-<tr><td><code>--seed-strategy</code></td><td><code>fixed</code>, <code>increment</code>, <code>random</code></td></tr>
-<tr><td><code>--seed-scope</code></td><td><code>image</code>, <code>prompt</code>, <code>batch</code></td></tr>
-<tr><td><code>--images-per-prompt</code></td><td>default 1</td></tr>
-<tr><td><code>--node-map</code></td><td>pin nodes by id</td></tr>
-<tr><td><code>--steps</code> <code>--cfg</code> <code>--sampler</code> <code>--scheduler</code> <code>--denoise</code> <code>--negative</code></td><td>override the workflow</td></tr>
-<tr><td><code>--lyrics</code></td><td>words to sing, for prompts without their own</td></tr>
-<tr><td><code>-o, --output</code></td><td>output folder (default <code>renders/</code>)</td></tr>
+<tr><td><code>prompts_file</code></td><td>a <code>prompts.json</code>, or a JSON list of prompt strings</td></tr>
+<tr><td><code>--workflow</code></td><td>the workflow, saved in API format (required)</td></tr>
+<tr><td><code>--prompt</code></td><td>a prompt to render; repeatable, in place of a file</td></tr>
+<tr><td><code>--host</code></td><td>ComfyUI's address (default <code>http://127.0.0.1:8188</code>)</td></tr>
+<tr><td><code>--size</code></td><td>the picture's size as <code>WxH</code></td></tr>
+<tr><td><code>--seed</code></td><td>the base seed (default 0)</td></tr>
+<tr><td><code>--seed-strategy</code></td><td><code>fixed</code>, <code>increment</code> (default) or <code>random</code></td></tr>
+<tr><td><code>--seed-scope</code></td><td><code>image</code> (default), <code>prompt</code> or <code>batch</code></td></tr>
+<tr><td><code>--images-per-prompt</code></td><td>pictures to render for each prompt (default 1)</td></tr>
+<tr><td><code>--node-map</code></td><td>name nodes by id, such as <code>positive=6,seed=3,latent=5</code></td></tr>
+<tr><td><code>--steps</code></td><td>the sampler's steps</td></tr>
+<tr><td><code>--cfg</code></td><td>the cfg scale</td></tr>
+<tr><td><code>--sampler</code></td><td>the sampler</td></tr>
+<tr><td><code>--scheduler</code></td><td>the scheduler</td></tr>
+<tr><td><code>--denoise</code></td><td>the denoise strength</td></tr>
+<tr><td><code>--negative</code></td><td>the negative prompt's text</td></tr>
+<tr><td><code>--lyrics</code></td><td>the words to sing, for a prompt without lyrics of its own</td></tr>
+<tr><td><code>-o, --output</code></td><td>the folder for the files and the manifest (default <code>renders/</code>)</td></tr>
 <tr><td><code>--dry-run</code></td><td>show the plan; contact nothing, write nothing</td></tr>
-<tr><td><code>--force</code></td><td>overwrite <code>&lt;output&gt;/manifest.json</code></td></tr>
+<tr><td><code>--force</code></td><td>write into a folder that already holds a <code>manifest.json</code></td></tr>
 <tr><td><code>-q, --quiet</code></td><td>no progress or summary; errors still print</td></tr>
 </tbody>
 </table></div>
-<p>Exit codes: 2 for a bad argument, file or workflow, 1 when ComfyUI failed, 0 on success.</p>
-<h2 id="output">Output</h2>
-<p>The rendered files plus <code>manifest.json</code>: the workflow, settings, the nodes it found, and one entry per file (prompt, seed, size, media type, where it was saved). They go straight into the output folder; no run subfolder is made, so give each batch its own <code>-o</code>. A folder that already holds a <code>manifest.json</code> is refused unless <code>--force</code> is given.</p>
-<p>It can also be used as a Python library (<code>run_batch</code>, <code>ComfyClient</code>), with progress events, stopping, and image-to-text describe workflows. See the <a href="https://github.com/ppincak/smidja-studio/blob/main/tools/comfy-batch/README.md">full README</a>.</p>
+<p>The command ends with exit code 0 on success, 1 when ComfyUI failed, and 2 for a bad argument, a missing or wrongly saved file, a workflow it cannot read, or an output folder that was not forced.</p>
+<h2 id="what-it-writes">What it writes</h2>
+<p>The rendered files and a <code>manifest.json</code>, straight into the output folder. No folder per run is made, so give each batch its own <code>-o</code>. A folder that already holds a <code>manifest.json</code> is refused unless you pass <code>--force</code>.</p>
+<p>The manifest records the workflow and the settings, the nodes that were found, and one entry per file: its prompt, its seed, its size, whether it is an image, a video or audio, and where it was saved. An animated GIF or WebP counts as an image. The summary counts the files by kind, for example:</p>
+<pre><code>2 videos, 2 audio tracks from 2 prompts</code></pre>
+<p>The examples page shows the dry runs above with a sample workflow and prompts file you can try.</p>
 <p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/guide/src/tool-comfy-batch.md"><code>docs/guide/src/tool-comfy-batch.md</code></a>.</p>
   </main>
 </div>

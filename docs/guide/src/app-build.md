@@ -1,21 +1,82 @@
 # Build
 
-Edit, sheet and layers are places of their own on the rail. They work on one frame set at a time: a folder of frames plus a record of where each one came from. Picking the frames is **pick frames…** on a clip in the assets (its ⋯ menu, or its player, for the range you set): the clip's frames open in a dialog, you pick, name the set and **make** it, and edit opens on it. **Cancel** leaves nothing behind. A clip you made a set from before offers **a new version of** that set instead. **Every frame as a set…** takes the clip as it is. On edit, **this set ▾ › pick again…** picks again from the set's frames.
+Build is the name for the part of the app where pictures become sprites. It is three places on the rail, **edit**, **sheet** and **layers**, and you usually go through them in that order: clean the frames up in edit, pack them into a sprite sheet and make its animations on the sheet, and, if you want, attach other sprites in layers. This page explains what the three places share: the frame set they work on, its versions, and the bar above them. Each place has a page of its own: [Edit](app-edit.md), [Sheet](app-pack.md) with [Animate](app-animate.md), and [Layers](app-compose.md).
 
-Every pick and every edit save is a new **version** of the set (v1 is the set as it came, then v2, v3, …), kept. The **version** select beside the set's own, at the top of edit and layers, lists them newest first, each with its first frame and what made it; choosing an older one makes it the current again (a new version on top, nothing lost). The frame set viewer and the set opened in the assets have the same select, and there it only plays the version until you **make v<n> the current**. The sheet place opens a **sheet** by name: the set's own, or one of its own started with **+ new sheet from <set>…**.
+## Frame sets
+
+The three places always work on one **frame set** at a time. A frame set is a named group of frames (single pictures, in order) together with a record of where each one came from. The frames in a set are copies. The renders, clips or files they were taken from are never changed by anything you do here.
+
+Most sets start from a clip. In the [Assets](app-assets.md), a clip's ⋯ menu has **pick frames…**, and its player has the same button for the range you set there. The clip's frames open in a dialog where you choose the ones worth keeping (see [Pick](app-pick.md)). Type a name for the set in the field over the frames, then press the **make <name> · N frames** button: the set is made and edit opens on it. **cancel** leaves nothing behind. If you made a set from this clip before, the dialog also offers **or a new version of** that set, so the new picks go into it instead of starting another one. When you want the clip as it is, with no picking, choose **every frame as a set…**.
+
+A set can also come from outside the app, or from renders you kept. That is **+ import…** in the set bar, described below.
+
+## Versions
+
+Every time you save picks, save in edit, or go back to an earlier state, the set gets a new **version**. Version 1 is the set as it first came, then v2, v3 and so on. Versions are kept, and none is ever written over, so a pick or an edit you regret is not lost work: you go back to the version before it.
+
+The **version** select sits beside the set's own select in the set bar. It lists the versions newest first, each with its first frame and what made it. Choosing an older one makes it the current version again. This does not delete the later ones: going back is itself a new version on top, with the older one's frames.
+
+The sheet and layers always use the set's current version. The frame set viewer and a set opened in the assets have the same select. There, choosing a version only plays it, until you press **make v<n> the current** (see [Frame sets](app-framesets.md)).
+
+To choose different frames for a set you already have, open it in edit and choose **this set ▾ › pick again…**. Picking again offers every frame the earlier picks were made from, not only the ones you kept.
+
+## Sheets
+
+The sheet place opens a **sheet** by name. Every set has a sheet of its own, named after the set. If you want a second sheet from the same frames, for example with a different layout, the **sheet** select in the set bar has **+ new sheet from <set>…**, which asks for a name and starts one. Choosing a sheet in that select opens it, together with the set it is packed from.
 
 ## The set bar
 
-A bar above every frame place (edit, sheet and layers):
+A bar runs above all three places. From left to right it holds:
 
-- Choose the open set. A set made from another can open its source.
-- **+ import…** makes a set from a folder of images, a video (with a range and a frame limit) or your renders. When the name you give is taken, **if the name is taken** offers **add to it**, **replace it** or **new name**, as everywhere a set is made (build sprites, a clip's pick frames, a mirrored copy, an edit's results). Choosing replace on a set that already has versions, cutouts or hand work in edit counts, under the choice, what goes with the old frames; its saved sheet and layers stay, still made of the old frames, until you pack again.
-- **this set ▾**: what the set can become first, in the words its tile in frame sets uses (edit with a pipeline, a mirrored copy, make moves from its first frame), then duplicate, manage sets, remove. Edit with a pipeline closes when its renders start; the jobs pill's **make the set…** opens it on the results. On edit it also offers character size and recolour (which shows the colours tab; see [Edit](app-edit.md)); on the sheet, add to catalog.
-- A chip offers to add kept renders that aren't in the set yet.
-- **replace without asking**: when off, a save that would overwrite something asks first.
+- **The set select.** It lists the game's frame sets with their frame counts, and choosing one opens it. A set made from another one says so under its name, and when such a set is open, **↩ from <set>** opens the set it was made from. That set was not changed, so it is your way back.
+- **The version select**, described above.
+- **A chip for new renders.** When you have kept renders that are not in the open set yet, a chip reads **+N kept renders not in the set**. Click it to see them, then add them all at the end of the set with one button, or **choose in assets** to pick which. Nothing changes until you click.
+- **replace without asking.** While this switch is off, a save that would overwrite a file from an earlier save stops and asks whether to keep the old one or replace it. Turn it on when you save the same sheet again and again and do not want to be asked each time. The switch is remembered.
+- **+ import…**, which makes a set, and **this set ▾**, which acts on the open one. Both are described next.
 
-With no set yet, the page offers the same three ways to start: a folder, a video or renders.
+When the game has no frame set yet, the place shows a start page with the same three ways to begin that **+ import…** has.
+
+### Bringing frames in
+
+**+ import…** makes a frame set in one of three ways:
+
+- **from a folder of images**: every image in the folder, in natural order (frame 2 before frame 10).
+- **from a video**: the video is decoded into frames. You can give a start and an end in seconds and a largest number of frames, so a long video does not become thousands of frames. Nothing is added to the game until the decode finishes, and **stop** adds nothing.
+- **from your renders**: you choose kept renders in the assets.
+
+Each way asks for the set's name. When the name you type is already used, **if the name is taken** offers three answers: **add to it** puts the new frames at the end of the existing set, **replace it** swaps the whole set, and **new name** waits for you to type another. You see the same three choices everywhere a set is made.
+
+Replacing is the one to be careful with. A set that already has versions, cutouts or hand work in edit loses them with its old frames, and a line under the choice counts what goes before you confirm. The set's saved sheet stays, still made of the old frames, until you pack it again.
+
+### What you can do with the open set
+
+**this set ▾** lists what the open set can become and how to manage it:
+
+- **pick again…** (on edit): choose the frames again. The new picks are the set's next version. See [Pick](app-pick.md).
+- **character size…** (on edit): shows how tall the character is in each frame and makes a new set with every frame at one height. See [Edit](app-edit.md).
+- **recolour…** (on edit): opens edit's colours tab, where the set's colours are changed as groups.
+- **edit with a pipeline…**: changes the frames with an image model, described below.
+- **mirrored copy…**: makes a new set with every frame flipped, left to right for a walk that faces the other way, or upside down. The original stays as it is.
+- **make moves…**: starts from the set's first frame and makes a clip for each move you ask for, on a sheet.
+- **duplicate**: copies the set unchanged, as `<set>-copy`.
+- **rename set…**: renames the set and everything made from it. The dialog lists what moves first.
+- **manage sets…**: opens every set of the game in the assets, with sizes and what uses each. See [Frame sets](app-framesets.md).
+- **assign to catalog…** (on the sheet): gives the set's saved sheet to a character in the [Catalog](app-catalog.md) as one of its animations. Save the sheet first.
+- **remove set…**: removes the set. It asks first and says what goes with it.
+
+A folder of your own that the app reads as it is (a footage folder, for example) can be mirrored, but not duplicated, renamed or removed here. It is your folder, and it keeps its name.
+
+Some actions in edit also make a new set instead of changing the open one: removing the background, resizing, evening out the character's height and recolouring into a new set. The new set opens when it is ready, the original is left alone, and **↩ from <set>** takes you back to it.
 
 ## Edit with a pipeline
 
-Run frames of the set through a pipeline that takes a picture (an image-edit one, such as Qwen-Image edit) with an instruction, such as "seen from behind" or "recolour". Do one frame with a few seeds and pick the best (tick it; a click enlarges a result, **compare N…** lays them side by side), or every frame with one seed so they stay alike. **make <name>** builds a new set from the results; the original set is not changed.
+**edit with a pipeline…** sends frames of the set through a pipeline that takes a picture and an instruction (an image-edit pipeline such as Qwen-Image edit) and builds a new set from what comes back. You use it for changes that are easier to describe than to paint: "seen from behind", "change the colour of the cloak", "remove the hat". If no pipeline that takes a picture is set up, the dialog says so and points you to the pipelines.
+
+In the dialog you choose the pipeline, pick the frame to send from a strip, and write the instruction. The preset chips under it fill in common ones (seen from behind, from the front, a 3/4 view, change what it holds, change a colour, remove something, fix hands) and suggest a name for the new set. Then you decide how much to change:
+
+- **this frame**: one frame, with 1, 2, 4 or 8 seeds. A seed is the number a render starts from, so each seed gives a different attempt at the same instruction. You look at the results and tick the one to keep. A click enlarges a result, and **compare N…** lays them side by side.
+- **every frame**: all of the set's frames with one seed for all of them, so they stay alike. The new set is made from them in order.
+
+**snap to the set's colours** keeps the results on the colours the set already uses, which helps an edited frame sit beside the unedited ones.
+
+The dialog closes when the renders start, and the work shows among the jobs like any other render. When it is done, **make the set…** on the job opens the dialog again on the results. **make <name>** builds the new set from them. The original set is not changed, and every result also stays in your assets as a render. If none of the results is what you wanted, **let it go** makes no set and leaves the results in the assets.

@@ -56,12 +56,28 @@ least bad way to keep one source. Never edit the copy: `--check` fails on it lik
 
 ## Writing a page
 
-The `src/` pages are written for a user, by hand, and kept short: what the section or tool is
-for, what you can do there, its keys or options. The section's spec (`docs/spec/sections/`) and
-the tool's README hold the full detail, and each page links to them. A change a user would
-notice updates its `src/` page in the same commit. Write them plainly: present tense, no
-superlatives, no design-board references, no code names (files, routes, components, preference
-keys). A new section in `GROUPS` or tool in `TOOLS` needs its page; the generator stops without
+The repository has two sets of documents. The specs, the design system, the ADRs and the
+READMEs are written for whoever changes the code, people and agents alike: terse, exact, full of
+names. The `src/` pages here are the other set, written by hand for someone using the app who
+has never seen the code, and they read differently on purpose:
+
+- **Speak to the reader as "you".** Open a page with what the place is for and when you would
+  come to it, then go through what you do there in the order you do it. Keys and options come
+  after the tasks, not instead of them.
+- **Full sentences, short paragraphs.** Say why a setting matters and what happens when you
+  leave it alone. Keep a list for what is a list (keys, steps, a set of choices); a row of
+  fragments joined by semicolons is a paragraph not yet written.
+- **Everyday words.** A word the app shows (frame set, pipeline, seed, anchor) is explained
+  the first time a page uses it. What the app writes on a button or tab stays exactly as the
+  app shows it, in bold.
+- **A page stands alone.** It tells the whole of what a user needs and links only to other
+  pages here and to the guide's runs, never to a spec, a README or source: the build stops on
+  such a link. The spec is where you learn what to write, not where the reader is sent.
+- **Still true:** present tense, no superlatives, no design-board references, no code names
+  (files, routes, components, preference keys).
+
+A change a user would notice updates its `src/` page in the same commit. A new section in
+`GROUPS` or tool in `TOOLS` needs its page; the generator stops without
 one. `GROUPS` follows the app's rail (make, kept, plan, then what is around every place); a
 section that lives inside another in the app (the frame places under build, disk under game) is
 listed in `NESTED`, so the side list nests it and the map leaves it out.
@@ -73,10 +89,10 @@ keeps `app-framesets.md`. `lib/nav.json`'s `guide.page`, `app/steps.ts` and ever
 them so; renaming one means renaming it in all of those and in `GROUPS`, with nothing to redirect
 an old link.
 
-Links to a markdown file with a page go to that page; every other link into the repository goes
-to GitHub, `blob/main` for a file and `tree/main` for a folder, and must name something git
-holds (the build stops otherwise). Write them relative to the page: the repository's root is
-`../../../`. A picture is copied only when git tracks it, so the docs never point into an
+A link names another page's source (`app-pick.md`, `guide.md#make-her-walk`, and `index.md` for
+the overview, which has no source of its own). The tools' examples, which the examples page is
+built from, may link into the repository: such a link goes to GitHub, `blob/main` for a file and
+`tree/main` for a folder, and must name something git holds (the build stops otherwise). A picture is copied only when git tracks it, so the docs never point into an
 untracked `out/`.
 
 ### Help lines
@@ -89,7 +105,7 @@ section. Those sentences are written once, here: the section opens with a help l
 
 > help: How often the seed changes: for every image, once for each prompt, or once for the whole run.
 
-**image** gives every image its own; ...
+Choose **image** and every picture gets a seed of its own ...
 ```
 
 The page shows it as the section's first paragraph; `build.py` also writes it to `help.json`

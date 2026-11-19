@@ -51,7 +51,7 @@
 <li><a href="app-catalog.html">Catalog</a></li>
 <li><a href="app-level.html">Levels</a></li>
 <li><a href="app-story.html">Story</a></li>
-<li><a href="app-game.html" aria-current="page">Game</a><ul class="toc"><li class="lvl2"><a href="#tabs">Tabs</a></li></ul><ul class="side-sub"><li><a href="app-disk.html">Disk</a></li></ul></li>
+<li><a href="app-game.html" aria-current="page">Game</a><ul class="toc"><li class="lvl2"><a href="#disk">Disk</a></li><li class="lvl2"><a href="#pipelines">Pipelines</a></li><li class="lvl3"><a href="#importing-a-workflow">Importing a workflow</a></li><li class="lvl2"><a href="#footage-sources">Footage sources</a></li><li class="lvl2"><a href="#tags">Tags</a></li><li class="lvl2"><a href="#about">About</a></li></ul><ul class="side-sub"><li><a href="app-disk.html">Disk</a></li></ul></li>
 </ul>
 <p class="side-head">Around the app</p><ul class="side-list">
 <li><a href="app-shell.html">Shell</a></li>
@@ -76,18 +76,40 @@
   </details>
   <main class="doc">
 <h1 id="game">Game</h1>
-<p class="note">Full detail: <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/spec/sections/game.md">the section spec</a>.</p>
-<p>The open game's own setup: disk use, ComfyUI pipelines, footage folders and tags. Settings shared by every game stay in the title bar's settings.</p>
-<h2 id="tabs">Tabs</h2>
+<p>The game place holds the open game's own setup: what it takes on disk, the ComfyUI pipelines it can use, the footage folders it reads, its tags, and how the game is seen. You find it at the foot of the rail, apart from the places where you make things. Come here when something about the game as a whole needs looking after. Settings that hold for every game, such as where ComfyUI runs, the language model, the look of the app and the keys, stay in the title bar's settings.</p>
+<p>The place has five tabs: <strong>disk</strong>, <strong>pipelines</strong>, <strong>footage sources</strong>, <strong>tags</strong> and <strong>about</strong>.</p>
+<h2 id="disk">Disk</h2>
+<p>The <strong>disk</strong> tab shows how much room each frame set takes and what can be cleared. It has a page of its own: see <a href="app-disk.html">Disk</a>.</p>
+<h2 id="pipelines">Pipelines</h2>
+<p>A pipeline is a ComfyUI workflow the app can run: one that makes pictures, clips or sound, or one that describes a picture in words. The <strong>pipelines</strong> tab lists every one the game can use in a single table. <a href="app-generate.html">Generate</a> only chooses among them, and its <strong>manage pipelines…</strong> opens this tab.</p>
+<p>Each row says:</p>
 <ul>
-<li><strong>disk</strong>: how much room each frame set takes, and what can be cleared. See <a href="app-disk.html">Disk</a>.</li>
-<li><strong>pipelines</strong>: every ComfyUI workflow the game can use: the game's own, the shared ones and the bundled starters. Each row says what it is used for and whether your ComfyUI has the nodes and model files it needs, and names what is missing. You can filter by kind, import, copy between the game and the shared folder, set the kind by hand, or remove. Generate's <strong>manage pipelines…</strong> opens this tab.</li>
-<li><strong>footage sources</strong>: the footage folders the game reads. Removing one only stops listing it; nothing is deleted.</li>
-<li><strong>tags</strong>: every tag the game uses, on catalog items, assets, saved prompts and renders, with how many of each carry it. Tags that look alike (<code>pixel-art</code>, <code>pixelart</code>, <code>pixel art</code>) are marked: <strong>merge</strong> them into one, or say <strong>not the same</strong>. <strong>Rename</strong> or <strong>merge into</strong> changes the tag everywhere at once and remembers the old spelling, so typing <code>pixelart</code> later saves <code>pixel-art</code>. <strong>Remove</strong> takes a tag off everything; <strong>show in assets</strong> opens the assets with that tag. Search the tags, show only the ones that look alike or are used once, or add a <strong>new tag…</strong> before anything carries it.</li>
-<li><strong>about</strong>: the game's name and folder, and its <strong>view</strong>: side view (a platformer's camera, characters face left and right), top-down or isometric. The catalog's <strong>sides</strong> lays out each character by it, a new character is offered the direction counts that fit, and <strong>change view</strong> asks for each side from that camera.</li>
+<li>its name and its <strong>kind</strong>;</li>
+<li><strong>whose</strong> it is. <strong>this game</strong> means it lives in the game's own pipelines folder. <strong>everywhere</strong> means it is in the shared workflow folder set in settings › comfyui, so every game can use it. <strong>starter</strong> means it came with the app and cannot be changed;</li>
+<li>whether your ComfyUI can run it. The app checks that ComfyUI has every node the workflow uses and every model file it names. The cell says <em>all N nodes</em> when nothing is missing. Otherwise it names the one thing missing, or counts what is (<em>missing 2 nodes · 1 file</em>); point at it to see each by name. When ComfyUI does not answer, the cell says <em>not checked</em>, and nothing is claimed missing;</li>
+<li>what it is <strong>used for</strong>: generate, when it is the one chosen there, or describe, for one that answers in text.</li>
 </ul>
-<p>When you import a pipeline, a message says if your ComfyUI is missing anything. The file is imported either way.</p>
-<p>A pipeline that is already in the game (or already shared) is not imported a second time, even under another file name: the message names the file that has it. The game and the shared folder can each hold their own copy. A workflow saved with ComfyUI's plain <strong>Save</strong> is refused too: save it with <strong>Save (API Format)</strong>.</p>
+<p>From a row you can copy a pipeline to the other place (<strong>copy into this game</strong>, <strong>copy everywhere</strong>; for a starter, <strong>add to this game</strong>, <strong>add everywhere</strong>), set its kind by hand with <strong>treat as</strong> when the app guessed wrong, or <strong>remove…</strong> it. Renders made with a removed pipeline stay. Above the table you can show one kind only and import a workflow, into this game or everywhere.</p>
+<h3 id="importing-a-workflow">Importing a workflow</h3>
+<p>When you import a pipeline, a message says whether your ComfyUI is missing anything it needs, or that it could not be checked because ComfyUI did not answer. The file is imported either way, so you can add the missing nodes or models later.</p>
+<p>A pipeline that is already in the game is not imported a second time, even under another file name: the message names the file that already has it. The same goes for one that is already shared. The game and the shared folder can each hold their own copy, though. A different workflow whose file name is taken still comes in, with a number added to its name.</p>
+<p>A workflow saved with ComfyUI's plain <strong>Save</strong> is refused, because the app cannot run that format. Save it in ComfyUI with <strong>Save (API Format)</strong> and import that file.</p>
+<h2 id="footage-sources">Footage sources</h2>
+<p>The <strong>footage sources</strong> tab lists the folders the game reads frames from, besides its own. Removing one only stops listing it: nothing on disk is deleted. Before it goes, the question shows which frame sets will no longer be listed and, when the game's catalog links to any of them, how many of those links will then point at nothing.</p>
+<h2 id="tags">Tags</h2>
+<p>Tags are short words you put on pictures, saved prompts and catalog entries so you can find them again. Each game has one list of tags, and the <strong>tags</strong> tab is where you keep it tidy.</p>
+<p>Every tag the game uses is a row: the tag, the other ways it used to be written, and how many catalog items, assets, saved prompts and renders carry it. The most used tags come first. You can search the tags, show only the ones that look alike or the ones used once, and add a <strong>new tag…</strong> before anything carries it.</p>
+<p>Tags that look alike are marked. Two tags look alike when they are the same once spaces, hyphens and underscores are taken out and a plural is made singular: <code>pixel-art</code>, <code>pixelart</code> and <code>pixel art</code>, or <code>robe</code> and <code>robes</code>. On the most used of them, <strong>merge</strong> folds the others into it. If they really are different things, choose <strong>not the same</strong> and they are not offered again.</p>
+<ul>
+<li><strong>rename…</strong> changes a tag everywhere at once. To rename a tag to a name another tag already has, merge them instead.</li>
+<li><strong>merge into…</strong> puts another tag in its place on everything that carried it. Something that had both keeps one.</li>
+<li><strong>remove…</strong> takes the tag off everything. The pictures, prompts and catalog items stay. Its old spellings go with it, and so do the auto-tag rules that add it.</li>
+<li><strong>show in assets →</strong> opens the <a href="app-assets.html">Assets</a> on everything with that tag.</li>
+</ul>
+<p>A rename or a merge remembers the old spelling. If you later type <code>pixelart</code> anywhere in the game, it is saved as <code>pixel-art</code>.</p>
+<h2 id="about">About</h2>
+<p>The <strong>about</strong> tab shows the game's name and folder, and its <strong>view</strong>: how the game is seen. Choose <strong>side view</strong> for a platformer's camera, where characters face left and right, or <strong>top-down</strong> or <strong>isometric</strong> for a game seen from above, where a character faces four or eight ways. It is saved as soon as you choose.</p>
+<p>The view matters in three places. In the <a href="app-catalog.html">Catalog</a>, the <strong>sides</strong> view lays each character out by it, and a new character is offered the numbers of directions that fit. And when you ask for a character from another side with <strong>change view</strong>, each side is asked for as that camera sees it. Left at <strong>not set</strong>, the catalog lays characters out as it does for top-down.</p>
 <p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/guide/src/app-game.md"><code>docs/guide/src/app-game.md</code></a>.</p>
   </main>
 </div>

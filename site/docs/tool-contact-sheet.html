@@ -61,7 +61,7 @@
 <details class="side-fold" open><summary>9 command-line tools</summary><ul class="side-list">
 <li><a href="tool-prompt-forge.html">prompt-forge</a></li>
 <li><a href="tool-comfy-batch.html">comfy-batch</a></li>
-<li><a href="tool-contact-sheet.html" aria-current="page">contact-sheet</a><ul class="toc"><li class="lvl2"><a href="#usage">Usage</a></li><li class="lvl2"><a href="#layout">Layout</a></li><li class="lvl2"><a href="#options">Options</a></li></ul></li>
+<li><a href="tool-contact-sheet.html" aria-current="page">contact-sheet</a><ul class="toc"><li class="lvl2"><a href="#setting-it-up">Setting it up</a></li><li class="lvl2"><a href="#a-first-run">A first run</a></li><li class="lvl2"><a href="#how-the-page-is-laid-out">How the page is laid out</a></li><li class="lvl2"><a href="#what-goes-under-each-image">What goes under each image</a></li><li class="lvl2"><a href="#options">Options</a></li><li class="lvl2"><a href="#what-it-writes">What it writes</a></li></ul></li>
 <li><a href="tool-frame-extractor.html">frame-extractor</a></li>
 <li><a href="tool-frame-picker.html">frame-picker</a></li>
 <li><a href="tool-background-remover.html">background-remover</a></li>
@@ -77,34 +77,66 @@
   <main class="doc">
 <h1 id="contact-sheet">contact-sheet</h1>
 <p class="note">Command: <code>contact-sheet</code></p>
-<p>Lays a folder of images out on one page, with each image's prompt and seed (or file name) under it. Use it to look over a batch of renders, share one, or keep a record of which seed made which picture. For a sprite sheet with an atlas, use <a href="tool-sprite-packer.html"><code>pack-sprites</code></a>.</p>
-<h2 id="usage">Usage</h2>
-<p>Run these from the tool's folder, <code>tools/contact-sheet/</code>.</p>
-<pre><code>uv sync
-uv run contact-sheet renders/deer
-uv run contact-sheet exported -c 6 --tile 192 --caption seed
-uv run contact-sheet frames/deer-walk --dry-run</code></pre>
-<p>The first command writes <code>sheets/deer-contact.png</code> and a <code>.json</code> beside it: the sheet is named after the folder it lays out.</p>
-<h2 id="layout">Layout</h2>
-<p>Each image is scaled down to fit a square tile and centred. Images smaller than the tile keep their size, so pixel art stays sharp. Prompts and seeds come from a <code>manifest.json</code> (or a frame set's <code>frameset.json</code>) beside the images. Files that don't open as images are skipped and named.</p>
+<p>contact-sheet lays a folder of images out on one page, with a line under each image saying what made it: its prompt and seed when they are known, or its file name. Use it to look over a batch of renders at once, to share a batch as one picture, or to keep a record of which seed gave which picture.</p>
+<p>It usually comes after <a href="tool-comfy-batch.html"><code>comfy-batch</code></a>, whose output folder it can read as it is, but any folder of images works, a folder of frames included.</p>
+<p>A contact sheet is for people to look at. The images are scaled to fit and nothing records where each one sits, so a game engine cannot use it. For a sprite sheet an engine can read, use <a href="tool-sprite-packer.html"><code>pack-sprites</code></a>.</p>
+<h2 id="setting-it-up">Setting it up</h2>
+<p>The tool is a project of its own. Install it once from its folder:</p>
+<pre><code>cd tools/contact-sheet
+uv sync</code></pre>
+<p>Then run the commands below from that folder.</p>
+<h2 id="a-first-run">A first run</h2>
+<p>Point it at a folder:</p>
+<pre><code>uv run contact-sheet renders/deer</code></pre>
+<p>This writes <code>sheets/deer-contact.png</code> and a <code>sheets/deer-contact.json</code> beside it. The sheet is named after the folder it lays out; <code>-o</code> names another file.</p>
+<p>To see how big a sheet would be before writing it, add <code>--dry-run</code>. Here it is on the sample folder that comes with the tool:</p>
+<pre><code>uv run contact-sheet examples/input --dry-run</code></pre>
+<pre><code>7 images on a 1104x608 sheet (4 across, 2 down, captioned by name)
+dry run: nothing written
+
+note: there is no manifest beside the images, so each is captioned with its file
+      name. If the prompts and seeds are written down elsewhere, point at them:
+        contact-sheet &lt;folder&gt; --manifest path/to/manifest.json</code></pre>
+<h2 id="how-the-page-is-laid-out">How the page is laid out</h2>
+<p>Each image is scaled down to fit a square tile and centred in it. The tile is 256 pixels unless you set <code>--tile</code>. An image smaller than the tile keeps its own size, so pixel art is never blurred by enlarging. Transparent parts show the sheet's light background, so a cutout reads as the shape it is.</p>
+<p>Tiles run in rows of four, 16 pixels apart. <code>--columns</code> (or <code>-c</code>) changes how many go in a row: more columns give a wider, shorter sheet.</p>
+<p>A file in the folder that does not open as an image is left out, and a note names it.</p>
+<h2 id="what-goes-under-each-image">What goes under each image</h2>
+<p><code>--caption</code> chooses the line under each tile.</p>
+<div class="table-box"><table>
+<thead><tr><th>Caption</th><th>Under each image</th></tr></thead>
+<tbody>
+<tr><td><code>auto</code></td><td>the prompt and seed when any prompt is known, else the file name (the default)</td></tr>
+<tr><td><code>prompt</code></td><td>the prompt, wrapped to the tile in up to three lines, and the seed</td></tr>
+<tr><td><code>seed</code></td><td>the seed alone</td></tr>
+<tr><td><code>name</code></td><td>the file name</td></tr>
+<tr><td><code>none</code></td><td>nothing</td></tr>
+</tbody>
+</table></div>
+<p>The prompts and seeds are read from a manifest beside the images. A <em>manifest</em> is the JSON file a tool writes to record what it made: the <code>manifest.json</code> that comfy-batch or Smidja Studio's export writes, or a frame set's <code>frameset.json</code>. It is found without your help when it sits in the folder. When it is kept somewhere else, point at it with <code>--manifest</code>. An image the manifest does not mention gets no prompt.</p>
+<p>A strip of seeds is handy for choosing a seed by eye: small tiles, more of them in a row, and only the seed under each.</p>
+<pre><code>uv run contact-sheet exported -c 6 --tile 192 --caption seed</code></pre>
 <h2 id="options">Options</h2>
 <div class="table-box"><table>
 <thead><tr><th>Option</th><th>Default</th><th>Meaning</th></tr></thead>
 <tbody>
-<tr><td><code>input</code></td><td></td><td>folder of images</td></tr>
-<tr><td><code>-o, --output</code></td><td><code>sheets/&lt;folder&gt;-contact.png</code></td><td>output sheet</td></tr>
-<tr><td><code>-c, --columns</code></td><td>4</td><td>images per row, 1 to 12</td></tr>
+<tr><td><code>input</code></td><td></td><td>the folder of images</td></tr>
+<tr><td><code>-o, --output</code></td><td><code>sheets/&lt;folder&gt;-contact.png</code></td><td>the sheet to write</td></tr>
+<tr><td><code>-c, --columns</code></td><td>4</td><td>images in a row, 1 to 12</td></tr>
 <tr><td><code>--tile</code></td><td>256</td><td>tile size in pixels, 64 to 1024</td></tr>
 <tr><td><code>--caption</code></td><td><code>auto</code></td><td><code>auto</code>, <code>prompt</code>, <code>seed</code>, <code>name</code>, <code>none</code></td></tr>
 <tr><td><code>--manifest</code></td><td>beside the images</td><td>where the prompts and seeds are</td></tr>
 <tr><td><code>--sort</code></td><td><code>natural</code></td><td><code>natural</code>, <code>name</code>, <code>mtime</code>, <code>none</code></td></tr>
 <tr><td><code>--recursive</code></td><td>off</td><td>include subfolders</td></tr>
-<tr><td><code>--dry-run</code></td><td>off</td><td>report the size, write nothing</td></tr>
+<tr><td><code>--dry-run</code></td><td>off</td><td>report the sheet's size, write nothing</td></tr>
 <tr><td><code>--force</code></td><td>off</td><td>overwrite an existing sheet</td></tr>
 <tr><td><code>-q, --quiet</code></td><td>off</td><td>no progress or summary; errors still print</td></tr>
 </tbody>
 </table></div>
-<p>It can also be used as a Python library (<code>write_contact_sheet</code>, <code>compose</code>). See the <a href="https://github.com/ppincak/smidja-studio/blob/main/tools/contact-sheet/README.md">full README</a>.</p>
+<p><code>--sort</code> sets the order of the images on the page. <code>natural</code> reads numbers in names as numbers, so <code>frame_2</code> comes before <code>frame_10</code>; <code>name</code> is plain alphabetical order; <code>mtime</code> is oldest file first; <code>none</code> takes them as the folder lists them.</p>
+<h2 id="what-it-writes">What it writes</h2>
+<p>The sheet, a PNG, and a <code>.json</code> file of the same name beside it. The JSON records the sheet's size, the folder it came from, the settings, the files that were skipped, and for each image its place on the sheet (counted along each row), its file name, and its prompt and seed where known.</p>
+<p>The examples page shows four runs with their sheets, one of them a folder exported from Smidja Studio, captioned by prompt and seed.</p>
 <p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/guide/src/tool-contact-sheet.md"><code>docs/guide/src/tool-contact-sheet.md</code></a>.</p>
   </main>
 </div>

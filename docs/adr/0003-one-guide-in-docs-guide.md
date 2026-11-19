@@ -82,3 +82,15 @@ two against each other, nor that the section a ? points at exists.
   were reworded so their first paragraph is the popover's sentence and the rest goes on from it.
 - **The drawer still knows the guide's class names and tokens** (`guide_frame.css`,
   `FRAME_TOKENS`), as before; `docs/guide/README.md` names them.
+
+## Since: the pages stand alone (2026-11-19)
+
+The pages were first written short, each sending its reader to the section's spec or the
+tool's README for the full detail. Those are written for whoever changes the code, and a
+user sent there met routes and file names. The repository now keeps two sets of documents
+apart: the specs, design system, ADRs and READMEs for contributors and agents, and
+`docs/guide/src/` for users, self-contained and in a conversational voice. A user page
+links only to other user pages; `build.py` stops on a link from one into the repository,
+and no longer puts a link to the spec under a page's title. The cost is that a fact a
+user needs is now written twice, once in each voice, and a change to a section's
+behaviour must reach both.

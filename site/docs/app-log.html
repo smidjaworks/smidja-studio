@@ -76,35 +76,46 @@
   </details>
   <main class="doc">
 <h1 id="log">Log</h1>
-<p class="note">Full detail: <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/spec/sections/log.md">the section spec</a>.</p>
-<p>A record of what happened, call by call, in a dock along the bottom of the page. The history rail says what a game made; the log says how.</p>
-<p>It records every change, each call to ComfyUI and the LLM, background renders, and server warnings and errors. Plain reads are not logged.</p>
+<p>The log is a record of what the app did, step by step. It opens as a dock along the bottom of the window, like a terminal, and stays there in every place while you work.</p>
+<p>History tells you what a game made: this render, that sheet. The log tells you how it went: each save, each request to ComfyUI and to the language model (the LLM), each render running in the background, with how long it took and how it ended. You come here when something failed and you want to know why, when you wonder what the board's chat actually did, or when you want to see how many tokens the models have used and roughly what that cost.</p>
+<p>The log records every change you make, every call to ComfyUI and the LLM, background renders and recipe runs, and the app's own warnings and errors. Simply looking at things is not recorded. Entries are kept for 30 days.</p>
 <h2 id="turning-it-on">Turning it on</h2>
-<p>It is off by default. Turn on <strong>log button in the title bar</strong> in settings › log. The trail is kept either way. While the dock is shut, the button counts new errors.</p>
+<p>The log's button is hidden until you ask for it. Open settings, go to <strong>log</strong>, and turn on <strong>log button in the title bar</strong>. A <strong>log</strong> button then appears in the title bar, after history. Click it to open the dock, and again to close it.</p>
+<p>The record is kept whether the button is shown or not, so when you turn it on after a problem, the problem is already there to read.</p>
+<p>While the dock is closed, the button shows a red count of the errors written since you last looked. Opening the dock clears the count.</p>
 <h2 id="the-dock">The dock</h2>
-<p>The dock has three tabs: <strong>trail</strong> (everything that happened), <strong>sessions</strong> (what the board's chat and agents did) and <strong>usage</strong> (the tokens the models used). It opens on the tab you left it on.</p>
+<p>The dock has three tabs: <strong>trail</strong> is everything that happened, <strong>sessions</strong> is what the board's chat and outside agents did, and <strong>usage</strong> is the tokens the models used. It opens on the tab you last used.</p>
+<p>At the right of its bar the dock shows today's tokens, such as <em>12.3k in · 4.1k out tokens today</em>; click that to go to <strong>usage</strong>. Tokens are the units a language model counts text in, and what hosted models charge by. Beside it are buttons to collapse the dock and to close it.</p>
+<p>Drag the dock's top edge to make it taller or shorter. Collapsed, it is a single line with the newest entry and the number of warnings and errors; click the line to open it again.</p>
+<p><strong>this game</strong> / <strong>all</strong> chooses whether you see only the open game or every game. It is one choice for all three tabs.</p>
 <h3 id="trail">Trail</h3>
+<p>The trail lists entries as they happen, one per row: the time, the level, the source, the action, what it acted on, how it ended, and how long it took. A warning is tinted amber and an error red.</p>
+<p>New entries arrive at the bottom and the list follows them; the bar says <em>live</em>. To read without the list moving under you, scroll up or press <strong>hold</strong>. A small <strong>N new</strong> pill counts what arrives meanwhile, and a click on it, or <strong>follow</strong>, catches up again. Scroll to the top to load older entries.</p>
+<p>To find something, narrow the list with the bar:</p>
 <ul>
-<li>Filter by level (all, warn, error), by source (request, comfy, llm, job, server), by this game or all, and by search.</li>
-<li>The bar shows today's LLM tokens in and out; click them to open usage.</li>
-<li>Each row has the time, level, source, action, target, status and duration. Warnings are amber and errors red.</li>
-<li>Click a row for details: ids, the body (secrets blanked), the error and traceback. You can copy it or filter to its request or job.</li>
-<li>New entries stream in. Scroll up or press <strong>hold</strong> to stop following; scroll to the top to load older ones.</li>
-<li>Drag the top edge to resize. Collapse it to a single line.</li>
+<li>The level: <strong>all</strong>, <strong>warn</strong> (warnings and errors) or <strong>error</strong>.</li>
+<li>The source, as chips you switch on and off: <strong>request</strong> (a change you made in the app), <strong>comfy</strong> (a call to ComfyUI), <strong>llm</strong> (a call to a language model), <strong>job</strong> (a render, a refine step or a recipe run in the background) and <strong>server</strong> (the app's own warnings and errors).</li>
+<li>The search box, which looks in the action, the target, the error and the ids.</li>
 </ul>
+<p>Click a row to unfold its details: the game, the ids of the request and the job it belonged to, and what was sent, with anything that looks like a password or key blanked out. A call to a language model shows the model and its tokens in and out. A failure shows the error, and the technical trace when there is one. <strong>copy</strong> copies the details, which is useful when you report a problem. <strong>all of …</strong> narrows the trail to everything that belonged to the same request or the same job, so you can follow one action from start to end.</p>
+<p>When nothing has been logged for the open game, the trail says so and offers <strong>show all games</strong>. When your filters hide everything, <strong>clear the filters</strong> brings the list back.</p>
 <h3 id="sessions">Sessions</h3>
+<p>A session is one stretch of work by an assistant. A board's chat is one session from its first message until the chat is cleared. An outside agent that works on your boards through MCP (a way for other AI programs to use the app's tools) is one session until it has been idle for 30 minutes.</p>
+<p>Each row shows when the session was last active, its first line (or the agent's name), the board and the model, and then how many turns it took, how many calls it made, its tokens in and out, and about what it cost. Narrow the list to <strong>chats</strong> or <strong>agents</strong>, to this game or all, or search it.</p>
+<p>Click a row to unfold its turns. A turn is one message of yours and everything the assistant did in answer. Each turn shows what was said, the calls it made, how long it took and how it ended: <em>done</em>, <em>stopped</em>, <em>call limit</em>, <em>failed</em> or <em>refused</em>. Click a turn's time to jump to the <strong>trail</strong> tab, narrowed to that turn's entries.</p>
+<p>Under the turns are three buttons.</p>
 <ul>
-<li>A board's chat is one session until it is cleared; an agent through MCP is one until it has been idle for 30 minutes.</li>
-<li>Each row shows when, the first line (or the agent's name), the board and model, turns, calls, tokens and about what it cost. Filter by chats or agents, by this game or all, and by search.</li>
-<li>Click a row to unfold its turns: what was said, the calls made, how long it took and how it ended. Click a turn's time to see its lines in the trail.</li>
-<li><strong>each turn's calls and transcript…</strong> opens every turn in full, with the model's transcript (unless <strong>keep what agents said</strong> is off in settings › log: then only the calls are kept). <strong>open the board</strong> goes to the chat's board; <strong>remove…</strong> forgets the session (the trail and the board stay).</li>
+<li><strong>each turn's calls and transcript…</strong> opens every turn in full: its facts, each call with what was passed to it, the reply, and the word-for-word transcript of the conversation with the model.</li>
+<li><strong>open the board →</strong> goes to the chat's board, for a chat of the open game.</li>
+<li><strong>remove…</strong> forgets the session. Its turns and calls go; the trail's entries and the board itself stay as they are.</li>
 </ul>
+<p>If you would rather not keep conversations word for word, turn off <strong>keep what agents said</strong> in settings › log. From then on a turn keeps only its line, its calls and its tokens. Transcripts already kept stay until their session is 30 days old.</p>
 <h3 id="usage">Usage</h3>
-<ul>
-<li>Three tiles: tokens in and out (and the cost, where the model has a known price) for today, 7 days and 30 days. Click a tile to count that period in the table.</li>
-<li>Tokens in per day on a calendar. Click a day to see only that day in the table; <strong>all N days</strong> (the period's length, or <strong>all of today</strong>), or clicking the day again, goes back.</li>
-<li>A table for the period, grouped by model, use, game or provider, under a bar split the same way; each row shows its colour. Local models, models the price list does not know, and calls kept before costs were have no price; cost is an estimate.</li>
-</ul>
+<p>Usage adds up the tokens every model used, and estimates the cost.</p>
+<p>Three tiles show the tokens in and out for <strong>today</strong>, <strong>7 days</strong> and <strong>30 days</strong>, with the cost under them where it is known. A tile is also a button: click one and the table below counts that period.</p>
+<p>A calendar shows the tokens sent in on each day. Click a day to see only that day in the table. Click the day again, or <strong>all N days</strong>, to go back to the whole period.</p>
+<p>The table lists the period's calls, tokens in and out, cached tokens, web searches and cost. <strong>group by</strong> splits it by <strong>model</strong>, <strong>use</strong> (what the call was for, such as the board's chat), <strong>game</strong> or <strong>provider</strong>. A bar above the table shows the same split at a glance, and each row is marked with its colour in the bar.</p>
+<p>The cost is an estimate from a built-in price list. Some calls have no price: those to a local model, to a model the price list does not know, and calls made before the app began keeping costs. The table says how many such calls there are.</p>
 <p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/guide/src/app-log.md"><code>docs/guide/src/app-log.md</code></a>.</p>
   </main>
 </div>

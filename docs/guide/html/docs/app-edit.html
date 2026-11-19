@@ -40,7 +40,7 @@
 <li><a href="app-board.html">Board</a></li>
 <li><a href="app-recipes.html">Recipes</a></li>
 <li><a href="app-generate.html">Generate</a></li>
-<li><a href="app-build.html">Build</a><ul class="side-sub"><li><a href="app-pick.html">Pick</a></li><li><a href="app-edit.html" aria-current="page">Edit</a><ul class="toc"><li class="lvl2"><a href="#tools">Tools</a></li><li class="lvl2"><a href="#layers">Layers</a></li><li class="lvl2"><a href="#panel">Panel</a></li><li class="lvl2"><a href="#colours">Colours</a></li><li class="lvl2"><a href="#size-strip">Size strip</a></li><li class="lvl2"><a href="#other">Other</a></li></ul></li><li><a href="app-pack.html">Sheet</a></li><li><a href="app-animate.html">Animate</a></li><li><a href="app-compose.html">Layers</a></li></ul></li>
+<li><a href="app-build.html">Build</a><ul class="side-sub"><li><a href="app-pick.html">Pick</a></li><li><a href="app-edit.html" aria-current="page">Edit</a><ul class="toc"><li class="lvl2"><a href="#the-workspace">The workspace</a></li><li class="lvl2"><a href="#a-usual-order-of-work">A usual order of work</a></li><li class="lvl2"><a href="#tools">Tools</a></li><li class="lvl3"><a href="#painting">Painting</a></li><li class="lvl3"><a href="#selecting">Selecting</a></li><li class="lvl3"><a href="#flipping-and-turning">Flipping and turning</a></li><li class="lvl2"><a href="#layers">Layers</a></li><li class="lvl2"><a href="#panel">Panel</a></li><li class="lvl3"><a href="#background">Background</a></li><li class="lvl3"><a href="#selection">Selection</a></li><li class="lvl3"><a href="#size">Size</a></li><li class="lvl3"><a href="#anchors">Anchors</a></li><li class="lvl3"><a href="#frames">Frames</a></li><li class="lvl3"><a href="#history">History</a></li><li class="lvl2"><a href="#colours">Colours</a></li><li class="lvl2"><a href="#size-strip">Size strip</a></li><li class="lvl2"><a href="#saving">Saving</a></li><li class="lvl2"><a href="#editing-one-picture">Editing one picture</a></li><li class="lvl2"><a href="#other">Other</a></li><li class="lvl2"><a href="#keys">Keys</a></li></ul></li><li><a href="app-pack.html">Sheet</a></li><li><a href="app-animate.html">Animate</a></li><li><a href="app-compose.html">Layers</a></li></ul></li>
 </ul>
 <p class="side-head">Kept</p><ul class="side-list">
 <li><a href="app-assets.html">Assets</a></li>
@@ -76,43 +76,173 @@
   </details>
   <main class="doc">
 <h1 id="edit">Edit</h1>
-<p class="note">Full detail: <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/spec/sections/edit.md">the section spec</a>.</p>
-<p>Turn a frame set's frames into clean cutouts. You can paint, remove the background, resize, even out the character's height across the set, and place anchors. Edit writes a transparent picture per frame, and every save is a new version of the set (see <a href="app-build.html">Build</a>), which the sheet and layers read.</p>
-<p>Edit also opens on a single picture: <strong>edit…</strong> in an asset's viewer. There it has no filmstrip; a row over the picture turns, flips and crops it, <strong>match size to…</strong> brings its character to another picture's height, and <strong>save as a new asset</strong> or <strong>replace this one…</strong> keep it in your assets (see <a href="app-assets.html">Assets</a>).</p>
+<p>Edit is where a frame set's frames become clean sprites. A frame set is a named group of frames, usually picked from a clip (see <a href="app-build.html">Build</a>). Fresh frames still have their background, may differ in size, and often carry stray pixels. In edit you remove the background, paint out what does not belong, bring every frame to one size, and mark the spots your game needs, such as where the feet stand or where a hand holds a sword.</p>
+<p>The result is a <strong>cutout</strong> of every frame: the frame as a picture with a see-through background. You come here after picking frames and before packing a sheet. The <a href="app-pack.html">Sheet</a> and <a href="app-compose.html">Layers</a> places use what you save here.</p>
+<h2 id="the-workspace">The workspace</h2>
+<p>The frame you are working on fills the middle, on a checkerboard that stands for see-through. Around it:</p>
+<ul>
+<li>the <strong>tool rail</strong> on the left, and beside it the <strong>layers</strong> strip;</li>
+<li>the <strong>options bar</strong> on top, which changes with the tool in hand and holds undo and redo;</li>
+<li>the <strong>panel</strong> of tabs on the right, with the save button at its foot;</li>
+<li>the <strong>filmstrip</strong> along the bottom, a tile for every frame of the set, and over it the <strong>size strip</strong>.</li>
+</ul>
+<p>Click a tile in the filmstrip to work on that frame. Each tile also has a check. Checking frames makes a <strong>batch</strong>: several tabs of the panel can then act on the checked frames together instead of on one. Tabs that act on frames begin with a row that says which frames they will touch: <strong>this frame</strong>, the <strong>checked</strong> ones or <strong>all</strong> of them.</p>
+<p>Small chips in the corners of the picture tell you the frame's number and size, the character's height, how many frames are checked, and the position and colour of the pixel under the pointer.</p>
+<h2 id="a-usual-order-of-work">A usual order of work</h2>
+<p>Nothing forces an order, but this one works for most sets:</p>
+<ol>
+<li>Remove the background, in the <strong>background</strong> tab.</li>
+<li>Clean up what the removal left: paint with the eraser and the restore brush, or select a fringe in the <strong>selection</strong> tab and erase it.</li>
+<li>If the character changes height between frames, even it out with <strong>normalise…</strong> on the size strip.</li>
+<li>If the game needs a fixed frame size, resize in the <strong>size</strong> tab.</li>
+<li>Place anchors in the <strong>anchors</strong> tab.</li>
+<li>Save.</li>
+</ol>
+<p>Removing the background, resizing and normalising do not change the open set. Each makes a new set from it, opens the new one, and leaves the original as the way back (<strong>↩ from &lt;set&gt;</strong> in the bar above). Place anchors after resizing, because anchors are positions in the frame as it is.</p>
 <h2 id="tools">Tools</h2>
-<p>Hand <strong>h</strong>, restore brush <strong>b</strong>, eraser <strong>e</strong>, colour brush <strong>c</strong>, magic wand <strong>w</strong>, lasso <strong>l</strong>, pencil <strong>p</strong>, colour picker <strong>i</strong>, anchors <strong>a</strong>, transform <strong>t</strong>. Hold <strong>space</strong> to pan. <strong>[</strong> and <strong>]</strong> change the brush size. <strong>+</strong> and <strong>−</strong> zoom, <strong>0</strong> fits the frame and <strong>1</strong> shows it at its real size. The options bar at the top changes with the tool.</p>
-<ul>
-<li>The <strong>pencil</strong> draws whole pixels, 1 to 4 wide. Right-drag erases.</li>
-<li>The <strong>picker</strong> also shows the nearby shades under the pointer as chips.</li>
-<li>A colour swatch (the pencil's, the colour brush's, recolour's) opens a picker with the frame's own colours, the last ones you picked and your <strong>saved palettes</strong>, kept for every game.</li>
-<li>The <strong>transform</strong> flips and turns. <strong>Shift+H</strong> flips across, <strong>Shift+V</strong> flips down, <strong>Ctrl+[</strong> and <strong>Ctrl+]</strong> turn by 90°; these keys work with any tool. Type an angle or drag round the frame to turn it freely, then press <strong>Enter</strong> to apply or <strong>Esc</strong> to cancel. A turn can grow the canvas or crop. Every frame of a set stays one size, so when one frame grows the others grow with it. A turn on several frames is one undo.</li>
-<li>The <strong>wand</strong> and <strong>lasso</strong> select pixels, as in Photoshop: <strong>shift</strong> adds and <strong>alt</strong> takes away. While a selection is held, every tool paints only inside it. <strong>Del</strong> erases the selection, <strong>Esc</strong> drops it.</li>
-</ul>
+<p>The tool rail holds ten tools. Click one or press its key. The options bar on top then shows that tool's settings: the size, hardness and opacity of a brush, its colour, whether pen pressure counts, and so on.</p>
+<div class="table-box"><table>
+<thead><tr><th>Tool</th><th>Key</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td>hand</td><td><strong>h</strong></td><td>drags the picture around; scrolling zooms</td></tr>
+<tr><td>restore brush</td><td><strong>b</strong></td><td>paints the frame's original pixels back where they were removed</td></tr>
+<tr><td>eraser</td><td><strong>e</strong></td><td>paints pixels away</td></tr>
+<tr><td>colour brush</td><td><strong>c</strong></td><td>paints a colour</td></tr>
+<tr><td>magic wand</td><td><strong>w</strong></td><td>selects the area of one colour that you click</td></tr>
+<tr><td>lasso</td><td><strong>l</strong></td><td>selects what you draw a loop around</td></tr>
+<tr><td>pencil</td><td><strong>p</strong></td><td>draws whole pixels, 1 to 4 wide</td></tr>
+<tr><td>picker</td><td><strong>i</strong></td><td>takes the colour of the pixel you click</td></tr>
+<tr><td>anchors</td><td><strong>a</strong></td><td>places a pivot, boxes and named points</td></tr>
+<tr><td>transform</td><td><strong>t</strong></td><td>flips and turns the frame</td></tr>
+</tbody>
+</table></div>
+<p>A few shortcuts work with any tool in hand. Hold <strong>space</strong>, or use the middle mouse button, to drag the picture. <strong>[</strong> and <strong>]</strong> make the brush smaller and larger. Holding <strong>alt</strong> turns the eraser into the restore brush, and the pencil and the colour brush into the picker, so you can fix a slip or take a colour without changing tools.</p>
+<h3 id="painting">Painting</h3>
+<p>The <strong>eraser</strong> and the <strong>restore brush</strong> are a pair. One removes pixels, the other brings the original ones back, so you can cut close to an edge without fear of going too far.</p>
+<p>The <strong>colour brush</strong> paints strokes in a colour of your choice. The <strong>pencil</strong> is for pixel art: a click paints one pixel, a drag draws a line, and dragging with the right button erases. Both paint on the layer highlighted in the layers strip.</p>
+<p>The <strong>picker</strong> takes a colour from the frame. While it is in hand, the options bar also shows the <strong>nearby shades</strong>: the colours close to the one under the pointer, as chips you can click. This helps when an area that looks like one colour is really several.</p>
+<p>Every colour swatch (the pencil's, the colour brush's, the ones in the panel) opens the same colour picker. Besides the usual square, sliders and hex field, it offers the colours most used <strong>in this frame</strong>, the ones you picked recently, and your <strong>saved palettes</strong>, which are kept for every game. The pipette beside the hex field takes a colour from the frame without leaving your tool.</p>
+<h3 id="selecting">Selecting</h3>
+<p>The <strong>magic wand</strong> and the <strong>lasso</strong> select pixels, much as they do in Photoshop. A click with the wand selects the area of similar colour under it. <strong>tolerance</strong> says how similar, and <strong>contiguous</strong> limits it to one connected area instead of that colour across the whole frame. The lasso selects what you draw a loop around. Hold <strong>shift</strong> to add to the selection and <strong>alt</strong> to take away from it.</p>
+<p>The selection is drawn as a moving dashed outline, and a chip on the picture counts its pixels. While pixels are selected, every tool paints only inside the selection. Press <strong>Del</strong> to erase the selected pixels and <strong>Esc</strong> to drop the selection. With the wand or the lasso in hand, the arrow keys nudge the selection.</p>
+<p>When several frames are checked, the selection is made on each of them, so one click of the wand can pick the same stray colour out of a whole batch.</p>
+<h3 id="flipping-and-turning">Flipping and turning</h3>
+<p>The <strong>transform</strong> tool flips and turns a frame. Flips and quarter turns happen at once. For any other angle, type it in the options bar or drag around the frame (hold <strong>shift</strong> for steps of 15°). A dashed box previews the turn: press <strong>Enter</strong> to apply it or <strong>Esc</strong> to cancel.</p>
+<p>Three settings in the options bar decide the details. <strong>edges</strong> says what happens when the turned picture no longer fits: <strong>grow canvas</strong> makes the frame larger, <strong>crop</strong> keeps its size and cuts off what sticks out. <strong>pixels</strong> is <strong>nearest</strong>, which keeps the frame's own colours and suits pixel art, or <strong>smooth</strong>, which blends. <strong>apply to</strong> chooses this frame together with the checked ones, only the selected pixels, or every frame.</p>
+<p>Every frame of a set stays one size, because a sprite sheet needs equal cells. So when one frame grows, all the others grow with it. A frame's anchors and selection turn with it, and a turn made on several frames at once is a single undo.</p>
+<p>The flips and quarter turns also have keys that work with any tool: <strong>Shift+H</strong> flips across, <strong>Shift+V</strong> flips down, and <strong>Ctrl+[</strong> and <strong>Ctrl+]</strong> turn 90° left and right.</p>
 <h2 id="layers">Layers</h2>
-<p>A strip beside the picture lists the set's layers: the source at the bottom, with paint layers and masks above it. You can add, duplicate (<strong>Ctrl+J</strong>), rename, reorder, hide, merge and delete them, and set opacity. <strong>alt+click</strong> an eye to show only that layer. The tools paint on the highlighted layer.</p>
+<p>The strip beside the tool rail lists the set's layers. At the bottom is the <strong>source</strong>, the frame itself, which cannot be moved. Above it sit two kinds of layer. A <strong>mask</strong> decides which pixels show: the eraser and the restore brush change it. A <strong>paint layer</strong> holds what you paint on top: the colour brush and the pencil draw on it. A set starts with one of each, and that is enough for most work.</p>
+<p>The layers are the same for every frame of the set, while what is painted on a layer is each frame's own. The highlighted row is the layer the tools paint on.</p>
+<p>You can add a paint layer with <strong>+</strong> or a mask with <strong>+ mask</strong>, and duplicate, rename, reorder (by dragging), hide, merge and delete layers from a row's <strong>⋯</strong> menu. The slider at the foot sets the highlighted layer's opacity. Click a layer's eye to hide it, or <strong>alt</strong>-click the eye to see that layer alone. The menu can also clear a layer on this frame or on the checked frames. A set always keeps at least one mask and one paint layer.</p>
 <h2 id="panel">Panel</h2>
-<p>The panel on the right is made of tabs in docks, as in Photoshop. Each dock shows one tab, so background and size can be open at the same time. Drag a tab to another dock, or between two docks to give it a dock of its own; right-click a tab (or press <strong>shift+F10</strong> on it) to move it without dragging. A dock folds to its tabs, the bar between two docks shares their height, and the whole panel folds to a column of icons. Tabs that do not fit wait behind <strong>»</strong>. Your layout is remembered.</p>
-<p>A blue dot on <strong>selection</strong> means pixels are selected; an amber dot on <strong>anchors</strong> means this frame has none. Tabs that work on frames start with a row saying which: this frame, the checked ones or all of them.</p>
+<p>The panel on the right holds the tabs <strong>background</strong>, <strong>selection</strong>, <strong>colours</strong>, <strong>size</strong>, <strong>anchors</strong>, <strong>frames</strong> and <strong>history</strong>. They are arranged in <strong>docks</strong> stacked down the panel, as in Photoshop. Each dock shows one of its tabs, so two tabs, say background and size, can be open at the same time.</p>
+<p>You can arrange the docks to suit you. Drag a tab onto another dock to move it there, or onto the bar between two docks to give it a dock of its own. Right-click a tab (or press <strong>shift+F10</strong> on it) to move it without dragging. A dock folds down to its row of tabs, the bar between two open docks can be dragged to share out their height, and the whole panel folds to a column of icons. Tabs that do not fit in a row wait behind <strong>»</strong>. Your layout is remembered.</p>
+<p>Two tabs can carry a dot. A blue dot on <strong>selection</strong> means pixels are selected on this frame. An amber dot on <strong>anchors</strong> means this frame has no anchors yet.</p>
+<h3 id="background">Background</h3>
+<p>This tab removes the background. First choose a <strong>method</strong>. The five methods are shown as small pictures of your own frame with each one applied, so you can see which suits your art before you commit:</p>
+<div class="table-box"><table>
+<thead><tr><th>Method</th><th>Suits</th></tr></thead>
+<tbody>
+<tr><td>smooth</td><td>soft-edged art and video frames; the edge fades instead of ending hard</td></tr>
+<tr><td>pixel</td><td>pixel art; the same removal with hard edges and nothing faded</td></tr>
+<tr><td>checker</td><td>a picture whose "transparency" is a painted checkerboard; both squares are removed</td></tr>
+<tr><td>outline</td><td>a sprite with a closed dark outline, on any background</td></tr>
+<tr><td>halo</td><td>pixel art left with a pale rim; the rim is repainted in the sprite's colours</td></tr>
+</tbody>
+</table></div>
+<p><strong>compare methods…</strong> shows the frame with every method side by side and large, with zoom and pan linked, and <strong>use this</strong> takes the one you like.</p>
+<p>By default the background colour is found for you (<strong>auto</strong>). Choose <strong>colour key</strong> to name the colour yourself. The checker and outline methods need no colour. <strong>tolerance</strong> says how close to that colour a pixel must be to count as background: raise it when bits of background stay, lower it when the sprite is being eaten. The smooth method adds <strong>edge feather</strong> (how wide the fading edge is), <strong>defringe</strong> (clears the pale rim of background colour left on edge pixels) and <strong>despill faded edges</strong> (takes the background's tint out of them). The outline method has no tolerance: it has <strong>outline darkness</strong> (how dark a pixel must be to count as outline) and <strong>close gaps</strong> (how wide a break in the outline it bridges) instead. Halo adds <strong>halo width</strong> and <strong>halo tolerance</strong>, which say how much of the rim is repainted. A few rarely needed settings wait behind <strong>more</strong>.</p>
+<p>Normally only background that touches the frame's edge is removed, so white eyes on a character in front of a white background stay. <strong>everywhere</strong>, behind <strong>more</strong>, removes every matching pixel.</p>
+<p><strong>preview</strong> shows what would be removed without doing it. <strong>remove background · new set</strong> does it: it makes a new set in which the frame in view, or the checked frames, have their background removed and the rest are copied as they are, with your painting kept.</p>
+<h3 id="selection">Selection</h3>
+<p>The wand and the lasso select by hand. This tab selects by rule, which is the quick way to clean an edge. <strong>pick by</strong> has three rules:</p>
 <ul>
-<li><strong>background</strong>: remove it with one of five methods (smooth, pixel, checker, outline, halo), shown as small pictures of the frame keyed each way. <strong>Compare methods</strong> shows them side by side, large.</li>
-<li><strong>selection</strong>: select the edge band, the fringe a key leaves, or the outside ring, then erase, fill, recolour, darken or lighten it.</li>
-<li><strong>size</strong>: resize to a preset or custom size, by pad, crop or stretch, from the centre or the feet, with a before and after. This makes a new set.</li>
-<li><strong>anchors</strong>: a pivot, a hurtbox, a hitbox and up to 16 named points (hand, head, …) per frame. Boxes can be rectangles, ellipses, capsules, polygons or freehand: draw a loop, then simplify it or make it convex. <strong>Ctrl+D</strong> copies the previous frame's anchors.</li>
-<li><strong>frames</strong>: every frame, cleaned or raw; check all, none or the uncleaned ones.</li>
-<li><strong>history</strong>: the frame's steps with their times, or every step in the set; undo and redo.</li>
+<li><strong>band</strong>: the sprite's edge, as many pixels deep as <strong>width</strong> says.</li>
+<li><strong>mismatch</strong>: edge pixels that look unlike the pixels just inside them. This finds the fringe or halo a background removal leaves. <strong>keep outline colour</strong> stops it from taking a drawn dark outline for a fringe.</li>
+<li><strong>outside</strong>: the see-through pixels around the sprite, so you can fill them to draw a new outline.</li>
 </ul>
+<p>Under <strong>do to it</strong> you then erase the selected pixels, fill them with a colour, recolour them, make them darker or lighter, invert the selection or drop it. Each action is one undo step.</p>
+<h3 id="size">Size</h3>
+<p>This tab brings every frame of the set to one size. Choose a <strong>preset</strong>: <strong>source</strong> keeps the frames as they are, <strong>art</strong> is the size the art was painted at (for pixel art that was scaled up), <strong>side</strong> is a square from 256 down to 16 pixels, and <strong>custom</strong> takes a width and height.</p>
+<p><strong>fit</strong> says what happens when the shape differs: <strong>pad</strong> adds see-through space, <strong>crop</strong> cuts, <strong>stretch</strong> distorts. The <strong>anchor</strong> says which part of the picture stays put: the centre, or the feet, which keeps a walk from bobbing. A before and after shows the result. <strong>resize · new set</strong> makes a new set at that size and leaves this one alone.</p>
+<p>The <strong>saved size / source</strong> switch on the picture shows the frame as a save would write it.</p>
+<h3 id="anchors">Anchors</h3>
+<p>Anchors are marks on a frame that your game reads. There are four kinds:</p>
+<ul>
+<li>a <strong>pivot</strong>, the point the sprite is placed and turned by, usually at the feet;</li>
+<li>a <strong>hurtbox</strong>, where the character can be hit;</li>
+<li>a <strong>hitbox</strong>, where it hits;</li>
+<li>up to 16 named <strong>points</strong>, such as hand, head or muzzle, where something else attaches.</li>
+</ul>
+<p>To place one, choose it under <strong>+ add</strong> in the tab, or take the anchors tool and choose what to <strong>place</strong> in the options bar. Then click or drag on the picture. Boxes can be a rectangle, an ellipse, a capsule, a polygon or freehand. For a polygon, click its corners in order and press <strong>Enter</strong> to close it. For freehand, draw a loop, then use <strong>simplify</strong> to reduce its corners or <strong>make convex</strong> when your engine wants a shape without dents.</p>
+<p>Animations rarely need a different mark on every frame. <strong>copy previous</strong> (<strong>Ctrl+D</strong>) copies the previous frame's anchors onto this one, and <strong>apply to</strong> places a mark on this frame, the checked frames or all frames at once. A frame without anchors uses those of the first frame that has some. With the anchors tool in hand, the arrow keys nudge the selected mark and <strong>Del</strong> removes it.</p>
+<p>The sheet can write these anchors into its data file (see <a href="app-pack.html">Sheet</a>), and in <a href="app-compose.html">Layers</a> an attached sprite follows a named point.</p>
+<h3 id="frames">Frames</h3>
+<p>A tile for every frame, with a count of how many are <strong>cleaned</strong>, meaning they have had their background removed or been worked on by hand. <strong>check all</strong>, <strong>check none</strong> and <strong>check uncleaned</strong> build a batch quickly. <strong>reset checked</strong> takes the hand work off the checked frames, and can be undone.</p>
+<h3 id="history">History</h3>
+<p>The steps you took on this frame, with their times. Click a step to go back to it. The later steps fade and are dropped when you draw again. Switch to <strong>the set</strong> to see the steps of every frame in order. Undo and redo are at the foot of the tab and in the options bar (<strong>Ctrl+Z</strong>, <strong>Ctrl+Shift+Z</strong>).</p>
 <h2 id="colours">Colours</h2>
-<p>The <strong>colours</strong> tab recolours a set. It takes the whole panel while it is shown; <strong>back to two docks</strong> brings the other tabs back as they were. <strong>Find the colours</strong> reads every frame and gathers its colours into groups by hue: a robe, a skin, an outline. Click a group (its shades or its name) and choose the colour it becomes, or turn its hue, saturation and lightness; the shading is kept unless you switch it off. A render with thousands of colours works the same: its colours are gathered into shades first. The canvas shows the result as you go, and holding <strong>O</strong> shows the frame as it is. Rename, lock, join or split groups from their rows' ⋯ menu; a locked group never changes.</p>
-<p>The tab's foot stays in sight and waits until a group is changed. <strong>On this set</strong> recolours every frame in place as one undo step. <strong>Recolour · new set…</strong> makes a new set named after the look and leaves the original alone. It can do the same to the other sets made from the same source, pack their sheets the way the originals were packed, and add the recoloured character to the catalog as a variant. A look you name is kept with the game and offered on those sets again.</p>
-<h2 id="size-strip">Size strip</h2>
-<p>A bar per frame shows the character's height against the median. <strong>Normalise…</strong> makes a new set with every frame at one height. Untick a frame to keep it as it is, for example a crouch. The target <strong>a frame</strong> takes one frame's own height: click a frame's number in the table to make it the reference, and the frames where the camera zoomed in go back to its size.</p>
-<h2 id="other">Other</h2>
+<p>The <strong>colours</strong> tab changes a set's colours as groups: a robe from red to blue, a skin tone, an outline. It takes the whole panel while it is shown, and <strong>back to two docks</strong> brings the other tabs back as they were. <strong>this set ▾ › recolour…</strong> in the bar above opens it too.</p>
+<p>Start with <strong>find the colours</strong>. The app reads every frame and gathers its colours into groups by hue, at most twelve, each shown as a row with its shades and a name. A render with thousands of colours works the same way: its colours are gathered into shades first. Hover a row to see where that group is on the picture, or use the pipette to pick a group by clicking the frame.</p>
+<p>Click a group and say what it becomes. Either choose a colour under <strong>becomes</strong>, or turn its <strong>hue</strong>, <strong>saturation</strong> and <strong>lightness</strong>. With <strong>keep the shading</strong> on, each shade of the group keeps its step in lightness, so folds and shadows survive the change. Turn it off to fill the group with one flat colour. The picture shows the result as you go, and holding <strong>O</strong> shows the frame as it is for comparison.</p>
+<p>A row's <strong>⋯</strong> menu renames, locks, splits or joins groups, or resets one. A locked group never changes, which protects, say, the outline while you try things.</p>
+<p>The foot of the tab stays in sight and waits until a group is changed. Then you have two ways to finish:</p>
 <ul>
-<li>Right-click the frame, an anchor or a filmstrip tile for quick actions. The frame's menu has a <strong>transform</strong> submenu, with <strong>turn by…</strong> for any angle and <strong>on every frame…</strong>.</li>
-<li>Zoom from 0.25× to 32×, with a pixel grid from 8×.</li>
-<li>The first press of <strong>save</strong> writes the cutouts as the set's next version; the second goes on to the sheet.</li>
-<li>After you pick again, edit works on the new picks. Your hand work is kept: work on a frame you still pick is laid on it again, and work on a frame you dropped comes back if you pick it again.</li>
+<li><strong>on this set</strong> recolours every frame of the open set in place, as one undo step.</li>
+<li><strong>recolour · new set…</strong> makes a new set named after the look and leaves the original alone. In its dialog you can do the same to the other sets made from the same source (a character's run and attack along with its idle), tick <strong>pack the sheets too</strong> to pack the new sets the way the originals were packed, and tick <strong>a variant in the catalog</strong> to add the recoloured character to the <a href="app-catalog.html">Catalog</a> as a variant.</li>
 </ul>
+<p>A set of changes you name with <strong>keep as a look</strong> is kept with the game and offered again on this set and on the sets made from the same source.</p>
+<h2 id="size-strip">Size strip</h2>
+<p>The strip over the filmstrip shows a bar for every frame: how tall the character is in that frame, against the median of the set. It tells you at a glance whether the character grows or shrinks during the animation, which happens when a camera zooms or a model drifts. <strong>guides</strong> draws the median, the foot line and the character's box on the picture, and <strong>report…</strong> copies the heights as a table.</p>
+<p><strong>normalise…</strong> fixes it. It makes a new set with the character at one height in every frame. In its dialog you choose the target height: the set's median, a height you type, the character's standing height from the catalog when the set belongs to a catalog character, or <strong>a frame</strong>, which takes one frame's own height. For that last one, click a frame's number in the table to make it the reference, and the frames where the camera zoomed in go back to its size. You also choose what stays put (the feet, the centre or the top) and how far off a frame must be before it is rescaled. Frames inside that band keep their pixels untouched. Tick or untick a frame to force it either way, which is how a crouch stays short.</p>
+<p>A set that holds an item or a tile has no character to measure. Turn <strong>measure</strong> off for it and the strip folds away.</p>
+<h2 id="saving">Saving</h2>
+<p>Your work is kept on disk as you go, and the foot of the panel says when (<strong>work kept</strong>, with the time). You can close the app in the middle of a set and find it as you left it. The steps of the undo history are the one thing that does not survive a reload.</p>
+<p>The button at the foot of the panel is <strong>save &amp; continue to sheet →</strong>. The first press writes the cutouts, as the set's next version (see <a href="app-build.html">Build</a>). The button then reads <strong>continue to sheet →</strong>, and the second press takes you to the sheet. Because every save is a version, a save you regret is undone by choosing the earlier version in the bar above.</p>
+<p>If you pick the set's frames again later, edit works on the new picks and your hand work is kept. Work on a frame you still pick is laid on it again, and work on a frame you dropped comes back if you pick that frame again. Only removing or replacing the whole set takes hand work away, and both ask first.</p>
+<h2 id="editing-one-picture">Editing one picture</h2>
+<p>Edit also opens on a single picture: <strong>edit…</strong> in an asset's viewer (see <a href="app-assets.html">Assets</a>). Everything above works the same, but there is no filmstrip and no size strip, since there is only one frame.</p>
+<p>A row over the picture turns it left or right, flips it and crops it. To crop, drag a box on the picture. The crop is applied when the picture is kept, and <strong>no crop</strong> drops it. <strong>match size to…</strong> scales the character to the height it has in another picture, so two pictures made apart fit side by side.</p>
+<p>At the foot, <strong>save as a new asset</strong> keeps the result as a new picture in your assets, and <strong>replace this one…</strong> puts it in the old picture's place. Replacing asks first, and the old picture is not lost: it is kept among the dropped ones.</p>
+<h2 id="other">Other</h2>
+<p>Right-click gives quick ways to what the tools and tabs do:</p>
+<ul>
+<li>On the frame: use the colour under the pointer, remove it as the background (<strong>key this colour out</strong>), select its area or that colour everywhere, select the whole sprite or its edge, and a <strong>transform</strong> submenu with <strong>turn by…</strong> for any angle and <strong>on every frame…</strong>.</li>
+<li>On an anchor: copy it to the next frame, the checked frames or every frame, snap a pivot to the foot line, change a box's shape, or delete it.</li>
+<li>On a filmstrip tile: check or uncheck it, check from it to the end, copy the previous frame's anchors, remove the background on that frame alone, reset its hand work, copy it as a PNG, or flip and turn it.</li>
+</ul>
+<p>The picture zooms from 0.25× to 32×. From 8× up, a pixel grid can be drawn over it.</p>
+<h2 id="keys">Keys</h2>
+<p>The tool keys are in the table under Tools. The rest:</p>
+<div class="table-box"><table>
+<thead><tr><th>Key</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><strong>space</strong> (held)</td><td>drag the picture</td></tr>
+<tr><td><strong>+</strong> and <strong>−</strong></td><td>zoom in and out</td></tr>
+<tr><td><strong>0</strong></td><td>fit the frame in the view</td></tr>
+<tr><td><strong>1</strong></td><td>show the frame at its real size</td></tr>
+<tr><td><strong>#</strong></td><td>pixel grid on or off</td></tr>
+<tr><td><strong>[</strong> and <strong>]</strong></td><td>brush smaller and larger</td></tr>
+<tr><td><strong>Ctrl+Z</strong>, <strong>Ctrl+Shift+Z</strong></td><td>undo, redo</td></tr>
+<tr><td><strong>Ctrl+A</strong></td><td>check every frame</td></tr>
+<tr><td><strong>Del</strong></td><td>erase the selected pixels</td></tr>
+<tr><td><strong>Esc</strong></td><td>drop the selection, or cancel a turn</td></tr>
+<tr><td><strong>Ctrl+Shift+I</strong></td><td>invert the selection</td></tr>
+<tr><td><strong>Shift+H</strong>, <strong>Shift+V</strong></td><td>flip across, flip down</td></tr>
+<tr><td><strong>Ctrl+[</strong>, <strong>Ctrl+]</strong></td><td>turn 90° left, right</td></tr>
+<tr><td><strong>Enter</strong></td><td>apply a free turn, or close a polygon</td></tr>
+<tr><td><strong>Ctrl+D</strong></td><td>with the anchors tool, copy the previous frame's anchors; otherwise drop the selection</td></tr>
+<tr><td><strong>Shift+N</strong></td><td>new paint layer</td></tr>
+<tr><td><strong>Ctrl+J</strong></td><td>duplicate the layer</td></tr>
+<tr><td><strong>Ctrl+E</strong></td><td>merge the layer down</td></tr>
+<tr><td><strong>/</strong></td><td>hide or show the layer</td></tr>
+<tr><td><strong>Alt+[</strong>, <strong>Alt+]</strong></td><td>the layer below, above</td></tr>
+<tr><td><strong>F2</strong></td><td>rename the layer</td></tr>
+<tr><td><strong>O</strong> (held, on the colours tab)</td><td>show the frame without the recolour</td></tr>
+</tbody>
+</table></div>
+<p>Your browser may keep <strong>Ctrl+Shift+I</strong> for itself. The selection tab's <strong>invert</strong> does the same.</p>
 <p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/guide/src/app-edit.md"><code>docs/guide/src/app-edit.md</code></a>.</p>
   </main>
 </div>
