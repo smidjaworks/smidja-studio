@@ -15,7 +15,7 @@ without their ``id`` (``public``).
 Each group also tags its renders (``tag``: ``look-a`` unless renamed), so a look can be
 filtered on in the grid, searched, and carried to the library on keep like any tag. The
 group the model could not place has no tag, since it is not one character. This module
-says which tags go where (``retag``); the caller writes them through the renders' marks.
+says which tags go where (``tag_moves``); ``looks_service`` writes them through the renders' marks.
 
 A look also carries the tags the writer picked for what makes it that character (``tags``: red
 hair, blue robe, ...), put on its renders with the look tag, and the ones struck from it
@@ -213,7 +213,7 @@ def look_tags(group: dict) -> list[str]:
     return tags + [tag for tag in group.get("tags") or [] if tag not in tags]
 
 
-def retag(before: list[dict], after: list[dict]) -> dict[str, tuple[list[str], list[str]]]:
+def tag_moves(before: list[dict], after: list[dict]) -> dict[str, tuple[list[str], list[str]]]:
     """``{render id: (tags to add, tags to remove)}`` to go from the groups ``before`` to
     ``after``: each render loses the look's tags it had and gains the ones it has now, its look
     tag first. A render whose tags do not change is left out."""
