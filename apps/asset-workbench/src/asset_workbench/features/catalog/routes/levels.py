@@ -9,6 +9,7 @@ JSON, ``/levels/engines.json``), or on every save once its live link is on (with
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Literal
 
@@ -305,7 +306,7 @@ def _split_picture(
     if sum(x is not None for x in (body.render_id, body.library_id, body.upload)) != 1:
         raise Invalid("level.split_choose_one", "choose one picture")
 
-    def render_of(render_id: str) -> dict:
+    def render_of(render_id: str) -> Mapping[str, object]:
         studio = registry.active()
         if studio is None:
             raise Invalid(

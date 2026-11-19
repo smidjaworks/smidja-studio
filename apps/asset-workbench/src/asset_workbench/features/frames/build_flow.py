@@ -14,6 +14,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
+from typing import cast
 
 from sprite_workbench import SaveFlow, Workbench, packed_here
 from sprite_workbench.web.errors import Conflict
@@ -295,7 +296,7 @@ class BuildFlow(SaveFlow):
             "set": held.get("name", workbench.name),
             "frames": [
                 {key: frame.get(key) for key in ("render_id", "seed", "prompt")}
-                for frame in held.get("frames", [])
+                for frame in cast("list[dict[str, object]]", held.get("frames") or [])
             ],
             "steps": steps,
         }

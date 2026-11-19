@@ -310,11 +310,11 @@ def _renamed_in_sets(folder: Path, name: str, to: str) -> None:
     """The other sets that name ``name`` as what they were made from, or a frame of it
     (``mirrored_from``, ``derived_from``, ``copied_from``: ``<set>/<file>``), name ``to``."""
 
-    def renamed(manifest: dict) -> None:
+    def renamed(manifest: dict[str, object]) -> None:
         source = manifest.get("source")
         if isinstance(source, dict) and source.get("set") == name:
             source["set"] = to
-        for frame in manifest.get("frames") or []:
+        for frame in cast("list[dict[str, object]]", manifest.get("frames") or []):
             for key in ("mirrored_from", "derived_from", "copied_from"):
                 value = frame.get(key)
                 if isinstance(value, str) and value.startswith(name + "/"):

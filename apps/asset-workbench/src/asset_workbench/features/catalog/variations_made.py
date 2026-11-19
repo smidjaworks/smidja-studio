@@ -9,6 +9,7 @@ its own. A slot whose set was not recoloured is left out: the variation follows 
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import TypedDict
 
 from ...catalog import family
@@ -104,11 +105,14 @@ def _old_name(character: str, look: str) -> str:
     return family.full_name(look, character)[:VARIATION_NAME_MAX]
 
 
-def _swapped(link: dict | None, project: str, renamed: dict[str, str]) -> dict | None:
+def _swapped(
+    link: Mapping[str, object] | None, project: str, renamed: dict[str, str]
+) -> dict[str, object] | None:
     """A frame-set link to a set that was recoloured, pointing at the new set; else None."""
-    if not _is_set(link, project, set(renamed)) or link is None:
+    ref = frameset_ref(link, project, set(renamed))
+    if ref is None or link is None:
         return None
-    return {**link, "ref": renamed[link["ref"]]}
+    return {**link, "ref": renamed[ref]}
 
 
 def make_variation(
@@ -172,11 +176,12 @@ def lacking(snapshot: dict, variation_id: str) -> list[dict]:
     """The original's slots a variation has no slot for: what it lacks, each as the original's
     slot (its animation type, direction and source)."""
     variation = find_character(snapshot, variation_id)
-    if variation is None or not variation.get("variant_of"):
+    base = variation.get("variant_of") if variation is not None else None
+    if not base:
         return []
     have = {(s["anim_type_id"], s.get("direction") or "") for s in _slots(snapshot, variation_id)}
     return [
         slot
-        for slot in _slots(snapshot, variation["variant_of"])
+        for slot in _slots(snapshot, base)
         if slot.get("source") and (slot["anim_type_id"], slot.get("direction") or "") not in have
     ]
