@@ -9,6 +9,7 @@ that was a project of its own keeps its picks and cutouts. Kept in ``sources.jso
 
 from __future__ import annotations
 
+import os
 import uuid
 from pathlib import Path
 
@@ -17,8 +18,17 @@ from sprite_workbench.web.errors import Invalid, Missing
 from .projectdir import project_file
 
 
+def norm_file(file: str | Path) -> str:
+    """A path as two compare it: resolved (links followed), in the case the system compares."""
+    try:
+        return os.path.normcase(str(Path(file).resolve()))
+    except (OSError, TypeError, ValueError):
+        return os.path.normcase(str(file))
+
+
 def same_path(a: str | Path, b: str | Path) -> bool:
-    return Path(a).resolve() == Path(b).resolve()
+    """Whether ``a`` and ``b`` are one file or folder (``norm_file`` of each)."""
+    return norm_file(a) == norm_file(b)
 
 
 def load(game: str | Path) -> list[dict]:

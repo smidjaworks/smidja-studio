@@ -48,6 +48,7 @@ from sprite_workbench import anchors
 from sprite_workbench.pack import PackStage, marked
 from sprite_workbench.size import DEFAULT_FLAG
 from sprite_workbench.web.errors import Invalid
+from workbench_core.jsonstore import read_json
 from workbench_export import (
     FileSet,
     GameFolder,
@@ -937,13 +938,7 @@ def _written_by_sheet(
 def _write_manifest(target: GameFolder, packed: list[ExportRow], opts: Options) -> str:
     """``assets.json`` with the packed sheets merged into what the game already has."""
     path = target.root / MANIFEST
-    try:
-        existing = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
-    except (OSError, ValueError):
-        existing = {}
-    if not isinstance(existing, dict):
-        existing = {}
-    existing = cast("dict[str, object]", existing)
+    existing = read_json(path)
     # Written over even when the game changed it: the merge already keeps every entry this export
     # does not make. Through the folder, so its ledger knows the file like the sheets beside it.
     text = manifest_text(_manifest(existing, packed, opts))

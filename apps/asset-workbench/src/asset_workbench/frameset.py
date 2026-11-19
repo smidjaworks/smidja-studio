@@ -14,10 +14,12 @@ until the new one is complete), ``new`` insists on a fresh name.
 
 from __future__ import annotations
 
+import copy
 import json
 import re
 import shutil
 import threading
+from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import NotRequired, TypedDict
@@ -126,6 +128,20 @@ def read_set(project: Path, name: str) -> dict:
         return json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         raise Missing("frameset.missing", "no frame set {name}", name=name) from None
+
+
+def update_manifest(project: Path, name: str, change: Callable[[dict], dict | None]) -> dict:
+    """Fold ``change(manifest)`` into the set ``name``'s manifest, under the project's set lock:
+    it answers the new manifest, or None when it changed the one handed in. Written only when
+    something changed; the manifest as it is now. ``frameset.missing`` when there is no such set."""
+    with _lock_for(project):
+        held = read_set(project, name)
+        changed = copy.deepcopy(held)
+        result = change(changed)
+        changed = changed if result is None else result
+        if changed != held:
+            write_atomic(set_path(project, name) / MANIFEST, json.dumps(changed, indent=2))
+        return changed
 
 
 def _origin(source: dict) -> str | None:
@@ -415,8 +431,7 @@ def rename_set(project: Path, name: str, to: str) -> str:
                 "frameset.exists", "a set called {name} already exists in this project", name=to
             )
         folder.rename(target)
-        manifest = json.loads((target / MANIFEST).read_text(encoding="utf-8"))
-        write_atomic(target / MANIFEST, json.dumps({**manifest, "name": to}, indent=2))
+        update_manifest(project, to, lambda manifest: {**manifest, "name": to})
     return to
 
 

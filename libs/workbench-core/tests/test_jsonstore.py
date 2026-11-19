@@ -2,7 +2,7 @@ import threading
 
 import pytest
 
-from workbench_core import JsonFile, write_atomic, write_atomic_bytes
+from workbench_core import JsonFile, read_json, write_atomic, write_atomic_bytes
 
 
 def test_a_list_written_comes_back_as_it_was(tmp_path):
@@ -75,6 +75,25 @@ def test_a_json_file_of_the_wrong_shape_is_set_aside(tmp_path, kind, text):
     assert JsonFile(path, kind).read() == kind()
     assert not path.exists()
     assert len(list(tmp_path.glob("state.json.corrupt-*"))) == 1
+
+
+@pytest.mark.parametrize(
+    ("kind", "text"),
+    [(dict, "[1]"), (dict, "not json"), (list, '{"a": 1}'), (list, "[1, "), (dict, None)],
+)
+def test_a_lenient_read_answers_empty_and_leaves_the_file_be(tmp_path, kind, text):
+    path = tmp_path / "state.json"
+    if text is not None:
+        path.write_text(text, encoding="utf-8")
+    assert read_json(path, kind) == kind()
+    assert path.exists() == (text is not None)
+    assert not list(tmp_path.glob("*.corrupt-*"))
+
+
+def test_a_lenient_read_answers_what_the_file_holds(tmp_path):
+    path = tmp_path / "state.json"
+    path.write_text('{"a": [1]}', encoding="utf-8")
+    assert read_json(path) == {"a": [1]}
 
 
 def test_updates_from_many_threads_are_not_lost(tmp_path):

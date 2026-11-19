@@ -11,13 +11,13 @@ keeps.
 
 from __future__ import annotations
 
-import json
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
 from sprite_workbench import SaveFlow, Workbench, packed_here
 from sprite_workbench.web.errors import Conflict
+from workbench_core.jsonstore import read_json
 from workbench_events import BuildEvent
 
 from ... import frameset, gallery
@@ -286,10 +286,7 @@ class BuildFlow(SaveFlow):
     @staticmethod
     def _provenance(workbench: Workbench, stage: str) -> dict:
         """How this output was made: its set, the renders behind it, the steps."""
-        try:
-            held = json.loads((workbench.folder / frameset.MANIFEST).read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            held = {}
+        held = read_json(workbench.folder / frameset.MANIFEST)
         steps = ["render", "build"]
         made = {v.by for v in workbench.versions.all()}
         steps += [name for name in ("pick", "edit") if name in made]

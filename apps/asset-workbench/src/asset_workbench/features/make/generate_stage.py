@@ -11,7 +11,6 @@ them wherever a picture is needed.
 from __future__ import annotations
 
 import logging
-import os
 import threading
 import time
 import uuid
@@ -43,6 +42,7 @@ from ...services.catalog_database import CatalogDatabase, for_project
 from ...services.comfy_service import comfy_failure
 from ...services.file_facts import file_facts
 from ...services.references import origin_of, resolve_reference
+from ...sources import norm_file
 from .tabs import MAIN
 
 _log = logging.getLogger(__name__)
@@ -1158,7 +1158,7 @@ class GenerateStage:
         prompt_outputs.forget(self.folder, gone)
         left = []
         for image_id in dict.fromkeys(image_ids):
-            if os.path.normcase(str(Path(held[image_id]["file"]).resolve())) in keep_files:
+            if norm_file(held[image_id]["file"]) in keep_files:
                 continue
             try:
                 Path(held[image_id]["file"]).unlink(missing_ok=True)

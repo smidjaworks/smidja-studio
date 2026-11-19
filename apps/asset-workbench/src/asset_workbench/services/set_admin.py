@@ -15,12 +15,13 @@ from typing import TYPE_CHECKING, cast
 
 from sprite_workbench import versions
 from sprite_workbench import work as kept_work
-from sprite_workbench.web.errors import Exists
+from sprite_workbench.web.errors import Exists, Missing
 from workbench_core.jsonstore import write_atomic
 from workbench_events import Removed
 
 from .. import frameset
 from ..events import EventLog
+from ..sources import norm_file
 from . import sheets
 
 if TYPE_CHECKING:
@@ -51,6 +52,20 @@ def named_files(folder: Path, name: str, others: set[str]) -> list[Path]:
     ]
 
 
+def _keyed_paths(root: Path, name: str) -> dict[str, list[Path]]:
+    """The paths under ``root`` the stages key by the set's (or a sheet's) name ``name``, by
+    kind: whether they are there or not."""
+    return {
+        # Every version after the set's own frames (and picks kept from before versions).
+        "versions": [versions.root_of(root, name), root / "picked" / name],
+        "cutouts": [root / "cutouts" / name],
+        # Compose's scene of the set (its layers file, the pictures dropped on it, its drawn
+        # cache) and the pictures added to its sheets in pack.
+        "scenes": [root / "compose" / f"{name}{end}" for end in (".json", "-images", "-drawn")],
+        "pictures": [root / "pack" / f"{name}-pictures"],
+    }
+
+
 def outputs(output_root: Path, name: str, others: Iterable[str] = ()) -> dict[str, list[Path]]:
     """What the stages wrote for a set, by kind: they key their folders by the set's name, and
     its sheets' (``services/sheets.py``: its own and the ones started from it) by theirs.
@@ -60,20 +75,16 @@ def outputs(output_root: Path, name: str, others: Iterable[str] = ()) -> dict[st
     root = Path(output_root)
     held = set(others)
     owned = sheets.of_set(root, name)
+    keyed = _keyed_paths(root, name)
     found = {
-        # Every version after the set's own frames (and picks kept from before versions).
-        "versions": [root / "versions" / name, root / "picked" / name],
-        "cutouts": [root / "cutouts" / name],
+        "versions": keyed["versions"],
+        "cutouts": keyed["cutouts"],
         "sheets": [f for s in owned for f in named_files(root / "sheets", s, held)],
         "animations": [f for s in owned for f in named_files(root / "anims", s, held)],
-        # Compose's scene of the set (its layers file, the pictures dropped on it, its drawn
-        # cache) and the pictures added to its sheets in pack.
-        "scenes": [
-            root / "compose" / f"{name}.json",
-            root / "compose" / f"{name}-images",
-            root / "compose" / f"{name}-drawn",
+        "scenes": keyed["scenes"],
+        "pictures": [
+            p for s in dict.fromkeys([name, *owned]) for p in _keyed_paths(root, s)["pictures"]
         ],
-        "pictures": [root / "pack" / f"{s}-pictures" for s in dict.fromkeys([name, *owned])],
     }
     return {kind: [p for p in paths if p.exists()] for kind, paths in found.items()}
 
@@ -91,7 +102,7 @@ def older_versions(output_root: Path, name: str, *, keep_current: bool = True) -
     if held is None:
         return []
     kept = versions.protected(held) if keep_current else {1}
-    root = Path(output_root) / "versions" / name
+    root = versions.root_of(output_root, name)
     return [root / str(v["n"]) for v in held["versions"] if v["n"] not in kept]
 
 
@@ -107,22 +118,6 @@ def _files(paths: list[Path]) -> int:
         else 1
         for p in paths
     )
-
-
-def joined_into(output_root: Path, name: str) -> list[str]:
-    """The other sets whose sheet holds this set's frames: pack joined it in, and the sheet's
-    atlas says so (its ``sets``). Those sheets stay as packed, but cannot be packed again with it."""
-    found = []
-    for atlas in sorted((Path(output_root) / "sheets").glob("*.json")):
-        if atlas.stem == name:
-            continue
-        try:
-            spans = json.loads(atlas.read_text(encoding="utf-8")).get("sets") or []
-        except (OSError, ValueError, AttributeError):
-            continue
-        if any(isinstance(span, dict) and span.get("set") == name for span in spans):
-            found.append(atlas.stem)
-    return found
 
 
 def path_bytes(path: Path) -> int:
@@ -155,7 +150,7 @@ def footprint(folder: Path, output_root: Path, name: str) -> dict:
             [*found["pictures"], *(p for p in found["scenes"] if p.name.endswith("-images"))]
         ),
         "made_from": [s["name"] for s in frameset.list_sets(folder) if s.get("from") == name],
-        "joined_into": joined_into(output_root, name),
+        "joined_into": sheets.joined_into(output_root, name),
         "bytes": disk_bytes(folder, output_root, name),
     }
 
@@ -232,15 +227,11 @@ def renamed_sets(
     return out
 
 
-def _real(path: str | Path) -> str:
-    return os.path.normcase(os.path.realpath(path))
-
-
 def repointer(base: Path, moves: list[tuple[Path, Path]]) -> Callable[[str], str]:
     """``repoint(text)``: a path (absolute, or from ``base``) into something in ``moves`` as a
     path to where it went, written as it was (absolute stays absolute); a moved file's bare
     name (an atlas's ``image``) as its new name; any other text as it is."""
-    olds = [(_real(old), Path(new)) for old, new in moves]
+    olds = [(norm_file(old), Path(new)) for old, new in moves]
     # Files only: a folder's bare name is the set's name, which may also be an animation's.
     names = {old.name: new.name for old, new in moves if old.parent == new.parent and new.is_file()}
 
@@ -250,7 +241,7 @@ def repointer(base: Path, moves: list[tuple[Path, Path]]) -> Callable[[str], str
         if "/" not in text and "\\" not in text:
             return text
         absolute = os.path.isabs(text)
-        full = _real(text if absolute else Path(base) / text)
+        full = norm_file(text if absolute else Path(base) / text)
         for old, new in olds:
             if full == old or full.startswith(old + os.sep):
                 moved = str(new) + full[len(old) :]
@@ -267,16 +258,8 @@ def rename_moves(
     keyed by its name, and every file of ``sheets/`` and ``anims/`` its name starts (the sheet,
     its atlas and engine files, the animations). ``others`` are the game's set names."""
     root = Path(output_root)
-    pairs = [
-        (root / "versions" / name, root / "versions" / to),
-        (root / "picked" / name, root / "picked" / to),
-        (root / "cutouts" / name, root / "cutouts" / to),
-        *(
-            (root / "compose" / f"{name}{end}", root / "compose" / f"{to}{end}")
-            for end in (".json", "-images", "-drawn")
-        ),
-        (root / "pack" / f"{name}-pictures", root / "pack" / f"{to}-pictures"),
-    ]
+    olds, news = _keyed_paths(root, name), _keyed_paths(root, to)
+    pairs = [pair for kind in olds for pair in zip(olds[kind], news[kind], strict=True)]
     for kind in _NAMED_FILES:
         folder = root / kind
         pairs += [
@@ -288,11 +271,11 @@ def rename_moves(
 def moved_output(output_root: Path, name: str, to: str) -> Callable[[str], str]:
     """``moved(path)``: a file of ``sheets/`` or ``anims/`` the set ``name`` starts (a library
     entry kept as the project's own output) as where `rename` put it; any other path as it is."""
-    folders = {_real(Path(output_root) / kind) for kind in _NAMED_FILES}
+    folders = {norm_file(Path(output_root) / kind) for kind in _NAMED_FILES}
 
     def moved(path: str) -> str:
         file = Path(path)
-        if _real(file.parent) in folders and file.name.startswith(name + "."):
+        if norm_file(file.parent) in folders and file.name.startswith(name + "."):
             return str(file.with_name(to + file.name[len(name) :]))
         return path
 
@@ -304,11 +287,7 @@ def _rewrite_json(file: Path, names: dict[str, str], moves: list[tuple[Path, Pat
         held = json.loads(file.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return
-    if file.name == "sheets.json" and isinstance(held, dict):
-        # The sheets named apart from their set (services/sheets.py): {sheet: set}.
-        changed: object = {k: names.get(v, v) if isinstance(v, str) else v for k, v in held.items()}
-    else:
-        changed = renamed_sets(held, names, repointer(file.parent, moves))
+    changed = renamed_sets(held, names, repointer(file.parent, moves))
     if changed != held:
         write_atomic(file, json.dumps(changed, indent=2))
 
@@ -330,25 +309,24 @@ def _rewrite_text(file: Path, moves: list[tuple[Path, Path]]) -> None:
 def _renamed_in_sets(folder: Path, name: str, to: str) -> None:
     """The other sets that name ``name`` as what they were made from, or a frame of it
     (``mirrored_from``, ``derived_from``, ``copied_from``: ``<set>/<file>``), name ``to``."""
-    for other in frameset.list_sets(folder):
-        if other["name"] == to:
-            continue
-        file = frameset.set_path(folder, other["name"]) / frameset.MANIFEST
-        try:
-            held = json.loads(file.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            continue
-        changed = json.loads(json.dumps(held))
-        source = changed.get("source")
+
+    def renamed(manifest: dict) -> None:
+        source = manifest.get("source")
         if isinstance(source, dict) and source.get("set") == name:
             source["set"] = to
-        for frame in changed.get("frames") or []:
+        for frame in manifest.get("frames") or []:
             for key in ("mirrored_from", "derived_from", "copied_from"):
                 value = frame.get(key)
                 if isinstance(value, str) and value.startswith(name + "/"):
                     frame[key] = to + value[len(name) :]
-        if changed != held:
-            write_atomic(file, json.dumps(changed, indent=2))
+
+    for other in frameset.list_sets(folder):
+        if other["name"] == to:
+            continue
+        try:
+            frameset.update_manifest(folder, other["name"], renamed)
+        except Missing:
+            continue
 
 
 def rename(folder: Path, output_root: Path, name: str, to: str) -> dict:
@@ -376,10 +354,13 @@ def rename(folder: Path, output_root: Path, name: str, to: str) -> dict:
         old.rename(new)
     everything = [(frameset.frames_root(folder) / name, frameset.frames_root(folder) / to), *moves]
     names = {name: to}
+    # The sheets named apart from their set: their owners file names it.
+    sheets.renamed_owners(root, names)
     for kind in _REWRITTEN:
         held = root / kind
         for file in sorted(held.glob("*.json")) if held.is_dir() else []:
-            _rewrite_json(file, names, everything)
+            if not (kind == "sheets" and file.name == sheets.OWNERS):
+                _rewrite_json(file, names, everything)
     for _, new in moves:
         if new.is_file() and new.suffix.lower() not in (".json", *frameset.IMAGE_SUFFIXES):
             _rewrite_text(new, moves)

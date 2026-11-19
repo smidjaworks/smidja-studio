@@ -8,7 +8,6 @@ The entries live in the catalog's file (``services/gallery_service.py``).
 from __future__ import annotations
 
 import json
-import os
 import uuid
 from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
@@ -22,6 +21,7 @@ from . import media as media_kinds
 from .catalog.repository import LibraryRepository
 from .marks import MAX_TAGS, marks_of
 from .services.file_facts import file_facts
+from .sources import norm_file
 
 
 def manifest_of(entry: dict) -> dict:
@@ -203,14 +203,6 @@ def frame_tags(render_ids: Sequence[object], carried: Mapping[str, list[str]]) -
 
 # A render's row waits for review; a picture imported from disk is kept at once.
 TO_REVIEW, KEPT = "to_review", "kept"
-
-
-def norm_file(file: str | Path) -> str:
-    """A file as two rows compare it: resolved, in the case the system compares."""
-    try:
-        return os.path.normcase(str(Path(file).resolve()))
-    except (OSError, TypeError, ValueError):
-        return os.path.normcase(str(file))
 
 
 class RenderMatch(TypedDict):

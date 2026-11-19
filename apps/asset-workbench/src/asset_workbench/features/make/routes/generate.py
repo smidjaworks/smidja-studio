@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import os
 from pathlib import Path
 from typing import Literal
 
@@ -27,6 +26,7 @@ from ....services.references import (
     store_reference,
 )
 from ....services.thumbs_cache import ThumbCache
+from ....sources import norm_file
 from ....studio import Studio
 from ....web.deps import (
     get_backgrounds,
@@ -403,8 +403,7 @@ def delete(
     and ``in_library`` counts those."""
     protected = library.files()
     kept_files = {
-        os.path.normcase(str(Path(image["file"]).resolve()))
-        for image in (studio.generate.image(i) for i in set(body.ids))
+        norm_file(image["file"]) for image in (studio.generate.image(i) for i in set(body.ids))
     } & protected
     left = studio.generate.delete(body.ids, keep_files=protected)
     deleted = len(set(body.ids))

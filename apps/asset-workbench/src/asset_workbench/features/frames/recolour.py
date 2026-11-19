@@ -148,20 +148,20 @@ def sets_under(
 
 def _sheet_atlas(studio: Studio, name: str) -> Path:
     """Where the set ``name``'s own sheet's atlas is (or goes): named after the set."""
-    return Path(studio.output_root_of(name)) / "sheets" / f"{name}.json"
+    return sheets.atlas_file(Path(studio.output_root_of(name)), name)
 
 
-def _saved_atlas(studio: Studio, name: str) -> Path | None:
-    """The atlas of a sheet saved from the set ``name``: its own first, else the first one
-    started under a name of its own from it (`services/sheets.py`). None without one."""
+def _saved_sheet(studio: Studio, name: str) -> str | None:
+    """A sheet saved from the set ``name``: its own first, else the first one started under a
+    name of its own from it (`services/sheets.py`). None without one."""
     root = Path(studio.output_root_of(name))
-    found = (root / "sheets" / f"{each}.json" for each in sheets.of_set(root, name))
-    return next((atlas for atlas in found if atlas.is_file()), None)
+    found = sheets.of_set(root, name)
+    return next((each for each in found if sheets.atlas_file(root, each).is_file()), None)
 
 
 def has_sheet(studio: Studio, name: str) -> bool:
     """Whether a sheet was saved from the set ``name``."""
-    return _saved_atlas(studio, name) is not None
+    return _saved_sheet(studio, name) is not None
 
 
 def family_sets(studio: Studio, name: str) -> list[FamilySet]:
@@ -348,14 +348,11 @@ def pack_as_source(
     animations and all: the source's atlas is laid where the new sheet's will be, so the pack
     carries its animations over as a sheet packed again keeps its own. The sheet's file and
     the animations' names; (None, []) when the source has no sheet."""
-    held = _saved_atlas(studio, source)
-    try:
-        atlas = json.loads(held.read_text(encoding="utf-8")) if held else None
-    except (OSError, ValueError):
+    held = _saved_sheet(studio, source)
+    atlas = sheets.atlas(Path(studio.output_root_of(source)), held) if held else {}
+    if not atlas:
         return None, []
-    if not isinstance(atlas, dict):
-        return None, []
-    knobs = knobs_of(cast("dict[str, object]", atlas))
+    knobs = knobs_of(atlas)
     seeded = cast("dict[str, object]", renamed_sets({**atlas, "exports": []}, names))
     target = _sheet_atlas(studio, made)
     target.parent.mkdir(parents=True, exist_ok=True)
