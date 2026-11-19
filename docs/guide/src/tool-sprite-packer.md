@@ -2,7 +2,7 @@
 
 sprite-packer lays a folder of pictures onto one picture, a *sprite sheet*, which is how game engines like to load the frames of an animation or a set of icons. Beside the sheet it writes an *atlas*: a JSON file that records where on the sheet every frame landed and which file it came from. It can also write the files Godot, Aseprite and Unity read directly.
 
-It is the end of the sprite chain. [`frame-extractor`](tool-frame-extractor.md) takes the frames out of a video, [`frame-picker`](tool-frame-picker.md) keeps the ones that differ, [`background-remover`](tool-background-remover.md) cuts them off their background, and sprite-packer packs the cutouts into a sheet. [`animation-builder`](tool-animation-builder.md) can then play a sheet back as a GIF.
+It is the end of the sprite chain. [`frame-extractor`](tool-frame-extractor.md) takes the frames out of a video, [`frame-picker`](tool-frame-picker.md) keeps the ones that differ, [`background-remover`](tool-background-remover.md) cuts them off their background, [`frame-sizer`](tool-frame-sizer.md) brings them to one height when they drift, and sprite-packer packs them into a sheet. [`animation-builder`](tool-animation-builder.md) can then play a sheet back as a GIF.
 
 The same project has a second command, `recolour-sprites`, which makes a copy of a set of frames in other colours. It is described at the end of this page.
 

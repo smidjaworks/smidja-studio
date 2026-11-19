@@ -79,7 +79,7 @@
 <h1 id="background-remover">background-remover</h1>
 <p class="note">Command: <code>remove-background</code></p>
 <p>background-remover erases a flat background colour from a picture and gives you a <em>cutout</em>: the subject alone, with real transparency around it. Removing a background by its colour is often called a <em>chroma key</em>, or keying, and the colour removed is the <em>key</em>. The tool works on one picture or a whole folder.</p>
-<p>In the sprite chain it comes after <a href="tool-frame-picker.html"><code>frame-picker</code></a>: the frames you kept still stand on the white or green they were drawn on, and a game needs them without it. The cutouts it writes go on to <a href="tool-sprite-packer.html"><code>sprite-packer</code></a> for a sprite sheet or to <a href="tool-animation-builder.html"><code>animation-builder</code></a> for an animation.</p>
+<p>In the sprite chain it comes after <a href="tool-frame-picker.html"><code>frame-picker</code></a>: the frames you kept still stand on the white or green they were drawn on, and a game needs them without it. The cutouts it writes go on to <a href="tool-sprite-packer.html"><code>sprite-packer</code></a> for a sprite sheet or to <a href="tool-animation-builder.html"><code>animation-builder</code></a> for an animation, through <a href="tool-frame-sizer.html"><code>frame-sizer</code></a> first when the character's size drifts from frame to frame.</p>
 <h2 id="setting-it-up">Setting it up</h2>
 <p>The tool is a project of its own. Install it once from its folder:</p>
 <pre><code>cd tools/background-remover

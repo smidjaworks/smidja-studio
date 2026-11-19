@@ -2,7 +2,7 @@
 
 animation-builder turns frames into an animation you can look at: a GIF, an APNG or an animated WebP. You give it a folder of frames, or a sheet packed by [`pack-sprites`](tool-sprite-packer.md), and it writes the animation with a `.json` file beside it that records how long each frame lasts and which file it came from.
 
-It sits at the end of the sprite chain, next to sprite-packer. The packer makes the sheet a game engine cuts up; this tool makes the file you can open, check and share. It usually reads the cutouts from [`background-remover`](tool-background-remover.md), but any folder of pictures of one size works.
+It sits at the end of the sprite chain, next to sprite-packer. The packer makes the sheet a game engine cuts up; this tool makes the file you can open, check and share. It usually reads the cutouts from [`background-remover`](tool-background-remover.md), or those [`frame-sizer`](tool-frame-sizer.md) brought to one height, but any folder of pictures of one size works.
 
 ## Setting it up
 
