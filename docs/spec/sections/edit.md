@@ -149,8 +149,8 @@ frame that is the picture as it was is refused (`picture.nothing_changes`).
     Anchors: the anchors tool's *apply to* (`anchors.apply`, the same state as the options bar's
     pills). History: *this frame / the set*.
   - *background* (9C): method as **method tiles** (a `Segmented` `tiles`, each the active frame
-    keyed that way, small; fetched only once the pointer or the focus comes to the tiles, after a
-    pause, never while busy, and only for a frame with no see-through pixel; checker is never
+    keyed that way, small; fetched while the tab shows, once the frame and the knobs have stood
+    still for a moment, never while busy, and only for a frame with no see-through pixel; checker is never
     fetched, a frame not on a painted checkerboard is refused, so its tile is the checkerboard),
     the method's line, key auto / colour key with its `ColorBox`, tolerance, edge feather,
     defringe, despill as a switch, the method's own knobs (halo width / tolerance, outline

@@ -44,6 +44,9 @@ What changes before 1.0.0 is tagged is folded into it when it is.
   Where the picture stays put is chosen on the same 3×3 anchor grid edit's resize uses, its top,
   centre and feet cells, with what is kept beside it, instead of a row of three buttons. A match
   that fails is said at the end of the dialog's body, as every dialog says it, not in its foot.
+- **Edit's method tiles show the frame without being pointed at.** On the background tab each
+  method's tile stayed an empty checkerboard until the pointer came to the tiles; they now fill
+  in as soon as the tab shows a frame that still has its background.
 - **The pick frames… dialog shows its pick page styled.** The build pages' stylesheet skipped
   everything inside a dialog, so the pick page mounted in one lost its grid, knobs and tray.
 - **The review button's hint names the right key**: d drops, not x.
