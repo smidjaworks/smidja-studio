@@ -150,7 +150,9 @@ entry (Back closes it); typing in a filter does not.
 
    **Choose pipeline** opens a dialog listing every preset the game can use: its own
    (`<project>/pipelines/`), *everywhere*'s (the `workflow_dir` folder,
-   `~/.asset-workbench/workflows` by default) and the bundled *starters*, as one list.
+   `~/.asset-workbench/workflows` by default) and the bundled *starters* (Qwen-Image 2.1
+   edit, MiniMax H3 image to video, MiniMax Music 3 text to song, and the Qwen3-VL describe
+   one; `src/asset_workbench/starters/`), as one list.
    The one in use stands first, the rest grouped by what they make, and a filter narrows
    by name, model, kind or place. Text pipelines are left out: they are chosen in the
    describe dialogs. Importing, copying between scopes, setting a kind and removing are the

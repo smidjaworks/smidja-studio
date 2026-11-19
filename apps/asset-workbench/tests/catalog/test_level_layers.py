@@ -133,7 +133,10 @@ def test_a_split_keeps_every_saved_picture_the_workflow_answers_as_a_layer(workb
 
     workflows = get_json(workbench.base, "/levels/split.json")["workflows"]
     # Only workflows that take a picture; one named for layers first.
-    assert [w["name"] for w in workflows] == ["qwen-layered.json"]
+    assert [w["name"] for w in workflows] == [
+        "qwen-layered.json",
+        "image_qwen_image_2_1_edit.json",
+    ]
 
     status, split = post_json(
         workbench.base,

@@ -228,7 +228,7 @@ def test_removing_deletes_a_preset_but_refuses_a_starter(tmp_path):
     service.remove_workflow("global:gone.json")
     assert not (workflows / "gone.json").exists()
     with pytest.raises(ValueError, match="starters"):
-        service.remove_workflow("starter:sdxl-txt2img.json")
+        service.remove_workflow("starter:image_qwen_image_2_1_edit.json")
 
 
 def test_a_ref_to_a_file_that_is_not_a_preset_resolves_to_nothing_and_removes_nothing(tmp_path):
@@ -282,7 +282,7 @@ def test_a_kind_is_refused_for_a_starter_and_when_it_is_not_one_of_the_four(tmp_
     service = _service(tmp_path / "settings.json", workflows)
 
     with pytest.raises(ValueError, match="starter"):
-        service.set_kind("starter:sdxl-txt2img.json", "video")
+        service.set_kind("starter:image_qwen_image_2_1_edit.json", "video")
     with pytest.raises(ValueError, match="image, video, audio, text"):
         service.set_kind("global:odd.json", "music")
 

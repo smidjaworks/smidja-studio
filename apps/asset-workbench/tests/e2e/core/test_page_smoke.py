@@ -407,7 +407,9 @@ def test_the_pipeline_dialog_lists_by_kind_and_the_choice_survives_a_reload(work
         image.get_by_role("button", name=re.compile("flux.json")).locator(".where")
     ).to_have_text("everywhere")
     expect(
-        image.get_by_role("button", name=re.compile("sdxl-txt2img.json")).locator(".where")
+        image.get_by_role("button", name=re.compile("image_qwen_image_2_1_edit.json")).locator(
+            ".where"
+        )
     ).to_have_text("starter")
     expect(dialog.get_by_role("region", name="in use")).to_have_count(0)
 
@@ -795,9 +797,9 @@ def test_pipeline_rows_say_what_a_preset_needs_and_what_comfyui_lacks(workbench,
     expect(row).to_contain_text("needs 1 source image")
     expect(row.locator(".badge.warn")).to_have_text("missing VAEDecode")
     expect(row.locator(".badge.warn")).to_have_attribute("title", "this ComfyUI lacks VAEDecode")
-    expect(dialog.get_by_role("button", name=re.compile("sdxl-txt2img.json"))).to_contain_text(
-        "missing"
-    )
+    expect(
+        dialog.get_by_role("button", name=re.compile("image_qwen_image_2_1_edit.json"))
+    ).to_contain_text("missing")
 
 
 def test_the_search_narrows_the_renders_and_the_selection_exports_as_a_zip(workbench, page):

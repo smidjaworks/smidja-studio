@@ -78,7 +78,7 @@ def test_the_pipelines_tab_says_whose_each_is_and_takes_a_kind_by_hand(workbench
     expect(table.get_by_role("row", name=re.compile("flux.json")).locator(".whose")).to_have_text(
         "everywhere"
     )
-    starter = table.get_by_role("row", name=re.compile("sdxl-txt2img.json"))
+    starter = table.get_by_role("row", name=re.compile("image_qwen_image_2_1_edit.json"))
     expect(starter.locator(".whose")).to_have_text("starter")
     # A starter is the app's own file: it is added first, not corrected in place.
     expect(starter.get_by_role("combobox")).to_have_count(0)
@@ -240,20 +240,22 @@ def test_the_filter_narrows_the_rows_by_name_model_or_kind(workbench, page, tmp_
     open_stage(page, workbench, "pipeline")
     dialog = page.locator(".dialog[aria-label='choose a pipeline']")
     rows = dialog.locator(".prow-pick")
-    expect(rows).to_have_count(3)
+    # wan, flux and the three starters (image, video, audio); describe is a text one.
+    expect(rows).to_have_count(5)
 
     find = dialog.get_by_role("searchbox", name="filter pipelines")
     find.fill("video")
-    expect(rows).to_have_count(1)
-    expect(rows).to_contain_text("wan-i2v.json")
+    expect(rows).to_have_count(2)
+    expect(rows.filter(has_text="wan-i2v.json")).to_have_count(1)
+    expect(rows.filter(has_text="video_minimax_h3_image_to_video.json")).to_have_count(1)
     expect(dialog.get_by_role("region", name="image")).to_have_count(0)
 
     find.fill("starter")
-    expect(rows).to_have_count(1)
-    expect(rows).to_contain_text("sdxl-txt2img.json")
+    expect(rows).to_have_count(3)
+    expect(rows.filter(has_text="image_qwen_image_2_1_edit.json")).to_have_count(1)
 
     find.fill("nothing like it")
     expect(rows).to_have_count(0)
     expect(dialog).to_contain_text("no pipeline matches the filter")
     find.fill("")
-    expect(rows).to_have_count(3)
+    expect(rows).to_have_count(5)
