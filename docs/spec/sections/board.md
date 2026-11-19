@@ -590,7 +590,10 @@ at once, not a picture of it.
   and an older workbench reads the zip, leaving it out. *from a board file…* brings either back (`POST /board/boards/import`): a new board, made the
   active one, named as it was (`ideas 2` when taken); its pictures become board pictures; a picture
   not in the zip, outside `pictures/` or no picture is left out; anything else goes through
-  `board.clean`. A zip of anything else is refused (`board.import.not_zip`, `board.import.no_board`).
+  `board.clean`. The file is checked as `uploads.BOARD_FILES` takes it (ADR 0002): a zip, whatever
+  its name says, up to 200 MB (`board.import.too_large`). Anything else is refused
+  (`board.import.not_zip`), and so is a zip with no `board.json` of this format
+  (`board.import.no_board`).
   A sound stays what it is in `board.json`, a pointer at its library track: no audio is put in
   the zip, so brought back beside the same library it plays, and elsewhere it is a card that
   plays nothing. In the markdown it is a line, `Sound: <name>`.

@@ -34,12 +34,13 @@ from PIL import Image
 
 from export_model import LEVEL_VERSION, Level, LevelWriter
 from sprite_workbench.web.errors import Invalid, Missing
-from workbench_export import CONFLICTS, FileSet, GameFolder, Held, slug, unique
+from workbench_export import FileSet, GameFolder, Held, slug, unique
 
 from .... import frameset
 from ....gallery import manifest_of
 from .. import levels
 from ..catalog_links import known_project, set_named
+from . import check_conflicts, chosen_folder, game_root
 from .engines import ENGINES
 
 # The engine a level is written for when none is named (the live link's, too).
@@ -69,15 +70,10 @@ def _writer(engine: str) -> LevelWriter:
 def game_folder(folder: str, engine: str = LEVEL_ENGINE) -> Path:
     """The game's folder: the engine's project when it has one (for Godot, the folder holding
     ``project.godot``), else any folder that is there."""
-    text = (folder or "").strip()
-    if not text:
-        raise Invalid("export.no_folder", "choose the game's folder")
-    root = Path(text).expanduser()
     recognises = ENGINES[engine].recognises
     if recognises is None:  # any folder takes it, once it is there
-        if not root.is_dir():
-            raise Invalid("export.folder_missing", "{path} is not a folder", path=root)
-        return root
+        return game_root(folder)
+    root = chosen_folder(folder)
     if not recognises(root):
         raise Invalid(
             "export.not_engine_project",
@@ -364,12 +360,7 @@ def plan(folder: str, files: FileSet, engine: str = LEVEL_ENGINE) -> dict:
 def write(folder: str, files: FileSet, conflicts: str = "ask", engine: str = LEVEL_ENGINE) -> dict:
     """Write the level into the game. A file changed in the game stops the write (``ask``), is left
     as it is (``keep``) or is written over (``replace``). Answers the plan and what was written."""
-    if conflicts not in CONFLICTS:
-        raise Invalid(
-            "export.conflicts_unknown",
-            "conflicts is one of {allowed}",
-            allowed=", ".join(CONFLICTS),
-        )
+    check_conflicts(conflicts)
     return {
         **_target(folder, files, engine).write(files, conflicts),
         "scene": _writer(engine).reference(files.primary),

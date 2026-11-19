@@ -49,7 +49,6 @@ from sprite_workbench.pack import PackStage, marked
 from sprite_workbench.size import DEFAULT_FLAG
 from sprite_workbench.web.errors import Invalid
 from workbench_export import (
-    CONFLICTS,
     FileSet,
     GameFolder,
     Wrote,
@@ -68,6 +67,7 @@ from ....services.registry import Registry
 from ..catalog_assign import fps_of
 from ..catalog_links import known_project, set_named
 from ..character_sizes import measures
+from . import check_conflicts, game_root
 from .engines import PLAIN, sheet_engines, sheet_suffixes
 
 # The tokens a sheet's id is made of (the export's id pattern, settings in its dialog). A
@@ -287,14 +287,7 @@ def _check_pattern(pattern: str) -> None:
 
 def _conflicts(body: ExportSent) -> str:
     """What to do with a file changed in the game; ``replace: true`` from before conflicts means replace."""
-    conflicts = body.get("conflicts") or ("replace" if body.get("replace") else "ask")
-    if conflicts not in CONFLICTS:
-        raise Invalid(
-            "export.conflicts_unknown",
-            "conflicts is one of {allowed}",
-            allowed=", ".join(CONFLICTS),
-        )
-    return conflicts
+    return check_conflicts(body.get("conflicts") or ("replace" if body.get("replace") else "ask"))
 
 
 # How bad a file's state is for its row: the row says its worst file's.
@@ -859,11 +852,7 @@ def export(
     target's file ``rows`` and ``counts``, and ``stopped`` when a file changed in the game stopped
     the write (``conflicts`` ask): then nothing is written. Invalid for a folder that is not there."""
     opts = _options(body)
-    if not opts["folder"]:
-        raise Invalid("export.no_folder", "choose the game's folder")
-    if not Path(opts["folder"]).expanduser().is_dir():
-        raise Invalid("export.folder_missing", "{path} is not a folder", path=opts["folder"])
-    target = GameFolder(opts["folder"])
+    target = GameFolder(game_root(opts["folder"]))
     rows = plan(snapshot, registry, body, atlas_of=atlas_of)["rows"]
     chosen = {r["animation_id"] for r in rows if r["on"]} if only is None else set(only)
     skipped: list[Skipped] = []

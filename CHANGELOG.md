@@ -12,6 +12,15 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Fixed
 
+- **Pick frames leaves nothing behind, and answers a taken name (2026-11-19, review).** Escape
+  while the clip is still being read stops the reading, as *stop* does, and a set the reading
+  made after the dialog was closed is removed; a set that cannot be removed says so in a banner
+  instead of staying quietly. Typing a name already taken now shows *if the name is taken*, *add
+  to it · replace it · new name*, as every other dialog that makes a set does: the picks are added
+  to that set or replace it. Match size's measuring no longer writes a line to the log for every
+  dialog opened, and the log's spec lists every request it leaves out. The game export reads its
+  folder and its conflict choice through the same checks the level export does, and a board
+  brought back is checked as a board file like every other file handed in.
 - **Tags stay put, whatever path they take (2026-11-18, tags schema).** A tag added to an asset
   while it was kept is still there when it goes back to review (the render's old copy no longer
   writes over it). A tag removed or renamed in the game place's tags tab no longer comes back

@@ -137,6 +137,8 @@ ROUTERS = (
 # Edit's kept work does change a file, but it is sent after every stroke; its save is logged.
 NOT_CHANGES = (
     "/assets/import/check",
+    # Match size's dialog measuring how tall the character stands; nothing is written.
+    "/assets/picture/measure",
     "/assets/uses",
     "/build/pack/layout",
     "/build/pack/preview",

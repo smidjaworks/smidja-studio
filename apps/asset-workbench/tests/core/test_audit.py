@@ -7,6 +7,7 @@ import threading
 import time
 import urllib.request
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 import sqlalchemy as sa
 from alembic.autogenerate import compare_metadata
@@ -60,6 +61,15 @@ def test_every_post_that_only_previews_is_a_post_route():
 
     mounted = posts(ROUTERS) | posts(STAGE_ROUTERS, "/build")
     assert set(NOT_CHANGES) - mounted == set()
+
+
+def test_the_log_spec_names_every_post_that_only_previews():
+    # docs/spec/sections/log.md lists them; a new one there keeps the list true.
+    from asset_workbench.web.app import NOT_CHANGES
+
+    spec = Path(__file__).resolve().parents[4] / "docs" / "spec" / "sections" / "log.md"
+    text = spec.read_text(encoding="utf-8")
+    assert [path for path in NOT_CHANGES if f"`{path}`" not in text] == []
 
 
 def test_a_post_that_only_previews_is_not_logged(workbench):

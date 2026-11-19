@@ -34,8 +34,12 @@ def test_the_writer_goes_on_under_a_closed_dialog_and_the_link_still_lands(workb
 
     # The writer answers: the link lands on the group, a toast says so, and nobody is taken to
     # generate, since the dialog that asked for it was closed.
-    while not held:
+    # Route handlers only run while the page is being driven, so wait through it.
+    for _ in range(100):
+        if held:
+            break
         page.wait_for_timeout(50)
+    assert held, "the writer's request never went out"
     held[0].continue_()
     expect(page.locator(".toast", has_text="prompts from Ember: ready")).to_be_visible()
     expect(page.locator(".bd-group .bd-made .fchip")).to_contain_text(
@@ -69,8 +73,12 @@ def _writing(workbench, page, held):
     dialog.get_by_label(re.compile("picture, described first")).uncheck()
     dialog.get_by_role("button", name="write, stay here").click()
     expect(dialog).to_contain_text("close this and it goes on")
-    while not held:
+    # Route handlers only run while the page is being driven, so wait through it.
+    for _ in range(100):
+        if held:
+            break
         page.wait_for_timeout(50)
+    assert held, "the writer's request never went out"
     return dialog
 
 

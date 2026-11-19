@@ -186,9 +186,14 @@ step and the library place of before are this one place.
     page in its body with the tray's own save left out (`PickStage` `onPicks`). Over the frames:
     *into* the set's name, or, for each set made from the same clip before (the same `origin`),
     *or a new version of <set>*, which removes the set just read and picks from that set's own
-    frames. *make <name> · n frames* saves the picks (the set's version 2, or the earlier set's
-    next version), renames the set when the name was changed, and opens edit on it. *cancel* (and
-    Escape) removes the set the dialog read. The menu's *every frame as a set…* opens the import.
+    frames. Under *into*, *if the name is taken* (`IfTaken`, [build](build.md)): on a taken name
+    *make* waits on *new name*, and *add to it* or *replace it* copies the picks into that set
+    (`POST /build/frames/duplicate` with `current` and the mode) and removes the set read. *make
+    <name> · n frames* saves the picks (the set's version 2, or the earlier set's next version),
+    renames the set when the name was changed, and opens edit on it. *cancel* (and Escape)
+    removes the set the dialog read; Escape while it reads stops the reading as *stop* does, and
+    the dialog closed while it reads (by any way) stops it too and removes a set made all the same.
+    A set that cannot be removed is said in a banner. The menu's *every frame as a set…* opens the import.
     The import's *then · on to a sheet: pick, remove background, pack* (pref `import.lane`) runs
     the clip lane once the frames are out (canvas C7, `stages/build/clip_lane.tsx`): four steps in
     a list (extract, pick the frames that stand out, remove background, pack the sheet), each with
