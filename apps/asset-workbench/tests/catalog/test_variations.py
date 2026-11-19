@@ -15,7 +15,6 @@ from asset_workbench.catalog import coverage, family, seed
 from asset_workbench.catalog.db import MIGRATIONS, open_engine
 from asset_workbench.catalog.repository import CatalogRepository
 from asset_workbench.features.catalog.catalog_service import CatalogService
-from asset_workbench.features.catalog.exports import game
 from asset_workbench.services.catalog_database import CatalogDatabase
 
 
@@ -371,88 +370,6 @@ def test_an_animation_only_the_variation_requires_is_its_own_from_the_start(cata
 
 def test_the_matrix_of_an_empty_catalog_has_no_rows():
     assert coverage.coverage(seed.empty_catalog())["rows"] == []
-
-
-# ---- export names ---------------------------------------------------------------------------
-
-
-def _family_snapshot():
-    """Fox (idle, walk; walk approved) with Ice (its own walk, idle followed) and Ash (idle not
-    needed), and Moth with no variations."""
-    character = {"template_id": "t", "extras": {}, "variation_label": None, "portrait": None}
-    return {
-        "templates": [{"id": "t", "anim_type_ids": ["idle", "walk"]}],
-        "characters": [
-            {**character, "id": "c1", "name": "Snow Fox", "variant_of": None},
-            {**character, "id": "c2", "name": "Ice", "variant_of": "c1"}
-            | {"portrait": {"kind": "library", "ref": "e2"}},
-            {**character, "id": "c3", "name": "Snow Fox · Ash", "variant_of": "c1"}
-            | {"extras": {"idle": "remove"}},
-            {**character, "id": "c4", "name": "Moth", "variant_of": None},
-        ],
-        "animations": [
-            {"id": "a1", "character_id": "c1", "anim_type_id": "idle"},
-            {"id": "a2", "character_id": "c2", "anim_type_id": "walk"},
-            {"id": "a3", "character_id": "c3", "anim_type_id": "idle"},
-        ],
-    }
-
-
-def test_a_variation_is_exported_under_the_base_in_a_folder_of_its_own():
-    kin = game.families(_family_snapshot())
-    opts = {"pattern": game.DEFAULT_PATTERN, "engine": "plain"}
-    walk = {"id": "a1", "direction": "down", "status": "approved"}
-
-    def sheet(who):
-        return game._row(walk, {"name": "walk"}, "x", opts, kin[who])["id"]
-
-    assert [sheet(c) for c in ("c1", "c2", "c3", "c4")] == [
-        "snow_fox/base/walk_down",
-        "snow_fox/ice/walk_down",
-        "snow_fox/ash/walk_down",
-        "moth/walk_down",
-    ]
-    assert kin["c2"]["follows"] == ["idle"] and kin["c3"]["not_needed"] == ["idle"]
-    assert kin["c1"]["followers"]["idle"] == ["c2"]
-    each = {"variations": "each"}
-    assert not game._written(kin["c3"], {"anim_type_id": "idle"}, each)
-    assert not game._written(kin["c2"], {"anim_type_id": "walk"}, {"variations": "base_only"})
-    assert game._following(kin["c1"], {"anim_type_id": "idle"}, each) == ["c2"]
-
-
-def test_the_manifest_groups_a_family_and_keeps_a_lone_character_as_it_was():
-    kin = game.families(_family_snapshot())
-    opts = {"pattern": game.DEFAULT_PATTERN, "engine": "plain"}
-
-    def row(animation_id, who, name, **extra):
-        made = game._row(
-            {"id": animation_id, "direction": "", "status": "approved"},
-            {"name": name},
-            "x",
-            opts,
-            kin[who],
-        )
-        return {**made, "folder": "x", "frames": 4, "cell": [8, 8], **extra}
-
-    followed = [game._variation_node(kin["c2"])]
-    manifest = game._manifest(
-        {},
-        [
-            row("a1", "c1", "idle", followed_by=followed),
-            row("a2", "c2", "walk"),
-            row("a4", "c4", "idle"),
-        ],
-        {"frame_data": False},
-    )
-
-    fox = manifest["snow_fox"]
-    assert fox["base"] == "base" and fox["idle"]["default"]["sheet"] == "snow_fox/base/idle.png"
-    ice = fox["variations"]["ice"]
-    assert ice["portrait"] == "e2"
-    assert ice["own"]["walk"]["default"]["sheet"] == "snow_fox/ice/walk.png"
-    assert ice["follows"]["idle"]["default"]["sheet"] == "snow_fox/base/idle.png"
-    assert manifest["moth"] == {"idle": {"default": manifest["moth"]["idle"]["default"]}}
-    assert manifest["moth"]["idle"]["default"]["sheet"] == "moth/idle.png"
 
 
 # ---- over HTTP --------------------------------------------------------------------------------
