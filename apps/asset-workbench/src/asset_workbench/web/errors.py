@@ -291,7 +291,8 @@ CODES: dict[str, tuple[str, ...]] = {
     "source.choose_one": (),
     "source.unreadable": (),
     "source.too_large": ("name", "max_mb"),
-    "library.image_gone": (),
+    "library.image_gone": (),  # retired: library.missing
+    "library.file_gone": (),
     "source.not_a_picture": (),
     "source.file_gone": (),
     "source.label_not_a_picture": ("label",),

@@ -170,7 +170,7 @@ def portrait_height(snapshot: dict, character_id: str, entry_of) -> dict:
             found = measure(image, max_side=1024)
             size = image.size
     except OSError:
-        raise Gone("library.image_gone", "that picture's file is gone from the disk") from None
+        raise Gone("library.file_gone", "that picture's file is gone from the disk") from None
     if not found.height:
         raise Invalid(
             "size.no_character",

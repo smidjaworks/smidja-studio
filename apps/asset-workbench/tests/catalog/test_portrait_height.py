@@ -47,7 +47,7 @@ def test_no_portrait_a_gone_picture_or_nothing_to_measure_is_refused(tmp_path):
     files["lost"] = {"file": str(tmp_path / "lost.png")}
     with pytest.raises(Gone) as no_file:
         portrait_height(snapshot({"kind": "library", "ref": "lost"}), "c", files.get)
-    assert no_file.value.code == "library.image_gone"
+    assert no_file.value.code == "library.file_gone"
     with pytest.raises(Invalid) as empty:
         portrait_height(snapshot({"kind": "library", "ref": "empty"}), "c", files.get)
     assert empty.value.code == "size.no_character"
