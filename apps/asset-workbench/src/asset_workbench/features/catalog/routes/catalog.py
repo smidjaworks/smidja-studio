@@ -56,6 +56,7 @@ from ....catalog.repository import CatalogRepository
 from ....catalog.repository.items import HeldSent, ItemSlotRow, ItemSlotSent
 from ....catalog.repository.relations import RelationRow
 from ....catalog.repository.variations import NewVariation, VariationSent
+from ....catalog.rows import find_character
 from ....services.catalog_database import CatalogDatabase
 from ....services.gallery_service import GalleryService
 from ....services.registry import Registry
@@ -452,7 +453,7 @@ def sound_tab(
     prompt for the action's sound (``sound.action``, from the character's description), to run
     on an audio pipeline the person picks there. What it makes is kept and then linked."""
     snapshot = service.snapshot()
-    character = next((c for c in snapshot["characters"] if c["id"] == body.character_id), None)
+    character = find_character(snapshot, body.character_id)
     if character is None:
         raise Missing("catalog.missing", "no such {what}", what="character")
     action = _action_name(snapshot, body)

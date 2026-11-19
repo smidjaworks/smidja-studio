@@ -20,16 +20,14 @@ from typing import Literal, TypedDict
 
 from PIL import Image
 
-from sprite_workbench.size import Measure, match_height, measure
+from sprite_workbench.size import match_height
 
+from ...services import picture_size
 from ...services.gallery_service import GalleryService
 from ...services.saves import SaveFlow
 from ...studio import Studio
 from . import picture_turn
 
-# Pictures are measured on a copy this long on its longest side; the box is answered in the
-# picture's own pixels.
-SIDE = 1024
 # The most pictures one measure or one match takes.
 MAX_PICTURES = 200
 
@@ -66,14 +64,10 @@ class Matched(TypedDict):
     same: list[str]
 
 
-def measured_box(image: Image.Image) -> Measure:
-    return measure(image, max_side=SIDE)
-
-
 def height_of(entry: dict[str, object]) -> PictureHeight:
     """``entry``'s character, measured."""
     image = picture_turn.opened(entry)
-    found = measured_box(image)
+    found = picture_size.measured(image)
     box = found.box or (0, 0, 0, 0)
     return {
         "id": str(entry["id"]),
@@ -95,7 +89,7 @@ def matched(image: Image.Image, knobs: MatchKnobs, name: str) -> tuple[Image.Ima
         knobs["target"],
         anchor=knobs["anchor"],
         resample=knobs["resample"],
-        found=measured_box(image),
+        found=picture_size.measured(image),
         name=name,
     )
 

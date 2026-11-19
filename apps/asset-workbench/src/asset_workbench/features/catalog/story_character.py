@@ -12,6 +12,7 @@ from typing import TypedDict
 
 from sprite_workbench.web.errors import Missing
 
+from ...catalog.rows import find_character
 from .story import line_owed, quest_status
 
 
@@ -182,7 +183,7 @@ def _dialogs_in(snapshot: dict, character_id: str) -> list[DialogIn]:
 
 def character_view(snapshot: dict, character_id: str) -> CharacterStory:
     """One character's part in the story: see the module."""
-    who = next((c for c in snapshot["characters"] if c["id"] == character_id), None)
+    who = find_character(snapshot, character_id)
     if who is None:
         raise Missing("catalog.missing", "no such {what}", what="character")
     quests = _quests_in(snapshot, character_id)

@@ -14,9 +14,10 @@ from pathlib import Path
 
 from pydantic import BaseModel, Field, ValidationError
 
-from sprite_workbench.web.errors import Invalid, Missing
+from sprite_workbench.web.errors import Invalid
 
 from ...catalog.repository.refs import is_drawn_from
+from ...catalog.rows import character_of
 from ...model_prompts import Render
 from ...services.references import library_origin, remember_origin, store_reference
 from .palette_use import SLOT, resolved_palette
@@ -52,9 +53,7 @@ def apply_character(
     ``wanted`` is the pipeline's source-image nodes (``{node, label}``), ``chosen`` the sources the
     page already picked (they win), ``library_entry`` finds a library entry by id.
     """
-    character = next((c for c in snapshot["characters"] if c["id"] == use.id), None)
-    if character is None:
-        raise Missing("character.missing", "no character {id}", id=use.id)
+    character = character_of(snapshot, use.id)
     prefix = None
     if use.describe:
         prefix = " ".join(character.get("description", "").split())

@@ -62,7 +62,7 @@ from .... import frameset
 from ....catalog import coverage, family
 from ....catalog.repository.items import ItemRow
 from ....catalog.repository.mapper import LinkRow
-from ....catalog.rows import AnimationRow, AnimTypeRow, CharacterRow, Snapshot
+from ....catalog.rows import AnimationRow, AnimTypeRow, CharacterRow, Snapshot, find_character
 from ....frameset import ListedSet
 from ....services.registry import Registry
 from ..catalog_assign import fps_of
@@ -336,7 +336,7 @@ def _owner(snapshot: Snapshot, animation: AnimationRow) -> tuple[str, Owner | No
     character_id = animation.get("character_id")
     found: Owner | None
     if character_id:
-        found = next((c for c in snapshot["characters"] if c["id"] == character_id), None)
+        found = find_character(snapshot, character_id)
     else:
         found = next((a for a in snapshot["assets"] if a["id"] == animation.get("asset_id")), None)
     return (found["name"] if found else ""), found

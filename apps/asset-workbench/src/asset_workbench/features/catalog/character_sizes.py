@@ -15,13 +15,14 @@ from pathlib import Path
 from PIL import Image
 
 from sprite_workbench.size import Measure, measure, median_height
-from sprite_workbench.web.errors import Gone, Invalid, Missing
+from sprite_workbench.web.errors import Gone, Invalid
 
 from ... import frameset
+from ...catalog.rows import character_of, find_character
+from ...services import picture_size
 from ...services.gallery_service import no_entry
 from ...services.registry import Registry
-from ...sources import same_path
-from .catalog_links import known_project, set_named
+from .catalog_links import frameset_ref, known_project, set_named
 
 SIDE = 320  # px: frames are measured on a copy this long on its longest side
 KEPT = 64  # sets remembered; a measure is a few ints per frame
@@ -79,19 +80,13 @@ def character_sizes(snapshot: dict, character_id: str, registry: Registry) -> di
     KeyError when there is no such character. A link to a set that has gone, or to a project
     the workbench no longer knows, is left out rather than failing the whole answer.
     """
-    character = next((c for c in snapshot["characters"] if c["id"] == character_id), None)
-    if character is None:
-        raise Missing("character.missing", "no character {id}", id=character_id)
+    character = character_of(snapshot, character_id)
     links: dict[tuple[str, str], None] = {}
     for animation in snapshot["animations"]:
         source = animation.get("source")
-        if (
-            animation["character_id"] == character_id
-            and source
-            and source["kind"] == "frameset"
-            and source.get("project")
-        ):
-            links[(source["project"], source["ref"])] = None
+        ref = frameset_ref(source)
+        if animation["character_id"] == character_id and source and ref is not None:
+            links[(source["project"], ref)] = None
     sets = []
     for project_path, name in links:
         try:
@@ -125,17 +120,13 @@ def standing_for(snapshot: dict, project_path: str, set_name: str | None) -> dic
     for animation in snapshot["animations"]:
         source = animation.get("source")
         if (
-            source
-            and source["kind"] == "frameset"
-            and source["ref"] == set_name
-            and source.get("project")
-            and same_path(source["project"], project_path)
+            frameset_ref(source, project_path, [set_name]) is not None
             and animation["character_id"]
             and animation["character_id"] not in ids
         ):
             ids.append(animation["character_id"])
     for character_id in ids:
-        character = next((c for c in snapshot["characters"] if c["id"] == character_id), None)
+        character = find_character(snapshot, character_id)
         if character and character.get("effective_height"):
             return {
                 "character": {"id": character["id"], "name": character["name"]},
@@ -152,9 +143,7 @@ def portrait_height(snapshot: dict, character_id: str, entry_of) -> dict:
     Missing when there is no such character or its picture is gone; Invalid when it has no
     portrait from the library or nothing stands out of the picture's background.
     """
-    character = next((c for c in snapshot["characters"] if c["id"] == character_id), None)
-    if character is None:
-        raise Missing("character.missing", "no character {id}", id=character_id)
+    character = character_of(snapshot, character_id)
     portrait = character.get("portrait") or {}
     if portrait.get("kind") != "library":
         raise Invalid(
@@ -166,19 +155,14 @@ def portrait_height(snapshot: dict, character_id: str, entry_of) -> dict:
     if entry is None:
         raise no_entry(portrait["ref"])
     try:
-        with Image.open(Path(entry.get("file") or "")) as image:
-            found = measure(image, max_side=1024)
-            size = image.size
+        with Image.open(Path(entry.get("file") or "")) as opened:
+            opened.load()
+            image = opened.copy()
     except OSError:
         raise Gone("library.file_gone", "that picture's file is gone from the disk") from None
-    if not found.height:
-        raise Invalid(
-            "size.no_character",
-            "nothing stands out of {name}'s background to measure",
-            name=entry.get("label") or Path(entry["file"]).stem,
-        )
+    found = picture_size.standing(image, entry.get("label") or Path(entry["file"]).stem)
     return {
         "height": found.height,
         "width": found.width,
-        "picture": {"width": size[0], "height": size[1]},
+        "picture": {"width": image.width, "height": image.height},
     }

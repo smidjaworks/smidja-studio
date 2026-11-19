@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Collection, Iterator
 from pathlib import Path
+from typing import cast
 
 from sprite_workbench import versions as set_versions
 from sprite_workbench.versions import Versions
@@ -226,6 +227,24 @@ def set_users(registry: Registry) -> Callable[[KnownFolder, str], list[str]]:
     return users
 
 
+def frameset_ref(
+    link: object, project: str | None = None, names: Collection[str] | None = None
+) -> str | None:
+    """The set a catalog link names, when it is a link to a frame set of a project: of
+    ``project`` when given (``same_path``), and one of ``names`` when given. None for any
+    other link."""
+    if not isinstance(link, dict):
+        return None
+    held = cast("dict[str, object]", link)
+    found = held.get("project")
+    if held.get("kind") != "frameset" or not found:
+        return None
+    if project is not None and not same_path(str(found), project):
+        return None
+    ref = str(held.get("ref"))
+    return ref if names is None or ref in names else None
+
+
 def _set_links(snapshot: dict, project: str) -> Iterator[tuple[str, dict, str, dict]]:
     """Every link to a frame set of ``project`` in a catalog: its list, item, field and link."""
     for key, fields in _LINKED.items():
@@ -233,12 +252,7 @@ def _set_links(snapshot: dict, project: str) -> Iterator[tuple[str, dict, str, d
             for field in fields:
                 value = item.get(field)
                 for link in value if isinstance(value, list) else [value]:
-                    if (
-                        link
-                        and link.get("kind") == "frameset"
-                        and link.get("project")
-                        and same_path(link["project"], project)
-                    ):
+                    if frameset_ref(link, project) is not None:
                         yield key, item, field, link
 
 

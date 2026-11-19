@@ -13,7 +13,8 @@ from typing import TypedDict
 
 from ...catalog import family
 from ...catalog.db.character import VARIATION_NAME_MAX
-from ...sources import same_path
+from ...catalog.rows import character_of, find_character
+from .catalog_links import frameset_ref
 from .catalog_service import CatalogService
 
 # What a variation's slot takes from its original's: how it is played, not how far along it is.
@@ -37,13 +38,7 @@ class MadeVariation(TypedDict):
 
 
 def _is_set(link: object, project: str, sets: set[str]) -> bool:
-    return (
-        isinstance(link, dict)
-        and link.get("kind") == "frameset"
-        and link.get("ref") in sets
-        and bool(link.get("project"))
-        and same_path(str(link["project"]), project)
-    )
+    return frameset_ref(link, project, sets) is not None
 
 
 def _slots(snapshot: dict, character_id: str) -> list[dict]:
@@ -95,15 +90,8 @@ def character_shown(snapshot: dict, library_id: str) -> VariationOf | None:
 
 def character_sets(snapshot: dict, character_id: str, project: str) -> list[str]:
     """The frame sets of ``project`` the character's slots are made of, in the slots' order."""
-    refs = [
-        str(slot["source"]["ref"])
-        for slot in _slots(snapshot, character_id)
-        if isinstance(slot.get("source"), dict)
-        and slot["source"].get("kind") == "frameset"
-        and slot["source"].get("project")
-        and same_path(str(slot["source"]["project"]), project)
-    ]
-    return list(dict.fromkeys(refs))
+    refs = (frameset_ref(slot.get("source"), project) for slot in _slots(snapshot, character_id))
+    return list(dict.fromkeys(ref for ref in refs if ref is not None))
 
 
 def variation_name(look: str) -> str:
@@ -138,7 +126,7 @@ def make_variation(
     of that name gains the slots it lacked and its links move to the newest sets. ``portrait``
     is the variation's own picture (a recoloured portrait), over the original's."""
     snapshot = service.snapshot()
-    original = next(c for c in snapshot["characters"] if c["id"] == character_id)
+    original = character_of(snapshot, character_id)
     name = variation_name(look)
     names = (name, _old_name(original["name"], look))
     held = next(
@@ -183,7 +171,7 @@ def make_variation(
 def lacking(snapshot: dict, variation_id: str) -> list[dict]:
     """The original's slots a variation has no slot for: what it lacks, each as the original's
     slot (its animation type, direction and source)."""
-    variation = next((c for c in snapshot.get("characters", []) if c["id"] == variation_id), None)
+    variation = find_character(snapshot, variation_id)
     if variation is None or not variation.get("variant_of"):
         return []
     have = {(s["anim_type_id"], s.get("direction") or "") for s in _slots(snapshot, variation_id)}
