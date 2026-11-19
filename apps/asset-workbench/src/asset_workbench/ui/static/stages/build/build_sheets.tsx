@@ -7,12 +7,11 @@ import { MirrorSheet, mirroredLine } from "../../shared/mirror_sheet.js";
 import { RemoveSheet, removedLine } from "../../shared/removeset.js";
 import { RenameSetDialog, renamedLine } from "../../shared/renameset.js";
 import { AssignDialog, assignedLine } from "../../shared/assign_dialog.js";
-import { plural } from "../../lib/format.js";
 import { EmptyState } from "../../ui/empty.js";
 import { IconFilm } from "../../ui/icons.js";
 import type { BuildState } from "./build_setbar.js";
 import type { BuildBase } from "./build.js";
-import { t } from "../../lib/i18n.js";
+import { t, tn } from "../../lib/i18n.js";
 
 // Nothing to build from yet: three ways to get frames, none of them needing the make half.
 export function StartBuild({ build }: { build: BuildBase }): JSX.Element {
@@ -21,8 +20,8 @@ export function StartBuild({ build }: { build: BuildBase }): JSX.Element {
     <>
       <EmptyState className="start-build" icon={IconFilm} title={t("start with some frames")}
         action={<div class="start-doors">
-          <button class="btn filled" onClick={() => sheets.setImporting("folder")}>{t("from a folder of images")}</button>
-          <button class="btn filled" onClick={() => sheets.setImporting("video")}>{t("from a video")}</button>
+          <button class="btn filled" onClick={() => sheets.open("importing", "folder")}>{t("from a folder of images")}</button>
+          <button class="btn filled" onClick={() => sheets.open("importing", "video")}>{t("from a video")}</button>
           <button class="btn tonal" onClick={props.onNewSet}>{t("from your renders")}</button>
         </div>}>{t("Import a folder of images or a video, or build a set from the renders you kept.")}</EmptyState>
       <ImportFor build={build} />
@@ -33,14 +32,15 @@ export function StartBuild({ build }: { build: BuildBase }): JSX.Element {
 // The import sheet, when one is open; the set it makes is opened on pick.
 export function ImportFor({ build }: { build: BuildBase }): JSX.Element | null {
   const { sheets, state, showBanner, reread, props } = build;
-  if (!sheets.importing || !state) return null;
+  const { importing } = sheets.is;
+  if (!importing || !state) return null;
   const taken = new Set(state.sets.map((set) => set.name));
   return (
-    <ImportSheet source={sheets.importing as "folder" | "video"} sets={taken} /* the doors are folder and video */
-      onClose={() => sheets.setImporting(null)}
+    <ImportSheet source={importing as "folder" | "video"} sets={taken} /* the doors are folder and video */
+      onClose={() => sheets.close("importing")}
       onDone={(result) => {
-        sheets.setImporting(null);
-        showBanner.done(`imported ${result.name}: ${plural(result.frames.length, "frame")}` +
+        sheets.close("importing");
+        showBanner.done(tn(result.frames.length, "imported {name}: {n} frame", "imported {name}: {n} frames", { name: result.name }) +
           (result.notes.length ? ` · ${result.notes.join("; ")}` : ""));
         reread();
         if (props.name !== "pick" && props.onStart) props.onStart("pick");
@@ -53,18 +53,19 @@ export function SetSheets({ build, state }: { build: BuildBase; state: BuildStat
   const { sheets, showBanner, reread } = build;
   const active = state.active || ""; // the sheets open only on an open set
   const taken = new Set(state.sets.map((set) => set.name));
-  const renamingSet = state.sets.find((set) => set.name === sheets.renaming);
+  const { removing, assigning, mirroring } = sheets.is;
+  const renamingSet = state.sets.find((set) => set.name === sheets.is.renaming);
   return (
     <>
-      {renamingSet && <RenameSetDialog set={{ name: renamingSet.name, count: renamingSet.count }} onClose={() => sheets.setRenaming(null)}
-        onDone={(result) => { sheets.setRenaming(null); showBanner.done(renamedLine(result)); reread(); }} />}
-      {sheets.removing && <RemoveSheet sets={[{ name: sheets.removing }]} onClose={() => sheets.setRemoving(null)}
-        onDone={(results) => { sheets.setRemoving(null); showBanner.done(removedLine(results)); reread(); }} />}
-      {sheets.assigning && <AssignDialog entry={sheets.assigning} onClose={() => sheets.setAssigning(null)}
-        onDone={(slots) => { sheets.setAssigning(null); showBanner.done(assignedLine(slots)); }} />}
-      {sheets.isMirroring && <MirrorSheet set={active} taken={taken}
-        onClose={() => sheets.setMirroring(false)}
-        onDone={(result) => { sheets.setMirroring(false); showBanner.done(mirroredLine(result)); reread(); }} />}
+      {renamingSet && <RenameSetDialog set={{ name: renamingSet.name, count: renamingSet.count }} onClose={() => sheets.close("renaming")}
+        onDone={(result) => { sheets.close("renaming"); showBanner.done(renamedLine(result)); reread(); }} />}
+      {removing && <RemoveSheet sets={[{ name: removing }]} onClose={() => sheets.close("removing")}
+        onDone={(results) => { sheets.close("removing"); showBanner.done(removedLine(results)); reread(); }} />}
+      {assigning && <AssignDialog entry={assigning} onClose={() => sheets.close("assigning")}
+        onDone={(slots) => { sheets.close("assigning"); showBanner.done(assignedLine(slots)); }} />}
+      {mirroring && <MirrorSheet set={active} taken={taken}
+        onClose={() => sheets.close("mirroring")}
+        onDone={(result) => { sheets.close("mirroring"); showBanner.done(mirroredLine(result)); reread(); }} />}
     </>
   );
 }

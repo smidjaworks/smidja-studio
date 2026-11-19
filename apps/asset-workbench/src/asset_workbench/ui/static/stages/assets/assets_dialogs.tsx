@@ -24,16 +24,16 @@ type AssetsDialogsProps = { list: AssetsList; states: States; handoffs: Handoffs
 // Export, compare and remove: what is chosen, taken somewhere or let go.
 function ChosenDialogs({ list, states, handoffs, ways }: AssetsDialogsProps): JSX.Element {
   const { all, marked } = list;
-  const { exporting, comparing } = handoffs;
+  const { exporting, comparing } = handoffs.is;
   const { removing } = states;
   return (
     <>
-      {exporting && <ExportDialog count={exporting.length} onClose={() => handoffs.setExporting(null)}
+      {exporting && <ExportDialog count={exporting.length} onClose={() => handoffs.close("exporting")}
         onZip={() => handoffs.exportZip(exporting)} onFolder={(to) => handoffs.exportFolder(exporting, to)}
         onContact={(knobs) => handoffs.exportContact(exporting, knobs)}
         onBuild={ways.onBuilt ? () => handoffs.toBuild(exporting) : undefined} />}
       {comparing && <CompareView items={all.filter((item) => comparing.includes(item.id)).map((item) => ({ ...item, src: api.library.imageUrl(item.id) }))}
-        kept={new Set(all.filter((item) => item.state === "kept").map((item) => item.id))} onClose={() => handoffs.setComparing(null)}
+        kept={new Set(all.filter((item) => item.state === "kept").map((item) => item.id))} onClose={() => handoffs.close("comparing")}
         onKeep={(item, keep) => { states.setStateOf(all.filter((one) => one.id === item.id), keep ? "kept" : "to_review"); }}
         onStar={(item) => marked.apply([item.id], { starred: !item.starred })} />}
       {removing && <RemoveAssets removing={removing} states={states} />}
@@ -44,25 +44,25 @@ function ChosenDialogs({ list, states, handoffs, ways }: AssetsDialogsProps): JS
 // On to compose and the catalog: a frame set, a clip's frames, something made of the pictures, a slot.
 function HandoffDialogs({ list, handoffs, ways }: AssetsDialogsProps): JSX.Element {
   const { showBanner, isHere } = list;
-  const { building, extracting, picking, makingFor, assigning, matching } = handoffs;
+  const { building, extracting, picking, makingFor, assigning, matching } = handoffs.is;
   const onBuilt = ways.onBuilt || (() => {});
   const isHeldRender = (item: AssetsList["all"][number]) => isHere(item) && item.state !== "kept";
   return (
     <>
-      {building && <BuildSheet images={building} onClose={() => handoffs.setBuilding(null)}
-        onBuilt={(result, then) => { handoffs.setBuilding(null); onBuilt(result, then); }} />}
-      {extracting && <ImportSheet render={extracting} onClose={() => handoffs.setExtracting(null)}
-        onDone={(result, stage = "pick") => { handoffs.setExtracting(null); onBuilt(result, stage); }} />}
-      {picking && <PickFramesDialog render={picking} onClose={() => handoffs.setPicking(null)}
-        onDone={(result, then) => { handoffs.setPicking(null); onBuilt(result, then); }} />}
+      {building && <BuildSheet images={building} onClose={() => handoffs.close("building")}
+        onBuilt={(result, then) => { handoffs.close("building"); onBuilt(result, then); }} />}
+      {extracting && <ImportSheet render={extracting} onClose={() => handoffs.close("extracting")}
+        onDone={(result, stage = "pick") => { handoffs.close("extracting"); onBuilt(result, stage); }} />}
+      {picking && <PickFramesDialog render={picking} onClose={() => handoffs.close("picking")}
+        onDone={(result, then) => { handoffs.close("picking"); onBuilt(result, then); }} />}
       {makingFor && <MakeDialog pictures={[
           ...fromRenders(makingFor.filter(isHeldRender).map(asRender)),
           ...fromLibrary(makingFor.filter((i) => !isHeldRender(i))),
-        ]} onClose={() => handoffs.setMakingFor(null)}
-        onMade={(made) => { handoffs.setMakingFor(null); if (ways.onCatalog) ways.onCatalog(made); }} />}
-      {assigning && <AssignDialog entry={assigning} onClose={() => handoffs.setAssigning(null)}
-        onDone={(slots) => { handoffs.setAssigning(null); showBanner.done(assignedLine(slots)); }} />}
-      {matching && <MatchSizeDialog ids={matching} onClose={() => handoffs.setMatching(null)}
+        ]} onClose={() => handoffs.close("makingFor")}
+        onMade={(made) => { handoffs.close("makingFor"); if (ways.onCatalog) ways.onCatalog(made); }} />}
+      {assigning && <AssignDialog entry={assigning} onClose={() => handoffs.close("assigning")}
+        onDone={(slots) => { handoffs.close("assigning"); showBanner.done(assignedLine(slots)); }} />}
+      {matching && <MatchSizeDialog ids={matching} onClose={() => handoffs.close("matching")}
         onMatched={(answer) => { showBanner.done(matchedLine(answer)); list.changed(); list.pages.reload(); }} />}
     </>
   );

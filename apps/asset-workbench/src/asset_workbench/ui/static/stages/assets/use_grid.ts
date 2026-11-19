@@ -61,8 +61,9 @@ export function useAssetsGrid(list: AssetsList, viewer: Viewer, states: States, 
   const batches = { limit: ordered.length, held: pages.hasMore ? pages.total - all.length : 0, more: pages.more, sentinelRef };
   const selectedNow = useRef<Entry[]>([]);
   selectedNow.current = marked.bulk.items;
-  const isDialogOpen = !!(viewer.open !== null || handoffs.building || handoffs.extracting || handoffs.picking || handoffs.exporting || handoffs.comparing
-    || states.removing || handoffs.makingFor || handoffs.assigning);
+  const { building, extracting, picking, exporting, comparing, makingFor, assigning } = handoffs.is;
+  const isDialogOpen = !!(viewer.open !== null || building || extracting || picking || exporting || comparing
+    || states.removing || makingFor || assigning);
   const { cursor, setCursor, gridRef } = useGridCursor({
     count: ordered.length, active: !isDialogOpen, batches, onEscape: marked.bulk.onClear, scope: "assets",
     on: gridKeys(list, viewer, states, selectedNow),

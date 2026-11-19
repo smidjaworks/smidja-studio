@@ -479,4 +479,5 @@ export default {
   "kept in the catalog: {from} and {to}": "uloženo v katalogu: {from} a {to}",
   "save to the catalog as": "uložit do katalogu jako",
   "keep this relation as a tie between the two characters in the catalog": "uložit tento vztah jako pouto obou postav v katalogu",
+  "{n} prompts · tab {tab}": { one: "{n} prompt · záložka {tab}", few: "{n} prompty · záložka {tab}", other: "{n} promptů · záložka {tab}" },
 };

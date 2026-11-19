@@ -6,7 +6,8 @@
 
 import { groupByRun, runLabel } from "./gallery_scope.js";
 import { keyOf } from "./sources.js";
-import { bytesText, dayText, folderName, plural, sizeText } from "../lib/format.js";
+import { bytesText, dayText, folderName, sizeText } from "../lib/format.js";
+import { t, tn } from "../lib/i18n.js";
 
 export type PickerItem = {
   from: string;
@@ -63,7 +64,7 @@ export const ofSets = (projects: ReadonlyArray<FrameSetProject>): PickerItem[] =
 function runGroups(shown: PickerItem[]): PickerGroup[] {
   return groupByRun(shown).map((group: { id: string | null; pipelines: Set<string>; items: PickerItem[] }) => ({
     id: group.id || "none", title: group.id ? runLabel(group.id) : "other renders",
-    hint: `${[...group.pipelines].join(", ") || "unknown pipeline"} · ${plural(group.items.length, "image")}`, items: group.items,
+    hint: `${[...group.pipelines].join(", ") || t("unknown pipeline")} · ${tn(group.items.length, "{n} image", "{n} images")}`, items: group.items,
   }));
 }
 
@@ -89,7 +90,7 @@ export function groupsOf(tab: string, shown: PickerItem[], starredFirst: boolean
 // A render is told by its seed; a picture added to the gallery from disk has none and goes by its name.
 const captionOf = (item: PickerItem): string => (item.from === "render" && item.seed != null ? "seed " + item.seed
   : item.label || item.project || folderName(item.file) || item.id);
-const subOf = (item: PickerItem): string => (item.from === "frameset" ? `${plural(item.count || 0, "frame")}`
+const subOf = (item: PickerItem): string => (item.from === "frameset" ? tn(item.count || 0, "{n} frame", "{n} frames")
   : item.from === "library" && item.kind && item.kind !== "still" ? item.kind : "");
 export const nameOf = (item: PickerItem): string => item.label || item.prompt || folderName(item.file) || item.id;
 

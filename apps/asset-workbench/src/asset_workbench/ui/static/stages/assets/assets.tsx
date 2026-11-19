@@ -189,7 +189,7 @@ function AssetsBulk({ parts }: AssetsBulkProps): JSX.Element {
     allKept={marked.bulk.items.length > 0 && marked.bulk.items.every((i) => i.state === "kept")}
     onKeep={(chosen) => { states.setStateOf(chosen, chosen.every((i) => i.state === "kept") ? "to_review" : "kept"); }}
     onCompare={handoffs.toCompare}
-    onExport={handoffs.setExporting}
+    onExport={(chosen) => handoffs.open("exporting", chosen)}
     onCatalog={ways.onCatalog ? handoffs.toCatalog : undefined}
     onMatch={handoffs.toMatch}
     makeOf={handoffs.subjectsOf} makeContext={handoffs.madeContext}

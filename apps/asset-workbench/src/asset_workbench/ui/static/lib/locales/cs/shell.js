@@ -57,6 +57,7 @@ export default {
   "{n} prompts": { one: "{n} prompt", few: "{n} prompty", other: "{n} promptů" },
   "{n} images": { one: "{n} obrázek", few: "{n} obrázky", other: "{n} obrázků" },
   "{n} frames": { one: "{n} snímek", few: "{n} snímky", other: "{n} snímků" },
+  "{n} events": { one: "{n} událost", few: "{n} události", other: "{n} událostí" },
   "rendered; {n} wait for review": { one: "vyrenderováno; {n} čeká na posouzení", few: "vyrenderováno; {n} čekají na posouzení", other: "vyrenderováno; {n} čeká na posouzení" },
   "{n} failed, retry": "{n} selhalo, zkusit znovu",
   "{n} kept": "{n} ponecháno",

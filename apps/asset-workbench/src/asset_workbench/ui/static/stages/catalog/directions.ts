@@ -13,6 +13,8 @@
 import { modelPrompt } from "../../lib/model_prompts.js";
 import { useEffect, useState } from "../../vendor/hooks.module.js";
 import { useProgress } from "../../state/progress.js";
+import { useAction } from "../../ui/action.js";
+import type { Action } from "../../ui/action.js";
 import { forgetSession, openDialog, sessionId, useSessionState } from "../../state/dialog_sessions.js";
 import { useLaunch } from "../../state/dialog_watch.js";
 import { startEdit } from "../../shared/edit_render.js";
@@ -138,9 +140,11 @@ export function useDirections(props: DirectionsDialogProps) {
     choice: OPPOSITE[d] && plan.linked(OPPOSITE[d]) ? "mirror" : "edit",
     instruction: viewFor(d, camera), motion: `${owner.description || owner.name}, ${moveNote(type, d)}`, pick: null,
   }));
-  const [busy, setBusy] = useState(false);
+  // One step runs at a time (begin, opening the set's project), its failure said in the dialog.
+  const { busy, problem: said, setProblem: setSaid, run } = useAction({ inline: true });
+  const problem = said || null;
+  const setProblem = (problem: string | null) => setSaid(problem || "");
   const [drafting, setDrafting] = useState<string | null>(null);
-  const [problem, setProblem] = useState<string | null>(null);
   const place = usePlace(plan.base, setProblem);
   const knobs = useKnobs();
   const order = plan.missing.filter((d) => kept.session.rows[d]);
@@ -148,13 +152,13 @@ export function useDirections(props: DirectionsDialogProps) {
   const edits = order.filter((d) => kept.session.rows[d].choice === "edit");
   const viewKey = (d: string) => `${id}:${d}:view`;
   const clipKey = (d: string) => `${id}:${d}:clip`;
-  const state = { ...plan, ...kept, ...place, ...knobs, order, mirrors, edits, viewKey, clipKey, camera, busy, setBusy, drafting, setDrafting, problem, setProblem };
+  const state = { ...plan, ...kept, ...place, ...knobs, order, mirrors, edits, viewKey, clipKey, camera, busy, run, drafting, setDrafting, problem, setProblem };
   return { ...state, ...useRuns(props, state) };
 }
 
 type DirectionsState = ReturnType<typeof planOf> & ReturnType<typeof useSession> & ReturnType<typeof usePlace> & ReturnType<typeof useKnobs> & {
   order: string[]; mirrors: string[]; edits: string[]; viewKey: (d: string) => string; clipKey: (d: string) => string; camera: string;
-  setBusy: (busy: boolean) => void; setDrafting: (d: string | null) => void; setProblem: (problem: string | null) => void;
+  run: Action["run"]; setDrafting: (d: string | null) => void; setProblem: (problem: string | null) => void;
 };
 
 // The runs: the mirrors at once and the views on the render line, then a clip from each view picked.
@@ -175,24 +179,16 @@ function useRuns({ owner, type, act, reload, onClose }: DirectionsDialogProps, s
     label: `${label(d)} · view`,
   }, t("{name} · {side} view", { name: `${owner.name} ${type.name}`, side: directionText(d) }), SEEDS);
   // Step 1: the mirrors at once, and the views on the render line.
-  const begin = async () => {
-    state.setBusy(true);
-    state.setProblem(null);
-    try {
-      for (const d of state.mirrors) await mirror(d);
-      for (const d of edits) renderView(d);
-      if (state.mirrors.length) reload();
-      if (edits.length) {
-        state.update({ phase: "views" });
-        state.launch(tn(edits.length * SEEDS, "rendering {n} view of {name}. Carry on; it is followed in the title bar.",
-          "rendering {n} views of {name}. Carry on; they are followed in the title bar.", { name: `${owner.name} ${type.name}` }));
-      } else { state.forget(); onClose(); }
-    } catch (e) {
-      state.setProblem(errorText(e));
-    } finally {
-      state.setBusy(false);
-    }
-  };
+  const begin = () => state.run(async () => {
+    for (const d of state.mirrors) await mirror(d);
+    for (const d of edits) renderView(d);
+    if (state.mirrors.length) reload();
+    if (edits.length) {
+      state.update({ phase: "views" });
+      state.launch(tn(edits.length * SEEDS, "rendering {n} view of {name}. Carry on; it is followed in the title bar.",
+        "rendering {n} views of {name}. Carry on; they are followed in the title bar.", { name: `${owner.name} ${type.name}` }));
+    } else { state.forget(); onClose(); }
+  });
   // Step 2: a clip from each picked view.
   const clips = () => {
     for (const d of edits) {

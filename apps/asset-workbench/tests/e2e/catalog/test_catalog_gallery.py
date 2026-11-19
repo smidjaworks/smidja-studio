@@ -170,9 +170,10 @@ def test_references_and_items_start_folded_and_one_opened_stays_open(workbench, 
     expect(page.locator(".cat-ref")).to_have_count(3)
     eventually(
         lambda: (
-            get_json(workbench.base, "/preferences.json")["global"].get(
-                "catalog.character.fold.references"
-            )
+            get_json(workbench.base, "/preferences.json")["global"]
+            .get("catalog.character.folds.references", {})
+            .get("references", {})
+            .get("open")
             is True
         )
     )

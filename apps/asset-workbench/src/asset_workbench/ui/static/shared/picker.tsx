@@ -223,3 +223,20 @@ export function PickerDialog({ title, label, hint, onClose, footer, children, cl
     </Dialog>
   );
 }
+
+type PickOneDialogProps = Omit<PickerBodyProps, "onClick" | "multi"> & {
+  title: string;
+  onPick: (item: PickerItem) => void;
+  onClose: () => void;
+};
+
+// One picture chosen in a modal: a click picks it, and the caller closes the dialog when it is
+// done with it (at once, or once the picture is kept). The start image's picker (ImagePicker),
+// match size's reference.
+export function PickOneDialog({ title, onPick, onClose, ...body }: PickOneDialogProps): JSX.Element {
+  return (
+    <PickerDialog title={title} onClose={onClose}>
+      <PickerBody {...body} onClick={(item) => onPick(item)} />
+    </PickerDialog>
+  );
+}

@@ -468,4 +468,5 @@ export default {
   "makes a new linked frame set at frame {n}'s {goal} px; the original stays.": "udělá novou propojenou sadu snímků ve výšce snímku {n}, {goal} px; původní zůstane.",
   "frame {n}, measured {goal} px tall. Click a frame's number in the table to make it the reference: the frames the camera zoomed in on are scaled back to it.": "snímek {n}, naměřeno {goal} px. Klikni na číslo snímku v tabulce a bude vzorem: snímky, na které kamera přiblížila, se zmenší zpátky na něj.",
   "make frame {n} the reference": "udělat ze snímku {n} vzor",
+  "imported {name}: {n} frames": { one: "importováno {name}: {n} snímek", few: "importováno {name}: {n} snímky", other: "importováno {name}: {n} snímků" },
 };
