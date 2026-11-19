@@ -26,7 +26,7 @@ from collections.abc import Mapping
 from comfy_batch import Unreachable
 
 from ...jobs.comfy_turn import DESCRIBE, SPLIT
-from ...jobs.line import ENDED, MAX_WAITING, STATES, WAIT_S, Line
+from ...jobs.line import ENDED, MAX_WAITING, RENDER_LINE, STATES, WAIT_S, Line
 from ...services.comfy_service import Failure, comfy_failure
 
 __all__ = ["CALLED", "ENDED", "KINDS", "MAX_WAITING", "STATES", "WAIT_S", "RenderQueue"]
@@ -56,7 +56,7 @@ class RenderQueue(Line):
 
     KINDS = (*KINDS, *CALLED)
     CALLED = CALLED
-    STATE_FILE = "queue"
+    STATE_FILE = RENDER_LINE
     NOUN = "render"
     DEFAULT_LABEL = "rendering"
     ID_PREFIX = "rq-"

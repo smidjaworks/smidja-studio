@@ -49,11 +49,6 @@ def of(media_id: str | None) -> Media:
     return MEDIA.get(media_id or "", IMAGE)
 
 
-def of_library(kind: str | None) -> Media | None:
-    """The media a library entry of ``kind`` is; None for one built from frames (a sheet)."""
-    return next((m for m in MEDIA.values() if m.library_kind == kind), None)
-
-
 def library_kind(media_id: str | None) -> str:
     """What the library calls a kept render of ``media_id`` (a still when it cannot say)."""
     return of(media_id).library_kind or IMAGE.library_kind

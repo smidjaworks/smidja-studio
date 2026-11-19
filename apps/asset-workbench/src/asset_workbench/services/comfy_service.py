@@ -102,16 +102,19 @@ def _default_factory(settings: dict):
     return ComfyClient(settings["comfy_host"])
 
 
-def _class_types(path: Path) -> set[str]:
-    """The set of node class_types in a workflow, or empty if unreadable."""
+def _graph(path: Path) -> dict:
+    """A workflow file's graph; empty when it is unreadable or not an object."""
     try:
         data = json.loads(Path(path).read_text(encoding="utf-8"))
     except (OSError, ValueError):
-        return set()
-    if not isinstance(data, dict):
-        return set()
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _class_types(path: Path) -> set[str]:
+    """The set of node class_types in a workflow, or empty if unreadable."""
     types = set()
-    for node in data.values():
+    for node in _graph(path).values():
         if isinstance(node, dict) and isinstance(node.get("class_type"), str):
             types.add(node["class_type"])
     return types
@@ -144,26 +147,16 @@ def check_graph(graph: dict, object_info: dict) -> dict:
     return {"missing": sorted(missing), "values": values}
 
 
-def _graph(path: Path) -> dict:
-    try:
-        data = json.loads(Path(path).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return {}
-    return data if isinstance(data, dict) else {}
-
-
 def _source_labels(path: Path) -> list[str]:
     """The labels of a workflow's ``LoadImage`` nodes: what it needs a picture for."""
     from comfy_batch import find_source_images
 
+    graph = _graph(path)
+    if not graph:
+        return []
     try:
-        graph = json.loads(Path(path).read_text(encoding="utf-8"))
-        return (
-            [found["label"] for found in find_source_images(graph)]
-            if isinstance(graph, dict)
-            else []
-        )
-    except (OSError, ValueError, TypeError, AttributeError):
+        return [found["label"] for found in find_source_images(graph)]
+    except (TypeError, AttributeError):
         return []
 
 
@@ -172,10 +165,12 @@ def prompt_enhancer(path: Path) -> dict | None:
     ``find_prompt_enhancer``): an edit may skip it, which is far quicker."""
     from comfy_batch import auto_map, find_prompt_enhancer
 
+    graph = _graph(path)
+    if not graph:
+        return None
     try:
-        graph = json.loads(Path(path).read_text(encoding="utf-8"))
-        return find_prompt_enhancer(graph, auto_map(graph)) if isinstance(graph, dict) else None
-    except (OSError, ValueError, TypeError, AttributeError, KeyError):
+        return find_prompt_enhancer(graph, auto_map(graph))
+    except (ValueError, TypeError, AttributeError, KeyError):
         return None
 
 
@@ -224,15 +219,9 @@ def _number(value) -> float | None:
 
 
 def _nodes(path: Path) -> list[tuple[str, dict]]:
-    try:
-        graph = json.loads(Path(path).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return []
-    if not isinstance(graph, dict):
-        return []
     return [
         (n["class_type"], n.get("inputs") or {})
-        for _, n in sorted(graph.items())
+        for _, n in sorted(_graph(path).items())
         if isinstance(n, dict)
         and isinstance(n.get("class_type"), str)
         and isinstance(n.get("inputs") or {}, dict)
@@ -314,11 +303,8 @@ def _song_shape(path: Path) -> list[dict]:
         track_knobs,  # media_knobs imports comfy_batch; keep it off the import path
     )
 
-    try:
-        graph = json.loads(Path(path).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return []
-    if not isinstance(graph, dict):
+    graph = _graph(path)
+    if not graph:
         return []
     track = track_knobs({k: v for k, v in graph.items() if isinstance(v, dict)})
     shape = []

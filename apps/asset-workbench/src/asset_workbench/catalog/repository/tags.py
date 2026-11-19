@@ -45,7 +45,6 @@ from ..db import (
     Tag,
     TagAlias,
     TagPair,
-    TagRule,
 )
 from ..tag_words import pair
 
@@ -318,16 +317,6 @@ class TagRepository:
             .join(b, col(b.id) == col(TagPair.b_id))
         ).all()
         return [pair(x, y) for x, y in rows]
-
-    def rules_with(self, tag: str) -> int:
-        return len(
-            self.session.exec(
-                select(TagRule.id)
-                .select_from(TagRule)
-                .join(Tag, col(Tag.id) == col(TagRule.tag_id))
-                .where(col(Tag.name) == tag)
-            ).all()
-        )
 
     # ---- what an owner carries ---------------------------------------------------------
 

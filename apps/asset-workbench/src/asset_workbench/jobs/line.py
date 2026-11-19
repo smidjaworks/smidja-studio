@@ -66,6 +66,9 @@ MAX_ID = 80
 WAIT_S = 0.25
 # What a called job still in line at a restart ends with.
 RESTARTED = "cut off by a restart"
+# The state file the render line keeps its jobs in: the line itself, and whoever reads a project's
+# line without its studio (a set renamed while its project is closed).
+RENDER_LINE = "queue"
 
 
 def kept_entries(folder: Path, state_file: str) -> list[dict]:
