@@ -15,7 +15,7 @@ from ....services.saves import SaveFlow
 from ....services.settings_service import SettingsService
 from ....studio import Studio
 from ....web.deps import get_progress_board, get_save_flow, get_settings, get_studio, progress_id
-from ....web.wire import IdsBody, MarkBody
+from ....web.wire import IdsBody, MarkBody, Upload
 from ..assets import AssetsService, Uses
 from ..importing import MAX_FILES, AssetsImport, ImportAnswer
 
@@ -37,13 +37,8 @@ class StateBody(BaseModel):
     state: Literal["to_review", "kept", "dropped"]
 
 
-class ImportFile(BaseModel):
-    name: str = Field(min_length=1, max_length=200)
-    data: str  # base64, as a FileReader hands it over
-
-
 class ImportCheckBody(BaseModel):
-    files: list[ImportFile] = Field(min_length=1, max_length=MAX_FILES)
+    files: list[Upload] = Field(min_length=1, max_length=MAX_FILES)
 
 
 class ImportBody(ImportCheckBody):

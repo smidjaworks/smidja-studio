@@ -260,7 +260,7 @@ BoardPictureBody:
     upload:
       type: object
       properties:
-        name: {type: string, maxLength: 200}
+        name: {type: string, minLength: 1, maxLength: 200}
         data: {type: string, maxLength: 16777216, description: 'The file''s bytes in base64; at most 12 MB of them.'}
       required: [name, data]
 

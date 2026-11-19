@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from fastapi.responses import Response
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from sprite_workbench.web.errors import answer
 
@@ -58,8 +58,12 @@ MAX_UPLOAD_BYTES = 12 * 1024 * 1024
 
 
 class Upload(BaseModel):
-    name: str
-    data: str  # base64, as a FileReader hands it over
+    """A file handed in as JSON: its name (its suffix says what it is) and its bytes, base64 as a
+    FileReader hands them over. How many bytes is each kind's limit (``uploads``), refused with
+    the place's own code; a body whose limit is the board's subclasses this."""
+
+    name: str = Field(min_length=1, max_length=200)
+    data: str
 
 
 class IdBody(BaseModel):

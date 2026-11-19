@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from pydantic import BaseModel, Field
 
+from ..web.wire import Upload
+
 
 class Link(BaseModel):
     kind: str
@@ -450,11 +452,6 @@ class NewLevelBody(BaseModel):
     tile: int | None = None
 
 
-class LevelUpload(BaseModel):
-    name: str
-    data: str  # base64, as a FileReader hands it over
-
-
 class LevelSplitBody(BaseModel):
     """One picture through a workflow that answers its layers: a library entry or a dropped file."""
 
@@ -462,7 +459,7 @@ class LevelSplitBody(BaseModel):
     workflow: str
     render_id: str | None = None
     library_id: str | None = None
-    upload: LevelUpload | None = None
+    upload: Upload | None = None
 
 
 class LevelPictureBody(BaseModel):
@@ -471,7 +468,7 @@ class LevelPictureBody(BaseModel):
     area_id: str
     render_id: str | None = None
     library_id: str | None = None
-    upload: LevelUpload | None = None
+    upload: Upload | None = None
 
 
 class LevelMendBody(BaseModel):

@@ -21,7 +21,7 @@ from ....services.thumbs_cache import ThumbCache
 from ....studio import Studio
 from ....web.deps import get_gallery, get_save_flow, get_studio, get_thumb_cache
 from ....web.imaging import image_response, peaks_response, thumb_response
-from ....web.wire import FolderExportBody, IdBody, IdsBody, MarkBody, zip_response
+from ....web.wire import FolderExportBody, IdBody, IdsBody, MarkBody, Upload, zip_response
 from ..importing import library_refusal
 
 router = APIRouter()
@@ -85,13 +85,8 @@ def keep_renders(
     return {"ids": flow.into_library(studio, picks)}
 
 
-class SoundUpload(BaseModel):
-    name: str = Field(min_length=1, max_length=200)
-    data: str  # base64, as a FileReader hands it over
-
-
 class SoundUploadBody(BaseModel):
-    files: list[SoundUpload] = Field(min_length=1, max_length=20)
+    files: list[Upload] = Field(min_length=1, max_length=20)
 
 
 @router.post("/library/sounds")
@@ -117,7 +112,7 @@ def _not_taken(refused: Refused) -> Refusal:
     )
 
 
-def _sounds(files: list[SoundUpload]) -> list[tuple[str, bytes]]:
+def _sounds(files: list[Upload]) -> list[tuple[str, bytes]]:
     """Each file as the name to store it under (its own, with the suffix of the sound it is)
     and its bytes."""
     read = [uploads.read(uploads.SOUND_FILES, f.name, f.data, _not_taken) for f in files]

@@ -59,7 +59,7 @@ from ....web.deps import (
     progress_id,
 )
 from ....web.leaving import until_left
-from ....web.wire import MAX_UPLOAD_BYTES, base64_length, zip_response
+from ....web.wire import MAX_UPLOAD_BYTES, Upload, base64_length, zip_response
 from .. import board_pictures
 from .. import recipe_steps as _recipe_steps  # noqa: F401 -- registers the board reading step
 from ..board_chat import MAX_READS, MAX_TEXT, BoardChat, Speaker, Talk, chat_of
@@ -86,9 +86,8 @@ class BoardChangeBody(BaseModel):
     ops: list = Field(default_factory=list)
 
 
-class BoardUpload(BaseModel):
-    name: str = Field(max_length=200)
-    # base64, as a FileReader hands it over; no longer than the largest file's
+class BoardUpload(Upload):
+    # No longer than the largest picture's.
     data: str = Field(max_length=base64_length(MAX_UPLOAD_BYTES))
 
 
