@@ -1,4 +1,4 @@
-from conftest import get_json, post_json, render
+from conftest import get_json, post_json, render, rendering
 
 from asset_workbench.features.make.generate_stage import GenerateStage
 
@@ -78,8 +78,7 @@ def test_a_render_refused_as_busy_leaves_the_running_renders_recipe_alone(tmp_pa
 
     stage = GenerateStage(tmp_path)
     stage.save_recipe({"workflow": "running.json", "size": "512x512"})
-    stage._rendering.acquire()  # a render holds the project
-    try:
+    with rendering(stage, tmp_path):  # a render holds the project
         with pytest.raises(Busy):
             stage.queue(
                 None,
@@ -102,7 +101,5 @@ def test_a_render_refused_as_busy_leaves_the_running_renders_recipe_alone(tmp_pa
                 node_map_overrides=None,
                 recipe={"workflow": "refused.json"},
             )
-    finally:
-        stage._rendering.release()
 
     assert stage.recipe == {"workflow": "running.json", "size": "512x512"}

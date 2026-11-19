@@ -1,6 +1,7 @@
 import threading
 
 import pytest
+from conftest import rendering
 
 from asset_workbench.events import EventLog
 from asset_workbench.features.make.generate_stage import Busy, GenerateStage
@@ -66,8 +67,7 @@ def test_a_second_render_is_refused_while_one_runs(tmp_path):
     stage = GenerateStage(tmp_path)
     assert stage.running is False
 
-    stage._rendering.acquire()  # a render in flight
-    try:
+    with rendering(stage, tmp_path):
         assert stage.running is True
         with pytest.raises(Busy, match="already running"):
             stage.queue(
@@ -81,8 +81,6 @@ def test_a_second_render_is_refused_while_one_runs(tmp_path):
                 images_per_prompt=1,
                 node_map_overrides=None,
             )
-    finally:
-        stage._rendering.release()
     assert stage.running is False
 
 

@@ -25,7 +25,7 @@ import threading
 import time
 import urllib.error
 import urllib.request
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, contextmanager
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -694,6 +694,43 @@ def httpx_lib():
     except ImportError:
         import httpx
     return httpx
+
+
+@contextmanager
+def rendering(stage, folder: Path):
+    """A real render in flight on generate ``stage`` for as long as the block runs: one prompt,
+    held at its image by ComfyUI (a fake) until the block ends, then let finish."""
+    reached, release = threading.Event(), threading.Event()
+
+    def hold(_n):
+        reached.set()
+        release.wait(20)
+
+    workflow = folder / "held-workflow.json"
+    workflow.write_text(json.dumps(WORKFLOW), encoding="utf-8")
+    run = threading.Thread(
+        target=stage.queue,
+        args=(FakeComfyClient(on_wait=hold),),
+        kwargs={
+            "workflow_path": workflow,
+            "prompts": ["a held fox"],
+            "size": None,
+            "seed": 0,
+            "seed_strategy": "fixed",
+            "seed_scope": "batch",
+            "images_per_prompt": 1,
+            "node_map_overrides": None,
+        },
+        daemon=True,
+    )
+    run.start()
+    assert reached.wait(10), "the render never reached ComfyUI"
+    try:
+        yield
+    finally:
+        release.set()
+        run.join(20)
+    assert not stage.running
 
 
 def capture_comfy(workbench, client=FakeComfyClient, **options):

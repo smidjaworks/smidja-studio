@@ -2,6 +2,7 @@ import json
 from pathlib import Path
 
 import pytest
+from conftest import rendering
 
 from asset_workbench import projects
 from asset_workbench.features.make.generate_stage import Busy
@@ -125,15 +126,11 @@ def test_a_project_that_is_rendering_cannot_be_removed(tmp_path):
     entry = registry.add(folder)
     studio = registry.open(entry["id"])
 
-    # What a render in flight holds for as long as it runs.
-    studio.generate._rendering.acquire()
-    try:
+    with rendering(studio.generate, tmp_path):
         with pytest.raises(Busy, match="a render is running"):
             registry.remove(entry["id"])
         assert [e["id"] for e in registry.entries()] == [entry["id"]]
         assert registry.active() is studio
-    finally:
-        studio.generate._rendering.release()
 
     registry.remove(entry["id"])
     assert registry.entries() == []
