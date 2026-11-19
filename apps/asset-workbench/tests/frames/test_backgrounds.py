@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 
+from conftest import get_json, render
 from PIL import Image, ImageDraw
 
 from asset_workbench.features.make import backgrounds
@@ -56,3 +57,12 @@ def test_each_render_is_looked_at_once_per_version_and_clips_are_left_out(tmp_pa
     os.utime(a, ns=(stat.st_atime_ns, stat.st_mtime_ns + 10_000_000))
     check.check(images)
     assert len(calls) == 3  # the file changed, so it is looked at again
+
+
+def test_the_route_answers_each_render_s_border_by_its_id(workbench):
+    ids = [image["id"] for image in render(workbench)]
+
+    found = get_json(workbench.base, "/generate/backgrounds.json")["backgrounds"]
+
+    assert set(found) == set(ids)
+    assert all(set(border) == {"off", "colour", "busy"} for border in found.values())

@@ -314,6 +314,25 @@ def test_the_next_start_says_it_was_updated_or_that_it_was_not(tmp_path):
     assert failed["install_error"] == "the setup for 1.1.0 did not finish; this is still 1.0.0"
 
 
+def test_the_updated_note_once_read_is_not_shown_again(tmp_path, workbench):
+    from asset_workbench.services.settings_service import SettingsService
+
+    settings = SettingsService(tmp_path / "settings.json")
+    (tmp_path / "updates.json").write_text(
+        json.dumps({"installing": {"from": "1.0.0", "to": "1.1.0"}}), encoding="utf-8"
+    )
+    told = updates.Updates(tmp_path, settings, version="1.1.0")
+    assert told.status()["updated"] == {"from": "1.0.0", "to": "1.1.0"}
+
+    read = told.forget_updated()
+
+    assert read["updated"] is None and read["install_error"] is None
+    assert updates.Updates(tmp_path, settings, version="1.1.0").status()["updated"] is None
+    # Over HTTP, as the page says it was read.
+    status, answer = post_json(workbench.base, "/updates/seen-updated", {})
+    assert status == 200 and answer["updated"] is None
+
+
 def test_installing_waits_for_what_is_running(workbench, feed, installed, monkeypatch):
     from asset_workbench.services.registry import Registry
 
