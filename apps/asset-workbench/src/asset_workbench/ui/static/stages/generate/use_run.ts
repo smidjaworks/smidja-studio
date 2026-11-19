@@ -7,6 +7,7 @@ import { isInLine } from "../../state/progress_model.js";
 import { useBanner } from "../../ui/banner.js";
 import { useRowRender } from "../../shared/row_render.js";
 import { useMarked } from "../../shared/marks.js";
+import { heldRenders } from "../../shared/renders.js";
 import * as api from "../../lib/api.js";
 import type { Prompt } from "../generate_sources.js";
 import type { Render } from "./generate_model.js";
@@ -57,7 +58,7 @@ function useHeld() {
   const [runJobs, setRunJobs] = useState<string[]>([]);
   // A render this page did not start (it was reloaded mid-render): seen from the server.
   const [isRemote, setRemote] = useState(false);
-  const load = () => api.generate.images().then((answer) => {
+  const load = () => heldRenders().then((answer) => {
     setImages(answer.images);
     setRemote(!!answer.rendering);
     if (answer.last_run) {

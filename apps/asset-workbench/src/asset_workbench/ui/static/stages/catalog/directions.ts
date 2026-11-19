@@ -16,6 +16,7 @@ import { useProgress } from "../../state/progress.js";
 import { forgetSession, openDialog, sessionId, useSessionState } from "../../state/dialog_sessions.js";
 import { useLaunch } from "../../state/dialog_watch.js";
 import { startEdit } from "../../shared/edit_render.js";
+import { useWorkflowList, useWorkflowPref } from "../../shared/edit_workflows.js";
 import { directionLabel, directionText } from "../../shared/catalog_status.js";
 import { stillText, viewOf, viewText } from "../../shared/views.js";
 import { cameraOf } from "../../shared/game_view.js";
@@ -105,22 +106,13 @@ function useSession(id: string, missing: string[], start: (d: string) => Directi
 // the set's, with the ones the dialog remembers.
 function usePlace(base: CatalogLink | null, setProblem: (problem: string) => void) {
   const [open, setOpen] = useState<string | null | undefined>(undefined);
-  const [workflows, setWorkflows] = useState<Workflow[]>([]);
-  const [editWf, setEditWf] = usePref("frame_edit.workflow", "");
-  const [clipWf, setClipWf] = usePref("directions.clip_workflow", "");
   const look = () => api.state().then((state) => setOpen(state.folder)).catch(() => setOpen(null));
   useEffect(() => { look(); }, []);
   const isHere = !!base && open === base.project;
-  useEffect(() => {
-    if (!isHere) return;
-    api.generate.workflows().then((answer) => {
-      setWorkflows(answer.workflows);
-      const edits = answer.workflows.filter(usable("image"));
-      const clips = answer.workflows.filter(usable("video"));
-      if (edits.length && !edits.some((w) => w.ref === editWf)) setEditWf(edits[0].ref);
-      if (clips.length && !clips.some((w) => w.ref === clipWf)) setClipWf(clips[0].ref);
-    }).catch((e) => setProblem(errorText(e)));
-  }, [isHere]);
+  const [listed] = useWorkflowList([], { when: isHere, onError: (error) => setProblem(errorText(error)) });
+  const [editWf, setEditWf] = useWorkflowPref("frame_edit.workflow", listed, usable("image"));
+  const [clipWf, setClipWf] = useWorkflowPref("directions.clip_workflow", listed, usable("video"));
+  const workflows = listed || [];
   const editOptions = pipelineOptions(workflows.filter(usable("image")));
   const clipOptions = pipelineOptions(workflows.filter(usable("video")));
   return { open, look, isHere, editWf, setEditWf, clipWf, setClipWf, editOptions, clipOptions };

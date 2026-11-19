@@ -52,9 +52,3 @@ export function sizeNote(images: ReadonlyArray<HandoffImage>): string {
   const parts = [...sizes.entries()].sort((a, b) => b[1] - a[1]).map(([size, count]) => t("{n} are {size}", { n: count, size: size.replace("x", "×") }));
   return t("{sizes}. They are copied as they are; pack and animate will place them as they can.", { sizes: parts.join(" " + t("and") + " ") });
 }
-
-// A name that is free: "frames", or "frames-2", ... when those are taken.
-export function freeName(taken: ReadonlySet<string>): string {
-  if (!taken.has("frames")) return "frames";
-  for (let n = 2; ; n += 1) if (!taken.has(`frames-${n}`)) return `frames-${n}`;
-}

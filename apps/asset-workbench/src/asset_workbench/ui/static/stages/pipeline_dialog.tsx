@@ -12,11 +12,11 @@ import type { JSX } from "preact";
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import * as api from "../lib/api.js";
-import { useBanner } from "../ui/banner.js";
 import { TextField } from "../ui/fields.js";
 import { KINDS, PipelineIcon, kindOf, makesLine } from "../shared/pipeline_kind.js";
 import type { PipelineKind } from "../shared/pipeline_kind.js";
 import { LacksBadge, WHOSE, runsHere } from "../shared/pipelines_table.js";
+import { useWorkflowList } from "../shared/edit_workflows.js";
 import type { Compat, Workflow } from "../shared/pipelines_model.js";
 import { t, tn, tw } from "../lib/i18n.js";
 
@@ -24,6 +24,7 @@ import { t, tn, tw } from "../lib/i18n.js";
 const OFFERED: PipelineKind[] = ["image", "video", "audio"];
 
 type Group = { key: string; kind?: PipelineKind; rows: Workflow[] };
+const NO_WORKFLOWS: Workflow[] = [];
 
 // What a row's second line says about the ComfyUI check: nothing until it answers.
 function nodesLine(compat: Compat | null, workflow: Workflow): string {
@@ -76,19 +77,16 @@ function Row({ workflow, kind, compat, picked, onPick, onUse }: RowProps): JSX.E
 
 // The presets, the ComfyUI check of them, and the row picked (the one in use to begin with).
 function usePipelineChoice(current: string | null | undefined) {
-  const showBanner = useBanner();
-  const [workflows, setWorkflows] = useState<Workflow[]>([]);
+  const [listed] = useWorkflowList();
+  const workflows = listed || NO_WORKFLOWS;
   // Which presets use a node ComfyUI lacks; null until asked, and `live` false offline.
   const [compat, setCompat] = useState<Compat | null>(null);
   const [picked, setPicked] = useState<string | null>(current || null);
 
   useEffect(() => {
-    api.generate.workflows().then((answer) => {
-      setWorkflows(answer.workflows);
-      // A bare name saved before scopes existed still points at something.
-      setPicked((was) => answer.workflows.find((w) => w.ref === was || w.name === was)?.ref ?? was);
-    }).catch((error) => showBanner.error(error));
-  }, []);
+    // A bare name saved before scopes existed still points at something.
+    if (listed) setPicked((was) => listed.find((w) => w.ref === was || w.name === was)?.ref ?? was);
+  }, [listed]);
 
   useEffect(() => { api.generate.compat().then(setCompat).catch(() => setCompat({ live: false, missing: {} })); }, [workflows.length]);
   return { workflows, compat, picked, setPicked };

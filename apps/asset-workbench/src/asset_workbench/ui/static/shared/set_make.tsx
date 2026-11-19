@@ -12,6 +12,7 @@ import { openDialog } from "../state/dialog_sessions.js";
 import { runMake } from "./make_list.js";
 import type { MakeSubject } from "./make_list.js";
 import type { ItemAction } from "./item_menu.js";
+import { freeName } from "./replace_set.js";
 
 // A frame set's edit with a pipeline among the dialog sessions (stages/build/frame_edit.tsx draws it).
 export const FRAME_EDIT = "frame-edit";
@@ -48,11 +49,7 @@ const assignRow = () =>
 export const assignRows = () => (isPlace("catalog") ? [assignRow()] : []);
 
 // The first free "<set>-copy" among the names taken.
-export function copyName(set: string, taken: ReadonlyArray<string>): string {
-  let copy = `${set}-copy`;
-  for (let count = 2; taken.includes(copy); count++) copy = `${set}-copy-${count}`;
-  return copy;
-}
+export const copyName = (set: string, taken: ReadonlyArray<string>): string => freeName(`${set}-copy`, new Set(taken));
 
 // The newest sheet saved from `set` that assets still hold, which "assign to catalog…" offers.
 function savedSheetOf(set: string, kind: string): Promise<Schema<"LibraryEntry"> | undefined> {

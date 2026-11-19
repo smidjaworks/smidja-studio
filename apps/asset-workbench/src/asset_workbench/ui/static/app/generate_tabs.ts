@@ -7,25 +7,23 @@ import * as api from "../lib/api.js";
 import { loadPrefs } from "../lib/prefs.js";
 import { t } from "../lib/i18n.js";
 import { tabNames } from "../stages/generate_tabs.js";
+import { useWorkflowList } from "../shared/edit_workflows.js";
 import type { ShellCore } from "./core.js";
 
 export type GenerateTabsAnswer = Answer<"getGenerateTabs">;
 export type Workflow = Answer<"listWorkflows">["workflows"][number];
+const NO_WORKFLOWS: Workflow[] = [];
 
 // The tabs and the pipelines they can use, read again for each project and after each save.
 function useTabReads(core: ShellCore) {
   const { studio, version } = core.projects;
   const [tabs, setTabs] = useState<GenerateTabsAnswer | null>(null);
-  const [workflows, setWorkflows] = useState<Workflow[]>([]);
   useEffect(() => {
     if (!studio) { setTabs(null); return; }
     api.generate.tabs().then(setTabs).catch(() => setTabs(null));
   }, [studio && studio.folder, version]);
-  useEffect(() => {
-    if (!studio) return;
-    api.generate.workflows().then((answer) => setWorkflows(answer.workflows)).catch(() => setWorkflows([]));
-  }, [studio && studio.folder, version]);
-  return { tabs, setTabs, workflows };
+  const [workflows] = useWorkflowList([studio && studio.folder, version], { when: !!studio, empty: [] });
+  return { tabs, setTabs, workflows: workflows || NO_WORKFLOWS };
 }
 
 // Each generate tab's name by id, open or closed, for the assets' run groups and filters.

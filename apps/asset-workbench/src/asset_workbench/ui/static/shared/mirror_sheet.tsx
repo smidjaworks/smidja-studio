@@ -3,15 +3,13 @@
 // with picks, cutouts and sheets of its own (POST /build/frames/mirror).
 
 import type { JSX } from "preact";
-import { useState } from "../vendor/hooks.module.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { DialogError } from "../ui/dialog_error.js";
 import { Segmented } from "../ui/toggles.js";
-import { Captioned, TextField } from "../ui/fields.js";
 import * as api from "../lib/api.js";
 import { usePref } from "../lib/prefs.js";
 import { useAction } from "../ui/action.js";
-import { IfTaken, modeFor } from "./replace_set.js";
+import { IfTaken, SetNameField, takenLine, useSetName } from "./replace_set.js";
 import type { SetMode } from "./replace_set.js";
 import { t, tw, w } from "../lib/i18n.js";
 
@@ -32,47 +30,31 @@ type MirrorSheetProps = {
   onDone: (result: Answer<"mirrorFrameSet">) => void;
 };
 
-// The copy's flip and name: a name typed by hand stays; the suggested one follows the flip.
-function useMirrorName(set: string) {
-  const [flip, setFlip] = usePref<Flip>("mirror.flip", "horizontal", { valid: (f) => FLIPS.some(([id]) => id === f) });
-  const [name, setName] = useState(() => set + suffixOf(flip));
-  const [isEdited, setEdited] = useState(false);
-  const choose = (id: Flip) => {
-    setFlip(id);
-    if (!isEdited) setName(`${set}${suffixOf(id)}`);
-  };
-  const type = (typed: string) => { setName(typed); setEdited(true); };
-  return { flip, name, choose, type };
-}
-
 // `set` is the set mirrored (the open one, or any of the game's), `taken` the names already used, `onDone(result)` the opened copy.
 export function MirrorSheet({ set, taken, onClose, onDone }: MirrorSheetProps): JSX.Element {
-  const { flip, name, choose, type } = useMirrorName(set);
-  const [mode, setMode] = useState<SetMode>("new");
+  const [flip, setFlip] = usePref<Flip>("mirror.flip", "horizontal", { valid: (f) => FLIPS.some(([id]) => id === f) });
+  // A name typed by hand stays; the suggested one follows the flip.
+  const setName = useSetName({ given: taken, suggest: set + suffixOf(flip) });
   const { busy, problem, run } = useAction({ inline: true });
-  const clean = name.trim();
-  const isClash = taken.has(clean);
+  const { clean, sent } = setName;
   // The chips are the answer to a taken name (replace_set.tsx): nothing is asked again.
-  const make = () => run(() => api.build.mirror({ name: clean, flip, mode: modeFor(isClash, mode), source: set }), { onDone });
+  const make = () => run(() => api.build.mirror({ name: clean, flip, mode: sent, source: set }), { onDone });
 
   return (
     <Dialog label={t("mirrored copy")} locked={busy} onClose={onClose}>
       <DialogHeader title={t("a mirrored copy of {set}", { set })} onClose={onClose} />
       <div class="dialog-body mirror-body">
-        <Segmented label={t("flip")} value={flip} onChange={(id: Flip) => choose(id)}
+        <Segmented label={t("flip")} value={flip} onChange={(id: Flip) => setFlip(id)}
           options={FLIPS.map(([id, label]) => [id, tw(label)])} />
-        <Captioned label={t("new frame set")}>
-          <TextField bare label={t("new frame set")} title={t("the mirrored copy's name")} value={name}
-            onInput={(e) => type(e.currentTarget.value)} /></Captioned>
-        <IfTaken name={clean} isTaken={isClash} mode={mode} onMode={setMode} />
+        <SetNameField set={setName} label={t("new frame set")} title={t("the mirrored copy's name")} />
+        <IfTaken name={clean} isTaken={setName.isTaken} mode={setName.mode} onMode={setName.setMode} />
         <p class="hint">{t("Every frame is flipped and keeps its render, seed, prompt and marks. The copy opens with picks, cutouts and sheets of its own; {set} is left as it is.", { set })}</p>
         <DialogError error={problem} />
       </div>
       <div class="dialog-footer">
         <button type="button" class="btn text" onClick={onClose}>{t("cancel")}</button>
-        <button type="button" class="btn filled" disabled={busy || !clean || (isClash && mode === "new")}
-          title={isClash && mode === "new" ? t("that name is taken: pick add or replace, or another name") : ""}
-          onClick={make}>{busy ? t("mirroring…") : makeLabel(clean, modeFor(isClash, mode))}</button>
+        <button type="button" class="btn filled" disabled={busy || !clean || setName.needsChoice}
+          title={takenLine(setName)} onClick={make}>{busy ? t("mirroring…") : makeLabel(clean, sent)}</button>
       </div>
     </Dialog>
   );

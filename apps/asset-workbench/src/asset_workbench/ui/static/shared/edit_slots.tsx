@@ -14,6 +14,7 @@ import { ImagePicker } from "./imagepicker.js";
 import { SourcePicture, useKeptSources } from "./kept_sources.js";
 import type { SourceImage } from "./kept_sources.js";
 import { isPicture } from "./pipeline_kind.js";
+import { useRenders } from "./renders.js";
 
 type Slot = Schema<"SourceField">;
 type Render = Schema<"Render">;
@@ -43,14 +44,12 @@ export function lookSlotsBody(slots: ReadonlyArray<Slot>, chosen: Record<string,
   return body;
 }
 
-// The renders to choose from, asked for when the picker first opens.
-function useRenders(isWanted: boolean): Render[] | null {
-  const [renders, setRenders] = useState<Render[] | null>(null);
-  useEffect(() => {
-    if (!isWanted || renders) return;
-    api.generate.images().then((answer) => setRenders(answer.images.filter(isPicture))).catch(() => setRenders([]));
-  }, [isWanted]);
-  return renders;
+// The pictures among the renders, asked for when the picker opens; none when they could not be
+// read (the banner says why).
+function usePictureRenders(isWanted: boolean): Render[] | null {
+  const renders = useRenders(isWanted);
+  if (renders.error) return [];
+  return renders.answer && renders.answer.filter(isPicture);
 }
 
 // The choice of every reference, by node; a new pipeline starts with nothing chosen.
@@ -60,7 +59,7 @@ export function usePictureSlots(slots: ReadonlyArray<Slot>, workflow: string | n
   useEffect(() => setChosen({}), [workflow]);
   const choose = (node: string, choice: SlotChoice) => setChosen((now) => ({ ...now, [node]: choice }));
   return {
-    slots, chosen, picking, setPicking, renders: useRenders(picking != null),
+    slots, chosen, picking, setPicking, renders: usePictureRenders(picking != null),
     choiceOf: (node: string): SlotChoice => chosen[node] || NOTHING,
     // "another picture…" opens the picker until one is chosen; chosen, it shows in the row.
     setGets: (node: string, gets: Gets) => (gets === "other" ? setPicking(node) : choose(node, { gets, picture: null })),

@@ -10,6 +10,7 @@ import { useState } from "../vendor/hooks.module.js";
 import { useAnswer } from "../lib/hooks.js";
 import { ImageTile } from "./imagetile.js";
 import { RenderLightbox } from "./lightbox.js";
+import { useRenders } from "./renders.js";
 import { CompareView } from "./compare_view.js";
 import type { EditItem, EditRun } from "./edit_render.js";
 import * as api from "../lib/api.js";
@@ -73,14 +74,6 @@ const itemsOf = (run: EditTilesProps["run"]): EditItem[] =>
 
 const isDone = (item: EditItem): boolean => item.status === "done" && !!item.image_id;
 
-type HeldRender = Answer<"listRenders">["images"][number];
-// The project's renders, asked once for every column that wants them at the same moment.
-let asking: Promise<HeldRender[]> | null = null;
-const heldRenders = (): Promise<HeldRender[]> => {
-  asking = asking || api.generate.images().then((answer) => answer.images).finally(() => { asking = null; });
-  return asking;
-};
-
 // A run's items with what the held renders say of them. A run settled from the line (its dialog
 // was closed while it rendered, as make moves' always is, or the page was reloaded) knows its
 // renders by id only: their seeds, and what they are (a clip is told from a picture by it, never
@@ -88,7 +81,7 @@ const heldRenders = (): Promise<HeldRender[]> => {
 function useRunItems(run: EditTilesProps["run"]): EditItem[] {
   const items = itemsOf(run);
   const unsaid = items.filter((item) => isDone(item) && (item.seed == null || !item.media)).map((item) => item.image_id).join(" ");
-  const [held] = useAnswer(() => (unsaid ? heldRenders() : null), [unsaid]);
+  const [held] = useRenders(!!unsaid, [unsaid]);
   if (!held) return items;
   const byId = indexById(held);
   return items.map((item) => {

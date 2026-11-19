@@ -21,7 +21,6 @@ import { useBanner } from "../../ui/banner.js";
 import { Check, Segmented } from "../../ui/toggles.js";
 import { Captioned, TextField } from "../../ui/fields.js";
 import { OptionCards } from "../../ui/options.js";
-import type { OptionCard } from "../../ui/options.js";
 import { ConflictChoice } from "../../shared/exportdialog.js";
 import { FolderField, useFolder } from "../../shared/folder_browser.js";
 import type { Folder } from "../../shared/folder_browser.js";
@@ -32,6 +31,7 @@ import { folderName } from "../../lib/format.js";
 import { EmptyState, Loading } from "../../ui/empty.js";
 import { IconChecklist } from "../../ui/icons.js";
 import { Avatar } from "../../shared/catalog_status.js";
+import { engineCards, useEngines } from "../../shared/engines.js";
 import { t, tc, tn, tw, w } from "../../lib/i18n.js";
 
 type Plan = Answer<"planGameExport">;
@@ -65,9 +65,8 @@ const SHEET_WRITES: Record<string, string> = {
   aseprite: w("each sheet with Aseprite's JSON export beside it"),
   plain: w("the sheets and their atlas JSON, for any engine"),
 };
-// The engines as cards, each with a line on what it writes.
-const engineCards = (engines: Choice[]): OptionCard[] =>
-  engines.map(([id, label]) => ({ id, title: tw(label), body: SHEET_WRITES[id] ? tw(SHEET_WRITES[id]) : undefined }));
+// What an engine writes, for its card.
+const sheetWrites = (id: string): string | undefined => (SHEET_WRITES[id] ? tw(SHEET_WRITES[id]) : undefined);
 // A list's choices with their words in the page's language.
 const inWords = (list: Choice[]): Segment[] => list.map(([id, label]) => [id, tw(label)]);
 const DEFAULTS: Options = {
@@ -79,14 +78,6 @@ const valid = (value: unknown): boolean => {
   const options = value as Partial<Options> | null; // a stored value, read field by field
   return !!options && typeof options === "object" && typeof options.engine === "string" && isOption(WHICH, options.which);
 };
-
-// The engines a sheet can be written for, in the server's order, and plain; the first ones
-// while they are read, and when they cannot be.
-function useSheetEngines(): Choice[] {
-  const [choices] = useAnswer(() => api.levels.engines("sheet")
-    .then((engines): Choice[] => [...engines.map((engine): Choice => [engine.name, engine.label]), PLAIN]), [], { initial: FIRST_ENGINES });
-  return choices ?? FIRST_ENGINES;
-}
 
 // What a Check's box says now.
 const checkedOf = (event: Event): boolean => (event.currentTarget as HTMLInputElement).checked; // a Check is a checkbox
@@ -101,19 +92,17 @@ function bodyOf(options: Options): Body {
 // what the plan suggested (by animation id) go with it to the preview.
 function usePlan(body: Body, ticks: Ticks) {
   const showBanner = useBanner();
-  const [plan, setPlan] = useState<Plan | null>(null);
   const isTicked = (row: PlanRow) => (row.animation_id in ticks ? ticks[row.animation_id] : row.on) && row.exportable;
-  const chosen = plan ? plan.rows.filter(isTicked).map((r) => r.animation_id) : [];
-  const key = JSON.stringify([body, chosen]);
-  useEffect(() => {
-    let isCurrent = true;
-    const timer = setTimeout(() => {
-      api.catalog.gamePlan({ ...body, only: plan ? chosen : null })
-        .then((answer) => { if (isCurrent) setPlan(answer); })
-        .catch((e) => { if (isCurrent) { setPlan(null); showBanner.error(e); } });
-    }, plan ? 350 : 0);
-    return () => { isCurrent = false; clearTimeout(timer); };
-  }, [key]);
+  const chosenOf = (plan: Plan | null): string[] => (plan ? plan.rows.filter(isTicked).map((row) => row.animation_id) : []);
+  // The first plan suggests the ticks; each one after is asked with the rows ticked on the last,
+  // and again whenever those change (a tick, or rows a new plan brought), so its counts and
+  // manifest are always of the rows ticked.
+  const [chosenKey, setChosenKey] = useState("[]");
+  const [plan] = useAnswer<Plan>((held) => api.catalog.gamePlan({ ...body, only: held ? chosenOf(held) : null }),
+    [JSON.stringify(body), chosenKey], { delay: (held) => (held ? 350 : 0), empty: null, onError: (error) => showBanner.error(error) });
+  const chosen = chosenOf(plan);
+  const ticked = JSON.stringify(chosen);
+  useEffect(() => setChosenKey(ticked), [ticked]);
   return { plan, chosen, isTicked };
 }
 
@@ -174,12 +163,12 @@ type GameSideProps = { options: Options; where: Folder; set: (patch: Partial<Opt
 
 // Where and how: the engine, the folder, the id pattern, which sheets, and what else goes.
 function GameSide({ options, where, set }: GameSideProps): JSX.Element {
-  const engines = useSheetEngines();
+  const engines = useEngines("sheet", { first: FIRST_ENGINES, after: [PLAIN] });
   return (
     <div class="game-side">
       {/* a card's id is one of the engines the server listed */}
       <Captioned label={t("engine")}>
-        <OptionCards label={t("engine")} options={engineCards(engines)} value={options.engine} onChange={(engine) => set({ engine: engine as Options["engine"] })} /></Captioned>
+        <OptionCards label={t("engine")} options={engineCards(engines, sheetWrites)} value={options.engine} onChange={(engine) => set({ engine: engine as Options["engine"] })} /></Captioned>
       <FolderField folder={where} label={t("game folder")}
         hint={t("The game's folder, already there. Nothing outside it is written.")} />
       <TextField label={t("id pattern")} value={options.pattern} placeholder="{character}/{variation}/{animation}_{direction}"
