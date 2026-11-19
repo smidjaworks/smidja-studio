@@ -11,6 +11,7 @@ from pathlib import Path
 
 from PIL import ImageColor
 
+from .anchors import FILE as ANCHORS_FILE
 from .engines import DEFAULT_FPS, ENGINES, export_path
 from .images import SORTS
 from .layout import DEFAULT_MAX_WIDTH
@@ -46,6 +47,13 @@ pixel snap
   so they do not flicker between frames; it works without --pixel-snap too.
   --keep-size scales the clean pixels back up to about the old size.
 
+anchors
+  A folder that holds anchors.json (a pivot, hurtbox, hitbox and named points
+  per frame, as asset-workbench's edit stage writes them) has them carried into
+  the atlas under each frame's "data"; every frame gets a pivot, the first
+  marked frame filling in for the unmarked ones. --no-anchors leaves them out.
+  Pixel snap resizes the frames the marks sit on, so it leaves them out too.
+
 engine exports
   --export godot|aseprite|unity (repeat it for several) also writes what that
   engine loads directly, beside the sheet: a Godot 4 SpriteFrames (.tres),
@@ -65,6 +73,7 @@ examples
   pack-sprites frames/run --export godot --fps 10
   pack-sprites frames/fox --export godot --animations fox-animations.json
   pack-sprites cutouts/run --pixel-snap --colors 16
+  pack-sprites cutouts/hero --no-anchors
   pack-sprites frames/run -c 8 --padding 2
   pack-sprites frames/run --dry-run --trim
   pack-sprites icons --layout packed --trim --pot -o out/icons.png
@@ -183,6 +192,12 @@ def _add_atlas_arguments(parser: argparse.ArgumentParser) -> None:
         help="write the sheet only",
     )
     parser.add_argument(
+        "--no-anchors",
+        dest="anchors",
+        action="store_false",
+        help="leave the folder's anchors.json out of the atlas",
+    )
+    parser.add_argument(
         "--export",
         dest="exports",
         action="append",
@@ -294,10 +309,12 @@ def main(argv: list[str] | None = None) -> int:
         print(f"error: {exc}", file=sys.stderr)
         return 2
 
+    anchors = _carry_anchors(args)
     try:
         atlas = write_sheet(
             args.input,
             output,
+            anchors=anchors,
             dry_run=args.dry_run,
             recursive=args.recursive,
             sort=args.sort,
@@ -364,6 +381,21 @@ def _validate(args: argparse.Namespace) -> None:
         raise UsageError(f"no such file: {args.animations}")
 
 
+def _carry_anchors(args: argparse.Namespace) -> bool:
+    """Whether the folder's anchors.json goes into the atlas; a note when pixel snap stops it."""
+    if not args.anchors or not (args.input / ANCHORS_FILE).is_file():
+        return False
+    if args.pixel_snap is None and not args.colors:
+        return True
+    if not args.quiet:
+        print(
+            f"note: {ANCHORS_FILE} left out: pixel snap resizes the frames it marks\n"
+            "      (--no-anchors leaves it out without this note)",
+            file=sys.stderr,
+        )
+    return False
+
+
 def _read_animations(path: Path | None) -> list[dict] | None:
     if path is None:
         return None
@@ -427,6 +459,8 @@ def _summarize(
     for export in atlas.get("exports", []):
         verb = "would write" if dry_run else "wrote"
         print(f"{export['engine']}: {verb} {output.with_name(export['file'])}", file=sys.stderr)
+    if any("data" in frame for frame in atlas["frames"]):
+        print(f"anchors: carried from {ANCHORS_FILE}, a pivot on every frame", file=sys.stderr)
     if atlas.get("animations"):
         listed = ", ".join(f"{a['name']} ({len(a['frames'])})" for a in atlas["animations"])
         print(f"animations: {listed}", file=sys.stderr)

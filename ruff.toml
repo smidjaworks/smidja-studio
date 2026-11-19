@@ -73,7 +73,6 @@ ignore = [
 "apps/asset-workbench/tests/e2e/frames/test_anchors.py" = ["PLR0915"]  # baseline 2026-11-03, split pending
 "apps/asset-workbench/tests/e2e/frames/test_edit_resize.py" = ["PLR0915"]  # baseline 2026-11-03, split pending
 "apps/asset-workbench/tests/ui/test_i18n.py" = ["C901"]  # baseline 2026-11-03, split pending
-"libs/sprite-workbench/src/sprite_workbench/anchors.py" = ["C901"]  # baseline 2026-11-03, split pending
 "libs/sprite-workbench/src/sprite_workbench/compose.py" = ["C901", "PLR0915"]  # baseline 2026-11-03, split pending
 "libs/sprite-workbench/src/sprite_workbench/edit.py" = ["C901"]  # baseline 2026-11-03, split pending
 "libs/sprite-workbench/src/sprite_workbench/web/errors.py" = ["C901"]  # baseline 2026-11-03, split pending

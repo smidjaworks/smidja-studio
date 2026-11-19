@@ -10,6 +10,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## Unreleased
 
+### Added
+
+- **`pack-sprites` carries a folder's anchors.** A folder with `anchors.json` (the pivots,
+  hurt/hitboxes and points edit places) packs with them in the atlas under each frame's `data`,
+  as the workbench's pack already did; `--no-anchors` leaves them out. The file and its checks
+  moved from sprite-workbench into sprite-packer (`sprite_packer.anchors`); sprite-workbench's
+  `anchors` says the tool's `AnchorError` as an `Invalid` with the same code.
+
 ### Changed
 
 - **The project page shows today's places and what the app does.** Its places follow the rail

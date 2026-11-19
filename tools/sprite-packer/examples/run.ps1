@@ -38,6 +38,12 @@ try {
 
     Step "9  a recoloured copy: the reds turned blue, the gold made ice"
     uv run recolour-sprites examples/input --look examples/fox-look.json -o examples/out/fox-blue --force
+
+    Step "10 a marked set: anchors.json carried into the atlas"
+    New-Item -ItemType Directory -Force examples/out/marked | Out-Null
+    Copy-Item examples/input/*.png examples/out/marked/
+    Copy-Item examples/fox-anchors.json examples/out/marked/anchors.json
+    uv run pack-sprites examples/out/marked -o examples/out/fox-marked.png --force
 }
 finally {
     Pop-Location

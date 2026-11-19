@@ -14,6 +14,7 @@ from pathlib import Path
 
 from PIL import Image
 
+from . import anchors as anchor_marks
 from .animations import check_animations, whole_sheet
 from .engines import DEFAULT_FPS, ENGINES, export_path, write_exports
 from .images import Source, find_images, load, trim_transparent
@@ -217,6 +218,7 @@ def write_sheet(
     colors: int | None = None,
     keep_size: bool = False,
     frame_data: dict[str, dict] | None = None,
+    anchors: bool = False,
     paths: list[str | Path] | None = None,
     **pack_kwargs,
 ) -> dict:
@@ -243,6 +245,8 @@ def write_sheet(
     :mod:`sprite_packer.pixelsnap`); the atlas records it under ``pixel_snap``.
 
     ``frame_data`` (frame name -> a dict) is carried into the atlas under each frame's ``data``.
+    ``anchors`` fills it from ``input_dir``'s ``anchors.json`` instead (see
+    :mod:`sprite_packer.anchors`): every frame gets a pivot, and its boxes and points when marked.
     """
     input_dir = Path(input_dir)
     output = Path(output)
@@ -251,6 +255,11 @@ def write_sheet(
         raise ValueError(f"engine must be one of {', '.join(ENGINES)}, not {unknown[0]!r}")
     if exports and not fps > 0:
         raise ValueError("fps must be above 0")
+    snapping = pixel_size is not None or bool(colors)
+    if anchors and snapping:
+        raise ValueError("anchors sit on the frames as they are; pixel snap resizes them")
+    if anchors and frame_data is not None:
+        raise ValueError("give frame_data or anchors, not both")
 
     if paths is not None:
         images = [Path(path) for path in paths]
@@ -259,7 +268,6 @@ def write_sheet(
     if not images:
         raise ValueError(f"no images found in {input_dir}")
 
-    snapping = pixel_size is not None or bool(colors)
     sources = []
     for path in images:
         # A snapped frame is trimmed after snapping, on its new pixels.
@@ -270,6 +278,12 @@ def write_sheet(
     if snapping:
         sources, snapped = snap_sources(
             sources, pixel_size=pixel_size, colors=colors, keep_size=keep_size, trim=trim
+        )
+
+    if anchors:
+        marks = anchor_marks.read(input_dir)
+        frame_data = anchor_marks.frame_data(
+            marks, [(source.path.stem, source.source_size) for source in sources]
         )
 
     layout = pack(sources, **pack_kwargs)

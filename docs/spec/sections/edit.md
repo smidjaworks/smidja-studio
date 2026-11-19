@@ -433,7 +433,8 @@ when the page moves past it (a new set, other knobs) is aborted, so its stale 40
 - `libs/sprite-workbench/src/sprite_workbench/`: `edit.py` (EditStage), `layers.py` (layer kinds and
   the fold), `operations.py` (what a set can be made by), `work.py` (kept work), `resize.py`, `size.py`,
   `anchors.py`, `compose.py` reads the same anchors
-- `tools/background-remover` is the key; `tools/sprite-packer`'s pixel snap is resize's `snap`
+- `tools/background-remover` is the key; `tools/sprite-packer`'s pixel snap is resize's `snap`, and
+  its `anchors.py` is the anchors file and its checks (`pack-sprites` carries it too)
 - `static/stages/build/normalise.tsx`
 - Recolour: `colours.ts` (the open set's source and the preview on the canvas), `colour_over.ts`
   (the look laid on frames), `colour_acts.ts` (the two ends), `panel_colours.tsx` (the tab),

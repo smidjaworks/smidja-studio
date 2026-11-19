@@ -1,277 +1,50 @@
-"""Anchors: where a sprite stands, what can hit it and what it can hit.
+"""Anchors: sprite-packer's ``anchors.json`` (pivot, hurtbox, hitbox, named points), said as the
+workbench says a no.
 
-A frame set may carry ``anchors.json`` beside its frames: for each frame a **pivot**
-(the point the engine places the sprite by, normally between the feet), a **hurtbox**
-(where it can be hit), a **hitbox** (where it hits) and named **points** (a hand, a
-head, a muzzle). Everything is in the frame's own pixels, before any trim, and a
-frame is named by its file stem so the numbers survive a re-sorted folder.
-
-Edit writes the file beside the cutouts it saves; pack reads it and the atlas carries
-each frame's anchors under ``data`` (``sprite_packer.build_atlas``), so an engine
-loader has one place to look. A frame with no anchors takes the first frame that has
-some, and a set with none still gets a pivot at the bottom centre of each frame.
-
-A box is a rectangle, ``[x, y, w, h]``, or another shape an engine has a collider for:
-``{"shape": "ellipse" | "capsule", "box": [x, y, w, h]}`` (a circle when w = h; a capsule stands
-up when it is taller than wide) or ``{"shape": "polygon", "points": [[x, y], ...]}``, an outline
-of up to 64 corners as drawn: concave is fine (Godot's CollisionPolygon2D and Unity's
-PolygonCollider2D split it), crossing itself is not. The editor offers a convex hull for an
-engine that wants one.
+The file, its checks and what the atlas carries live in ``sprite_packer.anchors``, so
+``pack-sprites`` reads the same file the edit stage writes. Here a mark that does not fit is
+an ``Invalid`` with the tool's code, so the page translates it like any other refusal.
 """
 
 from __future__ import annotations
 
-import copy
-import json
-import re
-from pathlib import Path
+from sprite_packer.anchors import (
+    BOX_SHAPES,
+    BOXES,
+    FILE,
+    MAX_POINTS,
+    MAX_VERTICES,
+    POINT_NAME,
+    VERSION,
+    AnchorError,
+    empty,
+    frame_data,
+    read,
+    write,
+)
+from sprite_packer.anchors import clean as checked
 
-from .atomic import write_json
-from .refusals import Invalid
+from .refusals import invalid_from
 
-FILE = "anchors.json"
-VERSION = 1
-BOXES = ("hurtbox", "hitbox")
-MAX_POINTS = 16
-BOX_SHAPES = ("ellipse", "capsule")
-MAX_VERTICES = 64
-
-_POINT = re.compile(r"^[a-z][a-z0-9_-]{0,23}$")
-
-
-def empty() -> dict:
-    return {"version": VERSION, "points": [], "frames": {}}
-
-
-def read(folder: str | Path) -> dict:
-    """The folder's anchors; an empty document when there is no file or it cannot be read."""
-    path = Path(folder) / FILE
-    try:
-        raw = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return empty()
-    if not isinstance(raw, dict) or not isinstance(raw.get("frames"), dict):
-        return empty()
-    points = raw.get("points")
-    return {
-        "version": VERSION,
-        "points": [p for p in points if isinstance(p, str)] if isinstance(points, list) else [],
-        "frames": {k: v for k, v in raw["frames"].items() if isinstance(v, dict)},
-    }
-
-
-def write(folder: str | Path, document: dict) -> bool:
-    """Write the document beside the frames, or remove the file when it holds nothing.
-
-    Returns whether a file is there afterwards.
-    """
-    path = Path(folder) / FILE
-    if not document["frames"]:
-        path.unlink(missing_ok=True)
-        return False
-    write_json(path, document)
-    return True
-
-
-def _whole(value: object, what: str) -> int:
-    if isinstance(value, bool) or not isinstance(value, (int, float)) or value != int(value):
-        raise Invalid("anchors.not_whole", "{field} must be a whole number", field=what)
-    return int(value)
-
-
-def _pair(value: object, what: str, size: tuple[int, int]) -> list[int]:
-    if not isinstance(value, (list, tuple)) or len(value) != 2:
-        raise Invalid("anchors.point_malformed", "{field} must be [x, y]", field=what)
-    x, y = _whole(value[0], what), _whole(value[1], what)
-    if not (0 <= x <= size[0] and 0 <= y <= size[1]):
-        raise Invalid(
-            "anchors.point_outside",
-            "{field} {x}, {y} is outside the {width}×{height} frame",
-            field=what,
-            x=x,
-            y=y,
-            width=size[0],
-            height=size[1],
-        )
-    return [x, y]
-
-
-def _box(value: object, what: str, size: tuple[int, int]) -> list[int]:
-    if not isinstance(value, (list, tuple)) or len(value) != 4:
-        raise Invalid("anchors.box_malformed", "{field} must be [x, y, w, h]", field=what)
-    x, y, w, h = (_whole(v, what) for v in value)
-    if w < 1 or h < 1:
-        raise Invalid("anchors.box_too_small", "{field} must be at least 1×1", field=what)
-    if x < 0 or y < 0 or x + w > size[0] or y + h > size[1]:
-        raise Invalid(
-            "anchors.box_outside",
-            "{field} {x}, {y}, {w}, {h} is outside the {width}×{height} frame",
-            field=what,
-            x=x,
-            y=y,
-            w=w,
-            h=h,
-            width=size[0],
-            height=size[1],
-        )
-    return [x, y, w, h]
-
-
-def _side(a, b, c) -> int:
-    t = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
-    return (t > 0) - (t < 0)
-
-
-def _on(a, b, c) -> bool:
-    return min(a[0], b[0]) <= c[0] <= max(a[0], b[0]) and min(a[1], b[1]) <= c[1] <= max(a[1], b[1])
-
-
-def _meet(a, b, c, d) -> bool:
-    """Whether the segments ab and cd share a point."""
-    d1, d2, d3, d4 = _side(c, d, a), _side(c, d, b), _side(a, b, c), _side(a, b, d)
-    if d1 != d2 and d3 != d4:
-        return True
-    return (
-        (d1 == 0 and _on(c, d, a))
-        or (d2 == 0 and _on(c, d, b))
-        or (d3 == 0 and _on(a, b, c))
-        or (d4 == 0 and _on(a, b, d))
-    )
-
-
-def _crosses(corners: list[list[int]]) -> bool:
-    """Whether an edge of the outline touches an edge it is not next to."""
-    n = len(corners)
-    for i in range(n):
-        for j in range(i + 1, n):
-            if j == i + 1 or (i == 0 and j == n - 1):
-                continue
-            if _meet(corners[i], corners[(i + 1) % n], corners[j], corners[(j + 1) % n]):
-                return True
-    return False
-
-
-def _polygon(value: object, what: str, size: tuple[int, int]) -> list[list[int]]:
-    if not isinstance(value, (list, tuple)) or not 3 <= len(value) <= MAX_VERTICES:
-        raise Invalid(
-            "anchors.shape_corners",
-            "{field} must have 3 to {max} corners",
-            field=what,
-            max=MAX_VERTICES,
-        )
-    corners = [_pair(v, f"{what} corner", size) for v in value]
-    if any(a == b for a, b in zip(corners, corners[1:] + corners[:1])):
-        raise Invalid(
-            "anchors.shape_doubled", "{field} has two corners in the same place", field=what
-        )
-    turns = []
-    for i, (ax, ay) in enumerate(corners):
-        bx, by = corners[(i + 1) % len(corners)]
-        cx, cy = corners[(i + 2) % len(corners)]
-        turns.append((bx - ax) * (cy - by) - (by - ay) * (cx - bx))
-    if all(t == 0 for t in turns):
-        raise Invalid("anchors.shape_flat", "{field} has no area", field=what)
-    if _crosses(corners):
-        raise Invalid("anchors.shape_crossed", "{field} crosses itself", field=what)
-    return corners
-
-
-def _shape(value: object, what: str, size: tuple[int, int]) -> list[int] | dict:
-    """A hurtbox or hitbox: a rectangle as ``[x, y, w, h]``, else one of the shapes in the module doc."""
-    if isinstance(value, (list, tuple)):
-        return _box(value, what, size)
-    if not isinstance(value, dict):
-        raise Invalid(
-            "anchors.area_malformed", "{field} must be [x, y, w, h] or a shape", field=what
-        )
-    shape = value.get("shape")
-    if shape in BOX_SHAPES:
-        return {"shape": shape, "box": _box(value.get("box"), what, size)}
-    if shape == "polygon":
-        return {"shape": shape, "points": _polygon(value.get("points"), what, size)}
-    raise Invalid(
-        "anchors.shape_unknown", "{field} has an unknown shape {shape!r}", field=what, shape=shape
-    )
+__all__ = [
+    "BOXES",
+    "BOX_SHAPES",
+    "FILE",
+    "MAX_POINTS",
+    "MAX_VERTICES",
+    "POINT_NAME",
+    "VERSION",
+    "clean",
+    "empty",
+    "frame_data",
+    "read",
+    "write",
+]
 
 
 def clean(raw: object, sizes: dict[str, tuple[int, int]]) -> dict:
-    """The page's anchors checked against the frames (``sizes``: file stem -> width, height).
-
-    ``raw`` is ``{"points": [name], "frames": {stem: {pivot, hurtbox, hitbox, points}}}``.
-    Every complaint is a ValueError naming the frame and the mark; a frame left with
-    nothing is dropped.
-    """
-    if raw is None:
-        return empty()
-    if not isinstance(raw, dict):
-        raise Invalid("edit.anchors_not_object", "anchors must be an object")
-    names = raw.get("points") or []
-    if not isinstance(names, list) or len(names) > MAX_POINTS:
-        raise Invalid(
-            "anchors.too_many_points",
-            "points must be a list of at most {max} names",
-            max=MAX_POINTS,
-        )
-    points = []
-    for name in names:
-        name = str(name).strip().lower()
-        if not _POINT.match(name):
-            raise Invalid(
-                "anchors.bad_point_name",
-                "point name {name!r} must be lowercase letters, digits, - or _, starting with a letter",
-                name=name,
-            )
-        if name not in points:
-            points.append(name)
-    frames: dict[str, dict] = {}
-    for stem, entry in (raw.get("frames") or {}).items():
-        if stem not in sizes:
-            raise Invalid("edit.anchors_no_frame", "no frame {frame} to put anchors on", frame=stem)
-        if not isinstance(entry, dict):
-            raise Invalid(
-                "anchors.frame_not_object", "anchors for {frame} must be an object", frame=stem
-            )
-        size = sizes[stem]
-        kept: dict = {}
-        if entry.get("pivot") is not None:
-            kept["pivot"] = _pair(entry["pivot"], f"{stem} pivot", size)
-        for kind in BOXES:
-            if entry.get(kind) is not None:
-                kept[kind] = _shape(entry[kind], f"{stem} {kind}", size)
-        placed = entry.get("points") or {}
-        if not isinstance(placed, dict):
-            raise Invalid(
-                "anchors.points_not_object", "points of {frame} must be an object", frame=stem
-            )
-        found = {}
-        for name, at in placed.items():
-            if name not in points:
-                raise Invalid(
-                    "anchors.point_unlisted",
-                    "{frame} has a point {name!r} the set does not list",
-                    frame=stem,
-                    name=name,
-                )
-            found[name] = _pair(at, f"{stem} {name}", size)
-        if found:
-            kept["points"] = found
-        if kept:
-            frames[stem] = kept
-    return {"version": VERSION, "points": points, "frames": frames}
-
-
-def frame_data(document: dict, frames: list[tuple[str, tuple[int, int]]]) -> dict[str, dict]:
-    """What each frame carries into the atlas, every frame getting a pivot.
-
-    ``frames`` lists ``(stem, (width, height))`` in sprite order. A frame with no anchors
-    takes the first frame that has some; with none at all, the pivot is the bottom centre.
-    """
-    held = document.get("frames", {})
-    first = next((held[stem] for stem, _ in frames if held.get(stem)), None)
-    data: dict[str, dict] = {}
-    for stem, (width, height) in frames:
-        entry = held.get(stem) or first or {}
-        carried = copy.deepcopy(entry)
-        carried.setdefault("pivot", [width // 2, height])
-        data[stem] = carried
-    return data
+    """``sprite_packer.anchors.clean``, its complaint an ``Invalid`` with the same code."""
+    try:
+        return checked(raw, sizes)
+    except AnchorError as error:
+        raise invalid_from(error) from None
