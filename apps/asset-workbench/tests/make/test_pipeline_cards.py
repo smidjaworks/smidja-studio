@@ -72,7 +72,7 @@ def test_a_presets_kind_can_be_set_by_hand_and_the_list_says_so(workbench):
     status, body = post_json(
         workbench.base,
         "/generate/workflows/kind",
-        {"ref": "starter:sdxl-txt2img.json", "kind": "video"},
+        {"ref": "starter:image_qwen_image_2_1_edit.json", "kind": "video"},
         method="PUT",
     )
     assert status == 400 and "starter" in body["message"]

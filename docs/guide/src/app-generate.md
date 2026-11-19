@@ -30,7 +30,7 @@ All tabs share one render line: the queue of renders waiting for ComfyUI, which 
 
 ## Pipeline step
 
-Here you choose the pipeline the tab renders with. The list holds the pipelines of this game, the ones shared by every game, and the starter pipelines that come with the app. The one in use comes first and the rest are grouped by kind: image, video and audio. A filter over the list narrows it by name, model or kind.
+Here you choose the pipeline the tab renders with. The list holds the pipelines of this game, the ones shared by every game, and the starter pipelines that come with the app: Qwen-Image 2.1 for editing pictures from reference images, MiniMax H3 for turning a picture into a video with sound, and MiniMax Music 3 for songs. The one in use comes first and the rest are grouped by kind: image, video and audio. A filter over the list narrows it by name, model or kind.
 
 Each row is titled by the model and the task, for example *qwen image 2.1 · image to image*, with the workflow's file name under it. It says what the pipeline needs, such as a picture to start from, and whether your ComfyUI can run it: a pipeline whose nodes or model files ComfyUI does not have says which are missing. A badge says where the pipeline is kept.
 

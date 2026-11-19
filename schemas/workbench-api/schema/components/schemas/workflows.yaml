@@ -16,7 +16,7 @@ Workflow:
       type: string
       description: '`scope:name`, what every other route takes.'
       examples:
-        - starter:sdxl-txt2img.json
+        - starter:image_qwen_image_2_1_edit.json
     name:
       type: string
     path:

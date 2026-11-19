@@ -40,6 +40,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- **The starter pipelines are Qwen and MiniMax.** asset-workbench bundles the Qwen-Image 2.1
+  edit, MiniMax H3 image-to-video and MiniMax Music 3 text-to-song workflows from
+  `samples/workflows/` as starters, beside the Qwen3-VL describe one; the SDXL txt2img starter
+  is gone.
 - **The project page shows today's places and what the app does.** Its places follow the rail
   (edit, sheet and layers in place of compose's steps; levels and story added) with pictures
   taken again, and a new section under them has a card for each of twelve features, recolour,

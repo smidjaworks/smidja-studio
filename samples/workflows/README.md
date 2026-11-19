@@ -5,6 +5,9 @@ tests load to check asset-workbench and comfy-batch read graphs as ComfyUI
 actually writes them. They are kept as exported: to change one, re-export it
 from ComfyUI, never hand-edit it.
 
+The image, video and audio ones are also the app's bundled starters: asset-workbench keeps
+identical copies in `src/asset_workbench/starters/`, so a re-export replaces both.
+
 Names follow ComfyUI's own templates: `<kind>_<model>_<task>.json`, lowercase
 snake_case, where `kind` is one of asset-workbench's pipeline kinds (`image`,
 `video`, `audio`, `text`).
