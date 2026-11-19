@@ -5,6 +5,7 @@ from __future__ import annotations
 import pytest
 from PIL import Image
 
+from sprite_workbench.refusals import Invalid
 from sprite_workbench.size import (
     Measure,
     NormaliseSettings,
@@ -182,10 +183,12 @@ def test_a_reference_frame_is_the_target_and_brings_the_zoomed_frames_back_to_it
 
 def test_a_reference_outside_the_set_or_with_nothing_in_it_is_refused():
     frames = [knight(48), Image.new("RGBA", (96, 96))]
-    with pytest.raises(Exception, match="1 to 2"):
+    with pytest.raises(Invalid) as outside:
         normalise_set(frames, normalise_settings({"reference": 5}))
-    with pytest.raises(Exception, match="frame 2 has no character"):
+    assert outside.value.code == "size.reference_range"
+    with pytest.raises(Invalid) as empty:
         normalise_set(frames, normalise_settings({"reference": 1}))
+    assert empty.value.code == "size.reference_empty"
 
 
 def test_a_picture_matched_to_a_height_keeps_its_canvas_and_its_feet():
@@ -213,7 +216,7 @@ def test_a_picture_already_at_the_height_comes_back_as_it_is():
 
 
 def test_a_picture_with_nothing_in_it_is_refused_naming_it():
-    with pytest.raises(Exception, match="nothing stands out of empty's background") as refused:
+    with pytest.raises(Invalid) as refused:
         match_height(Image.new("RGBA", (32, 32)), 20, name="empty")
     assert refused.value.code == "size.no_character"
     assert refused.value.params == {"name": "empty"}
