@@ -33,7 +33,6 @@ import { useEffect, useState } from "../vendor/hooks.module.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { useAction } from "../ui/action.js";
 import { EmptyState, GoTo } from "../ui/empty.js";
-import { Check } from "../ui/toggles.js";
 import { SelectBox } from "../ui/select.js";
 import { Captioned, TextArea } from "../ui/fields.js";
 import { DialogError } from "../ui/dialog_error.js";
@@ -48,12 +47,11 @@ import { Thumb } from "./thumb.js";
 import { EDIT, EDIT_MODE, LOOK, LOOK_MODE, VARIANT, VARIANT_MODE } from "./edit_modes.js";
 import type { EditMode, EditPicture, LookOpen } from "./edit_modes.js";
 import { modelPrompt } from "../lib/model_prompts.js";
-import { useWorkflowPref, useWorkflows } from "./edit_workflows.js";
+import { useEditPipeline } from "./edit_workflows.js";
 import { VariantPrompt, useOwnPrompt } from "./variant_prompt.js";
 import { EditWords, PROMPT, useWords } from "./edit_words.js";
 import type { WordsState } from "./edit_words.js";
 import { usePref } from "../lib/prefs.js";
-import { useAnswer } from "../lib/hooks.js";
 import * as api from "../lib/api.js";
 import { RenderOptions, isSeedChoice } from "./render_options.js";
 import { knobsBody, knobsOption, useEditKnobs } from "./edit_knobs.js";
@@ -62,10 +60,6 @@ import { t, tn, tw } from "../lib/i18n.js";
 
 export { EDIT, LOOK, VARIANT };
 export type { EditPicture, LookOpen };
-
-// Whether a Check was ticked by the change it hears.
-
-const NO_SLOTS: Schema<"SourceField">[] = [];
 
 // Pictures shown in the "what goes in" strip; the rest are counted.
 const SHOWN = 8;
@@ -137,12 +131,8 @@ function useBoxText(pictures: EditPicture[], mode: EditMode, text: string, isSwi
 
 // The edit being set up: the pipeline and what it takes, the instruction, the seeds and the knobs.
 export function useEditForm(pictures: EditPicture[], mode: EditMode, text: string, isSwitched = false) {
-  const workflows = useWorkflows();
   // The pipeline a frame set's edit uses too: one choice for "edit with a pipeline" everywhere.
-  const [workflow, setWorkflow] = useWorkflowPref("frame_edit.workflow", workflows, canEdit);
-  const [slots] = useAnswer(() => (workflow ? api.generate.sources(workflow).then((answer) => answer.sources) : null), [workflow],
-    { initial: NO_SLOTS, empty: NO_SLOTS });
-  const shown = slots || NO_SLOTS;
+  const { workflows: edits, workflow, setWorkflow, slots: shown } = useEditPipeline("frame_edit.workflow", canEdit);
   const pictureSlots = usePictureSlots(shown, workflow);
   const knobs = useEditKnobs(workflow);
   const { instruction, setInstruction, own } = useBoxText(pictures, mode, text, isSwitched);
@@ -150,7 +140,6 @@ export function useEditForm(pictures: EditPicture[], mode: EditMode, text: strin
   const [sameSeed, setSameSeed] = usePref("picture_edit.same_seed", true);
   const [snap, setSnap] = usePref("picture_edit.snap", false);
   const [skipEnhancer, setSkipEnhancer] = usePref("frame_edit.skip_enhancer", true);
-  const edits = workflows && workflows.filter(canEdit);
   const each = seeds;
   const one = pictures.length === 1 ? pictures[0] : null;
   // One picture's own seed is the likeliest to keep it as it is; the seeds after it follow on.

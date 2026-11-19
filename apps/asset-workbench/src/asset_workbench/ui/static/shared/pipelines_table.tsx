@@ -15,6 +15,7 @@ import { IconComfy, IconImage, IconPlus } from "../ui/icons.js";
 import { FolderField, useFolder } from "./folder_browser.js";
 import { KINDS, KindTag, PipelineIcon, kindName, kindOf } from "./pipeline_kind.js";
 import { RemoveDialog } from "./remove_dialog.js";
+import { useWorkflowList } from "./edit_workflows.js";
 import { EmptyState, Loading } from "../ui/empty.js";
 import { WHOSE, importedLine, kindCounts, lacksLine, lacksOf, lacksWord, runsHere, shownWorkflows } from "./pipelines_model.js";
 import type { Compat, Scope, Workflow, WorkflowCheck } from "./pipelines_model.js";
@@ -47,9 +48,8 @@ type PipelinesOptions = { current?: string | null; onCleared?: (() => void) | nu
 // `onCopied()` after an import or a copy is kept.
 function usePipelines({ current, onCleared, onChanged, onCopied }: PipelinesOptions & { onCopied: () => void }) {
   const showBanner = useBanner();
-  const [workflows, setWorkflows] = useState<Workflow[] | null>(null);
+  const [workflows, setWorkflows] = useWorkflowList();
   const [compat, setCompat] = useState<Compat | null>(null);
-  useEffect(() => { api.generate.workflows().then((data) => setWorkflows(data.workflows)).catch((error) => showBanner.error(error)); }, []);
   useEffect(() => {
     if (workflows === null) return;
     api.generate.compat().then(setCompat).catch(() => setCompat({ live: false, missing: {} }));

@@ -28,6 +28,8 @@ import { indexById } from "../lib/collections.js";
 import { tagsOf } from "./filter_bar.js";
 import { useMarked } from "./marks.js";
 import { DetailsTab, MoreCard } from "./lightbox_details.js";
+import { useRenders } from "./renders.js";
+import type { HeldRender } from "./renders.js";
 import { LightboxFoot, LightboxTools, ShowSectionsMenu } from "./lightbox_tools.js";
 import type { EditorTarget, MenuAction } from "./lightbox_tools.js";
 import type { LightboxItem, MarkChange, SuggestTarget } from "./lightbox_details.js";
@@ -214,22 +216,19 @@ export function Lightbox(props: LightboxProps): JSX.Element | null {
   );
 }
 
-type RenderImage = Answer<"listRenders">["images"][number];
-
 type RenderLightboxProps = { ids: string[]; id: string; onClose: () => void };
 
 // A render's images by id, in the order given. Fetches their details when opened,
-// since the job panel only carries ids.
+// since the job panel only carries ids; when they cannot be read, the banner says why and the
+// viewer says they are gone.
 export function RenderLightbox({ ids, id, onClose }: RenderLightboxProps): JSX.Element | null {
-  const [all, setAll] = useState<RenderImage[] | null>(null);
+  const renders = useRenders();
+  const all = renders.error ? [] : renders.answer;
   const [index, setIndex] = useState(Math.max(0, ids.indexOf(id)));
-  const marked = useMarked(all || [], setAll, api.generate.mark, useBanner());
-  useEffect(() => {
-    api.generate.images().then((answer) => setAll(answer.images)).catch(() => setAll([]));
-  }, []);
+  const marked = useMarked(all || [], renders.setAnswer, api.generate.mark, useBanner());
   if (all == null) return null;
   const byId = indexById(all);
-  const items = ids.filter((each) => byId.has(each)).map((each) => ({ ...(byId.get(each) as RenderImage), src: api.generate.imageUrl(each) }));
+  const items = ids.filter((each) => byId.has(each)).map((each) => ({ ...(byId.get(each) as HeldRender), src: api.generate.imageUrl(each) }));
   // After a restart the images are gone; say so rather than showing nothing.
   if (items.length === 0) return <Gone onClose={onClose} />;
   return (

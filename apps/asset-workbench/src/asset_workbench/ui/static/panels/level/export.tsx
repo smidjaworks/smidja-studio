@@ -7,21 +7,22 @@
 // layer without a picture) is listed under it. The server plans and writes (features/catalog/exports/level.py).
 
 import type { JSX } from "preact";
-import { useEffect, useState } from "../../vendor/hooks.module.js";
+import { useState } from "../../vendor/hooks.module.js";
+import { useAnswer } from "../../lib/hooks.js";
 import { bytesText } from "../../lib/format.js";
 import { pref } from "../../lib/prefs.js";
 import * as api from "../../lib/api.js";
 import { useAction } from "../../ui/action.js";
 import { Switch } from "../../ui/toggles.js";
 import { OptionCards } from "../../ui/options.js";
-import type { OptionCard } from "../../ui/options.js";
 import { Captioned } from "../../ui/fields.js";
-import { normalize } from "../../ui/anchored_list.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { DialogError } from "../../ui/dialog_error.js";
 import { EmptyState, Loading } from "../../ui/empty.js";
 import { FolderField, useFolder } from "../../shared/folder_browser.js";
 import { ConflictChoice } from "../../shared/exportdialog.js";
+import { engineCards, useEngines } from "../../shared/engines.js";
+import type { EngineChoice } from "../../shared/engines.js";
 import { errorText, t, tn } from "../../lib/i18n.js";
 import { checkedOf } from "./model.js";
 import type { Level } from "./model.js";
@@ -61,40 +62,27 @@ export const engineLabel = (engine: Engine): string => WORDS[engine].label;
 // The folder a level is exported to: its own, else the one the catalog's game export last used.
 export const exportFolder = (level: Level): string => level.export.folder || pref<{ folder?: string } | null>("export.game", null)?.folder || "";
 
-// The engines a level can be written for, in the server's order; Godot alone until the list is read.
-function useEngineChoices(): Choice[] {
-  const [choices, setChoices] = useState<Choice[]>([["godot", "Godot"]]);
-  useEffect(() => {
-    api.levels.engines().then((engines) => setChoices(engines.map((engine): Choice => [engine.name, engine.label]))).catch(() => {});
-  }, []);
-  return choices;
-}
+// Godot alone until the server's list of engines is read.
+const FIRST_ENGINES: EngineChoice[] = [["godot", "Godot"]];
 
-// What a write to `folder` with `engine` would do, asked again a moment after either changes.
+// What an engine writes, for its card.
+const levelWrites = (id: string): string | undefined => (id in WORDS ? WORDS[id as Engine].what : undefined);
+
+// What a write to `folder` with `engine` would do, asked again a moment after either changes
+// (at once the first time); with no folder, what to choose.
 function useExportPlan(areaId: string, folder: string, engine: Engine) {
-  const [plan, setPlan] = useState<Plan | null>(null);
-  const [problem, setProblem] = useState("");
-  useEffect(() => {
-    let isCurrent = true;
-    const timer = setTimeout(() => {
-      if (!folder.trim()) { setPlan(null); setProblem(WORDS[engine].choose); return; }
-      api.levels.exportPlan({ area_id: areaId, folder: folder.trim(), engine })
-        .then((answer) => { if (isCurrent) { setPlan(answer); setProblem(""); } })
-        .catch((e) => { if (isCurrent) { setPlan(null); setProblem(errorText(e)); } });
-    }, plan ? 350 : 0);
-    return () => { isCurrent = false; clearTimeout(timer); };
-  }, [folder, areaId, engine]);
-  return { plan, problem };
+  const where = folder.trim();
+  const asked = useAnswer<Plan>(() => (where ? api.levels.exportPlan({ area_id: areaId, folder: where, engine }) : null),
+    [where, areaId, engine], { delay: (held) => (held ? 350 : 0), empty: null });
+  const problem = !where ? WORDS[engine].choose : asked.error ? errorText(asked.error) : "";
+  return { plan: asked.answer, problem };
 }
 
-type EngineProps = { engine: Engine; choices: Choice[]; onEngine: (engine: Engine) => void };
+type EngineProps = { engine: Engine; choices: EngineChoice[]; onEngine: (engine: Engine) => void };
 
 // The engine, a card each with a line on what it writes (dialog consistency canvas 2026-11-18, 4A).
 function EngineCards({ engine, choices, onEngine }: EngineProps): JSX.Element {
-  const cards = normalize(choices).map((choice): OptionCard => ({
-    id: choice.value, title: choice.label, body: choice.value in WORDS ? WORDS[choice.value as Engine].what : undefined,
-  }));
-  return <Captioned label={t("engine")}><OptionCards label={t("engine")} options={cards} value={engine} onChange={(id) => onEngine(id as Engine)} /></Captioned>;
+  return <Captioned label={t("engine")}><OptionCards label={t("engine")} options={engineCards(choices, levelWrites)} value={engine} onChange={(id) => onEngine(id as Engine)} /></Captioned>;
 }
 
 type SideProps = EngineProps & { folder: ReturnType<typeof useFolder>; words: EngineWords; plan: Plan | null; problem: string; isLive: boolean; onLive: (isOn: boolean) => void };
@@ -160,7 +148,7 @@ export function LevelExportDialog({ areaId, level, onExport, onClose }: LevelExp
   const [folder, setFolder] = useState(() => exportFolder(level));
   const [engine, setEngine] = useState<Engine>(level.export.engine);
   const where = useFolder("folder", { value: folder, onChange: setFolder });
-  const choices = useEngineChoices();
+  const choices = useEngines("level", { first: FIRST_ENGINES });
   const { plan, problem } = useExportPlan(areaId, folder, engine);
   const [conflicts, setConflicts] = useState<Conflicts>("keep");
   const { busy: isBusy, problem: refused, run } = useAction({ inline: true });

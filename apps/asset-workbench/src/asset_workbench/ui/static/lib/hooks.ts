@@ -47,7 +47,7 @@ export function useLatestAsk(): () => () => boolean {
 // ---- a server answer that follows its inputs ----
 
 export type AnswerOptions<T> = {
-  delay?: number;
+  delay?: number | ((held: T | null) => number);
   onError?: ((error: Error) => void) | null;
   initial?: T | null;
   empty?: T | null;
@@ -64,14 +64,17 @@ export type AnswerState<T> = [T | null, StateSetter<T | null>, () => void] & {
 };
 type AskStatus = { loading: boolean; error: Error | null };
 
+type Ask<T> = (held: T | null) => Promise<T> | null | undefined | false;
+
 // Asks once now, or after `delay` ms; the cleanup drops an answer to an ask a newer one replaced.
-function askAndListen<T>(ask: () => Promise<T> | null | undefined | false, options: AnswerOptions<T>,
+function askAndListen<T>(ask: Ask<T>, options: AnswerOptions<T>, held: T | null,
   setAnswer: StateSetter<T | null>, setStatus: StateSetter<AskStatus>): () => void {
-  const { delay = 0, onError = null, empty } = options;
+  const { onError = null, empty } = options;
+  const delay = typeof options.delay === "function" ? options.delay(held) : options.delay ?? 0;
   let isCurrent = true;
   const clears = empty !== undefined;
   const run = (): void => {
-    const asking = ask();
+    const asking = ask(held);
     if (!asking) { if (clears) setAnswer(empty); setStatus({ loading: false, error: null }); return; }
     setStatus({ loading: true, error: null });
     asking.then((value) => {
@@ -99,13 +102,15 @@ function askAndListen<T>(ask: () => Promise<T> | null | undefined | false, optio
 // Returns [answer, setAnswer, reload] (and see AnswerState); `initial` until the first answer;
 // `onError` hears a failure; `reload()` asks again now (after a change the page made itself).
 // `empty`, when given, is the answer while nothing is asked and after a failure, so nothing an
-// older input answered lingers.
-export function useAnswer<T>(ask: () => Promise<T> | null | undefined | false, deps: ReadonlyArray<unknown>,
+// older input answered lingers. `ask` and a `delay` given as a function hear the answer held now,
+// for an ask that builds on it (a plan asked again with the rows it ticked; a pause only once
+// there is an answer to show meanwhile).
+export function useAnswer<T>(ask: Ask<T>, deps: ReadonlyArray<unknown>,
   options: AnswerOptions<T> = {}): AnswerState<T> {
   const [answer, setAnswer] = useState<T | null>(options.initial ?? null);
   const [status, setStatus] = useState<AskStatus>({ loading: true, error: null });
   const [askCount, setAskCount] = useState(0);
-  useEffect(() => askAndListen(ask, options, setAnswer, setStatus), [...deps, askCount]);
+  useEffect(() => askAndListen(ask, options, answer, setAnswer, setStatus), [...deps, askCount]);
   const reload = (): void => setAskCount((count: number) => count + 1);
   return Object.assign([answer, setAnswer, reload] as [T | null, StateSetter<T | null>, () => void],
     { answer, setAnswer, reload, loading: status.loading, error: status.error });

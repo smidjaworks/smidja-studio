@@ -22,11 +22,10 @@ import { Thumb, renderRef } from "../../shared/thumb.js";
 import { ProgressBar } from "../../shared/jobpanel.js";
 import { useAction } from "../../ui/action.js";
 import { folderName } from "../../lib/format.js";
-import { Captioned, NumberField, TextField } from "../../ui/fields.js";
+import { Captioned, NumberField } from "../../ui/fields.js";
 import { Check } from "../../ui/toggles.js";
 import { t, tw, w } from "../../lib/i18n.js";
-import { IfTaken, modeFor } from "../../shared/replace_set.js";
-import type { SetMode as Mode } from "../../shared/replace_set.js";
+import { IfTaken, SetNameField, takenLine, useSetName } from "../../shared/replace_set.js";
 import { ClipLane } from "./clip_lane.js";
 
 type Source = "folder" | "video";
@@ -64,16 +63,6 @@ const seconds = (value: unknown): string => (typeof value === "number" ? String(
 const rangeEnd = (render: ImportRender | null, end: "start" | "end"): string =>
   (render && render.range && render.range.label ? seconds(render.range[end]) : "");
 
-// The sets whose names are taken: the build page knows them; the gallery does not, so it asks.
-function useTakenSets(given: Set<string> | null | undefined): Set<string> {
-  const [listed, setListed] = useState<Set<string> | null>(null);
-  useEffect(() => {
-    if (given) return;
-    api.build.sets().then((answer) => setListed(new Set(answer.sets.map((set) => set.name)))).catch(() => setListed(new Set()));
-  }, []);
-  return given || listed || new Set();
-}
-
 // The folder browsed for a source: browsed again when the source changes, unless it was already
 // open when the sheet opened, or a clip is extracted (nothing to browse).
 function useSourceFolder(source: Source, render: ImportRender | null, setChosen: (path: string) => void): Folder {
@@ -90,19 +79,15 @@ function useSourceFolder(source: Source, render: ImportRender | null, setChosen:
   return folder;
 }
 
-// What is asked: the name (suggested until typed), the mode, the range and cap, the lane.
+// What is asked beside the name: the range and cap, the lane.
 function useImportFields(render: ImportRender | null) {
-  const [name, setName] = useState("");
-  const [isNamed, setNamed] = useState(false);
-  const [mode, setMode] = useState<Mode>("new");
   const [start, setStart] = useState(rangeEnd(render, "start"));
   const [end, setEnd] = useState(rangeEnd(render, "end"));
   // The frame cap is remembered; the range belongs to one video.
   const [cap, setCap] = usePref("import.max_frames", "", { valid: (value) => typeof value === "string" });
   // A clip may run on to a sheet once extracted (canvas C7); remembered.
   const [lane, setLane] = usePref("import.lane", false, { valid: (value) => typeof value === "boolean" });
-  const typeName = (typed: string) => { setName(typed); setNamed(true); };
-  return { name, isNamed, typeName, mode, setMode, start, setStart, end, setEnd, cap, setCap, lane, setLane };
+  return { start, setStart, end, setEnd, cap, setCap, lane, setLane };
 }
 
 type Fields = ReturnType<typeof useImportFields>;
@@ -117,7 +102,6 @@ function useImport({ source: first = "folder", sets: given, render = null, onDon
   const showBanner = useBanner();
   const track = useProgress();
   const [source, setSource] = useState<Source>(render ? "video" : first);
-  const sets = useTakenSets(given);
   const [chosen, setChosen] = useState("");
   const fields = useImportFields(render);
   const [made, setMade] = useState<FrameSet | null>(null);
@@ -125,10 +109,13 @@ function useImport({ source: first = "folder", sets: given, render = null, onDon
   const folder = useSourceFolder(source, render, setChosen);
   // A folder is chosen by being open; a video by being clicked.
   const target = render ? render.id : source === "folder" ? folder.path : chosen;
-  const clean = (fields.isNamed ? fields.name : render ? clipName(render) : leafName(target)).trim();
+  // The name follows the source until typed (a clip's prompt, the folder's or the video's leaf);
+  // the build page knows the sets there are, the gallery does not, so then they are read.
+  const setName = useSetName({ given, suggest: render ? clipName(render) : leafName(target) });
+  const clean = setName.clean;
   const run = () => {
     const body = {
-      source, name: clean, mode: modeFor(sets.has(clean), fields.mode), start: number(fields.start), end: number(fields.end), max_frames: number(fields.cap),
+      source, name: clean, mode: setName.sent, start: number(fields.start), end: number(fields.end), max_frames: number(fields.cap),
       ...(render ? { render_id: render.id } : { path: target }),
     };
     act(() => (source === "video"
@@ -139,13 +126,13 @@ function useImport({ source: first = "folder", sets: given, render = null, onDon
     });
   };
   // The chips are the answer to a taken name (shared/replace_set.tsx): nothing is asked again.
-  return { source, setSource, sets, chosen, setChosen, fields, made, busy, problem, folder, target, clean, run };
+  return { source, setSource, setName, chosen, setChosen, fields, made, busy, problem, folder, target, clean, run };
 }
 
 export function ImportSheet(props: ImportSheetProps): JSX.Element {
   const { render = null, onDone, onClose } = props;
   const state = useImport(props);
-  const { made, busy, fields, clean, sets, target } = state;
+  const { made, busy, fields, clean, setName, target } = state;
   const { job, cancel } = useJob("import"); // the decode's card shows here, so the global strip steps aside
   if (made) {
     const back = () => onDone(made, "pick");
@@ -157,8 +144,7 @@ export function ImportSheet(props: ImportSheetProps): JSX.Element {
       </Dialog>
     );
   }
-  const isTaken = sets.has(clean);
-  const isBlocked = busy || !target || !clean || (isTaken && fields.mode === "new");
+  const isBlocked = busy || !target || !clean || setName.needsChoice;
   const isRunning = !!(job && job.running);
   return (
     <><Dialog size="medium" label={t("import frames")} locked={busy} onClose={onClose}>
@@ -168,13 +154,13 @@ export function ImportSheet(props: ImportSheetProps): JSX.Element {
           {render ? <ClipFrom render={render} /> : <SourceFrom state={state} />}
           <DialogError error={state.problem} />
         </div>
-        <ImportSide state={state} render={render} isTaken={isTaken} />
+        <ImportSide state={state} render={render} />
       </div>
       {isRunning && job && <ImportJob job={job} />}
       <div class="dialog-footer">
         <span class="hint grow">{isRunning
           ? t("nothing is added to the game until the decode finishes")
-          : isTaken && fields.mode === "new" ? t("that name is taken: pick add or replace, or another name") : ""}</span>
+          : takenLine(setName)}</span>
         {isRunning
           ? <button class="btn tonal" disabled={job.cancelling} onClick={cancel}>{job.cancelling ? t("stopping…") : t("stop")}</button>
           : <button class="btn text" disabled={busy} onClick={onClose}>{t("cancel")}</button>}
@@ -219,20 +205,15 @@ function SourceFrom({ state }: { state: ImportState }): JSX.Element {
   );
 }
 
-type ImportSideProps = { state: ImportState; render: ImportRender | null; isTaken: boolean };
+type ImportSideProps = { state: ImportState; render: ImportRender | null };
 
 // The side: the set's name, what a taken name does, the video's range, the lane, the path.
-function ImportSide({ state, render, isTaken }: ImportSideProps): JSX.Element {
-  const { fields, clean, source, target } = state;
-  const shownName = fields.isNamed ? fields.name : render ? clipName(render) : leafName(target);
+function ImportSide({ state, render }: ImportSideProps): JSX.Element {
+  const { fields, setName, source, target } = state;
   return (
     <div class="handoff-side">
-      <Captioned label={<>{t("frame set name")}{" "}
-        <span class={"handoff-free" + (isTaken ? " taken" : "")}>{clean ? (isTaken ? t("taken") : t("free")) : ""}</span></>}>
-        <TextField bare label={t("frame set name")} value={shownName}
-          onInput={(e) => fields.typeName(e.currentTarget.value)} />
-      </Captioned>
-      <IfTaken name={clean} isTaken={isTaken} mode={fields.mode} onMode={fields.setMode} />
+      <SetNameField set={setName} label={t("frame set name")} />
+      <IfTaken name={setName.clean} isTaken={setName.isTaken} mode={setName.mode} onMode={setName.setMode} />
       {source === "video" && <RangeFields fields={fields} />}
       {render && <Captioned label={t("then")}>
         <Check label={t("on to a sheet: pick, remove background, pack")} checked={fields.lane}

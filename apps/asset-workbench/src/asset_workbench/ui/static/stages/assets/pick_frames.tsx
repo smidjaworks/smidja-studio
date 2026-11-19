@@ -17,7 +17,7 @@ import { useJob, useJobs, useProgress } from "../../state/progress.js";
 import type { Track } from "../../state/progress_context.js";
 import { TextField } from "../../ui/fields.js";
 import { Loading } from "../../ui/empty.js";
-import { IfTaken, modeFor } from "../../shared/replace_set.js";
+import { IfTaken, freeName, modeFor, useSetName } from "../../shared/replace_set.js";
 import type { SetMode } from "../../shared/replace_set.js";
 import { loadPage } from "../build/build_host.js";
 import type { Page } from "../build/build_host.js";
@@ -29,13 +29,6 @@ type PickStageFolder = { input: string; revision: string; count: number };
 // The set the picks go into: the one the dialog made (`made`), or one made from the clip before.
 type Target = { name: string; made: boolean };
 type FrameSets = Answer<"listFrameSets">["sets"];
-
-// A name not taken yet: the clip's, then -2, -3…
-function freeName(base: string, taken: Set<string>): string {
-  let name = base;
-  for (let n = 2; taken.has(name); n++) name = `${base}-${n}`;
-  return name;
-}
 
 // The open set's pick folder, as the build page hands it to the pick page.
 async function pickFolder(): Promise<PickStageFolder | null> {
@@ -121,18 +114,19 @@ export function PickFramesDialog({ render, onDone, onClose }: PickFramesProps): 
   const { job, cancel } = useJob("import");
   const [Pick, setPick] = useState<Page | null>(null);
   const [picks, setPicks] = useState<number[]>([]);
-  const [typed, setTyped] = useState<string | null>(null);
-  const [mode, setMode] = useState<SetMode>("new");
   const [busy, setBusy] = useState(false);
   const leave = (made: Target | null) => { if (made && made.made) api.build.remove(made.name).catch(showBanner.error); onClose(); };
   const clip = useClipSet(render, () => onClose());
   useEffect(() => { loadPage("pick").then((page) => setPick(() => page)).catch(showBanner.error); }, []);
   const { target, stage } = clip;
+  // Only a set the dialog made is named here; one made from the clip before keeps its name.
+  const setName = useSetName({ given: clip.taken, suggest: target ? target.name : "" });
   const isReading = !stage && !!(job && job.running);
   // Escape (or the header's ×) while the clip is read stops it, as the foot's stop does.
   const close = () => { if (isReading) cancel(); if (target) leave(target); else onClose(); };
-  const name = target && target.made ? (typed ?? target.name).trim() : target ? target.name : "";
-  const isTaken = !!target && target.made && clip.taken.has(name);
+  const name = target && target.made ? setName.clean : target ? target.name : "";
+  const isTaken = !!target && target.made && setName.isTaken;
+  const mode = setName.mode;
   const make = async () => {
     if (!target) return;
     setBusy(true);
@@ -149,7 +143,7 @@ export function PickFramesDialog({ render, onDone, onClose }: PickFramesProps): 
       </DialogHeader>
       <div class="dialog-body pick-frames-body">
         <PickFramesInto target={target} name={name} isTaken={isTaken} mode={mode} earlier={clip.earlier} busy={busy}
-          onName={setTyped} onMode={setMode} onInto={clip.into} />
+          onName={setName.type} onMode={setName.setMode} onInto={clip.into} />
         <div class="pick-frames-page">{!stage || !Pick
           ? <Loading>{job && job.running ? t("reading the clip's frames…") : t("opening the frames…")}</Loading>
           : <div class="build-scope"><Pick key={`${stage.input}@${stage.revision}`} stage={stage} setName={target?.name} onPicks={setPicks} /></div>}</div>

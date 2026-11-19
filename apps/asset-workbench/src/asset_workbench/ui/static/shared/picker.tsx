@@ -27,6 +27,8 @@ import type { CustomPlace, PickerItem } from "./picker_model.js";
 import { PickerMain, PickerPlaces, PickerTop } from "./picker_parts.js";
 import type { PickerView, SideEntry } from "./picker_parts.js";
 import { imageFileOf } from "./picker_disk.js";
+import { useRenders } from "./renders.js";
+import { useBanner } from "../ui/banner.js";
 
 export { nameOf } from "./picker_model.js";
 export type { PickerItem } from "./picker_model.js";
@@ -41,22 +43,23 @@ type Held = { renders: PickerItem[] | null; library: PickerItem[] | null; frames
 
 // The pictures of each place the picker offers. A caller that already holds a list (the generate step's
 // renders, the catalog's live library) passes it in `given`, and it is used instead of asking again.
-// Each is null until it has loaded.
+// Each is null until it has loaded, and empty when it could not be (the banner says why).
 export function usePictures(places: ReadonlyArray<string>, given: GivenPictures = {}): Held {
-  const [held, setHeld] = useState<Held>({ renders: null, library: null, frameset: null });
+  const showBanner = useBanner();
+  const [held, setHeld] = useState<Omit<Held, "renders">>({ library: null, frameset: null });
+  const renders = useRenders(places.includes("renders") && !given.renders);
   useEffect(() => {
-    const setPlace = (place: keyof Held, items: PickerItem[]) => setHeld((now) => ({ ...now, [place]: items }));
-    if (places.includes("renders") && !given.renders) {
-      api.generate.images().then((answer) => setPlace("renders", ofRenders(answer.images))).catch(() => setPlace("renders", []));
-    }
+    const setPlace = (place: "library" | "frameset", items: PickerItem[]) => setHeld((now) => ({ ...now, [place]: items }));
+    const failed = (place: "library" | "frameset") => (error: Error) => { setPlace(place, []); showBanner.error(error); };
     if (places.includes("library") && !given.library) {
       api.library.list().then((answer) => setPlace("library", ofLibrary(answer.entries.filter((entry) => entry.exists !== false))))
-        .catch(() => setPlace("library", []));
+        .catch(failed("library"));
     }
-    if (places.includes("frameset")) api.catalog.framesets().then((answer) => setPlace("frameset", ofSets(answer.projects))).catch(() => setPlace("frameset", []));
+    if (places.includes("frameset")) api.catalog.framesets().then((answer) => setPlace("frameset", ofSets(answer.projects))).catch(failed("frameset"));
   }, []);
+  const read = renders.error ? [] : renders.answer;
   return {
-    renders: given.renders ? ofRenders(given.renders) : held.renders,
+    renders: given.renders ? ofRenders(given.renders) : read && ofRenders(read),
     library: given.library ? ofLibrary(given.library) : held.library,
     frameset: held.frameset,
   };

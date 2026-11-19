@@ -12,7 +12,8 @@ import * as buildApi from "./api.js";
 import { errorText, t, tn } from "../../lib/i18n.js";
 import { laneKnobs } from "./lane.js";
 import { heightSpread } from "./clip_lane.js";
-import { MAX_FRAMES, freeName, slug } from "./moves_model.js";
+import { MAX_FRAMES, slug } from "./moves_model.js";
+import { freeName, takenNames } from "../../shared/replace_set.js";
 import type { FrameSet, LineStatus, SheetLine, SheetMove, SheetState } from "./moves_model.js";
 import { AssignMoves } from "./moves_assign.js";
 import type { Moves } from "./moves.js";
@@ -50,9 +51,12 @@ type SheetRun = ReturnType<typeof sheetRun>;
 
 // One move through the lane's steps: extracted, picked, cut out; null where it stopped.
 async function throughLane(run: SheetRun, move: SheetMove, knobs: Knobs, taken: Set<string>): Promise<ReadyMove | null> {
+  // The first name free, counting on from the wanted one; it is then taken for the next move.
+  const name = freeName(`${run.now().name}-${move.name}`, taken);
+  taken.add(name);
   // Imported without a progress id, nothing can cancel it: the answer is the frame set.
   const made = await api.build.importFrames({
-    source: "video", render_id: move.clip, name: freeName(taken, `${run.now().name}-${move.name}`), mode: "new", max_frames: MAX_FRAMES,
+    source: "video", render_id: move.clip, name, mode: "new", max_frames: MAX_FRAMES,
     ...(move.range ? { start: move.range.start, end: move.range.end } : {}),
   }) as FrameSet;
   run.line(move.id, "running", t("{n} frames · picking", { n: made.frames.length }));
@@ -94,7 +98,7 @@ async function packMoves(run: SheetRun, ready: ReadyMove[], knobs: Knobs): Promi
 // between two moves (the move it is on finishes; the frame sets made so far stay).
 async function buildSheet(run: SheetRun, moves: SheetMove[], work: WorkReport): Promise<void> {
   const knobs = laneKnobs();
-  const taken = new Set((await api.build.sets()).sets.map((set) => set.name));
+  const taken = await takenNames();
   const ready: ReadyMove[] = [];
   for (const [at, move] of moves.entries()) {
     if (work.isStopped()) { run.set({ failed: t("stopped before {move}", { move: move.name }) }); return; }

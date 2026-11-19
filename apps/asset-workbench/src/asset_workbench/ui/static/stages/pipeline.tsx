@@ -14,6 +14,7 @@ import { PlaceHelp } from "../ui/place_help.js";
 import { KINDS, KindTag, PipelineIcon, kindOf, makesLine } from "../shared/pipeline_kind.js";
 import type { PipelineKind } from "../shared/pipeline_kind.js";
 import { PipelineDialog } from "./pipeline_dialog.js";
+import { useWorkflowList } from "../shared/edit_workflows.js";
 import type { Workflow } from "./generate_tabs.js";
 import { t, tn, tw, w } from "../lib/i18n.js";
 
@@ -102,17 +103,13 @@ function Outcome({ type }: { type: string | null | undefined }): JSX.Element {
 // chosen the dialog is the only thing to do, so it opens, once nothing else is over the step
 // (`held`: settings opened by its address as the page loads).
 function usePipelines(selected: string | null | undefined, held: boolean) {
-  const showBanner = useBanner();
-  const [workflows, setWorkflows] = useState<Workflow[]>([]);
   const [isChoosing, setChoosing] = useState(false);
   const [isAsked, setAsked] = useState(false);
-  useEffect(() => {
-    api.generate.workflows().then((answer) => setWorkflows(answer.workflows)).catch((error) => showBanner.error(error));
-  }, [selected, isChoosing]);
+  const [workflows] = useWorkflowList([selected, isChoosing]);
   useEffect(() => {
     if (!selected && !isAsked && !held) { setAsked(true); setChoosing(true); }
   }, [selected, isAsked, held]);
-  const current = workflows.find((workflow) => workflow.ref === selected || workflow.name === selected) || null;
+  const current = (workflows || []).find((workflow) => workflow.ref === selected || workflow.name === selected) || null;
   return { current, isChoosing, setChoosing };
 }
 

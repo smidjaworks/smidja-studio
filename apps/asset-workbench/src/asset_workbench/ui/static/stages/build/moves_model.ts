@@ -206,12 +206,3 @@ export function directionsOf(count: number): string[] {
     8: ["up", "up_right", "right", "down_right", "down", "down_left", "left", "up_left"] };
   return named[count] || [""];
 }
-
-// The first name free among the frame sets, counting on from the wanted one; it is then taken.
-export function freeName(taken: Set<string>, wanted: string): string {
-  let count = 1;
-  let name = wanted;
-  while (taken.has(name)) name = `${wanted}-${++count}`;
-  taken.add(name);
-  return name;
-}

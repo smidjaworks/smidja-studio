@@ -3,10 +3,12 @@
 // them, what moves in every clip, and the pictures kept from disk or the library. And writing the
 // clip prompts from them.
 
-import { useEffect, useState } from "../../vendor/hooks.module.js";
+import { useState } from "../../vendor/hooks.module.js";
 import * as api from "../../lib/api.js";
 import { useBanner } from "../../ui/banner.js";
 import { isKeptId, useKeptSources } from "../../shared/kept_sources.js";
+import { useRenders } from "../../shared/renders.js";
+import type { HeldRender } from "../../shared/renders.js";
 import type { PipelineShape } from "../clip_sources.js";
 import { marked, plain, writtenOf } from "./prompts_model.js";
 import type { Undo } from "./prompts_model.js";
@@ -17,6 +19,7 @@ import { t } from "../../lib/i18n.js";
 
 // Which picker is open: "clips" picks the list, a number re-picks that row's picture.
 export type Picking = "clips" | number | null;
+const NO_RENDERS: HeldRender[] = [];
 
 export function useClipPictures(shape: PipelineShape) {
   const showBanner = useBanner();
@@ -25,15 +28,17 @@ export function useClipPictures(shape: PipelineShape) {
   const [motion, setMotion] = useState("");
   // Base prompts edited in the strip, by render id; the rest are written from the picture's own.
   const [bases, setBases] = useState<Record<string, string>>({});
-  // The project's renders, for choosing pictures.
-  const [images, setImages] = useState<Schema<"Render">[]>([]);
   const [picking, setPicking] = useState<Picking>(null);
   const [isKindNoteShut, setKindNoteShut] = useState(false);
   // Source pictures from disk or the library, kept in the project and chosen by a `ref:` id.
   const keep = useKeptSources();
   const showError = (error: unknown) => { showBanner.error(error as Error); }; // a picker hands on whatever was thrown
-  const loadImages = () => api.generate.images().then((answer) => setImages(answer.images)).catch(() => {});
-  useEffect(() => { if (shape.fromPictures) loadImages(); }, [shape.fromPictures]);
+  // The project's renders, for choosing pictures: read while the clips are made from pictures,
+  // and again whenever a picture is to be chosen.
+  const [isAsked, setAsked] = useState(false);
+  const renders = useRenders(shape.fromPictures || isAsked, [shape.fromPictures]);
+  const images = renders.answer || NO_RENDERS;
+  const loadImages = () => { setAsked(true); renders.reload(); };
   // The names kept pictures are shown by, for the rows written from them.
   const labelsOf = (ids: ReadonlyArray<string>): Record<string, string> | null => {
     const named = ids.filter(isKeptId).map((id): [string, string | undefined] => [id, keep.kept[id]?.label])

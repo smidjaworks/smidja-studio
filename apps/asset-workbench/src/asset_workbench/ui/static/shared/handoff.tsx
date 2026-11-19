@@ -8,10 +8,9 @@
 
 import type { JSX } from "preact";
 import { OptionCards } from "../ui/options.js";
-import { useEffect, useState } from "../vendor/hooks.module.js";
+import { useState } from "../vendor/hooks.module.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { DialogError } from "../ui/dialog_error.js";
-import { useBanner } from "../ui/banner.js";
 import { DescribePipelineSelect } from "./describe_pick.js";
 import * as api from "../lib/api.js";
 import { usePref } from "../lib/prefs.js";
@@ -20,44 +19,23 @@ import { renderRef } from "./thumb.js";
 import { Thumb } from "./thumb.js";
 import { useAction } from "../ui/action.js";
 import { pad } from "../lib/format.js";
-import { Captioned, TextField } from "../ui/fields.js";
+import { Captioned } from "../ui/fields.js";
 import { IconCheck } from "../ui/icons.js";
 import { StarButton } from "./star_button.js";
 import { MatchSummary, useMatchCheck } from "./handoff_match.js";
 import type { MatchCheck, OddRender } from "./handoff_match.js";
-import { ORDERS, THEN, freeName, ordered, sizeNote } from "./handoff_model.js";
+import { ORDERS, THEN, ordered, sizeNote } from "./handoff_model.js";
 import type { HandoffImage } from "./handoff_model.js";
-import { IfTaken, modeFor } from "./replace_set.js";
-import type { SetMode } from "./replace_set.js";
+import { IfTaken, SetNameField, freeName, takenLine, useSetName } from "./replace_set.js";
 import { t, tn, tw, tx } from "../lib/i18n.js";
 
 export { CHECK_MIN, MatchSummary, useMatchCheck } from "./handoff_match.js";
 export { ordered, sizeNote } from "./handoff_model.js";
 
-// The names of the frame sets there are (null until read), and the one typed, a free one to start.
-function useSetName() {
-  const showBanner = useBanner();
-  const [sets, setSets] = useState<Set<string> | null>(null);
-  const [name, setName] = useState("");
-  useEffect(() => {
-    api.build
-      .sets()
-      .then((answer) => {
-        const names = new Set(answer.sets.map((set) => set.name));
-        setSets(names);
-        setName((current) => current || freeName(names));
-      })
-      .catch((error: Error) => { setSets(new Set()); setName("frames"); showBanner.error(error); });
-  }, []);
-  return { sets, name, setName };
-}
-
 // What the sheet holds: the name, the order, what is left out, where it lands, and the build.
 function useBuildSheet(images: ReadonlyArray<HandoffImage>, onBuilt: BuildSheetProps["onBuilt"]) {
-  const { sets, name, setName } = useSetName();
+  const setName = useSetName({ suggest: (taken) => freeName("frames", taken) });
   const [order, setOrder] = usePref("handoff.order", "prompt", { valid: (id: unknown) => ORDERS.some((one) => one.id === id) });
-  // Always a new set to begin with: adding to or replacing one is chosen each time.
-  const [mode, setMode] = useState<SetMode>("new");
   const [then, setThen] = usePref("handoff.then", "pick", { valid: (id: unknown) => THEN.some((one) => one.id === id) });
   const { busy, problem, run } = useAction({ inline: true });
   // Renders the check found odd and the person chose to leave out of the set.
@@ -65,15 +43,14 @@ function useBuildSheet(images: ReadonlyArray<HandoffImage>, onBuilt: BuildSheetP
   const staying = images.filter((image) => !leftOut.has(image.id));
   const match = useMatchCheck(staying.map((image) => image.id));
   const frames = ordered(staying, order);
-  const cleanName = name.trim();
-  const isTaken = sets !== null && sets.has(cleanName);
-  // The chips are the answer to a taken name (replace_set.tsx): nothing is asked again.
+  const cleanName = setName.clean;
+  // Always a new set to begin with; the chips are the answer to a taken name (replace_set.tsx).
   const submit = () =>
-    run(() => api.build.make({ render_ids: frames.map((frame) => frame.id), name: cleanName, order: order as "prompt", mode: modeFor(isTaken, mode) }),
+    run(() => api.build.make({ render_ids: frames.map((frame) => frame.id), name: cleanName, order: order as "prompt", mode: setName.sent }),
       { onDone: (result) => onBuilt(result, then) });
   return {
-    sets, name, setName, order, setOrder, mode, setMode, then, setThen, busy, problem, leftOut, setLeftOut, match, frames,
-    cleanName, isTaken, submit, isBlocked: busy || !cleanName || (isTaken && mode === "new") || frames.length === 0,
+    setName, order, setOrder, then, setThen, busy, problem, leftOut, setLeftOut, match, frames,
+    cleanName, submit, isBlocked: busy || !cleanName || setName.needsChoice || frames.length === 0,
   };
 }
 
@@ -138,15 +115,15 @@ function FramesField({ sheet }: { sheet: Sheet }): JSX.Element {
 
 // Where the build lands, and what happens when the name is already a set's.
 function HandoffSide({ sheet }: { sheet: Sheet }): JSX.Element {
-  const { then, setThen, mode, setMode, cleanName, isTaken } = sheet;
+  const { then, setThen, setName, cleanName } = sheet;
   return (
     <div class="handoff-side">
       <span class="field-cap">{t("then open")}</span>
       <OptionCards label={t("then open")} options={THEN.map((one) => ({ id: one.id, title: tw(one.title), body: tw(one.body) }))} value={then} onChange={setThen} />
-      <IfTaken name={cleanName} isTaken={isTaken} mode={mode} onMode={setMode} />
+      <IfTaken name={cleanName} isTaken={setName.isTaken} mode={setName.mode} onMode={setName.setMode} />
       <span class="hint">{tx("Copies go to {folder} in this game. The renders stay where they are.",
         { folder: <span class="mono">frames/{cleanName || "…"}/</span> })}{
-        mode === "replace" && isTaken ? " " + t("The old set is kept until the new one is complete.") : ""}</span>
+        setName.sent === "replace" ? " " + t("The old set is kept until the new one is complete.") : ""}</span>
     </div>
   );
 }
@@ -159,17 +136,14 @@ type BuildSheetProps = {
 
 export function BuildSheet({ images, onClose, onBuilt }: BuildSheetProps): JSX.Element {
   const sheet = useBuildSheet(images, onBuilt);
-  const { sets, name, setName, order, setOrder, busy, problem, frames, isTaken, mode, then } = sheet;
+  const { setName, order, setOrder, busy, problem, frames, then } = sheet;
   const note = sizeNote(images);
   return (
     <><Dialog size="medium" label={t("build sprites")} locked={busy} onClose={onClose}>
       <DialogHeader title={tn(frames.length, "build sprites from {n} image", "build sprites from {n} images")} onClose={onClose} />
       <div class="dialog-body handoff">
         <div class="handoff-main">
-          <Captioned label={<>{t("frame set name")}{" "}
-            <span class={"handoff-free" + (isTaken ? " taken" : "")}>{sets === null ? "" : isTaken ? t("taken") : t("free")}</span></>}>
-            <TextField bare label={t("frame set name")} value={name} maxLength={64} onInput={(event) => setName(event.currentTarget.value)} />
-          </Captioned>
+          <SetNameField set={setName} label={t("frame set name")} maxLength={64} />
           <Captioned label={t("order")}>
             <ChipGroup className="handoff-choices" label={t("order")} value={order} onChange={setOrder}
               options={ORDERS.map((one) => ({ value: one.id, label: tw(one.label), title: tw(one.hint) }))} />
@@ -182,7 +156,7 @@ export function BuildSheet({ images, onClose, onBuilt }: BuildSheetProps): JSX.E
         <HandoffSide sheet={sheet} />
       </div>
       <div class="dialog-footer">
-        <span class="hint grow">{isTaken && mode === "new" ? t("that name is taken: pick add or replace, or another name") : ""}</span>
+        <span class="hint grow">{takenLine(setName)}</span>
         <button class="btn text" onClick={onClose}>{t("cancel")}</button>
         <button class="btn filled" disabled={sheet.isBlocked} onClick={sheet.submit}>
           {busy ? t("building…") : t("build and open {step}", { step: tw(THEN.find((one) => one.id === then)?.step || then) })}</button>

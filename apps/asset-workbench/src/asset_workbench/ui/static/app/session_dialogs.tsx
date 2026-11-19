@@ -205,7 +205,7 @@ function FrameEditDrawn({ session, live }: DrawnProps): JSX.Element {
       "made {name}: {n} frames edited from {from}; {from} is unchanged", { name: built.name, from: open.set }));
     (live as FrameEditLive | null)?.onMade(built);
   };
-  return <FrameEditSheet {...open} onBanner={showBanner} onMade={onMade} onClose={closeDialog} />;
+  return <FrameEditSheet {...open} onMade={onMade} onClose={closeDialog} />;
 }
 
 // Split a picture into layers: the split is a task; once its layers are placed, done. The editor

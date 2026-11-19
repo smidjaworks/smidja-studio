@@ -4,11 +4,14 @@
 // takes what the build steps made of its old frames with it: its versions, its cutouts and the hand
 // work edit keeps beside them (the server drops them, Studio._reset_set). The chips say so under
 // them once *replace it* is chosen on a taken name, with the counts from the footprint route; the
-// choice is the answer, nothing is asked a second time.
+// choice is the answer, nothing is asked a second time. The name itself is asked the same way
+// everywhere too (`useSetName`, `SetNameField`): suggested until typed, free or taken beside it.
 
 import type { JSX } from "preact";
+import { useState } from "../vendor/hooks.module.js";
 import { ChipGroup } from "../ui/chip.js";
-import { Captioned } from "../ui/fields.js";
+import { Captioned, TextField } from "../ui/fields.js";
+import { useBanner } from "../ui/banner.js";
 import { useAnswer } from "../lib/hooks.js";
 import * as api from "../lib/api.js";
 import { t, tn, tw, w } from "../lib/i18n.js";
@@ -46,3 +49,73 @@ export function IfTaken({ name, isTaken, mode, onMode }: IfTakenProps): JSX.Elem
 
 // The mode a make sends: the one chosen while the name is taken, else a new set.
 export const modeFor = (isTaken: boolean, mode: SetMode): SetMode => (isTaken ? mode : "new");
+
+// ---- the name a set is made under ----
+
+// A name not taken yet: `base`, then `base-2`, `base-3`…
+export function freeName(base: string, taken: ReadonlySet<string>): string {
+  let name = base;
+  for (let n = 2; taken.has(name); n++) name = `${base}-${n}`;
+  return name;
+}
+
+// The names of the game's frame sets.
+export async function takenNames(): Promise<Set<string>> {
+  return new Set((await api.build.sets()).sets.map((set) => set.name));
+}
+
+// `given` is the names already taken when the host knows them (else they are read); `suggest` is
+// the name offered until one is typed: a string, or one made from the taken names (shown once read).
+export type UseSetNameOptions = { given?: ReadonlySet<string> | null; suggest: string | ((taken: ReadonlySet<string>) => string) };
+
+export type SetNameState = {
+  taken: ReadonlySet<string> | null; name: string; clean: string; isNamed: boolean; type: (typed: string) => void;
+  isTaken: boolean; mode: SetMode; setMode: (mode: SetMode) => void; sent: SetMode; needsChoice: boolean;
+};
+
+// The names taken: the host's, or the game's sets read once (a failed read is said, and then no
+// name counts as taken).
+function useTakenNames(given: ReadonlySet<string> | null | undefined): ReadonlySet<string> | null {
+  const showBanner = useBanner();
+  const listed = useAnswer(() => (given ? null : takenNames()), [], { onError: showBanner.error });
+  if (given) return given;
+  return listed.answer ?? (listed.error ? new Set() : null);
+}
+
+// A set's name as a dialog asks it: the suggested one until typed, whether it is taken, and the
+// mode chosen for a taken name (`sent` is what a make sends; `needsChoice` while a taken name is
+// still on *new name*).
+export function useSetName({ given, suggest }: UseSetNameOptions): SetNameState {
+  const taken = useTakenNames(given);
+  const [typed, setTyped] = useState<string | null>(null);
+  const [mode, setMode] = useState<SetMode>("new");
+  const suggested = typeof suggest === "string" ? suggest : taken ? suggest(taken) : "";
+  const name = typed ?? suggested;
+  const clean = name.trim();
+  const isTaken = !!taken && !!clean && taken.has(clean);
+  return {
+    taken, name, clean, isNamed: typed !== null, type: setTyped, isTaken, mode, setMode,
+    sent: modeFor(isTaken, mode), needsChoice: isTaken && mode === "new",
+  };
+}
+
+// What the foot says while a taken name waits on *new name*.
+export const takenLine = (set: SetNameState): string => (set.needsChoice ? t("that name is taken: pick add or replace, or another name") : "");
+
+// "free" or "taken" beside the name's caption, once the taken names are known and a name is typed.
+export function TakenHint({ set }: { set: SetNameState }): JSX.Element {
+  const word = set.taken === null || !set.clean ? "" : set.isTaken ? t("taken") : t("free");
+  return <span class={"handoff-free" + (set.isTaken ? " taken" : "")}>{word}</span>;
+}
+
+type SetNameFieldProps = { set: SetNameState; label: string; title?: string; maxLength?: number };
+
+// The name's field, captioned with whether it is free.
+export function SetNameField({ set, label, title, maxLength }: SetNameFieldProps): JSX.Element {
+  return (
+    <Captioned label={<>{label}{" "}<TakenHint set={set} /></>}>
+      <TextField bare label={label} title={title} value={set.name} maxLength={maxLength}
+        onInput={(event) => set.type(event.currentTarget.value)} />
+    </Captioned>
+  );
+}
