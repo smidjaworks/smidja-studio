@@ -77,8 +77,8 @@ def _load(root: Path) -> StoredVersions | None:
 
 
 def _edit_base(data: StoredVersions) -> int:
-    """The version edit works on; a file from before ``edit_base`` was kept works on the current."""
-    return int(data.get("edit_base") or data["current"])
+    """The version edit works on."""
+    return int(data["edit_base"])
 
 
 def _kept_rows(root: Path, rows: list[VersionRow]) -> list[VersionRow]:

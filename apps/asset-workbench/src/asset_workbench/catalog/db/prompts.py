@@ -41,7 +41,7 @@ class SavedPrompt(SQLModel, table=True):
 
 
 class PromptTag(SQLModel, table=True):
-    """A saved prompt's tag (a row of ``tags``, revision 0029); see ``shared.py``."""
+    """A saved prompt's tag (a row of ``tags``); see ``shared.py``."""
 
     __tablename__ = "prompt_tags"
     __table_args__ = (Index("ix_prompt_tags_tag_id", "tag_id"),)

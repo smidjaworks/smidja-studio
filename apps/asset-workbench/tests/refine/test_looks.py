@@ -376,32 +376,6 @@ def test_a_render_with_the_most_tags_allowed_is_skipped_and_named(workbench):
     assert "look-a" not in _tags(workbench)[ids[0]] and _tags(workbench)[ids[2]] == ["look-a"]
 
 
-def test_looks_saved_before_tags_read_with_none(workbench):
-    ids = _renders(workbench)
-    (workbench.project / ".asset-workbench").mkdir(exist_ok=True)
-    (workbench.project / ".asset-workbench" / "looks.json").write_text(
-        json.dumps(
-            {
-                "workflow": "starter:describe-qwen3vl.json",
-                "made": "2026-10-12T10:00:00+00:00",
-                "groups": [{"summary": "red dress", "ids": ids[:3]}],
-            }
-        ),
-        encoding="utf-8",
-    )
-
-    assert get_json(workbench.base, "/gallery/looks")["looks"]["groups"] == [
-        {
-            "summary": "red dress",
-            "ids": ids[:3],
-            "tag": None,
-            "name": None,
-            "tags": [],
-            "struck": [],
-        }
-    ]
-
-
 # ---- adding to the looks already made --------------------------------------------
 
 KNOWN = [{"summary": "red dress", "sample": PICTURE}, {"summary": "eyes closed", "sample": []}]

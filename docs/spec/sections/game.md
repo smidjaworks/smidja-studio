@@ -84,8 +84,8 @@ store (`done.changed`); the tab hands that answer to every tag box on the page
 (`shared/tag_vocab.ts`). A render is an asset too: its tags are its assets row's, so the
 *renders* column counts this game's renders' rows that carry the tag, and a tag's *total* is
 catalog + assets + prompts, a render counted once among the assets; *used once* is a total of
-one. The tables are the catalog's revisions 0022, 0029 and 0030
-([catalog](../catalog.md#the-games-tags-revisions-0022-0029-0030)).
+one. The tables are the catalog's
+([catalog](../catalog.md#the-games-tags)).
 
 ## Code map
 - `static/panels/game.tsx`, `static/panels/game_about.tsx`, `static/panels/disk.tsx`,

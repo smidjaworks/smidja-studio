@@ -244,7 +244,7 @@ per setup, shown on every generate step.
   longer has is queued anew. An `edit` resumed renders its images again.
 - Renders are held in `images.json`; the last recipe in `recipe.json`; the files under
   `<project>/renders/`. Each image has an id, seed, params and a star. Its tags are its assets
-  row's (`library_tags`, [catalog](../catalog.md#the-games-tags-revisions-0022-0029-0030)): the
+  row's (`library_tags`, [catalog](../catalog.md#the-games-tags)): the
   row is made when the render is held, the listing reads the rows' tags in one query, and
   `images.json` carries none (an older one's went onto the row once).
 - Progress is watched through the progress board (`GET /progress/{id}`, `X-Progress-Id`). Every

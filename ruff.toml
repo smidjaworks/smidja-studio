@@ -39,6 +39,8 @@ ignore = [
 "**/tests/**" = ["B011", "B017", "RUF059", "E731", "E741", "RUF012", "F811"]
 # The thread limits must be set before numpy is first imported.
 "apps/asset-workbench/tests/conftest.py" = ["E402"]
+# A baseline revision creates (and drops) every table in one function, as Alembic writes it.
+"**/migrations/versions/0001_*.py" = ["PLR0915"]
 
 # Baseline 2026-11-03: what was too complex (C901) or too long (PLR0915) when the rules came in.
 # New code passes them; a file leaves this list once its functions are split, never joins it.

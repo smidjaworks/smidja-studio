@@ -55,8 +55,7 @@ export function useProjectFollowers({ activeId, prefsKey, openStep, openPrompts 
 }
 
 // Each project remembers its chosen preset in its own folder (pipeline.json), so the choice
-// outlives the session; sessionStorage only covers an older project whose choice was made before
-// that file existed. `checkedById` names the projects whose saved pipeline has been looked up.
+// outlives the session. `checkedById` names the projects whose saved pipeline has been looked up.
 export function usePipelines(studio: Studio | null, activeId: string | null) {
   const [pipelineById, setPipelineById] = useState<Record<string, string | null>>({});
   const [checkedById, setCheckedById] = useState<Record<string, boolean>>({});
@@ -64,13 +63,7 @@ export function usePipelines(studio: Studio | null, activeId: string | null) {
     if (!studio || !activeId || pipelineById[activeId] != null) return;
     const id = activeId;
     const checked = () => setCheckedById((all) => (all[id] ? all : { ...all, [id]: true }));
-    api.generate.pipeline().then(({ pipeline }) => {
-      let saved = pipeline;
-      try {
-        saved = saved || sessionStorage.getItem("pipeline:" + studio.folder);
-      } catch {
-        /* storage can be blocked; the saved file is still honoured */
-      }
+    api.generate.pipeline().then(({ pipeline: saved }) => {
       if (saved) setPipelineById((all) => (all[id] != null ? all : { ...all, [id]: saved }));
       checked();
     }).catch(checked);

@@ -555,11 +555,6 @@ SETTINGS: tuple[Setting, ...] = (
 )
 
 BY_KEY = {s.key: s for s in SETTINGS}
-# The rows a settings file written before `grid_rows` had seen: every row but the ones added since.
-GRID_ROWS_FIRST = {
-    "tile_parts": [v for v, _ in TILE_PARTS],
-    "viewer_sections": [v for v, _ in VIEWER_SECTIONS if v != "make"],
-}
 IN_FILE = tuple(s for s in SETTINGS if s.store == "file")
 IN_KEYRING = tuple(s for s in SETTINGS if s.store == "keyring")
 

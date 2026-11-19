@@ -1,4 +1,4 @@
-"""A tag is a row of the game's (revision 0029), so what comes in another way than typing in a
+"""A tag is a row of the game's, so what comes in another way than typing in a
 tag field saves an old spelling as the kept tag too: an import, a copy from another game's
 library, and an auto-tag rule."""
 

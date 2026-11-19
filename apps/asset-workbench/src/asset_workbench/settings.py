@@ -15,7 +15,7 @@ from typing import cast
 
 from workbench_core.jsonstore import JsonFile
 
-from .settings_registry import GRID_ROWS_FIRST, IN_FILE
+from .settings_registry import IN_FILE
 
 # The settings kept in settings.json and what each starts as (settings_registry.py
 # describes them; the LLM key is not here -- it lives in the OS keyring).
@@ -56,10 +56,10 @@ def _switch_on_new_rows(settings: dict, seen: object) -> None:
     """A check grid's row added since the file was written is on where it is on by default.
 
     A grid is kept as the rows ticked, so a row the file never saw would read as switched off.
-    ``grid_rows`` says which rows the file had seen (``GRID_ROWS_FIRST`` for a file older than
-    it); the settings then say they have seen them all, which the next save writes down.
+    ``grid_rows`` says which rows the file had seen (a file without it is taken to have seen them
+    all); the settings then say they have seen them all, which the next save writes down.
     """
-    known = seen if isinstance(seen, dict) else GRID_ROWS_FIRST
+    known = seen if isinstance(seen, dict) else {}
     every = cast("dict[str, list[str]]", DEFAULTS["grid_rows"])
     for key, rows in every.items():
         had = known.get(key)

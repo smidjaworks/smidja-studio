@@ -160,7 +160,7 @@ catalog's Scene (sprites + sound cues, a sword swing); a level is never called a
   depth, type and picture are its background's, saved at once, and not undone here.
 
 ## State
-- The level is a catalog row (`levels`, revision 0016, `catalog/db/level.py`): one per area
+- The level is a catalog row (`levels`, `catalog/db/level.py`): one per area
   (`area_id` unique, removed with the area), the numbers, and a JSON `doc` of `sprites`, `props`,
   `markers` and `tiles`, read and written whole. A background's `scroll` (nullable, 0 to 4) is a
   column of `backgrounds` in the same revision. See `docs/spec/catalog.md`.

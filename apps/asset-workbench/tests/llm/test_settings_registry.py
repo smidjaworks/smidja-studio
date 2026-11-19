@@ -3,6 +3,7 @@ holds, a secret stays out of the file, and a failed keyring write changes nothin
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
@@ -11,7 +12,13 @@ import yaml
 from asset_workbench import settings
 from asset_workbench.keystore import InMemoryKeyStore
 from asset_workbench.services.settings_service import SettingsService
-from asset_workbench.settings_registry import IN_FILE, IN_KEYRING, SETTINGS, described
+from asset_workbench.settings_registry import (
+    IN_FILE,
+    IN_KEYRING,
+    SETTINGS,
+    VIEWER_SECTIONS,
+    described,
+)
 
 SCHEMA = (
     Path(__file__).resolve().parents[2].parents[1]
@@ -118,8 +125,17 @@ def test_a_check_grid_is_kept_in_its_rows_order_and_refuses_what_it_has_not(tmp_
 
 def test_a_grid_row_added_since_the_file_was_written_is_on_where_it_is_by_default(tmp_path):
     path = tmp_path / "settings.json"
-    # A file from before the viewer's "make from this" section: it never saw the row.
-    path.write_text('{"viewer_sections": {"assets": ["file", "prompt"], "pickers": []}}', "utf-8")
+    # A file written before the viewer's "make from this" section: it never saw the row.
+    seen = [v for v, _ in VIEWER_SECTIONS if v != "make"]
+    path.write_text(
+        json.dumps(
+            {
+                "viewer_sections": {"assets": ["file", "prompt"], "pickers": []},
+                "grid_rows": {"viewer_sections": seen},
+            }
+        ),
+        "utf-8",
+    )
 
     read = settings.load(path)
 

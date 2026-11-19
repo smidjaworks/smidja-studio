@@ -1,18 +1,13 @@
 """A character's variations and items (docs/spec/catalog.md, Variations and items): the game's
 slots, what a character holds, what a variation owns, follows or does not need, the family it
-shares, its routes, the migration that turned looks into variations, its export names and
-``give_item``."""
+shares, its routes, its export names and ``give_item``."""
 
 from __future__ import annotations
 
 import pytest
-import sqlalchemy as sa
-from alembic import command
-from alembic.config import Config
 from conftest import PerCall, get_json, post_json
 
 from asset_workbench.catalog import coverage, family, seed
-from asset_workbench.catalog.db import MIGRATIONS, open_engine
 from asset_workbench.catalog.repository import CatalogRepository
 from asset_workbench.features.catalog.catalog_service import CatalogService
 from asset_workbench.services.catalog_database import CatalogDatabase
@@ -83,103 +78,6 @@ def test_the_first_write_keeps_the_seeded_slot_ids_the_empty_read_showed(catalog
     catalog.save_area({"name": "Woods"})
 
     assert catalog.snapshot()["item_slots"] == before
-
-
-# ---- the migration ------------------------------------------------------------------------
-
-
-def _config(connection):
-    config = Config()
-    config.set_main_option("script_location", str(MIGRATIONS))
-    config.attributes["connection"] = connection
-    return config
-
-
-LOOK_ROWS = (
-    "INSERT INTO characters (id, name, description, role, directions, template_id, artist,"
-    " license, notes, created, updated) VALUES ('c1', 'Fox', '', 'player', 2, NULL, '', '', '',"
-    " 'x', 'x')",
-    "INSERT INTO character_looks (id, character_id, name, slug, is_default, picture_kind,"
-    " picture_ref, note, position, created, updated) VALUES ('k1', 'c1', 'with the staff',"
-    " 'staff', 0, 'library', 'e1', 'a staff', 0, 'x', 'x')",
-    "INSERT INTO assets (id, name, status, priority, artist, license, notes, created, updated)"
-    " VALUES ('s1', 'Staff', 'missing', 'must', '', '', '', 'x', 'x')",
-    "INSERT INTO look_slots (look_id, slot_id, asset_id, how, layer)"
-    " SELECT 'k1', id, 's1', 'drawn_in', 'front' FROM item_slots WHERE name = 'main hand'",
-    "INSERT INTO animations (id, character_id, anim_type_id, direction, status, priority, notes,"
-    " created, updated) VALUES ('a1', 'c1', '{idle}', 'left', 'approved', 'must', '', 'x', 'x')",
-    "INSERT INTO animations (id, look_id, anim_type_id, direction, status, priority, notes,"
-    " created, updated) VALUES ('a2', 'k1', '{idle}', 'left', 'planned', 'must', '', 'x', 'x')",
-    "INSERT INTO scenes (id, character_id, name, status, priority, notes, created, updated)"
-    " VALUES ('sc', 'c1', 'swing', 'planned', 'must', '', 'x', 'x')",
-    "INSERT INTO scene_layers (id, scene_id, position, animation_id, label)"
-    " VALUES ('l1', 'sc', 0, 'a1', '')",
-)
-
-
-def test_the_migration_makes_each_look_a_variation_and_goes_back(tmp_path):
-    engine = open_engine(tmp_path / "c.sqlite3")
-    idle = seed.anim_types()[0]["id"]
-    try:
-        with engine.begin() as connection:
-            command.upgrade(_config(connection), "0027")
-            for sql in LOOK_ROWS:
-                connection.execute(sa.text(sql.replace("{idle}", idle)))
-        with engine.begin() as connection:
-            command.upgrade(_config(connection), "head")
-        with engine.connect() as connection:
-            run = connection.execute
-            made = run(
-                sa.text(
-                    "SELECT id, name, variant_of, role, directions, portrait_ref, notes"
-                    " FROM characters WHERE variant_of = 'c1'"
-                )
-            ).one()
-            assert tuple(made)[1:] == ("with the staff", "c1", "player", 2, "e1", "a staff")
-            held = run(sa.text("SELECT character_id, asset_id, how FROM character_items")).one()
-            assert tuple(held) == (made.id, "s1", "drawn_in")
-            owner = run(sa.text("SELECT character_id FROM animations WHERE id = 'a2'")).scalar()
-            assert owner == made.id
-            layer = "SELECT animation_id FROM scene_layers WHERE id = 'l1'"
-            assert run(sa.text(layer)).scalar() == "a1"
-            names = sa.inspect(connection).get_table_names()
-            assert "character_looks" not in names and "look_slots" not in names
-            columns = {c["name"] for c in sa.inspect(connection).get_columns("animations")}
-            assert "look_id" not in columns
-        with engine.begin() as connection:
-            command.downgrade(_config(connection), "0026")
-        with engine.connect() as connection:
-            assert connection.execute(sa.text(layer)).scalar() == "a1"
-            names = sa.inspect(connection).get_table_names()
-            assert "character_items" not in names and "item_slots" not in names
-    finally:
-        engine.dispose()
-
-
-def test_a_dump_from_before_variations_restores_its_looks_as_variations(catalog):
-    character, items, types = fox(catalog)
-    dump = catalog.dump()
-    tables = dump["tables"]
-    tables["character_looks"] = [
-        {"id": "k1", "character_id": character, "name": "with the staff", "note": "staff"}
-    ]
-    slot = slots_by_name(catalog)["main hand"]
-    tables["look_slots"] = [
-        {"look_id": "k1", "slot_id": slot, "asset_id": items["Frost staff"], "how": "attached"}
-    ]
-    tables["animations"] = [
-        {"id": "a9", "character_id": None, "asset_id": None, "look_id": "k1", "direction": ""}
-        | {"anim_type_id": types["walk"], "status": "planned", "priority": "must", "notes": ""}
-        | {"created": "x", "updated": "x"}
-    ]
-
-    catalog.restore(dump, overwrite=True)
-
-    data = catalog.snapshot()
-    (variation,) = [c for c in data["characters"] if c["variant_of"] == character]
-    assert variation["name"] == "with the staff" and variation["notes"] == "staff"
-    assert [i["asset_id"] for i in variation["items"]] == [items["Frost staff"]]
-    assert data["animations"][0]["character_id"] == variation["id"]
 
 
 # ---- making a variation, and what its family shares -----------------------------------------

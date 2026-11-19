@@ -281,7 +281,7 @@ chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in th
   area makes one background to draw per layer; layers can be added one by one; variants (night, rain)
   are rows of their own and a cell shows the lowest.
 - **Variations** (catalog.md, Variations and items; variations canvas 2026-11-17, S1 + S2, C1-C3):
-  the looks view is gone with the looks (revision 0028 made each a variation); the list, the head,
+  the looks view is gone: each look became a variation; the list, the head,
   the family strip and a variation's details are under *Characters* above. A variation's **sheets**
   view (`sheets.tsx`, `sheets_variation.tsx`) shows its own types as a base's cards; a type it
   follows as the base's card, dashed and faded, the base's lines shown only, a `FollowsMark`, *not
@@ -551,7 +551,7 @@ templates, characters (and `from-images`, `add-references`, `refs/update`, `soun
   pixel art) and **4** (tiles, scene, expressions, 9-slice) designed, unbuilt, not picked.
 - Sheets per animation, assigning a real file to an anim type, and scenes (sprites + sound cues):
   canvas https://claude.ai/artifact/MwULbBz7jkq8S54dJSv9po, all boards taken, built step by step.
-  Step 1, the data (migration 0013): a slot's `sheet_ref`/`anim_ref`, and `scenes` with their layers
+  Step 1, the data: a slot's `sheet_ref`/`anim_ref`, and `scenes` with their layers
   and cues, saved through `scenes/save`. Step 2: a pack or animate save fills a slot's empty
   sheet or animation link, and the stage pips read the links first. Step 2b's route,
   `animations/assign`, puts a real file on an anim type. Step 4, the page: the sheets and scenes
@@ -559,7 +559,7 @@ templates, characters (and `from-images`, `add-references`, `refs/update`, `soun
   default, writing the cues; postponed 2026-10-23), step 5 (game export of scenes), assignment chips on library tiles,
   *+ new type* in the dialog.
 - 2026-10-23, sheet-first flow board E (https://claude.ai/artifact/UV1uFaKL6fnApLjU4CjLC2, E and
-  E2): a slot's link is its sheet plus `anim_name` (migration 0014); `anim_ref` is that animation's
+  E2): a slot's link is its sheet plus `anim_name`; `anim_ref` is that animation's
   preview file, or a slot's from before. Storing an animation on the sheet page names the set's
   slots of the anim type called the same, or every slot when the set feeds one anim type, and a
   rename there follows; an animate export fills `anim_ref` only for the slots that name that
@@ -568,7 +568,7 @@ templates, characters (and `from-images`, `add-references`, `refs/update`, `soun
   (line-up) and D (player) built; C (coverage in play mode) not picked. Area backgrounds behind
   the sprites (drawn as *Forest ▾*) not built.
 - Readiness stages on matrix cells (c11cecb); a character's standing height as a target in pick,
-  edit and normalise (01c219c, migration 0008).
+  edit and normalise (01c219c).
 - 2026-10-23, UI unify 3 (https://claude.ai/artifact/4MNit1AZ4G2fgZgtBE8KQN): every page's head is a `PageHead` on two lines (title and
   what it is, then its filters and tools; gaps' two rows became one tool row), an empty page an
   `EmptyState` (centred, icon, one action). A delete asks first only when something uses the item,

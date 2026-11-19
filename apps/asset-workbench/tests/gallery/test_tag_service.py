@@ -1,5 +1,5 @@
 """``TagService``, the one way into tags: every kind of owner is tagged through it, and a *by look*
-group's tags are rows of the game's (revision 0030), so renaming or removing a tag in the tags tab
+group's tags are rows of the game's, so renaming or removing a tag in the tags tab
 reaches a look with no ``looks.json`` written, and an older ``looks.json`` gives its tags to the
 catalog once."""
 
@@ -18,7 +18,7 @@ from asset_workbench.catalog.repository import (
 from asset_workbench.features.gallery import looks
 from asset_workbench.marks import MAX_TAGS
 from asset_workbench.services import tag_service
-from asset_workbench.services.tag_service import LookWords, Owner, TagService
+from asset_workbench.services.tag_service import Owner, TagService
 
 
 def _rows(session, query: str) -> list[tuple]:
@@ -231,44 +231,6 @@ def test_a_group_gone_takes_its_tags_with_it(tmp_path):
     assert links == [("look",)]
     # The struck tag only the old group named is gone; what the asset carries stays.
     assert "wine glass" not in names and {"look-a", "red hair", "look-b"} <= names
-
-
-def test_an_older_looks_file_gives_its_tags_to_the_catalog_once(tmp_path):
-    state = tmp_path / ".asset-workbench"
-    state.mkdir()
-    old = {
-        "workflow": "describe.json",
-        "made": "2026-10-12T10:00:00+00:00",
-        "groups": [
-            {
-                "summary": "red dress",
-                "ids": ["r1"],
-                "tag": "look-a",
-                "name": None,
-                "tags": ["Red Hair"],
-                "struck": ["wine glass"],
-            },
-            {"summary": "blue", "ids": ["r2"]},
-        ],
-    }
-    (state / "looks.json").write_text(json.dumps(old), encoding="utf-8")
-
-    first = looks.read(tmp_path, {"r1", "r2"})
-
-    groups = _looks_file(tmp_path)["groups"]
-    assert all("id" in g and not {"tag", "tags", "struck"} & set(g) for g in groups)
-    a, b = first["groups"]
-    assert (a["tag"], a["tags"], a["struck"]) == ("look-a", ["red hair"], ["wine glass"])
-    assert (b["tag"], b["tags"], b["struck"]) == (None, [], [])
-    # Once: read again, the same, and the file is not written again.
-    written = (state / "looks.json").read_bytes()
-    assert looks.read(tmp_path, {"r1", "r2"}) == first
-    assert (state / "looks.json").read_bytes() == written
-    with tag_service.reading(tmp_path) as tags:
-        assert tags is not None
-        assert tags.looks([a["id"]]) == {
-            a["id"]: LookWords(tag="look-a", tags=["red hair"], struck=["wine glass"])
-        }
 
 
 def test_the_service_names_its_owners_and_reads_back_none_for_an_untagged_one(tmp_path):

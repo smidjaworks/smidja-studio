@@ -1,18 +1,14 @@
-"""A tag is a row (revision 0029): the migration from the name columns and back, and
-``TagRepository`` as the one writer (rename is one row, merge and remove cascade, the old
-spellings apply to every write, removing an owner leaves no tag behind, a full owner keeps
-what was typed)."""
+"""A tag is a row, and ``TagRepository`` its one writer: rename is one row, merge and remove
+cascade, the old spellings apply to every write, removing an owner leaves no tag behind, a full
+owner keeps what was typed."""
 
 from __future__ import annotations
 
 import pytest
-from alembic import command
-from alembic.config import Config
 from sqlalchemy import text
 from sqlmodel import Session
 
-from asset_workbench.catalog.db import MIGRATIONS, open_engine, upgrade
-from asset_workbench.catalog.db.database import MIGRATING
+from asset_workbench.catalog.db import open_engine, upgrade
 from asset_workbench.catalog.repository import (
     CatalogRepository,
     LibraryRepository,
@@ -24,28 +20,6 @@ from asset_workbench.marks import MAX_TAGS
 from asset_workbench.services.tag_service import TagService
 
 
-def _migrate(engine, target: str, *, down: bool = False) -> None:
-    config = Config()
-    config.set_main_option("script_location", str(MIGRATIONS))
-    with MIGRATING, engine.begin() as connection:
-        config.attributes["connection"] = connection
-        (command.downgrade if down else command.upgrade)(config, target)
-
-
-def _insert(connection, table: str, **values) -> None:
-    """A row of ``table`` with ``values``; every other NOT NULL column without a default gets a
-    blank of its type, so the test names only what it is about."""
-    for _, name, kind, notnull, default, pk in connection.execute(
-        text(f"PRAGMA table_info({table})")
-    ).all():
-        if name in values or not notnull or default is not None or pk:
-            continue
-        values[name] = 0 if kind.upper() in ("INTEGER", "BOOLEAN", "FLOAT") else ""
-    names = ", ".join(values)
-    marks = ", ".join(f":{n}" for n in values)
-    connection.execute(text(f"INSERT INTO {table} ({names}) VALUES ({marks})"), values)
-
-
 def _all(connection, query: str) -> list[tuple]:
     return [tuple(r) for r in connection.execute(text(query)).all()]
 
@@ -55,124 +29,6 @@ def engine(tmp_path):
     made = open_engine(tmp_path / "c.sqlite3")
     yield made
     made.dispose()
-
-
-def _seed_0028(engine) -> None:
-    """Every old store: catalog tags (one an orphan of a background removed with its area),
-    assets' and prompts' tags, a rule, a tag made by hand, an alias and a pair."""
-    with engine.begin() as c:
-        _insert(c, "characters", id="c1", name="Fox", role="player", directions=4)
-        _insert(c, "areas", id="a1", name="Woods")
-        _insert(c, "backgrounds", id="b1", area_id="a1", name="Sky", type="sky")
-        _insert(c, "asset_types", id="t1", name="Props")
-        _insert(c, "assets", id="s1", name="Lantern", type_id="t1")
-        _insert(c, "library_entries", id="e1", position=1, file="/a.png", kind="still", extra="{}")
-        _insert(c, "library_entries", id="e2", position=2, file="/b.png", kind="still", extra="{}")
-        _insert(c, "saved_prompts", id="p1", position=1, prompt="a fox", key="a fox", created="x")
-        for kind, owner, tag in [
-            ("character", "c1", "Fox  Girl"),
-            ("character", "c1", "castle"),
-            ("background", "b1", "sky only"),
-            ("asset", "s1", "castle"),
-        ]:
-            _insert(c, "tags", owner_kind=kind, owner_id=owner, tag=tag)
-        for entry, tag, ordinal in [
-            ("e1", "fox girl", 0),
-            ("e1", "Moves", 1),
-            ("e1", "sprite", 2),
-            ("e2", "castle", 0),
-            ("e2", "FOX GIRL", 1),
-        ]:
-            _insert(c, "library_tags", entry_id=entry, tag=tag, ordinal=ordinal)
-        _insert(c, "prompt_tags", prompt_id="p1", tag="foxgirl")
-        _insert(c, "game_tags", tag="wine")
-        _insert(
-            c, "tag_rules", id="r1", position=0, field="kind", op="is", value="still", tag="sprite"
-        )
-        _insert(c, "tag_aliases", alias="foxgirl", tag="fox girl")
-        _insert(c, "tag_pairs", a="castle", b="fox girl")
-        # The area goes, its background with it; the old catalog tag stays behind.
-        c.execute(text("DELETE FROM areas WHERE id = 'a1'"))
-
-
-def test_the_migration_makes_every_tag_a_row_and_points_every_store_at_it(tmp_path, engine):
-    _migrate(engine, "0028")
-    _seed_0028(engine)
-
-    _migrate(engine, "0029")
-
-    with engine.connect() as c:
-        names = dict(_all(c, "SELECT name, made FROM tags"))
-        assert names == {"fox girl": 0, "castle": 0, "moves": 0, "sprite": 0, "wine": 1}
-        library = _all(
-            c,
-            "SELECT entry_id, name, ordinal, source FROM library_tags JOIN tags ON tags.id = tag_id"
-            " ORDER BY entry_id, ordinal",
-        )
-        assert library == [
-            ("e1", "fox girl", 0, "hand"),
-            ("e1", "moves", 1, "app"),
-            ("e1", "sprite", 2, "rule"),
-            ("e2", "castle", 0, "hand"),
-            ("e2", "fox girl", 1, "hand"),
-        ]
-        # A name stored under an old spelling is the tag kept for it, as a write would save it.
-        prompts = _all(c, "SELECT name FROM prompt_tags JOIN tags ON tags.id = tag_id")
-        assert prompts == [("fox girl",)]
-        characters = _all(
-            c,
-            "SELECT character_id, name FROM character_tags JOIN tags ON tags.id = tag_id"
-            " ORDER BY name",
-        )
-        assert characters == [("c1", "castle"), ("c1", "fox girl")]
-        assert _all(c, "SELECT count(*) FROM background_tags") == [(0,)]
-        assert "sky only" not in names
-        assert _all(c, "SELECT name FROM tag_rules JOIN tags ON tags.id = tag_id") == [("sprite",)]
-        assert _all(
-            c, "SELECT alias, name FROM tag_aliases JOIN tags ON tags.id = tag_aliases.tag_id"
-        ) == [("foxgirl", "fox girl")]
-        pairs = _all(
-            c,
-            "SELECT a.name, b.name FROM tag_pairs JOIN tags a ON a.id = a_id"
-            " JOIN tags b ON b.id = b_id",
-        )
-        assert [tuple(sorted(p)) for p in pairs] == [("castle", "fox girl")]
-        assert _all(c, "SELECT count(*) FROM sqlite_master WHERE name = 'game_tags'") == [(0,)]
-
-
-def test_the_migration_goes_back_to_the_name_columns(tmp_path, engine):
-    _migrate(engine, "0028")
-    _seed_0028(engine)
-    _migrate(engine, "0029")
-
-    _migrate(engine, "0028", down=True)
-
-    with engine.connect() as c:
-        assert _all(
-            c, "SELECT entry_id, tag, ordinal FROM library_tags ORDER BY entry_id, ordinal"
-        ) == [
-            ("e1", "fox girl", 0),
-            ("e1", "moves", 1),
-            ("e1", "sprite", 2),
-            ("e2", "castle", 0),
-            ("e2", "fox girl", 1),
-        ]
-        assert sorted(_all(c, "SELECT owner_kind, owner_id, tag FROM tags")) == [
-            ("asset", "s1", "castle"),
-            ("character", "c1", "castle"),
-            ("character", "c1", "fox girl"),
-        ]
-        assert _all(c, "SELECT tag FROM game_tags") == [("wine",)]
-        assert _all(c, "SELECT tag FROM tag_rules") == [("sprite",)]
-        assert _all(c, "SELECT alias, tag FROM tag_aliases") == [("foxgirl", "fox girl")]
-        assert _all(c, "SELECT a, b FROM tag_pairs") == [("castle", "fox girl")]
-    # And forward again: nothing lost but where each tag came from.
-    _migrate(engine, "head")
-    with engine.connect() as c:
-        assert _all(c, "SELECT count(*) FROM library_tags") == [(5,)]
-
-
-# ---- the one writer --------------------------------------------------------------------------
 
 
 @pytest.fixture

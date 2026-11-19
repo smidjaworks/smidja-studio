@@ -26,9 +26,6 @@ from .part import RepositoryPart
 # What a family keeps the same on every one of its characters.
 SHARED = ("role", "directions", "template_id")
 
-# A dump's tables, each a list of rows, as read from JSON.
-Tables = dict[str, list[dict[str, object]]]
-
 
 class VariationSent(TypedDict, total=False):
     """What making a variation sends: its base, its name, what it owns, its portrait."""
@@ -123,52 +120,3 @@ class VariationRepository(RepositoryPart):
                 )
         self._flush("animation")
         return {"id": made.id, "name": made.name, "variant_of": base.id, "own": own}
-
-
-def looks_as_variations(tables: Tables) -> Tables:
-    """A dump from before variations (revision 0027's looks), its looks made variations: each a
-    character of its base's role, directions and template, its slots that character's items, its
-    own animations that character's. An animation's ``look_id`` is left out either way."""
-    looks = tables.get("character_looks") or []
-    characters = {c.get("id"): c for c in tables.get("characters") or []}
-    made: list[dict[str, object]] = []
-    ids: dict[object, str] = {}
-    for look in looks:
-        base = characters.get(look.get("character_id")) or {}
-        ids[look["id"]] = new_id()
-        made.append(
-            {
-                "id": ids[look["id"]],
-                "name": look.get("name") or "look",
-                "variant_of": look.get("character_id"),
-                **{key: base.get(key) for key in SHARED if key in base},
-                "portrait_kind": look.get("picture_kind"),
-                "portrait_ref": look.get("picture_ref"),
-                "portrait_project": look.get("picture_project"),
-                "notes": look.get("note") or "",
-            }
-        )
-    items = [
-        {
-            "character_id": ids[slot["look_id"]],
-            **{k: v for k, v in slot.items() if k != "look_id"},
-        }
-        for slot in tables.get("look_slots") or []
-        if slot.get("look_id") in ids
-    ]
-    animations: list[dict[str, object]] = []
-    for animation in tables.get("animations") or []:
-        look_id = animation.get("look_id")
-        kept = {k: v for k, v in animation.items() if k != "look_id"}
-        if look_id:
-            if look_id not in ids:
-                continue
-            kept["character_id"] = ids[look_id]
-        animations.append(kept)
-    rest = {k: v for k, v in tables.items() if k not in ("character_looks", "look_slots")}
-    return {
-        **rest,
-        "characters": [*(tables.get("characters") or []), *made],
-        "character_items": [*(tables.get("character_items") or []), *items],
-        "animations": animations,
-    }
