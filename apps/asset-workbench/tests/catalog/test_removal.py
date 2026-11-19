@@ -6,7 +6,7 @@ from __future__ import annotations
 import json
 import urllib.error
 
-from conftest import get_json, post_json, put_json
+from conftest import get_json, make_character, post_json, put_json
 
 
 def _counts(rows):
@@ -15,13 +15,6 @@ def _counts(rows):
 
 def _removal(wb, kind, item_id):
     return get_json(wb.base, f"/catalog/removal?kind={kind}&id={item_id}")
-
-
-def _character(wb, name, **body):
-    _, made = post_json(
-        wb.base, "/catalog/characters/save", {"name": name, "role": "npc", "directions": 1, **body}
-    )
-    return made
 
 
 def _slot(wb, character_id, kind="idle"):
@@ -45,8 +38,8 @@ def _step(wb, **body):
 
 
 def test_a_character_takes_its_slots_and_scenes_and_leaves_the_story_without_it(workbench):
-    tinker = _character(workbench, "Old Tinker")
-    _character(workbench, "Young Tinker", variant_of=tinker["id"])
+    tinker = make_character(workbench.base, "Old Tinker")
+    make_character(workbench.base, "Young Tinker", variant_of=tinker["id"])
     slot = _slot(workbench, tinker["id"])
     post_json(
         workbench.base, "/catalog/scenes/save", {"character_id": tinker["id"], "name": "hammering"}
@@ -102,7 +95,7 @@ def test_an_area_takes_its_level_and_what_was_placed_and_leaves_its_steps_no_pla
     backgrounds = [
         b for b in get_json(workbench.base, "/catalog.json")["backgrounds"] if b["area_id"] == area
     ]
-    slot = _slot(workbench, _character(workbench, "Moss Imp")["id"])
+    slot = _slot(workbench, make_character(workbench.base, "Moss Imp")["id"])
     sprite = {"animation_id": slot, "name": "imp", "x": 300, "y": 296}
     post_json(
         workbench.base,

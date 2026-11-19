@@ -1,9 +1,7 @@
 """A sweep puts one render per combination of a few values in the project's line; every image
 says which cell of the sweep it is, and all of them are drawn from the same seeds."""
 
-import time
-
-from conftest import capture_comfy, get_json, post_json
+from conftest import capture_comfy, get_json, post_json, until
 
 CFG = {"node": "3", "widget": "cfg", "label": "CFG", "values": [3, 5, 7]}
 STEPS = {"node": "3", "widget": "steps", "label": "steps", "values": [10, 20]}
@@ -19,13 +17,13 @@ def _sweep(workbench, axes, **body):
 
 
 def _wait(workbench, ids, seconds=15):
-    end = time.time() + seconds
-    while time.time() < end:
+    def ended():
         entries = {e["id"]: e for e in get_json(workbench.base, "/renders")["entries"]}
         if all(entries[i]["state"] in ("done", "failed", "stopped") for i in ids):
             return [entries[i] for i in ids]
-        time.sleep(0.05)
-    raise AssertionError("the sweep did not end")
+        return None
+
+    return until(ended, seconds)
 
 
 def test_one_render_per_value_each_with_its_value_and_the_same_seeds(workbench):

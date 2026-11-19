@@ -5,13 +5,11 @@ are listed first."""
 
 from __future__ import annotations
 
-import base64
 import io
 import re
 import wave
 
-from conftest import get_json, post_json
-from PIL import Image
+from conftest import get_json, png, post_json, upload
 from playwright.sync_api import expect
 
 from e2e.conftest import eventually, open_jobs, rendered
@@ -32,9 +30,7 @@ WAV = _wav()
 
 
 def _png(shade: int) -> bytes:
-    out = io.BytesIO()
-    Image.new("RGB", (32, 24), (shade, 90, 160)).save(out, "PNG")
-    return out.getvalue()
+    return png(32, 24, (shade, 90, 160))
 
 
 def _on_disk(tmp_path, **files: bytes) -> list[str]:
@@ -57,7 +53,7 @@ def _transfer(page, files: dict[str, bytes]):
         }
         return dt;
     }""",
-        [{"name": name, "data": base64.b64encode(data).decode()} for name, data in files.items()],
+        [upload(name, data) for name, data in files.items()],
     )
 
 
@@ -94,7 +90,7 @@ def test_a_file_already_here_and_a_refused_one_are_said_and_the_rest_comes_in(
     post_json(
         workbench.base,
         "/assets/import",
-        {"files": [{"name": "fox.png", "data": base64.b64encode(_png(40)).decode()}]},
+        {"files": [upload("fox.png", _png(40))]},
     )
     _open(page, workbench)
 
@@ -178,7 +174,7 @@ def test_with_the_list_first_nothing_is_kept_until_import_is_pressed(workbench, 
     post_json(
         workbench.base,
         "/assets/import",
-        {"files": [{"name": "fox.png", "data": base64.b64encode(_png(40)).decode()}]},
+        {"files": [upload("fox.png", _png(40))]},
     )
     _open(page, workbench)
 

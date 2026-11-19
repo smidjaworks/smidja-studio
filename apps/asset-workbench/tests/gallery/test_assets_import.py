@@ -7,12 +7,11 @@ reader reads, whatever it is called."""
 
 from __future__ import annotations
 
-import base64
 import io
 from pathlib import Path
 
-from conftest import PNG_1x1, get_json, post_json, wav_bytes
-from core.test_audit import until
+from conftest import PNG_1x1, get_json, png, post_json, upload, wav_bytes
+from core.test_audit import trail_until
 from PIL import Image
 
 from asset_workbench.features.gallery.importing import KINDS
@@ -50,18 +49,8 @@ def _jpeg() -> bytes:
     return out.getvalue()
 
 
-def _b64(data: bytes) -> str:
-    return base64.b64encode(data).decode()
-
-
-def _png(colour: tuple[int, int, int]) -> bytes:
-    out = io.BytesIO()
-    Image.new("RGB", (4, 3), colour).save(out, "PNG")
-    return out.getvalue()
-
-
 def _files(*files: tuple[str, bytes]) -> list[dict[str, str]]:
-    return [{"name": name, "data": _b64(data)} for name, data in files]
+    return [upload(name, data) for name, data in files]
 
 
 def _import(wb, *files: tuple[str, bytes], path="/assets/import", **more):
@@ -101,13 +90,13 @@ def test_pictures_and_sounds_are_kept_at_once_under_their_names(workbench):
 
 def test_a_file_already_held_is_not_added_twice(workbench):
     first = _import(workbench, ("fox.png", PNG_1x1))
-    again = _import(workbench, ("renamed.png", PNG_1x1), ("other.png", _png((9, 9, 9))))
+    again = _import(workbench, ("renamed.png", PNG_1x1), ("other.png", png(4, 3, (9, 9, 9))))
 
     assert [f["outcome"] for f in again] == ["held", "new"]
     assert again[0]["id"] == first[0]["id"]
     assert len(_entries(workbench)) == 2
     # The same file twice in one request is one entry.
-    twice = _import(workbench, ("a.png", _png((1, 2, 3))), ("b.png", _png((1, 2, 3))))
+    twice = _import(workbench, ("a.png", png(4, 3, (1, 2, 3))), ("b.png", png(4, 3, (1, 2, 3))))
     assert [f["outcome"] for f in twice] == ["new", "held"] and twice[0]["id"] == twice[1]["id"]
 
 
@@ -162,7 +151,9 @@ def test_an_mp3_without_a_tag_comes_in_by_its_name_and_the_reader(workbench):
 
 
 def test_a_renamed_file_comes_in_as_what_its_bytes_are(workbench):
-    files = _import(workbench, ("fox.png", _jpeg()), ("jump.txt", WAV), ("deer", _png((3, 3, 3))))
+    files = _import(
+        workbench, ("fox.png", _jpeg()), ("jump.txt", WAV), ("deer", png(4, 3, (3, 3, 3)))
+    )
 
     assert [(f["name"], f["outcome"], f["kind"]) for f in files] == [
         ("fox.png", "new", "still"),
@@ -209,7 +200,7 @@ def test_a_kind_switched_off_in_settings_is_refused_by_name(workbench):
     assert [f["outcome"] for f in files] == ["refused", "new"]
     assert files[0]["error"]["code"] == "assets.import_sounds_off"
     post_json(workbench.base, "/settings", {"import_kinds": ["sounds"]})
-    files = _import(workbench, ("deer.png", _png((5, 5, 5))))
+    files = _import(workbench, ("deer.png", png(4, 3, (5, 5, 5))))
     assert files[0]["error"]["code"] == "assets.import_pictures_off"
 
 
@@ -236,8 +227,8 @@ def test_a_check_answers_the_same_and_keeps_nothing(workbench):
     files = _import(
         workbench,
         ("fox-again.png", PNG_1x1),
-        ("deer.png", _png((7, 7, 7))),
-        ("deer-copy.png", _png((7, 7, 7))),
+        ("deer.png", png(4, 3, (7, 7, 7))),
+        ("deer-copy.png", png(4, 3, (7, 7, 7))),
         ("notes.txt", b"notes"),
         path="/assets/import/check",
     )
@@ -247,7 +238,7 @@ def test_a_check_answers_the_same_and_keeps_nothing(workbench):
     assert len(_entries(workbench)) == 1
     assert len(list((workbench.project / "references").iterdir())) == 1
     # A check is not a change: the trail has the import alone.
-    logged = until(workbench, lambda entries: len(entries) > 0, source="request")
+    logged = trail_until(workbench, lambda entries: len(entries) > 0, source="request")
     assert [entry["action"] for entry in logged] == ["POST /assets/import"]
 
 

@@ -8,8 +8,10 @@ import re
 from pathlib import Path
 
 import pytest
-from conftest import get_json, post_json, put_json
+from conftest import board_change, get_json, note, post_json, put_json, put_op
 from playwright.sync_api import expect
+
+from e2e.conftest import board_until
 
 FIXTURES = (
     Path(__file__).resolve().parents[5]
@@ -21,34 +23,8 @@ FIXTURES = (
 )
 
 
-def _note(item_id, text, x=0, y=0):
-    return {"id": item_id, "kind": "note", "x": x, "y": y, "w": 220, "h": 120, "text": text}
-
-
-def _change(base, ops, client="script", seq=1, board="1"):
-    status, done = post_json(
-        base,
-        f"/board/boards/{board}.json",
-        {"v": 1, "client": client, "seq": seq, "ops": ops},
-        method="PATCH",
-    )
-    assert status == 200, done
-    return done
-
-
 def _board(base, board="1"):
     return get_json(base, f"/board/boards/{board}.json")
-
-
-def _eventually(base, check, board="1"):
-    import time
-
-    for _ in range(60):
-        doc = _board(base, board)
-        if check(doc):
-            return doc
-        time.sleep(0.15)
-    raise AssertionError(_board(base, board))
 
 
 def _open(page, base):
@@ -88,13 +64,11 @@ def test_a_change_made_elsewhere_lands_ringed_with_a_toast_and_undo_takes_it_off
     put_json(
         workbench.base,
         "/board/board.json",
-        {"items": [_note("a", "# Fox Girl"), _note("b", "# Lantern", x=300)]},
+        {"items": [note("a", "# Fox Girl"), note("b", "# Lantern", x=300)]},
     )
     _open(page, workbench.base)
-    _change(
-        workbench.base,
-        [{"op": "put", "coll": "items", "id": "c", "entity": _note("c", "# Rivals", y=200)}],
-    )
+    status, _ = board_change(workbench.base, [put_op(note("c", "# Rivals", y=200))], "script")
+    assert status == 200
     rivals = _note_called(page, "Rivals")
     expect(rivals).to_be_visible()
     expect(rivals).to_have_class(re.compile(r"\bchanged\b"))
@@ -102,46 +76,38 @@ def test_a_change_made_elsewhere_lands_ringed_with_a_toast_and_undo_takes_it_off
     expect(toast).to_be_visible()
     toast.get_by_role("button", name="undo").click()
     expect(rivals).to_have_count(0)
-    _eventually(workbench.base, lambda b: [it["id"] for it in b["items"]] == ["a", "b"])
+    board_until(workbench.base, lambda b: [it["id"] for it in b["items"]] == ["a", "b"])
 
 
 def test_a_burst_of_changes_is_one_toast_and_one_undo(workbench, page):
-    put_json(workbench.base, "/board/board.json", {"items": [_note("a", "# Fox Girl")]})
+    put_json(workbench.base, "/board/board.json", {"items": [note("a", "# Fox Girl")]})
     _open(page, workbench.base)
     for n in range(4):
-        _change(
-            workbench.base,
-            [
-                {
-                    "op": "put",
-                    "coll": "items",
-                    "id": f"n{n}",
-                    "entity": _note(f"n{n}", f"# idea {n}", y=150 * (n + 1)),
-                }
-            ],
-            seq=n + 1,
+        status, _ = board_change(
+            workbench.base, [put_op(note(f"n{n}", f"# idea {n}", y=150 * (n + 1)))], "script", n + 1
         )
+        assert status == 200
         expect(_note_called(page, f"idea {n}")).to_be_visible()
     expect(page.locator(".toast.info")).to_have_count(1)
     expect(page.locator(".toast.info")).to_contain_text("4 things changed elsewhere")
     page.locator(".bd-stage").click(position={"x": 5, "y": 5})
     page.keyboard.press("Control+z")
     expect(page.locator(".bd-note")).to_have_count(1)
-    _eventually(workbench.base, lambda b: [it["id"] for it in b["items"]] == ["a"])
+    board_until(workbench.base, lambda b: [it["id"] for it in b["items"]] == ["a"])
 
 
 def test_two_windows_changing_one_note_keep_both_changes(workbench, page):
     put_json(
         workbench.base,
         "/board/board.json",
-        {"items": [_note("a", "# Fox Girl"), _note("b", "# Lantern", x=300)]},
+        {"items": [note("a", "# Fox Girl"), note("b", "# Lantern", x=300)]},
     )
     other = page.context.new_page()
     _open(page, workbench.base)
     _open(other, workbench.base)
     # This window moves the note (a drag), the other renames its text through the server's route.
-    note = _note_called(page, "Fox Girl")
-    box = note.bounding_box()
+    fox = _note_called(page, "Fox Girl")
+    box = fox.bounding_box()
     page.mouse.move(box["x"] + 20, box["y"] + 60)
     page.mouse.down()
     page.mouse.move(box["x"] + 120, box["y"] + 160, steps=6)
@@ -156,7 +122,7 @@ def test_two_windows_changing_one_note_keep_both_changes(workbench, page):
     text = other.get_by_label("the note, in markdown")
     text.fill("# Vixen")
     text.press("Escape")
-    kept = _eventually(workbench.base, lambda b: b["items"][0]["text"] == "# Vixen")
+    kept = board_until(workbench.base, lambda b: b["items"][0]["text"] == "# Vixen")
     assert kept["items"][0]["x"] == moved["items"][0]["x"]
     expect(_note_called(page, "Vixen")).to_be_visible()
     other.close()
@@ -164,7 +130,7 @@ def test_two_windows_changing_one_note_keep_both_changes(workbench, page):
 
 @pytest.mark.allow_problems
 def test_offline_the_change_is_kept_retried_and_sent_once(workbench, page):
-    put_json(workbench.base, "/board/board.json", {"items": [_note("a", "# Fox Girl")]})
+    put_json(workbench.base, "/board/board.json", {"items": [note("a", "# Fox Girl")]})
     _open(page, workbench.base)
     refused = {"n": 0}
 
@@ -188,7 +154,7 @@ def test_offline_the_change_is_kept_retried_and_sent_once(workbench, page):
 
 @pytest.mark.allow_problems
 def test_a_change_not_sent_is_put_back_after_a_reload(workbench, page):
-    put_json(workbench.base, "/board/board.json", {"items": [_note("a", "# Fox Girl")]})
+    put_json(workbench.base, "/board/board.json", {"items": [note("a", "# Fox Girl")]})
     _open(page, workbench.base)
     page.route(
         re.compile(r".*/board/boards/1\.json$"),
@@ -199,13 +165,13 @@ def test_a_change_not_sent_is_put_back_after_a_reload(workbench, page):
     page.unroute(re.compile(r".*/board/boards/1\.json$"))
     page.reload()
     expect(page.locator(".bd-note")).to_have_count(2)
-    _eventually(workbench.base, lambda b: len(b["items"]) == 2)
+    board_until(workbench.base, lambda b: len(b["items"]) == 2)
 
 
 def test_the_board_shown_removed_in_another_window_gives_way_with_a_toast(workbench, page):
-    put_json(workbench.base, "/board/board.json", {"items": [_note("a", "# Fox Girl")]})
+    put_json(workbench.base, "/board/board.json", {"items": [note("a", "# Fox Girl")]})
     post_json(workbench.base, "/board/boards", {"name": "the world"})
-    put_json(workbench.base, "/board/boards/2.json", {"items": [_note("w", "# The World")]})
+    put_json(workbench.base, "/board/boards/2.json", {"items": [note("w", "# The World")]})
     _open(page, workbench.base)
     expect(_note_called(page, "The World")).to_be_visible()
     post_json(workbench.base, "/board/boards/2", {}, method="DELETE")
@@ -219,7 +185,7 @@ def test_the_board_shown_removed_in_another_window_gives_way_with_a_toast(workbe
 
 
 def test_a_tab_added_in_another_window_shows_here_and_the_board_shown_stays(workbench, page):
-    put_json(workbench.base, "/board/board.json", {"items": [_note("a", "# Fox Girl")]})
+    put_json(workbench.base, "/board/board.json", {"items": [note("a", "# Fox Girl")]})
     _open(page, workbench.base)
     post_json(workbench.base, "/board/boards", {"name": "the world"})
     expect(page.locator(".rt-open", has_text="the world")).to_be_visible()

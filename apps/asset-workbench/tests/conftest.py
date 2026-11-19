@@ -30,6 +30,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from PIL import Image
 from pydantic_ai.messages import (
     ModelRequest,
     ModelResponse,
@@ -50,6 +51,7 @@ from asset_workbench.studio import Studio
 from asset_workbench.ui.pagebuild import ensure_built
 from comfy_batch.client import ComfyError
 from prompt_forge import Reply
+from sprite_workbench.refusals import Refusal
 from workbench_llm import StaticModels
 
 # Where the app and the sample files live, so a test's folder depth never matters.
@@ -163,6 +165,42 @@ def wav_bytes(seconds=0.1, rate=8000):
 PNG_1x1 = base64.b64decode(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
 )
+
+
+def png(w=12, h=8, colour=(200, 80, 40), mode="RGB") -> bytes:
+    """A solid picture's PNG bytes, `w` by `h`."""
+    out = io.BytesIO()
+    Image.new(mode, (w, h), colour).save(out, "PNG")
+    return out.getvalue()
+
+
+def upload(name, data) -> dict[str, str]:
+    """A file as a body carries it: its name and its bytes in base64."""
+    return {"name": name, "data": base64.b64encode(data).decode()}
+
+
+# ---- waiting -----------------------------------------------------------------------------------
+
+
+def until(check, seconds=5.0, every=0.05):
+    """``check()``'s first truthy answer, asked every ``every`` seconds; fails after ``seconds``
+    rather than hang."""
+    end = time.monotonic() + seconds
+    while True:
+        if found := check():
+            return found
+        if time.monotonic() > end:
+            raise AssertionError(f"timed out after {seconds}s waiting for {check}")
+        time.sleep(every)
+
+
+def refused(code, call, *args, **kwargs) -> Refusal:
+    """Call ``call``, which must say no with ``code``; the Refusal, for its params and errors."""
+    with pytest.raises(Refusal) as caught:
+        call(*args, **kwargs)
+    assert caught.value.code == code, caught.value.message
+    return caught.value
+
 
 CANNED_VARIATIONS = json.dumps(
     {
@@ -620,6 +658,12 @@ def put_json(base, path, payload):
     return post_json(base, path, payload, method="PUT")
 
 
+def seed_prompts(workbench, count: int = 8, anchor: str = "a deer") -> None:
+    """Write `count` prompts from `anchor` and save them, ready to render."""
+    post_json(workbench.base, "/prompts/generate", {"anchor": anchor, "count": count})
+    post_json(workbench.base, "/prompts/save", {})
+
+
 def render(workbench, count=8, per=1, save=True, **queue_body):
     """Generate `count` prompts, save them, and queue the flux workflow; returns the held images."""
     post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": count})
@@ -1012,24 +1056,79 @@ def per_call():
     return PerCall
 
 
-# ---- recipes -------------------------------------------------------------------------------------
+# ---- the board and the catalog -----------------------------------------------------------------
 
 
-def put_note(base, text, group=None):
-    """A note on the first board (inside a group named ``group`` when given), as the page sends it."""
-    note = {"id": "n1", "kind": "note", "x": 0, "y": 0, "w": 200, "h": 120, "text": text}
-    ops = [{"op": "put", "coll": "items", "id": "n1", "entity": note}]
+def note(item_id, text="", x=0, y=0, group=None, w=220, h=140, **fields):
+    """A note on a board, as the page keeps it (inside ``group`` when given)."""
+    item = {"id": item_id, "kind": "note", "x": x, "y": y, "w": w, "h": h, "text": text, **fields}
     if group:
-        box = {"id": "g1", "kind": "group", "x": 0, "y": 0, "w": 400, "h": 300, "name": group}
-        ops.insert(0, {"op": "put", "coll": "items", "id": "g1", "entity": box})
-        note["group"] = "g1"
-    status, _ = post_json(
+        item["group"] = group
+    return item
+
+
+def group(item_id, name, x=0, y=0, w=400, h=300):
+    """A group box on a board."""
+    return {"id": item_id, "kind": "group", "x": x, "y": y, "w": w, "h": h, "name": name}
+
+
+def put_op(item):
+    """The operation that puts ``item`` on a board, replacing one of its id."""
+    return {"op": "put", "coll": "items", "id": item["id"], "entity": item}
+
+
+def board_change(base, ops, client="test", seq=1, board="1"):
+    """Send ``ops`` to a board as the page does (docs/spec/sync.md); (status, answer)."""
+    return post_json(
         base,
-        "/board/boards/1.json",
-        {"v": 1, "client": "test", "seq": 1, "ops": ops},
+        f"/board/boards/{board}.json",
+        {"v": 1, "client": client, "seq": seq, "ops": ops},
         method="PATCH",
     )
-    assert status == 200
+
+
+def put_note(base, text, in_group=None):
+    """A note on the first board (inside a group named ``in_group`` when given), as the page
+    sends it."""
+    ops = [put_op(note("n1", text, w=200, h=120, group="g1" if in_group else None))]
+    if in_group:
+        ops.insert(0, put_op(group("g1", in_group)))
+    status, answer = board_change(base, ops)
+    assert status == 200, answer
+
+
+def make_character(base, name, role="npc", **body):
+    """A character saved in the catalog (one direction unless ``body`` says); its row."""
+    status, made = post_json(
+        base, "/catalog/characters/save", {"name": name, "role": role, "directions": 1, **body}
+    )
+    assert status == 200, made
+    return made
+
+
+# ---- frames ------------------------------------------------------------------------------------
+
+
+def frames(folder: Path, count: int = 3) -> Path:
+    """A folder of ``count`` frames, ``frame_000.png`` on; the folder."""
+    make_folder(folder, [f"frame_{i:03d}.png" for i in range(count)])
+    return folder
+
+
+def make_set(project: Path, name: str, count: int = 3) -> None:
+    """A frame set ``name`` of ``count`` small renders, built in ``project``."""
+    from asset_workbench import frameset
+
+    project.mkdir(parents=True, exist_ok=True)
+    renders = []
+    for i in range(count):
+        file = project / f"{name}-r{i}.png"
+        Image.new("RGBA", (8, 8), (i * 40, 0, 0, 255)).save(file)
+        renders.append({"file": str(file), "id": f"{name}-{i}"})
+    frameset.build_set(project, renders, name)
+
+
+# ---- recipes -------------------------------------------------------------------------------------
 
 
 def recipe_run(base, run_id):

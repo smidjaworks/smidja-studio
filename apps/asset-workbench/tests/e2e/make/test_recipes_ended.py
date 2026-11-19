@@ -76,7 +76,7 @@ def test_a_failed_run_is_run_again_as_a_new_run_of_its_plan(bare_workbench, page
 
 
 def test_a_run_comfyui_did_not_answer_is_held_and_the_note_resumes_it(workbench, page, monkeypatch):
-    put_note(workbench.base, "a shy fox girl with a lantern", group="Ember")
+    put_note(workbench.base, "a shy fox girl with a lantern", in_group="Ember")
     turn(workbench, recipes=True)
     monkeypatch.setattr(FakeComfyClient, "down", True)
     _, started = post_json(workbench.base, "/recipes/asset-from-board/run", {"on": {"group": "g1"}})

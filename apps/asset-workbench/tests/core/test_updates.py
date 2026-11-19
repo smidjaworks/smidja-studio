@@ -14,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import pytest
-from conftest import get_json, post_json
+from conftest import get_json, post_json, until
 
 from asset_workbench.services import updates
 
@@ -96,12 +96,12 @@ def _version(workbench) -> str:
 
 
 def _wait_download(workbench, state="ready"):
-    for _ in range(200):
-        answer = get_json(workbench.base, "/updates")
-        if answer["download"]["state"] == state:
-            return answer
-        time.sleep(0.02)
-    raise AssertionError(answer["download"])
+    return until(
+        lambda: (
+            (answer := get_json(workbench.base, "/updates"))["download"]["state"] == state
+            and answer
+        )
+    )
 
 
 @pytest.mark.parametrize(

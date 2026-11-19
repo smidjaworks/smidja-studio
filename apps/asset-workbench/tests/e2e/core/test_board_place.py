@@ -3,16 +3,16 @@ pictures, groups and relations between things, kept as the board changes."""
 
 from __future__ import annotations
 
-import base64
-import io
 import os
 import re
 from pathlib import Path
 
 import pytest
-from conftest import get_json, post_json, put_json, render
+from conftest import get_json, png, post_json, put_json, render, upload
 from PIL import Image
 from playwright.sync_api import expect
+
+from e2e.conftest import board_until
 
 SHOTS = os.environ.get("BOARD_SHOTS")
 
@@ -23,26 +23,8 @@ def _shot(page, name):
 
 
 def _picture(base, colour=(200, 80, 40)):
-    out = io.BytesIO()
-    Image.new("RGB", (120, 90), colour).save(out, "PNG")
-    _, made = post_json(
-        base,
-        "/board/picture",
-        {"upload": {"name": "fox.png", "data": base64.b64encode(out.getvalue()).decode()}},
-    )
+    _, made = post_json(base, "/board/picture", {"upload": upload("fox.png", png(120, 90, colour))})
     return made
-
-
-def _saved(base, check, tries=40):
-    """Wait for the board on the server to pass `check`; the page keeps it a moment after a change."""
-    import time
-
-    for _ in range(tries):
-        board = get_json(base, "/board/board.json")
-        if check(board):
-            return board
-        time.sleep(0.15)
-    raise AssertionError(get_json(base, "/board/board.json"))
 
 
 def test_the_board_is_first_on_the_rail_and_starts_empty(workbench, page):
@@ -81,15 +63,15 @@ def test_a_note_is_written_in_markdown_and_kept(workbench, page):
     expect(note.locator("h3")).to_have_text("Fox Girl")
     expect(note.locator("strong")).to_have_text("shy")
     expect(note.locator(".md-hex")).to_contain_text("#c84b2c")
-    board = _saved(
+    board = board_until(
         workbench.base,
         lambda b: b["items"] and b["items"][0].get("text", "").startswith("# Fox Girl"),
     )
     assert board["items"][0]["kind"] == "note"
     note.get_by_role("checkbox", name="jump").click()
-    _saved(workbench.base, lambda b: "- [x] jump" in b["items"][0]["text"])
+    board_until(workbench.base, lambda b: "- [x] jump" in b["items"][0]["text"])
     page.keyboard.press("Control+z")
-    _saved(workbench.base, lambda b: "- [ ] jump" in b["items"][0]["text"])
+    board_until(workbench.base, lambda b: "- [ ] jump" in b["items"][0]["text"])
 
 
 def test_things_are_grouped_related_and_named(workbench, page):
@@ -160,7 +142,7 @@ def test_things_are_grouped_related_and_named(workbench, page):
     name = page.get_by_label("name")
     expect(name).to_be_focused()
     name.fill("Fox Girl · the hero")
-    board = _saved(
+    board = board_until(
         workbench.base,
         lambda b: any(
             i["kind"] == "group" and i["name"] == "Fox Girl · the hero" for i in b["items"]
@@ -176,7 +158,7 @@ def test_things_are_grouped_related_and_named(workbench, page):
     label = page.locator(".bd-bar input").first
     label.fill("favourite weapon")
     expect(page.locator(".bd-edge-label")).to_have_text("favourite weapon")
-    board = _saved(
+    board = board_until(
         workbench.base, lambda b: b["edges"] and b["edges"][0]["label"] == "favourite weapon"
     )
     assert (board["edges"][0]["from"], board["edges"][0]["to"]) == ("fox", "sword")
@@ -190,7 +172,7 @@ def test_things_are_grouped_related_and_named(workbench, page):
     page.locator(".md-link").click()
     expect(page.locator('[data-id="sword"]')).to_have_class(re.compile(r"\bon\b"))
     page.keyboard.press("Delete")
-    board = _saved(workbench.base, lambda b: not any(i["id"] == "sword" for i in b["items"]))
+    board = board_until(workbench.base, lambda b: not any(i["id"] == "sword" for i in b["items"]))
     assert board["edges"] == []
 
 
@@ -211,7 +193,7 @@ def test_the_dock_adds_and_zooms_and_the_empty_board_offers_the_same(workbench, 
     expect(text).to_be_focused()
     text.fill("a lantern")
     text.press("Escape")
-    _saved(workbench.base, lambda b: [i["text"] for i in b["items"]] == ["a lantern"])
+    board_until(workbench.base, lambda b: [i["text"] for i in b["items"]] == ["a lantern"])
     expect(empty).to_have_count(0)
     expect(zoom).to_contain_text("100%")
     zoom.get_by_role("button", name="zoom in").click()
@@ -237,7 +219,7 @@ def test_each_kind_is_added_and_changed_from_its_own_menus_and_bar(workbench, pa
     expect(page.get_by_role("dialog", name="the swatch's colours")).to_be_visible()
     page.keyboard.press("Escape")
     expect(page.get_by_role("dialog", name="the swatch's colours")).to_have_count(0)
-    board = _saved(
+    board = board_until(
         workbench.base, lambda b: b["items"] and len(b["items"][0].get("colours", [])) == 2
     )
     assert board["items"][0]["kind"] == "swatch" and board["items"][0]["w"] == 120
@@ -249,7 +231,9 @@ def test_each_kind_is_added_and_changed_from_its_own_menus_and_bar(workbench, pa
     text.fill("# Lore")
     text.press("Escape")
     expect(page.locator(".bd-page-title")).to_have_text("Lore")
-    note = _saved(workbench.base, lambda b: any(i.get("page") for i in b["items"]))["items"][-1]
+    note = board_until(workbench.base, lambda b: any(i.get("page") for i in b["items"]))["items"][
+        -1
+    ]
     assert (note["kind"], note["w"], note["h"]) == ("note", 520, 420)
 
     page.locator(f'[data-id="{note["id"]}"] .bd-page-head').click(button="right")
@@ -257,7 +241,7 @@ def test_each_kind_is_added_and_changed_from_its_own_menus_and_bar(workbench, pa
     expect(page.get_by_role("menuitem", name="name it…")).to_have_count(0)
     page.get_by_role("menuitem", name="make it a note").click()
     expect(page.locator(".bd-page")).to_have_count(0)
-    _saved(workbench.base, lambda b: not any(i.get("page") for i in b["items"]))
+    board_until(workbench.base, lambda b: not any(i.get("page") for i in b["items"]))
     expect(page.locator(".bd-bar")).to_contain_text("write")
 
 
@@ -273,7 +257,7 @@ def _apart(a, b):
 def _landed_free(base, page, count):
     """The newest of `count` things on the saved board, once it is there: clear of every other
     thing (a group's frame too), in no group, and in sight."""
-    board = _saved(base, lambda b: len(b["items"]) == count)
+    board = board_until(base, lambda b: len(b["items"]) == count)
     new = board["items"][-1]
     over = [it["id"] for it in board["items"][:-1] if not _apart(new, it)]
     assert over == [] and "group" not in new, (new, over)
@@ -300,7 +284,7 @@ def test_a_thing_added_from_the_dock_lands_in_free_space(workbench, page, tmp_pa
     at_pointer = page.locator(".bd-note", has_text="at the pointer").bounding_box()
     plane = stage.bounding_box()
     assert abs(at_pointer["x"] - plane["x"] - 40) < 3 and abs(at_pointer["y"] - plane["y"] - 40) < 3
-    _saved(workbench.base, lambda b: len(b["items"]) == 5)
+    board_until(workbench.base, lambda b: len(b["items"]) == 5)
 
     dock.get_by_role("button", name="note", exact=True).click()
     text = page.get_by_label("the note, in markdown")
@@ -384,7 +368,7 @@ def test_a_page_is_a_card_and_is_written_in_its_drawer(workbench, page):
     expect(card.locator(".bd-page-excerpt")).to_contain_text("lantern road")
     expect(card.locator(".bd-page-foot")).to_contain_text("1 / 2 to-dos")
     expect(card.locator(".bd-page-foot")).to_contain_text("1 link")
-    _saved(
+    board_until(
         workbench.base,
         lambda b: any(
             i.get("page") and i["text"].startswith("# Lore\n\nThe fox girl") for i in b["items"]
@@ -495,7 +479,7 @@ def test_a_swatch_is_changed_in_its_sheet(workbench, page):
     page.get_by_role("menuitem", name="shades of colour 1").click()
     expect(rows).to_have_count(4)
     _shot(page, "swatch-sheet")
-    board = _saved(workbench.base, lambda b: len(b["items"][0]["colours"]) == 4)
+    board = board_until(workbench.base, lambda b: len(b["items"][0]["colours"]) == 4)
     swatch = board["items"][0]
     # A darker and a lighter of the chosen (the moved one) stand either side of it.
     assert swatch["colours"][1] == "#3d2b3f" and swatch["colours"][3] == "#c84b2c"
@@ -712,7 +696,7 @@ def test_a_group_is_made_into_prompts_in_a_new_tab(workbench, page):
     assert get_json(workbench.base, "/prompts.json")["prompts"], (
         "the new tab holds what was written"
     )
-    board = _saved(workbench.base, lambda b: b["items"][0].get("made"))
+    board = board_until(workbench.base, lambda b: b["items"][0].get("made"))
     assert (
         board["items"][0]["made"][0]["kind"] == "prompts"
         and board["items"][0]["made"][0]["tab"] == "2"
@@ -748,7 +732,7 @@ def test_a_group_is_made_into_a_character_and_its_palette_handed_to_generate(wor
 
     _make(page, "palette for generate")
     expect(page.locator(".bd-group .bd-made .fchip").nth(1)).to_have_text("→ palette · tab 1")
-    board = _saved(workbench.base, lambda b: len(b["items"][0].get("made", [])) == 2)
+    board = board_until(workbench.base, lambda b: len(b["items"][0].get("made", [])) == 2)
     assert [m["kind"] for m in board["items"][0]["made"]] == ["character", "palette"]
 
     page.locator(".bd-group .bd-made .fchip").first.click()
@@ -888,11 +872,13 @@ def test_a_selection_is_moved_to_another_board_and_back(workbench, page):
     group = next(i for i in there["items"] if i["kind"] == "group")
     note = next(i for i in there["items"] if i["kind"] == "note")
     assert note["group"] == group["id"] and note["text"] == "shy fox" and there["edges"] == []
-    _saved(workbench.base, lambda b: [i["id"] for i in b["items"]] == ["k"] and b["edges"] == [])
+    board_until(
+        workbench.base, lambda b: [i["id"] for i in b["items"]] == ["k"] and b["edges"] == []
+    )
 
     page.locator(".toast").get_by_role("button", name="undo").click()
     expect(page.locator(".bd-note")).to_have_count(2)
-    board = _saved(workbench.base, lambda b: len(b["items"]) == 3 and len(b["edges"]) == 1)
+    board = board_until(workbench.base, lambda b: len(b["items"]) == 3 and len(b["edges"]) == 1)
     assert board["edges"][0]["label"] == "knows"
     assert get_json(workbench.base, "/board/boards/2.json")["items"] == []
 
@@ -963,16 +949,18 @@ def test_a_relation_carries_a_markdown_note_written_under_its_name(workbench, pa
     text.fill("she **stole** it from the guard")
     page.keyboard.press("Escape")
     expect(page.locator(".bd-edge-note-read strong")).to_have_text("stole")
-    board = _saved(
+    board = board_until(
         workbench.base, lambda b: b["edges"][0].get("note") == "she **stole** it from the guard"
     )
     assert board["edges"][0]["label"] == "favourite weapon"
 
     # One undo takes the whole note away, and a redo brings it back.
     page.keyboard.press("Control+z")
-    _saved(workbench.base, lambda b: "note" not in b["edges"][0])
+    board_until(workbench.base, lambda b: "note" not in b["edges"][0])
     page.keyboard.press("Control+Shift+z")
-    _saved(workbench.base, lambda b: b["edges"][0].get("note") == "she **stole** it from the guard")
+    board_until(
+        workbench.base, lambda b: b["edges"][0].get("note") == "she **stole** it from the guard"
+    )
 
     # Once written, the chip says so, and the note is read again after a reload.
     page.reload()
@@ -1146,7 +1134,7 @@ def test_the_list_beside_the_board_holds_everything_on_it(workbench, page):
     strip.locator(".layer-pick", has_text="Lantern blade").dblclick()
     strip.get_by_label("layer name").fill("lantern sword")
     page.keyboard.press("Enter")
-    _saved(workbench.base, lambda b: any(i.get("name") == "lantern sword" for i in b["items"]))
+    board_until(workbench.base, lambda b: any(i.get("name") == "lantern sword" for i in b["items"]))
 
     page.locator('[data-id="fox"]').click()
     page.keyboard.press("F2")
@@ -1159,14 +1147,14 @@ def test_the_list_beside_the_board_holds_everything_on_it(workbench, page):
     strip.locator(".layer-row", has_text="a rival").drag_to(
         strip.locator(".layer-row", has_text="hero").first
     )
-    _saved(
+    board_until(
         workbench.base,
         lambda b: next(i for i in b["items"] if i["id"] == "idea").get("group") == "g",
     )
     expect(strip.locator(".layer-row.depth-1")).to_have_count(4)
     strip.locator(".layer-row", has_text="a rival").click(button="right")
     page.get_by_role("menuitem", name="take out of hero").click()
-    _saved(
+    board_until(
         workbench.base, lambda b: "group" not in next(i for i in b["items"] if i["id"] == "idea")
     )
 

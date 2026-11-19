@@ -7,9 +7,10 @@ from __future__ import annotations
 
 import re
 
+from conftest import seed_prompts
 from playwright.sync_api import expect
 
-from e2e.conftest import choose_pipeline, open_stage, seed_prompts
+from e2e.conftest import choose_pipeline, open_stage
 
 
 def open_palette_fold(page, workbench):

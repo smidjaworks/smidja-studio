@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 
 import pytest
+from conftest import refused
 
 from asset_workbench.features.frames.build_flow import BuildFlow
 from asset_workbench.keystore import InMemoryKeyStore
@@ -60,10 +61,7 @@ def test_a_save_of_a_game_since_closed_is_refused_not_a_crash(two_games):
     for entry in registry.entries():
         registry.remove(entry["id"])
 
-    with pytest.raises(Exception) as refused:
-        flow.pick(bench, [0, 1])
-
-    assert getattr(refused.value, "code", None) == "project.none_open"
+    refused("project.none_open", flow.pick, bench, [0, 1])
 
 
 def test_a_library_sheet_of_the_same_name_from_another_set_is_not_this_ones(two_games, tmp_path):

@@ -14,29 +14,50 @@ import time
 from pathlib import Path
 
 import pytest
-from conftest import FakeComfyClient, get_json, post_json, render, save_animation
+from conftest import (
+    FakeComfyClient,
+    get_json,
+    post_json,
+    render,
+    save_animation,
+    seed_prompts,
+    until,
+)
 from PIL import Image, ImageFilter
 from playwright.sync_api import expect
 
 
 def eventually(check, seconds: float = 10.0) -> None:
     """Wait for a plain Python condition (a file on disk, a box's size) to hold."""
-    end = time.time() + seconds
-    while not check():
-        assert time.time() < end, "timed out waiting for the condition"
-        time.sleep(0.05)
+    until(check, seconds)
+
+
+def page_until(page, check, seconds: float = 10.0):
+    """``check()``'s first truthy answer, waiting with the page's own timer in between, so the
+    page's route handlers and timers run while the test waits (a ``time.sleep`` would hold them)."""
+    end = time.monotonic() + seconds
+    while True:
+        if found := check():
+            return found
+        assert time.monotonic() < end, f"timed out after {seconds}s waiting for {check}"
+        page.wait_for_timeout(50)
+
+
+def board_until(base, check, board: str = "1"):
+    """The board as the server keeps it, once ``check(doc)`` holds: the page sends a change a
+    moment after it is made."""
+
+    def held():
+        doc = get_json(base, f"/board/boards/{board}.json")
+        return doc if check(doc) else None
+
+    return until(held, 10.0)
 
 
 PICK_THUMBS = '.grid img[src*="/build/pick/thumb/"]'
 
 
 # ---- seeding a project over HTTP --------------------------------------------
-
-
-def seed_prompts(workbench, count: int = 8, anchor: str = "a deer") -> None:
-    """Write `count` prompts from `anchor` and save them, ready to render."""
-    post_json(workbench.base, "/prompts/generate", {"anchor": anchor, "count": count})
-    post_json(workbench.base, "/prompts/save", {})
 
 
 def render_runs(workbench, runs: int = 1, count: int = 8, anchor: str = "a deer") -> list[str]:

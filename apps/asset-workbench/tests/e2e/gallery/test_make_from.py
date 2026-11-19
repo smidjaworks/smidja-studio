@@ -6,13 +6,10 @@ place and after a reload. The fake ComfyUI answers every edit."""
 
 from __future__ import annotations
 
-import base64
-import io
 import json
 
-from conftest import get_json, post_json, put_json
+from conftest import get_json, png, post_json, put_json, upload
 from make.test_source_images import _img2img
-from PIL import Image
 from playwright.sync_api import expect
 
 from e2e.conftest import close_jobs, eventually, open_jobs, render_options
@@ -135,10 +132,9 @@ def test_a_launch_frees_the_window_and_the_jobs_pill_opens_it_again_after_a_relo
 
 
 def test_a_board_picture_s_menu_opens_with_the_list_and_keeps_the_picture_first(workbench, page):
-    out = io.BytesIO()
-    Image.new("RGB", (120, 90), (200, 80, 40)).save(out, "PNG")
-    upload = {"name": "fox.png", "data": base64.b64encode(out.getvalue()).decode()}
-    _, fox = post_json(workbench.base, "/board/picture", {"upload": upload})
+    _, fox = post_json(
+        workbench.base, "/board/picture", {"upload": upload("fox.png", png(120, 90))}
+    )
     item = {"id": "fox", "kind": "picture", "x": 40, "y": 40, "w": 160, "h": 120}
     put_json(
         workbench.base,
@@ -161,10 +157,9 @@ def test_a_board_picture_s_menu_opens_with_the_list_and_keeps_the_picture_first(
 
 
 def test_a_board_picture_s_bar_has_make_and_each_entry_says_what_it_makes(workbench, page):
-    out = io.BytesIO()
-    Image.new("RGB", (120, 90), (200, 80, 40)).save(out, "PNG")
-    upload = {"name": "fox.png", "data": base64.b64encode(out.getvalue()).decode()}
-    _, fox = post_json(workbench.base, "/board/picture", {"upload": upload})
+    _, fox = post_json(
+        workbench.base, "/board/picture", {"upload": upload("fox.png", png(120, 90))}
+    )
     item = {"id": "fox", "kind": "picture", "x": 40, "y": 40, "w": 160, "h": 120}
     put_json(
         workbench.base,

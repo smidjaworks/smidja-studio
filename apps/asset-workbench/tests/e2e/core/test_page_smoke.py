@@ -30,6 +30,7 @@ from e2e.conftest import (
     open_jobs,
     open_refine,
     open_stage,
+    page_until,
     pick_on_filmstrip,
     rendered,
     seed_prompts,
@@ -152,11 +153,7 @@ def test_a_name_typed_before_the_suggestion_arrives_is_not_overwritten(workbench
     name = page.locator(".dialog.medium").get_by_label("frame set name")
     name.fill("deer-walk")
     # Route handlers only run while the page is being driven, so wait through it.
-    for _ in range(100):
-        if held:
-            break
-        page.wait_for_timeout(50)
-    assert held, "the sets request never went out"
+    page_until(page, lambda: held, 5)
     held[0].continue_()
 
     expect(page.locator(".handoff-free")).to_have_text("free")
@@ -304,14 +301,14 @@ def test_new_history_shows_a_count_on_the_button_until_the_bar_has_been_open(wor
     # A project opened for the first time starts at zero, not at its whole history. Wait for
     # the page to have recorded that, or the visit below would be a first visit as well.
     # (kept as a shared preference by the server, which a reload or another port reads back)
-    for _ in range(100):
-        if str(workbench.project) in (
-            get_json(workbench.base, "/preferences.json")["global"].get("activity.seen") or {}
-        ):
-            break
-        page.wait_for_timeout(50)
-    else:
-        raise AssertionError("the page never kept what it had seen")
+    page_until(
+        page,
+        lambda: (
+            str(workbench.project)
+            in (get_json(workbench.base, "/preferences.json")["global"].get("activity.seen") or {})
+        ),
+        5,
+    )
     expect(button.locator(".activity-badge")).to_have_count(0)
 
     seed_prompts(workbench, 3, "a fox")

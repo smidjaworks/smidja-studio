@@ -3,12 +3,9 @@ the picker's from-disk tab, a file dropped on the row, and several files dropped
 
 from __future__ import annotations
 
-import base64
-import io
 import re
 
-from conftest import get_json
-from PIL import Image
+from conftest import get_json, png, upload
 from playwright.sync_api import expect
 
 from e2e.conftest import eventually, open_stage
@@ -16,17 +13,12 @@ from e2e.make.test_prompts_follow_pipeline import _choose, _renders
 
 
 def _png(shade: int) -> bytes:
-    out = io.BytesIO()
-    Image.new("RGB", (32, 32), (shade, 90, 160)).save(out, "PNG")
-    return out.getvalue()
+    return png(32, 32, (shade, 90, 160))
 
 
 def _drop(page, target, names):
     """Drop picture files named `names` on `target`, as a drag from the file manager does."""
-    files = [
-        {"name": name, "data": base64.b64encode(_png(40 + 50 * i)).decode()}
-        for i, name in enumerate(names)
-    ]
+    files = [upload(name, _png(40 + 50 * i)) for i, name in enumerate(names)]
     transfer = page.evaluate_handle(
         """(files) => {
         const dt = new DataTransfer();

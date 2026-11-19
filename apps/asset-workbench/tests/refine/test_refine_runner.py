@@ -6,9 +6,9 @@ from __future__ import annotations
 
 import json
 import threading
-import time
 
 import pytest
+from conftest import until
 
 from asset_workbench.features.refine import refine_runner
 from asset_workbench.features.refine.refine_runner import (
@@ -93,14 +93,6 @@ def _settings(prompt="a fox"):
     }
 
 
-def _until(test, timeout=5.0):
-    """Wait for the loop's thread to reach a point, or fail rather than hang."""
-    deadline = time.monotonic() + timeout
-    while not test():
-        assert time.monotonic() < deadline, "the loop never got there"
-        time.sleep(0.005)
-
-
 def _run(loops, steps, rounds=1, prompt="a fox", *, studio=None, label="V1"):
     s = loops.run(
         steps,
@@ -157,7 +149,7 @@ def test_a_stop_while_describing_ends_the_round_without_adding_one(tmp_path):
     release = threading.Event()
     loops, steps = RefineLoops(tmp_path), Steps(hold={"describe": release})
     sid = _run(loops, steps)
-    _until(lambda: any(c[0] == "describe" for c in steps.calls))
+    until(lambda: any(c[0] == "describe" for c in steps.calls))
 
     loops.stop(sid)
     release.set()
@@ -204,7 +196,7 @@ def test_a_round_cut_off_by_a_stopped_server_opens_interrupted_and_resumes_witho
     release = threading.Event()
     first, steps = RefineLoops(tmp_path), Steps(hold={"describe": release})
     sid = _run(first, steps)
-    _until(lambda: any(c[0] == "describe" for c in steps.calls))
+    until(lambda: any(c[0] == "describe" for c in steps.calls))
 
     # A second server reads the file while the first is still mid-describe, as after a crash.
     reopened = RefineLoops(tmp_path)
@@ -266,7 +258,7 @@ def test_asking_again_on_one_loop_leaves_another_loop_s_studio_alone(tmp_path):
     release = threading.Event()
     steps = Steps(proposals=("fox two", "fox three"), hold={"improve": release})
     _run(loops, steps, rounds=2, studio=studio)
-    _until(lambda: any(name == "improve" for name, _ in steps.calls))
+    until(lambda: any(name == "improve" for name, _ in steps.calls))
 
     loops.improve_again(steps, other, n=1, target="scarlet", keep=[], rules="")
     release.set()
@@ -326,7 +318,7 @@ def test_a_restart_leaves_a_cut_off_loop_to_its_session_and_the_recipes_line_fre
     release = threading.Event()
     first, steps = RefineLoops(tmp_path), Steps(hold={"describe": release})
     sid = _run(first, steps)
-    _until(lambda: any(c[0] == "describe" for c in steps.calls))
+    until(lambda: any(c[0] == "describe" for c in steps.calls))
 
     reopened = RefineLoops(tmp_path)
     release.set()

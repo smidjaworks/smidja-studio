@@ -2,9 +2,9 @@
 that stops for the person parks out of the line until they say go on."""
 
 import threading
-import time
 
 import pytest
+from conftest import refused, until
 
 from asset_workbench.jobs.line import Line
 from asset_workbench.jobs.lines import Lines
@@ -40,15 +40,6 @@ class Runner:
         return {"given": body.get("given"), "done": body.get("done")}
 
 
-def _until(check, timeout=5.0):
-    end = time.monotonic() + timeout
-    while time.monotonic() < end:
-        if found := check():
-            return found
-        time.sleep(0.02)
-    raise AssertionError("it never happened")
-
-
 def _line(tmp_path, runner=None):
     line = Chores(tmp_path)
     line.bind(runner or Runner(), ProgressBoard())
@@ -64,7 +55,7 @@ def test_a_job_that_asks_for_the_person_parks_and_the_next_one_runs_meanwhile(tm
     asking = line.submit("chore", {"ask": True})["id"]
     after = line.submit("chore", {})["id"]
 
-    _until(lambda: _state(line, after) == "done")
+    until(lambda: _state(line, after) == "done")
 
     parked = line.get(asking)
     assert parked["state"] == "parked" and parked["parked"] == {"why": "pick one"}
@@ -75,7 +66,7 @@ def test_go_on_puts_a_parked_job_first_with_what_was_given_and_what_it_had_done(
     runner = Runner()
     line = _line(tmp_path, runner)
     asking = line.submit("chore", {"ask": True})["id"]
-    _until(lambda: _state(line, asking) == "parked")
+    until(lambda: _state(line, asking) == "parked")
 
     line.go_on(asking, {"picked": [2]})
     answer = line.wait(asking)
@@ -87,16 +78,15 @@ def test_go_on_puts_a_parked_job_first_with_what_was_given_and_what_it_had_done(
 def test_only_a_parked_job_can_go_on(tmp_path):
     line = _line(tmp_path)
     done = line.submit("chore", {})["id"]
-    _until(lambda: _state(line, done) == "done")
+    until(lambda: _state(line, done) == "done")
 
-    with pytest.raises(Exception, match="not waiting for you"):
-        line.go_on(done)
+    refused("line.not_parked", line.go_on, done)
 
 
 def test_a_parked_job_stays_parked_after_a_restart_and_does_not_hold_the_line(tmp_path):
     line = _line(tmp_path)
     asking = line.submit("chore", {"ask": True})["id"]
-    _until(lambda: _state(line, asking) == "parked")
+    until(lambda: _state(line, asking) == "parked")
     line.close()
 
     again = Chores(tmp_path)
@@ -107,7 +97,7 @@ def test_a_parked_job_stays_parked_after_a_restart_and_does_not_hold_the_line(tm
 def test_stopping_the_line_stops_a_parked_job_too(tmp_path):
     line = _line(tmp_path)
     asking = line.submit("chore", {"ask": True})["id"]
-    _until(lambda: _state(line, asking) == "parked")
+    until(lambda: _state(line, asking) == "parked")
 
     line.stop()
 
@@ -119,8 +109,7 @@ def test_a_job_that_cannot_run_is_refused_when_asked(tmp_path):
 
     with pytest.raises(ValueError, match="a bad chore"):
         line.submit("chore", {"bad": True})
-    with pytest.raises(Exception, match="kind must be one of chore"):
-        line.submit("render", {})
+    refused("line.kind_unknown", line.submit, "render", {})
 
 
 def test_the_lines_of_a_project_find_a_job_and_say_which_are_busy(tmp_path):
@@ -142,4 +131,4 @@ def test_the_lines_of_a_project_find_a_job_and_say_which_are_busy(tmp_path):
     with pytest.raises(ValueError):
         lines.add("chores", line)
     gate.set()
-    _until(lambda: not lines.busy())
+    until(lambda: not lines.busy())

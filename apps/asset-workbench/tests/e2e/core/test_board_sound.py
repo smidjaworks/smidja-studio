@@ -9,7 +9,7 @@ import base64
 from conftest import post_json, put_json, write_track
 from playwright.sync_api import expect
 
-from e2e.core.test_board_place import _saved
+from e2e.conftest import board_until
 
 
 def _track(workbench, tmp_path, name="growl.wav") -> str:
@@ -34,7 +34,7 @@ def test_a_kept_track_is_put_on_the_board_as_a_sound_and_played_there(workbench,
 
     card = page.locator(".bd-item.bd-sound")
     expect(card.locator(".bd-sound-name")).to_have_text("growl")
-    board = _saved(workbench.base, lambda b: len(b["items"]) == 1)
+    board = board_until(workbench.base, lambda b: len(b["items"]) == 1)
     (sound,) = board["items"]
     assert sound["kind"] == "sound" and sound["name"] == "growl"
     assert sound["source"] == {"kind": "library", "ref": track}
@@ -46,7 +46,7 @@ def test_a_kept_track_is_put_on_the_board_as_a_sound_and_played_there(workbench,
     expect(bar).to_contain_text("sound · 0:01")
     bar.get_by_label("name").fill("growl, low")
     expect(card.locator(".bd-sound-name")).to_have_text("growl, low")
-    _saved(workbench.base, lambda b: b["items"][0]["name"] == "growl, low")
+    board_until(workbench.base, lambda b: b["items"][0]["name"] == "growl, low")
 
     # A press on play starts the track and is the button's alone: nothing is selected or moved.
     page.keyboard.press("Escape")
@@ -55,7 +55,7 @@ def test_a_kept_track_is_put_on_the_board_as_a_sound_and_played_there(workbench,
     card.get_by_role("button", name="play growl, low").click()
     expect(card.get_by_role("button", name="pause growl, low")).to_be_visible()
     expect(page.locator(".bd-item.on")).to_have_count(0)
-    after = _saved(workbench.base, lambda b: True)["items"][0]
+    after = board_until(workbench.base, lambda b: True)["items"][0]
     assert (after["x"], after["y"]) == (sound["x"], sound["y"])
 
 

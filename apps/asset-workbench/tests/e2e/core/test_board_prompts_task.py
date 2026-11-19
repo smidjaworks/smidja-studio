@@ -10,8 +10,8 @@ import pytest
 from conftest import get_json
 from playwright.sync_api import expect
 
-from e2e.conftest import close_jobs, open_jobs
-from e2e.core.test_board_place import _hero, _make, _saved
+from e2e.conftest import board_until, close_jobs, open_jobs, page_until
+from e2e.core.test_board_place import _hero, _make
 
 
 def test_the_writer_goes_on_under_a_closed_dialog_and_the_link_still_lands(workbench, page):
@@ -35,17 +35,13 @@ def test_the_writer_goes_on_under_a_closed_dialog_and_the_link_still_lands(workb
     # The writer answers: the link lands on the group, a toast says so, and nobody is taken to
     # generate, since the dialog that asked for it was closed.
     # Route handlers only run while the page is being driven, so wait through it.
-    for _ in range(100):
-        if held:
-            break
-        page.wait_for_timeout(50)
-    assert held, "the writer's request never went out"
+    page_until(page, lambda: held, 5)
     held[0].continue_()
     expect(page.locator(".toast", has_text="prompts from Ember: ready")).to_be_visible()
     expect(page.locator(".bd-group .bd-made .fchip")).to_contain_text(
         re.compile(r"→ \d+ prompts? · tab 2")
     )
-    board = _saved(workbench.base, lambda b: b["items"][0].get("made"))
+    board = board_until(workbench.base, lambda b: b["items"][0].get("made"))
     assert board["items"][0]["made"][0]["kind"] == "prompts"
     assert "#/board" in page.url
 
@@ -74,11 +70,7 @@ def _writing(workbench, page, held):
     dialog.get_by_role("button", name="write, stay here").click()
     expect(dialog).to_contain_text("close this and it goes on")
     # Route handlers only run while the page is being driven, so wait through it.
-    for _ in range(100):
-        if held:
-            break
-        page.wait_for_timeout(50)
-    assert held, "the writer's request never went out"
+    page_until(page, lambda: held, 5)
     return dialog
 
 
@@ -110,11 +102,7 @@ def test_a_reload_under_the_writer_closes_the_tab_made_for_it(workbench, page):
     # The reload cuts the writer off; the page loaded next says so and closes the tab it made.
     page.reload()
     expect(page.locator(".toast", has_text="cut off by a reload")).to_be_visible()
-    for _ in range(40):
-        if _tabs(workbench) == before:
-            break
-        page.wait_for_timeout(100)
-    assert _tabs(workbench) == before
+    page_until(page, lambda: _tabs(workbench) == before, 4)
 
 
 def test_a_writer_stopped_from_the_pill_leaves_no_empty_tab_behind(workbench, page):
@@ -126,8 +114,4 @@ def test_a_writer_stopped_from_the_pill_leaves_no_empty_tab_behind(workbench, pa
     expect(page.locator(".toast", has_text="prompts from Ember: stopped")).to_be_visible()
     close_jobs(page)
     expect(page.locator(".jobs-pill")).to_have_text("jobs")
-    for _ in range(40):
-        if _tabs(workbench) == before:
-            break
-        page.wait_for_timeout(100)
-    assert _tabs(workbench) == before
+    page_until(page, lambda: _tabs(workbench) == before, 4)

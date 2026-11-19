@@ -3,9 +3,8 @@
 from __future__ import annotations
 
 import json
-import time
 
-from conftest import get_json, post_json
+from conftest import get_json, post_json, until
 
 from asset_workbench import settings
 from asset_workbench.feature_registry import FEATURES
@@ -93,12 +92,7 @@ def test_the_settings_form_does_not_take_features(bare_workbench):
 
 def test_a_change_is_in_the_audit_trail(bare_workbench):
     post_json(bare_workbench.base, "/features", {"changes": {"story": False}})
-    end = time.time() + 5
-    while True:
-        found = get_json(bare_workbench.base, "/audit.json?source=request")["entries"]
-        if found or time.time() > end:
-            break
-        time.sleep(0.05)
+    found = until(lambda: get_json(bare_workbench.base, "/audit.json?source=request")["entries"])
     assert [e["action"] for e in found] == ["POST /features"]
     assert '"story": false' in found[0]["detail"]["body"]
 

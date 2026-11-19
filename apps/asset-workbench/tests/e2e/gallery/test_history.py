@@ -7,10 +7,8 @@ import json
 import re
 
 import pytest
-from conftest import WORKFLOW, FakeComfyClient, MediaComfyClient, post_json
+from conftest import WORKFLOW, FakeComfyClient, MediaComfyClient, post_json, seed_prompts
 from playwright.sync_api import expect
-
-from e2e.conftest import seed_prompts
 
 
 @pytest.fixture

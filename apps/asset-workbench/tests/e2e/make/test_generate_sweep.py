@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import re
 
-from conftest import get_json
+from conftest import get_json, seed_prompts
 from playwright.sync_api import expect
 
-from e2e.conftest import choose_pipeline, eventually, open_assets, open_stage, seed_prompts
+from e2e.conftest import choose_pipeline, eventually, open_assets, open_stage
 
 
 def test_a_sweep_is_started_from_the_generate_step_and_laid_out_by_sweep_in_the_gallery(

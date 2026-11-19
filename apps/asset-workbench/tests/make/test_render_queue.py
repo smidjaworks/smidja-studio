@@ -7,7 +7,7 @@ import threading
 import time
 
 import pytest
-from conftest import FakeComfyClient, capture_comfy, get_json, post_json
+from conftest import FakeComfyClient, capture_comfy, get_json, post_json, until
 
 from asset_workbench.features.make.render_queue import RenderQueue
 from asset_workbench.projectdir import state_file
@@ -26,23 +26,14 @@ def _ask(workbench, per=1, id=None, **extra):
     return data["render"]["id"]
 
 
-def _until(check, timeout=10.0):
-    end = time.monotonic() + timeout
-    while time.monotonic() < end:
-        found = check()
-        if found:
-            return found
-        time.sleep(0.05)
-    raise AssertionError("it never happened")
-
-
 def _entry(workbench, id):
     return get_json(workbench.base, f"/renders/{id}")["render"]
 
 
 def _ended(workbench, id):
-    return _until(
-        lambda: (e := _entry(workbench, id))["state"] in ("done", "stopped", "failed") and e
+    return until(
+        lambda: (e := _entry(workbench, id))["state"] in ("done", "stopped", "failed") and e,
+        10.0,
     )
 
 
@@ -98,7 +89,7 @@ def test_pausing_holds_the_render_after_the_image_it_is_on_and_resuming_finishes
     )
     id = _ask(workbench)
 
-    _until(
+    until(
         lambda: (
             (l := get_json(workbench.base, "/renders"))["progress"]
             and l["progress"]["paused"]
@@ -163,7 +154,7 @@ def test_comfyui_stopping_answering_holds_the_render_and_resume_picks_up_the_ima
     first, second = _ask(workbench), _ask(workbench)
     post_json(workbench.base, "/renders/resume", {})
 
-    held = _until(lambda: (e := _entry(workbench, first))["state"] == "interrupted" and e)
+    held = until(lambda: (e := _entry(workbench, first))["state"] == "interrupted" and e)
     assert "stopped answering" in held["error"]
     on_it = [i for i in held["items"] if i["status"] == "running"]
     assert [i["prompt_id"] for i in on_it] == ["job-2"]  # not failed: still to pick up
@@ -240,12 +231,12 @@ def test_stopping_a_paused_render_leaves_nothing_holding_the_next_one(workbench)
 
     capture_comfy(workbench, on_wait=pause_on_the_first_image)
     first = _ask(workbench)
-    _until(lambda: (l := get_json(workbench.base, "/renders"))["paused"] and l["running"] == first)
+    until(lambda: (l := get_json(workbench.base, "/renders"))["paused"] and l["running"] == first)
 
     post_json(workbench.base, f"/renders/{first}/stop", {"now": True})
     assert _ended(workbench, first)["state"] == "stopped"
 
-    assert _until(lambda: get_json(workbench.base, "/renders")["paused"] is False)
+    assert until(lambda: get_json(workbench.base, "/renders")["paused"] is False)
     second = _ask(workbench)
     assert _ended(workbench, second)["state"] in ("done", "stopped")
 

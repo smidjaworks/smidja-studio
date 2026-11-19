@@ -7,7 +7,7 @@ from __future__ import annotations
 import json
 
 import pytest
-from conftest import Answers, get_json, post_json
+from conftest import Answers, get_json, make_character, post_json
 
 from asset_workbench.features.catalog import story
 from asset_workbench.features.catalog.story_writer import resolved, steps_from_sentence
@@ -25,13 +25,6 @@ def _step(wb, quest_id, goal="talk to the miller", **body):
         wb.base, "/story/steps/save", {"quest_id": quest_id, "goal": goal, **body}
     )
     assert status == 200, made
-    return made
-
-
-def _character(wb, name="Old Tinker"):
-    _, made = post_json(
-        wb.base, "/catalog/characters/save", {"name": name, "role": "npc", "directions": 1}
-    )
     return made
 
 
@@ -123,7 +116,7 @@ def test_a_new_step_or_area_goes_last_after_others_were_removed(workbench):
 def test_a_step_owes_a_background_a_portrait_and_a_flag_nobody_gives(workbench):
     quest = _quest(workbench)
     area = _area(workbench)
-    who = _character(workbench)
+    who = make_character(workbench.base, "Old Tinker")
     step = _step(
         workbench,
         quest["id"],
@@ -157,8 +150,8 @@ def test_a_step_owes_a_background_a_portrait_and_a_flag_nobody_gives(workbench):
 
 def test_a_steps_lists_are_replaced_when_sent_and_kept_when_not(workbench):
     quest = _quest(workbench)
-    fox = _character(workbench, "Fox Girl")
-    tinker = _character(workbench, "Old Tinker")
+    fox = make_character(workbench.base, "Fox Girl")
+    tinker = make_character(workbench.base, "Old Tinker")
     step = _step(workbench, quest["id"], who=[tinker["id"], fox["id"]], gives=["a", "b", "a"])
     assert step["who"] == [tinker["id"], fox["id"]] and step["gives"] == ["a", "b"]
 
@@ -186,7 +179,7 @@ def test_a_steps_lists_are_replaced_when_sent_and_kept_when_not(workbench):
 def test_removing_a_character_or_an_area_leaves_the_step_without_them(workbench):
     quest = _quest(workbench)
     area = _area(workbench)
-    who = _character(workbench)
+    who = make_character(workbench.base, "Old Tinker")
     step = _step(workbench, quest["id"], area_id=area["id"], who=[who["id"]])
 
     post_json(workbench.base, "/catalog/characters/remove", {"id": who["id"]})
@@ -291,7 +284,7 @@ def test_removing_a_quest_takes_its_steps_and_relations_and_frees_a_flag(workben
 
 def test_the_story_rides_in_the_catalogs_dump_and_comes_back_from_it(workbench):
     quest = _quest(workbench)
-    who = _character(workbench)
+    who = make_character(workbench.base, "Old Tinker")
     _step(workbench, quest["id"], who=[who["id"]], needs=["imps cleared"])
 
     dump = get_json(workbench.base, "/catalog/dump")

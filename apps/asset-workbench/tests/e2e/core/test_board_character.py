@@ -7,27 +7,27 @@ sheets and gifs are real, saved by the sheet step, so the page decodes them."""
 from __future__ import annotations
 
 import re
-import time
 
-from conftest import get_json, post_json, put_json
+from conftest import get_json, post_json, put_json, until
 from playwright.sync_api import expect
 
 from e2e.catalog.test_catalog_playing import cast
-from e2e.core.test_board_place import _saved
+from e2e.conftest import board_until
 
 
-def _links(workbench, character, check, tries=60):
+def _links(workbench, character, check):
     """Wait for the character's board links in the catalog to pass `check`."""
-    for _ in range(tries):
+
+    def links():
         found = next(
             c
             for c in get_json(workbench.base, "/catalog.json")["characters"]
             if c["id"] == character
         )
-        if check(found["boards"]):
-            return found["boards"]
-        time.sleep(0.15)
-    raise AssertionError(found["boards"])
+        # In a tuple: the links passing `check` may be none at all.
+        return (found["boards"],) if check(found["boards"]) else None
+
+    return until(links, 9.0)[0]
 
 
 # How many different pictures each sprite of a card's reel shows over half a second.
@@ -115,7 +115,7 @@ def test_a_characters_card_shows_it_as_the_catalog_has_it_and_links_the_board(
     assert page.evaluate(SHOWN) == [1, 1]
     switch.click()
 
-    board = _saved(workbench.base, lambda b: len(b["items"]) == 1)
+    board = board_until(workbench.base, lambda b: len(b["items"]) == 1)
     (item,) = board["items"]
     assert (item["kind"], item["ref"], item["name"]) == ("character", fox, "Fox Girl")
     # The catalog links the character to the board by the card.
@@ -127,14 +127,14 @@ def test_a_characters_card_shows_it_as_the_catalog_has_it_and_links_the_board(
     expect(bar).to_contain_text("character · Fox Girl")
     expect(bar.get_by_label("name")).to_have_count(0)
     bar.get_by_role("button", name="lay out its parts").click()
-    laid = _saved(workbench.base, lambda b: len(b["items"]) > 1)["items"]
+    laid = board_until(workbench.base, lambda b: len(b["items"]) > 1)["items"]
     (group,) = [it for it in laid if it["kind"] == "group"]
     pictures = [it for it in laid if it["kind"] == "picture"]
     assert group["name"] == "Fox Girl" and pictures
     assert all(p["source"]["kind"] == "library" and p.get("group") == group["id"] for p in pictures)
     assert sheet in [p["source"]["ref"] for p in pictures]
     page.keyboard.press("Control+z")  # one step takes them all back
-    _saved(workbench.base, lambda b: len(b["items"]) == 1)
+    board_until(workbench.base, lambda b: len(b["items"]) == 1)
 
 
 def _card(workbench, name, role="enemy"):
@@ -163,13 +163,13 @@ def test_the_catalog_names_the_board_while_the_card_is_there_and_not_after(workb
     page.goto(workbench.base + "/#/board")
     page.locator('[data-id="c1"] .bd-char-card').click()
     page.locator(".bd-bar").get_by_role("button", name="take off the board").click()
-    _saved(workbench.base, lambda b: b["items"] == [])
+    board_until(workbench.base, lambda b: b["items"] == [])
     _links(workbench, imp, lambda boards: boards == [])
     assert [c["name"] for c in get_json(workbench.base, "/catalog.json")["characters"]] == [
         "Moss Imp"
     ]
     page.keyboard.press("Control+z")
-    _saved(workbench.base, lambda b: len(b["items"]) == 1)
+    board_until(workbench.base, lambda b: len(b["items"]) == 1)
     _links(workbench, imp, lambda boards: [b["item_ids"] for b in boards] == [["c1"]])
 
 
@@ -181,7 +181,7 @@ def test_a_card_takes_the_catalogs_name_and_is_dashed_once_the_character_is_gone
     # With nothing made the card is its head, and its frame is kept that high.
     expect(shown.locator(".bd-char-who .hint")).to_have_text("enemy · nothing made yet")
     expect(shown.locator(".bd-char-reel")).to_have_count(0)
-    _saved(workbench.base, lambda b: b["items"][0]["h"] == HEAD)
+    board_until(workbench.base, lambda b: b["items"][0]["h"] == HEAD)
     # Its handle changes its width only.
     shown.click()
     expect(page.locator(".bd-bar .bd-char-owed")).to_have_count(0)
@@ -190,10 +190,10 @@ def test_a_card_takes_the_catalogs_name_and_is_dashed_once_the_character_is_gone
     page.mouse.down()
     page.mouse.move(handle["x"] + 63, handle["y"] + 83, steps=4)
     page.mouse.up()
-    _saved(workbench.base, lambda b: (b["items"][0]["w"], b["items"][0]["h"]) == (360, HEAD))
+    board_until(workbench.base, lambda b: (b["items"][0]["w"], b["items"][0]["h"]) == (360, HEAD))
     page.keyboard.press("Escape")
     # The board's copy of the name follows, and the list names the card by it.
-    _saved(workbench.base, lambda b: b["items"][0]["name"] == "Moss Imp")
+    board_until(workbench.base, lambda b: b["items"][0]["name"] == "Moss Imp")
     expect(page.locator(".layer-row").filter(has_text="Moss Imp")).to_contain_text("character")
     _links(workbench, imp["id"], lambda boards: [b["item_ids"] for b in boards] == [["c1"]])
 
@@ -207,7 +207,7 @@ def test_a_card_takes_the_catalogs_name_and_is_dashed_once_the_character_is_gone
     expect(bar.get_by_role("button", name="lay out its parts")).to_have_count(0)
     expect(bar.get_by_role("button", name="open in the catalog →")).to_have_count(0)
     bar.get_by_role("button", name="take off the board").click()
-    _saved(workbench.base, lambda b: b["items"] == [])
+    board_until(workbench.base, lambda b: b["items"] == [])
 
 
 def test_the_character_dialog_searches_and_marks_who_is_on_the_board(workbench, page):
@@ -247,7 +247,7 @@ def test_the_character_dialog_searches_and_marks_who_is_on_the_board(workbench, 
     # Enter in the search puts on the one it leaves.
     search.press("Enter")
     expect(dialog).to_have_count(0)
-    board = _saved(workbench.base, lambda b: len(b["items"]) == 2)
+    board = board_until(workbench.base, lambda b: len(b["items"]) == 2)
     assert board["items"][1]["name"] == "Old Guard"
 
     # A double-click on a tile puts it on too.
@@ -257,7 +257,7 @@ def test_the_character_dialog_searches_and_marks_who_is_on_the_board(workbench, 
     expect(dialog.locator(".bd-cast-tile.there")).to_have_count(2)
     tiles.filter(has_text="Ember").dblclick()
     expect(dialog).to_have_count(0)
-    _saved(workbench.base, lambda b: len(b["items"]) == 3)
+    board_until(workbench.base, lambda b: len(b["items"]) == 3)
 
 
 def test_a_new_card_lands_clear_of_its_own_bar(workbench, page):
@@ -280,7 +280,7 @@ def test_a_new_card_lands_clear_of_its_own_bar(workbench, page):
     expect(card).to_be_visible()
     bar = page.locator(".bd-bar")
     expect(bar).to_contain_text("character · Moss Imp")
-    board = _saved(workbench.base, lambda b: len(b["items"]) == 2)
+    board = board_until(workbench.base, lambda b: len(b["items"]) == 2)
     assert board["items"][1]["h"] == HEAD
     page.wait_for_timeout(200)
     foot_of_bar = bar.bounding_box()["y"] + bar.bounding_box()["height"]

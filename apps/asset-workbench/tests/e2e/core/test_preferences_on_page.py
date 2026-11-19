@@ -2,9 +2,7 @@
 
 from __future__ import annotations
 
-import time
-
-from conftest import get_json, post_json
+from conftest import get_json, post_json, until
 from playwright.sync_api import expect
 
 from e2e.conftest import built_and_saved, choose_pipeline, open_assets, open_stage, rendered
@@ -16,12 +14,12 @@ def _remembered(workbench, key, both=False):
     ``both``: wait for the project's file too. The page sends the two scopes as two requests,
     so the global one can be in while the project's is still on its way.
     """
-    data = {}
-    for _ in range(50):
+
+    def sent():
         data = get_json(workbench.base, "/preferences.json")
-        if key in data["global"] and (not both or key in (data["project"] or {})):
-            break
-        time.sleep(0.1)
+        return key in data["global"] and (not both or key in (data["project"] or {})) and data
+
+    data = until(sent)
     return data["global"].get(key), (data["project"] or {}).get(key)
 
 

@@ -4,15 +4,7 @@ removed, and carried by a dump."""
 
 from __future__ import annotations
 
-from conftest import get_json, post_json
-
-
-def _character(wb, name):
-    status, made = post_json(
-        wb.base, "/catalog/characters/save", {"name": name, "role": "npc", "directions": 1}
-    )
-    assert status == 200, made
-    return made["id"]
+from conftest import get_json, make_character, post_json
 
 
 def _relate(wb, **body):
@@ -24,7 +16,10 @@ def _ties(wb):
 
 
 def test_a_tie_is_made_changed_turned_round_and_removed(workbench):
-    matron, mage = _character(workbench, "Ember Matron"), _character(workbench, "Fire Mage")
+    matron, mage = (
+        make_character(workbench.base, "Ember Matron")["id"],
+        make_character(workbench.base, "Fire Mage")["id"],
+    )
 
     status, tie = _relate(
         workbench, from_id=matron, to_id=mage, kind="family", label="mother", note="**fierce**"
@@ -55,7 +50,10 @@ def test_a_tie_is_made_changed_turned_round_and_removed(workbench):
 
 
 def test_one_tie_per_ordered_pair_and_a_tie_both_ways_holds_its_reverse_too(workbench):
-    mage, noble = _character(workbench, "Fire Mage"), _character(workbench, "Snow Fox Noble")
+    mage, noble = (
+        make_character(workbench.base, "Fire Mage")["id"],
+        make_character(workbench.base, "Snow Fox Noble")["id"],
+    )
     _, rival = _relate(workbench, from_id=mage, to_id=noble, kind="rival", mutual=True)
 
     status, same = _relate(workbench, from_id=mage, to_id=noble, kind="friend")
@@ -74,8 +72,8 @@ def test_one_tie_per_ordered_pair_and_a_tie_both_ways_holds_its_reverse_too(work
 
 
 def test_a_tie_refuses_one_end_twice_an_unknown_kind_a_long_label_and_half_a_body(workbench):
-    mage = _character(workbench, "Fire Mage")
-    noble = _character(workbench, "Snow Fox Noble")
+    mage = make_character(workbench.base, "Fire Mage")["id"]
+    noble = make_character(workbench.base, "Snow Fox Noble")["id"]
 
     status, refused = _relate(workbench, from_id=mage, to_id=mage, kind="friend")
     assert status == 400 and refused["code"] == "relation.same_ends"
@@ -94,8 +92,11 @@ def test_a_tie_refuses_one_end_twice_an_unknown_kind_a_long_label_and_half_a_bod
 
 
 def test_a_tie_goes_with_either_character_and_is_counted_before(workbench):
-    matron, mage = _character(workbench, "Ember Matron"), _character(workbench, "Fire Mage")
-    sister = _character(workbench, "Ash Sister")
+    matron, mage = (
+        make_character(workbench.base, "Ember Matron")["id"],
+        make_character(workbench.base, "Fire Mage")["id"],
+    )
+    sister = make_character(workbench.base, "Ash Sister")["id"]
     _relate(workbench, from_id=matron, to_id=mage, kind="family", label="mother")
     _relate(workbench, from_id=sister, to_id=mage, kind="family", label="sister", mutual=True)
 
@@ -111,7 +112,10 @@ def test_a_tie_goes_with_either_character_and_is_counted_before(workbench):
 
 
 def test_a_dump_carries_the_ties_and_a_restore_puts_them_back(workbench):
-    matron, mage = _character(workbench, "Ember Matron"), _character(workbench, "Fire Mage")
+    matron, mage = (
+        make_character(workbench.base, "Ember Matron")["id"],
+        make_character(workbench.base, "Fire Mage")["id"],
+    )
     _, tie = _relate(workbench, from_id=matron, to_id=mage, kind="mentor", label="taught her")
     dumped = get_json(workbench.base, "/catalog/dump")
     assert [row["id"] for row in dumped["tables"]["character_relations"]] == [tie["id"]]

@@ -4,11 +4,11 @@ from __future__ import annotations
 
 import re
 
-from conftest import get_json, post_json
+from conftest import get_json, post_json, seed_prompts
 from PIL import Image
 from playwright.sync_api import expect
 
-from e2e.conftest import choose_pipeline, eventually, open_stage, seed_prompts
+from e2e.conftest import choose_pipeline, eventually, open_stage
 
 
 def test_the_palette_is_off_until_switched_on_and_then_its_colours_go_after_every_prompt(

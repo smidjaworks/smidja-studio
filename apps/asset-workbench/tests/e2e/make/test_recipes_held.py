@@ -7,10 +7,10 @@ from __future__ import annotations
 
 import json
 
-from conftest import get_json, post_json, wait_run
+from conftest import get_json, post_json, seed_prompts, wait_run
 from playwright.sync_api import expect
 
-from e2e.conftest import choose_pipeline, eventually, seed_prompts
+from e2e.conftest import choose_pipeline, eventually
 from e2e.core.test_features import turn
 
 READ = {"step": "read_board", "args": {}}

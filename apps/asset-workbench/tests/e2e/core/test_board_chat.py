@@ -13,16 +13,12 @@ import json
 import re
 import threading
 
-from conftest import ScriptedModel, get_json, post_json, put_json
+from conftest import ScriptedModel, get_json, note, post_json, put_json
 from playwright.sync_api import expect
 
 from e2e.conftest import settle
 from prompt_forge import Reply, ToolCall
 from workbench_llm import ModelInfo
-
-
-def _note(item_id, text, x=0, y=0):
-    return {"id": item_id, "kind": "note", "x": x, "y": y, "w": 220, "h": 120, "text": text}
 
 
 def _moths_turn(workbench):
@@ -34,7 +30,7 @@ def _moths_turn(workbench):
 
 
 def _open_chat(page, base):
-    put_json(base, "/board/board.json", {"items": [_note("a", "# Fox Girl")]})
+    put_json(base, "/board/board.json", {"items": [note("a", "# Fox Girl")]})
     page.goto(base + "/#/board")
     expect(page.locator(".bd-note").first).to_be_visible()
     _head_button(page).click()
@@ -106,7 +102,7 @@ def test_ask_first_draws_a_ghost_until_it_is_applied(workbench, page):
 
 
 def test_the_chat_is_toggled_from_the_dock_or_alt_2_and_not_from_the_head(workbench, page):
-    put_json(workbench.base, "/board/board.json", {"items": [_note("a", "# Fox Girl")]})
+    put_json(workbench.base, "/board/board.json", {"items": [note("a", "# Fox Girl")]})
     page.goto(workbench.base + "/#/board")
     expect(page.locator(".bd-note").first).to_be_visible()
     expect(

@@ -5,19 +5,9 @@ and the catalog's tie then shows beside it."""
 
 from __future__ import annotations
 
-import time
-
 import pytest
-from conftest import get_json, post_json, put_json
+from conftest import get_json, make_character, post_json, put_json, until
 from playwright.sync_api import expect
-
-
-def _character(workbench, name: str, role: str = "npc") -> str:
-    status, made = post_json(
-        workbench.base, "/catalog/characters/save", {"name": name, "role": role}
-    )
-    assert status == 200
-    return made["id"]
 
 
 def _card(item_id: str, ref: str, x: int, y: int) -> dict:
@@ -33,22 +23,21 @@ def _card(item_id: str, ref: str, x: int, y: int) -> dict:
     }
 
 
-def _ties(workbench, count: int, tries: int = 60) -> list[dict]:
-    for _ in range(tries):
+def _ties(workbench, count: int) -> list[dict]:
+    def counted():
         ties = get_json(workbench.base, "/catalog.json")["character_relations"]
-        if len(ties) == count:
-            return ties
-        time.sleep(0.15)
-    raise AssertionError(ties)
+        return (ties,) if len(ties) == count else None  # a tuple: the count may be 0
+
+    return until(counted, 9.0)[0]
 
 
 @pytest.mark.allow_problems  # the second save is refused on purpose (relation.exists)
 def test_catalog_ties_show_between_cards_and_a_board_relation_is_saved_to_the_catalog(
     workbench, page
 ):
-    matron = _character(workbench, "Ember Matron")
-    mage = _character(workbench, "Fire Mage", "player")
-    noble = _character(workbench, "Snow Fox Noble", "player")
+    matron = make_character(workbench.base, "Ember Matron")["id"]
+    mage = make_character(workbench.base, "Fire Mage", "player")["id"]
+    noble = make_character(workbench.base, "Snow Fox Noble", "player")["id"]
     status, _ = post_json(
         workbench.base,
         "/catalog/relations/save",
@@ -106,7 +95,7 @@ def test_catalog_ties_show_between_cards_and_a_board_relation_is_saved_to_the_ca
 
 
 def test_a_relation_between_other_things_has_no_catalog_menu(workbench, page):
-    mage = _character(workbench, "Fire Mage", "player")
+    mage = make_character(workbench.base, "Fire Mage", "player")["id"]
     note = {"id": "n1", "kind": "note", "x": 600, "y": 100, "w": 200, "h": 120, "text": "a staff"}
     edge = {"id": "e1", "from": "c2", "to": "n1", "label": "carries"}
     board = {"items": [_card("c2", mage, 100, 100), note], "edges": [edge]}

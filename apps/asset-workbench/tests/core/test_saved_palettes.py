@@ -3,11 +3,10 @@ palettes.json and its routes, an extract-palette file imported, and every refusa
 
 from __future__ import annotations
 
-import base64
 import json
 
 import pytest
-from conftest import PNG_1x1, get_json, post_json
+from conftest import PNG_1x1, get_json, post_json, upload
 
 from asset_workbench.services.saved_palettes import MAX_PALETTES, SavedPalettes
 from sprite_workbench.web.errors import Exists, Invalid, Missing
@@ -23,10 +22,6 @@ EXTRACTED = {
         {"index": 2, "hex": "#281e32", "rgb": [40, 30, 50], "role": "detail"},
     ],
 }
-
-
-def _b64(data: bytes) -> str:
-    return base64.b64encode(data).decode()
 
 
 def test_a_palette_is_kept_named_with_its_colours_and_their_names(tmp_path):
@@ -168,7 +163,7 @@ def test_an_extract_palette_file_is_imported_in_its_order_and_a_taken_name_gets_
     workbench,
 ):
     base = workbench.base
-    body = {"name": "fox-girl.json", "data": _b64(json.dumps(EXTRACTED).encode())}
+    body = upload("fox-girl.json", json.dumps(EXTRACTED).encode())
     status, first = post_json(base, "/palettes/import", body)
     assert status == 200, first
     assert first["name"] == "fox-girl"
@@ -179,7 +174,7 @@ def test_an_extract_palette_file_is_imported_in_its_order_and_a_taken_name_gets_
     # A file with no name of its own is named after the file.
     unnamed = {k: v for k, v in EXTRACTED.items() if k != "name"}
     status, third = post_json(
-        base, "/palettes/import", {"name": "hero.json", "data": _b64(json.dumps(unnamed).encode())}
+        base, "/palettes/import", upload("hero.json", json.dumps(unnamed).encode())
     )
     assert status == 200 and third["name"] == "hero"
 
@@ -203,9 +198,7 @@ def test_an_extract_palette_file_is_imported_in_its_order_and_a_taken_name_gets_
     ],
 )
 def test_a_file_that_is_no_palette_is_refused_in_its_own_words(workbench, name, data, code):
-    status, refused = post_json(
-        workbench.base, "/palettes/import", {"name": name, "data": _b64(data)}
-    )
+    status, refused = post_json(workbench.base, "/palettes/import", upload(name, data))
     assert status == 400, refused
     assert refused["code"] == code
     assert get_json(workbench.base, "/palettes.json") == {"palettes": []}
@@ -213,8 +206,6 @@ def test_a_file_that_is_no_palette_is_refused_in_its_own_words(workbench, name, 
 
 def test_a_file_too_large_is_refused_before_it_is_read(workbench):
     big = b'{"colors": [' + b" " * (2 * 1024 * 1024) + b"]}"
-    status, refused = post_json(
-        workbench.base, "/palettes/import", {"name": "big.json", "data": _b64(big)}
-    )
+    status, refused = post_json(workbench.base, "/palettes/import", upload("big.json", big))
     assert status == 400
     assert refused["code"] in ("palettes.import_too_large", "validation.invalid")

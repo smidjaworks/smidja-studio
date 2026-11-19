@@ -5,10 +5,9 @@ selected, widened, drawn into and erased, kept in board.json by its vector's ref
 from __future__ import annotations
 
 import os
-import time
 from pathlib import Path
 
-from conftest import get_json
+from conftest import get_json, until
 from playwright.sync_api import expect
 
 SHOTS = os.environ.get("BOARD_SHOTS")
@@ -28,13 +27,10 @@ def _board(base):
     return board
 
 
-def _saved(base, check, tries=40):
-    for _ in range(tries):
-        board = _board(base)
-        if check(board):
-            return board
-        time.sleep(0.15)
-    raise AssertionError(_board(base))
+def _saved(base, check):
+    """The active board, strokes loaded, once it passes ``check``: the page sends it a moment
+    after a change."""
+    return until(lambda: check(board := _board(base)) and board, 6.0)
 
 
 def _ink(board):

@@ -4,7 +4,7 @@ turn, and the routes. No provider is asked over the network: a ``StaticModels`` 
 
 from __future__ import annotations
 
-from conftest import awaited, get_json, post_json, put_json
+from conftest import awaited, get_json, note, post_json, put_json
 
 from asset_workbench import providers
 from asset_workbench.features.core.board_chat import Speaker, Talk
@@ -12,7 +12,7 @@ from asset_workbench.keystore import InMemoryKeyStore
 from asset_workbench.model_prompts import render
 from asset_workbench.services.model_service import ModelService
 from asset_workbench.services.settings_service import SettingsService
-from core.test_board_chat import ChatLive, Job, Model, NoTools, Writes, chat, note, wrote
+from core.test_board_chat import ChatLive, Job, Model, NoTools, Writes, chat, wrote
 from prompt_forge import Reply
 from workbench_llm import ListingFailed, ModelInfo, StaticModels
 
