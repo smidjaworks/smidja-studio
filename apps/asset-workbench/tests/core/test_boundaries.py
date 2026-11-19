@@ -95,6 +95,8 @@ BASE = [
     "services/llm_reply",
     "services/media_knobs",
     "services/model_service",
+    # A library picture's character measured: the catalog's portrait and the assets' match size.
+    "services/picture_size",
     "services/prompt_library",
     "services/prompt_service",
     "services/references",

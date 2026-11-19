@@ -17,6 +17,7 @@ from PIL import Image
 
 from sprite_workbench.web.errors import Missing
 
+from ...catalog.rows import find_character
 from ...gallery import manifest_of
 
 # The background types drawn, back to front by depth; the others are listed only.
@@ -126,7 +127,7 @@ def picture(entry_id: str | None, entry_of: Callable[[str], dict | None]) -> dic
 def _owner(snapshot: dict, slot: dict) -> tuple[str, str, int | None]:
     """(kind, name, standing height) of the character or asset a slot belongs to."""
     if slot.get("character_id"):
-        found = next((c for c in snapshot["characters"] if c["id"] == slot["character_id"]), None)
+        found = find_character(snapshot, slot["character_id"])
         return "character", found["name"] if found else "?", (found or {}).get("effective_height")
     found = next((a for a in snapshot["assets"] if a["id"] == slot.get("asset_id")), None)
     return "asset", found["name"] if found else "?", None

@@ -7,7 +7,10 @@ arithmetic and the game export read; the load answers more, which they leave alo
 
 from __future__ import annotations
 
-from typing import TypedDict
+from collections.abc import Mapping
+from typing import TypedDict, cast
+
+from sprite_workbench.web.errors import Missing
 
 from .repository.items import HeldRow, ItemRow
 from .repository.mapper import LinkRow
@@ -128,3 +131,17 @@ class Snapshot(TypedDict):
     backgrounds: list[BackgroundRow]
     asset_types: list[AssetTypeRow]
     assets: list[ItemRow]
+
+
+def find_character(snapshot: Mapping[str, object], character_id: object) -> CharacterRow | None:
+    """The character ``character_id`` of a loaded catalog, or None where its absence is fine."""
+    characters = cast("list[CharacterRow]", snapshot.get("characters") or [])
+    return next((c for c in characters if c["id"] == character_id), None)
+
+
+def character_of(snapshot: Mapping[str, object], character_id: str) -> CharacterRow:
+    """The character ``character_id`` of a loaded catalog; ``character.missing`` without one."""
+    found = find_character(snapshot, character_id)
+    if found is None:
+        raise Missing("character.missing", "no character {id}", id=character_id)
+    return found

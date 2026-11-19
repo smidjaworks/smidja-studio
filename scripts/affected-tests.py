@@ -112,6 +112,8 @@ SOURCE_AREAS = [
         {"catalog", "gallery", "make", "frames", "refine"},
     ),
     (r"features/catalog/catalog_links\.py", {"catalog", "frames"}),
+    # A library picture's character measured: the portrait's height (catalog), match size (gallery).
+    (r"services/picture_size\.py", {"catalog", "gallery"}),
     # Chat edits, palettes and motion: what they tell the model is pinned by core's golden test.
     (r"features/make/(prompt_chat|palette_use|motion_service)\.py", {"core", "make"}),
     (r"llm|providers\.py|services/llm_service\.py", {"llm", "make", "refine"}),
