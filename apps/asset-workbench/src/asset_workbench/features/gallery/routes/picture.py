@@ -12,13 +12,13 @@ from __future__ import annotations
 
 from typing import TypedDict
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
 from ....services.gallery_service import GalleryService
 from ....services.saves import SaveFlow
 from ....studio import Studio
-from ....web.deps import get_gallery, get_save_flow, get_studio
+from ....web.deps import get_assets, get_gallery, get_save_flow, get_studio
 from .. import picture_edit, picture_match, picture_turn
 from ..assets import AssetsService, PictureCharacter
 
@@ -141,10 +141,6 @@ def close_editor(body: EditCloseBody, studio: Studio = Depends(get_studio)) -> d
 
 
 # ---- match size ----
-
-
-def get_assets(request: Request) -> AssetsService:
-    return request.app.state.assets
 
 
 class MeasureBody(BaseModel):

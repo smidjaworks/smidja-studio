@@ -16,6 +16,7 @@ from ..catalog.repository import CatalogRepository, PromptRepository
 from ..checks import Scheduler
 from ..features.catalog.catalog_service import CatalogService
 from ..features.core.editors import EditorService
+from ..features.gallery.assets import AssetsService
 from ..features.gallery.lineage_service import LineageService
 from ..features.make.backgrounds import BackgroundCheck
 from ..preferences import Preferences
@@ -55,6 +56,10 @@ def get_refine_steps(request: Request) -> RefineSteps:
 
 def get_gallery(request: Request) -> GalleryService:
     return request.app.state.gallery
+
+
+def get_assets(request: Request) -> AssetsService:
+    return request.app.state.assets
 
 
 def get_lineage(request: Request) -> LineageService:

@@ -7,12 +7,12 @@ reload. What is not passed is the saved one: the provider, its address, its key.
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
 from typing import TypedDict
 
 from workbench_websearch import PROVIDERS as SEARCH_PROVIDERS
 from workbench_websearch import Health, SearchProvider
 
+from .. import clock
 from ..settings_registry import SEARCH_KEYS
 from .settings_service import SettingsService
 
@@ -30,6 +30,24 @@ class SearchTested(TypedDict):
     detail: str
 
 
+def configured(
+    settings: SettingsService,
+    provider: SearchProvider | None = None,
+    address: str | None = None,
+    key: str | None = None,
+) -> tuple[SearchProvider, str, str]:
+    """The web search provider (``provider``, else the saved one) with its key and its address,
+    each the one given, else the saved one. Raises ``UnknownProvider`` for a saved provider this
+    version does not know."""
+    saved = settings.get()
+    chosen = provider or SEARCH_PROVIDERS.get(saved["search_provider"])
+    return (
+        chosen,
+        key or settings.secret(SEARCH_KEYS[chosen.id]),
+        address or saved["search_address"],
+    )
+
+
 def ask_search(
     settings: SettingsService,
     provider: SearchProvider | None = None,
@@ -39,14 +57,11 @@ def ask_search(
     """Ask ``provider`` (else the saved one) at ``address`` with ``key`` (else the saved ones)
     whether it answers, and remember what it showed. Raises ``UnknownProvider`` for a saved
     provider this version does not know."""
-    saved = settings.get()
-    chosen = provider or SEARCH_PROVIDERS.get(saved["search_provider"])
-    key = key or settings.secret(SEARCH_KEYS[chosen.id])
-    address = address or saved["search_address"]
+    chosen, key, address = configured(settings, provider, address, key)
     health = chosen.make(key, address).check()
     record: SearchTested = {
         "ok": health.status != "down",
-        "at": datetime.now(UTC).isoformat(timespec="seconds"),
+        "at": clock.now(),
         "reads": health.reads,
         "address": address if chosen.needs_address else "",
         "detail": health.detail,

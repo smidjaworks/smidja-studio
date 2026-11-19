@@ -28,7 +28,6 @@ from sprite_workbench.web.errors import Invalid, Refusal
 from workbench_export import zip_files
 from workbench_files import Reason, Refused
 from workbench_sync import Batch, OpError
-from workbench_websearch import PROVIDERS
 
 from .... import model_prompts, providers, uploads
 from ....audit import AgentSessions
@@ -38,6 +37,7 @@ from ....docsync import BUS
 from ....exports.board import board_files, file_name, read_board_zip
 from ....feature_registry import RECIPES as RECIPES_FEATURE
 from ....feature_registry import WEB_SEARCH
+from ....services import search_check
 from ....services.feature_service import FeatureService
 from ....services.gallery_service import GalleryService
 from ....services.llm_models import AuditedModel
@@ -45,7 +45,6 @@ from ....services.llm_service import LlmService, refuses_tools
 from ....services.model_service import ModelService
 from ....services.progress import ProgressBoard
 from ....services.settings_service import SettingsService
-from ....settings_registry import SEARCH_KEYS
 from ....studio import Studio
 from ....web.deps import (
     get_features,
@@ -418,16 +417,14 @@ def _searcher(settings: SettingsService, text: str) -> Searcher:
     """The web search a line asked for: the provider chosen in settings, with its key and
     address; a key or address it needs and does not have, refused. The addresses the line
     names may be read."""
-    current = settings.get()
-    provider = PROVIDERS.get(current["search_provider"])
-    key = settings.secret(SEARCH_KEYS[provider.id])
+    provider, key, saved_address = search_check.configured(settings)
     if provider.needs_key and not key:
         raise Invalid(
             "board.chat.no_search_key",
             "store a key for {provider} in settings › web search to search the web",
             provider=provider.label,
         )
-    address = current["search_address"] if provider.needs_address else None
+    address = saved_address if provider.needs_address else None
     if provider.needs_address and not address:
         raise Invalid(
             "board.chat.no_search_address",
