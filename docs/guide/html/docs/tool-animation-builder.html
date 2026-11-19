@@ -79,7 +79,7 @@
 <h1 id="animation-builder">animation-builder</h1>
 <p class="note">Command: <code>build-animation</code></p>
 <p>animation-builder turns frames into an animation you can look at: a GIF, an APNG or an animated WebP. You give it a folder of frames, or a sheet packed by <a href="tool-sprite-packer.html"><code>pack-sprites</code></a>, and it writes the animation with a <code>.json</code> file beside it that records how long each frame lasts and which file it came from.</p>
-<p>It sits at the end of the sprite chain, next to sprite-packer. The packer makes the sheet a game engine cuts up; this tool makes the file you can open, check and share. It usually reads the cutouts from <a href="tool-background-remover.html"><code>background-remover</code></a>, but any folder of pictures of one size works.</p>
+<p>It sits at the end of the sprite chain, next to sprite-packer. The packer makes the sheet a game engine cuts up; this tool makes the file you can open, check and share. It usually reads the cutouts from <a href="tool-background-remover.html"><code>background-remover</code></a>, or those <a href="tool-frame-sizer.html"><code>frame-sizer</code></a> brought to one height, but any folder of pictures of one size works.</p>
 <h2 id="setting-it-up">Setting it up</h2>
 <p>The tool is a project of its own. Install it once from its folder:</p>
 <pre><code>cd tools/animation-builder

@@ -131,7 +131,7 @@ note: gif stores delays in hundredths of a second, so 6 of 7 frames moved and th
 ```
 apps/asset-workbench/   Smidja Studio: the app (FastAPI + Preact, TypeScript per file)
 apps/workbench-mcp/     an MCP server (Go) that offers an agent the app's board tools
-tools/                  the nine command-line tools
+tools/                  the ten command-line tools
 libs/                   sprite-workbench (the build stages), the workbench-* libraries, and
                         export-model with one export-* adapter per engine
 schemas/workbench-api/  the app's HTTP API as an OpenAPI 3.1 schema, and its agent tools
