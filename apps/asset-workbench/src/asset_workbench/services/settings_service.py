@@ -46,11 +46,18 @@ class SettingsService:
 
     def held(self) -> dict:
         """Which secrets are held, never what they are: ``{"keys_set": {provider: bool}}``, and
-        for a secret with no scope a bool (``"search_key_set": true``)."""
+        for a secret with no scope a bool (``"search_key_set": true``). One scoped by a value
+        typed freely (the ComfyUI key, per host) is a bool too: whether the value in force
+        (the host kept now) has one."""
         answer: dict = {}
+        current = self.get()
         for setting in IN_KEYRING:
             if setting.scope is None:
                 answer[setting.held_as] = bool(self.key_store.get(setting.entry()))
+                continue
+            if BY_KEY[setting.scope].choices is None:
+                entry = setting.entry(current[setting.scope])
+                answer[setting.held_as] = bool(self.key_store.get(entry))
                 continue
             answer[setting.held_as] = {
                 value: bool(self.key_store.get(setting.entry(value)))

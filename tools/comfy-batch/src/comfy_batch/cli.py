@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sys
 import time
@@ -16,6 +17,8 @@ from .workflow import NodeMap, auto_map, knob_node, load_workflow
 
 PROGRESS_INTERVAL_S = 0.25
 DEFAULT_HOST = "http://127.0.0.1:8188"
+# Where the key for a hosted ComfyUI is read when --api-key is not given.
+API_KEY_ENV = "COMFY_API_KEY"
 
 _SIZE = re.compile(r"^(\d+)x(\d+)$", re.IGNORECASE)
 _NODE_MAP_KEYS = ("positive", "negative", "seed", "latent", "sampler")
@@ -43,6 +46,12 @@ render knobs
   --steps, --cfg, --sampler, --scheduler, --denoise and --negative patch over the
   workflow's saved values for the whole batch. A knob the mapped sampler has no
   widget for is reported and left unchanged, not dropped.
+
+a hosted ComfyUI
+  A ComfyUI of your own takes no key. A hosted one does: --host https://cloud.comfy.org
+  renders on Comfy Cloud with the key from --api-key, or from the COMFY_API_KEY
+  environment variable, which keeps it out of your shell history. The key goes to that
+  host only and is never printed or written to the manifest.
 
 dry run
   --dry-run resolves the auto-map and the per-prompt seeds and reports what it
@@ -101,6 +110,11 @@ def _add_input_arguments(parser: argparse.ArgumentParser) -> None:
 def _add_batch_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--host", default=DEFAULT_HOST, help=f"ComfyUI address (default: {DEFAULT_HOST})"
+    )
+    parser.add_argument(
+        "--api-key",
+        metavar="KEY",
+        help=f"key for a hosted ComfyUI (default: the {API_KEY_ENV} env var, else none)",
     )
     parser.add_argument("--size", help="latent size as WxH, e.g. 768x768")
     parser.add_argument("--seed", type=int, default=0, help="base seed (default: 0)")
@@ -236,7 +250,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"error: {exc}", file=sys.stderr)
         return 2
 
-    client = None if args.dry_run else ComfyClient(args.host)
+    api_key = args.api_key or os.environ.get(API_KEY_ENV)
+    client = None if args.dry_run else ComfyClient(args.host, api_key=api_key)
 
     try:
         manifest = run_batch(

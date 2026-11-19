@@ -33,7 +33,13 @@ def _make_handler(outputs: dict, node_errors: dict | None, uploads: list, asked:
             self.wfile.write(body)
 
         def do_POST(self):  # noqa: N802
-            asked.append({"path": self.path, "connection": self.headers.get("Connection")})
+            asked.append(
+                {
+                    "path": self.path,
+                    "connection": self.headers.get("Connection"),
+                    "key": self.headers.get("X-API-Key"),
+                }
+            )
             length = int(self.headers.get("Content-Length", 0))
             raw = self.rfile.read(length)
             if urlparse(self.path).path == "/upload/image":
@@ -60,7 +66,13 @@ def _make_handler(outputs: dict, node_errors: dict | None, uploads: list, asked:
             )
 
         def do_GET(self):  # noqa: N802
-            asked.append({"path": self.path, "connection": self.headers.get("Connection")})
+            asked.append(
+                {
+                    "path": self.path,
+                    "connection": self.headers.get("Connection"),
+                    "key": self.headers.get("X-API-Key"),
+                }
+            )
             path = urlparse(self.path).path
             if path.startswith("/history/"):
                 prompt_id = path.rsplit("/", 1)[-1]
@@ -103,7 +115,7 @@ def comfy_server():
         return f"http://{host}:{port}"
 
     start.uploads = []  # what /upload/image received, for a test to look at
-    start.asked = []  # every request's path and its Connection header
+    start.asked = []  # every request's path, its Connection header and the key it carried
     yield start
     for server in servers:
         server.shutdown()

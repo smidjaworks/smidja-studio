@@ -61,6 +61,7 @@ ComfyUI's text as a string.
 | `catalog.unreadable` | 409    | `CatalogUnreadable`                                |
 | `project.changed`    | 409    | `SameGame`: a change for a game no longer open     |
 | `upstream.comfy`, `upstream.llm` | 502 | `ComfyError`, `LlmError`                  |
+| `comfy.key_refused`, `comfy.key_needed` | 502 | comfy-batch's `Refused`: a hosted ComfyUI would not take the key, or asks for one and none is stored |
 | `disk`               | 500    | `OSError`, a file missing from the install         |
 | `internal`           | 500    | anything else, a bare builtin too (`params.type` is the exception's class) |
 

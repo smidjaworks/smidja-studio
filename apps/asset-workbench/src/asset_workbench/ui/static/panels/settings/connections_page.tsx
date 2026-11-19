@@ -9,6 +9,7 @@ import { SelectBox } from "../../ui/select.js";
 import { useBanner } from "../../ui/banner.js";
 import { agoText, msText } from "../../lib/format.js";
 import { checkReason, useChecks } from "../../state/checks.js";
+import { downWord } from "../../state/comfy.js";
 import type { CheckState } from "../../state/checks.js";
 import { t, tw } from "../../lib/i18n.js";
 import type { Test } from "./services.js";
@@ -25,7 +26,7 @@ type Connection = { section: Section; what: string; where: string; test: Test; o
 function comfyConnection(state: SettingsState, section: Section): Connection {
   return {
     section, what: t("renders pictures, clips and music"), where: String(state.settings?.comfy_host ?? ""),
-    test: state.comfy, ok: state.comfy.version ?? "", err: t("not reachable"), run: state.runComfyTest,
+    test: state.comfy, ok: state.comfy.version ?? "", err: downWord(state.comfy.code, t("not reachable")), run: state.runComfyTest,
   };
 }
 

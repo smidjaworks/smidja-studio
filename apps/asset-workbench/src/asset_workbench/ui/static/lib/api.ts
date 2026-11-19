@@ -573,8 +573,9 @@ export const settings = {
   update: (patch: BodyOf<"changeSettings">): Promise<Answer<"changeSettings">> => postJson("/settings", patch),
   test: (body: BodyOf<"testWriter">): Promise<Answer<"testWriter">> => postJson("/settings/test", body),
   clearKey: (provider: string): Promise<Answer<"clearProviderKey">> => postJson("/settings/clear-key", { provider }),
-  // A web search key: Tavily's (`search_api_key`) or the search service's (`search_service_key`).
-  clearSearchKey: (key: "search_api_key" | "search_service_key" = "search_api_key"): Promise<Answer<"clearProviderKey">> =>
+  // A key that is one for every game: a web search's (Tavily's `search_api_key`, the search
+  // service's `search_service_key`) or a hosted ComfyUI's (`comfy_api_key`, the host kept now).
+  clearStoredKey: (key: "search_api_key" | "search_service_key" | "comfy_api_key"): Promise<Answer<"clearProviderKey">> =>
     postJson("/settings/clear-key", { key }),
   // Whether the web search answers with the posted (or saved) provider, address and key; searches nothing.
   testSearch: (body: BodyOf<"testWebSearch">): Promise<Answer<"testWebSearch">> => postJson("/settings/test-search", body),

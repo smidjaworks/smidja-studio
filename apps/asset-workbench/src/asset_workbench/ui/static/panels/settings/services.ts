@@ -1,4 +1,4 @@
-// The services settings (settings.tsx): ComfyUI's host and its test, the LLM's provider, key and
+// The services settings (settings.tsx): ComfyUI's host, its test and a hosted one's key, the LLM's provider, key and
 // test, and the board chat's web search: its provider, each provider's key, and its test. The connection tests are little state machines beside the form, so a result stays on
 // screen until the user edits and tests again. The key is write-only here -- the server keeps it
 // in the OS keyring and never sends it back; it waits for "store key", so a secret is never
@@ -14,7 +14,8 @@ import type { SettingsAnswer } from "./sections.js";
 
 // Where a connection stands: idle, testing, ok (with what it answered) or err (and why);
 // `remembered` when it is the server's record of an earlier test (`at`), not one run just now.
-export type Test = { status: "idle" | "testing" | "ok" | "err"; version?: string | null; ms?: number; model?: string; error?: string; hint?: string;
+// `code` is a failed answer's code, where the word for it depends on it (ComfyUI's key).
+export type Test = { status: "idle" | "testing" | "ok" | "err"; version?: string | null; ms?: number; model?: string; error?: string; code?: string; hint?: string;
   at?: string; remembered?: boolean; reads?: boolean; detail?: string };
 
 // The provider's last test as the server remembers it (settings.llm_tested), shown until a fresh one.
@@ -34,12 +35,12 @@ export function useComfyTest(settings: SettingsAnswer | null, keepField: Setting
     keepField("comfy_host")
       .then((isKept) => (isKept ? api.comfy.health(true) : null))
       .then((answer) => setComfyTest(answer === null ? { status: "idle" }
-        : answer.ok ? { status: "ok", version: answer.version, ms: answer.ms } : { status: "err", error: errorText(answer.error) }))
+        : answer.ok ? { status: "ok", version: answer.version, ms: answer.ms } : { status: "err", error: errorText(answer.error), code: answer.error?.code }))
       .catch((e) => setComfyTest({ status: "err", error: errorText(e) }));
   };
   const comfy: Test = comfyTest.status !== "idle" ? comfyTest
     : health.ok == null || health.host !== settings?.comfy_host ? { status: "idle" }
-      : health.ok ? { status: "ok", version: health.version } : { status: "err", error: health.error as string };
+      : health.ok ? { status: "ok", version: health.version } : { status: "err", error: health.error as string, code: health.code };
   return { comfy, comfyTest, runComfyTest };
 }
 
@@ -123,20 +124,38 @@ const keyHeld = (settings: SettingsAnswer | null, id: SearchKeyId | undefined): 
 // Whether a web search provider's key is in the keyring.
 export const searchKeyHeld = (settings: SettingsAnswer | null, provider: string): boolean => keyHeld(settings, KEY_OF[provider]);
 
-// A web search key, stored, replaced or removed as the LLM key is, one for every game.
-export function useSearchKey({ settings, formState, onChanged }: UseLlmOptions, id: SearchKeyId) {
+// A key that is one for every game, stored, replaced or removed as the LLM key is; `onKept`
+// hears it stored or removed, and `withKey` is what is kept along with it.
+function useStoredKey({ formState, onChanged }: UseLlmOptions, id: SearchKeyId | "comfy_api_key", onKept?: () => void, withKey?: () => Patch) {
   const showBanner = useBanner();
   const keyField = useKeyField();
   const { key, setKey, setReplacing } = keyField;
-  const storeKey = () => formState.keep({ [id]: key } as Patch, [id])
-    .then((isOk) => { if (isOk) { setKey(""); setReplacing(false); showBanner.done(t("key stored")); } });
-  const clearKey = () => api.settings.clearSearchKey(id)
-    .then((answer) => { showBanner.done(t("key removed")); onChanged(answer); })
+  const storeKey = () => formState.keep({ ...withKey?.(), [id]: key } as Patch, [id])
+    .then((isOk) => { if (isOk) { setKey(""); setReplacing(false); showBanner.done(t("key stored")); onKept?.(); } });
+  const clearKey = () => api.settings.clearStoredKey(id)
+    .then((answer) => { showBanner.done(t("key removed")); onChanged(answer); onKept?.(); })
     .catch((e) => showBanner.error(e));
-  return { ...keyField, id, provider: PROVIDER_ROWS[id], storeKey, clearKey, hasStoredKey: keyHeld(settings, id) };
+  return { ...keyField, id, storeKey, clearKey };
+}
+
+// A web search key: its provider's, and whether the keyring holds it.
+export function useSearchKey(options: UseLlmOptions, id: SearchKeyId) {
+  return { ...useStoredKey(options, id), provider: PROVIDER_ROWS[id], hasStoredKey: keyHeld(options.settings, id) };
 }
 
 export type SearchKeyState = ReturnType<typeof useSearchKey>;
+
+// The key a hosted ComfyUI asks for (Comfy Cloud); one of your own takes none. It is kept for
+// the host in the form (the server keeps one per host and sends it nowhere else), so the host
+// goes along with it. ComfyUI is asked again as the key is stored or removed, so its mark says
+// at once whether the key is taken.
+export function useComfyKey(options: UseLlmOptions) {
+  const { recheck } = useComfyHealth();
+  const host = (): Patch => ({ comfy_host: options.formState.form.comfy_host as string }); // the form holds what the settings sent
+  return { ...useStoredKey(options, "comfy_api_key", recheck, host), hasStoredKey: !!options.settings?.comfy_key_set };
+}
+
+export type ComfyKeyState = ReturnType<typeof useComfyKey>;
 
 // What the server's web search test answered, as a connection test.
 function searchTestOf(answer: Schema<"SearchTest">): Test {

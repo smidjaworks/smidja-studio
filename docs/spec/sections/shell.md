@@ -158,7 +158,15 @@ another branch.
   settings themselves, live, under a crumb ("library ›"); Enter goes to the first hit's section,
   Esc clears, `/` focuses it. ComfyUI: the host with its status at the field's end (`.conn`: ok with
   the version, not reachable, testing) and *test* (a host typed and not yet kept is kept, then asked,
-  `/comfy/health?force=true`), and the workflow folder. LLM (`service_pages.tsx`; settings canvas
+  `/comfy/health?force=true`); the *API key* a hosted ComfyUI asks for (`comfy_api_key`; Comfy
+  Cloud at `https://cloud.comfy.org`, which the host's hint names; one of your own takes none),
+  the LLM key's own row (`StoredKey` / `KeyField`: *stored* with *replace…* and *remove…*, or a
+  password field and *store key*), kept in the keyring once per host (`comfy:<host>`: stored
+  with the host in the form, and sent as `X-API-Key` to that host only, so a host changed or
+  mistyped is never sent it) and never answered (`comfy_key_set` says whether the host kept now
+  has one); ComfyUI is asked again as it is stored or removed. A host that will not take the key
+  is not *not reachable*: the status reads *key refused* (`comfy.key_refused`) or *needs a key*
+  (`comfy.key_needed`), here and on connections. Then the workflow folder. LLM (`service_pages.tsx`; settings canvas
   2026-11-14, 2A): three groups. The provider as cards in a wide row *provider* (each says no
   key needed, key stored or needs a key, and whether its last test passed: works, test failed,
   not tested); then a group titled with the chosen provider's name holding *base URL*, *model*
@@ -284,6 +292,9 @@ another branch.
   The key is write-only; the server keeps it in the OS keyring and never sends it back.
 - **ComfyUI status** (`shared/comfy_status.tsx`, `/comfy/health`): warns while it does not answer;
   renders are refused at once. ComfyUI's check asks the same health afresh, so the mark follows it.
+  A hosted ComfyUI that will not take the key answers, so the mark reads *key refused* or *needs a
+  key* (`downWord`, `state/comfy.tsx`) in place of *offline*, its menu says the sentence, and the
+  steps' warning line says to store a working key in settings › ComfyUI.
 - **Connection checks** (`state/checks.tsx`, `shared/check_status.tsx`; the server's registry and
   scheduler in [checks](../checks.md)): the server asks ComfyUI, the LLM and the web search (while
   its feature is on) whether each still answers, each on its own interval (ComfyUI every minute,

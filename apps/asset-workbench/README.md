@@ -52,7 +52,8 @@ endpoint with the form's live values, before you save, and says why when it fail
 The page checks that ComfyUI answers (`GET /comfy/health`, ComfyUI's `/system_stats` with a
 3 s timeout) every 15 s, every 5 s while it does not, and again whenever the tab comes back or
 the settings are saved. The **ComfyUI** mark in the title bar has a green dot while it answers
-and turns red, reading "offline", while it does not; click it for a menu with the host and the
+and turns red, reading "offline", while it does not ("key refused" or "needs a key" for a
+hosted ComfyUI that will not take the key); click it for a menu with the host and the
 reason, **check again** and **change host…** (which opens the settings). The title bar's other
 actions sit in groups by scope: the project's **history** on the left, then ComfyUI, then the
 dark mode (the moon; the everyday theme, plum dusk or light, is picked in settings › appearance) and the settings gear. Generate, refine and describe show a warning line while it is down. A
@@ -855,7 +856,7 @@ describe different schemas. [`spec/catalog.md`](../../docs/spec/catalog.md) is t
 
 | Setting             | Meaning                                                                                                        |
 | ------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `comfy_host`        | ComfyUI address (default `http://127.0.0.1:8188`)                                                              |
+| `comfy_host`        | ComfyUI address (default `http://127.0.0.1:8188`); `https://cloud.comfy.org` renders on Comfy Cloud, with a key |
 | `llm_provider`      | which preset the picker is on: `local`, `openai`, `deepseek`, `glm`, `togetherai`, `custom`                    |
 | `llm_base_url`      | OpenAI-compatible endpoint (filled from the provider, editable)                                                |
 | `llm_model`         | the model the endpoint serves                                                                                  |
@@ -889,6 +890,15 @@ API never returns a key; the page is told only which providers have one set. Set
 or clear it from the page. A stored key is only ever sent to the URL it was saved with or the
 provider's own: testing a different, unsaved base URL needs the key typed in the
 form, so a mistyped or hostile URL cannot carry a stored key off the machine.
+
+A hosted ComfyUI's key (`comfy_api_key`; Comfy Cloud at `https://cloud.comfy.org`) is kept the
+same way, one entry per host (`comfy:<host>`), set in settings › ComfyUI under the host. Every
+call to ComfyUI carries the key stored for the host in force, as `X-API-Key`, and no other host
+is sent it: change the host and the key stays behind. The answer says only whether the host kept
+now has one (`comfy_key_set`). A host that will not take it is `comfy.key_refused` (or
+`comfy.key_needed` when none is stored), not ComfyUI being offline. What Comfy Cloud does
+differently from a ComfyUI of your own is comfy-batch's to know
+([its README](../../tools/comfy-batch/README.md#comfy-cloud)).
 
 ### Opening an image in another program
 

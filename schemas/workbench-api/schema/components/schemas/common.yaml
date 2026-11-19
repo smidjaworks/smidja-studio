@@ -261,6 +261,8 @@ ErrorCode:
     - upstream.comfy
     - comfy.prompt_gone
     - comfy.unreachable
+    - comfy.key_refused
+    - comfy.key_needed
     - upstream.llm
     - llm.no_model
     - llm.key_withheld

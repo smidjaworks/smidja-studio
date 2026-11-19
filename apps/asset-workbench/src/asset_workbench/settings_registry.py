@@ -15,8 +15,8 @@ A setting lives in one of two stores. ``file`` is ``settings.json`` in the
 workbench home. ``keyring`` is the OS credential vault (``keystore.py``), for a
 secret: it can be set and cleared but is never answered back, only whether one
 is held. A keyring setting may be scoped by a file setting -- the LLM key is
-kept once per provider, under the entry ``llm:<provider>``; one with no scope (the web search
-key) is one entry, its prefix or its key.
+kept once per provider, under the entry ``llm:<provider>``, and the ComfyUI key once per host
+(``comfy:<host>``); one with no scope (the web search key) is one entry, its prefix or its key.
 """
 
 from __future__ import annotations
@@ -89,7 +89,8 @@ class Setting:
     choices: Callable[[], Iterable[str]] | None = None
     store: Literal["file", "keyring"] = "file"
     # Keyring only: the file setting whose value names the entry, the entry's prefix, and the
-    # field the settings answer reports which entries are held under.
+    # field the settings answer reports which entries are held under (for a scope with choices,
+    # each choice; for one typed freely, a host, only whether the value in force has one).
     scope: str | None = None
     entry_prefix: str | None = None
     held_as: str | None = None
@@ -285,8 +286,23 @@ SETTINGS: tuple[Setting, ...] = (
         url,
         section="comfyui",
         label="ComfyUI host",
-        hint="the address ComfyUI serves on",
+        hint="the address ComfyUI serves on; https://cloud.comfy.org renders on Comfy Cloud",
         kind="text",
+    ),
+    # The key a hosted ComfyUI asks for (Comfy Cloud); one of your own takes none. Kept once
+    # per host (``comfy:<host>``) and sent only to the host it was stored for: a host changed
+    # to another address, a mistyped one too, is never sent a key stored for the first.
+    Setting(
+        "comfy_api_key",
+        check=text,
+        store="keyring",
+        scope="comfy_host",
+        entry_prefix="comfy",
+        held_as="comfy_key_set",
+        section="comfyui",
+        label="API key",
+        hint="only for a hosted ComfyUI such as Comfy Cloud · kept in the OS keyring, never shown back",
+        kind="secret",
     ),
     Setting(
         "workflow_dir",

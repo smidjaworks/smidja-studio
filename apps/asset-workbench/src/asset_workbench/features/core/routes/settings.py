@@ -69,8 +69,11 @@ class SearchTestBody(BaseModel):
 class ClearKeyBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    # Which secret: the LLM key for ``provider``, or a web search key (no provider).
-    key: Literal["llm_api_key", "search_api_key", "search_service_key"] = "llm_api_key"
+    # Which secret: the LLM key for ``provider``, a web search key, or the ComfyUI key of
+    # the host kept now (no provider).
+    key: Literal["llm_api_key", "search_api_key", "search_service_key", "comfy_api_key"] = (
+        "llm_api_key"
+    )
     provider: str = ""
 
 
@@ -106,6 +109,9 @@ def clear_key(
 ) -> dict:
     """Forget one provider's stored key, and with it its connection test; a blank field can
     only keep or replace."""
+    if body.key == "comfy_api_key":  # the one stored for the host kept now
+        settings.forget(body.key, settings.get()["comfy_host"])
+        return _payload(settings)
     if body.key in ("search_api_key", "search_service_key"):
         settings.forget(body.key)
         tested = next(provider for provider, key in SEARCH_KEYS.items() if key == body.key)

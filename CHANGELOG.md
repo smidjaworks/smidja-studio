@@ -12,6 +12,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **Comfy Cloud as the ComfyUI host.** Settings › ComfyUI has an **API key** row under the
+  host: with `https://cloud.comfy.org` as the host and a key from `platform.comfy.org`, every
+  render, describe, split and pipeline check goes to Comfy Cloud. The key is kept in the OS
+  keyring once per host (`comfy:<host>`), sent as `X-API-Key` to that host only, and is never in
+  `settings.json`, an answer, the log or the audit trail. A host that will not take it is said
+  as that, by code (`comfy.key_refused`, `comfy.key_needed`: the title bar's mark reads *key
+  refused* or *needs a key*, not *offline*). `batch-comfy` takes `--api-key` or the
+  `COMFY_API_KEY` environment variable. What the cloud does differently (routes under `/api`, a
+  job record in place of `/history`, outputs redirected to its file store and fetched without
+  the key, the key as the websocket's `token`) is `comfy_batch/cloud.py`; a ComfyUI of your own
+  is asked exactly as before. Written from Comfy Cloud's published API reference and tried
+  against a stand-in only.
 - **`pack-sprites` carries a folder's anchors.** A folder with `anchors.json` (the pivots,
   hurt/hitboxes and points edit places) packs with them in the atlas under each frame's `data`,
   as the workbench's pack already did; `--no-anchors` leaves them out. The file and its checks

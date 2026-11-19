@@ -19,12 +19,14 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, Response
 
 from comfy_batch.client import ComfyError
+from comfy_batch.client import Refused as ComfyRefused
 from sprite_workbench.web.errors import CODES as STAGE_CODES
 from sprite_workbench.web.errors import Refusal, answer
 from sprite_workbench.web.errors import install_handlers as install_stage_handlers
 
 from ..busy import Busy
 from ..catalog.db import CatalogUnreadable
+from ..services.comfy_service import key_refusal
 from ..services.llm_service import LlmError
 from .leaving import LEFT_STATUS, Left
 
@@ -43,6 +45,9 @@ CODES: dict[str, tuple[str, ...]] = {
     # A job that waited on ComfyUI and lost it: forgotten by a restart, or never back.
     "comfy.prompt_gone": (),
     "comfy.unreachable": (),
+    # A hosted ComfyUI (Comfy Cloud) that would not take the key: a wrong one, or none stored.
+    "comfy.key_refused": (),
+    "comfy.key_needed": (),
     "upstream.llm": (),
     "llm.no_model": (),
     "llm.key_withheld": (),
@@ -684,7 +689,10 @@ def install_handlers(app: FastAPI) -> None:
     @app.exception_handler(ComfyError)
     async def _comfy_failed(request: Request, exc: ComfyError):
         # ComfyUI being down or rejecting the workflow is not this server's bug;
-        # without this the page would only ever see "Internal Server Error".
+        # without this the page would only ever see "Internal Server Error". A key it would
+        # not take is said as that, not as ComfyUI being down.
+        if isinstance(exc, ComfyRefused):
+            return JSONResponse(key_refusal(exc), status_code=502)
         return answer(502, "upstream.comfy", str(exc))
 
     @app.exception_handler(LlmError)
