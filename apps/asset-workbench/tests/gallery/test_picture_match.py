@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import base64
 
-from conftest import post_json
+from conftest import MediaComfyClient, post_json, render
 from PIL import Image
 
 from gallery.test_picture_edit import open_editor, save_in_editor
@@ -128,3 +128,50 @@ def test_the_edit_page_lays_the_match_on_before_the_crop(workbench):
     assert found.height == 32 and found.foot == 89 - 48
     (parent,) = lineage_of(workbench, made["id"])["parents"]
     assert parent["detail"] == "edited by hand, matched to 32 px tall (×0.50), cropped to 96 × 48"
+
+
+def _match(workbench, ids, **knobs):
+    return post_json(workbench.base, "/assets/picture/match", {"library_ids": ids, **knobs})
+
+
+def test_a_match_kept_in_place_keeps_the_id_and_the_old_picture_before_it(workbench):
+    (zoomed,) = imported(workbench, {"zoomed": figure(64)})
+
+    status, answer = _match(workbench, [zoomed["id"]], target=40, keep="replace")
+
+    assert status == 200, answer
+    (made,) = answer["made"]
+    assert made["replaced"] is True and made["id"] == zoomed["id"]
+    now = row_of(workbench, zoomed["id"])
+    assert now["file"] != zoomed["file"] and measure(pixels(now["file"])).height == 40
+    assert row_of(workbench, made["before"])["state"] == "dropped"
+
+
+def test_the_anchor_says_what_stays_where_it_stood(workbench):
+    (zoomed,) = imported(workbench, {"zoomed": figure(64)})
+    before = measure(figure(64))
+
+    found = {}
+    for anchor in ("centre", "top"):
+        status, answer = _match(workbench, [zoomed["id"]], target=32, anchor=anchor)
+        assert status == 200, answer
+        found[anchor] = measure(pixels(row_of(workbench, answer["made"][0]["id"])["file"]))
+        assert found[anchor].height == 32
+
+    # Kept at its top, the character starts where it did; at its centre, its middle stays.
+    assert found["top"].box[1] == before.box[1]
+    middle = (before.box[1] + before.box[3]) / 2
+    assert abs((found["centre"].box[1] + found["centre"].box[3]) / 2 - middle) <= 1
+
+
+def test_a_target_out_of_bounds_and_a_clip_are_refused(workbench):
+    (zoomed,) = imported(workbench, {"zoomed": figure(64)})
+    for target in (0, 4097):
+        status, refused = _match(workbench, [zoomed["id"]], target=target)
+        assert (status, refused["code"]) == (400, "validation.invalid"), refused
+        assert refused["errors"][0]["field"] == "target"
+
+    workbench.fakes.comfy = MediaComfyClient
+    clip = render(workbench, count=1)[0]
+    status, refused = _match(workbench, [clip["id"]], target=40)
+    assert (status, refused["code"]) == (400, "picture.not_a_picture"), refused

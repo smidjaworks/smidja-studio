@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import pytest
+from conftest import get_answer, make_character
 from PIL import Image
 
 from asset_workbench.features.catalog.character_sizes import portrait_height
@@ -52,5 +53,16 @@ def test_no_portrait_a_gone_picture_or_nothing_to_measure_is_refused(tmp_path):
         portrait_height(snapshot({"kind": "library", "ref": "empty"}), "c", files.get)
     assert empty.value.code == "size.no_character"
     assert empty.value.params == {"name": "empty"}
-    with pytest.raises(Missing):
+    with pytest.raises(Missing) as nobody:
         portrait_height(snapshot(None), "nobody", files.get)
+    assert nobody.value.code == "character.missing"
+
+
+def test_the_route_answers_a_character_s_portrait_height_or_says_why_not(workbench):
+    fox = make_character(workbench.base, "Fox")
+    path = "/catalog/characters/{}/portrait-height.json"
+
+    status, answer = get_answer(workbench.base, path.format("nobody"))
+    assert (status, answer["code"]) == (404, "character.missing")
+    status, answer = get_answer(workbench.base, path.format(fox["id"]))
+    assert (status, answer["code"]) == (400, "catalog.no_portrait")

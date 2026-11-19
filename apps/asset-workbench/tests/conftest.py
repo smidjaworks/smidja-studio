@@ -616,6 +616,14 @@ def get_json(base, path):
         return json.loads(response.read())
 
 
+def get_answer(base, path):
+    """(status, body) of a GET, a refusal's body too (``get_json`` raises on one)."""
+    try:
+        return 200, get_json(base, path)
+    except urllib.error.HTTPError as refused:
+        return refused.code, json.loads(refused.read())
+
+
 def get_bytes(base, path):
     with open_url(base + path) as response:
         return response.read(), response.headers.get("Content-Type")
