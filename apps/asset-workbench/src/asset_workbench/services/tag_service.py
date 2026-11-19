@@ -171,6 +171,12 @@ class TagService:
         self._session = session
         self._repo = TagRepository(session)
 
+    @property
+    def session(self) -> Session:
+        """The session it works over (read-only): what else shares its unit of work, a test
+        reading the rows it wrote."""
+        return self._session
+
     # ---- owners --------------------------------------------------------------------------
 
     def tag(

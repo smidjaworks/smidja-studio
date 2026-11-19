@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import json
 
-import pytest
+from conftest import refused
 from sqlalchemy import text
 
 from asset_workbench.catalog.repository import (
@@ -16,6 +16,7 @@ from asset_workbench.catalog.repository import (
     PromptRepository,
 )
 from asset_workbench.features.gallery import looks
+from asset_workbench.marks import MAX_TAGS
 from asset_workbench.services import tag_service
 from asset_workbench.services.tag_service import LookWords, Owner, TagService
 
@@ -26,7 +27,7 @@ def _rows(session, query: str) -> list[tuple]:
 
 def test_every_kind_of_owner_is_tagged_through_the_service(tmp_path):
     with tag_service.writing(tmp_path) as tags:
-        session = tags._session  # the test reads the rows the service wrote
+        session = tags.session  # the test reads the rows the service wrote
         LibraryRepository(session).add([{"id": "e1", "file": "/e1.png", "kind": "still"}])
         (prompt,) = PromptRepository(session).add([{"prompt": "a fox"}], project="g")["ids"]
         catalog = CatalogRepository(session)
@@ -52,18 +53,17 @@ def test_every_kind_of_owner_is_tagged_through_the_service(tmp_path):
 
 def test_a_full_owner_refuses_a_typed_tag_and_changes_nothing(tmp_path):
     with tag_service.writing(tmp_path) as tags:
-        LibraryRepository(tags._session).add([{"id": "e1", "file": "/e1.png", "kind": "still"}])
+        LibraryRepository(tags.session).add([{"id": "e1", "file": "/e1.png", "kind": "still"}])
         owner = Owner("library", "e1")
-        tags.tag([owner], set=[f"t{n}" for n in range(12)])
+        tags.tag([owner], set=[f"t{n}" for n in range(MAX_TAGS)])
 
-        with pytest.raises(ValueError):
-            tags.tag([owner], add=["one more"])
+        refused("tag.too_many", tags.tag, [owner], add=["one more"])
         # Taken off first, so there is room.
         assert tags.tag([owner], add=["one more"], remove=["t0"])[owner].added == ["one more"]
 
 
 def _two_rows(tags: TagService) -> tuple[Owner, Owner]:
-    LibraryRepository(tags._session).add(
+    LibraryRepository(tags.session).add(
         [{"id": i, "file": f"/{i}.png", "kind": "still"} for i in ("src", "made")]
     )
     return Owner("library", "src"), Owner("library", "made")
@@ -90,7 +90,7 @@ def test_a_picture_made_from_another_carries_its_typed_and_rule_tags_then_its_ow
         # rule keeps where it came from, and the edit's words are the app's, cleaned.
         assert written.tags == ["snow fox noble", "winter", "frost", "rotate", "left", "foxgirl"]
         assert written.cut == []
-        assert _sources(tags._session, "made") == [
+        assert _sources(tags.session, "made") == [
             ("snow fox noble", "hand"),
             ("winter", "hand"),
             ("frost", "rule"),
@@ -159,7 +159,7 @@ def _grouped(folder):
     }
     saved = looks.save(folder, "describe.json", [group])
     with tag_service.writing(folder) as tags:
-        LibraryRepository(tags._session).add(
+        LibraryRepository(tags.session).add(
             [{"id": "e1", "file": "/e1.png", "kind": "still", "tags": ["look-a", "red hair"]}]
         )
     return saved
@@ -185,10 +185,10 @@ def test_a_renamed_tag_reaches_the_look_with_no_file_written(tmp_path):
     before = (tmp_path / ".asset-workbench" / "looks.json").read_bytes()
 
     with tag_service.writing(tmp_path) as tags:
-        ids = dict(_rows(tags._session, "SELECT name, id FROM tags"))
+        ids = dict(_rows(tags.session, "SELECT name, id FROM tags"))
         tags.rename(tmp_path, "red hair", "auburn hair")
         tags.rename(tmp_path, "look-a", "fox look")
-        after = dict(_rows(tags._session, "SELECT name, id FROM tags"))
+        after = dict(_rows(tags.session, "SELECT name, id FROM tags"))
 
     assert after["auburn hair"] == ids["red hair"]  # one row renamed
     assert (tmp_path / ".asset-workbench" / "looks.json").read_bytes() == before
@@ -226,8 +226,8 @@ def test_a_group_gone_takes_its_tags_with_it(tmp_path):
 
     with tag_service.reading(tmp_path) as tags:
         assert tags is not None
-        names = {n for (n,) in _rows(tags._session, "SELECT name FROM tags")}
-        links = _rows(tags._session, "SELECT role FROM look_tags")
+        names = {n for (n,) in _rows(tags.session, "SELECT name FROM tags")}
+        links = _rows(tags.session, "SELECT role FROM look_tags")
     assert links == [("look",)]
     # The struck tag only the old group named is gone; what the asset carries stays.
     assert "wine glass" not in names and {"look-a", "red hair", "look-b"} <= names
@@ -274,4 +274,9 @@ def test_an_older_looks_file_gives_its_tags_to_the_catalog_once(tmp_path):
 def test_the_service_names_its_owners_and_reads_back_none_for_an_untagged_one(tmp_path):
     with tag_service.writing(tmp_path) as tags:
         assert tags.tags_of([Owner("library", "nobody")]) == {}
-        assert isinstance(tags, TagService)
+        LibraryRepository(tags.session).add([{"id": "e1", "file": "/e1.png", "kind": "still"}])
+        tags.tag([Owner("library", "e1")], set=["fox"])
+        # Keyed by the owner it was asked of, untagged ones left out.
+        assert tags.tags_of([Owner("library", "nobody"), Owner("library", "e1")]) == {
+            Owner("library", "e1"): ["fox"]
+        }
