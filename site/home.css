@@ -79,6 +79,24 @@
 .also { display: flex; flex-wrap: wrap; gap: 8px; }
 a.chip:hover { border-color: var(--border-input); }
 
+/* What it does: a card per feature, its picture over its name, a line and its place */
+
+.fwall { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+.fcard {
+  display: flex; flex-direction: column;
+  border: 1px solid var(--border-strong); border-radius: var(--radius-md); overflow: hidden;
+  background: var(--bg-panel); box-shadow: 4px 4px 0 var(--shadow-ink); color: var(--text-body);
+}
+.fcard:hover { border-color: var(--border-input); color: var(--text-body); }
+.fcard img {
+  display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; object-position: 60% 40%;
+  border-bottom: 1px solid var(--border-subtle); background: var(--bg-app);
+}
+.fcard-text { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.fcard-text b { font-family: var(--font-pixel); font-weight: 400; font-size: 14px; color: var(--text-primary); }
+.fcard:hover b { color: var(--accent-brand); }
+.fcard-text small { font-family: var(--font-mono); font-size: 11px; color: var(--accent-brand); }
+
 /* Inventory */
 
 .tools { width: 100%; min-width: 680px; border-collapse: collapse; font-size: 14px; background: var(--bg-panel); }

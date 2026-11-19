@@ -37,11 +37,17 @@ copies. Replace a copy when its source changes.
 
 The `out/` files are what each tool's `examples/run.ps1` writes; run it to make them.
 
-`assets/places/<place>.jpg` are the windows of the page's places section (board, recipes,
-generate, pick, edit, sheet, assets, catalog): the running app in plum dusk at 1440x860, on the
-guide's game, saved as JPEG (`ffmpeg -i shot.png -q:v 3 <place>.jpg`). Take them again when a
-place's look changes. A place added there needs its tab and its panel in `index.html`; without
-the page's script the panels stand one under the other.
+`assets/places/<place>.jpg` are the windows of the page's places section, one per place of the
+app's rail (board, recipes, generate, edit, sheet, layers, assets, catalog, levels, story): the
+running app in plum dusk at 1440x860, on a copy of the guide's game, saved as JPEG
+(`ffmpeg -i shot.png -q:v 3 <place>.jpg`). Take them again when a place's look changes. A place
+added there needs its tab and its panel in `index.html`; without the page's script the panels
+stand one under the other.
+
+The features section under it ("What it does") is a wall of cards, one per thing the app does,
+each a picture, a name, a line, the place it lives in and a link to its docs page. A card shows
+a place's picture or one of its own from `assets/features/` (chat, moves, recolour, animate),
+taken the same way; the card crops it to 16:9. A new feature is one more `a.fcard`.
 
 ## The GitHub address
 
@@ -66,6 +72,6 @@ writes a copy of what it builds into this folder:
 
 Never edit them here: change the source in `docs/guide/` and run
 `python docs/guide/build.py`, which rewrites both (`--check` fails on a copy edited by hand).
-What only this page draws (the hero, the stages, the places, the inventory, the quick start)
+What only this page draws (the hero, the stages, the places, the features, the inventory, the quick start)
 is in `home.css`, written by hand, on top of `style.css`. The page's own pictures, the places
 and the logo are this folder's own (above).

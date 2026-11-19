@@ -10,6 +10,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## Unreleased
 
+### Changed
+
+- **The project page shows today's places and what the app does.** Its places follow the rail
+  (edit, sheet and layers in place of compose's steps; levels and story added) with pictures
+  taken again, and a new section under them has a card for each of twelve features, recolour,
+  animate, layers and moves from one picture among them, each opening its page in the docs.
+
 ## 1.0.0 — not tagged yet
 
 The first release; nothing before it was published. Versioning starts here for every
