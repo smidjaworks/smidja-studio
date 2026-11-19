@@ -30,6 +30,10 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Fixed
 
+- **Match size: the anchor is a grid, and a failure is said in the body (2026-11-19, review).**
+  Where the picture stays put is chosen on the same 3×3 anchor grid edit's resize uses, its top,
+  centre and feet cells, with what is kept beside it, instead of a row of three buttons. A match
+  that fails is said at the end of the dialog's body, as every dialog says it, not in its foot.
 - **Pick frames leaves nothing behind, and answers a taken name (2026-11-19, review).** Escape
   while the clip is still being read stops the reading, as *stop* does, and a set the reading
   made after the dialog was closed is removed; a set that cannot be removed says so in a banner
