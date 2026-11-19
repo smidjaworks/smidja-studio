@@ -40,19 +40,35 @@ function placeBesideRow(list: HTMLElement, sub: OpenSub): ListStyle {
   return { left: `${left}px`, top: `${top}px`, maxHeight: `${windowHeight - 2 * EDGE}px` };
 }
 
+// How far (px) what was pressed may move under the menu before a scroll has taken it away.
+const DRIFT = 4;
+
+// What was pressed at `at` (under the menu, which opened there), and where it is now; null when
+// nothing is.
+function pressedAt(list: HTMLElement | null, at: Point): Element | null {
+  return document.elementsFromPoint(at.x, at.y).find((element) => !list || !list.contains(element)) ?? null;
+}
+
+const hasDrifted = (element: Element, was: DOMRect): boolean => {
+  const now = element.getBoundingClientRect();
+  return Math.abs(now.left - was.left) > DRIFT || Math.abs(now.top - was.top) > DRIFT;
+};
+
 // `onClose` on a press outside the list, a resize, the window losing focus, a wheel or a touch
-// drag outside it, or a scroll of the page under it. A scroll of the list itself (a long menu
-// arrowed through) keeps it, and so does one in its first two frames: the page settling as the
-// menu opens is not the person scrolling away from it.
-function useCloseAway(listRef: RefObject<HTMLElement | null>, onClose: () => void): void {
+// drag outside it, or a scroll that takes what was pressed away from under it. A scroll of the
+// list itself (a long menu arrowed through) keeps it, and so does one that leaves the pressed
+// thing where it was, however late it comes: the page settling as the menu opens (a strip
+// bringing its tile into view) is not the person scrolling away from it.
+function useCloseAway(listRef: RefObject<HTMLElement | null>, at: Point, onClose: () => void): void {
   const live = useRef(onClose);
   live.current = onClose;
   useEffect(() => {
-    let isSettled = false;
-    let frame = requestAnimationFrame(() => { frame = requestAnimationFrame(() => { isSettled = true; }); });
+    const pressed = pressedAt(listRef.current, at);
+    const was = pressed?.getBoundingClientRect();
     const isInside = (event: Event) => !!listRef.current && listRef.current.contains(event.target as Node | null);
     const away = (event: Event) => { if (!isInside(event)) live.current(); };
-    const scrolled = (event: Event) => { if (isSettled && !isInside(event)) live.current(); };
+    const isMoved = () => !pressed || !was || !pressed.isConnected || hasDrifted(pressed, was);
+    const scrolled = (event: Event) => { if (!isInside(event) && isMoved()) live.current(); };
     const gone = () => live.current();
     const listens: [string, (event: Event) => void, boolean][] = [
       ["pointerdown", away, true], ["wheel", away, true], ["touchmove", away, true],
@@ -60,7 +76,6 @@ function useCloseAway(listRef: RefObject<HTMLElement | null>, onClose: () => voi
     ];
     for (const [kind, on, isCapture] of listens) window.addEventListener(kind, on, isCapture);
     return () => {
-      cancelAnimationFrame(frame);
       for (const [kind, on, isCapture] of listens) window.removeEventListener(kind, on, isCapture);
     };
   }, []);
@@ -181,7 +196,7 @@ export function ContextMenu({ at, label, items, head = null, onPick, onClose }: 
     setStyle(placeAtPress(list, at));
     list.focus({ preventScroll: true });
   }, [at.x, at.y]);
-  useCloseAway(listRef, onClose);
+  useCloseAway(listRef, at, onClose);
   const submenu = useSubmenu(listRef, actions);
   const { sub, parent } = submenu;
   const pick = (item: MenuAction) => {

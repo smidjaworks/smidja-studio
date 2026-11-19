@@ -94,13 +94,8 @@ def test_the_grid_sheet_offers_cell_sizes_and_draws_its_cells(workbench, page, t
     expect(page.locator(".stats").first).to_contain_text("100×110 cells")
 
 
-def settled_frames(page):
-    """Past a menu's first two frames, in which a scroll is the page settling, not the person
-    (ui/menus_context.tsx, useCloseAway)."""
-    page.evaluate(
-        "() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame("
-        "() => requestAnimationFrame(done))))"
-    )
+# A scroll that moves nothing under the menu: the page settling (ui/menus_context.tsx, useCloseAway).
+SETTLE = "() => document.querySelector('.work-main').dispatchEvent(new Event('scroll'))"
 
 
 def test_the_strip_menu_stays_open_until_the_page_is_scrolled(workbench, page, tmp_path):
@@ -110,10 +105,11 @@ def test_the_strip_menu_stays_open_until_the_page_is_scrolled(workbench, page, t
     expect(tiles).to_have_count(6)
     menu = page.get_by_role("menu", name="the frames picked")
 
-    # Opening it may settle the page under it; it stays.
+    # Opening it may settle the page under it, however late; while the tile stays under it, so
+    # does the menu.
     tiles.nth(2).click(button="right")
     expect(menu).to_be_visible()
-    settled_frames(page)
+    page.evaluate(SETTLE)
     expect(menu).to_be_visible()
 
     # The wheel outside it closes it (beside the menu: it opens left of the press near the edge).
@@ -126,7 +122,6 @@ def test_the_strip_menu_stays_open_until_the_page_is_scrolled(workbench, page, t
     # So does the page scrolling once it is open.
     tiles.nth(2).click(button="right")
     expect(menu).to_be_visible()
-    settled_frames(page)
     page.evaluate(
         "() => { const main = document.querySelector('.work-main'); main.scrollTop = main.scrollTop > 0 ? 0 : 50; }"
     )

@@ -134,8 +134,9 @@ it into characters, prompts and palettes).
     back**: while a card is on a board the character is linked to that board in the catalog
     by the card's id (`character_boards`, the character drawer's *from the board*),
     and unlinked when the last card goes. The page
-    keeps this true (`useCastLinks`): when the board is opened, when a card is put on or taken
-    off, and when an undo or a redo brings one back or takes it away.
+    keeps this true (`useCastLinks`) against the cards on the board, whenever the board or the
+    catalog it read changes: a linked card no longer on the board is unlinked however it went
+    (taken off before the catalog was read, in another window, by an undo or a redo).
     **The catalog's ties** (TODO canvas 2026-11-17, R3; `catalog_ties.tsx`): when two cards of
     characters the catalog ties (`character_relations`, see [catalog](catalog.md)) are on one
     board, the tie is drawn between them, under the things, as the catalog draws it

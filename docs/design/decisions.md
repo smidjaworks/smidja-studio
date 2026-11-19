@@ -196,7 +196,8 @@ the build steps' frame strips draw their stills with it instead of a bare `<img>
 moved the page, heard that scroll and closed before it was seen (animate's strip menu, now and
 then). A list now scrolls only itself, and a context menu ignores its own list's scroll and any
 scroll in its first two frames; a wheel or touch drag outside it closes it at once, and a scroll
-of the page after that still does.
+of the page after that still does. (2026-11-19: two frames were too few on a busy page; a scroll
+now closes it only when it moves what was pressed more than 4 px from under it, however late.)
 
 ## 2026-11-03 · One play control, one way to reorder, and the open set moves
 The sheet canvas (https://claude.ai/artifact/3PjAwHLG25CyARCxCUSrWx) found the sheet page playing

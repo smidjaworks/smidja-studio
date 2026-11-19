@@ -1,7 +1,7 @@
 // What the assets place lists: the search the address holds, the counts, the rows a page at a time,
 // their marks, how they are laid out, and which of them are this project's renders.
 
-import { useEffect, useState } from "../../vendor/hooks.module.js";
+import { useContext, useEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import { useAnswer } from "../../lib/hooks.js";
 import { useBanner } from "../../ui/banner.js";
 import type { ToastWhat } from "../../ui/banner.js";
@@ -19,6 +19,8 @@ import type { Entry, Layout } from "./assets_model.js";
 import { useAddress, useOpeningState } from "./use_address.js";
 import type { Address } from "./use_address.js";
 import { usePages } from "./use_pages.js";
+import { JobContext } from "../../state/progress_context.js";
+import { ENDED } from "../../state/progress_model.js";
 
 // The counts (for every state, and within the state shown), the saved searches, and the rows.
 function useAssetsQuery(address: Address, revision: number, fail: (error: unknown) => void) {
@@ -54,6 +56,21 @@ function useBackgrounds(all: Entry[], isHere: (item: Entry) => boolean) {
   return (item: Entry) => (isHere(item) && item.render_id ? backgrounds[item.render_id] : null);
 }
 
+// `onLanded` is called when a render in the open project's line ends after this place opened, so
+// what it made shows without a reload (assets is often opened while they render: the edit
+// toast's *see the edits…*). The renders that had ended before it opened are not news.
+function useRendersLanded(onLanded: () => void) {
+  const { line } = useContext(JobContext);
+  const ended = (line?.entries ?? []).filter((entry) => ENDED.includes(entry.state)).map((entry) => entry.id);
+  const seenRef = useRef<Set<string> | null>(null);
+  const key = ended.join(",");
+  useEffect(() => {
+    const seen = seenRef.current;
+    seenRef.current = new Set(ended);
+    if (seen && ended.some((id) => !seen.has(id))) onLanded();
+  }, [key]);
+}
+
 // The layouts: by run, by prompt, by look and by sweep lay out what is loaded.
 function useLaid(shown: Entry[], layout: Layout, setEntries: (change: (now: Entry[]) => Entry[]) => void) {
   const looks = useLooks((moved) => setEntries((now) => merged(now, moved)));
@@ -76,6 +93,7 @@ export function useAssetsList(folder: string | null | undefined, onChanged?: (()
   const changed = () => { setRevision((n) => n + 1); if (onChanged) onChanged(); };
   const query = useAssetsQuery(address, revision, fail);
   const { pages } = query;
+  useRendersLanded(() => { changed(); pages.reload(); });
   const all = pages.entries || [];
   const mark = (ids: string[], change: MarkChange) => api.assets.mark(ids, change).then((r) => { changed(); return r; });
   const marked = useMarked(all, pages.setEntries, mark, showBanner, useState(NO_FILTER));
