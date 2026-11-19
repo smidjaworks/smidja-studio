@@ -1,0 +1,39 @@
+[project]
+name = "frame-sizer"
+version = "1.0.0"
+description = "Measure a folder of frames, and bring them to one character height or one pixel-art size"
+license = "MIT"
+readme = "README.md"
+authors = [
+    { name = "ppincak", email = "peter.pincak@hotmail.com" }
+]
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=2.1.0",
+    "pillow>=11.0.0",
+]
+
+[project.scripts]
+size-frames = "frame_sizer.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.uv]
+# This machine sits behind a TLS-inspecting proxy, so uv must trust the
+# system certificate store rather than its own bundled roots.
+native-tls = true
+
+[tool.basedpyright]
+# The type check (tests/test_types.py): src only, at this level; CONTRIBUTING.md#types.
+include = ["src"]
+pythonVersion = "3.11"
+# The same answer on Windows and in the Linux container.
+pythonPlatform = "All"
+typeCheckingMode = "standard"

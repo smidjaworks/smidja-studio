@@ -62,24 +62,26 @@ video.mp4                                    an idea
   | extract-frames     every frame to PNG      | forge-prompts   N variation prompts (LLM)
   | pick-frames        drop near-duplicates    | batch-comfy     render them in ComfyUI
   | remove-background  key the background out  | contact-sheet   one page of what came back
-  | pack-sprites       a sheet + an atlas      v
-  | build-animation    gif, apng or webp     renders/
+  | size-frames        one height, one size    v
+  | pack-sprites       a sheet + an atlas      
+  | build-animation    gif, apng or webp       renders/
   v
 sheets/  anims/
 ```
 
-| Tool                                                       | Command             | What it does                                                    |
-| ---------------------------------------------------------- | ------------------- | --------------------------------------------------------------- |
-| [`frame-extractor`](tools/frame-extractor/README.md)       | `extract-frames`    | extract the frames of an mp4 as PNGs                            |
-| [`frame-picker`](tools/frame-picker/README.md)             | `pick-frames`       | thin a folder of frames down to the ones worth keeping          |
-| [`background-remover`](tools/background-remover/README.md) | `remove-background` | key a flat background out; hard-edged methods for pixel art     |
-| [`sprite-packer`](tools/sprite-packer/README.md)           | `pack-sprites`      | pack images into a sprite sheet plus an atlas (engine formats)  |
-| [`sprite-packer`](tools/sprite-packer/README.md)           | `recolour-sprites`  | find a set's colour groups; write a recoloured copy by a look   |
-| [`animation-builder`](tools/animation-builder/README.md)   | `build-animation`   | play a folder of images back as a gif, apng or animated webp    |
-| [`prompt-forge`](tools/prompt-forge/README.md)             | `forge-prompts`     | expand one sprite prompt into variation prompts with an LLM     |
-| [`comfy-batch`](tools/comfy-batch/README.md)               | `batch-comfy`       | render a batch of prompts through ComfyUI and collect them      |
-| [`contact-sheet`](tools/contact-sheet/README.md)           | `contact-sheet`     | lay a folder of images out on one page with prompt and seed     |
-| [`palette-extractor`](tools/palette-extractor/README.md)   | `extract-palette`   | read a palette (dominant colours, accents) out of images, JSON  |
+| Tool                                                       | Command             | What it does                                                   |
+| ---------------------------------------------------------- | ------------------- | -------------------------------------------------------------- |
+| [`frame-extractor`](tools/frame-extractor/README.md)       | `extract-frames`    | extract the frames of an mp4 as PNGs                           |
+| [`frame-picker`](tools/frame-picker/README.md)             | `pick-frames`       | thin a folder of frames down to the ones worth keeping         |
+| [`background-remover`](tools/background-remover/README.md) | `remove-background` | key a flat background out; hard-edged methods for pixel art    |
+| [`frame-sizer`](tools/frame-sizer/README.md)               | `size-frames`       | bring a set to one character height, or to one pixel-art size  |
+| [`sprite-packer`](tools/sprite-packer/README.md)           | `pack-sprites`      | pack images into a sprite sheet plus an atlas (engine formats) |
+| [`sprite-packer`](tools/sprite-packer/README.md)           | `recolour-sprites`  | find a set's colour groups; write a recoloured copy by a look  |
+| [`animation-builder`](tools/animation-builder/README.md)   | `build-animation`   | play a folder of images back as a gif, apng or animated webp   |
+| [`prompt-forge`](tools/prompt-forge/README.md)             | `forge-prompts`     | expand one sprite prompt into variation prompts with an LLM    |
+| [`comfy-batch`](tools/comfy-batch/README.md)               | `batch-comfy`       | render a batch of prompts through ComfyUI and collect them     |
+| [`contact-sheet`](tools/contact-sheet/README.md)           | `contact-sheet`     | lay a folder of images out on one page with prompt and seed    |
+| [`palette-extractor`](tools/palette-extractor/README.md)   | `extract-palette`   | read a palette (dominant colours, accents) out of images, JSON |
 
 Each tool's README covers every flag, and each tool has an `examples/` folder you can run
 (`pwsh examples/run.ps1` or `bash examples/run.sh`).

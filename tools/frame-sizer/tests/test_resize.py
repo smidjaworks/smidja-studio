@@ -1,11 +1,11 @@
-"""Edit's resize: a set brought to one pixel-art size, snapped, trimmed and placed."""
+"""Resize: a set brought to one pixel-art size, snapped, trimmed and placed."""
 
 from __future__ import annotations
 
 import pytest
 from PIL import Image, ImageFilter
 
-from sprite_workbench.resize import ResizeSettings, resize_set, resize_settings
+from frame_sizer.resize import ResizeSettings, resize_set, resize_settings
 
 INK = (30, 20, 40, 255)
 BODY = (200, 110, 50, 255)

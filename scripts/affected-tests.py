@@ -181,6 +181,8 @@ TOOL_DEPENDENTS = {
     "frame-extractor": ({"libs/sprite-workbench"}, {"frames"}),
     "frame-picker": ({"libs/sprite-workbench"}, {"frames"}),
     "background-remover": ({"libs/sprite-workbench"}, {"frames"}),
+    # frames: edit's resize and normalise; catalog and gallery: character sizes, match size.
+    "frame-sizer": ({"libs/sprite-workbench"}, {"frames", "catalog", "gallery"}),
     "sprite-packer": ({"libs/sprite-workbench"}, {"frames", "export"}),
     "animation-builder": ({"libs/sprite-workbench"}, {"frames"}),
     # core: the model prompts mirror its resources (forge.*) and pass them as parts=.

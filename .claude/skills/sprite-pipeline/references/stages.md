@@ -66,6 +66,22 @@ This is the stage most worth looking at. The numbers won't show a halo.
   the lighting drifts over the clip.
 - The folder output lands in `cutouts/`.
 
+## size-frames
+
+Optional, between the cutouts and the pack. Always survey first: `size-frames <cutouts>` with
+no mode writes nothing and prints each frame's height and drift from the median.
+
+- **Nothing flagged** at the default 10%: skip the stage and pack the cutouts as they are.
+- **Frames flagged** (a zooming camera, a model drawing one frame taller): `--normalise`. Look
+  at which frames are off first. A crouch or landing is short on purpose: `--keep <n,…>`
+  (frames count from 1). A clip that zoomed out from the start: `--reference 1`.
+- The user asks for a size ("32x32", "64 tall", "game size"): `--to WxH --anchor feet` for a
+  character, `--to WxH` (centre) for a prop or icon. Pixel-art renders: `--to art` gives the
+  painted size; a render that is not pixel art needs `--resample smooth`.
+- A `note:` that frames are not cut means they have no transparency: run `remove-background`
+  first.
+- Output: `sized/<folder>/`, which `pack-sprites` and `build-animation` read like cutouts.
+
 ## pack-sprites
 
 - For cutouts, always `--trim`. The atlas keeps the offsets, so animation stays registered.

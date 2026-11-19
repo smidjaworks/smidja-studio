@@ -58,19 +58,20 @@
 <li><a href="app-pickers.html">Pickers</a></li>
 <li><a href="app-log.html">Log</a></li>
 </ul>
-<details class="side-fold"><summary>9 command-line tools</summary><ul class="side-list">
+<details class="side-fold"><summary>10 command-line tools</summary><ul class="side-list">
 <li><a href="tool-prompt-forge.html">prompt-forge</a></li>
 <li><a href="tool-comfy-batch.html">comfy-batch</a></li>
 <li><a href="tool-contact-sheet.html">contact-sheet</a></li>
 <li><a href="tool-frame-extractor.html">frame-extractor</a></li>
 <li><a href="tool-frame-picker.html">frame-picker</a></li>
 <li><a href="tool-background-remover.html">background-remover</a></li>
+<li><a href="tool-frame-sizer.html">frame-sizer</a></li>
 <li><a href="tool-sprite-packer.html">sprite-packer</a></li>
 <li><a href="tool-animation-builder.html">animation-builder</a></li>
 <li><a href="tool-palette-extractor.html">palette-extractor</a></li>
 </ul></details>
 <ul class="side-list side-last">
-<li><a href="examples.html" aria-current="page">Examples <small>real runs</small></a><ul class="toc"><li class="lvl2"><a href="#ex-prompt-forge">prompt-forge</a></li><li class="lvl2"><a href="#ex-comfy-batch">comfy-batch</a></li><li class="lvl2"><a href="#ex-contact-sheet">contact-sheet</a></li><li class="lvl2"><a href="#ex-frame-extractor">frame-extractor</a></li><li class="lvl2"><a href="#ex-frame-picker">frame-picker</a></li><li class="lvl2"><a href="#ex-background-remover">background-remover</a></li><li class="lvl2"><a href="#ex-sprite-packer">sprite-packer</a></li><li class="lvl2"><a href="#ex-animation-builder">animation-builder</a></li><li class="lvl2"><a href="#ex-palette-extractor">palette-extractor</a></li></ul></li>
+<li><a href="examples.html" aria-current="page">Examples <small>real runs</small></a><ul class="toc"><li class="lvl2"><a href="#ex-prompt-forge">prompt-forge</a></li><li class="lvl2"><a href="#ex-comfy-batch">comfy-batch</a></li><li class="lvl2"><a href="#ex-contact-sheet">contact-sheet</a></li><li class="lvl2"><a href="#ex-frame-extractor">frame-extractor</a></li><li class="lvl2"><a href="#ex-frame-picker">frame-picker</a></li><li class="lvl2"><a href="#ex-background-remover">background-remover</a></li><li class="lvl2"><a href="#ex-frame-sizer">frame-sizer</a></li><li class="lvl2"><a href="#ex-sprite-packer">sprite-packer</a></li><li class="lvl2"><a href="#ex-animation-builder">animation-builder</a></li><li class="lvl2"><a href="#ex-palette-extractor">palette-extractor</a></li></ul></li>
 </ul>
     </nav>
   </details>
@@ -392,6 +393,65 @@ written to examples\out\pixel-outline.png</code></pre>
 <p><code>sprite-packer</code> lays cutouts like these onto one sheet, and <code>animation-builder</code> plays them back. Both carry this folder's output as their own example input.</p>
 </section>
 <section class="example">
+<h2 id="ex-frame-sizer">frame-sizer</h2>
+<p class="note"><code>size-frames</code> · <a href="tool-frame-sizer.html">the tool's page</a> · <a href="https://github.com/ppincak/smidja-studio/tree/main/tools/frame-sizer/examples">the folder on GitHub</a></p>
+<p><code>input/</code> holds the seven cutouts <code>remove-background</code> produced from <code>samples/fox-girl.mp4</code> (the same seven sprite-packer's examples pack): 128x128 RGBA, the character keyed off its white background, each frame still on its full canvas.</p>
+<p>Run every example:</p>
+<pre><code class="language-powershell">powershell -File examples/run.ps1</code></pre>
+<p>or, from bash:</p>
+<pre><code class="language-bash">bash examples/run.sh</code></pre>
+<p>Output goes to <code>examples/out/</code>, which is not tracked.</p>
+<h3 id="1-which-frames-are-off">1. Which frames are off?</h3>
+<pre><code class="language-powershell">uv run size-frames examples/input</code></pre>
+<pre><code>frame                     height   drift
+frame_000005_t0.208s.png     123   +3.4%
+frame_000018_t0.750s.png     119   +0.0%
+frame_000019_t0.792s.png     113   -5.0%
+frame_000030_t1.250s.png     120   +0.8%
+frame_000040_t1.667s.png     114   -4.2%
+frame_000041_t1.708s.png     115   -3.4%
+frame_000067_t2.792s.png     120   +0.8%
+median 119px, flag 10%: none off</code></pre>
+<p>The table goes to stdout and the last line to stderr. Nothing is written. This set was cut from one steady shot, so the character is 113 to 123 pixels tall, and nothing is more than 10% off the median of 119.</p>
+<h3 id="2-a-tighter-band">2. A tighter band</h3>
+<pre><code class="language-powershell">uv run size-frames examples/input --flag 4</code></pre>
+<pre><code>frame                     height   drift
+frame_000005_t0.208s.png     123   +3.4%
+frame_000018_t0.750s.png     119   +0.0%
+frame_000019_t0.792s.png     113   -5.0%  off
+frame_000030_t1.250s.png     120   +0.8%
+frame_000040_t1.667s.png     114   -4.2%  off
+frame_000041_t1.708s.png     115   -3.4%
+frame_000067_t2.792s.png     120   +0.8%
+median 119px, flag 4%: 2 of 7 frames off (3, 5)
+note: to bring them to the set's height, keeping the feet on one line:
+        size-frames &lt;folder&gt; --normalise --flag 4</code></pre>
+<p>At 4%, frames 3 and 5 are off. A frame that is short on purpose (a crouch, a landing) would be left alone with <code>--keep</code>. The next example rescales them to show what a normalise does.</p>
+<h3 id="3-the-off-frames-brought-to-the-set-s-height">3. The off frames brought to the set's height</h3>
+<pre><code class="language-powershell">uv run size-frames examples/input --normalise --flag 4 -o examples/out/even</code></pre>
+<pre><code>2 of 7 frames rescaled to 119px tall, on a 128x128 cell (feet line)
+written to examples\out\even</code></pre>
+<p>Frames 3 and 5 come out 119 pixels tall, standing on row 124 like the frames around them. The other five are byte for byte what they were. <code>examples/out/even/manifest.json</code> says so frame by frame:</p>
+<pre><code class="language-json">{"source": "frame_000005_t0.208s.png", "file": "frame_000005_t0.208s.png", "from": [128, 128], "to": [128, 128], "scale": null}
+{"source": "frame_000019_t0.792s.png", "file": "frame_000019_t0.792s.png", "from": [128, 128], "to": [128, 128], "scale": 1.0530973451327434}</code></pre>
+<h3 id="4-the-first-frame-s-height-as-the-target">4. The first frame's height as the target</h3>
+<pre><code class="language-powershell">uv run size-frames examples/input --normalise --reference 1 --flag 4 -o examples/out/first</code></pre>
+<pre><code>3 of 7 frames rescaled to 123px tall, on a 128x128 cell (feet line)
+written to examples\out\first</code></pre>
+<p><code>--reference 1</code> makes frame 1's own height, 123, the target in place of the median. This is what brings back a clip a camera zoomed out of: the frames that shrank are scaled up to the first frame's size.</p>
+<h3 id="5-the-whole-set-at-one-size">5. The whole set at one size</h3>
+<pre><code class="language-powershell">uv run size-frames examples/input --to 64x64 --anchor feet --resample smooth -o examples/out/small</code></pre>
+<pre><code>7 frames resized to 64x64
+written to examples\out\small</code></pre>
+<p>The set is cropped to the one box that holds every frame's character, so the run stays registered, then scaled to fit 64x64 with its feet on the bottom edge. <code>smooth</code> is right here because this is a painted render, not pixel art.</p>
+<h3 id="6-the-art-s-own-size">6. The art's own size</h3>
+<pre><code class="language-powershell">uv run size-frames examples/input --to art -o examples/out/art</code></pre>
+<pre><code>7 frames resized to 120x124
+note: no pixel grid found, so the frames keep their own size
+written to examples\out\art</code></pre>
+<p><code>art</code> snaps pixel art back to the grid it was painted on. This render has no grid, so the command says so and only crops: 120x124 is the box the seven frames share.</p>
+</section>
+<section class="example">
 <h2 id="ex-sprite-packer">sprite-packer</h2>
 <p class="note"><code>pack-sprites</code> · <a href="tool-sprite-packer.html">the tool's page</a> · <a href="https://github.com/ppincak/smidja-studio/tree/main/tools/sprite-packer/examples">the folder on GitHub</a></p>
 <div class="figures"><figure><div class="checker"><img src="../assets/docs/sprite-packer-examples-result-fox.png" alt="result/fox.png"></div><figcaption>result/fox.png</figcaption></figure></div>
@@ -541,6 +601,22 @@ note: more colours than are read one by one; they were counted at 5 bits a
 <pre><code>7 frames recoloured (g1, g6): 35689 pixels changed in 7 of them
 written to examples\out\fox-blue</code></pre>
 <p><code>result/fox-blue.png</code> is the first of the seven. The skin, the blacks and the greys are byte for byte what they were, and so is every pixel's alpha. <code>examples/out/fox-blue/manifest.json</code> records the folder read, the groups, the look and how many pixels changed in each file.</p>
+<h3 id="10-a-marked-set">10. A marked set</h3>
+<p>A folder can carry <code>anchors.json</code> beside its frames: where each frame stands (its pivot), where it can be hit and where it hits, and named points such as a hand. asset-workbench's edit stage writes it; <code>fox-anchors.json</code> is one written by hand, marking two of the seven frames. Copied in beside the frames as <code>anchors.json</code>:</p>
+<pre><code class="language-powershell">New-Item -ItemType Directory -Force examples/out/marked | Out-Null
+Copy-Item examples/input/*.png examples/out/marked/
+Copy-Item examples/fox-anchors.json examples/out/marked/anchors.json
+uv run pack-sprites examples/out/marked -o examples/out/fox-marked.png</code></pre>
+<pre><code>7 sprites packed into 384x384 (grid, 3x3 of 128x128 cells, 78% used)
+written to examples\out\fox-marked.png and examples\out\fox-marked.json
+anchors: carried from anchors.json, a pivot on every frame</code></pre>
+<p>Every frame in the atlas gets a <code>data</code>. The two marked frames carry their own; the five unmarked ones take the first marked frame's, so <code>frame_000018_t0.750s</code> has <code>frame_000005_t0.208s</code>'s marks:</p>
+<pre><code class="language-json">"data": {
+  "pivot": [66, 124],
+  "hurtbox": { "shape": "capsule", "box": [40, 20, 52, 104] },
+  "points": { "hand": [96, 70] }
+}</code></pre>
+<p>The numbers are in the frame's own pixels, before any <code>--trim</code>, so <code>source.offset_x</code>/<code>offset_y</code> place them on a trimmed frame. <code>--no-anchors</code> leaves the file out, and so does pixel snap, which resizes the frames the marks sit on.</p>
 </section>
 <section class="example">
 <h2 id="ex-animation-builder">animation-builder</h2>

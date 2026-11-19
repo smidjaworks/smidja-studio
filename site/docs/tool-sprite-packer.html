@@ -58,14 +58,15 @@
 <li><a href="app-pickers.html">Pickers</a></li>
 <li><a href="app-log.html">Log</a></li>
 </ul>
-<details class="side-fold" open><summary>9 command-line tools</summary><ul class="side-list">
+<details class="side-fold" open><summary>10 command-line tools</summary><ul class="side-list">
 <li><a href="tool-prompt-forge.html">prompt-forge</a></li>
 <li><a href="tool-comfy-batch.html">comfy-batch</a></li>
 <li><a href="tool-contact-sheet.html">contact-sheet</a></li>
 <li><a href="tool-frame-extractor.html">frame-extractor</a></li>
 <li><a href="tool-frame-picker.html">frame-picker</a></li>
 <li><a href="tool-background-remover.html">background-remover</a></li>
-<li><a href="tool-sprite-packer.html" aria-current="page">sprite-packer</a><ul class="toc"><li class="lvl2"><a href="#setting-it-up">Setting it up</a></li><li class="lvl2"><a href="#a-first-run">A first run</a></li><li class="lvl2"><a href="#choosing-a-layout">Choosing a layout</a></li><li class="lvl2"><a href="#trimming">Trimming</a></li><li class="lvl2"><a href="#pixel-art-from-an-image-generator">Pixel art from an image generator</a></li><li class="lvl2"><a href="#files-for-a-game-engine">Files for a game engine</a></li><li class="lvl2"><a href="#options">Options</a></li><li class="lvl2"><a href="#what-it-writes">What it writes</a></li><li class="lvl2"><a href="#recolour">Recolour</a></li></ul></li>
+<li><a href="tool-frame-sizer.html">frame-sizer</a></li>
+<li><a href="tool-sprite-packer.html" aria-current="page">sprite-packer</a><ul class="toc"><li class="lvl2"><a href="#setting-it-up">Setting it up</a></li><li class="lvl2"><a href="#a-first-run">A first run</a></li><li class="lvl2"><a href="#choosing-a-layout">Choosing a layout</a></li><li class="lvl2"><a href="#trimming">Trimming</a></li><li class="lvl2"><a href="#pixel-art-from-an-image-generator">Pixel art from an image generator</a></li><li class="lvl2"><a href="#files-for-a-game-engine">Files for a game engine</a></li><li class="lvl2"><a href="#anchors">Anchors</a></li><li class="lvl2"><a href="#options">Options</a></li><li class="lvl2"><a href="#what-it-writes">What it writes</a></li><li class="lvl2"><a href="#recolour">Recolour</a></li></ul></li>
 <li><a href="tool-animation-builder.html">animation-builder</a></li>
 <li><a href="tool-palette-extractor.html">palette-extractor</a></li>
 </ul></details>
@@ -132,6 +133,9 @@ written to examples\out\packed.png and examples\out\packed.json</code></pre>
 ]</code></pre>
 <p>The atlas keeps these animations too, and <a href="tool-animation-builder.html"><code>build-animation</code></a> can play any one of them from the sheet.</p>
 <p>Trimmed frames keep their place in every export. The Godot file refers to the sheet by a path relative to itself, so keep the two files together.</p>
+<h2 id="anchors">Anchors</h2>
+<p>In Smidja Studio's edit you can mark, on each frame, where the character stands (its <em>pivot</em>, usually between the feet), where it can be hit, where it hits, and named points such as a hand. Those marks are saved beside the frames as <code>anchors.json</code>. When the folder you pack holds that file, sprite-packer carries the marks into the atlas, so a game can read them from the same place as the frames. Every frame gets a pivot: a frame you did not mark takes the marks of the first frame you did.</p>
+<p>The marks are in each frame's own pixels, before any trimming, and the atlas records how each frame was trimmed, so a game can place them either way. <code>--no-anchors</code> leaves the file out. Pixel snap leaves it out too, with a note, because it changes the size of the frames the marks sit on.</p>
 <h2 id="options">Options</h2>
 <div class="table-box"><table>
 <thead><tr><th>Option</th><th>Default</th><th>Meaning</th></tr></thead>
@@ -153,6 +157,7 @@ written to examples\out\packed.png and examples\out\packed.json</code></pre>
 <tr><td><code>--recursive</code></td><td>off</td><td>include subfolders</td></tr>
 <tr><td><code>--atlas</code></td><td><code>&lt;sheet&gt;.json</code></td><td>where to write the atlas</td></tr>
 <tr><td><code>--no-atlas</code></td><td>off</td><td>write the sheet only</td></tr>
+<tr><td><code>--no-anchors</code></td><td>off</td><td>leave the folder's <code>anchors.json</code> out of the atlas</td></tr>
 <tr><td><code>--pixel-snap</code></td><td>off</td><td>snap pixel art to its grid; a number gives the block size</td></tr>
 <tr><td><code>--colors</code></td><td>all</td><td>share one palette of at most this many colours</td></tr>
 <tr><td><code>--keep-size</code></td><td>off</td><td>scale snapped frames back up to their old size</td></tr>
@@ -190,7 +195,7 @@ written to examples\out\packed.png and examples\out\packed.json</code></pre>
     }
   ]
 }</code></pre>
-<p>With <code>--export</code> the atlas also lists the engine files written beside it, and with <code>--export</code> or <code>--animations</code> the animations the sheet carries.</p>
+<p>With <code>--export</code> the atlas also lists the engine files written beside it, and with <code>--export</code> or <code>--animations</code> the animations the sheet carries. When the folder held anchors, each frame also has a <code>data</code> with its pivot and any boxes and points.</p>
 <h2 id="recolour">Recolour</h2>
 <p>The project's second command, <code>recolour-sprites</code>, makes a copy of a folder of frames in other colours: the same character with a blue robe, say.</p>
 <p>A robe is not one colour but a range of shades from dark to light. So the command first gathers the colours of the whole set into groups by hue. <code>--groups</code> prints them and writes nothing:</p>

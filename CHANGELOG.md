@@ -17,6 +17,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   as the workbench's pack already did; `--no-anchors` leaves them out. The file and its checks
   moved from sprite-workbench into sprite-packer (`sprite_packer.anchors`); sprite-workbench's
   `anchors` says the tool's `AnchorError` as an `Invalid` with the same code.
+- **frame-sizer, a new tool (`size-frames`)** between `remove-background` and `pack-sprites`.
+  On a folder of cutouts it lists each frame's character height and drift from the median and
+  flags the frames off it; `--normalise` brings those to one height with the feet on one line
+  (`--keep`, `--rescale`, `--reference`, `--target`, `--grow`), and `--to WxH|art` brings the set
+  to one size (pixel snap, one crop, `--fit`). It writes `sized/<folder>/` and a manifest. Edit's
+  measure, normalise and resize moved out of sprite-workbench into it; `sprite_workbench.size` and
+  `resize` are facades that key an uncut frame with background-remover as before and say the
+  tool's `SizeError` as an `Invalid` with the same code.
 
 ### Changed
 
