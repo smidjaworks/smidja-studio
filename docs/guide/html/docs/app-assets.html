@@ -54,7 +54,7 @@
 <li><a href="app-game.html">Game</a><ul class="side-sub"><li><a href="app-disk.html">Disk</a></li></ul></li>
 </ul>
 <p class="side-head">Around the app</p><ul class="side-list">
-<li><a href="app-shell.html">Shell</a></li>
+<li><a href="app-shell.html">Shell and settings</a></li>
 <li><a href="app-pickers.html">Pickers</a></li>
 <li><a href="app-log.html">Log</a></li>
 </ul>
@@ -77,7 +77,7 @@
   </details>
   <main class="doc">
 <h1 id="assets">Assets</h1>
-<p>Assets is where everything <a href="app-generate.html">Generate</a> made arrives, and where everything the game keeps lives. You come here after a run to decide what is worth keeping, and later to find a picture again, change it, make more from it, or send it on to become a sprite sheet or a catalog entry.</p>
+<p>Assets is where everything <a href="app-generate.html">Generate</a> made arrives, and where everything the game keeps lives. You come here after a run to decide what is worth keeping, and later to find a picture again, change it, make more from it, or send it on to become a sprite sheet or a catalog entry. To see a render reviewed and kept, watch <a href="guide.html#make-the-character">Make the character</a> in the guide.</p>
 <p>A few words the place uses:</p>
 <ul>
 <li>A <strong>render</strong> is one thing a run made: a picture, a clip or a track.</li>
@@ -102,6 +102,7 @@
 <li>The pipelines, when more than one made what is listed.</li>
 <li>The search, the sort (<strong>newest first</strong>, <strong>oldest first</strong>, <strong>starred first</strong>), the tile size and the layout.</li>
 </ul>
+<p><img src="../assets/docs/place-assets.png" alt="the assets showing what is kept: the review states and the kinds as chips with their counts, the search and the layout under them, and three tiles, an animation, a sheet and a still, each marked kept"></p>
 <p>The <strong>layout</strong> decides how the tiles are grouped:</p>
 <ul>
 <li><strong>by run</strong>: a group for each run, newest first, with its date and generate tab.</li>
@@ -112,7 +113,7 @@
 </ul>
 <h3 id="tiles">Tiles</h3>
 <p>A tile is its picture, one line under it (what it says, <strong>keep</strong> and the <strong>⋯</strong> menu) and its tags. Pointing at a tile shows the star, and at the picture's lower right corner the buttons to enlarge it and to open it in another program. Tiles come in three sizes, <strong>S</strong>, <strong>M</strong> and <strong>L</strong>; at <strong>S</strong> a tile is its picture alone.</p>
-<p><strong>show…</strong> picks what the tiles say here: title, seed, kind, date, size, file size, pipeline, tab, keep and star. Your choice is remembered. <strong>reset to defaults</strong> goes back to what settings › tiles and viewer says for every place.</p>
+<p><strong>show…</strong> picks what the tiles say here: title, seed, kind, date, size (px), file size, pipeline, tab, kept and star. Your choice is remembered. <strong>reset to defaults</strong> goes back to what settings › tiles and viewer says for every place.</p>
 <p>A tile may carry a <em>busy bg</em> warning. It means the picture's border is not one flat colour, so removing the background later will leave some of it behind.</p>
 <p>A clip's tile plays the clip in place while you point at it, muted and looping, with how far it is at the tile's foot. The file is loaded only then. If your system asks for reduced motion, it plays from the play mark on the tile instead. An animation's tile shows its first frame and plays the same way while you point at it.</p>
 <p>A long list draws only the pictures near what you see. The rest fill in as you scroll to them.</p>
@@ -172,7 +173,7 @@
 <p>Starting a track, or a clip with its sound on, pauses whatever was playing before, and closing the viewer stops what it played. A clip playing muted under the pointer does not stop a track.</p>
 <h2 id="sending-work-on">Sending work on</h2>
 <ul>
-<li><strong>build sprites →</strong> copies the chosen renders into a frame set, the frames a sprite sheet is built from, and opens it in pick, edit or the sheet, as you choose. You give the set a name and an order, and say whether it is a new set, adds to one or replaces one. <strong>check they match</strong> asks the describe pipeline whether the pictures all show the same character, so you can leave an odd one out. A clip is turned into its frames instead.</li>
+<li><strong>build sprites →</strong> copies the chosen renders into a frame set, the frames a sprite sheet is built from, and opens it in pick, edit or the sheet, as you choose. You give the set a name and an order, and say whether it is a new set, adds to one or replaces one. <strong>check they match</strong> asks the describe pipeline whether the pictures all show the same character, so you can leave an odd one out. A frame set is made of pictures, so clips chosen among pictures are left out, and a message says so. One clip chosen by itself opens the pick dialog on its frames instead (see <a href="app-pick.html">Pick</a>).</li>
 <li><strong>add to the catalog…</strong> makes a character, an asset or a background from the pictures (see <a href="app-catalog.html">Catalog</a>). A character takes every picture: one is the portrait and the rest are its references. An asset or a background takes one. <strong>Describe from the portrait</strong> fills in the description for you. The catalog then opens on what was made.</li>
 <li><strong>assign to catalog…</strong>, on a kept sheet or animation, puts it on a catalog character's animation.</li>
 <li><strong>export</strong> offers four ways out: a zip with the files and a list of each one's prompt, seed, star and tags; a copy to a folder on this computer; a contact sheet, which is one picture with all of them in a grid; or on to the build half as a frame set.</li>

@@ -8,7 +8,7 @@ The same project has a second command, `recolour-sprites`, which makes a copy of
 
 ## Setting it up
 
-The tool is a project of its own. Install it once from its folder:
+The tools do not come with the installed app. You need the project's repository cloned to your disk (the [overview](index.md#install) shows how) and [uv](https://docs.astral.sh/uv/), which runs them. Each tool is a project of its own, so install it once from its folder:
 
 ```
 cd tools/sprite-packer
@@ -211,7 +211,7 @@ note: more colours than are read one by one; they were counted at 5 bits a
       channel (3545) and the 3545 commonest gathered into shades.
 ```
 
-Each group has an id (`g1`, `g2`, ..., largest first), a colour name, the colour that stands for it and how many pixels it covers. The groups themselves are printed as JSON on standard output, which the example above throws away to show only the summary. The same folder always gives the same groups.
+Each group has an id (`g1`, `g2`, ..., largest first), a colour name, the colour that stands for it and how many pixels it covers. The groups themselves are printed as JSON on standard output, which the example above throws away to show only the summary (`> $null` is how PowerShell does that; in bash, write `> /dev/null`). The same folder always gives the same groups.
 
 Then you write a *look*: a small JSON file that says what happens to which group. This one turns the reds to blue and sends the gold to an ice blue:
 

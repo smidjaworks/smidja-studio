@@ -1,6 +1,6 @@
 # Build
 
-Build is the name for the part of the app where pictures become sprites. It is three places on the rail, **edit**, **sheet** and **layers**, and you usually go through them in that order: clean the frames up in edit, pack them into a sprite sheet and make its animations on the sheet, and, if you want, attach other sprites in layers. This page explains what the three places share: the frame set they work on, its versions, and the bar above them. Each place has a page of its own: [Edit](app-edit.md), [Sheet](app-pack.md) with [Animate](app-animate.md), and [Layers](app-compose.md).
+Build is the name for the part of the app where pictures become sprites. It is three places on the rail, **edit**, **sheet** and **layers**, and you usually go through them in that order: clean the frames up in edit, pack them into a sprite sheet and make its animations on the sheet, and, if you want, attach other sprites in layers. This page explains what the three places share: the frame set they work on, its versions, and the bar above them. Each place has a page of its own: [Edit](app-edit.md), [Sheet](app-pack.md) with [Animate](app-animate.md), and [Layers](app-compose.md). To see a clip become a frame set and then a sheet, watch [Make her walk](guide.md#make-her-walk) and [Sheet and animation](guide.md#sheet-and-animation) in the guide.
 
 ## Frame sets
 
@@ -12,7 +12,7 @@ A set can also come from outside the app, or from renders you kept. That is **+ 
 
 ## Versions
 
-Every time you save picks, save in edit, or go back to an earlier state, the set gets a new **version**. Version 1 is the set as it first came, then v2, v3 and so on. Versions are kept, and none is ever written over, so a pick or an edit you regret is not lost work: you go back to the version before it.
+Every time you save picks, save in edit, or go back to an earlier state, the set gets a new **version**. Version 1 is the set as it first came, then v2, v3 and so on. Versions are kept, and none is ever written over, so a pick or an edit you regret is not lost work: you go back to the version before it. Older versions stay until you clear them yourself: once a set has a sheet or an animation, [Disk](app-disk.md) offers its older versions among what a prune can remove.
 
 The **version** select sits beside the set's own select in the set bar. It lists the versions newest first, each with its first frame and what made it. Choosing an older one makes it the current version again. This does not delete the later ones: going back is itself a new version on top, with the older one's frames.
 

@@ -2,7 +2,9 @@
 
 The sheet place packs a frame set's frames into a **sprite sheet**: one picture that holds every frame, which is how most game engines want to load an animated character. Beside the picture it writes an **atlas**, a small data file that says where on the sheet each frame sits. You come here once the frames are picked and cleaned up in [Edit](app-edit.md), and from here you go on to make the sheet's animations (see [Animate](app-animate.md)).
 
-The page has two halves. On the left are the settings, and on the right a preview that redraws as you change them, so you see the sheet before anything is written. Nothing is kept until you save. The packing itself is the same as the [`pack-sprites`](tool-sprite-packer.md) tool does.
+The page has two halves. On the left are the settings, and on the right a preview that redraws as you change them, so you see the sheet before anything is written. Nothing is kept until you save. The packing itself is the same as the [`pack-sprites`](tool-sprite-packer.md) tool does. To see it done, watch [Sheet and animation](guide.md#sheet-and-animation) in the guide.
+
+![the sheet place: on the left the sets on the sheet, the layout settings, pixel snap and the engine files; on the right the preview of a walk's 29 frames packed as a grid of numbered cells, 97% of the sheet used](../figures/place-sheet.png)
 
 ## Which sheet is open
 
@@ -34,9 +36,9 @@ You can also leave a frame off the sheet. The **×** on a cell, or **delete** on
 
 The **layout** is either a **grid** or **packed**.
 
-A grid gives every frame a cell of the same size, which is what most engines expect for an animation. You can set the number of **columns** or **rows**. Leave both empty and the sheet comes out close to square. The **cell** is the size of one cell. The list offers sizes worked out from your frames: the frames' own size (the default, with nothing to spare), a square, a power of two, or a size with some room for frames that grow later. **a size of mine…** lets you type one. A cell must be at least as large as the largest frame, and each frame sits in the middle of its cell.
+A grid gives every frame a cell of the same size, which is what most engines expect for an animation. You can set the number of **columns** or **rows**. Leave both empty and the sheet comes out close to square. The **cell** is the size of one cell. The list offers sizes worked out from your frames: the frames' own size (the default, with nothing to spare), a square, a power of two, or a size with some room for frames that grow later. **a size of mine…** lets you type one. A cell must be at least as large as the largest frame, and each frame sits in the middle of its cell. Two switches come with the grid: **power-of-two** rounds the sheet's sides up to a power of two for engines and graphics cards that want that, and **square** makes the sheet square.
 
-A packed layout fits the frames together by size to waste less space. **max width** is where it wraps, **power of two** rounds the sheet's sides up to a power of two for engines and graphics cards that want that, and **square** makes the sheet square.
+A packed layout fits the frames together by size to waste less space. **max width** is where it wraps.
 
 Both layouts share four settings. **padding** is the gap in pixels between frames, which keeps neighbours from bleeding into each other when the game scales the sprite. **margin** is the border around the whole sheet. **background** fills the sheet with a colour instead of leaving it see-through. **trim** crops the see-through border off each frame before packing. The atlas records how much was cropped, so the frame is put back in the right place.
 
@@ -58,7 +60,7 @@ They are written beside the sheet, and the save button counts them (**save sheet
 
 ### Frame data
 
-**write frame data** adds each frame's anchors to the atlas: its pivot, its boxes and its named points, as you placed them in edit. Turn it on when your game reads those from the atlas. A pivot is written for every frame, also for one where you placed none. It then sits at the bottom centre.
+The **frame data** switch adds each frame's anchors to the atlas: its pivot, its boxes and its named points, as you placed them in edit. Turn it on when your game reads those from the atlas. While it is off, the preview's **data** view says so and has a **write frame data** button that turns it on from there. A pivot is written for every frame, also for one where you placed none. It then sits at the bottom centre.
 
 Frame data cannot be combined with pixel snap, because the snap resizes the frames the anchors sit on. It is also written only for a sheet of one set.
 

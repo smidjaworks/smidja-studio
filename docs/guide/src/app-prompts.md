@@ -2,7 +2,7 @@
 
 The prompts step is where you get the words ready before anything is rendered. It is the middle step of [Generate](app-generate.md), between choosing a pipeline and rendering. You end up with a batch: the list of prompts the render step sends through the pipeline, one or more renders each.
 
-You can have the LLM write the batch for you, from an anchor (a base prompt the others are variations of), from a rough idea or from a picture. You can also type or paste prompts of your own, with no model involved. Either way you then edit the list, throw out what you do not want, and render what is left.
+You can have the LLM write the batch for you, from an anchor (a base prompt the others are variations of), from a rough idea or from a picture. You can also type or paste prompts of your own, with no model involved. Either way you then edit the list, throw out what you do not want, and render what is left. To see it done, watch [Make the character](guide.md#make-the-character) in the guide.
 
 The step follows the tab's pipeline. For an image pipeline the prompts are words. For a video pipeline that starts from a picture, each prompt is written from a picture and the clip starts from it. A video pipeline without a start picture takes words written for a clip. For a music pipeline a prompt is a song: a caption and its lyrics.
 
@@ -89,11 +89,11 @@ Refine improves a prompt by looking at what it renders. Say what you want, and e
 
 Refine loops run in the app, so they survive a reload of the page or a switch to another game. A round cut off by a restart comes back as interrupted, to resume without rendering again or to discard. Refine does not apply to songs, since nothing describes a track.
 
-A prompt sent here from the assets, by **more like this** or by a variant opened in generate, is added after the rows you have as one of your own, and a message says so. When the tab's pipeline starts from a picture, the row carries the picture and has **render it**.
+A prompt sent here from the assets, by **more like this** or by a variant opened in generate, is added after the rows you have as one of your own, and a message says so. When the tab's pipeline starts from a picture, the row carries the picture, and the message has a **render it** button for about 15 seconds. After that you render the row as any other.
 
 ## Saved prompts
 
-Saved prompts are the game's own library of prompts worth keeping, apart from any one batch. A prompt goes there with **add to saved prompts** on its row or in the selection bar, or with **add all to saved prompts** and **add kept to saved prompts** under **⋯** in the list's head.
+Saved prompts are the game's own library of prompts worth keeping, apart from any one batch. A prompt goes there with **add to saved prompts** on its row or in the selection bar, or, for the whole batch at once, with **add all to saved prompts** under **⋯** in the list's head. Once some rows are culled, that entry reads **add kept to saved prompts** and saves only the rows you kept.
 
 In the head, **saved prompts** opens a drawer with the game's saved prompts and its styles. Search them and put the ones you want into the batch. Each saved prompt shows the newest kept picture made with the same text, if there is one, its text and its tags. A style is a clause kept by name, such as a look or a rule: applying it adds its line to the end of a prompt.
 

@@ -20,6 +20,8 @@ The outline lists the acts, with their quests as rows under them. Each quest's r
 
 To start, press **+ quest** and give it a name. The first quest makes *act 1* by itself, and **+ act** adds more. Click a quest to open it on the right. Drag a quest or an act by its handle to reorder it. A row's **⋯** menu renames or removes it. Removing an act or a quest removes its steps too, after asking. The catalog's characters, areas and pictures stay.
 
+![the story's outline: one act with one quest on the left, and the quest's card on the right with its summary, the flags it needs and gives, and its steps, the second step unfolded to its goal, place, characters and flags](../figures/place-story.png)
+
 ## A quest
 
 The quest's card shows its name (click it to rename), its kind, its status, the act it is in (choose another to move it) and arrows to the quests before and after it. Its status is read from its steps: planned, in progress or done.

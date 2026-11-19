@@ -54,7 +54,7 @@
 <li><a href="app-game.html">Game</a><ul class="side-sub"><li><a href="app-disk.html">Disk</a></li></ul></li>
 </ul>
 <p class="side-head">Around the app</p><ul class="side-list">
-<li><a href="app-shell.html">Shell</a></li>
+<li><a href="app-shell.html">Shell and settings</a></li>
 <li><a href="app-pickers.html">Pickers</a></li>
 <li><a href="app-log.html">Log</a></li>
 </ul>
@@ -78,7 +78,8 @@
   <main class="doc">
 <h1 id="sheet">Sheet</h1>
 <p>The sheet place packs a frame set's frames into a <strong>sprite sheet</strong>: one picture that holds every frame, which is how most game engines want to load an animated character. Beside the picture it writes an <strong>atlas</strong>, a small data file that says where on the sheet each frame sits. You come here once the frames are picked and cleaned up in <a href="app-edit.html">Edit</a>, and from here you go on to make the sheet's animations (see <a href="app-animate.html">Animate</a>).</p>
-<p>The page has two halves. On the left are the settings, and on the right a preview that redraws as you change them, so you see the sheet before anything is written. Nothing is kept until you save. The packing itself is the same as the <a href="tool-sprite-packer.html"><code>pack-sprites</code></a> tool does.</p>
+<p>The page has two halves. On the left are the settings, and on the right a preview that redraws as you change them, so you see the sheet before anything is written. Nothing is kept until you save. The packing itself is the same as the <a href="tool-sprite-packer.html"><code>pack-sprites</code></a> tool does. To see it done, watch <a href="guide.html#sheet-and-animation">Sheet and animation</a> in the guide.</p>
+<p><img src="../assets/docs/place-sheet.png" alt="the sheet place: on the left the sets on the sheet, the layout settings, pixel snap and the engine files; on the right the preview of a walk&#x27;s 29 frames packed as a grid of numbered cells, 97% of the sheet used"></p>
 <h2 id="which-sheet-is-open">Which sheet is open</h2>
 <p>The sheet packs the frames of the set that is open in the bar above the page, in its current version (see <a href="app-build.html">Build</a>). Every set has a sheet of its own, named after the set. The <strong>sheet</strong> select in that bar lists the game's sheets by name and opens the one you choose, along with its set. <strong>+ new sheet from &lt;set&gt;…</strong> asks for a name and starts another sheet from the same set, for when you want the same frames packed a second way.</p>
 <h2 id="sets-on-this-sheet">Sets on this sheet</h2>
@@ -94,8 +95,8 @@
 <h2 id="settings">Settings</h2>
 <h3 id="layout">Layout</h3>
 <p>The <strong>layout</strong> is either a <strong>grid</strong> or <strong>packed</strong>.</p>
-<p>A grid gives every frame a cell of the same size, which is what most engines expect for an animation. You can set the number of <strong>columns</strong> or <strong>rows</strong>. Leave both empty and the sheet comes out close to square. The <strong>cell</strong> is the size of one cell. The list offers sizes worked out from your frames: the frames' own size (the default, with nothing to spare), a square, a power of two, or a size with some room for frames that grow later. <strong>a size of mine…</strong> lets you type one. A cell must be at least as large as the largest frame, and each frame sits in the middle of its cell.</p>
-<p>A packed layout fits the frames together by size to waste less space. <strong>max width</strong> is where it wraps, <strong>power of two</strong> rounds the sheet's sides up to a power of two for engines and graphics cards that want that, and <strong>square</strong> makes the sheet square.</p>
+<p>A grid gives every frame a cell of the same size, which is what most engines expect for an animation. You can set the number of <strong>columns</strong> or <strong>rows</strong>. Leave both empty and the sheet comes out close to square. The <strong>cell</strong> is the size of one cell. The list offers sizes worked out from your frames: the frames' own size (the default, with nothing to spare), a square, a power of two, or a size with some room for frames that grow later. <strong>a size of mine…</strong> lets you type one. A cell must be at least as large as the largest frame, and each frame sits in the middle of its cell. Two switches come with the grid: <strong>power-of-two</strong> rounds the sheet's sides up to a power of two for engines and graphics cards that want that, and <strong>square</strong> makes the sheet square.</p>
+<p>A packed layout fits the frames together by size to waste less space. <strong>max width</strong> is where it wraps.</p>
 <p>Both layouts share four settings. <strong>padding</strong> is the gap in pixels between frames, which keeps neighbours from bleeding into each other when the game scales the sprite. <strong>margin</strong> is the border around the whole sheet. <strong>background</strong> fills the sheet with a colour instead of leaving it see-through. <strong>trim</strong> crops the see-through border off each frame before packing. The atlas records how much was cropped, so the frame is put back in the right place.</p>
 <h3 id="pixel-snap">Pixel snap</h3>
 <p>Pixel art that went through an image model often comes back with blurry, uneven "pixels". <strong>snap to the art's grid</strong> puts it back on real pixels: one colour for each block, at the art's true size.</p>
@@ -109,7 +110,7 @@
 </ul>
 <p>They are written beside the sheet, and the save button counts them (<strong>save sheet + 2 exports</strong>). The engine files carry every animation the sheet has. A sheet with no animations yet is exported as one animation of all its frames, named after the set.</p>
 <h3 id="frame-data">Frame data</h3>
-<p><strong>write frame data</strong> adds each frame's anchors to the atlas: its pivot, its boxes and its named points, as you placed them in edit. Turn it on when your game reads those from the atlas. A pivot is written for every frame, also for one where you placed none. It then sits at the bottom centre.</p>
+<p>The <strong>frame data</strong> switch adds each frame's anchors to the atlas: its pivot, its boxes and its named points, as you placed them in edit. Turn it on when your game reads those from the atlas. While it is off, the preview's <strong>data</strong> view says so and has a <strong>write frame data</strong> button that turns it on from there. A pivot is written for every frame, also for one where you placed none. It then sits at the bottom centre.</p>
 <p>Frame data cannot be combined with pixel snap, because the snap resizes the frames the anchors sit on. It is also written only for a sheet of one set.</p>
 <h2 id="preview">Preview</h2>
 <p>The preview has three views:</p>

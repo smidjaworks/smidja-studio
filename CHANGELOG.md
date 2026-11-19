@@ -44,6 +44,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   (edit, sheet and layers in place of compose's steps; levels and story added) with pictures
   taken again, and a new section under them has a card for each of twelve features, recolour,
   animate, layers and moves from one picture among them, each opening its page in the docs.
+- **The user docs, corrected and filled in.** A clip can become frames, a few keys are fixed,
+  the sheet's switches are called what the page calls them, *refine a picture* is not run from
+  recipes, a GIF frame lasts 20 ms at least. Added: what the pages left out of animate (undo, the
+  strip's menu, where a preview file lands), layers (flip, between keys, no point, speed), edit
+  (resample, trim, work not kept), pick's likeness check, a variant and the export's id pattern
+  in the catalog, and settings (the LLM providers, programs, themes, updating). Ten pages show a
+  still of their place (`docs/guide/figures/place-*.png`), the pages name the guide run that
+  shows them, and the tool pages say the tools need the cloned repository and uv.
 
 ## 1.0.0 — not tagged yet
 

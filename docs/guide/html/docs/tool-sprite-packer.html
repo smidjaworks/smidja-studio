@@ -54,7 +54,7 @@
 <li><a href="app-game.html">Game</a><ul class="side-sub"><li><a href="app-disk.html">Disk</a></li></ul></li>
 </ul>
 <p class="side-head">Around the app</p><ul class="side-list">
-<li><a href="app-shell.html">Shell</a></li>
+<li><a href="app-shell.html">Shell and settings</a></li>
 <li><a href="app-pickers.html">Pickers</a></li>
 <li><a href="app-log.html">Log</a></li>
 </ul>
@@ -82,7 +82,7 @@
 <p>It is the end of the sprite chain. <a href="tool-frame-extractor.html"><code>frame-extractor</code></a> takes the frames out of a video, <a href="tool-frame-picker.html"><code>frame-picker</code></a> keeps the ones that differ, <a href="tool-background-remover.html"><code>background-remover</code></a> cuts them off their background, <a href="tool-frame-sizer.html"><code>frame-sizer</code></a> brings them to one height when they drift, and sprite-packer packs them into a sheet. <a href="tool-animation-builder.html"><code>animation-builder</code></a> can then play a sheet back as a GIF.</p>
 <p>The same project has a second command, <code>recolour-sprites</code>, which makes a copy of a set of frames in other colours. It is described at the end of this page.</p>
 <h2 id="setting-it-up">Setting it up</h2>
-<p>The tool is a project of its own. Install it once from its folder:</p>
+<p>The tools do not come with the installed app. You need the project's repository cloned to your disk (the <a href="index.html#install">overview</a> shows how) and <a href="https://docs.astral.sh/uv/">uv</a>, which runs them. Each tool is a project of its own, so install it once from its folder:</p>
 <pre><code>cd tools/sprite-packer
 uv sync</code></pre>
 <p>Then run the commands below from that folder.</p>
@@ -212,7 +212,7 @@ written to examples\out\packed.png and examples\out\packed.json</code></pre>
   g9  teal    #94d8c6  1 shade, 8 px
 note: more colours than are read one by one; they were counted at 5 bits a
       channel (3545) and the 3545 commonest gathered into shades.</code></pre>
-<p>Each group has an id (<code>g1</code>, <code>g2</code>, ..., largest first), a colour name, the colour that stands for it and how many pixels it covers. The groups themselves are printed as JSON on standard output, which the example above throws away to show only the summary. The same folder always gives the same groups.</p>
+<p>Each group has an id (<code>g1</code>, <code>g2</code>, ..., largest first), a colour name, the colour that stands for it and how many pixels it covers. The groups themselves are printed as JSON on standard output, which the example above throws away to show only the summary (<code>&gt; $null</code> is how PowerShell does that; in bash, write <code>&gt; /dev/null</code>). The same folder always gives the same groups.</p>
 <p>Then you write a <em>look</em>: a small JSON file that says what happens to which group. This one turns the reds to blue and sends the gold to an ice blue:</p>
 <pre><code class="language-json">{
   "groups": {

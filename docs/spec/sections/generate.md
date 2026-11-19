@@ -9,8 +9,8 @@ results arrive. The renders wait for review in the assets ([assets](assets.md));
 heading's **review N →** opens the review of just that run's renders, by the render line's jobs
 that made it (`last_run.jobs`: the first and each retry or *more like this* folded in), while N of
 them waits; with none waiting it is *review in assets →*, the tab's. A render may
-be a picture, a video clip or an audio track; those are held and shown alike, but only pictures
-can become frames to build with.
+be a picture, a video clip or an audio track; those are held and shown alike; pictures and clips
+can become frames to build with (a clip one at a time, through the pick dialog), a track cannot.
 
 ## Tabs
 Several run setups side by side (canvas 2026-10-24, https://claude.ai/artifact/JoywvvxhS2S3ui4DQDNCey,

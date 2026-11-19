@@ -2,7 +2,7 @@
 
 Picking is choosing which frames of a set to keep. A video clip gives many frames that look almost the same, and an animation needs only the ones that differ, so the first thing you do with a new set is thin it out.
 
-Pick is not a place on the rail. You reach it in two ways. On a clip in the [Assets](app-assets.md), **pick frames…** opens it in a dialog, and the frames you choose become a new frame set (a named group of frames, see [Build](app-build.md)). On [Edit](app-edit.md), **this set ▾ › pick again…** opens it on the set that is open, so you can change your mind later.
+Pick is not a place on the rail. You reach it in two ways. On a clip in the [Assets](app-assets.md), **pick frames…** opens it in a dialog, and the frames you choose become a new frame set (a named group of frames, see [Build](app-build.md)). On [Edit](app-edit.md), **this set ▾ › pick again…** opens it on the set that is open, so you can change your mind later. To see it done, watch [Make her walk](guide.md#make-her-walk) in the guide.
 
 ## Choosing frames
 
@@ -29,7 +29,7 @@ Two checks help you catch frames that would look wrong in an animation.
 
 The **size check** measures how tall the character is in each frame. A pick where the character is taller or shorter than in the rest is flagged, and a line says which picks are off and by how much, because in an animation the character would seem to grow or shrink for a frame. **off size** shows only those frames. If you turn on **normalise on save**, saving the picks opens edit's normalise dialog for them, which makes a new set with the character at one height in every frame.
 
-The **likeness check** asks a language model whether the frames show the same character. It describes each of the frames (3 to 32 at a time) and marks the ones that look different from the rest as **odd**, with what differs. For each odd frame you choose **it is fine** or **unpick it**. The check needs a describe pipeline to be set up, and you can stop it while it runs.
+The **likeness check** asks a language model whether the frames show the same character. Press **check likeness**, which reads **check likeness of N picked** once you have picks, to start it. It describes each of the frames (3 to 32 at a time) and marks the ones that look different from the rest as **odd**, with what differs. A switch then shows **all** the frames or only the **odd ones out**, with their count, and for each odd frame you choose **it is fine** or **unpick it**. After you change the picks, **check again** runs it anew. The check needs a describe pipeline to be set up, and you can stop it while it runs. It is offered when you pick again from edit, not in the dialog opened from a clip.
 
 ## Making something from a frame
 
@@ -53,3 +53,5 @@ Your hand work in edit survives a new pick too. Work on a frame you still pick i
 | **l** or double-click | show the frame large          |
 | **Ctrl+Z**            | undo the last change of picks |
 | **Esc**               | close the large view          |
+
+Most of these keys can be changed in settings › **keys** (see [Shell](app-shell.md#keys)).
