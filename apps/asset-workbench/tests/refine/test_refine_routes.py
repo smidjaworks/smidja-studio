@@ -4,7 +4,7 @@ is still there, finished, after another project has been opened."""
 
 from __future__ import annotations
 
-from conftest import get_json, post_json, until
+from conftest import get_json, post_json, until, wait_run
 
 
 def _ready(workbench):
@@ -88,3 +88,25 @@ def test_more_rounds_than_auto_run_allows_are_refused(workbench):
     status, data = post_json(workbench.base, "/refine/run", _body(rounds=9))
 
     assert status == 400 and "less than or equal to 5" in data["message"]
+
+
+def test_a_round_s_proposal_is_asked_for_again_and_a_round_not_there_is_refused(workbench):
+    _ready(workbench)
+    post_json(workbench.base, "/refine/run", _body())
+    first = _settled(workbench)
+    assert first["step"] == "awaiting", first["failure"]
+    assert wait_run(workbench.base, first["run"], "done")["state"] == "done"
+    again = {"id": first["id"], "n": 1, "target": "a red cloak", "keep": ["subject"]}
+
+    status, refused = post_json(workbench.base, "/refine/improve-again", {**again, "n": 2})
+    assert (status, refused["code"]) == (400, "refine.no_round")
+    status, refused = post_json(workbench.base, "/refine/improve-again", {**again, "id": "nope"})
+    assert (status, refused["code"]) == (404, "refine.session_missing")
+
+    status, asked = post_json(workbench.base, "/refine/improve-again", again)
+
+    assert status == 200 and asked["id"] == first["id"] and asked["run"] != first["run"]
+    assert wait_run(workbench.base, asked["run"], "done", "failed")["state"] == "done"
+    done = _settled(workbench)
+    assert done["step"] == "awaiting", done["failure"]
+    assert len(done["rounds"]) == 1 and done["rounds"][0]["proposal"]

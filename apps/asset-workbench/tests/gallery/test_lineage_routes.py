@@ -7,7 +7,7 @@ import json
 import urllib.error
 
 import pytest
-from conftest import WORKFLOW, MediaComfyClient, get_bytes, get_json, post_json
+from conftest import WORKFLOW, MediaComfyClient, get_answer, get_bytes, get_json, post_json
 
 
 def _video_workflow(workbench, tmp_path) -> str:
@@ -140,6 +140,17 @@ def test_an_item_no_link_names_has_no_history(workbench):
         "recorded": False,
         "item": None,
     }
+
+
+def test_the_file_of_an_item_no_longer_held_is_served_while_it_is_on_disk(chain):
+    (kept,) = _entries(chain["base"], "still")
+    assert post_json(chain["base"], "/library/remove", {"id": kept["id"]})[0] == 200
+
+    body, kind = get_bytes(chain["base"], f"/lineage/file?kind=library&id={kept['id']}")
+
+    assert kind == "image/png" and body[:8] == b"\x89PNG\r\n\x1a\n"
+    status, refused = get_answer(chain["base"], "/lineage/file?kind=library&id=nope")
+    assert (status, refused["code"]) == (404, "lineage.file_missing")
 
 
 def test_a_kind_that_is_not_one_is_refused(workbench):

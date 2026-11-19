@@ -1,4 +1,7 @@
+import urllib.parse
+
 import pytest
+from conftest import get_answer
 
 from asset_workbench.features.core import fsbrowse
 
@@ -32,6 +35,21 @@ def test_browse_includes_files_matching_the_suffix_filter(tmp_path):
 def test_browse_of_a_missing_directory_is_a_file_not_found(tmp_path):
     with pytest.raises(FileNotFoundError, match="no such directory"):
         fsbrowse.browse(str(tmp_path / "ghost"))
+
+
+def test_the_route_browses_what_it_is_asked_to_pick_and_refuses_a_pick_it_does_not_know(
+    workbench, tmp_path
+):
+    folder = tmp_path / "pipelines"
+    (folder / "sub").mkdir(parents=True)
+    (folder / "flow.json").write_text("{}", encoding="utf-8")
+    at = urllib.parse.quote(str(folder))
+
+    status, found = get_answer(workbench.base, f"/browse?path={at}&pick=workflow")
+
+    assert status == 200 and [e["name"] for e in found["entries"]] == ["sub", "flow.json"]
+    status, refused = get_answer(workbench.base, f"/browse?path={at}&pick=song")
+    assert (status, refused["code"]) == (400, "browse.pick_unknown")
 
 
 def test_browse_marks_a_folder_the_workbench_has_worked_in(tmp_path):
