@@ -55,7 +55,7 @@
 
 .ftabs { display: flex; flex-wrap: wrap; gap: 8px; }
 .ftab {
-  min-height: 34px; padding: 0 14px;
+  min-height: 34px; padding: 0 11px;
   border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
   background: var(--bg-panel); color: var(--text-secondary);
   font-family: var(--font-pixel); font-size: 12px; cursor: pointer;
@@ -65,7 +65,7 @@
   background: var(--accent-brand); border-color: var(--accent-brand); color: var(--accent-brand-text);
   box-shadow: 3px 3px 0 var(--shadow-ink);
 }
-.ftab small { margin-left: 6px; font-family: var(--font-ui); font-size: 11px; opacity: .8; }
+.ftab small { margin-left: 6px; font-family: var(--font-ui); font-size: 11px; }
 .places { display: flex; flex-direction: column; gap: 40px; }
 .place { display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start; }
 .place[hidden] { display: none; }
@@ -89,7 +89,7 @@ a.chip:hover { border-color: var(--border-input); }
 }
 .fcard:hover { border-color: var(--border-input); color: var(--text-body); }
 .fcard img {
-  display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; object-position: 60% 40%;
+  display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover;
   border-bottom: 1px solid var(--border-subtle); background: var(--bg-app);
 }
 .fcard-text { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
@@ -116,5 +116,16 @@ a.chip:hover { border-color: var(--border-input); }
 .section.start { flex-direction: row; flex-wrap: wrap; gap: 32px; align-items: flex-start; }
 .start > div { flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
 /* What comes later */
+
+/* On a phone: the tools table loses its slot and kind columns, the terminal wraps */
+
+@media (max-width: 600px) {
+  .tools { min-width: 0; }
+  .tools td:first-child, .tools .kind { display: none; }
+  .tools td { padding: 8px 10px; }
+  .start .terminal { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .fwall { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .fcard-text { padding: 8px 10px 10px; font-size: 12px; }
+}
 
 .later { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; padding-bottom: 72px; }
