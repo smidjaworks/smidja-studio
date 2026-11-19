@@ -13,12 +13,10 @@ from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import Response
 from pydantic import BaseModel
 
-from comfy_batch import media_of
 from sprite_workbench.web.errors import Gone, Invalid, Missing, Refusal
 from workbench_events import Described
 from workbench_files import Reason, Refused
 
-from .... import uploads
 from ....jobs.comfy_turn import DESCRIBE, in_turn, taken_off
 from ....services.comfy_service import ComfyService
 from ....services.describe_service import (
@@ -28,6 +26,7 @@ from ....services.describe_service import (
     text_workflows,
 )
 from ....services.gallery_service import GalleryService
+from ....services.picture_in import one_picture
 from ....services.progress import ProgressBoard
 from ....services.references import resolve_reference, store_reference
 from ....services.settings_service import SettingsService
@@ -139,23 +138,21 @@ def _picture(body: DescribeBody, studio: Studio, gallery: GalleryService) -> tup
             f"asset-workbench-describe{file.suffix.lower() or '.png'}",
             file.name,
         )
-    if body.upload is not None:
-        upload = body.upload
-        data = uploads.read(uploads.DROPPED_FILE, upload.name, upload.data, _not_read).data
-        suffix = Path(upload.name).suffix.lower() or ".png"
-        return data, f"asset-workbench-describe{suffix}", upload.name
-    if body.render_id:
-        file = Path(studio.generate.image(body.render_id)["file"])
-    else:
-        file = Path(gallery.require(body.library_id or "")["file"])
-    if media_of(file.name) != "image":
-        raise Invalid(
+    picture = one_picture(
+        gallery,
+        studio.generate.image,
+        render_id=body.render_id,
+        library_id=body.library_id,
+        upload=body.upload,
+        prefix="asset-workbench-describe",
+        not_read=_not_read,
+        not_a_picture=Invalid(
             "describe.not_a_picture",
             "describe reads a picture, and that is a video clip or an audio track",
-        )
-    if not file.is_file():
-        raise Invalid("source.file_gone", "that image's file is gone")
-    return file.read_bytes(), f"asset-workbench-describe{file.suffix.lower() or '.png'}", file.name
+        ),
+        file_gone=Invalid("source.file_gone", "that image's file is gone"),
+    )
+    return picture.data, picture.filename, picture.shown
 
 
 @router.post("/prompts/describe")
@@ -203,20 +200,15 @@ def describe_picture(
     chosen, graph = describe_pipeline(comfy, settings, studio, body.workflow)
     comfy.require_reachable()
 
-    def run(client, job) -> dict:
-        return describe.describe(
-            client,
-            graph,
-            data,
-            filename,
-            body.question,
-            shape=body.shape,
-            detail=body.detail,
-            temperature=body.temperature,
-            on_node=lambda node: job.phase(
-                f"running {graph.get(node, {}).get('class_type', 'node')}"
-            ),
-        )
+    run = describe.turn(
+        graph,
+        data,
+        filename,
+        body.question,
+        shape=body.shape,
+        detail=body.detail,
+        temperature=body.temperature,
+    )
 
     result = in_turn(
         studio,

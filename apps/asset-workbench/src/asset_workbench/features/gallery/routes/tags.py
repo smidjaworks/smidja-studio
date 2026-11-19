@@ -7,13 +7,10 @@ Every change answers the vocabulary as it is now, with how many items of each st
 
 from __future__ import annotations
 
-from pathlib import Path
-
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, Field
 from sqlmodel import Session
 
-from comfy_batch import media_of
 from sprite_workbench.web.errors import Invalid, Refusal
 
 from .... import model_prompts
@@ -22,6 +19,7 @@ from ....services.comfy_service import ComfyService
 from ....services.describe_service import DescribeService, describe_pipeline
 from ....services.gallery_service import GalleryService
 from ....services.llm_service import LlmError, LlmService
+from ....services.picture_in import PictureIn, one_picture
 from ....services.progress import ProgressBoard
 from ....services.settings_service import SettingsService
 from ....services.tag_service import Done, TagService
@@ -160,21 +158,22 @@ def keep_apart(
     return _answer(TagService(session).apart(studio.folder, body.tags), session, studio)
 
 
-def _picture(body: SuggestTagsBody, studio: Studio, gallery: GalleryService) -> Path:
+def _picture(body: SuggestTagsBody, studio: Studio, gallery: GalleryService) -> PictureIn:
     if len([x for x in (body.render_id, body.library_id) if x]) != 1:
         raise Invalid("describe.choose_one", "choose one image to describe")
-    if body.render_id:
-        file = Path(studio.generate.image(body.render_id)["file"])
-    else:
-        file = Path(gallery.require(body.library_id or "")["file"])
-    if media_of(file.name) != "image":
-        raise Invalid(
+    return one_picture(
+        gallery,
+        studio.generate.image,
+        render_id=body.render_id,
+        library_id=body.library_id,
+        prefix="asset-workbench-tags",
+        not_read=lambda refused: Invalid("source.unreadable", "the file could not be read"),
+        not_a_picture=Invalid(
             "describe.not_a_picture",
             "describe reads a picture, and that is a video clip or an audio track",
-        )
-    if not file.is_file():
-        raise Invalid("source.file_gone", "that image's file is gone")
-    return file
+        ),
+        file_gone=Invalid("source.file_gone", "that image's file is gone"),
+    )
 
 
 def _sorted(raw: str, vocabulary: list[str], aliases: dict[str, str], llm: LlmService) -> dict:
@@ -210,29 +209,22 @@ def suggest_tags(
     come back sorted into the game's tags (``listed``), the ones it said another way
     (``said_as``) and the new ones (``new``). Nothing is put on the picture. With the writer's
     model set up, it places the words spelling could not (``sorted_by``: ``writer``)."""
-    file = _picture(body, studio, gallery)
+    picture = _picture(body, studio, gallery)
     known = tag_vocabulary(session, studio.folder)
     vocabulary = [row["tag"] for row in known["tags"]]
     chosen, graph = describe_pipeline(comfy, settings, studio, body.workflow)
     comfy.require_reachable()
     question = tag_suggest.question(vocabulary, prompts=model_prompts.render)
 
-    def run(client, job) -> dict:
-        job.phase("uploading")
-        return describe.describe(
-            client,
-            graph,
-            file.read_bytes(),
-            f"asset-workbench-tags{file.suffix.lower() or '.png'}",
-            question,
-            shape="free",
-            detail="short",
-            temperature=0.2,
-            on_node=lambda node: job.phase(
-                f"running {graph.get(node, {}).get('class_type', 'node')}"
-            ),
-        )
-
+    run = describe.turn(
+        graph,
+        picture.data,
+        picture.filename,
+        question,
+        shape="free",
+        detail="short",
+        temperature=0.2,
+    )
     with board.job(watch, "suggesting tags", total=1) as job:
         # In its turn on the render line, under this request's id.
         answer = in_turn(
@@ -241,8 +233,8 @@ def suggest_tags(
             board,
             run,
             kind=DESCRIBE,
-            label=f"describe · {file.name}"[:80],
-            body={"picture": file.name},
+            label=f"describe · {picture.shown}"[:80],
+            body={"picture": picture.shown},
             entry_id=watch,
             job=job,
         )

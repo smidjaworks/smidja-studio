@@ -114,6 +114,8 @@ SOURCE_AREAS = [
     (r"features/catalog/catalog_links\.py", {"catalog", "frames"}),
     # A library picture's character measured: the portrait's height (catalog), match size (gallery).
     (r"services/picture_size\.py", {"catalog", "gallery"}),
+    # One picture handed to a ComfyUI run: describe (make, refine), suggest tags, a level's split.
+    (r"services/picture_in\.py", {"make", "refine", "gallery", "catalog"}),
     # Chat edits, palettes and motion: what they tell the model is pinned by core's golden test.
     (r"features/make/(prompt_chat|palette_use|motion_service)\.py", {"core", "make"}),
     (r"llm|providers\.py|services/llm_service\.py", {"llm", "make", "refine"}),
