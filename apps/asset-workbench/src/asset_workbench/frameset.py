@@ -130,13 +130,15 @@ def read_set(project: Path, name: str) -> dict:
         raise Missing("frameset.missing", "no frame set {name}", name=name) from None
 
 
-def update_manifest(project: Path, name: str, change: Callable[[dict], dict | None]) -> dict:
+def update_manifest(
+    project: Path, name: str, change: Callable[[dict[str, object]], dict[str, object] | None]
+) -> dict[str, object]:
     """Fold ``change(manifest)`` into the set ``name``'s manifest, under the project's set lock:
     it answers the new manifest, or None when it changed the one handed in. Written only when
     something changed; the manifest as it is now. ``frameset.missing`` when there is no such set."""
     with _lock_for(project):
         held = read_set(project, name)
-        changed = copy.deepcopy(held)
+        changed: dict[str, object] = copy.deepcopy(held)
         result = change(changed)
         changed = changed if result is None else result
         if changed != held:

@@ -102,7 +102,7 @@ def _default_factory(settings: dict):
     return ComfyClient(settings["comfy_host"])
 
 
-def _graph(path: Path) -> dict:
+def _graph(path: Path) -> dict[str, object]:
     """A workflow file's graph; empty when it is unreadable or not an object."""
     try:
         data = json.loads(Path(path).read_text(encoding="utf-8"))
@@ -310,7 +310,9 @@ def _song_shape(path: Path) -> list[dict]:
     shape = []
     length = track["length"]
     if length:
-        lyrics = "lyrics" in ((graph.get(length["node"]) or {}).get("inputs") or {})
+        node = graph.get(length["node"])
+        inputs = node.get("inputs") if isinstance(node, dict) else None
+        lyrics = isinstance(inputs, dict) and "lyrics" in inputs
         if lyrics:
             shape.append(
                 {"label": "takes", "value": "a caption + lyrics", "source": length["source"]}

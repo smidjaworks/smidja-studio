@@ -573,12 +573,12 @@ def add_character_references(
     with db.reading() as session:
         if session is None or session.get(Character, body.id) is None:
             raise Missing("catalog.missing", "no such {what}", what="character")
-    kept = (("render", ref) for ref in body.render_ids)
-    to_keep = [p for p in body.pictures if p.kind in ("render", "board")]
-    picks: list[Pick] = [
-        *kept,
-        *(("render" if p.kind == "render" else "board", p.ref) for p in to_keep),
-    ]
+    picks: list[Pick] = [("render", ref) for ref in body.render_ids]
+    for picture in body.pictures:
+        if picture.kind == "render":
+            picks.append(("render", picture.ref))
+        elif picture.kind == "board":
+            picks.append(("board", picture.ref))
     ids = iter(flow.into_library(studio, picks))  # a board picture gone: KeyError
     links = [{"kind": "library", "ref": next(ids)} for _ in body.render_ids]
     picked = [

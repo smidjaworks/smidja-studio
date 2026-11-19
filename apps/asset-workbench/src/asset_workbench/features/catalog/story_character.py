@@ -8,7 +8,7 @@ in (its own lines, each with what it owes), and the counts the view's chips say.
 
 from __future__ import annotations
 
-from typing import TypedDict
+from typing import TypedDict, cast
 
 from sprite_workbench.web.errors import Missing
 
@@ -190,7 +190,11 @@ def character_view(snapshot: dict, character_id: str) -> CharacterStory:
     dialogs = _dialogs_in(snapshot, character_id)
     lines = [ln for d in dialogs for ln in d["lines"]]
     return {
-        "character": {"id": who["id"], "name": who["name"], "portrait": who.get("portrait")},
+        "character": {
+            "id": who["id"],
+            "name": who["name"],
+            "portrait": cast("Portrait | None", who.get("portrait")),
+        },
         "counts": {
             "quests": len(quests),
             "steps_in": sum(1 for q in quests for st in q["steps"] if st["has"]),
