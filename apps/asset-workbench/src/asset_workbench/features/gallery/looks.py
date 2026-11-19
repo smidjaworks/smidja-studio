@@ -28,6 +28,7 @@ from __future__ import annotations
 import logging
 from collections.abc import Mapping
 from pathlib import Path
+from typing import cast
 
 from sprite_workbench.web.errors import Invalid
 
@@ -213,12 +214,14 @@ def look_tags(group: dict) -> list[str]:
     return tags + [tag for tag in group.get("tags") or [] if tag not in tags]
 
 
-def tag_moves(before: list[dict], after: list[dict]) -> dict[str, tuple[list[str], list[str]]]:
+def tag_moves(
+    before: list[dict[str, object]], after: list[dict[str, object]]
+) -> dict[str, tuple[list[str], list[str]]]:
     """``{render id: (tags to add, tags to remove)}`` to go from the groups ``before`` to
     ``after``: each render loses the look's tags it had and gains the ones it has now, its look
     tag first. A render whose tags do not change is left out."""
-    had = {i: look_tags(g) for g in before for i in g["ids"]}
-    has = {i: look_tags(g) for g in after for i in g["ids"]}
+    had = {i: look_tags(g) for g in before for i in cast("list[str]", g["ids"])}
+    has = {i: look_tags(g) for g in after for i in cast("list[str]", g["ids"])}
     changes = {}
     for render in set(had) | set(has):
         old, new = had.get(render, []), has.get(render, [])

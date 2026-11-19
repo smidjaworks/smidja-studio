@@ -10,6 +10,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, Field, model_validator
 
+from prompt_forge import Variation
 from sprite_workbench.web.errors import Gone, Invalid, Missing, error_of
 from workbench_events import Prompts
 
@@ -115,7 +116,7 @@ def _write_prompts(
     completer = llm.completer(use="prompts.write")
     with board.job(watch, "writing prompts", total=body.count) as job:
 
-        def on_partial(done, writing) -> None:
+        def on_partial(done: list[Variation], writing: dict[str, object] | None) -> None:
             # The finished prompts, then the one still being written, so the page can
             # show the rows filling in rather than all of them at the end.
             items = [
@@ -379,9 +380,9 @@ def from_sources(
     completer = llm.completer(use="prompts.from_sources")
     with board.job(watch, "writing clip prompts", total=len(images)) as job:
         # One item per picture as it is reached, the way /prompts/generate fills its rows in.
-        items: list[dict] = []
+        items: list[dict[str, object]] = []
 
-        def show(at: int, **fields) -> None:
+        def show(at: int, **fields: object) -> None:
             if at == len(items):
                 items.append(
                     {"index": at, "label": "", "prompt": "", "axes": [], "status": "writing"}
@@ -389,10 +390,12 @@ def from_sources(
             items[at].update(fields)
             job.set_items(items)
 
-        written: list[dict] = []
+        written: list[dict[str, object]] = []
         incomplete = None
 
-        def turn(run, name: str) -> dict | None:
+        def turn(
+            run: Callable[[StoppableClient, Job], dict[str, object]], name: str
+        ) -> dict[str, object] | None:
             return in_turn(
                 studio,
                 comfy,
