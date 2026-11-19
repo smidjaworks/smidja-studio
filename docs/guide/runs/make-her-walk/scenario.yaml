@@ -5,6 +5,11 @@ theme: dusk
 needs_comfy: true
 # Carries on in the game the runs before it made (opened in place, so back it up before a take). Each caption
 # scene is one step on the guide page; a click that leaves the page opens the next scene.
+# The clip's frames go into a frame set whole (every frame as a set…), which opens on pick; the
+# saved picks are the set's version 2, and edit opens on them. The frames named in the last scene
+# (frame_000 to frame_018) and its count of picks follow the clip: the video on the page is
+# joined from two recordings, the clip (scenes 1-3) and the pick steps (scenes 4-6) recorded
+# again on its game once the clip was looked at (docs/guide/README.md).
 project: "J:/smidja-demo/sii2-game"
 start: "/?stage=generate"
 scenes:
@@ -47,7 +52,7 @@ scenes:
       - wait_for: {css: ".job-title", has_text: "Rendered", timeout: 2400}
     hold: 60
 
-  - caption: "Open the clip and build sprites from it"
+  - caption: "Open the clip in assets and take its frames as a frame set"
     speed: 3
     actions:
       - click: {css: ".step-handoff"}
@@ -56,20 +61,21 @@ scenes:
       - click: {role: button, name: "enlarge and show details", within: {css: ".gallery-tile:has(.media-badge.k-video)"}}
       - wait_for: {role: region, name: "clip player", timeout: 30}
       - pause: 4
-      - click: {role: button, name: "build sprites from the clip…"}
+      - click: {role: button, name: "every frame as a set…"}
       - wait_for: {role: dialog, name: "import frames"}
       - fill: {label: "frame set name", text: "sii-walk", within: {role: dialog, name: "import frames"}}
       - pause: 0.6
       - click: {role: button, name: import, exact: true, within: {role: dialog, name: "import frames"}}
       - wait_for: {role: dialog, name: "import frames", state: hidden, timeout: 600}
-      - wait_for: {css: ".build-scope img[src*='/build/pick/thumb/']", nth: 0, timeout: 60}
+      # A new set of every frame opens on pick, under edit.
+      - wait_for: {css: ".grid > div[title^='frame_100']", timeout: 120}
+      - pause: 1.5
     hold: 6
 
   # Pick's default runs (t 5, vs last) fold a smooth clip into a couple of runs; finer runs,
-  # each measured against its first frame, keep a frame every few steps of the walk.
+  # each measured against its first frame, keep a frame every few steps of the walk (33 at t 2).
   - caption: "Pick groups the frames into runs; finer runs keep the stride"
     actions:
-      - wait_for: {css: ".grid > div[title^='frame_100']", timeout: 60}
       - pause: 1.5
       - click: {role: button, name: "run grouping"}
       - pause: 0.8
@@ -77,26 +83,26 @@ scenes:
       - pause: 0.5
       - click: {role: option, name_re: "^first"}
       - pause: 0.8
-      - fill: {role: slider, name: "t", exact: true, text: "1"}
+      - fill: {role: slider, name: "t", exact: true, text: "2"}
       - pause: 2
     hold: 2
 
-  # At t 1 the picks before frame 016 are her front pose and the turn; her picture and the clip
+  # At t 2 the picks before frame 020 are her front pose and the turn; her picture and the clip
   # decide them (the clip's prompt is written anew each take), so another clip needs them
-  # looked at again.
-  - caption: "Drop the turn; the rest is one stride after another"
+  # looked at again, and the count on the save button with them (29 here).
+  - caption: "Drop the turn and save the picks; they are the set's next version"
     actions:
       - click: {css: ".grid > div[title^='frame_000']"}
       - pause: 0.35
-      - click: {css: ".grid > div[title^='frame_007']"}
+      - click: {css: ".grid > div[title^='frame_014']"}
       - pause: 0.35
-      - click: {css: ".grid > div[title^='frame_010']"}
+      - click: {css: ".grid > div[title^='frame_016']"}
       - pause: 0.35
-      - click: {css: ".grid > div[title^='frame_012']"}
-      - pause: 0.35
-      - click: {css: ".grid > div[title^='frame_015']"}
-      - pause: 0.35
-      - pause: 1
+      - click: {css: ".grid > div[title^='frame_018']"}
+      - pause: 1.2
       - scroll: {y: 400}
       - pause: 1.5
+      - click: {role: button, name_re: '^save 29 picks'}
+      - wait_for: {css: "canvas.pixels", timeout: 120}
+      - pause: 2.5
     hold: 4

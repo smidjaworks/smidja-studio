@@ -88,6 +88,8 @@ def test_build_sprites_on_a_clip_picks_its_frames_into_a_set_and_lands_on_edit(w
     _render(workbench, MediaComfyClient)
     dialog = _pick_frames(page, workbench)
     expect(dialog.get_by_label("frame set name")).to_have_value("a-sprite-variation")
+    # The pick page in the dialog wears the build pages' stylesheet, though a dialog is the host's.
+    expect(dialog.locator(".build-scope .grid").first).to_have_css("display", "grid")
 
     # The pick page opens with its suggestions picked: they are what is made.
     dialog.get_by_role("button", name=re.compile(r"^make a-sprite-variation · \d")).click()

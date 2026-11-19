@@ -195,12 +195,17 @@ python docs/guide/media.py J:/smidja-demo/on-the-edit-page on-the-edit-page
 python docs/guide/build.py
 ```
 
-The walk and the sheet runs name frames by number (the front pose and the turn they drop,
-`frame_000` to `frame_015` now). Those follow the clip the walk run renders, and its prompt is
-written by the LLM anew each take, so the same seed does not give the same clip: look at the
-picks again after a new take. The walk on the page is joined from two recordings for that
-reason, the clip of one take (steps 1-4) and the pick steps recorded again on its game;
-`media.py` reads the joined video's `manifest.json` like any other.
+The walk run names frames by number (the front pose and the turn it drops, `frame_000`,
+`014`, `016` and `018` of the runs at t 2 now) and saves the picks itself, as the set's second
+version; the sheet run starts from them on edit. The numbers follow the clip the walk run
+renders, and its prompt is written by the LLM anew each take, so the same seed does not give
+the same clip: look at the picks again after a new take. The walk on the page is joined from
+two recordings for that reason, the clip of one take (steps 1-3) and the pick steps (4-6)
+recorded again on its game; `media.py` reads the joined video's `manifest.json` like any other.
+
+The edit run and the edit clips (`edit-background`, `edit-select`, `edit-anchors`) click points
+on the canvas, measured at the scenario's viewport: measure them again from a screenshot when
+the editor's layout moves. Each takes a fresh copy of the game after the sheet run.
 
 Record into a short folder outside the repository (`-o`): the page's toasts show where files
 were written, and that path ends up in the video. A new file in `media/` needs `git add` before
