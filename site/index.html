@@ -24,6 +24,7 @@
     <div class="links">
       <a href="#how">How</a>
       <a href="#places">Places</a>
+      <a href="#features">Features</a>
       <a href="#tools">Tools</a>
       <a href="#start">Quick start</a>
       <a href="docs/index.html">Docs</a>
@@ -87,11 +88,13 @@
         <button class="ftab" role="tab" id="tab-board" aria-controls="place-board" aria-selected="true">board<small>make</small></button>
         <button class="ftab" role="tab" id="tab-recipes" aria-controls="place-recipes" aria-selected="false" tabindex="-1">recipes<small>make</small></button>
         <button class="ftab" role="tab" id="tab-generate" aria-controls="place-generate" aria-selected="false" tabindex="-1">generate<small>make</small></button>
-        <button class="ftab" role="tab" id="tab-pick" aria-controls="place-pick" aria-selected="false" tabindex="-1">pick<small>make</small></button>
         <button class="ftab" role="tab" id="tab-edit" aria-controls="place-edit" aria-selected="false" tabindex="-1">edit<small>make</small></button>
         <button class="ftab" role="tab" id="tab-sheet" aria-controls="place-sheet" aria-selected="false" tabindex="-1">sheet<small>make</small></button>
+        <button class="ftab" role="tab" id="tab-layers" aria-controls="place-layers" aria-selected="false" tabindex="-1">layers<small>make</small></button>
         <button class="ftab" role="tab" id="tab-assets" aria-controls="place-assets" aria-selected="false" tabindex="-1">assets<small>kept</small></button>
         <button class="ftab" role="tab" id="tab-catalog" aria-controls="place-catalog" aria-selected="false" tabindex="-1">catalog<small>plan</small></button>
+        <button class="ftab" role="tab" id="tab-levels" aria-controls="place-levels" aria-selected="false" tabindex="-1">levels<small>plan</small></button>
+        <button class="ftab" role="tab" id="tab-story" aria-controls="place-story" aria-selected="false" tabindex="-1">story<small>plan</small></button>
     </div>
     <div class="places">
       <article class="place" id="place-board" role="tabpanel" aria-labelledby="tab-board">
@@ -104,7 +107,7 @@
           <p>Where a game starts: what it is about, before anything is made.</p>
           <ul>
             <li><span class="pixel">+</span>Notes, pictures, pages, colours, drawings, sounds and character cards, on several boards.</li>
-            <li><span class="pixel">+</span>Talk to the board: its model adds notes and a palette, reads a picture, searches the web, and asks first.</li>
+            <li><span class="pixel">+</span>Talk to the board: its model adds notes and a palette, reads a picture, and asks first.</li>
             <li><span class="pixel">+</span>Anything on it can become a prompt or a character.</li>
           </ul>
           <a class="btn small secondary" href="docs/app-board.html">board in the docs →</a>
@@ -142,53 +145,55 @@
           <a class="btn small secondary" href="docs/app-generate.html">generate in the docs →</a>
         </div>
       </article>
-      <article class="place" id="place-pick" role="tabpanel" aria-labelledby="tab-pick">
-        <figure class="window">
-          <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>127.0.0.1:31288/#/projects/compose</span></div>
-          <img src="assets/places/pick.jpg" alt="the pick stage" loading="lazy" width="1440" height="860">
-        </figure>
-        <div class="place-copy">
-          <h3>Compose: pick</h3>
-          <p>A clip becomes frames, and you keep the ones worth keeping.</p>
-          <ul>
-            <li><span class="pixel">+</span>Groups the frames into runs and keeps one of each; near-duplicates drop.</li>
-            <li><span class="pixel">+</span>Click a frame to pick or drop it; the tray plays the picks as a loop.</li>
-            <li><span class="pixel">+</span>Saved picks are a new frame set; the old one stays.</li>
-          </ul>
-          <a class="btn small secondary" href="docs/app-pick.html">pick in the docs →</a>
-        </div>
-      </article>
       <article class="place" id="place-edit" role="tabpanel" aria-labelledby="tab-edit">
         <figure class="window">
-          <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>127.0.0.1:31288/#/projects/compose</span></div>
-          <img src="assets/places/edit.jpg" alt="the edit stage" loading="lazy" width="1440" height="860">
+          <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>127.0.0.1:31288/#/projects/edit</span></div>
+          <img src="assets/places/edit.jpg" alt="the edit place" loading="lazy" width="1440" height="860">
         </figure>
         <div class="place-copy">
-          <h3>Compose: edit</h3>
-          <p>The picked frames become cutouts, ready for a sheet.</p>
+          <h3>Edit</h3>
+          <p>A frame set's frames by hand, from a clip's frames to clean cutouts.</p>
           <ul>
+            <li><span class="pixel">+</span>Pick the frames worth keeping from a clip; near-duplicates drop.</li>
             <li><span class="pixel">+</span>Removes the background from one frame or all; halo keys pixel art hard.</li>
             <li><span class="pixel">+</span>A pencil, layers, resize and anchors; recolour a set by a look.</li>
-            <li><span class="pixel">+</span>Every result is a new frame set; the old one stays.</li>
+            <li><span class="pixel">+</span>Every save is a new version of the set; the old one stays.</li>
           </ul>
           <a class="btn small secondary" href="docs/app-edit.html">edit in the docs →</a>
+          <a class="btn small secondary" href="docs/app-pick.html">pick frames in the docs →</a>
         </div>
       </article>
       <article class="place" id="place-sheet" role="tabpanel" aria-labelledby="tab-sheet">
         <figure class="window">
-          <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>127.0.0.1:31288/#/projects/compose</span></div>
+          <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>127.0.0.1:31288/#/projects/sheet</span></div>
           <img src="assets/places/sheet.jpg" alt="the sheet place" loading="lazy" width="1440" height="860">
         </figure>
         <div class="place-copy">
-          <h3>Compose: sheet and scene</h3>
-          <p>Cutouts packed into a sprite sheet, with its animations named on it.</p>
+          <h3>Sheet</h3>
+          <p>Frame sets packed into a sprite sheet, with its animations named on it.</p>
           <ul>
             <li><span class="pixel">+</span>Grid or packed atlases, anchors, several sets on one sheet.</li>
-            <li><span class="pixel">+</span>Godot, Unity and Aseprite files written beside it.</li>
-            <li><span class="pixel">+</span>A scene puts a sword on a hand; gif, apng or webp out.</li>
+            <li><span class="pixel">+</span>Name an animation, set its timing, mend the loop seam.</li>
+            <li><span class="pixel">+</span>Godot, Unity and Aseprite files written beside it; gif, apng or webp out.</li>
           </ul>
           <a class="btn small secondary" href="docs/app-pack.html">sheet in the docs →</a>
-          <a class="btn small secondary" href="docs/app-compose.html">scene in the docs →</a>
+          <a class="btn small secondary" href="docs/app-animate.html">animate in the docs →</a>
+        </div>
+      </article>
+      <article class="place" id="place-layers" role="tabpanel" aria-labelledby="tab-layers">
+        <figure class="window">
+          <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>127.0.0.1:31288/#/projects/layers</span></div>
+          <img src="assets/places/layers.jpg" alt="the layers place" loading="lazy" width="1440" height="860">
+        </figure>
+        <div class="place-copy">
+          <h3>Layers</h3>
+          <p>Frame sets laid over one of the sheet's animations, made into a new set.</p>
+          <ul>
+            <li><span class="pixel">+</span>A sword on a hand, a hat, an effect: each a layer that follows the base.</li>
+            <li><span class="pixel">+</span>Move, scale, hold a frame, add a shadow; play it as it will look.</li>
+            <li><span class="pixel">+</span>The result is a frame set like any other, ready for a sheet.</li>
+          </ul>
+          <a class="btn small secondary" href="docs/app-compose.html">layers in the docs →</a>
         </div>
       </article>
       <article class="place" id="place-assets" role="tabpanel" aria-labelledby="tab-assets">
@@ -202,6 +207,7 @@
           <ul>
             <li><span class="pixel">+</span>Review renders by run, prompt or look; keep, drop, compare.</li>
             <li><span class="pixel">+</span>Search what is kept by tag, prompt, pipeline or seed.</li>
+            <li><span class="pixel">+</span>Make from a picture: edit, change view, moves, recolour.</li>
             <li><span class="pixel">+</span>Each item shows what it was made from and what was made of it.</li>
           </ul>
           <a class="btn small secondary" href="docs/app-assets.html">assets in the docs →</a>
@@ -216,16 +222,103 @@
           <h3>The catalog</h3>
           <p>What the game needs, against what exists.</p>
           <ul>
-            <li><span class="pixel">+</span>Characters, their animations and directions, backgrounds, assets.</li>
+            <li><span class="pixel">+</span>Characters, their variations, animations and directions, backgrounds, assets.</li>
             <li><span class="pixel">+</span>Coverage shows each gap; a gap opens the place that fills it.</li>
-            <li><span class="pixel">+</span>Its areas become levels, for Godot, Tiled or plain JSON.</li>
+            <li><span class="pixel">+</span>Exported into the game's folder for Godot or Unity.</li>
           </ul>
           <a class="btn small secondary" href="docs/app-catalog.html">catalog in the docs →</a>
         </div>
       </article>
+      <article class="place" id="place-levels" role="tabpanel" aria-labelledby="tab-levels">
+        <figure class="window">
+          <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>127.0.0.1:31288/#/levels</span></div>
+          <img src="assets/places/levels.jpg" alt="the levels place" loading="lazy" width="1440" height="860">
+        </figure>
+        <div class="place-copy">
+          <h3>Levels</h3>
+          <p>Each area of the catalog as a level you can walk through.</p>
+          <ul>
+            <li><span class="pixel">+</span>Parallax layers, tiles, who stands where, markers.</li>
+            <li><span class="pixel">+</span>Play mode walks a character through it on the page.</li>
+            <li><span class="pixel">+</span>Out to Godot, Tiled or plain JSON. Experimental.</li>
+          </ul>
+          <a class="btn small secondary" href="docs/app-level.html">levels in the docs →</a>
+        </div>
+      </article>
+      <article class="place" id="place-story" role="tabpanel" aria-labelledby="tab-story">
+        <figure class="window">
+          <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>127.0.0.1:31288/#/story</span></div>
+          <img src="assets/places/story.jpg" alt="the story place" loading="lazy" width="1440" height="860">
+        </figure>
+        <div class="place-copy">
+          <h3>Story</h3>
+          <p>The game's story, and what each beat still needs made.</p>
+          <ul>
+            <li><span class="pixel">+</span>Acts, quests and their steps, written or split from your own text.</li>
+            <li><span class="pixel">+</span>A step names who and what it needs; what is missing shows as owed.</li>
+            <li><span class="pixel">+</span>A map of where the quests happen. Experimental.</li>
+          </ul>
+          <a class="btn small secondary" href="docs/app-story.html">story in the docs →</a>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section id="features" class="wrap section">
+    <h2>What it does</h2>
+    <p class="lede">The things you will come back for, each with the place it lives in. A card opens its page in the docs.</p>
+    <div class="fwall">
+      <a class="fcard" href="docs/app-board.html">
+        <img src="assets/features/chat.jpg" alt="the board's chat beside its notes" loading="lazy" width="1440" height="860">
+        <span class="fcard-text"><b>talk to the board</b><span>Its model adds notes and a palette, reads a picture, and asks before it changes anything.</span><small>board</small></span>
+      </a>
+      <a class="fcard" href="docs/app-prompts.html">
+        <img src="assets/places/generate.jpg" alt="generate: prompts and the render step" loading="lazy" width="1440" height="860">
+        <span class="fcard-text"><b>a batch from one idea</b><span>An LLM writes the prompts; your own ComfyUI renders pictures, clips and music.</span><small>generate</small></span>
+      </a>
+      <a class="fcard" href="docs/app-assets.html#make-moves">
+        <img src="assets/features/moves.jpg" alt="the make moves dialog on a kept render" loading="lazy" width="1440" height="860">
+        <span class="fcard-text"><b>moves from one picture</b><span>A walk, an attack, another side of the character, all from the render you kept.</span><small>assets</small></span>
+      </a>
+      <a class="fcard" href="docs/app-edit.html#background">
+        <img src="assets/places/edit.jpg" alt="edit: a frame with its background removed" loading="lazy" width="1440" height="860">
+        <span class="fcard-text"><b>cut out</b><span>The background removed from one frame or all; halo keys pixel art hard.</span><small>edit</small></span>
+      </a>
+      <a class="fcard" href="docs/app-edit.html#colours">
+        <img src="assets/features/recolour.jpg" alt="edit's colours tab, a robe turned another colour" loading="lazy" width="1440" height="860">
+        <span class="fcard-text"><b>recolour</b><span>A robe, a skin, an outline changed as groups; the look is kept for the related sets.</span><small>edit · assets</small></span>
+      </a>
+      <a class="fcard" href="docs/app-pack.html">
+        <img src="assets/places/sheet.jpg" alt="the sheet place" loading="lazy" width="1440" height="860">
+        <span class="fcard-text"><b>sprite sheets</b><span>Grid or packed, with Godot, Unity and Aseprite files written beside the picture.</span><small>sheet</small></span>
+      </a>
+      <a class="fcard" href="docs/app-animate.html">
+        <img src="assets/features/animate.jpg" alt="an animation named and timed on the sheet" loading="lazy" width="1440" height="860">
+        <span class="fcard-text"><b>animate</b><span>Name the animations on a sheet, set their timing, mend the loop seam, write a gif.</span><small>sheet</small></span>
+      </a>
+      <a class="fcard" href="docs/app-compose.html">
+        <img src="assets/places/layers.jpg" alt="frame sets laid over an animation" loading="lazy" width="1440" height="860">
+        <span class="fcard-text"><b>layers</b><span>Sets laid over an animation, a sword on a hand or a shadow, made into a new set.</span><small>layers</small></span>
+      </a>
+      <a class="fcard" href="docs/app-assets.html">
+        <img src="assets/places/assets.jpg" alt="the assets place" loading="lazy" width="1440" height="860">
+        <span class="fcard-text"><b>review and keep</b><span>Renders by run, prompt or look; keep, drop, compare, and see what each was made from.</span><small>assets</small></span>
+      </a>
+      <a class="fcard" href="docs/app-catalog.html">
+        <img src="assets/places/catalog.jpg" alt="a character in the catalog" loading="lazy" width="1440" height="860">
+        <span class="fcard-text"><b>a cast and its gaps</b><span>Characters, their animations and directions; coverage shows what is still missing.</span><small>catalog</small></span>
+      </a>
+      <a class="fcard" href="docs/app-level.html">
+        <img src="assets/places/levels.jpg" alt="a level in the editor" loading="lazy" width="1440" height="860">
+        <span class="fcard-text"><b>levels</b><span>Each area as a level: parallax, tiles, who stands where; out to Godot, Tiled or JSON.</span><small>levels · experimental</small></span>
+      </a>
+      <a class="fcard" href="docs/app-story.html">
+        <img src="assets/places/story.jpg" alt="a quest and its steps" loading="lazy" width="1440" height="860">
+        <span class="fcard-text"><b>story</b><span>Acts, quests and their steps, and what each beat still needs made.</span><small>story · experimental</small></span>
+      </a>
     </div>
     <div class="also">
-      <a class="chip" href="docs/index.html">also: frame sets · prompts · levels · story · log</a>
+      <a class="chip" href="docs/index.html">also: recipes · frame sets and versions · prompts library · log</a>
       <span class="chip">godot · unity · aseprite · tiled · json</span>
       <span class="chip">mcp server for agents</span>
       <span class="chip">english · czech</span>
