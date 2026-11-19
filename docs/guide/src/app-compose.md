@@ -6,17 +6,17 @@ What you build here is a preview until you press **make a set of it…**. That d
 
 ## Before you start
 
-The layers place needs a saved sheet. Until the open set's sheet is saved, the page says that a scene is made on a sheet and offers **back to the sheet**. See [Sheet](app-pack.md).
+The layers place needs a saved sheet. Until the open set's sheet is saved, the page says that a scene is made on a sheet and offers **back to the sheet**. See [Sheet](app-pack.md). The app still says *scene* in a few spots like this one; there it means this place, not a scene of the catalog.
 
 Place a named point in [Edit](app-edit.md) first. A layer follows a **point** of the character, such as `hand`, that you placed with edit's anchors tool on the frames. Where the base has no such point, the page says so.
 
 ## The base
 
-Everything is attached to the **base**: one of the sheet's animations, with its own frames and timing. Choose it in the header, under **on <sheet> ›**, which lists the sheet's animations.
+Everything is attached to the **base**: one of the sheet's animations, with its own frames and timing. Choose it in the header, under **on <sheet> ›**, which lists the sheet's animations. A flip is not in that list, and is not offered as a layer either: attach to the animation it mirrors.
 
 The timing belongs to the base animation and cannot be changed here. **change it on the sheet →** takes you to where it is set (see [Animate](app-animate.md)). Only when the sheet has no animation yet is the base simply every frame of the sheet, and then you set its speed here. **make an animation on the sheet →** is the better way on from there.
 
-The [Catalog](app-catalog.md) can bring you here directly: **open in scene →** on a character's animation opens the right set with that animation as the base.
+The [Catalog](app-catalog.md) can bring you here directly: **open in scene →** on a character's animation opens the right set with that animation as the base (the *scene* in that button is this place).
 
 ## Adding a layer
 
@@ -27,7 +27,7 @@ The [Catalog](app-catalog.md) can bring you here directly: **open in scene →**
 - **frame sets**: another frame set. A strip of its frames lets you use only a stretch of them: click the first frame and **shift**-click the last.
 - **file**: picture files from your disk.
 
-**ride** in the drawer chooses the point of the base the layer follows. You can also drop picture files straight on the preview to add them as a layer. A base can carry up to 8 layers.
+**ride** in the drawer chooses the point of the base the layer follows. You can also drop picture files straight on the preview to add them as a layer. A base can carry up to 8 layers, and the animation with its layers on can be at most 96 positions long.
 
 ## The layers list
 
@@ -39,15 +39,25 @@ The list beside the preview shows every layer, and the base is a row in it too. 
 - The slider at the foot sets the selected layer's opacity.
 - Right-click a layer for its menu: rename, duplicate, **replace the picture…** (the layer keeps its point and its placements), **bring to the front**, **send behind the base**, show only this, and remove.
 
+A layer whose frame set has been removed stays in the list, marked *its set is gone*, until you give it another picture or remove it.
+
+Every change you make in this place can be undone: **Ctrl+Z** takes the last one back and **Ctrl+Shift+Z** does it again.
+
+![the layers place with a shadow under a walk: the layers list on the left with the base and the shadow, the preview in the middle with the row that plays it, and on the right the selected shadow's settings, its size, softness, look and place](../figures/place-layers.png)
+
 ## Where a layer sits
 
-Select a layer, and the panel beside the preview shows how it is attached. Two points decide where it sits. The **point it rides** is the point on the base, such as the hand. **its grip** is the point of the layer that is put there: the pivot of the layer's own frames, or a named point of its own, such as the hilt of a sword. On every frame, the grip is placed on the point, so the layer follows the movement without any work from you.
+Select a layer, and the panel beside the preview shows how it is attached. Two points decide where it sits. **to point** is the point on the base that the layer rides, such as the hand. **its grip** is the point of the layer that is put there: the pivot of the layer's own frames, or a named point of its own, such as the hilt of a sword. On every frame, the grip is placed on the point, so the layer follows the movement without any work from you.
+
+**no point** says what the layer does on a frame where the base has no such point. With **stay** it stays where it was on the frame before. With **work out** its place is worked out from the frames around that do have the point. With **hide** it is not drawn on that frame.
 
 Where the point alone is not enough, adjust by hand. The switch at the end of the row under the preview says what a drag on the preview does: **move** shifts the selected layer on the frame shown, **turn** rotates it about its grip. The arrow keys nudge it by a pixel, or by 5 with **shift**. **show the point** in the same row draws the point the layer rides.
 
 An adjustment applies as far as **apply to** says: **this frame**, **from here** on, or **all frames**. So you can turn a sword a little for the whole animation and then correct just the two frames of the swing. **Del** removes the adjustment on the frame shown, and the layer follows the point again. **Ctrl+D** copies the previous frame's placement.
 
 A layer can also change sides for a single frame. The panel has a choice of in front or behind for the frame shown, for a sword that passes behind the body in the middle of a swing.
+
+Two more settings sit with these. **flip** mirrors the layer, for a sword drawn facing the other way. **between keys** says how the layer gets from one frame you placed by hand to the next: **hold** keeps each placement until the next one, **linear** moves it there in even steps, and **ease** starts and ends the move gently.
 
 ## How a layer's frames play
 
@@ -58,6 +68,8 @@ A layer with more than one frame is a small animation of its own, and **mode** s
 - **fit**: its frames are spread over the length of the base.
 - **once**: it plays once, starting from a position you choose, and then rests. You choose what shows before and after: its first frame, its last frame, or nothing.
 - **pin**: you name the frame it shows at each position.
+
+Own timing and runs add two fields. **speed** makes the layer's frames go by faster or slower against the base, and **starts at** is the frame of its own it begins on.
 
 A layer with a single picture needs none of this.
 
@@ -105,3 +117,8 @@ The new set is plain frames. It carries no timing, so you make its animations on
 | **alt+↑**, **alt+↓** | move the focused row in the layers list            |
 | **alt**-click an eye | show that layer alone                              |
 | **h**, **shift+h**   | hold the frame twice as long, let the hold go      |
+| **}**                | bring the layer to the front                       |
+| **Ctrl+Z**           | undo the last change                               |
+| **Ctrl+Shift+Z**     | redo it                                            |
+
+Most of these keys can be changed in settings › **keys** (see [Shell](app-shell.md#keys)).

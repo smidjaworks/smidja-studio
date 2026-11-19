@@ -1,6 +1,6 @@
 # Catalog
 
-The catalog is the list of what your game needs and how far along each part is: the characters and their animations, the backgrounds of each area, and the props and other things besides. Come here to say what the game should have, to see what is still missing, to link finished work to the thing it was made for, and to hand the result on, either as a to-do list for an artist or as files in your game's folder.
+The catalog is the list of what your game needs and how far along each part is: the characters and their animations, the backgrounds of each area, and the props and other things besides. Come here to say what the game should have, to see what is still missing, to link finished work to the thing it was made for, and to hand the result on, either as a to-do list for an artist or as files in your game's folder. To see a character made and given her walk, watch [Into the catalog](guide.md#into-the-catalog) in the guide.
 
 Each game keeps its own catalog. The place is in the rail, and settings › features can turn it off; the [Levels](app-level.md) and the [Story](app-story.md) stand on it and go off with it.
 
@@ -40,6 +40,8 @@ The **export** menu on this tab holds the two ways to hand the catalog on: **han
 
 A character has a name, a description, a role (player, npc, enemy, boss or other), the number of **directions** it faces (1, 2, 4 or 8; the ones that fit how the game is seen are offered, see [Game](app-game.md)), a template, a standing height, a portrait, references and tags, and room for the artist, the licence and notes.
 
+![a character open in the catalog: the catalog's tabs along the top, the list of characters on the left, and Sii's details, with her portrait, name, role, directions and standing height, under the row of her views from details to relations](../figures/place-catalog.png)
+
 The fields you change wait for **save**. Until then the form says *not saved* and the character's row in the list carries a dot. What you typed is kept while you look at another character, another tab or another place, so nothing is lost by wandering off. **revert** puts the form back as it was saved, and the browser asks before a reload would lose your changes. The template and what the character requires are the exception: those are written at once.
 
 **Standing height** is how tall the character stands in the game's own pixels. It matters because sheets are drawn at all sizes: the frame places bring a character's frames to this height, the line-up checks against it, and a level draws the character this tall. You can type it, or take it from what exists: **use median** takes the middle height of the frame sets linked to the character, and **measure the portrait** measures how tall the character stands in its portrait, which works before any frame set is linked.
@@ -60,7 +62,7 @@ A saved character has a row of views under its name:
 - **details**: the form above.
 - **gallery**: every picture the character keeps, described under [The gallery](#the-gallery).
 - **sheets**: each animation and direction, with the sheet or file it plays and its status. A line with no file offers **assign animation…**.
-- **scenes**: several sprites animated together, with sounds along the way, such as a sword swing. A card plays its animation while you point at it. Open it for a player that steps frame by frame, **view…** for the full player, and **open in scene →** to open its frame set in the layers place. You add a scene by name and then choose its file, an animation from your assets. Scenes are no longer made from layers; the ones made before keep their animation.
+- **scenes**: several sprites animated together, with sounds along the way, such as a sword swing. A card plays its animation while you point at it. Open it for a player that steps frame by frame, **view…** for the full player, and **open in scene →** to open its frame set in the layers place. You add a scene by name and then choose its file, an animation from your assets.
 - **story**: where the story names the character. You see each quest it is in with all of the quest's steps, the ones it is not in dimmed, and what it says, by dialog or by expression. Nothing is edited here: **open the quest**, **open the dialog** and a click on a line go to that place in the [Story](app-story.md).
 - **reel**: every animation side by side on one floor at one scale, playing together, one strip for each direction. An animation whose height is off from the standing height is marked. This is checked on looping animations such as idle, walk and run; a jump or an attack is meant to differ.
 - **sides**: one animation from every direction the character faces, each placed where it faces: on one floor for a side view, in a square for top-down, round a diamond for isometric. A side with no file shows the opposite one mirrored, or offers **assign animation…**, and **make the missing sides…** opens the cell that makes them.
@@ -93,7 +95,7 @@ The **references** section in the details shows the gallery's references only, a
 
 - **edit…** changes the portrait through a pipeline.
 - **missing directions…** lists the moves that lack sides and opens the first of them.
-- **change view…** renders the portrait from other sides and adds the views you pick to the character's references. This has not yet been tried on a real ComfyUI.
+- **change view…** renders the portrait from other sides and adds the views you pick to the character's references. How well the views come out depends on the edit pipeline your ComfyUI runs, so the prompt may need adjusting for yours.
 - **make moves…** makes the moves the character still owes, a clip each, onto one sheet assigned to it. The assets page describes it in full.
 
 These need the portrait to be a picture in your assets. When it is not, the entries stay in the menu, greyed, and say so.
@@ -165,6 +167,8 @@ In the character list a variation stands under its base with its own picture and
 
 Another person, such as a sister or a rival, is not a variation. Make a character of their own with **+ character** and relate the two.
 
+Between the two stands a **variant**: a different body or palette of the same idea, such as a larger brute of an enemy or its red cousin, that shares nothing with the first one from then on. **make ▾** in a base character's head has **a variant…** for it. It opens the form for a new character with **variant of** already set to the one you came from, and what you save is a character of its own, with its own template, directions, sheets and status. Choose a variation when the new form should follow its base and be exported under it; choose a variant when it should stand alone and only remember where it came from.
+
 ### Making a variation
 
 Choose **make ▾** in the character's head and then **a variation…**, or use **+ a variation…** in the list or the family strip. **start from** says where the variation's picture comes from:
@@ -189,8 +193,6 @@ For each animation the base needs, a variation either has its own, follows the b
 **the family**, beside *play* and *sheet*, shows the whole family against every animation, its picture, gallery, sounds and scenes at once.
 
 In **Coverage**, turn **variations** to *shown*, or click the arrow by a base's name, to fold a base's variations out under it. A cell the variation follows is the base's, faded and marked, and is counted nowhere. One it does not need says so. Its own cells are counted in its own ring. **Gaps** lists a variation's own animations as a group of their own.
-
-The looks of earlier versions are variations now. Each became a variation named as the look, holding what the look held, with the look's picture and its own animations.
 
 ### Items
 
@@ -241,9 +243,9 @@ The same list is the hand-off for an artist. **export hand-off…** writes it as
 
 On the left you choose:
 
-- the **engine**: Godot, Unity or plain files. Each card says what it writes.
+- the **engine**: Godot, Unity or plain files. Each card says what it writes. Every engine gets each sheet's picture and its atlas. Godot gets a SpriteFrames resource for each sheet as well, Unity the `.png.meta` file it cuts the sheet into sprites by, and plain files nothing more, for any other engine.
 - the **game folder**. Nothing outside it is written.
-- the **id pattern**: the name the game loads each sheet by.
+- the **id pattern**: the name the game loads each sheet by, and the path it is written to. It is built from four placeholders, `{character}`, `{variation}`, `{animation}` and `{direction}`, and starts as `{character}/{variation}/{animation}_{direction}`, which gives *snow_fox/fire/walk_down*. `{variation}` is empty for a character that has none.
 - **which sheets**: the approved ones only, those to review as well (**+ to review**), or **all**.
 - whether to write frame data (pivots, boxes and points) and an `assets.json` manifest, a file that lists everything exported.
 - whether to **hold back sets whose height drifts**.
@@ -254,7 +256,7 @@ If the list is empty, the usual reason is that no animation made from a frame se
 
 ### Variations in the export
 
-A character's variations each get a folder under hers with the same animation names (*snow_fox/fire/walk_down*), so the game can swap one for another. A character with no variations is exported as before. **variations** chooses **each its own folder** or **the base only**.
+A character's variations each get a folder under hers with the same animation names (*snow_fox/fire/walk_down*), so the game can swap one for another. A character with no variations has no such folder: its sheets sit right under its own name (*snow_fox/walk_down*). **variations** chooses **each its own folder** or **the base only**.
 
 An animation a variation follows is named in `assets.json`, pointing at the base's sheet. Tick **write what one follows from the base too** to write a copy into the variation's folder as well. Each row shows the variation's portrait, and a copy says *the base's, copied*. An animation a variation does not need is never written. An attached item is not exported yet.
 

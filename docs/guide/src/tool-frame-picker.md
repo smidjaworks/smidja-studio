@@ -8,7 +8,7 @@ If you would sooner choose with your own eyes, Smidja Studio's [pick step](app-p
 
 ## Setting it up
 
-The tool is a project of its own. Install it once from its folder:
+The tools do not come with the installed app. You need the project's repository cloned to your disk (the [overview](index.md#install) shows how) and [uv](https://docs.astral.sh/uv/), which runs them. Each tool is a project of its own, so install it once from its folder:
 
 ```
 cd tools/frame-picker

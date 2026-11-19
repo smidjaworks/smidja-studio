@@ -54,7 +54,7 @@
 <li><a href="app-game.html">Game</a><ul class="side-sub"><li><a href="app-disk.html">Disk</a></li></ul></li>
 </ul>
 <p class="side-head">Around the app</p><ul class="side-list">
-<li><a href="app-shell.html">Shell</a></li>
+<li><a href="app-shell.html">Shell and settings</a></li>
 <li><a href="app-pickers.html">Pickers</a></li>
 <li><a href="app-log.html">Log</a></li>
 </ul>
@@ -81,7 +81,7 @@
 <p>frame-sizer keeps a character the same size from frame to frame. Frames cut from a video, or painted one by one by an image model, seldom hold the character at one height: the camera zooms a little, or the model draws one frame a head taller. Played back, the sprite seems to shrink for a moment. frame-sizer measures the character in every frame, tells you which frames are off, and brings them back to the set's height with the feet on one line. It can also bring a whole set to one size, such as 32 by 32, and put pixel art back on the grid it was painted on.</p>
 <p>It works on <em>cutouts</em>: frames with the background already taken out, as <a href="tool-background-remover.html"><code>background-remover</code></a> writes them, because the character is whatever the background removal kept. Run it after background-remover and before <a href="tool-sprite-packer.html"><code>sprite-packer</code></a> or <a href="tool-animation-builder.html"><code>animation-builder</code></a>.</p>
 <h2 id="setting-it-up">Setting it up</h2>
-<p>The tool is a project of its own. Install it once from its folder:</p>
+<p>The tools do not come with the installed app. You need the project's repository cloned to your disk (the <a href="index.html#install">overview</a> shows how) and <a href="https://docs.astral.sh/uv/">uv</a>, which runs them. Each tool is a project of its own, so install it once from its folder:</p>
 <pre><code>cd tools/frame-sizer
 uv sync</code></pre>
 <p>Then run the commands below from that folder.</p>

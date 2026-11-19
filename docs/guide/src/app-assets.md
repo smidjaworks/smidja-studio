@@ -1,6 +1,6 @@
 # Assets
 
-Assets is where everything [Generate](app-generate.md) made arrives, and where everything the game keeps lives. You come here after a run to decide what is worth keeping, and later to find a picture again, change it, make more from it, or send it on to become a sprite sheet or a catalog entry.
+Assets is where everything [Generate](app-generate.md) made arrives, and where everything the game keeps lives. You come here after a run to decide what is worth keeping, and later to find a picture again, change it, make more from it, or send it on to become a sprite sheet or a catalog entry. To see a render reviewed and kept, watch [Make the character](guide.md#make-the-character) in the guide.
 
 A few words the place uses:
 
@@ -35,6 +35,8 @@ Under the head is a row of filters:
 - The pipelines, when more than one made what is listed.
 - The search, the sort (**newest first**, **oldest first**, **starred first**), the tile size and the layout.
 
+![the assets showing what is kept: the review states and the kinds as chips with their counts, the search and the layout under them, and three tiles, an animation, a sheet and a still, each marked kept](../figures/place-assets.png)
+
 The **layout** decides how the tiles are grouped:
 
 - **by run**: a group for each run, newest first, with its date and generate tab.
@@ -47,7 +49,7 @@ The **layout** decides how the tiles are grouped:
 
 A tile is its picture, one line under it (what it says, **keep** and the **⋯** menu) and its tags. Pointing at a tile shows the star, and at the picture's lower right corner the buttons to enlarge it and to open it in another program. Tiles come in three sizes, **S**, **M** and **L**; at **S** a tile is its picture alone.
 
-**show…** picks what the tiles say here: title, seed, kind, date, size, file size, pipeline, tab, keep and star. Your choice is remembered. **reset to defaults** goes back to what settings › tiles and viewer says for every place.
+**show…** picks what the tiles say here: title, seed, kind, date, size (px), file size, pipeline, tab, kept and star. Your choice is remembered. **reset to defaults** goes back to what settings › tiles and viewer says for every place.
 
 A tile may carry a *busy bg* warning. It means the picture's border is not one flat colour, so removing the background later will leave some of it behind.
 
@@ -146,7 +148,7 @@ Starting a track, or a clip with its sound on, pauses whatever was playing befor
 
 ## Sending work on
 
-- **build sprites →** copies the chosen renders into a frame set, the frames a sprite sheet is built from, and opens it in pick, edit or the sheet, as you choose. You give the set a name and an order, and say whether it is a new set, adds to one or replaces one. **check they match** asks the describe pipeline whether the pictures all show the same character, so you can leave an odd one out. A clip is turned into its frames instead.
+- **build sprites →** copies the chosen renders into a frame set, the frames a sprite sheet is built from, and opens it in pick, edit or the sheet, as you choose. You give the set a name and an order, and say whether it is a new set, adds to one or replaces one. **check they match** asks the describe pipeline whether the pictures all show the same character, so you can leave an odd one out. A frame set is made of pictures, so clips chosen among pictures are left out, and a message says so. One clip chosen by itself opens the pick dialog on its frames instead (see [Pick](app-pick.md)).
 - **add to the catalog…** makes a character, an asset or a background from the pictures (see [Catalog](app-catalog.md)). A character takes every picture: one is the portrait and the rest are its references. An asset or a background takes one. **Describe from the portrait** fills in the description for you. The catalog then opens on what was made.
 - **assign to catalog…**, on a kept sheet or animation, puts it on a catalog character's animation.
 - **export** offers four ways out: a zip with the files and a list of each one's prompt, seed, star and tags; a copy to a folder on this computer; a contact sheet, which is one picture with all of them in a grid; or on to the build half as a frame set.

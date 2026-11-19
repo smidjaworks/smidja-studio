@@ -127,11 +127,15 @@ GROUPS = [
         [
             (
                 "shell",
-                "Shell",
-                "the title bar, game tabs, places rail, steps, activity and settings",
+                "Shell and settings",
+                "the title bar, game tabs and rail; jobs, history, help, keys, every setting",
             ),
             ("pickers", "Pickers", "the one way a picture is chosen, everywhere"),
-            ("log", "Log", "what was changed, when, in the dock at the bottom"),
+            (
+                "log",
+                "Log",
+                "what the app did and why it failed, what agents did, tokens and cost",
+            ),
         ],
     ),
 ]
@@ -157,7 +161,11 @@ TOOLS = [
         "key a flat background out; hard edges for pixel art",
     ),
     ("frame-sizer", "size-frames", "a set brought to one character height, or one size"),
-    ("sprite-packer", "pack-sprites", "a folder of images into a sheet plus an atlas"),
+    (
+        "sprite-packer",
+        "pack-sprites",
+        "a folder of images into a sheet plus an atlas; recolour-sprites recolours a set",
+    ),
     ("animation-builder", "build-animation", "gif, apng or animated webp"),
     ("palette-extractor", "extract-palette", "the colours of an image or a folder, as JSON"),
 ]
@@ -1134,7 +1142,9 @@ writes and improves prompts. Tell the app where both are in settings; the
 <h2 id="tools">Tools</h2>
 <p>Every step the app does to a clip or a folder of frames is also a small command-line tool.
 You do not need them to use the app, but they are there when you would rather script a job,
-and each one works without the others.</p>
+and each one works without the others. They do not come with the installed app: to run one
+you need the repository cloned, as under <a href="#install">Install</a>, and
+<a href="https://docs.astral.sh/uv/">uv</a>.</p>
 <div class="table-box"><table><tbody>{rows}</tbody></table></div>
 <h2>Examples</h2>
 <div class="cards"><a class="card open" href="examples.html"><span class="pixel">examples</span>

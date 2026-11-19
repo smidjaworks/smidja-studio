@@ -2,7 +2,9 @@
 
 The board is where a game starts, before anything is generated. It is a free canvas, a large surface you can pan and zoom, on which you collect reference pictures, notes, colour swatches, drawings and groups, and draw named links between them ("Fox Girl → favourite weapon → Lantern blade"). You come here to gather what the game is about and to think it through.
 
-A board is not only a pinboard. What is on it can be turned into characters, prompts and palettes, so the ideas you collect here carry on into the rest of the app.
+A board is not only a pinboard. What is on it can be turned into characters, prompts and palettes, so the ideas you collect here carry on into the rest of the app. To see a board started and put to use, watch [Start on the board](guide.md#start-on-the-board) and [A board for a cast](guide.md#a-board-for-a-cast) in the guide.
+
+![a board with a character's notes, two colour swatches and her picture, joined by named relations; the list of everything on the board is on the left, the dock for adding things is at the foot, and a small map of the board sits in the corner](../figures/place-board.png)
 
 ## Boards
 
@@ -198,9 +200,9 @@ The chat is kept for each board. **clear…** empties it, once you say yes; the 
 
 ### Searching the web
 
-Web search is off until you turn it on in settings › features. With it on, a **web** chip beside **send** lets a line search the web and read the pages it finds or the ones you name, through the provider chosen in settings › web search. The chip stays on until you turn it off.
+Web search is experimental, which its flask on the chip says, and it is off until you turn it on in settings › features. With it on, a **web** chip beside **send** lets a line search the web and read the pages it finds or the ones you name, through the provider chosen in settings › web search. The chip stays on until you turn it off.
 
-A turn that used the web always proposes, as with ask first. Each search is a row, and the pages it read are links under its words. With smidja-search as the provider it can also put a picture from a page it read on the board; Tavily finds pictures but does not fetch them. Without the provider's key the line is refused and says so.
+A turn that used the web always proposes, as with ask first. Of the 24 changes and reads such a turn may make, at most 14 may search or read a page; after that the LLM is told to write up what it found. Each search is a row, and the pages it read are links under its words. With smidja-search as the provider it can also put a picture from a page it read on the board; Tavily finds pictures but does not fetch them. Without the provider's key the line is refused and says so.
 
 ### Starting from nothing
 

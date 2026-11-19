@@ -1,6 +1,6 @@
 # Shell
 
-The shell is everything around the place you are working in: the title bar, the tabs of your games, the rail of places down the left, and the panels that belong to no single place, such as jobs, history, settings and this guide. It looks the same wherever you are, so this page is a map of the whole window. Read it once to find your way; come back when you wonder what a button at the edge does.
+The shell is everything around the place you are working in: the title bar, the tabs of your games, the rail of places down the left, and the panels that belong to no single place, such as jobs, history, settings and this guide. It looks the same wherever you are, so this page is a map of the whole window. Read it once to find your way; come back when you wonder what a button at the edge does. To see the settings for ComfyUI and the language model filled in, watch [Before you start](guide.md#before-you-start) in the guide.
 
 A word used throughout: a *game* is a folder on your disk. Everything you make for it (prompts, renders, frames, sheets, its catalog) is kept in that folder.
 
@@ -68,7 +68,7 @@ The rail down the left edge lists the places of the open game, in three groups.
 
 At the foot of the rail is [game](app-game.md): how much [disk](app-disk.md) the game takes, its pipelines, its footage folders, its tags, and **about**, where the game's view is set. Under it is **guide**, these docs as a place of their own.
 
-Recipes, levels and story are marked *experimental* with a small flask: they work, but may still change. You can turn them, and the catalog, off in settings › **features**.
+Recipes, levels and story are marked *experimental* with a small flask: they work, but may still change or be removed. The board's chat and its web search are experimental too. You can turn them, and the catalog, off in settings › **features**.
 
 When you open a game it comes back to where you left off. A new game started from an idea, with nothing made yet, opens on the board.
 
@@ -134,7 +134,7 @@ The sections come in two groups. Under **services**:
 
 - **connections** is where settings opens the first time. It lists what the app talks to (ComfyUI, the language model, and web search while that feature is on), each with what it is for, where it points and whether it answers. **test all** asks every one, and **set up →** goes to that service's own section. Each service is also asked again by itself while the app runs. Choose how often on its row: **never**, every minute, every 5 or 15 minutes, or every hour. The row says what it last answered, such as *answered 2 minutes ago*, or *no answer* and why, with **check now** beside it. Unless you choose otherwise, ComfyUI is asked every minute, a language model on your own machine every 5 minutes and your own search service every 15. A hosted model or search that needs a key is asked only when you choose an interval, since each request may be billed. A service that stops answering gets the red mark in the title bar and is announced once in a message.
 - **ComfyUI**: the address ComfyUI serves on, with **test**, and the folder of workflows offered in every game. Between them is **API key**, which you need only when ComfyUI is not yours. To render on Comfy Cloud, the hosted ComfyUI, type `https://cloud.comfy.org` as the host, paste the key Comfy Cloud gave you (you create one at `platform.comfy.org`, under your profile's API keys; it comes with their paid plans) and press **store key**. The row then says *stored*, with **replace…** and **remove…**. The key is kept for that host and sent to it alone, so if you change the host later the key does not follow it there, and it is still stored when you change back. **test** tells you whether the cloud accepts it: *key refused* means the key is wrong or no longer valid. A workflow has to use models and nodes the cloud has, and the pipelines list marks the ones it cannot run, just as it does for your own ComfyUI.
-- **LLM**: the language model that writes and rewrites prompts and answers in the board's chat. The providers are shown as cards. Pick one, and its base URL (the address it is reached at), model and API key appear under its name; **test** at the top of the section tries it. While the model does not answer, everything in the app that would ask it says so.
+- **LLM**: the language model that writes and rewrites prompts and answers in the board's chat. The providers are shown as cards: a local server on your own machine (Ollama, LM Studio or vLLM), OpenAI, DeepSeek, GLM, Together AI, and **Custom** for any other address that speaks the OpenAI API. Pick one, and its base URL (the address it is reached at), model and API key appear under its name; a local server needs no key. **test** at the top of the section tries it. **writes prompts for** names the image model your prompts are shaped to. While the model does not answer, everything in the app that would ask it says so, and the board's chat offers only the providers whose test passed.
 - **web search**: what the board chat's web search goes through. Pick **Tavily**, a hosted search service (what you search for is sent to Tavily, and it needs a key), or **smidja-search**, a search service you run yourself (the query stays with it, and it takes a key only if yours asks for one). Only the chosen provider's settings are shown. **test** asks whether it answers without searching for anything, and the result is remembered. This section is there only while the web search feature is on.
 - **model prompts**: the instructions the app itself sends to a model, such as the chat's opening instructions or the questions asked when describing a picture. Pick one from the list to change its text. It is kept when you leave the box, and every later request uses it. Its variables (written `$name`) are listed under the box: a click puts one where the cursor is, and a preview shows the text with a sample filled in for each. **reset to default** takes one edit back; **reset all…** takes back every one. A few are shown with a lock and cannot be changed, because the app depends on the exact shape of the reply.
 
@@ -142,14 +142,14 @@ Under **workbench**:
 
 - **assets**: the folder where kept pictures land, and what importing from disk accepts.
 - **tiles and viewer**: what the picture tiles and the enlarged view show in each place.
-- **programs**: the image editors the app can open a picture in.
-- **appearance**: the theme, dark mode and the **language**, English or Czech. Picking a language reloads the page.
+- **programs**: the image editors the app can open a picture in. It looks for Aseprite, Clip Studio Paint, Photoshop, GIMP, Krita and Paint.NET on your machine and lists the ones it found; you can hide one, or give the path of one installed somewhere unusual. To add a program of your own, describe it in the file `editors.yaml` in the app's data folder. A program always opens a copy of the picture, never the picture's own file, so saving there does not change what the app holds.
+- **appearance**: the theme, dark mode and the **language**, English or Czech. The themes are **plum dusk** and **light**, and dark mode lies over either; picking a theme turns dark mode off, so that you see your pick. Picking a language reloads the page. This guide stays in English when the app is in Czech.
 - **palettes**: the saved colour palettes that every game shares. Rename or remove one, or **import palette…** from a file written by the [extract-palette](tool-palette-extractor.md) tool.
 - **features**: every place of the rail with the version it arrived in, and the parts of a place that can be switched. Recipes, the catalog, levels and the story can be turned off; the other places are always on. Recipes is off until you turn it on. The board's chat is a switch here too, and so is its web search, which is off until turned on and works only with the chat on. A place you turn off disappears everywhere: from the rail, from the Ctrl+K box (its characters and assets too) and from the keys and behaviour sections. The page reloads when you flip a switch. Turning a place back on brings everything back; nothing is lost.
-- **keys**: every keyboard shortcut, place by place. Click a key to change it.
+- **keys**: every keyboard shortcut, place by place. Click a key and press the new one to change it. A few keys are fixed (Escape, Enter, the arrows and a held space): they are greyed, show a lock and cannot be changed.
 - **behaviour**: sizes, steps and delays the places use, such as how far one zoom step goes.
 - **log**: whether the title bar shows the log button.
-- **updates**: the version you have, and how often the app looks for a newer one: once a day, each time it starts, or never. **check now** asks at once. A new version is announced once in a message, and the gear carries a dot until you open this section. Here you can read what changed or choose **skip this version**. The installed app can **download** it and then **close and install**. If you run the app from its source, the section shows the commands to type instead.
+- **updates**: the version you have, and how often the app looks for a newer one: once a day, each time it starts, or never. **check now** asks at once. The check asks GitHub for the latest release and sends nothing about you or your games. A new version is announced once in a message, and the gear carries a dot until you open this section. Here you can read what changed or choose **skip this version**. The installed app can **download** it and then **close and install**. Installing is refused while a render or another job is running, so let those finish first. The app's databases are backed up before the new version goes in, and the app then starts again and says which version it updated from and to. If you run the app from its source, the section shows the commands to type instead.
 
 ## Help and the guide
 
@@ -177,7 +177,7 @@ If you are new, [the guide](guide.md) walks through making a character from star
 
 **Ctrl+K** is the quickest way around. It opens a box near the top of the window, from any place. Type to find a game, a frame set, a saved prompt, a kept picture or an action, then move with the arrow keys and press Enter to open it. Tab lists what can be done with the highlighted result, and a leading `>` lists only actions. With nothing typed, the box shows what you opened from it last.
 
-Each place has keys of its own, listed on its page. Every key can be changed in settings › **keys**.
+Each place has keys of its own, listed on its page. Most keys can be changed in settings › **keys**; the few fixed ones show a lock there.
 
 ## Starting and stopping
 

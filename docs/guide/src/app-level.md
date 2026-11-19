@@ -16,6 +16,8 @@ The place opens on a card for each level: its drawn layers stacked as a picture,
 
 The editor has a head and three columns. The head shows the level's name and numbers, says *saved*, *saving…* or *not saved*, and switches between **edit**, **▶ play** and **budget**. The level saves itself a moment after each change.
 
+![a level open in the editor: its layers listed on the left from in front to behind, the level in the middle with a dusk backdrop, a character on the floor between the spawn and exit markers and the camera strip under it, and the selected character's settings on the right](../figures/place-level.png)
+
 ### Adding things
 
 A new level is empty, and says so. Right-click the level where you want something and choose from **add here**:
@@ -96,7 +98,7 @@ In the side panel, **as** chooses who plays, and you can set the run speed and t
 
 **split a picture into layers…**, in the **⋯** at the foot of the layers list, runs one picture through a ComfyUI workflow that answers its layers as separate pictures, such as Qwen-Image-Layered. You choose the picture, then the workflow, and press **split**. Each picture that comes back is kept in your assets. You then say where each goes, back to front: onto a layer the level already has, onto **a new layer**, or **leave out**. **place N layers** puts them in the level.
 
-You can close the dialog while the split runs. It goes on in the jobs bar, a message says when the layers are ready, and **place the layers…** opens the dialog again. This has not yet been tried on a real ComfyUI.
+You can close the dialog while the split runs. It goes on in the jobs bar, a message says when the layers are ready, and **place the layers…** opens the dialog again. How cleanly a picture splits depends on the workflow and the model your ComfyUI runs, so look at each layer before you place it.
 
 ## Budget
 

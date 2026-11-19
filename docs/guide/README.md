@@ -12,7 +12,7 @@ docs/guide/
   build.py          the generator (stdlib only): src/ -> html/, and the site's copy
   style.css         the pages' base stylesheet (tokens, bar, buttons, cards, foot), by hand
   docs.css          the docs pages' own rules, on top of it, by hand
-  figures/          pictures the examples page shows that no tracked file holds
+  figures/          pictures the examples page shows that no tracked file holds, and the pages' stills
   media.py          a recorded run -> media/<run>.mp4 and a still per step
   media/            the runs' clips and stills
   runs/<run>/       each run's recording, scenario.yaml (the demo-record skill)
@@ -109,6 +109,20 @@ poster (`<clip>-1.jpg`) come from `media.py` like a run's and must be in git; th
 one that is missing or says no length. Keep a clip to one task: when its flow changes, that one
 clip is recorded again, not a run (*The runs' media* below; a clip's scenario lives in
 `runs/<clip>/` too, with one caption scene).
+
+### Pictures
+
+A page can show a still of its place where the picture carries the explanation, on a line of its
+own under the paragraph it belongs to:
+
+```markdown
+![the sheet place: the settings on the left, the preview of the packed frames on the right](../figures/place-sheet.png)
+```
+
+The file lives in `figures/` as `place-<place>.png` and must be in git (an untracked picture is
+left out, its alt shown as text). Take it at 1440×860 in plum dusk on the guide's game, cropped to
+the part the paragraph is about; the alt says what is to be seen, for whoever cannot see it. One
+still a page is plenty: it goes stale with the place, so retake it when the layout moves.
 
 ### Help lines
 

@@ -6,7 +6,7 @@ It sits at the end of the sprite chain, next to sprite-packer. The packer makes 
 
 ## Setting it up
 
-The tool is a project of its own. Install it once from its folder:
+The tools do not come with the installed app. You need the project's repository cloned to your disk (the [overview](index.md#install) shows how) and [uv](https://docs.astral.sh/uv/), which runs them. Each tool is a project of its own, so install it once from its folder:
 
 ```
 cd tools/animation-builder
@@ -17,22 +17,22 @@ Then run the commands below from that folder.
 
 ## A first run
 
-Give it a folder:
+Give it a folder. The tool comes with seven small frames to try it on, in `examples/input`:
 
 ```
-uv run build-animation cutouts
+uv run build-animation examples/input -o examples/out/fox.gif
 ```
 
 ```
-7 frames, 560ms, gif 640x640, loops forever
-written to anims\cutouts.gif and anims\cutouts.json
+7 frames, 560ms, gif 128x128, loops forever
+written to examples\out\fox.gif and examples\out\fox.json
 
 note: gif stores delays in hundredths of a second, so 7 of 7 frames moved and the
       animation runs 560ms rather than 581ms. For exact timing:
         build-animation <folder> --format webp
 ```
 
-The animation is written to `anims/`, named after the folder, at twelve frames a second, looping forever. The summary says how many frames it has, how long it runs, its format and its size. The note is about a limit of GIF, explained under Formats below.
+`-o` says where the animation goes. Without it, the animation is written to `anims/`, named after the folder: `uv run build-animation cutouts` writes `anims/cutouts.gif`. Either way it plays at twelve frames a second, looping forever. The summary says how many frames it has, how long it runs, its format and its size. The note is about a limit of GIF, explained under Formats below.
 
 `--dry-run` prints the same summary and notes and writes nothing, so the advice comes before the file does.
 
@@ -54,7 +54,7 @@ Every frame lasts 125 ms and the last one 400, which reads as a beat at the end 
 
 `--repeat` plays a frame more than once: `--repeat 3=2` puts frame 3 in the sequence twice. A hold stretches one frame's time; a repeat shows the frame again.
 
-No frame can be shorter than 10 ms.
+No frame can be shorter than 10 ms. In a GIF the shortest is 20 ms, because most viewers play anything quicker far slower than you asked for.
 
 ## Playing backwards, and there and back
 

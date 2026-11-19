@@ -40,7 +40,7 @@
 <li><a href="app-board.html">Board</a></li>
 <li><a href="app-recipes.html">Recipes</a></li>
 <li><a href="app-generate.html">Generate</a></li>
-<li><a href="app-build.html">Build</a><ul class="side-sub"><li><a href="app-pick.html">Pick</a></li><li><a href="app-edit.html" aria-current="page">Edit</a><ul class="toc"><li class="lvl2"><a href="#the-workspace">The workspace</a></li><li class="lvl2"><a href="#a-usual-order-of-work">A usual order of work</a></li><li class="lvl2"><a href="#tools">Tools</a></li><li class="lvl3"><a href="#painting">Painting</a></li><li class="lvl3"><a href="#selecting">Selecting</a></li><li class="lvl3"><a href="#flipping-and-turning">Flipping and turning</a></li><li class="lvl2"><a href="#layers">Layers</a></li><li class="lvl2"><a href="#panel">Panel</a></li><li class="lvl3"><a href="#background">Background</a></li><li class="lvl3"><a href="#selection">Selection</a></li><li class="lvl3"><a href="#size">Size</a></li><li class="lvl3"><a href="#anchors">Anchors</a></li><li class="lvl3"><a href="#frames">Frames</a></li><li class="lvl3"><a href="#history">History</a></li><li class="lvl2"><a href="#colours">Colours</a></li><li class="lvl2"><a href="#size-strip">Size strip</a></li><li class="lvl2"><a href="#saving">Saving</a></li><li class="lvl2"><a href="#editing-one-picture">Editing one picture</a></li><li class="lvl2"><a href="#other">Other</a></li><li class="lvl2"><a href="#keys">Keys</a></li></ul></li><li><a href="app-pack.html">Sheet</a></li><li><a href="app-animate.html">Animate</a></li><li><a href="app-compose.html">Layers</a></li></ul></li>
+<li><a href="app-build.html">Build</a><ul class="side-sub"><li><a href="app-pick.html">Pick</a></li><li><a href="app-edit.html" aria-current="page">Edit</a><ul class="toc"><li class="lvl2"><a href="#the-workspace">The workspace</a></li><li class="lvl2"><a href="#a-usual-order-of-work">A usual order of work</a></li><li class="lvl2"><a href="#tools">Tools</a></li><li class="lvl3"><a href="#painting">Painting</a></li><li class="lvl3"><a href="#selecting">Selecting</a></li><li class="lvl3"><a href="#flipping-and-turning">Flipping and turning</a></li><li class="lvl2"><a href="#paint-layers-and-masks">Paint layers and masks</a></li><li class="lvl2"><a href="#panel">Panel</a></li><li class="lvl3"><a href="#background">Background</a></li><li class="lvl3"><a href="#selection">Selection</a></li><li class="lvl3"><a href="#size">Size</a></li><li class="lvl3"><a href="#anchors">Anchors</a></li><li class="lvl3"><a href="#frames">Frames</a></li><li class="lvl3"><a href="#history">History</a></li><li class="lvl2"><a href="#colours">Colours</a></li><li class="lvl2"><a href="#size-strip">Size strip</a></li><li class="lvl2"><a href="#saving">Saving</a></li><li class="lvl2"><a href="#editing-one-picture">Editing one picture</a></li><li class="lvl2"><a href="#other">Other</a></li><li class="lvl2"><a href="#keys">Keys</a></li></ul></li><li><a href="app-pack.html">Sheet</a></li><li><a href="app-animate.html">Animate</a></li><li><a href="app-compose.html">Layers</a></li></ul></li>
 </ul>
 <p class="side-head">Kept</p><ul class="side-list">
 <li><a href="app-assets.html">Assets</a></li>
@@ -54,7 +54,7 @@
 <li><a href="app-game.html">Game</a><ul class="side-sub"><li><a href="app-disk.html">Disk</a></li></ul></li>
 </ul>
 <p class="side-head">Around the app</p><ul class="side-list">
-<li><a href="app-shell.html">Shell</a></li>
+<li><a href="app-shell.html">Shell and settings</a></li>
 <li><a href="app-pickers.html">Pickers</a></li>
 <li><a href="app-log.html">Log</a></li>
 </ul>
@@ -78,7 +78,7 @@
   <main class="doc">
 <h1 id="edit">Edit</h1>
 <p>Edit is where a frame set's frames become clean sprites. A frame set is a named group of frames, usually picked from a clip (see <a href="app-build.html">Build</a>). Fresh frames still have their background, may differ in size, and often carry stray pixels. In edit you remove the background, paint out what does not belong, bring every frame to one size, and mark the spots your game needs, such as where the feet stand or where a hand holds a sword.</p>
-<p>The result is a <strong>cutout</strong> of every frame: the frame as a picture with a see-through background. You come here after picking frames and before packing a sheet. The <a href="app-pack.html">Sheet</a> and <a href="app-compose.html">Layers</a> places use what you save here.</p>
+<p>The result is a <strong>cutout</strong> of every frame: the frame as a picture with a see-through background. You come here after picking frames and before packing a sheet. The <a href="app-pack.html">Sheet</a> and <a href="app-compose.html">Layers</a> places use what you save here. To see the page used from start to finish, watch <a href="guide.html#on-the-edit-page">On the edit page</a> in the guide.</p>
 <h2 id="the-workspace">The workspace</h2>
 <p>The frame you are working on fills the middle, on a checkerboard that stands for see-through. Around it:</p>
 <ul>
@@ -133,8 +133,8 @@
 <p>Three settings in the options bar decide the details. <strong>edges</strong> says what happens when the turned picture no longer fits: <strong>grow canvas</strong> makes the frame larger, <strong>crop</strong> keeps its size and cuts off what sticks out. <strong>pixels</strong> is <strong>nearest</strong>, which keeps the frame's own colours and suits pixel art, or <strong>smooth</strong>, which blends. <strong>apply to</strong> chooses this frame together with the checked ones, only the selected pixels, or every frame.</p>
 <p>Every frame of a set stays one size, because a sprite sheet needs equal cells. So when one frame grows, all the others grow with it. A frame's anchors and selection turn with it, and a turn made on several frames at once is a single undo.</p>
 <p>The flips and quarter turns also have keys that work with any tool: <strong>Shift+H</strong> flips across, <strong>Shift+V</strong> flips down, and <strong>Ctrl+[</strong> and <strong>Ctrl+]</strong> turn 90° left and right.</p>
-<h2 id="layers">Layers</h2>
-<p>The strip beside the tool rail lists the set's layers. At the bottom is the <strong>source</strong>, the frame itself, which cannot be moved. Above it sit two kinds of layer. A <strong>mask</strong> decides which pixels show: the eraser and the restore brush change it. A <strong>paint layer</strong> holds what you paint on top: the colour brush and the pencil draw on it. A set starts with one of each, and that is enough for most work.</p>
+<h2 id="paint-layers-and-masks">Paint layers and masks</h2>
+<p>The strip beside the tool rail lists the set's layers. These are the layers of a frame's own paint and masks, inside edit; they are not the <a href="app-compose.html">Layers</a> place, where other sprites are attached to an animation. At the bottom is the <strong>source</strong>, the frame itself, which cannot be moved. Above it sit two kinds of layer. A <strong>mask</strong> decides which pixels show: the eraser and the restore brush change it. A <strong>paint layer</strong> holds what you paint on top: the colour brush and the pencil draw on it. A set starts with one of each, and that is enough for most work.</p>
 <p>The layers are the same for every frame of the set, while what is painted on a layer is each frame's own. The highlighted row is the layer the tools paint on.</p>
 <p>You can add a paint layer with <strong>+</strong> or a mask with <strong>+ mask</strong>, and duplicate, rename, reorder (by dragging), hide, merge and delete layers from a row's <strong>⋯</strong> menu. The slider at the foot sets the highlighted layer's opacity. Click a layer's eye to hide it, or <strong>alt</strong>-click the eye to see that layer alone. The menu can also clear a layer on this frame or on the checked frames. A set always keeps at least one mask and one paint layer.</p>
 <h2 id="panel">Panel</h2>
@@ -168,7 +168,9 @@
 <p>Under <strong>do to it</strong> you then erase the selected pixels, fill them with a colour, recolour them, make them darker or lighter, invert the selection or drop it. Each action is one undo step.</p>
 <h3 id="size">Size</h3>
 <p>This tab brings every frame of the set to one size. Choose a <strong>preset</strong>: <strong>source</strong> keeps the frames as they are, <strong>art</strong> is the size the art was painted at (for pixel art that was scaled up), <strong>side</strong> is a square from 256 down to 16 pixels, and <strong>custom</strong> takes a width and height.</p>
-<p><strong>fit</strong> says what happens when the shape differs: <strong>pad</strong> adds see-through space, <strong>crop</strong> cuts, <strong>stretch</strong> distorts. The <strong>anchor</strong> says which part of the picture stays put: the centre, or the feet, which keeps a walk from bobbing. A before and after shows the result. <strong>resize · new set</strong> makes a new set at that size and leaves this one alone.</p>
+<p><strong>fit</strong> says what happens when the shape differs: <strong>pad</strong> adds see-through space, <strong>crop</strong> cuts, <strong>stretch</strong> distorts. The <strong>anchor</strong> says which part of the picture stays put: the centre, or the feet, which keeps a walk from bobbing.</p>
+<p><strong>resample</strong> says how the pixels are scaled. <strong>snap</strong>, the default, is for pixel art: it reads one colour for each painted block and then brings the frame to the size with hard pixels. <strong>nearest</strong> takes hard pixels straight from the frame as it is, soft edges and all. <strong>smooth</strong> blends, for art that is not pixel art. With <strong>trim to the sprite first</strong> on, the empty space around the character is cut away before the frames are fitted, so the character fills the new size. The same box is cut from every frame, so the frames still line up.</p>
+<p>A before and after shows the result. <strong>resize · new set</strong> makes a new set at that size and leaves this one alone.</p>
 <p>The <strong>saved size / source</strong> switch on the picture shows the frame as a save would write it.</p>
 <h3 id="anchors">Anchors</h3>
 <p>Anchors are marks on a frame that your game reads. There are four kinds:</p>
@@ -196,13 +198,15 @@
 <li><strong>on this set</strong> recolours every frame of the open set in place, as one undo step.</li>
 <li><strong>recolour · new set…</strong> makes a new set named after the look and leaves the original alone. In its dialog you can do the same to the other sets made from the same source (a character's run and attack along with its idle), tick <strong>pack the sheets too</strong> to pack the new sets the way the originals were packed, and tick <strong>a variant in the catalog</strong> to add the recoloured character to the <a href="app-catalog.html">Catalog</a> as a variant.</li>
 </ul>
-<p>A set of changes you name with <strong>keep as a look</strong> is kept with the game and offered again on this set and on the sets made from the same source.</p>
+<p>A set of changes you name with <strong>keep as a look</strong> is kept with the game and offered again on this set and on the sets made from the same source. Each kept look is a chip in the tab: click it to put that look on. While you wear one, <strong>forget &lt;name&gt;</strong> drops it from the kept looks.</p>
 <h2 id="size-strip">Size strip</h2>
 <p>The strip over the filmstrip shows a bar for every frame: how tall the character is in that frame, against the median of the set. It tells you at a glance whether the character grows or shrinks during the animation, which happens when a camera zooms or a model drifts. <strong>guides</strong> draws the median, the foot line and the character's box on the picture, and <strong>report…</strong> copies the heights as a table.</p>
 <p><strong>normalise…</strong> fixes it. It makes a new set with the character at one height in every frame. In its dialog you choose the target height: the set's median, a height you type, the character's standing height from the catalog when the set belongs to a catalog character, or <strong>a frame</strong>, which takes one frame's own height. For that last one, click a frame's number in the table to make it the reference, and the frames where the camera zoomed in go back to its size. You also choose what stays put (the feet, the centre or the top) and how far off a frame must be before it is rescaled. Frames inside that band keep their pixels untouched. Tick or untick a frame to force it either way, which is how a crouch stays short.</p>
 <p>A set that holds an item or a tile has no character to measure. Turn <strong>measure</strong> off for it and the strip folds away.</p>
 <h2 id="saving">Saving</h2>
 <p>Your work is kept on disk as you go, and the foot of the panel says when (<strong>work kept</strong>, with the time). You can close the app in the middle of a set and find it as you left it. The steps of the undo history are the one thing that does not survive a reload.</p>
+<p>If keeping fails, for example because the disk is full, the same line turns red and reads <strong>work not kept: …</strong> with the reason. Your work is still on the page then, so sort out the cause before you close it.</p>
+<p>When you open a set again, the kept work is laid back on its frames. Work on a frame that has changed since, or that is no longer in the set, is not put back, and a message names the frames it belonged to.</p>
 <p>The button at the foot of the panel is <strong>save &amp; continue to sheet →</strong>. The first press writes the cutouts, as the set's next version (see <a href="app-build.html">Build</a>). The button then reads <strong>continue to sheet →</strong>, and the second press takes you to the sheet. Because every save is a version, a save you regret is undone by choosing the earlier version in the bar above.</p>
 <p>If you pick the set's frames again later, edit works on the new picks and your hand work is kept. Work on a frame you still pick is laid on it again, and work on a frame you dropped comes back if you pick that frame again. Only removing or replacing the whole set takes hand work away, and both ask first.</p>
 <h2 id="editing-one-picture">Editing one picture</h2>
@@ -247,6 +251,7 @@
 </tbody>
 </table></div>
 <p>Your browser may keep <strong>Ctrl+Shift+I</strong> for itself. The selection tab's <strong>invert</strong> does the same.</p>
+<p>Most of these keys can be changed in settings › <strong>keys</strong> (see <a href="app-shell.html#keys">Shell</a>).</p>
 <p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/guide/src/app-edit.md"><code>docs/guide/src/app-edit.md</code></a>.</p>
   </main>
 </div>

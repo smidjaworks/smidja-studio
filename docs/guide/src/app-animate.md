@@ -4,7 +4,7 @@ A sprite sheet is only a picture full of frames. An **animation** says which of 
 
 You make animations on a saved sheet, in the **animations** view of the [Sheet](app-pack.md) place's preview. They are stored by name in the sheet's atlas, the data file beside the sheet picture, and the engine files you ticked on the sheet are written again to include them. So what your game loads already knows every animation.
 
-Nothing works here until the sheet has been saved once. Until then the view says so and offers **back to the sheet**.
+Nothing works here until the sheet has been saved once. Until then the view says so and offers **back to the sheet**. To see an animation made, watch [Sheet and animation](guide.md#sheet-and-animation) in the guide.
 
 ## The list of animations
 
@@ -15,6 +15,8 @@ The view starts with the list of the sheet's animations, each with its number of
 The order of the list is the order the engine files list the animations in. Drag an animation by its grip to move it, or press **alt+↑** or **alt+↓** on it.
 
 An animation you have changed and not saved is marked with a **•**. Unsaved changes survive a reload of the page, but they are gone once you close the app's tab. **save to sheet** keeps the animation.
+
+While you work on an animation, **Ctrl+Z** takes your last change back and **Ctrl+Shift+Z** does it again. Each animation you have open has its own history, and it covers everything you set here: the timing, which frames play and how often, the runs, and a loop seam you said was fine.
 
 ## Choosing the frames
 
@@ -40,6 +42,8 @@ Three more settings shape the whole animation. **loop** is how many times it pla
 
 The row under the picture plays the animation. It steps a frame back, plays or pauses (**space** does the same), steps a frame on, and counts where it is.
 
+![an animation open on the sheet: the player with the walk on a checker, the row under it that plays and steps and sets speed and zoom, what plays as a timeline with the playhead on frame 20, and the strip of the sheet's frames at the foot](../figures/place-animate.png)
+
 The same row has settings for how you watch, none of which change the animation itself:
 
 - **speed** (½×, 1×, 2×) is only how fast it plays here.
@@ -60,7 +64,7 @@ To hold one frame longer without typing into the holds field, go to it and use t
 
 A **run** is a stretch of frames that plays more than once before the animation moves on, such as the two frames of a sword swing repeated three times. It saves you from adding the same frames again and again.
 
-To make one, switch the strip to **runs**, click the first frame and then the last. On **frames** you can do the same by **shift**-clicking the two frames, right-clicking, and choosing **play 3 – 6 more than once**. The run is drawn as an outline around its frames with a badge such as `3 – 6 ×3`.
+To make one, switch the strip to **runs**, click the first frame and then the last. On **frames** you can do the same by **shift**-clicking the two frames, right-clicking, and choosing **play 3 – 6 more than once**. The same menu has **loop 3 – 6 until the game says**, described below, and **take 3 – 6 out**, which takes those frames out of the animation. The run is drawn as an outline around its frames with a badge such as `3 – 6 ×3`.
 
 Click a run's outline to choose it. A row under the strip then sets how often it plays, **×2**, **×3**, **×4** or a number of your own, and **take the run off** removes it. **Esc** lets go of the run. Runs may not overlap.
 
@@ -90,9 +94,11 @@ A character that runs right usually has to run left as well. **+ flip of "run"**
 
 A flip has no settings of its own. It always plays at the timing of the animation it mirrors and changes when that one does. The mirrored frames are added to the sheet, so every engine plays the flip as a normal animation. You cannot flip a flip, and removing an animation removes its flips with it.
 
+A flip is for the sheet only. The [Layers](app-compose.md) place does not offer one as a base or as a layer, and the catalog's game export does not pack one: give the catalog the animation the flip mirrors, and let the game mirror it.
+
 ## A preview file
 
-An animation can also be written out as a file to look at or share: a gif, an apng or a webp. Unfold **preview file**, choose the format and, if you like, a scale, a size, a background and the format's quality settings, then press **write gif file**. The animation must be saved to the sheet first. The file is a preview only. Your game uses the sheet and its atlas.
+An animation can also be written out as a file to look at or share: a gif, an apng or a webp. Unfold **preview file**, choose the format and, if you like, a scale, a size, a background and the format's quality settings, then press **write gif file**. The animation must be saved to the sheet first. The file is written into the game's folder, and the message says where; a copy goes into your [Assets](app-assets.md) as an animation. If a file of that name is already there, the write is refused unless **replace without asking** is on in the bar above. The file is a preview only. Your game uses the sheet and its atlas.
 
 ## Removing an animation
 
@@ -113,3 +119,7 @@ Animations play the saved sheet. If you edit the frames after the sheet was save
 | **h**                      | hold the frame on show twice as long         |
 | **shift+h**                | let the hold go                              |
 | **Esc**                    | let go of the frames picked, then of the run |
+| **Ctrl+Z**                 | undo the last change to the animation        |
+| **Ctrl+Shift+Z**           | redo it                                      |
+
+Most of these keys can be changed in settings › **keys** (see [Shell](app-shell.md#keys)).

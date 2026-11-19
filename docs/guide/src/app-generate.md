@@ -4,11 +4,15 @@ Generate is where prompts become renders. The rendering itself is done by ComfyU
 
 The place has three steps, shown across its top. On the **pipeline** step you choose the pipeline, which is the ComfyUI workflow every render of the run goes through. On the **prompts** step you write and tidy the prompts; that step has a page of its own, [Prompts](app-prompts.md). On the **render** step you set the size, the seed and the rest, and start the run.
 
-A render can be a picture, a video clip or an audio track, depending on the pipeline. All three are kept and shown in the same way, but only pictures can become frames for the frame places.
+A render can be a picture, a video clip or an audio track, depending on the pipeline. All three are kept and shown in the same way. A picture or a clip can go on to become frames for the frame places; a track cannot.
+
+To see it done, watch [Make the character](guide.md#make-the-character) in the guide.
 
 ## Tabs
 
 A tab is one run setup. It has its own name, its own pipeline, its own prompts and its own settings, and all three steps show the tab you are on. Use several tabs when you work on several things side by side, for example a character in one tab and its walk clip in another. Tabs are not tied to pipelines: two tabs can use the same one.
+
+![generate on its prompts step: three tabs along the top, the second one open, the steps pipeline, prompts and render under them, and the tab's two prompts in a list, one rendered and one kept](../figures/place-generate.png)
 
 A new tab is called *tab 2*, *tab 3* and so on until you rename it. Double-click a tab, or choose **rename…** on its right-click menu, to give it a name of up to 40 characters. Beside the name a tab shows its pipeline's model and what it does (*no pipeline yet* before you choose one) and how many prompts it holds. While its renders run, it shows a ring with how many are done.
 
@@ -38,13 +42,13 @@ While ComfyUI does not answer, the app warns you and refuses renders at once, so
 
 ## Render step
 
-The page is one column. What every render needs is always on screen in one card, **what and how to render**. Everything else is folded under it, each fold reduced to one line that says what it is set to.
+The page is one column. What every render needs is always on screen in one card at the top. Everything else is folded under it, each fold reduced to one line that says what it is set to.
 
 The card starts with the pipeline's name and kind. **change in pipeline →** takes you back to the pipeline step.
 
 ### Pictures the pipeline starts from
 
-Some pipelines start from a picture instead of from words alone, for example a pipeline that edits a picture or one that turns a picture into a clip. For such a pipeline the card shows a **source image** field for each picture it reads. A pipeline that starts from nothing shows none.
+Some pipelines start from a picture instead of from words alone, for example a pipeline that edits a picture or one that turns a picture into a clip. For such a pipeline the card shows a field for each picture it reads, named as the workflow names that picture. A pipeline that starts from nothing shows none.
 
 You can give one picture for every prompt, or **one per prompt**. With one per prompt, the prompts are listed as rows and each row takes a picture: select a row and press **choose prompt N's picture…**, and the selection moves on to the next empty row. What you chose in one mode is kept if you switch to the other and back. A clip prompt that was written from a picture on the prompts step already has that picture on its row.
 
@@ -60,7 +64,7 @@ Without a reference the render uses only the picture to edit. Leaving the refere
 
 ### Character
 
-**generate with a character** lets you pick a character from the catalog. Its description is put before every prompt, so you do not have to repeat who it is. When the pipeline starts from a picture, the character's reference pictures become the source pictures, unless you chose a picture by hand, which wins. They fill the picture to edit, never a reference field. The choice is remembered for the game.
+The **character** select on the card lets you pick a character from the catalog. While **add description** beside it is lit, the character's description is put before every prompt, so you do not have to repeat who it is. When the pipeline starts from a picture, the character's reference pictures become the source pictures, unless you chose a picture by hand, which wins. They fill the picture to edit, never a reference field. The choice is remembered for the game.
 
 ### Size, seed and count
 

@@ -54,7 +54,7 @@
 <li><a href="app-game.html">Game</a><ul class="side-sub"><li><a href="app-disk.html">Disk</a></li></ul></li>
 </ul>
 <p class="side-head">Around the app</p><ul class="side-list">
-<li><a href="app-shell.html">Shell</a></li>
+<li><a href="app-shell.html">Shell and settings</a></li>
 <li><a href="app-pickers.html">Pickers</a></li>
 <li><a href="app-log.html">Log</a></li>
 </ul>
@@ -79,9 +79,11 @@
 <h1 id="generate">Generate</h1>
 <p>Generate is where prompts become renders. The rendering itself is done by ComfyUI, the program that runs the image, video and music models on your machine; the app sends it the work and collects what comes back. You come here once you know what you want to make: you choose how it is rendered, you get the prompts ready, and you start the run and watch the results come in.</p>
 <p>The place has three steps, shown across its top. On the <strong>pipeline</strong> step you choose the pipeline, which is the ComfyUI workflow every render of the run goes through. On the <strong>prompts</strong> step you write and tidy the prompts; that step has a page of its own, <a href="app-prompts.html">Prompts</a>. On the <strong>render</strong> step you set the size, the seed and the rest, and start the run.</p>
-<p>A render can be a picture, a video clip or an audio track, depending on the pipeline. All three are kept and shown in the same way, but only pictures can become frames for the frame places.</p>
+<p>A render can be a picture, a video clip or an audio track, depending on the pipeline. All three are kept and shown in the same way. A picture or a clip can go on to become frames for the frame places; a track cannot.</p>
+<p>To see it done, watch <a href="guide.html#make-the-character">Make the character</a> in the guide.</p>
 <h2 id="tabs">Tabs</h2>
 <p>A tab is one run setup. It has its own name, its own pipeline, its own prompts and its own settings, and all three steps show the tab you are on. Use several tabs when you work on several things side by side, for example a character in one tab and its walk clip in another. Tabs are not tied to pipelines: two tabs can use the same one.</p>
+<p><img src="../assets/docs/place-generate.png" alt="generate on its prompts step: three tabs along the top, the second one open, the steps pipeline, prompts and render under them, and the tab&#x27;s two prompts in a list, one rendered and one kept"></p>
 <p>A new tab is called <em>tab 2</em>, <em>tab 3</em> and so on until you rename it. Double-click a tab, or choose <strong>rename…</strong> on its right-click menu, to give it a name of up to 40 characters. Beside the name a tab shows its pipeline's model and what it does (<em>no pipeline yet</em> before you choose one) and how many prompts it holds. While its renders run, it shows a ring with how many are done.</p>
 <p><strong>+ new tab</strong> opens a menu with these choices:</p>
 <ul>
@@ -100,10 +102,10 @@
 <p>Bringing in a workflow of your own, copying one between this game and all games, and removing one are done on the <a href="app-game.html">game place</a>'s pipelines tab. <strong>manage pipelines…</strong> in the list takes you there.</p>
 <p>While ComfyUI does not answer, the app warns you and refuses renders at once, so nothing waits on a program that is not running.</p>
 <h2 id="render-step">Render step</h2>
-<p>The page is one column. What every render needs is always on screen in one card, <strong>what and how to render</strong>. Everything else is folded under it, each fold reduced to one line that says what it is set to.</p>
+<p>The page is one column. What every render needs is always on screen in one card at the top. Everything else is folded under it, each fold reduced to one line that says what it is set to.</p>
 <p>The card starts with the pipeline's name and kind. <strong>change in pipeline →</strong> takes you back to the pipeline step.</p>
 <h3 id="pictures-the-pipeline-starts-from">Pictures the pipeline starts from</h3>
-<p>Some pipelines start from a picture instead of from words alone, for example a pipeline that edits a picture or one that turns a picture into a clip. For such a pipeline the card shows a <strong>source image</strong> field for each picture it reads. A pipeline that starts from nothing shows none.</p>
+<p>Some pipelines start from a picture instead of from words alone, for example a pipeline that edits a picture or one that turns a picture into a clip. For such a pipeline the card shows a field for each picture it reads, named as the workflow names that picture. A pipeline that starts from nothing shows none.</p>
 <p>You can give one picture for every prompt, or <strong>one per prompt</strong>. With one per prompt, the prompts are listed as rows and each row takes a picture: select a row and press <strong>choose prompt N's picture…</strong>, and the selection moves on to the next empty row. What you chose in one mode is kept if you switch to the other and back. A clip prompt that was written from a picture on the prompts step already has that picture on its row.</p>
 <p>A picture can be a render, a picture from the assets, or a file from disk. You can also drop a file onto the field or paste one anywhere on the page. Dropping several files on a row fills that row and the empty rows after it; any left over are not used, and a line lets you undo the drop. A file from disk is copied into the game, so the render still finds it later; it can be at most 12 MB. <strong>add to assets</strong> keeps such a file in the assets as well.</p>
 <p>A field the render still needs is drawn in amber and says <em>needed to render</em>.</p>
@@ -111,7 +113,7 @@
 <p>An edit pipeline that can take several pictures (Qwen-Image 2.1 edit) works on one picture and can look at others beside it. It asks only for the <strong>picture to edit</strong>. A hint line says how many more it takes, and <strong>+ add a reference picture</strong> adds a reference field. The field is named by the picture's place in the prompt, <em>image 2</em> and so on, so you can refer to it in your words. <strong>take out</strong> removes the field again and forgets its picture.</p>
 <p>Without a reference the render uses only the picture to edit. Leaving the reference out has not yet been tried on a real ComfyUI.</p>
 <h3 id="character">Character</h3>
-<p><strong>generate with a character</strong> lets you pick a character from the catalog. Its description is put before every prompt, so you do not have to repeat who it is. When the pipeline starts from a picture, the character's reference pictures become the source pictures, unless you chose a picture by hand, which wins. They fill the picture to edit, never a reference field. The choice is remembered for the game.</p>
+<p>The <strong>character</strong> select on the card lets you pick a character from the catalog. While <strong>add description</strong> beside it is lit, the character's description is put before every prompt, so you do not have to repeat who it is. When the pipeline starts from a picture, the character's reference pictures become the source pictures, unless you chose a picture by hand, which wins. They fill the picture to edit, never a reference field. The choice is remembered for the game.</p>
 <h3 id="size-seed-and-count">Size, seed and count</h3>
 <p>One row holds what most renders need:</p>
 <ul>

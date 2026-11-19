@@ -54,7 +54,7 @@
 <li><a href="app-game.html">Game</a><ul class="side-sub"><li><a href="app-disk.html">Disk</a></li></ul></li>
 </ul>
 <p class="side-head">Around the app</p><ul class="side-list">
-<li><a href="app-shell.html">Shell</a></li>
+<li><a href="app-shell.html">Shell and settings</a></li>
 <li><a href="app-pickers.html">Pickers</a></li>
 <li><a href="app-log.html">Log</a></li>
 </ul>
@@ -79,12 +79,13 @@
 <h1 id="animate">Animate</h1>
 <p>A sprite sheet is only a picture full of frames. An <strong>animation</strong> says which of those frames play, in what order and for how long: idle, run, attack. One sheet can hold many animations, and one frame can play in several of them. This is the same idea as Godot's SpriteFrames or the tags in Aseprite.</p>
 <p>You make animations on a saved sheet, in the <strong>animations</strong> view of the <a href="app-pack.html">Sheet</a> place's preview. They are stored by name in the sheet's atlas, the data file beside the sheet picture, and the engine files you ticked on the sheet are written again to include them. So what your game loads already knows every animation.</p>
-<p>Nothing works here until the sheet has been saved once. Until then the view says so and offers <strong>back to the sheet</strong>.</p>
+<p>Nothing works here until the sheet has been saved once. Until then the view says so and offers <strong>back to the sheet</strong>. To see an animation made, watch <a href="guide.html#sheet-and-animation">Sheet and animation</a> in the guide.</p>
 <h2 id="the-list-of-animations">The list of animations</h2>
 <p>The view starts with the list of the sheet's animations, each with its number of frames, its length and whether it loops.</p>
 <p><strong>+ new animation</strong> adds one. It starts on every frame of the sheet, or, when other sets share the sheet, on the open set's own frames. <strong>duplicate "run"</strong> copies the one you have open, which is the quick way to a variant. To rename an animation, type over its <strong>name</strong>. This is the name your game will call it by, and no two animations on a sheet may share one.</p>
 <p>The order of the list is the order the engine files list the animations in. Drag an animation by its grip to move it, or press <strong>alt+↑</strong> or <strong>alt+↓</strong> on it.</p>
 <p>An animation you have changed and not saved is marked with a <strong>•</strong>. Unsaved changes survive a reload of the page, but they are gone once you close the app's tab. <strong>save to sheet</strong> keeps the animation.</p>
+<p>While you work on an animation, <strong>Ctrl+Z</strong> takes your last change back and <strong>Ctrl+Shift+Z</strong> does it again. Each animation you have open has its own history, and it covers everything you set here: the timing, which frames play and how often, the runs, and a loop seam you said was fine.</p>
 <h2 id="choosing-the-frames">Choosing the frames</h2>
 <p>Under the player is a strip of every frame on the sheet. A switch over it says what a click on the strip does: <strong>frames</strong> or <strong>runs</strong>. On <strong>frames</strong>:</p>
 <ul>
@@ -103,6 +104,7 @@
 <p>Three more settings shape the whole animation. <strong>loop</strong> is how many times it plays, with 0 for forever. <strong>reverse</strong> plays the frames backwards. <strong>boomerang</strong> adds the way back after the way there, for a loop that swings to and fro.</p>
 <h2 id="playing-it">Playing it</h2>
 <p>The row under the picture plays the animation. It steps a frame back, plays or pauses (<strong>space</strong> does the same), steps a frame on, and counts where it is.</p>
+<p><img src="../assets/docs/place-animate.png" alt="an animation open on the sheet: the player with the walk on a checker, the row under it that plays and steps and sets speed and zoom, what plays as a timeline with the playhead on frame 20, and the strip of the sheet&#x27;s frames at the foot"></p>
 <p>The same row has settings for how you watch, none of which change the animation itself:</p>
 <ul>
 <li><strong>speed</strong> (½×, 1×, 2×) is only how fast it plays here.</li>
@@ -117,7 +119,7 @@
 <p>To hold one frame longer without typing into the holds field, go to it and use the row that reads <strong>position 5 plays</strong>. Type its milliseconds there, or press <strong>×2</strong> or <strong>h</strong> to double it. <strong>shift+h</strong>, or <strong>as the timing says</strong>, lets the hold go. What you do here is written into the holds field for you (as <code>5=160</code>). A column for each step shows its picture and how long it plays. Click a step to go to it, and <strong>shift</strong>-click to choose several and hold them all at once.</p>
 <h2 id="runs">Runs</h2>
 <p>A <strong>run</strong> is a stretch of frames that plays more than once before the animation moves on, such as the two frames of a sword swing repeated three times. It saves you from adding the same frames again and again.</p>
-<p>To make one, switch the strip to <strong>runs</strong>, click the first frame and then the last. On <strong>frames</strong> you can do the same by <strong>shift</strong>-clicking the two frames, right-clicking, and choosing <strong>play 3 – 6 more than once</strong>. The run is drawn as an outline around its frames with a badge such as <code>3 – 6 ×3</code>.</p>
+<p>To make one, switch the strip to <strong>runs</strong>, click the first frame and then the last. On <strong>frames</strong> you can do the same by <strong>shift</strong>-clicking the two frames, right-clicking, and choosing <strong>play 3 – 6 more than once</strong>. The same menu has <strong>loop 3 – 6 until the game says</strong>, described below, and <strong>take 3 – 6 out</strong>, which takes those frames out of the animation. The run is drawn as an outline around its frames with a badge such as <code>3 – 6 ×3</code>.</p>
 <p>Click a run's outline to choose it. A row under the strip then sets how often it plays, <strong>×2</strong>, <strong>×3</strong>, <strong>×4</strong> or a number of your own, and <strong>take the run off</strong> removes it. <strong>Esc</strong> lets go of the run. Runs may not overlap.</p>
 <p>You can also type runs in the <strong>runs</strong> field beside holds, with the frames numbered as the strip numbers them: <code>3-6x3, 8x2</code>. The field and the strip follow each other.</p>
 <p>In what plays, a run's passes are tinted and labelled, and each pass is a group of its own among the pictures. With the strip on runs, clicking a run's part there chooses that run.</p>
@@ -132,8 +134,9 @@
 <h2 id="flips">Flips</h2>
 <p>A character that runs right usually has to run left as well. <strong>+ flip of "run"</strong> makes <code>run_left</code>: the same frames mirrored. Choose under <strong>mirror</strong> whether it is mirrored <strong>left – right</strong> or <strong>up – down</strong>.</p>
 <p>A flip has no settings of its own. It always plays at the timing of the animation it mirrors and changes when that one does. The mirrored frames are added to the sheet, so every engine plays the flip as a normal animation. You cannot flip a flip, and removing an animation removes its flips with it.</p>
+<p>A flip is for the sheet only. The <a href="app-compose.html">Layers</a> place does not offer one as a base or as a layer, and the catalog's game export does not pack one: give the catalog the animation the flip mirrors, and let the game mirror it.</p>
 <h2 id="a-preview-file">A preview file</h2>
-<p>An animation can also be written out as a file to look at or share: a gif, an apng or a webp. Unfold <strong>preview file</strong>, choose the format and, if you like, a scale, a size, a background and the format's quality settings, then press <strong>write gif file</strong>. The animation must be saved to the sheet first. The file is a preview only. Your game uses the sheet and its atlas.</p>
+<p>An animation can also be written out as a file to look at or share: a gif, an apng or a webp. Unfold <strong>preview file</strong>, choose the format and, if you like, a scale, a size, a background and the format's quality settings, then press <strong>write gif file</strong>. The animation must be saved to the sheet first. The file is written into the game's folder, and the message says where; a copy goes into your <a href="app-assets.html">Assets</a> as an animation. If a file of that name is already there, the write is refused unless <strong>replace without asking</strong> is on in the bar above. The file is a preview only. Your game uses the sheet and its atlas.</p>
 <h2 id="removing-an-animation">Removing an animation</h2>
 <p><strong>remove "run" from the sheet…</strong> asks first. The dialog says what goes with the animation (its flips) and what would be left without it: characters in the <a href="app-catalog.html">Catalog</a> that use this animation, and the set's <a href="app-compose.html">Layers</a> when they ride it. The frames themselves stay on the sheet.</p>
 <h2 id="when-the-frames-change">When the frames change</h2>
@@ -149,8 +152,11 @@
 <tr><td><strong>h</strong></td><td>hold the frame on show twice as long</td></tr>
 <tr><td><strong>shift+h</strong></td><td>let the hold go</td></tr>
 <tr><td><strong>Esc</strong></td><td>let go of the frames picked, then of the run</td></tr>
+<tr><td><strong>Ctrl+Z</strong></td><td>undo the last change to the animation</td></tr>
+<tr><td><strong>Ctrl+Shift+Z</strong></td><td>redo it</td></tr>
 </tbody>
 </table></div>
+<p>Most of these keys can be changed in settings › <strong>keys</strong> (see <a href="app-shell.html#keys">Shell</a>).</p>
 <p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/guide/src/app-animate.md"><code>docs/guide/src/app-animate.md</code></a>.</p>
   </main>
 </div>

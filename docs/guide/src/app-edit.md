@@ -2,7 +2,7 @@
 
 Edit is where a frame set's frames become clean sprites. A frame set is a named group of frames, usually picked from a clip (see [Build](app-build.md)). Fresh frames still have their background, may differ in size, and often carry stray pixels. In edit you remove the background, paint out what does not belong, bring every frame to one size, and mark the spots your game needs, such as where the feet stand or where a hand holds a sword.
 
-The result is a **cutout** of every frame: the frame as a picture with a see-through background. You come here after picking frames and before packing a sheet. The [Sheet](app-pack.md) and [Layers](app-compose.md) places use what you save here.
+The result is a **cutout** of every frame: the frame as a picture with a see-through background. You come here after picking frames and before packing a sheet. The [Sheet](app-pack.md) and [Layers](app-compose.md) places use what you save here. To see the page used from start to finish, watch [On the edit page](guide.md#on-the-edit-page) in the guide.
 
 ## The workspace
 
@@ -79,9 +79,9 @@ Every frame of a set stays one size, because a sprite sheet needs equal cells. S
 
 The flips and quarter turns also have keys that work with any tool: **Shift+H** flips across, **Shift+V** flips down, and **Ctrl+[** and **Ctrl+]** turn 90° left and right.
 
-## Layers
+## Paint layers and masks
 
-The strip beside the tool rail lists the set's layers. At the bottom is the **source**, the frame itself, which cannot be moved. Above it sit two kinds of layer. A **mask** decides which pixels show: the eraser and the restore brush change it. A **paint layer** holds what you paint on top: the colour brush and the pencil draw on it. A set starts with one of each, and that is enough for most work.
+The strip beside the tool rail lists the set's layers. These are the layers of a frame's own paint and masks, inside edit; they are not the [Layers](app-compose.md) place, where other sprites are attached to an animation. At the bottom is the **source**, the frame itself, which cannot be moved. Above it sit two kinds of layer. A **mask** decides which pixels show: the eraser and the restore brush change it. A **paint layer** holds what you paint on top: the colour brush and the pencil draw on it. A set starts with one of each, and that is enough for most work.
 
 The layers are the same for every frame of the set, while what is painted on a layer is each frame's own. The highlighted row is the layer the tools paint on.
 
@@ -131,7 +131,11 @@ Under **do to it** you then erase the selected pixels, fill them with a colour, 
 
 This tab brings every frame of the set to one size. Choose a **preset**: **source** keeps the frames as they are, **art** is the size the art was painted at (for pixel art that was scaled up), **side** is a square from 256 down to 16 pixels, and **custom** takes a width and height.
 
-**fit** says what happens when the shape differs: **pad** adds see-through space, **crop** cuts, **stretch** distorts. The **anchor** says which part of the picture stays put: the centre, or the feet, which keeps a walk from bobbing. A before and after shows the result. **resize · new set** makes a new set at that size and leaves this one alone.
+**fit** says what happens when the shape differs: **pad** adds see-through space, **crop** cuts, **stretch** distorts. The **anchor** says which part of the picture stays put: the centre, or the feet, which keeps a walk from bobbing.
+
+**resample** says how the pixels are scaled. **snap**, the default, is for pixel art: it reads one colour for each painted block and then brings the frame to the size with hard pixels. **nearest** takes hard pixels straight from the frame as it is, soft edges and all. **smooth** blends, for art that is not pixel art. With **trim to the sprite first** on, the empty space around the character is cut away before the frames are fitted, so the character fills the new size. The same box is cut from every frame, so the frames still line up.
+
+A before and after shows the result. **resize · new set** makes a new set at that size and leaves this one alone.
 
 The **saved size / source** switch on the picture shows the frame as a save would write it.
 
@@ -175,7 +179,7 @@ The foot of the tab stays in sight and waits until a group is changed. Then you 
 - **on this set** recolours every frame of the open set in place, as one undo step.
 - **recolour · new set…** makes a new set named after the look and leaves the original alone. In its dialog you can do the same to the other sets made from the same source (a character's run and attack along with its idle), tick **pack the sheets too** to pack the new sets the way the originals were packed, and tick **a variant in the catalog** to add the recoloured character to the [Catalog](app-catalog.md) as a variant.
 
-A set of changes you name with **keep as a look** is kept with the game and offered again on this set and on the sets made from the same source.
+A set of changes you name with **keep as a look** is kept with the game and offered again on this set and on the sets made from the same source. Each kept look is a chip in the tab: click it to put that look on. While you wear one, **forget <name>** drops it from the kept looks.
 
 ## Size strip
 
@@ -188,6 +192,10 @@ A set that holds an item or a tile has no character to measure. Turn **measure**
 ## Saving
 
 Your work is kept on disk as you go, and the foot of the panel says when (**work kept**, with the time). You can close the app in the middle of a set and find it as you left it. The steps of the undo history are the one thing that does not survive a reload.
+
+If keeping fails, for example because the disk is full, the same line turns red and reads **work not kept: …** with the reason. Your work is still on the page then, so sort out the cause before you close it.
+
+When you open a set again, the kept work is laid back on its frames. Work on a frame that has changed since, or that is no longer in the set, is not put back, and a message names the frames it belonged to.
 
 The button at the foot of the panel is **save & continue to sheet →**. The first press writes the cutouts, as the set's next version (see [Build](app-build.md)). The button then reads **continue to sheet →**, and the second press takes you to the sheet. Because every save is a version, a save you regret is undone by choosing the earlier version in the bar above.
 
@@ -241,3 +249,5 @@ The tool keys are in the table under Tools. The rest:
 | **O** (held, on the colours tab) | show the frame without the recolour                                                    |
 
 Your browser may keep **Ctrl+Shift+I** for itself. The selection tab's **invert** does the same.
+
+Most of these keys can be changed in settings › **keys** (see [Shell](app-shell.md#keys)).

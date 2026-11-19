@@ -7,7 +7,7 @@ Four recipes come built in:
 - **Asset from a board** reads a board or one of its groups, describes its pictures, writes prompts into a generate tab of its own, renders them and stops for you to keep what fits.
 - **Walk sheet from a board** does the same and then goes on from the clip you kept: to a frame set (the clip's frames as pictures), the frames that stand out, the background removed, a packed sheet and a walk animation.
 - **Clip to sheet** is that second half alone, on a clip you kept. It is offered by **then…** after a run that made clips.
-- **Refine a picture** is the prompts step's refine loop (render, describe, improve, round after round) as a recipe.
+- **Refine a picture** is the refine loop (render, describe, improve, round after round) written out as a recipe. You do not run it from this place: it is started from a prompt on generate's prompts step (see [Prompts](app-prompts.md)), and it opens here so you can read its steps.
 
 The game's own recipes join these: any plan you save by name.
 
@@ -21,7 +21,9 @@ With no runs yet, the place opens on a start page. Once there are runs it opens 
 
 The start page asks **what should the board become?** Say it in the planner's box, choose under **made on** what the run should read (the whole board, or one of its groups), and press **plan it**. The plan opens as a draft for you to look over; nothing runs yet. The lines under the box (*a walk cycle of the hero*…) fill the box in for you.
 
-If you would sooner start from a recipe, the list under **or open a recipe** has a row for each one, saying its steps, what it runs on and how often it has run. A click opens it.
+If you would sooner start from a recipe, the list under **or open a recipe** has a row for each one, saying its steps, what it runs on and how often it has run. A click opens it. Only a recipe that runs on a board can be started from its page here; one that runs on a clip or on a prompt opens to be read. A clip recipe is started with **then…** after a run that made a clip, and the refine loop from a prompt on generate's prompts step.
+
+![the recipes start page: the question what should the board become, the planner's box with the whole board chosen and plan it, three example lines, and under them the four built-in recipes, each with its steps and what it runs on](../figures/place-recipes.png)
 
 To come back to the start page later, choose **+ new run › plan it from a line…**, or **start over** at the top of the recipe list in the head.
 
