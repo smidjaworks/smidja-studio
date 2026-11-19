@@ -19,4 +19,7 @@ fi
 if [ "$#" -eq 0 ]; then
   set -- ./...
 fi
+if [ "$WORKBENCH_MCP_E2E" != "1" ]; then
+  echo "workbench-mcp: the tests against a running workbench are skipped (WORKBENCH_MCP_E2E is not 1; the Docker runner sets it)"
+fi
 GOARCH=amd64 go test "$@"

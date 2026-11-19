@@ -201,8 +201,8 @@ its steps' calls under it); the routes are logged as requests, as any changing r
 - `src/asset_workbench/jobs/`: `line.py` (the line any long job is on), `lines.py` (a studio's).
 - `features/core/recipe_steps.py`, `features/make/recipe_steps.py`, `features/make/routes/recipes.py`,
   `features/refine/refine_runner.py` (`refine_recipe`, the `refine.*` steps).
-- Tests: `tests/core/test_job_line.py`, `tests/core/test_recipes_engine.py`,
-  `tests/make/test_recipes.py`, `tests/refine/test_refine_runner.py`,
+- Tests: `tests/core/test_job_line.py`, `tests/make/test_recipes_engine.py`,
+  `tests/make/test_recipes.py`, `tests/core/test_recipe_tools.py` (the agent tools), `tests/refine/test_refine_runner.py`,
   `tests/e2e/make/test_recipes_place.py`, `tests/e2e/make/test_recipes_held.py`.
 
 ## Left to build

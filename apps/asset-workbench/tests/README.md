@@ -113,6 +113,15 @@ Both suites are grouped by feature area, and `tests/e2e/` repeats the same area 
 | `llm/`     | providers, API keys and settings                                                                                       |
 | `ui/`      | the page's own code: scoped CSS, the import map, layer rules, nav, types, copies, design system (regular only)         |
 
+Some features reach across areas; their tests go here:
+
+| feature     | where                                                                                                                                                                    |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| recipes     | `make/`: the engine (`test_recipes_engine.py`), plans, runs and the place; the line any long job is on in `core/test_job_line.py`                                        |
+| the board   | `core/`: the board, its sync and kinds (`test_board*.py`), the chat (`test_board_chat.py`, `test_chat_model.py`); its export in `export/`                                |
+| agent tools | `core/`: the board's tools (`test_board_tools.py`), the recipe tools (`test_recipe_tools.py`), sessions and the web search                                               |
+| tags        | `gallery/`: `TagService` and the tags tab (`test_tag_service.py`, `test_tags.py`); the schema and rules in `catalog/`; who may write them in `core/test_tag_boundary.py` |
+
 Each folder is a package (it has an `__init__.py`), so two areas can both have a `test_x.py`. Import
 another test file by its package path (`from make.test_source_images import _img2img`), never by
 bare name. Reach the app's source or the sample files with `SRC` and `SAMPLES` from `conftest.py`
