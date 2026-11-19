@@ -11,8 +11,8 @@ With no game open there is no line, and nothing renders: the work runs at once.
 
 from __future__ import annotations
 
-from collections.abc import Callable
-from typing import TYPE_CHECKING
+from collections.abc import Callable, Mapping
+from typing import TYPE_CHECKING, cast
 
 from sprite_workbench.web.errors import Conflict
 
@@ -83,6 +83,20 @@ def in_turn(
     entry = line.call(kind, body, work, label, entry_id=entry_id)
     answer = line.wait(entry["id"], gave_up=giving_up, stops=True)
     return None if answer.get("stopped") else answer
+
+
+def node_phase(graph: Mapping[str, object], job: Job) -> Callable[[str], None]:
+    """An ``on_node`` for a ComfyUI run of ``graph``: says on ``job`` which node runs now
+    (``running <its class_type>``)."""
+
+    def phase(node: str) -> None:
+        held = graph.get(node)
+        found = (
+            cast("dict[str, object]", held).get("class_type") if isinstance(held, dict) else None
+        )
+        job.phase(f"running {found or 'node'}")
+
+    return phase
 
 
 def taken_off() -> Conflict:

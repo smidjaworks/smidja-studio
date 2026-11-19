@@ -14,11 +14,10 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, Request
 
-from comfy_batch import load_workflow, media_of
+from comfy_batch import load_workflow
 from sprite_workbench.web.errors import Invalid, Missing, Refusal, error_of
 from workbench_files import Reason, Refused
 
-from .... import uploads
 from ....catalog.models import (
     LevelBody,
     LevelMendBody,
@@ -28,10 +27,11 @@ from ....catalog.models import (
     NewLevelBody,
 )
 from ....catalog.repository import CatalogRepository
-from ....jobs.comfy_turn import SPLIT, STOPPED, in_turn, taken_off
+from ....jobs.comfy_turn import SPLIT, STOPPED, in_turn, node_phase, taken_off
 from ....services.catalog_database import CatalogDatabase
 from ....services.comfy_service import ComfyService
 from ....services.gallery_service import GalleryService
+from ....services.picture_in import one_picture
 from ....services.progress import ProgressBoard
 from ....services.registry import Registry
 from ....services.settings_service import SettingsService
@@ -304,29 +304,28 @@ def _split_picture(
     a file), and its name as shown."""
     if sum(x is not None for x in (body.render_id, body.library_id, body.upload)) != 1:
         raise Invalid("level.split_choose_one", "choose one picture")
-    if body.upload is not None:
-        upload = body.upload
-        data = uploads.read(uploads.DROPPED_FILE, upload.name, upload.data, _not_read).data
-        suffix = Path(upload.name).suffix.lower() or ".png"
-        return data, f"asset-workbench-split{suffix}", None, upload.name
-    if body.render_id is not None:
+
+    def render_of(render_id: str) -> dict:
         studio = registry.active()
         if studio is None:
             raise Invalid(
                 "level.split_no_project", "a render is held in a project, and none is open"
             )
-        file, entry = Path(studio.generate.image(body.render_id)["file"]), None  # KeyError: gone
-    else:
-        entry = gallery.require(body.library_id or "")
-        file = Path(entry["file"])
-    if media_of(file.name) != "image" or not file.is_file():
-        raise Invalid("level.split_not_on_disk", "that is no picture on disk")
-    return (
-        file.read_bytes(),
-        f"asset-workbench-split{file.suffix.lower()}",
-        entry["id"] if entry else None,
-        file.name,
+        return studio.generate.image(render_id)
+
+    not_on_disk = Invalid("level.split_not_on_disk", "that is no picture on disk")
+    picture = one_picture(
+        gallery,
+        render_of,
+        render_id=body.render_id,
+        library_id=body.library_id,
+        upload=body.upload,
+        prefix="asset-workbench-split",
+        not_read=_not_read,
+        not_a_picture=not_on_disk,
+        file_gone=not_on_disk,
     )
+    return picture.data, picture.filename, picture.entry_id, picture.shown
 
 
 @router.post("/split")
@@ -389,9 +388,7 @@ def _split(
             graph,
             data,
             filename,
-            on_node=lambda node: job.phase(
-                f"running {graph.get(node, {}).get('class_type', 'node')}"
-            ),
+            on_node=node_phase(graph, job),
         )
         if leaving.left():  # nobody waits for the layers: none is kept
             return dict(STOPPED)

@@ -13,6 +13,7 @@ from __future__ import annotations
 import re
 import threading
 import uuid
+from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -20,11 +21,13 @@ from comfy_batch import describe_workflow_ok, load_workflow
 from sprite_workbench.web.errors import Invalid, Missing
 from workbench_core.jsonstore import JsonFile
 
+from ..jobs.comfy_turn import node_phase
 from ..model_prompts import render
 
 if TYPE_CHECKING:
     from ..studio import Studio
-    from .comfy_service import ComfyService
+    from .comfy_service import ComfyService, StoppableClient
+    from .progress import Job
     from .settings_service import SettingsService
 
 MAX_INSTRUCTION = 4000
@@ -274,6 +277,36 @@ class DescribeService:
             on_node=on_node,
         )
         return {"raw": raw, "instruction": instruction, **parse_characteristics(raw)}
+
+    def turn(
+        self,
+        graph: dict[str, object],
+        data: bytes,
+        filename: str,
+        question: str,
+        *,
+        shape: str = "labelled",
+        detail: str = "normal",
+        temperature: float = 0.7,
+    ) -> Callable[[StoppableClient, Job], dict[str, object]]:
+        """A describe as a run in its turn on the render line (``comfy_turn.in_turn``): the
+        picture goes up, then through ``graph``, each node said on the job as it runs."""
+
+        def run(client: StoppableClient, job: Job) -> dict[str, object]:
+            job.phase("uploading")
+            return self.describe(
+                client,
+                graph,
+                data,
+                filename,
+                question,
+                shape=shape,
+                detail=detail,
+                temperature=temperature,
+                on_node=node_phase(graph, job),
+            )
+
+        return run
 
 
 # Which pipeline answers: asked by describe, build, looks, prompts and the refine loop.
