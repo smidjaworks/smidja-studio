@@ -249,7 +249,7 @@ sprite-workbench's own routers mounted whole under the prefix. Contract: `schema
 - sprite-workbench was a standalone app; it is now a stages library (git tag
   `sprite-workbench-standalone`). 2026-10-30: its pages moved here (`stages/build/`), ending the
   copies of the shared controls it kept so they could run alone, the import map that swapped
-  those copies for this app's, and the `/build-ui/` module route (`docs/duplicate-code-review-2026-10-30.md`, I).
+  those copies for this app's, and the `/build-ui/` module route (the copies that stay are in `CONTRIBUTING.md`, *Copies that stay*).
 - 2026-10-26, UI consistency canvas (https://claude.ai/artifact/CuWEhZbkfKfDPbBHTzbjJc), board 3
   (I2, S2, N2, L2): *edit with a pipeline* without an image pipeline is a needs note going to the
   pipelines tab; normalise and the build host wait with a `Loading` saying what they read.
