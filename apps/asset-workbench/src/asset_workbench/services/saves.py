@@ -17,9 +17,9 @@ import filecmp
 import os
 import re
 import uuid
-from collections.abc import Callable, Collection
+from collections.abc import Callable, Collection, Sequence
 from pathlib import Path
-from typing import TypedDict
+from typing import Literal, TypedDict
 
 from sprite_workbench.web.errors import Invalid, Missing
 
@@ -45,6 +45,12 @@ _UNSAFE_IN_NAMES = re.compile(r'[<>:"/\\|?*]')
 DiskFile = tuple[str, bytes, str]
 # What a file from disk may be stored as, by media.
 _DISK_MEDIA: dict[str, Collection[str]] = {"image": IMAGE_SUFFIXES, "audio": AUDIO_SUFFIXES}
+
+
+# A picture to have in the library: a render (its id), a library entry (its id), a board picture
+# (its stored name) or a file on the disk (a frame of a set: its path).
+PickKind = Literal["render", "library", "board", "file"]
+Pick = tuple[PickKind, str]
 
 
 class Marks(TypedDict, total=False):
@@ -144,6 +150,24 @@ class SaveFlow:
             self._record(studio, entries, notes)
             found.update({e["render_id"]: e for e in entries})
         return [found[render_id] for render_id in render_ids]
+
+    def into_library(self, studio: Studio, picks: Sequence[Pick]) -> list[str]:
+        """The library id of each pick, in order: a render's entry (kept now when it has none,
+        ``library_entries``), a library id as it is, and a board picture or a file kept as a
+        picture file is (``library_files``). The renders are kept first, then the files. A board
+        picture that is gone raises KeyError before anything is kept."""
+        files = [
+            studio.boards.picture_file(ref) if kind == "board" else Path(ref)
+            for kind, ref in picks
+            if kind in ("board", "file")
+        ]
+        renders = [ref for kind, ref in picks if kind == "render"]
+        rendered = iter(self.library_entries(studio, renders) if renders else [])
+        filed = iter(self.library_files(studio, files) if files else [])
+        return [
+            ref if kind == "library" else next(rendered if kind == "render" else filed)["id"]
+            for kind, ref in picks
+        ]
 
     def library_files(self, studio: Studio, files: list[Path]) -> list[dict]:
         """The library entry of each picture file (a board picture), in order; one not there yet is kept.

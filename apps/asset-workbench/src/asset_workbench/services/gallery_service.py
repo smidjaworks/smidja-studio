@@ -18,7 +18,7 @@ from typing import Any, TypeAlias
 from sprite_workbench.web.errors import Missing, Refusal
 
 from .. import clock
-from ..catalog import library_query, tag_rules
+from ..catalog import library_query
 from ..catalog.repository import LibraryRepository
 from ..marks import marks_of
 from ..sources import norm_file
@@ -189,22 +189,14 @@ class GalleryService:
 
     def append(self, entries: list[dict]) -> None:
         """Record entries; one for a file already held updates that entry (see ``LibraryRepository.add``)."""
-        rules: list[dict[str, object]] = []
-        if self._rules is not None:
-            try:
-                rules = self._rules()
-            except Exception:  # noqa: BLE001 -- an unreadable catalog must not stop a save
-                rules = []
-        by_rule = [tag_rules.tags_for(entry, rules) for entry in entries]
+        rules = self.rules()
         with self._db.writing() as session:
             LibraryRepository(session).add(entries)
             # The rules' tags go on after, as the rules', and never push out what was typed.
-            tags = TagService(session)
-            for entry, added in zip(entries, by_rule, strict=True):
-                if added:
-                    owner = Owner("library", entry["id"])
-                    written = tags.tag([owner], add=added, source="rule", strict=False)
-                    entry["tags"] = written[owner].tags
+            written = TagService(session).apply_rules(entries, rules)
+            for entry in entries:
+                if entry["id"] in written:
+                    entry["tags"] = written[entry["id"]].tags
 
     def replace_file(self, entry_id: str, file: Path, before: dict) -> dict:
         """Point the entry at ``file`` (its size read again, ``edited`` stamped) and record
@@ -249,15 +241,8 @@ class GalleryService:
         with self._db.writing() as session:
             repo = LibraryRepository(session)
             entries = repo.entries()
-            tags = TagService(session)
-            changed = 0
-            for entry in entries:
-                added = tag_rules.tags_for(entry, rules)
-                if not added:
-                    continue
-                owner = Owner("library", entry["id"])
-                if tags.tag([owner], add=added, source="rule", strict=False)[owner].added:
-                    changed += 1
+            written = TagService(session).apply_rules(entries, rules)
+            changed = sum(1 for write in written.values() if write.added)
             return {"tagged": changed, "entries": len(entries)}
 
     def fill_sizes(self, limit: int, tried: set[str]) -> int:

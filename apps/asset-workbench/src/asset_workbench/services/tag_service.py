@@ -37,6 +37,7 @@ from sqlmodel import Session
 from sprite_workbench.web.errors import Exists, Invalid, Missing
 
 from .. import gallery
+from ..catalog import tag_rules
 from ..catalog.repository import LibraryRepository
 from ..catalog.repository.tags import (
     LookWords,
@@ -216,6 +217,23 @@ class TagService:
             for owner_id, names in self._repo.tags_of(kind, ids).items():
                 found[Owner(kind, owner_id)] = names
         return found
+
+    # ---- the catalog's auto-tag rules ----------------------------------------------------
+
+    def apply_rules(
+        self, rows: Iterable[Mapping[str, object]], rules: Sequence[Mapping[str, object]]
+    ) -> dict[str, TagWrite]:
+        """The auto-tag ``rules``' tags on each library row of ``rows`` they match and it does not
+        carry yet, as the rules' (never pushing out what was typed: what does not fit is cut).
+        ``{row id: what it carries now}`` for each row a rule matched."""
+        held = [dict(rule) for rule in rules]
+        done: dict[str, TagWrite] = {}
+        for row in rows:
+            added = tag_rules.tags_for(dict(row), held)
+            if added:
+                owner = Owner("library", str(row["id"]))
+                done[owner.id] = self.tag([owner], add=added, source="rule", strict=False)[owner]
+        return done
 
     # ---- renders: their tags live on their assets rows -----------------------------------
 
