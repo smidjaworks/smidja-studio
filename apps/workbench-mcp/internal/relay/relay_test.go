@@ -17,12 +17,14 @@ func ptr[T any](v T) *T { return &v }
 // fake is a workbench that answers each call from a table, and lists tools once it is up.
 type fake struct {
 	up      atomic.Bool
+	asked   atomic.Int32 // how often the tool list was asked for
 	tools   []Tool
 	answers map[string]Answer
 	sent    map[string]string
 }
 
 func (f *fake) Tools(context.Context) ([]Tool, error) {
+	f.asked.Add(1)
 	if !f.up.Load() {
 		return nil, errors.New("the workbench is not running")
 	}
@@ -142,6 +144,16 @@ func listedAs(t *testing.T, s *mcp.ClientSession, names ...string) {
 	t.Fatalf("never offered %v, last %v", names, got)
 }
 
+// askedTimes waits until the relay has asked wb for its tools at least n times.
+func askedTimes(t *testing.T, wb *fake, n int32) {
+	t.Helper()
+	for deadline := time.Now().Add(5 * time.Second); wb.asked.Load() < n; time.Sleep(time.Millisecond) {
+		if time.Now().After(deadline) {
+			t.Fatalf("asked for the tools %d times, not %d", wb.asked.Load(), n)
+		}
+	}
+}
+
 func TestTheWorkbenchsListReplacesTheEmbeddedOneOnceItAnswers(t *testing.T) {
 	wb := &fake{sent: map[string]string{}, tools: []Tool{tool("list_boards"), tool("draw_map")}}
 	server := mcp.NewServer(&mcp.Implementation{Name: "relay", Version: "test"}, nil)
@@ -151,7 +163,8 @@ func TestTheWorkbenchsListReplacesTheEmbeddedOneOnceItAnswers(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	go Follow(ctx, server, wb, offered, 10*time.Millisecond)
-	time.Sleep(50 * time.Millisecond)
+	// Asked twice while it is down: the first answer was taken in, and the embedded list stays.
+	askedTimes(t, wb, 2)
 	listedAs(t, s, "list_boards", "old_tool")
 	wb.up.Store(true)
 	// A tool the workbench added is offered; one it does not list is taken away.
