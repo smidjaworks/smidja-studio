@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import json
 
-from conftest import refused
+from conftest import png, refused
 from sqlalchemy import text
 
 from asset_workbench.catalog.repository import (
@@ -280,3 +280,47 @@ def test_the_service_names_its_owners_and_reads_back_none_for_an_untagged_one(tm
         assert tags.tags_of([Owner("library", "nobody"), Owner("library", "e1")]) == {
             Owner("library", "e1"): ["fox"]
         }
+
+
+def test_a_rename_to_the_same_name_and_a_merge_of_nothing_are_refused(tmp_path):
+    _grouped(tmp_path)
+
+    with tag_service.writing(tmp_path) as tags:
+        refused("tags.same_name", tags.rename, tmp_path, "red hair", "red hair")
+        refused("tags.merge_nothing", tags.merge, tmp_path, ["look-a"], "look-a")
+        assert {"red hair", "look-a"} <= {t["tag"] for t in tags.vocabulary(tmp_path)["tags"]}
+
+
+def _render(folder, render_id):
+    file = folder / f"{render_id}.png"
+    file.write_bytes(png())
+    return {"id": render_id, "file": str(file), "prompt": "a fox"}
+
+
+def test_held_renders_get_a_row_each_and_their_old_tags_once(tmp_path):
+    images = [_render(tmp_path, "r1"), _render(tmp_path, "r2")]
+    with tag_service.writing(tmp_path) as tags:
+        rows = tags.renders(images, folder=tmp_path, label="g", seed={"r1": ["fox"]})
+        assert set(rows) == {"r1", "r2"} and {o.kind for o in rows.values()} == {"library"}
+        assert rows["r1"] != rows["r2"]
+
+        assert tags.row_of("r1", tmp_path) == rows["r1"]
+        assert tags.row_of("never", tmp_path) is None
+        assert tags.render_tags(["r1", "r2", "never"], tmp_path) == {"r1": ["fox"]}
+
+        # Asked again: the same rows; a row with tags keeps them, one with none takes its seed.
+        again = tags.renders(
+            images, folder=tmp_path, label="g", seed={"r1": ["deer"], "r2": ["dusk"]}
+        )
+        assert again == rows
+        assert tags.render_tags(["r1", "r2"], tmp_path) == {"r1": ["fox"], "r2": ["dusk"]}
+
+
+def test_a_forgotten_look_takes_its_tags_with_it(tmp_path):
+    _grouped(tmp_path)
+    (group,) = _looks_file(tmp_path)["groups"]
+
+    with tag_service.writing(tmp_path) as tags:
+        assert tags.looks([group["id"]])[group["id"]].tag == "look-a"
+        tags.forget_looks([group["id"]])
+        assert tags.looks([group["id"]]) == {}
