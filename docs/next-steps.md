@@ -22,8 +22,13 @@ From the release review of 2026-10-28. The repository has a remote (`origin`,
    but no custom nodes, and the guide's first-run section only says ComfyUI and an LLM are needed.
 4. **Third-party notices** for what the setup bundles (Python, PyAV with FFmpeg, numpy, openai,
    puremagic, Preact/htm), and the `.iss`'s `LicenseFile`/`AppURL`.
-5. **Fold** `## Unreleased` of the CHANGELOG into 1.0.0 and give it its date when tagged
-   (`asset-workbench-v1.0.0`).
+5. **Fold** `## Unreleased` of the CHANGELOG into the `1.0.0 — not tagged yet` section by hand
+   and empty it: as it stands it is 170,000 characters, more than a GitHub release takes, and
+   `scripts/release.py` refuses until it is folded. Then install and sign in to `gh`
+   (`winget install GitHub.cli`, `gh auth login`; it is not on this machine) and run
+   `task release -- 1.0.0 --dry-run`, then without `--dry-run` (CONTRIBUTING.md, *Releasing*).
+6. **The site's download button**: `site/index.html` links to the repository only; once a
+   release exists, point it at `releases/latest`.
 
 Built since the ideas were written, so gone from here: 13A ctrl+K, 4A make the missing directions
 (mirror, Qwen edit of one frame, H3 clip), and 6A/6B/6C-budget/10A/10B/10C as the levels place

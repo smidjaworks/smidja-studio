@@ -1,8 +1,10 @@
 # Changelog
 
-What has changed in the repository, newest first. Every project carries the same
-version in its `pyproject.toml`, and this file records them together. The API
-schema (`schemas/workbench-api`) keeps its own version, since it is a contract.
+What has changed in the repository, newest first. The projects carry the app's version
+in their `pyproject.toml`, and this file records them together; workbench-agent,
+workbench-llm and workbench-websearch keep their own. The API schema
+(`schemas/workbench-api`) keeps its own version, since it is a contract. A release dates
+`## Unreleased` and makes it the release notes (CONTRIBUTING.md, *Releasing*).
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
@@ -18,6 +20,12 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 - **Short clips in the docs pages.** A page can show a clip of one task under the paragraph
   that tells of it (`![what it shows, N seconds](../media/<clip>.mp4)` in its source). The edit
   page carries the first three: removing a background, selecting and erasing, and anchors.
+
+- **A release in one command** (`task release -- <version>`, `scripts/release.py`): it raises
+  the version, dates the changelog section and makes it the notes (with how to get past
+  SmartScreen while the setup is unsigned), builds the setup, then tags, pushes and publishes
+  the GitHub release with the setup and its `.sha256`, and checks the update check will see it.
+  `--dry-run` puts every file back.
 
 ### Changed
 
