@@ -219,6 +219,17 @@ def test_an_export_refuses_a_bad_folder_pattern_engine_or_choice(workbench, tmp_
         assert status == 400 and why in answer["message"], (body, answer)
 
 
+def test_a_folder_of_only_spaces_is_no_folder_and_one_typed_with_spaces_round_it_is_found(
+    workbench, tmp_path
+):
+    _linked_enemy(workbench, tmp_path)
+    status, answer = post_json(workbench.base, "/catalog/export/game", {"folder": "   "})
+    assert status == 400 and answer["code"] == "export.no_folder", answer
+    game = _game(tmp_path)
+    status, done = post_json(workbench.base, "/catalog/export/game", {"folder": f"  {game} "})
+    assert status == 200 and done["written"], done
+
+
 def test_an_id_pattern_cannot_climb_out_of_the_game_folder(workbench, tmp_path):
     _linked_enemy(workbench, tmp_path)
     game = tmp_path / "art"

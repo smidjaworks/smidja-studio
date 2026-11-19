@@ -514,6 +514,28 @@ def test_duplicating_the_open_set_copies_its_frames_and_opens_the_copy(workbench
     )
 
 
+def test_a_set_s_picks_copied_into_a_taken_name_replace_it_or_are_added_to_it(workbench):
+    ids = [image["id"] for image in render(workbench)[:3]]
+    post_json(workbench.base, "/build/frames/build", {"render_ids": ids, "name": "deer-walk"})
+    post_json(workbench.base, "/build/frames/build", {"render_ids": ids, "name": "read"})
+    assert post_json(workbench.base, "/build/pick/save", {"indices": [0, 2]})[0] == 200
+    body = {"name": "deer-walk", "source": "read", "current": True}
+
+    status, refused = post_json(workbench.base, "/build/frames/duplicate", body)
+    assert status == 409 and refused["code"] == "frameset.exists", refused
+    status, replaced = post_json(
+        workbench.base, "/build/frames/duplicate", {**body, "mode": "replace"}
+    )
+    # The picked frames, each with what its frame recorded.
+    assert status == 200 and [f["render_id"] for f in replaced["frames"]] == [ids[0], ids[2]]
+    status, added = post_json(workbench.base, "/build/frames/duplicate", {**body, "mode": "add"})
+    assert status == 400 and added["code"] == "frameset.all_present", added
+    post_json(workbench.base, "/build/frames/open", {"name": "read"})
+    assert post_json(workbench.base, "/build/pick/save", {"indices": [1]})[0] == 200
+    status, added = post_json(workbench.base, "/build/frames/duplicate", {**body, "mode": "add"})
+    assert status == 200 and [f["render_id"] for f in added["frames"]] == [ids[0], ids[2], ids[1]]
+
+
 def test_removing_a_set_deletes_its_frames_and_what_the_stages_built_from_them(workbench):
     ids = [image["id"] for image in render(workbench)[:3]]
     post_json(workbench.base, "/build/frames/build", {"render_ids": ids, "name": "deer-walk"})

@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import io
 import json
+import zipfile
 from collections.abc import Callable
 
 from PIL import Image
@@ -76,6 +77,21 @@ JSON = Kind(
 )
 # A palette imported into the saved palettes: extract-palette's JSON (tools/palette-extractor).
 PALETTE_FILES = Registry([JSON])
+
+# A board zip carries its pictures, so it may be far larger than one dropped picture.
+MAX_BOARD_ZIP_BYTES = 200 * MB
+
+
+def opens_as_zip(data: bytes) -> bool:
+    """Whether the bytes are a zip: what a board file is, before its board.json is looked for."""
+    return zipfile.is_zipfile(io.BytesIO(data))
+
+
+# A board brought back (board › import): its .smidjaboard or board zip, whatever its name says;
+# a zip the probe opens, and the board reader then asks for its board.json.
+BOARD_FILES = Registry(
+    (), otherwise=Kind("board", "data", max_bytes=MAX_BOARD_ZIP_BYTES, probe=opens_as_zip)
+)
 
 
 def megabytes(refused: Refused) -> int:

@@ -330,11 +330,15 @@ def mirror_set(
     )
 
 
-def duplicate_set(project: Path, source: str, name: str) -> dict:
-    """An unchanged copy of the set `source` as the set `name`.
+def duplicate_set(
+    project: Path, source: str, name: str, *, mode: str = "new", files: list[Path] | None = None
+) -> dict[str, object]:
+    """An unchanged copy of the set `source` as the set `name` (``mode`` as building takes it).
 
     Frames keep everything they record; the manifest says which set it was copied
-    from, which is also what makes the page offer "from <set>" on the copy.
+    from, which is also what makes the page offer "from <set>" on the copy. ``files`` copies
+    those pictures instead of the set's own frames (a version of the set: its picks, its
+    cutouts), each keeping what the frame of its name records.
     """
     name = clean_name(name)
     source = clean_name(source)
@@ -342,20 +346,25 @@ def duplicate_set(project: Path, source: str, name: str) -> dict:
         raise Invalid("frameset.copy_same_name", "a copy needs a name of its own")
     held = read_set(project, source)
     folder = set_path(project, source)
+    recorded = {
+        frame["file"]: {k: v for k, v in frame.items() if k not in _NOT_COPIED}
+        for frame in held["frames"]
+    }
+    pictures = files if files is not None else [folder / frame["file"] for frame in held["frames"]]
     entries = [
         {
-            "source": folder / frame["file"],
-            "key": f"{source}/{frame['file']}",
-            "meta": {k: v for k, v in frame.items() if k not in _NOT_COPIED},
+            "source": picture,
+            "key": f"{source}/{picture.name}",
+            "meta": {**recorded.get(picture.name, {}), "copied_from": f"{source}/{picture.name}"},
         }
-        for frame in held["frames"]
+        for picture in pictures
     ]
     return _write_set(
         project,
         name,
         entries,
         "copied_from",
-        mode="new",
+        mode=mode,
         order=held.get("order", "given"),
         source={"kind": "copy", "set": source},
     )

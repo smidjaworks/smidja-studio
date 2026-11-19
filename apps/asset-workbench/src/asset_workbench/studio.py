@@ -573,8 +573,12 @@ class Studio:
             answer[op] = info
         return {**self._opened(built, "new", op, opens=opens), **answer}
 
-    def duplicate(self, name: str, *, source: str | None = None) -> dict:
-        """An unchanged copy of a set (the open one by default), opened."""
+    def duplicate(
+        self, name: str, *, source: str | None = None, mode: str = "new", current: bool = False
+    ) -> dict[str, object]:
+        """An unchanged copy of a set (the open one by default), opened. ``current`` copies the
+        frames of the set's current version (its picks, its cutouts) rather than its own; ``mode``
+        is building's, for a name already taken."""
         source = source or self.active_set
         if source is None:
             raise Conflict("frameset.none_open", "no frame set is open")
@@ -585,9 +589,14 @@ class Studio:
                 "{name} is a folder of frames opened as it is; import it to get a set to copy",
                 name=source,
             )
-        built = frameset.duplicate_set(self.folder, source, name)
+        files = None
+        if current:
+            versions = Versions(frameset.set_path(self.folder, source), self.output_root_of(source))
+            if versions.exists() and versions.current != 1:
+                files = images_in(versions.current_folder())
+        built = frameset.duplicate_set(self.folder, source, name, mode=mode, files=files)
         self._link_set(built, [{**self.set_node(source), "role": "copied from"}], op="copy")
-        return self._opened(built, "new", "copy")
+        return self._opened(built, mode, "copy")
 
     def footprint(self, name: str) -> dict:
         """What removing a set would delete, for the page to say before it asks. ``frameset.missing`` if

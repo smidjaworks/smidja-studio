@@ -10,14 +10,19 @@ packed has no atlas to say so.
 from __future__ import annotations
 
 import json
+import threading
+from collections.abc import Callable
 from pathlib import Path
 from typing import TypedDict
 
-from workbench_core.jsonstore import write_atomic
+from workbench_core.jsonstore import JsonFile, JsonObject
 
 from .. import frameset
 
 OWNERS = "sheets.json"
+# The owners file is read, changed and written under this lock, so two sheets started (or a sheet
+# started while a set goes) at once do not lose one of the changes.
+_OWNERS_LOCK = threading.Lock()
 
 
 class SheetRow(TypedDict):
@@ -43,12 +48,18 @@ def owners(output_root: Path) -> dict[str, str]:
     return {str(k): str(v) for k, v in held.items() if isinstance(v, str)}
 
 
-def record_owner(output_root: Path, sheet: str, set_name: str) -> None:
-    held = owners(output_root)
-    held[sheet] = set_name
+def _change_owners(output_root: Path, change: Callable[[JsonObject], JsonObject | None]) -> None:
     folder = Path(output_root) / "sheets"
     folder.mkdir(parents=True, exist_ok=True)
-    write_atomic(folder / OWNERS, json.dumps(held, indent=2, sort_keys=True) + "\n")
+    with _OWNERS_LOCK:
+        JsonFile(folder / OWNERS, sort_keys=True).update(change)
+
+
+def record_owner(output_root: Path, sheet: str, set_name: str) -> None:
+    def record(held: JsonObject) -> None:
+        held[sheet] = set_name
+
+    _change_owners(output_root, record)
 
 
 def _atlas(path: Path) -> dict:
@@ -129,8 +140,10 @@ def names(output_root: Path) -> set[str]:
 
 def drop_owner(output_root: Path, set_name: str) -> None:
     """Forget the sheets started from the set ``set_name``: it is gone, and so are they."""
-    held = owners(output_root)
-    kept = {sheet: owner for sheet, owner in held.items() if owner != set_name}
-    if kept != held:
-        folder = Path(output_root) / "sheets"
-        write_atomic(folder / OWNERS, json.dumps(kept, indent=2, sort_keys=True) + "\n")
+    if set_name not in owners(output_root).values():
+        return
+
+    def drop(held: JsonObject) -> JsonObject:
+        return {sheet: owner for sheet, owner in held.items() if owner != set_name}
+
+    _change_owners(output_root, drop)

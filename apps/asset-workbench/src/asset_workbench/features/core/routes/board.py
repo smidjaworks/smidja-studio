@@ -16,8 +16,6 @@ a board zip brought back as a new board.
 
 from __future__ import annotations
 
-import base64
-import binascii
 import hashlib
 from pathlib import Path
 
@@ -67,8 +65,7 @@ from .. import recipe_steps as _recipe_steps  # noqa: F401 -- registers the boar
 from ..board_chat import MAX_READS, MAX_TEXT, BoardChat, Speaker, Talk, chat_of
 from ..board_tools import Live, Searcher, addresses_in
 
-# A board zip carries its pictures, so it may be far larger than one dropped picture.
-MAX_BOARD_ZIP_BYTES = 200 * 1024 * 1024
+MAX_BOARD_ZIP_BYTES = uploads.MAX_BOARD_ZIP_BYTES
 
 router = APIRouter(prefix="/board")
 
@@ -213,17 +210,19 @@ def export_board(
 @router.post("/boards/import")
 def import_board(body: BoardZipBody, studio: Studio = Depends(get_studio)) -> dict:
     """A board file (``.smidjaboard``) or board zip brought back as a new board, made the active one; its pictures become the game's."""
-    try:
-        data = base64.b64decode(body.data, validate=True)
-    except (binascii.Error, ValueError):
-        raise Invalid(
-            "board.import.not_zip",
-            "that is no board file; a board is brought back from its .smidjaboard or board zip",
-        ) from None
-    if len(data) > MAX_BOARD_ZIP_BYTES:
-        raise Invalid("board.import.too_large", "that zip is too large to bring back")
-    name, doc = read_board_zip(data, studio.boards.keep_picture)
+    checked = uploads.read(uploads.BOARD_FILES, body.name, body.data, _no_board_file)
+    name, doc = read_board_zip(checked.data, studio.boards.keep_picture)
     return studio.boards.create(name or Path(body.name).stem[:60], doc=doc)
+
+
+def _no_board_file(refused: Refused) -> Refusal:
+    """A board file refused as the import says it: too large, or no zip at all."""
+    if refused.reason is Reason.TOO_LARGE:
+        return Invalid("board.import.too_large", "that zip is too large to bring back")
+    return Invalid(
+        "board.import.not_zip",
+        "that is no board file; a board is brought back from its .smidjaboard or board zip",
+    )
 
 
 def _scope(studio: Studio) -> str:

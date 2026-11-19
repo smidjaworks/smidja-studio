@@ -113,6 +113,10 @@ class DuplicateBody(BaseModel):
     name: str
     # The set to copy; absent copies the open one.
     source: str | None = None
+    # "new", "add" or "replace", for a name already taken; the studio checks it.
+    mode: str = "new"
+    # The frames of the set's current version (its picks, its cutouts) rather than its own.
+    current: bool = False
 
 
 class DeriveBody(BaseModel):
@@ -255,7 +259,7 @@ def layered_set(
 @router.post("/frames/duplicate")
 def duplicate(body: DuplicateBody, studio: Studio = Depends(get_studio)) -> dict:
     """An unchanged copy of a frame set, made and opened."""
-    return studio.duplicate(body.name, source=body.source)
+    return studio.duplicate(body.name, source=body.source, mode=body.mode, current=body.current)
 
 
 @router.get("/frames/footprint")

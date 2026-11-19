@@ -129,7 +129,7 @@ FrameSetFrame:
   description: >
     One frame of a set and where it came from: a render (`render_id`, `seed`,
     `prompt`), an imported file (`source_file`), another set's frame flipped
-    (`mirrored_from`), or keyed or resized (`derived_from`).
+    (`mirrored_from`) or copied (`copied_from`), or keyed or resized (`derived_from`).
   properties:
     file:
       type: string
@@ -159,6 +159,9 @@ FrameSetFrame:
       type: string
     mirrored_from:
       type: string
+    copied_from:
+      type: string
+      description: The `<set>/<file>` this frame is a copy of; *add to it* skips one already copied.
     derived_from:
       type: string
       description: The `<set>/<file>` this frame is, with its background removed or resized.
@@ -318,6 +321,14 @@ DuplicateBody:
     source:
       type: [string, 'null']
       description: The set to copy; the open one when left out.
+    mode:
+      $ref: '#/SetMode'
+    current:
+      type: boolean
+      description: >-
+        Copy the frames of the set's current version (its picks, its cutouts) rather than its
+        own (false when left out); each keeps what the frame of its name records. The pick frames
+        dialog makes its picks into a taken name this way.
   required:
     - name
 

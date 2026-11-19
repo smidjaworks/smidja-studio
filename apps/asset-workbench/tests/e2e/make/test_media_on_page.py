@@ -117,6 +117,63 @@ def test_cancelling_pick_frames_removes_the_set_it_read_from_the_clip(workbench,
     assert get_json(workbench.base, "/build/frames/sets")["sets"] == []
 
 
+def _set_names(workbench):
+    return [s["name"] for s in get_json(workbench.base, "/build/frames/sets")["sets"]]
+
+
+def test_escape_while_the_clip_is_read_leaves_no_set_behind(workbench, page):
+    _render(workbench, MediaComfyClient)
+    held = []
+    page.route(re.compile(r"/build/frames/import(\?.*)?$"), lambda route: held.append(route))
+    open_assets(page, workbench)
+    page.locator(".gallery-tile").first.locator(".thumb img").click()
+    page.get_by_role("button", name=re.compile("build sprites")).click()
+    dialog = page.get_by_role("dialog", name="pick frames from the clip")
+    expect(dialog.get_by_role("button", name="stop", exact=True)).to_be_visible()
+    # Route handlers only run while the page is being driven, so wait through it.
+    for _ in range(100):
+        if held:
+            break
+        page.wait_for_timeout(50)
+    assert held, "the clip was never sent to be read"
+
+    page.keyboard.press("Escape")
+    expect(dialog).to_have_count(0)
+    # The read goes on to the server only now, after the dialog is gone: whatever it makes, the
+    # page removes.
+    with page.expect_response(re.compile(r"/build/frames/import(\?.*)?$")):
+        held[0].continue_()
+    for _ in range(50):
+        if not _set_names(workbench):
+            break
+        page.wait_for_timeout(100)
+    assert _set_names(workbench) == []
+
+
+def test_picks_made_into_a_taken_name_are_added_to_that_set(workbench, page):
+    _render(workbench, MediaComfyClient)
+    dialog = _pick_frames(page, workbench)
+    dialog.get_by_role("button", name=re.compile(r"^make a-sprite-variation · \d")).click()
+    expect(page).to_have_url(re.compile(r"/edit/edit$"))
+    [before] = get_json(workbench.base, "/build/frames/sets")["sets"]
+
+    dialog = _pick_frames(page, workbench)
+    dialog.get_by_label("frame set name").fill("a-sprite-variation")
+    make = dialog.get_by_role("button", name=re.compile(r"^make a-sprite-variation · \d"))
+    expect(dialog).to_contain_text("that name is taken")
+    expect(make).to_be_disabled()
+    dialog.get_by_role("radiogroup", name="if the name is taken").get_by_role(
+        "radio", name="add to it"
+    ).click()
+    picked = int(re.search(r"(\d+) frames?", make.inner_text()).group(1))
+    make.click()
+
+    expect(dialog).to_have_count(0)
+    expect(page).to_have_url(re.compile(r"/edit/edit$"))
+    [after] = get_json(workbench.base, "/build/frames/sets")["sets"]
+    assert after["name"] == "a-sprite-variation" and after["count"] == before["count"] + picked
+
+
 def test_picking_a_clip_again_offers_a_new_version_of_the_set_made_from_it(workbench, page):
     _render(workbench, MediaComfyClient)
     dialog = _pick_frames(page, workbench)

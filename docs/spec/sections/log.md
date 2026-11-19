@@ -96,9 +96,15 @@ MCP did) and **usage** (the tokens every model used, and about what they cost).
 The marks live in `libs/workbench-audit`. The store is asset-workbench's (`audit/`).
 - **Requests**: `AuditMiddleware` (plain ASGI) records every POST, PUT, PATCH and DELETE except
   `/quit`, `/preferences` (the page remembering its own choices) and the POSTs that only preview,
-  plan or test (`NOT_CHANGES` in `web/app.py`: pack layout and previews, pick regroup, animate and
-  compose plans, edit resize and size, the game and level export plans, the palette read off a
-  picture, `/settings/test`, describe's tag suggestions `/tags/suggest`). Each entry has:
+  plan, measure or test (`NOT_CHANGES` in `web/app.py`: the import's check of the files handed in
+  `/assets/import/check`, match size measuring a picture `/assets/picture/measure`, what still
+  uses an asset `/assets/uses`, pack layout and previews (`/build/pack/layout`,
+  `/build/pack/preview`, `/build/pack/snap-preview`), pick regroup `/build/pick/group`, animate
+  and compose plans (`/build/animate/plan`, `/build/compose/plan`), edit resize, size and work
+  (`/build/edit/resize`, `/build/edit/size`, `/build/edit/work`), the game and level export plans
+  (`/catalog/export/game/plan`, `/levels/export/plan`), the palette read off a picture
+  `/generate/palette/extract`, a check run `/checks/{check_id}/run`, `/settings/test`,
+  `/settings/test-search`, describe's tag suggestions `/tags/suggest`). Each entry has:
   - the route template as its action (`POST /items/{id}`) and the status
   - a body summary (up to 400 characters, with secrets blanked)
   - the error's `message` and `code` on a 4xx or 5xx (`docs/spec/errors.md`)

@@ -35,8 +35,12 @@ def test_describing_goes_on_under_a_closed_dialog_and_the_pill_opens_the_answer(
     expect(page.locator(".jstrip")).to_have_count(0)
 
     # The answer comes: a toast says so; the pill opens the dialog on what the model saw.
-    while not held:
+    # Route handlers only run while the page is being driven, so wait through it.
+    for _ in range(100):
+        if held:
+            break
         page.wait_for_timeout(50)
+    assert held, "describe's request never went out"
     held[0].continue_()
     expect(page.locator(".toast", has_text=re.compile(r"describe · .*: ready"))).to_be_visible()
     bar = open_jobs(page)

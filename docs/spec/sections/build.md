@@ -73,7 +73,7 @@ and mounts the step pages on whichever is open.
   the old one is kept until the new one is complete). Replacing a set also deletes its versions
   and cutouts, because they address frames by position, and with the cutouts everything kept beside
   them: edit's hand work (`.edit/`), `anchors.json`. Wherever a set is made (the import sheet,
-  build sprites, the mirrored copy, frame edit's results) the mode is one `ChipGroup` captioned
+  build sprites, the mirrored copy, frame edit's results, the pick frames dialog) the mode is one `ChipGroup` captioned
   *if the name is taken*, *add to it · replace it · new name* (`IfTaken`, `shared/replace_set.tsx`,
   dialog consistency canvas 2026-11-18, 3A), always in the same place, *new name* chosen to begin
   with; it is sent only while the name is taken (else `new`), and the yes waits while a taken name
@@ -111,6 +111,10 @@ and mounts the step pages on whichever is open.
 - Remove background, resize, normalise, mirror and duplicate **never edit in place**. Each makes
   a new linked set, opens it, and leaves the source as the way back (`Studio.derive`). Names
   come from `frameset.free_name(<source>-<suffix>)`: `nobg`, `art` / `64` / `64x48`, `h<height>`.
+  Duplicate (`POST /build/frames/duplicate`) takes a `mode` like any set made, and `current`
+  copies the frames of the source's current version (its picks, its cutouts) instead of its own,
+  each keeping what the frame of its name records: the pick frames dialog makes its picks into a
+  taken name this way ([assets](assets.md)).
 - Recolour is a derive op too (`recolour`, suffix the look's name; the new set's manifest keeps
   the moves and the group table, so it can be made again), and edit's only op that can also
   land in place ([edit](edit.md)). `POST /build/recolour/sets` runs it over several sets: the
