@@ -13,6 +13,9 @@ step and the library place of before are this one place.
 - **Rail**: `assets` first in the *kept* run (`lib/nav.json`, grid icon, `aliases: ["#/library"]`), with
   a badge of what waits for review in the open game. Game-wide: every project's renders, `project:`
   narrows to one.
+- **Follows the render line**: a render that ends while the place is open (in the open project's
+  line, `JobContext`) reads the list and its counts again, so what it made shows without a
+  reload (`useRendersLanded`, `use_assets_list.ts`).
 - **Head** (`PageHead`): *assets*, a count line (*N to review · N kept*), *import…* (files from
   disk, below), *copy from another game…*,
   *keep shown (N)*, and a filled *review N →* that opens the review stage on what waits within the

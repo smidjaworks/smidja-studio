@@ -4,7 +4,7 @@
 // from it, none of them a step of undo:
 //   - a card's name is the catalog's (useCastNames);
 //   - a character with a card on this board is linked to the board in the catalog, by the card's
-//     id, and unlinked when the card goes (useCastLinks): the character drawer's *from the
+//     id, and unlinked once the card is not on it (useCastLinks): the character drawer's *from the
 //     board* list. An undo or a redo that brings a card back or takes it off is followed too;
 //   - what make… reads of a card is the character's (readingsOf): its portrait and references as
 //     pictures, its name and description as a note.
@@ -118,46 +118,45 @@ export function useCastNames(items: ReadonlyArray<BoardItem> | undefined, cast: 
 
 type BoardLink = { project: string | null; board_id: string; item_ids: string[] };
 
-// The character's links as a save takes them, its link to this board holding the cards `now`
-// and none of the cards `gone`; null when it is so already. A link left with nothing is dropped.
-function linksFor(character: Character, boardId: string, now: string[], gone: string[]): BoardLink[] | null {
+// The character's links as a save takes them, its link to this board holding exactly the cards
+// `now`; null when it is so already. A link left with nothing is dropped.
+function linksFor(character: Character, boardId: string, now: string[]): BoardLink[] | null {
   const mine = character.boards.find((link) => link.here && link.board_id === boardId);
   const linked = mine?.item_ids ?? [];
   const missing = now.filter((id) => !linked.includes(id));
-  const stale = gone.filter((id) => linked.includes(id));
-  if (!missing.length && !stale.length) return null;
-  const ids = [...linked.filter((id) => !stale.includes(id)), ...missing];
+  const kept = linked.filter((id) => now.includes(id));
+  if (!missing.length && kept.length === linked.length) return null;
+  const ids = [...kept, ...missing];
   const others = character.boards.filter((link) => link !== mine).map(({ project, board_id, item_ids }) => ({ project, board_id, item_ids }));
   return ids.length ? [...others, { project: mine?.project ?? null, board_id: boardId, item_ids: ids }] : others;
 }
 
-// Every character whose link to the board is not what its cards say, with the links to save.
-function owedLinks(data: CatalogData, boardId: string, cards: CharacterItem[], seen: ReadonlyMap<string, string>) {
+// Every character whose link to the board is not what its cards on it say, with the links to
+// save. The board is the truth: a linked card no longer on it is unlinked, however it went
+// (taken off before the catalog was read, in another window, by an undo).
+function owedLinks(data: CatalogData, boardId: string, cards: CharacterItem[]) {
   return data.characters.flatMap((character) => {
     const now = cards.filter((card) => card.ref === character.id).map((card) => card.id);
-    const gone = [...seen].filter(([id, ref]) => ref === character.id && !now.includes(id)).map(([id]) => id);
-    const boards = linksFor(character, boardId, now, gone);
+    const boards = linksFor(character, boardId, now);
     return boards ? [{ id: character.id, boards }] : [];
   });
 }
 
 // The catalog's link from a character to this board follows its cards: put on, it is linked by
 // the card's id; taken off (or undone), unlinked. The catalog is read again after a write. A save
-// that fails is said and the cards seen stay as they were, so the next change tries it again.
+// that fails is said, and the next change or read tries it again.
 export function useCastLinks(boardId: string, items: ReadonlyArray<BoardItem> | undefined, cast: Cast): void {
   const showBanner = useBanner();
-  const seenRef = useRef<Map<string, string>>(new Map());
   const busyRef = useRef(false);
   const cards = cardsOf(items ?? []);
   const key = cards.map((card) => `${card.id}:${card.ref}`).join(" ");
   useEffect(() => {
     if (!cast.data || !items || busyRef.current) return;
-    const owed = owedLinks(cast.data, boardId, cards, seenRef.current);
-    const seen = new Map(cards.map((card) => [card.id, card.ref]));
-    if (!owed.length) { seenRef.current = seen; return; }
+    const owed = owedLinks(cast.data, boardId, cards);
+    if (!owed.length) return;
     busyRef.current = true;
     Promise.all(owed.map((body) => api.catalog.characters.save(body)))
-      .then(() => { seenRef.current = seen; busyRef.current = false; return cast.reload(); })
+      .then(() => { busyRef.current = false; return cast.reload(); })
       .catch((error: Error) => { busyRef.current = false; showBanner.error(error); });
   }, [key, cast.data]);
 }

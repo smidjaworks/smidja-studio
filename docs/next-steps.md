@@ -374,13 +374,6 @@ behaviour unless said; the copies meant to stay are in CONTRIBUTING.md, *Copies 
 
 ### Found while fixing the 2026-11-19 review's tests (batch 5)
 
-- **Assets opened mid-render stays stale:** the assets place reads its list only when it opens;
-  renders that land later show only after a reload (the edit toast's *see the edits…* opens it
-  early). `tests/e2e/gallery/test_edit_renders.py` now waits for *renders are ready*.
-- **A board card taken off before the catalog is read keeps its link:** `useCastLinks`
-  (`panels/board/cast.ts`) unlinks only cards it saw after the catalog's answer.
-- **Menus close on a late scroll:** `useCloseAway` (`ui/menus_context.tsx`) ignores scroll for two
-  frames only; the animate strip menu test flakes under `-n 6` (4 in 6 with the old wait).
 - **Flaky under `-n 6`, unexplained:** `e2e/frames/test_edit_tools.py` (slowness),
   `e2e/frames/test_sheet_what_plays.py` (the playhead moved on).
 - **Untested:** `line.running` from `POST /recipe-runs/remove`;

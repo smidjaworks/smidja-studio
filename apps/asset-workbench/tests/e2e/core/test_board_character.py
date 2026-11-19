@@ -160,8 +160,6 @@ def test_the_catalog_names_the_board_while_the_card_is_there_and_not_after(workb
     expect(page.locator(".cat-boards .cat-board.gone")).to_have_count(0)
 
     # Taken off the board, the link goes and the character stays; undone, the link is back.
-    # Once the page has read the catalog it knows the card it unlinks when it goes (a card taken
-    # off before that leaves its link behind).
     with page.expect_response(lambda r: "/catalog.json" in r.url):
         page.goto(workbench.base + "/#/board")
     expect(page.locator('[data-id="c1"] .bd-char-card')).to_be_visible()
@@ -175,6 +173,23 @@ def test_the_catalog_names_the_board_while_the_card_is_there_and_not_after(workb
     page.keyboard.press("Control+z")
     board_until(workbench.base, lambda b: len(b["items"]) == 1)
     _links(workbench, imp, lambda boards: [b["item_ids"] for b in boards] == [["c1"]])
+
+
+def test_a_card_gone_while_the_board_was_not_open_is_unlinked_when_it_is(workbench, page):
+    """The board is the truth: a card taken off before the page read the catalog (another window,
+    an import, a slow read) is unlinked once the page has the catalog."""
+    imp = _card(workbench, "Moss Imp")
+    page.goto(workbench.base + "/#/board")
+    _links(workbench, imp, lambda boards: [b["item_ids"] for b in boards] == [["c1"]])
+    page.goto("about:blank")
+    status, other = post_json(workbench.base, "/catalog/characters/save", {"name": "Bog Wisp"})
+    assert status == 200
+    card = {"id": "c2", "kind": "character", "x": 0, "y": 0, "w": 300, "h": 62}
+    card |= {"ref": other["id"], "name": "Bog Wisp"}
+    assert put_json(workbench.base, "/board/board.json", {"items": [card], "edges": []})[0] == 200
+    page.goto(workbench.base + "/#/board")
+    _links(workbench, imp, lambda boards: boards == [])
+    _links(workbench, other["id"], lambda boards: [b["item_ids"] for b in boards] == [["c2"]])
 
 
 def test_a_card_takes_the_catalogs_name_and_is_dashed_once_the_character_is_gone(workbench, page):

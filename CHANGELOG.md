@@ -48,6 +48,13 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 ### Fixed
 
+- **Three things that went stale or closed too soon (2026-11-19, review).** The assets place,
+  opened while renders run (the edit toast's *see the edits…*), shows each render as it ends
+  instead of only after a reload. A character card taken off a board before the board had read
+  the catalog (or in another window) no longer leaves the character linked to the board. A
+  right-click menu stays open when the page settles under it late; a scroll closes it only when
+  it moves what was clicked away from under it.
+
 - **Match size: the anchor is a grid, and a failure is said in the body (2026-11-19, review).**
   Where the picture stays put is chosen on the same 3×3 anchor grid edit's resize uses, its top,
   centre and feet cells, with what is kept beside it, instead of a row of three buttons. A match
