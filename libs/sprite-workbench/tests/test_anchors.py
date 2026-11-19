@@ -1,4 +1,6 @@
-"""Anchors: the file beside the frames, what edit writes into it and what pack carries out of it."""
+"""Anchors in the stages: what edit writes beside the cutouts and what pack carries out of it.
+
+The file and its checks are sprite-packer's (``sprite_packer.anchors``, tested there)."""
 
 from __future__ import annotations
 
@@ -11,6 +13,7 @@ from PIL import Image
 from sprite_workbench import anchors
 from sprite_workbench.edit import EditStage
 from sprite_workbench.pack import PackStage
+from sprite_workbench.refusals import Invalid
 
 SIZE = (32, 48)
 
@@ -27,80 +30,6 @@ def frames(tmp_path: Path) -> Path:
 
 
 SIZES = {"walk_0": SIZE, "walk_1": SIZE, "walk_2": SIZE}
-
-
-def test_a_document_is_checked_against_the_frames_and_empty_frames_go():
-    document = anchors.clean(
-        {
-            "points": ["Hand", "head"],
-            "frames": {
-                "walk_0": {
-                    "pivot": [16, 44],
-                    "hurtbox": [8, 10, 16, 34],
-                    "points": {"hand": [20, 20]},
-                },
-                "walk_1": {"pivot": None, "points": {}},
-            },
-        },
-        SIZES,
-    )
-    assert document["points"] == ["hand", "head"]
-    assert list(document["frames"]) == ["walk_0"]
-    assert document["frames"]["walk_0"]["hurtbox"] == [8, 10, 16, 34]
-
-
-@pytest.mark.parametrize(
-    ("entry", "complaint"),
-    [
-        ({"pivot": [40, 4]}, "outside"),
-        ({"pivot": [1.5, 4]}, "whole number"),
-        ({"pivot": [1]}, "must be"),
-        ({"hurtbox": [0, 0, 0, 5]}, "at least 1"),
-        ({"hitbox": [20, 0, 20, 5]}, "outside"),
-        ({"points": {"tail": [1, 1]}}, "does not list"),
-    ],
-)
-def test_a_mark_that_does_not_fit_its_frame_is_refused_naming_it(entry, complaint):
-    with pytest.raises(ValueError, match=complaint):
-        anchors.clean({"points": ["hand"], "frames": {"walk_0": entry}}, SIZES)
-
-
-def test_an_unknown_frame_or_a_bad_point_name_is_refused():
-    with pytest.raises(ValueError, match="no frame ghost"):
-        anchors.clean({"frames": {"ghost": {"pivot": [1, 1]}}}, SIZES)
-    with pytest.raises(ValueError, match="point name"):
-        anchors.clean({"points": ["2fast"]}, SIZES)
-
-
-def test_every_frame_gets_a_pivot_and_the_first_anchored_frame_fills_the_rest():
-    document = {"frames": {"walk_1": {"pivot": [10, 40], "hurtbox": [8, 10, 5, 30]}}}
-    data = anchors.frame_data(document, [(stem, SIZE) for stem in SIZES])
-
-    assert data["walk_1"]["pivot"] == [10, 40]
-    assert data["walk_0"] == data["walk_2"] == data["walk_1"]
-    assert data["walk_0"] is not data["walk_1"]
-
-
-def test_a_set_with_no_anchors_pivots_at_the_bottom_centre():
-    data = anchors.frame_data(anchors.empty(), [("a", (32, 48))])
-    assert data == {"a": {"pivot": [16, 48]}}
-
-
-def test_read_and_write_round_trip_and_an_empty_document_takes_the_file_away(tmp_path):
-    document = anchors.clean({"frames": {"walk_0": {"pivot": [1, 2]}}}, SIZES)
-    assert anchors.write(tmp_path, document) is True
-    assert anchors.read(tmp_path) == document
-    assert anchors.write(tmp_path, anchors.empty()) is False
-    assert not (tmp_path / anchors.FILE).exists()
-    assert anchors.read(tmp_path) == anchors.empty()
-
-
-def test_a_file_that_is_not_anchors_reads_as_none(tmp_path):
-    (tmp_path / anchors.FILE).write_text("[1, 2]", encoding="utf-8")
-    assert anchors.read(tmp_path) == anchors.empty()
-    (tmp_path / anchors.FILE).write_text("{not json", encoding="utf-8")
-    assert anchors.read(tmp_path) == anchors.empty()
-
 
 # --- edit ---------------------------------------------------------------------------------------
 
@@ -195,64 +124,13 @@ def test_frame_data_and_pixel_snap_cannot_share_a_pack(frames):
         PackStage(frames).layout({"frame_data": True, "pixel_snap": True, "pixel_size": 2})
 
 
-def test_a_box_can_be_an_ellipse_a_capsule_or_a_polygon_and_a_rectangle_still_reads():
-    document = anchors.clean(
-        {
-            "frames": {
-                "walk_0": {
-                    "hurtbox": {"shape": "capsule", "box": [8, 10, 16, 34]},
-                    "hitbox": {
-                        "shape": "polygon",
-                        "points": [[10, 10], [30, 12], [28, 30], [12, 28]],
-                    },
-                },
-                "walk_1": {
-                    "hurtbox": {"shape": "ellipse", "box": [8, 10, 16, 34]},
-                    "hitbox": [4, 4, 8, 8],
-                },
-            }
-        },
-        SIZES,
-    )
-    assert document["frames"]["walk_0"]["hurtbox"] == {"shape": "capsule", "box": [8, 10, 16, 34]}
-    assert document["frames"]["walk_0"]["hitbox"]["points"][0] == [10, 10]
-    assert document["frames"]["walk_1"]["hitbox"] == [4, 4, 8, 8]
+# --- the facade ---------------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize(
-    "hitbox, complaint",
-    [
-        ({"shape": "polygon", "points": [[0, 0], [10, 10], [10, 0], [0, 10]]}, "crosses itself"),
-        ({"shape": "polygon", "points": [[0, 0], [10, 0]]}, "3 to 64 corners"),
-        (
-            {"shape": "polygon", "points": [[i % 30, i // 30 + (i % 2)] for i in range(65)]},
-            "3 to 64 corners",
-        ),
-        ({"shape": "polygon", "points": [[0, 0], [5, 5], [10, 10]]}, "no area"),
-        ({"shape": "polygon", "points": [[0, 0], [0, 0], [10, 10], [0, 10]]}, "same place"),
-        ({"shape": "polygon", "points": [[0, 0], [40, 0], [40, 10]]}, "outside"),
-        ({"shape": "ellipse", "box": [30, 0, 10, 10]}, "outside"),
-        ({"shape": "star", "box": [0, 0, 4, 4]}, "unknown shape"),
-        ("box", "or a shape"),
-    ],
-)
-def test_a_shape_that_cannot_be_a_collider_is_refused(hitbox, complaint):
-    with pytest.raises(ValueError, match=complaint):
-        anchors.clean({"frames": {"walk_0": {"hitbox": hitbox}}}, SIZES)
-
-
-def test_an_outline_may_be_concave_as_drawn():
-    notch = [[0, 0], [20, 0], [20, 20], [10, 8], [0, 20]]
-    document = anchors.clean(
-        {"frames": {"walk_0": {"hitbox": {"shape": "polygon", "points": notch}}}}, SIZES
-    )
-    assert document["frames"]["walk_0"]["hitbox"]["points"] == notch
-
-
-def test_the_atlas_carries_a_shape_as_it_was_drawn(frames, tmp_path):
-    shape = {"shape": "polygon", "points": [[10, 10], [30, 12], [28, 30]]}
-    document = anchors.clean({"frames": {"walk_0": {"hitbox": shape}}}, SIZES)
-    data = anchors.frame_data(document, [("walk_0", SIZE), ("walk_1", SIZE)])
-    assert data["walk_0"]["hitbox"] == shape
-    assert data["walk_1"]["hitbox"] == shape  # the first anchored frame fills the rest
-    assert data["walk_1"]["hitbox"] is not data["walk_0"]["hitbox"]
+def test_a_mark_that_does_not_fit_is_an_invalid_with_the_tools_code():
+    """The checks are sprite-packer's; the workbench says their no as an Invalid, same code."""
+    with pytest.raises(Invalid) as raised:
+        anchors.clean({"frames": {"walk_0": {"pivot": [40, 4]}}}, SIZES)
+    assert raised.value.code == "anchors.point_outside"
+    assert raised.value.params["field"] == "walk_0 pivot"
+    assert str(raised.value) == "walk_0 pivot 40, 4 is outside the 32×48 frame"

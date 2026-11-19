@@ -36,3 +36,9 @@ uv run recolour-sprites examples/input --groups > /dev/null
 
 step "9  a recoloured copy: the reds turned blue, the gold made ice"
 uv run recolour-sprites examples/input --look examples/fox-look.json -o examples/out/fox-blue --force
+
+step "10 a marked set: anchors.json carried into the atlas"
+mkdir -p examples/out/marked
+cp examples/input/*.png examples/out/marked/
+cp examples/fox-anchors.json examples/out/marked/anchors.json
+uv run pack-sprites examples/out/marked -o examples/out/fox-marked.png --force

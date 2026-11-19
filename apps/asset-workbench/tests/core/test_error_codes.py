@@ -9,11 +9,17 @@ from pathlib import Path
 
 import yaml
 
+import sprite_packer
 import sprite_workbench
 from asset_workbench.web.errors import CODES
 
 APP = Path(__file__).resolve().parents[2]
-SOURCES = (APP / "src" / "asset_workbench", Path(sprite_workbench.__file__).resolve().parent)
+SOURCES = (
+    APP / "src" / "asset_workbench",
+    Path(sprite_workbench.__file__).resolve().parent,
+    # sprite-packer's AnchorError carries codes the workbench answers with (anchors.*).
+    Path(sprite_packer.__file__).resolve().parent,
+)
 COMMON = (
     APP.parents[1]
     / "schemas"
@@ -24,7 +30,7 @@ COMMON = (
     / "common.yaml"
 )
 
-KINDS = {"Refusal", "Invalid", "Missing", "Gone", "Exists", "Conflict"}
+KINDS = {"Refusal", "Invalid", "Missing", "Gone", "Exists", "Conflict", "AnchorError"}
 BUILDERS = {"error_body": 0, "error_of": 1, "answer": 1, "sub_error": 0}  # where the code is
 NOT_PARAMS = {"status", "errors"}
 

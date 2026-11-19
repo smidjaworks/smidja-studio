@@ -8,6 +8,7 @@ translation on, the English sentence, the values it is built from, and the probl
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
+from typing import Protocol
 
 
 def sub_error(
@@ -115,6 +116,24 @@ class Conflict(Refusal):
     """Nothing is wrong with what was asked, only not now (no project open, already running): 409."""
 
     status = 409
+
+
+class Coded(Protocol):
+    """A tool's own complaint that carries a code (sprite-packer's ``AnchorError``)."""
+
+    code: str
+    template: str
+    params: dict[str, object]
+
+
+def invalid_from(error: Coded) -> Invalid:
+    """A tool's coded complaint as an ``Invalid``: the same code, sentence and params.
+
+    A tool knows nothing of this shape, so it raises its own ``ValueError``; the lib says it
+    here, once, rather than the code being passed along at every call site."""
+    refusal = Invalid(error.code, str(error))
+    refusal.params = {name: _plain(value) for name, value in error.params.items()}
+    return refusal
 
 
 # Every code a failure can carry, with the names of the params its message is built from. The

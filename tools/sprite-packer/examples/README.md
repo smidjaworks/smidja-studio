@@ -280,3 +280,38 @@ written to examples\out\fox-blue
 `result/fox-blue.png` is the first of the seven. The skin, the blacks and the greys are byte for
 byte what they were, and so is every pixel's alpha. `examples/out/fox-blue/manifest.json` records
 the folder read, the groups, the look and how many pixels changed in each file.
+
+## 10. A marked set
+
+A folder can carry `anchors.json` beside its frames: where each frame stands (its pivot), where it
+can be hit and where it hits, and named points such as a hand. asset-workbench's edit stage writes
+it; `fox-anchors.json` is one written by hand, marking two of the seven frames. Copied in beside
+the frames as `anchors.json`:
+
+```powershell
+New-Item -ItemType Directory -Force examples/out/marked | Out-Null
+Copy-Item examples/input/*.png examples/out/marked/
+Copy-Item examples/fox-anchors.json examples/out/marked/anchors.json
+uv run pack-sprites examples/out/marked -o examples/out/fox-marked.png
+```
+
+```
+7 sprites packed into 384x384 (grid, 3x3 of 128x128 cells, 78% used)
+written to examples\out\fox-marked.png and examples\out\fox-marked.json
+anchors: carried from anchors.json, a pivot on every frame
+```
+
+Every frame in the atlas gets a `data`. The two marked frames carry their own; the five unmarked
+ones take the first marked frame's, so `frame_000018_t0.750s` has `frame_000005_t0.208s`'s marks:
+
+```json
+"data": {
+  "pivot": [66, 124],
+  "hurtbox": { "shape": "capsule", "box": [40, 20, 52, 104] },
+  "points": { "hand": [96, 70] }
+}
+```
+
+The numbers are in the frame's own pixels, before any `--trim`, so `source.offset_x`/`offset_y`
+place them on a trimmed frame. `--no-anchors` leaves the file out, and so does pixel snap, which
+resizes the frames the marks sit on.

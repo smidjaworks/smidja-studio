@@ -530,7 +530,7 @@ def clean(
                 softness=_number(entry.get("softness", 4), f"{who} softness", 0, 64),
                 shrink=bool(entry.get("shrink", True)),
             )
-        elif not layer["to"] or not anchor_marks._POINT.match(layer["to"]):
+        elif not layer["to"] or not anchor_marks.POINT_NAME.match(layer["to"]):
             raise Invalid(
                 "compose.layer_no_point", "layer {id}: name the point of the base it rides", id=name
             )

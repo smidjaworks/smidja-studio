@@ -222,6 +222,37 @@ sheet by a path relative to itself, so keep the two together. The Unity
 the rest of its importer settings the first time it imports the sheet, and its
 GUID is derived from the sheet's name, so writing it again keeps references.
 
+## Anchors
+
+A folder may hold `anchors.json` beside its frames: for each frame (named by its file stem) a
+`pivot` (where the engine places the sprite, normally between the feet), a `hurtbox` (where it can
+be hit), a `hitbox` (where it hits) and named `points` (a hand, a muzzle). asset-workbench's edit
+stage writes it; it can as well be written by hand:
+
+```json
+{
+  "version": 1,
+  "points": ["hand"],
+  "frames": {
+    "walk_0": {
+      "pivot": [16, 44],
+      "hurtbox": [8, 10, 16, 34],
+      "hitbox": { "shape": "polygon", "points": [[20, 12], [30, 14], [28, 24]] },
+      "points": { "hand": [22, 20] }
+    }
+  }
+}
+```
+
+A box is `[x, y, w, h]`, or `{"shape": "ellipse" | "capsule", "box": [x, y, w, h]}`, or
+`{"shape": "polygon", "points": [...]}` with 3 to 64 corners that do not cross. Everything is in the
+frame's own pixels, before any trim.
+
+When the folder has one, the atlas carries each frame's anchors under its `data`. Every frame gets a
+pivot: an unmarked frame takes the first marked frame's anchors, and a set with no marks at all
+would pivot at the bottom centre. `--no-anchors` leaves the file out. Pixel snap leaves it out too,
+with a note, because it resizes the frames the numbers sit on.
+
 ## Options
 
 | flag            | default               |                                                      |
@@ -243,6 +274,7 @@ GUID is derived from the sheet's name, so writing it again keeps references.
 | `--recursive`   | off                   | include subfolders                                   |
 | `--atlas`       | `<sheet>.json`        | atlas path                                           |
 | `--no-atlas`    | off                   | write the sheet only                                 |
+| `--no-anchors`  | off                   | leave the folder's `anchors.json` out of the atlas   |
 | `--pixel-snap`  | off                   | snap pixel art to its grid; `N` gives the block size |
 | `--colors`      | all                   | share one palette of at most N colours               |
 | `--keep-size`   | off                   | scale snapped frames back up to their old size       |
@@ -341,6 +373,9 @@ from a run to the right, for an engine that cannot flip a frame.
 
 `write_sheet(..., frame_data={"walk_0": {...}})` keeps whatever you hand it for a frame (its file stem)
 in the atlas, under that frame's `data`: pivots, hit boxes, anything an engine loader wants.
+`write_sheet(..., anchors=True)` fills it from the folder's `anchors.json`. `sprite_packer.anchors`
+is the file itself: `read`, `write`, `clean` (checks a document against the frames' sizes and raises
+an `AnchorError`, a `ValueError` with a `code`, `template` and `params`) and `frame_data`.
 
 `find_groups(images)` answers a set's colour groups (a `GroupTable`), `recolour(images, table,
 look)` the frames with the look's groups moved and `recolour_image` one of them; `assign(colours,

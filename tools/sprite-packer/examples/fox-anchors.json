@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "points": ["hand"],
+  "frames": {
+    "frame_000005_t0.208s": {
+      "pivot": [66, 124],
+      "hurtbox": { "shape": "capsule", "box": [40, 20, 52, 104] },
+      "points": { "hand": [96, 70] }
+    },
+    "frame_000030_t1.250s": {
+      "pivot": [64, 124],
+      "hurtbox": [38, 22, 54, 102],
+      "hitbox": [88, 50, 36, 30]
+    }
+  }
+}

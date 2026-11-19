@@ -102,11 +102,13 @@ uv run asset-workbench
   the scale is not a whole step.
 - `size.py` measures the character in a frame (its alpha's box) and plans a normalise: every frame
   brought to one height with the feet on one line.
-- `anchors.py` is `anchors.json` beside a set's frames (a box is a rectangle `[x, y, w, h]`, an
-  ellipse or capsule in a box, or a polygon outline of up to 64 corners, concave allowed): a pivot, a hurtbox, a hitbox and named points
-  per frame, in the frame's own pixels. Edit writes it beside the cutouts it saves (`anchors` on
-  `save`); pack reads it (`frame_data`) and the atlas carries each frame's marks under `data`, a
-  pivot on every frame (the first anchored frame's, else the bottom centre).
+- `anchors.py` is `anchors.json` beside a set's frames: a pivot, a hurtbox, a hitbox and named
+  points per frame, in the frame's own pixels. The file, its checks and what the atlas carries are
+  sprite-packer's (`sprite_packer.anchors`, so `pack-sprites` reads what edit writes); this module
+  re-exports them and says a mark that does not fit as an `Invalid` with the tool's code. Edit
+  writes it beside the cutouts it saves (`anchors` on `save`); pack reads it (`frame_data`) and the
+  atlas carries each frame's marks under `data`, a pivot on every frame (the first anchored
+  frame's, else the bottom centre).
 - `pack.py` wraps sprite-packer's `pack`/`compose`/`write_sheet`; sources
   are loaded once per trim setting and cached, so turning a knob after that
   is pure geometry.
