@@ -546,6 +546,38 @@ def test_a_turn_over_http_changes_the_board_and_is_kept(workbench):
     assert status == 200 and cleared["messages"] == []
 
 
+def test_ask_first_over_http_proposes_and_apply_or_discard_settles_it(workbench):
+    workbench.fakes.chat = lambda: Model(
+        Reply("", [call("c1", "add_note", text="# Lantern")]), Reply("I would add a lantern.")
+    )
+    board_id = get_json(workbench.base, "/board/boards")["active"]
+    path = f"/board/boards/{board_id}/chat"
+    board = f"/board/boards/{board_id}.json"
+
+    status, asked = put_json(workbench.base, path + "/ask-first", {"on": True})
+    assert status == 200 and asked["ask_first"] is True
+    status, kept = post_json(workbench.base, path, {"text": "add a lantern note"})
+    assert status == 200, kept
+    proposal = kept["messages"][-1]["proposal"]
+    assert proposal["state"] == "waiting" and [c["call"] for c in proposal["changes"]] == ["c1"]
+    assert get_json(workbench.base, board)["items"] == []
+
+    status, applied = post_json(workbench.base, path + "/apply", {"keep": ["c1"]})
+    assert status == 200, applied
+    assert applied["messages"][-1]["proposal"]["state"] == "applied"
+    assert [i["text"] for i in get_json(workbench.base, board)["items"]] == ["# Lantern"]
+
+    post_json(workbench.base, path, {"text": "another lantern"})
+    status, discarded = post_json(workbench.base, path + "/proposal", None, method="DELETE")
+    assert status == 200 and discarded["messages"][-1]["proposal"]["state"] == "discarded"
+    assert len(get_json(workbench.base, board)["items"]) == 1
+    status, missing = post_json(workbench.base, path + "/proposal", None, method="DELETE")
+    assert (status, missing["code"]) == (404, "board.chat.no_proposal")
+
+    status, asked = put_json(workbench.base, path + "/ask-first", {"on": False})
+    assert status == 200 and asked["ask_first"] is False
+
+
 def test_a_turn_the_page_left_keeps_what_it_did_as_stopped(tmp_path):
     asked: list[int] = []
     waiting = asyncio.Event()

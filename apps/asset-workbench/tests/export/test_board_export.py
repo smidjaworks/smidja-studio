@@ -12,6 +12,7 @@ from pathlib import Path
 import yaml
 from conftest import get_json, png, post_json, put_json, upload, wav_bytes
 
+from asset_workbench import uploads
 from asset_workbench.board import clean
 from asset_workbench.exports.board import (
     FORMATS,
@@ -20,6 +21,8 @@ from asset_workbench.exports.board import (
     read_board_zip,
     to_markdown,
 )
+from asset_workbench.exports.board.board_zip import FORMAT_NAME, FORMAT_VERSION, MAX_ZIP_ENTRIES
+from workbench_files import Kind, Registry
 
 API_EXPORT = (
     Path(__file__).resolve().parents[4]
@@ -183,6 +186,36 @@ def test_what_is_no_board_zip_is_refused_by_name(workbench):
         {"data": base64.b64encode(buffer.getvalue()).decode()},
     )
     assert status == 400 and body["code"] == "board.import.no_board"
+
+
+def _zip_of(**files: str) -> str:
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as made:
+        for name, text in files.items():
+            made.writestr(name, text)
+    return base64.b64encode(buffer.getvalue()).decode()
+
+
+def test_a_board_zip_that_is_too_much_too_new_or_unreadable_is_refused_by_name(workbench):
+    newer = json.dumps({"format": FORMAT_NAME, "version": FORMAT_VERSION + 1, "items": []})
+    crowded = {"board.json": "{}", **{f"p{n}.png": "" for n in range(MAX_ZIP_ENTRIES)}}
+    for data, code in (
+        (_zip_of(**{"board.json": "{not json"}), "board.import.unreadable"),
+        (_zip_of(**{"board.json": newer}), "board.import.newer"),
+        (_zip_of(**crowded), "board.import.too_many"),
+    ):
+        status, body = post_json(workbench.base, "/board/boards/import", {"data": data})
+        assert (status, body["code"]) == (400, code), body
+    assert [b["id"] for b in get_json(workbench.base, "/board/boards")["boards"]] == ["1"]
+
+
+def test_a_board_zip_past_the_limit_is_refused_before_it_is_read(workbench, monkeypatch):
+    # The limit is 200 MB; held to a few bytes here, so a small zip is past it.
+    small = Kind("board", "data", max_bytes=16, probe=uploads.opens_as_zip)
+    monkeypatch.setattr(uploads, "BOARD_FILES", Registry((), otherwise=small))
+    data = _zip_of(**{"board.json": "{}"})
+    status, body = post_json(workbench.base, "/board/boards/import", {"data": data})
+    assert (status, body["code"]) == (400, "board.import.too_large")
 
 
 def test_a_picture_whose_file_is_gone_is_held_back_and_named():
