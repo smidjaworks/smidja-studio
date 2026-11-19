@@ -14,16 +14,19 @@ from ....services.progress import ProgressBoard
 from ....services.saves import SaveFlow
 from ....services.settings_service import SettingsService
 from ....studio import Studio
-from ....web.deps import get_progress_board, get_save_flow, get_settings, get_studio, progress_id
+from ....web.deps import (
+    get_assets,
+    get_progress_board,
+    get_save_flow,
+    get_settings,
+    get_studio,
+    progress_id,
+)
 from ....web.wire import IdsBody, MarkBody, Upload
 from ..assets import AssetsService, Uses
 from ..importing import MAX_FILES, AssetsImport, ImportAnswer
 
 router = APIRouter()
-
-
-def get_assets(request: Request) -> AssetsService:
-    return request.app.state.assets
 
 
 def open_studio(request: Request) -> Studio | None:

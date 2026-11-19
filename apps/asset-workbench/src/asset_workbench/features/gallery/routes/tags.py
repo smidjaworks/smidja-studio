@@ -7,7 +7,7 @@ Every change answers the vocabulary as it is now, with how many items of each st
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 from sqlmodel import Session
 
@@ -26,6 +26,7 @@ from ....services.tag_service import Done, TagService
 from ....services.tag_service import vocabulary as tag_vocabulary
 from ....studio import Studio
 from ....web.deps import (
+    get_assets,
     get_comfy,
     get_describe,
     get_gallery,
@@ -84,11 +85,12 @@ def settled(studio: Studio = Depends(get_studio)) -> Studio:
     return studio
 
 
-def synced(request: Request, studio: Studio = Depends(get_studio)) -> Studio:
+def synced(
+    studio: Studio = Depends(get_studio), assets: AssetsService = Depends(get_assets)
+) -> Studio:
     """The open game, its assets' rows brought up to its renders first (``AssetsService.sync``),
     so a render made since the assets were last read is counted as an asset too. Only for a read:
     sync writes, and a change's own session holds the catalog's write lock."""
-    assets: AssetsService = request.app.state.assets
     assets.sync(studio)
     return studio
 
