@@ -8,10 +8,10 @@ from __future__ import annotations
 import re
 
 import pytest
-from conftest import SAMPLES, MediaComfyClient, get_json, post_json
+from conftest import SAMPLES, MediaComfyClient, get_json, post_json, seed_prompts
 from playwright.sync_api import expect
 
-from e2e.conftest import PICK_THUMBS, open_assets, seed_prompts
+from e2e.conftest import PICK_THUMBS, open_assets
 
 
 @pytest.fixture

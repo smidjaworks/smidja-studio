@@ -5,10 +5,10 @@ from __future__ import annotations
 
 import json
 
-from conftest import SRC, get_json, post_json
+from conftest import SRC, get_json, post_json, seed_prompts
 from playwright.sync_api import expect
 
-from e2e.conftest import open_assets, open_refine, seed_prompts
+from e2e.conftest import open_assets, open_refine
 
 # Whether the middle of an element is really what the page shows there: false when a
 # scrolling parent clips it or it is off the window.

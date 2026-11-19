@@ -6,11 +6,10 @@ import json
 import socket
 import struct
 import threading
-import time
 import urllib.parse
 import urllib.request
 
-from conftest import FakeComfyClient, StreamingCompleter, get_json, post_json
+from conftest import FakeComfyClient, StreamingCompleter, get_json, post_json, until
 
 from asset_workbench.services.progress import ProgressBoard
 
@@ -464,12 +463,16 @@ def test_a_page_that_leaves_stops_the_writer(workbench):
     # Reset, as a browser drops a request it gives up: a plain close only says no more is sent.
     page.sock.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))
     page.sock.close()
-    time.sleep(1.5)  # the server looks every half second whether its page is still there
+    # The server looks every half second whether its page is still there; once it has seen it
+    # gone, the writer was told and the request is answered (to nobody) and in the trail.
+    until(
+        lambda: any(
+            e["action"] == "POST /prompts/generate"
+            for e in get_json(workbench.base, "/audit.json?source=request")["entries"]
+        )
+    )
     release.set()
 
     # Let go, it took no more of the reply than it had: none of the three prompts was finished.
-    for _ in range(40):
-        if get_json(workbench.base, f"/progress/{WATCH}").get("label") is None:
-            break
-        time.sleep(0.05)
+    until(lambda: get_json(workbench.base, f"/progress/{WATCH}").get("label") is None, 2)
     assert get_json(workbench.base, "/prompts.json")["prompts"] == []

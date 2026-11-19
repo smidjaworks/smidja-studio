@@ -9,7 +9,7 @@ import re
 from conftest import get_json
 from playwright.sync_api import expect
 
-from e2e.conftest import open_stage
+from e2e.conftest import open_stage, page_until
 from e2e.frames.test_animate_seam import dot_set, dot_sheet
 from e2e.frames.test_compose_sheet import store
 
@@ -31,11 +31,7 @@ def layers(workbench):
 
 def settled(page, workbench, check):
     """Wait until the server's document passes `check` (the page sends it a moment later)."""
-    for _ in range(40):
-        if check(layers(workbench)):
-            return
-        page.wait_for_timeout(100)
-    assert check(layers(workbench)), layers(workbench)
+    page_until(page, lambda: check(layers(workbench)), 4)
 
 
 def add(page, name):

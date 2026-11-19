@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from conftest import get_json, post_json
+from conftest import get_json, make_set, post_json
 from PIL import Image
 
 from asset_workbench import frameset, lineage
@@ -13,16 +13,6 @@ from asset_workbench.catalog.repository import CatalogRepository, LibraryReposit
 from asset_workbench.features.catalog.catalog_service import CatalogService
 from asset_workbench.projectdir import project_file
 from asset_workbench.services.catalog_database import for_project
-
-
-def make_set(project: Path, name: str, count: int = 3) -> None:
-    project.mkdir(parents=True, exist_ok=True)
-    renders = []
-    for i in range(count):
-        file = project / f"{name}-r{i}.png"
-        Image.new("RGBA", (8, 8), (i * 40, 0, 0, 255)).save(file)
-        renders.append({"file": str(file), "id": f"{name}-{i}"})
-    frameset.build_set(project, renders, name)
 
 
 def picture(path: Path) -> None:

@@ -4,9 +4,7 @@ is still there, finished, after another project has been opened."""
 
 from __future__ import annotations
 
-import time
-
-from conftest import get_json, post_json
+from conftest import get_json, post_json, until
 
 
 def _ready(workbench):
@@ -30,13 +28,15 @@ def _body(**change):
 
 
 def _settled(workbench, timeout=10.0):
-    deadline = time.monotonic() + timeout
-    while True:
+    def settled():
         sessions = get_json(workbench.base, "/refine")["sessions"]
-        if sessions and sessions[0]["step"] not in ("render", "describe", "improve"):
-            return sessions[0]
-        assert time.monotonic() < deadline, sessions
-        time.sleep(0.05)
+        return (
+            sessions[0]
+            if sessions and sessions[0]["step"] not in ("render", "describe", "improve")
+            else None
+        )
+
+    return until(settled, timeout)
 
 
 def test_a_round_asked_for_runs_on_the_server_to_a_proposal(workbench):

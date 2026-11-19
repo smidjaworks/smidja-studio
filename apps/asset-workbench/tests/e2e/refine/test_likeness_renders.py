@@ -6,10 +6,10 @@ from __future__ import annotations
 import json
 import re
 
-from conftest import FakeCompleter, get_json, post_json
+from conftest import FakeCompleter, get_json, post_json, seed_prompts
 from playwright.sync_api import expect
 
-from e2e.conftest import open_assets, seed_prompts
+from e2e.conftest import open_assets
 
 
 class _SaysTheSecondIsOdd(FakeCompleter):

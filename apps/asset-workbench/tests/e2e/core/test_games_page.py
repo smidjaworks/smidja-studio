@@ -5,17 +5,10 @@ from __future__ import annotations
 
 import re
 
-from PIL import Image
+from conftest import frames
 from playwright.sync_api import expect
 
 from e2e.conftest import open_stage
-
-
-def frames(folder, count=3):
-    folder.mkdir(parents=True)
-    for i in range(count):
-        Image.new("RGB", (8, 8), "orange").save(folder / f"frame_{i:03d}.png")
-    return folder
 
 
 def test_the_tab_menu_opens_the_sources_and_a_folder_added_there_is_a_set(

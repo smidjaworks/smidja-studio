@@ -9,7 +9,7 @@ import asyncio
 import json
 
 import pytest
-from conftest import ScriptedModel, awaited, get_json, post_json, put_json
+from conftest import ScriptedModel, awaited, get_json, note, post_json, put_json
 from pydantic_ai.messages import ModelRequest, ModelResponse, TextPart
 from pydantic_ai.models.function import FunctionModel
 
@@ -20,10 +20,6 @@ from asset_workbench.features.core.board_tools import TOOLS, Live, Scratch
 from asset_workbench.model_prompts import render
 from prompt_forge import Reply, ToolCall
 from sprite_workbench.web.errors import Conflict, Invalid, Missing
-
-
-def note(item_id, text=""):
-    return {"id": item_id, "kind": "note", "x": 0, "y": 0, "w": 220, "h": 140, "text": text}
 
 
 class Kept:

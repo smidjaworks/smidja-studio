@@ -11,8 +11,7 @@ from conftest import choose, get_json, post_json, put_json, save_animation
 from playwright.sync_api import expect
 
 from e2e.catalog.test_catalog_playing import drawn, figure
-from e2e.conftest import eventually, import_set, step
-from e2e.core.test_board_place import _saved
+from e2e.conftest import board_until, eventually, import_set, step
 
 
 def _kept(workbench, tmp_path) -> dict[str, str]:
@@ -116,7 +115,7 @@ def test_an_animation_is_put_on_the_board_from_assets_and_its_bar_says_what_it_s
         dialog.locator(".ptile .ptile-pick").nth(at).dblclick()
         expect(dialog).to_have_count(0)
         expect(page.locator(".bd-picture .bd-live canvas")).to_have_count(at + 1)
-    board = _saved(workbench.base, lambda b: len(b["items"]) == 2)
+    board = board_until(workbench.base, lambda b: len(b["items"]) == 2)
     by_media = {item["source"]["media"]: item for item in board["items"]}
     assert sorted(by_media) == ["animation", "sheet"]
     # One 12 × 22 frame, grown by a whole number until it can be seen: not the whole sheet.
@@ -138,11 +137,11 @@ def test_an_animation_is_put_on_the_board_from_assets_and_its_bar_says_what_it_s
     def anim_of(board):
         return next(i for i in board["items"] if i["id"] == sheet)["source"].get("anim")
 
-    _saved(workbench.base, lambda b: anim_of(b) == "slow")
+    board_until(workbench.base, lambda b: anim_of(b) == "slow")
     expect(page.locator(".layer-row.on")).to_contain_text("sheet · slow")
     page.locator(".bd-stage").focus()
     page.keyboard.press("Control+z")
-    _saved(workbench.base, lambda b: anim_of(b) is None)
+    board_until(workbench.base, lambda b: anim_of(b) is None)
 
     # And the way to where it is changed: the set it was saved from, on the sheet step.
     page.locator(f'[data-id="{sheet}"]').click()

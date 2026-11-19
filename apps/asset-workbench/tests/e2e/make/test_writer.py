@@ -7,11 +7,11 @@ import json
 import re
 
 import pytest
-from conftest import FakeCompleter, get_json
+from conftest import FakeCompleter, get_json, seed_prompts
 from llm.test_llm_failures import _Unreachable
 from playwright.sync_api import expect
 
-from e2e.conftest import Proposes, choose_pipeline, eventually, open_stage, rendered, seed_prompts
+from e2e.conftest import Proposes, choose_pipeline, eventually, open_stage, rendered
 
 
 def _replies(*prompts):

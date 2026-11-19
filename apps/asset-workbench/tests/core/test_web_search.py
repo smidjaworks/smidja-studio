@@ -12,7 +12,7 @@ from dataclasses import replace
 from typing import ClassVar
 
 import pytest
-from conftest import ScriptedModel, awaited, features_on, get_json, post_json
+from conftest import ScriptedModel, awaited, features_on, get_json, post_json, refused
 
 from asset_workbench.features.core import board_chat
 from asset_workbench.features.core.board_chat import Talk
@@ -218,9 +218,8 @@ def test_a_page_that_was_not_read_is_refused_with_why(recorded):
 
 def test_a_query_is_checked_before_tavily_is_asked():
     tavily = Tavily()
-    with pytest.raises(Exception) as refused:
-        search({"query": "x"}, tavily)
-    assert getattr(refused.value, "code", "") == "agent.bad_args" and not tavily.sent
+    refused("agent.bad_args", search, {"query": "x"}, tavily)
+    assert not tavily.sent
 
 
 def test_a_caller_without_the_web_is_not_offered_it():

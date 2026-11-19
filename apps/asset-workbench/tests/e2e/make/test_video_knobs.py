@@ -6,10 +6,10 @@ from __future__ import annotations
 import re
 import shutil
 
-from conftest import SAMPLES, MediaComfyClient, post_json
+from conftest import SAMPLES, MediaComfyClient, post_json, seed_prompts
 from playwright.sync_api import expect
 
-from e2e.conftest import choose_pipeline, eventually, open_stage, seed_prompts
+from e2e.conftest import choose_pipeline, eventually, open_stage
 
 H3 = SAMPLES / "workflows" / "video_minimax_h3_image_to_video.json"
 

@@ -7,10 +7,10 @@ from __future__ import annotations
 import re
 
 import pytest
-from conftest import MediaComfyClient, TrackComfyClient, post_json, write_clip
+from conftest import MediaComfyClient, TrackComfyClient, post_json, seed_prompts, write_clip
 from playwright.sync_api import expect
 
-from e2e.conftest import open_assets, seed_prompts
+from e2e.conftest import open_assets
 
 
 @pytest.fixture

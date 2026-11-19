@@ -3,10 +3,10 @@ while the filters, counts and "keep shown" still cover every render."""
 
 from __future__ import annotations
 
-from conftest import get_json, post_json
+from conftest import get_json, post_json, seed_prompts
 from playwright.sync_api import expect
 
-from e2e.conftest import open_assets, seed_prompts
+from e2e.conftest import open_assets
 
 
 def _renders(workbench, runs):

@@ -6,10 +6,10 @@ from __future__ import annotations
 import re
 
 import pytest
-from conftest import FakeComfyClient, get_json, post_json, problems_beyond_no_project
+from conftest import FakeComfyClient, get_json, post_json, problems_beyond_no_project, seed_prompts
 from playwright.sync_api import expect
 
-from e2e.conftest import open_stage, seed_prompts
+from e2e.conftest import open_stage, page_until
 
 
 def add_project(workbench, folder, *, prompts: bool = False) -> str:
@@ -606,11 +606,12 @@ def test_closing_settings_straight_from_a_field_keeps_what_was_typed(workbench, 
     page.keyboard.press("Escape")
 
     expect(dialog).to_have_count(0)
-    for _ in range(50):  # the save goes out as the dialog closes
-        if get_json(workbench.base, "/settings.json")["llm_model"] == "typed-then-closed":
-            break
-        page.wait_for_timeout(100)
-    assert get_json(workbench.base, "/settings.json")["llm_model"] == "typed-then-closed"
+    # The save goes out as the dialog closes.
+    page_until(
+        page,
+        lambda: get_json(workbench.base, "/settings.json")["llm_model"] == "typed-then-closed",
+        5,
+    )
     reopened = open_settings(page)
     reopened.get_by_role("tab", name="LLM").click()
     expect(reopened.get_by_label("model", exact=True)).to_have_value("typed-then-closed")
@@ -635,11 +636,7 @@ def test_settings_reopened_before_the_closing_save_answers_show_the_saved_value(
     page.keyboard.press("Escape")
     expect(dialog).to_have_count(0)
     # Route handlers only run while the page is being driven, so wait through it.
-    for _ in range(100):
-        if held:
-            break
-        page.wait_for_timeout(50)
-    assert held, "the save never went out"
+    page_until(page, lambda: held, 5)
     assert get_json(workbench.base, "/settings.json")["llm_model"] == "typed-then-closed"
 
     reopened = open_settings(page)

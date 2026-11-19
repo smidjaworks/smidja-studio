@@ -5,10 +5,10 @@ from __future__ import annotations
 
 import json
 
-from conftest import FakeCompleter, post_json
+from conftest import FakeCompleter, post_json, seed_prompts
 from playwright.sync_api import expect
 
-from e2e.conftest import open_stage, seed_prompts
+from e2e.conftest import open_stage
 
 
 def _edits(*prompts):

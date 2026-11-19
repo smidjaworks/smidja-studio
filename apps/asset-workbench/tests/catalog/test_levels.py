@@ -81,7 +81,7 @@ def test_layers_go_back_to_front_and_suggest_a_scroll_far_ones_slowest(workbench
     status, answer = post_json(
         workbench.base, "/catalog/backgrounds/save", {"id": drawn[0]["id"], "scroll": 9}
     )
-    assert status == 400 and "between 0 and 4" in json.dumps(answer)
+    assert (status, answer["code"]) == (400, "catalog.scroll_range")
 
 
 def test_sprites_and_markers_are_kept_and_a_list_left_out_stays(workbench):
@@ -206,15 +206,15 @@ def test_a_prop_is_a_library_picture_placed_as_it_is(workbench):
     assert crate["draw"]["image"] == f"/library/image/{entry['id']}" and crate["draw"]["w"] > 0
     assert lost["draw"] is None
 
-    for prop, why in (
-        ({"scale": 0}, "scale is between 0.01 and 20"),
-        ({"x": "left"}, "valid integer"),
-        ({"picture": "x" * 65}, "library entry's id"),
+    for prop, code in (
+        ({"scale": 0}, "level.prop_scale_range"),
+        ({"x": "left"}, "validation.invalid"),
+        ({"picture": "x" * 65}, "level.prop_not_entry"),
     ):
         status, answer = post_json(
             workbench.base, "/levels/save", {"area_id": area, "props": [prop]}
         )
-        assert status == 400 and why in json.dumps(answer), (prop, answer)
+        assert (status, answer["code"]) == (400, code), (prop, answer)
 
 
 def test_a_picture_for_the_level_is_answered_as_a_library_entry(workbench):
@@ -244,7 +244,7 @@ def test_a_picture_for_the_level_is_answered_as_a_library_entry(workbench):
     }
 
     status, answer = post_json(workbench.base, "/levels/picture", {"area_id": area})
-    assert status == 400 and "choose one picture" in json.dumps(answer)
+    assert (status, answer["code"]) == (400, "level.split_choose_one")
     status, _ = post_json(
         workbench.base, "/levels/picture", {"area_id": "nowhere", "library_id": entry["id"]}
     )

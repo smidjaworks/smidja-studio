@@ -13,7 +13,7 @@ import io
 from pathlib import Path
 
 import pytest
-from conftest import get_json, post_json, render
+from conftest import get_json, group, note, png, post_json, refused, render
 from jsonschema import Draft202012Validator
 from PIL import Image
 
@@ -32,26 +32,9 @@ from asset_workbench.features.core.board_tools import tools as board_tools_modul
 from asset_workbench.features.core.board_tools.media import drawn, fit, fitted
 from asset_workbench.features.core.board_tools.workbench import Kept
 from asset_workbench.features.core.routes.agent import client_of
-from sprite_workbench.web.errors import Invalid, Missing
+from sprite_workbench.web.errors import Invalid
 
 # ---- an in-memory workbench ------------------------------------------------------------------
-
-
-def note(item_id, text="", x=0, y=0, group=None):
-    item = {"id": item_id, "kind": "note", "x": x, "y": y, "w": 220, "h": 140, "text": text}
-    if group:
-        item["group"] = group
-    return item
-
-
-def group(item_id, name, x, y, w, h):
-    return {"id": item_id, "kind": "group", "x": x, "y": y, "w": w, "h": h, "name": name}
-
-
-def png(w, h, colour=(200, 75, 44)) -> bytes:
-    out = io.BytesIO()
-    Image.new("RGB", (w, h), colour).save(out, "PNG")
-    return out.getvalue()
 
 
 class FakeLive:
@@ -155,16 +138,6 @@ def centre_in(item, frame):
     return place.of(frame).holds(cx, cy)
 
 
-def refused(code, call, *args, **kwargs):
-    with pytest.raises((Invalid, Missing)) as caught:
-        call(*args, **kwargs)
-    assert caught.value.code == code, caught.value.message
-    return caught.value.message
-
-
-# ---- placement (place_test.go) -------------------------------------------------------------
-
-
 def test_an_empty_board_takes_the_first_thing_at_its_origin():
     assert place.below([], 220, 140) == place.Rect(0, 0, 220, 140)
 
@@ -256,7 +229,7 @@ def test_a_note_beside_a_thing_in_a_group_joins_that_group():
 def test_an_id_not_on_the_board_is_refused_with_what_to_do():
     board = Board(note("a", "# Fox Girl"))
     said = refused("agent.no_thing", board.call, "add_note", text="# x", near="zz")
-    assert "read_board" in said
+    assert "read_board" in said.message
     refused("agent.not_group", board.call, "add_note", text="# x", group="a")
     assert board.batches == []
 
@@ -320,7 +293,7 @@ def test_a_relation_is_drawn_once_each_way():
     [edge] = board.doc["edges"]
     assert edge["id"] == added.result["id"] and edge["label"] == "rivals" and edge["loose"]
     said = refused("agent.related", board.call, "relate", **{"from": "a", "to": "b", "label": "x"})
-    assert added.result["id"] in said
+    assert added.result["id"] in said.message
     board.call("relate", **{"from": "b", "to": "a", "label": "back"})
     refused("agent.same_ends", board.call, "relate", **{"from": "a", "to": "a", "label": "self"})
 
@@ -390,7 +363,7 @@ def test_a_removed_board_is_refused_by_name():
     board = Board(note("a", "# Fox Girl"))
     board.live.boards = lambda: {"active": "1", "boards": [], "removed": [{"id": "5"}]}
     said = refused("agent.board_removed", board.call, "add_note", board="5", text="x")
-    assert "list_boards" in said
+    assert "list_boards" in said.message
 
 
 def test_a_new_board_is_answered_by_id_and_name_and_is_never_proposed():
@@ -433,11 +406,13 @@ def test_a_library_track_goes_on_the_board_as_a_sound_and_only_through_add_sound
     named = board.item(board.call("add_sound", library_id="track1", name="steps").result["id"])
     assert f'sound {named["id"]}: "steps"' in board.call("read_board").text
     # Each tool takes its own: a track is no picture, a picture no sound.
-    assert "add_sound" in refused(
-        "agent.picture.is_sound", board.call, "add_picture", library_id="track1"
+    assert (
+        "add_sound"
+        in refused("agent.picture.is_sound", board.call, "add_picture", library_id="track1").message
     )
-    assert "add_picture" in refused(
-        "agent.sound.not_track", board.call, "add_sound", library_id="e7"
+    assert (
+        "add_picture"
+        in refused("agent.sound.not_track", board.call, "add_sound", library_id="e7").message
     )
 
 
@@ -462,8 +437,11 @@ def test_a_characters_card_goes_on_the_board_by_its_catalog_id_or_its_name():
     assert board.item(board.call("add_character", character="fox").result["id"])["ref"] == "c1"
     by_full = board.call("add_character", character="Fox · ice").result["id"]
     assert board.item(by_full)["ref"] == "c2"
-    assert "list_characters" in refused(
-        "agent.character.missing", board.call, "add_character", character="nobody"
+    assert (
+        "list_characters"
+        in refused(
+            "agent.character.missing", board.call, "add_character", character="nobody"
+        ).message
     )
 
 
@@ -607,7 +585,11 @@ def test_the_boards_own_model_may_not_name_a_file(tmp_path):
     file.write_bytes(png(4, 2))
     board = Board(reads_files=False)
     refused("agent.no_files", board.call, "add_picture", file=str(file))
-    board.call("add_picture", render_id="r1")
+    # A render is no file of the person's: it lands.
+    got = board.item(board.call("add_picture", render_id="r1").result["id"])
+    assert board.live.asked == [("render", "r1")]
+    assert got["kind"] == "picture"
+    assert got["source"] == {"kind": "board", "ref": "0123456789ab.png"}
 
 
 def test_a_drawing_is_moved_to_its_corner_with_room_for_the_pen():
@@ -651,7 +633,7 @@ def test_what_the_workbench_left_out_is_an_error():
     said = refused(
         "agent.not_kept", TOOLS.call, "add_drawing", {"strokes": [stroke]}, caller_on(target)
     )
-    assert "did not keep" in said
+    assert "did not keep" in said.message
 
 
 def test_a_picture_is_viewed_shrunk_to_the_size_asked(tmp_path):
@@ -673,9 +655,9 @@ def test_a_picture_is_viewed_shrunk_to_the_size_asked(tmp_path):
     assert seen.image["mime"] == "image/png" and seen.text == 'picture p "lantern", 500×250'
     with Image.open(io.BytesIO(base64.b64decode(seen.image["data"]))) as img:
         assert img.size == (500, 250)
-        assert img.convert("RGB").getpixel((100, 100)) == (200, 75, 44)
+        assert img.convert("RGB").getpixel((100, 100)) == (200, 80, 40)
     said = refused("agent.not_picture", board.call, "view_picture", id="a")
-    assert "not a picture" in said
+    assert "not a picture" in said.message
 
 
 def _hero(path):
@@ -736,7 +718,9 @@ def test_folded_the_eye_melts_into_its_neighbours(tmp_path):
 
 def test_only_a_picture_with_colour_has_a_palette(tmp_path):
     board = _picture_board(tmp_path)
-    assert "not a picture" in refused("agent.not_picture", board.call, "read_palette", id="a")
+    assert (
+        "not a picture" in refused("agent.not_picture", board.call, "read_palette", id="a").message
+    )
     Image.new("RGBA", (8, 8), (0, 0, 0, 0)).save(board.live.file)
     refused("palette.clear_picture", board.call, "read_palette", id="p")
 
@@ -781,7 +765,7 @@ def test_arguments_are_checked_against_the_tools_schema_before_it_runs():
 def test_a_whole_number_written_as_a_float_is_refused_not_sliced_with():
     board = Board(note("a", "# Fox Girl"))
     said = refused("agent.bad_args", board.call, "list_pictures", limit=40.0)
-    assert "limit" in said
+    assert "limit" in said.message
 
 
 def test_an_unknown_tool_is_missing():
@@ -977,7 +961,7 @@ def test_a_full_board_says_so(monkeypatch):
     monkeypatch.setattr(board_tools_module, "MAX_ITEMS", 1)
     board = Board(note("a", "# Fox Girl"))
     said = refused("agent.board_full", board.call, "add_note", text="# Lantern")
-    assert "remove some" in said
+    assert "remove some" in said.message
 
 
 def test_an_agent_may_not_pass_for_a_boards_chat():

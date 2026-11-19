@@ -10,8 +10,7 @@ import zipfile
 from pathlib import Path
 
 import yaml
-from conftest import get_json, post_json, put_json, wav_bytes
-from PIL import Image
+from conftest import get_json, png, post_json, put_json, upload, wav_bytes
 
 from asset_workbench.board import clean
 from asset_workbench.exports.board import (
@@ -32,18 +31,12 @@ API_EXPORT = (
 )
 
 
-def _png(colour=(200, 80, 40)):
-    out = io.BytesIO()
-    Image.new("RGB", (12, 8), colour).save(out, "PNG")
-    return out.getvalue()
-
-
 def _board(workbench):
     """A board with a picture of its own, a note in a group, a swatch and a relation with a note."""
     _, picture = post_json(
         workbench.base,
         "/board/picture",
-        {"upload": {"name": "fox.png", "data": base64.b64encode(_png()).decode()}},
+        {"upload": upload("fox.png", png())},
     )
     board = {
         "items": [
@@ -172,7 +165,7 @@ def test_a_board_zip_comes_back_as_a_new_board_with_its_pictures(workbench):
     with urllib.request.urlopen(
         f"{workbench.base}/board/picture/{picture['source']['ref']}"
     ) as response:
-        assert response.read() == _png()
+        assert response.read() == png()
 
 
 def test_what_is_no_board_zip_is_refused_by_name(workbench):
@@ -317,7 +310,7 @@ def test_a_board_file_names_each_picture_as_it_came_and_brings_the_name_back(wor
     _, picture = post_json(
         workbench.base,
         "/board/picture",
-        {"upload": {"name": "Fox Girl (final).PNG", "data": base64.b64encode(_png()).decode()}},
+        {"upload": upload("Fox Girl (final).PNG", png())},
     )
     assert picture["file"] == "Fox Girl (final).PNG" and picture["name"] == "Fox Girl (final)"
     # Renamed on the board: the file keeps the name it came with.
@@ -350,7 +343,7 @@ def _zipped(archive):
 
 
 def test_pictures_of_one_name_but_for_case_get_a_number(tmp_path):
-    (tmp_path / "a.png").write_bytes(_png())
+    (tmp_path / "a.png").write_bytes(png())
     items = [
         {"id": f"p{n}", "kind": "picture", "x": 0, "y": 0, "w": 10, "h": 10, "name": "x"}
         | {"source": {"kind": "board", "ref": "a.png"}, "file": file}

@@ -207,16 +207,18 @@ def test_a_sheet_the_workbench_never_wrote_is_not_written_over_and_replace_from_
 
 def test_an_export_refuses_a_bad_folder_pattern_engine_or_choice(workbench, tmp_path):
     _linked_enemy(workbench, tmp_path)
-    for body, why in (
-        ({"folder": ""}, "choose the game's folder"),
-        ({"folder": str(tmp_path / "nope")}, "is not a folder"),
-        ({"folder": str(tmp_path), "pattern": "sheets"}, "at least one of"),
-        ({"folder": str(tmp_path), "pattern": "{hero}/x"}, "no {hero}"),
-        ({"folder": str(tmp_path), "engine": "cocos"}, "engine must be"),
-        ({"folder": str(tmp_path), "conflicts": "maybe"}, "conflicts is one of"),
+    for body, code in (
+        ({"folder": ""}, "export.no_folder"),
+        ({"folder": str(tmp_path / "nope")}, "export.folder_missing"),
+        ({"folder": str(tmp_path), "pattern": "sheets"}, "export.pattern_no_token"),
+        ({"folder": str(tmp_path), "pattern": "{hero}/x"}, "export.pattern_token_unknown"),
+        ({"folder": str(tmp_path), "engine": "cocos"}, "export.engine_unknown"),
+        ({"folder": str(tmp_path), "conflicts": "maybe"}, "export.conflicts_unknown"),
+        ({"folder": str(tmp_path), "which": "nope"}, "export.which_unknown"),
+        ({"folder": str(tmp_path), "variations": "nope"}, "export.variations_unknown"),
     ):
         status, answer = post_json(workbench.base, "/catalog/export/game", body)
-        assert status == 400 and why in answer["message"], (body, answer)
+        assert (status, answer["code"]) == (400, code), (body, answer)
 
 
 def test_a_folder_of_only_spaces_is_no_folder_and_one_typed_with_spaces_round_it_is_found(

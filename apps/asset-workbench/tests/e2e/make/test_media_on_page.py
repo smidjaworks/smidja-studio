@@ -5,10 +5,10 @@ from __future__ import annotations
 
 import re
 
-from conftest import MediaComfyClient, TrackComfyClient, get_json, post_json
+from conftest import MediaComfyClient, TrackComfyClient, get_json, post_json, seed_prompts
 from playwright.sync_api import expect
 
-from e2e.conftest import PICK_THUMBS, open_assets, open_stage, seed_prompts
+from e2e.conftest import PICK_THUMBS, open_assets, open_stage, page_until
 
 
 def _render(workbench, client):
@@ -112,10 +112,7 @@ def test_cancelling_pick_frames_removes_the_set_it_read_from_the_clip(workbench,
     dialog.get_by_role("button", name="cancel", exact=True).click()
 
     expect(dialog).to_have_count(0)
-    for _ in range(50):
-        if not get_json(workbench.base, "/build/frames/sets")["sets"]:
-            break
-        page.wait_for_timeout(100)
+    page_until(page, lambda: not get_json(workbench.base, "/build/frames/sets")["sets"], 5)
     assert get_json(workbench.base, "/build/frames/sets")["sets"] == []
 
 
@@ -133,11 +130,7 @@ def test_escape_while_the_clip_is_read_leaves_no_set_behind(workbench, page):
     dialog = page.get_by_role("dialog", name="pick frames from the clip")
     expect(dialog.get_by_role("button", name="stop", exact=True)).to_be_visible()
     # Route handlers only run while the page is being driven, so wait through it.
-    for _ in range(100):
-        if held:
-            break
-        page.wait_for_timeout(50)
-    assert held, "the clip was never sent to be read"
+    page_until(page, lambda: held, 5)
 
     page.keyboard.press("Escape")
     expect(dialog).to_have_count(0)
@@ -145,10 +138,7 @@ def test_escape_while_the_clip_is_read_leaves_no_set_behind(workbench, page):
     # page removes.
     with page.expect_response(re.compile(r"/build/frames/import(\?.*)?$")):
         held[0].continue_()
-    for _ in range(50):
-        if not _set_names(workbench):
-            break
-        page.wait_for_timeout(100)
+    page_until(page, lambda: not _set_names(workbench), 5)
     assert _set_names(workbench) == []
 
 

@@ -7,15 +7,7 @@ from __future__ import annotations
 import urllib.error
 
 import pytest
-from conftest import get_json, post_json
-
-
-def _character(wb, name):
-    status, made = post_json(
-        wb.base, "/catalog/characters/save", {"name": name, "role": "npc", "directions": 1}
-    )
-    assert status == 200, made
-    return made
+from conftest import get_json, make_character, post_json
 
 
 def _step(wb, quest_id, goal, **body):
@@ -37,8 +29,8 @@ def _story(wb, character_id):
 
 
 def test_a_characters_quests_steps_dialogs_and_lines_are_read_with_their_counts(workbench):
-    tinker = _character(workbench, "Old Tinker")
-    fox = _character(workbench, "Fox Girl")
+    tinker = make_character(workbench.base, "Old Tinker")
+    fox = make_character(workbench.base, "Fox Girl")
     _, area = post_json(workbench.base, "/catalog/areas/save", {"name": "mill yard"})
     _, quest = post_json(workbench.base, "/story/quests/save", {"name": "the miller's key"})
     _, other = post_json(workbench.base, "/story/quests/save", {"name": "the long road"})
@@ -98,7 +90,7 @@ def test_a_characters_quests_steps_dialogs_and_lines_are_read_with_their_counts(
 
 
 def test_a_character_nowhere_in_the_story_reads_empty_and_a_missing_one_is_refused(workbench):
-    loner = _character(workbench, "Loner")
+    loner = make_character(workbench.base, "Loner")
     view = _story(workbench, loner["id"])
     assert view["quests"] == [] and view["dialogs"] == []
     assert view["counts"]["places"] == 0 and view["counts"]["lines"] == 0

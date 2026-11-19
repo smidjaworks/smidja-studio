@@ -11,7 +11,19 @@ from pathlib import Path
 
 import pytest
 import yaml
-from conftest import get_json, post_json, put_json, render, save_animation, wav_bytes
+from conftest import (
+    board_change,
+    get_json,
+    note,
+    png,
+    post_json,
+    put_json,
+    put_op,
+    render,
+    save_animation,
+    upload,
+    wav_bytes,
+)
 from PIL import Image
 from pydantic import ValidationError
 
@@ -37,17 +49,11 @@ API_BOARD = (
 )
 
 
-def _png(w=12, h=8, colour=(200, 80, 40)):
-    out = io.BytesIO()
-    Image.new("RGB", (w, h), colour).save(out, "PNG")
-    return out.getvalue()
-
-
 def _upload(base, name="fox.png", data=None):
     return post_json(
         base,
         "/board/picture",
-        {"upload": {"name": name, "data": base64.b64encode(data or _png()).decode()}},
+        {"upload": upload(name, data or png())},
     )
 
 
@@ -435,7 +441,7 @@ def test_a_game_has_boards_and_the_first_is_board_json(workbench):
     _, listed = post_json(workbench.base, "/board/boards", {"copy_of": "1"})
     assert listed["boards"][2] == {"id": "3", "name": "ideas copy", "things": 1}
     _, listed = post_json(workbench.base, "/board/boards/3", {"name": "the world"}, method="PATCH")
-    assert listed["message"] == "there is a board the world already"
+    assert listed["code"] == "board.name_taken"
     _, listed = post_json(workbench.base, "/board/boards/3", {"name": "pixel look"}, method="PATCH")
     assert listed["boards"][2]["name"] == "pixel look"
     _, listed = put_json(workbench.base, "/board/boards/active", {"id": "1"})
@@ -457,7 +463,7 @@ def test_a_removed_board_comes_back_whole(workbench):
     # A removed board still holds its pictures, so the disk place leaves them.
     assert Boards(workbench.project).unused_pictures() == []
     status, answer = post_json(workbench.base, "/board/boards/1", {}, method="DELETE")
-    assert status == 400 and answer["message"] == "the last board cannot be removed"
+    assert (status, answer["code"]) == (400, "board.last")
 
     _, listed = post_json(workbench.base, "/board/boards/2/bring-back", {})
     assert listed["active"] == "2" and listed["removed"] == []
@@ -520,8 +526,8 @@ def test_a_board_picture_is_described_by_its_file_name(workbench):
 
 
 def test_a_character_made_from_board_pictures_keeps_them_in_the_library(workbench):
-    _, a = _upload(workbench.base, "a.png", _png(colour=(10, 20, 30)))
-    _, b = _upload(workbench.base, "b.png", _png(colour=(30, 20, 10)))
+    _, a = _upload(workbench.base, "a.png", png(colour=(10, 20, 30)))
+    _, b = _upload(workbench.base, "b.png", png(colour=(30, 20, 10)))
     names = [a["source"]["ref"], b["source"]["ref"]]
 
     status, made = post_json(
@@ -618,29 +624,12 @@ def test_a_character_made_on_the_board_remembers_the_board_and_its_things(workbe
 # ---- the server alone writes a board: changes as operations (docs/spec/sync.md) ----
 
 
-def _note(item_id, **fields):
-    return {"id": item_id, "kind": "note", "x": 0, "y": 0, "w": 200, "h": 120, "text": "", **fields}
-
-
-def _change(base, ops, client="tab-a", seq=1, board="1"):
-    return post_json(
-        base,
-        f"/board/boards/{board}.json",
-        {"v": 1, "client": client, "seq": seq, "ops": ops},
-        method="PATCH",
-    )
-
-
-def _put(item):
-    return {"op": "put", "coll": "items", "id": item["id"], "entity": item}
-
-
 def test_a_change_lands_on_the_board_as_it_is_and_raises_its_rev(workbench):
-    put_json(workbench.base, "/board/board.json", {"items": [_note("a"), _note("b")]})
+    put_json(workbench.base, "/board/board.json", {"items": [note("a"), note("b")]})
     before = get_json(workbench.base, "/board/boards/1.json")
-    status, done = _change(
+    status, done = board_change(
         workbench.base,
-        [{"op": "set", "coll": "items", "id": "a", "fields": {"x": 40}}, _put(_note("c"))],
+        [{"op": "set", "coll": "items", "id": "a", "fields": {"x": 40}}, put_op(note("c"))],
     )
     assert status == 200, done
     assert done["rev"] == before["rev"] + 1
@@ -651,11 +640,11 @@ def test_a_change_lands_on_the_board_as_it_is_and_raises_its_rev(workbench):
 
 
 def test_two_writers_changing_different_things_keep_both(workbench):
-    put_json(workbench.base, "/board/board.json", {"items": [_note("a"), _note("b")]})
-    _change(
+    put_json(workbench.base, "/board/board.json", {"items": [note("a"), note("b")]})
+    board_change(
         workbench.base, [{"op": "set", "coll": "items", "id": "a", "fields": {"x": 5}}], "tab-a"
     )
-    _change(
+    board_change(
         workbench.base,
         [{"op": "set", "coll": "items", "id": "a", "fields": {"text": "fox"}}],
         "tab-b",
@@ -665,10 +654,10 @@ def test_two_writers_changing_different_things_keep_both(workbench):
 
 
 def test_a_batch_sent_again_is_not_applied_twice(workbench):
-    put_json(workbench.base, "/board/board.json", {"items": [_note("a")]})
-    first = _change(workbench.base, [_put(_note("b"))], seq=4)[1]
-    _change(workbench.base, [{"op": "drop", "coll": "items", "id": "b"}], "tab-b")
-    again = _change(workbench.base, [_put(_note("b"))], seq=4)[1]
+    put_json(workbench.base, "/board/board.json", {"items": [note("a")]})
+    first = board_change(workbench.base, [put_op(note("b"))], seq=4)[1]
+    board_change(workbench.base, [{"op": "drop", "coll": "items", "id": "b"}], "tab-b")
+    again = board_change(workbench.base, [put_op(note("b"))], seq=4)[1]
     assert again["repeated"] is True
     assert [it["id"] for it in again["items"]] == ["a"]
     assert again["rev"] == first["rev"] + 1
@@ -678,9 +667,9 @@ def test_a_change_to_something_removed_is_ignored_and_a_removed_item_takes_its_r
     put_json(
         workbench.base,
         "/board/board.json",
-        {"items": [_note("a"), _note("b")], "edges": [{"id": "e", "from": "a", "to": "b"}]},
+        {"items": [note("a"), note("b")], "edges": [{"id": "e", "from": "a", "to": "b"}]},
     )
-    _, done = _change(
+    _, done = board_change(
         workbench.base,
         [
             {"op": "drop", "coll": "items", "id": "b"},
@@ -692,12 +681,14 @@ def test_a_change_to_something_removed_is_ignored_and_a_removed_item_takes_its_r
 
 
 def test_what_cannot_be_kept_is_cleaned_as_a_whole_board_is(workbench):
-    _, done = _change(workbench.base, [_put({"id": "s", "kind": "swatch", "colours": ["#ABCDEF"]})])
+    _, done = board_change(
+        workbench.base, [put_op({"id": "s", "kind": "swatch", "colours": ["#ABCDEF"]})]
+    )
     assert done["items"][0]["colours"] == ["#abcdef"]
 
 
 def test_a_change_that_is_no_operation_is_refused_with_a_code(workbench):
-    status, refused = _change(workbench.base, [{"op": "explode"}])
+    status, refused = board_change(workbench.base, [{"op": "explode"}])
     assert status == 400
     assert refused["code"] == "sync.bad_op"
     status, refused = post_json(
@@ -707,7 +698,7 @@ def test_a_change_that_is_no_operation_is_refused_with_a_code(workbench):
 
 
 def test_a_change_to_a_board_the_game_never_had_is_missing(workbench):
-    status, refused = _change(workbench.base, [], board="99")
+    status, refused = board_change(workbench.base, [], board="99")
     assert status == 404
     assert refused["code"] == "board.missing"
 
@@ -716,7 +707,7 @@ def test_every_change_and_list_change_is_told_on_the_bus(workbench):
     from asset_workbench.docsync import BUS
 
     last = BUS.last
-    _change(workbench.base, [_put(_note("a"))], client="tab-z", seq=9)
+    board_change(workbench.base, [put_op(note("a"))], client="tab-z", seq=9)
     post_json(workbench.base, "/board/boards", {"name": "the world"})
     told = BUS.since(last)
     doc = next(e for e in told if e["kind"] == "doc" and e["client"] == "tab-z")
@@ -732,7 +723,7 @@ def test_the_stream_says_hello_then_what_changed(workbench):
         lines = []
         while not any(line.startswith("event: hello") for line in lines):
             lines.append(stream.readline().decode().strip())
-        _change(workbench.base, [_put(_note("a"))], client="tab-s", seq=1)
+        board_change(workbench.base, [put_op(note("a"))], client="tab-s", seq=1)
         while not any('"client": "tab-s"' in line for line in lines):
             lines.append(stream.readline().decode().strip())
     event = next(i for i, line in enumerate(lines) if '"client": "tab-s"' in line)
@@ -752,10 +743,10 @@ def test_a_stream_resumed_from_another_run_is_told_to_reset(workbench):
 def test_a_board_file_edited_by_hand_is_taken_and_told(workbench):
     from asset_workbench.docsync import BUS
 
-    put_json(workbench.base, "/board/board.json", {"items": [_note("a")]})
+    put_json(workbench.base, "/board/board.json", {"items": [note("a")]})
     path = workbench.project / ".asset-workbench" / "board.json"
     on_disk = json.loads(path.read_text(encoding="utf-8"))
-    on_disk["items"].append(_note("hand"))
+    on_disk["items"].append(note("hand"))
     last = BUS.last
     path.write_text(json.dumps(on_disk), encoding="utf-8")
     board = get_json(workbench.base, "/board/board.json")

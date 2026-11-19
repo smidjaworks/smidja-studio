@@ -3,9 +3,9 @@ step on the recipes line; a stop parks the run for the person, a loop goes round
 matches or the person says enough, and a resumed run never makes a step's answer twice."""
 
 import threading
-import time
 
 import pytest
+from conftest import refused, until
 
 from asset_workbench.recipes.plan import check_plan
 from asset_workbench.recipes.runs import RecipeLine, RecipeRunner
@@ -70,15 +70,6 @@ def _gate(ctx, args):
     return {}
 
 
-def _wait_for(holds, timeout=5.0):
-    end = time.monotonic() + timeout
-    while time.monotonic() < end:
-        if holds():
-            return
-        time.sleep(0.02)
-    raise AssertionError("never happened")
-
-
 @pytest.fixture(autouse=True)
 def _calls():
     CALLS.clear()
@@ -86,21 +77,26 @@ def _calls():
     CALLS.clear()
 
 
-def _line(tmp_path):
-    board = ProgressBoard()
+class CountingBoard(ProgressBoard):
+    """The progress board, counting the times a run asked whether it may go on and was held."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.holds = 0
+
+    def gate(self, id: str, prompt_index: int) -> str:
+        answer = super().gate(id, prompt_index)
+        if answer == "hold":
+            self.holds += 1
+        return answer
+
+
+def _line(tmp_path, board=None):
+    board = board or CountingBoard()
     line = RecipeLine(tmp_path)
     line.bind(RecipeRunner(app=None, studio=None, board=board), board)
+    line.board = board
     return line
-
-
-def _until(line, run_id, *states, timeout=5.0):
-    end = time.monotonic() + timeout
-    while time.monotonic() < end:
-        entry = line.get(run_id)
-        if entry["state"] in states:
-            return entry
-        time.sleep(0.02)
-    raise AssertionError(f"never {states}: {line.get(run_id)['state']}")
 
 
 def _ask(line, steps, name="a recipe"):
@@ -113,11 +109,16 @@ WRITE_RENDER = [
 ]
 
 
+def _reached(line, run_id, *states):
+    """The run's entry once it is in one of ``states``."""
+    return until(lambda: (entry := line.get(run_id))["state"] in states and entry)
+
+
 def test_a_run_walks_its_steps_and_each_takes_the_answer_before_it(tmp_path):
     line = _line(tmp_path)
     run = _ask(line, WRITE_RENDER)
 
-    done = _until(line, run, "done")
+    done = _reached(line, run, "done")
 
     assert CALLS == [
         ("write", {"idea": "a deer"}),
@@ -130,11 +131,11 @@ def test_a_step_that_needs_the_person_parks_the_run_until_go_on(tmp_path):
     line = _line(tmp_path)
     run = _ask(line, [*WRITE_RENDER, {"id": "s3", "step": "t.keep", "args": {}}])
 
-    parked = _until(line, run, "parked")
+    parked = _reached(line, run, "parked")
     assert parked["parked"] == {"at": "s3", "why": "keep what fits", "code": ""}
 
     line.go_on(run, {"ids": ["r2"]})
-    done = _until(line, run, "done")
+    done = _reached(line, run, "done")
 
     assert done["result"]["answers"]["s3"] == {"kept": ["r2"]}
     # The steps before the stop answered once; going on did not make them again.
@@ -145,11 +146,11 @@ def test_a_step_marked_stop_parks_after_it_answers_so_its_answer_can_be_looked_a
     line = _line(tmp_path)
     run = _ask(line, [{**WRITE_RENDER[0], "stop": True}, WRITE_RENDER[1]])
 
-    parked = _until(line, run, "parked")
+    parked = _reached(line, run, "parked")
     assert parked["parked"]["at"] == "s1:after" and [n for n, _ in CALLS] == ["write"]
 
     line.go_on(run)
-    _until(line, run, "done")
+    _reached(line, run, "done")
     assert [n for n, _ in CALLS] == ["write", "render"]
 
 
@@ -170,7 +171,7 @@ def test_a_loop_goes_round_with_each_round_s_answer_until_it_matches(tmp_path):
     line = _line(tmp_path)
     run = _ask(line, [WRITE_RENDER[0], LOOP])
 
-    done = _until(line, run, "done")
+    done = _reached(line, run, "done")
 
     renders = [args["prompts"]["prompts"] for name, args in CALLS if name == "render"]
     assert renders == [["a deer"], ["better 1"]]
@@ -184,7 +185,7 @@ def test_a_loop_until_you_asks_after_each_round_and_ends_when_told(tmp_path):
         line, [WRITE_RENDER[0], loop, {"id": "s9", "step": "t.write", "args": {"idea": "after"}}]
     )
 
-    parked = _until(line, run, "parked")
+    parked = _reached(line, run, "parked")
     assert parked["parked"] == {
         "at": "l1",
         "why": "another round",
@@ -192,9 +193,9 @@ def test_a_loop_until_you_asks_after_each_round_and_ends_when_told(tmp_path):
         "round": 1,
     }
     line.go_on(run, {"again": True})
-    _until(line, run, "parked")
+    _reached(line, run, "parked")
     line.go_on(run, {"again": False})
-    done = _until(line, run, "done")
+    done = _reached(line, run, "done")
 
     assert len(done["result"]["answers"]["l1"]["rounds"]) == 2
     assert CALLS[-1] == ("write", {"idea": "after"})
@@ -205,9 +206,9 @@ def test_each_round_s_work_has_its_own_job_id_after_go_on(tmp_path):
     step_in = {"id": "s1", "step": "t.job", "args": {}}
     run = _ask(line, [{"id": "l1", "loop": {"until": "you", "max": 3, "steps": [step_in]}}])
 
-    _until(line, run, "parked")
+    _reached(line, run, "parked")
     line.go_on(run, {"again": True})
-    _until(line, run, "parked")
+    _reached(line, run, "parked")
 
     ids = [args["id"] for name, args in CALLS if name == "job"]
     assert ids == [f"{run}-s1-r1-render-1", f"{run}-s1-r2-render-1"]
@@ -216,7 +217,7 @@ def test_each_round_s_work_has_its_own_job_id_after_go_on(tmp_path):
 def test_a_run_a_restart_cut_off_resumes_without_making_a_step_twice(tmp_path):
     line = _line(tmp_path)
     run = _ask(line, [*WRITE_RENDER, {"id": "s3", "step": "t.keep", "args": {}}])
-    _until(line, run, "parked")
+    _reached(line, run, "parked")
     line.close()
     # As if the server stopped while it ran: the file says running, with what it had done.
     kept = RecipeLine(tmp_path)
@@ -227,7 +228,7 @@ def test_a_run_a_restart_cut_off_resumes_without_making_a_step_twice(tmp_path):
     again = _line(tmp_path)
     assert again.get(run)["state"] == "interrupted" and again.paused
     again.resume()
-    _until(again, run, "parked")
+    _reached(again, run, "parked")
 
     assert [n for n, _ in CALLS] == ["keep"]
 
@@ -235,7 +236,7 @@ def test_a_run_a_restart_cut_off_resumes_without_making_a_step_twice(tmp_path):
 def test_stopping_the_run_a_restart_cut_off_frees_the_line_for_the_next(tmp_path):
     line = _line(tmp_path)
     run = _ask(line, [*WRITE_RENDER, {"id": "s3", "step": "t.keep", "args": {}}])
-    _until(line, run, "parked")
+    _reached(line, run, "parked")
     line.close()
     kept = RecipeLine(tmp_path)
     kept.entries[0]["state"] = "running"
@@ -248,7 +249,7 @@ def test_stopping_the_run_a_restart_cut_off_frees_the_line_for_the_next(tmp_path
     # The hold was for that run alone: with it off the line, a run asked now takes its turn.
     assert stopped["state"] == "stopped" and not again.paused and again.reason is None
     after = _ask(again, WRITE_RENDER)
-    assert _until(again, after, "done")["state"] == "done"
+    assert _reached(again, after, "done")["state"] == "done"
 
 
 def test_a_stopped_run_leaves_a_restarted_line_held_while_another_still_waits(tmp_path):
@@ -267,12 +268,12 @@ def test_a_run_left_waiting_by_a_restart_runs_once_the_line_is_resumed(tmp_path)
     run = _ask(RecipeLine(tmp_path), WRITE_RENDER)
 
     again = _line(tmp_path)
+    # Opened paused: its worker takes nothing while it is.
     assert again.paused and again.reason == "restarted"
-    time.sleep(0.1)
     assert again.get(run)["state"] == "waiting" and CALLS == []
     again.resume()
 
-    assert _until(again, run, "done")["state"] == "done"
+    assert _reached(again, run, "done")["state"] == "done"
     assert [n for n, _ in CALLS] == ["write", "render"]
 
 
@@ -280,19 +281,19 @@ def test_pausing_the_line_holds_the_running_run_before_its_next_step(tmp_path):
     gate.clear()
     line = _line(tmp_path)
     run = _ask(line, [{"id": "s0", "step": "t.gate", "args": {}}, *WRITE_RENDER])
-    _until(line, run, "running")
-    _wait_for(lambda: CALLS == [("gate", {})])
+    _reached(line, run, "running")
+    until(lambda: CALLS == [("gate", {})])
 
     line.pause()
     gate.set()
-    time.sleep(0.5)
+    until(lambda: line.board.holds)
 
     # The step it was on ended; the next one waits for the line.
     assert line.get(run)["state"] == "running" and CALLS == [("gate", {})]
 
     line.resume()
 
-    assert _until(line, run, "done")["state"] == "done"
+    assert _reached(line, run, "done")["state"] == "done"
     assert [name for name, _ in CALLS] == ["gate", "write", "render"]
 
 
@@ -300,14 +301,14 @@ def test_a_run_held_by_a_pause_can_still_be_stopped(tmp_path):
     gate.clear()
     line = _line(tmp_path)
     run = _ask(line, [{"id": "s0", "step": "t.gate", "args": {}}, *WRITE_RENDER])
-    _wait_for(lambda: CALLS == [("gate", {})])
+    until(lambda: CALLS == [("gate", {})])
     line.pause()
     gate.set()
-    time.sleep(0.3)
+    until(lambda: line.board.holds)
 
     line.stop_entry(run)
 
-    assert _until(line, run, "stopped")["state"] == "stopped"
+    assert _reached(line, run, "stopped")["state"] == "stopped"
     assert CALLS == [("gate", {})]
 
 
@@ -322,7 +323,7 @@ def test_a_run_whose_step_finds_comfyui_gone_is_held_and_resumes_at_that_step(
     run = _ask(line, WRITE_COMFY)
     behind = _ask(line, WRITE_RENDER, "the next")
 
-    held = _until(line, run, "interrupted", "failed")
+    held = _reached(line, run, "interrupted", "failed")
 
     # Not failed: cut off at the step, with why, and the line holds what is behind it.
     assert held["state"] == "interrupted" and "could not reach ComfyUI" in held["error"]
@@ -334,19 +335,19 @@ def test_a_run_whose_step_finds_comfyui_gone_is_held_and_resumes_at_that_step(
     monkeypatch.setitem(COMFY, "down", False)
     line.resume()
 
-    done = _until(line, run, "done", "failed")
+    done = _reached(line, run, "done", "failed")
     assert done["state"] == "done" and done["error"] is None
     assert done["result"]["answers"]["s2"] == {"ids": ["r1"]}
     # The step that answered before ComfyUI went is not made again; the one it stopped runs again.
     assert [name for name, _ in CALLS if name != "render"] == ["write", "comfy", "comfy", "write"]
-    assert _until(line, behind, "done")["state"] == "done"
+    assert _reached(line, behind, "done")["state"] == "done"
 
 
 def test_stopping_the_run_comfyui_held_frees_the_line(tmp_path, monkeypatch):
     monkeypatch.setitem(COMFY, "down", True)
     line = _line(tmp_path)
     run = _ask(line, WRITE_COMFY)
-    _until(line, run, "interrupted", "failed")
+    _reached(line, run, "interrupted", "failed")
 
     line.stop_entry(run)
 
@@ -361,38 +362,33 @@ def test_a_run_something_owns_fails_when_comfyui_is_gone_as_its_owner_expects(
     steps = [{"id": "s1", "step": "t.comfy", "args": {}}]
     run = line.submit("recipe", {"name": "owned", "owner": "refine", "steps": steps})["id"]
 
-    assert _until(line, run, "interrupted", "failed")["state"] == "failed"
+    assert _reached(line, run, "interrupted", "failed")["state"] == "failed"
     assert not line.state()["paused"]
 
 
 def test_a_stopped_run_ends_stopped_and_takes_no_more_steps(tmp_path):
     line = _line(tmp_path)
     run = _ask(line, [*WRITE_RENDER, {"id": "s3", "step": "t.keep", "args": {}}])
-    _until(line, run, "parked")
+    _reached(line, run, "parked")
 
     line.stop_entry(run)
 
     assert line.get(run)["state"] == "stopped"
 
 
-def _problems(steps):
-    with pytest.raises(Exception) as refused:
-        check_plan(steps)
-    return refused.value
-
-
 def test_a_plan_is_refused_with_every_problem_named_before_it_runs(tmp_path):
-    refused = _problems(
+    problems = refused(
+        "recipe.plan_invalid",
+        check_plan,
         [
             {"id": "s1", "step": "t.nothing"},
             {"id": "s1", "step": "t.write"},
             {"id": "s2", "step": "t.render", "args": {"prompts": {"from": "s9"}}},
             {"id": "l1", "loop": {"until": "never", "max": 0, "steps": []}},
-        ]
+        ],
     )
 
-    codes = sorted(p["code"] for p in refused.errors)
-    assert refused.code == "recipe.plan_invalid"
+    codes = sorted(p["code"] for p in problems.errors)
     assert codes == sorted(
         [
             "recipe.step_unknown",
@@ -404,20 +400,21 @@ def test_a_plan_is_refused_with_every_problem_named_before_it_runs(tmp_path):
             "recipe.loop_empty",
         ]
     )
-    with pytest.raises(Exception, match="at least one step"):
-        _line(tmp_path).submit("recipe", {"steps": []})
+    refused("recipe.plan_empty", _line(tmp_path).submit, "recipe", {"steps": []})
 
 
 def test_a_step_that_takes_another_kind_than_it_is_given_is_refused():
-    refused = _problems(
+    problems = refused(
+        "recipe.plan_invalid",
+        check_plan,
         [
             {"id": "s1", "step": "t.write"},
             {"id": "s2", "step": "t.improve", "args": {"seen": {"from": "s1"}}},
-        ]
+        ],
     )
 
-    assert [p["code"] for p in refused.errors] == ["recipe.from_wrong_kind"]
-    assert refused.errors[0]["params"] == {
+    assert [p["code"] for p in problems.errors] == ["recipe.from_wrong_kind"]
+    assert problems.errors[0]["params"] == {
         "arg": "seen",
         "source": "s1",
         "wanted": "renders",
@@ -430,15 +427,16 @@ def test_the_test_steps_are_registered_beside_the_areas_own():
 
 
 def test_a_loop_that_holds_no_loop_and_a_step_that_is_not_a_name_are_refused_not_crashed():
-    refused = _problems(
+    problems = refused(
+        "recipe.plan_invalid",
+        check_plan,
         [
             {"id": "s1", "step": ["t.write"]},
             {"id": "l1", "loop": None},
-        ]
+        ],
     )
 
-    codes = sorted(p["code"] for p in refused.errors)
-    assert refused.code == "recipe.plan_invalid"
+    codes = sorted(p["code"] for p in problems.errors)
     assert codes == ["recipe.loop_empty", "recipe.loop_max", "recipe.step_unknown"]
 
 
@@ -450,6 +448,6 @@ def _owned(ctx, args):
 def test_an_owned_step_checks_only_in_a_run_its_owner_asks_for():
     plan = [{"id": "s1", "step": "refine.t-owned", "args": {}}]
 
-    refused = _problems(plan)
-    assert [p["code"] for p in refused.errors] == ["recipe.step_unknown"]
+    problems = refused("recipe.plan_invalid", check_plan, plan)
+    assert [p["code"] for p in problems.errors] == ["recipe.step_unknown"]
     check_plan(plan, owned=True)

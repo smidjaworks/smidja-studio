@@ -8,10 +8,10 @@ import json
 import re
 from pathlib import Path
 
-from conftest import SRC, WORKFLOW, get_json, post_json
+from conftest import SRC, WORKFLOW, get_json, post_json, seed_prompts
 from playwright.sync_api import expect
 
-from e2e.conftest import choose_pipeline, open_refine, open_stage, seed_prompts
+from e2e.conftest import choose_pipeline, open_refine, open_stage
 
 
 def _video_graph(start_frame: bool = True) -> dict:

@@ -6,20 +6,13 @@ from __future__ import annotations
 
 import base64
 import json
-from io import BytesIO
 from pathlib import Path
 
-from PIL import Image
+from conftest import png
 from playwright.sync_api import expect
 
 from e2e.conftest import open_stage
 from e2e.frames.test_animate_seam import dot_sheet
-
-
-def png(colour) -> bytes:
-    buffer = BytesIO()
-    Image.new("RGBA", (40, 30), colour).save(buffer, "PNG")
-    return buffer.getvalue()
 
 
 def drop_file(page, target, name: str, data: bytes) -> None:
@@ -50,7 +43,7 @@ def test_a_picture_joins_the_sheet_from_the_menu_or_a_drop(workbench, page, tmp_
     dialog = page.get_by_role("dialog", name="a picture on the sheet")
     dialog.get_by_role("tab", name="from disk").click()
     file = tmp_path / "fireball.png"
-    file.write_bytes(png((240, 120, 30, 255)))
+    file.write_bytes(png(40, 30, (240, 120, 30, 255), "RGBA"))
     with page.expect_response("**/build/pack/pictures/fireball.png"):
         dialog.get_by_label("choose an image file").set_input_files(str(file))
     expect(dialog).to_have_count(0)
@@ -64,7 +57,12 @@ def test_a_picture_joins_the_sheet_from_the_menu_or_a_drop(workbench, page, tmp_
 
     # A drop on the list makes the same row.
     with page.expect_response("**/build/pack/pictures/spark.png"):
-        drop_file(page, page.locator(".pack-sets-drop"), "spark.png", png((40, 120, 240, 255)))
+        drop_file(
+            page,
+            page.locator(".pack-sets-drop"),
+            "spark.png",
+            png(40, 30, (40, 120, 240, 255), "RGBA"),
+        )
     expect(rows).to_have_count(3)
     expect(rows.nth(2)).to_contain_text("spark.png")
     expect(page.get_by_text("saving adds")).to_contain_text("fireball, spark")

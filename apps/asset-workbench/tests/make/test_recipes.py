@@ -3,8 +3,6 @@
 
 from __future__ import annotations
 
-import time
-
 from conftest import FakeComfyClient, get_json, post_json, put_note, recipe_run, wait_run
 
 from asset_workbench.events import EventLog
@@ -69,7 +67,7 @@ def test_a_plan_that_cannot_run_is_refused_with_every_problem_named(workbench):
 
 
 def test_asset_from_a_board_reads_the_board_writes_prompts_renders_and_parks_to_keep(workbench):
-    put_note(workbench.base, "a shy fox girl with a lantern", group="Ember")
+    put_note(workbench.base, "a shy fox girl with a lantern", in_group="Ember")
 
     status, started = post_json(
         workbench.base,
@@ -118,7 +116,7 @@ def _recipe_events(workbench):
 
 
 def test_stopping_a_run_that_waits_for_the_person_is_told_in_the_activity(workbench):
-    put_note(workbench.base, "a shy fox girl with a lantern", group="Ember")
+    put_note(workbench.base, "a shy fox girl with a lantern", in_group="Ember")
     _, started = post_json(workbench.base, "/recipes/asset-from-board/run", {"on": {"group": "g1"}})
     run_id = started["run"]["id"]
     assert wait_run(workbench.base, run_id, "parked", "failed", "done")["state"] == "parked"
@@ -145,7 +143,7 @@ def test_a_run_taken_off_the_line_before_it_began_leaves_no_activity(workbench):
 
 
 def test_a_run_that_finds_comfyui_down_is_held_until_resumed_not_failed(workbench, monkeypatch):
-    put_note(workbench.base, "a shy fox girl with a lantern", group="Ember")
+    put_note(workbench.base, "a shy fox girl with a lantern", in_group="Ember")
     monkeypatch.setattr(FakeComfyClient, "down", True)
 
     _, started = post_json(workbench.base, "/recipes/asset-from-board/run", {"on": {"group": "g1"}})
@@ -209,7 +207,7 @@ def test_a_paused_recipes_line_holds_its_runs_until_it_is_resumed(workbench):
     ]
     _, started = post_json(workbench.base, "/recipe-runs", {"name": "held", "steps": steps})
     run_id = started["run"]["id"]
-    time.sleep(0.3)
+    # The line is paused before the run is asked: its worker takes nothing while it is.
     assert recipe_run(workbench.base, run_id)["state"] == "waiting"
 
     status, line = post_json(workbench.base, "/recipe-runs/resume", {})

@@ -6,12 +6,12 @@ from __future__ import annotations
 
 import re
 
-from conftest import get_json, post_json
+from conftest import get_json, post_json, seed_prompts
 from make.test_source_images import _img2img
 from playwright.sync_api import expect
 
 from e2e.catalog.test_catalog_portrait import library_of_three, open_characters, open_fold
-from e2e.conftest import choose_pipeline, eventually, open_stage, seed_prompts
+from e2e.conftest import choose_pipeline, eventually, open_stage
 
 
 def gallery_of_three(workbench):

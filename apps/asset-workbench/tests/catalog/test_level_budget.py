@@ -80,7 +80,8 @@ def test_the_budget_counts_each_picture_once_and_says_what_a_smaller_sheet_would
     assert status == 200 and saved["budget_mb"] == 2
     assert get_json(workbench.base, f"/levels/budget.json?area={area}")["left"] < 0
     status, refused = post_json(workbench.base, "/levels/save", {"area_id": area, "budget_mb": 0})
-    assert status == 400 and "budget_mb is between" in json.dumps(refused)
+    assert (status, refused["code"]) == (400, "catalog.out_of_range")
+    assert refused["params"]["field"] == "budget_mb"
 
     # A prop's picture counts once, however many props show it.
     post_json(

@@ -1,4 +1,4 @@
-import pytest
+from conftest import refused
 
 from asset_workbench import settings
 from asset_workbench.services.settings_service import SettingsService
@@ -22,18 +22,15 @@ def test_the_service_validates_updates(tmp_path):
     updated = service.update({"target_model": "h3", "llm_model": "m"})
     assert updated["target_model"] == "h3"
 
-    with pytest.raises(ValueError, match="target_model"):
-        service.update({"target_model": "dalle"})
-    with pytest.raises(ValueError, match="unknown setting"):
-        service.update({"nope": 1})
+    refused("settings.target_unknown", service.update, {"target_model": "dalle"})
+    refused("settings.unknown", service.update, {"nope": 1})
 
 
 def test_a_library_path_that_is_a_file_is_refused(tmp_path):
     service = SettingsService(tmp_path / "settings.json")
     a_file = tmp_path / "file.txt"
     a_file.write_text("x", encoding="utf-8")
-    with pytest.raises(ValueError, match="not a directory"):
-        service.update({"library_path": str(a_file)})
+    refused("settings.not_a_folder", service.update, {"library_path": str(a_file)})
 
 
 def test_a_hand_edited_value_of_the_wrong_type_falls_back_to_its_default(tmp_path):

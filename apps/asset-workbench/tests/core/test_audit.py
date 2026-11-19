@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import threading
-import time
 import urllib.request
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -12,7 +11,7 @@ from pathlib import Path
 import sqlalchemy as sa
 from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
-from conftest import get_json, post_json, render
+from conftest import get_json, post_json, render, until
 
 from asset_workbench.audit import AuditLog
 from asset_workbench.audit.schema import entries, metadata
@@ -25,20 +24,22 @@ def trail(workbench, **params) -> list[dict]:
     return get_json(workbench.base, "/audit.json" + (f"?{query}" if query else ""))["entries"]
 
 
-def until(workbench, check, seconds: float = 5.0, **params) -> list[dict]:
+def trail_until(workbench, check, seconds: float = 5.0, **params) -> list[dict]:
     """The trail once ``check(entries)`` holds (the writer batches every fifth of a second)."""
-    end = time.time() + seconds
-    while True:
+
+    def held():
         found = trail(workbench, **params)
-        if check(found) or time.time() > end:
-            return found
-        time.sleep(0.05)
+        return found if check(found) else None
+
+    return until(held, seconds)
 
 
 def test_a_change_is_one_entry_and_a_read_none(workbench):
     get_json(workbench.base, "/prompts.json")
     post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 2})
-    found = until(workbench, lambda es: any(e["source"] == "request" for e in es), source="request")
+    found = trail_until(
+        workbench, lambda es: any(e["source"] == "request" for e in es), source="request"
+    )
     assert [e["action"] for e in found] == ["POST /prompts/generate"]
     [entry] = found
     assert entry["status"] == "200" and entry["project"] == str(workbench.project)
@@ -75,13 +76,15 @@ def test_the_log_spec_names_every_post_that_only_previews():
 def test_a_post_that_only_previews_is_not_logged(workbench):
     post_json(workbench.base, "/settings/test", {})
     post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 1})
-    found = until(workbench, lambda es: any(e["source"] == "request" for e in es), source="request")
+    found = trail_until(
+        workbench, lambda es: any(e["source"] == "request" for e in es), source="request"
+    )
     assert [e["action"] for e in found] == ["POST /prompts/generate"]
 
 
 def test_the_writers_call_is_filed_under_the_request_that_made_it(workbench):
     post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 2})
-    found = until(workbench, lambda es: len(es) >= 2)
+    found = trail_until(workbench, lambda es: len(es) >= 2)
     llm = next(e for e in found if e["source"] == "llm")
     request = next(e for e in found if e["source"] == "request")
     assert llm["action"] == "request" and llm["target"].startswith("stub-model")
@@ -100,7 +103,7 @@ def test_the_writers_call_is_filed_under_the_request_that_made_it(workbench):
 
 def test_the_use_of_each_call_is_counted(workbench):
     post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 2})
-    until(workbench, lambda es: len(es) >= 1, source="llm")
+    trail_until(workbench, lambda es: len(es) >= 1, source="llm")
     used = get_json(workbench.base, "/audit/usage.json?by=use")
     assert [(row["key"], row["calls"]) for row in used["rows"]] == [("prompts.write", 1)]
 
@@ -108,7 +111,7 @@ def test_the_use_of_each_call_is_counted(workbench):
 def test_a_chat_turns_requests_are_filed_under_its_request_with_their_tokens(workbench):
     board_id = get_json(workbench.base, "/board/boards")["active"]
     post_json(workbench.base, f"/board/boards/{board_id}/chat", {"text": "hello"})
-    found = until(workbench, lambda es: len(es) >= 1, source="llm")
+    found = trail_until(workbench, lambda es: len(es) >= 1, source="llm")
     llm = found[0]
     assert llm["action"] == "request" and llm["target"].startswith("stub-model")
     assert llm["detail"]["provider"] == "local" and llm["detail"]["tokens_in"] > 0
@@ -119,7 +122,7 @@ def test_a_chat_turns_requests_are_filed_under_its_request_with_their_tokens(wor
 def test_the_tokens_the_writer_used_are_counted_per_day_and_model(workbench):
     for _ in range(2):
         post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 2})
-    until(workbench, lambda es: len(es) >= 2, source="llm")
+    trail_until(workbench, lambda es: len(es) >= 2, source="llm")
     counted = get_json(workbench.base, "/audit/tokens.json")
     assert counted["today"] == {
         "day": counted["today"]["day"],
@@ -134,7 +137,7 @@ def test_the_tokens_the_writer_used_are_counted_per_day_and_model(workbench):
 
 def test_a_render_is_a_job_with_its_comfy_calls_under_it(workbench):
     made = len(render(workbench))
-    found = until(
+    found = trail_until(
         workbench, lambda es: any(e["status"] == f"{made} made" for e in es), source="job,comfy"
     )
     job = [e for e in found if e["source"] == "job"]
@@ -150,7 +153,7 @@ def test_a_render_is_a_job_with_its_comfy_calls_under_it(workbench):
 
 def test_a_key_sent_to_settings_is_not_in_the_trail(workbench):
     post_json(workbench.base, "/settings", {"llm_provider": "openai", "llm_api_key": "sk-secret-1"})
-    found = until(workbench, lambda es: bool(es), source="request")
+    found = trail_until(workbench, lambda es: bool(es), source="request")
     assert "sk-secret-1" not in json.dumps(found)
     assert '"llm_api_key": "•••"' in found[0]["detail"]["body"]
 
@@ -158,14 +161,14 @@ def test_a_key_sent_to_settings_is_not_in_the_trail(workbench):
 def test_a_refusal_is_a_warning_with_its_message(workbench):
     status, _ = post_json(workbench.base, "/settings", {"comfy_host": "nope"})
     assert status == 400
-    found = until(workbench, lambda es: bool(es), level="warn")
+    found = trail_until(workbench, lambda es: bool(es), level="warn")
     assert (found[0]["level"], found[0]["status"]) == ("warn", "400")
     assert found[0]["target"] == "comfy_host must be an http:// or https:// URL"
 
 
 def test_the_trail_filters_and_refuses_what_it_does_not_know(workbench):
     post_json(workbench.base, "/prompts/generate", {"anchor": "a fox", "count": 1})
-    until(workbench, lambda es: len(es) >= 2)
+    trail_until(workbench, lambda es: len(es) >= 2)
     assert {e["source"] for e in trail(workbench, source="llm")} == {"llm"}
     assert trail(workbench, q="prompts/generate")[0]["action"] == "POST /prompts/generate"
     assert trail(workbench, project="elsewhere") == []
@@ -203,7 +206,7 @@ def test_the_stream_sends_what_is_written_after_it_opened(workbench):
 def test_a_reconnecting_stream_goes_on_from_its_last_event_id(workbench):
     # The browser sends Last-Event-ID when it reconnects; it wins over the after_id in the URL.
     post_json(workbench.base, "/settings", {"show_log": True})
-    until(workbench, lambda es: bool(es))
+    trail_until(workbench, lambda es: bool(es))
     last = get_json(workbench.base, "/audit.json")["last_id"]
     assert last > 0
     first: list[dict] = []

@@ -117,7 +117,7 @@ def test_a_picture_whose_edges_do_not_meet_is_mended_into_a_new_library_picture(
         {"area_id": area, "name": "mist", "type": "overlay"},
     )
     status, refused = post_json(workbench.base, "/levels/mend", {"background_id": bare["id"]})
-    assert status == 400 and "has no picture" in json.dumps(refused)
+    assert (status, refused["code"]) == (400, "level.nothing_to_mend")
     status, _ = post_json(workbench.base, "/levels/mend", {"background_id": "nope"})
     assert status == 404
 
@@ -160,7 +160,7 @@ def test_a_split_keeps_every_saved_picture_the_workflow_answers_as_a_layer(workb
     status, refused = post_json(
         workbench.base, "/levels/split", {"area_id": area, "workflow": workflows[0]["ref"]}
     )
-    assert status == 400 and "choose one picture" in json.dumps(refused)
+    assert (status, refused["code"]) == (400, "level.split_choose_one")
     status, refused = post_json(
         workbench.base,
         "/levels/split",

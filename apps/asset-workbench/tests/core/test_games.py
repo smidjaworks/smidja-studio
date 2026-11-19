@@ -2,18 +2,11 @@
 
 from __future__ import annotations
 
-from conftest import get_json, post_json
+from conftest import frames, get_json, post_json
 from PIL import Image
 
 from asset_workbench.services.catalog_database import shared
 from asset_workbench.services.gallery_service import GalleryService
-
-
-def frames(folder, count=3):
-    folder.mkdir(parents=True)
-    for i in range(count):
-        Image.new("RGB", (8, 8), "orange").save(folder / f"frame_{i:03d}.png")
-    return folder
 
 
 def test_a_footage_folder_opens_as_a_set_of_the_game_and_builds_into_its_own_out(

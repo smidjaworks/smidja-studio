@@ -5,13 +5,12 @@ bytes, sessions and old token counts dropped and carried over, and the routes.""
 from __future__ import annotations
 
 import json
-import time
 from datetime import UTC, datetime, timedelta
 
 import sqlalchemy as sa
 from alembic import command
 from alembic.config import Config
-from conftest import ScriptedModel, get_json, post_json
+from conftest import ScriptedModel, get_json, post_json, until
 from pydantic_ai.messages import (
     BinaryContent,
     ModelRequest,
@@ -162,13 +161,12 @@ def test_sessions_last_active_a_month_ago_are_dropped_with_the_trail(tmp_path, m
 
 def until_listed(workbench, path: str, count: int, turns: int = 0) -> list[dict]:
     """The sessions once ``count`` are listed (and the first has ``turns``): the writer batches."""
-    end = time.time() + 5
-    while True:
+
+    def enough():
         found = get_json(workbench.base, path)["sessions"]
-        enough = len(found) >= count and (not turns or found[0]["turns"] >= turns)
-        if enough or time.time() > end:
-            return found
-        time.sleep(0.05)
+        return found if len(found) >= count and (not turns or found[0]["turns"] >= turns) else None
+
+    return until(enough)
 
 
 def test_a_chat_is_a_session_until_it_is_cleared(workbench):

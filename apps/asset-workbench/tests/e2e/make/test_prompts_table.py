@@ -7,11 +7,11 @@ from __future__ import annotations
 import json
 import re
 
-from conftest import FakeCompleter, get_json
+from conftest import FakeCompleter, get_json, seed_prompts
 from playwright.sync_api import expect
 
 from asset_workbench.projectdir import state_file
-from e2e.conftest import eventually, open_stage, seed_prompts
+from e2e.conftest import eventually, open_stage
 
 
 def batch(workbench, page):

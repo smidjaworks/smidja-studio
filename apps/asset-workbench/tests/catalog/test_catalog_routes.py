@@ -447,7 +447,7 @@ def test_a_dump_can_be_restored_but_only_over_content_when_told_to(workbench):
     dump = get_json(workbench.base, "/catalog/dump")
 
     status, answer = post_json(workbench.base, "/catalog/restore", dump)
-    assert status == 409 and "already has content" in answer["message"]
+    assert (status, answer["code"]) == (409, "catalog.has_content")
 
     request = urllib.request.Request(
         workbench.base + "/catalog/restore",
@@ -1284,7 +1284,8 @@ def test_a_slot_pointing_at_another_file_is_kept_unless_replace_is_on(workbench)
     }
 
     status, answer = post_json(workbench.base, "/catalog/animations/assign", body)
-    assert status == 409 and "left already points at another animation" in answer["message"]
+    assert (status, answer["code"]) == (409, "catalog.slot_taken")
+    assert answer["params"] == {"slots": "left", "count": 1, "what": "animation"}
     assert len(get_json(workbench.base, "/catalog.json")["animations"]) == 1
 
     _, answer = post_json(workbench.base, "/catalog/animations/assign", {**body, "replace": True})
@@ -1361,7 +1362,8 @@ def test_a_sheet_is_assigned_with_one_of_its_animations_and_the_slot_reads_its_f
     status, answer = post_json(
         workbench.base, "/catalog/animations/assign", {**body, "animation": "anim"}
     )
-    assert status == 409 and "left already points at another sheet" in answer["message"]
+    assert (status, answer["code"]) == (409, "catalog.slot_taken")
+    assert answer["params"] == {"slots": "left", "count": 1, "what": "sheet"}
     _, answer = post_json(
         workbench.base, "/catalog/animations/assign", {**body, "animation": "anim", "replace": True}
     )
