@@ -107,3 +107,18 @@ def test_every_step_names_its_section_of_the_guide():
     named = re.findall(r'\{ id: "(\w+)",', listed)
     guided = re.findall(r'\{ id: "(\w+)",[^\n]*\bguide: \{ page: "[\w-]+"', listed)
     assert named and guided == named, "every step of STEPS names its guide: { page, anchor? }"
+
+
+def test_every_place_a_step_of_the_guide_opens_is_a_place_of_the_rail():
+    """A step's "open <place> →" (docs/guide/build.py's place_button) names a nav.json place or
+    settings: lib/guide_link.ts's takeTo does nothing for any other."""
+    root = guide_root()
+    assert root is not None, "no built guide (docs/guide/html/)"
+    built = (root / "docs" / "guide.html").read_text(encoding="utf-8")
+    asked = set(re.findall(r'data-place="([^"]+)"', built))
+    assert asked, "no step of the guide names a place"
+    nav = json.loads((STATIC / "lib" / "nav.json").read_text(encoding="utf-8"))
+    known = {"settings"} | set(re.findall(r'"id":\s*"([\w-]+)"', json.dumps(nav)))
+    assert asked <= known, (
+        f"the guide's steps open places the rail has not: {sorted(asked - known)}"
+    )

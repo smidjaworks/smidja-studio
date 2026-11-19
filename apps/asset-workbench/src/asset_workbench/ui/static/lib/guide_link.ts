@@ -9,6 +9,8 @@
 // is laid out (features/core/routes/guide.py): /guide/docs/<page>.html#<anchor>.
 // tests/ui/test_guide_places.py holds every place named here to a page and heading that exist.
 
+import { SETTINGS_PLACE, formatRoute, isPlace } from "./route.js";
+
 export const OPEN_GUIDE_EVENT = "open-guide";
 export const OPEN_GUIDE_HERE_EVENT = "open-guide-here";
 
@@ -43,4 +45,13 @@ export function openGuide(place: GuidePlace): void {
 // Open the guide drawer at the page of the place shown, at its step's section when one is known.
 export function openGuideHere(): void {
   window.dispatchEvent(new Event(OPEN_GUIDE_HERE_EVENT));
+}
+
+// A step of a run names the place it happens in, and the guide's page carries a button for it
+// ("open generate →", design canvas YatM3Zmo, A): go to that place with the guide kept beside it,
+// in the drawer at `from`, where the reader was. A place switched off does nothing.
+export function takeTo(place: string, from: GuidePlace | null): void {
+  if (place !== SETTINGS_PLACE && !isPlace(place)) return;
+  window.location.hash = formatRoute({ place });
+  if (from) openGuide(from);
 }

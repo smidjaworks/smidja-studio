@@ -221,6 +221,20 @@
   font-family: var(--font-pixel); font-size: 12px; cursor: pointer;
 }
 .step-go:hover, li.on .step-go { border-color: var(--accent-brand); }
+/* A short clip of one task, in the page that tells of it (build.py's clip). */
+.doc .clip {
+  margin: 14px 0 0; max-width: 560px; overflow: hidden;
+  border: 1px solid var(--border-strong); border-radius: var(--radius-md); background: var(--bg-panel);
+}
+.clip video { display: block; width: 100%; height: auto; aspect-ratio: 1440 / 860; }
+.clip figcaption {
+  display: flex; justify-content: space-between; gap: 12px; padding: 8px 10px;
+  border-top: 1px solid var(--border-subtle); font-size: 12.5px; color: var(--text-secondary);
+}
+.clip .len { font-family: var(--font-mono); font-size: 11px; }
+/* A step's "open <place> →": only the app can go there, so only its frame shows it
+   (asset-workbench's guide_frame.css). */
+.step-place { display: none; }
 .flow-next { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-top: 6px; }
 .flow-next .btn.primary { margin-left: auto; }
 

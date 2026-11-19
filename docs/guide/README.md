@@ -95,6 +95,21 @@ built from, may link into the repository: such a link goes to GitHub, `blob/main
 `tree/main` for a folder, and must name something git holds (the build stops otherwise). A picture is copied only when git tracks it, so the docs never point into an
 untracked `out/`.
 
+### Clips
+
+A task is sometimes shown faster than told. A page can carry a short clip of it, 20 to 40
+seconds, on a line of its own under the paragraph that tells of the task:
+
+```markdown
+![the wand and the lasso on one frame, 28 seconds](../media/edit-select.mp4)
+```
+
+The words before the length are the caption; the length is shown beside it. The clip and its
+poster (`<clip>-1.jpg`) come from `media.py` like a run's and must be in git; the build stops on
+one that is missing or says no length. Keep a clip to one task: when its flow changes, that one
+clip is recorded again, not a run (*The runs' media* below; a clip's scenario lives in
+`runs/<clip>/` too, with one caption scene).
+
 ### Help lines
 
 A setting's **?** in the app (`HelpTip`) says one or two sentences and opens the guide at its
@@ -130,6 +145,11 @@ The guide is written in its own shape: a `#` title, a short intro, then chapters
 a `##` heading with only runs under it; a run is a `###` heading, the run's video as
 `![what it shows, N seconds](../media/<run>.mp4)` (the length goes in the run list), and
 numbered steps that start with their time in the video, ``1. `0:04` **Pick frames.** ...``.
+A step that happens in a place of the app names it after the time, ``1. `0:04` `→ edit`
+**Pick frames.** ...``: the place's id in the app's `lib/nav.json`, or `settings`. Inside the
+app the step then carries a button, *open edit →*, which goes to that place with the guide
+kept open beside it; the site, with no app to open, hides it. A step about the title bar or
+a dialog names none.
 The page has no docs side list: the runs stand listed by chapter beside the run shown, with the
 intro under them. Without its script every run stands one under the other with each step's
 still; with it one run shows, the one the address names, and a step plays the video from its
