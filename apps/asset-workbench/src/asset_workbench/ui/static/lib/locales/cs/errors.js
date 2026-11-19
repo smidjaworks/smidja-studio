@@ -455,7 +455,8 @@ export default {
   // ---- library, likeness, line, lineage -------------------------------------------
   "library.duplicate": "knihovna už {id} má",
   "library.entry_missing": "taková položka v knihovně není",
-  "library.image_gone": "soubor toho obrázku už na disku není",
+  "library.image_gone": "takový obrázek v knihovně není",
+  "library.file_gone": "soubor toho obrázku už na disku není",
   "library.image_missing": "takový obrázek v knihovně není: {id}",
   "library.missing": "položka knihovny {id} není",
   "assets.bad_state": "položka je k posouzení, ponechaná, nebo vyřazená",

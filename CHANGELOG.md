@@ -749,10 +749,10 @@ What changes before 1.0.0 is tagged is folded into it when it is.
 
 - **One refusal code per meaning (2026-11-19, review batch 2).** A library entry that is not
   there is `library.missing` everywhere (`GalleryService.require`, and `still` for a picture
-  that must be a still), retiring `library.image_missing`, `library.entry_missing` and
-  `assets.unknown`; `library.image_gone` (404) now says only that an entry's file is gone from
-  the disk. A render not held is the generate stage's own `render.missing`, retiring
-  `render.gone`, `render.no_longer_held` and `board.picture.render_gone`. Nothing to measure is
+  that must be a still), retiring `library.image_missing`, `library.entry_missing`,
+  `assets.unknown` and `library.image_gone`; an entry whose file is gone from the disk is the
+  new `library.file_gone` (404). A render not held is the generate stage's own `render.missing`,
+  retiring `render.gone`, `render.no_longer_held` and `board.picture.render_gone`. Nothing to measure is
   `size.no_character`, naming the picture, retiring `picture.no_character` and
   `catalog.portrait_not_measured`. A blank look tag is `tags.blank` (`tag_service.one_required`),
   retiring `looks.tag_blank`.

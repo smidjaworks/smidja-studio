@@ -171,6 +171,6 @@ def file_of(studio: Studio, gallery: GalleryService, source: Source) -> Path:
     if source["kind"] == "library":
         file = Path(gallery.require(source["ref"])["file"])
         if not file.is_file():
-            raise Gone("library.image_gone", "that picture's file is gone from the disk")
+            raise Gone("library.file_gone", "that picture's file is gone from the disk")
         return file
     return studio.boards.picture_file(source["ref"])

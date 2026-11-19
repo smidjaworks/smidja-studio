@@ -511,6 +511,7 @@ ErrorCode:
     - source.unreadable
     - source.too_large
     - library.image_gone
+    - library.file_gone
     - source.not_a_picture
     - source.file_gone
     - source.label_not_a_picture
