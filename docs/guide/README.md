@@ -207,6 +207,14 @@ The edit run and the edit clips (`edit-background`, `edit-select`, `edit-anchors
 on the canvas, measured at the scenario's viewport: measure them again from a screenshot when
 the editor's layout moves. Each takes a fresh copy of the game after the sheet run.
 
+Run 0 shows settings' **workflow folder**, a path with the user's name in it. It is blurred in
+the take before `media.py` copies it in, for the frames that show it (measure them again after
+a new take):
+
+```powershell
+ffmpeg -i before-you-start.unblurred.mp4 -filter_complex "[0:v]crop=782:36:326:280,boxblur=8:3[b];[0:v][b]overlay=326:280:enable='between(t,12.78,27.75)'" -c:v libx264 -crf 18 -an before-you-start.mp4
+```
+
 Record into a short folder outside the repository (`-o`): the page's toasts show where files
 were written, and that path ends up in the video. A new file in `media/` needs `git add` before
 `build.py` will use it.
