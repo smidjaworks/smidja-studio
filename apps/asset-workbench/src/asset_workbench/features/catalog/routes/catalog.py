@@ -60,7 +60,7 @@ from ....catalog.rows import find_character
 from ....services.catalog_database import CatalogDatabase
 from ....services.gallery_service import GalleryService
 from ....services.registry import Registry
-from ....services.saves import SaveFlow
+from ....services.saves import Pick, SaveFlow
 from ....services.thumbs_cache import ThumbCache
 from ....studio import Studio
 from ....web.deps import (
@@ -416,11 +416,11 @@ def _kept(
     """The library ids of the pictures a thing is made from, in the body's order: renders and
     board pictures are kept in the library on the way. ``only_portrait`` keeps just that one
     (an asset or a background links a single picture)."""
-    picked = (
-        [("render", ref) for ref in body.render_ids]
-        + [("library", ref) for ref in body.library_ids]
-        + [("board", ref) for ref in body.board_pictures]
-    )
+    picked: list[Pick] = [
+        *(("render", ref) for ref in body.render_ids),
+        *(("library", ref) for ref in body.library_ids),
+        *(("board", ref) for ref in body.board_pictures),
+    ]
     if not picked:
         raise Invalid("catalog.no_images", "pick at least one image")
     if not 0 <= body.portrait < len(picked):
@@ -430,13 +430,7 @@ def _kept(
     for kind, ref in picked:
         if kind == "library":
             gallery.require(ref)
-    of = lambda kind: [ref for k, ref in picked if k == kind]  # noqa: E731 -- read once below
-    board_files = [studio.boards.picture_file(name) for name in of("board")]  # KeyError: gone
-    return (
-        [entry["id"] for entry in flow.library_entries(studio, of("render"))]
-        + of("library")
-        + [entry["id"] for entry in flow.library_files(studio, board_files)]
-    )
+    return flow.into_library(studio, picked)  # a board picture gone: KeyError
 
 
 def _given(body: BaseModel, *keys: str) -> dict:
@@ -579,23 +573,20 @@ def add_character_references(
     with db.reading() as session:
         if session is None or session.get(Character, body.id) is None:
             raise Missing("catalog.missing", "no such {what}", what="character")
-    board_files = {
-        p.ref: studio.boards.picture_file(p.ref) for p in body.pictures if p.kind == "board"
-    }  # KeyError: gone
-    links = [
-        {"kind": "library", "ref": entry["id"]}
-        for entry in flow.library_entries(studio, body.render_ids)
+    kept = (("render", ref) for ref in body.render_ids)
+    to_keep = [p for p in body.pictures if p.kind in ("render", "board")]
+    picks: list[Pick] = [
+        *kept,
+        *(("render" if p.kind == "render" else "board", p.ref) for p in to_keep),
     ]
-    picked = []
-    for picture in body.pictures:
-        if picture.kind == "render":
-            (entry,) = flow.library_entries(studio, [picture.ref])
-            picked.append({"kind": "library", "ref": entry["id"]})
-        elif picture.kind == "board":
-            (entry,) = flow.library_files(studio, [board_files[picture.ref]])
-            picked.append({"kind": "library", "ref": entry["id"]})
-        else:
-            picked.append(picture.model_dump(exclude_none=True))
+    ids = iter(flow.into_library(studio, picks))  # a board picture gone: KeyError
+    links = [{"kind": "library", "ref": next(ids)} for _ in body.render_ids]
+    picked = [
+        {"kind": "library", "ref": next(ids)}
+        if picture.kind in ("render", "board")
+        else picture.model_dump(exclude_none=True)
+        for picture in body.pictures
+    ]
     role = {"role": body.role} if body.role else {}
     # As above: the library first, then the catalog's session.
     with db.writing() as session:

@@ -35,7 +35,7 @@ from sprite_workbench.web.errors import Invalid
 from workbench_events import Kept
 
 from ... import gallery, lineage
-from ...catalog import library_query, tag_rules
+from ...catalog import library_query
 from ...catalog.repository import LibraryRepository
 from ...projectdir import project_file
 from ...services import tag_service
@@ -492,12 +492,7 @@ class AssetsService:
             changed = repo.set_state(ids, state)
             if state == KEPT:
                 rules = self._gallery.rules()
-                tags = tag_service.TagService(session)
-                for row in repo.rows(changed):
-                    added = tag_rules.tags_for(row, rules)
-                    if added:
-                        owner = tag_service.Owner("library", row["id"])
-                        tags.tag([owner], add=added, source="rule", strict=False)
+                tag_service.TagService(session).apply_rules(repo.rows(changed), rules)
         return changed
 
     def mark(self, studio: Studio | None, ids: list[str], **change) -> list[dict]:

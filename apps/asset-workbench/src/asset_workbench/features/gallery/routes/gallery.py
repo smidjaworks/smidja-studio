@@ -16,7 +16,7 @@ from workbench_files import Refused
 from .... import uploads
 from ....exports.bundle import export_folder, export_zip
 from ....services.gallery_service import GalleryService
-from ....services.saves import SaveFlow
+from ....services.saves import Pick, SaveFlow
 from ....services.thumbs_cache import ThumbCache
 from ....studio import Studio
 from ....web.deps import get_gallery, get_save_flow, get_studio, get_thumb_cache
@@ -76,11 +76,13 @@ def keep_renders(
     """These renders (rotate's views), board pictures and frames of a set (one a make starts
     from) into the library, apart from what is marked kept: the entry of each, the renders first,
     then the board pictures, then the frames, in order; one there already is not added again."""
-    files = [studio.boards.picture_file(name) for name in body.board_pictures]
-    files += [_frame_file(studio, frame) for frame in body.frames]
-    entries = flow.library_entries(studio, body.render_ids) if body.render_ids else []
-    kept = flow.library_files(studio, files) if files else []
-    return {"ids": [entry["id"] for entry in [*entries, *kept]]}
+    frames = [str(_frame_file(studio, frame)) for frame in body.frames]
+    picks: list[Pick] = [
+        *(("render", ref) for ref in body.render_ids),
+        *(("board", name) for name in body.board_pictures),
+        *(("file", file) for file in frames),
+    ]
+    return {"ids": flow.into_library(studio, picks)}
 
 
 class SoundUpload(BaseModel):
