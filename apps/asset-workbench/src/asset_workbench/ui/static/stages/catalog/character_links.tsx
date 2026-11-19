@@ -2,7 +2,9 @@
 // came from (FromBoard). Both lists are written at once.
 
 import type { JSX } from "preact";
-import { useEffect, useState } from "../../vendor/hooks.module.js";
+import { useState } from "../../vendor/hooks.module.js";
+import { useAnswer } from "../../lib/hooks.js";
+import { useBanner } from "../../ui/banner.js";
 import { SelectBox } from "../../ui/select.js";
 import { IconBoard, IconPlus, IconTrash, IconX } from "../../ui/icons.js";
 import { Chip } from "../../ui/chip.js";
@@ -66,8 +68,9 @@ type FromBoardProps = { character: Character; act: Act; onOpenBoard?: OpenBoard 
 // with those things selected), and a × to unlink it. A character made on the board is linked to it
 // at once; *link a board…* links one of the game's boards by hand, whole.
 export function FromBoard({ character, act, onOpenBoard }: FromBoardProps): JSX.Element {
-  const [boards, setBoards] = useState<BoardSummary[] | null>(null);
-  useEffect(() => { api.board.boards().then((list) => setBoards(list.boards)).catch(() => setBoards([])); }, []);
+  const showBanner = useBanner();
+  // A failed read offers no board to link, and says why.
+  const [boards] = useAnswer(() => api.board.boards().then((list): BoardSummary[] => list.boards), [], { onError: (e) => showBanner.error(e), empty: [] });
   const links = character.boards || [];
   const write = (next: Array<{ project: string | null; board_id: string; item_ids: string[] }>, message: string) =>
     act(api.catalog.characters.save({ id: character.id, boards: next.map(({ project, board_id, item_ids }) => ({ project, board_id, item_ids })) }), message);

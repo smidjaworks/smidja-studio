@@ -14,7 +14,6 @@
 import type { JSX } from "preact";
 import { useEffect, useRef } from "../../vendor/hooks.module.js";
 import * as api from "../../lib/api.js";
-import { plural } from "../../lib/format.js";
 import { useAction } from "../../ui/action.js";
 import { Check } from "../../ui/toggles.js";
 import { SelectBox } from "../../ui/select.js";
@@ -126,7 +125,7 @@ async function writeInto(tabId: string, said: Record<string, string>, { track, s
     (id) => api.prompts.generate({ idea, count, target_model: target, existing } as BodyOf<"writePrompts">, id, signal), { stage: "prompts", tab: tabId });
   if (isCancelled(answer)) return null;
   await api.prompts.save();
-  return { kind: "prompts", label: `${plural(answer.added, "prompt")} · tab ${tabId}`, tab: tabId };
+  return { kind: "prompts", label: tn(answer.added, "{n} prompt · tab {tab}", "{n} prompts · tab {tab}", { tab: tabId }), tab: tabId };
 }
 
 // `track`, with each job it starts followed by the task: the task's strip counts with it.

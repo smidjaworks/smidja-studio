@@ -59,16 +59,20 @@ const isFolds = (value: unknown): boolean => !!value && typeof value === "object
 // The props a FoldSection takes for one fold.
 export type FoldProps = { open: boolean; pinned: boolean; onOpen: (open: boolean) => void; onPin: (pinned: boolean) => void };
 
+// `openAtFirst(id)` says whether a fold never opened or folded by hand starts open (folded when not given).
+type UseFoldsOptions = { openAtFirst?: (id: string) => boolean };
+
 // Which folds of a page are open and pinned, remembered under `key` for every project.
 // `fold(id)` answers the props a FoldSection takes for it; `openFold(id)` opens one (a blocker
 // pointing into it).
-export function useFolds(key: string): { fold: (id: string) => FoldProps; openFold: (id: string) => void } {
+export function useFolds(key: string, { openAtFirst }: UseFoldsOptions = {}): { fold: (id: string) => FoldProps; openFold: (id: string) => void } {
   const [folds, setFolds] = usePref(key, {} as Folds, { valid: isFolds, scope: "global" });
   const patch = (id: string, change: FoldState) => setFolds((all: Folds) => ({ ...all, [id]: { ...(all[id] || {}), ...change } }));
   const fold = (id: string): FoldProps => {
     const state: FoldState = (folds as Folds)[id] || {};
+    const isOpen = state.open ?? (openAtFirst ? openAtFirst(id) : false);
     return {
-      open: !!state.open || !!state.pinned,
+      open: isOpen || !!state.pinned,
       pinned: !!state.pinned,
       onOpen: (open) => patch(id, { open }),
       // A pin opens what it pins; unpinning leaves it open, to fold by hand.

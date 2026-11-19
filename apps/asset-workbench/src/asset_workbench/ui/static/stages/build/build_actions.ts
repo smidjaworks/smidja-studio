@@ -56,16 +56,16 @@ export function setActions(build: BuildBase) {
       reread();
       return made;
     });
-  const importFrom = (door: string) => (door === "renders" ? props.onNewSet() : sheets.setImporting(door));
+  const importFrom = (door: string) => (door === "renders" ? props.onNewSet() : sheets.open("importing", door));
   const thisSet = (action: string) => {
     if (action === "duplicate") duplicate(build, failed);
-    else if (action === "mirror") sheets.setMirroring(true);
+    else if (action === "mirror") sheets.open("mirroring", true);
     else if (action === "qwen-edit") editSet(build);
     else if (action === "moves") runMake("make:moves", [frameSubject(state!.active!, 0)]).catch(failed); // enabled only on an open set
     else if (action === "manage") props.onManage();
     else if (action === "pick") props.onStart?.("pick");
-    else if (action === "rename") sheets.setRenaming(state!.active); // the menu is enabled only on an open set
-    else if (action === "remove") sheets.setRemoving(state!.active); // the menu is enabled only on an open set
+    else if (action === "rename") sheets.open("renaming", state!.active!); // the menu is enabled only on an open set
+    else if (action === "remove") sheets.open("removing", state!.active!); // the menu is enabled only on an open set
     else if (action === "size") sheets.setSizeAsk((count: number) => count + 1);
     else if (action === "recolour") sheets.setRecolourAsk((count: number) => count + 1);
     else if (action === "assign") assignSaved(build, failed);
@@ -95,7 +95,7 @@ function duplicate({ state, showBanner, reread }: BuildBase, failed: (error: unk
 // The newest sheet or animation saved from the open set, offered to the catalog.
 function assignSaved({ props, state, showBanner, sheets }: BuildBase, failed: (error: unknown) => void) {
   assignSavedSheet(state!.active!, savedKindOf(props.name) ?? undefined) // "this set" acts only on an open set
-    .then((found) => (found.saved ? sheets.setAssigning(found.saved) : showBanner(found.missing))).catch(failed);
+    .then((found) => (found.saved ? sheets.open("assigning", found.saved) : showBanner(found.missing))).catch(failed);
 }
 
 // The set bar's two menus, offered to the ctrl+K palette while a set is open.

@@ -10,7 +10,7 @@ import { MenuButton } from "../../ui/menus.js";
 import { Thumb, renderRef } from "../../shared/thumb.js";
 import { useAction } from "../../ui/action.js";
 import { useKeys } from "../../lib/keys.js";
-import { folderName, plural } from "../../lib/format.js";
+import { folderName } from "../../lib/format.js";
 import { IconChevronDown } from "../../ui/icons.js";
 import { useClickAway } from "../../lib/hooks.js";
 import { assignRows, duplicateRow, renameRow } from "../../shared/set_make.js";

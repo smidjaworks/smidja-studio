@@ -20,7 +20,7 @@ import { ConfirmDialog } from "../../shared/confirm.js";
 import { RemoveDialog, type UsedRow } from "../../shared/remove_dialog.js";
 import { EmptyState, Loading } from "../../ui/empty.js";
 import { IconFilm } from "../../ui/icons.js";
-import { useAnswer } from "../../lib/hooks.js";
+import { useAnswer, useOpen } from "../../lib/hooks.js";
 import { HostGallery, HostLikenessBar, HostMenuButton, HostOpenIn, sendOverwrite, usePage } from "./build_host.js";
 import { ReplaceAsk, SetBar, thisSetRows } from "./build_setbar.js";
 import type { BuildState } from "./build_setbar.js";
@@ -106,29 +106,29 @@ function useSetReads(name: string, version: number, tick: number, active: string
   return { newer: newer || [], standing };
 }
 
-// The sheets the set bar opens, each open or not (or on what).
+// The sheets the set bar opens, each on what it was opened for.
+type SetBarSheets = {
+  // The import sheet, open on a source ("folder" or "video").
+  importing: string;
+  mirroring: true;
+  // The remove-set sheet and the rename-set dialog: the set each is for.
+  removing: string;
+  renaming: string;
+  // The newest sheet or animation saved from the open set, offered to the catalog.
+  assigning: Schema<"LibraryEntry">;
+};
+
+// The sheets the set bar opens, and what it asks of edit.
 function useBuildSheets() {
-  // The import sheet, open on a source ("folder" or "video"), or null.
-  const [importing, setImporting] = useState<string | null>(null);
-  const [isMirroring, setMirroring] = useState(false);
+  const sheets = useOpen<SetBarSheets>();
   // Raised to open the size dialog in edit from the set bar.
   const [sizeAsk, setSizeAsk] = useState(0);
   // Raised to show edit's colours tab from the set bar.
   const [recolourAsk, setRecolourAsk] = useState(0);
-  // The remove-set sheet: the set it is for, or null.
-  const [removing, setRemoving] = useState<string | null>(null);
-  // The rename-set dialog: the set it is for, or null.
-  const [renaming, setRenaming] = useState<string | null>(null);
-  // The newest sheet or animation saved from the open set, offered to the catalog.
-  const [assigning, setAssigning] = useState<Schema<"LibraryEntry"> | null>(null);
   // Frames added to the open set change what the page lists but not where it reads from,
   // so the page is made again.
   const [added, setAdded] = useState(0);
-  return {
-    importing, setImporting, isMirroring, setMirroring, sizeAsk, setSizeAsk,
-    recolourAsk, setRecolourAsk,
-    removing, setRemoving, renaming, setRenaming, assigning, setAssigning, added, setAdded,
-  };
+  return { ...sheets, sizeAsk, setSizeAsk, recolourAsk, setRecolourAsk, added, setAdded };
 }
 
 export type BuildBase = ReturnType<typeof useBuildBase>;

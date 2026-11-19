@@ -8,9 +8,7 @@ import { useEffect, useState } from "../../vendor/hooks.module.js";
 import { usePlayer } from "../../lib/player.js";
 import { Transport } from "../../shared/anim_play.js";
 import { FrameStrip } from "../../shared/viewer_shell.js";
-import { Captioned } from "../../ui/fields.js";
-import { VersionSelect, useSetVersions } from "../../shared/frameset_versions.js";
-import * as api from "../../lib/api.js";
+import { SetVersions, useSetVersions } from "../../shared/frameset_versions.js";
 import { sizeLine } from "./frame_sets_model.js";
 import type { ListedSet } from "./frame_sets_model.js";
 import { t } from "../../lib/i18n.js";
@@ -18,25 +16,6 @@ import { t } from "../../lib/i18n.js";
 const FPS = 12;
 const BIG = 320;
 const STRIP = 96;
-
-type Versions = Answer<"getFrameSetVersions">;
-
-type BandVersionsProps = { set: ListedSet; held: Versions; shown: number | null; onShow: (n: number | null) => void; onMakeCurrent: (n: number) => void };
-
-// The version shown (`VersionSelect`, as the set bar and the viewer have it), and on an older one
-// *make it the current*.
-function BandVersions({ set, held, shown, onShow, onMakeCurrent }: BandVersionsProps): JSX.Element {
-  const on = shown ?? held.current;
-  return (
-    <div class="fs-band-versions">
-      <Captioned label={t("version")}>
-        <VersionSelect held={held} value={on} thumbOf={(n) => api.framesets.thumbUrl(set.project_path, set.name, 56, 0, n)}
-          onChange={(n) => onShow(n === held.current ? null : n)} /></Captioned>
-      {on !== held.current && <button type="button" class="btn tonal small" onClick={() => onMakeCurrent(on)}>
-        {t("make v{n} the current", { n: on })}</button>}
-    </div>
-  );
-}
 
 type SetBandProps = {
   set: ListedSet;
@@ -62,7 +41,7 @@ export function SetBand({ set, onOpen, onShow, onRename, onRemove, onClose }: Se
       </div>
       <div class="fs-band-body">
         <div class="fs-band-head"><b>{set.name}</b> <span class="hint">{t("frame set")} · {sizeLine(set)}{set.origin ? ` · ${t("from {source}", { source: set.origin })}` : ""}{set.from ? ` · ↩ ${set.from}` : ""}</span></div>
-        {versions.held && <BandVersions set={set} held={versions.held} shown={versions.shown} onShow={versions.setShown} onMakeCurrent={versions.makeCurrent} />}
+        <SetVersions variant="band" project={set.project_path} name={set.name} versions={versions} onShow={versions.setShown} />
         <FrameStrip className="fs-band-strip" count={count} index={Math.min(player.at, count - 1)}
           onPick={player.goTo} cell={(at) => <img loading="lazy" src={frameUrl(at, STRIP)} alt="" />} />
         <div class="fs-band-actions">

@@ -6,6 +6,7 @@ import type { JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
 import { useAnswer } from "../../lib/hooks.js";
 import { useBanner } from "../../ui/banner.js";
+import { useAction } from "../../ui/action.js";
 import { Segmented, Switch } from "../../ui/toggles.js";
 import { SelectBox } from "../../ui/select.js";
 import { Knob, NumberField, TextField } from "../../ui/fields.js";
@@ -151,15 +152,13 @@ export function PropInspector({ prop, onChange, onReplace, onRemove }: PropInspe
 function SeamCheck({ layer, onMended }: { layer: Layer; onMended: (entryId: string) => void }): JSX.Element {
   const showBanner = useBanner();
   const [strip, setStrip] = useState(64);
-  const [isBusy, setBusy] = useState(false);
+  // A failed mend is said in the banner, as the seam's own read is: the inspector has no problem line.
+  const { busy: isBusy, run } = useAction();
   const [seam] = useAnswer(() => api.levels.seam(layer.id), [layer.id, layer.image], { onError: (e) => showBanner.error(e) });
-  const mend = (): void => {
-    setBusy(true);
-    api.levels.mend({ background_id: layer.id, strip })
-      .then((answer) => { showBanner(answer.seam.wraps ? t("mended: the edges now meet") : t("mended, but the edges still differ")); onMended(answer.entry_id); })
-      .catch((e) => showBanner.error(e))
-      .finally(() => setBusy(false));
-  };
+  const mend = () => run(() => api.levels.mend({ background_id: layer.id, strip }), {
+    say: (answer) => (answer.seam.wraps ? t("mended: the edges now meet") : t("mended, but the edges still differ")),
+    onDone: (answer) => onMended(answer.entry_id),
+  });
   return (
     <div class="lv-seam">
       <span class="cap">{t("wraps?")}</span>

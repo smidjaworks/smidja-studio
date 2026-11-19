@@ -58,10 +58,10 @@ export function AssetsViewer({ list, viewer, states, handoffs }: AssetsViewerPro
   const { items, at } = viewer;
   const knownTags = [...new Set([...counts.tags.map(([tag]) => tag), ...all.flatMap(tagsOf)])];
   // A clip's frames picked (pick frames…), or every frame taken as a set (the import sheet).
-  const clipTo = (open: typeof handoffs.setPicking) => (item: ViewerItem, range: ClipBuildRange) => {
+  const clipTo = (dialog: "picking" | "extracting") => (item: ViewerItem, range: ClipBuildRange) => {
     if (!isHere(item)) { showBanner(t("only this project's renders build a frame set")); return; }
     viewer.setOpen(null);
-    open({ ...asRender(item), range });
+    handoffs.open(dialog, { ...asRender(item), range });
   };
   // A picture kept as a new asset, or replaced: the list reads again (the viewer stays on what it shows).
   const turned = () => { changed(); pages.reload(); };
@@ -86,7 +86,7 @@ export function AssetsViewer({ list, viewer, states, handoffs }: AssetsViewerPro
       turnOf={(item) => turnTarget(item, turned, () => editPage(item))}
       onMark={(item, change) => marked.apply([item.id], change)}
       suggestOf={(item) => ({ library_id: item.id })}
-      onBuildClip={clipTo(handoffs.setPicking)} onImportClip={clipTo(handoffs.setExtracting)}
+      onBuildClip={clipTo("picking")} onImportClip={clipTo("extracting")}
       onFrameSaved={() => { showBanner.done(t("saved the frame; it waits for review")); changed(); pages.reload(); }}
       knownTags={knownTags} />
   );

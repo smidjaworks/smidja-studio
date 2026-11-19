@@ -6,44 +6,40 @@
 // caller holds the list (onUse, source ids in order) and decides what happens next.
 
 import type { JSX } from "preact";
-import { useRef, useState } from "../vendor/hooks.module.js";
+import { useRef } from "../vendor/hooks.module.js";
 import { isPicture } from "./pipeline_kind.js";
 import { isStartPicture } from "./imagepicker.js";
 import { isKeptId } from "./kept_sources.js";
 import type { KeptSources } from "./kept_sources.js";
 import { PickerBody, PickerDialog } from "./picker.js";
 import type { PickerItem } from "./picker.js";
-import { useRangePick } from "../lib/range_pick.js";
+import { useOrderedPicks } from "../lib/range_pick.js";
 import { t, tn } from "../lib/i18n.js";
 
 // A choice: the tile's key in the picker (a library picture's own key, so its tile wears its
-// number) and the source id sent on (a render's id, or a kept picture's `ref:` id).
-type Choice = { key: string; id?: string; label?: string };
+// number) and the source id sent on (a render's id, or a kept picture's `ref:` id). `isStill` is
+// false for a render that cannot be a first frame (a clip or a track), which is never picked.
+type Choice = { key: string; id?: string; label?: string; isStill?: boolean };
 
 const ofRender = (id: string): Choice => ({ key: "render:" + id, id });
+const ofTile = (item: PickerItem): Choice => ({ ...ofRender(item.id), isStill: isPicture(item) });
 
 type ChoiceOptions = { images: ReadonlyArray<{ id: string }>; initial: ReadonlyArray<string>; keep: KeptSources | null; onError: (error: unknown) => void };
 
 // The pictures chosen, in the order they were clicked, and how a click, a shift-click and a
 // file from disk change them.
 function useSourceChoice({ images, initial, keep, onError }: ChoiceOptions) {
-  const [chosen, setChosen] = useState<Choice[]>(() => initial
-    .filter((id) => isKeptId(id) || images.some((image) => image.id === id))
-    .map((id) => (isKeptId(id) ? { key: id, id } : ofRender(id))));
-  const keys = chosen.map((choice) => choice.key);
-  const toggle = (choice: Choice) => setChosen((now) => (now.some((each) => each.key === choice.key)
-    ? now.filter((each) => each.key !== choice.key) : [...now, choice]));
   // Shift-click takes every picture between the last one clicked and this one, in view order.
-  const pick = useRangePick((item: PickerItem) => item.key, {
-    plain: "toggle",
-    onToggle: (item) => toggle(ofRender(item.id)),
-    onRange: (between) => {
-      const range = between.filter(isPicture).map((each) => ofRender(each.id));
-      setChosen((now) => [...now, ...range.filter((choice) => !now.some((each) => each.key === choice.key))]);
-    },
+  const pick = useOrderedPicks((choice: Choice) => choice.key, {
+    refuse: (choice) => choice.isStill === false,
+    initial: () => initial
+      .filter((id) => isKeptId(id) || images.some((image) => image.id === id))
+      .map((id) => (isKeptId(id) ? { key: id, id } : ofRender(id))),
   });
+  const { picked: chosen, setPicked: setChosen, toggle } = pick;
+  const keys = chosen.map((choice) => choice.key);
   const click = (item: PickerItem, event: MouseEvent, view: PickerItem[]) => {
-    if (item.from !== "library") { pick.click(item, event, view); return; }
+    if (item.from !== "library") { pick.click(ofTile(item), event, view.map(ofTile)); return; }
     if (keys.includes(item.key)) toggle({ key: item.key });
     else keep?.keepLibrary(item).then((picture) => toggle({ key: item.key, id: picture.id })).catch(onError);
     pick.forget();

@@ -5,7 +5,7 @@
 // `onLibrary(item)` and `onTake(file)`, and the library and from-disk tabs are offered too.
 
 import type { JSX } from "preact";
-import { PickerBody, PickerDialog } from "./picker.js";
+import { PickOneDialog } from "./picker.js";
 import type { PickerItem } from "./picker.js";
 import { isPicture } from "./pipeline_kind.js";
 import type { MediaCarrier } from "./pipeline_kind.js";
@@ -29,11 +29,10 @@ type ImagePickerProps = {
 
 export function ImagePicker({ images, title, current, onPick, onLibrary = null, onTake = null, onClose }: ImagePickerProps): JSX.Element {
   const isWide = !!(onLibrary && onTake);
-  return <PickerDialog title={title} onClose={onClose}>
-    <PickerBody places={isWide ? ["renders", "library", "disk"] : ["renders"]} given={{ renders: images }}
-      keep={isWide ? (item) => item.from !== "library" || isStartPicture(item) : null}
-      chosen={current && !String(current).startsWith("ref:") ? ["render:" + current] : []}
-      onClick={(item) => (item.from === "library" ? onLibrary?.(item) : onPick(item.id))} onTake={isWide ? onTake : null}
-      empty={EMPTY} />
-  </PickerDialog>;
+  return <PickOneDialog title={title} onClose={onClose}
+    places={isWide ? ["renders", "library", "disk"] : ["renders"]} given={{ renders: images }}
+    keep={isWide ? (item) => item.from !== "library" || isStartPicture(item) : null}
+    chosen={current && !String(current).startsWith("ref:") ? ["render:" + current] : []}
+    onPick={(item) => (item.from === "library" ? onLibrary?.(item) : onPick(item.id))} onTake={isWide ? onTake : null}
+    empty={EMPTY} />;
 }

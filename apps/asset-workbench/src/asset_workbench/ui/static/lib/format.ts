@@ -26,11 +26,6 @@ export function folderLabel(path: unknown): string {
   return version === null ? name : `${name} · v${version}`;
 }
 
-// "3 prompts", "1 prompt".
-export function plural(count: number, word: string): string {
-  return `${count} ${word}${count === 1 ? "" : "s"}`;
-}
-
 // "340 KB", "18 MB": a size on disk.
 export function bytesText(bytes: number): string {
   if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;

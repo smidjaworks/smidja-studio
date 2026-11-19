@@ -4,7 +4,8 @@
 // tile's menu, the viewer and the selection bar. Each hand-off holds the rows it opened a dialog
 // for; the dialogs are assets_dialogs.tsx (the make list's are the shell's).
 
-import { useState } from "../../vendor/hooks.module.js";
+import { useOpen } from "../../lib/hooks.js";
+import type { Opened } from "../../lib/hooks.js";
 import * as api from "../../lib/api.js";
 import { t, tn } from "../../lib/i18n.js";
 import { IconChecklist, IconFilm, IconUndo, IconX } from "../../ui/icons.js";
@@ -37,23 +38,21 @@ export type AssetsWays = {
   onOpenSet?: ((opened: { project_path: string; set: string; sheet?: string }) => void) | null;
 };
 
-// The dialogs open, by the rows they were opened for.
-function useDialogs() {
-  const [building, setBuilding] = useState<RenderRow[] | null>(null);
-  const [extracting, setExtracting] = useState<RenderRow | null>(null);
+// The dialogs open, each on the rows it was opened for.
+type OpenDialogs = {
+  building: RenderRow[];
+  extracting: RenderRow;
   // A clip whose frames are picked in the pick frames… dialog (pick_frames.tsx).
-  const [picking, setPicking] = useState<RenderRow | null>(null);
-  const [makingFor, setMakingFor] = useState<Entry[] | null>(null);
-  const [comparing, setComparing] = useState<string[] | null>(null);
-  const [exporting, setExporting] = useState<Entry[] | null>(null);
-  const [assigning, setAssigning] = useState<Entry | null>(null);
+  picking: RenderRow;
+  makingFor: Entry[];
+  comparing: string[];
+  exporting: Entry[];
+  assigning: Entry;
   // The pictures matched to one height in the match size dialog, by id.
-  const [matching, setMatching] = useState<string[] | null>(null);
-  return { building, setBuilding, extracting, setExtracting, picking, setPicking, makingFor, setMakingFor, comparing, setComparing, exporting, setExporting,
-    assigning, setAssigning, matching, setMatching };
-}
+  matching: string[];
+};
 
-export type Dialogs = ReturnType<typeof useDialogs>;
+export type Dialogs = Opened<OpenDialogs>;
 
 // On to a frame set or the catalog; each leaves out what it cannot take, saying why.
 function useTakes(list: AssetsList, dialogs: Dialogs) {
@@ -69,19 +68,19 @@ function useTakes(list: AssetsList, dialogs: Dialogs) {
     const renders = only(chosen, isHere, t("only this project's renders build a frame set"));
     const pictures = renders.filter(isPicture);
     const clips = renders.filter((item) => mediaOf(item) === "video");
-    if (!pictures.length && clips.length === 1) { dialogs.setPicking(asRender(clips[0])); return true; }
+    if (!pictures.length && clips.length === 1) { dialogs.open("picking", asRender(clips[0])); return true; }
     const taken = only(renders, isPicture, t("a frame set is made of pictures; choose a clip on its own to extract its frames"));
-    if (taken.length) dialogs.setBuilding(taken.map(asRender));
+    if (taken.length) dialogs.open("building", taken.map(asRender));
     return taken.length > 0;
   };
   const toCatalog = (chosen: Entry[]) => {
     const pictures = only(chosen, isPicture, t("the catalog takes pictures"));
-    if (pictures.length) dialogs.setMakingFor(pictures);
+    if (pictures.length) dialogs.open("makingFor", pictures);
     return pictures.length > 0;
   };
   const toMatch = (chosen: Entry[]) => {
     const pictures = only(chosen, isPicture, t("match size takes pictures"));
-    if (pictures.length) dialogs.setMatching(pictures.map((item) => item.id));
+    if (pictures.length) dialogs.open("matching", pictures.map((item) => item.id));
   };
   return { only, toBuild, toCatalog, toMatch };
 }
@@ -112,7 +111,7 @@ function useExports(list: AssetsList, only: ReturnType<typeof useTakes>["only"])
 }
 
 export function useHandoffs(list: AssetsList, states: States, ways: AssetsWays) {
-  const dialogs = useDialogs();
+  const dialogs = useOpen<OpenDialogs>();
   const takes = useTakes(list, dialogs);
   const exports = useExports(list, takes.only);
   const moreLike = (item: Entry) => {
@@ -133,7 +132,7 @@ export function useHandoffs(list: AssetsList, states: States, ways: AssetsWays) 
     ...(ways.onBuilt ? clipMenu(chosen.filter(list.isHere), dialogs) : []),
     ...makeActions(subjectsOf(chosen), madeContext, list.fail), ...keepFor(chosen)];
   return { ...dialogs, ...takes, ...exports, moreLike, alsoFor, keepFor, subjectsOf, madeContext, canCatalog: !!toCatalog,
-    toCompare: (chosen: Entry[]) => dialogs.setComparing(chosen.map((item) => item.id)) };
+    toCompare: (chosen: Entry[]) => dialogs.open("comparing", chosen.map((item) => item.id)) };
 }
 
 export type Handoffs = ReturnType<typeof useHandoffs>;
@@ -145,9 +144,9 @@ function clipMenu(chosen: Entry[], dialogs: Dialogs): ItemAction[] {
   const group = t("make from this clip");
   return [
     { id: "pick-frames", group, label: t("pick frames…"), desc: t("choose the frames worth keeping; they become a frame set"),
-      icon: <IconFilm size="md" />, onPick: () => dialogs.setPicking(asRender(clip)) },
+      icon: <IconFilm size="md" />, onPick: () => dialogs.open("picking", asRender(clip)) },
     { id: "every-frame", group, label: t("every frame as a set…"), desc: t("the clip's frames as they are, no picking"),
-      icon: <IconFilm size="md" />, onPick: () => dialogs.setExtracting(asRender(clip)) },
+      icon: <IconFilm size="md" />, onPick: () => dialogs.open("extracting", asRender(clip)) },
   ];
 }
 
@@ -159,7 +158,7 @@ function keepMenu(chosen: Entry[], dialogs: Dialogs, states: States, toCatalog: 
   return [
     ...(chosen.every(isPicture) && toCatalog ? [{ id: "catalog", group, label: t("add to the catalog…"), icon: <IconChecklist size="md" />, onPick: () => { toCatalog(chosen); } }] : []),
     ...(one && one.state === "kept" && (one.kind === "sheet" || one.kind === "animation")
-      ? [{ id: "assign", group, label: t("assign to catalog…"), icon: <IconChecklist size="md" />, onPick: () => dialogs.setAssigning(one) }] : []),
+      ? [{ id: "assign", group, label: t("assign to catalog…"), icon: <IconChecklist size="md" />, onPick: () => dialogs.open("assigning", one) }] : []),
     ...(one ? [{ id: "drop", group, label: one.state === "dropped" ? t("restore") : t("drop"),
       icon: one.state === "dropped" ? <IconUndo size="md" /> : <IconX size="md" />, onPick: () => { states.toggleDrop(one); } }] : []),
   ];

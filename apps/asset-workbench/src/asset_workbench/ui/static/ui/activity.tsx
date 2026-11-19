@@ -4,8 +4,8 @@
 
 import type { JSX } from "preact";
 import { useEffect, useRef } from "../vendor/hooks.module.js";
-import { pad, plural } from "../lib/format.js";
-import { t } from "../lib/i18n.js";
+import { pad } from "../lib/format.js";
+import { t, tn } from "../lib/i18n.js";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const LEVELS = 4;
@@ -159,7 +159,7 @@ type ActivityGridProps = {
   counted?: (total: number) => string;
 };
 
-const events = (total: number): string => plural(total, "event");
+const events = (total: number): string => tn(total, "{n} event", "{n} events");
 
 // `counted(total)` is how a day's total reads ("3 events"); `selected` is the picked day (or null); `onPick(date)` gets the day, or null when the
 // picked one is clicked again.

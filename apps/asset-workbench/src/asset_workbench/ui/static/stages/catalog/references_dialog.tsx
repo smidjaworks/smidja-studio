@@ -8,9 +8,10 @@
 // (`POST /catalog/characters/add-references`, `pictures`).
 
 import type { JSX } from "preact";
-import { useEffect, useState } from "../../vendor/hooks.module.js";
+import { useState } from "../../vendor/hooks.module.js";
 import * as api from "../../lib/api.js";
-import { useRangePick } from "../../lib/range_pick.js";
+import { useAnswer } from "../../lib/hooks.js";
+import { useOrderedPicks } from "../../lib/range_pick.js";
 import { useAction } from "../../ui/action.js";
 import { useBanner } from "../../ui/banner.js";
 import { IconStar, IconX } from "../../ui/icons.js";
@@ -54,36 +55,24 @@ const itemOfLink = (link: CatalogLink): PickerItem => (link.kind === "frameset"
   ? { from: "frameset", id: link.ref, project: link.project ?? undefined, key: keyOf(link), label: link.ref, prompt: "", starred: false }
   : { from: link.kind, id: link.ref, key: keyOf({ kind: link.kind, id: link.ref }), label: "", prompt: "", starred: false });
 
-// The pictures of its own board and of every board, null while they load.
+// The pictures of its own board and of every board, null while they load and none when they could
+// not be read (the banner says why).
 function useBoardPictures(board: CharacterBoard | undefined) {
-  const [own, setOwn] = useState<PickerItem[] | null>(null);
-  const [boards, setBoards] = useState<PickerItem[] | null>(null);
-  useEffect(() => {
-    if (board) api.board.read(board.board_id).then((doc) => setOwn(picturesOf(doc, board.item_ids))).catch(() => setOwn([]));
-    api.board.boards()
-      .then((list) => Promise.all(list.boards.map((b) => api.board.read(b.id).then((doc) => picturesOf(doc, [])))))
-      .then((all) => setBoards(once(all.flat())))
-      .catch(() => setBoards([]));
-  }, []);
-  return { own, boards };
+  const showBanner = useBanner();
+  const onError = (error: Error) => showBanner.error(error);
+  const own = useAnswer(() => (board ? api.board.read(board.board_id).then((doc) => picturesOf(doc, board.item_ids)) : null), [], { onError });
+  const boards = useAnswer(() => api.board.boards()
+    .then((list) => Promise.all(list.boards.map((b) => api.board.read(b.id).then((doc) => picturesOf(doc, [])))))
+    .then((all) => once(all.flat())), [], { onError });
+  return { own: own.error ? [] : own.answer, boards: boards.error ? [] : boards.answer };
 }
 
 // What is picked, in order, and which of them becomes the portrait; a click picks or unpicks, a
 // shift-click a range of what is shown, and what it has already is refused.
 function usePicks(have: Set<string>) {
-  const [picked, setPicked] = useState<PickerItem[]>([]);
+  const { picked, setPicked, click: pickClick } = useOrderedPicks((item: PickerItem) => item.key, { refuse: (item) => have.has(item.key) });
   const [portrait, setPortrait] = useState<string | null>(null); // a picked key, or null to keep the portrait
-  const pick = useRangePick((item: PickerItem) => item.key, {
-    plain: "toggle",
-    onToggle: (item) => setPicked((now) => (now.some((p) => p.key === item.key) ? now.filter((p) => p.key !== item.key) : [...now, item])),
-    onRange: (between) => {
-      const range = between.filter((one) => !have.has(one.key));
-      setPicked((now) => [...now, ...range.filter((one) => !now.some((p) => p.key === one.key))]);
-    },
-  });
-  const click = (item: PickerItem, event: MouseEvent | undefined, flat: PickerItem[] | undefined) => {
-    if (!have.has(item.key)) pick.click(item, event, flat ?? []);
-  };
+  const click = (item: PickerItem, event: MouseEvent | undefined, flat: PickerItem[] | undefined) => pickClick(item, event, flat ?? []);
   const add = (item: PickerItem) => setPicked((now) => [...now, item]);
   const leave = (key: string) => { setPicked((now) => now.filter((p) => p.key !== key)); if (portrait === key) setPortrait(null); };
   return { picked, portrait, setPortrait, click, add, leave };
@@ -121,7 +110,7 @@ export function ReferencesDialog({ character, act, role, onClose }: ReferencesDi
       <span class="hint pk-keys">{t("click picks · shift-click a range · space shows it big")}</span>
       <span class="grow"></span>
       <button type="button" class="btn text" disabled={busy} onClick={onClose}>{t("cancel")}</button>
-      <button type="button" class="btn filled" disabled={busy || picked.length === 0} onClick={submit}>{busy ? "adding…"
+      <button type="button" class="btn filled" disabled={busy || picked.length === 0} onClick={submit}>{busy ? t("adding…")
         : picked.length ? tn(picked.length, "add {n} reference", "add {n} references") : t("add references")}</button>
     </>
   );

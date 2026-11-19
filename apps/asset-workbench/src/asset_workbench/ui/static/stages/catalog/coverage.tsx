@@ -99,7 +99,7 @@ type MatrixProps = {
 };
 
 // The families folded the other way from the switch, by their chevron (not remembered).
-function useFolds(isShowingVariations: boolean) {
+function useFamilyFolds(isShowingVariations: boolean) {
   const [flipped, setFlipped] = useState<ReadonlySet<string>>(new Set());
   const flip = (id: string) => setFlipped((now) => { const next = new Set(now); if (!next.delete(id)) next.add(id); return next; });
   return (row: CoverageRow): FamilyFold | null =>
@@ -111,7 +111,7 @@ type FamilyFold = { isOpen: boolean; onFlip: () => void };
 // The table, what to do when the filters hide every row, and the legend.
 function Matrix({ matrix, rows, characters, slotRows, byId, open, onClear, isShowingVariations }: MatrixProps): JSX.Element {
   const columns = matrix.anim_types;
-  const foldOf = useFolds(isShowingVariations);
+  const foldOf = useFamilyFolds(isShowingVariations);
   const grid = `grid-template-columns: 250px repeat(${columns.length}, minmax(0, 1fr)) 150px; min-width: ${250 + columns.length * 112 + 190}px`;
   return (
     <>

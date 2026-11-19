@@ -31,7 +31,9 @@ function useWorkingSet(id: string): { ready: Ready | null; failed: string | null
   useEffect(() => {
     let opened: Opened | null = null;
     let isGone = false;
-    const close = (held: Opened) => { api.assets.closeEditor(held.set, held.back).catch(() => {}); };
+    // Closing is best-effort: it runs as the editor leaves, with no place left to say a failure in,
+    // so a failure (the working set left open) is only noted in the console.
+    const close = (held: Opened) => { api.assets.closeEditor(held.set, held.back).catch((e) => console.warn("closing the picture editor failed", e)); };
     sendOverwrite(true);
     api.assets.openEditor(id)
       .then(async (answer) => {

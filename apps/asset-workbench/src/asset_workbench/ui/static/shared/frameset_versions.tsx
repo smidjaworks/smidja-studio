@@ -10,6 +10,7 @@ import type { JSX } from "preact";
 import { useState } from "../vendor/hooks.module.js";
 import { useBanner } from "../ui/banner.js";
 import { SelectBox } from "../ui/select.js";
+import { Captioned } from "../ui/fields.js";
 import { useAnswer } from "../lib/hooks.js";
 import { agoText } from "../lib/format.js";
 import * as api from "../lib/api.js";
@@ -82,21 +83,30 @@ export function VersionSelect({ held, value, thumbOf, onChange, className = "" }
     options={versionChoices(held, thumbOf)} onChange={(event) => onChange(Number(event.currentTarget.value))} />;
 }
 
-// `versions` is the set's `useSetVersions`; `onShow` hears the version to play, null for the current one.
-type SetVersionsProps = { project: string; name: string; versions: SetVersionsState; onShow: (n: number | null) => void };
+// `versions` is the set's `useSetVersions`; `onShow` hears the version to play, null for the current
+// one. `variant` is where it stands: a viewer's `block` (a labelled section, with the way back to
+// the current), or the assets band's `band` (a captioned row).
+type SetVersionsProps = {
+  project: string; name: string; versions: SetVersionsState; onShow: (n: number | null) => void; variant?: "band" | "block";
+};
 
-// The viewer's versions: the select, and on an older one *make it the current* and the way back.
-export function SetVersions({ project, name, versions, onShow }: SetVersionsProps): JSX.Element | null {
+// A set's versions: the select, and on an older one *make it the current*.
+export function SetVersions({ project, name, versions, onShow, variant = "block" }: SetVersionsProps): JSX.Element | null {
   const { held, shown } = versions;
   if (!held) return null;
-  const isOlder = shown !== null && shown !== held.current;
+  const on = shown ?? held.current;
+  const isOlder = on !== held.current;
+  const select = <VersionSelect held={held} value={on} thumbOf={(n) => api.framesets.thumbUrl(project, name, variant === "band" ? 56 : 80, 0, n)}
+    onChange={(n) => onShow(n === held.current ? null : n)} />;
+  const makeCurrent = isOlder && <button type="button" class="btn tonal small" onClick={() => versions.makeCurrent(on)}>
+    {t("make v{n} the current", { n: on })}</button>;
+  if (variant === "band") return <div class="fs-band-versions"><Captioned label={t("version")}>{select}</Captioned>{makeCurrent}</div>;
   return (
     <section class="lbx-block">
       <div class="lbx-label">{t("versions")} <span class="hint">{held.versions.length}</span></div>
-      <VersionSelect held={held} value={shown ?? held.current} thumbOf={(n) => api.framesets.thumbUrl(project, name, 80, 0, n)}
-        onChange={(n) => onShow(n === held.current ? null : n)} />
+      {select}
       {isOlder && <div class="fs-version-acts">
-        <button type="button" class="btn tonal small" onClick={() => versions.makeCurrent(shown)}>{t("make v{n} the current", { n: shown })}</button>
+        {makeCurrent}
         <button type="button" class="btn text small" onClick={() => onShow(null)}>{t("show the current")}</button>
       </div>}
     </section>

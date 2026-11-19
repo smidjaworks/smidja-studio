@@ -2,30 +2,25 @@
 // row V: a recipe is universal and has its own name; a run names its recipe).
 
 import type { JSX } from "preact";
-import { useRef, useState } from "../../vendor/hooks.module.js";
+import { useState } from "../../vendor/hooks.module.js";
 import * as api from "../../lib/api.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { DialogError } from "../../ui/dialog_error.js";
 import { TextField } from "../../ui/fields.js";
-import { errorText, t, tn } from "../../lib/i18n.js";
+import { useAction } from "../../ui/action.js";
+import { t, tn } from "../../lib/i18n.js";
 import type { PlanStep, Recipe } from "./model.js";
 
 type SaveRecipeDialogProps = { steps: PlanStep[]; suggested: string; onSaved: (recipe: Recipe) => void; onClose: () => void };
 
 export function SaveRecipeDialog({ steps, suggested, onSaved, onClose }: SaveRecipeDialogProps): JSX.Element {
   const [name, setName] = useState(suggested);
-  const [failed, setFailed] = useState<string | null>(null);
-  const [isBusy, setBusy] = useState(false);
-  // Enter saves too, so the button's own guard is said again here: a name, and once (a ref, as a
-  // second Enter may come before the dialog draws itself busy).
-  const isSaving = useRef(false);
+  const { busy: isBusy, problem, run } = useAction({ inline: true });
+  // Enter saves too, so the button's guard is said again here: a name (and once, which run keeps
+  // even when a second Enter comes before the dialog draws itself busy).
   const save = () => {
-    if (isSaving.current || !name.trim()) return;
-    isSaving.current = true;
-    setBusy(true);
-    api.recipes.save({ name: name.trim(), takes: "board", steps })
-      .then((answer) => onSaved(answer.recipe))
-      .catch((e) => { isSaving.current = false; setFailed(errorText(e)); setBusy(false); });
+    if (!name.trim()) return;
+    run(() => api.recipes.save({ name: name.trim(), takes: "board", steps }), { onDone: (answer) => onSaved(answer.recipe) });
   };
   return (
     <Dialog label={t("save as a recipe")} size="small" onClose={onClose} locked={isBusy}>
@@ -33,7 +28,7 @@ export function SaveRecipeDialog({ steps, suggested, onSaved, onClose }: SaveRec
       <div class="dialog-body rc-save">
         <TextField label={t("name")} value={name} onInput={(event) => setName((event.target as HTMLInputElement).value)} onEnter={save} autoFocus maxLength={80} />
         <span class="hint">{tn(steps.length, "{n} step, made on a board or a group of it", "{n} steps, made on a board or a group of it")}</span>
-        <DialogError error={failed} />
+        <DialogError error={problem} />
       </div>
       <div class="dialog-footer">
         <button type="button" class="btn text" disabled={isBusy} onClick={onClose}>{t("cancel")}</button>

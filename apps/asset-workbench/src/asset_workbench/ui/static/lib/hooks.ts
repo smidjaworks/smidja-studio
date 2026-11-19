@@ -1,7 +1,7 @@
-// Small shared hooks: a debounce, a server answer that follows its inputs, a popover closed by a press
-// outside it, a check run again when the tab comes back, rows dragged into another order, files
-// dropped from the desktop, the theme and dark mode, whether something has scrolled away under a
-// fixed header, and a long list drawn a batch at a time.
+// Small shared hooks: a debounce, a server answer that follows its inputs, the dialogs a place has
+// open, a popover closed by a press outside it, a check run again when the tab comes back, rows
+// dragged into another order, files dropped from the desktop, the theme and dark mode, whether
+// something has scrolled away under a fixed header, and a long list drawn a batch at a time.
 
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { pref, setPref } from "./prefs.js";
@@ -114,6 +114,28 @@ export function useAnswer<T>(ask: Ask<T>, deps: ReadonlyArray<unknown>,
   const reload = (): void => setAskCount((count: number) => count + 1);
   return Object.assign([answer, setAnswer, reload] as [T | null, StateSetter<T | null>, () => void],
     { answer, setAnswer, reload, loading: status.loading, error: status.error });
+}
+
+// ---- what is open of the dialogs a place opens ----
+
+// `is.x` is what the dialog `x` is open on (its rows, its set), absent while it is shut.
+export type Opened<Shape extends object> = {
+  is: Partial<Shape>;
+  open: <K extends keyof Shape>(key: K, on: Shape[K]) => void;
+  close: (key: keyof Shape) => void;
+};
+
+// The dialogs a place opens, each on what it was opened for, held as one: `open("building",
+// rows)`, `is.building`, `close("building")`. `Shape` names each dialog and what it is opened on.
+export function useOpen<Shape extends object>(): Opened<Shape> {
+  const [is, setIs] = useState<Partial<Shape>>({});
+  const open = <K extends keyof Shape>(key: K, on: Shape[K]): void => setIs((now) => ({ ...now, [key]: on }));
+  const close = (key: keyof Shape): void => setIs((now) => {
+    const shut = { ...now };
+    delete shut[key];
+    return shut;
+  });
+  return { is, open, close };
 }
 
 // `onAway()` on a press anywhere but inside the element `ref` holds, while `active` (a popover is

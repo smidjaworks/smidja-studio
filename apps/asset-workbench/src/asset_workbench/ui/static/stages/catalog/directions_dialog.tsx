@@ -12,7 +12,7 @@ import { SelectBox } from "../../ui/select.js";
 import { Captioned, NumberField, TextField } from "../../ui/fields.js";
 import { directionText, statusMeta } from "../../shared/catalog_status.js";
 import { folderName } from "../../lib/format.js";
-import { t, tn, tw, w, errorText } from "../../lib/i18n.js";
+import { t, tn, tw, w } from "../../lib/i18n.js";
 import { OPPOSITE, SEEDS, mirrorName, useDirections } from "./directions.js";
 import type { DirectionRow, Directions, DirectionsDialogProps, Phase } from "./directions.js";
 import { ClipLanding, ViewPick } from "./directions_runs.js";
@@ -71,10 +71,7 @@ function Elsewhere({ base }: BaseProps): JSX.Element {
 type ElsewhereFootProps = BaseProps & { dirs: Directions; props: DirectionsDialogProps };
 
 function ElsewhereFoot({ dirs, base, props }: ElsewhereFootProps): JSX.Element {
-  const handleOpen = () => {
-    dirs.setBusy(true);
-    props.onUseProject(base.project).then(dirs.look).catch((e) => dirs.setProblem(errorText(e))).finally(() => dirs.setBusy(false));
-  };
+  const handleOpen = () => dirs.run(() => props.onUseProject(base.project).then(dirs.look));
   return (
     <>
       <button type="button" class="btn text" onClick={props.onClose}>{t("cancel")}</button>
