@@ -7,9 +7,8 @@
 the recipes, and the chat's `web_search` and `web_read`), served at `GET /agent/tools` and `POST
 /agent/tools/{name}`; workbench-mcp as a relay of those routes (`docs/spec/mcp.md`); the chat
 loop and its routes (`features/core/board_chat.py`, `/board/boards/{id}/chat…`), ask first
-included; the page's chat drawer (`panels/board/chat.tsx`, `docs/spec/sections/board.md`). The plan
-is `.claude/plans/agent-tools.md`. Since then the parts that know no board are a library,
-`libs/workbench-agent` (*The library* below).
+included; the page's chat drawer (`panels/board/chat.tsx`, `docs/spec/sections/board.md`).
+The parts that know no board are a library, `libs/workbench-agent` (*The library* below).
 
 The user asked for the board's sentence dialog to grow into a chat whose model has a tool list
 and can add things to the board, done generically. They also asked that the MCP server and the

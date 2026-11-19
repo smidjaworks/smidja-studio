@@ -181,8 +181,8 @@ Around the code:
 - a release or the installer: [installer](apps/asset-workbench/installer/README.md)
 - the user docs and the guide, the ?'s words, its runs' videos: [docs/guide](docs/guide/README.md)
 - the site's own page: [site/README.md](site/README.md)
-- factoring out a duplicate: [the duplicate review](docs/duplicate-code-review-2026-10-30.md)
-  says which copies are meant
+- factoring out a duplicate: [copies that stay](CONTRIBUTING.md#copies-that-stay) says which
+  copies are meant
 
 ## Rules
 
