@@ -160,7 +160,11 @@ def test_the_catalog_names_the_board_while_the_card_is_there_and_not_after(workb
     expect(page.locator(".cat-boards .cat-board.gone")).to_have_count(0)
 
     # Taken off the board, the link goes and the character stays; undone, the link is back.
-    page.goto(workbench.base + "/#/board")
+    # Once the page has read the catalog it knows the card it unlinks when it goes (a card taken
+    # off before that leaves its link behind).
+    with page.expect_response(lambda r: "/catalog.json" in r.url):
+        page.goto(workbench.base + "/#/board")
+    expect(page.locator('[data-id="c1"] .bd-char-card')).to_be_visible()
     page.locator('[data-id="c1"] .bd-char-card').click()
     page.locator(".bd-bar").get_by_role("button", name="take off the board").click()
     board_until(workbench.base, lambda b: b["items"] == [])
