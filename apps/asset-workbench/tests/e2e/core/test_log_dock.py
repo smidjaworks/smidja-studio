@@ -63,9 +63,10 @@ def test_the_dock_shows_what_was_done_and_tails_a_render_live(workbench, page):
 
 def test_a_failed_request_shows_as_an_error_and_counts_on_the_button(workbench, page):
     post_json(workbench.base, "/settings", {"show_log": True})
-    open_stage(page, workbench, "prompts")
+    # The closed dock's tail is open: the server answers the stream once it knows where it is.
+    with page.expect_response("**/audit/stream*"):
+        open_stage(page, workbench, "prompts")
     expect(log_button(page)).to_be_visible()
-    page.wait_for_timeout(300)  # the closed dock's tail is open
     workbench.fakes.comfy = None  # the next render's client cannot be made
     post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 1})
     post_json(workbench.base, "/prompts/save", {})

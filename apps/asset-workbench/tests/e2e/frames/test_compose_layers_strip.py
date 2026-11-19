@@ -86,10 +86,11 @@ def test_the_base_is_a_row_layers_cross_it_are_named_locked_and_moved_by_the_men
     page.mouse.move(box["x"] + box["width"] / 2 + 30, box["y"] + box["height"] / 2 + 10, steps=4)
     page.mouse.up()
     page.keyboard.press("ArrowRight")
-    page.wait_for_timeout(500)
-    assert next(l for l in layers(workbench) if l["id"] == "glow")["frames"] == {}
+    # The unlock goes to the server after them, in the same document: once it is there, a move
+    # the drag or the arrow had made would be there too.
     row(page, "Halo").get_by_role("button", name="unlock Halo").click()
     settled(page, workbench, lambda ls: any(l["id"] == "glow" and not l["lock"] for l in ls))
+    assert next(l for l in layers(workbench) if l["id"] == "glow")["frames"] == {}
 
     # The menu brings spark back over everything, and sends it behind the base again.
     row(page, "spark").click(button="right")

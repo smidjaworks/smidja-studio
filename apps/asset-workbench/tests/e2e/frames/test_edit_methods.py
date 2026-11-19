@@ -11,7 +11,7 @@ from conftest import method_tile
 from PIL import Image
 from playwright.sync_api import expect
 
-from e2e.conftest import import_set, open_stage, painted_art
+from e2e.conftest import import_set, open_stage, page_until, painted_art
 
 
 def files_of(folder: Path) -> dict[str, bytes]:
@@ -144,7 +144,7 @@ def test_the_new_set_a_removal_opens_is_measured_without_a_stale_refusal(workben
     expect(page.locator(".setbar-from")).to_have_text("↩ from deer", timeout=15000)
     # The survey of the new set goes out after a pause; it must carry the new set's revision.
     measured.clear()
-    page.wait_for_timeout(2000)
+    page_until(page, lambda: measured, 10)
     assert refused == []
     assert 200 in measured
     expect(page.locator(".toast", has_text="have changed since this page opened")).to_have_count(0)
