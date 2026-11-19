@@ -140,7 +140,9 @@ def cloud_server():
 
 
 def _client(state: Cloud, key: str | None = KEY) -> ComfyClient:
-    return ComfyClient(state.host, timeout=15, api_key=key, cloud=True)
+    client = ComfyClient(state.host, timeout=15, api_key=key, cloud=True)
+    client._poll_every = 0.05  # the cloud is asked every 2 s; the stand-in does not mind
+    return client
 
 
 def test_comfy_cloud_is_told_by_its_address():
@@ -148,6 +150,8 @@ def test_comfy_cloud_is_told_by_its_address():
     assert ComfyClient("https://cloud.comfy.org/").cloud
     assert not ComfyClient("http://127.0.0.1:8188").cloud
     assert not ComfyClient("https://comfy.example.org", api_key=KEY).cloud
+    assert ComfyClient("https://cloud.comfy.org")._poll_every == 2.0  # asked gently
+    assert ComfyClient("http://127.0.0.1:8188")._poll_every == 0.5  # as before
 
 
 def test_every_request_carries_the_key_and_sits_under_api(cloud_server):

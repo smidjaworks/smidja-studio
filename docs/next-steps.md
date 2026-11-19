@@ -234,6 +234,16 @@ export played once through as one; exporting its parts to the game folder, chain
 
 ## 3 · Owed checks
 
+- Comfy Cloud as the ComfyUI host (2026-11-19): written from its published API reference and
+  tried against a stand-in only (`tools/comfy-batch/tests/test_cloud.py`). Owed with a real
+  account: the key on `/api/user`, a render (`POST /api/prompt`, the wait on `/api/jobs/{id}` and
+  its status words, the websocket's `token` and `execution_success`), an output through
+  `/api/view`'s redirect, an upload for an img2img pipeline, *stop* on a running job
+  (`/api/interrupt` stops everything the account runs), and the pipelines' check against its
+  `/api/object_info`. Its v1 API is marked deprecated in favour of *Comfy API v2*
+  (`/api/v2/jobs`, bearer auth, no ComfyUI-compatible routes); moving to it is a new client, not
+  a seam.
+
 - From the TODO of 2026-11-18, never tried on the real thing: a render through a real ComfyUI
   that drops its connection or restarts (*waits for ComfyUI*, `comfy.prompt_gone`,
   `comfy.unreachable`); the review's ← / → on the screen the user saw stop (the cause found was
