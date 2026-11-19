@@ -78,11 +78,8 @@ def find_groups(
     and keep them. A group that still stands for the same colour keeps its name and its lock.
     Watchable (``X-Progress-Id``): a frame read at a time."""
     stage = bench.edit
-    job = board.job(watch, "finding the colours", total=len(stage.paths))
-    try:
+    with board.job(watch, "finding the colours", total=len(stage.paths)) as job:
         table = colours.find(stage, on_progress=job.counts)
-    finally:
-        job.done()
     return {"set": name, "table": table}
 
 
@@ -174,8 +171,7 @@ def make(
         )
     roots, _ = recolours.roots_of(studio, name)
     look = recolours.Looks(studio.folder).keep(body.look.model_dump(), name, roots)
-    job = board.job(watch, "recolouring", total=len(body.sets))
-    try:
+    with board.job(watch, "recolouring", total=len(body.sets)) as job:
         made = recolours.derive_sets(
             studio,
             look,
@@ -189,8 +185,6 @@ def make(
         if body.pack:
             job.phase("packing the sheets")
             recolours.pack_sets(studio, flow, made)
-    finally:
-        job.done()
     return {
         "look": look,
         "sets": made,
