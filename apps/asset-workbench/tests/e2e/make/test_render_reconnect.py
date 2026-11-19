@@ -63,7 +63,8 @@ def test_a_render_that_loses_comfyui_waits_for_it_and_goes_on(workbench, page):
 
     eventually(lambda: _images(workbench) == 8, seconds=30)
     expect(bar).not_to_contain_text("waits for ComfyUI")
-    assert _line(workbench)["entries"][-1]["state"] == "done"
+    # The eighth image is held before the line marks its render done: wait for that too.
+    eventually(lambda: _line(workbench)["entries"][-1]["state"] == "done")
 
 
 class _Forgets(FakeComfyClient):

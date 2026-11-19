@@ -34,8 +34,9 @@ def test_two_chosen_renders_are_edited_from_the_selection_bar(workbench, page, t
     dialog.get_by_role("button", name="render 4 edits").click()
 
     expect(dialog).to_have_count(0)
-    # The toast's button leads to the results: assets, to review, one group under its band.
-    reopen(page, "see the edits…")
+    # Once the renders are ready, the toast's button leads to the results: assets, to review, one
+    # group under its band. (Opened while they render, assets lists what had landed by then.)
+    reopen(page, "see the edits…", said="the renders are ready")
     expect(page).to_have_url(re.compile(r"#/assets\?.*state=to_review"))
     band = page.locator(".source-group")
     expect(band.locator(".gallery-tile")).to_have_count(4, timeout=20000)
@@ -65,7 +66,7 @@ def test_one_render_is_edited_from_its_menu_starting_from_its_seed(workbench, pa
     ).click()
     dialog.get_by_role("button", name="render 1 edit").click()
 
-    reopen(page, "see the edits…")
+    reopen(page, "see the edits…", said="the renders are ready")
     band = page.locator(".source-group")
     expect(band.locator(".gallery-tile")).to_have_count(1, timeout=20000)
     expect(band.locator(".group-head")).to_contain_text("the same character holding a staff")
