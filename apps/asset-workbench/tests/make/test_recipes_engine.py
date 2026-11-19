@@ -70,10 +70,22 @@ def _gate(ctx, args):
     return {}
 
 
+# The lines a test opened, closed at its end: a worker left running would call the steps
+# (and fill CALLS) while the next test runs.
+OPENED: list[RecipeLine] = []
+
+
 @pytest.fixture(autouse=True)
 def _calls():
     CALLS.clear()
     yield
+    gate.set()
+    for line in OPENED:
+        line.stop()
+        line.close()
+        line.join()
+    OPENED.clear()
+    COMFY["down"] = False
     CALLS.clear()
 
 
@@ -94,6 +106,7 @@ class CountingBoard(ProgressBoard):
 def _line(tmp_path, board=None):
     board = board or CountingBoard()
     line = RecipeLine(tmp_path)
+    OPENED.append(line)
     line.bind(RecipeRunner(app=None, studio=None, board=board), board)
     line.board = board
     return line
