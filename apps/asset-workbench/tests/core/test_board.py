@@ -440,8 +440,12 @@ def test_a_game_has_boards_and_the_first_is_board_json(workbench):
 
     _, listed = post_json(workbench.base, "/board/boards", {"copy_of": "1"})
     assert listed["boards"][2] == {"id": "3", "name": "ideas copy", "things": 1}
-    _, listed = post_json(workbench.base, "/board/boards/3", {"name": "the world"}, method="PATCH")
-    assert listed["code"] == "board.name_taken"
+    status, listed = post_json(
+        workbench.base, "/board/boards/3", {"name": "the world"}, method="PATCH"
+    )
+    assert (status, listed["code"]) == (400, "board.name_taken")
+    status, listed = post_json(workbench.base, "/board/boards/3", {"name": "   "}, method="PATCH")
+    assert (status, listed["code"]) == (400, "board.no_name")
     _, listed = post_json(workbench.base, "/board/boards/3", {"name": "pixel look"}, method="PATCH")
     assert listed["boards"][2]["name"] == "pixel look"
     _, listed = put_json(workbench.base, "/board/boards/active", {"id": "1"})
@@ -464,6 +468,8 @@ def test_a_removed_board_comes_back_whole(workbench):
     assert Boards(workbench.project).unused_pictures() == []
     status, answer = post_json(workbench.base, "/board/boards/1", {}, method="DELETE")
     assert (status, answer["code"]) == (400, "board.last")
+    status, answer = post_json(workbench.base, "/board/boards/1/bring-back", {})
+    assert (status, answer["code"]) == (404, "board.not_removed")
 
     _, listed = post_json(workbench.base, "/board/boards/2/bring-back", {})
     assert listed["active"] == "2" and listed["removed"] == []
