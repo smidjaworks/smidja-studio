@@ -232,6 +232,24 @@ def _frames_list(raw: object, name: str) -> tuple[int, ...]:
         ) from None
 
 
+def _check_anchor_resample(anchor: object, resample: object) -> None:
+    """Refuse an anchor or a resample this module does not know."""
+    if anchor not in ANCHORS:
+        raise Invalid(
+            "size.anchor_unknown",
+            "anchor must be one of {allowed}, not {value!r}",
+            allowed=", ".join(ANCHORS),
+            value=anchor,
+        )
+    if resample not in RESAMPLES:
+        raise Invalid(
+            "size.resample_unknown",
+            "resample must be one of {allowed}, not {value!r}",
+            allowed=", ".join(RESAMPLES),
+            value=resample,
+        )
+
+
 def normalise_settings(knobs: dict | None) -> NormaliseSettings | None:
     """The page's knobs as settings, None for no normalise, or raise why not.
 
@@ -247,20 +265,7 @@ def normalise_settings(knobs: dict | None) -> NormaliseSettings | None:
         raise Invalid("size.not_object", "normalise must be an object")
     anchor = knobs.get("anchor") or "feet"
     resample = knobs.get("resample") or "nearest"
-    if anchor not in ANCHORS:
-        raise Invalid(
-            "size.anchor_unknown",
-            "anchor must be one of {allowed}, not {value!r}",
-            allowed=", ".join(ANCHORS),
-            value=anchor,
-        )
-    if resample not in RESAMPLES:
-        raise Invalid(
-            "size.resample_unknown",
-            "resample must be one of {allowed}, not {value!r}",
-            allowed=", ".join(RESAMPLES),
-            value=resample,
-        )
+    _check_anchor_resample(anchor, resample)
     target = knobs.get("target")
     if target in (None, "", "median", "frame"):
         target = None
@@ -399,20 +404,7 @@ def match_height(
     its column, so the character stands where it stood. Room that opens is see-through and what
     passes the edge is cut. A character already ``target`` tall gives the picture back as it is.
     """
-    if anchor not in ANCHORS:
-        raise Invalid(
-            "size.anchor_unknown",
-            "anchor must be one of {allowed}, not {value!r}",
-            allowed=", ".join(ANCHORS),
-            value=anchor,
-        )
-    if resample not in RESAMPLES:
-        raise Invalid(
-            "size.resample_unknown",
-            "resample must be one of {allowed}, not {value!r}",
-            allowed=", ".join(RESAMPLES),
-            value=resample,
-        )
+    _check_anchor_resample(anchor, resample)
     target = _percent(target, "target", 1, MAX_HEIGHT)
     rgba = image.convert("RGBA")
     found = found if found is not None else measure(rgba)

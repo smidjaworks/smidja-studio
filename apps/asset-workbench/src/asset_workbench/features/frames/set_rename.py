@@ -24,9 +24,6 @@ from ...sources import same_path
 from ..catalog.catalog_links import games_reading, set_named
 from .recolour import Looks
 
-# The file the render line keeps its jobs in (``RenderQueue.STATE_FILE``).
-RENDER_LINE = "queue"
-
 
 def _edit_waits(registry: Registry, game: Path, name: str) -> bool:
     """Whether an edit in ``game``'s render line, not ended yet, is of the set ``name``."""
@@ -34,7 +31,7 @@ def _edit_waits(registry: Registry, game: Path, name: str) -> bool:
     entries = (
         studio.renders.state()["entries"]
         if studio is not None
-        else line.kept_entries(game, RENDER_LINE)
+        else line.kept_entries(game, line.RENDER_LINE)
     )
     return any(
         entry.get("kind") == "edit"

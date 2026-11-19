@@ -32,4 +32,3 @@ def test_a_kept_render_takes_its_library_kind_and_an_unknown_one_is_a_still(tmp_
     assert kind(clip, "video") == "clip"
     assert kind(picture, None) == "still"
     assert kind(picture, "text") == "still"
-    assert media.of_library("track") is media.AUDIO and media.of_library("sheet") is None

@@ -170,14 +170,6 @@ class TagService:
         self._session = session
         self._repo = TagRepository(session)
 
-    def clean(self, names: Iterable[str] | None, *, strict: bool = True) -> list[str]:
-        """``names`` as a write keeps them: cleaned, an old spelling read as the tag kept for it."""
-        return self._repo.clean(names, strict=strict)
-
-    def aliases(self) -> dict[str, str]:
-        """``{old spelling: the tag kept}``."""
-        return self._repo.aliases()
-
     # ---- owners --------------------------------------------------------------------------
 
     def tag(
@@ -214,7 +206,8 @@ class TagService:
         return done
 
     def tags_of(self, owners: Iterable[Owner]) -> dict[Owner, list[str]]:
-        """``{owner: its tags in order}``; an owner with none is left out."""
+        """``{owner: its tags in order}``; an owner with none is left out. The read API: what
+        sits above the repositories asks an owner's tags here, never of ``TagRepository``."""
         by_kind: dict[OwnerKind, list[str]] = {}
         for owner in owners:
             by_kind.setdefault(owner.kind, []).append(owner.id)
