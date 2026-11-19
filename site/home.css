@@ -2,6 +2,9 @@
    docs/guide/build.py): the hero, the stages, the places, the inventory, the quick start and
    what comes later. Written by hand. */
 
+/* The app's warn pair in plum dusk (docs/design/tokens.json), for the experimental mark only */
+:root { --accent-warn: #f0bb5a; --accent-warn-bg: #4a3a22; }
+
 .section { padding-top: 40px; padding-bottom: 40px; display: flex; flex-direction: column; gap: 20px; }
 .section h2 { font-size: 28px; }
 
@@ -96,6 +99,15 @@ a.chip:hover { border-color: var(--border-input); }
 .fcard-text b { font-family: var(--font-pixel); font-weight: 400; font-size: 14px; color: var(--text-primary); }
 .fcard:hover b { color: var(--accent-brand); }
 .fcard-text small { font-family: var(--font-mono); font-size: 11px; color: var(--accent-brand); }
+
+/* What is experimental carries the app's own mark: a warn badge with the flask (ExperimentalMark) */
+
+.exp {
+  display: inline-flex; align-items: center; gap: 4px; margin-left: 6px; padding: 0 7px;
+  border: 1px solid var(--accent-warn); border-radius: 999px; background: var(--accent-warn-bg);
+  color: var(--accent-warn); font: 600 11px/18px var(--font-ui); white-space: nowrap; vertical-align: 1px;
+}
+.fcard-text small .exp { margin-left: 8px; }
 
 /* Inventory */
 
