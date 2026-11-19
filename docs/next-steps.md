@@ -367,6 +367,24 @@ behaviour unless said; the copies meant to stay are in CONTRIBUTING.md, *Copies 
 | S1-S4, S7-S9      | `schemas/workbench-api/schema/paths/`, `components/schemas/catalog.yaml`, `service.yaml`                                                         | `IdBody`/`Removed` wrappers inline in ~31 paths; thumb, media and peaks responses inline; `LinkInput` ×6; an inline `project`; two inline 415s; 13 components not registered |
 | S5, S6            | `components/schemas/agent-tools.yaml`; `bundle-schema.sh`, `generate-docs.sh`, `generate-types.sh`                                               | "The id of a group to put it in." ×6 (optional); the redocly wrapper copied, `generate-types.sh` re-bundles                                                                  |
 
+### Found while fixing the 2026-11-19 review's tests (batch 5)
+
+- **Assets opened mid-render stays stale:** the assets place reads its list only when it opens;
+  renders that land later show only after a reload (the edit toast's *see the edits…* opens it
+  early). `tests/e2e/gallery/test_edit_renders.py` now waits for *renders are ready*.
+- **A board card taken off before the catalog is read keeps its link:** `useCastLinks`
+  (`panels/board/cast.ts`) unlinks only cards it saw after the catalog's answer.
+- **Menus close on a late scroll:** `useCloseAway` (`ui/menus_context.tsx`) ignores scroll for two
+  frames only; the animate strip menu test flakes under `-n 6` (4 in 6 with the old wait).
+- **Flaky under `-n 6`, unexplained:** `e2e/frames/test_edit_tools.py` (slowness),
+  `e2e/frames/test_sheet_what_plays.py` (the playhead moved on).
+- **Untested:** `line.running` from `POST /recipe-runs/remove`;
+  `refine/test_refine_routes.py::test_more_rounds_than_auto_run_allows_are_refused` asserts English, not its code.
+- **Two codes, one meaning:** `character.missing` and `catalog.missing` (what=character)
+  (`catalog/rows.character_of` / `find_character` keep both).
+- **Library rows untyped:** `GalleryService.require`/`still` answer `Entry = dict[str, Any]`
+  (pyright ignore with a reason) until library rows get a TypedDict.
+
 ### From the plans that were built (`.claude/plans/`, removed)
 
 - **Export adapters:** no exported `.tmx` has been opened in Tiled, nor a level scene in Godot, by
