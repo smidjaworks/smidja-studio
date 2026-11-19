@@ -326,7 +326,7 @@ LevelSplitBody:
     upload:
       type: object
       properties:
-        name: {type: string}
+        name: {type: string, minLength: 1, maxLength: 200}
         data: {type: string, description: The file's bytes in base64.}
       required: [name, data]
   required: [area_id, workflow]
@@ -341,7 +341,7 @@ LevelPictureBody:
     upload:
       type: object
       properties:
-        name: {type: string}
+        name: {type: string, minLength: 1, maxLength: 200}
         data: {type: string, description: The file's bytes in base64.}
       required: [name, data]
   required: [area_id]
