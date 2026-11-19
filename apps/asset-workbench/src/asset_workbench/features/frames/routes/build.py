@@ -164,13 +164,10 @@ def state(
     # The first look at a set measures every frame, which is the long wait on a
     # big one; later looks find the bench held and report nothing.
     total = studio.unmeasured_frames()
-    job = board.job(watch, "measuring frames", total=total)
-    try:
+    with board.job(watch, "measuring frames", total=total) as job:
         workbench = studio.bench(
             on_progress=lambda scanned, _runs: job.counts(scanned, total)
         ).state()
-    finally:
-        job.done()
     return {
         **held,
         "stages": workbench["stages"],
@@ -215,24 +212,22 @@ def import_frames(
     """
     if body.source == "folder":
         return studio.import_folder(body.path, body.name, mode=body.mode)
-    job = board.job(watch, "decoding video", total=body.max_frames)
-    # Keyword args of import_video, each of its own type.
-    decode: dict[str, Any] = dict(  # pyright: ignore[reportExplicitAny] -- see above
-        mode=body.mode,
-        start=body.start,
-        end=body.end,
-        max_frames=body.max_frames,
-        on_progress=lambda kept: job.counts(kept, body.max_frames),
-        should_stop=job.should_stop,
-    )
-    try:
-        if body.render_id:
-            return studio.import_render(body.render_id, body.name, **decode)
-        return studio.import_video(body.path, body.name, **decode)
-    except Stopped:
-        return {"cancelled": True}
-    finally:
-        job.done()
+    with board.job(watch, "decoding video", total=body.max_frames) as job:
+        # Keyword args of import_video, each of its own type.
+        decode: dict[str, Any] = dict(  # pyright: ignore[reportExplicitAny] -- see above
+            mode=body.mode,
+            start=body.start,
+            end=body.end,
+            max_frames=body.max_frames,
+            on_progress=lambda kept: job.counts(kept, body.max_frames),
+            should_stop=job.should_stop,
+        )
+        try:
+            if body.render_id:
+                return studio.import_render(body.render_id, body.name, **decode)
+            return studio.import_video(body.path, body.name, **decode)
+        except Stopped:
+            return {"cancelled": True}
 
 
 @router.post("/frames/mirror")
@@ -367,8 +362,7 @@ def likeness(
     chosen, graph = describe_pipeline(comfy, settings, studio, body.workflow)
     completer = llm.completer(use="frames.likeness")
 
-    job = board.job(watch, "checking likeness", total=len(indices))
-    try:
+    with board.job(watch, "checking likeness", total=len(indices)) as job:
         # A frame's file changes as it is edited, so frames are described afresh each time.
         pictures = [(None, lambda i=index: pick.frame_bytes(i)) for index in indices]
         described = describe_each(
@@ -385,8 +379,6 @@ def likeness(
         job.phase("comparing the frames")
         with llm.explaining():
             verdict = compare(completer, described, prompts=model_prompts.render)
-    finally:
-        job.done()
     odd = odd_frames(verdict, indices, listed)
     studio.events.record(
         Likeness(set=studio.active_set, checked=len(indices), odd=len(odd), workflow=chosen["ref"])

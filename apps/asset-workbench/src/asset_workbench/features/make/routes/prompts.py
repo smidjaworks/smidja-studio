@@ -113,37 +113,36 @@ def _write_prompts(
     """What ``POST /prompts/generate`` does, on a thread."""
     defaults = llm.defaults()
     completer = llm.completer(use="prompts.write")
-    job = board.job(watch, "writing prompts", total=body.count)
+    with board.job(watch, "writing prompts", total=body.count) as job:
 
-    def on_partial(done, writing) -> None:
-        # The finished prompts, then the one still being written, so the page can
-        # show the rows filling in rather than all of them at the end.
-        items = [
-            {
-                "index": v.index,
-                "label": v.label,
-                "prompt": v.prompt,
-                **({"lyrics": v.lyrics} if v.lyrics is not None else {}),
-                "axes": list(v.axes),
-                "status": "done",
-            }
-            for v in done
-        ]
-        if writing is not None:
-            items.append(
+        def on_partial(done, writing) -> None:
+            # The finished prompts, then the one still being written, so the page can
+            # show the rows filling in rather than all of them at the end.
+            items = [
                 {
-                    "index": len(done),
-                    "label": writing["label"],
-                    "prompt": writing["prompt"],
-                    **({"lyrics": writing["lyrics"]} if "lyrics" in writing else {}),
-                    "axes": [],
-                    "status": "writing",
+                    "index": v.index,
+                    "label": v.label,
+                    "prompt": v.prompt,
+                    **({"lyrics": v.lyrics} if v.lyrics is not None else {}),
+                    "axes": list(v.axes),
+                    "status": "done",
                 }
-            )
-        job.set_items(items)
-        job.counts(len(done), body.count)
+                for v in done
+            ]
+            if writing is not None:
+                items.append(
+                    {
+                        "index": len(done),
+                        "label": writing["label"],
+                        "prompt": writing["prompt"],
+                        **({"lyrics": writing["lyrics"]} if "lyrics" in writing else {}),
+                        "axes": [],
+                        "status": "writing",
+                    }
+                )
+            job.set_items(items)
+            job.counts(len(done), body.count)
 
-    try:
         with llm.explaining():
             return stage.generate(
                 completer,
@@ -165,8 +164,6 @@ def _write_prompts(
                 should_stop=lambda: job.should_stop() or leaving.left(),
                 prompts=model_prompts.render,
             )
-    finally:
-        job.done()
 
 
 class Line(BaseModel):
@@ -235,9 +232,8 @@ def chat_edit(
 ) -> dict:
     """One prompt with only the change asked for made; the page keeps the thread and sends it each time."""
     completer = llm.completer(use="prompts.chat")
-    job = board.job(watch, "editing the prompt", total=1)
-    job.phase("asking the writer")
-    try:
+    with board.job(watch, "editing the prompt", total=1) as job:
+        job.phase("asking the writer")
         with llm.explaining():
             return prompt_chat.edit(
                 completer,
@@ -248,8 +244,6 @@ def chat_edit(
                 rules=body.rules,
                 prompts=model_prompts.render,
             )
-    finally:
-        job.done()
 
 
 def improve_prompt(
@@ -266,9 +260,8 @@ def improve_prompt(
 ) -> dict:
     """What ``POST /prompts/refine`` does, for a caller that is not a request (the refine runner)."""
     completer = llm.completer(use="prompts.improve")
-    job = board.job(watch, "improving the prompt", total=1)
-    job.phase("asking the writer")
-    try:
+    with board.job(watch, "improving the prompt", total=1) as job:
+        job.phase("asking the writer")
         with llm.explaining():
             return improve(
                 completer,
@@ -280,8 +273,6 @@ def improve_prompt(
                 reference=reference,
                 prompts=model_prompts.render,
             )
-    finally:
-        job.done()
 
 
 class FromSourcesBody(BaseModel):
@@ -386,60 +377,62 @@ def from_sources(
     images = [_chosen_picture(studio, render_id) for render_id in body.render_ids]
     labels = {p["prompt"]: p["label"] for p in studio.prompts.prompts}
     completer = llm.completer(use="prompts.from_sources")
-    job = board.job(watch, "writing clip prompts", total=len(images))
-    # One item per picture as it is reached, the way /prompts/generate fills its rows in.
-    items: list[dict] = []
+    with board.job(watch, "writing clip prompts", total=len(images)) as job:
+        # One item per picture as it is reached, the way /prompts/generate fills its rows in.
+        items: list[dict] = []
 
-    def show(at: int, **fields) -> None:
-        if at == len(items):
-            items.append({"index": at, "label": "", "prompt": "", "axes": [], "status": "writing"})
-        items[at].update(fields)
-        job.set_items(items)
-
-    written: list[dict] = []
-    incomplete = None
-
-    def turn(run, name: str) -> dict | None:
-        return in_turn(
-            studio,
-            comfy,
-            board,
-            run,
-            kind=DESCRIBE,
-            label=f"describe · {name}"[:80],
-            body={"picture": name},
-            entry_id=watch,
-            job=job,
-        )
-
-    try:
-        for at, image in enumerate(images):
-            if job.should_stop():
-                break
-            show(at, label=f"picture {at + 1}", status="writing")
-            base = ((body.bases or {}).get(image["id"]) or "").strip()
-            still = base or _still_prompt(image, describe, comfy, settings, studio, show, at, turn)
-            show(at, label=f"picture {at + 1}", prompt=still)
-            with llm.explaining():
-                made = write_motion(
-                    completer,
-                    still_prompt=still,
-                    note=body.note,
-                    rules=body.rules or "",
-                    prompts=model_prompts.render,
+        def show(at: int, **fields) -> None:
+            if at == len(items):
+                items.append(
+                    {"index": at, "label": "", "prompt": "", "axes": [], "status": "writing"}
                 )
-            row = _clip_row(image, still, made, labels, body.labels or {})
-            written.append(row)
-            show(at, status="done", label=row["label"], prompt=row["prompt"])
-            job.counts(at + 1, len(images))
-    except Exception as e:
-        # As /prompts/generate does: what was written is kept and the failure is said, unless
-        # nothing was, when the failure is the answer.
-        if not written:
-            raise
-        incomplete = {"reason": "error", "error": error_of(e, "write.failed")}
-    finally:
-        job.done()
+            items[at].update(fields)
+            job.set_items(items)
+
+        written: list[dict] = []
+        incomplete = None
+
+        def turn(run, name: str) -> dict | None:
+            return in_turn(
+                studio,
+                comfy,
+                board,
+                run,
+                kind=DESCRIBE,
+                label=f"describe · {name}"[:80],
+                body={"picture": name},
+                entry_id=watch,
+                job=job,
+            )
+
+        try:
+            for at, image in enumerate(images):
+                if job.should_stop():
+                    break
+                show(at, label=f"picture {at + 1}", status="writing")
+                base = ((body.bases or {}).get(image["id"]) or "").strip()
+                still = base or _still_prompt(
+                    image, describe, comfy, settings, studio, show, at, turn
+                )
+                show(at, label=f"picture {at + 1}", prompt=still)
+                with llm.explaining():
+                    made = write_motion(
+                        completer,
+                        still_prompt=still,
+                        note=body.note,
+                        rules=body.rules or "",
+                        prompts=model_prompts.render,
+                    )
+                row = _clip_row(image, still, made, labels, body.labels or {})
+                written.append(row)
+                show(at, status="done", label=row["label"], prompt=row["prompt"])
+                job.counts(at + 1, len(images))
+        except Exception as e:
+            # As /prompts/generate does: what was written is kept and the failure is said, unless
+            # nothing was, when the failure is the answer.
+            if not written:
+                raise
+            incomplete = {"reason": "error", "error": error_of(e, "write.failed")}
     if incomplete is None and len(written) < len(images):
         incomplete = {"reason": "stopped", "error": None}
     result = studio.prompts.add_written(written, body.existing)

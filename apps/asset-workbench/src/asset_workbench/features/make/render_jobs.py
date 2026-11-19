@@ -626,8 +626,7 @@ class RenderJobs:
             images_per_prompt=per,
             rng=random.Random(body.seed),
         )
-        job = board.job(entry_id, "rendering", total=len(prompts) * per)
-        try:
+        with board.job(entry_id, "rendering", total=len(prompts) * per) as job:
             job.phase("rendering")
             job.attach(getattr(client, "interrupt", None))
             # One item per generation, all queued up front so the page can lay out every
@@ -664,8 +663,6 @@ class RenderJobs:
                 result = {**result, **studio.generate.payload()}
             self._record(result["run_image_ids"], body.seed, body.workflow)
             return result
-        finally:
-            job.done()
 
     def _prepare_edit(self, body: EditBody, *, dry: bool) -> dict:
         """The frames kept as references of the project (a frame set can change or go; a
@@ -878,8 +875,7 @@ class RenderJobs:
         overrides = _merged(
             _edit_overrides(body, workflow_path), self._canvas_aspect(body, workflow_path)
         )
-        job = board.job(entry_id, "editing", total=len(items))
-        try:
+        with board.job(entry_id, "editing", total=len(items)) as job:
             job.phase("editing")
             job.attach(getattr(client, "interrupt", None))
             job.set_items(
@@ -924,8 +920,6 @@ class RenderJobs:
             if pictured is not None:
                 result = {**result, "portrait_of": pictured}
             return _with_earlier(result, body.made)
-        finally:
-            job.done()
 
     def _catalog(self):
         return self.state.catalog_db.for_folder(self.studio.folder)
@@ -1028,8 +1022,7 @@ class RenderJobs:
         )
         if prepared.get("made"):
             studio.generate.carry_on_run(prepared["made"])
-        job = board.job(entry_id, "rendering", total=len(items))
-        try:
+        with board.job(entry_id, "rendering", total=len(items)) as job:
             job.phase("rendering")
             job.attach(getattr(client, "interrupt", None))
             job.set_items(
@@ -1066,8 +1059,6 @@ class RenderJobs:
             result = {**result, "last_run": studio.generate.note_job(entry_id)}
             self._record(result["run_image_ids"], items[0]["seed"], workflow)
             return _with_earlier(result, prepared.get("made"))
-        finally:
-            job.done()
 
 
 def _with_earlier(result: dict, made: list[str] | None) -> dict:
