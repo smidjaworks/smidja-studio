@@ -10,7 +10,7 @@ no board named is on the caller's own board: the chat's, else the one the workbe
 
 from __future__ import annotations
 
-from sprite_workbench.web.errors import Invalid, Missing
+from sprite_workbench.web.errors import Invalid
 
 from ....agent_tools import Answer, Caller
 from ....recipes.plan import flat_steps, is_loop
@@ -84,14 +84,7 @@ def _on(args: dict, recipe: dict, live: Live) -> dict:
     if recipe["takes"] == "board" and "board" not in on:
         on["board"] = live.default_board()
     if "render" in on:
-        try:
-            live.studio.generate.image(on["render"])
-        except KeyError:
-            raise Missing(
-                "board.picture.render_gone",
-                "there is no render {render_id}",
-                render_id=on["render"],
-            ) from None
+        live.studio.generate.image(on["render"])  # one not held is refused: render.missing
     return on
 
 

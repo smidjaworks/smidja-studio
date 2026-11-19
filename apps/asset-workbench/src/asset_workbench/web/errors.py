@@ -66,7 +66,7 @@ CODES: dict[str, tuple[str, ...]] = {
     "board.picture.choose_one": (),
     "board.picture.unreadable": (),
     "board.picture.too_large": (),
-    "board.picture.render_gone": ("render_id",),
+    "board.picture.render_gone": ("render_id",),  # retired: render.missing
     "board.picture.render_not_image": (),
     "library.missing": ("id",),
     "board.picture.library_not_image": (),
@@ -238,7 +238,7 @@ CODES: dict[str, tuple[str, ...]] = {
     "catalog.area_missing": (),
     "catalog.assign.not_a_sheet": (),
     "catalog.assign.no_such_animation": ("animation",),
-    "library.entry_missing": (),
+    "library.entry_missing": (),  # retired: library.missing
     "catalog.assign.wrong_kind": (),
     "catalog.assign.no_owner": (),
     "catalog.assign.animation_unnamed": (),
@@ -253,8 +253,8 @@ CODES: dict[str, tuple[str, ...]] = {
     "catalog.no_images": (),
     "catalog.portrait_not_chosen": (),
     "catalog.no_portrait": ("name",),
-    "catalog.portrait_not_measured": (),
-    "library.image_missing": ("id",),
+    "catalog.portrait_not_measured": (),  # retired: size.no_character
+    "library.image_missing": ("id",),  # retired: library.missing
     "catalog.link_malformed": ("kinds",),
     "catalog.link_no_project": (),
     "library.duplicate": ("id",),
@@ -404,7 +404,7 @@ CODES: dict[str, tuple[str, ...]] = {
     "describe.choose_one": (),
     "board.picture.gone": (),
     "describe.too_large": (),
-    "render.gone": (),
+    "render.gone": (),  # retired: render.missing
     "describe.not_a_picture": (),
     "refine.lines_too_many": ("field", "max"),
     "refine.line_malformed": ("field",),
@@ -453,7 +453,7 @@ CODES: dict[str, tuple[str, ...]] = {
     "describe.preset_name_too_long": ("max",),
     "describe.detail_unknown": ("allowed",),
     "describe.temperature_range": ("low", "high"),
-    "looks.tag_blank": (),
+    "looks.tag_blank": (),  # retired: tags.blank
     "looks.no_group": (),
     "looks.merge_same": (),
     "looks.tag_taken": ("tag",),
@@ -537,13 +537,13 @@ CODES: dict[str, tuple[str, ...]] = {
     "project.no_folder": ("path",),
     "project.folder_gone": ("path",),
     "assets.bad_state": (),
-    "assets.unknown": ("id",),
+    "assets.unknown": ("id",),  # retired: library.missing
     "assets.import_not_media": ("name",),
     "assets.import_not_picture": ("name",),
     "assets.import_not_sound": ("name",),
     "assets.import_pictures_off": ("name",),
     "assets.import_sounds_off": ("name",),
-    "render.no_longer_held": ("id",),
+    "render.no_longer_held": ("id",),  # retired: render.missing
     "library.save_failed": (),
     "library.keep_failed": (),
     "settings.unknown": ("key",),
@@ -626,7 +626,7 @@ CODES: dict[str, tuple[str, ...]] = {
     "picture.replace_kept_only": (),
     "picture.not_working_set": ("name",),
     "picture.nothing_saved": (),
-    "picture.no_character": ("name",),
+    "picture.no_character": ("name",),  # retired: size.no_character
     "job.missing": ("id",),
     "prompts.missing": ("id",),
     "prompts.version_missing": ("id",),

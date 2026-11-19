@@ -15,9 +15,10 @@ from pathlib import Path
 from PIL import Image
 
 from sprite_workbench.size import Measure, measure, median_height
-from sprite_workbench.web.errors import Invalid, Missing
+from sprite_workbench.web.errors import Gone, Invalid, Missing
 
 from ... import frameset
+from ...services.gallery_service import no_entry
 from ...services.registry import Registry
 from ...sources import same_path
 from .catalog_links import known_project, set_named
@@ -162,22 +163,19 @@ def portrait_height(snapshot: dict, character_id: str, entry_of) -> dict:
             name=character["name"],
         )
     entry = entry_of(portrait["ref"])
-    if entry is None or not entry.get("file"):
-        raise Missing(
-            "library.image_missing", "no such image in the library: {id}", id=portrait["ref"]
-        )
+    if entry is None:
+        raise no_entry(portrait["ref"])
     try:
-        with Image.open(Path(entry["file"])) as image:
+        with Image.open(Path(entry.get("file") or "")) as image:
             found = measure(image, max_side=1024)
             size = image.size
     except OSError:
-        raise Missing(
-            "library.image_missing", "no such image in the library: {id}", id=portrait["ref"]
-        ) from None
+        raise Gone("library.image_gone", "that picture's file is gone from the disk") from None
     if not found.height:
         raise Invalid(
-            "catalog.portrait_not_measured",
-            "nothing stands out of the portrait's background to measure",
+            "size.no_character",
+            "nothing stands out of {name}'s background to measure",
+            name=entry.get("label") or Path(entry["file"]).stem,
         )
     return {
         "height": found.height,

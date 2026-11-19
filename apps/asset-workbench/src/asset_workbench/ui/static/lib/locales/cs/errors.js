@@ -455,7 +455,7 @@ export default {
   // ---- library, likeness, line, lineage -------------------------------------------
   "library.duplicate": "knihovna už {id} má",
   "library.entry_missing": "taková položka v knihovně není",
-  "library.image_gone": "takový obrázek v knihovně není",
+  "library.image_gone": "soubor toho obrázku už na disku není",
   "library.image_missing": "takový obrázek v knihovně není: {id}",
   "library.missing": "položka knihovny {id} není",
   "assets.bad_state": "položka je k posouzení, ponechaná, nebo vyřazená",
@@ -778,7 +778,7 @@ export default {
   "size.not_whole": "{field} musí být celé číslo",
   "size.not_whole_value": "{field} musí být celé číslo, ne „{value}“",
   "size.out_of_range": "{field} musí být mezi {low} a {high}, ne {value}",
-  "size.no_character": "v obrázku nevystupuje nic, co by šlo změřit",
+  "size.no_character": "z pozadí obrázku {name} nevystupuje nic, co by šlo změřit",
   "size.reference_empty": "snímek {frame} nemá postavu k měření, takže nemůže být vzorem",
   "size.reference_range": "vzor musí být snímek sady, 1 až {count}, ne {value}",
   "size.resample_unknown": "resample musí být jedno z: {allowed}, ne „{value}“",

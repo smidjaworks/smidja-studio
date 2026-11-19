@@ -126,8 +126,8 @@ def carried(source: Iterable[str], *made: str) -> list[str]:
     return clean_tags([*source, *made], strict=False)
 
 
-def _one(text: str) -> str:
-    """One tag named in the tags tab; a blank one is refused."""
+def one_required(text: str) -> str:
+    """One tag named in the tags tab or a look's head; a blank one is refused."""
     tag = one(text)
     if tag is None:
         raise Invalid("tags.blank", "a tag cannot be blank")
@@ -380,7 +380,7 @@ class TagService:
 
     def new(self, folder: Path, text: str) -> Done:
         """A tag of the game before anything carries it (*new tag…*)."""
-        tag = _one(text)
+        tag = one_required(text)
         if tag in self._held(folder):
             raise Exists("tags.exists", "{tag} is a tag of this game already", tag=tag)
         aliases = self._repo.aliases()
@@ -397,7 +397,7 @@ class TagService:
     def rename(self, folder: Path, old: str, to: str) -> Done:
         """``old`` is ``to`` everywhere, and ``old`` an old spelling of it. A name another tag has
         already is refused: that is a merge."""
-        old, new = _one(old), _one(to)
+        old, new = one_required(old), one_required(to)
         held = self._held(folder)
         if old not in held:
             raise Missing("tags.missing", "this game has no tag {tag}", tag=old)
@@ -413,8 +413,8 @@ class TagService:
 
     def merge(self, folder: Path, tags: list[str], into: str) -> Done:
         """Each of ``tags`` is ``into`` everywhere, and an old spelling of it."""
-        kept = _one(into)
-        gone = [t for t in dict.fromkeys(_one(t) for t in tags) if t != kept]
+        kept = one_required(into)
+        gone = [t for t in dict.fromkeys(one_required(t) for t in tags) if t != kept]
         held = self._held(folder)
         for tag in [kept, *gone]:
             if tag not in held:
@@ -429,14 +429,14 @@ class TagService:
     def remove(self, folder: Path, text: str) -> Done:
         """``text`` off every item of the game; its old spellings and the auto-tag rules that add
         it go."""
-        tag = _one(text)
+        tag = one_required(text)
         if tag not in self._held(folder):
             raise Missing("tags.missing", "this game has no tag {tag}", tag=tag)
         return {"tag": tag, "changed": self._rewrite(folder, {tag: None})}
 
     def apart(self, folder: Path, tags: list[str]) -> Done:
         """These tags look alike but are not the same: no longer offered for a merge."""
-        named = list(dict.fromkeys(_one(t) for t in tags))
+        named = list(dict.fromkeys(one_required(t) for t in tags))
         if len(named) < 2:
             raise Invalid("tags.apart_one", "name at least two tags that are not the same")
         held = self._held(folder)

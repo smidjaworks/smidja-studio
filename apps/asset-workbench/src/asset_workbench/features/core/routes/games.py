@@ -75,9 +75,7 @@ def game_library_thumb(
     registry: Registry = Depends(get_registry),
     cache: ThumbCache = Depends(get_thumb_cache),
 ) -> Response:
-    entry = library_of(other_game(registry, game_id)).entry(entry_id)
-    if entry is None:
-        raise Missing("library.missing", "no library entry {id}", id=entry_id)
+    entry = library_of(other_game(registry, game_id)).require(entry_id)
     return thumb_response(entry["file"], f"{game_id}:{entry_id}", w, cache, request)
 
 
@@ -92,9 +90,7 @@ def copy_library(
     source = library_of(other_game(registry, body.game))
     entries = []
     for entry_id in body.ids:
-        entry = source.entry(entry_id)
-        if entry is None:
-            raise Missing("library.missing", "no library entry {id}", id=entry_id)
+        entry = source.require(entry_id)
         entries.append(entry)
     gallery.append(entries)
     return {"copied": len(entries)}

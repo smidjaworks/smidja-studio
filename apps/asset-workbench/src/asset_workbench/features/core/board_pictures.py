@@ -11,7 +11,7 @@ from typing import NotRequired, TypedDict
 from PIL import Image
 
 from comfy_batch import media_of
-from sprite_workbench.web.errors import Invalid, Missing
+from sprite_workbench.web.errors import Gone, Invalid
 
 from ... import media as media_kinds
 from ...board_shapes import Source
@@ -39,12 +39,7 @@ def uploaded(studio: Studio, name: str, data: bytes) -> dict:
 
 def rendered(studio: Studio, render_id: str) -> dict:
     """{source, w, h, name, file} for a render of the open game, copied in."""
-    try:
-        file = Path(studio.generate.image(render_id)["file"])
-    except KeyError:
-        raise Missing(
-            "board.picture.render_gone", "there is no render {render_id}", render_id=render_id
-        ) from None
+    file = Path(studio.generate.image(render_id)["file"])
     if media_of(file.name) != "image" or not file.is_file():
         raise Invalid("board.picture.render_not_image", "that render is no picture")
     return uploaded(studio, file.name, file.read_bytes())
@@ -88,9 +83,7 @@ def from_library(gallery: GalleryService, library_id: str) -> dict:
     """{source, w, h, name, file} for a library entry, pointed at. An animation file or a sheet
     says what it is in its ``source`` (``media``), so the board plays it, and its size is one
     frame's, not the whole sheet's. A track is answered as a sound (:func:`_sound`)."""
-    entry = gallery.entry(library_id)
-    if entry is None:
-        raise Missing("library.missing", "no library entry {id}", id=library_id)
+    entry = gallery.require(library_id)
     file = Path(entry["file"])
     if media_of(file.name) == "audio" and file.is_file():
         return _sound(entry, file)
@@ -176,8 +169,8 @@ def listed(studio: Studio, gallery: GalleryService) -> list[Listed]:
 def file_of(studio: Studio, gallery: GalleryService, source: Source) -> Path:
     """The file a picture item's ``source`` names."""
     if source["kind"] == "library":
-        entry = gallery.entry(source["ref"])
-        if entry is None or not Path(entry["file"]).is_file():
-            raise Missing("library.missing", "no library entry {id}", id=source["ref"])
-        return Path(entry["file"])
+        file = Path(gallery.require(source["ref"])["file"])
+        if not file.is_file():
+            raise Gone("library.image_gone", "that picture's file is gone from the disk")
+        return file
     return studio.boards.picture_file(source["ref"])

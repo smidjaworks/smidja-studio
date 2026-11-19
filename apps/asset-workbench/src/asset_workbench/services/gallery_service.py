@@ -12,9 +12,11 @@ be called while the same request holds the catalog's writing session (writers go
 from __future__ import annotations
 
 import os
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any, TypeAlias
 
-from sprite_workbench.web.errors import Missing
+from sprite_workbench.web.errors import Missing, Refusal
 
 from .. import clock
 from ..catalog import library_query, tag_rules
@@ -23,6 +25,15 @@ from ..marks import marks_of
 from .catalog_database import CatalogDatabase
 from .file_facts import file_facts
 from .tag_service import Owner, TagService
+
+# A library row as the repository answers it: many keys of many kinds, read with .get by every
+# place that asks. A TypedDict for it is owed; until then the rows keep the repository's looseness.
+Entry: TypeAlias = dict[str, Any]  # pyright: ignore[reportExplicitAny] -- see above
+
+
+def no_entry(entry_id: str) -> Missing:
+    """The one refusal for a library entry that is not there, by whatever place asks."""
+    return Missing("library.missing", "no library entry {id}", id=entry_id)
 
 
 class GalleryService:
@@ -120,6 +131,22 @@ class GalleryService:
         with self._db.reading() as session:
             return None if session is None else LibraryRepository(session).entry(entry_id)
 
+    def require(self, entry_id: str) -> Entry:
+        """The entry ``entry_id``; one not there is refused (``library.missing``)."""
+        entry = self.entry(entry_id)
+        if entry is None:
+            raise no_entry(entry_id)
+        return entry
+
+    def still(self, entry_id: str, refused: Callable[[str], Refusal]) -> Entry:
+        """The entry ``entry_id``, which must be a still picture: one not there is refused as
+        :meth:`require` does, one of another kind with what ``refused`` makes of that kind."""
+        entry = self.require(entry_id)
+        kind = entry.get("kind") or "still"
+        if kind != "still":
+            raise refused(kind)
+        return entry
+
     def rows(self, ids: list[str]) -> list[dict]:
         """The assets rows of ``ids`` that there are, in any state, in the order asked."""
         with self._db.reading() as session:
@@ -212,7 +239,7 @@ class GalleryService:
             held = {i: repo.entry(i) for i in entry_ids}
             missing = [i for i, entry in held.items() if entry is None]
             if missing:
-                raise Missing("library.missing", "no library entry {id}", id=missing[0])
+                raise no_entry(missing[0])
             if tags is not None or add_tags or remove_tags:
                 owners = [Owner("library", i) for i in entry_ids]
                 TagService(session).tag(owners, set=tags, add=add_tags, remove=remove_tags)

@@ -100,9 +100,7 @@ def _file(body: OpenBody, request: Request, gallery: GalleryService) -> Path:
     image opens with no project open.
     """
     if body.kind == "library":
-        entry = gallery.entry(body.id or "")
-        if entry is None:
-            raise Missing("library.missing", "no library entry {id}", id=body.id or "")
+        entry = gallery.require(body.id or "")
         return Path(entry["file"])
     if body.kind == "render":
         return Path(get_studio(request).generate.image(body.id or "")["file"])

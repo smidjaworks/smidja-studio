@@ -4,7 +4,7 @@ sheets had named animations); the page offers sheets."""
 
 from __future__ import annotations
 
-from sprite_workbench.web.errors import Invalid, Missing
+from sprite_workbench.web.errors import Invalid
 
 from ...gallery import manifest_of
 from ...services.gallery_service import GalleryService
@@ -83,9 +83,7 @@ def what_it_says(entry: dict, animation: str | None = None) -> dict:
 
 
 def assign(service: CatalogService, gallery: GalleryService, body: dict) -> list[dict]:
-    entry = gallery.entry(body["entry_id"])
-    if entry is None:
-        raise Missing("library.entry_missing", "no such entry in the library")
+    entry = gallery.require(body["entry_id"])
     use = body.get("use") or entry.get("kind")
     if use not in FIELDS:
         raise Invalid(

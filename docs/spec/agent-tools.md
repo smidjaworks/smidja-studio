@@ -157,7 +157,7 @@ flowchart LR
   with its `run_id`; the person follows it in the recipes place (`board_tools/recipes.py`,
   docs/spec/sections/recipes.md). A run naming no board is on the caller's own board (the chat's;
   an agent's, the one the workbench shows). A board not open (`board.missing`), a group it has
-  not (`recipe.no_group`), a render that is gone (`board.picture.render_gone`) and a knob for a
+  not (`recipe.no_group`), a render that is gone (`render.missing`) and a knob for a
   step the recipe has not (`recipe.unknown_knob`) are refused when asked. Listing only reads, so a
   proposed turn lists too. Both need the part `recipes`, given to the chat and to agents only
   while the `recipes` feature is on (`agent.no_part` otherwise). A proposed turn (*ask first*, or

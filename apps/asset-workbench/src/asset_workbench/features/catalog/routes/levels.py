@@ -317,9 +317,7 @@ def _split_picture(
             )
         file, entry = Path(studio.generate.image(body.render_id)["file"]), None  # KeyError: gone
     else:
-        entry = gallery.entry(body.library_id)
-        if entry is None:
-            raise Missing("library.missing", "no library entry {id}", id=body.library_id)
+        entry = gallery.require(body.library_id or "")
         file = Path(entry["file"])
     if media_of(file.name) != "image" or not file.is_file():
         raise Invalid("level.split_not_on_disk", "that is no picture on disk")

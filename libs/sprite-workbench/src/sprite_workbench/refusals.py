@@ -288,7 +288,7 @@ CODES: dict[str, tuple[str, ...]] = {
     "size.resample_unknown": ("allowed", "value"),
     "size.reference_range": ("count", "value"),
     "size.reference_empty": ("frame",),
-    "size.no_character": (),
+    "size.no_character": ("name",),
     "resize.not_whole": ("field",),
     "resize.not_whole_value": ("field", "value"),
     "resize.out_of_range": ("field", "max", "value"),

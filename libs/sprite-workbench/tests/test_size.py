@@ -212,6 +212,8 @@ def test_a_picture_already_at_the_height_comes_back_as_it_is():
     assert scale == 1.0 and out.tobytes() == picture.tobytes()
 
 
-def test_a_picture_with_nothing_in_it_is_refused():
-    with pytest.raises(Exception, match="nothing stands out"):
-        match_height(Image.new("RGBA", (32, 32)), 20)
+def test_a_picture_with_nothing_in_it_is_refused_naming_it():
+    with pytest.raises(Exception, match="nothing stands out of empty's background") as refused:
+        match_height(Image.new("RGBA", (32, 32)), 20, name="empty")
+    assert refused.value.code == "size.no_character"
+    assert refused.value.params == {"name": "empty"}

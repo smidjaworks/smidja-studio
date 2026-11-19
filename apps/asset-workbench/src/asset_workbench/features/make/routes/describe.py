@@ -145,15 +145,9 @@ def _picture(body: DescribeBody, studio: Studio, gallery: GalleryService) -> tup
         suffix = Path(upload.name).suffix.lower() or ".png"
         return data, f"asset-workbench-describe{suffix}", upload.name
     if body.render_id:
-        try:
-            file = Path(studio.generate.image(body.render_id)["file"])
-        except KeyError:
-            raise Missing("render.gone", "that render is no longer held") from None
+        file = Path(studio.generate.image(body.render_id)["file"])
     else:
-        entry = gallery.entry(body.library_id)
-        if entry is None:
-            raise Missing("library.image_gone", "no such image in the library")
-        file = Path(entry["file"])
+        file = Path(gallery.require(body.library_id or "")["file"])
     if media_of(file.name) != "image":
         raise Invalid(
             "describe.not_a_picture",

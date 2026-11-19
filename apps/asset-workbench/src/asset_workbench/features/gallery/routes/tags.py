@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field
 from sqlmodel import Session
 
 from comfy_batch import media_of
-from sprite_workbench.web.errors import Invalid, Missing, Refusal
+from sprite_workbench.web.errors import Invalid, Refusal
 
 from .... import model_prompts
 from ....jobs.comfy_turn import DESCRIBE, in_turn, taken_off
@@ -164,15 +164,9 @@ def _picture(body: SuggestTagsBody, studio: Studio, gallery: GalleryService) -> 
     if len([x for x in (body.render_id, body.library_id) if x]) != 1:
         raise Invalid("describe.choose_one", "choose one image to describe")
     if body.render_id:
-        try:
-            file = Path(studio.generate.image(body.render_id)["file"])
-        except KeyError:
-            raise Missing("render.gone", "that render is no longer held") from None
+        file = Path(studio.generate.image(body.render_id)["file"])
     else:
-        entry = gallery.entry(body.library_id)
-        if entry is None:
-            raise Missing("library.image_gone", "no such image in the library")
-        file = Path(entry["file"])
+        file = Path(gallery.require(body.library_id or "")["file"])
     if media_of(file.name) != "image":
         raise Invalid(
             "describe.not_a_picture",

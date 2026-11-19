@@ -8,7 +8,7 @@ post:
     see-through, what passes the edge is cut), and kept as `/assets/picture/turn` keeps (`keep`,
     see `PictureKeep`). A picture already that tall is left as it is (`same`). Every picture is
     measured before any is kept: one with nothing standing out of it refuses the lot
-    (`picture.no_character`), as does a replace of one that is not kept.
+    (`size.no_character`), as does a replace of one that is not kept.
   operationId: matchPictures
   requestBody:
     required: true

@@ -639,7 +639,7 @@ that opens is see-through, what passes the edge is cut (`sprite_workbench.size.m
   pictures (measured, → the target, the scale or *kept*), *keep as* new assets or in their place,
   and *match N pictures · new assets*. Anything but a picture is left out, saying so. A picture
   already at the height is left as it is; one with nothing to measure refuses the lot
-  (`picture.no_character`), before anything is kept.
+  (`size.no_character`, naming it), before anything is kept.
 - **Measuring** (`POST /assets/picture/measure`): each picture's character box
   (`sprite_workbench.size.measure`: its cut, else what a default cut keeps; on a copy at most
   1024 px a side, answered in the picture's pixels), and the catalog character the first is of

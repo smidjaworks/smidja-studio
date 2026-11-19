@@ -770,8 +770,8 @@ def test_a_character_from_images_refuses_nothing_chosen_and_a_portrait_outside_t
             400,
             "portrait is one of",
         ),
-        ({"name": "Mira", "render_ids": ["nope"]}, 404, "render nope is no longer held"),
-        ({"name": "Mira", "library_ids": ["nope"]}, 404, "no such image in the library: nope"),
+        ({"name": "Mira", "render_ids": ["nope"]}, 404, "no render nope in this project"),
+        ({"name": "Mira", "library_ids": ["nope"]}, 404, "no library entry nope"),
         ({"name": " ", "render_ids": [images[0]["id"]]}, 400, "needs a name"),
     ]
     for body, code, message in cases:
@@ -856,7 +856,7 @@ def test_an_asset_or_a_background_from_images_refuses_before_keeping_anything(wo
             400,
             "catalog.portrait_not_chosen",
         ),
-        ("assets", {"name": "Block", "library_ids": ["nope"]}, 404, "library.image_missing"),
+        ("assets", {"name": "Block", "library_ids": ["nope"]}, 404, "library.missing"),
         ("backgrounds", {"name": "Wall", "render_ids": one}, 400, "catalog.background_owner"),
     ]
     for route, body, code, error in cases:
@@ -1298,7 +1298,7 @@ def test_an_assignment_is_refused_in_words(workbench):
         (
             {"entry_id": "nope", "character_id": character, "anim_type_id": t["idle"]},
             404,
-            "no such entry in the library",
+            "no library entry nope",
         ),
         ({"entry_id": files["sheet"], "anim_type_id": t["idle"]}, 400, "a character or an asset"),
         (

@@ -127,12 +127,7 @@ class SaveFlow:
         for render_id in dict.fromkeys(render_ids):
             entry = held.get((render_id, here))
             if entry is None:
-                try:
-                    image = studio.generate.image(render_id)
-                except KeyError:
-                    raise Missing(
-                        "render.no_longer_held", "render {id} is no longer held", id=render_id
-                    ) from None
+                image = studio.generate.image(render_id)  # one not held: render.missing
                 entry = by_file.get(os.path.normcase(str(Path(image["file"]).resolve())))
                 if entry is None:
                     missing.append(image)
