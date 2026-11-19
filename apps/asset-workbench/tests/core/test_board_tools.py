@@ -32,6 +32,7 @@ from asset_workbench.features.core.board_tools import tools as board_tools_modul
 from asset_workbench.features.core.board_tools.media import drawn, fit, fitted
 from asset_workbench.features.core.board_tools.workbench import Kept
 from asset_workbench.features.core.routes.agent import client_of
+from asset_workbench.web.wire import MAX_UPLOAD_BYTES
 from sprite_workbench.web.errors import Invalid
 
 # ---- an in-memory workbench ------------------------------------------------------------------
@@ -312,6 +313,40 @@ def test_moving_into_a_group_places_them_inside_and_out_takes_them_out():
     where = (a["x"], a["y"])
     board.call("move_into_group", ids=["a"])
     assert (board.item("a")["x"], board.item("a")["y"]) == where, "a loose thing stays put"
+
+
+def test_a_group_is_never_put_in_another():
+    board = Board(group("g", "heroes", 0, 0, 300, 250), group("h", "villains", 400, 0, 300, 250))
+    refused("agent.group_in_group", board.call, "add_group", name="all", holding=["g"])
+    refused("agent.group_in_group", board.call, "move_into_group", ids=["h"], group="g")
+    assert not board.batches
+
+
+def test_a_picture_file_too_large_for_the_board_is_refused_unread(tmp_path):
+    big = tmp_path / "huge.png"
+    with big.open("wb") as out:
+        out.truncate(MAX_UPLOAD_BYTES + 1)
+    said = refused("agent.file.too_large", Board().call, "add_picture", file=str(big))
+    assert said.params["path"] == str(big)
+
+
+def test_a_proposed_turn_neither_gives_an_item_nor_runs_a_recipe():
+    board = Board()
+    refused("item.ask_first", board.call, "give_item", character="Fox", slot="head", item="Cloak")
+    with_recipes = caller_on(board.target, recipes=True)
+    refused("recipe.ask_first", TOOLS.call, "run_recipe", {"recipe": "x"}, with_recipes)
+    assert not board.batches
+
+
+def test_give_item_names_what_the_catalog_lacks(workbench):
+    base = workbench.base
+    post_json(base, "/catalog/characters/save", {"name": "Snow Fox"})
+    post_json(base, "/catalog/assets/save", {"name": "Cloak"})
+    body = {"character": "Snow Fox", "slot": "shoulders", "item": "Cloak"}
+
+    for wrong in ({"slot": "tentacle"}, {"item": "Lantern"}):
+        status, missing = post_json(base, "/agent/tools/give_item", {**body, **wrong})
+        assert (status, missing["code"]) == (404, "item.not_found"), missing
 
 
 def test_removing_a_group_leaves_its_things_out_of_it_and_takes_relations_by_id():
@@ -740,8 +775,7 @@ def test_a_small_picture_is_answered_as_it_is():
 def test_what_cannot_be_read_is_sent_as_it_is_only_when_small():
     riff = b"RIFF\x00\x00\x00\x00WEBPVP8 " + bytes(64)
     assert fitted(riff, 1024)[1] == "image/webp"
-    with pytest.raises(Invalid):
-        fitted(riff + bytes(4 << 20), 1024)
+    refused("agent.picture.unshrinkable", fitted, riff + bytes(4 << 20), 1024)
 
 
 def test_fit_never_enlarges_unless_asked():
