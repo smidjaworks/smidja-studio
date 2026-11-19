@@ -15,7 +15,7 @@ uv sync
 
 Then run the commands below from that folder.
 
-ComfyUI must be running, with the models your workflow uses installed. comfy-batch expects it at `http://127.0.0.1:8188`, which is where ComfyUI serves on your own machine; `--host` names another address.
+ComfyUI must be running, with the models your workflow uses installed. comfy-batch expects it at `http://127.0.0.1:8188`, which is where ComfyUI serves on your own machine; `--host` names another address. If you have no ComfyUI of your own, it can render on Comfy Cloud, the hosted one: see *Rendering on Comfy Cloud* below.
 
 The workflow must be saved from ComfyUI with **Save (API Format)**. The plain **Save** writes a different kind of file, which comfy-batch cannot read.
 
@@ -89,6 +89,31 @@ A setting you do not give is left as the workflow has it. The run prints an `ove
 
 A music workflow also takes the words to sing. A prompts file can carry lyrics with each prompt; `--lyrics` gives the same words to every prompt that has none of its own.
 
+## Rendering on Comfy Cloud
+
+Comfy Cloud is ComfyUI run for you on someone else's graphics cards, at `https://cloud.comfy.org`. comfy-batch renders there just as it does on your own machine: the same workflow file, the same prompts, the same folder of results.
+
+The cloud wants to know who is asking, so you need an *API key*, a long password it gives you. Sign in at `platform.comfy.org`, open your profile's API keys and create one. Running workflows through a key is part of Comfy Cloud's paid plans.
+
+Put the key in the `COMFY_API_KEY` environment variable and name the cloud as the host:
+
+```
+$env:COMFY_API_KEY = "<your key>"
+uv run batch-comfy prompts/deer.json --workflow flux.json --host https://cloud.comfy.org
+```
+
+That first line is PowerShell; in bash it is `export COMFY_API_KEY="<your key>"`. You can also pass the key as `--api-key`, but then it stays in your shell's history, so the variable is the safer habit.
+
+The key is sent to the host you named and to nothing else. It is never printed and never written to the manifest.
+
+Three things to know:
+
+- Your workflow has to use models and nodes the cloud has. It does not see the model files on your machine, so a workflow built around a checkpoint only you have is refused.
+- If the key is wrong, the run stops with `error: Comfy Cloud refused the API key`. With no key at all it says the cloud `asks for an API key`. If the account is out of credits or has no active plan, the error says that.
+- Every render there spends your credits. A `--dry-run` contacts nothing, so it costs nothing.
+
+Without a key, nothing changes: comfy-batch talks to your own ComfyUI as it always has.
+
 ## Options
 
 | Option                | Meaning                                                        |
@@ -97,6 +122,7 @@ A music workflow also takes the words to sing. A prompts file can carry lyrics w
 | `--workflow`          | the workflow, saved in API format (required)                   |
 | `--prompt`            | a prompt to render; repeatable, in place of a file             |
 | `--host`              | ComfyUI's address (default `http://127.0.0.1:8188`)            |
+| `--api-key`           | the key for a hosted ComfyUI (default: `COMFY_API_KEY`)        |
 | `--size`              | the picture's size as `WxH`                                    |
 | `--seed`              | the base seed (default 0)                                      |
 | `--seed-strategy`     | `fixed`, `increment` (default) or `random`                     |

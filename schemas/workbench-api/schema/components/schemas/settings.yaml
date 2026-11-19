@@ -7,9 +7,17 @@ Settings:
   properties:
     comfy_host:
       type: string
-      description: The ComfyUI address renders and describes go to.
+      description: >-
+        The ComfyUI address renders and describes go to: one of your own, or a hosted one
+        (`https://cloud.comfy.org`, Comfy Cloud), which is sent the `comfy_api_key` stored
+        for it.
       examples:
         - http://127.0.0.1:8188
+    comfy_key_set:
+      type: boolean
+      description: >-
+        Whether the keyring holds a key for the `comfy_host` kept now (a hosted ComfyUI's,
+        Comfy Cloud's); a key is kept per host.
     llm_provider:
       type: string
       description: Which provider the prompt writer uses; one of `providers[].id`.
@@ -166,6 +174,7 @@ Settings:
         $ref: '#/SettingDescribed'
   required:
     - comfy_host
+    - comfy_key_set
     - llm_provider
     - llm_base_url
     - llm_model
@@ -327,11 +336,16 @@ SettingsBody:
     in the OS keyring under the provider the save lands on, never in the settings
     file; a blank or absent key leaves the stored one as it is. `search_api_key`, the board
     chat's web search key (Tavily), is kept in the keyring the same way, one for every provider;
-    so is `search_service_key`, the search service's (smidja-search).
+    so is `search_service_key`, the search service's (smidja-search), and `comfy_api_key`,
+    the key a hosted ComfyUI (Comfy Cloud) asks for: kept for the `comfy_host` the save lands
+    on, and sent to that host only.
   additionalProperties: false
   properties:
     comfy_host:
       type: [string, 'null']
+    comfy_api_key:
+      type: [string, 'null']
+      writeOnly: true
     llm_provider:
       type: [string, 'null']
     llm_base_url:
@@ -454,11 +468,11 @@ ClearKeyBody:
   properties:
     key:
       type: string
-      enum: [llm_api_key, search_api_key, search_service_key]
+      enum: [llm_api_key, search_api_key, search_service_key, comfy_api_key]
       default: llm_api_key
       description: >-
-        Which secret to forget: the LLM key (for `provider`), Tavily's key or the search
-        service's.
+        Which secret to forget: the LLM key (for `provider`), Tavily's key, the search
+        service's, or the one stored for the ComfyUI host kept now.
     provider:
       type: string
       default: ''

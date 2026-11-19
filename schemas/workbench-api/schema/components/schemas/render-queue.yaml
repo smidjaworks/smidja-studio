@@ -152,7 +152,8 @@ RenderEntry:
         Why it failed, as an Error the page says in its own words, when the line can say it:
         `comfy.prompt_gone` (ComfyUI forgot the prompt it waited on: it restarted, or the
         prompt was taken off its queue there), `comfy.unreachable` (ComfyUI stopped answering
-        and did not come back within 10 minutes). Null otherwise; `error` has the words.
+        and did not come back within 10 minutes), `comfy.key_refused` or `comfy.key_needed`
+        (a hosted ComfyUI would not take the key). Null otherwise; `error` has the words.
       oneOf:
         - type: 'null'
         - $ref: './common.yaml#/Error'

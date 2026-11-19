@@ -25,6 +25,8 @@ proxy is bypassed automatically. It closes each connection itself rather than
 asking ComfyUI to (`Connection: close`): an antivirus that filters loopback HTTP
 otherwise cuts the end off a big answer such as `/object_info`.
 
+A hosted ComfyUI works as well, with a key: see [Comfy Cloud](#comfy-cloud).
+
 ## Usage
 
 Export your workflow from ComfyUI with **Save (API Format)** (not the plain Save —
@@ -119,6 +121,7 @@ wrong node is being mapped, pin it with `--node-map` and the override follows.
 | `--workflow`          | a ComfyUI API-format workflow JSON (required)                    |
 | `--prompt`            | a prompt to render; repeatable, instead of a file                |
 | `--host`              | ComfyUI address (default: `http://127.0.0.1:8188`)               |
+| `--api-key`           | key for a hosted ComfyUI (default: `COMFY_API_KEY`, else none)   |
 | `--size`              | latent size as `WxH`                                             |
 | `--seed`              | base seed (default: 0)                                           |
 | `--seed-strategy`     | `fixed`, `increment` (default), or `random`                      |
@@ -139,6 +142,44 @@ wrong node is being mapped, pin it with `--node-map` and the override follows.
 
 Exit codes: `2` for a bad argument, a missing/wrong-format file, an unmappable
 workflow, or refusing to overwrite; `1` when ComfyUI failed; `0` on success.
+
+## Comfy Cloud
+
+`--host https://cloud.comfy.org` renders on Comfy Cloud, the hosted ComfyUI, instead of one of
+your own. It asks for an API key (made at `platform.comfy.org`, under your profile's API keys;
+its API is for paid plans), given with `--api-key` or, better, in the `COMFY_API_KEY`
+environment variable, which keeps it out of the shell's history:
+
+```powershell
+$env:COMFY_API_KEY = "<your key>"
+uv run batch-comfy prompts/deer.json --workflow flux.json --host https://cloud.comfy.org
+```
+
+The key is sent with every request to the host, as the `X-API-Key` header, and to nothing else:
+not to the file store the cloud hands its outputs out from, and never to stderr or the
+manifest (`settings.host` is there, as before). A key the host will not take ends the run with
+`error: Comfy Cloud refused the API key` and exit code `1`; no key at all, with `asks for an
+API key`. With no key, nothing is sent that was not sent before, so a ComfyUI of your own
+behaves exactly as it did. A host of your own that asks for the same header (a proxy in front
+of ComfyUI) is sent it too.
+
+The workflow is the same API-format graph. It has to use nodes and models the cloud has: it
+does not take your own model files, and a node it lacks is refused as a ComfyUI of your own
+refuses it. What the cloud does differently is kept in `comfy_batch/cloud.py`, read from its
+published API reference (which calls that API experimental, so it may move):
+
+| A ComfyUI of your own                     | Comfy Cloud                                                               |
+| ----------------------------------------- | ------------------------------------------------------------------------- |
+| `/prompt`, `/queue`, `/view`, ...         | the same routes under `/api`                                              |
+| no key                                    | `X-API-Key` on every request; the websocket takes it as `token`           |
+| `POST /prompt` with a `client_id`         | the graph alone, and the key again in `extra_data` for partner nodes      |
+| `/history/{id}` says how a prompt ended   | `/api/jobs/{id}`: a status word, and `outputs` once it is over            |
+| `/view` answers with the file             | a redirect to a signed address at its file store, fetched without the key |
+| `/system_stats` says ComfyUI is up        | it answers anybody, so the key is tried on `/api/user` first              |
+| `POST /interrupt` with the prompt's id    | no body: it stops what the account is running                             |
+| the socket ends a prompt with `executing` | `execution_success`, and then its job record is asked until it agrees     |
+
+Not enough credits (402) and no active subscription (429) are said in those words.
 
 ## Output
 
@@ -257,6 +298,13 @@ devices) with a timeout of its own, so a caller can check that ComfyUI is up in 
 instead of the client's generation-long wait; an unreachable or wrong host raises
 `ComfyError("could not reach ComfyUI at …")`.
 
+`ComfyClient(host, api_key="…")` sends the key with every request. A host that will not take
+it raises `Refused` (a `ComfyError`; `keyed` is false when no key was sent and one is asked
+for), from whichever call met it: the health check, a queue, an upload, a wait or a download.
+The client is Comfy Cloud's when its host is `cloud.comfy.org` (`client.cloud`; `cloud=True`
+says so for another address), and then speaks the dialect in [Comfy Cloud](#comfy-cloud);
+`history`, `await_prompt` and `collect_outputs` answer the same shapes either way.
+
 A workflow that starts from a picture (an img2img graph with a `LoadImage` node) needs
 that picture to be in ComfyUI's input folder. `find_source_images(graph)` lists the
 `LoadImage` nodes (`node`, `label`, the file saved in the workflow);
@@ -295,5 +343,6 @@ uv run pytest
 ```
 
 Offline: a stdlib HTTP stub stands in for ComfyUI (the websocket wait falls back to
-polling it), a fake client covers the batch orchestration, and the workflow graphs
-are built in code — no real ComfyUI or network is needed.
+polling it), a second one for Comfy Cloud and its file store (`tests/test_cloud.py`), a fake
+client covers the batch orchestration, and the workflow graphs are built in code — no real
+ComfyUI, cloud or network is needed.

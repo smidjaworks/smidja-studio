@@ -1,0 +1,66 @@
+"""A hosted ComfyUI's key on the page: stored under the host in settings › ComfyUI as the LLM's
+key is, and a host that will not take it said as that, in settings and in the title bar, not as
+ComfyUI being offline. ComfyUI here is the suite's fake: nothing asks the real cloud."""
+
+from __future__ import annotations
+
+from conftest import FakeComfyClient, get_json
+from playwright.sync_api import expect
+
+from comfy_batch import Refused
+from e2e.conftest import open_stage
+from e2e.core.test_shell import open_settings
+
+KEY = "the-stand-in-s-key"
+CLOUD = "https://cloud.comfy.org"
+
+
+class RefusedKey(FakeComfyClient):
+    def system_stats(self, timeout=None):
+        raise Refused("Comfy Cloud refused the API key", keyed=True)
+
+
+def test_a_key_is_stored_for_the_host_typed_and_a_refused_one_is_said(workbench, page):
+    open_stage(page, workbench, "prompts")
+    dialog = open_settings(page, "ComfyUI")
+
+    dialog.get_by_label("ComfyUI host").fill(CLOUD)
+    dialog.get_by_label("API key", exact=True).fill(KEY)
+    dialog.get_by_label("API key", exact=True).press("Tab")
+    assert workbench.key_store.get(f"comfy:{CLOUD}") is None  # a key waits for "store key"
+    dialog.get_by_role("button", name="store key").click()
+
+    expect(page.locator(".toast", has_text="key stored")).to_be_visible()
+    expect(dialog.get_by_label("API key", exact=True)).to_have_count(0)
+    expect(dialog.locator(".set-stored")).to_have_text("stored")
+    assert workbench.key_store.get(f"comfy:{CLOUD}") == KEY
+    shown = get_json(workbench.base, "/settings.json")
+    assert shown["comfy_host"] == CLOUD and shown["comfy_key_set"] is True
+    assert KEY not in str(shown)
+
+    workbench.fakes.comfy = RefusedKey
+    dialog.get_by_role("button", name="test connection").click()
+    status = dialog.locator(".set-input-end .conn")
+    expect(status).to_contain_text("key refused")
+    expect(dialog.locator(".set-row-error")).to_contain_text("ComfyUI refused the API key")
+
+    # Removed, the row offers the field again and the keyring has let go of it.
+    dialog.get_by_role("button", name="remove…").click()
+    page.get_by_role("alertdialog", name="remove the stored ComfyUI key?").get_by_role(
+        "button", name="remove"
+    ).click()
+    expect(page.locator(".toast", has_text="key removed")).to_be_visible()
+    expect(dialog.get_by_label("API key", exact=True)).to_be_visible()
+    assert workbench.key_store.get(f"comfy:{CLOUD}") is None
+
+
+def test_the_title_bar_says_the_key_was_refused_not_that_comfyui_is_offline(workbench, page):
+    workbench.fakes.comfy = RefusedKey
+    get_json(workbench.base, "/comfy/health?force=true")
+
+    open_stage(page, workbench, "generate")
+
+    mark = page.get_by_role("button", name="ComfyUI: key refused")
+    expect(mark).to_contain_text("key refused")
+    expect(mark).not_to_contain_text("offline")
+    expect(page.locator(".render-bar .comfy-offline")).to_contain_text("would not take the API key")

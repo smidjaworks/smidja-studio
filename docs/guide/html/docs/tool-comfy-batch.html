@@ -60,7 +60,7 @@
 </ul>
 <details class="side-fold" open><summary>10 command-line tools</summary><ul class="side-list">
 <li><a href="tool-prompt-forge.html">prompt-forge</a></li>
-<li><a href="tool-comfy-batch.html" aria-current="page">comfy-batch</a><ul class="toc"><li class="lvl2"><a href="#setting-it-up">Setting it up</a></li><li class="lvl2"><a href="#a-first-run">A first run</a></li><li class="lvl2"><a href="#how-it-reads-a-workflow">How it reads a workflow</a></li><li class="lvl2"><a href="#more-pictures-another-size">More pictures, another size</a></li><li class="lvl2"><a href="#seeds">Seeds</a></li><li class="lvl2"><a href="#changing-the-render-settings">Changing the render settings</a></li><li class="lvl2"><a href="#options">Options</a></li><li class="lvl2"><a href="#what-it-writes">What it writes</a></li></ul></li>
+<li><a href="tool-comfy-batch.html" aria-current="page">comfy-batch</a><ul class="toc"><li class="lvl2"><a href="#setting-it-up">Setting it up</a></li><li class="lvl2"><a href="#a-first-run">A first run</a></li><li class="lvl2"><a href="#how-it-reads-a-workflow">How it reads a workflow</a></li><li class="lvl2"><a href="#more-pictures-another-size">More pictures, another size</a></li><li class="lvl2"><a href="#seeds">Seeds</a></li><li class="lvl2"><a href="#changing-the-render-settings">Changing the render settings</a></li><li class="lvl2"><a href="#rendering-on-comfy-cloud">Rendering on Comfy Cloud</a></li><li class="lvl2"><a href="#options">Options</a></li><li class="lvl2"><a href="#what-it-writes">What it writes</a></li></ul></li>
 <li><a href="tool-contact-sheet.html">contact-sheet</a></li>
 <li><a href="tool-frame-extractor.html">frame-extractor</a></li>
 <li><a href="tool-frame-picker.html">frame-picker</a></li>
@@ -85,7 +85,7 @@
 <pre><code>cd tools/comfy-batch
 uv sync</code></pre>
 <p>Then run the commands below from that folder.</p>
-<p>ComfyUI must be running, with the models your workflow uses installed. comfy-batch expects it at <code>http://127.0.0.1:8188</code>, which is where ComfyUI serves on your own machine; <code>--host</code> names another address.</p>
+<p>ComfyUI must be running, with the models your workflow uses installed. comfy-batch expects it at <code>http://127.0.0.1:8188</code>, which is where ComfyUI serves on your own machine; <code>--host</code> names another address. If you have no ComfyUI of your own, it can render on Comfy Cloud, the hosted one: see <em>Rendering on Comfy Cloud</em> below.</p>
 <p>The workflow must be saved from ComfyUI with <strong>Save (API Format)</strong>. The plain <strong>Save</strong> writes a different kind of file, which comfy-batch cannot read.</p>
 <h2 id="a-first-run">A first run</h2>
 <p>See the plan before anything is rendered. A dry run does not contact ComfyUI and writes nothing:</p>
@@ -119,6 +119,21 @@ dry run: nothing written</code></pre>
 <pre><code>uv run batch-comfy prompts/deer.json --workflow sdxl.json --steps 30 --cfg 6.5 --sampler euler</code></pre>
 <p>A setting you do not give is left as the workflow has it. The run prints an <code>overrode</code> line naming each field it set. A setting the workflow has no field for (a negative prompt on a workflow without one, say) is not dropped silently: a <code>note:</code> says it was left unchanged, and the manifest records both what was applied and what was skipped.</p>
 <p>A music workflow also takes the words to sing. A prompts file can carry lyrics with each prompt; <code>--lyrics</code> gives the same words to every prompt that has none of its own.</p>
+<h2 id="rendering-on-comfy-cloud">Rendering on Comfy Cloud</h2>
+<p>Comfy Cloud is ComfyUI run for you on someone else's graphics cards, at <code>https://cloud.comfy.org</code>. comfy-batch renders there just as it does on your own machine: the same workflow file, the same prompts, the same folder of results.</p>
+<p>The cloud wants to know who is asking, so you need an <em>API key</em>, a long password it gives you. Sign in at <code>platform.comfy.org</code>, open your profile's API keys and create one. Running workflows through a key is part of Comfy Cloud's paid plans.</p>
+<p>Put the key in the <code>COMFY_API_KEY</code> environment variable and name the cloud as the host:</p>
+<pre><code>$env:COMFY_API_KEY = "&lt;your key&gt;"
+uv run batch-comfy prompts/deer.json --workflow flux.json --host https://cloud.comfy.org</code></pre>
+<p>That first line is PowerShell; in bash it is <code>export COMFY_API_KEY="&lt;your key&gt;"</code>. You can also pass the key as <code>--api-key</code>, but then it stays in your shell's history, so the variable is the safer habit.</p>
+<p>The key is sent to the host you named and to nothing else. It is never printed and never written to the manifest.</p>
+<p>Three things to know:</p>
+<ul>
+<li>Your workflow has to use models and nodes the cloud has. It does not see the model files on your machine, so a workflow built around a checkpoint only you have is refused.</li>
+<li>If the key is wrong, the run stops with <code>error: Comfy Cloud refused the API key</code>. With no key at all it says the cloud <code>asks for an API key</code>. If the account is out of credits or has no active plan, the error says that.</li>
+<li>Every render there spends your credits. A <code>--dry-run</code> contacts nothing, so it costs nothing.</li>
+</ul>
+<p>Without a key, nothing changes: comfy-batch talks to your own ComfyUI as it always has.</p>
 <h2 id="options">Options</h2>
 <div class="table-box"><table>
 <thead><tr><th>Option</th><th>Meaning</th></tr></thead>
@@ -127,6 +142,7 @@ dry run: nothing written</code></pre>
 <tr><td><code>--workflow</code></td><td>the workflow, saved in API format (required)</td></tr>
 <tr><td><code>--prompt</code></td><td>a prompt to render; repeatable, in place of a file</td></tr>
 <tr><td><code>--host</code></td><td>ComfyUI's address (default <code>http://127.0.0.1:8188</code>)</td></tr>
+<tr><td><code>--api-key</code></td><td>the key for a hosted ComfyUI (default: <code>COMFY_API_KEY</code>)</td></tr>
 <tr><td><code>--size</code></td><td>the picture's size as <code>WxH</code></td></tr>
 <tr><td><code>--seed</code></td><td>the base seed (default 0)</td></tr>
 <tr><td><code>--seed-strategy</code></td><td><code>fixed</code>, <code>increment</code> (default) or <code>random</code></td></tr>

@@ -7,6 +7,10 @@ is also what makes the client testable against a plain HTTP stub.
 
 For a localhost ComfyUI the corporate proxy is bypassed deliberately, so a
 TLS-inspecting proxy never sits between the tool and a local server.
+
+A host that asks for a key is sent one (``api_key``) with every request, as ``X-API-Key``.
+Comfy Cloud is such a host, and speaks a dialect of its own besides: what differs is
+:mod:`comfy_batch.cloud`, and the few places here that ask ``self.cloud``.
 """
 
 from __future__ import annotations
@@ -19,6 +23,8 @@ import urllib.parse
 import urllib.request
 import uuid
 from collections.abc import Callable
+
+from . import cloud as cloud_dialect
 
 # How long a generation may go without a sign of life (a message about it, or its place
 # in ComfyUI's queue) before the wait gives up, and how often to poll.
@@ -35,6 +41,8 @@ _ASK_TIMEOUT_S = 10.0
 # once ComfyUI answers again the prompt is found by its id.
 _UNREACHABLE_AFTER_S = 600.0
 _LOCAL_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
+# The header a host that asks for a key reads it from (Comfy Cloud's name for it).
+KEY_HEADER = "X-API-Key"
 # WSAENOBUFS: Windows has no socket (or no ephemeral port) left to give.
 _NO_SOCKETS = 10055
 
@@ -64,6 +72,15 @@ class Unreachable(ComfyError):
     Every prompt after it would fail the same way."""
 
 
+class Refused(ComfyError):
+    """The host would not take the API key (401 or 403): a wrong one, or none where one is
+    asked for (``keyed`` says which). Every request after it would be refused the same way."""
+
+    def __init__(self, message: str, *, keyed: bool) -> None:
+        super().__init__(message)
+        self.keyed = keyed
+
+
 def _why(exc: BaseException) -> str:
     """What stopped a request, in words. Windows out of sockets is said as that: its own
     "No buffer space available" names neither the cause nor what to do about it."""
@@ -85,10 +102,16 @@ class ComfyClient:
         *,
         client_id: str | None = None,
         timeout: float = DEFAULT_TIMEOUT_S,
+        api_key: str | None = None,
+        cloud: bool | None = None,
     ) -> None:
         self.host = host.rstrip("/")
         self.client_id = client_id or uuid.uuid4().hex
         self.timeout = timeout
+        # Sent with every request and never said: not in a message, a manifest or a repr.
+        self._api_key = (api_key or "").strip() or None
+        # Whether the host is Comfy Cloud, told by its address unless said.
+        self.cloud = cloud_dialect.is_cloud(self.host) if cloud is None else cloud
         self._opener = _build_opener(self.host)
         # Prompt ids this client stopped itself, so a wait can tell that from a failure.
         self._stopped: set[str] = set()
@@ -96,24 +119,72 @@ class ComfyClient:
     # -- HTTP -------------------------------------------------------------
 
     def _url(self, path: str, query: dict | None = None) -> str:
-        url = f"{self.host}{path}"
+        url = f"{self.host}{cloud_dialect.PREFIX if self.cloud else ''}{path}"
         if query:
             url += "?" + urllib.parse.urlencode(query)
         return url
 
+    def _request(
+        self,
+        path: str,
+        query: dict | None = None,
+        *,
+        data: bytes | None = None,
+        content_type: str | None = None,
+    ) -> urllib.request.Request:
+        """A request to the host, with the key when there is one. The key is a header urllib
+        does not repeat when it follows a redirect: Comfy Cloud answers ``/view`` with one to
+        a signed address at its file store, which must never be sent the key."""
+        headers = {"Content-Type": content_type} if content_type else {}
+        request = urllib.request.Request(self._url(path, query), data=data, headers=headers)
+        if self._api_key:
+            request.add_unredirected_header(KEY_HEADER, self._api_key)
+        return request
+
+    def _open(self, request: urllib.request.Request, timeout: float | None = None):
+        """Send ``request``; a host that will not take the key is :class:`Refused`, and Comfy
+        Cloud's own refusals (no credits, no subscription) are said as what they are. Any
+        other failure is the caller's to say."""
+        try:
+            return self._opener.open(request, timeout=timeout or self.timeout)
+        except urllib.error.HTTPError as exc:
+            refusal = self._refusal(exc)
+            if refusal is None:
+                raise
+            exc.close()
+            raise refusal from None
+
+    def _refusal(self, exc: urllib.error.HTTPError) -> ComfyError | None:
+        """What a 401, 403, 402 or 429 means, when it is the host that said it (a file store
+        the host redirected to refuses for reasons of its own); None for any other answer."""
+        answered = urllib.parse.urlparse(getattr(exc, "url", None) or self.host).netloc
+        if answered != urllib.parse.urlparse(self.host).netloc:
+            return None
+        who = "Comfy Cloud" if self.cloud else f"ComfyUI at {self.host}"
+        if exc.code in (401, 403):
+            keyed = self._api_key is not None
+            said = "refused the API key" if keyed else "asks for an API key"
+            return Refused(f"{who} {said}", keyed=keyed)
+        if self.cloud and exc.code in cloud_dialect.REFUSALS:
+            return ComfyError(f"{who} {cloud_dialect.REFUSALS[exc.code]}")
+        return None
+
     def _get(self, path: str, query: dict | None = None, *, timeout: float | None = None) -> bytes:
-        request = urllib.request.Request(self._url(path, query))
-        with self._opener.open(request, timeout=timeout or self.timeout) as response:
+        with self._open(self._request(path, query), timeout) as response:
             return response.read()
 
     def queue(self, graph: dict) -> str:
         """Submit a graph and return its prompt id."""
-        body = json.dumps({"prompt": graph, "client_id": self.client_id}).encode("utf-8")
-        request = urllib.request.Request(
-            self._url("/prompt"), data=body, headers={"Content-Type": "application/json"}
+        asked = (
+            cloud_dialect.prompt_body(graph, self._api_key)
+            if self.cloud
+            else {"prompt": graph, "client_id": self.client_id}
+        )
+        request = self._request(
+            "/prompt", data=json.dumps(asked).encode("utf-8"), content_type="application/json"
         )
         try:
-            with self._opener.open(request, timeout=self.timeout) as response:
+            with self._open(request) as response:
                 payload = json.loads(response.read())
         except urllib.error.HTTPError as exc:
             # A validation failure comes back as 400 with node_errors; surface it.
@@ -129,14 +200,17 @@ class ComfyClient:
             raise ComfyError(f"ComfyUI reported node errors: {payload['node_errors']}")
         return payload["prompt_id"]
 
-    def _post_json(self, path: str, payload: dict) -> None:
-        request = urllib.request.Request(
-            self._url(path),
-            data=json.dumps(payload).encode("utf-8"),
-            headers={"Content-Type": "application/json"},
+    def _post_json(self, path: str, payload: dict | None) -> None:
+        """POST ``payload`` as JSON; None posts nothing at all."""
+        request = (
+            self._request(path, data=b"")
+            if payload is None
+            else self._request(
+                path, data=json.dumps(payload).encode("utf-8"), content_type="application/json"
+            )
         )
         try:
-            with self._opener.open(request, timeout=self.timeout) as response:
+            with self._open(request) as response:
                 response.read()
         except urllib.error.HTTPError as exc:
             detail = exc.read().decode("utf-8", "replace")
@@ -150,7 +224,9 @@ class ComfyClient:
         Answers ``"running"`` (interrupted), ``"pending"`` (taken off the queue) or
         ``"gone"`` (already finished, or not ours to find). It looks at ``/queue``
         first so that a prompt another client is running is never interrupted by
-        mistake: ``/interrupt`` alone stops whatever happens to be running.
+        mistake: ``/interrupt`` alone stops whatever happens to be running. (Comfy Cloud's
+        takes no prompt id: it stops what this account is running, so it too is asked only
+        once the prompt is seen to run.)
         """
         try:
             queue = json.loads(self._get("/queue"))
@@ -161,7 +237,7 @@ class ComfyClient:
         # Each entry is [number, prompt_id, graph, ...].
         if any(len(row) > 1 and row[1] == prompt_id for row in queue.get("queue_running", [])):
             self._stopped.add(prompt_id)
-            self._post_json("/interrupt", {"prompt_id": prompt_id})
+            self._post_json("/interrupt", None if self.cloud else {"prompt_id": prompt_id})
             return "running"
         if any(len(row) > 1 and row[1] == prompt_id for row in queue.get("queue_pending", [])):
             self._stopped.add(prompt_id)
@@ -172,8 +248,11 @@ class ComfyClient:
     def history(self, prompt_id: str) -> dict:
         """The history entry for a prompt id, or ``{}`` if it isn't there yet.
 
-        ComfyUI not answering is :class:`Unreachable`.
+        ComfyUI not answering is :class:`Unreachable`. Comfy Cloud keeps no ``/history``:
+        its record of the job is read as the entry a ComfyUI would answer.
         """
+        if self.cloud:
+            return cloud_dialect.history_entry(self._ask(f"/jobs/{prompt_id}", absent={}))
         data = self._ask(f"/history/{prompt_id}")
         entry = data.get(prompt_id, {}) if isinstance(data, dict) else {}
         return entry if isinstance(entry, dict) else {}
@@ -190,14 +269,17 @@ class ComfyClient:
         except ComfyError:
             return False
 
-    def _ask(self, path: str) -> object:
+    def _ask(self, path: str, absent: object = None) -> object:
         """A GET made while waiting, read as JSON: short, and any failure to answer is
         :class:`Unreachable`. A server error (5xx) and an answer cut off mid-way (an antivirus on
         loopback does that, see :class:`_ClientClosesConnection`) are ComfyUI not answering
-        properly, not a verdict on the prompt; a 4xx is a refusal (:class:`ComfyError`)."""
+        properly, not a verdict on the prompt; a 4xx is a refusal (:class:`ComfyError`), but
+        for a 404 where ``absent`` says what a thing that is not there reads as."""
         try:
             return json.loads(self._get(path, timeout=_ASK_TIMEOUT_S))
         except urllib.error.HTTPError as exc:
+            if exc.code == 404 and absent is not None:
+                return absent
             said = f"ComfyUI at {self.host} answered {exc.code} {exc.reason}"
             if exc.code >= 500:
                 raise Unreachable(said) from None
@@ -238,7 +320,8 @@ class ComfyClient:
             told = {m[0] for m in status.get("messages", []) if isinstance(m, list) and m}
             if prompt_id in self._stopped or "execution_interrupted" in told:
                 raise Interrupted(f"{prompt_id} was stopped")
-            raise ComfyError(f"generation failed for {prompt_id}")
+            why = status.get("reason")  # Comfy Cloud's record says why; a ComfyUI's does not
+            raise ComfyError(f"generation failed for {prompt_id}" + (f": {why}" if why else ""))
         return "done" if status.get("completed") else "queued"
 
     def fetch_image(self, filename: str, subfolder: str, type: str) -> bytes:
@@ -284,13 +367,11 @@ class ComfyClient:
                 f"{crlf}{crlf}{value}"
             ).encode()
         body += f"{crlf}--{boundary}--{crlf}".encode()
-        request = urllib.request.Request(
-            self._url("/upload/image"),
-            data=body,
-            headers={"Content-Type": f"multipart/form-data; boundary={boundary}"},
+        request = self._request(
+            "/upload/image", data=body, content_type=f"multipart/form-data; boundary={boundary}"
         )
         try:
-            with self._opener.open(request, timeout=self.timeout) as response:
+            with self._open(request) as response:
                 payload = json.loads(response.read())
         except urllib.error.HTTPError as exc:
             detail = exc.read().decode("utf-8", "replace")
@@ -311,9 +392,13 @@ class ComfyClient:
         """ComfyUI's version and devices: the cheapest way to ask whether it is up.
 
         ``timeout`` overrides the client's (made for a whole generation), so a
-        reachability check answers in seconds. Any failure is a :class:`ComfyError`.
+        reachability check answers in seconds. Any failure is a :class:`ComfyError`; a key
+        the host will not take is :class:`Refused`. Comfy Cloud answers this one to anybody,
+        so there the key is tried first, by asking whose it is.
         """
         try:
+            if self.cloud:
+                self._get(cloud_dialect.WHOSE_KEY, timeout=timeout)
             return json.loads(self._get("/system_stats", timeout=timeout))
         except urllib.error.HTTPError as exc:
             raise ComfyError(f"ComfyUI at {self.host} answered {exc.code} {exc.reason}") from None
@@ -435,8 +520,13 @@ class ComfyClient:
 
         scheme = "wss" if self.host.startswith("https") else "ws"
         base = self.host.split("://", 1)[1]
+        url = f"{scheme}://{base}/ws?clientId={self.client_id}"
+        if self._api_key is None:
+            return websocket.create_connection(url, timeout=_RECV_S)
+        if self.cloud:  # its socket takes the key in the address
+            url += "&" + urllib.parse.urlencode({"token": self._api_key})
         return websocket.create_connection(
-            f"{scheme}://{base}/ws?clientId={self.client_id}", timeout=_RECV_S
+            url, timeout=_RECV_S, header=[f"{KEY_HEADER}: {self._api_key}"]
         )
 
     def _await_ws(
@@ -475,7 +565,12 @@ class ComfyClient:
             if isinstance(message, bytes):
                 continue  # binary preview frame
             event = json.loads(message)
-            if self._heard(event, prompt_id, on_progress, on_node):
+            done = self._heard(event, prompt_id, on_progress, on_node)
+            if self.cloud and (done or cloud_dialect.says_done(event, prompt_id)):
+                # Its record of the job may trail the message: asked until it says so too.
+                self._await_poll(prompt_id, check)
+                return
+            if done:
                 return
             if event.get("data", {}).get("prompt_id") == prompt_id:
                 lively = time.monotonic()

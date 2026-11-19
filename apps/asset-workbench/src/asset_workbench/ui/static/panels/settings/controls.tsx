@@ -1,7 +1,7 @@
 // One setting's row and its control (settings.tsx): a section draws them in order, a search the
 // ones it found. By kind, for a setting the registry describes: a text field kept when left, a
 // folder kept with "use this folder" (as every folder field: FolderField), a choice or a switch
-// kept when made. By id, the rows drawn their own way: a host with its test, the key (a secret
+// kept when made. By id, the rows drawn their own way: a host with its test, a key (a secret
 // has no kind control: it is written only on "store key"), a choice named from the list the
 // prompts stage shares, and the page's own rows.
 
@@ -21,8 +21,9 @@ import { FolderField, useFolder } from "../../shared/folder_browser.js";
 import { language, LANGUAGES, t, tw } from "../../lib/i18n.js";
 import type { Language } from "../../lib/i18n.js";
 import { setLanguage } from "../../lib/language.js";
+import { downWord } from "../../state/comfy.js";
 import { searchKeyHeld } from "./services.js";
-import type { LlmState, SearchKeyState, SearchState, Test } from "./services.js";
+import type { ComfyKeyState, LlmState, SearchKeyState, SearchState, Test } from "./services.js";
 import type { SettingRowDef } from "./sections.js";
 import type { SettingsState } from "./state.js";
 
@@ -129,7 +130,7 @@ function ComfyHost({ state }: { state: SettingsState }): JSX.Element {
     <>
       <div class="set-input-end">
         <TextSetting state={state} row={state.rowById.comfy_host} />
-        <Status test={comfy} ok={okWords} testing={t("asking…")} err={t("not reachable")} />
+        <Status test={comfy} ok={okWords} testing={t("asking…")} err={downWord(comfy.code, t("not reachable"))} />
       </div>
       <button type="button" class="btn tonal" aria-label={t("test connection")} title={t("asks this host for its version")}
         disabled={comfyTest.status === "testing"} onClick={runComfyTest}>{comfyTest.status === "testing" ? t("testing…") : t("test")}</button>
@@ -155,7 +156,7 @@ function ProviderCards({ state }: { state: SettingsState }): JSX.Element {
 }
 
 // A key kept in the keyring: "stored", and replace or remove it.
-function StoredKey({ keyState }: { keyState: SearchKeyState | LlmState }): JSX.Element {
+function StoredKey({ keyState }: { keyState: SearchKeyState | ComfyKeyState | LlmState }): JSX.Element {
   return (
     <>
       <span class="set-stored">{t("stored")}</span>
@@ -166,7 +167,7 @@ function StoredKey({ keyState }: { keyState: SearchKeyState | LlmState }): JSX.E
   );
 }
 
-type KeyFieldProps = { state: SettingsState; keyState: SearchKeyState | LlmState; id: string; label: string; placeholder: string };
+type KeyFieldProps = { state: SettingsState; keyState: SearchKeyState | ComfyKeyState | LlmState; id: string; label: string; placeholder: string };
 
 // A key to paste, kept on "store key" (or Enter); replacing one, cancel too.
 function KeyField({ state, keyState, id, label, placeholder }: KeyFieldProps): JSX.Element {
@@ -190,6 +191,13 @@ function ApiKey({ state, row }: ControlProps): JSX.Element {
   if (!llm.needsKey) return <span class="set-quiet">{t("{provider} needs no key", { provider })}</span>;
   if (llm.hasStoredKey && !llm.isReplacing) return <StoredKey keyState={llm} />;
   return <KeyField state={state} keyState={llm} id="llm_api_key" label={tw(row.label)} placeholder={t("paste a {provider} key", { provider })} />;
+}
+
+// The key a hosted ComfyUI asks for: stored, or a field and "store key".
+function ComfyKey({ state, row }: ControlProps): JSX.Element {
+  const { comfyKey } = state;
+  if (comfyKey.hasStoredKey && !comfyKey.isReplacing) return <StoredKey keyState={comfyKey} />;
+  return <KeyField state={state} keyState={comfyKey} id={comfyKey.id} label={tw(row.label)} placeholder={t("paste a Comfy Cloud key")} />;
 }
 
 // What a web search provider's card says: what it is, where the query goes, its key (said only
@@ -270,6 +278,7 @@ function OwnControl({ state, row }: ControlProps): JSX.Element | null {
   const { pick } = state.formState;
   switch (row.id) {
     case "comfy_host": return <ComfyHost state={state} />;
+    case "comfy_api_key": return <ComfyKey state={state} row={row} />;
     case "llm_provider": return <ProviderCards state={state} />;
     case "llm_api_key": return <ApiKey state={state} row={row} />;
     case "search_provider": return <SearchProviderCards state={state} />;

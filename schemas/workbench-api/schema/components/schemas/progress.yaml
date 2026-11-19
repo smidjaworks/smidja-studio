@@ -123,7 +123,8 @@ JobItem:
     failure:
       description: >
         Why this image failed, when it is said in the page's own words: `comfy.prompt_gone`
-        (ComfyUI forgot it while the render waited on it) or `comfy.unreachable`.
+        (ComfyUI forgot it while the render waited on it), `comfy.unreachable`, or
+        `comfy.key_refused` / `comfy.key_needed` (a hosted ComfyUI would not take the key).
       oneOf:
         - type: 'null'
         - $ref: './common.yaml#/Error'

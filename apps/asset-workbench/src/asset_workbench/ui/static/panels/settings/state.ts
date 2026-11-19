@@ -10,7 +10,7 @@ import type { Updates } from "../../state/updates.js";
 import { setPref } from "../../lib/prefs.js";
 import { useFeatureSearchRows } from "../features_section.js";
 import { useSettingsForm } from "./form.js";
-import { shownForProvider, useComfyTest, useLlm, useSearch, useSearchKey } from "./services.js";
+import { shownForProvider, useComfyKey, useComfyTest, useLlm, useSearch, useSearchKey } from "./services.js";
 import { TABS, keySearchRows, knobSearchRows, matches, rowsFrom, sectionsShown } from "./sections.js";
 import type { FoundRow, Section, SettingsAnswer } from "./sections.js";
 
@@ -48,6 +48,7 @@ export function useSettingsState({ settings, tab: wanted, onChanged, onSection }
   const rowById = Object.fromEntries(rows.map((row) => [row.id, row]));
   const formState = useSettingsForm({ settings, rows, onChanged });
   const { comfy, comfyTest, runComfyTest } = useComfyTest(settings, formState.keepField);
+  const comfyKey = useComfyKey({ settings, formState, onChanged });
   const llm = useLlm({ settings, formState, onChanged });
   const tavilyKey = useSearchKey({ settings, formState, onChanged }, "search_api_key");
   const serviceKey = useSearchKey({ settings, formState, onChanged }, "search_service_key");
@@ -78,7 +79,7 @@ export function useSettingsState({ settings, tab: wanted, onChanged, onSection }
   const tab = pages.some((section) => section.id === tabState.tab) ? tabState.tab : pages[0].id;
   useEffect(() => { onSection?.(tab); }, [tab]);
   return {
-    settings, rows, rowById, formState, comfy, comfyTest, runComfyTest, llm, search, tavilyKey, serviceKey, look, updates, isAsking, setAsking,
+    settings, rows, rowById, formState, comfy, comfyTest, runComfyTest, comfyKey, llm, search, tavilyKey, serviceKey, look, updates, isAsking, setAsking,
     ...tabState, tab, scopes, knobScopes, resetting, setResetting, found, searchRef, sections, pages,
   };
 }

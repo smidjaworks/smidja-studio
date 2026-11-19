@@ -25,6 +25,7 @@ import { ConfirmDialog } from "../../shared/confirm.js";
 import { RemoveDialog } from "../../shared/remove_dialog.js";
 import { defineKeys, handle, resetAllKeys } from "../../lib/keymap.js";
 import { resetAllKnobs } from "../../lib/knobs.js";
+import { downWord } from "../../state/comfy.js";
 import { offered } from "../../state/updates.js";
 import { t, tw, w } from "../../lib/i18n.js";
 import type { SettingsAnswer } from "./sections.js";
@@ -43,7 +44,7 @@ function NavMark({ state, id }: { state: SettingsState; id: string }): JSX.Eleme
   const { comfy } = state;
   const { test } = state.llm;
   if (id === "comfyui" && comfy.status !== "idle") {
-    return <span class={"set-nav-dot " + comfy.status} title={comfy.status === "ok" ? t("connected") : comfy.status === "err" ? t("not reachable") : t("asking…")}></span>;
+    return <span class={"set-nav-dot " + comfy.status} title={comfy.status === "ok" ? t("connected") : comfy.status === "err" ? downWord(comfy.code, t("not reachable")) : t("asking…")}></span>;
   }
   if (id === "llm" && test.status !== "idle") return <span class={"set-nav-dot " + test.status}></span>;
   const searchTest = state.search.test;
@@ -91,6 +92,9 @@ function SettingsAsks({ state }: { state: SettingsState }): JSX.Element {
       {llm.isForgetting && <RemoveDialog what={t("the stored {provider} key", { provider })} kind={t("key")}
         stays={t("It is deleted from the system keyring; to use {provider} again, paste the key in once more.", { provider })}
         onConfirm={llm.clearKey} onClose={() => llm.setForgetting(false)} />}
+      {state.comfyKey.isForgetting && <RemoveDialog what={t("the stored ComfyUI key")} kind={t("key")}
+        stays={t("It is deleted from the system keyring; to render on a hosted ComfyUI again, paste the key in once more.")}
+        onConfirm={state.comfyKey.clearKey} onClose={() => state.comfyKey.setForgetting(false)} />}
       {[state.tavilyKey, state.serviceKey].map((keyState) => keyState.isForgetting &&
         <RemoveDialog key={keyState.id} what={t("the stored {provider} key", { provider: state.search.labelOf(keyState.provider) })} kind={t("key")}
           stays={t("It is deleted from the system keyring; to search the web through it again, paste the key in once more.")}

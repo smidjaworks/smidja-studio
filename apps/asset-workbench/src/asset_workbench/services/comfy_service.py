@@ -1,7 +1,10 @@
 """Builds a comfy-batch client from the settings, lists and imports workflows.
 
 A factory rather than a held client, so a changed ComfyUI host takes effect on
-the next render. Tests pass their own factory to keep off the network. A
+the next render. Tests pass their own factory to keep off the network. A hosted
+ComfyUI (Comfy Cloud) asks for a key: the one stored for the host in force is read
+from the OS keyring for each client and handed to the factory as ``comfy_api_key``,
+never kept or said here, and never sent to another host. A
 workflow's pipeline type (image / video / audio / text) is read off the graph's node
 class_types, so the page can tell presets apart at a glance, and says which node gave it
 away. A wrong guess is corrected with a kind set by hand, kept beside the preset.
@@ -52,6 +55,10 @@ _KIND_SUFFIX = ".kind"
 HEALTH_TIMEOUT_S = 3.0
 HEALTH_TTL_S = 5.0
 
+# The secret a hosted ComfyUI is sent (settings_registry.py); the factory's settings carry it
+# under the same name.
+KEY_SETTING = "comfy_api_key"
+
 
 # The calls to ComfyUI that the audit trail records, and what each says about itself.
 COMFY_AUDITED = {
@@ -80,10 +87,13 @@ def comfy_failure(exc: BaseException) -> Failure | None:
     """How a job that waited on ComfyUI failed, as an Error object the page says in its own
     words: ComfyUI forgot the prompt (``comfy.prompt_gone``: it restarted while the job waited,
     or the prompt was taken off its queue there), or it stopped answering and did not come back
-    (``comfy.unreachable``). None for any other failure, which is said in its own words."""
+    (``comfy.unreachable``), or the host would not take the key (``comfy.key_refused``,
+    ``comfy.key_needed``). None for any other failure, which is said in its own words."""
     import comfy_batch
 
-    if isinstance(exc, comfy_batch.Gone):
+    if isinstance(exc, comfy_batch.Refused):
+        body = key_refusal(exc)
+    elif isinstance(exc, comfy_batch.Gone):
         body = error_body(
             "comfy.prompt_gone",
             "ComfyUI no longer knows this render: it restarted, or the render was taken off its "
@@ -96,10 +106,41 @@ def comfy_failure(exc: BaseException) -> Failure | None:
     return cast("Failure", body)
 
 
+def key_refusal(exc: BaseException) -> dict[str, object]:
+    """A host that would not take the key, as an Error object: the key it was sent is wrong
+    (``comfy.key_refused``), or it asks for one and none is stored (``comfy.key_needed``).
+    The sentence is this server's, so nothing the host answered is repeated."""
+    if getattr(exc, "keyed", True):
+        return error_body(
+            "comfy.key_refused",
+            "ComfyUI refused the API key; store a working one in settings › ComfyUI",
+        )
+    return error_body(
+        "comfy.key_needed",
+        "this ComfyUI asks for an API key and none is stored; store one in settings › ComfyUI",
+    )
+
+
 def _default_factory(settings: dict):
     from comfy_batch import ComfyClient
 
-    return ComfyClient(settings["comfy_host"])
+    return ComfyClient(settings["comfy_host"], api_key=settings.get(KEY_SETTING) or None)
+
+
+# A host that would not take the key: the wrong one, or none where one is asked for.
+KEY_CODES = ("comfy.key_refused", "comfy.key_needed")
+
+
+def _health_error(exc: BaseException, host: str) -> dict[str, object]:
+    """Why a health check failed, as an Error object: the key was not taken, or (anything
+    else) the host could not be reached."""
+    import comfy_batch
+
+    if isinstance(exc, comfy_batch.Refused):
+        return key_refusal(exc)
+    return error_body(
+        "upstream.comfy", str(exc) or f"could not reach ComfyUI at {host}", {"host": host}
+    )
 
 
 def _graph(path: Path) -> dict[str, object]:
@@ -477,6 +518,7 @@ class ComfyService:
         self._factory = factory or _default_factory
         self._health_lock = threading.Lock()
         self._health: tuple[float, dict] | None = None  # (monotonic time asked, answer)
+        self._health_key = ""  # the key that answer was asked with: a changed one asks afresh
         # ComfyUI builds /object_info on its one event loop, seconds on a big install, and
         # answers nothing else meanwhile. So one ask at a time, its answer shared with whoever
         # waited for it; and while it is being answered, ComfyUI is plainly up.
@@ -486,9 +528,11 @@ class ComfyService:
         self._info_asking: str | None = None  # the host being asked for its node info
 
     def client(self):
-        """A client for the current host. What it sends ComfyUI is audited; its reads (the
-        health check, the node list) are not."""
-        return audited_calls(self._factory(self._settings.get()), "comfy", COMFY_AUDITED)
+        """A client for the current host, with the key stored for it. What it sends ComfyUI
+        is audited; its reads (the health check, the node list) are not."""
+        told = self._settings.get()
+        told[KEY_SETTING] = self._settings.secret(KEY_SETTING, told["comfy_host"])
+        return audited_calls(self._factory(told), "comfy", COMFY_AUDITED)
 
     @staticmethod
     def media_of(path: Path) -> str:
@@ -505,14 +549,18 @@ class ComfyService:
         """Whether ComfyUI answers, asked with a short timeout; never raises.
 
         ``{"ok": True, "host", "version", "ms"}`` or ``{"ok": False, "host", "error", "ms"}`` (``error`` an Error object).
-        An answer is reused for ``HEALTH_TTL_S`` unless ``force``; a changed host is
-        always asked afresh. While this server is being sent ComfyUI's node info, the
+        An answer is reused for ``HEALTH_TTL_S`` unless ``force``; a changed host or key is
+        always asked afresh. A host that will not take the key is not "unreachable": its
+        error says so (``comfy.key_refused``, ``comfy.key_needed``). While this server is being sent ComfyUI's node info, the
         last answer stands: ComfyUI is busy answering, and a check sent then would wait
         behind it and time out, calling a working ComfyUI offline.
         """
         host = self._settings.get()["comfy_host"]
+        key = self._settings.secret(KEY_SETTING, host)
         with self._health_lock:
             now = time.monotonic()
+            if key != self._health_key:
+                self._health, self._health_key = None, key
             last = self._health[1] if self._health is not None else None
             if (
                 last is not None
@@ -538,27 +586,22 @@ class ComfyService:
                     "version": (system or {}).get("comfyui_version"),
                 }
             except Exception as exc:  # noqa: BLE001 -- any failure to answer means "not reachable"
-                answer = {
-                    "ok": False,
-                    "host": host,
-                    "error": error_body(
-                        "upstream.comfy",
-                        str(exc) or f"could not reach ComfyUI at {host}",
-                        {"host": host},
-                    ),
-                }
+                answer = {"ok": False, "host": host, "error": _health_error(exc, host)}
             answer["ms"] = round((time.perf_counter() - started) * 1000)
             self._health = (time.monotonic(), answer)
             return answer
 
     def require_reachable(self) -> None:
         """Raise ``ComfyError`` (a 502 to the page) when ComfyUI does not answer, before
-        anything is queued that could only fail."""
+        anything is queued that could only fail; ``Refused`` when it will not take the key."""
         answer = self.health()
         if not answer["ok"]:
-            from comfy_batch.client import ComfyError
+            from comfy_batch.client import ComfyError, Refused
 
-            raise ComfyError(answer["error"]["message"])
+            error = answer["error"]
+            if error["code"] in KEY_CODES:
+                raise Refused(error["message"], keyed=error["code"] == "comfy.key_refused")
+            raise ComfyError(error["message"])
 
     def workflows(self, project: Path | None = None) -> list[dict]:
         """Every preset the dialog can offer: project, global, then bundled starters.
