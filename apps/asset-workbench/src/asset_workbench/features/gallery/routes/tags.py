@@ -38,7 +38,7 @@ from ....web.deps import (
     get_write_session,
     progress_id,
 )
-from .. import looks, tag_suggest
+from .. import tag_suggest
 from ..assets import AssetsService
 
 router = APIRouter()
@@ -77,14 +77,6 @@ class SuggestTagsBody(BaseModel):
     workflow: str | None = None
 
 
-def settled(studio: Studio = Depends(get_studio)) -> Studio:
-    """The open game, an older ``looks.json`` of it brought up to date first (``looks.settle``):
-    a look's tags are rows then, which a rename, merge or remove reaches. Before the change's own
-    session, which holds the catalog's write lock."""
-    looks.settle(studio.folder)
-    return studio
-
-
 def synced(
     studio: Studio = Depends(get_studio), assets: AssetsService = Depends(get_assets)
 ) -> Studio:
@@ -113,7 +105,7 @@ def _answer(done: Done, session: Session, studio: Studio) -> dict:
 @router.post("/tags/new")
 def new_tag(
     body: NewTagBody,
-    studio: Studio = Depends(settled),
+    studio: Studio = Depends(get_studio),
     session: Session = Depends(get_write_session, scope="function"),
 ) -> dict:
     return _answer(TagService(session).new(studio.folder, body.tag), session, studio)
@@ -122,7 +114,7 @@ def new_tag(
 @router.post("/tags/rename")
 def rename_tag(
     body: RenameTagBody,
-    studio: Studio = Depends(settled),
+    studio: Studio = Depends(get_studio),
     session: Session = Depends(get_write_session, scope="function"),
 ) -> dict:
     """The tag is called ``to`` on everything that carries it; the old name is kept as an old
@@ -133,7 +125,7 @@ def rename_tag(
 @router.post("/tags/merge")
 def merge_tags(
     body: MergeTagsBody,
-    studio: Studio = Depends(settled),
+    studio: Studio = Depends(get_studio),
     session: Session = Depends(get_write_session, scope="function"),
 ) -> dict:
     """Each of ``tags`` becomes ``into`` on everything that carries it, and an old spelling of it."""
@@ -143,7 +135,7 @@ def merge_tags(
 @router.post("/tags/remove")
 def remove_tag(
     body: OneTagBody,
-    studio: Studio = Depends(settled),
+    studio: Studio = Depends(get_studio),
     session: Session = Depends(get_write_session, scope="function"),
 ) -> dict:
     """The tag off everything; its old spellings and the auto-tag rules that add it go too."""
@@ -153,7 +145,7 @@ def remove_tag(
 @router.post("/tags/apart")
 def keep_apart(
     body: TagListBody,
-    studio: Studio = Depends(settled),
+    studio: Studio = Depends(get_studio),
     session: Session = Depends(get_write_session, scope="function"),
 ) -> dict:
     """These tags look alike but are not the same: they are no longer offered for a merge."""

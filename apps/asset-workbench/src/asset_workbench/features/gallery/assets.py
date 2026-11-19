@@ -6,15 +6,12 @@ settings and star, as the render has them), so one paged query finds all of them
 
 A render is given its row when it is held (``GenerateStage``), and its tags live on that row
 alone: ``images.json`` carries none. ``sync`` keeps the rows in step with the renders, whenever
-the game's images.json changed since it last looked: a render with no row yet (one held before
-rows were made at hold) gets one (``to_review``; a picture imported from disk is kept at once),
-with the tags its images.json entry carried then, once (``TagService.renders``), a row whose render is no longer held goes unless it is kept or its file is still
-there (an asset kept once and sent back or dropped holds the library's copy, which outlives the
+the game's images.json changed since it last looked: a render with no row yet (its hold could
+not write one) gets one (``to_review``; a picture imported from disk is kept at once), with the
+tags its hold kept waiting, once (``TagService.renders``); a row whose render is no longer held
+goes unless it is kept or its file is still there (an asset kept once and sent back or dropped holds the library's copy, which outlives the
 render: it stays an asset, so no file is orphaned and no catalog link is left pointing at
-nothing), and a row that mirrors a render takes its star and words again, never its tags. The first sync of a game is its migration:
-every library entry was kept by revision 0021, every render not in the library becomes to
-review, and the kept ids of the gallery's ``kept.json`` (which held what *save kept* had not
-saved yet) are kept, then the file is removed.
+nothing), and a row that mirrors a render takes its star and words again, never its tags.
 
 Keeping is saving: a render's row is copied into the library folder and becomes the library
 entry (``SaveFlow.keep_rows``), keeping its id. Dropping keeps the file; *remove for good*
@@ -37,7 +34,6 @@ from workbench_events import Kept
 from ... import gallery, lineage
 from ...catalog import library_query
 from ...catalog.repository import LibraryRepository
-from ...projectdir import project_file
 from ...services import tag_service
 from ...services.gallery_service import GalleryService, no_entry
 from ...services.saves import Report, SaveFlow
@@ -132,21 +128,19 @@ class AssetsService:
             stamp = (stat.st_mtime_ns, stat.st_size, studio.generate.count)
         except OSError:
             stamp = (None, None, studio.generate.count)
-        # Tags waiting for a row (an older images.json's, or a hold's that could not be written)
+        # Tags waiting for a row (a hold's that could not be written)
         # are a reason to look again too.
         stamp = (*stamp, len(studio.generate.unseeded()))
-        kept_file = project_file(studio.folder, "kept")
         with self._lock:
-            if self._seen.get(here) == stamp and not kept_file.path.exists():
+            if self._seen.get(here) == stamp:
                 return
             self._mirror(studio, here)
             self._seen[here] = stamp
-        self._migrate_kept(studio, kept_file)
 
     def _mirror(self, studio: Studio, here: str) -> None:
         """Bring the rows of this game's renders in line with its ``images.json``. A render has
-        its row from when it was held (``GenerateStage``); one from before that is given it
-        here, with the tags it carried in ``images.json`` then (``TagService.renders``)."""
+        its row from when it was held (``GenerateStage``); one whose hold could not write it is
+        given it here, with the tags kept waiting for it (``TagService.renders``)."""
         images = studio.generate.snapshot()
         label = self._label(studio.folder)
         held = {image["id"] for image in images}
@@ -169,23 +163,6 @@ class AssetsService:
                 images, folder=studio.folder, label=label, seed=seed
             )
         studio.generate.seeded(list(seed))
-
-    def _migrate_kept(self, studio: Studio, kept_file) -> None:
-        """The gallery's ``kept.json`` of before: what it held is kept now, then it goes."""
-        if not kept_file.path.exists():
-            return
-        ids = [i for i in kept_file.read() if isinstance(i, str)]
-        try:
-            kept_file.path.unlink()
-        except OSError:
-            return  # read again next time; keeping what is kept already changes nothing
-        rows = [
-            row_id
-            for render_id in ids
-            if (row_id := self._library_of(studio).row_of(render_id, studio.folder)) is not None
-        ]
-        if rows:
-            self._set_state(studio, rows, KEPT)
 
     # ---- reading ---------------------------------------------------------------------------
 
@@ -291,18 +268,12 @@ class AssetsService:
         session = repo.session
         catalog: set[str] = set()
         for query in _CATALOG_LINKS:
-            try:
-                catalog |= {r[0] for r in session.execute(text(query)) if r[0]}
-            except Exception:  # noqa: BLE001 -- a catalog from before a table counts as unused
-                continue
+            catalog |= {r[0] for r in session.execute(text(query)) if r[0]}
         level: set[str] = set()
-        try:
-            for (doc,) in session.execute(text("SELECT doc FROM levels")):
-                for prop in (json.loads(doc or "{}") or {}).get("props", []) or []:
-                    if isinstance(prop, dict) and prop.get("picture"):
-                        level.add(str(prop["picture"]))
-        except Exception:  # noqa: BLE001 -- the same for levels
-            pass
+        for (doc,) in session.execute(text("SELECT doc FROM levels")):
+            for prop in (json.loads(doc or "{}") or {}).get("props", []) or []:
+                if isinstance(prop, dict) and prop.get("picture"):
+                    level.add(str(prop["picture"]))
         board = studio.boards.library_refs() if studio is not None else set()
         refs = self._refs(picked)
         frameset = {

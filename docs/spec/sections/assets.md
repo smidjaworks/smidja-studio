@@ -742,11 +742,11 @@ a clip or a track the media badge, a busy background its warning, and while more
 made what is listed each render the pipeline that made it. The viewer's parameters show *size*
 (width × height) and *file size*, read from the file (`services/file_facts.py`); the ones recorded
 before that are filled in by a background backfill as the game is opened (see
-[catalog](../catalog.md#library-revisions-0010-0011)).
+[catalog](../catalog.md#library)).
 
 ## Item history (lineage)
 Each render, library entry and frame set records what it was made from (`lineage.py`, rows of the
-game's `catalog.sqlite3`, revision 0012, thumbnails in the game's `.asset-workbench/lineage-thumbs/`;
+game's `catalog.sqlite3`, thumbnails in the game's `.asset-workbench/lineage-thumbs/`;
 a record made for a project lands in that project's file, whichever is open). The viewer's *history* tab shows the chain back to the prompt that started it and a strip of
 what was made from it; every step opens, and one no longer held shows from the snapshot taken when
 it was used. `GET /lineage.json`.
@@ -761,22 +761,21 @@ picture dropped from disk links to nothing.
 
 ## State
 - Whether a render is to review, kept or dropped is the `state` of its row in `library_entries`
-  (catalog revision 0021, [review state](../catalog.md#review-state-revision-0021)); the rows of
+  ([review state](../catalog.md#review-state)); the rows of
   renders not kept follow `images.json` (`features/gallery/assets.py`) for the star and the
   fields: a row whose render is no longer held goes with it. An asset kept once and then sent back to review or dropped is the
   exception: its row's file is the library's copy, and its catalog links stay, so when its render
   is removed in generate the row stays an asset (dropped or to review, its file there) rather
   than leaving a library file nothing lists and a catalog link to nothing; *remove…* then asks
-  with who uses it, as for any asset. A project's `kept.json` of before
-  is kept once and removed. A render's star is in `images.json` and on its row; its tags are its
-  row's alone: the row is made when the render is held, `images.json` carries none, and an older
-  one's tags went onto the row once, when it had none. So a tag added while an asset was kept
+  with who uses it, as for any asset. A render's star is in `images.json` and on its row; its
+  tags are its row's alone: the row is made when the render is held and `images.json` carries
+  none. So a tag added while an asset was kept
   stays when it goes back to review. An edit's result (edit with a pipeline, a variant, a
   variation, rotate, make moves) carries its picture's tags (those typed or put by a rule) and
   then the edit's own words (`edited`, `rotate` and the side, `moves` and the move, the
   character's name) as the app's; a word too long to be a tag is left off. The library is two tables in the open game's `catalog.sqlite3`,
   `library_entries` and `library_tags` (`services/gallery_service.py` over
-  `catalog/repository/library.py`; see [catalog](../catalog.md#library-revisions-0010-0011)). The gallery
+  `catalog/repository/library.py`; see [catalog](../catalog.md#library)). The gallery
   stays in its project's folder; the library is the game's, kept with its catalog.
   Whether a file still exists is checked per read, never stored: on the page answered, and on every
   entry for the missing count and `missing:yes`. The `library.json` of earlier versions is no longer
@@ -865,7 +864,7 @@ the edit page of one picture, see [edit](edit.md); `assets/picture/measure`, `ma
 - 2026-10-22: saving the same kept renders again recorded each one again (500 kept, saved three
   times, left 1500 rows for 500 files; a save took about a minute, with nothing to say it was
   running). A save now skips what the library holds, and is followed (`X-Progress-Id`, one step per
-  image) with the button disabled; the library holds a file once (catalog revision 0011).
+  image) with the button disabled; the library holds a file once.
 - 2026-10-31: *save kept* found nothing (or fewer than shown) for renders kept one at a time,
   while *keep shown* worked. The kept ids were held in memory alone, so a server started again (or
   a project closed and opened again) forgot them while the page still showed them kept; *keep

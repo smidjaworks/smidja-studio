@@ -7,9 +7,6 @@ from __future__ import annotations
 import json
 from datetime import UTC, datetime, timedelta
 
-import sqlalchemy as sa
-from alembic import command
-from alembic.config import Config
 from conftest import ScriptedModel, get_json, post_json, until
 from pydantic_ai.messages import (
     BinaryContent,
@@ -22,7 +19,6 @@ from pydantic_ai.messages import (
 from asset_workbench.audit import AgentSessions, AuditLog
 from asset_workbench.audit import sessions as sessions_module
 from asset_workbench.audit.sessions import transcript
-from asset_workbench.audit.store import MIGRATIONS, open_engine
 from prompt_forge import Reply, ToolCall
 from workbench_agent import TurnRecord, Usage
 from workbench_audit import AuditEntry
@@ -118,26 +114,6 @@ def test_token_use_is_counted_by_provider_and_use_with_its_cost(tmp_path):
         assert by_use["total"]["cache_in"] == 12 and by_use["total"]["cost"] == 0.003
         assert [r["key"] for r in log.tokens(by="provider")["rows"]] == ["deepseek"]
         assert log.tokens()["today"]["calls"] == 3  # the log dock's shape is as it was
-    finally:
-        log.close()
-
-
-def test_counts_kept_before_providers_and_uses_carry_over_as_unknown(tmp_path):
-    path = tmp_path / "audit.sqlite3"
-    engine = open_engine(path)
-    config = Config()
-    config.set_main_option("script_location", str(MIGRATIONS))
-    with engine.begin() as connection:
-        config.attributes["connection"] = connection
-        command.upgrade(config, "0002")
-        connection.execute(
-            sa.text("INSERT INTO token_counts VALUES ('2026-11-01', 'qwen', 'p', 3, 30, 9)")
-        )
-    engine.dispose()
-    log = AuditLog(path)
-    try:
-        rows = log.tokens(days=366, by="provider")["rows"]
-        assert [(r["key"], r["calls"], r["tokens_in"]) for r in rows] == [("", 3, 30)]
     finally:
         log.close()
 

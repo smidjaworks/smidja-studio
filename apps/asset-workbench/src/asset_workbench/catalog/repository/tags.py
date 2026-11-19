@@ -1,9 +1,9 @@
 """The game's one vocabulary of tags, and the one writer of what carries them.
 
-A tag is a row of ``tags`` (revision 0029). What carries one points at it from a join table of
+A tag is a row of ``tags``. What carries one points at it from a join table of
 its own kind: an asset (``library_tags``), a saved prompt (``prompt_tags``), and the catalog's
 characters, backgrounds and assets (``character_tags``, ``background_tags``, ``asset_tags``), and
-a *by look* group (``look_tags``, revision 0030: its own tag, the ones it keeps and the ones struck).
+a *by look* group (``look_tags``: its own tag, the ones it keeps and the ones struck).
 The auto-tag rules (``tag_rules``), the old spellings (``tag_aliases``) and the look-alikes that
 are not the same (``tag_pairs``) point at it too, and every one of them goes with it. A render's
 tags are its assets row's (``library_tags``, ``GenerateStage.retag``): ``images.json`` carries none.

@@ -5,13 +5,8 @@ so nothing else reaches a render, a board's character card or the board tools.""
 from __future__ import annotations
 
 import pytest
-import sqlalchemy as sa
-from alembic import command
-from alembic.config import Config
 from conftest import PerCall, get_json, post_json
 
-from asset_workbench.catalog.db import open_engine, upgrade
-from asset_workbench.catalog.db.database import MIGRATIONS
 from asset_workbench.catalog.repository import CatalogRepository
 from asset_workbench.features.catalog.catalog_service import CatalogService
 from asset_workbench.features.core.board_characters import characters_of
@@ -40,55 +35,6 @@ def gallery(catalog, character_id):
 
 
 LIB = [{"kind": "library", "ref": ref} for ref in ("a1", "b2", "c3")]
-
-
-# ---- the migration ---------------------------------------------------------------------
-
-
-def test_the_references_a_file_had_stay_references_with_no_caption(tmp_path):
-    path = tmp_path / "c.sqlite3"
-    engine = open_engine(path)
-    config = Config()
-    config.set_main_option("script_location", str(MIGRATIONS))
-    try:
-        with engine.begin() as connection:
-            config.attributes["connection"] = connection
-            command.upgrade(config, "0024")
-            connection.execute(
-                sa.text(
-                    "INSERT INTO characters (id, name, description, role, "
-                    "directions, artist, license, notes, created, updated) "
-                    "VALUES ('c1', 'Fox', '', 'player', 1, '', '', '', '', '')"
-                )
-            )
-            connection.execute(
-                sa.text(
-                    "INSERT INTO character_refs (id, character_id, position, "
-                    "kind, ref) VALUES ('r1', 'c1', 0, 'library', 'a1')"
-                )
-            )
-        upgrade(engine, path)
-        with engine.connect() as connection:
-            row = connection.execute(sa.text("SELECT role, caption FROM character_refs")).one()
-        assert tuple(row) == ("reference", "")
-    finally:
-        engine.dispose()
-
-
-def test_the_migration_goes_back_down(tmp_path):
-    path = tmp_path / "c.sqlite3"
-    engine = open_engine(path)
-    config = Config()
-    config.set_main_option("script_location", str(MIGRATIONS))
-    try:
-        upgrade(engine, path)
-        with engine.begin() as connection:
-            config.attributes["connection"] = connection
-            command.downgrade(config, "0024")
-            columns = {c["name"] for c in sa.inspect(connection).get_columns("character_refs")}
-        assert "role" not in columns and "caption" not in columns
-    finally:
-        engine.dispose()
 
 
 # ---- the repository --------------------------------------------------------------------

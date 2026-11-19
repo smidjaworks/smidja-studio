@@ -129,7 +129,7 @@ one with no picture, a jump to a dialog that is not there.
   script to its first row.
 
 ## State
-- Everything is in the catalog (`catalog.sqlite3`, revision 0020; `docs/spec/catalog.md`,
+- Everything is in the catalog (`catalog.sqlite3`; `docs/spec/catalog.md`,
   *Story*): `acts`, `quests` (kind, summary, `map_x`/`map_y`), `quest_steps` (goal, `area_id`
   set null when the area goes, staging, state, `needs`/`gives` as JSON lists of names),
   `quest_step_who` (the characters, cascading with them), `quest_relations` (one per pair in

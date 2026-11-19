@@ -43,7 +43,6 @@ STATE = {
     "tabs": StateFile("tabs.json"),
     "board": StateFile("board.json"),
     "boards": StateFile("boards.json"),
-    "kept": StateFile("kept.json", list),
     # The looks the game keeps for recolouring its sets (features/frames/recolour.py).
     "recolours": StateFile("recolours.json"),
     "references": StateFile("references.json", sort_keys=True),

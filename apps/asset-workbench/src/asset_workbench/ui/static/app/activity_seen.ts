@@ -5,8 +5,6 @@
 import { pref, setPref } from "../lib/prefs.js";
 
 const SEEN_PREF = "activity.seen";
-// Where it was kept before preferences lived on the server, read when none is there yet.
-const SEEN_KEY = "asset-workbench:activity-seen:";
 
 // Events are stamped to the second, so "what is new" is the events after the last second
 // seen plus any extra ones stamped in that same second: `at` is that second, `n` how many
@@ -16,18 +14,10 @@ export type Seen = { key: string | null; at: number | null; n: number };
 export type Stamped = { kind: string; at?: unknown };
 const stampOf = (event: Stamped): number => Date.parse(event.at as string); // every event is stamped
 
-export function stored(key: string): string | null {
-  try {
-    return localStorage.getItem(key);
-  } catch {
-    return null; // storage can be blocked; everything still works for this session
-  }
-}
-
 // What was seen of `folder`, as it was kept: null when nothing was.
 function seenOf(folder: string): string | null {
   const all = pref<Record<string, string> | null>(SEEN_PREF, {});
-  return (all && all[folder]) ?? stored(SEEN_KEY + folder);
+  return (all && all[folder]) ?? null;
 }
 
 // What was seen of `folder` before, or nothing yet (a project never seen starts at zero).

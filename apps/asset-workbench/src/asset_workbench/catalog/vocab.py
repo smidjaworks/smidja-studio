@@ -70,7 +70,7 @@ DEFAULT_ASSET_TYPES = (
     "Interactable",
 )
 
-# The kinds of item filed under "Item" (seeded by revision 0025 under it, as children).
+# The kinds of item filed under "Item" (seeded under it, as children).
 ITEM_PARENT = "Item"
 DEFAULT_ITEM_TYPES = ("Weapon", "Accessory", "Outfit")
 

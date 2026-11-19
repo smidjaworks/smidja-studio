@@ -1,6 +1,6 @@
 """What every kind of owner shares: the game's tags, and the history of its status.
 
-A tag is a row (``tags``, revision 0029); what carries it points at it from a join table of its
+A tag is a row (``tags``); what carries it points at it from a join table of its
 own, with real foreign keys, so removing either end takes the link with it. Only
 ``repository/tags.py`` (``TagRepository``) reads or writes a join table.
 """
@@ -84,7 +84,7 @@ class AssetTag(SQLModel, table=True):
 
 
 class LookTag(SQLModel, table=True):
-    """A *by look* group's tags (revision 0030). ``looks.json`` keeps which pictures a group holds
+    """A *by look* group's tags. ``looks.json`` keeps which pictures a group holds
     and its ``id``; its tags live here, so renaming, merging or removing a tag needs no file
     written. ``role`` says which list a tag is in: ``look`` (the group's own tag, ``look-a``),
     ``kept`` (put on its pictures with it) or ``struck`` (said no to, kept so a strike can be
@@ -137,8 +137,7 @@ class TagRule(SQLModel, table=True):
 
 
 # What the game's one vocabulary of tags (the game place's tags tab) keeps beyond the tags
-# themselves (revisions 0022, 0029). None is part of the catalog document: they speak for every
-# store of the game.
+# themselves. None is part of the catalog document: they speak for every store of the game.
 
 
 class TagAlias(SQLModel, table=True):

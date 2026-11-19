@@ -1,5 +1,5 @@
 """The assets: every kept image of the game (the library), a still, a clip, a track, a sheet or an
-animation, and the renders nobody has judged yet or that were dropped (``state``, revision 0021).
+animation, and the renders nobody has judged yet or that were dropped (``state``).
 
 Not part of the catalog document (``dump``/``restore``): the catalog links to library entries,
 and restoring a catalog must not take the images away. They share the file, and its migrations.
@@ -14,7 +14,7 @@ from sqlmodel import Field, SQLModel
 class LibraryEntry(SQLModel, table=True):
     """One kept file, found by its absolute path; whether it is still there is read from the disk.
 
-    A file is in the library once (``ux_library_entries_file``, revision 0011).
+    A file is in the library once (``ux_library_entries_file``).
     """
 
     __tablename__ = "library_entries"
@@ -50,7 +50,7 @@ class LibraryEntry(SQLModel, table=True):
 
 
 class LibraryTag(SQLModel, table=True):
-    """An entry's tag (a row of ``tags``, revision 0029); see ``shared.py``."""
+    """An entry's tag (a row of ``tags``); see ``shared.py``."""
 
     __tablename__ = "library_tags"
     __table_args__ = (Index("ix_library_tags_tag_id", "tag_id"),)

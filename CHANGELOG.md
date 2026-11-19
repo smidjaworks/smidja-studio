@@ -44,6 +44,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   edit, MiniMax H3 image-to-video and MiniMax Music 3 text-to-song workflows from
   `samples/workflows/` as starters, beside the Qwen3-VL describe one; the SDXL txt2img starter
   is gone.
+- **One migration each for the catalog and the audit file.** The catalog's revisions 0001-0030
+  and the audit's 0001-0004 are flattened into a single `0001` each, which builds today's
+  schema and seeded lists; a later change is `0002` onwards. A file at the old head is
+  restamped `0001` by hand, and its tables stay as they are. An older file is refused. Gone with
+  them are the readers of state from before: the gallery's `kept.json`, tags kept in
+  `looks.json` or `images.json`, catalog dumps with looks, a settings file without `grid_rows`,
+  a `versions.json` without `edit_base`, and the page's localStorage keys from before the server
+  kept preferences.
 - **The project page shows today's places and what the app does.** Its places follow the rail
   (edit, sheet and layers in place of compose's steps; levels and story added) with pictures
   taken again, and a new section under them has a card for each of twelve features, recolour,

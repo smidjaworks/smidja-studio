@@ -185,13 +185,9 @@ class GenerateStage:
         # Every entry the index holds, files relative to the project. ``images`` is
         # the subset whose file still exists, with absolute paths for the routes.
         self._index: list[dict] = [e for e in self.index_file.read() if _is_entry(e)]
-        # A render's tags live on its assets row (``retag``); the ones an older images.json still
-        # carries wait here until the row takes them, once (``TagService.renders``).
+        # A render's tags live on its assets row (``retag``); a hold's that could not be written
+        # wait here until the row takes them, once (``TagService.renders``).
         self._unseeded: dict[str, list[str]] = {}
-        for entry in self._index:
-            old = tag_service.words(entry.pop("tags", None))
-            if old:
-                self._unseeded[entry["id"]] = old
         self.images: list[dict] = self._restore()
         self._skipped: list[str] = []
         # Each generate tab's newest render outcome, so the page can show it after the person
@@ -986,7 +982,7 @@ class GenerateStage:
         return [held[i] for i in dict.fromkeys(image_ids)]
 
     def unseeded(self) -> dict[str, list[str]]:
-        """``{render id: tags}`` an older images.json carried that no row has taken yet."""
+        """``{render id: tags}`` a hold could not write that no row has taken yet."""
         with self._lock:
             return dict(self._unseeded)
 
@@ -1119,8 +1115,8 @@ class GenerateStage:
         return self.with_tags([held[i] for i in image_ids])
 
     def tags_of(self, render_ids: list[str]) -> dict[str, list[str]]:
-        """``{render id: tags}`` of held renders, read from their rows in one query (an old
-        render's tags from images.json while no row has taken them)."""
+        """``{render id: tags}`` of held renders, read from their rows in one query (a hold's
+        tags waiting for their row while it has not taken them)."""
         wanted = set(render_ids)
         found = {i: list(tags) for i, tags in self.unseeded().items() if i in wanted}
         with self._catalog().reading() as session:

@@ -144,7 +144,7 @@ written for from pictures; a video pipeline without one takes words written for 
   and `is:root`, `is:variation`, `has:variations`. A prompt inserted into a batch from the library
   is remembered (`from_library`) so variations written from it are filed under it; deleting a parent
   turns its variations into roots. The data model is in `docs/spec/catalog.md`.
-- **What was made from a saved prompt** (`prompt_outputs`, catalog revision 0024; no page shows it
+- **What was made from a saved prompt** (`prompt_outputs`; no page shows it
   yet): every render made from a library prompt is paired with it as the render ends, and so is
   the library entry a paired render is kept as. A batch row with `from_library` (put in from the
   library, or written as a variation of it, even rewritten since) is paired with that prompt; a
@@ -154,7 +154,7 @@ written for from pictures; a video pipeline without one takes words written for 
   (`source`: render, more, edit, variant, kept). *More like this* is paired as the render it is
   more of; an edit, a variant or make moves only by its words. Removing the prompt removes its
   pairings and leaves the renders; deleting a render or removing a library entry for good removes
-  its own. Renders made before 0024 are not paired: they name no saved prompt.
+  its own. Renders made before `prompt_outputs` are not paired: they name no saved prompt.
 
 ## Routes
 `web/routes/`: `prompts.py` (`prompts.json`, generate, refine, chat-edit, from-sources, motion (one clip prompt, not

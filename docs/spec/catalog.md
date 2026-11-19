@@ -75,9 +75,9 @@ entries and board pictures (`board_pictures`, kept in the library by way of the 
 `references/`) can be among them. The
 `description` holds what it looks like, for the prompts that will draw it.
 
-The list is the character's **gallery** (canvas 2026-11-17, G2a; revision 0026): each picture has
+The list is the character's **gallery** (canvas 2026-11-17, G2a): each picture has
 an `id`, a `role` and a `caption` (at most 120 characters, spaces folded). `role` is `reference`
-(the default, and what every picture from before 0026 is), `promotional`, `concept` or `other`.
+(the default, and what a picture saved without one is), `promotional`, `concept` or `other`.
 Only a reference is drawn from: generate with a character (`features/make/character_use.py`
 leaves out any other the page names), a board's character card and make… on it, and the board
 tools (`list_characters`, which the recipes planner reads too) are given the references alone
@@ -101,7 +101,7 @@ Direction names are fixed per count, so a cell means the same thing everywhere:
 A variation always has its base's template, directions and role (the server sets them, whatever
 the body says), and saving a base sets them on its variations too.
 Edit's *recolour · new set…* makes one too (`features/catalog/variations_made.py`): a variation named
-*<look>* (the recolour's name; one made before 0028 as *<character> · <look>* keeps its name and
+*<look>* (the recolour's name; one made from a look before variations, as *<character> · <look>*, keeps its name and
 is found by it) of the character whose animations use the recoloured sets (a variation answers
 for its base), with an animation per recoloured set pointing at the new set, in progress and with
 no sheet until one is packed. Made again under the same name, it is updated, not doubled.
@@ -176,7 +176,7 @@ to `status_log` with owner kind `scene`.
 
 ### Character sound
 
-One sound a character makes (`character_sounds`, revision 0023, cascading with the character and
+One sound a character makes (`character_sounds`, cascading with the character and
 with the animation type): on one of its animations (`anim_type_id`) or a voice line of its own
 (`voice`, a name up to 48 characters; check `one_action`: exactly one of the two), a library
 track (`track_ref`), the animation's `frame` it starts on (from 0; null: as it starts; a voice
@@ -209,7 +209,7 @@ the camera (1 with the ground, 0 not at all), null until set.
 
 Characters are tied to each other (TODO canvas 2026-11-17, https://claude.ai/artifact/SmEEXN2MouBnJ7btxh9LR5,
 row R: R1 + R2 + R3 picked). The catalog owns the ties; the board only shows them. A **tie**
-(`character_relations`, revision 0025, `CharacterRelation` in `catalog/db/character.py`) is:
+(`character_relations`, `CharacterRelation` in `catalog/db/character.py`) is:
 
 | Field      | What it is                                                                                     |
 | ---------- | ---------------------------------------------------------------------------------------------- |
@@ -374,7 +374,7 @@ viewer. The picker is a grid of large pictures, starred first, nothing linked un
 Tags (the rules of `marks.clean_tags`: 24 characters, 12 per item), notes, artist, licence,
 `created` and `updated`. Collections are not a separate concept; tags cover them. A tag is the
 game's, one vocabulary across the catalog, the assets, the saved prompts and the renders (the game
-place's tags tab, revision 0022): the catalog's tag field offers it, and a tag saved under an old
+place's tags tab): the catalog's tag field offers it, and a tag saved under an old
 spelling is saved as the kept one.
 
 ## Storage
@@ -410,8 +410,9 @@ Rules:
   Alembic's `compare_metadata`.
 - Stopping the server disposes the engine (Windows will not delete a folder whose SQLite
   file is open).
-- 5.0 changed the schema without a migration (link columns gained `*_project`): revision 0001
-  was rewritten in place and the per-project files of 4.x were deleted, not carried over.
+- 2026-11-19: the history (catalog 0001-0030, audit 0001-0004) was flattened into one `0001`
+  each, building today's schema and seeds; the files then at the old head were restamped `0001`
+  and their tables left as they were. A change to an entity is a new revision, `0002` onwards.
 
 ### Layout
 
@@ -426,7 +427,7 @@ src/asset_workbench/catalog/
   prompt_query.py      the prompt library's search string, parsed
   library_query.py     the library's search, sort and counts, run in the database
   tag_rules.py         auto-tag rules: which tags a new library entry gets
-  migrations/          env.py, script.py.mako, versions/0001_initial_schema.py, 0002_prompt_library.py, 0003_prompt_parent.py, 0004_character_references.py, 0005_prompt_versions.py, 0006_library_collections.py, 0007_tag_rules.py, 0008_character_standing_height.py, 0009_activity.py, 0010_library_entries.py, 0011_library_unique_file.py, 0012_lineage.py, 0013_sheets_and_scenes.py, 0014_slot_animation_name.py, 0015_saved_prompt_lyrics.py, 0016_levels.py, 0017_character_boards.py, 0018_game_view.py, 0019_story.py, 0020_dialogs.py, 0021_review_state.py, 0022_tag_vocabulary.py, 0023_character_sounds.py, 0024_prompt_outputs.py, 0025_character_relations.py, 0026_character_ref_roles.py, 0027_character_looks.py, 0028_character_variations.py, 0029_tag_schema.py, 0030_look_tags.py
+  migrations/          env.py, script.py.mako, versions/0001_schema.py (the schema and the seeded lists)
   alembic.ini          for the command line (autogenerate)
 services/catalog_database.py  the file's lifetime, reading and writing sessions
 features/catalog/catalog_service.py   the catalog over a request's repository: one method per save/remove, snapshot, export
@@ -440,7 +441,7 @@ features/catalog/routes/catalog.py          the routes below: parse the request,
 Tables: `anim_types`, `templates`, `template_anims`, `characters`, `character_req`,
 `animations` (a character's or an asset's, a check that exactly one owner is set),
 `areas`, `layer_presets`, `layer_preset_layers`, `backgrounds`, `asset_types`, `assets`,
-`tags` (owner kind, owner id, tag; a tag is a row since revision 0029, below), `status_log`. Parents cascade to children that mean
+`tags` (owner kind, owner id, tag; a tag is a row, below), `status_log`. Parents cascade to children that mean
 nothing alone (a character's animations, an area's backgrounds, a template's links);
 `template_id`, `variant_of` and an asset's `type_id` become null when what they point at is
 deleted. `status_log.owner_id` is deliberately not a foreign key: history outlives what it
@@ -449,7 +450,7 @@ was about.
 The unit of work cannot order inserts across tables with no ORM relationships, so a restore
 flushes each table whole, parents first.
 
-### Prompt library (revision 0002)
+### Prompt library
 
 The prompts worth keeping live in the same file, beside the catalog but not
 part of it: `saved_prompts`, `prompt_tags`, `prompt_styles` and `saved_searches`
@@ -468,24 +469,24 @@ the same request session as the catalog.
   of prompts answer in milliseconds on an indexed `LIKE`.
 - The flags `is:root`, `is:variation` and `has:variations` pick prompts by where they sit in a
   family of variations.
-- Revision 0003 gives `saved_prompts` a `parent_id` (itself a saved prompt, `ON DELETE SET NULL`,
+- `saved_prompts.parent_id` is itself a saved prompt (`ON DELETE SET NULL`,
   so removing a prompt turns its variations into roots). The parent comes from where a prompt
   came: a library prompt inserted into a batch is remembered on the row (`from_library`), the
   variations written from it carry it, and saving them to the library files them under it. A
   prompt cannot be a variation of itself or of its own variations.
-- Revision 0005 adds `prompt_versions`: when a saved prompt's text is edited (or an earlier text
+- `prompt_versions`: when a saved prompt's text is edited (or an earlier text
   restored) the text it had is kept there, with when it was replaced and whether it was `edited`
   or `restored` over. The current text stays on `saved_prompts`, so a prompt never edited has no
   rows and counts as one version. A text that is already another saved prompt is refused, and
   removing a prompt removes its versions.
-- Revision 0024 adds `prompt_outputs`: what was made from each prompt (below, *What was made
+- `prompt_outputs`: what was made from each prompt (below, *What was made
   from a saved prompt*).
 - A saved search is a name and a query string, listed in the order first saved.
-- Revision 0006 adds `library_collections`: a name and a query over the *library's* kept renders
+- `library_collections`: a name and a query over the *library's* kept renders
   (`tag:fox -tag:old project:"fox girl" kind:sheet starred:yes missing:yes walk`), in the order first
   saved. It is not a prompt search, so it has its own table, and it stores no count: the server runs
   the query (`catalog/library_query.py`) and counts live. Naming one again replaces its query.
-- Revision 0007 adds `tag_rules`: `field op value -> tag`, in the order added (`catalog/tag_rules.py`).
+- `tag_rules`: `field op value -> tag`, in the order added (`catalog/tag_rules.py`).
   `prompt`, `label` and `project` contain the value (lower-cased), `kind` is one of still, clip, track, sheet,
   animation, and `size` is a number of pixels the longer side of `params.width`/`height` is over. The
   library's `GalleryService.append` puts the tags of every matching rule on an entry as it is recorded (so
@@ -499,7 +500,7 @@ the same request session as the catalog.
   old `activity-days.json` had counted). `catalog/db/activity.py`, `catalog/repository/activity.py`;
   outside `TABLES`, so a restore leaves history alone. See `docs/spec/sections/shell.md`.
 
-### Library (revisions 0010, 0011)
+### Library
 
 The library, every kept still, clip, track, sheet and animation of the game, lives in the same
 file: `library_entries` and `library_tags` (`catalog/db/library.py`, `catalog/repository/library.py`).
@@ -521,10 +522,10 @@ alone, so restoring a catalog never takes the images its links point at. `Galler
   per game per server, and is stopped before the server lets go of the catalogs. No revision: it
   lives in `extra`.
 - Tags are links to the game's tags (`library_tags`), in the order given (`ordinal`), gone with
-  the entry or the tag; see [the game's tags](#the-games-tags-revisions-0022-0029-0030).
+  the entry or the tag; see [the game's tags](#the-games-tags).
 - Ids are up to 40 characters: new ones are eight hex characters, entries carried over from
   sprite-workbench are longer. Recording an id already held is refused.
-- A file is in the library once (`ux_library_entries_file`, revision 0011; the copies earlier saves
+- A file is in the library once (`ux_library_entries_file`; the copies earlier saves
   had made were folded into each file's oldest entry once, by an earlier form of it, which is gone). An
   entry for a file already held updates that entry in place, keeping its id, place, star and tags:
   a sheet packed again to the same name. The save flow skips a kept render already held before that.
@@ -541,7 +542,7 @@ alone, so restoring a catalog never takes the images its links point at. `Galler
   `like:` and `character:` are answered outside the one query (the disk, the background jobs, the
   catalog's links, the lineage, the looks): the service narrows what the rest matched to ids.
 
-### Review state (revision 0021)
+### Review state
 
 The gallery and the library are one place, *assets* (assets canvas 2026-10-31,
 https://claude.ai/artifact/Yb8yx3ZZhxehEorkVy9zib), so a render waits for review in the same
@@ -553,7 +554,7 @@ table it is kept in: `library_entries.state` (`VARCHAR(12)`, `kept` by default, 
   (`features/gallery/assets.py`, `AssetsService.sync`): rows are added for renders not yet held (with the
   render's id when it is free; a picture imported from disk is `kept` at once, pointing at the
   render's file), their star and fields follow the render, and a row whose render is gone goes.
-  Tags are never mirrored: a render's tags are its row's alone (revision 0029 on), so one added
+  Tags are never mirrored: a render's tags are its row's alone, so one added
   while the asset was kept stays when it goes back to review.
   It runs when `images.json` has changed since the last read (by its time, size and count), on
   the first read of the assets after that, not in the background.
@@ -562,10 +563,6 @@ table it is kept in: `library_entries.state` (`VARCHAR(12)`, `kept` by default, 
   activity), and the row becomes its entry, keeping its id. Kept again it changes nothing; set
   back to `to_review` or `dropped` it only changes state (the file stays where it was kept).
   *Remove for good* deletes the row and, for a render, its file, as removing did.
-- The revision adds the column with a plain `ADD COLUMN` (no table rebuild, which would take the
-  tags with it), so every existing entry is `kept`. A project's `kept.json` (the kept marks of
-  the gallery before) is read once, its renders kept, and the file removed. The downgrade
-  deletes the rows that are not kept before dropping the column.
 - Search terms: `state:` (`review`, `kept`, `dropped`, `all`), `pipeline:` (minus too), `tab:`,
   `run:`, `seed:` (one or `a..b`), `busy:yes`, `imported:yes` (a file from the person's disk: the
   entry's `imported` mark, counted in the facets as `imported`), `date:` (`today`, `yesterday`, `week`, a day,
@@ -573,10 +570,10 @@ table it is kept in: `library_entries.state` (`VARCHAR(12)`, `kept` by default, 
   `bytes:` (`>2mb`), `used:` (`catalog`, `level`, `board`, `frameset`, `none`), `from:<id>`,
   `like:<id>`, `character:<name>`. A term that does not read stays a word.
 
-### The game's tags (revisions 0022, 0029, 0030)
+### The game's tags
 
 The game's tags are one vocabulary (tags canvas 2026-10-31, https://claude.ai/artifact/1XifN6anxgxS2YauT41kdS,
-board 10; the [game place's tags tab](sections/game.md)), and since revision 0029 a tag is a row
+board 10; the [game place's tags tab](sections/game.md)), and a tag is a row
 ([ADR 0005](../adr/0005-tags-one-store-one-facade.md)). What carries one points at it from a join
 table of its own kind, with a foreign key that cascades both ways:
 
@@ -598,21 +595,13 @@ table of its own kind, with a foreign key that cascades both ways:
   one typed.
 - `look_id` is a group's `id` in `looks.json`, which keeps only who is in each group, its summary
   and its name. There is no table of groups, so it is no foreign key, and the app forgets a
-  group's links when the group goes. An older `looks.json` gives its tags here once when read.
+  group's links when the group goes.
 - Rename is one `UPDATE` of `tags.name` plus an alias; merge points the links at the kept tag
   (an item that has both keeps one, in its place) and makes the others aliases; remove deletes the
   row, and the cascades take every link, rule, alias and pair with it. A tag nothing points at,
   and not `made`, goes after a write (`prune`). A tag is never its own alias: renaming back to an
   old spelling forgets that alias.
-- Revision 0029 gathers every name of the old stores (the catalog's `tags`, `library_tags`,
-  `prompt_tags`, `tag_rules`, `tag_aliases`, `game_tags`, `tag_pairs`), cleans each as stored
-  tags are read, reads an old spelling as its tag, and rebuilds only the tag tables from rows read
-  first (never `library_entries` or `saved_prompts`, whose rebuild would cascade their tags away).
-  `source` is `app` for the app's words, `rule` where a rule puts that tag and holds for the
-  entry, `hand` otherwise; `game_tags` becomes `tags.made`; a catalog tag whose item is gone (a
-  background removed with its area) is left behind. Its downgrade writes the name columns back
-  and loses `source`. Revision 0030 adds `look_tags`; its downgrade drops it, and the groups lose
-  their tags.
+- `source` is `app` for the app's words, `rule` where a rule puts that tag, `hand` otherwise.
 - The catalog document (`dump`/`restore`) keeps its format: `"tags": [{owner_kind, owner_id, tag}]`
   is a view over the three catalog join tables, and a restore resolves the names, so older dumps
   load. The vocabulary tables are not in it: they speak for every store, as the library and the
@@ -646,7 +635,7 @@ model, only the store and `TagService` call `clean_tags`, and only the repositor
 - Routes: `GET /tags.json`, `POST /tags/{new,rename,merge,remove,apart,suggest}` (the `Tags` tag of
   the API schema).
 
-### Lineage (revision 0012)
+### Lineage
 
 Item history (what each render, library entry and frame set was made from) lives in the same file:
 `lineage_items` and `lineage_links` (`catalog/db/lineage.py`, `catalog/repository/lineage.py`).
@@ -669,20 +658,20 @@ from the item instead of loading every link. The `lineage.json` of earlier versi
   so `LineageService._walk` reads either.
 - Outside `TABLES`, like the library: a catalog restore never rewrites history.
 
-### Sheets and scenes (revision 0013)
+### Sheets and scenes
 
 `animations` gains `sheet_ref` and `anim_ref` (`VARCHAR(40)`, nullable). `scenes` (check
 `one_owner`, unique per owner and name, cascading with its owner), `scene_layers` (cascading with
 the scene, `animation_id` set null when the slot goes) and `scene_cues` (cascading with the
 scene), in `catalog/db/scene.py`. All three are in `TABLES`, so a dump carries them.
 
-### A slot's animation, a prompt's lyrics (revisions 0014, 0015)
+### A slot's animation, a prompt's lyrics
 
 0014: `animations` gains `anim_name` (`VARCHAR(64)`, nullable), the name of one of the animations
 saved on the slot's sheet (`sheet_ref`); none plays the whole sheet. 0015: `saved_prompts` gains
 `lyrics` (`VARCHAR(8000)`, nullable), a song prompt's words kept beside its text.
 
-### Levels (revision 0016)
+### Levels
 
 `backgrounds` gains `scroll` (`FLOAT`, nullable). `levels` (unique `area_id`, cascading with the
 area) holds `w`, `h`, `view_w`, `view_h`, `tile`, `actor_h` and `doc` (`TEXT`, JSON:
@@ -690,7 +679,7 @@ area) holds `w`, `h`, `view_w`, `view_h`, `tile`, `actor_h` and `doc` (`TEXT`, J
 Nothing queries inside `doc`: the levels place reads and writes it whole. A sprite whose slot is
 removed keeps its place with `animation_id` null (a save turns an unknown slot into null).
 
-### The story (revisions 0019 and 0020)
+### The story
 
 `acts`, `quests` (cascading with the act; `kind` checked), `quest_steps` (cascading with the quest;
 `area_id` set null with the area; `staging` and `state` checked), `quest_step_who` (a two-column
@@ -702,17 +691,17 @@ place on the flow), in `catalog/db/story.py` and `repository/story.py` (a mixin 
 `CatalogRepository`); all in `TABLES`, so a dump carries them. A line's fields are read from
 one row of text by `features/catalog/dialog_script.py` before the repository sees them.
 
-### Character sounds (revision 0023)
+### Character sounds
 
 `character_sounds`, in `catalog/db/character.py`; see Character sound above.
 
-### Ties between characters (revision 0025)
+### Ties between characters
 
 `character_relations` (unique `from_id`, `to_id`; both cascading with the character; `to_id`
 indexed; checks `kind` and `two_ends`), in `catalog/db/character.py` and
 `repository/relations.py`; in `TABLES`. See Relationships above.
 
-### What was made from a saved prompt (revision 0024)
+### What was made from a saved prompt
 
 `prompt_outputs` (`catalog/db/prompts.py`, `catalog/repository/prompt_outputs.py`) pairs a saved
 prompt with each thing made from it: a render of one of the game's projects (a picture, a clip or a
@@ -739,37 +728,20 @@ the library (`LibraryRepository.add`, or a review row set to kept) pairs the ent
 removed takes its pairings (`ON DELETE CASCADE`, and `PromptRepository.remove`); a render deleted
 (`GenerateStage.delete`) or a library entry removed (`LibraryRepository.remove`) takes its own. A
 render that only drops out of the newest renders keeps them. Nothing is backfilled: renders made
-before 0024 name no saved prompt, only their prompt number in a batch long since changed.
+before `prompt_outputs` name no saved prompt, only their prompt number in a batch long since changed.
 
-### A character's gallery (revision 0026)
+### A character's gallery
 
 `character_refs` gains `role` (`VARCHAR(16)`, default `reference`) and `caption` (`VARCHAR(120)`,
-default empty), plain `ADD COLUMN`s as 0021's; every row there was is a reference. In `TABLES`, so
-a dump carries them; a dump from before reads as references.
+default empty). In `TABLES`, so a dump carries them; a dump without them reads as references.
 
-### Looks and items (revision 0027)
+### Items and variations
 
-`item_slots`, `character_looks` and `look_slots` (`catalog/db/items.py`, read and written by
-`catalog/repository/looks.py`); `assets` gains `grip_x`, `grip_y`, `slot_id`, `usually` and
-`layer` (plain added columns, so no rebuild of `assets` fires its cascades); `animations` gains
-`look_id` (`ON DELETE CASCADE`, unique per look, anim type and direction), and its one-owner check
-becomes exactly one of three. The animations table is rebuilt for that, and the scene layers that
-point at its rows are kept across the rebuild. The revision seeds Weapon, Accessory and Outfit
-under Item (when Item is there and has no child of that name) and the seven slots. The downgrade
-drops a look's own animations with the rest.
-
-### Variations (revision 0028)
-
-`characters` gains `variation_label` (`VARCHAR(64)`, null) and `character_items` replaces
-`look_slots` (keyed by character and slot, both `ON DELETE CASCADE`). Each look becomes a
-variation: a new character named as the look, with its base's role, directions and template, the
-look's picture as its portrait and its note as its notes; its slots become its items, and its own
-(drawn-in) animations become the variation's (`character_id` set, `look_id` cleared). The
-animations table is rebuilt without `look_id` (its one-owner check is two again), the scene layers
-that point at its rows kept across the rebuild; `character_looks` and `look_slots` are dropped. A
-dump with `character_looks` restores the same way (`looks_as_variations`). The downgrade puts the
-look tables back empty and drops `character_items` and `variation_label`; variations stay
-characters.
+`item_slots` (the game's slots, seeded with seven) and `character_items` (what a character holds,
+keyed by character and slot, both `ON DELETE CASCADE`) are in `catalog/db/items.py`; an asset's
+`grip_x`, `grip_y`, `slot_id`, `usually` and `layer` say how it is usually held, and a character's
+`variation_label` names it among its family. A new catalog is seeded with Weapon, Accessory and
+Outfit under Item, and the seven slots. What they mean is [Variations and items](#variations-and-items).
 
 ### Coverage and gaps
 
@@ -959,8 +931,7 @@ the shared ones (`SelectBox`, `NumberField`, `TextField`, `Switch`, `TagEditor`,
   the migration, foreign keys, a file that is not a database, a file from a newer app), what a
   character requires, cells and percentages, deletes and cascades, backgrounds, assets,
   gaps, the hand-off, links, dump and restore.
-- `tests/catalog/test_tag_schema.py`: revision 0029 up and down over every old store (an orphaned
-  background tag, an alias, a pair), rename one row, merge and remove cascading, a full owner
+- `tests/catalog/test_tag_schema.py`: rename one row, merge and remove cascading, a full owner
   keeping what was typed; `tests/gallery/test_tag_rows.py` (an import, a copy, a rule read old
   spellings), `tests/gallery/test_tag_service.py` (every owner through `TagService`, look groups'
   rows, a picture made from another inheriting), `tests/make/test_frame_edit.py` (an edit, a
@@ -968,11 +939,10 @@ the shared ones (`SelectBox`, `NumberField`, `TextField`, `Switch`, `TagEditor`,
 - `tests/catalog/test_character_relations.py`: ties made, changed, turned round and removed; one
   per ordered pair and a tie both ways holding its reverse; a self-tie, an unknown kind, a long
   label refused; gone with either character and counted before; carried by a dump.
-- `tests/catalog/test_character_gallery.py`: the gallery's revision, roles and captions, the board
+- `tests/catalog/test_character_gallery.py`: roles and captions, the board
   tools given references only, `refs/update`; `tests/make/test_character_generate.py` (promotional
   art never sent); `tests/e2e/catalog/test_catalog_gallery.py` (the view, several at once).
-- `tests/catalog/test_variations.py`: the seeded slots and item types, revision 0028 up and down
-  from 0027's looks (scene layers kept), a dump with looks restored as variations, making a
+- `tests/catalog/test_variations.py`: the seeded slots and item types, making a
   variation and its refusals, a family's shared fields, labels and full names, removal leaving
   variations unlinked, an item's usual how and layer, an outfit refused attached, one item per
   slot, own / follows / not needed in coverage and gaps, the export's names, rows and manifest,

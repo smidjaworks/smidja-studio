@@ -7,15 +7,13 @@ import { useEffect, useState } from "../vendor/hooks.module.js";
 import { useKeymap } from "../lib/keymap.js";
 import { pref, setPref } from "../lib/prefs.js";
 import { useLogErrors } from "../panels/log/log.js";
-import { keepSeen, readSeen, seenNow, stored, unseenCount } from "./activity_seen.js";
+import { keepSeen, readSeen, seenNow, unseenCount } from "./activity_seen.js";
 import type { Seen, Stamped } from "./activity_seen.js";
 
 // Only a rail's pin is remembered (a shared preference); the rail itself is closed on every
 // start. What counts as new in history is "since the bar was last open", kept per project folder.
 const PIN_PREF = "activity.pinned";
 const JOBS_PIN_PREF = "jobs.pinned";
-// Where the pin was kept before preferences lived on the server, read when none is there yet.
-const PIN_KEY = "asset-workbench:activity-pinned";
 // Whether the log dock was left open; its button shows only when settings › log turns it on.
 const LOG_PREF = "log.open";
 
@@ -61,9 +59,9 @@ export type ActivityRailState = RailState;
 
 // The two rails of the window's right edge: history (the code's activity rail) and the jobs bar.
 export function useEdgeRails(): { activity: RailState; jobs: RailState } {
-  const activity = useRailState(PIN_PREF, () => pref(PIN_PREF, stored(PIN_KEY) === "1"));
+  const activity = useRailState(PIN_PREF, () => pref(PIN_PREF, false));
   // Both found pinned (preferences written by hand): history keeps the edge.
-  const jobs = useRailState(JOBS_PIN_PREF, () => pref(JOBS_PIN_PREF, false) && !pref(PIN_PREF, stored(PIN_KEY) === "1"));
+  const jobs = useRailState(JOBS_PIN_PREF, () => pref(JOBS_PIN_PREF, false) && !pref(PIN_PREF, false));
   const isDrawerOpen = (activity.isOpen && !activity.isPinned) || (jobs.isOpen && !jobs.isPinned);
   // Escape closes the drawer; a pinned bar is part of the page and stays.
   useKeymap("shell", { closeActivity: () => { activity.setOpen(false); jobs.setOpen(false); } }, { active: isDrawerOpen, typing: "escape" });

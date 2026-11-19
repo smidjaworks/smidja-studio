@@ -19,7 +19,7 @@ from sqlmodel import Session, SQLModel, col, select
 
 from sprite_workbench.web.errors import Exists, Invalid, Missing
 
-from .. import family, seed, tag_rules, vocab
+from .. import family, tag_rules, vocab
 from ..db import (
     Animation,
     AnimType,
@@ -57,7 +57,7 @@ from .refs import checked_caption, checked_role, ref_key, ref_row
 from .relations import RelationRepository
 from .story import StoryRepository
 from .tags import CATALOG_KINDS, Owner, OwnerKind, TagRepository
-from .variations import VariationRepository, looks_as_variations, refused_of_variation
+from .variations import VariationRepository, refused_of_variation
 
 # Every table in dependency order (a parent before its children): the order a restore inserts in.
 TABLES: tuple[type[SQLModel], ...] = (
@@ -1712,18 +1712,6 @@ class CatalogRepository(StoryRepository, RelationRepository, ItemRepository, Var
         tables = document.get("tables")
         if not isinstance(tables, dict):
             raise Invalid("catalog.dump.no_tables", "that dump has no tables")
-        # A dump from before variations: its looks are variations now.
-        tables = looks_as_variations(tables)
-        if "item_slots" not in tables:
-            # A dump from before looks: the game's slots are a new catalog's.
-            kinds = {kind.get("id") for kind in tables.get("asset_types") or []}
-            tables = {
-                **tables,
-                "item_slots": [
-                    {**slot, "type_id": slot["type_id"] if slot["type_id"] in kinds else None}
-                    for slot in seed.item_slots()
-                ],
-            }
         built: list[tuple[type[SQLModel], list[SQLModel]]] = []
         for model in TABLES:
             rows = []

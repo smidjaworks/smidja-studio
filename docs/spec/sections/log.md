@@ -140,7 +140,7 @@ The marks live in `libs/workbench-audit`. The store is asset-workbench's (`audit
     for) and project (`""` for none). An llm entry whose detail carries `tokens_in` adds to its row as one upsert
     (`ON CONFLICT DO UPDATE SET n = n + excluded.n`) in the transaction that writes the entry, so
     a count is never half-made. The counts outlive the 30 days the entries are kept. Counts kept
-    before providers and uses (`token_counts`, revision 0004) carry over with both empty.
+    before providers and uses (`token_counts`) carry over with both empty.
   - It has its own Alembic history (`audit/migrations/`, version table `audit_version`).
   - It runs in WAL mode with `synchronous=NORMAL`.
   - The writer thread opens and migrates it as the server starts, so the server does not wait on

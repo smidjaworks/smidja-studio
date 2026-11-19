@@ -12,6 +12,8 @@ from asset_workbench.features.gallery import tag_suggest
 from asset_workbench.marks import apply_marks, clean_tags
 from asset_workbench.model_prompts import render as model_prompt
 from asset_workbench.projectdir import project_file
+from asset_workbench.services import tag_service
+from asset_workbench.services.tag_service import LookWords
 
 # ---- the words: look-alikes and sorting, no model -------------------------------------------
 
@@ -270,19 +272,32 @@ def test_a_tag_made_by_hand_is_listed_before_anything_carries_it(stocked):
     assert refused["code"] == "tags.is_alias" and refused["params"]["kept"] == "fox-girl"
 
 
-def test_a_look_group_s_tag_follows_a_rename(stocked):
+def _looks(stocked, *groups: tuple[str, list[str], LookWords]):
+    """Look groups as the describe step leaves them: who is in each in looks.json, their tags
+    the catalog's rows."""
     looks = project_file(stocked.project, "looks")
     looks.write(
         {
             "workflow": None,
             "made": None,
-            "groups": [{"summary": "fox", "ids": stocked.renders, "tag": "castle"}],
+            "groups": [
+                {"id": f"g{at}", "summary": summary, "ids": ids}
+                for at, (summary, ids, _) in enumerate(groups)
+            ],
         }
     )
+    with tag_service.writing(stocked.project) as tags:
+        for at, (_, _, words) in enumerate(groups):
+            tags.set_look(f"g{at}", words)
+    return looks
+
+
+def test_a_look_group_s_tag_follows_a_rename(stocked):
+    looks = _looks(stocked, ("fox", stocked.renders, LookWords(tag="castle")))
 
     _post(stocked, "/tags/rename", {"tag": "castle", "to": "keep"})
 
-    # The group's tag is a row now (revision 0030): the file keeps only who is in it.
+    # The group's tag is a row: the file keeps only who is in it.
     assert get_json(stocked.base, "/gallery/looks")["looks"]["groups"][0]["tag"] == "keep"
     assert "tag" not in looks.read()["groups"][0]
 
@@ -291,16 +306,10 @@ def test_a_tag_removed_does_not_come_back_through_a_look(stocked):
     first, second = stocked.renders[:2]
     _post(stocked, "/generate/mark", {"ids": [first], "add_tags": ["look-a", "red"]})
     _post(stocked, "/generate/mark", {"ids": [second], "add_tags": ["look-b"]})
-    looks = project_file(stocked.project, "looks")
-    looks.write(
-        {
-            "workflow": None,
-            "made": None,
-            "groups": [
-                {"summary": "fox", "ids": [first], "tag": "look-a", "tags": ["red"]},
-                {"summary": "deer", "ids": [second], "tag": "look-b", "struck": ["red"]},
-            ],
-        }
+    _looks(
+        stocked,
+        ("fox", [first], LookWords(tag="look-a", tags=["red"])),
+        ("deer", [second], LookWords(tag="look-b", struck=["red"])),
     )
 
     _post(stocked, "/tags/remove", {"tag": "red"})

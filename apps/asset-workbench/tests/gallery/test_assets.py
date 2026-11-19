@@ -125,20 +125,6 @@ def test_a_frame_of_a_set_is_kept_in_the_library_once(workbench, tmp_path):
         assert got.status == 200 and got.headers["content-type"].startswith("image/")
 
 
-def test_what_kept_json_held_is_kept_and_the_file_goes(workbench):
-    images = render(workbench, count=3)
-    file = project_file(workbench.project, "kept")
-    file.write([images[1]["id"], "gone"])
-
-    found = assets(workbench, "state:kept")
-
-    assert ids_of(found) == [images[1]["id"]]
-    assert not file.path.exists()
-    assert {e["render_id"] for e in get_json(workbench.base, "/library.json")["entries"]} == {
-        images[1]["id"]
-    }
-
-
 def test_a_deleted_render_takes_its_waiting_asset_with_it(workbench):
     images = render(workbench, count=2)
     assets(workbench)

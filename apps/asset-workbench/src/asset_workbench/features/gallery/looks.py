@@ -7,9 +7,7 @@ group rather than leaving a hole; a group left with none is gone.
 
 A group's tags (``tag``, ``tags``, ``struck`` below) are not in the file: they are the game's tag
 rows, linked to the group's ``id`` (``look_tags``, through ``TagService``), so a tag renamed,
-merged or removed in the tags tab is renamed or gone here too with no file written. An older file
-that kept them (or has groups with no ``id``) gives them to the catalog once when it is read,
-and is written again without them. The page reads the groups as it always did: with their tags,
+merged or removed in the tags tab is renamed or gone here too with no file written. The page reads the groups as it always did: with their tags,
 without their ``id`` (``public``).
 
 Each group also tags its renders (``tag``: ``look-a`` unless renamed), so a look can be
@@ -25,7 +23,6 @@ head (the writer's, or one typed; None shows "look A").
 
 from __future__ import annotations
 
-import logging
 from collections.abc import Mapping
 from pathlib import Path
 from typing import cast
@@ -38,16 +35,12 @@ from ...projectdir import project_file
 from ...services import tag_service
 from ...services.tag_service import LookWords
 
-_log = logging.getLogger(__name__)
-
 # Most words a look group carries to put on its renders besides its look tag (the writer's, or
 # kept in the group's head): a group's own size, never a picture's cap. A picture's is MAX_TAGS,
 # and a look's words are the app's there, so they never push out one typed.
 MAX_LOOK_TAGS = 8
 MAX_STRUCK = 24
 MAX_NAME = 40
-# What a group kept in looks.json before its tags were rows of the catalog.
-_OLD_WORDS = ("tag", "tags", "struck")
 
 
 def letter(at: int) -> str:
@@ -62,57 +55,14 @@ def _listed(value: object) -> list[object]:
     return value if isinstance(value, list) else []
 
 
-def _file_words(group: Mapping[str, object]) -> LookWords:
-    """The tags an older looks.json kept on a group, as stored names (none when it kept none)."""
-    tag = group.get("tag")
-    return LookWords(
-        tag=tag if isinstance(tag, str) and tag else None,
-        tags=tag_service.words(_listed(group.get("tags"))),
-        struck=tag_service.words(_listed(group.get("struck"))),
-    )
-
-
 def _groups_in(data: object) -> list[dict[str, object]]:
     groups = data.get("groups") if isinstance(data, dict) else None
     return [g for g in groups if isinstance(g, dict)] if isinstance(groups, list) else []
 
 
 def _file(folder: Path) -> dict[str, object]:
-    """``looks.json`` as kept now: each group with its ``id``, its tags in the catalog. An older
-    file is brought up to that once: each group is given an id, the tags it kept become its rows
-    and the file is written without them. A catalog that cannot be written to now leaves the file
-    as it was (its groups read with the tags it keeps) for the next read."""
-    file = project_file(folder, "looks")
-    data = file.read()
-    old = [
-        g
-        for g in _groups_in(data)
-        if not isinstance(g.get("id"), str) or any(key in g for key in _OLD_WORDS)
-    ]
-    if not old:
-        return data
-    for group in old:
-        if not isinstance(group.get("id"), str):
-            group["id"] = new_id()
-    try:
-        with tag_service.writing(folder) as tags:
-            for group in old:
-                tags.set_look(str(group["id"]), _file_words(group))
-    except Exception:  # noqa: BLE001 -- the groups still read; their tags move on the next read
-        _log.warning("the looks of %s keep their tags in looks.json for now", folder, exc_info=True)
-        return data
-    for group in old:
-        for key in _OLD_WORDS:
-            group.pop(key, None)
-    file.write(data)
-    return data
-
-
-def settle(folder: Path) -> None:
-    """Bring an older ``looks.json`` up to date (``_file``) in a transaction of its own: before a
-    change of the vocabulary, so the names it still keeps are rows the change reaches, never names
-    read back after it."""
-    _file(folder)
+    """``looks.json``: each group with its ``id``, its tags in the catalog."""
+    return project_file(folder, "looks").read()
 
 
 def _words(group: Mapping[str, object], stored: LookWords) -> dict[str, object]:
@@ -143,13 +93,7 @@ def read(folder: Path, held: set[str]) -> dict | None:
         )
     groups = [
         {"id": group["id"], "summary": str(group.get("summary") or ""), "ids": ids}
-        | _words(
-            group,
-            # Read before the catalog could take them (``_file``): the file's own.
-            _file_words(group)
-            if any(key in group for key in _OLD_WORDS)
-            else stored.get(str(group["id"]), LookWords()),
-        )
+        | _words(group, stored.get(str(group["id"]), LookWords()))
         for group, ids in found
     ]
     return {"workflow": data.get("workflow"), "made": data.get("made"), "groups": groups}

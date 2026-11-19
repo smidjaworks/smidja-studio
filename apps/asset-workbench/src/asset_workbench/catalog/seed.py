@@ -56,8 +56,8 @@ def asset_types() -> list[dict]:
 
 
 def item_types() -> list[dict]:
-    """The kinds of item under "Item" (Weapon, Accessory, Outfit): revision 0025's, so not in
-    ``asset_types()``, which revision 0001 writes."""
+    """The kinds of item under "Item" (Weapon, Accessory, Outfit), apart from
+    ``asset_types()`` because they hang under one of them."""
     parent = stable_id("asset_type:" + vocab.ITEM_PARENT)
     return [
         {
@@ -74,7 +74,7 @@ def item_types() -> list[dict]:
 
 
 def item_slots() -> list[dict]:
-    """The game's slots a new catalog starts with, as revision 0025 writes them."""
+    """The game's slots a new catalog starts with, each pointing at its kind of item."""
     return [
         {
             "id": stable_id("item_slot:" + name),

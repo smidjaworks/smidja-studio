@@ -12,7 +12,7 @@ export type TokenGroups = Answer<"auditUsage">;
 export type TokenRow = TokenGroups["rows"][number];
 export type UsageBy = TokenGroups["by"];
 
-// A provider or use counted before they were kept (an empty key, audit migration 0004) says so.
+// A provider or use counted before they were kept (an empty key) says so.
 const BEFORE_KEPT: Partial<Record<UsageBy, () => string>> = {
   provider: () => t("kept before providers were"),
   use: () => t("kept before uses were"),
