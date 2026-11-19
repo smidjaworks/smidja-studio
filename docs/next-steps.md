@@ -22,9 +22,9 @@ From the release review of 2026-10-28. The repository has a remote (`origin`,
    but no custom nodes, and the guide's first-run section only says ComfyUI and an LLM are needed.
 4. **Third-party notices** for what the setup bundles (Python, PyAV with FFmpeg, numpy, openai,
    puremagic, Preact/htm), and the `.iss`'s `LicenseFile`/`AppURL`.
-5. **Fold** `## Unreleased` of the CHANGELOG into the `1.0.0 — not tagged yet` section by hand
-   and empty it: as it stands it is 170,000 characters, more than a GitHub release takes, and
-   `scripts/release.py` refuses until it is folded. Then install and sign in to `gh`
+5. **Release it.** Unreleased was folded into `1.0.0 — not tagged yet` on 2026-11-19; what lands
+   under Unreleased before the tag is folded in the same way (`scripts/release.py` refuses
+   1.0.0 while Unreleased holds anything). Install and sign in to `gh`
    (`winget install GitHub.cli`, `gh auth login`; it is not on this machine) and run
    `task release -- 1.0.0 --dry-run`, then without `--dry-run` (CONTRIBUTING.md, *Releasing*).
 6. **The site's download button**: `site/index.html` links to the repository only; once a
