@@ -37,17 +37,20 @@ copies. Replace a copy when its source changes.
 
 The `out/` files are what each tool's `examples/run.ps1` writes; run it to make them.
 
-`assets/places/<place>.jpg` are the windows of the page's places section, one per place of the
-app's rail (board, recipes, generate, edit, sheet, layers, assets, catalog, levels, story): the
+`assets/places/<place>.jpg` are the windows of the page's places section, one for each of ten
+places of the app's rail (board, recipes, generate, edit, sheet, layers, assets, catalog, levels,
+story; prompts, game and guide have none): the
 running app in plum dusk at 1440x860, on a copy of the guide's game, saved as JPEG
 (`ffmpeg -i shot.png -q:v 3 <place>.jpg`). Take them again when a place's look changes. A place
 added there needs its tab and its panel in `index.html`; without the page's script the panels
 stand one under the other.
 
 The features section under it ("What it does") is a wall of cards, one per thing the app does,
-each a picture, a name, a line, the place it lives in and a link to its docs page. A card shows
-a place's picture or one of its own from `assets/features/` (chat, moves, recolour, animate),
-taken the same way; the card crops it to 16:9. A new feature is one more `a.fcard`.
+each a picture, a name, a line, the place it lives in and a link to its docs page. A card's
+picture is `assets/cards/<card>.jpg`, 800x450: the one detail it names, cut from a 1440x860
+shot of the app and scaled (`ffmpeg -i shot.png -vf crop=W:H:X:Y,scale=800:450 -q:v 3`), so it
+reads at card size. A new feature is one more `a.fcard`. `assets/fox-still.png` is the first
+frame of `fox.gif`, shown to whoever asked for less motion.
 
 ## The GitHub address
 

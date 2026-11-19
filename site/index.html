@@ -3,12 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Smidja Studio</title>
+  <title>Smidja Studio: game art from a prompt, on your own machine</title>
   <meta name="description" content="Generate game assets in the browser: prompts by an LLM, renders in your own ComfyUI, then sprite sheets, animations and Godot levels. Local and open source.">
   <meta name="theme-color" content="#2A2226">
   <meta property="og:title" content="Smidja Studio">
   <meta property="og:description" content="From one prompt to a playable sprite, on your own machine.">
   <meta property="og:image" content="assets/hero-poster.jpg">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -54,12 +56,12 @@
 
   <section id="how" class="wrap section">
     <h2>One clip, five stages</h2>
-    <p class="lede">The same frame of the sample clip at every step. Each stage writes a folder the next one reads, plus a manifest of what it did.</p>
-    <div class="strip-scroll">
+    <p class="lede">The same frame of the sample clip at every step. Each stage writes a folder the next one reads; most add a manifest of what they did.</p>
+    <div class="strip-scroll" tabindex="0" role="region" aria-label="The five stages">
       <ol class="strip">
         <li class="stage">
           <div class="checker"><img src="assets/stage-frame.png" alt="a frame of the sample clip"></div>
-          <div class="stage-text"><span class="pixel">frames/</span><span class="cmd">extract-frames</span><span class="out">frame_000005.png</span></div>
+          <div class="stage-text"><span class="pixel">frames/</span><span class="cmd">extract-frames</span><span class="out">frame_000005_t0.208s.png</span></div>
         </li>
         <li class="stage">
           <div class="checker"><img src="assets/stage-cutout.png" alt="the same frame with its background removed"></div>
@@ -71,10 +73,10 @@
         </li>
         <li class="stage">
           <div class="checker"><img src="assets/fox-walk.png" alt="the packed fox sprite sheet"></div>
-          <div class="stage-text"><span class="pixel">sheets/</span><span class="cmd">pack-sprites</span><span class="out">sheet.png + .json</span></div>
+          <div class="stage-text"><span class="pixel">sheets/</span><span class="cmd">pack-sprites</span><span class="out">fox-walk.png + .json</span></div>
         </li>
         <li class="stage">
-          <div class="checker"><img src="assets/fox.gif" alt="the fox animation"></div>
+          <div class="checker"><picture><source srcset="assets/fox-still.png" media="(prefers-reduced-motion: reduce)"><img src="assets/fox.gif" alt="the fox animation"></picture></div>
           <div class="stage-text"><span class="pixel">anims/</span><span class="cmd">build-animation</span><span class="out">fox.gif</span></div>
         </li>
       </ol>
@@ -97,7 +99,7 @@
         <button class="ftab" role="tab" id="tab-story" aria-controls="place-story" aria-selected="false" tabindex="-1">story<small>plan</small></button>
     </div>
     <div class="places">
-      <article class="place" id="place-board" role="tabpanel" aria-labelledby="tab-board">
+      <article class="place" id="place-board" role="tabpanel" tabindex="0" aria-labelledby="tab-board">
         <figure class="window">
           <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>127.0.0.1:31288/#/board</span></div>
           <img src="assets/places/board.jpg" alt="the board place" loading="lazy" width="1440" height="860">
@@ -107,13 +109,13 @@
           <p>Where a game starts: what it is about, before anything is made.</p>
           <ul>
             <li><span class="pixel">+</span>Notes, pictures, pages, colours, drawings, sounds and character cards, on several boards.</li>
-            <li><span class="pixel">+</span>Talk to the board: its model adds notes and a palette, reads a picture, and asks first.</li>
+            <li><span class="pixel">+</span>Talk to the board: its model adds notes and a palette, reads a picture, and asks first. Experimental.</li>
             <li><span class="pixel">+</span>Anything on it can become a prompt or a character.</li>
           </ul>
           <a class="btn small secondary" href="docs/app-board.html">board in the docs →</a>
         </div>
       </article>
-      <article class="place" id="place-recipes" role="tabpanel" aria-labelledby="tab-recipes">
+      <article class="place" id="place-recipes" role="tabpanel" tabindex="0" aria-labelledby="tab-recipes">
         <figure class="window">
           <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>127.0.0.1:31288/#/recipes</span></div>
           <img src="assets/places/recipes.jpg" alt="the recipes place" loading="lazy" width="1440" height="860">
@@ -124,12 +126,12 @@
           <ul>
             <li><span class="pixel">+</span>Say what the board should become; the planner splits it into steps you can change.</li>
             <li><span class="pixel">+</span>Four built in: an asset or a walk sheet from a board, a clip to a sheet, refine a picture.</li>
-            <li><span class="pixel">+</span>A run waits for you where a choice is yours. Experimental.</li>
+            <li><span class="pixel">+</span>A run waits for you where a choice is yours. Experimental: turned on in settings › features.</li>
           </ul>
           <a class="btn small secondary" href="docs/app-recipes.html">recipes in the docs →</a>
         </div>
       </article>
-      <article class="place" id="place-generate" role="tabpanel" aria-labelledby="tab-generate">
+      <article class="place" id="place-generate" role="tabpanel" tabindex="0" aria-labelledby="tab-generate">
         <figure class="window">
           <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>127.0.0.1:31288/#/projects/generate</span></div>
           <img src="assets/places/generate.jpg" alt="the generate place" loading="lazy" width="1440" height="860">
@@ -145,7 +147,7 @@
           <a class="btn small secondary" href="docs/app-generate.html">generate in the docs →</a>
         </div>
       </article>
-      <article class="place" id="place-edit" role="tabpanel" aria-labelledby="tab-edit">
+      <article class="place" id="place-edit" role="tabpanel" tabindex="0" aria-labelledby="tab-edit">
         <figure class="window">
           <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>127.0.0.1:31288/#/projects/edit</span></div>
           <img src="assets/places/edit.jpg" alt="the edit place" loading="lazy" width="1440" height="860">
@@ -163,7 +165,7 @@
           <a class="btn small secondary" href="docs/app-pick.html">pick frames in the docs →</a>
         </div>
       </article>
-      <article class="place" id="place-sheet" role="tabpanel" aria-labelledby="tab-sheet">
+      <article class="place" id="place-sheet" role="tabpanel" tabindex="0" aria-labelledby="tab-sheet">
         <figure class="window">
           <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>127.0.0.1:31288/#/projects/sheet</span></div>
           <img src="assets/places/sheet.jpg" alt="the sheet place" loading="lazy" width="1440" height="860">
@@ -180,7 +182,7 @@
           <a class="btn small secondary" href="docs/app-animate.html">animate in the docs →</a>
         </div>
       </article>
-      <article class="place" id="place-layers" role="tabpanel" aria-labelledby="tab-layers">
+      <article class="place" id="place-layers" role="tabpanel" tabindex="0" aria-labelledby="tab-layers">
         <figure class="window">
           <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>127.0.0.1:31288/#/projects/layers</span></div>
           <img src="assets/places/layers.jpg" alt="the layers place" loading="lazy" width="1440" height="860">
@@ -196,7 +198,7 @@
           <a class="btn small secondary" href="docs/app-compose.html">layers in the docs →</a>
         </div>
       </article>
-      <article class="place" id="place-assets" role="tabpanel" aria-labelledby="tab-assets">
+      <article class="place" id="place-assets" role="tabpanel" tabindex="0" aria-labelledby="tab-assets">
         <figure class="window">
           <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>127.0.0.1:31288/#/assets</span></div>
           <img src="assets/places/assets.jpg" alt="the assets place" loading="lazy" width="1440" height="860">
@@ -213,7 +215,7 @@
           <a class="btn small secondary" href="docs/app-assets.html">assets in the docs →</a>
         </div>
       </article>
-      <article class="place" id="place-catalog" role="tabpanel" aria-labelledby="tab-catalog">
+      <article class="place" id="place-catalog" role="tabpanel" tabindex="0" aria-labelledby="tab-catalog">
         <figure class="window">
           <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>127.0.0.1:31288/#/catalog</span></div>
           <img src="assets/places/catalog.jpg" alt="the catalog place" loading="lazy" width="1440" height="860">
@@ -229,7 +231,7 @@
           <a class="btn small secondary" href="docs/app-catalog.html">catalog in the docs →</a>
         </div>
       </article>
-      <article class="place" id="place-levels" role="tabpanel" aria-labelledby="tab-levels">
+      <article class="place" id="place-levels" role="tabpanel" tabindex="0" aria-labelledby="tab-levels">
         <figure class="window">
           <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>127.0.0.1:31288/#/levels</span></div>
           <img src="assets/places/levels.jpg" alt="the levels place" loading="lazy" width="1440" height="860">
@@ -245,7 +247,7 @@
           <a class="btn small secondary" href="docs/app-level.html">levels in the docs →</a>
         </div>
       </article>
-      <article class="place" id="place-story" role="tabpanel" aria-labelledby="tab-story">
+      <article class="place" id="place-story" role="tabpanel" tabindex="0" aria-labelledby="tab-story">
         <figure class="window">
           <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>127.0.0.1:31288/#/story</span></div>
           <img src="assets/places/story.jpg" alt="the story place" loading="lazy" width="1440" height="860">
@@ -269,58 +271,58 @@
     <p class="lede">The things you will come back for, each with the place it lives in. A card opens its page in the docs.</p>
     <div class="fwall">
       <a class="fcard" href="docs/app-board.html">
-        <img src="assets/features/chat.jpg" alt="the board's chat beside its notes" loading="lazy" width="1440" height="860">
-        <span class="fcard-text"><b>talk to the board</b><span>Its model adds notes and a palette, reads a picture, and asks before it changes anything.</span><small>board</small></span>
+        <img src="assets/cards/chat.jpg" alt="the board's chat beside its notes" loading="lazy" width="800" height="450">
+        <span class="fcard-text"><b role="heading" aria-level="3">talk to the board</b><span>Its model adds notes and a palette, reads a picture, and asks before it changes anything.</span><small>board · experimental</small></span>
       </a>
       <a class="fcard" href="docs/app-prompts.html">
-        <img src="assets/places/generate.jpg" alt="generate: prompts and the render step" loading="lazy" width="1440" height="860">
-        <span class="fcard-text"><b>a batch from one idea</b><span>An LLM writes the prompts; your own ComfyUI renders pictures, clips and music.</span><small>generate</small></span>
+        <img src="assets/cards/batch.jpg" alt="generate: prompts and the render step" loading="lazy" width="800" height="450">
+        <span class="fcard-text"><b role="heading" aria-level="3">a batch from one idea</b><span>An LLM writes the prompts; your own ComfyUI renders pictures, clips and music.</span><small>generate</small></span>
       </a>
       <a class="fcard" href="docs/app-assets.html#make-moves">
-        <img src="assets/features/moves.jpg" alt="the make moves dialog on a kept render" loading="lazy" width="1440" height="860">
-        <span class="fcard-text"><b>moves from one picture</b><span>A walk, an attack, another side of the character, all from the render you kept.</span><small>assets</small></span>
+        <img src="assets/cards/moves.jpg" alt="the make moves dialog on a kept render" loading="lazy" width="800" height="450">
+        <span class="fcard-text"><b role="heading" aria-level="3">moves from one picture</b><span>A walk, an attack, another side of the character, all from the render you kept.</span><small>assets</small></span>
       </a>
       <a class="fcard" href="docs/app-edit.html#background">
-        <img src="assets/places/edit.jpg" alt="edit: a frame with its background removed" loading="lazy" width="1440" height="860">
-        <span class="fcard-text"><b>cut out</b><span>The background removed from one frame or all; halo keys pixel art hard.</span><small>edit</small></span>
+        <img src="assets/cards/cutout.jpg" alt="edit: a frame with its background removed" loading="lazy" width="800" height="450">
+        <span class="fcard-text"><b role="heading" aria-level="3">cut out</b><span>The background removed from one frame or all; halo keys pixel art hard.</span><small>edit</small></span>
       </a>
       <a class="fcard" href="docs/app-edit.html#colours">
-        <img src="assets/features/recolour.jpg" alt="edit's colours tab, a robe turned another colour" loading="lazy" width="1440" height="860">
-        <span class="fcard-text"><b>recolour</b><span>A robe, a skin, an outline changed as groups; the look is kept for the related sets.</span><small>edit · assets</small></span>
+        <img src="assets/cards/recolour.jpg" alt="edit's colours tab, a robe turned another colour" loading="lazy" width="800" height="450">
+        <span class="fcard-text"><b role="heading" aria-level="3">recolour</b><span>A robe, a skin, an outline changed as groups; the look is kept for the related sets.</span><small>edit · assets</small></span>
       </a>
       <a class="fcard" href="docs/app-pack.html">
-        <img src="assets/places/sheet.jpg" alt="the sheet place" loading="lazy" width="1440" height="860">
-        <span class="fcard-text"><b>sprite sheets</b><span>Grid or packed, with Godot, Unity and Aseprite files written beside the picture.</span><small>sheet</small></span>
+        <img src="assets/cards/sheets.jpg" alt="the sheet place" loading="lazy" width="800" height="450">
+        <span class="fcard-text"><b role="heading" aria-level="3">sprite sheets</b><span>Grid or packed, with Godot, Unity and Aseprite files written beside the picture.</span><small>sheet</small></span>
       </a>
       <a class="fcard" href="docs/app-animate.html">
-        <img src="assets/features/animate.jpg" alt="an animation named and timed on the sheet" loading="lazy" width="1440" height="860">
-        <span class="fcard-text"><b>animate</b><span>Name the animations on a sheet, set their timing, mend the loop seam, write a gif.</span><small>sheet</small></span>
+        <img src="assets/cards/animate.jpg" alt="an animation named and timed on the sheet" loading="lazy" width="800" height="450">
+        <span class="fcard-text"><b role="heading" aria-level="3">animate</b><span>Name the animations on a sheet, set their timing, mend the loop seam, write a gif.</span><small>sheet</small></span>
       </a>
       <a class="fcard" href="docs/app-compose.html">
-        <img src="assets/places/layers.jpg" alt="frame sets laid over an animation" loading="lazy" width="1440" height="860">
-        <span class="fcard-text"><b>layers</b><span>Sets laid over an animation, a sword on a hand or a shadow, made into a new set.</span><small>layers</small></span>
+        <img src="assets/cards/layers.jpg" alt="frame sets laid over an animation" loading="lazy" width="800" height="450">
+        <span class="fcard-text"><b role="heading" aria-level="3">layers</b><span>Sets laid over an animation, a sword on a hand or a shadow, made into a new set.</span><small>layers</small></span>
       </a>
       <a class="fcard" href="docs/app-assets.html">
-        <img src="assets/places/assets.jpg" alt="the assets place" loading="lazy" width="1440" height="860">
-        <span class="fcard-text"><b>review and keep</b><span>Renders by run, prompt or look; keep, drop, compare, and see what each was made from.</span><small>assets</small></span>
+        <img src="assets/cards/review.jpg" alt="the assets place" loading="lazy" width="800" height="450">
+        <span class="fcard-text"><b role="heading" aria-level="3">review and keep</b><span>Renders by run, prompt or look; keep, drop, compare, and see what each was made from.</span><small>assets</small></span>
       </a>
       <a class="fcard" href="docs/app-catalog.html">
-        <img src="assets/places/catalog.jpg" alt="a character in the catalog" loading="lazy" width="1440" height="860">
-        <span class="fcard-text"><b>a cast and its gaps</b><span>Characters, their animations and directions; coverage shows what is still missing.</span><small>catalog</small></span>
+        <img src="assets/cards/cast.jpg" alt="a character in the catalog" loading="lazy" width="800" height="450">
+        <span class="fcard-text"><b role="heading" aria-level="3">a cast and its gaps</b><span>Characters, their animations and directions; coverage shows what is still missing.</span><small>catalog</small></span>
       </a>
       <a class="fcard" href="docs/app-level.html">
-        <img src="assets/places/levels.jpg" alt="a level in the editor" loading="lazy" width="1440" height="860">
-        <span class="fcard-text"><b>levels</b><span>Each area as a level: parallax, tiles, who stands where; out to Godot, Tiled or JSON.</span><small>levels · experimental</small></span>
+        <img src="assets/cards/levels.jpg" alt="a level in the editor" loading="lazy" width="800" height="450">
+        <span class="fcard-text"><b role="heading" aria-level="3">levels</b><span>Each area as a level: parallax, tiles, who stands where; out to Godot, Tiled or JSON.</span><small>levels · experimental</small></span>
       </a>
       <a class="fcard" href="docs/app-story.html">
-        <img src="assets/places/story.jpg" alt="a quest and its steps" loading="lazy" width="1440" height="860">
-        <span class="fcard-text"><b>story</b><span>Acts, quests and their steps, and what each beat still needs made.</span><small>story · experimental</small></span>
+        <img src="assets/cards/story.jpg" alt="a quest and its steps" loading="lazy" width="800" height="450">
+        <span class="fcard-text"><b role="heading" aria-level="3">story</b><span>Acts, quests and their steps, and what each beat still needs made.</span><small>story · experimental</small></span>
       </a>
     </div>
     <div class="also">
       <a class="chip" href="docs/index.html">also: recipes · frame sets and versions · prompts library · log</a>
       <span class="chip">godot · unity · aseprite · tiled · json</span>
-      <span class="chip">mcp server for agents</span>
+      <a class="chip" href="docs/app-board.html#let-an-agent-work-on-it">mcp server for agents</a>
       <span class="chip">english · czech</span>
     </div>
   </section>
@@ -328,7 +330,7 @@
   <section id="tools" class="wrap section">
     <h2>Inventory</h2>
     <p class="lede">Nine command-line tools, ten commands (sprite-packer also recolours), each usable without the app, from a script or as a Python library. Every one has a README, tests and an examples folder you can run.</p>
-    <div class="table-box">
+    <div class="table-box" tabindex="0" role="region" aria-label="The tools">
       <table class="tools">
         <tbody>
           <tr><td><span class="slot">1</span></td><td class="cmd"><a href="https://github.com/ppincak/smidja-studio/tree/main/tools/prompt-forge">forge-prompts</a></td><td>one prompt in, a batch of model-tuned variations out</td><td class="kind">make</td></tr>
@@ -360,10 +362,10 @@
   </section>
 
   <section id="later" class="wrap later">
-    <a class="card open" href="docs/guide.html"><span class="pixel">guide</span><span>Start a game, step by step, with a video.</span><span class="state">new</span></a>
+    <a class="card open" href="docs/guide.html"><span class="pixel">guide</span><span>Nine runs with video, about ten minutes.</span><span class="state">open</span></a>
     <a class="card open" href="docs/index.html"><span class="pixel">docs</span><span>Every section of the app, one page each.</span><span class="state">open</span></a>
     <a class="card open" href="docs/examples.html"><span class="pixel">examples</span><span>Real runs of every tool.</span><span class="state">open</span></a>
-    <a class="card open" href="https://github.com/ppincak/smidja-studio/blob/main/CHANGELOG.md"><span class="pixel">changelog</span><span>Patch notes for every release.</span><span class="state">open</span></a>
+    <a class="card open" href="https://github.com/ppincak/smidja-studio/blob/main/CHANGELOG.md"><span class="pixel">changelog</span><span>What changed, version by version.</span><span class="state">open</span></a>
   </section>
 </main>
 
@@ -372,6 +374,7 @@
     <span>Smidja Studio · MIT · © 2026 ppincak</span>
     <div class="spacer"></div>
     <a href="https://github.com/ppincak/smidja-studio">GitHub</a>
+    <a href="https://github.com/ppincak/smidja-studio/issues">Report a bug</a>
     <a href="https://github.com/ppincak/smidja-studio/blob/main/CHANGELOG.md">Changelog</a>
     <a href="https://github.com/ppincak/smidja-studio/blob/main/CONTRIBUTING.md">Contributing</a>
     <a href="https://github.com/ppincak/smidja-studio/blob/main/LICENSE">License</a>
@@ -405,9 +408,11 @@
     if (tab) show(tab);
   });
   tablist.addEventListener("keydown", (event) => {
-    const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
-    if (!step) return;
-    const next = tabs[(tabs.indexOf(document.activeElement) + step + tabs.length) % tabs.length];
+    const at = tabs.indexOf(document.activeElement);
+    const to = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: tabs.length - 1 }[event.key];
+    if (to === undefined) return;
+    event.preventDefault();
+    const next = tabs[(to + tabs.length) % tabs.length];
     show(next);
     next.focus();
   });
