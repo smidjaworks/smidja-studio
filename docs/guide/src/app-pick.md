@@ -1,14 +1,55 @@
 # Pick
 
-Choose which frames of a set to keep. Pick is not a place of the rail: on edit, **this set ▾ › pick again…** opens it on the open set, and a clip's **pick frames…** in the assets opens it in a dialog (see [Build](app-build.md)). The page opens with suggested picks that group near-duplicate frames and keep one of each run. It uses the same method as the [`pick-frames`](tool-frame-picker.md) tool.
+Picking is choosing which frames of a set to keep. A video clip gives many frames that look almost the same, and an animation needs only the ones that differ, so the first thing you do with a new set is thin it out.
 
-## What you can do
+Pick is not a place on the rail. You reach it in two ways. On a clip in the [Assets](app-assets.md), **pick frames…** opens it in a dialog, and the frames you choose become a new frame set (a named group of frames, see [Build](app-build.md)). On [Edit](app-edit.md), **this set ▾ › pick again…** opens it on the set that is open, so you can change your mind later.
 
-- Change the grouping settings (threshold, what to compare against, scene cuts, which frame of a run to keep). The suggestions follow until you change a pick by hand, and the settings are remembered for the next visit.
-- Click or press **space** to pick a frame, **shift**-click for a range, **l** or double-click to enlarge, **Ctrl+Z** to undo.
-- Right-click a frame for **make from this picture**: edit, change view, make moves and recolour, as on any picture in the [Assets](app-assets.md). The frame is kept in the assets when a make starts from it.
-- The tray at the bottom plays your picks as a loop and holds the save button. Click a pick there to find it in the grid; **x** unpicks it.
-- **Size check**: flags picks where the character is taller or shorter than the rest, and can resize them on save.
-- **Likeness check**: the LLM looks at 3 to 32 frames and flags any that don't show the same character. For each one, keep it or unpick it.
+## Choosing frames
 
-Saving makes the set's next version, which edit, the sheet and layers use from then on. Picking again offers every frame the picks were made from, not only the ones kept. Your hand work in edit is kept: work on a frame you still pick is laid on it again, and work on a frame you dropped comes back if you pick it again.
+The page shows every frame as a grid, and it opens with a suggestion already made. The app groups neighbouring frames that look the same into **runs** and picks one frame from each run. Runs alternate between two tones along the bottom of the tiles, so you can see where one ends and the next begins. This is the same method the [`pick-frames`](tool-frame-picker.md) tool uses.
+
+If the suggestion keeps too many or too few frames, change how the runs are made, with the controls over the grid:
+
+- **near-duplicates** turns the grouping on or off. While it is off, frames are not grouped at all.
+- **keep** says which frame of a run is picked: the **first**, the **middle** one or the **sharpest**.
+- The **runs** line unfolds the rest. **t** is how different a frame must look to end a run: a lower number makes more, shorter runs, and so more picks. **compare** is what each frame is measured against: the frame before it (**last**), the first frame of its run (**first**), or **all**, which also drops a run that repeats an earlier one. **scenes** ends a run at a hard cut, and **cut** is how big a change counts as one.
+- **size** changes how large the tiles are drawn.
+
+The suggested picks follow these settings as you change them, until you change a pick by hand. From then on your own picks stay as they are. **back to suggestions** lets go of your changes and follows the settings again, and **deselect** unpicks everything. The settings are remembered for your next visit.
+
+To pick by hand, click a frame, or move to it with the arrow keys and press **space**. **shift**-click picks a range. Press **l** or double-click a frame to see it large, where the arrows step through the frames and **space** still picks. **Ctrl+Z** undoes a pick.
+
+## The picks tray
+
+A tray along the bottom of the page shows your picks in order and plays them as a loop, so you see the animation they would make while you choose. Click a pick in the tray to find it in the grid. The **x** on a pick unpicks it.
+
+## Checking the picks
+
+Two checks help you catch frames that would look wrong in an animation.
+
+The **size check** measures how tall the character is in each frame. A pick where the character is taller or shorter than in the rest is flagged, and a line says which picks are off and by how much, because in an animation the character would seem to grow or shrink for a frame. **off size** shows only those frames. If you turn on **normalise on save**, saving the picks opens edit's normalise dialog for them, which makes a new set with the character at one height in every frame.
+
+The **likeness check** asks a language model whether the frames show the same character. It describes each of the frames (3 to 32 at a time) and marks the ones that look different from the rest as **odd**, with what differs. For each odd frame you choose **it is fine** or **unpick it**. The check needs a describe pipeline to be set up, and you can stop it while it runs.
+
+## Making something from a frame
+
+Right-click a frame for **make from this picture**, the same list any picture in the [Assets](app-assets.md) has: edit, change view, make moves and recolour. When you start one of these from a frame, the frame is kept in your assets first, so what you make has a picture to point back to.
+
+## Saving
+
+The save button is in the tray, and it says how many picks it saves. In the dialog opened from a clip, the button is **make <name> · N frames** instead, since saving there makes the set.
+
+Saving makes the set's next version (see [Build](app-build.md)), and edit, the sheet and layers use it from then on. Nothing is thrown away: picking again offers every frame the picks were made from, not only the ones you kept.
+
+Your hand work in edit survives a new pick too. Work on a frame you still pick is laid on it again, and work on a frame you dropped waits and comes back if you pick that frame again.
+
+## Keys
+
+| Key                   | What it does                  |
+| --------------------- | ----------------------------- |
+| arrows                | move between frames           |
+| **space** or click    | pick or unpick the frame      |
+| **shift**-click       | pick a range                  |
+| **l** or double-click | show the frame large          |
+| **Ctrl+Z**            | undo the last change of picks |
+| **Esc**               | close the large view          |

@@ -1,35 +1,133 @@
 # Catalog
 
-What the game needs and how far along each part is: characters and their animations, backgrounds per area, props and other assets. Each game keeps its own catalog.
+The catalog is the list of what your game needs and how far along each part is: the characters and their animations, the backgrounds of each area, and the props and other things besides. Come here to say what the game should have, to see what is still missing, to link finished work to the thing it was made for, and to hand the result on, either as a to-do list for an artist or as files in your game's folder.
 
-## Tabs
+Each game keeps its own catalog. The place is in the rail, and settings › features can turn it off; the [Levels](app-level.md) and the [Story](app-story.md) stand on it and go off with it.
 
-- **Coverage**: characters down the side and animations across the top. Each cell shows its status per direction and how far it has got through the frame places (frames, picked, cutout, sheet, anim). Click a cell to edit it.
-- **Characters**: name, description, role, directions (1, 2, 4 or 8), standing height, portrait, references and tags. Fields you change wait for **save**: until then the form says *not saved*, the character's row carries a dot, and what you typed is kept while you look at another character, tab or place; **revert** puts the form back, and the browser asks before a reload would lose it. **remove…** first counts what goes with the character (its animation slots, scenes, the items it holds and sounds) and what is left without it (story steps, dialog lines, sprites placed in levels, cards on boards); removing an area counts its level and what was placed in it the same way, here and in levels. A character made on the idea board links back to it. Its views:
-  - **gallery**: every picture the character keeps: its references, promotional art and concept art, with filter chips to show one kind. Drop pictures on it, or **add pictures…**; they are added as the kind the filter shows. Click a picture to see it large beside the grid, give it a caption, and say what it is: **reference**, **promotional** or **concept**. Only references are used to make new pictures of the character (generate with a character, its card on a board); promotional and concept art is never sent to a render. **use as portrait** makes it the portrait, **open in assets** shows it there, **take out of the gallery…** removes it from the character (the picture stays in the assets). A click shows one alone; shift-click (a range), ctrl-click or a picture's tick picks several, as the hints under the grid say; a double-click opens the picture big in the same viewer as the assets, where the arrows step through the gallery. The bar that comes up when several are picked sets what they are all at once. **S · M · L** sets how big the pictures are, as in the assets. The references in the details view are the gallery's references only, folded at first like the items; **gallery →** opens the gallery.
-  - **sheets**: each animation type and direction, with the sheet or file it plays.
-  - **scenes**: composed scenes with their layers. A card plays its composed animation while you point at it; open it for a player with frame stepping, **view…** for the full player, and **open in scene** to open its set in layers. Scenes are no longer made from layers; the ones made before keep their animation.
-  - **story**: where the story names the character. Each quest it is in with all of the quest's steps, the ones it is not in dimmed, and what it says, by dialog or by expression. **open the quest**, **open the dialog** and a click on a line go to that place in the [Story](app-story.md).
-  - **reel**: every animation side by side on one floor at one scale, playing together. Animations whose height is off are marked.
-  - **sides**: one animation from every direction the character faces, each placed where it faces: one floor for a side view, a square from above for top-down, a diamond for isometric (set under game › about). A missing side shows the opposite one mirrored, or offers **assign animation…**; **make the missing sides…** opens the slot that makes them.
-  - **relations**: the character's ties to the others, grouped by kind, and a small map of them. See [Relationships](#relationships).
-  - **sounds**: one row per action, each animation and each voice line (*greet*, *win*), with its sounds. **add…** takes files from disk, tracks from the assets, or **generate…**, which opens a generate tab with a prompt made from the character's description and the action; pick an audio pipeline there. **missing** shows the actions with no sound yet.
-- **Standing height** comes from the frame sets linked to the character (**use median**), or, before any are, from its portrait: **measure the portrait** measures how tall it stands in it. The sections under the form (requires, references, items, from the board) fold to one line each; click a section's title.
-- **Line-up**: every character side by side, to check heights and pace. Show one animation with a height ruler and a table, or every animation in a grid. **set from file** saves the measured height as the character's standing height.
-- **Relations**: every character on one map, with the ties between them. See [Relationships](#relationships).
-- **Backgrounds**: areas down the side, layers across the top. Variants (night, rain) get their own rows.
-- **Assets**: everything else, in an editable tree of types (Sprite > Prop > Furniture).
-- **Gaps**: everything not approved yet, blockers first. Copy it as Markdown or CSV to hand to an artist.
-- **Setup**: animation types, requirement templates, layer presets, auto-tag rules, and backup and restore.
+## How the catalog keeps count
+
+Everything in the catalog that can be finished has a **status**:
+
+- **missing**: needed, and nothing exists yet.
+- **planned**: agreed, not started.
+- **in progress**: someone is working on it.
+- **to review**: delivered, waiting for a decision.
+- **approved**: done.
+
+You set a status by hand. Building a sheet does not move it, because only you know when something is good enough. Each thing also has a **priority**, **must** or nice to have, which only decides what comes first in the list of gaps.
+
+A character's animations are counted per direction. A character that faces four ways needs its walk four times, and the catalog calls each of those a slot: one animation, in one direction, for one character. What a character needs comes from its **template**, a named set of animations such as *Basic Enemy*, which you can then adjust for that character.
+
+The row of tabs at the top goes through the catalog's parts: **Coverage**, **Characters**, **Line-up**, **Relations**, **Backgrounds**, **Assets**, **Gaps** and **Setup**. The **to do** chip beside them counts what is not approved and opens the gaps.
+
+## Coverage
+
+**Coverage** is the overview: characters down the side, animations across the top. Each cell is one animation of one character. It shows a small square for each direction, and its colour is the lowest status among them, so a walk with three directions approved and one missing still reads as missing. When a cell is linked to a frame set (the frames a sheet is built from), five marks show how far that set has got through the frame places: frames, picked, cutout, sheet and animation. Each row ends in a ring that says how much of the character is approved.
+
+Above the table you can show one role only, show **must only**, and **hide complete** rows.
+
+Click a cell to open it. The drawer that slides in edits that animation for the directions you pick on its compass: its status and priority, the frame set it is made from, its sheet and animation files, the number of frames, the speed and notes. What you type applies to the directions picked, and nothing is written until **save**. The drawer shows the stages of the linked frame set and a button to open the set in the next place it needs (pick, edit or the sheet). Once every stage is reached, it offers **mark approved**. It also keeps the history of the status.
+
+When you save a sheet or an animation from a frame set, the animations linked to that set get the new file by themselves, where they had none. A link you set by hand stays, and the status is not moved.
+
+The **export** menu on this tab holds the two ways to hand the catalog on: **hand-off markdown…** (see [Gaps](#gaps)) and **game assets…** (see [Game export](#game-export)).
+
+## Characters
+
+**Characters** lists every character on the left and shows the one you pick on the right. **+ character** adds one.
+
+### Details
+
+A character has a name, a description, a role (player, npc, enemy, boss or other), the number of **directions** it faces (1, 2, 4 or 8; the ones that fit how the game is seen are offered, see [Game](app-game.md)), a template, a standing height, a portrait, references and tags, and room for the artist, the licence and notes.
+
+The fields you change wait for **save**. Until then the form says *not saved* and the character's row in the list carries a dot. What you typed is kept while you look at another character, another tab or another place, so nothing is lost by wandering off. **revert** puts the form back as it was saved, and the browser asks before a reload would lose your changes. The template and what the character requires are the exception: those are written at once.
+
+**Standing height** is how tall the character stands in the game's own pixels. It matters because sheets are drawn at all sizes: the frame places bring a character's frames to this height, the line-up checks against it, and a level draws the character this tall. You can type it, or take it from what exists: **use median** takes the middle height of the frame sets linked to the character, and **measure the portrait** measures how tall the character stands in its portrait, which works before any frame set is linked.
+
+Under the form, four sections fold to one line each; click a section's title to open or fold it:
+
+- **requires**: the animations this character needs, from its template or added one by one. If you stop requiring an animation that already has work, the work stays in the coverage table, marked *extra*.
+- **references**: the pictures the character is drawn from.
+- **items**: what it holds or wears (see [Variations and items](#variations-and-items)).
+- **from the board**: the idea boards the character came from. A character made on the [idea board](app-board.md) links back to it, with **open on the board →**, and **link a board…** links another.
+
+**remove…** first counts what goes with the character (its animation slots, scenes, the items it holds and its sounds) and what is left without it (story steps, dialog lines, sprites placed in levels, cards on boards). Removing an area counts its level and what was placed in it the same way, here and in the levels.
+
+### A character's views
+
+A saved character has a row of views under its name:
+
+- **details**: the form above.
+- **gallery**: every picture the character keeps, described under [The gallery](#the-gallery).
+- **sheets**: each animation and direction, with the sheet or file it plays and its status. A line with no file offers **assign animation…**.
+- **scenes**: several sprites animated together, with sounds along the way, such as a sword swing. A card plays its animation while you point at it. Open it for a player that steps frame by frame, **view…** for the full player, and **open in scene →** to open its frame set in the layers place. You add a scene by name and then choose its file, an animation from your assets. Scenes are no longer made from layers; the ones made before keep their animation.
+- **story**: where the story names the character. You see each quest it is in with all of the quest's steps, the ones it is not in dimmed, and what it says, by dialog or by expression. Nothing is edited here: **open the quest**, **open the dialog** and a click on a line go to that place in the [Story](app-story.md).
+- **reel**: every animation side by side on one floor at one scale, playing together, one strip for each direction. An animation whose height is off from the standing height is marked. This is checked on looping animations such as idle, walk and run; a jump or an attack is meant to differ.
+- **sides**: one animation from every direction the character faces, each placed where it faces: on one floor for a side view, in a square for top-down, round a diamond for isometric. A side with no file shows the opposite one mirrored, or offers **assign animation…**, and **make the missing sides…** opens the cell that makes them.
+- **relations**: the character's ties to the others, grouped by kind, with a small map of them. See [Relationships](#relationships).
+- **sounds**: one row for each action, meaning each animation and each voice line (*greet*, *win*), with its sounds. **missing** shows only the actions with no sound yet.
+
+Click a sprite in the reel or the line-up for a player: one animation large, frame by frame, with onion skin (the frames before and after shown faintly) and the pixel grid. From there you can open the cell, assign another file, or **open in scene →** to open it in layers.
+
+### The gallery
+
+The gallery holds every picture the character keeps, and each one is a **reference**, **promotional** art or **concept** art. The difference matters: only references are used when new pictures of the character are made (when you generate with a character, or from its card on a board). Promotional and concept art is never sent to a render.
+
+Filter chips show one kind at a time. Drop pictures on the gallery, or use **add pictures…**; they are added as the kind the filter shows, or as references when it shows all. **S · M · L** sets how big the pictures are.
+
+Click a picture to see it large beside the grid. There you can give it a caption, say what it is, make it the portrait with **use as portrait**, show it with **open in assets →**, or **take out of the gallery…**, which removes it from the character only: the picture stays in your assets.
+
+To work on several at once, shift-click a range, or ctrl-click or tick pictures one by one, as the hints under the grid say. A bar comes up that sets what they all are, opens them in the assets or takes them out. A double-click opens a picture big in the same viewer the assets use, where the arrows step through the gallery.
+
+The **references** section in the details shows the gallery's references only, and **gallery →** on it opens the gallery.
 
 ## Working on a character
 
-- **Add references** from the board, renders, the assets, frame sets or a file. A star makes one the portrait.
-- **Make ▾** beside the portrait has what any picture's menu has (see [Assets](app-assets.md), make from this picture): **edit…**; **missing directions…**, with the moves that lack sides under it, which opens the first of them; **change view…** renders the portrait from other sides and adds the views you pick as references (not yet tried on a real ComfyUI); **make moves…** makes the moves the character still owes, a clip each, onto one sheet assigned to it (see [Assets](app-assets.md), make moves).
-- **Sounds on an animation**: open its cell and add sounds under the frames. Type the frame a sound starts on and a tick marks it on the strip; several sounds on one frame are takes the game picks between.
-- **Make the missing directions**: mirror an existing direction, or render a new view and a clip from it. Tick the view to use; a click enlarges it.
-- **Assign to the catalog**: put a kept sheet's animation on a character's animation type for the chosen directions. A new character, asset or background can also be made from pictures in the [Assets](app-assets.md) (**add to the catalog**), or from the idea board.
-- Click a sprite in the reel or line-up for a player with frame stepping, onion skin and the pixel grid. **open in scene** opens it in layers.
+### References and the portrait
+
+**add references…** opens a picker with the places to look on the left (the character's board, your renders, the assets, frame sets, every board's pictures, or a file from disk), the pictures in the middle and what you picked on the right, in order. A star there makes one the new portrait.
+
+### Making more from the portrait
+
+**make ▾** beside the portrait has what any picture's menu has in the [Assets](app-assets.md):
+
+- **edit…** changes the portrait through a pipeline.
+- **missing directions…** lists the moves that lack sides and opens the first of them.
+- **change view…** renders the portrait from other sides and adds the views you pick to the character's references. This has not yet been tried on a real ComfyUI.
+- **make moves…** makes the moves the character still owes, a clip each, onto one sheet assigned to it. The assets page describes it in full.
+
+These need the portrait to be a picture in your assets. When it is not, the entries stay in the menu, greyed, and say so.
+
+### Making the missing directions
+
+When one direction of an animation is linked to a frame set and others have nothing, the cell's drawer offers to make the rest. For each missing direction you choose how:
+
+- **mirror** flips the opposite direction, which is made at once and waits for your review. It is offered only when the opposite side exists.
+- **edit + clip** renders a new view of the character from that side, and then a clip that starts from it.
+- **skip** leaves it out.
+
+For the rendered ones the steps are: render the views, tick the one to use for each direction (a click enlarges a view, and **compare N…** lays them side by side), then render the clips. From a clip on, it is the usual build: build sprites from it, pick, cut out, and save the sheet onto the animation.
+
+### Assigning a finished sheet
+
+**Assign to the catalog** puts a kept sheet's animation on a character's animation for the directions you choose. You open it from a sheet's menu in the assets, from the sheet page, or from a line in the **sheets** view. Choose the sheet, which of its animations, the character, the animation and the directions, then **assign**. When a direction already points at another file the dialog names it, and the button becomes **replace and assign**. Assigning does not change the status.
+
+A new character, asset or background can also be made straight from pictures in the [Assets](app-assets.md) with **add to the catalog…**, or from the idea board.
+
+### Sounds
+
+A character's sounds each belong to one of its animations, starting on a frame of it or as it starts, or to a voice line of its own. Several sounds on the same action and frame are takes, and the game picks between them.
+
+To put sounds on an animation, open its cell and add them under the frames. Type the frame a sound starts on, and a tick marks it on the strip. In the **sounds** view, **add…** on a row takes sound files from disk (**choose files…**), tracks you already keep (**choose from assets…**), or **generate…**. That last one opens a tab in [Generate](app-generate.md) with a prompt written from the character's description and the action; you pick an audio pipeline there and link what you keep afterwards. **a voice line** names a new line with its first sound.
+
+## Line-up
+
+**Line-up** puts every character side by side so you can check two things: does each stand as tall as it should, and do they move at the same pace.
+
+- **one animation** shows one animation of every character on one floor, with a height ruler, and a table beside it: how tall each stands in its file, the standing height you set, its speed and frames. **true scale** draws every file at one zoom, and **same height** scales each to the tallest. **set from file** saves the measured height as the character's standing height.
+- **every animation** shows a floor for each animation, with the whole cast across it.
+
+A character is marked as off when its measured height is more than a tenth from its standing height, or when its speed is two or more frames a second from the middle of the group. You can choose which way the characters face, order them by height, name or role, and show one role only. Where a character has only the other side, that one is shown mirrored.
 
 ## Relationships
 
@@ -44,39 +142,122 @@ A tie goes from one character to another and reads "from is to's label": *Ember 
 
 Two characters have one tie each way, and a tie both ways is their only one. A character cannot be tied to itself. Removing a character removes its ties.
 
+There are two places to work on ties. A character's **relations** view lists that character's ties and has **relate to…**. The **Relations** tab shows every character on one map.
+
 ### An example: a family and a rival
 
-1. Open the catalog, **Characters**, and pick *Ember Matron*. Choose **relations** in its view switch.
-2. **relate to…**: pick *Fire Mage*; under *Ember Matron is their* pick **family**; label *mother*; **one way**. Then **relate**. The row reads *Ember Matron is Fire Mage's mother*. Made the wrong way round, **reverse** in the row's **⋯** menu turns it.
-3. Pick *Fire Mage* and **relate to…** again: *Snow Fox Noble*, **rival**, label *rival since the frost festival*, **both ways**. Fire Mage's list now has *Ember Matron* under *family* and *Snow Fox Noble* under *rivals and enemies*, and her small map shows both ties.
-4. Open **Relations**. Every character is on the map. Click the dashed *rival ⇄* chip: the panel at the side changes its kind, label, both ways or one way and note, turns it round with **reverse**, or removes it.
+1. Open the catalog, **Characters**, and pick *Ember Matron*. Choose **relations** in its row of views.
+2. Choose **relate to…** and pick *Fire Mage*. Under *Ember Matron is their*, pick **family**. Type the label *mother* and choose **one way**. Then press **relate**. The row reads *Ember Matron is Fire Mage's mother*. If you made it the wrong way round, **reverse** in the row's **⋯** menu turns it.
+3. Pick *Fire Mage* and choose **relate to…** again: *Snow Fox Noble*, **rival**, the label *rival since the frost festival*, **both ways**. Fire Mage's list now has *Ember Matron* under *family* and *Snow Fox Noble* under *rivals and enemies*, and her small map shows both ties.
+4. Open the **Relations** tab. Every character is on the map. Click the dashed *rival ⇄* chip. The panel at the side changes its kind, its label, whether it holds both ways, and its note. It can also turn the tie round with **reverse**, or remove it. Each change is saved as you make it.
 
-On the map, drag a card to move it; **tidy** lays them out again. The chips at the top show only the kinds you pick. **relate two…** ties any two characters without opening either.
+On the map, drag a card to move it, and it stays where you put it; **tidy** lays the cards out again. The wheel zooms and dragging the background pans. The chips at the top show only the kinds you pick. **relate two…** ties any two characters without opening either, and a click on a card opens that character.
 
 ### On a board
 
-Put two characters' cards on a board and the tie the catalog has between them shows as a line with a link mark. It is read only there: change it in the catalog. A relation you draw on the board between two characters' cards has **save to the catalog as ▾** in its bar: pick a kind, or **just this label, as written**, and it becomes a tie in the catalog.
+Put two characters' cards on a board and the tie the catalog has between them shows as a line with a link mark. It is read only there: change it in the catalog. A relation you draw on the board between two characters' cards has **save to the catalog as ▾** in its bar. Pick a kind, or **just this label, as written**, and it becomes a tie in the catalog.
 
 ## Variations and items
 
-A **variation** is another form of a character: a fire form, a winter coat, a recolour, the same body holding a staff. It is a character of its own under its base, sharing the base's role, directions and template, with its own name, portrait, gallery, items and animations. In the character list a variation stands under its base with its own picture and ring. Open a character that has variations (or is one) and a strip of its family sits under its name: the base (called by what you type in **called among its variations**, else *the base*) and each variation, with what it owns. Click one to open it; every view then shows that one. **+ a variation…** and **make ▾ › a variation…** start a new one.
+A **variation** is another form of a character: a fire form, a winter coat, a recolour, the same body holding a staff. It is a character of its own under its base, sharing the base's role, directions and template, with its own name, portrait, gallery, items and animations.
 
-To make one, choose **make ▾ › a variation…** in her head. **Start from** says where its picture comes from: **her picture** renders her portrait through an edit pipeline, with her own prompt to change and presets such as *fire form* or *winter coat*; **a picture I have** uses a picture you already kept, with no render; **items** renders her portrait together with an item's picture; **a recolour** opens recolour on her portrait, which makes the variation named by the look. Give it a **name**, and tick in **its own from the start** the animations it will have of its own; the rest follow the base. **render the variation** makes it at once and puts the render on the line: you can close the dialog, and when the render lands its first picture becomes the variation's portrait and the first of its gallery, the rest wait in assets. Another person (a sister, a rival) is a character of their own: make one with **+ character** and relate them.
+In the character list a variation stands under its base with its own picture and ring. Open a character that has variations, or is one, and a strip of its family sits under its name: the base and each variation, with what each owns. The base is called by what you type in **called among its variations**, or *the base* when you leave that empty. Click one to open it, and every view then shows that one.
 
-A variation's **details** are in two halves: **its own** (picture, name, *what is different*, gallery, items) and **follows the base** (role, directions, template, the ties and the story), which you change on the base. Its standing height is the base's until you type its own. Every character has an **items** section: a row per slot, with the item in it and whether it is attached or drawn in.
+Another person, such as a sister or a rival, is not a variation. Make a character of their own with **+ character** and relate the two.
 
-For each animation the base needs, a variation either has its own, **follows the base** (it uses the base's frames and costs nothing), or does not need it. In a variation's **sheets** view a followed animation is the base's card, faded, marked *the base's*: **make its own** gives the variation its own (planned in every direction), **not needed** takes it off the variation's list, and **needed again** brings it back. **the family**, beside *play* and *sheet*, shows the whole family against every animation, its picture, gallery, sounds and scenes at once. In **Coverage** turn **variations** to *shown* (or click the arrow by a base's name) to fold a base's variations out under it: a followed cell is the base's, faded and marked, and counts nowhere; one it does not need says so; its own cells are counted in its own ring. **Gaps** lists a variation's own animations as a group of their own. Game export writes a variation's sheets under its own folder (*snow_fox/fire/walk_down*); a character with no variations is exported as before.
+### Making a variation
 
-An item is an asset, filed under **Item › Weapon**, **Accessory** or **Outfit**. In its drawer (Assets), drag the **grip** to where a hand holds it on the picture, and choose the slot it is **held in / worn on**, whether it is **usually** attached or drawn in, and its layer. **who holds it** lists the characters and variations that hold it; **give it to…** gives it to another. The slots (main hand, off hand, head, shoulders, back, waist, outfit) are the game's list, in **Setup**.
+Choose **make ▾** in the character's head and then **a variation…**, or use **+ a variation…** in the list or the family strip. **start from** says where the variation's picture comes from:
 
-The looks of earlier versions are variations now: each became a variation named as the look, holding what the look held, with the look's picture and its own animations.
+- **her picture** renders the base's portrait through an edit pipeline. The base's own prompt is in the box for you to change, and presets such as *fire form* or *winter coat* add their words.
+- **a picture I have** uses a picture you already kept. Nothing is rendered.
+- **items** renders the portrait together with an item's picture.
+- **a recolour** opens recolour on the portrait, which makes the variation, named by the look you save.
+
+Give it a **name**, and in **its own from the start** tick the animations it will have of its own. The rest follow the base. **render the variation** makes the variation at once and puts its render on the line. You can close the dialog. When the render lands, its first picture becomes the variation's portrait and the first picture of its gallery, and the rest wait in the assets for review.
+
+### What a variation owns and what it follows
+
+A variation's **details** are in two halves. **its own** holds its picture, its name, *what is different*, its gallery and its items, which you edit as you would a base's. **follows the base** shows the role, directions, template, the ties and the story, which you change on the base. Its standing height is the base's until you type its own.
+
+For each animation the base needs, a variation either has its own, follows the base, or does not need it. Following costs nothing: the variation simply uses the base's frames. In a variation's **sheets** view, an animation it follows is the base's card, faded and marked *the base's*:
+
+- **make its own** gives the variation its own, planned in every direction.
+- **not needed** takes it off the variation's list.
+- **needed again** brings it back.
+
+**the family**, beside *play* and *sheet*, shows the whole family against every animation, its picture, gallery, sounds and scenes at once.
+
+In **Coverage**, turn **variations** to *shown*, or click the arrow by a base's name, to fold a base's variations out under it. A cell the variation follows is the base's, faded and marked, and is counted nowhere. One it does not need says so. Its own cells are counted in its own ring. **Gaps** lists a variation's own animations as a group of their own.
+
+The looks of earlier versions are variations now. Each became a variation named as the look, holding what the look held, with the look's picture and its own animations.
+
+### Items
+
+An item is something a character holds or wears. It is an asset of the catalog, filed under **Item › Weapon**, **Accessory** or **Outfit**. Open it in the catalog's **Assets** tab, and in its drawer:
+
+- drag the **grip** to where a hand holds it on the picture;
+- choose the slot it is **held in / worn on**;
+- say whether it is **usually** attached (its picture rides a point of every animation) or drawn in (it is drawn into the character's frames), and its layer, in front or behind. An outfit is always drawn in.
+
+**who holds it** lists the characters and variations that hold it, and **give it to…** gives it to another.
+
+Every character has an **items** section in its details, with a row for each slot: the item in it, and whether it is attached or drawn in. The slots (main hand, off hand, head, shoulders, back, waist, outfit) are the game's own list, which you change in **Setup**.
+
+## Backgrounds
+
+**Backgrounds** says what each area needs, layer by layer. An area is a level, a biome or a screen of the game. Areas go down the side and layers across the top, and each cell is the status of that layer in that area.
+
+Add an area, then apply a layer preset to it. A preset, such as *Parallax forest*, makes one background to draw for each of its layers, all starting as missing. Layers the area already has are left alone, and you can add layers one by one as well. A variant of a background, such as *night* or *rain*, gets a row of its own. Click a cell to set its status, link its picture and write notes.
+
+An area's backgrounds are the layers of its level: see [Levels](app-level.md).
+
+## Assets
+
+The **Assets** tab holds everything that is not a character or a background: props, items, pickups, projectiles, effects and parts of the interface. They are filed in a tree of types that you edit yourself, such as Sprite › Prop › Furniture. Each type has the status a new asset of that type starts with. Pick a type to list only what is filed under it, or search by name. Click an asset to open its drawer.
+
+Do not confuse this tab with the [Assets](app-assets.md) place in the rail. That place holds the pictures and files themselves. This tab lists the things the game needs, each of which can link to one of those files.
+
+## Gaps
+
+**Gaps** lists everything that is not approved yet, grouped by who it is for, with what blocks you first. Directions of one animation that share a status fold into one line, and a line whose frame set is under way says what its next step is.
+
+The same list is the hand-off for an artist. **export hand-off…** writes it as Markdown, a page to read with a table for each group, or as CSV, a row for each missing thing for a spreadsheet. You choose how it is grouped, whether it holds the gaps only or everything, and how much of the catalog it covers.
+
+## Setup
+
+**Setup** holds the lists the rest of the catalog is built from:
+
+- **animation types**: the master list every character draws from, and whether each loops or plays once.
+- **requirement templates**: named sets of animations to apply to a character. A template is live: changing it here changes every character that uses it.
+- **layer presets**: the sets of layers applied to an area.
+- **item slots**: where items are held or worn.
+- **auto-tag rules**: see [Auto-tag rules](#auto-tag-rules).
+- **backup**: **download a backup** saves the whole catalog as one file. **restore from a backup…** replaces everything in this catalog with the file, so what is here now is lost.
 
 ## Game export
 
-Writes the approved animations (or, if you choose, those to review too with **+ to review**, or **all**) into your game's folder for Godot, Unity or plain files (a card each, saying what it writes), with an optional `assets.json` manifest. The right side shows exactly what will be written. Sheets whose height drifts are held back. A file you changed in the game is kept unless you choose to replace it.
+**game assets…**, in the **export** menu on **Coverage**, writes the catalog's finished animations into your game's folder as sprite sheets.
 
-A character's variations each get a folder under hers, with the same animation names, so the game swaps one for another: **variations** chooses **each its own folder** or **the base only**. An animation a variation follows is named in `assets.json`, pointing at the base's sheet; tick **write what one follows from the base too** to write a copy into the variation's folder as well. Each row shows the variation's portrait, and a copy says *the base's, copied*.
+On the left you choose:
+
+- the **engine**: Godot, Unity or plain files. Each card says what it writes.
+- the **game folder**. Nothing outside it is written.
+- the **id pattern**: the name the game loads each sheet by.
+- **which sheets**: the approved ones only, those to review as well (**+ to review**), or **all**.
+- whether to write frame data (pivots, boxes and points) and an `assets.json` manifest, a file that lists everything exported.
+- whether to **hold back sets whose height drifts**.
+
+The right side shows exactly what will be written, a row for each sheet. A sheet is held back, unticked, with the reason beside it, when the height of its frames drifts from the character's or its frame set is gone. You can tick it to export it anyway. A file you changed in the game since it was exported is kept, unless you choose **replace**. A sheet that has not changed is not written again.
+
+If the list is empty, the usual reason is that no animation made from a frame set is approved yet. A status is set by hand, so approve the animations you want first, or widen **which sheets**.
+
+### Variations in the export
+
+A character's variations each get a folder under hers with the same animation names (*snow_fox/fire/walk_down*), so the game can swap one for another. A character with no variations is exported as before. **variations** chooses **each its own folder** or **the base only**.
+
+An animation a variation follows is named in `assets.json`, pointing at the base's sheet. Tick **write what one follows from the base too** to write a copy into the variation's folder as well. Each row shows the variation's portrait, and a copy says *the base's, copied*. An animation a variation does not need is never written. An attached item is not exported yet.
 
 ## Auto-tag rules
 
-Rules like "prompt contains fox → tag fox" run when a render is kept. They only add tags.
+A rule adds a tag by itself: "prompt contains fox → tag fox", "kind is clip → clip", "size over 1024 → hires". A rule can look at the prompt, the label, the project, the kind or the size. Rules run when a render is kept, and **run on kept assets** runs them again over everything already kept. They only ever add tags. Removing a rule leaves the tags it already put on.

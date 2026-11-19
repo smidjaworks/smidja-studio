@@ -68,6 +68,9 @@ SITE_COPY = ("docs/", "assets/docs/", "assets/guide/", "style.css")
 OWNED = ("docs", "assets/docs", "assets/guide")
 # Repo paths of the runs' clips and stills (media.py writes them) and of the kept figures.
 MEDIA = "docs/guide/media/"
+# The pages written for users. One stands alone: it links to other pages, never into the
+# repository (a spec, a README, source), which is written for whoever changes the code.
+USER_PAGES = "docs/guide/src/"
 FIGURES_DIR = "docs/guide/figures/"
 TEXT = (".html", ".css", ".json", ".svg")
 
@@ -494,6 +497,8 @@ def resolve(href: str, ctx: Ctx | None) -> str:
         return page
     if path not in ctx.site.tracked and path not in ctx.site.folders:
         raise SystemExit(f"{ctx.src}: a link to nothing git holds: {href}")
+    if ctx.src.startswith(USER_PAGES):
+        raise SystemExit(f"{ctx.src}: a user page links to user pages, not into the repo: {href}")
     kind = "tree" if path in ctx.site.folders else "blob"
     return f"{GITHUB}/{kind}/main/{path}" + (f"#{anchor}" if anchor else "")
 
@@ -591,7 +596,10 @@ class Site:
         for path in self.tracked:
             while (path := posixpath.dirname(path)) and path not in self.folders:
                 self.folders.add(path)
-        self.pages: dict[str, str] = {"docs/spec/sections/README.md": "index.html"}
+        self.pages: dict[str, str] = {
+            "docs/spec/sections/README.md": "index.html",
+            "docs/guide/src/index.md": "index.html",  # the overview has no source; its name links
+        }
         for _, sections in GROUPS:
             for key, _, _ in sections:
                 self.pages[f"docs/spec/sections/{key}.md"] = f"app-{key}.html"
@@ -688,7 +696,7 @@ class Site:
         put("index.html", self.page("index.html", "Docs", index_body(), []))
         put("guide.html", self.guide())
 
-        def written(name: str, title: str, note: str) -> None:
+        def written(name: str, title: str, note: str = "") -> None:
             src = f"docs/guide/src/{name}.md"
             if not (REPO / src).is_file():
                 raise SystemExit(
@@ -698,17 +706,12 @@ class Site:
             body = render(self.read(src).splitlines(), ctx)
             self.help.update({f"{name}#{anchor}": line for anchor, line in ctx.help.items()})
             self.search += sections_of(name, title, body)
-            body = body.replace("</h1>", f'</h1>\n<p class="note">{note}</p>', 1)
+            body = noted(body, note)
             put(f"{name}.html", self.page(f"{name}.html", title, body, ctx.toc, src))
 
         for _, sections in GROUPS:
             for key, label, _ in sections:
-                spec = f"{GITHUB}/blob/main/docs/spec/sections/{key}.md"
-                written(
-                    f"app-{key}",
-                    label,
-                    f'Full detail: <a href="{spec}">the section spec</a>.',
-                )
+                written(f"app-{key}", label)
         for tool, command, _ in TOOLS:
             written(f"tool-{tool}", tool, f"Command: <code>{command}</code>")
         put("examples.html", self.examples())
@@ -914,6 +917,19 @@ VIDEO = re.compile(r"^!\[([^\]]*)\]\(([^)\s]+\.mp4)\)$")
 STEP = re.compile(r"^\d+\.\s+`(\d+):(\d\d)`\s+(.*)$")
 
 
+def noted(body: str, note: str) -> str:
+    """A page's body with a note under its title, when it has one (a tool's command).
+
+    >>> noted("<h1>a</h1><p>b</p>", "Command: x")
+    '<h1>a</h1>\\n<p class="note">Command: x</p><p>b</p>'
+    >>> noted("<h1>a</h1>", "")
+    '<h1>a</h1>'
+    """
+    if not note:
+        return body
+    return body.replace("</h1>", f'</h1>\n<p class="note">{note}</p>', 1)
+
+
 def clock(seconds: int) -> str:
     """A length as the guide writes it.
 
@@ -1045,23 +1061,37 @@ def index_body() -> str:
         for tool, command, what in TOOLS
     )
     return f"""<h1 id="docs">Docs</h1>
-<p class="lede">How to use Smidja Studio. The app is a local web page; each game is a folder you
-add to it. Make pictures, clips and music, then build them into sprite sheets, animations and
-levels.</p>
+<p class="lede">Smidja Studio helps you make the art for a 2D game. You describe what you need,
+it renders pictures, clips and music, and you turn the ones you like into sprite sheets,
+animations and levels your engine can load. It runs on your own computer and opens in your
+browser, and each game you work on is a folder on your disk.</p>
+<p>If you are new, start with the guide: it follows one character from a first idea to a
+finished sprite sheet. The pages below explain each part of the app on its own, for when you
+want to know what something does.</p>
 <div class="cards"><a class="card open" href="guide.html"><span class="pixel">guide</span>
 <span>Start a game, step by step, with a video of each run.</span></a></div>
-<h2>How it connects</h2>
-<p>Click a box for its page.</p>
+<h2 id="how-it-connects">How it connects</h2>
+<p>Work moves from left to right: you make things, keep the good ones, and plan what the game
+still needs. Click a box to read about it.</p>
 {map_body()}
-<h2>Install</h2>
-<p>Bring <a href="https://docs.astral.sh/uv/">uv</a>, <a href="https://nodejs.org/">Node.js</a> (the page is built on its first start), a running ComfyUI and an LLM that speaks the OpenAI API. Then set ComfyUI and the LLM up in settings, as the <a href="guide.html#before-you-start">guide's first run</a> shows.</p>
+<h2 id="install">Install</h2>
+<p>On Windows the simplest way is the setup program, which brings everything the app itself
+needs. To run it from the source instead, you need <a href="https://docs.astral.sh/uv/">uv</a>
+and <a href="https://nodejs.org/">Node.js</a>, then these four commands:</p>
 <pre class="terminal"><span class="p">&gt;</span> git clone {GITHUB}
 <span class="p">&gt;</span> cd smidja-studio/apps/asset-workbench
 <span class="p">&gt;</span> uv sync
 <span class="p">&gt;</span> uv run asset-workbench       <span class="c"># add a game folder from the page</span></pre>
+<p>Either way, the app renders nothing by itself. It asks two programs that you run:
+<strong>ComfyUI</strong>, which makes the pictures, clips and music, and a language model that
+speaks the OpenAI API (a local one such as ollama or LM Studio, or a cloud provider), which
+writes and improves prompts. Tell the app where both are in settings; the
+<a href="guide.html#before-you-start">guide's first run</a> shows how.</p>
 {chr(10).join(groups)}
-<h2>Tools</h2>
-<p>Nine command-line tools. Each works without the app, from a script or as a Python library.</p>
+<h2 id="tools">Tools</h2>
+<p>Every step the app does to a clip or a folder of frames is also a small command-line tool.
+You do not need them to use the app, but they are there when you would rather script a job,
+and each one works without the others.</p>
 <div class="table-box"><table><tbody>{rows}</tbody></table></div>
 <h2>Examples</h2>
 <div class="cards"><a class="card open" href="examples.html"><span class="pixel">examples</span>

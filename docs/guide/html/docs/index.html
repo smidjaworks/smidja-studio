@@ -76,25 +76,37 @@
   </details>
   <main class="doc">
 <h1 id="docs">Docs</h1>
-<p class="lede">How to use Smidja Studio. The app is a local web page; each game is a folder you
-add to it. Make pictures, clips and music, then build them into sprite sheets, animations and
-levels.</p>
+<p class="lede">Smidja Studio helps you make the art for a 2D game. You describe what you need,
+it renders pictures, clips and music, and you turn the ones you like into sprite sheets,
+animations and levels your engine can load. It runs on your own computer and opens in your
+browser, and each game you work on is a folder on your disk.</p>
+<p>If you are new, start with the guide: it follows one character from a first idea to a
+finished sprite sheet. The pages below explain each part of the app on its own, for when you
+want to know what something does.</p>
 <div class="cards"><a class="card open" href="guide.html"><span class="pixel">guide</span>
 <span>Start a game, step by step, with a video of each run.</span></a></div>
-<h2>How it connects</h2>
-<p>Click a box for its page.</p>
+<h2 id="how-it-connects">How it connects</h2>
+<p>Work moves from left to right: you make things, keep the good ones, and plan what the game
+still needs. Click a box to read about it.</p>
 <div class="map">
 <div class="map-row"><span class="map-head">you start with</span><a class="map-in" href="app-prompts.html">a prompt → Prompts</a><a class="map-in" href="app-board.html">a picture → Board</a><a class="map-in" href="app-pick.html">a video clip → Pick</a></div>
 <div class="map-cols"><section class="map-col"><h3>make</h3><a class="map-box" href="app-board.html">Board<small>the game's ideas: pictures, notes, groups and links</small></a><span class="map-down" aria-hidden="true">↓</span><a class="map-box" href="app-recipes.html">Recipes<small>named plans of steps run on the server, from a board to what you keep</small></a><span class="map-down" aria-hidden="true">↓</span><a class="map-box" href="app-generate.html">Generate<small>pipelines and the render line: images, clips, music</small></a><span class="map-down" aria-hidden="true">↓</span><a class="map-box" href="app-build.html">Build<small>the frame places (edit, sheet, layers), versions, the set bar</small></a></section><span class="map-right" aria-hidden="true">→</span><section class="map-col"><h3>kept</h3><a class="map-box" href="app-assets.html">Assets<small>review renders, keep them, search what is kept; history</small></a><span class="map-down" aria-hidden="true">↓</span><a class="map-box" href="app-framesets.html">Frame sets<small>every set of frames in a game, in assets: size, versions</small></a><span class="map-down" aria-hidden="true">↓</span><a class="map-box" href="app-prompts.html">Prompts<small>a batch written by an LLM, the prompt library, refine</small></a></section><span class="map-right" aria-hidden="true">→</span><section class="map-col"><h3>plan</h3><a class="map-box" href="app-catalog.html">Catalog<small>what the game needs, and exporting it to the game</small></a><span class="map-down" aria-hidden="true">↓</span><a class="map-box" href="app-level.html">Levels<small>each area as a level, exported to Godot, Tiled or JSON</small></a><span class="map-down" aria-hidden="true">↓</span><a class="map-box" href="app-story.html">Story<small>acts, quests and their steps, what each owes, and the map</small></a><span class="map-down" aria-hidden="true">↓</span><a class="map-box" href="app-game.html">Game<small>a game's folder: pipelines, footage sources, tags, about</small></a><span class="map-down" aria-hidden="true">↓</span><div class="map-outs"><span class="map-out">sprite sheets</span><span class="map-out">gifs</span><span class="map-out">Godot scenes</span></div></section></div>
 <div class="map-row"><span class="map-head">around the app</span><a class="map-chip" href="app-shell.html">Shell</a><a class="map-chip" href="app-pickers.html">Pickers</a><a class="map-chip" href="app-log.html">Log</a></div>
 <div class="map-row"><span class="map-head">under it, on the command line</span><a class="map-chip" href="tool-prompt-forge.html">prompt-forge</a><a class="map-chip" href="tool-comfy-batch.html">comfy-batch</a><a class="map-chip" href="tool-contact-sheet.html">contact-sheet</a><a class="map-chip" href="tool-frame-extractor.html">frame-extractor</a><a class="map-chip" href="tool-frame-picker.html">frame-picker</a><a class="map-chip" href="tool-background-remover.html">background-remover</a><a class="map-chip" href="tool-sprite-packer.html">sprite-packer</a><a class="map-chip" href="tool-animation-builder.html">animation-builder</a><a class="map-chip" href="tool-palette-extractor.html">palette-extractor</a></div>
 </div>
-<h2>Install</h2>
-<p>Bring <a href="https://docs.astral.sh/uv/">uv</a>, <a href="https://nodejs.org/">Node.js</a> (the page is built on its first start), a running ComfyUI and an LLM that speaks the OpenAI API. Then set ComfyUI and the LLM up in settings, as the <a href="guide.html#before-you-start">guide's first run</a> shows.</p>
+<h2 id="install">Install</h2>
+<p>On Windows the simplest way is the setup program, which brings everything the app itself
+needs. To run it from the source instead, you need <a href="https://docs.astral.sh/uv/">uv</a>
+and <a href="https://nodejs.org/">Node.js</a>, then these four commands:</p>
 <pre class="terminal"><span class="p">&gt;</span> git clone https://github.com/ppincak/smidja-studio
 <span class="p">&gt;</span> cd smidja-studio/apps/asset-workbench
 <span class="p">&gt;</span> uv sync
 <span class="p">&gt;</span> uv run asset-workbench       <span class="c"># add a game folder from the page</span></pre>
+<p>Either way, the app renders nothing by itself. It asks two programs that you run:
+<strong>ComfyUI</strong>, which makes the pictures, clips and music, and a language model that
+speaks the OpenAI API (a local one such as ollama or LM Studio, or a cloud provider), which
+writes and improves prompts. Tell the app where both are in settings; the
+<a href="guide.html#before-you-start">guide's first run</a> shows how.</p>
 <h2>Make</h2>
 <div class="cards"><a class="card open" href="app-board.html"><span class="pixel">Board</span><span>the game's ideas: pictures, notes, groups and links</span></a><a class="card open" href="app-recipes.html"><span class="pixel">Recipes</span><span>named plans of steps run on the server, from a board to what you keep</span></a><a class="card open" href="app-generate.html"><span class="pixel">Generate</span><span>pipelines and the render line: images, clips, music</span></a><a class="card open" href="app-build.html"><span class="pixel">Build</span><span>the frame places (edit, sheet, layers), versions, the set bar</span></a><a class="card open" href="app-pick.html"><span class="pixel">Pick</span><span>choose the frames worth keeping, from edit or a clip</span></a><a class="card open" href="app-edit.html"><span class="pixel">Edit</span><span>paint, remove the background, resize, anchors</span></a><a class="card open" href="app-pack.html"><span class="pixel">Sheet</span><span>a sprite sheet, its atlas and engine files</span></a><a class="card open" href="app-animate.html"><span class="pixel">Animate</span><span>the sheet's named animations and their timing</span></a><a class="card open" href="app-compose.html"><span class="pixel">Layers</span><span>sets laid over one of the sheet's animations, made a set</span></a></div>
 <h2>Kept</h2>
@@ -103,8 +115,10 @@ levels.</p>
 <div class="cards"><a class="card open" href="app-catalog.html"><span class="pixel">Catalog</span><span>what the game needs, and exporting it to the game</span></a><a class="card open" href="app-level.html"><span class="pixel">Levels</span><span>each area as a level, exported to Godot, Tiled or JSON</span></a><a class="card open" href="app-story.html"><span class="pixel">Story</span><span>acts, quests and their steps, what each owes, and the map</span></a><a class="card open" href="app-game.html"><span class="pixel">Game</span><span>a game's folder: pipelines, footage sources, tags, about</span></a><a class="card open" href="app-disk.html"><span class="pixel">Disk</span><span>what a game takes on disk, and what can be cleared and remade</span></a></div>
 <h2>Around the app</h2>
 <div class="cards"><a class="card open" href="app-shell.html"><span class="pixel">Shell</span><span>the title bar, game tabs, places rail, steps, activity and settings</span></a><a class="card open" href="app-pickers.html"><span class="pixel">Pickers</span><span>the one way a picture is chosen, everywhere</span></a><a class="card open" href="app-log.html"><span class="pixel">Log</span><span>what was changed, when, in the dock at the bottom</span></a></div>
-<h2>Tools</h2>
-<p>Nine command-line tools. Each works without the app, from a script or as a Python library.</p>
+<h2 id="tools">Tools</h2>
+<p>Every step the app does to a clip or a folder of frames is also a small command-line tool.
+You do not need them to use the app, but they are there when you would rather script a job,
+and each one works without the others.</p>
 <div class="table-box"><table><tbody><tr><td class="cmd"><a href="tool-prompt-forge.html">prompt-forge</a></td><td><code>forge-prompts</code></td><td>one prompt in, a batch of model-tuned variations out</td></tr><tr><td class="cmd"><a href="tool-comfy-batch.html">comfy-batch</a></td><td><code>batch-comfy</code></td><td>render a batch through ComfyUI, with a manifest of seeds</td></tr><tr><td class="cmd"><a href="tool-contact-sheet.html">contact-sheet</a></td><td><code>contact-sheet</code></td><td>one page of renders with their prompts and seeds</td></tr><tr><td class="cmd"><a href="tool-frame-extractor.html">frame-extractor</a></td><td><code>extract-frames</code></td><td>the frames of an mp4 as PNGs</td></tr><tr><td class="cmd"><a href="tool-frame-picker.html">frame-picker</a></td><td><code>pick-frames</code></td><td>drop the near-duplicates</td></tr><tr><td class="cmd"><a href="tool-background-remover.html">background-remover</a></td><td><code>remove-background</code></td><td>key a flat background out; hard edges for pixel art</td></tr><tr><td class="cmd"><a href="tool-sprite-packer.html">sprite-packer</a></td><td><code>pack-sprites</code></td><td>a folder of images into a sheet plus an atlas</td></tr><tr><td class="cmd"><a href="tool-animation-builder.html">animation-builder</a></td><td><code>build-animation</code></td><td>gif, apng or animated webp</td></tr><tr><td class="cmd"><a href="tool-palette-extractor.html">palette-extractor</a></td><td><code>extract-palette</code></td><td>the colours of an image or a folder, as JSON</td></tr></tbody></table></div>
 <h2>Examples</h2>
 <div class="cards"><a class="card open" href="examples.html"><span class="pixel">examples</span>

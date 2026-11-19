@@ -55,7 +55,7 @@
 </ul>
 <p class="side-head">Around the app</p><ul class="side-list">
 <li><a href="app-shell.html">Shell</a></li>
-<li><a href="app-pickers.html" aria-current="page">Pickers</a><ul class="toc"><li class="lvl2"><a href="#what-you-see">What you see</a></li><li class="lvl2"><a href="#using-it">Using it</a></li><li class="lvl2"><a href="#where-it-appears">Where it appears</a></li></ul></li>
+<li><a href="app-pickers.html" aria-current="page">Pickers</a><ul class="toc"><li class="lvl2"><a href="#choosing-a-picture">Choosing a picture</a></li><li class="lvl2"><a href="#choosing-several-pictures">Choosing several pictures</a></li><li class="lvl2"><a href="#finding-the-one-you-want">Finding the one you want</a></li><li class="lvl2"><a href="#files-from-disk">Files from disk</a></li><li class="lvl2"><a href="#where-it-appears">Where it appears</a></li><li class="lvl2"><a href="#keys">Keys</a></li></ul></li>
 <li><a href="app-log.html">Log</a></li>
 </ul>
 <details class="side-fold"><summary>9 command-line tools</summary><ul class="side-list">
@@ -76,23 +76,49 @@
   </details>
   <main class="doc">
 <h1 id="pickers">Pickers</h1>
-<p class="note">Full detail: <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/spec/sections/pickers.md">the section spec</a>.</p>
-<p>Wherever you choose a picture the app already has, you get the same picker.</p>
-<h2 id="what-you-see">What you see</h2>
+<p>A picker is the dialog that opens whenever the app asks you to choose a picture it already holds: a source image to generate from, a portrait for a character, a picture for the board. It looks and works the same in every place, so once you know it here you know it everywhere.</p>
+<h2 id="choosing-a-picture">Choosing a picture</h2>
+<p>The picker opens with tabs along the top, one for each place a picture can come from. Each tab shows how many pictures it has, and the picker opens on the first tab that has any.</p>
 <ul>
-<li>Tabs for where pictures come from: renders, assets, frame sets, from disk. Only the tabs that fit the place are shown.</li>
-<li>A search, a starred filter and tags. Renders are grouped by run, newest first.</li>
-<li>Tiles in three sizes. A dialog picker has a side pane with the picture's prompt and seed.</li>
-<li><strong>Show…</strong> picks what the tiles say, for every picker; settings › tiles and viewer holds the defaults.</li>
+<li><strong>renders</strong> are the pictures this game has rendered, grouped by the run that made them, newest run first.</li>
+<li><strong>assets</strong> are the pictures you have kept.</li>
+<li><strong>frame sets</strong> are sets of animation frames, grouped by the folder they belong to.</li>
+<li><strong>from disk</strong> takes a file from your computer: drop it on the tab, paste it, or press <strong>choose files…</strong>. A file can be up to 12 MB.</li>
 </ul>
-<h2 id="using-it">Using it</h2>
-<ul>
-<li>Click to choose, double-click or <strong>Enter</strong> to use, <strong>space</strong> to enlarge.</li>
-<li>Where several pictures can be picked, they are numbered in the order you click. <strong>Shift</strong>-click picks a range.</li>
-<li>A file from disk is used once and not kept, except as generate's source image.</li>
-</ul>
+<p>Only the tabs that make sense for the job are offered. A character's portrait, for example, is chosen from assets and frame sets only.</p>
+<p>Click a picture to choose it. In a dialog, a pane beside the pictures shows the picture you are pointing at with the prompt and seed it was made from (the seed is the number a render starts from), so you can tell near-identical pictures apart. Then press the button at the foot of the dialog to use your choice, or double-click the picture, or press <strong>Enter</strong>. To look at a picture closely first, press <strong>space</strong> to enlarge it.</p>
+<p>A few pickers are quicker: when you choose generate's source image, one click picks the picture and closes the dialog.</p>
+<p>Some pickers keep a short row named <em>used before</em> above the pictures, with the ones you used last. Click one to use it again.</p>
+<h2 id="choosing-several-pictures">Choosing several pictures</h2>
+<p>Where a job takes more than one picture, such as the source pictures for a batch of clip prompts, each picture you click gets a number, and the numbers are the order they will be used in. Click a numbered picture again to take it out. <strong>Shift</strong>-click picks the whole range between your last click and this one.</p>
+<p>The foot of the dialog says how many are chosen, and its button uses them all.</p>
+<h2 id="finding-the-one-you-want">Finding the one you want</h2>
+<p>Above the pictures is the same filter bar on every tab: a search box, a switch between all pictures and only the starred ones, and tags. On <strong>renders</strong> you can also narrow to one pipeline or one run.</p>
+<p>The tiles come in three sizes, S, M and L. At the smallest size a tile is the picture alone; larger tiles add a caption. <strong>Show…</strong> picks what the caption says (for example the title, the kind, and the star). Your choice holds for every picker, and settings › <strong>tiles and viewer</strong> sets the starting point.</p>
+<p>A file the job cannot use, such as a video clip where a still picture is needed, is greyed out and says <em>not a picture</em>.</p>
+<h2 id="files-from-disk">Files from disk</h2>
+<p>A file you bring in from disk is used once for the job at hand and is not kept by the app.</p>
+<p>The one exception is generate's source image: that file is kept in the game, because the render it starts needs it again.</p>
 <h2 id="where-it-appears">Where it appears</h2>
-<p>Generate's source image, refine's picture to match, describe an image, prompt clip sources, the scene step's assets tab, catalog portraits and references, the idea board (a picture, which may be a kept animation, or a sound, which offers only kept tracks), and levels.</p>
+<p>You meet the picker in these places:</p>
+<ul>
+<li><a href="app-generate.html">Generate</a>: the source image, and the pictures a batch of clip prompts starts from.</li>
+<li>Refine's picture to match, and describe an image.</li>
+<li><a href="app-compose.html">Layers</a>: the assets tab of the source drawer, where it sits in the page instead of a dialog.</li>
+<li><a href="app-catalog.html">Catalog</a>: a character's portrait and reference pictures.</li>
+<li><a href="app-board.html">The idea board</a>: a picture, which may also be a kept animation, or a sound, which offers only the tracks kept in assets.</li>
+<li><a href="app-level.html">Levels</a>: a picture for the level.</li>
+</ul>
+<h2 id="keys">Keys</h2>
+<div class="table-box"><table>
+<thead><tr><th>Key</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td>click</td><td>choose the picture</td></tr>
+<tr><td>double-click, Enter</td><td>use the chosen picture</td></tr>
+<tr><td>space</td><td>enlarge the picture</td></tr>
+<tr><td>Shift-click</td><td>choose a range, where several can be chosen</td></tr>
+</tbody>
+</table></div>
 <p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/guide/src/app-pickers.md"><code>docs/guide/src/app-pickers.md</code></a>.</p>
   </main>
 </div>

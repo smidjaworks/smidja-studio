@@ -1,24 +1,80 @@
 # Frame sets
 
-Every frame set in the open game, from its own folder and its footage folders: how big each one is, what was made from it, and what uses it. They are in the assets, under the **frame sets** chip; the set bar's **manage sets…** opens them there.
+A **frame set** is a named group of frames that [Edit](app-edit.md), [Sheet](app-pack.md) and [Layers](app-compose.md) work on, one set at a time (see [Build](app-build.md)). After a while a game has many of them: the set picked from a clip, the one with its background removed, a mirrored copy, a recoloured one. This is the overview of them all. You come here to find a set, to see what was made from what, to look through a set's frames and versions, and to rename or remove sets you no longer need.
 
-## What you can do
+The sets live in the [Assets](app-assets.md), under the **frame sets** chip, which appears once the game has a set. **this set ▾ › manage sets…** in the bar above edit, sheet and layers opens the same view. It shows every set of the open game, from its own folder and from any footage folders it reads.
 
-- Browse the sets as cards. Filter by all / made from another / unused, search by name, pick a source, and sort by newest, largest or name.
-- A card's **⋯** menu starts with **make from this set**: edit with a pipeline, a mirrored copy and make moves, the rows the set bar's **this set ▾** has. They open over the assets.
-- Click a card for its details: history, the catalog entries that use it (in any game that reads the set's folder), and **remove…**.
-- Lay them out as one **grid** or **by source**: each clip or folder with the sets made from it.
-- Open the viewer to play the set's frames, at 1 to 60 fps, with a strip of every frame under it. Its **version** select (v1, v2, …, each with its first frame) lists every pick and edit save of the set: choose one to play it, and **make v<n> the current** to go back to it (a new version on top).
-- Show a set's frames, or open it: it opens on the step it would resume at (edit after picks, the sheet once it is cut out or packed). The menu also has **duplicate**, **assign to catalog…** and **rename…**. The set bar's **manage sets…** opens them.
-- Tick several sets and remove them together. Remove first shows how many frames, versions, cutouts and sheets go with it, and names the catalog entries that link to the set: they lose it, and the game export holds them back until they are given another.
+## Finding a set
 
-- Rename a set and everything made from it moves with it: its frames, versions, cutouts, sheet,
-  animations and layers, the catalog links that name it and its history. The dialog
-  lists what moves first. The set bar's **this set ▾** has **rename set…** too.
+Each set is a card with its first frame, its name, and how many frames it has and how much room it takes on disk. A badge marks a set that was made from another one, with that set's name, and a set that is a folder of your own.
 
-A folder opened as it is (an external set) is listed but can't be removed or renamed here: it's
-your own folder and keeps its name.
+The bar over the cards narrows them down:
+
+- The chips show **all** sets, only those **made from another**, or only the **unused** ones.
+- The search finds sets by name, by source, or by the set they were made from.
+- When the game reads footage folders, a **source** select shows the sets of one folder.
+- **sort** orders them **newest first**, **largest first** or by **name**, and **size** changes how big the cards are.
+
+The **layout** is one **grid**, or **by source**. By source groups the sets under the clip or folder their frames came from, with the first set leading and the sets made from it after. Each group ends with the sheets packed from its sets, and a click on a sheet opens it in the sheet place.
+
+## Looking at a set
+
+Click a card, or press **Enter** on it, and the set opens in place: a band appears under the card's row while the grid stays in view. The band plays the set's frames and shows them as a strip. It says where the frames came from and which set this one was made from. Its buttons are **open in edit**, **full viewer**, **rename…**, **remove…** and **close**.
+
+The **full viewer** (also the ↗ on a card) shows the frames at full size. You can step through them, play them at 1 to 60 frames a second, and jump around with the strip of every frame under the picture. Beside the picture are the set's facts, its history, and **used by**: the entries in the [Catalog](app-catalog.md) that use this set, in any game that reads the set's folder.
+
+### Versions
+
+Both the band and the viewer have a **version** select. Every time picks or an edit are saved for a set, the set gets a new version (v1, v2, and so on), and the old ones are kept. The select lists them, each with its first frame and what made it.
+
+Choosing a version here only plays it, so you can look back without changing anything. If you want to return to an older one, press **make v<n> the current**. Going back does not delete the later versions: it adds a new version on top with the older one's frames.
+
+## What you can do with a set
+
+A card's **⋯** menu holds everything a set can do:
+
+- **make from this set** starts something new from it: **edit with a pipeline…**, **mirrored copy…** and **make moves…**. These are the same rows as in **this set ▾** above the frame places, and they open over the assets. See [Build](app-build.md).
+- **show frames** opens the viewer.
+- **open the set** opens it in the frame places, on the step you would go on with: edit once its frames are picked, the sheet once it is cut out or packed.
+- **duplicate** copies it unchanged, as `<set>-copy`.
+- **assign to catalog…** gives the set's saved sheet to a character in the catalog. Save the sheet first.
+- **rename…** and **remove…** are described below.
+
+### Renaming
+
+Renaming a set moves everything made from it along: its frames, versions, cutouts, sheet, animations and layers, the catalog entries that name it, and its history. The dialog lists what moves before you confirm. **this set ▾ › rename set…** above the frame places does the same.
+
+### Removing
+
+**remove…** asks first. The dialog counts what goes with the set: its frames, versions, cutouts, sheets and animations, and how much room that frees. Sets that were made from this one stay, and so do the renders the frames came from and any sheets and animations already kept in the assets.
+
+When catalog entries link to the set, the dialog names them. They lose the set, and the game export holds them back until you give them another. Removing is still allowed.
+
+To remove several sets at once, tick them on their cards (or press **x**) and use the bar that appears.
+
+### A folder of your own
+
+A folder that the app reads as it is, such as a footage folder, is listed with the other sets but cannot be renamed or removed here. It is your own folder, and it keeps its name.
 
 ## Keys
 
-Arrows move, **x** selects, **Del** removes, **Enter** opens the details, **Esc** closes, **-** and **=** change the card size. In the viewer: arrows step, **space** plays, **Home** and **End** go to the first and last frame, **[** and **]** to the previous and next set.
+In the grid:
+
+| Key             | What it does                                |
+| --------------- | ------------------------------------------- |
+| arrows          | move between cards                          |
+| **x**           | tick or untick the card                     |
+| **Enter**       | open the set in place                       |
+| **Del**         | remove the ticked sets, or the one in focus |
+| **Esc**         | close the open set, then clear the ticks    |
+| **-** and **=** | smaller and larger cards                    |
+
+In the viewer:
+
+| Key               | What it does                 |
+| ----------------- | ---------------------------- |
+| **←** and **→**   | step a frame back or on      |
+| **space**         | play or pause                |
+| **Home**, **End** | the first and the last frame |
+| **[** and **]**   | the previous and next set    |
+| **Esc**           | close the viewer             |

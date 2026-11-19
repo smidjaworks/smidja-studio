@@ -67,7 +67,7 @@
 <li><a href="tool-background-remover.html">background-remover</a></li>
 <li><a href="tool-sprite-packer.html">sprite-packer</a></li>
 <li><a href="tool-animation-builder.html">animation-builder</a></li>
-<li><a href="tool-palette-extractor.html" aria-current="page">palette-extractor</a><ul class="toc"><li class="lvl2"><a href="#usage">Usage</a></li><li class="lvl2"><a href="#how-it-chooses-the-colours">How it chooses the colours</a></li><li class="lvl2"><a href="#which-colours-matter">Which colours matter</a></li><li class="lvl2"><a href="#options">Options</a></li></ul></li>
+<li><a href="tool-palette-extractor.html" aria-current="page">palette-extractor</a><ul class="toc"><li class="lvl2"><a href="#setting-it-up">Setting it up</a></li><li class="lvl2"><a href="#a-first-run">A first run</a></li><li class="lvl2"><a href="#how-it-chooses-the-colours">How it chooses the colours</a></li><li class="lvl2"><a href="#colour-depth">Colour depth</a></li><li class="lvl2"><a href="#which-colours-matter">Which colours matter</a></li><li class="lvl2"><a href="#options">Options</a></li><li class="lvl2"><a href="#what-it-writes">What it writes</a></li></ul></li>
 </ul></details>
 <ul class="side-list side-last">
 <li><a href="examples.html">Examples <small>real runs</small></a></li>
@@ -77,17 +77,42 @@
   <main class="doc">
 <h1 id="palette-extractor">palette-extractor</h1>
 <p class="note">Command: <code>extract-palette</code></p>
-<p>Reads the colour palette out of an image, or one palette shared by a folder of images, and writes it as JSON: each colour's hex and RGB, how much of the image it covers, whether it is one of the dominant colours or a small accent that still matters (the eyes, a gem), and its value at a chosen bit depth. Use it to keep a character's colours in one place, to see what a render loses on a retro target, or to hand a palette to an engine or a prompt.</p>
-<h2 id="usage">Usage</h2>
-<p>Run these from the tool's folder, <code>tools/palette-extractor/</code>.</p>
-<pre><code>uv sync
-uv run extract-palette cutouts/fox-girl
-uv run extract-palette hero.png -n 8 --depth 15 --order luminance --swatch
-uv run extract-palette fox-girl.png -n 5 --accents keep --order importance
-uv run extract-palette tiles/ --method exact -n 32 --dry-run</code></pre>
-<p>The first command writes <code>palettes/fox-girl.json</code>: up to 16 colours shared by every image in the folder, most used first. A folder gives one palette for all its images together, as the frames of one sprite need; for a palette per image, run it per image.</p>
+<p>palette-extractor reads the colours out of a picture and writes them down as a <em>palette</em>: a short list of the colours the picture is made of. Give it one picture, or a folder of pictures to get one palette shared by all of them, as the frames of one sprite need.</p>
+<p>For each colour the palette file records its hex code and RGB values, how much of the picture it covers, whether it is one of the main colours or a small accent that still matters (the eyes, a gem), and its value at a chosen colour depth. Use it to keep a character's colours in one place, to see what a render would lose on an old console, or to hand a palette to a game engine or to a prompt.</p>
+<p>It stands beside the two chains, not in them: any picture will do, whether a render, a cutout from <a href="tool-background-remover.html"><code>background-remover</code></a> or a folder of frames. A palette file it writes can be imported into Smidja Studio as a saved palette, from generate's palette menu or from settings › palettes.</p>
+<h2 id="setting-it-up">Setting it up</h2>
+<p>The tool is a project of its own. Install it once from its folder:</p>
+<pre><code>cd tools/palette-extractor
+uv sync</code></pre>
+<p>Then run the commands below from that folder.</p>
+<h2 id="a-first-run">A first run</h2>
+<p><code>--dry-run</code> prints the palette and writes nothing. Here it is on the seven sample cutouts that come with the tool:</p>
+<pre><code>uv run extract-palette examples/input --dry-run</code></pre>
+<pre><code>16 colours from 7 images (57357 pixels, 34879 distinct at 24-bit rgb888, median-cut)
+  dominant  #831113  10.1%   #371921   9.5%   #ecceb5   7.8%
+  secondary #040101   7.6%   #dc402c   7.5%   #d4af93   6.1%   #2c151a   6.1%   #b08166   5.8%   #d02e23   5.7%
+            #1b0f10   5.7%   #fae2c7   5.3%   #a51317   5.0%
+  detail    #442e2c   4.9%   #130404   4.6%   #560e12   4.5%   #833e2e   3.8%
+dry run: nothing written</code></pre>
+<p>The first line says how many colours were chosen, from how many pictures and pixels, and how many different colours the pictures held to begin with. Below it the colours are listed by their role, each with the share of the picture it covers.</p>
+<p>To write the palette, give your folder or picture:</p>
+<pre><code>uv run extract-palette cutouts/fox-girl</code></pre>
+<p>This writes <code>palettes/fox-girl.json</code>: up to 16 colours shared by every picture in the folder, most used first. The file is named after the picture or the folder; <code>-o</code> names another, which must end in <code>.json</code>. For a palette per picture, run the command once per picture.</p>
 <h2 id="how-it-chooses-the-colours">How it chooses the colours</h2>
-<p>Pixels fainter than <code>--alpha-threshold</code> are not counted, so a cutout's background adds nothing. The rest are snapped to <code>--depth</code> and reduced to at most <code>--colors</code> by <code>--method</code>: <code>median-cut</code> (the default), <code>octree</code> (quicker on big images, a little coarser), <code>kmeans</code> (median cut, then each colour moved to the mean of its pixels) or <code>exact</code> (every colour as drawn, refusing when there are more than asked). The same images always give the same palette.</p>
+<p>Transparent pixels are not counted, so the empty background of a cutout adds nothing. More exactly, a pixel less than half opaque is skipped; <code>--alpha-threshold</code> moves that line, and 0 counts every pixel.</p>
+<p>The remaining colours are reduced to at most <code>--colors</code> (<code>-n</code>, 16 by default). <code>--method</code> says how:</p>
+<div class="table-box"><table>
+<thead><tr><th>Method</th><th>How it works</th></tr></thead>
+<tbody>
+<tr><td><code>median-cut</code></td><td>splits the colours into groups and takes each group's average (the default)</td></tr>
+<tr><td><code>octree</code></td><td>quicker on big pictures, a little coarser</td></tr>
+<tr><td><code>kmeans</code></td><td>starts as <code>median-cut</code>, then moves each colour to the average of its pixels</td></tr>
+<tr><td><code>exact</code></td><td>every colour exactly as drawn; refuses when there are more than you asked for</td></tr>
+</tbody>
+</table></div>
+<p>The first three give averaged colours, which suits renders and paintings with thousands of shades. <code>exact</code> is for pixel art, where the picture already has a small set of colours and you want precisely those. A picture that holds fewer colours than you asked for gives fewer, and a note says so. The same pictures always give the same palette.</p>
+<h2 id="colour-depth">Colour depth</h2>
+<p><code>--depth</code> is how many bits a colour is stored in. Modern screens use 24, which is the default. Old consoles had fewer, so they could show fewer different colours. Give a lower depth and every colour is rounded to one that hardware could show, which tells you what a picture would lose there. The file then also records each colour as that hardware's own number.</p>
 <div class="table-box"><table>
 <thead><tr><th>Depth</th><th>Name</th><th>Known from</th></tr></thead>
 <tbody>
@@ -100,15 +125,29 @@ uv run extract-palette tiles/ --method exact -n 32 --dry-run</code></pre>
 <tr><td><code>6</code></td><td><code>rgb222</code></td><td>Master System</td></tr>
 </tbody>
 </table></div>
+<p>For example, eight colours a SNES could show, listed dark to light, with a picture of the palette beside the file:</p>
+<pre><code>uv run extract-palette hero.png -n 8 --depth 15 --order luminance --swatch</code></pre>
 <h2 id="which-colours-matter">Which colours matter</h2>
-<p>Each colour gets a role: <code>dominant</code> (the largest, together covering about half the image), <code>secondary</code> (any other covering 5% or more), <code>accent</code> (smaller, but saturated and far from every larger colour) or <code>detail</code> (shading steps, outlines, specks). Each also gets an <code>importance</code> from 0 to 1, so a small bright colour can outrank a large dull one.</p>
-<p>A short palette folds small accents into their neighbours. <code>--accents keep</code> reads a wider palette and keeps the most important colours, so the eyes or a gem are among the few.</p>
+<p>How much of a picture a colour covers does not say how much it matters. A character's eyes or a gem cover a few pixels and still make the character, while a large shadow tone covers many and says little. So every colour gets a role:</p>
+<div class="table-box"><table>
+<thead><tr><th>Role</th><th>Which colours</th></tr></thead>
+<tbody>
+<tr><td><code>dominant</code></td><td>the largest, together covering about half the picture; one to three colours</td></tr>
+<tr><td><code>secondary</code></td><td>any other colour covering 5% or more</td></tr>
+<tr><td><code>accent</code></td><td>smaller, but vivid and clearly different from every larger colour</td></tr>
+<tr><td><code>detail</code></td><td>the rest: shading steps, outlines, specks</td></tr>
+</tbody>
+</table></div>
+<p>Each colour also gets an <code>importance</code> from 0 to 1, which weighs its size together with how vivid and how distinct it is. A small bright colour can so outrank a large dull one.</p>
+<p>A short palette loses small accents: with five colours, the best cover of a character is its five big areas, and the orange of an ear melts into the reds. <code>--accents keep</code> turns that around. It reads a wider palette first, then keeps the most important colours of it, so the eyes or a gem are among the few:</p>
+<pre><code>uv run extract-palette fox-girl.png -n 5 --accents keep --order importance</code></pre>
+<p><code>--order</code> sets how the colours are listed in the file and the swatch: <code>count</code> (most used first, the default), <code>importance</code> (most important first), <code>luminance</code> (dark to light) or <code>hue</code> (greys first, then around the colour wheel from red).</p>
 <h2 id="options">Options</h2>
 <div class="table-box"><table>
 <thead><tr><th>Option</th><th>Default</th><th>Meaning</th></tr></thead>
 <tbody>
-<tr><td><code>input</code></td><td></td><td>an image, or a folder of images</td></tr>
-<tr><td><code>-o, --output</code></td><td><code>palettes/&lt;name&gt;.json</code></td><td>palette file; must end in <code>.json</code></td></tr>
+<tr><td><code>input</code></td><td></td><td>a picture, or a folder of pictures</td></tr>
+<tr><td><code>-o, --output</code></td><td><code>palettes/&lt;name&gt;.json</code></td><td>the palette file; must end in <code>.json</code></td></tr>
 <tr><td><code>-n, --colors</code></td><td>16</td><td>most colours in the palette, 1 to 256</td></tr>
 <tr><td><code>-m, --method</code></td><td><code>median-cut</code></td><td><code>median-cut</code>, <code>octree</code>, <code>kmeans</code>, <code>exact</code></td></tr>
 <tr><td><code>-d, --depth</code></td><td>24</td><td>bits per colour: 24, 16, 15, 12, 9, 8, 6</td></tr>
@@ -116,15 +155,34 @@ uv run extract-palette tiles/ --method exact -n 32 --dry-run</code></pre>
 <tr><td><code>--accents</code></td><td><code>fold</code></td><td><code>fold</code> small bright colours away, or <code>keep</code> them</td></tr>
 <tr><td><code>--order</code></td><td><code>count</code></td><td><code>count</code>, <code>importance</code>, <code>luminance</code>, <code>hue</code></td></tr>
 <tr><td><code>--swatch</code></td><td>off</td><td>also write the palette as squares, <code>&lt;name&gt;.png</code></td></tr>
-<tr><td><code>--sort</code></td><td><code>natural</code></td><td><code>natural</code>, <code>name</code>, <code>mtime</code>, <code>none</code></td></tr>
+<tr><td><code>--sort</code></td><td><code>natural</code></td><td>picture order: <code>natural</code>, <code>name</code>, <code>mtime</code>, <code>none</code></td></tr>
 <tr><td><code>--recursive</code></td><td>off</td><td>include subfolders</td></tr>
 <tr><td><code>--dry-run</code></td><td>off</td><td>print the palette, write nothing</td></tr>
 <tr><td><code>--force</code></td><td>off</td><td>overwrite an existing palette</td></tr>
 <tr><td><code>-q, --quiet</code></td><td>off</td><td>no progress or summary; errors still print</td></tr>
 </tbody>
 </table></div>
-<p>The file follows a JSON Schema the tool ships. The app reads colours the same way, so a palette taken from an image in the app and this command choose the same colours. A palette file it wrote can be imported into the app as a saved palette (generate's palette menu, or settings › palettes).</p>
-<p>It can also be used as a Python library (<code>extract_palette</code>, <code>write_palette</code>, <code>swatch</code>). See the <a href="https://github.com/ppincak/smidja-studio/blob/main/tools/palette-extractor/README.md">full README</a>.</p>
+<h2 id="what-it-writes">What it writes</h2>
+<pre><code>palettes/
+  fox-girl.json
+  fox-girl.png</code></pre>
+<p>The <code>.png</code> is written only with <code>--swatch</code>: the palette as a row of squares, in the palette's order.</p>
+<p>The JSON file records the settings, the depth, how many pixels were counted and how many different colours they held, and then the colours. Each colour has:</p>
+<div class="table-box"><table>
+<thead><tr><th>Key</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>hex</code>, <code>rgb</code></td><td>the colour as a screen shows it, already rounded to the depth</td></tr>
+<tr><td><code>levels</code></td><td>each of red, green and blue as a step of the depth, 0 to 31 at 15 bits</td></tr>
+<tr><td><code>packed</code></td><td>the three steps as one number, the form a console's palette entry has</td></tr>
+<tr><td><code>pixels</code></td><td>how many pixels count toward this colour</td></tr>
+<tr><td><code>share</code></td><td>that number as a part of all counted pixels</td></tr>
+<tr><td><code>role</code></td><td><code>dominant</code>, <code>secondary</code>, <code>accent</code> or <code>detail</code></td></tr>
+<tr><td><code>importance</code></td><td>0 to 1, as described above</td></tr>
+</tbody>
+</table></div>
+<p>The file also lists the pictures that were read, and any file in the folder that would not open as a picture.</p>
+<p>The file follows a published format (a JSON Schema that comes with the tool), so other programs can rely on its shape. Smidja Studio reads colours the same way, so a palette taken from a picture in the app and this command choose the same colours.</p>
+<p>The examples page shows six palettes read from the sample cutouts, with the swatch of one.</p>
 <p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/guide/src/tool-palette-extractor.md"><code>docs/guide/src/tool-palette-extractor.md</code></a>.</p>
   </main>
 </div>

@@ -1,21 +1,36 @@
 # Disk
 
-The first tab of the game place. It shows what the game and its footage folders take on disk, and frees what can be made again.
+Disk is the first tab of the [game place](app-game.md). Come here when you want to know where the room on your drive went, or when you want some of it back. It shows what the open game and its footage folders take on disk, set by set, and it can remove the things the app is able to make again.
+
+A footage folder is a folder outside the game that the game reads frames from. A frame set is one group of frames you work on together, such as the frames of one walk, with everything made from them along the way.
 
 ## The table
 
-- One row per source (the game's folder and each footage folder) with its total and its own **prune…**, and its frame sets under it, largest first.
-- Columns: frames, versions (a set's older versions), cutouts, sheet, total, and what can be made again.
-- A last row holds caches that belong to no set.
+The table has a row for each source: the game's own folder, and each footage folder. A source's row shows its total and has its own **prune…** button, which says how much it could free. Under each source are its frame sets, largest first. While the folders are being read, the place says *measuring the folders…*.
+
+The columns say what holds the bytes:
+
+- **frames**: the set's frames as they came in.
+- **versions**: the set's later versions. Every time you save picked or edited frames the set gets a new version, and the older ones stay on disk.
+- **cutouts**: the frames with their background removed.
+- **sheet**: the sprite sheets and animations made from the set.
+- **total**: everything the set takes.
+- **can be made again**: how much a prune would tick for you. An extra note, such as *12 MB source, not ticked*, is the part that is the only way back to something. A prune lists it but never ticks it for you.
+
+A set that holds nothing in a column shows a dash. A footage folder that was opened as it is shows *a folder*. The last row, *caches the stages keep*, holds what belongs to no set.
 
 ## Prune
 
-**prune…** lists what can be removed, one row per kind, with its size and what it costs to make again. Safe items start ticked. Items that are the only way back to something start unticked. The red button says how much it frees and removes only what is ticked. Opened from a source's row, it lists only that source.
+**prune…** above the table opens a list of everything that can be removed. There is one row for each kind of thing: what it is, what it costs you to make it again, how many items there are, their size, and a tick. Opened from a source's row, the list holds only that source.
 
-What it can offer:
+Nothing is removed until you press the red button. The button says how much it frees (*remove 3 MB*), and it removes only what is ticked. Afterwards a line says how much went, and the table is read again.
 
-- Safe: the drawn frames layers keeps, the thumbnails the page keeps, and the older versions of a set that already has a sheet or an animation (never the current one or the one edit works on).
-- Costly: the cutouts of a set that already has a sheet or an animation, unless edit keeps hand work there or they hold points you placed by hand.
-- The only way back: a set others were made from that nothing uses, pictures taken off every board, and drawings no board holds any more.
+What starts ticked depends on how hard the thing is to get back:
 
-Renders, your kept assets and any set a catalog entry uses are never offered, in any game that reads that set's folder.
+- **Safe**, ticked for you. These are made again the next time they are needed: the drawn frames the layers place keeps, the thumbnails the page keeps, and the older versions of a set that already has a sheet or an animation. The first version, the current one and the one the editor works on are never offered.
+- **Costly**, ticked for you. Getting these back takes a run: the cutouts of a set that already has a sheet or an animation. They are not offered when the editor keeps hand work there, or when they hold points you placed by hand.
+- **The only way back**, never ticked for you. Once these go, they cannot be made again: a frame set that other sets were made from and that nothing uses, pictures that were taken off every board, and drawings that no board holds any more. Tick them yourself only when you are sure.
+
+Some things are never offered at all: your renders, everything you kept in the assets, and any frame set a catalog entry uses. A footage folder can be read by more than one game, so a set is left alone when a catalog entry uses it in any game that reads its folder.
+
+When there is nothing to remove, the place says *nothing to make again*.

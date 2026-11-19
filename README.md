@@ -44,7 +44,11 @@ The app picks a free port and opens the page in your browser. Set the ComfyUI ho
 LLM in settings, then open or start a game. On Windows the app can also be built into a setup exe that needs no Python, uv or Node; see
 [`apps/asset-workbench/installer`](apps/asset-workbench/installer/README.md).
 
-The app's own [README](apps/asset-workbench/README.md) covers every place in it.
+To learn the app, open its guide: press **F1** anywhere, or choose **guide** in the rail. It
+walks one character from a first idea to a finished sprite sheet, and has a page for every
+place in the app and every tool (their sources are in [`docs/guide/src`](docs/guide/src)).
+The app's own [README](apps/asset-workbench/README.md) is the reference for running and
+changing it.
 
 ## The command-line tools
 

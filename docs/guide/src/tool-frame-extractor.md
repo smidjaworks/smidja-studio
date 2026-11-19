@@ -1,35 +1,85 @@
 # frame-extractor
 
-Writes the frames of a video as PNGs, with a `manifest.json` recording which source frame and timestamp each came from. FFmpeg comes inside the PyAV package, so there is nothing else to install.
+frame-extractor takes a video apart into its frames. You point it at a video file and it writes every frame as a PNG picture into a folder, with a `manifest.json` that records which frame of the video, and which moment, each picture came from.
 
-## Usage
+It is the first tool of the sprite chain. Use it when an animation exists only as a clip, such as a generated walk cycle or a screen capture of gameplay, and you want its frames as separate pictures. The folder it writes is what [`frame-picker`](tool-frame-picker.md) thins down next.
 
-Run these from the tool's folder, `tools/frame-extractor/`.
+## Setting it up
+
+The tool is a project of its own. Install it once from its folder:
 
 ```
+cd tools/frame-extractor
 uv sync
+```
+
+Then run the commands below from that folder. The video decoder (FFmpeg) comes inside one of the packages `uv sync` installs, so there is nothing else to install.
+
+## A first run
+
+Ask how many frames there are before you fill a folder. Every frame becomes a file, so a minute of 60 fps video is 3600 PNGs. `--dry-run` counts them and writes nothing. Here it is on the sample clip that comes with the project, a five-second clip at 24 frames a second:
+
+```
+uv run extract-frames ../../samples/fox-girl.mp4 --dry-run
+```
+
+```
+124 of 124 decoded frames
+dry run: nothing written
+```
+
+Then extract them:
+
+```
 uv run extract-frames capture.mp4
-uv run extract-frames capture.mp4 --dry-run
-uv run extract-frames capture.mp4 --start 12 --end 18 -o out/clip
+```
+
+The frames go to `frames/capture/`, a folder named after the video. `-o` names another folder. A folder that already has files in it is refused unless you add `--force`.
+
+## Taking only part of a video
+
+Often only a stretch of the clip is worth keeping. `--start` and `--end` give a range in seconds, and only the frames inside it are written:
+
+```
+uv run extract-frames ../../samples/fox-girl.mp4 --start 0.7 --end 1.3 -o examples/out/stretch
+```
+
+```
+15 of 33 decoded frames
+written to examples\out\stretch
+```
+
+The summary has two numbers because a video cannot be read from an arbitrary point. The tool jumps to the nearest point before `--start` where reading can begin and reads forward from there. Here 33 frames were read, and the 15 that fell inside the range were written.
+
+`--max-frames` stops after a number of frames. Reading stops there too, so taking the first few frames of a long video is quick:
+
+```
 uv run extract-frames capture.mp4 --max-frames 50
 ```
-
-Output goes to `frames/<name>/` by default. Every frame in range is written, so a minute of 60 fps video is 3600 PNGs. Use `--dry-run` to count them first.
 
 ## Options
 
 | Option             | Default          | Meaning                                    |
 | ------------------ | ---------------- | ------------------------------------------ |
 | `input`            |                  | the video file                             |
-| `-o, --output`     | `frames/<name>/` | output folder                              |
-| `--start`, `--end` |                  | time range in seconds                      |
-| `--max-frames`     |                  | stop after this many                       |
-| `--dry-run`        | off              | count frames, write nothing                |
-| `--force`          | off              | write into a non-empty folder              |
+| `-o, --output`     | `frames/<name>/` | the output folder                          |
+| `--start`, `--end` |                  | the time range, in seconds                 |
+| `--max-frames`     |                  | stop after writing this many frames        |
+| `--dry-run`        | off              | count the frames, write nothing            |
+| `--force`          | off              | write into a folder that is not empty      |
 | `-q, --quiet`      | off              | no progress or summary; errors still print |
 
-## Output
+## What it writes
 
-File names carry the frame number and timestamp (`frame_000001_t0.033s.png`), so each frame can be traced back to the video.
+```
+frames/capture/
+  frame_000000_t0.000s.png
+  frame_000001_t0.033s.png
+  manifest.json
+```
 
-It can also be used as a Python library (`iter_frames`). See the [full README](https://github.com/ppincak/smidja-studio/blob/main/tools/frame-extractor/README.md).
+Each file name carries the frame's number in the video and its time. A frame keeps its number whichever stretch you extract, so frame 17 is always frame 17, and any picture can be traced back to its moment in the video. The later tools keep these names.
+
+`manifest.json` records the video's details (length, frame rate, size, number of frames), the settings of the run, and one entry per frame written, with its exact time.
+
+The examples page runs these commands on the sample clip and shows what each printed.

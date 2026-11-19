@@ -10,6 +10,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 What changes before 1.0.0 is tagged is folded into it when it is.
 
+### Changed
+
+- **The user docs are rewritten to be read, not looked up.** Every page of the app's guide
+  (each place, each command-line tool, the overview) now explains its subject in full, in
+  everyday language and in the order you do things, and no longer sends you to a developer
+  spec or README for the detail. The documents for contributors are unchanged; the two sets
+  are kept apart, and the guide's build stops on a user page that links into the repository
+  ([ADR 0003](docs/adr/0003-one-guide-in-docs-guide.md), *Since*).
+
 ### Fixed
 
 - **Pick frames leaves nothing behind, and answers a taken name (2026-11-19, review).** Escape

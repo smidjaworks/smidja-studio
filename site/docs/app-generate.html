@@ -39,7 +39,7 @@
 <p class="side-head">Make</p><ul class="side-list">
 <li><a href="app-board.html">Board</a></li>
 <li><a href="app-recipes.html">Recipes</a></li>
-<li><a href="app-generate.html" aria-current="page">Generate</a><ul class="toc"><li class="lvl2"><a href="#tabs">Tabs</a></li><li class="lvl2"><a href="#pipeline-step">Pipeline step</a></li><li class="lvl2"><a href="#render-step">Render step</a></li><li class="lvl3"><a href="#seeds">Seeds</a></li><li class="lvl3"><a href="#palette">Palette</a></li><li class="lvl2"><a href="#while-it-runs">While it runs</a></li></ul></li>
+<li><a href="app-generate.html" aria-current="page">Generate</a><ul class="toc"><li class="lvl2"><a href="#tabs">Tabs</a></li><li class="lvl2"><a href="#pipeline-step">Pipeline step</a></li><li class="lvl2"><a href="#render-step">Render step</a></li><li class="lvl3"><a href="#pictures-the-pipeline-starts-from">Pictures the pipeline starts from</a></li><li class="lvl3"><a href="#picture-to-edit-and-references">Picture to edit and references</a></li><li class="lvl3"><a href="#character">Character</a></li><li class="lvl3"><a href="#size-seed-and-count">Size, seed and count</a></li><li class="lvl3"><a href="#the-folds">The folds</a></li><li class="lvl3"><a href="#starting-the-run">Starting the run</a></li><li class="lvl3"><a href="#seeds">Seeds</a></li><li class="lvl3"><a href="#palette">Palette</a></li><li class="lvl2"><a href="#while-it-runs">While it runs</a></li><li class="lvl3"><a href="#when-a-run-is-interrupted">When a run is interrupted</a></li></ul></li>
 <li><a href="app-build.html">Build</a><ul class="side-sub"><li><a href="app-pick.html">Pick</a></li><li><a href="app-edit.html">Edit</a></li><li><a href="app-pack.html">Sheet</a></li><li><a href="app-animate.html">Animate</a></li><li><a href="app-compose.html">Layers</a></li></ul></li>
 </ul>
 <p class="side-head">Kept</p><ul class="side-list">
@@ -76,47 +76,98 @@
   </details>
   <main class="doc">
 <h1 id="generate">Generate</h1>
-<p class="note">Full detail: <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/spec/sections/generate.md">the section spec</a>.</p>
-<p>Choose the ComfyUI pipeline, then render every prompt through it and watch the results come in. A render can be a picture, a video clip or an audio track. Only pictures can become frames for the frame places.</p>
+<p>Generate is where prompts become renders. The rendering itself is done by ComfyUI, the program that runs the image, video and music models on your machine; the app sends it the work and collects what comes back. You come here once you know what you want to make: you choose how it is rendered, you get the prompts ready, and you start the run and watch the results come in.</p>
+<p>The place has three steps, shown across its top. On the <strong>pipeline</strong> step you choose the pipeline, which is the ComfyUI workflow every render of the run goes through. On the <strong>prompts</strong> step you write and tidy the prompts; that step has a page of its own, <a href="app-prompts.html">Prompts</a>. On the <strong>render</strong> step you set the size, the seed and the rest, and start the run.</p>
+<p>A render can be a picture, a video clip or an audio track, depending on the pipeline. All three are kept and shown in the same way, but only pictures can become frames for the frame places.</p>
 <h2 id="tabs">Tabs</h2>
-<p>Each tab is its own run setup, with its own pipeline, prompts and settings. Several tabs can use the same pipeline. All tabs share one render queue, and ComfyUI renders their jobs in turn. <strong>+ new tab</strong> duplicates a tab, starts a blank one, starts one from a pipeline, or reopens a closed one. Double-click a tab (or <em>rename…</em> on its right-click menu) to rename it. <strong>×</strong> closes a tab and keeps its files and renders; it does not close the last tab, or one with renders in the line. The render step shows only its own tab's renders; another tab's waiting in the same queue are named in an <strong>also in the line</strong> bar, each opening its tab.</p>
-<h2 id="pipeline-step">Pipeline step</h2>
-<p>Pick a ComfyUI workflow: one of the game's, a shared one, or a bundled starter. Each is marked image, video or audio, and says whether your ComfyUI has the nodes and models it needs. Importing and managing pipelines happens in the game place's pipelines tab.</p>
-<h2 id="render-step">Render step</h2>
-<p>The page is one column. What every render needs is always on screen; the rest is folded to one line that says what it is set to.</p>
+<p>A tab is one run setup. It has its own name, its own pipeline, its own prompts and its own settings, and all three steps show the tab you are on. Use several tabs when you work on several things side by side, for example a character in one tab and its walk clip in another. Tabs are not tied to pipelines: two tabs can use the same one.</p>
+<p>A new tab is called <em>tab 2</em>, <em>tab 3</em> and so on until you rename it. Double-click a tab, or choose <strong>rename…</strong> on its right-click menu, to give it a name of up to 40 characters. Beside the name a tab shows its pipeline's model and what it does (<em>no pipeline yet</em> before you choose one) and how many prompts it holds. While its renders run, it shows a ring with how many are done.</p>
+<p><strong>+ new tab</strong> opens a menu with these choices:</p>
 <ul>
-<li><strong>Always shown</strong>: the pipeline (with <strong>change in pipeline →</strong>), images per prompt, size, seed (the dice picks a random one), seed strategy and seed scope. Video pipelines add size, length and steps. Music pipelines add a length cap and tiled decode, and hide the size and the seed scope, since each track gets its own seed (a music pipeline has not yet been tried on a real ComfyUI).</li>
-<li><strong>Source image</strong>, for a workflow that starts from a picture: one picture for all prompts, or one per prompt. It can be a render, a picture from the assets, or a file dropped or pasted. A picture the render still needs is marked in amber.</li>
-<li><strong>Picture to edit and references</strong>: an edit pipeline that can take several pictures (Qwen-Image 2.1 edit) asks only for the <em>picture to edit</em>. <strong>+ add a reference picture</strong> adds a <em>reference</em> beside it, named by its place in the prompt (<em>image 2</em>); <strong>take out</strong> removes it again. Without a reference the render uses only the picture to edit. Leaving the reference out has not yet been tried on a real ComfyUI.</li>
-<li><strong>Character</strong>: a catalog character's description goes before every prompt, and its references become the source pictures (the picture to edit, never a reference slot).</li>
-<li><strong>Folded below</strong>: each line turns blue when it is not at its default. Pin a fold to keep it open; which folds are open and pinned is remembered.
-<ul>
-<li><strong>Palette</strong> (image only, off by default): up to 16 colours, sent in the prompt, as a swatch picture, and/or snapped onto the result after rendering. The original is kept beside a snapped picture. How far a model follows the colours in the prompt or as a picture has not yet been tried on a real ComfyUI; the snap is exact. Its <strong>saved palettes</strong> menu fills the colours from a palette kept for every game, saves the colours shown as one (<strong>save these colours…</strong>), or imports a <code>.json</code> that extract-palette wrote (<strong>import palette…</strong>).</li>
-<li><strong>Sweep</strong>: render the same prompts and seeds over one or two numeric settings (up to 48 combinations) to compare them.</li>
-<li><strong>Optional parameters</strong>: the workflow's own steps, cfg, sampler and negative prompt. Only the ones you change are sent.</li>
-</ul></li>
+<li><strong>duplicate</strong> copies the tab you are on: its pipeline, its settings and its prompts.</li>
+<li><strong>blank</strong> starts an empty tab and opens it on the pipeline step, which asks you for a pipeline at once.</li>
+<li>A pipeline from the list starts a tab with that pipeline and opens it on the prompts step. The pipelines your open tabs use come first, then a few others.</li>
+<li><strong>every pipeline…</strong> opens the full list of pipelines to choose from.</li>
+<li>A closed tab can be reopened. The last eight you closed are kept.</li>
 </ul>
-<p>The bar shows how many renders the run makes and how long it should take. When something is in the way, it says what in an amber pill; press the pill to go to it.</p>
+<p><strong>×</strong> on a tab, or <strong>close</strong> on its right-click menu, closes it. Its files and its renders stay, and the renders remain in the assets. You cannot close the last tab, or a tab that still has renders waiting.</p>
+<p>All tabs share one render line: the queue of renders waiting for ComfyUI, which takes them one after another whichever tab they came from. The end of the tab strip says how many renders are in the line. The render step shows only its own tab's renders. When another tab has renders in the line, a bar titled <strong>also in the line</strong> names them, and a click on one opens its tab.</p>
+<h2 id="pipeline-step">Pipeline step</h2>
+<p>Here you choose the pipeline the tab renders with. The list holds the pipelines of this game, the ones shared by every game, and the starter pipelines that come with the app. The one in use comes first and the rest are grouped by kind: image, video and audio. A filter over the list narrows it by name, model or kind.</p>
+<p>Each row is titled by the model and the task, for example <em>qwen image 2.1 · image to image</em>, with the workflow's file name under it. It says what the pipeline needs, such as a picture to start from, and whether your ComfyUI can run it: a pipeline whose nodes or model files ComfyUI does not have says which are missing. A badge says where the pipeline is kept.</p>
+<p>Once you have chosen, a card under the pipeline says what becomes of what it makes. For a music pipeline the card also says that it takes a caption and lyrics, how long a track can be and how it decodes the audio.</p>
+<p>Bringing in a workflow of your own, copying one between this game and all games, and removing one are done on the <a href="app-game.html">game place</a>'s pipelines tab. <strong>manage pipelines…</strong> in the list takes you there.</p>
+<p>While ComfyUI does not answer, the app warns you and refuses renders at once, so nothing waits on a program that is not running.</p>
+<h2 id="render-step">Render step</h2>
+<p>The page is one column. What every render needs is always on screen in one card, <strong>what and how to render</strong>. Everything else is folded under it, each fold reduced to one line that says what it is set to.</p>
+<p>The card starts with the pipeline's name and kind. <strong>change in pipeline →</strong> takes you back to the pipeline step.</p>
+<h3 id="pictures-the-pipeline-starts-from">Pictures the pipeline starts from</h3>
+<p>Some pipelines start from a picture instead of from words alone, for example a pipeline that edits a picture or one that turns a picture into a clip. For such a pipeline the card shows a <strong>source image</strong> field for each picture it reads. A pipeline that starts from nothing shows none.</p>
+<p>You can give one picture for every prompt, or <strong>one per prompt</strong>. With one per prompt, the prompts are listed as rows and each row takes a picture: select a row and press <strong>choose prompt N's picture…</strong>, and the selection moves on to the next empty row. What you chose in one mode is kept if you switch to the other and back. A clip prompt that was written from a picture on the prompts step already has that picture on its row.</p>
+<p>A picture can be a render, a picture from the assets, or a file from disk. You can also drop a file onto the field or paste one anywhere on the page. Dropping several files on a row fills that row and the empty rows after it; any left over are not used, and a line lets you undo the drop. A file from disk is copied into the game, so the render still finds it later; it can be at most 12 MB. <strong>add to assets</strong> keeps such a file in the assets as well.</p>
+<p>A field the render still needs is drawn in amber and says <em>needed to render</em>.</p>
+<h3 id="picture-to-edit-and-references">Picture to edit and references</h3>
+<p>An edit pipeline that can take several pictures (Qwen-Image 2.1 edit) works on one picture and can look at others beside it. It asks only for the <strong>picture to edit</strong>. A hint line says how many more it takes, and <strong>+ add a reference picture</strong> adds a reference field. The field is named by the picture's place in the prompt, <em>image 2</em> and so on, so you can refer to it in your words. <strong>take out</strong> removes the field again and forgets its picture.</p>
+<p>Without a reference the render uses only the picture to edit. Leaving the reference out has not yet been tried on a real ComfyUI.</p>
+<h3 id="character">Character</h3>
+<p><strong>generate with a character</strong> lets you pick a character from the catalog. Its description is put before every prompt, so you do not have to repeat who it is. When the pipeline starts from a picture, the character's reference pictures become the source pictures, unless you chose a picture by hand, which wins. They fill the picture to edit, never a reference field. The choice is remembered for the game.</p>
+<h3 id="size-seed-and-count">Size, seed and count</h3>
+<p>One row holds what most renders need:</p>
+<ul>
+<li><strong>images per prompt</strong> is how many renders each prompt gets, up to 64.</li>
+<li><strong>size</strong> is the picture's width and height.</li>
+<li><strong>seed</strong> is the number a render's random starting point is made from. The same seed with the same prompt and settings gives the same picture, which is what lets you repeat a run or change one thing at a time. The dice picks a random seed.</li>
+<li><strong>seed strategy</strong> and <strong>seed scope</strong> say how the seed changes during the run. They are described under <em>Seeds</em> below.</li>
+</ul>
+<p>A video pipeline adds the clip's own settings: its size as an aspect ratio and megapixels, its length and its steps. The frame rate is shown but not set here; it is the workflow's.</p>
+<p>A music pipeline adds a length cap and a <strong>tiled decode</strong> switch instead. The model sets each song's length from its lyrics, so the cap is only an upper limit: <strong>fit the lyrics</strong> allows the longest the model can make, or you can choose a shorter cap. Tiled decode uses less memory on long songs. A music pipeline hides the size, the palette and the seed scope, since each track gets its own seed. A music pipeline has not yet been tried on a real ComfyUI.</p>
+<h3 id="the-folds">The folds</h3>
+<p>Three folds sit under the card: <strong>palette</strong>, <strong>sweep</strong> and <strong>optional parameters</strong>. A fold's line turns blue when it is not at its default, so you can see at a glance what you changed. Each fold has a pin; a pinned fold stays open. Which folds are open and pinned is remembered, for every game.</p>
+<p><strong>Palette</strong> is for image pipelines and is off until you turn it on. While it is off it changes nothing. It is described under <em>Palette</em> below.</p>
+<p><strong>Sweep</strong> renders the same prompts with the same seeds over several values of one or two numeric settings, such as cfg at 3, 5 and 7, so you can compare what the setting does. Each setting takes up to 8 values and the run up to 48 combinations. Every combination is an ordinary render in the line, marked with its values. The seed cannot be swept, and a random seed strategy is treated as increment during a sweep so the combinations stay comparable.</p>
+<p><strong>Optional parameters</strong> are the workflow's own settings: steps, cfg, sampler, negative prompt and whatever else it offers. Left alone, the workflow's saved values are used. Only the ones you change are sent.</p>
+<h3 id="starting-the-run">Starting the run</h3>
+<p>The bar at the foot says how many renders the run makes (prompts times images per prompt) and guesses how long it takes, from how long earlier renders took. Its button says what it will render, for example <em>render 8 clips</em>.</p>
+<p>When something is in the way, such as a missing picture, the bar says what in an amber pill. Press the pill and the page goes to it: it scrolls to the empty field, or opens the palette fold.</p>
 <p>A <strong>?</strong> after a setting says in a sentence or two what it does, and <strong>read more in the guide →</strong> opens this guide beside the page, at its section below.</p>
 <h3 id="seeds">Seeds</h3>
 <h4 id="seed-strategy">Seed strategy</h4>
 <p>How the seed changes from one image to the next: increment adds one, fixed keeps it, random draws a new one.</p>
-<p>Each starts from the seed above. With <strong>increment</strong> the run can be rendered again exactly; with <strong>fixed</strong> only the words change the picture; <strong>random</strong> is still reproducible from the seed above.</p>
+<p>Each strategy starts from the seed you set on the row. With <strong>increment</strong> the seeds are known in advance, so the whole run can be rendered again exactly. With <strong>fixed</strong> every render starts from the same random point, so only the words change the picture: use it to see what a change of prompt does. <strong>random</strong> gives the most varied results, and it can still be repeated, because the new seeds are drawn from the seed on the row.</p>
 <h4 id="seed-scope">Seed scope</h4>
 <p>How often the seed changes: for every image, once for each prompt, or once for the whole run.</p>
-<p><strong>image</strong> gives every image its own; <strong>prompt</strong> gives each prompt one, so its images differ only where the pipeline makes several at once; <strong>batch</strong> gives the whole run one seed, so every prompt starts from the same noise. A music pipeline has none: each track gets its own seed.</p>
+<p>Choose <strong>image</strong> and every picture gets a seed of its own, so no two start alike. Choose <strong>prompt</strong> and each prompt gets one seed; its pictures then differ only where the pipeline makes several at once. With <strong>batch</strong> the whole run shares a single seed, so every prompt starts from the same noise, which is handy when you want to see what the words alone change.</p>
+<p>A music pipeline has no seed scope: each track gets its own seed.</p>
 <h3 id="palette">Palette</h3>
-<p>A palette is a short list of colours a render should keep to. Turn it on, add colours by hand, take them from a picture (<strong>from an image</strong>) or a saved palette, then choose where they go. Any of the three can be on together.</p>
+<p>A palette is a short list of colours a render should keep to, up to 16. Turn it on with <strong>use a palette</strong>, then fill it in one of three ways: add colours by hand, take them from a picture with <strong>from an image</strong>, or pick a saved palette.</p>
+<p><strong>from an image</strong> takes five colours from a picture, the most important first. The choice beside it decides which five. <strong>keep accents</strong>, the default, keeps small bright colours such as eyes or a gem among them. <strong>fold them</strong> gives the five colours that cover most of the picture.</p>
+<p>The <strong>saved palettes</strong> menu lists the palettes kept for every game, each by name with its colour count. Picking one fills the colours and turns the palette on; if it holds more than 16, the first 16 are taken and a message says so. <strong>save these colours…</strong> keeps the colours shown as a saved palette under a name you give; a name another palette already has is refused. <strong>import palette…</strong> takes a <code>.json</code> file written by the extract-palette tool and uses it.</p>
+<p>Then choose where the colours go. There are three ways, and any of them can be on together. They differ in how strictly the result follows the colours: the first two ask the model, and how far a model follows them has not yet been tried on a real ComfyUI. The third is exact.</p>
 <h4 id="write-it-into-the-prompt">Write it into the prompt</h4>
 <p>Adds the colours to the end of every prompt as words. It works with every pipeline; a model may follow it loosely.</p>
-<p>The words read <em>colour palette: grey (#808080), …</em>.</p>
+<p>The words read <em>colour palette: grey (#808080), …</em>: each colour by its nearest everyday name and its code. This is on by default once the palette is on.</p>
 <h4 id="send-it-as-a-picture">Send it as a picture</h4>
 <p>Sends a strip of the colours as the picture the pipeline reads. Only a pipeline with a source picture titled “palette” takes it.</p>
-<p>With any other pipeline the tick is off and says so. A pipeline that takes it cannot render until the palette is on, has colours, and this is ticked.</p>
+<p>With any other pipeline the tick is off and says so. A pipeline that does take it has no field for that picture on the page, since the palette fills it, and it cannot render until the palette is on, has colours, and this is ticked.</p>
 <h4 id="snap-the-results-to-the-palette">Snap the results to the palette</h4>
 <p>After the render, every pixel moves to its nearest palette colour: exact colours, at the cost of smooth shading. The render as it was is kept beside it.</p>
+<p>Use it when the colours must be exactly these, as in pixel art. Because the original is kept, nothing is lost by trying it.</p>
 <h2 id="while-it-runs">While it runs</h2>
-<p>Each image shows its progress, then its thumbnail or error. You can star results, retry failed ones, stop now or after the current image, and pause or resume the queue or a single prompt. In the assets, <strong>more like this</strong> puts a picture's prompt back in the prompts step, to render again from there; when the tab's pipeline takes a picture, the picture goes along as the row's source.</p>
+<p>Once the run starts, the page lists every render under <strong>this run</strong>. Each one shows its progress, from waiting through the steps of the render, and then its thumbnail, or the error if it failed. The count uses the pipeline's word: <em>image 2 / 3</em>, <em>clip 2 / 3</em> or <em>track 2 / 3</em>.</p>
+<p>While a run is going you can:</p>
+<ul>
+<li>star a result you like,</li>
+<li>render a failed one again,</li>
+<li>stop the run now, which interrupts the render ComfyUI is on, or stop after the current one, which lets it finish and sends no more,</li>
+<li>pause and resume the whole line, or pause, resume or stop a single prompt while the others go on.</li>
+</ul>
+<p>The renders wait for review in the <a href="app-assets.html">Assets</a>. <strong>review N →</strong> beside <em>this run</em> opens the review of just this run's renders; when none of them wait any more it reads <strong>review in assets →</strong> and shows the tab's.</p>
+<p>In the assets, <strong>more like this</strong> on a picture puts its prompt back on the prompts step, to render again from there. When the tab's pipeline starts from a picture, the picture goes along as the row's source.</p>
+<h3 id="when-a-run-is-interrupted">When a run is interrupted</h3>
+<p>Renders run in the app, not in the page, so reloading the page or switching to another game loses nothing.</p>
+<p>If the app itself is restarted while renders wait, nothing starts by itself afterwards. The line opens paused, and a render that was cut off says <em>cut off by a restart</em> and keeps the pictures it had made. <strong>resume</strong> continues with exactly the renders still to make. A tab with such a render cannot be closed until it is resumed or taken off the line.</p>
+<p>If ComfyUI drops out for a moment in the middle of a render, the render waits and says it waits for ComfyUI, then carries on when ComfyUI answers again. If ComfyUI stays silent for 10 minutes, the render is held in the same way as after a restart and the line pauses, with a note saying how many renders are still to make. Start ComfyUI again and resume, or clear the line. A render cancelled inside ComfyUI's own window shows as aborted.</p>
+<p>A few other jobs take their turn in the same line because they also use ComfyUI: describing a picture, and splitting a picture into layers. Asked while renders wait, they say their place in line and run when it comes.</p>
 <p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/guide/src/app-generate.md"><code>docs/guide/src/app-generate.md</code></a>.</p>
   </main>
 </div>

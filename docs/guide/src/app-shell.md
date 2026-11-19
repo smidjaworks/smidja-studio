@@ -1,84 +1,186 @@
 # Shell
 
-The frame around every page: the open games, the places rail, the steps and settings.
+The shell is everything around the place you are working in: the title bar, the tabs of your games, the rail of places down the left, and the panels that belong to no single place, such as jobs, history, settings and this guide. It looks the same wherever you are, so this page is a map of the whole window. Read it once to find your way; come back when you wonder what a button at the edge does.
 
-## Title bar
-
-- Each open game is a tab. **+ open** opens a game folder, or a folder of footage straight onto the frame places: choose **as a game** or **on frames or video** beside the folder (a folder the workbench has worked in starts on as a game). A closed game can be reopened from the same dialog.
-- On the right: history, the log (once turned on in settings), ComfyUI status, dark mode and settings.
-- The **jobs** pill says how much is going on: *jobs · 3 running · 2 wait for you*. Click it for the jobs bar (below).
-- A dialog that renders (edit, change view, make moves, the catalog's missing directions) closes when its renders start, so the window is yours while they run. The jobs bar lists it as one row with a button named for what waits there (**pick the views…**, **pick the clips…**, **see the edits…**): click it, from any place and after a reload too, and the dialog opens where it had got. A message says when the renders are ready, with the same button; if some were stopped or failed it says how many were made instead. The line stays until you dismiss it or finish the dialog's work. An edit's and a variant's button leads to the assets, where their results wait to review; once they are ready, its row leads with **review N →**, which opens the review of just those results. A dialog that waits for a model instead (steps from writing, prompts from the board, describe an image, split a picture into layers) can be closed the same way: its line has **hide** and **stop** while it works, and a message says when it is ready. That wait lives in the page: opening another game stops it, and a reload cuts it off; either way a message names what was stopped, nothing of it is kept, and you ask again.
-- Messages drop in as toasts under the title bar; an error stays until you close it. When the workbench server stops answering, a toast says so with **check again**, and gives way to *answers again* once it is back.
-
-The app has one game open at a time, in every browser window. If you open another game in a second window, the first window says so on its next change, makes no change, and shows the newly opened game.
-
-## Places rail
-
-The left edge lists the open game's places in three groups:
-
-- **make**: the idea board, recipes (once turned on), generate, edit, sheet and layers.
-- **kept**: the assets (renders to review, everything kept, and the frame sets under their own chip), and saved prompts.
-- **plan**: the catalog, levels and the story.
-
-At the bottom is the game itself: disk use, pipelines, footage folders, its tags, and about, where the game's view is set. Under it is the **guide**, these docs as a place of their own.
-
-## Steps
-
-Generate has three steps (pipeline, prompts, render), ending on a button that opens what waits for review in the assets, while edit, sheet and layers are places of their own, each opening the set or sheet you had last. A step that is done gets a tick, and one you can't open yet says why. A game opens on its first unfinished step.
+A word used throughout: a *game* is a folder on your disk. Everything you make for it (prompts, renders, frames, sheets, its catalog) is kept in that folder.
 
 ## Landing page
 
-With no game open you see your games, newest first, and a card to start a new one from an idea or from footage.
+With no game open you see the landing page. Your games are listed newest first, each card showing its latest renders and how far it has got, with a calendar of the days you worked. A card named **start a new game** is the way in. It has two doors: **from an idea**, when you will write prompts and render pictures, and **from footage**, when you already have a video or a folder of frames and want to go straight to working on those.
+
+There is no rail of places yet, because every place belongs to a game.
+
+## Title bar
+
+The title bar runs along the top and stays in every place.
+
+### Game tabs
+
+Each game you have opened is a tab. Click a tab to switch to that game; you stay in the same kind of place. The **×** on a tab closes the game. Closing only takes it off the tabs: its folder is untouched, and you can bring it back later.
+
+**+ open** at the end of the tabs opens a game. Its menu offers **open a folder…**, **start from frames or video…**, and the games you closed, which come back with one click. The first two bring up a dialog where you choose a folder and how to open it: **as a game**, with its prompts, renders and catalog, or **on frames or video**, which skips the making steps and works on pictures or a video you already have. A folder the app has worked in before is recognised and opens as a game.
+
+The open game's tab has a **this game** menu. **rename…** changes the name on the tab and in lists; the folder keeps its name. **sources…** lists the game's own folder and any *footage folders* it reads. A footage folder is a folder of frames elsewhere on your disk that the game uses without copying it.
+
+The app has one game open at a time, and that holds across browser windows. If you open another game in a second window, the first window notices on its next change: it makes no change, says so, and shows the newly opened game.
+
+### The buttons on the right
+
+From left to right:
+
+- **jobs** shows how much is going on, for example *jobs · 3 running · 2 wait for you*. Click it to open the jobs bar, described below.
+- **history** opens the timeline of what the game has made.
+- **log** appears only after you turn it on in settings. It opens [the log](app-log.md), a record of everything the app did.
+- **ComfyUI** shows whether ComfyUI, the program that renders your pictures, answers. A green dot means it does. When it does not, the mark turns red and reads *offline*, and renders are refused at once instead of waiting to fail. Its menu says why, with **check again** and **change host…**.
+- A red mark such as *LLM no answer* appears beside it when another service the app watches has stopped answering. Its menu offers **check now** and **open settings →**. The mark goes away when the service answers again.
+- The moon switches dark mode on and off.
+- The gear opens settings.
+
+### Messages
+
+Short messages drop in under the title bar. A plain one leaves by itself after a few seconds; an error stays until you close it. Some carry a button, such as an undo.
+
+If the app's own server stops answering, a message says so with **check again**. It stays until the server is back and then changes to *answers again*.
+
+## Places rail
+
+The rail down the left edge lists the places of the open game, in three groups.
+
+**make** is where things are created:
+
+- [board](app-board.md): a canvas for the game's ideas, where you collect reference pictures and notes before anything is generated.
+- [recipes](app-recipes.md): plans of steps the app carries out for you, one after another. It is hidden until you turn it on in settings.
+- [generate](app-generate.md): write prompts and render them.
+- [edit](app-edit.md): work on the frames of a frame set by hand. A *frame set* is a folder of pictures that belong together, usually the frames of one animation. A number on the button counts the sets that still wait for you to pick their frames.
+- [sheet](app-pack.md): pack a frame set into a sprite sheet and name its animations.
+- [layers](app-compose.md): lay frame sets over each other to make a new one.
+
+**kept** is what you have:
+
+- [assets](app-assets.md): renders waiting for your review and everything you kept, with a count of what waits. The game's [frame sets](app-framesets.md) are behind their own chip there.
+- [prompts](app-prompts.md): your saved prompts.
+
+**plan** is what the game needs:
+
+- [catalog](app-catalog.md): the list of what the game needs, and how far along each part is.
+- [levels](app-level.md): the levels of the game, put together from backgrounds, characters and props.
+- [story](app-story.md): what the game tells, as acts, quests and steps.
+
+At the foot of the rail is [game](app-game.md): how much [disk](app-disk.md) the game takes, its pipelines, its footage folders, its tags, and **about**, where the game's view is set. Under it is **guide**, these docs as a place of their own.
+
+Recipes, levels and story are marked *experimental* with a small flask: they work, but may still change. You can turn them, and the catalog, off in settings › **features**.
+
+When you open a game it comes back to where you left off. A new game started from an idea, with nothing made yet, opens on the board.
+
+## Steps
+
+Generate is the one place that is a sequence of steps, shown across its top: **pipeline** (choose how pictures are made), **prompts** (write what to make) and **render** (make them). A step that is done gets a tick. One you cannot open yet is greyed and says why. The current one is filled.
+
+After the last step, a button reading **review N in assets →** takes you to the assets, where the new renders wait for you to keep or drop them.
+
+Edit, sheet and layers have no steps. Each opens on the frame set or sheet you had open last.
 
 ## Jobs
 
-The jobs pill opens a bar on the right that lists everything that is running or waiting, in four groups:
+Rendering takes time, and the app does not make you wait in front of it. The **jobs** button in the title bar opens a bar on the right that lists everything running or waiting, in four groups.
 
-- **running**: renders and recipe runs, each with how far it is and how long it has run. A render has **pause** and **stop now**; a recipe run has **open the run →** and **stop**. A render whose connection to ComfyUI dropped says *waits for ComfyUI*: it goes on by itself when ComfyUI answers again, and picks up the image if ComfyUI finished it meanwhile. If ComfyUI was restarted and forgot the image, that image fails; if ComfyUI does not come back within 10 minutes, the render fails.
-- **here, on this page**: what the place you are looking at is doing, and work the page does itself, such as building a sheet of moves or importing files.
-- **waiting on the line**: what waits its turn, with its place in line and **take it off**. Describing a picture and splitting one into layers use ComfyUI too, so they wait their turn behind the renders asked before them: *describe · fox.png* is listed here until its turn comes, and its dialog says its place. A render the workbench restarted under is here too, marked *cut off by a restart*, with **resume**: it makes only the images it had left.
-- **waits for you**: a dialog whose renders are ready (its button opens it), a recipe run that asks you something (**answer…**), and a line paused after a restart (**resume**).
+**running** holds renders and recipe runs, each with how far it has got and how long it has run. A render has **pause** and **stop now**; a recipe run has **open the run →** and **stop**. If the connection to ComfyUI drops, the render says *waits for ComfyUI* and carries on by itself when ComfyUI answers again, picking up a picture ComfyUI finished in the meantime. If ComfyUI was restarted and forgot the picture, that one picture fails. If ComfyUI does not come back within 10 minutes, the render fails.
 
-Pin it to keep it beside the page. History and jobs share that edge, so pinning one unpins the other; the other still opens over the page. When nothing is running the bar says so: what has ended is in history.
+**here, on this page** holds what the place you are looking at is doing, and work the page does itself, such as building a sheet of moves or importing files.
+
+**waiting on the line** holds what waits its turn, with its place in line and **take it off**. Renders run one after another on a single line. Describing a picture and splitting one into layers use ComfyUI too, so they queue behind the renders asked for before them: *describe · fox.png* is listed here until its turn comes. A render that was cut off because the app restarted is here too, marked *cut off by a restart*. Its **resume** makes only the pictures it had left.
+
+**waits for you** holds whatever needs you: a dialog whose renders are ready, a recipe run that asks a question (**answer…**), and a line that was paused after a restart (**resume**).
+
+When nothing is running the bar says so and points you to history, where finished work is listed.
+
+Use the pin in the bar's head to keep it beside the page. Jobs and history share the right edge, so pinning one unpins the other; the other still opens over the page when you ask for it.
+
+### Dialogs that render
+
+Several dialogs start renders: editing a picture with a pipeline, changing a character's view, making moves, and filling in a catalog character's missing directions. Such a dialog closes as soon as its renders start, so the window is yours while they run.
+
+The jobs bar then shows one row for that dialog, with a button named for what waits in it: **pick the views…**, **pick the clips…**, **see the edits…**. Click it from any place, even after reloading the page, and the dialog opens where it had got. A message tells you when the renders are ready, with the same button. If some were stopped or failed, it says how many were made. The row stays until you dismiss it or finish the dialog's work.
+
+An edit or a variant has no dialog to come back to. Its results wait in the assets, and once they are ready its row leads with **review N →**, which opens the review of just those results.
+
+### Dialogs that wait for a model
+
+Some dialogs wait for a language model or for ComfyUI to answer, not for renders: writing story steps from text, writing prompts from the board, describing an image, and splitting a picture into layers. You can close these while they work too. Their row has **hide** and **stop**, and a message tells you when the answer is ready.
+
+This kind of waiting lives only in the page you have open. Opening another game stops it, and reloading the page cuts it off. Either way a message names what was stopped, nothing of it is kept, and you ask again.
 
 ## History
 
-The history button slides in a timeline of what the game has made, grouped by day. It holds what has ended; what runs now is in jobs. Click an entry to go to the step that made it. Pin it to keep it beside the page.
+The **history** button slides in a timeline of what the game has made, grouped by day: prompts saved, batches rendered, pictures kept, frames picked, sheets packed. It lists only what has finished; what is running now is in jobs.
+
+Click an entry to go to the place that made it. A render's entry shows small pictures and unfolds to the settings it was made with. Pin the timeline to keep it beside the page.
 
 ## Dialogs
 
-A dialog grows with the window: taller on a tall screen, and the ones that show a grid of pictures or clips (a picker, make moves, change view) wider too. It keeps one height from tab to tab and step to step.
+A dialog grows with the window: taller on a tall screen, and the ones that show a grid of pictures or clips (a picker, make moves, change view) wider too. A dialog keeps one height from tab to tab and step to step, so it does not jump while you work in it.
+
+Wherever a dialog asks you to choose a picture the app already holds, it is the same one: see [Pickers](app-pickers.md).
 
 ## Settings
 
-The gear in the title bar opens settings in a dialog nearly the size of the window, over the place you are in, which stays in view behind it; the settings are the same for every game. **close**, the ×, Escape or a click outside the dialog returns you to the place, as you left it. Each section has an address of its own, so the browser's Back closes settings too, and each change is kept as you make it. It opens on the section you last looked at.
+The gear in the title bar opens settings, in a dialog nearly the size of the window. It lies over the place you are in, which stays visible behind it. Settings are the same for every game.
 
-The first time it opens on **connections**: what the workbench talks to (ComfyUI, the LLM, and web search while that feature is on), each with what it is for, where it points and whether it answers; **test all** asks every one, and **set up →** goes to its section. Each one is also asked again by itself while the workbench runs: pick how often on its row (**never**, every minute, 5, 15 minutes or every hour), and it says what it last answered (*answered 2 minutes ago*, or *no answer* and why), with **check now** beside it. ComfyUI is asked every minute, a local LLM every 5 minutes and smidja-search every 15; an LLM or a search that needs a key (a hosted one, where a request may be billed) is asked only when you choose an interval. One that stops answering gets a mark in the title bar beside ComfyUI's (*LLM no answer*, whose menu asks again or opens settings) and is said once in a message; when the LLM does not answer, everything that asks it says so until it answers again. Then sections for ComfyUI, the LLM, web search, model prompts, assets (the folder where kept pictures land, and what import from disk takes), tiles and viewer (what tiles and the viewer show in each place), external programs, appearance (the theme, dark mode, and the **language**, English or Czech; picking one reloads the page), palettes (the saved palettes every game shares: rename, remove, or **import palette…** from a file extract-palette wrote), features, keys, behaviour, the log and updates. Every setting saves as you change it, except a key (the LLM's, Tavily's, smidja-search's), which goes to the OS keyring once you press **store key** and is never shown back. Use the search box to find a setting.
+There is no save button: each change is kept as you make it. The one exception is a secret key (for a language model or a search service). A key is kept only when you press **store key**. It goes to your operating system's own password store and is never shown again.
 
-**LLM** shows the providers as cards; pick one and its base URL, model and API key sit in a group under its name, with **test** in the section's head. **Web search** is what the board chat's web line searches through: pick **Tavily** (a hosted search; what you search for is sent to Tavily, and it needs a key) or **smidja-search** (your own search service; the query stays with it, and it takes a key only when your service asks for one). Only the chosen provider's settings are shown, **test** asks it whether it answers without searching anything, and what the test showed is remembered.
+**close**, the ×, Escape or a click outside the dialog takes you back to the place as you left it. Each section has an address of its own, so the browser's Back button closes settings too. Settings opens on the section you last looked at. The search box above the list of sections finds a setting by its name.
 
-**Model prompts** holds what the workbench says to a model in its own words: the chat's system prompt, describe's questions, refine's and the nudges' words, and the rest, grouped as the list shows them. Pick one to change its text; it is kept when you leave the box, and every later call (and what the page builds itself) uses it. Its variables (`$name`) are listed under the box, a click puts one where the cursor is, and a preview shows the text with each one's sample. **reset to default** takes one edit back; **reset all…** takes back every one. A reply's shape the workbench reads word for word is shown with a lock and cannot be edited.
+The sections come in two groups. Under **services**:
 
-**Features** lists every place of the rail with the version it came in, and the parts of a place that can be switched. Recipes, the catalog, levels and the story can be turned off; the other places are always on. Recipes, levels and the story are *experimental* (a flask in their corner of the rail, a badge by their title that says what it means, and a small badge on their Ctrl+K row), and recipes is off until you turn it on. The board's chat (experimental) and its web search (experimental, off until turned on, and only with the chat on) are switches too. A place you turn off is gone everywhere: from the rail, from Ctrl+K (its characters and assets too), and from settings › keys and behaviour. The page reloads when you turn one, and turning it back on brings it all back, nothing lost.
+- **connections** is where settings opens the first time. It lists what the app talks to (ComfyUI, the language model, and web search while that feature is on), each with what it is for, where it points and whether it answers. **test all** asks every one, and **set up →** goes to that service's own section. Each service is also asked again by itself while the app runs. Choose how often on its row: **never**, every minute, every 5 or 15 minutes, or every hour. The row says what it last answered, such as *answered 2 minutes ago*, or *no answer* and why, with **check now** beside it. Unless you choose otherwise, ComfyUI is asked every minute, a language model on your own machine every 5 minutes and your own search service every 15. A hosted model or search that needs a key is asked only when you choose an interval, since each request may be billed. A service that stops answering gets the red mark in the title bar and is announced once in a message.
+- **ComfyUI**: the address ComfyUI serves on, with **test**, and the folder of workflows offered in every game.
+- **LLM**: the language model that writes and rewrites prompts and answers in the board's chat. The providers are shown as cards. Pick one, and its base URL (the address it is reached at), model and API key appear under its name; **test** at the top of the section tries it. While the model does not answer, everything in the app that would ask it says so.
+- **web search**: what the board chat's web search goes through. Pick **Tavily**, a hosted search service (what you search for is sent to Tavily, and it needs a key), or **smidja-search**, a search service you run yourself (the query stays with it, and it takes a key only if yours asks for one). Only the chosen provider's settings are shown. **test** asks whether it answers without searching for anything, and the result is remembered. This section is there only while the web search feature is on.
+- **model prompts**: the instructions the app itself sends to a model, such as the chat's opening instructions or the questions asked when describing a picture. Pick one from the list to change its text. It is kept when you leave the box, and every later request uses it. Its variables (written `$name`) are listed under the box: a click puts one where the cursor is, and a preview shows the text with a sample filled in for each. **reset to default** takes one edit back; **reset all…** takes back every one. A few are shown with a lock and cannot be changed, because the app depends on the exact shape of the reply.
 
-**Updates** checks GitHub for a new version once a day, each time it starts, or never, and **check now** asks at once. A new version is told once by a toast, and the gear has a dot until you open the section. There you can read its notes or **skip this version**; the installed app can **download** it and **close and install**, and a checkout is shown the commands to type.
+Under **workbench**:
+
+- **assets**: the folder where kept pictures land, and what importing from disk accepts.
+- **tiles and viewer**: what the picture tiles and the enlarged view show in each place.
+- **programs**: the image editors the app can open a picture in.
+- **appearance**: the theme, dark mode and the **language**, English or Czech. Picking a language reloads the page.
+- **palettes**: the saved colour palettes that every game shares. Rename or remove one, or **import palette…** from a file written by the [extract-palette](tool-palette-extractor.md) tool.
+- **features**: every place of the rail with the version it arrived in, and the parts of a place that can be switched. Recipes, the catalog, levels and the story can be turned off; the other places are always on. Recipes is off until you turn it on. The board's chat is a switch here too, and so is its web search, which is off until turned on and works only with the chat on. A place you turn off disappears everywhere: from the rail, from the Ctrl+K box (its characters and assets too) and from the keys and behaviour sections. The page reloads when you flip a switch. Turning a place back on brings everything back; nothing is lost.
+- **keys**: every keyboard shortcut, place by place. Click a key to change it.
+- **behaviour**: sizes, steps and delays the places use, such as how far one zoom step goes.
+- **log**: whether the title bar shows the log button.
+- **updates**: the version you have, and how often the app looks for a newer one: once a day, each time it starts, or never. **check now** asks at once. A new version is announced once in a message, and the gear carries a dot until you open this section. Here you can read what changed or choose **skip this version**. The installed app can **download** it and then **close and install**. If you run the app from its source, the section shows the commands to type instead.
 
 ## Help and the guide
 
-A setting that is not obvious from its name has a small **?** after it. Press it for a sentence or two on what the setting does (and what is wrong with it here, when something is); Escape or a click elsewhere closes it. **read more in the guide →** opens these docs inside the app, in a panel over the right edge at that setting's section, in the app's colours. The docs come with the app, so they work offline.
+A setting whose name does not explain it has a small **?** after it. Press it for a sentence or two on what the setting does, and on what is wrong with it here when something is. Escape or a click elsewhere closes it. **read more in the guide →** opens these docs inside the app, in a panel over the right edge, at that setting's section and in the app's colours. The docs come with the app, so they work offline.
 
-Every place and every step has a **?** after its title too, and **F1** does the same from anywhere: it opens the docs at the page about where you are, at the step's own section when you are in a game's steps.
+Every place and every step has a **?** after its title too, and **F1** does the same from anywhere: it opens the docs at the page about where you are. In generate's steps it opens the step's own section.
 
-In the panel, the arrows go back and forward through the pages you opened there, and the house goes to the overview. The field under them searches every page and run: the matches drop down as you type, each with its section, its page and the words found; the arrow keys move through them, Enter opens one, Escape closes the list. **open as a page →** shows the same page as the **guide** place, and **open in a window** in a browser tab. **open the guide** in Ctrl+K opens the panel at the overview.
+In the panel, the arrows go back and forward through the pages you opened there, and the house goes to the overview. The field under them searches every page and every run of the guide. Matches drop down as you type, each with its section, its page and the words found. The arrow keys move through them, Enter opens one and Escape closes the list. **open as a page →** shows the same page in the **guide** place, and **open in a window** shows it in a browser tab.
 
-The **guide** place, at the foot of the rail, shows these docs the full width of the window, with their own list of pages beside the page, as on the web. The arrows, the house and the search sit in its head, and **open in a window** beside them. **go to the guide** in Ctrl+K opens it. Its address keeps the page you are on, so a reload comes back to it.
+The **guide** place, at the foot of the rail, shows these docs across the full width of the window, with their own list of pages beside the page. The arrows, the house and the search are in its head, with **open in a window** beside them. Its address keeps the page you are on, so a reload comes back to it.
+
+From the Ctrl+K box, **open the guide** opens the panel at the overview and **go to the guide** opens the place.
+
+If you are new, [the guide](guide.md) walks through making a character from start to finish, with a video for each part.
 
 ## Keys
 
-- **Ctrl+K** opens a command box: type to find a game, frame set, prompt, picture or action.
-- **F1** opens the docs at the page about the place you are in.
-- Every key can be rebound in settings › keys.
+| Key        | What it does                                                 |
+| ---------- | ------------------------------------------------------------ |
+| **Ctrl+K** | opens the command box                                        |
+| **F1**     | opens the docs at the page about the place you are in        |
+| **Escape** | closes the open dialog, panel, or the history or jobs drawer |
+
+**Ctrl+K** is the quickest way around. It opens a box near the top of the window, from any place. Type to find a game, a frame set, a saved prompt, a kept picture or an action, then move with the arrow keys and press Enter to open it. Tab lists what can be done with the highlighted result, and a leading `>` lists only actions. With nothing typed, the box shows what you opened from it last.
+
+Each place has keys of its own, listed on its page. Every key can be changed in settings › **keys**.
 
 ## Starting and stopping
 
-From a checkout, `uv run asset-workbench` serves the page; Ctrl+C or **quit** stops it. The installed app runs from a tray icon with **Open Smidja Studio**, **Open data folder** and **Quit**.
+The installed app runs from an icon in the system tray, with **Open Smidja Studio**, **Open data folder** and **Quit**. Only one copy runs at a time: starting it again opens the browser on the one already running.
+
+If you run the app from its source, start it with `uv run asset-workbench` in the app's folder. It serves the page and opens it in your browser. Press Ctrl+C in that console to stop it.
+
+Either way the app runs on your own machine and serves its page only to your own browser.

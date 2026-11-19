@@ -1,75 +1,155 @@
 # background-remover
 
-Erases a flat background colour from an image and writes a cutout with real transparency. It works on one PNG or a whole folder.
+background-remover erases a flat background colour from a picture and gives you a *cutout*: the subject alone, with real transparency around it. Removing a background by its colour is often called a *chroma key*, or keying, and the colour removed is the *key*. The tool works on one picture or a whole folder.
 
-## Usage
+In the sprite chain it comes after [`frame-picker`](tool-frame-picker.md): the frames you kept still stand on the white or green they were drawn on, and a game needs them without it. The cutouts it writes go on to [`sprite-packer`](tool-sprite-packer.md) for a sprite sheet or to [`animation-builder`](tool-animation-builder.md) for an animation.
 
-Run these from the tool's folder, `tools/background-remover/`.
+## Setting it up
+
+The tool is a project of its own. Install it once from its folder:
 
 ```
+cd tools/background-remover
 uv sync
-uv run remove-background hero.png white
-uv run remove-background hero.png "#2b8a3e"
-uv run remove-background hero.png
-uv run remove-background picked/run "#00ff00" --soft 40 --despill -o clean/
-uv run remove-background render.png --method pixel --grid auto
 ```
 
-The colour can be a hex code, a name or `r,g,b`. Leave it out and the tool uses the most common colour around the image's edge, and says which one it used. If the edge isn't one flat colour, a note suggests the colour and tolerance to use instead.
+Then run the commands below from that folder.
 
-## How it decides
+## A first run
 
-A pixel is removed when it matches the colour and can be reached from the image's edge without crossing anything else. White eyes on a character keyed off a white background stay, because the outline walls them off. Use `--everywhere` to remove every matching pixel.
+Give it a picture and the colour to remove:
+
+```
+uv run remove-background hero.png white
+```
+
+This writes `cutouts/hero.png`. The colour can be a name, a hex code or three numbers:
+
+```
+uv run remove-background hero.png "#2b8a3e"
+uv run remove-background hero.png 43,138,62
+```
+
+You can also leave the colour out. The tool then uses the most common colour around the edge of the picture, and the summary always says which colour that was. Here it is on one of the sample frames:
+
+```
+uv run remove-background examples/input/frame_000018_t0.750s.png -o examples/out/sampled.png
+```
+
+```
+128x128, #ffffff: 53% cleared (8142 pixels, 540 faded)
+written to examples\out\sampled.png
+```
+
+The summary is worth reading. About half the picture cleared is the usual shape for a character on a plain background. Close to 100% means the key took the subject too, and a few percent means it missed.
+
+Guessing the colour works only when the edge of the picture is one flat colour. When scenery runs off the edge (grass along the bottom, a sky that shades), a note says so, names the colour to give and suggests a wider `--tolerance`.
+
+## What counts as background
+
+A pixel is removed when it matches the colour and can be reached from the edge of the picture without crossing anything that does not match.
+
+The second half matters. Take a character drawn on white whose eyes have white in them. The whites of the eyes are the same colour as the background, but the character's outline walls them off from the edge, so they stay. Simply replacing every white pixel would punch holes through the character.
+
+Sometimes you do want every matching pixel gone, for example when the background shows through a window in the subject. `--everywhere` does that.
+
+Pixels that are already transparent count as background, so running the tool a second time, or on a picture that was cut out badly once, behaves sensibly.
 
 ## Soft edges
 
-- `--tolerance` (default 12): how far a colour channel can be from the key and still be removed.
-- `--soft`: a further band where pixels fade instead of vanishing. This keeps anti-aliased edges smooth.
-- `--despill`: removes the key colour's tint from faded edge pixels.
-- `--defringe` (default 2): cleans the pale ring the key leaves on the edge.
+Most drawn and rendered pictures have smooth edges: the pixels along the outline are a blend of the subject and the background. Four settings deal with them.
 
-These three work only with the default `smooth` method; the others refuse them.
+- `--tolerance` (default 12) is how far a pixel's colour may be from the key and still be erased outright. It is measured on each of the red, green and blue values separately. The default absorbs compression noise and a background that is almost flat.
+- `--soft` adds a further band in which pixels fade in proportion to how close they are to the key. This keeps a smooth outline smooth. Without it those pixels either all stay, leaving a rim of background, or all go, leaving a jagged staircase.
+- `--despill` removes the background's tint from the faded pixels. A half-transparent edge pixel still carries some of the colour that was behind it, which shows as the green rim of a poor key. This recovers the subject's own colour.
+- `--defringe` (default 2) cleans the pale ring the key leaves on pixels it kept, for that many rows of pixels along the cut. `--defringe 0` turns it off.
 
-## Methods
+A good start for a smooth picture on a strong colour:
 
-`-m/--method` picks how background is told from sprite. All methods except `smooth` keep or clear each pixel, with nothing in between, which suits pixel art.
+```
+uv run remove-background picked/run "#00ff00" --soft 40 --despill -o clean/
+```
 
-| Method    | What it removes                                              |
-| --------- | ------------------------------------------------------------ |
-| `smooth`  | matching pixels, faded at the edge (default)                 |
-| `pixel`   | the same match, with hard edges                              |
-| `checker` | a painted transparency checkerboard                          |
-| `outline` | everything outside the sprite's dark outline, any background |
-| `halo`    | `pixel`, then repaints the pale rim in the sprite's colours  |
+## Pixel art and other methods
 
-`--grid auto` (or a size) snaps pixel art to its grid before keying. It needs one of the hard methods; `smooth` refuses it.
+Everything above describes the `smooth` method, the default. It suits pictures with soft edges. Pixel art has no soft edges, yet an image generator asked for pixel art still paints slightly blurred blocks, and `smooth` fades every one of them into a smeared rim. When a picture looks like enlarged pixel art, the tool says so in a note and suggests the command to use.
 
-A flag the chosen method would ignore is refused rather than ignored: `--halo-width` and `--halo-tolerance` need `halo`, `--outline-dark` and `--outline-gap` need `outline`, `checker` and `outline` take no colour, and `outline` refuses `--everywhere`.
+`-m` (or `--method`) picks another way to tell background from sprite. Every method but `smooth` either keeps a pixel as it was or clears it, with nothing in between.
+
+| Method    | What it removes                                                       |
+| --------- | --------------------------------------------------------------------- |
+| `smooth`  | matching pixels reachable from the edge, faded at the cut (default)   |
+| `pixel`   | the same match, with hard edges                                       |
+| `checker` | a painted transparency checkerboard, both colours of it               |
+| `outline` | everything outside the sprite's dark outline, whatever the background |
+| `halo`    | as `pixel`, then repaints the pale rim in the sprite's own colours    |
+
+`pixel` is the plain choice for pixel art on a flat colour:
+
+```
+uv run remove-background render.png --method pixel --grid auto
+```
+
+`--grid` goes with every method except `smooth`. Pixel art from a generator is drawn large, each art pixel a block of several screen pixels. `--grid auto` finds the block size and makes each block one flat colour before keying, so the blur between blocks is gone and the cut follows the blocks. The picture keeps its size. When no grid is found a note says so, and `--grid 8` gives the size yourself.
+
+`halo` is for the ring a hard key can leave: blurred outline pixels too far from the background to be removed and too pale to belong to the sprite. Along the cut, for `--halo-width` rows (default 2), a pixel within `--halo-tolerance` of the key (default 128) takes the colour of its neighbour further inside. That is usually the outline, so the ring becomes a clean outline, and no colour appears that the sprite did not already have.
+
+`checker` is for the grey and white squares an image generator paints when asked for a transparent background. It reads the two colours from the edge and removes both. A picture whose edge is a single colour is refused, since that is not a checkerboard.
+
+`outline` ignores colour altogether. Dark pixels (darker than `--outline-dark`, default 60) are the wall, and everything outside the wall goes, so a gradient or a busy backdrop clears as easily as a flat one. Small breaks in the outline, up to twice `--outline-gap` wide (default 1), are bridged. It needs a closed dark outline around the sprite, and it keeps any background the outline encloses, such as the gap between two legs.
+
+A flag the chosen method does not use is refused, not quietly ignored. `--soft`, `--despill` and `--defringe` work only with `smooth`, and `--grid` only with the others. `--halo-width` and `--halo-tolerance` need `halo`; `--outline-dark` and `--outline-gap` need `outline`. `checker` and `outline` take no colour, and `outline` refuses `--everywhere`.
+
+## A whole folder
+
+Point it at a folder to cut out every picture in it. Unless you name a colour, each picture is keyed on its own edge colour, so a mixed batch still comes out right. `--dry-run` shows what would happen to each picture without writing anything:
+
+```
+uv run remove-background examples/input --soft 40 --despill --dry-run
+```
+
+```
+frame_000005_t0.208s.png: 128x128, #ffffff: 54% cleared (8170 pixels, 621 faded)
+frame_000018_t0.750s.png: 128x128, #ffffff: 54% cleared (8159 pixels, 610 faded)
+frame_000019_t0.792s.png: 128x128, #ffffff: 54% cleared (8273 pixels, 560 faded)
+frame_000030_t1.250s.png: 128x128, #ffffff: 53% cleared (8056 pixels, 603 faded)
+frame_000040_t1.667s.png: 128x128, #ffffff: 52% cleared (8027 pixels, 539 faded)
+frame_000041_t1.708s.png: 128x128, #ffffff: 52% cleared (7879 pixels, 643 faded)
+frame_000067_t2.792s.png: 128x128, #ffffff: 53% cleared (8043 pixels, 608 faded)
+7 images, 53% cleared overall
+dry run: nothing written
+```
+
+`--recursive` includes subfolders and keeps their structure in the output. Two pictures with the same name in one folder, such as `idle.png` and `idle.jpg`, would produce the same cutout file, so that folder is refused until one is renamed.
 
 ## Options
 
-| Option             | Default              | Meaning                                         |
-| ------------------ | -------------------- | ----------------------------------------------- |
-| `input`            |                      | image or folder                                 |
-| `color`            | sampled              | colour to remove                                |
-| `-o, --output`     | `cutouts/<name>.png` | output file or folder                           |
-| `-t, --tolerance`  | 12                   | match distance per channel                      |
-| `-s, --soft`       | 0                    | fade band beyond the tolerance                  |
-| `--despill`        | off                  | remove key tint from faded pixels               |
-| `--defringe`       | 2                    | rows of edge pixels to clean                    |
-| `--everywhere`     | off                  | remove every matching pixel                     |
-| `--border`         | 1                    | how deep to sample the colour                   |
-| `-m, --method`     | `smooth`             | `smooth`, `pixel`, `checker`, `outline`, `halo` |
-| `--grid`           | off                  | `auto` or a block size; not with `smooth`       |
-| `--halo-width`     | 2                    | halo: rows to repaint                           |
-| `--halo-tolerance` | 128                  | halo: how close to the key counts               |
-| `--outline-dark`   | 60                   | outline: how dark the outline is                |
-| `--outline-gap`    | 1                    | outline: bridge small breaks                    |
-| `--recursive`      | off                  | include subfolders                              |
-| `--dry-run`        | off                  | report, write nothing                           |
-| `--force`          | off                  | overwrite                                       |
-| `-q, --quiet`      | off                  | no progress or summary; errors still print      |
+| Option             | Default              | Meaning                                            |
+| ------------------ | -------------------- | -------------------------------------------------- |
+| `input`            |                      | a picture, or a folder of pictures                 |
+| `color`            | read from the edge   | the colour to remove: `#rrggbb`, a name or `r,g,b` |
+| `-o, --output`     | `cutouts/<name>.png` | the output file or folder                          |
+| `-t, --tolerance`  | 12                   | how far a colour may be from the key and be erased |
+| `-s, --soft`       | 0                    | a further band where pixels fade                   |
+| `--despill`        | off                  | remove the key's tint from faded pixels            |
+| `--defringe`       | 2                    | rows of kept edge pixels to clean                  |
+| `--everywhere`     | off                  | remove every matching pixel, reachable or not      |
+| `--border`         | 1                    | how deep into the edge to read the colour from     |
+| `-m, --method`     | `smooth`             | `smooth`, `pixel`, `checker`, `outline`, `halo`    |
+| `--grid`           | off                  | `auto` or a block size; not with `smooth`          |
+| `--halo-width`     | 2                    | `halo`: rows of kept pixels to repaint             |
+| `--halo-tolerance` | 128                  | `halo`: how close to the key a kept pixel is rim   |
+| `--outline-dark`   | 60                   | `outline`: how dark the outline is                 |
+| `--outline-gap`    | 1                    | `outline`: bridge breaks up to twice this wide     |
+| `--recursive`      | off                  | include subfolders                                 |
+| `--dry-run`        | off                  | report what would be removed, write nothing        |
+| `--force`          | off                  | overwrite an existing output                       |
+| `-q, --quiet`      | off                  | no progress or summary; errors still print         |
 
-A folder's cutouts land in `cutouts/` itself, one PNG per image under its own name (with `--recursive`, in the same subfolders). The output is always an RGBA PNG the same size as the input, so frames stay aligned.
+## What it writes
 
-It can also be used as a Python library (`remove_background`, `sample_key`). See the [full README](https://github.com/ppincak/smidja-studio/blob/main/tools/background-remover/README.md).
+A single picture becomes `cutouts/<name>.png`. A folder's cutouts land in `cutouts/` itself, one PNG per picture under its own name, and with `--recursive` in the same subfolders.
+
+Every cutout is a PNG with transparency, the same size as the picture it came from. Nothing is cropped, so the frames of an animation stay lined up with each other. Cropping the empty space is left to [`pack-sprites --trim`](tool-sprite-packer.md), which remembers where each frame sat.
+
+The examples page runs every method on sample frames and shows each result's summary.
