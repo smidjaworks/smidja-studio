@@ -293,6 +293,8 @@ def other_block(lines: list[str], i: int, ctx: Ctx | None, tight: bool) -> tuple
     """The block starting at line i that spans lines: fenced code, a table, a list, a quote or
     a paragraph; and the line after it."""
     line = lines[i]
+    if ctx and (m := VIDEO.match(line.strip())):
+        return clip(m[1], m[2], ctx), i + 1
     if m := FENCE.match(line):
         return fenced(lines, i, m)
     if line.lstrip().startswith("|") and i + 1 < len(lines) and TABLE_SEP.match(lines[i + 1]):
@@ -311,6 +313,25 @@ def other_block(lines: list[str], i: int, ctx: Ctx | None, tight: bool) -> tuple
         i += 1
     text = inline(" ".join(para), ctx)
     return (text if tight else f"<p>{text}</p>"), i
+
+
+def clip(alt: str, src: str, ctx: Ctx) -> str:
+    """A short clip of one task, in the page that tells of it: a line of its own,
+    `![what it shows, N seconds](../media/<clip>.mp4)`. Its poster is `<clip>-1.jpg`, the still
+    media.py takes; both must be in git, as a run's are."""
+    length = re.search(r"(\d+) seconds", alt)
+    if not length:
+        raise SystemExit(f"{ctx.src}: a clip says its length in its alt, 'N seconds': {alt!r}")
+    path = ctx.site.media(repo_path(src, ctx), ctx.src)
+    poster = ctx.site.media(path.removesuffix(".mp4") + "-1.jpg", ctx.src)
+    words = alt[: length.start()].rstrip(" ,;:")
+    return (
+        '<figure class="clip"><video controls muted playsinline preload="metadata" '
+        f'poster="{ctx.site.asset(poster)}" src="{ctx.site.asset(path)}" '
+        f'aria-label="{esc(alt, True)}"></video>'
+        f'<figcaption>{esc(words)}<span class="len">{clock(int(length[1]))}</span></figcaption>'
+        "</figure>"
+    )
 
 
 def run_of(lines: list[str], i: int, belongs: Callable[[str], bool]) -> tuple[list[str], int]:
@@ -733,7 +754,8 @@ class Site:
 
         After the intro, `## chapter` opens a chapter and `### title` a run in it: a line
         `![what it shows, N seconds](<video>.mp4)` and steps written ``1. `m:ss` text``, the
-        time the step starts in the video. Step n shows `<video>-<n>.jpg`. Anything else stops
+        time the step starts in the video, or ``1. `m:ss` `→ place` text`` when the step happens
+        in a place of the app. Step n shows `<video>-<n>.jpg`. Anything else stops
         the build, so a slip shows."""
         src = "docs/guide/src/guide.md"
         ctx = Ctx(src, self)
@@ -752,7 +774,7 @@ class Site:
                 "anchor": run["id"],
                 "title": plain(run["title"]),
                 "page_title": "Guide",
-                "text": plain("".join(run["steps"])),
+                "text": plain(PLACE_BUTTON.sub("", "".join(run["steps"]))),
                 "seconds": run["seconds"],
             }
             for run in runs
@@ -818,7 +840,8 @@ class Site:
                 seconds = int(step[1]) * 60 + int(step[2])
                 steps.append(
                     f'<li data-t="{seconds}"><img src="{still}" alt="" loading="lazy">'
-                    f'<p><span class="step-t">{step[1]}:{step[2]}</span> {inline(step[3], ctx)}</p></li>'
+                    f'<p><span class="step-t">{step[1]}:{step[2]}</span> {inline(step[4], ctx)}'
+                    f"{place_button(step[3])}</p></li>"
                 )
             title = lines[at][4:].strip()
             runs.append(
@@ -914,7 +937,9 @@ class Site:
 
 
 VIDEO = re.compile(r"^!\[([^\]]*)\]\(([^)\s]+\.mp4)\)$")
-STEP = re.compile(r"^\d+\.\s+`(\d+):(\d\d)`\s+(.*)$")
+# A step: its number, the time it starts in the video, the place of the app it happens in
+# (`→ generate`, optional: a step about the title bar has none) and its words.
+STEP = re.compile(r"^\d+\.\s+`(\d+):(\d\d)`\s+(?:`→\s*([a-z]+)`\s+)?(.*)$")
 
 
 def noted(body: str, note: str) -> str:
@@ -928,6 +953,23 @@ def noted(body: str, note: str) -> str:
     if not note:
         return body
     return body.replace("</h1>", f'</h1>\n<p class="note">{note}</p>', 1)
+
+
+PLACE_BUTTON = re.compile(r' <button type="button" class="step-place".*?</button>')
+
+
+def place_button(place: str | None) -> str:
+    """A step's "open <place> →": shown only inside the app (the site has no app to open), where
+    the guide's frame takes the press and goes to the place, the guide kept beside it.
+
+    >>> place_button("generate")
+    ' <button type="button" class="step-place" data-place="generate">open generate →</button>'
+    >>> place_button(None)
+    ''
+    """
+    if not place:
+        return ""
+    return f' <button type="button" class="step-place" data-place="{place}">open {place} →</button>'
 
 
 def clock(seconds: int) -> str:

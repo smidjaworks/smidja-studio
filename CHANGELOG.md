@@ -10,6 +10,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 What changes before 1.0.0 is tagged is folded into it when it is.
 
+### Added
+
+- **A step of the guide takes you there.** In a run, a step that happens in one place of the
+  app has a button, *open generate →*: it opens that place in your game and keeps the run open
+  in the guide's panel beside it. Only inside the app; the site shows the steps without it.
+- **Short clips in the docs pages.** A page can show a clip of one task under the paragraph
+  that tells of it (`![what it shows, N seconds](../media/<clip>.mp4)` in its source). No page
+  carries one yet: they are recorded with the guide's runs.
+
 ### Changed
 
 - **The user docs are rewritten to be read, not looked up.** Every page of the app's guide

@@ -127,3 +127,22 @@ def test_the_guide_place_follows_the_sites_own_list_and_searches_from_its_head(w
     )
     place.get_by_role("button", name="back").click()
     expect(page).to_have_url(re.compile(r"#/guide\?page=app-board$"))
+
+
+def test_a_step_of_a_run_opens_its_place_with_the_guide_beside_it(workbench, page):
+    """Canvas YatM3Zmo, A: "open board →" on a step goes to the board, and the drawer holds the
+    run the reader was on."""
+    page.goto(workbench.base + "/#/guide?page=guide&at=start-on-the-board")
+    frame = page.frame_locator("iframe.guide-frame")
+    expect(frame.get_by_role("heading", name="Start on the board")).to_be_visible()
+    frame.locator("section.flow:not([hidden])").get_by_role(
+        "button", name="open board →"
+    ).first.click()
+
+    expect(page).to_have_url(re.compile(r"#/board"))
+    expect(page.locator(".place-board.on")).to_be_visible()
+    drawer = page.get_by_role("dialog", name="the guide")
+    expect(drawer).to_be_visible()
+    expect(drawer.locator("iframe.guide-frame")).to_have_attribute(
+        "src", "/guide/docs/guide.html#start-on-the-board"
+    )

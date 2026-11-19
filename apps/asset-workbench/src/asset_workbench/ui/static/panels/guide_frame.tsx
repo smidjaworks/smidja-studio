@@ -16,6 +16,7 @@
 
 import type { JSX, RefObject } from "preact";
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
+import { placeOfUrl, takeTo } from "../lib/guide_link.js";
 import { t } from "../lib/i18n.js";
 
 // The guide's tokens (docs/guide/style.css) the app has too, by the same names: the frame takes the
@@ -48,8 +49,17 @@ function dressTheme(doc: Document): void {
   const sheet = doc.createElement("link");
   sheet.rel = "stylesheet";
   sheet.href = FRAME_CSS;
+  // The sheet resizes the page's headings and text, so a section opened at has moved by the time
+  // it applies (further the longer the page above it): go back to it.
+  sheet.onload = () => {
+    const anchor = doc.location.hash.slice(1);
+    if (anchor) doc.getElementById(anchor)?.scrollIntoView();
+  };
   doc.head.append(sheet);
 }
+
+// Where a frame's page is: its path and section, as guideUrl writes them.
+export const frameUrl = (win: Window): string => win.location.pathname + win.location.hash;
 
 // Links out of the docs open a tab of their own.
 function dressLinks(doc: Document): void {
@@ -61,17 +71,25 @@ function dressLinks(doc: Document): void {
   }
 }
 
-// What the frame hears once per page: Escape, and a move to another section of it.
+// A press on a step's "open <place> →" (the guide's data-place): the place it names, or null.
+function placeAsked(event: Event): string | null {
+  const target = event.target as Element | null;
+  return target?.closest?.("[data-place]")?.getAttribute("data-place") ?? null;
+}
+
+// What the frame hears once per page: Escape, a move to another section of it, and a step's
+// place asked for, which the app goes to with the guide kept at this run.
 function listenOnce(win: Window, onEscape: () => void, onMoved: () => void): void {
   const root = win.document.documentElement;
   if (root.dataset.keys) return;
   root.dataset.keys = "1";
   win.document.addEventListener("keydown", (event) => { if (event.key === "Escape") onEscape(); });
   win.addEventListener("hashchange", onMoved);
+  win.document.addEventListener("click", (event) => {
+    const place = placeAsked(event);
+    if (place) takeTo(place, placeOfUrl(frameUrl(win)));
+  });
 }
-
-// Where a frame's page is: its path and section, as guideUrl writes them.
-export const frameUrl = (win: Window): string => win.location.pathname + win.location.hash;
 
 type Hearing = { onEscape?: () => void; onShown: (shown: GuideShown) => void };
 

@@ -19,3 +19,13 @@ html.in-app { scroll-padding-top: 12px; }
   margin-inline: -8px; padding: 4px 8px; border-radius: var(--radius-sm);
   background: var(--accent-info-bg); box-shadow: inset 2px 0 0 var(--accent-info);
 }
+/* A step's "open <place> →" (docs/guide/build.py's place_button): shown here, where there is an
+   app to open; the frame takes the press (panels/guide_frame.tsx). The app's tonal button. */
+.in-app .step-place {
+  display: inline-flex; align-items: center; margin-left: 8px; min-height: 24px; padding: 0 8px;
+  border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+  background: var(--bg-panel-raised); color: var(--text-primary);
+  font: inherit; font-size: 12px; white-space: nowrap; cursor: pointer;
+}
+.in-app .step-place:hover { border-color: var(--border-input); background: var(--bg-panel-hover); }
+.in-app .step-place:focus-visible { outline: 2px solid var(--accent-info); outline-offset: 1px; }

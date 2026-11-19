@@ -397,6 +397,11 @@ another branch.
   bar. A setting's `HelpTip` (a ? after its label: one or two sentences and *read more in the
   guide →*) opens it at the setting's section (`openGuide({page, anchor})`, an event the shell
   hears, as `openSettings`); the palette's *open the guide* (*app*) opens it at the overview.
+  A step of a run that names its place (`` `→ generate` `` in `docs/guide/src/guide.md`) shows
+  *open generate →* inside the app (design canvas YatM3Zmo, A): the frame hears the press
+  (`panels/guide_frame.tsx`) and `takeTo` (`lib/guide_link.ts`) goes to the place and opens
+  the drawer at the run the reader was on, so the guide stays beside the work, from the
+  drawer and from the guide place alike. A place switched off does nothing.
   The ?'s sentences are that section's help line, the guide's own words (`> help: …` under the
   heading, gathered into `/guide/help.json` by the build, read by `lib/guide_help.ts` when a ?
   first opens and translated with `tw()`), so the popover and the guide never say it twice.
