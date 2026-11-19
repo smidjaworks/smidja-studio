@@ -108,10 +108,10 @@ export function MatchSizeDialog({ ids, onClose, onChoose, onMatched }: MatchSize
     <Dialog label={title} size="large" wide locked={action.busy} onClose={onClose} className="match-dialog">
       <DialogHeader onClose={onClose} title={<>{title} <span class="hint match-sub">{sub}</span></>} />
       {measured
-        ? <div class="dialog-body match-body"><MatchSide state={state} isSeveral={isSeveral} /><MatchMain state={state} isSeveral={isSeveral} /></div>
+        ? <div class="dialog-body match-body"><MatchSide state={state} isSeveral={isSeveral} /><MatchMain state={state} isSeveral={isSeveral} />
+          <DialogError className="match-error" error={action.problem} /></div>
         : <div class="dialog-body"><Loading inline>{t("measuring the character…")}</Loading></div>}
       <div class="dialog-footer">
-        <DialogError error={action.problem} />
         <span class="hint grow">{footerText(state, isSeveral)}</span>
         <button type="button" class="btn text" onClick={onClose}>{t("cancel")}</button>
         <button type="button" class="btn filled" disabled={action.busy || !target || !changing} onClick={confirm}>

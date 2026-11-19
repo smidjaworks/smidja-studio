@@ -137,3 +137,30 @@ def test_the_selection_matches_several_pictures_to_one_reference(workbench, page
     assert height_of(edited(workbench, "near · edited")) == (40, 90, 96)
     assert height_of(edited(workbench, "nearer · edited")) == (40, 90, 96)
     assert len(get_json(workbench.base, "/assets.json?q=state%3Aall")["entries"]) == 5
+
+
+def test_the_anchor_is_a_grid_of_top_centre_and_feet(workbench, page):
+    ids = imported(workbench, {"zoomed": 64, "small": 40})
+    single = open_editor(page, workbench, ids["zoomed"])
+
+    single.locator(".single-bar").get_by_role("button", name="match size to…").click()
+    dialog = page.get_by_role("dialog", name="match size to another picture")
+    dialog.get_by_role("button", name="choose from assets…").click()
+    page.get_by_role("dialog", name="choose the reference").locator(".ptile-pick").click()
+
+    grid = dialog.get_by_role("group", name="anchor")
+    expect(grid.locator(".anchor-cell")).to_have_count(9)
+    expect(grid.locator(".anchor-cell:enabled")).to_have_count(3)  # the top, the centre, the feet
+    expect(grid.get_by_role("button", name="feet")).to_have_attribute("aria-pressed", "true")
+    expect(dialog.locator(".anchor-grid-caption")).to_have_text("feet kept")
+    grid.get_by_role("button", name="top").click()
+    expect(grid.get_by_role("button", name="top")).to_have_attribute("aria-pressed", "true")
+    expect(grid.get_by_role("button", name="feet")).to_have_attribute("aria-pressed", "false")
+    expect(dialog.locator(".anchor-grid-caption")).to_have_text("top kept")
+    dialog.get_by_role("button", name="match size", exact=True).click()
+
+    expect(dialog).to_have_count(0)
+    single.get_by_role("button", name="save as a new asset").click()
+    expect(page.get_by_text("kept as a new asset")).to_be_visible()
+    # the figure's top stays on row 26 where it was: 40 tall, it now stands on row 66
+    assert height_of(edited(workbench, "zoomed · edited")) == (40, 66, 96)

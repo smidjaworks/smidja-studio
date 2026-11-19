@@ -6,32 +6,25 @@
 import type { JSX } from "preact";
 import { useState } from "../vendor/hooks.module.js";
 import { t, tn } from "../lib/i18n.js";
+import { AnchorGrid } from "../ui/anchor_grid.js";
 import { Facts } from "../ui/facts.js";
 import { Select } from "../ui/select.js";
 import { Segmented } from "../ui/toggles.js";
-import { PickerBody, PickerDialog, nameOf } from "./picker.js";
+import { PickOneDialog, nameOf } from "./picker.js";
 import { MatchFigure, MatchTable, ReferenceStrip, scaleText } from "./match_size_parts.js";
 import type { Anchor, Resample } from "./match_size_parts.js";
-import type { Matching, Offered } from "./match_size.js";
+import type { Matching } from "./match_size.js";
 
-const anchors = (): [Anchor, string][] => [["feet", t("feet")], ["centre", t("centre")], ["top", t("top")]];
+// Where the box stays put, as AnchorGrid's cells: the top-centre, the centre, the bottom-centre.
+const anchorCells = (): Record<number, { value: Anchor; label: string }> => ({
+  1: { value: "top", label: t("top") },
+  4: { value: "centre", label: t("centre") },
+  7: { value: "feet", label: t("feet") },
+});
 const resamples = (): Choice[] => [
   { value: "nearest", label: t("nearest (pixel art)") },
   { value: "smooth", label: t("smooth (Lanczos)") },
 ];
-
-type ChooseProps = { ids: string[]; onChoose: (one: Offered) => void; onClose: () => void };
-
-// *choose from assets…*: any still of the assets as the reference, one click.
-function ChooseReference({ ids, onChoose, onClose }: ChooseProps): JSX.Element {
-  return (
-    <PickerDialog title={t("choose the reference")} onClose={onClose}>
-      <PickerBody places={["library"]} starredFirst={true}
-        keep={(item) => (item.kind || "still") === "still" && !ids.includes(item.id)}
-        onClick={(item) => { onChoose({ id: item.id, label: nameOf(item) }); onClose(); }} />
-    </PickerDialog>
-  );
-}
 
 // The reference as a picture: the character's pictures, and any other from the assets.
 function ByPicture({ state }: { state: Matching }): JSX.Element {
@@ -45,7 +38,10 @@ function ByPicture({ state }: { state: Matching }): JSX.Element {
         <button type="button" class="btn text small" onClick={() => setChoosing(true)}>{t("choose from assets…")}</button>
       </p>
       {offered.length > 0 && <ReferenceStrip pictures={offered} chosen={knobs.refId} onChoose={(id) => set({ refId: id })} />}
-      {choosing && <ChooseReference ids={ids} onChoose={choose} onClose={() => setChoosing(false)} />}
+      {/* *choose from assets…*: any still of the assets as the reference, one click */}
+      {choosing && <PickOneDialog title={t("choose the reference")} places={["library"]} starredFirst={true}
+        keep={(item) => (item.kind || "still") === "still" && !ids.includes(item.id)}
+        onPick={(item) => { choose({ id: item.id, label: nameOf(item) }); setChoosing(false); }} onClose={() => setChoosing(false)} />}
     </>
   );
 }
@@ -91,7 +87,8 @@ export function MatchSide({ state, isSeveral }: ColumnProps): JSX.Element {
         options={[["picture", t("a picture")], ["standing", t("the standing height")]]} onChange={(by) => set({ by })} />
       {knobs.by === "picture" ? <ByPicture state={state} /> : <ByStanding state={state} />}
       <div class="field-cap">{t("place")}</div>
-      <Segmented label={t("anchor")} wide value={knobs.anchor} options={anchors()} onChange={(anchor: Anchor) => set({ anchor })} />
+      <AnchorGrid label={t("anchor")} value={knobs.anchor} options={anchorCells()} onChange={(anchor) => set({ anchor: anchor as Anchor })} /* the cells are Anchors */
+        caption={keptWords(knobs.anchor)} />
       <Select label={t("resample")} value={knobs.resample} options={resamples()}
         onChange={(e) => set({ resample: e.currentTarget.value as Resample })} /* the options are the Resample values */ />
       <MatchFacts state={state} isSeveral={isSeveral} />

@@ -627,8 +627,10 @@ that opens is see-through, what passes the edge is cut (`sprite_workbench.size.m
   matched left out; the first is chosen), and *choose from assets…* any other still (a picker,
   one click; the picture chosen joins the strip first). The standing height is the character's
   own, else its base's; a picture of no character, or a character with none, says so. Then
-  *place* (feet, centre, top), *resample* (nearest, smooth), the facts (this one, reference or
-  target, scale, canvas) and the rule in one line.
+  *place* (an `AnchorGrid` of three cells: top, centre, feet, with *feet kept*, *centre kept* or
+  *top kept* beside it), *resample* (nearest, smooth), the facts (this one, reference or target,
+  scale, canvas) and the rule in one line. A match that fails is said at the end of the body
+  (`DialogError`).
 - **One picture** (the edit page of one picture, S1): *match size to another picture*, three
   pictures: this one with its character's box, the reference, and after (this one scaled with
   CSS about its box's anchor). *match size* hands the choice back; it is laid on as the picture is
