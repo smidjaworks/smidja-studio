@@ -26,6 +26,8 @@ def test_the_method_picker_swaps_the_knobs_and_pixel_keys_on_the_grid_into_a_new
     open_stage(page, workbench, "edit")
     panel = page.locator(".edit-panel")
     expect(method_tile(panel, "smooth")).to_have_attribute("aria-pressed", "true")
+    # Each tile shows the frame keyed its way without being asked: checker alone has no picture.
+    expect(panel.locator(".seg-tile-thumb img")).to_have_count(4)
     expect(panel.get_by_text("edge feather")).to_be_visible()
     expect(panel.get_by_text("pixel grid")).to_have_count(0)
 

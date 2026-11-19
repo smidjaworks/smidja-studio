@@ -57,36 +57,34 @@ function keyThumbs(keyed: (method: string) => Promise<Blob>, thumbKey: string, u
 
 type ThumbState = { key: string | null; urls: Record<string, string> };
 
-// The frame keyed each method's way, small, for the method tiles. Fetched only once the pointer
-// (or the keyboard) comes to the tiles, one at a time, and asked again for a new frame or new knobs;
-// a method whose picture is not back shows its name. Nothing is fetched while the page is busy, as
-// the set may be changing under it. checker refuses a frame that is not on a painted checkerboard,
-// so its tile is the checkerboard; a frame already cut has no background to key and shows names.
+// The frame keyed each method's way, small, for the method tiles. Fetched while the tab shows,
+// once the frame and the knobs have stood still for a moment (stepping through frames or dragging
+// a knob asks nothing), one at a time, and asked again for a new frame or new knobs; a method whose
+// picture is not back shows its name. Nothing is fetched while the page is busy, as the set may be
+// changing under it. checker refuses a frame that is not on a painted checkerboard, so its tile is
+// the checkerboard; a frame already cut has no background to key and shows names.
 const THUMBED = ["smooth", "pixel", "outline", "halo"];
-function useMethodThumbs(thumbKey: string, keyed: KeyedBy): { urls: Record<string, string>; ask: () => void } {
-  const [asked, setAsked] = useState<string | null>(null);
+const THUMBS_WAIT_MS = 400;
+function useMethodThumbs(thumbKey: string, keyed: KeyedBy): Record<string, string> {
   const [thumbs, setThumbs] = useState<ThumbState>({ key: null, urls: {} });
-  const isLive = !!keyed && asked === thumbKey;
+  const isLive = !!keyed;
   useEffect(() => {
-    if (!keyed) setAsked(null);
-  }, [!!keyed]);
-  useEffect(() => {
-    if (!isLive || !keyed) return undefined;
+    if (!keyed) return undefined;
     let cancelled = false;
     const urls: string[] = [];
-    const timer = setTimeout(() => keyThumbs(keyed, thumbKey, urls, () => cancelled, setThumbs), 250);
+    const timer = setTimeout(() => keyThumbs(keyed, thumbKey, urls, () => cancelled, setThumbs), THUMBS_WAIT_MS);
     return () => {
       cancelled = true;
       clearTimeout(timer);
       urls.forEach((url) => URL.revokeObjectURL(url));
     };
   }, [thumbKey, isLive]);
-  return { urls: isLive && thumbs.key === thumbKey ? thumbs.urls : {}, ask: () => { if (keyed && asked !== thumbKey) setAsked(thumbKey); } };
+  return isLive && thumbs.key === thumbKey ? thumbs.urls : {};
 }
 
-type MethodTilesProps = { method: string; thumbs: Record<string, string>; onAsk: () => void; setBg: SetBg };
+type MethodTilesProps = { method: string; thumbs: Record<string, string>; setBg: SetBg };
 
-function MethodTiles({ method, thumbs, onAsk, setBg }: MethodTilesProps): JSX.Element {
+function MethodTiles({ method, thumbs, setBg }: MethodTilesProps): JSX.Element {
   const tiles = Object.keys(METHODS).map((name) => ({
     value: name,
     title: name,
@@ -94,7 +92,7 @@ function MethodTiles({ method, thumbs, onAsk, setBg }: MethodTilesProps): JSX.El
       <span class="seg-tile-name">{name}</span></>,
   }));
   return (
-    <div class="tiles-wrap" onPointerEnter={onAsk} onFocusIn={onAsk}>
+    <div class="tiles-wrap">
       <Segmented className="tiles" label={t("method")} value={method} options={tiles} onChange={(m: string) => setBg({ method: m })} />
     </div>
   );
@@ -208,13 +206,13 @@ export type BackgroundTabProps = {
 
 export function BackgroundTab(props: BackgroundTabProps): JSX.Element {
   const { bg, setBg, palette, sample, scope, keyed, thumbKey } = props;
-  const { urls: thumbs, ask } = useMethodThumbs(thumbKey, keyed);
+  const thumbs = useMethodThumbs(thumbKey, keyed);
   // checker samples its two colours and outline keys none, so neither has a colour to pick.
   const isKeyedMethod = bg.method !== "checker" && bg.method !== "outline";
   return (
     <Body scope={scope} className="bg-tab">
       <Cap>{t("method")}</Cap>
-      <MethodTiles method={bg.method} thumbs={thumbs} onAsk={ask} setBg={setBg} />
+      <MethodTiles method={bg.method} thumbs={thumbs} setBg={setBg} />
       <p class="panel-hint one-line" title={tw(METHODS[bg.method])}>{tw(METHODS[bg.method])}</p>
       {isKeyedMethod && <KeyRow bg={bg} setBg={setBg} palette={palette} sample={sample} />}
       <MethodKnobs bg={bg} setBg={setBg} />
