@@ -89,6 +89,8 @@ dev = [
 # tests/e2e/ drives the real page in Chrome and carries the `e2e` marker.
 # The folder of a test is also its marker (see tests/conftest.py), so
 # `-m frames` runs the unit and the browser tests of one area.
+# A marker not listed here is an error, not a silent no-op (a typo would select nothing).
+addopts = ["--strict-markers"]
 markers = [
     "e2e: drives the real page in a browser (tests/e2e/)",
     "catalog: the catalog (tests/catalog/, tests/e2e/catalog/)",
