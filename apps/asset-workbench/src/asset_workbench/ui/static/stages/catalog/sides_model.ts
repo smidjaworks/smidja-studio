@@ -61,11 +61,15 @@ export function placeOf(direction: string, layout: Layout, count: number): { gri
   return at ? { gridColumn: String(at[0]), gridRow: String(at[1]) } : {};
 }
 
+// "32 px · 12 fps": where an animation stands and how fast it plays; "" while it is read.
+export const animReadout = (anim: AnimState): string =>
+  (anim ? `${standsOf(anim) ? standsOf(anim) + " px · " : ""}${anim.fps} fps` : "");
+
 // What a side's cell says under it.
 export function readoutOf(side: Side, anim: AnimState): string {
   if (side.isEmpty) return side.isRequired ? t("required") : t("no file");
   if (side.isMirrored) return t("{side}, mirrored", { side: directionText(side.from) });
-  return anim ? `${standsOf(anim) ? standsOf(anim) + " px · " : ""}${anim.fps} fps` : "";
+  return animReadout(anim);
 }
 
 // What the list beside says of a side.

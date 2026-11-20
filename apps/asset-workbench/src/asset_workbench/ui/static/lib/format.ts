@@ -71,6 +71,13 @@ export function msText(ms: number | null | undefined): string {
   return ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : `${ms} ms`;
 }
 
+// "40 s", "14 min", "2 h": about how long something takes or took, rounded to its unit.
+export function durationText(seconds: number): string {
+  if (seconds < 90) return t("{n} s", { n: Math.max(1, Math.round(seconds)) });
+  const minutes = Math.round(seconds / 60);
+  return minutes < 90 ? t("{n} min", { n: minutes }) : t("{n} h", { n: Math.round(minutes / 60) });
+}
+
 const dateOf = (at: Moment): Date | null => {
   if (at == null || at === "") return null;
   const when = new Date(at);

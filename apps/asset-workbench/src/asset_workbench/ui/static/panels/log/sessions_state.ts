@@ -3,7 +3,7 @@
 
 import * as api from "../../lib/api.js";
 import { useAnswer } from "../../lib/hooks.js";
-import { dayText, timeText } from "../../lib/format.js";
+import { dayText, durationText, timeText } from "../../lib/format.js";
 import { errorText, t } from "../../lib/i18n.js";
 import { isoDay } from "../../ui/activity.js";
 import { many } from "./log_model.js";
@@ -55,6 +55,5 @@ export function tokensText(session: AgentSession): string {
 
 // How long an agent's session went on: "14 min", "2 h".
 export function spanText(session: AgentSession): string {
-  const minutes = Math.max(1, Math.round((Date.parse(session.last) - Date.parse(session.started)) / 60000));
-  return minutes < 90 ? t("{n} min", { n: minutes }) : t("{n} h", { n: Math.round(minutes / 60) });
+  return durationText(Math.max(60, (Date.parse(session.last) - Date.parse(session.started)) / 1000));
 }

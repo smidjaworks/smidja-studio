@@ -14,7 +14,7 @@ import { EmptySlot } from "../../ui/empty.js";
 import { IconArrowRight, IconFilm, IconFolder, IconLayers, IconPlay } from "../../ui/icons.js";
 import { ContextMenu } from "../../ui/menus.js";
 import { Switch } from "../../ui/toggles.js";
-import { PlayBar, Sprite, behindClass, standsOf, standsOff, useAnims, usePlayback } from "../../shared/anim_play.js";
+import { PlayBar, Sprite, behindClass, standsOff, useAnims, usePlayback } from "../../shared/anim_play.js";
 import type { AnimState, Clock } from "../../shared/anim_play.js";
 import { DIRECTIONS, useAssign } from "../../shared/assign_dialog.js";
 import { directionText } from "../../shared/catalog_status.js";
@@ -25,6 +25,7 @@ import { EMPTY, FLOOR, layoutOf, offOf, playedOf, stripsOf } from "./reel_model.
 import type { Played, ReelLayout, Shown, Strip } from "./reel_model.js";
 import type { Act, CatalogAnimation, CatalogData, CatalogDrawer, Character, CoverageMatrix, OpenSet } from "./state.js";
 import { rowOf } from "./variation_model.js";
+import { animReadout } from "./sides_model.js";
 
 type Point = { x: number; y: number };
 type Playing = { typeId: string; direction: string };
@@ -170,7 +171,7 @@ function ReelSprite({ shown, label, anim, layout, clock, standing, scene, onPlay
         {shown.isMirrored
           ? <span class="mono reel-read">{t("{side}, mirrored", { side: directionText(shown.from) })}</span>
           : <span class={"mono reel-read" + (isWarn ? " warn" : "")}
-              title={isWarn ? t("set to stand {n} px", { n: standing }) : undefined}>{anim ? `${standsOf(anim) ? standsOf(anim) + " px · " : ""}${anim.fps} fps` : ""}</span>}
+              title={isWarn ? t("set to stand {n} px", { n: standing }) : undefined}>{animReadout(anim)}</span>}
         {scene && onScene && <button type="button" class="btn text small reel-scene" disabled={!scene.lineage}
           title={scene.lineage ? t("open its sheet's set in the scene step, with this animation as the base") : scene.why}
           onClick={() => onScene(scene)}>{t("open in scene →")}</button>}
