@@ -1,11 +1,12 @@
 // Small shared hooks: a debounce, a server answer that follows its inputs, the dialogs a place has
 // open, a popover closed by a press outside it, a check run again when the tab comes back, rows
-// dragged into another order, files dropped from the desktop, the theme and dark mode, whether
+// dragged into another order, files dropped from the desktop or pasted, the theme and dark mode, whether
 // something has scrolled away under a fixed header, and a long list drawn a batch at a time.
 
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { pref, setPref } from "./prefs.js";
 import { w } from "./i18n.js";
+import { isTyping } from "./keys.js";
 
 type ElementRef<E extends Element = Element> = { current: E | null };
 
@@ -216,6 +217,33 @@ export const imageFilesOf = (event: CarriesFiles): File[] => filesOf(event).filt
 // Whether a drag carries files at all (their types are hidden until the drop).
 export const dragsFiles = (event: { dataTransfer?: DataTransfer | null }): boolean =>
   [...(event.dataTransfer?.types || [])].includes("Files");
+
+export type PasteOptions = {
+  active?: boolean;
+  of?: (event: ClipboardEvent) => File[];
+  unless?: () => boolean;
+};
+
+// Files pasted on the page while nothing that takes text has the focus and nothing else took the
+// paste (a picker's own paste comes first): `take` hears what `of` reads off it (its images, by
+// default), when that is anything. Heard while `active` and not `unless()` (a dialog over the
+// place); the newest `take` is the one called.
+export function usePastedFiles(take: (files: File[]) => void, { active = true, of = imageFilesOf, unless }: PasteOptions = {}): void {
+  const latest = useRef({ take, unless });
+  latest.current = { take, unless };
+  useEffect(() => {
+    if (!active) return undefined;
+    const handlePaste = (event: ClipboardEvent): void => {
+      if (event.defaultPrevented || isTyping(event) || latest.current.unless?.()) return;
+      const files = of(event);
+      if (!files.length) return;
+      event.preventDefault();
+      latest.current.take(files);
+    };
+    document.addEventListener("paste", handlePaste);
+    return () => document.removeEventListener("paste", handlePaste);
+  }, [active, of]);
+}
 
 export type FileDropHandlers = {
   onDragOver: (event: DragEvent) => void;
