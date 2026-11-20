@@ -3,8 +3,9 @@
 // items go in (setup_slots.tsx), and a backup of the
 // whole catalog. Each list is a row you open to edit; nothing is written until its save.
 
-import type { ComponentChildren, JSX, TargetedEvent } from "preact";
-import { useRef, useState } from "../../vendor/hooks.module.js";
+import type { ComponentChildren, JSX } from "preact";
+import { useState } from "../../vendor/hooks.module.js";
+import { useFileInput } from "../../ui/file_input.js";
 import { Switch } from "../../ui/toggles.js";
 import { SelectBox } from "../../ui/select.js";
 import { NumberField, TextField } from "../../ui/fields.js";
@@ -163,15 +164,11 @@ function Presets({ data, act }: Lists): JSX.Element {
 type Dump = BodyOf<"restoreCatalog">;
 
 function Backup({ data, act }: Lists): JSX.Element {
-  const file = useRef<HTMLInputElement | null>(null);
   const [pending, setPending] = useState<Dump | null>(null);
   const hasAny = data.summary.characters + data.summary.areas + data.summary.assets > 0;
   const download = () =>
     act(api.catalog.dump().then((doc) => saveBlob(new Blob([JSON.stringify(doc, null, 2)], { type: "application/json" }), "catalog-backup.json")), undefined);
-  const choose = (event: TargetedEvent<HTMLInputElement>) => {
-    const picked = event.currentTarget.files?.[0];
-    event.currentTarget.value = "";
-    if (!picked) return;
+  const restore = ([picked]: File[]) => {
     picked.text().then((raw) => {
       let doc: Dump;
       try { doc = JSON.parse(raw); } catch (_error) { act(Promise.reject(new Error(t("that file is not JSON")))); return; }
@@ -179,12 +176,13 @@ function Backup({ data, act }: Lists): JSX.Element {
       else act(api.catalog.restore(doc), t("restored the catalog"));
     });
   };
+  const backup = useFileInput(restore, { accept: "application/json,.json", label: t("backup file") });
   return (
     <Section title={t("backup")} hint={t("the catalog is the game's own file; a dump is the same data as readable JSON")}>
       <div class="cat-row">
         <button type="button" class="btn tonal" onClick={download}>{t("download a backup")}</button>
-        <button type="button" class="btn tonal" onClick={() => file.current && file.current.click()}>{t("restore from a backup…")}</button>
-        <input ref={file} type="file" accept="application/json,.json" hidden aria-label={t("backup file")} onChange={choose} />
+        <button type="button" class="btn tonal" onClick={backup.choose}>{t("restore from a backup…")}</button>
+        {backup.input}
       </div>
       {pending && (
         <div class="cat-confirm" role="alert">

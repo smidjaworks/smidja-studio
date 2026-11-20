@@ -6,6 +6,7 @@
 
 import type { ComponentType, JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
+import { useFileInput } from "../../ui/file_input.js";
 import { dragsFiles } from "../../lib/hooks.js";
 import { EmptyState } from "../../ui/empty.js";
 import { IconFilm } from "../../ui/icons.js";
@@ -91,6 +92,7 @@ export function SourceDrawer({ data, sheet, Gallery, replacing, onAdd, onClose }
   const picks = useSourcePicks(data, !!Gallery);
   const [isOver, setOver] = useState(false);
   const { tab, setTab, pictures, toggle, addFiles } = picks;
+  const files = useFileInput(addFiles, { accept: "image/*", multiple: true, label: t("choose image files") });
   const source = sourceOf(picks);
   return (
     <div class="cs-drawer" role="region" aria-label={replacing ? t("replace the source") : t("add a layer")}
@@ -104,9 +106,8 @@ export function SourceDrawer({ data, sheet, Gallery, replacing, onAdd, onClose }
       {tab === "gallery" && Gallery && <Gallery picked={new Set(pictures.map((p) => p.key))} onToggle={toggle} />}
       {tab === "sets" && <SetsTab picks={picks} />}
       {tab === "file" && <div class={"cs-drop" + (isOver ? " over" : "")}>
-        <label class="btn tonal small">{t("choose files…")}
-          <input type="file" accept="image/*" multiple hidden onChange={(e) => { addFiles(e.currentTarget.files!); e.currentTarget.value = ""; }} />
-        </label>
+        <button type="button" class="btn tonal small" onClick={files.choose}>{t("choose files…")}</button>
+        {files.input}
         <span class="note">{t("or drop them anywhere on this panel")}</span>
       </div>}
       {(tab === "gallery" || tab === "file") && pictures.length > 0 && <div class="cs-picked" aria-label={t("picked pictures")}>
