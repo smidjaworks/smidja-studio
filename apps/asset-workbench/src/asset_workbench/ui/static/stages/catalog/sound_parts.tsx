@@ -5,6 +5,7 @@
 
 import type { ComponentChildren, JSX } from "preact";
 import { useRef, useState } from "../../vendor/hooks.module.js";
+import { toggledIn } from "../../lib/collections.js";
 import * as api from "../../lib/api.js";
 import { t, tn } from "../../lib/i18n.js";
 import { MenuButton } from "../../ui/menus.js";
@@ -79,7 +80,7 @@ function TrackPickDialog({ onPick, onClose }: TrackPickDialogProps): JSX.Element
   const { entries } = useLibrary();
   const [ticked, setTicked] = useState<string[]>([]);
   const tracks = (entries || []).filter((entry) => entry.kind === "track" && entry.exists !== false);
-  const toggle = (id: string) => setTicked((now) => (now.includes(id) ? now.filter((x) => x !== id) : [...now, id]));
+  const toggle = (id: string) => setTicked((now) => toggledIn(now, id));
   return (
     <Dialog label={t("choose sounds from assets")} onClose={onClose} size="medium">
       <DialogHeader title={t("choose sounds from assets")} onClose={onClose} />

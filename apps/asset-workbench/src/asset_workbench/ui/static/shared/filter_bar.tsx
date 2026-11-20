@@ -4,6 +4,7 @@
 
 import type { JSX } from "preact";
 import { useState } from "../vendor/hooks.module.js";
+import { toggledIn } from "../lib/collections.js";
 import { Segmented } from "../ui/toggles.js";
 import { TextField } from "../ui/fields.js";
 import { IconImage, IconStar } from "../ui/icons.js";
@@ -87,7 +88,7 @@ export function FilterBar({ items, totals, filter, onChange, shown, searchable =
   const toggleTag = (tag: string) =>
     onChange({
       ...filter,
-      tags: filter.tags.includes(tag) ? filter.tags.filter((one) => one !== tag) : [...filter.tags, tag],
+      tags: toggledIn(filter.tags, tag),
     });
 
   return <div class="fbar" role="group" aria-label={t("filter by star and tag")}>

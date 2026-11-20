@@ -10,6 +10,7 @@
 // title, disabled, className}`): `value` an array chooses several (toggles), one value chooses
 // one (`kind` "radio", or "tab" when each shows a different panel).
 
+import { toggledIn } from "../lib/collections.js";
 import type { ComponentChildren, JSX } from "preact";
 import { IconCheck, IconX } from "./icons.js";
 import { t } from "../lib/i18n.js";
@@ -73,7 +74,7 @@ export function ChipGroup({ label, options, value, onChange, kind = "radio", cla
   const isMany = Array.isArray(value);
   const groupRole = isMany ? "group" : kind === "tab" ? "tablist" : "radiogroup";
   const toggle = (picked: any) =>
-    onChange(isMany ? (value.includes(picked) ? value.filter((kept: any) => kept !== picked) : [...value, picked]) : picked);
+    onChange(isMany ? toggledIn(value, picked) : picked);
   return (
     <div class={className} role={groupRole} aria-label={label}>
       {options.map(optionOf).map((option) => (

@@ -3,6 +3,7 @@
 // values replaced or one term toggled, the box's offers from the server's facets, and the words
 // a run's head and a count say. Pure.
 
+import { toggledIn } from "../lib/collections.js";
 import { runLabel } from "./gallery_scope_model.js";
 import { t, tn, tw, w } from "../lib/i18n.js";
 
@@ -66,7 +67,7 @@ export function withValues(text: string, key: string, values: ReadonlyArray<stri
 // `text` with the term `raw` added, or taken out when it is there.
 export function toggled(text: string, raw: string): string {
   const all = termsOf(text).map((found) => found.raw);
-  return (all.includes(raw) ? all.filter((each) => each !== raw) : [...all, raw]).join(" ").trim();
+  return toggledIn(all, raw).join(" ").trim();
 }
 
 // How many terms of `text` are a filter (a key), not a word.
