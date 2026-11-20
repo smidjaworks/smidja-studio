@@ -77,6 +77,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- **Tools and libraries tidied after a review for duplicates.** remove-background reads a folder
+  in natural order (`frame_9` before `frame_10`), with the sanctioned `images.py` copy. sprite-packer's
+  `--cell` and `--background` grammar is a public `sprite_packer.parsing` (`ParseError` carries a
+  code) that sprite-workbench reads its knobs with. Every atomic writer in the tools and libraries
+  (sprite-packer, palette-extractor, sprite-workbench, workbench-sync) does as workbench-core's: a
+  temp name per write, flushed to disk, a short retry on Windows, the temp removed on a failure;
+  CONTRIBUTING lists the copies. sprite-workbench's own error handlers are one table and no longer
+  answer a bare `ValueError`/`TypeError` 400 or `IndexError` 404 (a bug is a 500 `internal`, as in
+  the app); a knob that is not a number is `pack.not_whole`, a picked frame that is not a whole
+  number `pick.no_frame`, exports that are not a list `pack.engine_unknown`. sprite-workbench gains
+  `knobs.py` (the knobs' numbers) and `thumbs.LockedLRU` (the stages' caches); compose's layers are
+  typed and an atlas it cannot read is logged. Smaller folds in prompt-forge, comfy-batch,
+  animation-builder and workbench-audit.
 - **The sheet step's cards keep one height.** On the sheet step both cards are as tall as the
   window leaves below the page head: the settings scroll inside their card with **save sheet**
   always at its foot, and the sheet is fitted inside the preview, a 1-column strip as well as an
