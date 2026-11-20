@@ -1,7 +1,8 @@
 // Small shared hooks: a debounce, a server answer that follows its inputs, the dialogs a place has
 // open, a popover closed by a press outside it, a check run again when the tab comes back, rows
-// dragged into another order, files dropped from the desktop or pasted, the theme and dark mode, whether
-// something has scrolled away under a fixed header, and a long list drawn a batch at a time.
+// dragged into another order, files dropped from the desktop or pasted, the theme and dark mode, an
+// element's size, whether something has scrolled away under a fixed header, and a long list drawn
+// a batch at a time.
 
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { pref, setPref } from "./prefs.js";
@@ -300,6 +301,27 @@ export function usePlaceDrop(onFiles: (files: File[]) => void, disabled?: boolea
     if (!(event.target as Element | null)?.closest?.(OVER_A_PLACE)) handle(event);
   };
   return [over, { ...handlers, onDragOver: onPlace(handlers.onDragOver), onDrop: onPlace(handlers.onDrop) }];
+}
+
+// ---- an element's size ----
+
+export type ElementSize = { width: number; height: number };
+
+// The client size of the element `ref` holds, followed as it changes (a panel resized beside it,
+// not only the window); 0 by 0 until measured. Watched again when `deps` change (an element drawn
+// later, a measure that depends on them).
+export function useElementSize(ref: ElementRef<HTMLElement>, deps: ReadonlyArray<unknown> = []): ElementSize {
+  const [size, setSize] = useState<ElementSize>({ width: 0, height: 0 });
+  useEffect(() => {
+    const element = ref.current;
+    if (!element || typeof ResizeObserver === "undefined") return undefined;
+    const measure = (): void => setSize({ width: element.clientWidth, height: element.clientHeight });
+    measure();
+    const watch = new ResizeObserver(measure);
+    watch.observe(element);
+    return () => watch.disconnect();
+  }, deps);
+  return size;
 }
 
 // ---- what has scrolled out of view, and a long list drawn in batches ----

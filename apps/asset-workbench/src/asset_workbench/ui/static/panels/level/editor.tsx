@@ -13,7 +13,7 @@
 // split into layers through ComfyUI (split.tsx), from the list's ⋯.
 
 import type { JSX } from "preact";
-import { useEffect, useState } from "../../vendor/hooks.module.js";
+import { useElementSize } from "../../lib/hooks.js";
 import { ContextMenu } from "../../ui/menus.js";
 import { IconLevel } from "../../ui/icons.js";
 import { EmptyState, Loading } from "../../ui/empty.js";
@@ -42,15 +42,8 @@ const PICTURE_TITLES = {
 
 // The zoom that fits `width` game pixels into the view.
 function useFitZoom(ref: { current: HTMLElement | null }, width: number): number {
-  const [fit, setFit] = useState(1);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || typeof ResizeObserver === "undefined") return undefined;
-    const watch = new ResizeObserver(() => setFit(Math.max(0.05, (el.clientWidth - 24) / width)));
-    watch.observe(el);
-    return () => watch.disconnect();
-  }, [width]);
-  return fit;
+  const shown = useElementSize(ref, [width]).width;
+  return shown ? Math.max(0.05, (shown - 24) / width) : 1;
 }
 
 // The paint tool, while a tile layer is selected.

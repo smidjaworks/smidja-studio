@@ -18,6 +18,7 @@
 
 import type { ComponentChildren, JSX, RefObject } from "preact";
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
+import { useClickAway } from "../lib/hooks.js";
 import { t, tw } from "../lib/i18n.js";
 import { openGuide } from "../lib/guide_link.js";
 import type { GuideSection } from "../lib/guide_link.js";
@@ -52,15 +53,8 @@ function HelpPop({ id, popRef, style, title, note, guide, onGuide }: HelpPopProp
 // Open and close, and closing on a press anywhere outside the "?" and its popover.
 function useHelpOpen(wrapRef: RefObject<HTMLElement | null>, popRef: RefObject<HTMLElement | null>) {
   const [isOpen, setOpen] = useState(false);
-  useEffect(() => {
-    if (!isOpen) return undefined;
-    popRef.current?.focus({ preventScroll: true });
-    const away = (event: PointerEvent) => {
-      if (!wrapRef.current?.contains(event.target as Node | null)) setOpen(false);
-    };
-    window.addEventListener("pointerdown", away, true);
-    return () => window.removeEventListener("pointerdown", away, true);
-  }, [isOpen]);
+  useEffect(() => { if (isOpen) popRef.current?.focus({ preventScroll: true }); }, [isOpen]);
+  useClickAway(wrapRef, () => setOpen(false), isOpen);
   return { isOpen, setOpen };
 }
 
