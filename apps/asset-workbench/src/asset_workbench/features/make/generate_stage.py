@@ -41,6 +41,7 @@ from ...services import tag_service
 from ...services.catalog_database import CatalogDatabase, for_project
 from ...services.comfy_service import comfy_failure
 from ...services.file_facts import file_facts
+from ...services.library_keeper import write_whole
 from ...services.references import origin_of, resolve_reference
 from ...sources import norm_file
 from .tabs import MAIN
@@ -781,8 +782,7 @@ class GenerateStage:
         for image in self.snapshot():
             if Path(image["file"]) == target:
                 return image
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(Path(file).read_bytes())
+        write_whole(Path(file), target)
         facts = file_facts(target)
         entry = {
             "id": uuid.uuid4().hex[:8],

@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import TypedDict
 
 from prompt_forge.forges import Forge, ForgeError, builtin_forges, gathered, read_forge
+from workbench_core.jsonstore import write_atomic_bytes
 
 log = logging.getLogger(__name__)
 
@@ -66,9 +67,8 @@ class ForgeStore:
         """Keep an imported forge's file (``data``, as it was handed in) as ``<id>.md``; raises
         ``ForgeError`` when its id is a forge's already."""
         gathered([*self.loaded().values(), forge])
-        self.folder.mkdir(parents=True, exist_ok=True)
         path = self.folder / f"{forge.id}.md"
-        path.write_bytes(data)
+        write_atomic_bytes(path, data)
         return read_forge(path)
 
     def remove(self, forge_id: str) -> None:

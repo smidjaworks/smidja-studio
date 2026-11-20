@@ -51,7 +51,7 @@ from urllib.parse import quote
 from PIL import Image, UnidentifiedImageError
 
 from sprite_workbench.web.errors import Invalid, Missing
-from workbench_core.jsonstore import JsonFile
+from workbench_core.jsonstore import JsonFile, write_atomic_bytes
 from workbench_sync import Batch, DocStore, OpError, Shape, Written
 
 from . import clock
@@ -864,16 +864,15 @@ class Boards:
         try:
             with Image.open(BytesIO(data)) as img:
                 w, h, fmt = img.width, img.height, (img.format or "PNG").lower()
+                ext = {"jpeg": "jpg", "png": "png", "webp": "webp", "gif": "gif"}.get(fmt)
+                if ext is None:  # another format is kept as a PNG
+                    png = BytesIO()
+                    img.save(png, "PNG")
+                    data = png.getvalue()
         except (UnidentifiedImageError, OSError):
             raise Invalid("board.picture.not_image", "that is no picture") from None
-        ext = {"jpeg": "jpg", "png": "png", "webp": "webp", "gif": "gif"}.get(fmt)
-        self.pictures.mkdir(parents=True, exist_ok=True)
         name = f"{secrets.token_hex(6)}.{ext or 'png'}"
-        if ext:
-            (self.pictures / name).write_bytes(data)
-        else:
-            with Image.open(BytesIO(data)) as img:
-                img.save(self.pictures / name, "PNG")
+        write_atomic_bytes(self.pictures / name, data)
         return {"source": {"kind": "board", "ref": name}, "w": w, "h": h}
 
     def picture_file(self, name: str) -> Path:
