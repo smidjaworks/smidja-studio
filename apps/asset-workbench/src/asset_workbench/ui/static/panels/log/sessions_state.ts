@@ -3,10 +3,7 @@
 
 import * as api from "../../lib/api.js";
 import { useAnswer } from "../../lib/hooks.js";
-import { dayText, durationText, timeText } from "../../lib/format.js";
-import { errorText, t } from "../../lib/i18n.js";
-import { isoDay } from "../../ui/activity.js";
-import { many } from "./log_model.js";
+import { errorText } from "../../lib/i18n.js";
 
 export type AgentSession = Schema<"AgentSession">;
 export type AgentTurn = Schema<"AgentTurn">;
@@ -33,27 +30,4 @@ export function useBoardNames(project: string | null): Record<string, string> {
   const [names] = useAnswer(() => project ? api.board.boards()
     .then((answer) => Object.fromEntries(answer.boards.map((board) => [board.id, board.name]))) : null, [project]);
   return names ?? {};
-}
-
-// "today 17:14", "5 Nov 21:40".
-export function whenText(at: string): string {
-  const day = isoDay(new Date(at)) === isoDay(new Date()) ? t("today") : dayText(at);
-  return `${day} ${timeText(at)}`;
-}
-
-// About what something cost: "$0.004", or "–" when nothing in it had a price.
-export function costText(cost: number | null | undefined): string {
-  if (!cost) return "–";
-  return "$" + (cost < 0.001 ? cost.toFixed(4) : cost.toFixed(3));
-}
-
-// A chat's tokens in and out; an agent's model is its own, so are its tokens.
-export function tokensText(session: AgentSession): string {
-  if (session.kind === "mcp") return t("its own");
-  return `${many(session.tokens_in)} · ${many(session.tokens_out)}`;
-}
-
-// How long an agent's session went on: "14 min", "2 h".
-export function spanText(session: AgentSession): string {
-  return durationText(Math.max(60, (Date.parse(session.last) - Date.parse(session.started)) / 1000));
 }

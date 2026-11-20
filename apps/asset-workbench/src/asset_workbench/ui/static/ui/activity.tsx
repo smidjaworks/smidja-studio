@@ -105,7 +105,7 @@ export function kindTotals(days: ReadonlyArray<{ kinds?: Record<string, number> 
 
 // indexed  colour by place, not by kind: the first three ak-i0…ak-i2, an "other" last grey (ak-irest)
 //          (groups that are not event kinds: providers, uses)
-// format   how a count reads (many() for tokens)
+// format   how a count reads (countText for tokens)
 // legend   false where something beside the bar names its colours already (the usage table's rows)
 type KindBarProps = { kinds: KindTotal[]; label?: string; indexed?: boolean; format?: (count: number) => string; legend?: boolean };
 

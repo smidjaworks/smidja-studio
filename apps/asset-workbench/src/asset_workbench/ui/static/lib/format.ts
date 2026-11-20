@@ -78,6 +78,19 @@ export function durationText(seconds: number): string {
   return minutes < 90 ? t("{n} min", { n: minutes }) : t("{n} h", { n: Math.round(minutes / 60) });
 }
 
+// A count in a tight column: "980", "1.2k", "34k", "2.1M".
+export function countText(count: number): string {
+  if (count >= 1e6) return `${(count / 1e6).toFixed(1)}M`;
+  if (count >= 1e4) return `${Math.round(count / 1e3)}k`;
+  return count >= 1e3 ? `${(count / 1e3).toFixed(1)}k` : String(count);
+}
+
+// About what something cost: "$0.004", or "–" when nothing in it had a price.
+export function costText(cost: number | null | undefined): string {
+  if (!cost) return "–";
+  return "$" + (cost < 0.001 ? cost.toFixed(4) : cost.toFixed(3));
+}
+
 const dateOf = (at: Moment): Date | null => {
   if (at == null || at === "") return null;
   const when = new Date(at);
@@ -98,6 +111,14 @@ export function timeText(at: Moment, { ms = false }: { ms?: boolean } = {}): str
   if (!when) return "";
   if (!ms) return when.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
   return `${pad(when.getHours())}:${pad(when.getMinutes())}:${pad(when.getSeconds())}.${pad(when.getMilliseconds(), 3)}`;
+}
+
+// When a moment was, to the minute: "today 14:03", else its day and time ("Oct 23 14:03").
+export function whenText(at: Moment): string {
+  const when = dateOf(at);
+  if (!when) return "";
+  const day = when.toDateString() === new Date().toDateString() ? t("today") : dayText(at);
+  return `${day} ${timeText(at)}`;
 }
 
 // How long ago a moment was: "just now", "5 minutes ago", "3 hours ago", "2 days ago"; `short`
