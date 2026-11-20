@@ -18,6 +18,7 @@ from workbench_agent import Image as ToolImage
 
 from ....agent_tools import FILES, Answer, Caller
 from ....board_shapes import InkItem, PictureItem, SoundItem, Stroke
+from ....uploads import MB
 from ....web.wire import MAX_UPLOAD_BYTES
 from ..board_pictures import Listed
 from .opened import new_id, opened
@@ -95,9 +96,10 @@ def _read_file(path: str) -> tuple[str, bytes]:
         if size > MAX_UPLOAD_BYTES:
             raise Invalid(
                 "agent.file.too_large",
-                "{path} is {mb} MB; the board takes 12 MB at most",
+                "{path} is {mb} MB; the board takes {max_mb} MB at most",
                 path=path,
-                mb=size >> 20,
+                mb=size // MB,
+                max_mb=MAX_UPLOAD_BYTES // MB,
             )
         return file.name, file.read_bytes()
     except OSError as failed:

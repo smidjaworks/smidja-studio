@@ -27,14 +27,19 @@ from typing import Any
 
 from sprite_workbench.web.errors import Invalid
 
+from ...catalog.repository.story import (
+    MAX_CONDITION,
+    MAX_CUE,
+    MAX_EXPRESSION,
+    MAX_FLAG,
+    MAX_FLAGS,
+    MAX_NAME,
+    MAX_WORDS,
+    within,
+)
+
 # A line of a script as the catalog keeps it: its fields depend on its kind.
 Line = dict[str, Any]  # pyright: ignore[reportExplicitAny] -- a row takes anything
-MAX_WORDS = 2000
-MAX_NAME = 120
-MAX_EXPRESSION = 60
-MAX_CUE = 120
-MAX_CONDITION = 160
-MAX_GIVES = 20
 
 GLYPHS = {"music": "♪", "background": "▣", "sound": "🔊"}
 STATE_PREFIXES = (
@@ -71,17 +76,11 @@ EMPTY = {
 }
 
 
-def _most(value: str, most: int, what: str) -> str:
-    if len(value) > most:
-        raise Invalid("story.too_long", "{what} is at most {max} characters", what=what, max=most)
-    return value
-
-
 def _split_if(text: str) -> tuple[str, str]:
     found = _IF.match(text)
     if not found:
         return text.strip(), ""
-    return found.group(1).strip(), _most(found.group(2).strip(), MAX_CONDITION, "a condition")
+    return found.group(1).strip(), within(found.group(2).strip(), MAX_CONDITION, "a condition")
 
 
 def _unquote(text: str) -> str:
@@ -107,7 +106,7 @@ def parse(raw: str) -> dict:
 
 def _label(text: str) -> dict | None:
     if found := _LABEL.match(text):
-        return {"kind": "label", "text": _most(found.group(1).strip(), MAX_NAME, "a label")}
+        return {"kind": "label", "text": within(found.group(1).strip(), MAX_NAME, "a label")}
     return None
 
 
@@ -117,7 +116,7 @@ def _jump(text: str) -> dict | None:
     name, condition = _split_if(found.group(1))
     if not name:
         raise Invalid("story.line.unknown", "a jump names the dialog it goes to")
-    return {"kind": "jump", "text": _most(name, MAX_NAME, "a name"), "condition": condition}
+    return {"kind": "jump", "text": within(name, MAX_NAME, "a name"), "condition": condition}
 
 
 def _choice(text: str) -> dict | None:
@@ -126,13 +125,13 @@ def _choice(text: str) -> dict | None:
     rest, condition = _split_if(found.group(1))
     target = ""
     if arrow := _ARROW.match(rest):
-        rest, target = arrow.group(1), _most(arrow.group(2).strip(), MAX_NAME, "a label")
+        rest, target = arrow.group(1), within(arrow.group(2).strip(), MAX_NAME, "a label")
     words = _unquote(rest)
     if not words:
         raise Invalid("story.line.unknown", "a choice needs the words the player picks")
     return {
         "kind": "choice",
-        "text": _most(words, MAX_WORDS, "a line"),
+        "text": within(words, MAX_WORDS, "a line"),
         "target": target,
         "condition": condition,
     }
@@ -152,9 +151,9 @@ def _end(text: str) -> dict | None:
         for name in given.group(1).split(","):
             flag = " ".join(name.split())
             if flag and flag not in gives:
-                gives.append(_most(flag, MAX_EXPRESSION, "a flag"))
-    if len(gives) > MAX_GIVES:
-        raise Invalid("story.too_many", "at most {max} {things}", max=MAX_GIVES, things="flags")
+                gives.append(within(flag, MAX_FLAG, "a flag"))
+    if len(gives) > MAX_FLAGS:
+        raise Invalid("story.too_many", "at most {max} {things}", max=MAX_FLAGS, things="flags")
     return {"kind": "end", "gives": gives}
 
 
@@ -165,7 +164,7 @@ def _state(text: str) -> dict | None:
             value = text[len(prefix) :].strip()
             if not value:
                 raise Invalid("story.line.unknown", "a state change names what it changes to")
-            return {"kind": "state", "what": what, "text": _most(value, MAX_NAME, "a name")}
+            return {"kind": "state", "what": what, "text": within(value, MAX_NAME, "a name")}
     return None
 
 
@@ -173,21 +172,35 @@ def _say(text: str) -> dict | None:
     if not (found := _SAY.match(text)):
         return None
     head = _HEAD.match(found.group(1).strip())
-    speaker = head.group(1).strip() if head else ""
-    if not speaker:
+    if head is None or not (speaker := head.group(1).strip()):
         raise Invalid("story.line.unknown", "a line starts with who says it: Name: words")
     return {
         "kind": "say",
-        "speaker": _most(speaker, MAX_NAME, "a name"),
-        "expression": _most((head.group(2) or "").strip(), MAX_EXPRESSION, "an expression"),
-        "cue": _most((head.group(3) or "").strip(), MAX_CUE, "a cue"),
-        "text": _most(found.group(2).strip(), MAX_WORDS, "a line"),
+        "speaker": within(speaker, MAX_NAME, "a name"),
+        "expression": within((head.group(2) or "").strip(), MAX_EXPRESSION, "an expression"),
+        "cue": within((head.group(3) or "").strip(), MAX_CUE, "a cue"),
+        "text": within(found.group(2).strip(), MAX_WORDS, "a line"),
     }
 
 
-def format_line(line: dict) -> str:
+def format_line(line: Line) -> str:
     """The row's text, the canonical way (what ``parse`` reads back to the same fields)."""
-    return _FORMATS.get(line["kind"], _format_end)(line)
+    condition = f" if {line['condition']}" if line.get("condition") else ""
+    match line["kind"]:
+        case "say":
+            return _format_say(line)
+        case "state":
+            return f"{GLYPHS.get(line['what'], '♪')} {line['text']}"
+        case "choice":
+            target = f" → {line['target']}" if line.get("target") else ""
+            return f"‣ {line['text']}{target}{condition}"
+        case "label":
+            return f"== {line['text']}"
+        case "jump":
+            return f"→ {line['text']}{condition}"
+        case _:  # the end, and what this does not know
+            gives = line.get("gives") or []
+            return "ends · gives " + ", ".join(gives) if gives else "ends"
 
 
 def _format_say(line: Line) -> str:
@@ -197,43 +210,6 @@ def _format_say(line: Line) -> str:
     if line.get("cue"):
         head += f" [{line['cue']}]"
     return f"{head}: {line['text']}".rstrip()
-
-
-def _format_state(line: Line) -> str:
-    return f"{GLYPHS.get(line['what'], '♪')} {line['text']}"
-
-
-def _format_choice(line: Line) -> str:
-    out = f"‣ {line['text']}"
-    if line.get("target"):
-        out += f" → {line['target']}"
-    return out + _format_condition(line)
-
-
-def _format_label(line: Line) -> str:
-    return f"== {line['text']}"
-
-
-def _format_jump(line: Line) -> str:
-    return f"→ {line['text']}" + _format_condition(line)
-
-
-def _format_condition(line: Line) -> str:
-    return f" if {line['condition']}" if line.get("condition") else ""
-
-
-def _format_end(line: Line) -> str:
-    gives = line.get("gives") or []
-    return "ends · gives " + ", ".join(gives) if gives else "ends"
-
-
-_FORMATS = {
-    "say": _format_say,
-    "state": _format_state,
-    "choice": _format_choice,
-    "label": _format_label,
-    "jump": _format_jump,
-}
 
 
 def _block_id(name: str, used: set[str]) -> str:

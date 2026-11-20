@@ -13,7 +13,7 @@ from pathlib import Path
 from prompt_forge import ForgeError, generate_variations
 from sprite_workbench.refusals import invalid_from
 from sprite_workbench.web.errors import Invalid, error_body
-from workbench_core.jsonstore import write_atomic
+from workbench_core.jsonstore import read_json, write_atomic
 
 from ...forges import loaded as loaded_forges
 from ...model_prompts import Render, forge_parts
@@ -186,17 +186,15 @@ class PromptsStage:
     def _load_existing(self) -> None:
         # A prompts.json left by an earlier session opens
         # straight into the stage, so a project resumes where it left off.
-        try:
-            data = json.loads(self.file.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            return
-        if isinstance(data, dict) and isinstance(data.get("prompts"), list):
-            self.prompts = [self._clean(index, p) for index, p in enumerate(data["prompts"])]
+        data = read_json(self.file)
+        prompts, source, settings = data.get("prompts"), data.get("source"), data.get("settings")
+        if isinstance(prompts, list):
+            self.prompts = [self._clean(index, p) for index, p in enumerate(prompts)]
             # The anchor lives under ``source`` in the file; the page wants it
             # beside the settings it was generated with.
-            source = data.get("source") if isinstance(data.get("source"), dict) else {}
+            source = source if isinstance(source, dict) else {}
             self.request = {
-                **data.get("settings", {}),
+                **(settings if isinstance(settings, dict) else {}),
                 "anchor": source.get("anchor"),
                 "idea": source.get("idea"),
                 "image": clean_image(source.get("image")),

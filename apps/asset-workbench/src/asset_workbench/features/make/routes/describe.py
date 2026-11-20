@@ -13,9 +13,8 @@ from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import Response
 from pydantic import BaseModel
 
-from sprite_workbench.web.errors import Gone, Invalid, Missing, Refusal
+from sprite_workbench.web.errors import Invalid, Missing
 from workbench_events import Described
-from workbench_files import Reason, Refused
 
 from ....jobs.comfy_turn import DESCRIBE, in_turn, taken_off
 from ....services.comfy_service import ComfyService
@@ -26,9 +25,9 @@ from ....services.describe_service import (
     text_workflows,
 )
 from ....services.gallery_service import GalleryService
-from ....services.picture_in import one_picture
+from ....services.picture_in import picture_to_describe
 from ....services.progress import ProgressBoard
-from ....services.references import resolve_reference, store_reference
+from ....services.references import store_reference, stored_or_gone
 from ....services.settings_service import SettingsService
 from ....services.thumbs_cache import ThumbCache
 from ....studio import Studio
@@ -106,13 +105,6 @@ def remove_preset(id: str, describe: DescribeService = Depends(get_describe)) ->
     return {"presets": describe.presets()}
 
 
-def _not_read(refused: Refused) -> Refusal:
-    """Why a dropped file is not read to be described, in the API's codes."""
-    if refused.reason is Reason.TOO_LARGE:
-        return Invalid("describe.too_large", "that file is too large to describe")
-    return Invalid("source.unreadable", "the dropped file could not be read")
-
-
 def _picture(body: DescribeBody, studio: Studio, gallery: GalleryService) -> tuple[bytes, str, str]:
     """The bytes, a file name for ComfyUI and the name shown of the one picture the request names."""
     named = [
@@ -127,30 +119,19 @@ def _picture(body: DescribeBody, studio: Studio, gallery: GalleryService) -> tup
             raise Missing("board.picture.gone", "that picture is no longer on the board") from None
         return file.read_bytes(), f"asset-workbench-describe{file.suffix.lower()}", file.name
     if body.reference:
-        try:
-            file = resolve_reference(studio.folder, body.reference)
-        except KeyError:
-            raise Gone(
-                "source.not_stored", "that picture is no longer stored in the project"
-            ) from None
+        file = stored_or_gone(studio.folder, body.reference)
         return (
             file.read_bytes(),
             f"asset-workbench-describe{file.suffix.lower() or '.png'}",
             file.name,
         )
-    picture = one_picture(
+    picture = picture_to_describe(
         gallery,
         studio.generate.image,
         render_id=body.render_id,
         library_id=body.library_id,
         upload=body.upload,
         prefix="asset-workbench-describe",
-        not_read=_not_read,
-        not_a_picture=Invalid(
-            "describe.not_a_picture",
-            "describe reads a picture, and that is a video clip or an audio track",
-        ),
-        file_gone=Invalid("source.file_gone", "that image's file is gone"),
     )
     return picture.data, picture.filename, picture.shown
 
@@ -243,7 +224,7 @@ def describe_picture(
 
 @router.get("/prompts/reference/{name}")
 def reference_image(name: str, studio: Studio = Depends(get_studio)) -> Response:
-    return image_response(str(_stored(studio, name)), name)
+    return image_response(str(stored_or_gone(studio.folder, name)), name)
 
 
 @router.get("/prompts/reference/{name}/thumb")
@@ -254,11 +235,4 @@ def reference_thumb(
     studio: Studio = Depends(get_studio),
     cache: ThumbCache = Depends(get_thumb_cache),
 ) -> Response:
-    return thumb_response(str(_stored(studio, name)), name, w, cache, request)
-
-
-def _stored(studio: Studio, name: str) -> Path:
-    try:
-        return resolve_reference(studio.folder, name)
-    except KeyError:
-        raise Gone("source.not_stored", "that picture is no longer stored in the project") from None
+    return thumb_response(str(stored_or_gone(studio.folder, name)), name, w, cache, request)

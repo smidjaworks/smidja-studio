@@ -6,13 +6,27 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, TypeVar
+from collections.abc import Collection
+from typing import TYPE_CHECKING, TypeVar, cast
 
 from sqlmodel import Session, SQLModel
 
-from sprite_workbench.web.errors import Missing
+from sprite_workbench.web.errors import Invalid, Missing
 
 T = TypeVar("T", bound=SQLModel)
+V = TypeVar("V")
+
+
+def one_of(value: object, allowed: Collection[V], what: str) -> V:
+    """``value`` when it is one of ``allowed``; ``catalog.not_one_of`` naming ``what`` otherwise."""
+    if value not in allowed:
+        raise Invalid(
+            "catalog.not_one_of",
+            "{field} must be one of {allowed}",
+            field=what,
+            allowed=", ".join(map(str, allowed)),
+        )
+    return cast(V, value)
 
 
 class RepositoryPart:

@@ -7,7 +7,7 @@ import { isBusy } from "../../state/refine.js";
 import { diffWords } from "../../lib/diff.js";
 import { QUEUED, STEPS, mergeSeen, progressOf, stepIndex, stepName, stepText, verdictOf, whereSaid } from "./refine_model.js";
 import type { RefineJob, RefineRound, RefineSession, SeenRow } from "./refine_model.js";
-import { t, tn, tw, tx, w } from "../../lib/i18n.js";
+import { errorText, t, tn, tw, tx, w } from "../../lib/i18n.js";
 
 // The writer's verdict on a line, as the table says it.
 const VERDICT_WORDS: Record<string, string> = { matches: w("matches"), differs: w("differs") };
@@ -128,7 +128,7 @@ export function RefineOnRow({ loop, job, onOpen, onStop, onUse, onDismiss, onRes
   if (loop.step === "failed" && loop.failure) {
     return <div class="rf-onrow" role="status" aria-label={t("refine failed")}>
       <div class="rf-onrow-bar warn">
-        <span class="grow">{tx("Refine failed at {step}: {why}", { step: <b>{stepName(loop.failure.step)}</b>, why: loop.failure.message })}</span>
+        <span class="grow">{tx("Refine failed at {step}: {why}", { step: <b>{stepName(loop.failure.step)}</b>, why: errorText(loop.failure) })}</span>
         <button type="button" class="btn text small" onClick={onDismiss}>{t("dismiss")}</button>
         <button type="button" class="btn tonal small" onClick={onOpen}>{t("open")}</button>
       </div>

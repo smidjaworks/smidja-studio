@@ -28,7 +28,7 @@ from collections.abc import Callable
 from contextlib import nullcontext
 from pathlib import Path
 
-from sprite_workbench.web.errors import Conflict, Invalid, Missing
+from sprite_workbench.web.errors import Conflict, Invalid, Missing, error_of
 from workbench_audit import audited
 
 from ...projectdir import project_file
@@ -280,11 +280,12 @@ class RefineLoops:
             self._save()
 
     def _fail(self, session: dict, step: str, error: Exception, **change) -> None:
-        """End what was running as failed, saying at which step and why."""
+        """End what was running as failed, saying at which step and why: a refusal's own
+        Error object, anything else ``refine.step_failed`` with its words."""
         self._update(
             session,
             step="failed",
-            failure={"step": step, "message": str(error)},
+            failure={"step": step, **error_of(error, "refine.step_failed")},
             phase=None,
             job_id=None,
             **change,

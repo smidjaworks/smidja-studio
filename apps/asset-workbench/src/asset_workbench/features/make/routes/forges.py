@@ -9,9 +9,6 @@ and what prompt-forge's reader says of it is said in its own ``forge.*`` code.
 
 from __future__ import annotations
 
-import base64
-import binascii
-from collections.abc import Callable
 from typing import TypedDict
 
 from fastapi import APIRouter, Depends
@@ -50,45 +47,28 @@ class RemovedAnswer(TypedDict):
     removed: str
 
 
-def _not_a_forge(body: ForgeFile) -> Callable[[Refused], Refusal]:
-    """Why a file is no forge file, in the API's codes: prompt-forge's own when its reader
-    refused it."""
-
-    def said(refused: Refused) -> Refusal:
-        if refused.reason is Reason.UNREADABLE:
-            return Invalid("forge.import_unreadable", "{name} could not be read", name=refused.name)
-        if refused.reason is Reason.TOO_LARGE:
-            return Invalid(
-                "forge.import_too_large",
-                "{name} is larger than {kb} KB",
-                name=refused.name,
-                kb=(refused.limit or 0) // 1024,
-            )
-        if refused.reason is Reason.PROBE_FAILED:
-            return _why_not(body)
+def _not_a_forge(refused: Refused) -> Refusal:
+    """Why a file is no forge file, in the API's codes (what prompt-forge's reader says of one
+    that is a .md file is said by ``_read``)."""
+    if refused.reason is Reason.UNREADABLE:
+        return Invalid("forge.import_unreadable", "{name} could not be read", name=refused.name)
+    if refused.reason is Reason.TOO_LARGE:
         return Invalid(
-            "forge.import_not_markdown",
-            "{name} is not a forge file; a forge is a .md file",
+            "forge.import_too_large",
+            "{name} is larger than {kb} KB",
             name=refused.name,
+            kb=(refused.limit or 0) // 1024,
         )
-
-    return said
-
-
-def _why_not(body: ForgeFile) -> Refusal:
-    """What prompt-forge's reader says of a file its probe turned down."""
-    try:
-        parse_forge_bytes(base64.b64decode(body.data), body.name)
-    except ForgeError as error:
-        return invalid_from(error)
-    except binascii.Error:
-        pass
-    return Invalid("forge.import_unreadable", "{name} could not be read", name=body.name)
+    return Invalid(
+        "forge.import_not_markdown",
+        "{name} is not a forge file; a forge is a .md file",
+        name=refused.name,
+    )
 
 
 def _read(body: ForgeFile, store: ForgeStore) -> tuple[Forge, bytes]:
     """The forge a file holds, refused when it is none or its id is a forge's already."""
-    checked = uploads.read(uploads.FORGE_FILES, body.name, body.data, _not_a_forge(body))
+    checked = uploads.read(uploads.FORGE_FILES, body.name, body.data, _not_a_forge)
     try:
         forge = parse_forge_bytes(checked.data, body.name)
         gathered([*store.loaded().values(), forge])

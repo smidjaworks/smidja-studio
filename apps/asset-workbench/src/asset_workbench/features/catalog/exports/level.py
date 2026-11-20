@@ -27,7 +27,7 @@ or a prop without a picture.
 from __future__ import annotations
 
 import io
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from pathlib import Path
 
 from PIL import Image
@@ -38,6 +38,8 @@ from workbench_export import FileSet, GameFolder, Held, slug, unique
 
 from .... import frameset
 from ....gallery import manifest_of
+from ....services.gallery_service import GalleryService
+from ....services.registry import Registry
 from .. import levels
 from ..catalog_links import known_project, set_named
 from . import check_conflicts, chosen_folder, game_root
@@ -84,18 +86,21 @@ def game_folder(folder: str, engine: str = LEVEL_ENGINE) -> Path:
     return root
 
 
-def picture_files(registry, gallery) -> Callable[[dict | None], Path | None]:
+def picture_files(
+    registry: Registry, gallery: GalleryService
+) -> Callable[[Mapping[str, object] | None], Path | None]:
     """A link's picture as a file: a library entry's, or a frame set's first frame (natural order)."""
 
-    def find(link: dict | None) -> Path | None:
+    def find(link: Mapping[str, object] | None) -> Path | None:
         if not link:
             return None
+        ref = str(link.get("ref") or "")
         if link.get("kind") == "library":
-            entry = gallery.entry(link.get("ref") or "")
+            entry = gallery.entry(ref)
             path = Path(entry["file"]) if entry and entry.get("file") else None
             return path if path and path.is_file() else None
         try:
-            held = set_named(known_project(registry, link.get("project") or ""), link.get("ref"))
+            held = set_named(known_project(registry, str(link.get("project") or "")), ref)
             frames = frameset.image_files(Path(held["path"])) if held else []
         except (KeyError, OSError):
             return None
