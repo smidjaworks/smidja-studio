@@ -69,6 +69,7 @@ from ...model_prompts import Render
 from ...projectdir import state_dir
 from ...services.progress import Job
 from .board_tools import TOOLS, WEB, Live, Scratch, Searcher, caller_on
+from .board_tools.catalog_writes import CREATES, TAGS, VARIES
 from .board_tools.characters import TIES
 from .board_tools.fence import digest, fence
 from .board_tools.items import GIVES
@@ -553,15 +554,15 @@ def _caller(boards: Live | Scratch, talk: Talk):
 
 
 def _skipped(scratch: Scratch | None, searcher: Searcher | None, sees: bool) -> frozenset[str]:
-    """What the turn is not offered: a new board; a run, a tie or an item given when it only
-    proposes (all are real); ``web_read`` when the provider reads no pages, ``add_web_picture`` when it fetches no
+    """What the turn is not offered: a new board; a run, a tie, an item given, a character or a
+    variation made or a tag changed when it only proposes (all are real); ``web_read`` when the provider reads no pages, ``add_web_picture`` when it fetches no
     pictures; ``view_picture`` to a model that sees no images (it would read only the
     picture's size)."""
     skip = set(NOT_OFFERED)
     if not sees:
         skip.add(VIEWS)
     if scratch is not None:
-        skip.update((RUNS, TIES, GIVES))
+        skip.update((RUNS, TIES, GIVES, CREATES, VARIES, TAGS))
     if searcher is not None and not searcher.engine.capabilities.reads:
         skip.add(READS)
     if searcher is not None and not searcher.fetches:

@@ -12,6 +12,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **Agent tools fill the catalog.** The board's chat and an MCP agent can make a character
+  (`create_character`), a variation of one (`add_variation`), put tags on and take them off
+  characters, backgrounds, assets, saved prompts and library entries (`tag`), and read the
+  game's tags first (`list_tags`). A name the catalog has already is refused; a turn that only
+  proposes is not offered the writes.
 - **The project page says what it is and what it takes.** Its first screen names 2D game art, leads to
   the guide and says what the app needs, over a hero video cut again from the guide's runs (it
   plays by itself only on a wide screen). A new section, *What you bring*, covers ComfyUI, the

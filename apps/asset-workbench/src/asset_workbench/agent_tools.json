@@ -466,7 +466,7 @@
     },
     {
       "name": "list_characters",
-      "description": "List the characters in the open game's catalog: each one's id, name, role and the start of its description, with the pictures it is drawn from: its `portrait`, its `references` and the `sheets` its animations are packed in (with which animations). Each picture kept in the library has a `library_id`: pass it to add_picture to put a character's reference or sheet on a board. A reference that is a frame set has no id and is not a picture to add. A variation (the same character in another form) says whose it is (`variation_of`). A character's `id` or name is what add_character, relate_characters and give_item take. Read it when the person names a character (*put Fox's references beside her notes*). Never guess an id.",
+      "description": "List the characters in the open game's catalog: each one's id, name, role and the start of its description, with the pictures it is drawn from: its `portrait`, its `references` and the `sheets` its animations are packed in (with which animations). Each picture kept in the library has a `library_id`: pass it to add_picture to put a character's reference or sheet on a board. A reference that is a frame set has no id and is not a picture to add. A variation (the same character in another form) says whose it is (`variation_of`). A character's `id` or name is what add_character, relate_characters, give_item, add_variation and tag take. Read it when the person names a character (*put Fox's references beside her notes*). Never guess an id.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -798,7 +798,7 @@
     },
     {
       "name": "add_character",
-      "description": "Add a catalog character's card to a board, by the character's id or name (`character`, any case; list_characters names them). The card copies nothing: it shows the character as the catalog has it now, its portrait, its name, its animations playing and its sounds, and the person opens the character from it. It is placed for you, like a note. To put a character's pictures on a board instead (its references, a sheet), use add_picture with their `library_id`. Answers its id.",
+      "description": "Add the card of a character the catalog already has to a board (this makes no character: create_character does), by the character's id or name (`character`, any case; list_characters names them). The card copies nothing: it shows the character as the catalog has it now, its portrait, its name, its animations playing and its sounds, and the person opens the character from it. It is placed for you, like a note. To put a character's pictures on a board instead (its references, a sheet), use add_picture with their `library_id`. Answers its id.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -1093,6 +1093,391 @@
           }
         ],
         "fills": {}
+      }
+    },
+    {
+      "name": "create_character",
+      "description": "Make a new character in the open game's catalog: its `name`, and as much as you know of its `role` (player, npc, enemy, boss, other), its `description` and its `tags` (list_tags names the game's; reuse one that says it before making a new one). This writes the catalog, not a board: to put a character that is already in the catalog on a board as a card, use add_character. Read list_characters first: a name the catalog has already (any case) is refused, so use that character. With `variant_of` (a base character's id or name) it is a variation of that character instead, as add_variation makes one. This writes the game's catalog for real, so a turn that only proposes cannot call it. Answers the character as kept, with the id every character tool takes.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "The new character's name. One the catalog has already (any case) is refused: use that character instead."
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "player",
+              "npc",
+              "enemy",
+              "boss",
+              "other"
+            ],
+            "description": "What it is in the game. Left out, `other`; a variation always takes its base's."
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2048,
+            "description": "Who it is and how it looks, in a few sentences."
+          },
+          "tags": {
+            "type": "array",
+            "maxItems": 12,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 24
+            },
+            "description": "Its tags; list_tags names the game's, so reuse one that says it."
+          },
+          "variant_of": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "To make it a variation (the same character in another form), the base character's id or name; add_variation does the same with fewer words."
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "description": "The character as the catalog keeps it now.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Its id, which every character tool takes."
+          },
+          "name": {
+            "type": "string",
+            "description": "Its name; a variation's full name (\"Fox · Ice\")."
+          },
+          "role": {
+            "type": "string"
+          },
+          "variation_of": {
+            "type": "string",
+            "description": "The name of the character it is a variation of, for a variation."
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "role",
+          "tags"
+        ]
+      },
+      "annotations": {
+        "title": "Create character",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "says": {
+        "lines": [
+          {
+            "when": "variant_of",
+            "say": "add {variant_of}'s variation “{name}” to the catalog"
+          },
+          {
+            "say": "add character “{name}” to the catalog"
+          }
+        ],
+        "fills": {}
+      }
+    },
+    {
+      "name": "add_variation",
+      "description": "Make a variation of a catalog character: the same character in another form (a fire form, a winter coat, a recolour), sharing its name, role, ties and story. Name the base `character` (its id or name, as list_characters names it) and the variation's own `name` (`Ice`, not `Fox Ice`: it is called `Fox · Ice`). It follows every one of the base's animations until it has its own; `own` lists the animation types (`walk`, `idle`) it gets its own of at once. A name the character has a variation of already is refused, and so is a variation of a variation: name the base. This writes the game's catalog for real, so a turn that only proposes cannot call it. Answers the variation as kept, with the id every character tool takes.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "character": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "The base character's id or name (any case), as list_characters names it. A variation has no variations of its own: name the base."
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "The variation's own name, without the base's (`Ice`, `winter coat`); one the character has already is refused."
+          },
+          "own": {
+            "type": "array",
+            "maxItems": 64,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 48
+            },
+            "description": "The animation types it gets its own of (`walk`, `idle`, by name or id), planned in every direction. Left out, it follows all the base's."
+          }
+        },
+        "required": [
+          "character",
+          "name"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "description": "The variation as the catalog keeps it now.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Its id, which every character tool takes."
+          },
+          "name": {
+            "type": "string",
+            "description": "Its full name (\"Fox · Ice\")."
+          },
+          "variation_of": {
+            "type": "string",
+            "description": "The base character's name."
+          },
+          "own": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The animation types it has its own of, by name."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "variation_of",
+          "own"
+        ]
+      },
+      "annotations": {
+        "title": "Add variation",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "says": {
+        "lines": [
+          {
+            "say": "add {character}'s variation “{name}” to the catalog"
+          }
+        ],
+        "fills": {}
+      }
+    },
+    {
+      "name": "list_tags",
+      "description": "List the open game's tags, the most used first: each one's name, how many catalog items, assets and saved prompts carry it, and its old spellings (written as the tag). Read it before tag or create_character, so a tag the game has is reused rather than made again in other words. It changes nothing.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "outputSchema": {
+        "type": "object",
+        "description": "The open game's tags, the most used first.",
+        "properties": {
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "tag": {
+                  "type": "string"
+                },
+                "total": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "How many catalog items, assets and saved prompts carry it."
+                },
+                "aliases": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Old spellings, kept as this tag when written."
+                }
+              },
+              "required": [
+                "tag",
+                "total",
+                "aliases"
+              ]
+            }
+          }
+        },
+        "required": [
+          "tags"
+        ]
+      },
+      "annotations": {
+        "title": "List tags",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "says": {
+        "lines": [
+          {
+            "say": "list the tags"
+          }
+        ],
+        "fills": {}
+      }
+    },
+    {
+      "name": "tag",
+      "description": "Put tags on things of the open game, or take them off: catalog characters, backgrounds and assets, saved prompts, and library entries (kept pictures, sounds and clips). Each of `owners` is its `kind` and its `id` or `name` (a character as list_characters names it, a library entry by the `library_id` list_pictures gives). `remove` is taken off each first, then `add` is put on after what it carries: nothing else it carries changes. Read list_tags first and reuse the game's own tags (`knight`, not `knights`); a tag is at most 24 characters, and a thing carries at most 12. This writes the game's catalog for real, so a turn that only proposes cannot call it. Answers what each carries now.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "owners": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 50,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "character",
+                    "background",
+                    "asset",
+                    "prompt",
+                    "library"
+                  ],
+                  "description": "What it is: a catalog `character`, `background` or `asset`, a saved `prompt`, or a `library` entry (a kept picture, sound or clip)."
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64,
+                  "description": "Its id: a character's or catalog item's id, a prompt's id, a library entry's `library_id` (list_pictures)."
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200,
+                  "description": "Its name instead of its id (any case); a library entry's or a prompt's label."
+                }
+              },
+              "required": [
+                "kind"
+              ]
+            },
+            "description": "What to tag, each by its kind and its id or name."
+          },
+          "add": {
+            "type": "array",
+            "maxItems": 12,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 24
+            },
+            "description": "Tags to put on each, after what it carries."
+          },
+          "remove": {
+            "type": "array",
+            "maxItems": 12,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 24
+            },
+            "description": "Tags to take off each, before any are put on."
+          }
+        },
+        "required": [
+          "owners"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "description": "What each one carries now.",
+        "properties": {
+          "owners": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string"
+                },
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "tags": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Its tags now, in order."
+                },
+                "added": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Those this call put on (an old spelling as the game writes it)."
+                }
+              },
+              "required": [
+                "kind",
+                "id",
+                "name",
+                "tags",
+                "added"
+              ]
+            }
+          }
+        },
+        "required": [
+          "owners"
+        ]
+      },
+      "annotations": {
+        "title": "Tag",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "says": {
+        "lines": [
+          {
+            "one": "change the tags of {n} thing",
+            "say": "change the tags of {n} things"
+          }
+        ],
+        "fills": {
+          "n": {
+            "arg": "owners",
+            "as": "count"
+          }
+        }
       }
     },
     {

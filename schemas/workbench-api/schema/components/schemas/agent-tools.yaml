@@ -342,6 +342,223 @@ GiveItemInput:
       description: In front of her body or behind it (a cape); the item's, else the slot's.
   required: [character, slot, item]
 
+CreateCharacterInput:
+  type: object
+  additionalProperties: false
+  properties:
+    name:
+      type: string
+      minLength: 1
+      maxLength: 64
+      description: >-
+        The new character's name. One the catalog has already (any case) is refused: use that
+        character instead.
+    role:
+      type: string
+      enum: [player, npc, enemy, boss, other]
+      description: >-
+        What it is in the game. Left out, `other`; a variation always takes its base's.
+    description:
+      type: string
+      maxLength: 2048
+      description: Who it is and how it looks, in a few sentences.
+    tags:
+      type: array
+      maxItems: 12
+      items:
+        type: string
+        minLength: 1
+        maxLength: 24
+      description: Its tags; list_tags names the game's, so reuse one that says it.
+    variant_of:
+      type: string
+      minLength: 1
+      maxLength: 64
+      description: >-
+        To make it a variation (the same character in another form), the base character's id or
+        name; add_variation does the same with fewer words.
+  required: [name]
+
+CharacterCreated:
+  type: object
+  description: The character as the catalog keeps it now.
+  properties:
+    id:
+      type: string
+      description: Its id, which every character tool takes.
+    name:
+      type: string
+      description: Its name; a variation's full name ("Fox · Ice").
+    role:
+      type: string
+    variation_of:
+      type: string
+      description: The name of the character it is a variation of, for a variation.
+    tags:
+      type: array
+      items:
+        type: string
+  required: [id, name, role, tags]
+
+AddVariationInput:
+  type: object
+  additionalProperties: false
+  properties:
+    character:
+      type: string
+      minLength: 1
+      maxLength: 64
+      description: >-
+        The base character's id or name (any case), as list_characters names it. A variation has
+        no variations of its own: name the base.
+    name:
+      type: string
+      minLength: 1
+      maxLength: 64
+      description: >-
+        The variation's own name, without the base's (`Ice`, `winter coat`); one the character has
+        already is refused.
+    own:
+      type: array
+      maxItems: 64
+      items:
+        type: string
+        minLength: 1
+        maxLength: 48
+      description: >-
+        The animation types it gets its own of (`walk`, `idle`, by name or id), planned in every
+        direction. Left out, it follows all the base's.
+  required: [character, name]
+
+VariationAdded:
+  type: object
+  description: The variation as the catalog keeps it now.
+  properties:
+    id:
+      type: string
+      description: Its id, which every character tool takes.
+    name:
+      type: string
+      description: Its full name ("Fox · Ice").
+    variation_of:
+      type: string
+      description: The base character's name.
+    own:
+      type: array
+      items:
+        type: string
+      description: The animation types it has its own of, by name.
+  required: [id, name, variation_of, own]
+
+TagOwner:
+  type: object
+  additionalProperties: false
+  properties:
+    kind:
+      type: string
+      enum: [character, background, asset, prompt, library]
+      description: >-
+        What it is: a catalog `character`, `background` or `asset`, a saved `prompt`, or a
+        `library` entry (a kept picture, sound or clip).
+    id:
+      type: string
+      minLength: 1
+      maxLength: 64
+      description: >-
+        Its id: a character's or catalog item's id, a prompt's id, a library entry's `library_id`
+        (list_pictures).
+    name:
+      type: string
+      minLength: 1
+      maxLength: 200
+      description: Its name instead of its id (any case); a library entry's or a prompt's label.
+  required: [kind]
+
+TagInput:
+  type: object
+  additionalProperties: false
+  properties:
+    owners:
+      type: array
+      minItems: 1
+      maxItems: 50
+      items:
+        $ref: '#/TagOwner'
+      description: What to tag, each by its kind and its id or name.
+    add:
+      type: array
+      maxItems: 12
+      items:
+        type: string
+        minLength: 1
+        maxLength: 24
+      description: Tags to put on each, after what it carries.
+    remove:
+      type: array
+      maxItems: 12
+      items:
+        type: string
+        minLength: 1
+        maxLength: 24
+      description: Tags to take off each, before any are put on.
+  required: [owners]
+
+Tagged:
+  type: object
+  description: What each one carries now.
+  properties:
+    owners:
+      type: array
+      items:
+        type: object
+        properties:
+          kind:
+            type: string
+          id:
+            type: string
+          name:
+            type: string
+          tags:
+            type: array
+            items:
+              type: string
+            description: Its tags now, in order.
+          added:
+            type: array
+            items:
+              type: string
+            description: Those this call put on (an old spelling as the game writes it).
+        required: [kind, id, name, tags, added]
+  required: [owners]
+
+ListTagsInput:
+  type: object
+  additionalProperties: false
+  properties: {}
+
+TagsListed:
+  type: object
+  description: The open game's tags, the most used first.
+  properties:
+    tags:
+      type: array
+      items:
+        type: object
+        properties:
+          tag:
+            type: string
+          total:
+            type: integer
+            minimum: 0
+            description: How many catalog items, assets and saved prompts carry it.
+          aliases:
+            type: array
+            items:
+              type: string
+            description: Old spellings, kept as this tag when written.
+        required: [tag, total, aliases]
+  required: [tags]
+
 AddDrawingInput:
   type: object
   additionalProperties: false

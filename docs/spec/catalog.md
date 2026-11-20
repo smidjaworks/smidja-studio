@@ -246,6 +246,10 @@ names.
   can be saved to the catalog as a tie; after that the two are separate things.
 - **A model** ties two characters with the agent tool `relate_characters` (by their ids), which
   changes the tie they already have rather than refusing ([agent tools](agent-tools.md)).
+- **A model** makes a character with `create_character`, a variation with `add_variation`, and
+  tags characters, backgrounds, assets, saved prompts and library entries with `tag` (adds and
+  removes, never replaces; `list_tags` first). A name the catalog has among the bases, or among a
+  base's variations, is refused (`character.exists`) ([agent tools](agent-tools.md)).
 
 ### Story: act, quest, step, relation
 

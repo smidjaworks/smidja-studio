@@ -54,6 +54,11 @@ The architecture is drawn in `docs/spec/agent-tools.md`.
 | `add_sound`       | a sound: a kept track by its `library_id` (`list_pictures`, `kind: track`), pointed at | `POST /board/picture`, `put` |
 | `add_character`   | a catalog character's card, by its `character` (id or name, `list_characters`), nothing copied | (catalog read), `put` |
 | `relate_characters` | a tie between two catalog characters (`from`, `to`, `kind`, `label`, `both_ways`, `note`), kept in the catalog; one they have is changed | (catalog write, no batch) |
+| `give_item`       | an item for a catalog character (or a variation, made when missing) to hold or wear, in a slot | (catalog write, no batch) |
+| `create_character` | a new character in the catalog: `name`, `role`, `description`, `tags`, `variant_of`; a name it has is refused | (catalog write, no batch) |
+| `add_variation`   | a variation of a catalog character, its own `name`, and the animation types it `own`s | (catalog write, no batch) |
+| `list_tags`       | the game's tags, the most used first, with how many carry each and its old spellings | (read) |
+| `tag`             | tags put on and taken off characters, backgrounds, assets, saved prompts and library entries; nothing else changes | (catalog write, no batch) |
 | `add_drawing`     | a drawing of the strokes given (`pen`, `colour`, `size`, `points` as x, y pairs) | `put` (the server stores the strokes as a vector) |
 | `add_group`       | a named group round `holding` where they are, or empty below        | `put` + `set group`s   |
 | `edit_note`       | a note's or page's whole text                                       | `set text`             |
@@ -177,6 +182,11 @@ All of these are the tool's error text, which a model can act on.
   ([catalog](catalog.md#relationships)): it writes the catalog, not a board, and the board shows
   the tie between the two cards by itself. A proposed turn of the chat is not offered it
   (`relation.ask_first`), as with `run_recipe`. It came through the relay unchanged.
+- 2026-11-20. `create_character`, `add_variation`, `tag` and `list_tags` joined the list (the
+  user: tools to add characters to the catalog, their variations and tags). They write the
+  catalog, not a board, like `relate_characters`; a proposed turn of the chat is not offered
+  the three that write. `add_character`'s words now say it makes no character. They came
+  through the relay unchanged.
 - **Left out:**
   - generating pictures (an agent has its own ways);
   - make…;

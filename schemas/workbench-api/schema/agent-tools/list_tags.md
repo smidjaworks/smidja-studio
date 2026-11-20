@@ -1,0 +1,1 @@
+List the open game's tags, the most used first: each one's name, how many catalog items, assets and saved prompts carry it, and its old spellings (written as the tag). Read it before tag or create_character, so a tag the game has is reused rather than made again in other words. It changes nothing.
