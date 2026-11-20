@@ -204,7 +204,8 @@ uv run remove-background frames/run --recursive -o clean/
 `--recursive` keeps the subfolder structure, so `run/idle.png` and
 `walk/idle.png` do not land on each other. Two images of one name in one folder,
 `idle.png` and `idle.jpg`, would: every cutout is a PNG named after its image, so
-the folder is refused (exit 2) until one is renamed.
+the folder is refused (exit 2) until one is renamed. A folder is read in natural
+order, `frame_9` before `frame_10`, as the other tools read it.
 
 ## Options
 
