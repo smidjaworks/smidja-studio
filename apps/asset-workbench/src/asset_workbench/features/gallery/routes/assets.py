@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
 
 from ....services import tag_service
@@ -21,17 +21,13 @@ from ....web.deps import (
     get_settings,
     get_studio,
     progress_id,
+    request_studio,
 )
 from ....web.wire import IdsBody, MarkBody, Upload
 from ..assets import AssetsService, Uses
 from ..importing import MAX_FILES, AssetsImport, ImportAnswer
 
 router = APIRouter()
-
-
-def open_studio(request: Request) -> Studio | None:
-    """The open game, when there is one: the assets read without one too (the home's library)."""
-    return request.app.state.registry.active()
 
 
 class StateBody(BaseModel):
@@ -66,7 +62,7 @@ def assets(
     limit: int | None = Query(None, ge=1, le=1000),
     offset: int = Query(0, ge=0),
     service: AssetsService = Depends(get_assets),
-    studio: Studio | None = Depends(open_studio),
+    studio: Studio | None = Depends(request_studio),
 ) -> dict:
     """The rows fitting ``q`` (``state:review kind:still pipeline:flux seed:40..60 walk``; every
     state unless it names some), in ``sort`` order, ``limit`` at a time from ``offset``."""
@@ -77,7 +73,7 @@ def assets(
 def assets_facets(
     q: str = Query("", max_length=500),
     service: AssetsService = Depends(get_assets),
-    studio: Studio | None = Depends(open_studio),
+    studio: Studio | None = Depends(request_studio),
 ) -> dict:
     """How many there are in each state, kind, project, tab, run, pipeline and tag (the search's
     suggestions), and how many of those fitting ``q`` are starred and carry each tag."""
@@ -102,7 +98,7 @@ def set_state(
 def mark(
     body: MarkBody,
     service: AssetsService = Depends(get_assets),
-    studio: Studio | None = Depends(open_studio),
+    studio: Studio | None = Depends(request_studio),
 ) -> dict:
     return {"items": service.mark(studio, body.ids, **body.change())}
 
@@ -111,7 +107,7 @@ def mark(
 def uses(
     body: IdsBody,
     service: AssetsService = Depends(get_assets),
-    studio: Studio | None = Depends(open_studio),
+    studio: Studio | None = Depends(request_studio),
 ) -> Uses:
     """How many of these assets the catalog, a board, a level or a frame set still uses: what
     the remove dialog says before anything goes. Nothing changes."""
@@ -122,7 +118,7 @@ def uses(
 def remove(
     body: IdsBody,
     service: AssetsService = Depends(get_assets),
-    studio: Studio | None = Depends(open_studio),
+    studio: Studio | None = Depends(request_studio),
 ) -> dict:
     """Remove for good: a render is deleted, a kept file is forgotten (its file stays)."""
     return service.remove(studio, body.ids)
