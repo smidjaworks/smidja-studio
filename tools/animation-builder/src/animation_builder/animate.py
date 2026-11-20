@@ -326,24 +326,23 @@ def _read_sheet(
     on_progress: Callable[[int, int], None] | None,
     *,
     timed: bool,
-) -> tuple[list[Frame], int, dict | None]:
-    """The frames cut out of a packed sheet, how many, and the named animation (if any)."""
+) -> tuple[list[Frame], dict | None]:
+    """The frames cut out of a packed sheet, and the named animation (if any)."""
     atlas = read_atlas(folder)
     loaded = cut_frames(folder, atlas)
     if not loaded:
         raise ValueError(f"{folder} has no frames in its atlas")
-    found = len(loaded)
     if on_progress:
-        on_progress(found, found)
+        on_progress(len(loaded), len(loaded))
     if animation is None:
-        return loaded, found, None
+        return loaded, None
     named = find_animation(atlas, animation)
     if timed:
         raise ValueError(
             f"{animation!r} carries its own frames and timing; "
             "drop fps, duration, durations, hold and repeat"
         )
-    return loaded, found, named
+    return loaded, named
 
 
 def _read_folder(
@@ -352,8 +351,8 @@ def _read_folder(
     recursive: bool,
     sort: str,
     on_progress: Callable[[int, int], None] | None,
-) -> tuple[list[Frame], int]:
-    """The frames loaded from the images in a folder, and how many there were."""
+) -> list[Frame]:
+    """The frames loaded from the images in a folder."""
     if animation is not None:
         raise ValueError("an animation is named inside a sheet; give the sheet, not a folder")
     paths = find_images(folder, recursive=recursive, sort=sort)
@@ -364,7 +363,7 @@ def _read_folder(
         loaded.append(load(path, index))
         if on_progress:
             on_progress(index + 1, len(paths))
-    return loaded, len(paths)
+    return loaded
 
 
 def _check_same_size(loaded: Sequence[Frame], resize: tuple[int, int] | None) -> None:
@@ -399,34 +398,6 @@ def _arranged(
     if boomerang:
         loaded, spans = boomerang_frames(loaded, spans)
     return loaded, spans
-
-
-def _encode_and_count(
-    loaded: Sequence[Frame],
-    output: Path,
-    fmt: str,
-    durations: list[int],
-    loop: int,
-    colors: int,
-    dither: bool,
-    transparent: bool,
-    lossless: bool,
-    quality: int,
-) -> int:
-    """Write the animation and say how many frames the file holds."""
-    encode(
-        [frame.image for frame in loaded],
-        output,
-        fmt=fmt,
-        durations=durations,
-        loop=loop,
-        colors=colors,
-        dither=dither,
-        transparent=transparent,
-        lossless=lossless,
-        quality=quality,
-    )
-    return stored_frame_count(output)
 
 
 def write_animation(
@@ -473,7 +444,7 @@ def write_animation(
 
     named = None
     if is_sheet(folder):
-        loaded, found, named = _read_sheet(
+        loaded, named = _read_sheet(
             folder,
             animation,
             on_progress,
@@ -484,8 +455,9 @@ def write_animation(
         if named is not None:
             loop = int(named.get("loop", 0))
     else:
-        loaded, found = _read_folder(folder, animation, recursive, sort, on_progress)
+        loaded = _read_folder(folder, animation, recursive, sort, on_progress)
 
+    found = len(loaded)
     _check_same_size(loaded, resize)
     size = target_size(loaded[0].size, scale=scale, resize=resize)
     _check_webp_side(fmt, size)
@@ -510,9 +482,19 @@ def write_animation(
 
     stored = None
     if not dry_run:
-        stored = _encode_and_count(
-            loaded, output, fmt, effective, loop, colors, dither, transparent, lossless, quality
+        encode(
+            [frame.image for frame in loaded],
+            output,
+            fmt=fmt,
+            durations=effective,
+            loop=loop,
+            colors=colors,
+            dither=dither,
+            transparent=transparent,
+            lossless=lossless,
+            quality=quality,
         )
+        stored = stored_frame_count(output)
 
     manifest = build_manifest(
         folder,
