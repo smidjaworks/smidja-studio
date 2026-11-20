@@ -49,6 +49,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- **The guide scrolls like the app.** The guide drawer and the guide place show the app's slim
+  themed scrollbar instead of the browser's default one.
 - **The starter pipelines are Qwen and MiniMax.** asset-workbench bundles the Qwen-Image 2.1
   edit, MiniMax H3 image-to-video and MiniMax Music 3 text-to-song workflows from
   `samples/workflows/` as starters, beside the Qwen3-VL describe one; the SDXL txt2img starter
