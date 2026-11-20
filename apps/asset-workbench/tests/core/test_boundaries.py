@@ -209,32 +209,46 @@ def _imports(key: str, file: Path, modules: dict[str, Path]):
     package = key.split("/")[:-1]
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
-            for alias in node.names:
-                if alias.name.split(".")[0] == PACKAGE:
-                    inner = alias.name.split(".", 1)[1] if "." in alias.name else "__init__"
-                    target = _resolve(inner, modules)
-                    if target:
-                        yield node.lineno, target, None
+            yield from _plain_imports(node, modules)
         elif isinstance(node, ast.ImportFrom):
-            if node.level:
-                if node.level - 1 > len(package):
-                    continue
-                parts = package[: len(package) - (node.level - 1)]
-                parts += node.module.split(".") if node.module else []
-            elif node.module and node.module.split(".")[0] == PACKAGE:
-                parts = node.module.split(".")[1:]
-            else:
-                continue
-            dotted = ".".join(parts)
-            for alias in node.names:
-                # `from . import frameset` names a module; `from .x import y` a name in x.
-                sub = _resolve(f"{dotted}.{alias.name}" if dotted else alias.name, modules)
-                if sub:
-                    yield node.lineno, sub, None
-                    continue
-                target = _resolve(dotted, modules) if dotted else "__init__"
-                if target:
-                    yield node.lineno, target, alias.name
+            parts = _from_parts(node, package)
+            if parts is not None:
+                yield from _from_imports(node, ".".join(parts), modules)
+
+
+def _plain_imports(node: ast.Import, modules: dict[str, Path]):
+    """(line, target module, None) for each ``import asset_workbench.x`` of an ``import``."""
+    for alias in node.names:
+        if alias.name.split(".")[0] == PACKAGE:
+            inner = alias.name.split(".", 1)[1] if "." in alias.name else "__init__"
+            target = _resolve(inner, modules)
+            if target:
+                yield node.lineno, target, None
+
+
+def _from_parts(node: ast.ImportFrom, package: list[str]) -> list[str] | None:
+    """The module a ``from`` imports from, as parts inside the package; None when outside it."""
+    if node.level:
+        if node.level - 1 > len(package):
+            return None
+        parts = package[: len(package) - (node.level - 1)]
+        return parts + (node.module.split(".") if node.module else [])
+    if node.module and node.module.split(".")[0] == PACKAGE:
+        return node.module.split(".")[1:]
+    return None
+
+
+def _from_imports(node: ast.ImportFrom, dotted: str, modules: dict[str, Path]):
+    """(line, target module, imported name or None) for each name of a ``from`` import."""
+    for alias in node.names:
+        # `from . import frameset` names a module; `from .x import y` a name in x.
+        sub = _resolve(f"{dotted}.{alias.name}" if dotted else alias.name, modules)
+        if sub:
+            yield node.lineno, sub, None
+            continue
+        target = _resolve(dotted, modules) if dotted else "__init__"
+        if target:
+            yield node.lineno, target, alias.name
 
 
 def _edges():

@@ -17,7 +17,7 @@ import random
 import secrets
 from collections.abc import Mapping
 from pathlib import Path
-from typing import Annotated, Literal, TypedDict
+from typing import Annotated, Any, Literal, TypedDict
 
 from PIL import Image
 from pydantic import BaseModel, Field, ValidationError
@@ -34,6 +34,7 @@ from ...frameset import read_set
 from ...marks import MAX_TAGS
 from ...services.comfy_service import SEED_LIMIT, prompt_enhancer
 from ...services.media_knobs import media_knobs
+from ...services.progress import Job
 from ...services.references import store_reference
 from .clip_canvas import ClipCanvas, canvas_png, check_fits, nearest_aspect
 from .generate_stage import source_ids
@@ -359,6 +360,79 @@ def reused_recipe(studio, comfy, indices: list[int]) -> dict:
     }
 
 
+# An event of a render, as ComfyUI's batch reports it: its keys depend on its kind.
+Event = dict[str, Any]  # pyright: ignore[reportExplicitAny] -- keys depend on the kind
+
+
+def _on_queued(job: Job, at: int, event: Event) -> None:
+    job.update_item(at, status="running", seed=event.get("seed"))
+
+
+def _on_submitted(job: Job, at: int, event: Event) -> None:
+    job.submitted(event["prompt_id"], event["prompt_index"])
+    job.update_item(at, prompt_id=event["prompt_id"])
+
+
+def _on_reach(job: Job, at: int, event: Event) -> None:
+    job.comfy_reached(event["reachable"])
+
+
+def _on_node(job: Job, at: int, event: Event) -> None:
+    job.update_item(at, node=event.get("class_type") or event["node"], step=None, steps=None)
+
+
+def _on_step(job: Job, at: int, event: Event) -> None:
+    job.update_item(at, step=event["step"], steps=event["steps"])
+
+
+def _on_done(job: Job, at: int, event: Event) -> None:
+    ids = event.get("image_ids") or [None]
+    # What it made, so the live tile marks a clip or a track as one.
+    made = (event.get("images") or [{}])[0]
+    job.update_item(
+        at,
+        status="done",
+        image_id=ids[0],
+        media=made.get("media", "image"),
+        step=None,
+        steps=None,
+    )
+
+
+def _on_failed(job: Job, at: int, event: Event) -> None:
+    job.update_item(
+        at,
+        status="failed",
+        error=event["error"],
+        failure=event.get("failure"),
+        step=None,
+        steps=None,
+    )
+
+
+def _on_aborted(job: Job, at: int, event: Event) -> None:
+    job.update_item(at, status="aborted", step=None, steps=None)
+
+
+def _on_skipped(job: Job, at: int, event: Event) -> None:
+    job.update_item(at, status="skipped", step=None, steps=None)
+
+
+# What each event of a render does to its job; the events in ``_KEPT`` also tell the queue.
+_ON_EVENT = {
+    "queued": _on_queued,
+    "submitted": _on_submitted,
+    "reach": _on_reach,
+    "node": _on_node,
+    "step": _on_step,
+    "done": _on_done,
+    "failed": _on_failed,
+    "aborted": _on_aborted,
+    "skipped": _on_skipped,
+}
+_KEPT = ("queued", "submitted", "done", "failed", "aborted", "skipped")
+
+
 def track(job, keep=None):
     """Feed a render's events into the job the page is watching, one item per image, and
     tell ``keep`` (the queue) whenever an image starts or ends."""
@@ -366,52 +440,10 @@ def track(job, keep=None):
     def on_event(event: dict) -> None:
         at = event["index"]
         kind = event["event"]
-        if kind == "queued":
-            job.update_item(at, status="running", seed=event.get("seed"))
-        elif kind == "submitted":
-            job.submitted(event["prompt_id"], event["prompt_index"])
-            job.update_item(at, prompt_id=event["prompt_id"])
-        elif kind == "reach":
-            job.comfy_reached(event["reachable"])
-        elif kind == "node":
-            job.update_item(
-                at, node=event.get("class_type") or event["node"], step=None, steps=None
-            )
-        elif kind == "step":
-            job.update_item(at, step=event["step"], steps=event["steps"])
-        elif kind == "done":
-            ids = event.get("image_ids") or [None]
-            # What it made, so the live tile marks a clip or a track as one.
-            made = (event.get("images") or [{}])[0]
-            job.update_item(
-                at,
-                status="done",
-                image_id=ids[0],
-                media=made.get("media", "image"),
-                step=None,
-                steps=None,
-            )
-        elif kind == "failed":
-            job.update_item(
-                at,
-                status="failed",
-                error=event["error"],
-                failure=event.get("failure"),
-                step=None,
-                steps=None,
-            )
-        elif kind == "aborted":
-            job.update_item(at, status="aborted", step=None, steps=None)
-        elif kind == "skipped":
-            job.update_item(at, status="skipped", step=None, steps=None)
-        if keep is not None and kind in (
-            "queued",
-            "submitted",
-            "done",
-            "failed",
-            "aborted",
-            "skipped",
-        ):
+        handler = _ON_EVENT.get(kind)
+        if handler is not None:
+            handler(job, at, event)
+        if keep is not None and kind in _KEPT:
             keep(items=job.items())
 
     return on_event

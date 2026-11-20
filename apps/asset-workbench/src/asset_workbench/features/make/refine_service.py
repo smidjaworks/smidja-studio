@@ -124,6 +124,23 @@ def improve(
     }
 
 
+def _check_seen(seen: list[list[dict[str, object]]]) -> None:
+    """Refuse a ``seen`` that is no list, holds too many renders, or describes nothing."""
+    if not isinstance(seen, list) or len(seen) > MAX_SEEN:
+        raise Invalid(
+            "refine.seen_too_many",
+            "seen must be a list of at most {max} described renders",
+            max=MAX_SEEN,
+        )
+    for group in seen:
+        _check_lines(group, "seen")
+    if not any(seen):
+        raise Invalid(
+            "refine.nothing_described",
+            "the renders were described with nothing to compare; describe them again",
+        )
+
+
 def _check_request(
     target: str,
     prompt: str,
@@ -145,19 +162,7 @@ def _check_request(
         raise Invalid(
             "prompt.too_long", "the prompt is longer than {max} characters", max=MAX_PROMPT
         )
-    if not isinstance(seen, list) or len(seen) > MAX_SEEN:
-        raise Invalid(
-            "refine.seen_too_many",
-            "seen must be a list of at most {max} described renders",
-            max=MAX_SEEN,
-        )
-    for group in seen:
-        _check_lines(group, "seen")
-    if not any(seen):
-        raise Invalid(
-            "refine.nothing_described",
-            "the renders were described with nothing to compare; describe them again",
-        )
+    _check_seen(seen)
     if reference is not None:
         _check_lines(reference, "reference")
     if len(keep) > MAX_KEEP or any(len(k) > MAX_KEEP_TEXT for k in keep):

@@ -52,7 +52,13 @@ def test_a_key_is_rebound_in_settings_and_the_board_hints_and_palette_follow(wor
     page.keyboard.press("Escape")
     hints = page.locator(".bd-place .key-hints")
     expect(hints).to_contain_text("F fit")
+    _rebind_fit_in_settings(page)
+    _hints_and_palette_follow(workbench, page, hints)
+    _reset_all_keys(page, hints)
 
+
+def _rebind_fit_in_settings(page):
+    """Fit is rebound; a fixed key cannot be, a clash is said on the row, the search finds a key."""
     dialog = open_settings(page)
     dialog.get_by_role("tab", name="keys").click()
     board = dialog.get_by_role("group", name="board")
@@ -79,7 +85,9 @@ def test_a_key_is_rebound_in_settings_and_the_board_hints_and_palette_follow(wor
     dialog.get_by_label("search settings").fill("")
     page.keyboard.press("Escape")
 
-    # The hints read the new key; the old key does nothing and the new one fits.
+
+def _hints_and_palette_follow(workbench, page, hints):
+    """The hints read the new key; the old key does nothing and the new one fits."""
     expect(hints).to_contain_text("shift F fit")
     expect(hints.locator("kbd").filter(has_text=re.compile(r"^F$"))).to_have_count(0)
     zoom = page.get_by_role("group", name="zoom")
@@ -103,7 +111,9 @@ def test_a_key_is_rebound_in_settings_and_the_board_hints_and_palette_follow(wor
         )
     )
 
-    # Reset all brings the defaults back.
+
+def _reset_all_keys(page, hints):
+    """Reset all brings the defaults back."""
     dialog = open_settings(page)
     dialog.get_by_role("tab", name="keys").click()
     dialog.get_by_role("button", name="reset all…").click()

@@ -17,6 +17,14 @@ def test_a_size_shows_the_resized_frame_and_resize_makes_a_new_set_at_it(workben
     before = {p.name: p.read_bytes() for p in source.iterdir()}
     open_stage(page, workbench, "edit")
     panel = page.locator(".edit-panel")
+    _key_the_background_away(page, panel)
+    size = _resize_to_a_side_and_a_size(page, panel)
+    _show_the_saved_size(page)
+    _resize_to_art_into_a_new_set(page, size, source, before)
+
+
+def _key_the_background_away(page, panel):
+    """The pixel method, the background removed from every frame into deer-nobg."""
     method_tile(panel, "pixel").click()
     panel.get_by_role("button", name=re.compile(r"^more ·")).click()
     panel.locator(".pills button", has_text="auto").last.click()  # the pixel grid, not the key mode
@@ -29,6 +37,9 @@ def test_a_size_shows_the_resized_frame_and_resize_makes_a_new_set_at_it(workben
     assert keyed.value.json()["name"] == "deer-nobg"
     expect(page.locator(".setbar-from")).to_have_text("↩ from deer")
 
+
+def _resize_to_a_side_and_a_size(page, panel):
+    """A size shows the frame as resized, with a note on what does not fit; the size section."""
     open_section(panel, "size")
     size = panel.locator(".size-section")
     expect(size.get_by_text("pick a size to resize to.")).to_be_visible()
@@ -50,7 +61,10 @@ def test_a_size_shows_the_resized_frame_and_resize_makes_a_new_set_at_it(workben
     expect(size.locator(".size-note")).to_contain_text("14×16 to 21×24 is not a whole step")
     with page.expect_response("**/build/edit/resize"):
         choose(size, SIZE, "32")
+    return size
 
+
+def _show_the_saved_size(page):
     page.locator(".size-toggle").get_by_role("button", name="saved size").click()
     shown = page.locator(".resized-frame")
     expect(shown).to_be_visible()
@@ -62,7 +76,9 @@ def test_a_size_shows_the_resized_frame_and_resize_makes_a_new_set_at_it(workben
     page.locator(".size-toggle").get_by_role("button", name="source").click()
     expect(page.locator(".edit-viewport canvas.pixels")).to_be_visible()
 
-    # art: the set at its own painted size, and the save writes every frame at one size.
+
+def _resize_to_art_into_a_new_set(page, size, source, before):
+    """art: the set at its own painted size, and the save writes every frame at one size."""
     with page.expect_response("**/build/edit/resize"):
         size.locator(".pills button", has_text="art").click()
     expect(size.locator(".size-readout")).to_have_text("192×192 · 8 px grid → 14×16")

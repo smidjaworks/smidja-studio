@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from sqlalchemy import delete, exists, func, not_, or_
+from sqlalchemy import ColumnElement, delete, exists, func, not_, or_
 from sqlalchemy.orm import aliased
 from sqlmodel import Session, col, select
 
@@ -45,6 +45,44 @@ def stamp() -> str:
 
 def _name(value: str) -> str:
     return " ".join(str(value).split())
+
+
+def _flag_conds(flags: list[str]) -> list[ColumnElement[bool]]:
+    """What ``is:root``, ``is:variation`` and ``has:variations`` say."""
+    P = SavedPrompt
+    child = aliased(SavedPrompt)
+    flagged = {
+        "is:root": col(P.parent_id).is_(None),
+        "is:variation": col(P.parent_id).is_not(None),
+        "has:variations": exists().where(col(child.parent_id) == col(P.id)),
+    }
+    return [flagged[flag] for flag in flags if flag in flagged]
+
+
+def _text_conds(q: prompt_query.Query) -> list[ColumnElement[bool]]:
+    """What the words, tags, projects and labels of the query say."""
+    P = SavedPrompt
+    conds: list[ColumnElement[bool]] = []
+    for word in q.words:
+        conds.append(
+            or_(
+                col(P.key).contains(word, autoescape=True),
+                func.lower(P.label).contains(word, autoescape=True),
+                func.lower(P.project).contains(word, autoescape=True),
+                has_tag("prompt", col(P.id), containing=word),
+            )
+        )
+    for tag in q.tags:
+        conds.append(has_tag("prompt", col(P.id), tag))
+    for tag in q.not_tags:
+        conds.append(not_(has_tag("prompt", col(P.id), tag)))
+    if q.projects:
+        conds.append(or_(*(func.lower(P.project) == p for p in q.projects)))
+    for project in q.not_projects:
+        conds.append(func.lower(P.project) != project)
+    for label in q.labels:
+        conds.append(func.lower(P.label).contains(label, autoescape=True))
+    return conds
 
 
 class PromptRepository:
@@ -128,39 +166,12 @@ class PromptRepository:
         not a variation of anything.
         """
         P = SavedPrompt
-        child = aliased(SavedPrompt)
         conds = []
         if parent is not None:
             conds.append(P.parent_id == parent)
         if roots:
             conds.append(col(P.parent_id).is_(None))
-        for flag in q.flags:
-            if flag == "is:root":
-                conds.append(col(P.parent_id).is_(None))
-            elif flag == "is:variation":
-                conds.append(col(P.parent_id).is_not(None))
-            elif flag == "has:variations":
-                conds.append(exists().where(child.parent_id == P.id))
-        for word in q.words:
-            conds.append(
-                or_(
-                    col(P.key).contains(word, autoescape=True),
-                    func.lower(P.label).contains(word, autoescape=True),
-                    func.lower(P.project).contains(word, autoescape=True),
-                    has_tag("prompt", col(P.id), containing=word),
-                )
-            )
-        for tag in q.tags:
-            conds.append(has_tag("prompt", col(P.id), tag))
-        for tag in q.not_tags:
-            conds.append(not_(has_tag("prompt", col(P.id), tag)))
-        if q.projects:
-            conds.append(or_(*(func.lower(P.project) == p for p in q.projects)))
-        for project in q.not_projects:
-            conds.append(func.lower(P.project) != project)
-        for label in q.labels:
-            conds.append(func.lower(P.label).contains(label, autoescape=True))
-        return conds
+        return [*conds, *_flag_conds(q.flags), *_text_conds(q)]
 
     def search(
         self,

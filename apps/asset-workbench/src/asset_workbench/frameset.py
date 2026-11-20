@@ -22,7 +22,7 @@ import threading
 from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import NotRequired, TypedDict
+from typing import Any, NotRequired, TypedDict
 
 from PIL import Image
 
@@ -583,13 +583,7 @@ def _write_set_locked(
     previous: dict | None = None
     if exists and mode == "add":
         previous = read_set(project, name)
-        held = {frame.get(key_field) for frame in previous["frames"]}
-        fresh = [e for e in entries if e["key"] not in held]
-        if len(fresh) < len(entries):
-            notes.append(f"{len(entries) - len(fresh)} already in the set, so skipped")
-        entries = fresh
-        if not entries:
-            raise Invalid("frameset.all_present", "every one of those images is already in the set")
+        entries = _fresh_entries(entries, previous, key_field, notes)
 
     # Built beside the destination and moved in, so a replace never leaves a
     # half-written set where a good one was.
@@ -604,54 +598,85 @@ def _write_set_locked(
                 shutil.copy2(destination / frame["file"], staging / frame["file"])
         start = len(frames)
         for offset, entry in enumerate(entries):
-            if "image" in entry:
-                filename = f"frame_{start + offset:03d}.png"
-                entry["image"].save(staging / filename)
-                frames.append(
-                    {"file": filename, **entry["meta"], "size": list(entry["image"].size)}
-                )
-                continue
-            origin = entry["source"]
-            filename = f"frame_{start + offset:03d}{origin.suffix.lower() or '.png'}"
-            if entry.get("flip"):
-                with Image.open(origin) as opened:
-                    turn = (
-                        Image.Transpose.FLIP_LEFT_RIGHT
-                        if entry["flip"] == "horizontal"
-                        else Image.Transpose.FLIP_TOP_BOTTOM
-                    )
-                    opened.transpose(turn).save(staging / filename)
-            else:
-                shutil.copy2(origin, staging / filename)
-            with Image.open(origin) as opened:
-                size = list(opened.size)
-            frames.append({"file": filename, **entry["meta"], "size": size})
-        sizes = {tuple(frame["size"]) for frame in frames}
-        if len(sizes) > 1:
-            odd = sum(1 for f in frames if tuple(f["size"]) != _commonest(frames))
-            notes.append(
-                f"{odd} of {len(frames)} frames differ in size; pack will need to "
-                "fit them (centre, scale or crop)"
-            )
-        # Milliseconds, so two sets built in the same second still sort.
-        now = datetime.now(UTC).isoformat(timespec="milliseconds")
-        manifest = {
-            "name": name,
-            "created": previous["created"] if previous else now,
-            "updated": now,
-            "order": order,
-            "frames": frames,
-        }
-        if source is not None:
-            manifest["source"] = source
-        elif previous and "source" in previous:
-            manifest["source"] = previous["source"]
+            frames.append(_stage_frame(staging, entry, start + offset))
+        _note_odd_sizes(frames, notes)
+        manifest = _manifest(name, frames, order, previous, source)
         write_atomic(staging / MANIFEST, json.dumps(manifest, indent=2))
         _swap(staging, destination)
     except BaseException:
         shutil.rmtree(staging, ignore_errors=True)
         raise
     return {**manifest, "path": str(destination), "notes": notes}
+
+
+# A frame, an entry or a manifest: JSON of many keys, read with .get and []
+Loose = dict[str, Any]  # pyright: ignore[reportExplicitAny] -- a row takes anything
+
+
+def _manifest(
+    name: str, frames: list[Loose], order: str, previous: Loose | None, source: Loose | None
+) -> Loose:
+    """The manifest of a staged set, keeping what the set ``previous`` had when added to."""
+    # Milliseconds, so two sets built in the same second still sort.
+    now = datetime.now(UTC).isoformat(timespec="milliseconds")
+    manifest = {
+        "name": name,
+        "created": previous["created"] if previous else now,
+        "updated": now,
+        "order": order,
+        "frames": frames,
+    }
+    if source is not None:
+        manifest["source"] = source
+    elif previous and "source" in previous:
+        manifest["source"] = previous["source"]
+    return manifest
+
+
+def _fresh_entries(
+    entries: list[Loose], previous: Loose, key_field: str, notes: list[str]
+) -> list[Loose]:
+    """The ``entries`` the set ``previous`` does not hold yet; refused when there are none."""
+    held = {frame.get(key_field) for frame in previous["frames"]}
+    fresh = [e for e in entries if e["key"] not in held]
+    if len(fresh) < len(entries):
+        notes.append(f"{len(entries) - len(fresh)} already in the set, so skipped")
+    if not fresh:
+        raise Invalid("frameset.all_present", "every one of those images is already in the set")
+    return fresh
+
+
+def _stage_frame(staging: Path, entry: Loose, number: int) -> Loose:
+    """Write one entry into ``staging`` as frame ``number``; the frame's manifest row."""
+    if "image" in entry:
+        filename = f"frame_{number:03d}.png"
+        entry["image"].save(staging / filename)
+        return {"file": filename, **entry["meta"], "size": list(entry["image"].size)}
+    origin = entry["source"]
+    filename = f"frame_{number:03d}{origin.suffix.lower() or '.png'}"
+    if entry.get("flip"):
+        with Image.open(origin) as opened:
+            turn = (
+                Image.Transpose.FLIP_LEFT_RIGHT
+                if entry["flip"] == "horizontal"
+                else Image.Transpose.FLIP_TOP_BOTTOM
+            )
+            opened.transpose(turn).save(staging / filename)
+    else:
+        shutil.copy2(origin, staging / filename)
+    with Image.open(origin) as opened:
+        size = list(opened.size)
+    return {"file": filename, **entry["meta"], "size": size}
+
+
+def _note_odd_sizes(frames: list[Loose], notes: list[str]) -> None:
+    """Add a note when the frames are not all one size."""
+    if len({tuple(frame["size"]) for frame in frames}) > 1:
+        odd = sum(1 for f in frames if tuple(f["size"]) != _commonest(frames))
+        notes.append(
+            f"{odd} of {len(frames)} frames differ in size; pack will need to "
+            "fit them (centre, scale or crop)"
+        )
 
 
 def _ordered(renders: list[dict], order: str) -> list[dict]:

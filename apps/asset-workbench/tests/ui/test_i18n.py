@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import re
+from pathlib import Path
 
 from asset_workbench.agent_tools import described as agent_tools
 from asset_workbench.feature_registry import FEATURES
@@ -81,49 +82,13 @@ def sentences() -> tuple[dict[str, set[str]], list[str]]:
     """Each English sentence the page asks for, with the {names} its translation must use, and
     the calls whose sentence is not a literal."""
     asked: dict[str, set[str]] = {}
-    problems = []
+    problems: list[str] = []
     for path in page_modules():
-        if "locales" in path.parts:
-            continue
-        text = path.read_text(encoding="utf-8")
-        if not _IMPORTS_T.search(text):
-            continue
-        where = path.relative_to(STATIC).as_posix()
-        for match in _T.finditer(text):
-            if match.group(2) != '"':
-                line = text.count("\n", 0, match.start()) + 1
-                problems.append(
-                    f'{where}:{line}: {match.group(1)}() takes its English as a "literal"'
-                )
-        for raw in _T_LITERAL.findall(text):
-            asked[_text(raw)] = names(_text(raw))
-        for context, raw in _TC.findall(text):
-            asked[f"{_text(context)}|{_text(raw)}"] = names(_text(raw))
-        for one, other in _TN.findall(text):
-            asked[_text(other)] = names(_text(other)) | names(_text(one)) | {"n"}
-    for item in json.loads(NAV.read_text(encoding="utf-8")):
-        for key in ("label", "title", "heading"):
-            if item.get(key):
-                asked.setdefault(item[key], names(item[key]))
-    for row in described():
-        for words in [
-            row["label"],
-            row.get("hint"),
-            row.get("group"),
-            *(o["label"] for key in ("options", "rows", "columns") for o in row.get(key, [])),
-        ]:
-            if words:
-                asked.setdefault(words, names(words))
-    # A row's hint while a feature is on (the ComfyUI host's, with Comfy Cloud).
-    for setting in SETTINGS:
-        if setting.hint_with:
-            asked.setdefault(setting.hint_with[1], names(setting.hint_with[1]))
-    # A part of a place (settings › features) is shown in its own words; a place in nav.json's.
-    for feature in FEATURES:
-        if feature.kind != "place":
-            for words in (feature.label, feature.hint):
-                if words:
-                    asked.setdefault(words, names(words))
+        if "locales" not in path.parts:
+            _asked_in_module(path, asked, problems)
+    _asked_by_nav(asked)
+    _asked_by_settings(asked)
+    _asked_by_features(asked)
     # What a call to an agent tool is called (a chat's row): the tool's own sentence.
     for tool in agent_tools():
         for line in tool["says"]["lines"]:
@@ -137,6 +102,59 @@ def sentences() -> tuple[dict[str, set[str]], list[str]]:
     for line in help_lines().values():
         asked.setdefault(line, names(line))
     return asked, problems
+
+
+def _asked_in_module(path: Path, asked: dict[str, set[str]], problems: list[str]) -> None:
+    """The sentences one page module asks for with t(), tc() and tn(); a call whose English is
+    no literal is a problem."""
+    text = path.read_text(encoding="utf-8")
+    if not _IMPORTS_T.search(text):
+        return
+    where = path.relative_to(STATIC).as_posix()
+    for match in _T.finditer(text):
+        if match.group(2) != '"':
+            line = text.count("\n", 0, match.start()) + 1
+            problems.append(f'{where}:{line}: {match.group(1)}() takes its English as a "literal"')
+    for raw in _T_LITERAL.findall(text):
+        asked[_text(raw)] = names(_text(raw))
+    for context, raw in _TC.findall(text):
+        asked[f"{_text(context)}|{_text(raw)}"] = names(_text(raw))
+    for one, other in _TN.findall(text):
+        asked[_text(other)] = names(_text(other)) | names(_text(one)) | {"n"}
+
+
+def _asked_by_nav(asked: dict[str, set[str]]) -> None:
+    """The words of nav.json's places."""
+    for item in json.loads(NAV.read_text(encoding="utf-8")):
+        for key in ("label", "title", "heading"):
+            if item.get(key):
+                asked.setdefault(item[key], names(item[key]))
+
+
+def _asked_by_settings(asked: dict[str, set[str]]) -> None:
+    """The words of the settings rows, and a row's hint while a feature is on (the ComfyUI
+    host's, with Comfy Cloud)."""
+    for row in described():
+        for words in [
+            row["label"],
+            row.get("hint"),
+            row.get("group"),
+            *(o["label"] for key in ("options", "rows", "columns") for o in row.get(key, [])),
+        ]:
+            if words:
+                asked.setdefault(words, names(words))
+    for setting in SETTINGS:
+        if setting.hint_with:
+            asked.setdefault(setting.hint_with[1], names(setting.hint_with[1]))
+
+
+def _asked_by_features(asked: dict[str, set[str]]) -> None:
+    """A part of a place (settings › features) is shown in its own words; a place in nav.json's."""
+    for feature in FEATURES:
+        if feature.kind != "place":
+            for words in (feature.label, feature.hint):
+                if words:
+                    asked.setdefault(words, names(words))
 
 
 def help_lines() -> dict[str, str]:

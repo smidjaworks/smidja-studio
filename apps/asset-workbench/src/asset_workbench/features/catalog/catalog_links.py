@@ -114,7 +114,24 @@ def stage_check(registry: Registry, gallery: GalleryService):
     the background) and from the library's sheets and animations that name the set. A link to
     anything else, or to a set that is gone, has no stages (``None``)."""
     known = registry.known()
-    # (project folder, set, "sheet" or "animation") of each the library kept from a set.
+    built = _built_from_sets(gallery)
+
+    def stages(link: dict) -> dict | None:
+        if link["kind"] != "frameset" or not link.get("project"):
+            return None
+        project = next((p for p in known if same_path(p["path"], link["project"])), None)
+        if project is None:
+            return None
+        found = set_named(project, link["ref"])
+        if found is None:
+            return None
+        return _set_stages(project, link["ref"], found["count"] > 0, built)
+
+    return stages
+
+
+def _built_from_sets(gallery: GalleryService) -> set[tuple[str, str, str]]:
+    """(project folder, set, "sheet" or "animation") of each the library kept from a set."""
     built: set[tuple[str, str, str]] = set()
     for entry in gallery.annotated_entries():
         if entry.get("kind") not in ("sheet", "animation"):
@@ -124,43 +141,37 @@ def stage_check(registry: Registry, gallery: GalleryService):
             built.add(
                 (str(Path(provenance["project_path"]).resolve()), provenance["set"], entry["kind"])
             )
+    return built
 
-    def cut_out_set(path: Path, name: str) -> bool:
-        for other in frameset.list_sets(path):
-            if other.get("from") != name:
-                continue
-            try:
-                source = frameset.read_set(path, other["name"]).get("source") or {}
-            except KeyError:
-                continue
-            if source.get("kind") == "remove-background":
-                return True
-        return False
 
-    def stages(link: dict) -> dict | None:
-        if link["kind"] != "frameset" or not link.get("project"):
-            return None
-        project = next((p for p in known if same_path(p["path"], link["project"])), None)
-        if project is None:
-            return None
-        path = Path(project["path"])
-        name = link["ref"]
-        found = set_named(project, name)
-        if found is None:
-            return None
-        out = set_admin.project_root(project)
-        resolved = str(path.resolve())
-        return {
-            "frames": found["count"] > 0,
-            "picked": _has_files(out / "picked" / name) or made_by(out, name, "pick"),
-            "cutout": _has_files(out / "cutouts" / name)
-            or made_by(out, name, "edit")
-            or cut_out_set(path, name),
-            "sheet": (resolved, name, "sheet") in built,
-            "animation": (resolved, name, "animation") in built,
-        }
+def _cut_out_set(path: Path, name: str) -> bool:
+    for other in frameset.list_sets(path):
+        if other.get("from") != name:
+            continue
+        try:
+            source = frameset.read_set(path, other["name"]).get("source") or {}
+        except KeyError:
+            continue
+        if source.get("kind") == "remove-background":
+            return True
+    return False
 
-    return stages
+
+def _set_stages(
+    project: KnownFolder, name: str, has_frames: bool, built: set[tuple[str, str, str]]
+) -> dict[str, bool]:
+    path = Path(project["path"])
+    out = set_admin.project_root(project)
+    resolved = str(path.resolve())
+    return {
+        "frames": has_frames,
+        "picked": _has_files(out / "picked" / name) or made_by(out, name, "pick"),
+        "cutout": _has_files(out / "cutouts" / name)
+        or made_by(out, name, "edit")
+        or _cut_out_set(path, name),
+        "sheet": (resolved, name, "sheet") in built,
+        "animation": (resolved, name, "animation") in built,
+    }
 
 
 # Where the catalog keeps a link to a frame set, by the key of the list holding it.

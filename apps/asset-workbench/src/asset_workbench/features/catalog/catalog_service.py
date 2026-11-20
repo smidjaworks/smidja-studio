@@ -7,7 +7,7 @@ over the repository a request was given.
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
-from typing import cast
+from typing import Any, cast
 
 from sprite_workbench.web.errors import Exists, Invalid, Missing
 
@@ -21,7 +21,9 @@ from ...catalog.rows import Snapshot
 from ...exports import handoff
 
 # Does this link still point at something? link -> bool; the route knows the library and the frame sets.
-LinkCheck = Callable[[dict], bool]
+# A slot as the catalog answers it: many keys of many kinds, read with .get.
+Slot = dict[str, Any]  # pyright: ignore[reportExplicitAny] -- a row takes anything
+LinkCheck = Callable[[Slot], bool]
 
 
 def _with_health(data: dict, check: LinkCheck | None) -> dict:
@@ -50,25 +52,30 @@ def _with_health(data: dict, check: LinkCheck | None) -> dict:
     for character in data["characters"]:
         character["references"] = [mark(link) for link in character.get("references", [])]
     for slot in data["animations"]:
-        # A slot's own files say whether its sheet and animation stages are done, before any guess
-        # from the library's provenance; one whose entry is gone is not done, and shows broken.
-        stages = (slot.get("source") or {}).get("stages")
-        for field, ok_key, stage in (
-            ("sheet_ref", "sheet_ok", "sheet"),
-            ("anim_ref", "anim_ok", "animation"),
-        ):
-            if slot.get(field):
-                slot[ok_key] = bool(check({"kind": "library", "ref": slot[field]}))
-                if stages is not None:
-                    stages[stage] = slot[ok_key]
-        # A slot naming one of its sheet's animations is done when the sheet still carries it.
-        animations = getattr(check, "animations", None)
-        if slot.get("anim_name") and slot.get("sheet_ref") and animations is not None:
-            names = animations(slot["sheet_ref"]) if slot.get("sheet_ok") else None
-            slot["anim_name_ok"] = bool(names) and slot["anim_name"] in names
-            if stages is not None:
-                stages["animation"] = slot["anim_name_ok"]
+        _mark_slot(slot, check)
     return data
+
+
+def _mark_slot(slot: Slot, check: LinkCheck) -> None:
+    """Whether a slot's sheet and animation files are still there, and what that says of its stages."""
+    # A slot's own files say whether its sheet and animation stages are done, before any guess
+    # from the library's provenance; one whose entry is gone is not done, and shows broken.
+    stages = (slot.get("source") or {}).get("stages")
+    for field, ok_key, stage in (
+        ("sheet_ref", "sheet_ok", "sheet"),
+        ("anim_ref", "anim_ok", "animation"),
+    ):
+        if slot.get(field):
+            slot[ok_key] = bool(check({"kind": "library", "ref": slot[field]}))
+            if stages is not None:
+                stages[stage] = slot[ok_key]
+    # A slot naming one of its sheet's animations is done when the sheet still carries it.
+    animations = getattr(check, "animations", None)
+    if slot.get("anim_name") and slot.get("sheet_ref") and animations is not None:
+        names = animations(slot["sheet_ref"]) if slot.get("sheet_ok") else None
+        slot["anim_name_ok"] = bool(names) and slot["anim_name"] in names
+        if stages is not None:
+            stages["animation"] = slot["anim_name_ok"]
 
 
 class CatalogService:

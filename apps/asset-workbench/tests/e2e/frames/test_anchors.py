@@ -37,8 +37,15 @@ def test_place_save_and_pack_the_anchors(workbench, page, tmp_path):
     page.get_by_title("anchors (a)").click()
     bar = page.locator(".edit-options")
     expect(bar).to_contain_text("pivot follows foot line")
+    _place_pivot_and_hurtbox(page, bar)
+    _name_and_place_a_point(page, panel)
+    _copy_and_nudge_marks(page)
+    _save_the_anchors(page)
+    _pack_carries_the_anchors(workbench, page)
 
-    # A click anywhere puts the pivot on the feet's row, at the clicked column.
+
+def _place_pivot_and_hurtbox(page, bar):
+    """A click anywhere puts the pivot on the feet's row, at the clicked column."""
     page.mouse.click(*at(page, 48, 60))
     expect(page.locator(".mark-chip", has_text="pivot")).to_have_text("pivot 48, 90")
 
@@ -46,6 +53,9 @@ def test_place_save_and_pack_the_anchors(workbench, page, tmp_path):
     drag(page, (40, 30), (58, 90))
     expect(page.locator(".mark-chip", has_text="hurtbox")).to_have_text("hurtbox 18×60")
 
+
+def _name_and_place_a_point(page, panel):
+    """The marks on the frame are a list; a point is named from the add menu, then clicked on."""
     open_section(panel, "anchors")
     section = panel.locator(".anchors-section")
     expect(panel.get_by_role("tab", name="anchors", exact=True)).to_have_attribute(
@@ -63,7 +73,9 @@ def test_place_save_and_pack_the_anchors(workbench, page, tmp_path):
         "title", "pivot · hurtbox · 1 point · 1/6"
     )
 
-    # ctrl+d copies the previous frame's marks onto the one after it.
+
+def _copy_and_nudge_marks(page):
+    """ctrl+d copies the previous frame's marks onto the one after it."""
     expect(page.locator(".film-marks.on")).to_have_count(1)
     page.locator(".film-tile").nth(1).click()
     page.keyboard.press("Control+d")
@@ -73,6 +85,8 @@ def test_place_save_and_pack_the_anchors(workbench, page, tmp_path):
     page.keyboard.press("ArrowRight")
     expect(page.locator(".mark-chip", has_text="hand")).to_have_text("hand 61, 50")
 
+
+def _save_the_anchors(page):
     with page.expect_response("**/build/edit/save") as saved:
         page.get_by_role("button", name=re.compile(r"^save & continue")).click()
     answer = saved.value.json()
@@ -88,6 +102,8 @@ def test_place_save_and_pack_the_anchors(workbench, page, tmp_path):
     assert written["frames"]["frame_001"]["points"] == {"hand": [61, 50]}
     assert written["frames"]["frame_005"] == {"pivot": [48, 90]}
 
+
+def _pack_carries_the_anchors(workbench, page):
     open_stage(page, workbench, "pack")
     expect(page.get_by_text("atlas settings").first).to_be_visible()
     page.locator("label.switch", has_text="frame data").click()
