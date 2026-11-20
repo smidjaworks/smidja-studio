@@ -49,6 +49,7 @@ the theme, the clipping fix and the tests the shared one already has.
 | lines of text (a prompt, an instruction, a note)    | `TextArea` (`ui/fields.tsx`)                                          | a bare `<textarea>`, a `label.field` per form |
 | on / off                                            | `Switch`                                                              | `<input type="checkbox">`                     |
 | tick rows in a list                                 | `Check`                                                               | a bare checkbox                               |
+| files chosen from disk (*choose files…*)            | `useFileInput` (`ui/file_input.tsx`)                                  | a hidden `<input type="file">` and its ref    |
 | a modal                                             | `Dialog` (`ui/dialog.tsx`); `ConfirmDialog` for a question            | a `.dialog-scrim` and an Escape listener      |
 | a side panel beside the page                        | `Drawer` (`ui/drawer.tsx`)                                            | an `aside` with its own Escape listener       |
 | keys a view answers                                 | `useKeys` (`lib/keys.ts`)                                             | a `window`/`document` `keydown` listener      |

@@ -6,13 +6,14 @@
 // and the words are import_model.ts.
 
 import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
+import { useFileInput } from "../../ui/file_input.js";
 import * as api from "../../lib/api.js";
 import { filesOf, usePastedFiles } from "../../lib/hooks.js";
 import { t } from "../../lib/i18n.js";
 import { beginWork } from "../../state/page_work.js";
 import { readImageFile } from "../../shared/picker_disk.js";
 import { IMPORT_EVENT, takeImportAsk } from "./import_ask.js";
-import { TURN, leftText, refusalOf, saidOf, turnsOf } from "./import_model.js";
+import { TURN, acceptOf, leftText, refusalOf, saidOf, turnsOf } from "./import_model.js";
 import type { ImportedFile, KindId, Sent } from "./import_model.js";
 import type { AssetsList } from "./use_assets_list.js";
 
@@ -88,7 +89,6 @@ function useImportAsk(choose: () => void): void {
 }
 
 export function useImport(list: AssetsList, ways: ImportWays) {
-  const input = useRef<HTMLInputElement | null>(null);
   const [listing, setListing] = useState<File[] | null>(null);
   const [isBusy, setBusy] = useState(false);
   const { showBanner, address } = list;
@@ -122,12 +122,12 @@ export function useImport(list: AssetsList, ways: ImportWays) {
     if (!files.length || isBusy) return;
     if (ways.listFirst) setListing(files); else void importNow(files);
   };
-  const choose = (): void => input.current?.click();
+  const files = useFileInput(take, { accept: acceptOf(ways.kinds), multiple: true, label: t("choose files to import") });
   // Every file pasted on the place is taken (the place says which it takes); not a paste into a
   // dialog open over it.
   usePastedFiles(take, { of: filesOf, unless: () => !!document.querySelector(OVER_THE_PLACE) });
-  useImportAsk(choose);
-  return { input, ways, listing, isBusy, take, choose, importNow, closeList: () => setListing(null) };
+  useImportAsk(files.choose);
+  return { fileInput: files.input, ways, listing, isBusy, take, choose: files.choose, importNow, closeList: () => setListing(null) };
 }
 
 export type Import = ReturnType<typeof useImport>;
