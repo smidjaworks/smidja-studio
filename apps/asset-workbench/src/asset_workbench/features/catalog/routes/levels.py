@@ -299,7 +299,7 @@ def _not_read(refused: Refused) -> Refusal:
 
 
 def _split_picture(
-    body: LevelSplitBody | LevelPictureBody, registry: Registry, gallery: GalleryService
+    body: LevelSplitBody | LevelPictureBody, studio: Studio | None, gallery: GalleryService
 ) -> tuple[bytes, str, str | None, str]:
     """The picture's bytes, a file name for ComfyUI, the library entry it is (None for a render or
     a file), and its name as shown."""
@@ -307,7 +307,6 @@ def _split_picture(
         raise Invalid("level.split_choose_one", "choose one picture")
 
     def render_of(render_id: str) -> Mapping[str, object]:
-        studio = registry.active()
         if studio is None:
             raise Invalid(
                 "level.split_no_project", "a render is held in a project, and none is open"
@@ -336,7 +335,6 @@ async def split(
     home: Path = Depends(get_home),
     db: CatalogDatabase = Depends(get_catalog_db),
     comfy: ComfyService = Depends(get_comfy),
-    registry: Registry = Depends(get_registry),
     gallery: GalleryService = Depends(get_gallery),
     settings: SettingsService = Depends(get_settings),
     board: ProgressBoard = Depends(get_progress_board),
@@ -352,9 +350,7 @@ async def split(
         bind_lines(request.app.state, studio)
 
     def run(leaving: Leaving) -> dict:
-        return _split(
-            body, leaving, home, db, comfy, registry, gallery, settings, board, watch, studio
-        )
+        return _split(body, leaving, home, db, comfy, gallery, settings, board, watch, studio)
 
     return await working_until_left(request, run)
 
@@ -365,7 +361,6 @@ def _split(
     home: Path,
     db: CatalogDatabase,
     comfy: ComfyService,
-    registry: Registry,
     gallery: GalleryService,
     settings: SettingsService,
     board: ProgressBoard,
@@ -380,7 +375,7 @@ def _split(
     # The run takes minutes: its pictures go to this game's library even if another opens meanwhile.
     gallery = gallery.pinned(game)
     graph = load_workflow(comfy.resolve_workflow(body.workflow, game))
-    data, filename, parent_id, shown = _split_picture(body, registry, gallery)
+    data, filename, parent_id, shown = _split_picture(body, studio, gallery)
     comfy.require_reachable()
 
     def run_split(client, job) -> dict:
@@ -454,7 +449,6 @@ def picture(
     body: LevelPictureBody,
     home: Path = Depends(get_home),
     db: CatalogDatabase = Depends(get_catalog_db),
-    registry: Registry = Depends(get_registry),
     gallery: GalleryService = Depends(get_gallery),
     settings: SettingsService = Depends(get_settings),
     studio: Studio | None = Depends(request_studio),
@@ -465,7 +459,7 @@ def picture(
     area = next((a for a in _snapshot(db)["areas"] if a["id"] == body.area_id), None)
     if area is None:
         raise Missing("level.area_missing", "no area {id}", id=body.area_id)
-    data, _, entry_id, _ = _split_picture(body, registry, gallery)
+    data, _, entry_id, _ = _split_picture(body, studio, gallery)
     img = level_layers.opened(data)
     if entry_id is None:
         name = Path(body.upload.name).stem if body.upload is not None else f"{area['name']} picture"
