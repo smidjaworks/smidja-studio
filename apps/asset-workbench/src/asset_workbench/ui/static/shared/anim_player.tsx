@@ -6,6 +6,7 @@
 
 import type { JSX, RefObject } from "preact";
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
+import { useElementSize } from "../lib/hooks.js";
 import { defineKeys, handle } from "../lib/keymap.js";
 import { usePlayer } from "../lib/player.js";
 import { Segmented, Switch } from "../ui/toggles.js";
@@ -47,16 +48,10 @@ function useAnimPlay(anim: Anim | null | undefined, url: string, trySpeed: TrySp
   return { ...player, count, index, before, msOf, go };
 }
 
-// The room the stage leaves for the picture, measured again when the window resizes.
+// The room the stage leaves for the picture, measured again whenever the stage changes size.
 function useStageRoom(stage: RefObject<HTMLDivElement | null>) {
-  const [room, setRoom] = useState({ width: 640, height: 480 });
-  useEffect(() => {
-    const measure = () => stage.current && setRoom({ width: stage.current.clientWidth - 32, height: stage.current.clientHeight - 32 });
-    measure();
-    window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
-  }, []);
-  return room;
+  const { width, height } = useElementSize(stage);
+  return width ? { width: width - 32, height: height - 32 } : { width: 640, height: 480 };
 }
 
 type AnimView = Required<ViewChoices>;
