@@ -5,9 +5,8 @@
 import type { JSX } from "preact";
 import { useEffect, useRef } from "../vendor/hooks.module.js";
 import { pad } from "../lib/format.js";
-import { t, tn } from "../lib/i18n.js";
+import { locale, t, tn } from "../lib/i18n.js";
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const LEVELS = 4;
 
 // A day with something in it; `kinds` counts it by event kind.
@@ -27,11 +26,13 @@ function parseDay(text: string): Date {
   return new Date(year, month - 1, day);
 }
 
+// "Mon, Oct 20": a cell's day, as the page's language writes it.
 export function dayLabel(text: string): string {
-  const date = parseDay(text);
-  const weekday = date.toLocaleDateString("en-US", { weekday: "short" });
-  return `${weekday} ${date.getDate()} ${MONTHS[date.getMonth()]}`;
+  return parseDay(text).toLocaleDateString(locale, { weekday: "short", day: "numeric", month: "short" });
 }
+
+// "Oct": the month a week column starts, as the page's language writes it.
+const monthLabel = (date: Date): string => date.toLocaleDateString(locale, { month: "short" });
 
 // The `weeks` newest weeks ending with the one holding `today`, Sunday first; days after
 // today are null, so the last column stops where the data does.
@@ -48,7 +49,7 @@ export function buildWeeks(days: ReadonlyArray<ActivityDay>, weeks: number, toda
       return { date, total: byDate.get(date)?.total || 0 };
     });
     const month = first.getMonth();
-    const label = month !== lastMonth && first.getDate() <= 7 ? MONTHS[month] : "";
+    const label = month !== lastMonth && first.getDate() <= 7 ? monthLabel(first) : "";
     if (label) lastMonth = month;
     return { cells, label };
   });

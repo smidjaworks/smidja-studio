@@ -116,11 +116,11 @@ type PromptControlsProps = { which: string; isHeld: boolean; onAct: (action: "ho
 // One prompt's own pause or resume, and stop.
 function PromptControls({ which, isHeld, onAct }: PromptControlsProps): JSX.Element {
   return <>{isHeld
-      ? <button type="button" class="icon-btn on" title={t("resume this prompt")} aria-label={"resume " + which}
+      ? <button type="button" class="icon-btn on" title={t("resume this prompt")} aria-label={t("resume {which}", { which })}
           onClick={() => onAct("release")}><IconPlay size="sm" /></button>
-      : <button type="button" class="icon-btn" title={t("pause this prompt; the others go on")} aria-label={"pause " + which}
+      : <button type="button" class="icon-btn" title={t("pause this prompt; the others go on")} aria-label={t("pause {which}", { which })}
           onClick={() => onAct("hold")}><IconPause size="sm" /></button>}
-    <button type="button" class="icon-btn danger" title={t("stop this prompt")} aria-label={"stop " + which}
+    <button type="button" class="icon-btn danger" title={t("stop this prompt")} aria-label={t("stop {which}", { which })}
       onClick={() => onAct("stop")}><IconStop size="sm" /></button></>;
 }
 
