@@ -35,7 +35,8 @@ MAX_VECTOR_NUMBERS = 400_000
 MAX_BOX = 20000
 
 
-def _num(value, default: float, lo: float, hi: float) -> float:
+def number(value: object, default: float = 0.0, lo: float = -1e7, hi: float = 1e7) -> float:
+    """``value`` as a number between ``lo`` and ``hi``, to two places; ``default`` when it is none."""
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return default
     return round(min(hi, max(lo, float(value))), 2)
@@ -56,13 +57,13 @@ def clean_stroke(raw: object) -> Stroke | None:
     stroke: Stroke = {
         "pen": raw["pen"],
         "colour": colour,
-        "size": _num(raw.get("size"), 3, 1, 64),
-        "points": [round(_num(n, 0, -1e5, 1e5), 1) for n in points],
+        "size": number(raw.get("size"), 3, 1, 64),
+        "points": [round(number(n, 0, -1e5, 1e5), 1) for n in points],
     }
     # Pressure is kept only when there is one for each point (a pen tablet's; a mouse has none).
     pressure = raw.get("pressure")
     if isinstance(pressure, list) and len(pressure) == len(points) // 2:
-        stroke["pressure"] = [round(_num(p, 0.5, 0, 1), 2) for p in pressure]
+        stroke["pressure"] = [round(number(p, 0.5, 0, 1), 2) for p in pressure]
     return stroke
 
 
@@ -84,8 +85,8 @@ def clean(raw) -> dict | None:
     return {
         "format": FORMAT,
         "version": VERSION,
-        "vw": _num(raw.get("vw"), 100, 1, MAX_BOX),
-        "vh": _num(raw.get("vh"), 100, 1, MAX_BOX),
+        "vw": number(raw.get("vw"), 100, 1, MAX_BOX),
+        "vh": number(raw.get("vh"), 100, 1, MAX_BOX),
         "strokes": strokes,
     }
 
