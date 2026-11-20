@@ -115,12 +115,22 @@ def _check_knobs(
     """Refuse a setting the method would quietly ignore."""
     if method not in METHODS:
         raise ValueError(f"unknown method {method!r}; choose one of {', '.join(METHODS)}")
+    _check_smooth_only(method, soft, despill, defringe, grid)
+    _check_color_for(method, color, edges)
+
+
+def _check_smooth_only(
+    method: str, soft: int, despill: bool, defringe: int, grid: Grid | int | str | None
+) -> None:
     if method != "smooth":
         for name, value in (("soft", soft), ("despill", despill), ("defringe", defringe)):
             if value:
                 raise ValueError(f"{name} only applies to the smooth method, not {method}")
     elif grid is not None:
         raise ValueError("a grid only applies to the pixel, checker, outline and halo methods")
+
+
+def _check_color_for(method: str, color: Key, edges: bool) -> None:
     if method == "outline":
         if color is not None:
             raise ValueError("the outline method keys no colour; leave it out")
@@ -339,6 +349,42 @@ def _refuse_shared_targets(pairs: list[tuple[Path, Path]], source: Path) -> None
             )
 
 
+def _refuse_existing(pairs: list[tuple[Path, Path]]) -> None:
+    for _, target in pairs:
+        if target.exists():
+            raise FileExistsError(f"{target} already exists; pass --force to overwrite it")
+
+
+def _cut_one(
+    path: Path,
+    target: Path,
+    color: RGB | None,
+    border: int,
+    dry_run: bool,
+    options: dict,
+) -> Cutout:
+    """Cut one image and, unless it is a dry run, save the result at ``target``."""
+    with Image.open(path) as opened:
+        image = opened.convert("RGBA")
+
+    method = options.get("method", DEFAULT_METHOD)
+    key = sample_key(image, method, color=color, border=border)
+    cutout = remove_background(image, key, **options)
+    # A busy border is news for a key sampled off it; outline samples nothing.
+    if color is None and method in ("smooth", "pixel", "halo"):
+        cutout.border_off = round(1 - border_flatness(image, border=max(2, border))[0], 3)
+    if method == "smooth":
+        found = detect_grid(np.asarray(image))
+        cutout.blocky = found.cell if found else None
+    cutout.path = path
+    cutout.output = target
+
+    if not dry_run:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        cutout.image.save(target)
+    return cutout
+
+
 def cut_out(
     source: str | Path,
     output: str | Path | None = None,
@@ -366,31 +412,11 @@ def cut_out(
         raise ValueError(f"no images found in {source}")
 
     if not (dry_run or force):
-        for _, target in pairs:
-            if target.exists():
-                raise FileExistsError(f"{target} already exists; pass --force to overwrite it")
+        _refuse_existing(pairs)
 
     results = []
     for path, target in pairs:
-        with Image.open(path) as opened:
-            image = opened.convert("RGBA")
-
-        method = options.get("method", DEFAULT_METHOD)
-        key = sample_key(image, method, color=color, border=border)
-        cutout = remove_background(image, key, **options)
-        # A busy border is news for a key sampled off it; outline samples nothing.
-        if color is None and method in ("smooth", "pixel", "halo"):
-            cutout.border_off = round(1 - border_flatness(image, border=max(2, border))[0], 3)
-        if method == "smooth":
-            found = detect_grid(np.asarray(image))
-            cutout.blocky = found.cell if found else None
-        cutout.path = path
-        cutout.output = target
-
-        if not dry_run:
-            target.parent.mkdir(parents=True, exist_ok=True)
-            cutout.image.save(target)
-
+        cutout = _cut_one(path, target, color, border, dry_run, options)
         results.append(cutout)
         if on_done is not None:
             on_done(cutout)

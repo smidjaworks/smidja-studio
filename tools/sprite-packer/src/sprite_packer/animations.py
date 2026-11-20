@@ -39,37 +39,47 @@ def check_animations(animations: list[dict], count: int) -> list[dict]:
     seen: set[str] = set()
     checked = []
     for animation in animations:
-        if not isinstance(animation, dict):
-            raise ValueError("each animation must be an object")
-        name = str(animation.get("name") or "").strip()
-        if not name:
-            raise ValueError("an animation needs a name")
-        if name in seen:
-            raise ValueError(f"two animations are called {name!r}")
-        seen.add(name)
-        frames = animation.get("frames")
-        if not isinstance(frames, list) or not frames:
-            raise ValueError(f"{name!r} plays no frames")
-        if any(not isinstance(i, int) or isinstance(i, bool) or not 0 <= i < count for i in frames):
-            raise ValueError(f"{name!r} names a frame the sheet does not have (it has {count})")
-        durations = animation.get("durations")
-        if not isinstance(durations, list) or len(durations) != len(frames):
-            raise ValueError(f"{name!r} needs one duration per played frame")
-        if any(not isinstance(d, (int, float)) or isinstance(d, bool) or d <= 0 for d in durations):
-            raise ValueError(f"{name!r} has a duration that is not above 0")
-        loop = animation.get("loop", 0)
-        if not isinstance(loop, int) or isinstance(loop, bool) or loop < 0:
-            raise ValueError(f"{name!r}: loop is a count of plays, 0 for forever")
-        checked.append(
-            {
-                **animation,
-                "name": name,
-                "frames": frames,
-                "durations": [round(d) for d in durations],
-                "loop": loop,
-            }
-        )
+        checked.append(_check_animation(animation, count, seen))
     return checked
+
+
+def _is_count(value: object) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def _check_animation(animation: dict, count: int, seen: set[str]) -> dict:
+    """One animation as the atlas stores it, or raise why it cannot be; its name joins ``seen``."""
+    if not isinstance(animation, dict):
+        raise ValueError("each animation must be an object")
+    name = str(animation.get("name") or "").strip()
+    if not name:
+        raise ValueError("an animation needs a name")
+    if name in seen:
+        raise ValueError(f"two animations are called {name!r}")
+    seen.add(name)
+    return {**animation, **_check_play(name, animation, count)}
+
+
+def _check_play(name: str, animation: dict, count: int) -> dict:
+    frames = animation.get("frames")
+    if not isinstance(frames, list) or not frames:
+        raise ValueError(f"{name!r} plays no frames")
+    if any(not _is_count(i) or not 0 <= i < count for i in frames):
+        raise ValueError(f"{name!r} names a frame the sheet does not have (it has {count})")
+    durations = animation.get("durations")
+    if not isinstance(durations, list) or len(durations) != len(frames):
+        raise ValueError(f"{name!r} needs one duration per played frame")
+    if any(not isinstance(d, (int, float)) or isinstance(d, bool) or d <= 0 for d in durations):
+        raise ValueError(f"{name!r} has a duration that is not above 0")
+    loop = animation.get("loop", 0)
+    if not _is_count(loop) or loop < 0:
+        raise ValueError(f"{name!r}: loop is a count of plays, 0 for forever")
+    return {
+        "name": name,
+        "frames": frames,
+        "durations": [round(d) for d in durations],
+        "loop": loop,
+    }
 
 
 def set_animations(atlas_path: str | Path, animations: list[dict]) -> dict:

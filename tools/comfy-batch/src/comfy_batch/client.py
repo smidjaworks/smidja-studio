@@ -560,13 +560,9 @@ class ComfyClient:
                 lively = now
             if now - lively >= self.timeout:
                 raise TimeoutError(f"no sign of {prompt_id} for {self.timeout:.0f} s")
-            try:
-                message = ws.recv()
-            except read_timeout:
+            event = self._read_event(ws, read_timeout)
+            if event is None:
                 continue
-            if isinstance(message, bytes):
-                continue  # binary preview frame
-            event = json.loads(message)
             done = self._heard(event, prompt_id, on_progress, on_node)
             if self.cloud and (done or cloud_dialect.says_done(event, prompt_id)):
                 # Its record of the job may trail the message: asked until it says so too.
@@ -576,6 +572,17 @@ class ComfyClient:
                 return
             if event.get("data", {}).get("prompt_id") == prompt_id:
                 lively = time.monotonic()
+
+    @staticmethod
+    def _read_event(ws, read_timeout: type[BaseException]) -> dict | None:
+        """The next message on the socket, or ``None`` when none came (a timeout, a preview frame)."""
+        try:
+            message = ws.recv()
+        except read_timeout:
+            return None
+        if isinstance(message, bytes):
+            return None  # binary preview frame
+        return json.loads(message)
 
     @staticmethod
     def _heard(

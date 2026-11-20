@@ -185,31 +185,40 @@ def _first_json_value(text: str):
     # first object (nor an object for a stray bracket inside a string).
     candidates = [(text.find(o), o, c) for o, c in (("{", "}"), ("[", "]"))]
     for start, opener, closer in sorted(c for c in candidates if c[0] != -1):
-        depth = 0
-        in_string = False
-        escape = False
-        for pos in range(start, len(text)):
-            char = text[pos]
-            if in_string:
-                if escape:
-                    escape = False
-                elif char == "\\":
-                    escape = True
-                elif char == '"':
-                    in_string = False
-                continue
-            if char == '"':
-                in_string = True
-            elif char == opener:
-                depth += 1
-            elif char == closer:
-                depth -= 1
-                if depth == 0:
-                    try:
-                        return json.loads(text[start : pos + 1])
-                    except ValueError:
-                        break
+        end = _closing_index(text, start, opener, closer)
+        if end is None:
+            continue
+        try:
+            return json.loads(text[start : end + 1])
+        except ValueError:
+            continue
     return None
+
+
+def _closing_index(text: str, start: int, opener: str, closer: str) -> int | None:
+    """Where the bracket opened at ``start`` closes, skipping strings; None if it never does."""
+    depth = 0
+    pos = start
+    while pos < len(text):
+        char = text[pos]
+        if char == '"':
+            pos = _string_end(text, pos)
+        elif char == opener:
+            depth += 1
+        elif char == closer:
+            depth -= 1
+            if depth == 0:
+                return pos
+        pos += 1
+    return None
+
+
+def _string_end(text: str, quote: int) -> int:
+    """The position of the quote that closes the string opened at ``quote``."""
+    pos = quote + 1
+    while pos < len(text) and text[pos] != '"':
+        pos += 2 if text[pos] == "\\" else 1
+    return pos
 
 
 def _from_blocks(text: str) -> list[Variation]:

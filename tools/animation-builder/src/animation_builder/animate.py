@@ -320,6 +320,115 @@ def build_manifest(
     }
 
 
+def _read_sheet(
+    folder: Path,
+    animation: str | None,
+    on_progress: Callable[[int, int], None] | None,
+    *,
+    timed: bool,
+) -> tuple[list[Frame], int, dict | None]:
+    """The frames cut out of a packed sheet, how many, and the named animation (if any)."""
+    atlas = read_atlas(folder)
+    loaded = cut_frames(folder, atlas)
+    if not loaded:
+        raise ValueError(f"{folder} has no frames in its atlas")
+    found = len(loaded)
+    if on_progress:
+        on_progress(found, found)
+    if animation is None:
+        return loaded, found, None
+    named = find_animation(atlas, animation)
+    if timed:
+        raise ValueError(
+            f"{animation!r} carries its own frames and timing; "
+            "drop fps, duration, durations, hold and repeat"
+        )
+    return loaded, found, named
+
+
+def _read_folder(
+    folder: Path,
+    animation: str | None,
+    recursive: bool,
+    sort: str,
+    on_progress: Callable[[int, int], None] | None,
+) -> tuple[list[Frame], int]:
+    """The frames loaded from the images in a folder, and how many there were."""
+    if animation is not None:
+        raise ValueError("an animation is named inside a sheet; give the sheet, not a folder")
+    paths = find_images(folder, recursive=recursive, sort=sort)
+    if not paths:
+        raise ValueError(f"no images in {folder}")
+    loaded = []
+    for index, path in enumerate(paths):
+        loaded.append(load(path, index))
+        if on_progress:
+            on_progress(index + 1, len(paths))
+    return loaded, len(paths)
+
+
+def _check_same_size(loaded: Sequence[Frame], resize: tuple[int, int] | None) -> None:
+    sizes = {frame.size for frame in loaded}
+    if len(sizes) > 1 and resize is None:
+        shapes = ", ".join(f"{width}x{height}" for width, height in sorted(sizes))
+        raise ValueError(
+            f"the frames are not all the same size ({shapes}); pass --resize WxH to settle it"
+        )
+
+
+def _check_webp_side(fmt: str, size: tuple[int, int]) -> None:
+    if fmt == "webp" and max(size) > WEBP_MAX_SIDE:
+        raise ValueError(
+            f"webp cannot store a side longer than {WEBP_MAX_SIDE}px, "
+            f"and this is {size[0]}x{size[1]}"
+        )
+
+
+def _arranged(
+    loaded: list[Frame],
+    spans: list[int],
+    repeats: Sequence[Repeat],
+    reverse: bool,
+    boomerang: bool,
+) -> tuple[list[Frame], list[int]]:
+    """The frames and their spans after repeats, reverse and boomerang."""
+    if repeats:
+        loaded, spans = repeat_frames(loaded, spans, repeats)
+    if reverse:
+        loaded, spans = reverse_frames(loaded, spans)
+    if boomerang:
+        loaded, spans = boomerang_frames(loaded, spans)
+    return loaded, spans
+
+
+def _encode_and_count(
+    loaded: Sequence[Frame],
+    output: Path,
+    fmt: str,
+    durations: list[int],
+    loop: int,
+    colors: int,
+    dither: bool,
+    transparent: bool,
+    lossless: bool,
+    quality: int,
+) -> int:
+    """Write the animation and say how many frames the file holds."""
+    encode(
+        [frame.image for frame in loaded],
+        output,
+        fmt=fmt,
+        durations=durations,
+        loop=loop,
+        colors=colors,
+        dither=dither,
+        transparent=transparent,
+        lossless=lossless,
+        quality=quality,
+    )
+    return stored_frame_count(output)
+
+
 def write_animation(
     folder: str | Path,
     output: str | Path,
@@ -364,47 +473,22 @@ def write_animation(
 
     named = None
     if is_sheet(folder):
-        atlas = read_atlas(folder)
-        loaded = cut_frames(folder, atlas)
-        if not loaded:
-            raise ValueError(f"{folder} has no frames in its atlas")
-        found = len(loaded)
-        if on_progress:
-            on_progress(found, found)
-        if animation is not None:
-            named = find_animation(atlas, animation)
-            if fps is not None or duration is not None or durations is not None or holds or repeats:
-                raise ValueError(
-                    f"{animation!r} carries its own frames and timing; "
-                    "drop fps, duration, durations, hold and repeat"
-                )
+        loaded, found, named = _read_sheet(
+            folder,
+            animation,
+            on_progress,
+            timed=bool(
+                fps is not None or duration is not None or durations is not None or holds or repeats
+            ),
+        )
+        if named is not None:
             loop = int(named.get("loop", 0))
     else:
-        if animation is not None:
-            raise ValueError("an animation is named inside a sheet; give the sheet, not a folder")
-        paths = find_images(folder, recursive=recursive, sort=sort)
-        if not paths:
-            raise ValueError(f"no images in {folder}")
-        found = len(paths)
-        loaded = []
-        for index, path in enumerate(paths):
-            loaded.append(load(path, index))
-            if on_progress:
-                on_progress(index + 1, len(paths))
+        loaded, found = _read_folder(folder, animation, recursive, sort, on_progress)
 
-    sizes = {frame.size for frame in loaded}
-    if len(sizes) > 1 and resize is None:
-        shapes = ", ".join(f"{width}x{height}" for width, height in sorted(sizes))
-        raise ValueError(
-            f"the frames are not all the same size ({shapes}); pass --resize WxH to settle it"
-        )
-
+    _check_same_size(loaded, resize)
     size = target_size(loaded[0].size, scale=scale, resize=resize)
-    if fmt == "webp" and max(size) > WEBP_MAX_SIDE:
-        raise ValueError(
-            f"webp cannot store a side longer than {WEBP_MAX_SIDE}px, "
-            f"and this is {size[0]}x{size[1]}"
-        )
+    _check_webp_side(fmt, size)
 
     loaded = resize_frames(loaded, size, resample=resample)
     if background is not None:
@@ -417,12 +501,7 @@ def write_animation(
         spans = frame_durations(
             len(loaded), fps=fps, duration=duration, durations=durations, holds=holds
         )
-    if repeats:
-        loaded, spans = repeat_frames(loaded, spans, repeats)
-    if reverse:
-        loaded, spans = reverse_frames(loaded, spans)
-    if boomerang:
-        loaded, spans = boomerang_frames(loaded, spans)
+    loaded, spans = _arranged(loaded, spans, repeats, reverse, boomerang)
 
     # GIF counts in hundredths of a second. Rounding here rather than letting
     # the encoder floor it keeps the file and the manifest in agreement.
@@ -431,19 +510,9 @@ def write_animation(
 
     stored = None
     if not dry_run:
-        encode(
-            [frame.image for frame in loaded],
-            output,
-            fmt=fmt,
-            durations=effective,
-            loop=loop,
-            colors=colors,
-            dither=dither,
-            transparent=transparent,
-            lossless=lossless,
-            quality=quality,
+        stored = _encode_and_count(
+            loaded, output, fmt, effective, loop, colors, dither, transparent, lossless, quality
         )
-        stored = stored_frame_count(output)
 
     manifest = build_manifest(
         folder,

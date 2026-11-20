@@ -9,7 +9,7 @@ image headers.
 from __future__ import annotations
 
 import json
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from PIL import Image
@@ -197,6 +197,59 @@ def build_atlas(
     }
 
 
+def _check_request(
+    exports: Sequence[str],
+    fps: float,
+    snapping: bool,
+    anchors: bool,
+    frame_data: dict[str, dict] | None,
+) -> None:
+    unknown = [e for e in exports if e not in ENGINES]
+    if unknown:
+        raise ValueError(f"engine must be one of {', '.join(ENGINES)}, not {unknown[0]!r}")
+    if exports and not fps > 0:
+        raise ValueError("fps must be above 0")
+    if anchors and snapping:
+        raise ValueError("anchors sit on the frames as they are; pixel snap resizes them")
+    if anchors and frame_data is not None:
+        raise ValueError("give frame_data or anchors, not both")
+
+
+def _load_sources(
+    images: list[Path], trim: bool, on_progress: Callable[[int, int], None] | None
+) -> list[Source]:
+    sources = []
+    for path in images:
+        # A snapped frame is trimmed after snapping, on its new pixels.
+        sources.append(load(path, trim=trim))
+        if on_progress is not None:
+            on_progress(len(sources), len(images))
+    return sources
+
+
+def _set_animations(
+    manifest: dict,
+    animations: list[dict] | None,
+    exports: Sequence[str],
+    output: Path,
+    animation: str | None,
+    fps: float,
+    loop: bool,
+) -> None:
+    """Put the sheet's animations, and the engine files it lists, in the atlas."""
+    if animations is not None:
+        manifest["animations"] = check_animations(animations, len(manifest["frames"]))
+    elif exports:
+        manifest["animations"] = [
+            whole_sheet(len(manifest["frames"]), animation or output.stem, fps=fps, loop=loop)
+        ]
+    if exports:
+        manifest["exports"] = [
+            {"engine": engine, "file": export_path(output, engine).name}
+            for engine in dict.fromkeys(exports)
+        ]
+
+
 def write_sheet(
     input_dir: str | Path,
     output: str | Path,
@@ -250,16 +303,8 @@ def write_sheet(
     """
     input_dir = Path(input_dir)
     output = Path(output)
-    unknown = [e for e in exports if e not in ENGINES]
-    if unknown:
-        raise ValueError(f"engine must be one of {', '.join(ENGINES)}, not {unknown[0]!r}")
-    if exports and not fps > 0:
-        raise ValueError("fps must be above 0")
     snapping = pixel_size is not None or bool(colors)
-    if anchors and snapping:
-        raise ValueError("anchors sit on the frames as they are; pixel snap resizes them")
-    if anchors and frame_data is not None:
-        raise ValueError("give frame_data or anchors, not both")
+    _check_request(exports, fps, snapping, anchors, frame_data)
 
     if paths is not None:
         images = [Path(path) for path in paths]
@@ -268,12 +313,7 @@ def write_sheet(
     if not images:
         raise ValueError(f"no images found in {input_dir}")
 
-    sources = []
-    for path in images:
-        # A snapped frame is trimmed after snapping, on its new pixels.
-        sources.append(load(path, trim=trim and not snapping))
-        if on_progress is not None:
-            on_progress(len(sources), len(images))
+    sources = _load_sources(images, trim and not snapping, on_progress)
     snapped = None
     if snapping:
         sources, snapped = snap_sources(
@@ -314,17 +354,7 @@ def write_sheet(
     if snapped is not None:
         manifest["pixel_snap"] = snapped
 
-    if animations is not None:
-        manifest["animations"] = check_animations(animations, len(manifest["frames"]))
-    elif exports:
-        manifest["animations"] = [
-            whole_sheet(len(manifest["frames"]), animation or output.stem, fps=fps, loop=loop)
-        ]
-    if exports:
-        manifest["exports"] = [
-            {"engine": engine, "file": export_path(output, engine).name}
-            for engine in dict.fromkeys(exports)
-        ]
+    _set_animations(manifest, animations, exports, output, animation, fps, loop)
 
     if dry_run:
         return manifest
