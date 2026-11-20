@@ -18,7 +18,7 @@ from collections.abc import Collection, Mapping
 from pathlib import Path
 from typing import NotRequired, TypedDict, cast
 
-from sprite_workbench.web.errors import Missing
+from sprite_workbench.web.errors import Gone, Missing
 from workbench_core.jsonstore import write_atomic_bytes
 
 from ..frameset import IMAGE_SUFFIXES
@@ -98,6 +98,15 @@ def resolve_reference(project: Path, name: str) -> Path:
     if not file.is_file():
         raise Missing("reference.missing", "no reference picture {name}", name=name)
     return file
+
+
+def stored_or_gone(project: Path, name: str) -> Path:
+    """The stored file for a name, refused as gone (a source the page still shows) when there
+    is none."""
+    try:
+        return resolve_reference(project, name)
+    except KeyError:
+        raise Gone("source.not_stored", "that picture is no longer stored in the project") from None
 
 
 def _bare(name: str) -> str:

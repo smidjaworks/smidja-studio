@@ -10,7 +10,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 from comfy_batch import load_workflow, media_of
-from sprite_workbench.web.errors import Gone, Invalid, Missing, Refusal
+from sprite_workbench.web.errors import Invalid, Missing, Refusal
 from workbench_events import Deleted
 from workbench_files import Reason, Refused
 
@@ -22,8 +22,8 @@ from ....services.media_knobs import media_knobs
 from ....services.references import (
     library_origin,
     remember_origin,
-    resolve_reference,
     store_reference,
+    stored_or_gone,
 )
 from ....services.thumbs_cache import ThumbCache
 from ....sources import norm_file
@@ -342,10 +342,7 @@ def source_to_gallery(body: ToGalleryBody, studio: Studio = Depends(get_studio))
             "source.not_addable",
             "only a picture from disk or the library can be added to the gallery",
         )
-    try:
-        file = resolve_reference(studio.folder, body.id[4:])
-    except KeyError:
-        raise Gone("source.not_stored", "that picture is no longer stored in the project") from None
+    file = stored_or_gone(studio.folder, body.id[4:])
     return {"image": studio.generate.add_picture(file, body.label or file.name)}
 
 
