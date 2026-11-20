@@ -19,9 +19,12 @@ from __future__ import annotations
 
 import json
 from collections.abc import Iterable
+from io import BytesIO
 from pathlib import Path
 
 from PIL import Image
+
+from .atomic import write_atomic
 
 FLIPS = ("h", "v")
 # Room between the copies, and between them and what was packed, so a sampler never bleeds.
@@ -78,12 +81,10 @@ def _place_copies(
 def _write_sheet_and_atlas(
     sheet: Image.Image, sheet_path: Path, atlas: dict, atlas_path: Path
 ) -> None:
-    temporary = sheet_path.with_name(sheet_path.name + ".tmp")
-    sheet.save(temporary, format="PNG")
-    temporary.replace(sheet_path)
-    written = atlas_path.with_name(atlas_path.name + ".tmp")
-    written.write_text(json.dumps(atlas, indent=2), encoding="utf-8")
-    written.replace(atlas_path)
+    picture = BytesIO()
+    sheet.save(picture, format="PNG")
+    write_atomic(sheet_path, picture.getvalue())
+    write_atomic(atlas_path, json.dumps(atlas, indent=2).encode("utf-8"))
 
 
 def mirror_frames(atlas_path: str | Path, wanted: Iterable[tuple[int, str]]) -> dict:

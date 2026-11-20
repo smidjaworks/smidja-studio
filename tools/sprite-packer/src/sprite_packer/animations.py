@@ -24,6 +24,7 @@ from pathlib import Path
 # One animation over the whole sheet is the neutral model's, so every engine plays it alike.
 from export_model import whole_sheet
 
+from .atomic import write_atomic
 from .engines import write_exports
 
 __all__ = ["check_animations", "set_animations", "whole_sheet"]
@@ -94,7 +95,5 @@ def set_animations(atlas_path: str | Path, animations: list[dict]) -> dict:
     engines = [e["engine"] for e in atlas.get("exports") or []]
     if engines:
         write_exports(atlas, atlas_path.with_name(atlas["sheet"]["file"]), engines)
-    temporary = atlas_path.with_name(atlas_path.name + ".tmp")
-    temporary.write_text(json.dumps(atlas, indent=2), encoding="utf-8")
-    temporary.replace(atlas_path)
+    write_atomic(atlas_path, json.dumps(atlas, indent=2).encode("utf-8"))
     return atlas

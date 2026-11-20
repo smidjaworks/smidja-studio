@@ -30,6 +30,8 @@ import json
 import re
 from pathlib import Path
 
+from .atomic import write_atomic
+
 FILE = "anchors.json"
 VERSION = 1
 BOXES = ("hurtbox", "hitbox")
@@ -81,10 +83,7 @@ def write(folder: str | Path, document: dict) -> bool:
     if not document["frames"]:
         path.unlink(missing_ok=True)
         return False
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_name(path.name + ".tmp")
-    temporary.write_text(json.dumps(document, indent=2), encoding="utf-8")
-    temporary.replace(path)
+    write_atomic(path, json.dumps(document, indent=2).encode("utf-8"))
     return True
 
 
