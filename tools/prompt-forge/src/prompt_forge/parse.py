@@ -174,51 +174,22 @@ def _from_json(text: str) -> list[Variation] | None:
     return variations or None
 
 
-def _first_json_value(text: str):
+def _first_json_value(text: str) -> object:
     """The first top-level JSON object or array in ``text``, or None.
 
-    Local models like to wrap JSON in prose or a ```json fence, so we scan for the
-    first ``{`` or ``[`` and match to its balanced close rather than trusting the
+    Local models like to wrap JSON in prose or a ```json fence, so we decode from
+    the first ``{`` or ``[`` and ignore whatever follows rather than trusting the
     whole string to parse.
     """
-    # Match whichever bracket opens first, so a bare array isn't mistaken for its
+    # Try whichever bracket opens first, so a bare array isn't mistaken for its
     # first object (nor an object for a stray bracket inside a string).
-    candidates = [(text.find(o), o, c) for o, c in (("{", "}"), ("[", "]"))]
-    for start, opener, closer in sorted(c for c in candidates if c[0] != -1):
-        end = _closing_index(text, start, opener, closer)
-        if end is None:
-            continue
+    decoder = json.JSONDecoder()
+    for start in sorted(pos for pos in (text.find("{"), text.find("[")) if pos != -1):
         try:
-            return json.loads(text[start : end + 1])
+            return decoder.raw_decode(text, start)[0]
         except ValueError:
             continue
     return None
-
-
-def _closing_index(text: str, start: int, opener: str, closer: str) -> int | None:
-    """Where the bracket opened at ``start`` closes, skipping strings; None if it never does."""
-    depth = 0
-    pos = start
-    while pos < len(text):
-        char = text[pos]
-        if char == '"':
-            pos = _string_end(text, pos)
-        elif char == opener:
-            depth += 1
-        elif char == closer:
-            depth -= 1
-            if depth == 0:
-                return pos
-        pos += 1
-    return None
-
-
-def _string_end(text: str, quote: int) -> int:
-    """The position of the quote that closes the string opened at ``quote``."""
-    pos = quote + 1
-    while pos < len(text) and text[pos] != '"':
-        pos += 2 if text[pos] == "\\" else 1
-    return pos
 
 
 def _from_blocks(text: str) -> list[Variation]:
