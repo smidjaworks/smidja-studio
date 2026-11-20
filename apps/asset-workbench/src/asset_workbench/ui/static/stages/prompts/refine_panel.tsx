@@ -12,7 +12,8 @@ import { MAX_AUTO, differing, isBusy, recordOf } from "../../state/refine.js";
 import { useJob } from "../../state/progress.js";
 import { PicturePicker } from "../../shared/picturepicker.js";
 import type { PictureChoice } from "../../shared/picturepicker.js";
-import { ComfyOffline } from "../../shared/comfy_status.js";
+import { ComfyNotice } from "../../shared/comfy_status.js";
+import { useComfyDown } from "../../state/comfy.js";
 import * as api from "../../lib/api.js";
 import { QUEUED, pictureChoice, stepName, stillOff, useLoops } from "./refine_model.js";
 import type { PanelPicture, Refine, RefineForm, RefineRound, RefineSession, RoundSettings } from "./refine_model.js";
@@ -125,17 +126,18 @@ function IdleFoot({ panel }: { panel: Panel }): JSX.Element {
   const { loop, want, shown, isLast, autoCount } = panel;
   const { rounds, failure } = loop;
   const isWanted = !!(want.target.trim() || want.picture) && !want.isWithoutPipeline;
+  const canRun = isWanted && !useComfyDown(); // a round renders, so not while ComfyUI is down (its notice says so)
   const isStarting = rounds.length === 0;
   const runLabel = failure ? t("try again") : isStarting ? t("start round 1") : t("run round {n}", { n: rounds.length + 1 });
   return <>
     <span class="hint grow">{isWanted || want.isWithoutPipeline ? "" : t("say what you want, or choose a picture, to start")}</span>
     <button class="btn text" onClick={panel.close} title={rounds.length || want.target.trim() || want.picture ? t("close") : t("close, change nothing")}>{t("close")}</button>
-    <button class="btn tonal" disabled={!isWanted}
+    <button class="btn tonal" disabled={!canRun}
       title={tn(autoCount, "run {n} round without asking", "run {n} rounds without asking")} onClick={() => panel.runRounds(autoCount)}>
       {tn(autoCount, "auto-run {n} round", "auto-run {n} rounds")}</button>
     {shown && <button class="btn tonal"
       title={t("put round {n}'s prompt on the row", { n: shown.n })} onClick={() => panel.putOnRow(shown.prompt)}>{t("use round {n}", { n: shown.n })}</button>}
-    <button class="btn filled" disabled={!isWanted || (!!shown && !isLast)} onClick={() => panel.runRounds(1)}
+    <button class="btn filled" disabled={!canRun || (!!shown && !isLast)} onClick={() => panel.runRounds(1)}
       aria-label={failure ? t("try again") : isStarting ? t("start round 1") : t("accept and run round {n}", { n: rounds.length + 1 })}>
       {runLabel}</button>
   </>;
@@ -205,7 +207,7 @@ export function RefinePanel(props: RefinePanelProps): JSX.Element {
         {loop.rounds.length > 0 && <RoundsBar rounds={loop.rounds} shown={panel.shown} last={panel.last} onView={panel.setViewed} />}
       </DialogHeader>
       <div class="dialog-body rf-body">
-        <ComfyOffline what={t("refining")} />
+        <ComfyNotice what={t("refining")} />
         <WantColumn want={want} isBusy={isRunning} onChoose={() => setChoosing({ picked: null })}
           auto={{ count: panel.autoCount, most: MAX_AUTO, onCount: panel.setAutoCount }} />
         <RoundSide panel={panel} prompt={props.row.prompt} />

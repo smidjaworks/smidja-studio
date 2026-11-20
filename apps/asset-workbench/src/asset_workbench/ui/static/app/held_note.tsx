@@ -7,7 +7,8 @@
 import type { ComponentChildren, JSX } from "preact";
 import { t, tn } from "../lib/i18n.js";
 import { useBanner } from "../ui/banner.js";
-import { IconPause, IconPlay } from "../ui/icons.js";
+import { IconPlay } from "../ui/icons.js";
+import { ServiceNotice } from "../ui/service_notice.js";
 import { heldOf } from "../state/progress.js";
 import type { RenderControls, RenderLine } from "../state/progress.js";
 
@@ -30,7 +31,7 @@ function waitingText({ leftOver, cutOff }: Held): string {
 function cutOffText({ heldBy, cutOff, cutOffLeft }: Held): string {
   const words = { left: cutOffLeft, all: (cutOff?.items || []).length || "?" };
   return heldBy === "comfy"
-    ? t("ComfyUI stopped answering in the middle of a render. {left} of its {all} images are still to make", words)
+    ? t("ComfyUI was not reachable in the middle of a render. {left} of its {all} images are still to make", words)
     : t("the workbench restarted in the middle of a render. {left} of its {all} images are still to make", words);
 }
 
@@ -38,8 +39,8 @@ function cutOffText({ heldBy, cutOff, cutOffLeft }: Held): string {
 function heldText(held: Held): string {
   const { heldBy, leftOver, cutOff } = held;
   if (heldBy === "comfy" && !cutOff) {
-    return tn(leftOver.length, "ComfyUI stopped answering, so the render after it waits. Start ComfyUI again, then resume.",
-      "ComfyUI stopped answering, so the {n} renders after it wait. Start ComfyUI again, then resume.");
+    return tn(leftOver.length, "ComfyUI was not reachable, so the render after it waits. Start ComfyUI again, then resume.",
+      "ComfyUI was not reachable, so the {n} renders after it wait. Start ComfyUI again, then resume.");
   }
   const what = cutOff ? cutOffText(held) : t("the workbench restarted with renders in its line");
   const end = heldBy === "comfy" ? " " + t("Start ComfyUI again, then resume.") : "";
@@ -67,13 +68,9 @@ type HeldLineNoteProps = {
 export function HeldLineNote({ title, children, className = "", onResume, onClear }: HeldLineNoteProps): JSX.Element {
   const showBanner = useBanner();
   const asking = (ask: () => Promise<unknown>) => () => { ask().catch((error) => showBanner.error(error)); };
-  return (
-    <div class={"waiting-note held" + (className ? " " + className : "")} role="status">
-      <IconPause size="md" />
-      <span><b>{title}</b> {children}</span>
-      <span class="grow"></span>
-      <button type="button" class="btn filled small" title={t("carry on, in the order they were asked for")} onClick={asking(onResume)}><IconPlay size="sm" /> {t("resume")}</button>
-      <button type="button" class="btn text small" title={t("take them off the line")} onClick={asking(onClear)}>{t("clear the line")}</button>
-    </div>
-  );
+  const actions = <>
+    <button type="button" class="btn filled small" title={t("carry on, in the order they were asked for")} onClick={asking(onResume)}><IconPlay size="sm" /> {t("resume")}</button>
+    <button type="button" class="btn text small" title={t("take them off the line")} onClick={asking(onClear)}>{t("clear the line")}</button>
+  </>;
+  return <ServiceNotice state="paused" className={"held" + (className ? " " + className : "")} title={title} actions={actions}>{children}</ServiceNotice>;
 }

@@ -11,7 +11,7 @@ import { useAction } from "../ui/action.js";
 import { TextField } from "../ui/fields.js";
 import { PromptDiff } from "./prompt_diff.js";
 import { t } from "../lib/i18n.js";
-import { ModelOffline } from "./model_status.js";
+import { ModelNotice } from "./model_status.js";
 
 type AskFieldProps = {
   label: ComponentChildren;
@@ -102,7 +102,7 @@ export function PromptChat({ prompt, target, rules = "", quick = [], useLabel = 
   const { turns, ask, setAsk, isAsking, send } = useChat({ prompt, target, rules });
   const latest = turns.length ? turns[turns.length - 1] : null;
   return <div class="pchat">
-    <ModelOffline what={t("editing a prompt")} />
+    <ModelNotice what={t("editing a prompt")} />
     {turns.length > 0 && <Thread turns={turns} prompt={prompt} />}
     <AskField label={turns.length ? t("what else should change?") : t("what should change?")} value={ask} disabled={isAsking}
       placeholder={turns.length ? t("and only three tails") : t("the crown becomes small antlers")}

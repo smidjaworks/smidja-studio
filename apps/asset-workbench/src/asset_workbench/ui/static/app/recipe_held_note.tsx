@@ -31,8 +31,8 @@ const restartText = (cutOff: Run | undefined): string => (cutOff
   : t("the workbench restarted with runs in its line"));
 
 const comfyText = (cutOff: Run | undefined): string => (cutOff
-  ? t("ComfyUI did not answer the run {name}, which goes on from the step it was on", { name: cutOff.label })
-  : t("ComfyUI stopped answering"));
+  ? t("ComfyUI was not reachable for the run {name}, which goes on from the step it was on", { name: cutOff.label })
+  : t("ComfyUI was not reachable"));
 
 // `isOn`: whether the note's places are shown (it reads nothing otherwise); `renderLine` says
 // whether rendering is held too, which a run that renders also waits for.

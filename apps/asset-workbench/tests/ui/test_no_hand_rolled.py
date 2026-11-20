@@ -214,6 +214,11 @@ PATTERNS = {
         _CLASS + r'place-mark|t\("experimental"\)\}?\s*</',
         {"app:ui/experimental_mark.tsx"},
     ),
+    # TODO canvas 2026-11-20, N1: one notice for a service that does not answer
+    "a service's offline, key or paused box of its own (ServiceNotice)": (
+        _CLASS + r"(service-notice|comfy-offline|waiting-note)",
+        {"app:ui/service_notice.tsx"},
+    ),
     # duplication scan 2026-11-03, clusters 11, 14 and 15
     "a wheel zoom of its own (useWheelZoom, lib/view.ts)": (
         r'addEventListener\("wheel"',

@@ -50,7 +50,7 @@ def test_a_model_never_tested_is_said_quietly_and_the_line_opens_settings_on_the
 ):
     _settings_say(workbench, page, llm_tested={})
     dialog = _steps_dialog(workbench, page)
-    line = dialog.locator(".model-offline")
+    line = dialog.locator(".service-notice.model")
     expect(line).to_have_attribute("role", "status")
     expect(line).to_contain_text("has not been tested yet, so writing steps may fail")
 
@@ -62,7 +62,7 @@ def test_a_model_never_tested_is_said_quietly_and_the_line_opens_settings_on_the
 def test_a_failed_test_or_a_missing_key_is_an_alert_and_a_passed_test_says_nothing(workbench, page):
     answer = _settings_say(workbench, page)
     _settings_say(workbench, page, llm_tested=_tested(answer, False))
-    line = _steps_dialog(workbench, page).locator(".model-offline")
+    line = _steps_dialog(workbench, page).locator(".service-notice.model")
     expect(line).to_have_attribute("role", "alert")
     expect(line).to_contain_text("did not answer when it was last tested")
 
@@ -70,11 +70,11 @@ def test_a_failed_test_or_a_missing_key_is_an_alert_and_a_passed_test_says_nothi
     _settings_say(
         workbench, page, llm_provider=keyed["id"], keys_set={keyed["id"]: False}, llm_tested={}
     )
-    line = _steps_dialog(workbench, page).locator(".model-offline")
+    line = _steps_dialog(workbench, page).locator(".service-notice.model")
     expect(line).to_have_attribute("role", "alert")
     expect(line).to_contain_text(f"{keyed['label']} needs an API key and none is stored")
 
     _settings_say(workbench, page, llm_tested=_tested(answer, True))
     dialog = _steps_dialog(workbench, page)
     expect(dialog.get_by_role("textbox", name="what happens in the quest")).to_be_visible()
-    expect(dialog.locator(".model-offline")).to_have_count(0)
+    expect(dialog.locator(".service-notice.model")).to_have_count(0)

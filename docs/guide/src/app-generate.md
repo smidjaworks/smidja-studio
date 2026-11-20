@@ -38,7 +38,7 @@ Once you have chosen, a card under the pipeline says what becomes of what it mak
 
 Bringing in a workflow of your own, copying one between this game and all games, and removing one are done on the [game place](app-game.md)'s pipelines tab. **manage pipelines…** in the list takes you there.
 
-While ComfyUI does not answer, the app warns you and refuses renders at once, so nothing waits on a program that is not running.
+While ComfyUI does not answer, a warning band above the render bar says *ComfyUI is not reachable*, with **ComfyUI settings…** and **check again**. The bar's state reads *ComfyUI offline* instead of *ready*, and the render button stays off until ComfyUI answers, so nothing waits on a program that is not running. The same band, in a thinner one-line form, appears wherever else something is rendered or described (editing frames with a pipeline, changing a view, making moves, describing a portrait, checking likeness, rendering from the prompts list), and their render buttons are off too. Over a pipeline's optional parameters it says the fields show the saved values, since ComfyUI could not be asked for its own.
 
 ## Render step
 

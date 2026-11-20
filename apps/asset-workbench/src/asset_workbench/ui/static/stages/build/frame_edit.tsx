@@ -40,6 +40,8 @@ import { useEditPipeline } from "../../shared/edit_workflows.js";
 import type { EditPipeline } from "../../shared/edit_workflows.js";
 import { RenderOptions } from "../../shared/render_options.js";
 import { t, tn, tw } from "../../lib/i18n.js";
+import { ComfyNotice } from "../../shared/comfy_status.js";
+import { useComfyDown } from "../../state/comfy.js";
 
 // The render once asked: what it was asked with, whether one frame, the name suggested, how many.
 type Asked = { body: { instruction: string } & Record<string, unknown>; one: boolean; name: string; total: number };
@@ -101,6 +103,7 @@ function EditAsk({ set, count, first, onClose, onAsk }: EditAskProps): JSX.Eleme
   const perFrame = mode === "one" ? ask.seeds : 1;
   const total = frames.length * perFrame;
   const isReady = !!workflow && !!instruction.trim() && (workflows || []).some((pipeline) => pipeline.ref === workflow);
+  const isComfyDown = useComfyDown(); // the edit renders: off while ComfyUI is down, the notice says why
   const isEnhanced = !!(workflows || []).find((pipeline) => pipeline.ref === workflow)?.enhancer;
   const send = () => onAsk({
     body: { workflow, set, frames, instruction: instruction.trim(), seeds: perFrame,
@@ -112,6 +115,7 @@ function EditAsk({ set, count, first, onClose, onAsk }: EditAskProps): JSX.Eleme
     <Dialog label={t("edit with a pipeline")} size="large" className="fedit" onClose={onClose}>
       <DialogHeader title={t("edit with a pipeline")} step={set} onClose={onClose} />
       <div class="dialog-body fedit-body">
+        <ComfyNotice compact />
         <FrameIn set={set} count={count} ask={ask} />
         <div class="fedit-form">
           <PipelineFields pipelines={pipelines} pictureSlots={pictureSlots} />
@@ -123,7 +127,7 @@ function EditAsk({ set, count, first, onClose, onAsk }: EditAskProps): JSX.Eleme
           ? tn(total, "{n} render on the render line · you pick one · a new set", "{n} renders on the render line · you pick one · a new set")
           : tn(total, "{n} render on the render line · a new set", "{n} renders on the render line · a new set")}</span>
         <button type="button" class="btn text" onClick={onClose}>{t("cancel")}</button>
-        <button type="button" class="btn filled" disabled={!isReady}
+        <button type="button" class="btn filled" disabled={!isReady || isComfyDown}
           title={!isReady ? t("choose a pipeline and write an instruction") : ""}
           onClick={send}>{tn(total, "render {n} edit", "render {n} edits")}</button>
       </div>

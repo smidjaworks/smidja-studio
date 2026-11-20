@@ -47,9 +47,9 @@ chosen step's form below, the planner a band at the foot).
   (`POST /recipe-runs` with the run's steps and recipe), opened in its tab. An ended run never
   goes on from where it ended; a run a refine loop owns has no *run again* here.
 - **A run ComfyUI did not answer** is cut off, not failed (`interrupted`, as after a restart,
-  its head saying why): the line holds with `reason` *comfy*, the held note says *ComfyUI did
-  not answer the run …, which goes on from the step it was on. Start ComfyUI again, then
-  resume.*, and the jobs bar's rows say *ComfyUI stopped answering*. *Resume* runs that step
+  its head saying why): the line holds with `reason` *comfy*, the held note says *ComfyUI was
+  not reachable for the run …, which goes on from the step it was on. Start ComfyUI again, then
+  resume.*, and the jobs bar's rows say *ComfyUI was not reachable*. *Resume* runs that step
   again; *stop the run* ends it and frees the line.
 - **The held line's note** (`app/recipe_held_note.tsx`, the render line's `HeldLineNote` of
   `app/held_note.tsx`): while the recipes line is paused with runs waiting or cut off, a note

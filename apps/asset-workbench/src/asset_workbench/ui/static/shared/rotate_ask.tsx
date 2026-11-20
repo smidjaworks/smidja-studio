@@ -14,6 +14,7 @@ import { SIDES } from "./views.js";
 import * as api from "../lib/api.js";
 import { RenderOptions } from "./render_options.js";
 import { t, tn } from "../lib/i18n.js";
+import { useComfyDown } from "../state/comfy.js";
 import { askedSides, facing, sideText, viewBody } from "./rotate_model.js";
 import type { RotateSource } from "./rotate_model.js";
 import { RotateSides } from "./rotate_sides.js";
@@ -124,13 +125,14 @@ export function AskFoot({ rotate }: StepProps): JSX.Element {
   const { knobs, action, onClose } = rotate;
   const ask = askOf(rotate);
   const { asked, total } = ask;
+  const isComfyDown = useComfyDown(); // the views render: off while ComfyUI is down, the notice says why
   return (
     <>
       <span class="hint grow">{asked.length
         ? `${tn(asked.length, "{n} direction", "{n} directions")} × ${tn(knobs.seeds, "{n} seed", "{n} seeds")} = ${tn(total, "{n} render", "{n} renders")}`
         : t("no direction chosen")}</span>
       <button type="button" class="btn text" onClick={onClose}>{t("cancel")}</button>
-      <button type="button" class="btn filled" disabled={action.busy || !ask.isReady} onClick={() => begin(rotate, ask)}>{action.busy ? t("starting…")
+      <button type="button" class="btn filled" disabled={action.busy || !ask.isReady || isComfyDown} onClick={() => begin(rotate, ask)}>{action.busy ? t("starting…")
         : tn(asked.length, "render {n} direction", "render {n} directions")}</button>
     </>
   );

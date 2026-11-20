@@ -80,3 +80,9 @@ const UNKNOWN: ComfyHealth = { ok: null, host: "", error: "", version: null, che
 export function useComfyHealth(): ComfyHealth {
   return useContext(ComfyContext) || UNKNOWN;
 }
+
+// Whether ComfyUI is known not to answer (or not to take the key): a render action is off while
+// it is, beside the notice that says why (shared/comfy_status.tsx). Unknown is not down.
+export function useComfyDown(): boolean {
+  return useComfyHealth().ok === false;
+}

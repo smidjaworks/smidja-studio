@@ -66,7 +66,9 @@ def test_the_title_bar_says_the_key_was_refused_not_that_comfyui_is_offline(work
     mark = page.get_by_role("button", name="ComfyUI: key refused")
     expect(mark).to_contain_text("key refused")
     expect(mark).not_to_contain_text("offline")
-    expect(page.locator(".render-bar .comfy-offline")).to_contain_text("would not take the API key")
+    expect(page.locator(".render-bar .service-notice")).to_contain_text(
+        "would not take the API key"
+    )
 
 
 def test_the_key_row_is_there_only_while_comfy_cloud_is_on_and_says_it_is_experimental(

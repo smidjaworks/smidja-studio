@@ -22,6 +22,22 @@ who pans it daily should not find it selecting. Who is on the map is the game's 
 unless taken off, the rest wait in the cast list, so a catalog of many characters keeps a map of
 the ones that matter.
 
+## 2026-11-20 · A service that does not answer is one ServiceNotice
+
+ComfyUI being down was said four ways (TODO canvas 2026-11-20, row N): a warn box in the render
+bar, describe, refine and the level split, a grey hint line over a pipeline's parameters, a
+different box for the paused line (`.waiting-note.held`), and nothing at all in six dialogs that
+render; meanwhile the render bar said *✓ ready* and its button stayed orange. N1 was picked over a
+title-bar chip (N2) and one band per place (N3): one `ServiceNotice` (`ui/service_notice.tsx`) in
+the old `.comfy-offline` look, a warn-tinted band, with a state (*down*, *key*, *untested*,
+*paused*, *saved*) that picks only its icon and whether it is an alert, and a one-line `compact`
+form without buttons for a dialog that only needs to know. ComfyUI's (`ComfyNotice`), the model's
+(`ModelNotice`), the held lines' and the saved-values line are all it, so the per-container boxes
+and the hint line are gone. While ComfyUI is down every action that would render is off (the
+render bar's state says *ComfyUI offline*), since the server refuses it at once anyway. The words
+are one: *not reachable* in a sentence, *offline* only as the short state (the title bar's mark,
+the render bar). No new token: it is the warn pair the box already wore.
+
 ## 2026-11-18 · The rail's runs are cards
 
 The rail set its runs (make, kept, plan) apart by a hairline and 8px above each heading but the

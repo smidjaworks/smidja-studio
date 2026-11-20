@@ -31,7 +31,7 @@ From left to right:
 - **jobs** shows how much is going on, for example *jobs · 3 running · 2 wait for you*. Click it to open the jobs bar, described below.
 - **history** opens the timeline of what the game has made.
 - **log** appears only after you turn it on in settings. It opens [the log](app-log.md), a record of everything the app did.
-- **ComfyUI** shows whether ComfyUI, the program that renders your pictures, answers. A green dot means it does. When it does not, the mark turns red and reads *offline*, and renders are refused at once instead of waiting to fail. Its menu says why, with **check again** and **change host…**. If you render on Comfy Cloud (with that feature on) and it does not accept your key, the mark reads *key refused* (or *needs a key* when none is stored) instead: the cloud is there, it just will not let you in.
+- **ComfyUI** shows whether ComfyUI, the program that renders your pictures, answers. A green dot means it does. When it does not, the mark turns red and reads *offline*, every place that renders shows the same warning band (*ComfyUI is not reachable*), and its render button stays off until ComfyUI answers again. Its menu says why, with **check again** and **change host…**. If you render on Comfy Cloud (with that feature on) and it does not accept your key, the mark reads *key refused* (or *needs a key* when none is stored) instead: the cloud is there, it just will not let you in.
 - A red mark such as *LLM no answer* appears beside it when another service the app watches has stopped answering. Its menu offers **check now** and **open settings →**. The mark goes away when the service answers again.
 - The moon switches dark mode on and off.
 - The gear opens settings.

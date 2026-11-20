@@ -5,7 +5,8 @@
 
 import type { JSX } from "preact";
 import { IconAlert, IconArrowUp, IconCheck } from "../ui/icons.js";
-import { ComfyOffline } from "../shared/comfy_status.js";
+import { ComfyNotice } from "../shared/comfy_status.js";
+import { downWord, useComfyHealth } from "../state/comfy.js";
 import { t, tn } from "../lib/i18n.js";
 import { UNITS } from "../shared/pipeline_kind.js";
 import type { Unit } from "../shared/pipeline_kind.js";
@@ -40,6 +41,12 @@ function RenderState({ blocker, isRendering, waiting, onBlocker }: RenderStatePr
     : <span class="render-state blocked render-blocker"><IconAlert size="md" /> {blocker}</span>;
 }
 
+// The bar's state while ComfyUI does not answer ("ComfyUI offline", "ComfyUI key refused"), or "".
+function useComfyDownWord(): string {
+  const { ok, code } = useComfyHealth();
+  return ok === false ? t("ComfyUI {state}", { state: downWord(code, t("offline")) }) : "";
+}
+
 type RenderBarProps = {
   prompts: number;
   per: number;
@@ -54,21 +61,25 @@ type RenderBarProps = {
 };
 
 // While a render runs the button stays live: another press waits its turn. While ComfyUI does
-// not answer, a warning line sits on top of the bar; the button stays live and the server says why.
+// not answer, its notice sits on top of the bar, the state says "ComfyUI offline" (or that the key
+// was refused) and the button is off until it answers again.
 // `each` says how long one clip is, for a video pipeline whose graph says so.
 // The blocker is a warn pill; with `onBlocker` it is a button (↑) that takes the person to what
 // is in the way (the slot a render waits on).
 export function RenderBar({ prompts, per, seconds, blocker, rendering, waiting = 0, unit = IMAGES, each = "", onRender, onBlocker = null }: RenderBarProps): JSX.Element {
   const { line, note, total } = costLine(prompts, per, seconds, unit);
+  const comfyDown = useComfyDownWord();
   return <div class="render-bar" role="region" aria-label={t("render")}>
-    <ComfyOffline />
+    <ComfyNotice />
     <div class="render-cost">
       <span class="render-line">{line}{each ? ` · ${each}` : ""}</span>
       {note && <span class="hint">{note}</span>}
     </div>
     <span class="grow"></span>
-    <RenderState blocker={blocker} isRendering={rendering} waiting={waiting} onBlocker={onBlocker} />
-    <button class="btn filled" disabled={!!blocker} onClick={onRender}>
+    {comfyDown
+      ? <span class="render-state blocked comfy-down"><IconAlert size="md" /> {comfyDown}</span>
+      : <RenderState blocker={blocker} isRendering={rendering} waiting={waiting} onBlocker={onBlocker} />}
+    <button class="btn filled" disabled={!!blocker || !!comfyDown} onClick={onRender}>
       {rendering ? t("queue {what}", { what: unit.count(total) }) : t("render {what}", { what: unit.count(total) })}</button>
   </div>;
 }

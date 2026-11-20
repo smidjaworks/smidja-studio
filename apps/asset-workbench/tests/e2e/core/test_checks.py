@@ -82,7 +82,7 @@ def test_an_llm_that_stops_answering_is_marked_and_said_and_its_answer_clears_bo
 
     # Kept as the settings' test is: where the model is asked, it is said not to be ready.
     steps = _steps_dialog(workbench, page)
-    line = steps.locator(".model-offline")
+    line = steps.locator(".service-notice.model")
     expect(line).to_have_attribute("role", "alert")
     expect(line).to_contain_text("did not answer when it was last tested")
     expect(page.locator(".title-bar .check-status")).to_have_count(1)
@@ -92,7 +92,7 @@ def test_an_llm_that_stops_answering_is_marked_and_said_and_its_answer_clears_bo
     workbench.fakes.llm = FakeCompleter
     status, _ = post_json(workbench.base, "/checks/llm/run", {})
     assert status == 200
-    expect(steps.locator(".model-offline")).to_have_count(0, timeout=15000)
+    expect(steps.locator(".service-notice.model")).to_have_count(0, timeout=15000)
     expect(page.locator(".title-bar .check-status")).to_have_count(0)
     expect(page.locator(".toast", has_text="LLM answers again.")).to_have_count(1)
 

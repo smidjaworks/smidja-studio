@@ -11,9 +11,10 @@ import { Captioned } from "../../ui/fields.js";
 import { SEED_LIMIT, pipelineLabel, startEdit } from "../../shared/edit_render.js";
 import * as api from "../../lib/api.js";
 import { RenderOptions } from "../../shared/render_options.js";
-import { ModelOffline } from "../../shared/model_status.js";
+import { ModelNotice } from "../../shared/model_status.js";
 import { sizeText } from "../../lib/format.js";
 import { t, tn } from "../../lib/i18n.js";
+import { useComfyDown } from "../../state/comfy.js";
 import {
   MAX_SENT, canClip, facedRows, isLengthy, isWritten, lengthOverride, mergedOverrides, negativeOverride, sentOf, unwantedOf,
 } from "./moves_model.js";
@@ -116,7 +117,7 @@ export function AskBody({ moves, ask }: StepProps): JSX.Element {
             {ask.h3.isAnyWriting ? t("writing…") : t("write all for H3")}</button>}
         </div>
         {ask.h3.writesH3 && (ask.h3.isAnyWriting || ask.chosen.some((type) => isWritten(ask.row(type.id))))
-          && <ModelOffline what={t("writing for H3")} />}
+          && <ModelNotice what={t("writing for H3")} />}
         <div class="move-rows" role="list" aria-label={t("moves")}>
           {moves.types.map((type) => <MoveRowLine key={type.id} type={type} ask={ask} />)}
         </div>
@@ -148,6 +149,7 @@ function AskKnobs({ moves, ask }: StepProps): JSX.Element {
 export function AskFoot({ moves, ask }: StepProps): JSX.Element {
   const { source, knobs, action, onClose } = moves;
   const { chosen, clipSize } = ask;
+  const isComfyDown = useComfyDown(); // the clips render: off while ComfyUI is down, the notice says why
   return (
     <>
       <span class={"hint grow" + (ask.tooLong ? " warn" : "")}>{ask.tooLong
@@ -156,7 +158,7 @@ export function AskFoot({ moves, ask }: StepProps): JSX.Element {
         : t("no move chosen")}</span>
       <button type="button" class="btn text" onClick={() => moves.setAskStep(1)}>{t("← the picture")}</button>
       <button type="button" class="btn text" onClick={onClose}>{t("cancel")}</button>
-      <button type="button" class="btn filled" disabled={action.busy || !ask.isReady} onClick={() => begin(moves, ask)}>{action.busy ? t("starting…")
+      <button type="button" class="btn filled" disabled={action.busy || !ask.isReady || isComfyDown} onClick={() => begin(moves, ask)}>{action.busy ? t("starting…")
         : tn(chosen.length, "render {n} move", "render {n} moves")}</button>
     </>
   );

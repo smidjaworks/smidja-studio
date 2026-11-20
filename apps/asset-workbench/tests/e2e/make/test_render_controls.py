@@ -308,7 +308,7 @@ def test_a_restart_leaves_the_line_paused_and_resume_finishes_what_was_left(bare
     _open(bare_workbench)
 
     page.goto(f"{bare_workbench.base}/")
-    note = page.locator(".waiting-note")
+    note = page.locator(".service-notice.held")
     expect(note).to_contain_text("Rendering is paused")
     expect(note).to_contain_text("1 of its 2 images are still to make")
     expect(note).to_contain_text("1 render is waiting")
@@ -326,9 +326,9 @@ def test_clearing_what_a_restart_left_renders_nothing(bare_workbench, page):
     _open(bare_workbench)
 
     page.goto(f"{bare_workbench.base}/")
-    page.locator(".waiting-note").get_by_role("button", name="clear the line").click()
+    page.locator(".service-notice.held").get_by_role("button", name="clear the line").click()
 
-    expect(page.locator(".waiting-note")).to_have_count(0)
+    expect(page.locator(".service-notice.held")).to_have_count(0)
     eventually(lambda: all(e["state"] == "stopped" for e in _line(bare_workbench)["entries"]))
     page.wait_for_timeout(500)
     assert _images(bare_workbench) == 0
@@ -355,9 +355,9 @@ def test_comfyui_stopping_answering_pauses_the_line_and_says_why(workbench, page
         post_json(workbench.base, "/renders", {"kind": "queue", "body": body})
     post_json(workbench.base, "/renders/resume", {})
 
-    note = page.locator(".waiting-note")
+    note = page.locator(".service-notice.held")
     expect(note).to_contain_text(
-        "ComfyUI stopped answering in the middle of a render", timeout=15000
+        "ComfyUI was not reachable in the middle of a render", timeout=15000
     )
     expect(note).to_contain_text("and 1 render is waiting")
     before = _images(workbench)

@@ -7,6 +7,7 @@ import type { JSX } from "preact";
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { useBanner } from "../ui/banner.js";
 import { Loading } from "../ui/empty.js";
+import { ServiceNotice } from "../ui/service_notice.js";
 import * as api from "../lib/api.js";
 import { t } from "../lib/i18n.js";
 import { paramKind } from "./param_kinds.js";
@@ -80,12 +81,18 @@ export function ParamInputs({ params }: { params: RenderParams }): JSX.Element {
   })}</>;
 }
 
+// While ComfyUI does not answer the fields are the workflow's saved values, not what ComfyUI
+// offers: the compact ServiceNotice, said where the fields are (generate's fold, edit's knobs).
+export function SavedValuesNotice(): JSX.Element {
+  return <ServiceNotice state="saved" compact>{t("ComfyUI is not reachable, so these are the saved values; sampler and scheduler are free text.")}</ServiceNotice>;
+}
+
 // The optional parameters' fields, or why there are none.
 export function ParamFields({ params, skipped = [] }: { params: RenderParams; skipped?: string[] }): JSX.Element {
   if (params.isLoading) return <Loading inline>{t("reading the workflow…")}</Loading>;
   if (params.fields.length === 0) return <p class="hint">{t("this workflow exposes no overridable parameters")}</p>;
   return <>
-    {!params.isLive && <p class="hint">{t("ComfyUI offline — showing saved values; sampler and scheduler are free text")}</p>}
+    {!params.isLive && <SavedValuesNotice />}
     <div class="fields"><ParamInputs params={params} /></div>
     {skipped.length > 0 && <p class="note">{t("note: left {fields} unchanged — the mapped node has no such widget. Pin it in the pipeline step.",
       { fields: skipped.join(", ") })}</p>}

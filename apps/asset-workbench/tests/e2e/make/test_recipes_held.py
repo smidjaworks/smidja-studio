@@ -70,7 +70,7 @@ def test_a_restart_holds_the_recipes_line_and_the_note_resumes_it(bare_workbench
     _open(bare_workbench)
 
     page.goto(f"{bare_workbench.base}/")
-    note = page.locator(".waiting-note.recipe-line")
+    note = page.locator(".service-notice.recipe-line")
     expect(note).to_contain_text("Recipes are paused")
     expect(note).to_contain_text("restarted in the middle of the run a fox")
     expect(note).to_contain_text("1 run is waiting")
@@ -88,9 +88,9 @@ def test_clearing_a_held_recipes_line_stops_its_runs_and_frees_it(bare_workbench
     _open(bare_workbench)
 
     page.goto(f"{bare_workbench.base}/")
-    page.locator(".waiting-note.recipe-line").get_by_role("button", name="clear the line").click()
+    page.locator(".service-notice.recipe-line").get_by_role("button", name="clear the line").click()
 
-    expect(page.locator(".waiting-note.recipe-line")).to_have_count(0)
+    expect(page.locator(".service-notice.recipe-line")).to_have_count(0)
     eventually(lambda: set(_states(bare_workbench).values()) == {"stopped"})
     # Nothing is held any more: a run asked now takes its turn.
     assert not _line(bare_workbench)["paused"]
@@ -105,7 +105,7 @@ def test_a_cut_off_run_is_still_going_and_can_be_stopped_or_resumed(bare_workben
     turn(bare_workbench, recipes=True)
 
     page.goto(bare_workbench.base + "/#/recipes")
-    expect(page.locator(".waiting-note.recipe-line")).to_contain_text("Recipes are paused")
+    expect(page.locator(".service-notice.recipe-line")).to_contain_text("Recipes are paused")
     page.locator(".rc-tabs .run-tab", has_text="all runs").get_by_role("button").first.click()
     runs = page.locator(".rc-runs")
     expect(runs.locator(".card-label")).to_have_text(["going"])
@@ -129,4 +129,4 @@ def test_a_cut_off_run_is_still_going_and_can_be_stopped_or_resumed(bare_workben
 
     expect(page.locator(".rc-tabs .run-tab.on")).to_contain_text("done", timeout=30000)
     expect(page.locator(".stepper .step.done")).to_have_count(2)
-    expect(page.locator(".waiting-note.recipe-line")).to_have_count(0)
+    expect(page.locator(".service-notice.recipe-line")).to_have_count(0)
