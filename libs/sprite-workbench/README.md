@@ -138,6 +138,8 @@ uv run asset-workbench
   animations' sheet strip and compose's base strip share, serves a frame as
   it is when a browser can read it (`frame_bytes`), and holds the stages'
   caches (`LockedLRU`, a least-recently-used cache safe across request threads).
+- `knobs.py` checks the numbers a page's knobs carry (`is_number`, `whole`, `maybe_whole`),
+  for pack, animate, edit and compose alike; a bad one is an `Invalid`, never a bare builtin.
 - `services/saves.py` is the `SaveFlow`: everything after a stage's save,
   the re-aiming, the copy of a finished sheet or preview file
   into a library folder (a sheet packed again, or an animation stored on it, copies

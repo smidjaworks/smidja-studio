@@ -61,6 +61,7 @@ from sprite_packer.parsing import ParseError
 
 from . import anchors as anchor_marks
 from .atomic import write_bytes, write_json
+from .knobs import maybe_whole, whole
 from .refusals import Exists, Invalid, Missing, invalid_on
 from .size import DEFAULT_FLAG, Measure, measure, median_height
 
@@ -118,25 +119,6 @@ parse_cell = invalid_on(ParseError)(parsing.parse_cell)
 parse_color = invalid_on(ParseError)(parsing.parse_color)
 
 
-def _whole(value: object, name: str, *, minimum: int) -> int:
-    """A whole number out of JSON, or a complaint in the tool's voice."""
-    # bool is an int in Python, and True would quietly read as 1.
-    if isinstance(value, bool) or not isinstance(value, (int, float)):
-        raise TypeError(f"{name} must be a number")
-    if value != int(value):
-        raise Invalid("pack.not_whole", "{field} must be a whole number", field=name)
-    number = int(value)
-    if number < minimum:
-        raise Invalid("pack.below_minimum", "{field} must be >= {min}", field=name, min=minimum)
-    return number
-
-
-def _maybe_int(knobs: dict, name: str, *, minimum: int) -> int | None:
-    if knobs.get(name) in (None, ""):
-        return None
-    return _whole(knobs[name], name, minimum=minimum)
-
-
 @dataclass(frozen=True)
 class PackSettings:
     """One set of page knobs, checked and split into library calls."""
@@ -179,7 +161,12 @@ class PackSettings:
 def _exports(knobs: dict) -> tuple[str, ...]:
     chosen = knobs.get("exports") or []
     if not isinstance(chosen, list) or not all(isinstance(e, str) for e in chosen):
-        raise TypeError("exports must be a list of engine names")
+        raise Invalid(
+            "pack.engine_unknown",
+            "exports must be among {allowed}, not {value!r}",
+            allowed=", ".join(ENGINES),
+            value=chosen,
+        )
     for engine in chosen:
         if engine not in ENGINES:
             raise Invalid(
@@ -197,13 +184,13 @@ def _pixel_size(knobs: dict) -> int | str | None:
     value = knobs.get("pixel_size", "auto")
     if value in (None, "", "auto"):
         return "auto"
-    return _whole(value, "pixel size", minimum=1)
+    return whole(value, "pixel size", minimum=1)
 
 
 def _colors(knobs: dict) -> int | None:
     if knobs.get("colors") in (None, ""):
         return None
-    number = _whole(knobs["colors"], "colors", minimum=1)
+    number = whole(knobs["colors"], "colors", minimum=1)
     if number > 256:
         raise Invalid("pack.colors_too_many", "colors must be {max} or fewer", max=256)
     return number
@@ -257,12 +244,12 @@ def pack_settings(knobs: dict) -> PackSettings:
     return PackSettings(
         layout={
             "mode": mode,
-            "columns": _maybe_int(knobs, "columns", minimum=1),
-            "rows": _maybe_int(knobs, "rows", minimum=1),
+            "columns": maybe_whole(knobs, "columns", minimum=1),
+            "rows": maybe_whole(knobs, "rows", minimum=1),
             "cell": cell,
-            "padding": _whole(knobs.get("padding", 0), "padding", minimum=0),
-            "margin": _whole(knobs.get("margin", 0), "margin", minimum=0),
-            "max_width": _whole(knobs.get("max_width", DEFAULT_MAX_WIDTH), "max_width", minimum=1),
+            "padding": whole(knobs.get("padding", 0), "padding", minimum=0),
+            "margin": whole(knobs.get("margin", 0), "margin", minimum=0),
+            "max_width": whole(knobs.get("max_width", DEFAULT_MAX_WIDTH), "max_width", minimum=1),
             "pot": bool(knobs.get("pot")),
             "square": bool(knobs.get("square")),
         },
@@ -329,7 +316,7 @@ def _own_at(knobs: dict, joined: int) -> int:
     """Where the open set's frames sit among the joined sets' (0: first)."""
     if knobs.get("own_at") in (None, ""):
         return 0
-    at = _whole(knobs["own_at"], "own_at", minimum=0)
+    at = whole(knobs["own_at"], "own_at", minimum=0)
     if at > joined:
         raise Invalid(
             "pack.own_at_outside",

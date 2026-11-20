@@ -93,7 +93,7 @@ def test_a_cell_or_colour_that_cannot_be_read_is_refused():
         ({"padding": -1}, ValueError, "padding must be >= 0"),
         ({"mode": "spiral"}, ValueError, "mode must be one of"),
         ({"exports": ["flash"]}, ValueError, "exports must be among"),
-        ({"exports": "godot"}, TypeError, "exports must be a list"),
+        ({"exports": "godot"}, ValueError, "exports must be among"),
         ({"pixel_snap": True, "pixel_size": 0}, ValueError, "pixel size must be >= 1"),
         ({"pixel_snap": True, "colors": 999}, ValueError, "colors must be 256 or fewer"),
     ],

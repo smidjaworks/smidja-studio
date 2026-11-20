@@ -93,7 +93,7 @@ def test_the_folder_arrives_as_frames_in_order(stage):
         ({"tolerance": -1}, ValueError, "tolerance must be >= 0"),
         ({"border": 0}, ValueError, "border must be >= 1"),
         ({"color": "sparkly"}, ValueError, "not a colour"),
-        ({"soft": "x"}, TypeError, "soft must be a number"),
+        ({"soft": "x"}, ValueError, "soft must be a whole number"),
         ({"defringe": -1}, ValueError, "defringe must be >= 0"),
         ({"method": "magic"}, ValueError, "method must be one of"),
         ({"method": "pixel", "grid": "huge"}, ValueError, "grid must be off, auto or a cell size"),

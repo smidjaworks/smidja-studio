@@ -58,7 +58,8 @@ from animation_builder.sheet import cut_frames, read_atlas
 from sprite_packer import set_animations
 from sprite_packer.mirror import FLIPS, mirror_frames, packed_count
 
-from .pack import _whole, parse_color
+from .knobs import whole
+from .pack import parse_color
 from .positions import at
 from .refusals import Exists, Invalid
 from .thumbs import THUMB_CACHE, THUMB_WIDTH, LockedLRU, frame_bytes, thumb_width, thumbnail
@@ -167,12 +168,12 @@ def animation_args(knobs: dict) -> dict:
             "resample must be one of {allowed}",
             allowed=", ".join(RESAMPLES),
         )
-    colors = _whole(knobs.get("colors", DEFAULT_COLORS), "colors", minimum=2)
+    colors = whole(knobs.get("colors", DEFAULT_COLORS), "colors", minimum=2)
     if colors > 256:
         raise Invalid(
             "animate.colors_range", "colors must be between {low} and {high}", low=2, high=256
         )
-    quality = _whole(knobs.get("quality", DEFAULT_QUALITY), "quality", minimum=0)
+    quality = whole(knobs.get("quality", DEFAULT_QUALITY), "quality", minimum=0)
     if quality > 100:
         raise Invalid(
             "animate.quality_range", "quality must be between {low} and {high}", low=0, high=100
@@ -186,7 +187,7 @@ def animation_args(knobs: dict) -> dict:
         "durations": durations,
         "holds": [parse_hold(str(text)) for text in knobs.get("holds") or []],
         "repeats": [parse_repeat(str(text)) for text in knobs.get("repeats") or []],
-        "loop": _whole(knobs.get("loop", 0), "loop", minimum=0),
+        "loop": whole(knobs.get("loop", 0), "loop", minimum=0),
         "reverse": bool(knobs.get("reverse")),
         "boomerang": bool(knobs.get("boomerang")),
         "scale": scale,
