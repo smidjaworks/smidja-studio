@@ -13,7 +13,7 @@ from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import Response
 from pydantic import BaseModel
 
-from sprite_workbench.web.errors import Gone, Invalid, Missing, Refusal
+from sprite_workbench.web.errors import Invalid, Missing, Refusal
 from workbench_events import Described
 from workbench_files import Reason, Refused
 
@@ -28,7 +28,7 @@ from ....services.describe_service import (
 from ....services.gallery_service import GalleryService
 from ....services.picture_in import one_picture
 from ....services.progress import ProgressBoard
-from ....services.references import resolve_reference, store_reference
+from ....services.references import store_reference, stored_or_gone
 from ....services.settings_service import SettingsService
 from ....services.thumbs_cache import ThumbCache
 from ....studio import Studio
@@ -127,12 +127,7 @@ def _picture(body: DescribeBody, studio: Studio, gallery: GalleryService) -> tup
             raise Missing("board.picture.gone", "that picture is no longer on the board") from None
         return file.read_bytes(), f"asset-workbench-describe{file.suffix.lower()}", file.name
     if body.reference:
-        try:
-            file = resolve_reference(studio.folder, body.reference)
-        except KeyError:
-            raise Gone(
-                "source.not_stored", "that picture is no longer stored in the project"
-            ) from None
+        file = stored_or_gone(studio.folder, body.reference)
         return (
             file.read_bytes(),
             f"asset-workbench-describe{file.suffix.lower() or '.png'}",
@@ -243,7 +238,7 @@ def describe_picture(
 
 @router.get("/prompts/reference/{name}")
 def reference_image(name: str, studio: Studio = Depends(get_studio)) -> Response:
-    return image_response(str(_stored(studio, name)), name)
+    return image_response(str(stored_or_gone(studio.folder, name)), name)
 
 
 @router.get("/prompts/reference/{name}/thumb")
@@ -254,11 +249,4 @@ def reference_thumb(
     studio: Studio = Depends(get_studio),
     cache: ThumbCache = Depends(get_thumb_cache),
 ) -> Response:
-    return thumb_response(str(_stored(studio, name)), name, w, cache, request)
-
-
-def _stored(studio: Studio, name: str) -> Path:
-    try:
-        return resolve_reference(studio.folder, name)
-    except KeyError:
-        raise Gone("source.not_stored", "that picture is no longer stored in the project") from None
+    return thumb_response(str(stored_or_gone(studio.folder, name)), name, w, cache, request)
