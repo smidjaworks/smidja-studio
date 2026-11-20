@@ -70,7 +70,7 @@ import re
 import shutil
 from collections.abc import Sequence
 from pathlib import Path
-from typing import Protocol
+from typing import Protocol, cast
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
@@ -436,6 +436,163 @@ def _window(value: object, what: str, count: int) -> list[int] | None:
     return None if (first, last) == (0, count - 1) else [first, last]
 
 
+Record = dict[str, object]
+
+
+def _layer_id(entry: Record, layers: list[Record]) -> str:
+    name = str(entry.get("id", "")).strip().lower()
+    if not _ID.match(name):
+        raise Invalid(
+            "compose.layer_bad_id",
+            "layer id {id!r} must be lowercase letters, digits, - or _, starting with a letter",
+            id=name,
+        )
+    if any(layer["id"] == name for layer in layers):
+        raise Invalid("compose.layer_duplicate", "two layers are called {id}", id=name)
+    return name
+
+
+def _layer_fields(entry: Record, name: str, count: int, base: Sheet) -> Record:
+    who = f"layer {name}"
+    return {
+        "id": name,
+        "set": entry.get("set"),
+        "to": str(entry.get("to") or "").strip().lower(),
+        "grip": str(entry.get("grip") or "pivot").strip().lower(),
+        "mode": _choice(entry.get("mode", "fit"), f"{who} mode", MODES),
+        "speed": _number(entry.get("speed", 1), f"{who} speed", 0.1, 16),
+        "start": _number(entry.get("start", 0), f"{who} start", 0, max(count - 1, 0), True),
+        # A shorter base (another animation chosen) moves a late start back onto its last frame.
+        "at": min(
+            _number(entry.get("at", 0), f"{who} at", 0, MAX_LENGTH, True), max(len(base) - 1, 0)
+        ),
+        "before": _choice(entry.get("before", "first"), f"{who} before", BEFORE),
+        "after": _choice(entry.get("after", "first"), f"{who} after", AFTER),
+        "between": _choice(entry.get("between", "linear"), f"{who} between", BETWEEN),
+        "missing": _choice(entry.get("missing", "hold"), f"{who} missing", MISSING),
+        "order": _choice(entry.get("order", "front"), f"{who} order", ORDERS),
+        "flip": bool(entry.get("flip", False)),
+        "visible": bool(entry.get("visible", True)),
+        "lock": bool(entry.get("lock", False)),
+        "dx": _number(entry.get("dx", 0), f"{who} dx", -512, 512),
+        "dy": _number(entry.get("dy", 0), f"{who} dy", -512, 512),
+        "rot": _number(entry.get("rot", 0), f"{who} rot", -360, 360),
+        "blend": _choice(entry.get("blend", "normal"), f"{who} blend", BLENDS),
+        "opacity": _number(entry.get("opacity", 100), f"{who} opacity", 0, 100),
+        "pin": {},
+        "frames": {},
+    }
+
+
+def _shadow_fields(entry: Record, who: str) -> Record:
+    # It stands under the feet; the point and grip are not its own to choose.
+    return {
+        "to": "pivot",
+        "grip": "pivot",
+        "mode": "fit",
+        "size": _number(entry.get("size", 66), f"{who} size", 10, 400),
+        "softness": _number(entry.get("softness", 4), f"{who} softness", 0, 64),
+        "shrink": bool(entry.get("shrink", True)),
+    }
+
+
+def _clean_pin(entry: Record, name: str, count: int) -> dict[str, float | None]:
+    pin = entry.get("pin") or {}
+    if not isinstance(pin, dict):
+        raise Invalid("compose.pin_not_object", "layer {id} pin must be an object", id=name)
+    kept: dict[str, float | None] = {}
+    for position, shown in pin.items():
+        if not str(position).isdigit():
+            raise Invalid(
+                "compose.pin_bad_position",
+                "layer {id} pin: {position!r} is not a position",
+                id=name,
+                position=position,
+            )
+        kept[str(int(position))] = (
+            None
+            if shown is None
+            else _number(shown, f"layer {name} pin {position}", 0, max(count - 1, 0), True)
+        )
+    return kept
+
+
+_KEY_RANGES = (("dx", -512, 512), ("dy", -512, 512), ("rot", -360, 360), ("opacity", 0, 100))
+
+
+def _clean_key(key: Record, who: str, stem: str) -> Record:
+    kept: Record = {}
+    for field, low, high in _KEY_RANGES:
+        if key.get(field) is not None:
+            kept[field] = _number(key[field], f"{who} {stem} {field}", low, high)
+    if key.get("z") is not None:
+        kept["z"] = _choice(key["z"], f"{who} {stem} z", ORDERS)
+    return kept
+
+
+def _clean_keys(entry: Record, name: str, known: set[str]) -> dict[str, Record]:
+    frames: dict[str, Record] = {}
+    for stem, key in cast("Record", entry.get("frames") or {}).items():
+        if stem not in known:
+            raise Invalid(
+                "compose.key_no_frame",
+                "layer {id}: no base frame {frame} to key",
+                id=name,
+                frame=stem,
+            )
+        if not isinstance(key, dict):
+            raise Invalid(
+                "compose.key_not_object",
+                "layer {id}: the key on {frame} must be an object",
+                id=name,
+                frame=stem,
+            )
+        kept = _clean_key(key, f"layer {name}", stem)
+        if kept:
+            frames[stem] = kept
+    return frames
+
+
+def _clean_layer(
+    entry: object,
+    layers: list[Record],
+    base: Sheet,
+    sets: dict[str, int],
+    stems: Sequence[str] | None,
+) -> Record:
+    if not isinstance(entry, dict):
+        raise Invalid("compose.layer_not_object", "a layer must be an object")
+    entry = cast("Record", entry)
+    name = _layer_id(entry, layers)
+    who = f"layer {name}"
+    source = cast("str", entry.get("set"))
+    shadow = source == SHADOW
+    if not shadow and source not in sets:
+        raise Invalid(
+            "compose.layer_no_set",
+            "layer {id}: there is no frame set {set!r} to attach",
+            id=name,
+            set=source,
+        )
+    use = None if shadow else _window(entry.get("use"), f"layer {name} use", sets[source])
+    count = 1 if shadow else use[1] - use[0] + 1 if use else sets[source]
+    layer = _layer_fields(entry, name, count, base)
+    called = str(entry.get("name") or "").strip()[:MAX_NAME]
+    if called:
+        layer["name"] = called
+    if use:
+        layer["use"] = use
+    if shadow:
+        layer.update(_shadow_fields(entry, who))
+    elif not layer["to"] or not anchor_marks.POINT_NAME.match(cast("str", layer["to"])):
+        raise Invalid(
+            "compose.layer_no_point", "layer {id}: name the point of the base it rides", id=name
+        )
+    layer["pin"] = _clean_pin(entry, name, count)
+    layer["frames"] = _clean_keys(entry, name, set(stems) if stems is not None else set(base.stems))
+    return layer
+
+
 def clean(
     raw: object,
     base: Sheet,
@@ -464,122 +621,7 @@ def clean(
         )
     layers = []
     for entry in raw.get("layers", []):
-        if not isinstance(entry, dict):
-            raise Invalid("compose.layer_not_object", "a layer must be an object")
-        name = str(entry.get("id", "")).strip().lower()
-        if not _ID.match(name):
-            raise Invalid(
-                "compose.layer_bad_id",
-                "layer id {id!r} must be lowercase letters, digits, - or _, starting with a letter",
-                id=name,
-            )
-        if any(layer["id"] == name for layer in layers):
-            raise Invalid("compose.layer_duplicate", "two layers are called {id}", id=name)
-        who = f"layer {name}"
-        source = entry.get("set")
-        shadow = source == SHADOW
-        if not shadow and source not in sets:
-            raise Invalid(
-                "compose.layer_no_set",
-                "layer {id}: there is no frame set {set!r} to attach",
-                id=name,
-                set=source,
-            )
-        use = None if shadow else _window(entry.get("use"), f"layer {name} use", sets[source])
-        count = 1 if shadow else use[1] - use[0] + 1 if use else sets[source]
-        layer: dict = {
-            "id": name,
-            "set": source,
-            "to": str(entry.get("to") or "").strip().lower(),
-            "grip": str(entry.get("grip") or "pivot").strip().lower(),
-            "mode": _choice(entry.get("mode", "fit"), f"{who} mode", MODES),
-            "speed": _number(entry.get("speed", 1), f"{who} speed", 0.1, 16),
-            "start": _number(entry.get("start", 0), f"{who} start", 0, max(count - 1, 0), True),
-            # A shorter base (another animation chosen) moves a late start back onto its last frame.
-            "at": min(
-                _number(entry.get("at", 0), f"{who} at", 0, MAX_LENGTH, True), max(len(base) - 1, 0)
-            ),
-            "before": _choice(entry.get("before", "first"), f"{who} before", BEFORE),
-            "after": _choice(entry.get("after", "first"), f"{who} after", AFTER),
-            "between": _choice(entry.get("between", "linear"), f"{who} between", BETWEEN),
-            "missing": _choice(entry.get("missing", "hold"), f"{who} missing", MISSING),
-            "order": _choice(entry.get("order", "front"), f"{who} order", ORDERS),
-            "flip": bool(entry.get("flip", False)),
-            "visible": bool(entry.get("visible", True)),
-            "lock": bool(entry.get("lock", False)),
-            "dx": _number(entry.get("dx", 0), f"{who} dx", -512, 512),
-            "dy": _number(entry.get("dy", 0), f"{who} dy", -512, 512),
-            "rot": _number(entry.get("rot", 0), f"{who} rot", -360, 360),
-            "blend": _choice(entry.get("blend", "normal"), f"{who} blend", BLENDS),
-            "opacity": _number(entry.get("opacity", 100), f"{who} opacity", 0, 100),
-            "pin": {},
-            "frames": {},
-        }
-        called = str(entry.get("name") or "").strip()[:MAX_NAME]
-        if called:
-            layer["name"] = called
-        if use:
-            layer["use"] = use
-        if shadow:
-            # It stands under the feet; the point and grip are not its own to choose.
-            layer.update(
-                to="pivot",
-                grip="pivot",
-                mode="fit",
-                size=_number(entry.get("size", 66), f"{who} size", 10, 400),
-                softness=_number(entry.get("softness", 4), f"{who} softness", 0, 64),
-                shrink=bool(entry.get("shrink", True)),
-            )
-        elif not layer["to"] or not anchor_marks.POINT_NAME.match(layer["to"]):
-            raise Invalid(
-                "compose.layer_no_point", "layer {id}: name the point of the base it rides", id=name
-            )
-        pin = entry.get("pin") or {}
-        if not isinstance(pin, dict):
-            raise Invalid("compose.pin_not_object", "layer {id} pin must be an object", id=name)
-        for position, shown in pin.items():
-            if not str(position).isdigit():
-                raise Invalid(
-                    "compose.pin_bad_position",
-                    "layer {id} pin: {position!r} is not a position",
-                    id=name,
-                    position=position,
-                )
-            layer["pin"][str(int(position))] = (
-                None
-                if shown is None
-                else _number(shown, f"{who} pin {position}", 0, max(count - 1, 0), True)
-            )
-        known = set(stems) if stems is not None else set(base.stems)
-        for stem, key in (entry.get("frames") or {}).items():
-            if stem not in known:
-                raise Invalid(
-                    "compose.key_no_frame",
-                    "layer {id}: no base frame {frame} to key",
-                    id=name,
-                    frame=stem,
-                )
-            if not isinstance(key, dict):
-                raise Invalid(
-                    "compose.key_not_object",
-                    "layer {id}: the key on {frame} must be an object",
-                    id=name,
-                    frame=stem,
-                )
-            kept: dict = {}
-            for field, low, high in (
-                ("dx", -512, 512),
-                ("dy", -512, 512),
-                ("rot", -360, 360),
-                ("opacity", 0, 100),
-            ):
-                if key.get(field) is not None:
-                    kept[field] = _number(key[field], f"{who} {stem} {field}", low, high)
-            if key.get("z") is not None:
-                kept["z"] = _choice(key["z"], f"{who} {stem} z", ORDERS)
-            if kept:
-                layer["frames"][stem] = kept
-        layers.append(layer)
+        layers.append(_clean_layer(entry, layers, base, sets, stems))
         if len(layers) > MAX_LAYERS:
             raise Invalid("compose.too_many_layers", "at most {max} layers", max=MAX_LAYERS)
     document = {"version": VERSION, "layers": stacked(layers)}
@@ -724,34 +766,43 @@ def schedule(
             return _timed(layer, base_ms, own_ms)
         mode = "runs"
     if mode == "runs":
-        speed, start = layer["speed"], layer["start"]
-        cycles = 1
-        for k in range(1, count + 1):
-            moved = k * positions * speed
-            if moved == int(moved) and int(moved) % count == 0 and k * positions <= MAX_LENGTH:
-                cycles = k
-                break
-        length = positions * cycles
-        return [(start + int(i * speed)) % count for i in range(length)], length
+        return _scheduled_runs(layer, positions, count)
     if mode == "fit":
         return [min(count - 1, i * count // positions) for i in range(positions)], positions
     if mode == "once":
-        at, speed = layer["at"], layer["speed"]
-        shown: list[int | None] = []
-        for i in range(positions):
-            if i < at:
-                shown.append(0 if layer["before"] == "first" else None)
-                continue
-            step = int((i - at) * speed)
-            if step < count:
-                shown.append(step)
-            else:
-                shown.append({"last": count - 1, "first": 0, "hidden": None}[layer["after"]])
-        return shown, positions
+        return _scheduled_once(layer, positions, count), positions
     pin = layer["pin"]
     return [
         pin[str(i)] if str(i) in pin else min(i, count - 1) for i in range(positions)
     ], positions
+
+
+def _scheduled_runs(layer: Record, positions: int, count: int) -> tuple[list[int | None], int]:
+    speed, start = cast("float", layer["speed"]), cast("int", layer["start"])
+    cycles = 1
+    for k in range(1, count + 1):
+        moved = k * positions * speed
+        if moved == int(moved) and int(moved) % count == 0 and k * positions <= MAX_LENGTH:
+            cycles = k
+            break
+    length = positions * cycles
+    return [(start + int(i * speed)) % count for i in range(length)], length
+
+
+def _scheduled_once(layer: Record, positions: int, count: int) -> list[int | None]:
+    at, speed = cast("float", layer["at"]), cast("float", layer["speed"])
+    after = cast("str", layer["after"])
+    shown: list[int | None] = []
+    for i in range(positions):
+        if i < at:
+            shown.append(0 if layer["before"] == "first" else None)
+            continue
+        step = int((i - at) * speed)
+        if step < count:
+            shown.append(step)
+        else:
+            shown.append({"last": count - 1, "first": 0, "hidden": None}[after])
+    return shown
 
 
 # ---- where it stands -----------------------------------------------------------------------
@@ -804,17 +855,30 @@ def hands(base: Sheet, layer: dict) -> list[tuple[float, float] | None]:
     return out
 
 
-def resolve(document: dict, base: Sheet, children: dict[str, Sheet]) -> dict:
-    """Where every layer stands on every composed position, and the canvas that holds them all."""
+Box = tuple[float, float, float, float]
+
+
+def _layers_of(document: Record) -> list[Record]:
+    return cast("list[Record]", document["layers"])
+
+
+def _child_of(children: dict[str, Sheet], layer: Record) -> Sheet:
+    return children[cast("str", layer["set"])].window(cast("list[int] | None", layer.get("use")))
+
+
+def _plans(
+    document: Record, base: Sheet, children: dict[str, Sheet]
+) -> tuple[int, list[Sequence[int | None]]]:
+    """Every layer's schedule, and how many composed positions they all fit."""
     n = len(base)
-    notes: list[str] = []
-    lengths = []
-    plans = []
-    for layer in document["layers"]:
+    lengths: list[int] = []
+    plans: list[Sequence[int | None]] = []
+    for layer in _layers_of(document):
+        shown: Sequence[int | None]
         if layer["set"] == SHADOW:
             shown, length = [0] * n, n
         else:
-            child = children[layer["set"]].window(layer.get("use"))
+            child = _child_of(children, layer)
             shown, length = schedule(layer, n, len(child), base.durations, child.durations)
         lengths.append(length)
         plans.append(shown)
@@ -822,107 +886,141 @@ def resolve(document: dict, base: Sheet, children: dict[str, Sheet]) -> dict:
     # Layers that run on their own set the length; every layer repeats to fill it.
     if any(length % each for each in lengths):
         length = math.lcm(*lengths)
-    length = min(max(length, n), MAX_LENGTH)
-    result_layers: dict[str, list[dict | None]] = {}
-    lo_x, lo_y, hi_x, hi_y = 0.0, 0.0, 0.0, 0.0
-    feet = _feet(base) if any(layer["set"] == SHADOW for layer in document["layers"]) else []
+    return min(max(length, n), MAX_LENGTH), plans
 
-    def keys_of(layer: dict, fields: tuple[str, ...]) -> dict[str, dict[int, float]]:
-        return {
-            field: {
-                i: layer["frames"][base.stems[i]][field]
-                for i in range(n)
-                if field in layer["frames"].get(base.stems[i], {})
-            }
-            for field in fields
+
+def _keys_of(base: Sheet, layer: Record, fields: tuple[str, ...]) -> dict[str, dict[int, float]]:
+    n = len(base)
+    frames = cast("dict[str, dict[str, float]]", layer["frames"])
+    return {
+        field: {
+            i: frames[base.stems[i]][field]
+            for i in range(n)
+            if field in frames.get(base.stems[i], {})
         }
+        for field in fields
+    }
 
+
+def _point_notes(base: Sheet, layer: Record) -> list[str]:
+    n = len(base)
+    to = cast("str", layer["to"])
+    if not any(base.point(i, to) for i in range(n)):
+        return [
+            f"{layer['id']}: the base has no {layer['to']} point; it is held at the middle of each frame"
+        ]
+    gaps = [f"#{i}" for i in range(n) if base.point(i, to) is None]
+    if gaps:
+        return [
+            f"{layer['id']}: {', '.join(gaps)} have no {layer['to']} point ({layer['missing']})"
+        ]
+    return []
+
+
+def _layer_row(
+    base: Sheet,
+    layer: Record,
+    child: Sheet,
+    held: list[tuple[float, float] | None],
+    keys: dict[str, dict[int, float]],
+    b: int,
+    shown_at: int | None,
+) -> tuple[Record | None, Box | None]:
+    """The layer on base frame ``b``, and the box it covers; None when it is not drawn there."""
+    if not layer["visible"] or shown_at is None:
+        return None, None
+    to = cast("str", layer["to"])
+    use = cast("list[int] | None", layer.get("use"))
+    hand = held[b]
+    if hand is None and layer["missing"] == "hide" and base.point(b, to) is None and any(held):
+        return None, None
+    if hand is None:
+        width, height = base.sizes[b]
+        hand = (width / 2, height / 2)
+    values = _values(layer, keys, b)
+    grip = child.grip(shown_at, cast("str", layer["grip"]))
+    width, height = child.sizes[shown_at]
+    if layer["flip"]:
+        grip = (width - grip[0], grip[1])
+    x = hand[0] + values["dx"] - grip[0]
+    y = hand[1] + values["dy"] - grip[1]
+    key = cast("dict[str, float | str]", cast("Record", layer["frames"]).get(base.stems[b], {}))
+    row = {
+        "child": shown_at,
+        "file": shown_at + (use[0] if use else 0),
+        "x": x,
+        "y": y,
+        "rot": values["rot"],
+        "grip": [grip[0], grip[1]],
+        "size": [width, height],
+        "flip": layer["flip"],
+        "z": key.get("z", layer["order"]),
+        "hand": [hand[0], hand[1]],
+        "keyed": any(f in key for f in ("dx", "dy", "rot")),
+        "missing": base.point(b, to) is None,
+        "opacity": round(values["opacity"], 1),
+        "blend": layer["blend"],
+    }
+    box = _turned_box(
+        x, y, width, height, grip, values["rot"], hand[0] + values["dx"], hand[1] + values["dy"]
+    )
+    return row, box
+
+
+def _layer_rows(
+    base: Sheet, layer: Record, shown: Sequence[int | None], children: dict[str, Sheet], length: int
+) -> tuple[list[Record | None], list[Box]]:
+    child = _child_of(children, layer)
+    held = hands(base, layer)
+    keys = _keys_of(base, layer, KEYED)
+    rows: list[Record | None] = []
+    boxes: list[Box] = []
+    for p in range(length):
+        row, box = _layer_row(base, layer, child, held, keys, p % len(base), shown[p % len(shown)])
+        rows.append(row)
+        if box is not None:
+            boxes.append(box)
+    return rows, boxes
+
+
+def _shadow_boxes(rows: list[Record | None]) -> list[Box]:
+    boxes: list[Box] = []
+    for row in rows:
+        if row is not None:
+            x, y = cast("float", row["x"]), cast("float", row["y"])
+            width, height = cast("list[float]", row["size"])
+            boxes.append((x, y, x + width, y + height))
+    return boxes
+
+
+def _extent(boxes: list[Box], base: Sheet) -> tuple[tuple[int, int], tuple[int, int]]:
+    """The canvas size and the origin that keeps every box and the base on it."""
+    lo_x = min([0.0, *(box[0] for box in boxes)])
+    lo_y = min([0.0, *(box[1] for box in boxes)])
+    hi_x = max([0.0, *(box[2] for box in boxes), max(w for w, _ in base.sizes)])
+    hi_y = max([0.0, *(box[3] for box in boxes), max(h for _, h in base.sizes)])
+    origin = (math.ceil(-lo_x) if lo_x < 0 else 0, math.ceil(-lo_y) if lo_y < 0 else 0)
+    return (origin[0] + math.ceil(hi_x), origin[1] + math.ceil(hi_y)), origin
+
+
+def resolve(document: dict, base: Sheet, children: dict[str, Sheet]) -> dict:
+    """Where every layer stands on every composed position, and the canvas that holds them all."""
+    n = len(base)
+    length, plans = _plans(document, base, children)
+    notes: list[str] = []
+    result_layers: dict[str, list[dict | None]] = {}
+    boxes: list[Box] = []
+    feet = _feet(base) if any(layer["set"] == SHADOW for layer in document["layers"]) else []
     for layer, shown in zip(document["layers"], plans):
         if layer["set"] == SHADOW:
-            rows = _shadow_rows(layer, base, feet, length, keys_of(layer, KEYED))
-            for row in rows:
-                if row is not None:
-                    lo_x, lo_y = min(lo_x, row["x"]), min(lo_y, row["y"])
-                    hi_x = max(hi_x, row["x"] + row["size"][0])
-                    hi_y = max(hi_y, row["y"] + row["size"][1])
-            result_layers[layer["id"]] = rows
-            continue
-        child = children[layer["set"]].window(layer.get("use"))
-        held = hands(base, layer)
-        if not any(base.point(i, layer["to"]) for i in range(n)):
-            notes.append(
-                f"{layer['id']}: the base has no {layer['to']} point; it is held at the middle of each frame"
-            )
+            rows = _shadow_rows(layer, base, feet, length, _keys_of(base, layer, KEYED))
+            boxes += _shadow_boxes(rows)
         else:
-            gaps = [f"#{i}" for i in range(n) if base.point(i, layer["to"]) is None]
-            if gaps:
-                notes.append(
-                    f"{layer['id']}: {', '.join(gaps)} have no {layer['to']} point ({layer['missing']})"
-                )
-        keys = keys_of(layer, KEYED)
-        rows: list[dict | None] = []
-        for p in range(length):
-            b = p % n
-            shown_at = shown[p % len(shown)]
-            if not layer["visible"] or shown_at is None:
-                rows.append(None)
-                continue
-            hand = held[b]
-            if (
-                hand is None
-                and layer["missing"] == "hide"
-                and base.point(b, layer["to"]) is None
-                and any(held)
-            ):
-                rows.append(None)
-                continue
-            if hand is None:
-                width, height = base.sizes[b]
-                hand = (width / 2, height / 2)
-            values = _values(layer, keys, b)
-            grip = child.grip(shown_at, layer["grip"])
-            width, height = child.sizes[shown_at]
-            if layer["flip"]:
-                grip = (width - grip[0], grip[1])
-            x = hand[0] + values["dx"] - grip[0]
-            y = hand[1] + values["dy"] - grip[1]
-            key = layer["frames"].get(base.stems[b], {})
-            rows.append(
-                {
-                    "child": shown_at,
-                    "file": shown_at + (layer["use"][0] if layer.get("use") else 0),
-                    "x": x,
-                    "y": y,
-                    "rot": values["rot"],
-                    "grip": [grip[0], grip[1]],
-                    "size": [width, height],
-                    "flip": layer["flip"],
-                    "z": key.get("z", layer["order"]),
-                    "hand": [hand[0], hand[1]],
-                    "keyed": any(f in key for f in ("dx", "dy", "rot")),
-                    "missing": base.point(b, layer["to"]) is None,
-                    "opacity": round(values["opacity"], 1),
-                    "blend": layer["blend"],
-                }
-            )
-            box = _turned_box(
-                x,
-                y,
-                width,
-                height,
-                grip,
-                values["rot"],
-                hand[0] + values["dx"],
-                hand[1] + values["dy"],
-            )
-            lo_x, lo_y = min(lo_x, box[0]), min(lo_y, box[1])
-            hi_x, hi_y = max(hi_x, box[2]), max(hi_y, box[3])
+            notes += _point_notes(base, layer)
+            rows, layer_boxes = _layer_rows(base, layer, shown, children, length)
+            boxes += layer_boxes
         result_layers[layer["id"]] = rows
-    base_w = max(w for w, _ in base.sizes)
-    base_h = max(h for _, h in base.sizes)
-    hi_x, hi_y = max(hi_x, base_w), max(hi_y, base_h)
-    origin = (math.ceil(-lo_x) if lo_x < 0 else 0, math.ceil(-lo_y) if lo_y < 0 else 0)
-    size = (origin[0] + math.ceil(hi_x), origin[1] + math.ceil(hi_y))
+    size, origin = _extent(boxes, base)
     return {
         "length": length,
         "base": [p % n for p in range(length)],
