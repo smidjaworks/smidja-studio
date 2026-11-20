@@ -519,6 +519,15 @@ export const palettes = {
   import: (name: string, data: string): Promise<Answer<"importPalette">> => postJson("/palettes/import", { name, data }),
 };
 
+// The forges the writer writes for: prompt-forge's built-in ones and those imported (lib/target_models.ts
+// holds them for the page). A forge file goes base64, as a FileReader hands it over.
+export const forges = {
+  list: (): Promise<Answer<"listForges">> => getJson("/forges.json"),
+  check: (name: string, data: string): Promise<Answer<"checkForge">> => postJson("/forges/check", { name, data }),
+  import: (name: string, data: string): Promise<Answer<"importForge">> => postJson("/forges/import", { name, data }),
+  remove: (id: string): Promise<Answer<"removeForge">> => sendJson("DELETE", `/forges/${encodeURIComponent(id)}`),
+};
+
 // Other programs an image can be opened in (Aseprite, Clip Studio Paint, Photoshop); the
 // server looks for them at startup. An image is named by what the page knows it by.
 export const editors = {

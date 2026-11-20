@@ -11,7 +11,7 @@ import { SelectBox } from "../../ui/select.js";
 import { Knob, NumberField, TextArea, TextField } from "../../ui/fields.js";
 import { SplitButton } from "../../ui/menus.js";
 import { FoldSection } from "../../ui/fold_section.js";
-import { TARGET_MODELS } from "../../lib/target_models.js";
+import { targetOptions } from "../../lib/target_models.js";
 import { IconImage } from "../../ui/icons.js";
 import { Thumb } from "../../shared/thumb.js";
 import * as api from "../../lib/api.js";
@@ -116,7 +116,7 @@ export function Writer({ line, idea, anchorRef, onDescribe, isFromPictures, clip
             <span class="grow"></span>
             <button type="button" class="btn text small" onClick={() => clips.setWordsOpen(true)}>{t("or start from words")}</button></div>
         : <IdeaField line={line} cue={idea} anchorRef={anchorRef} onDescribe={onDescribe} />}
-      <div class="writer-model"><SelectBox label={t("target model")} value={line.target} options={TARGET_MODELS}
+      <div class="writer-model"><SelectBox label={t("target model")} value={line.target} options={targetOptions(line.forges)}
         onChange={(event) => line.pickTarget(event.currentTarget.value)} /></div>
       {!isFromPictures && <div class="writer-count"><NumberField label={t("how many")} min="1"
         value={toWrite} disabled={isRefill}

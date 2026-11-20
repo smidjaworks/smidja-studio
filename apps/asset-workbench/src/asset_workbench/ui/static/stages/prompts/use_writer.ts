@@ -8,6 +8,7 @@ import { useProgress } from "../../state/progress.js";
 import { usePref } from "../../lib/prefs.js";
 import * as api from "../../lib/api.js";
 import { targetModelOf } from "../../lib/media.js";
+import { useForges, writesSongs } from "../../lib/target_models.js";
 import type { PipelineShape } from "../clip_sources.js";
 import { axesOf, marked, plain, writtenOf } from "./prompts_model.js";
 import type { BatchRow, Incomplete, SongMode, Undo, Written } from "./prompts_model.js";
@@ -21,13 +22,15 @@ const UNDO_MS = 30000;
 let rewriteSeq = 0;
 
 // The writer's line, and the target model, which follows the pipeline's kind until the person
-// picks one themselves, also when the saved default arrives after the kind is known.
+// picks one themselves, also when the saved default arrives after the kind is known. The targets
+// are the server's forges (lib/target_models.ts); one of kind song writes a caption and lyrics.
 export function useWriterLine(shape: PipelineShape) {
   const [anchor, setAnchor] = useState("");
   // How many to write is remembered; whether to add or replace is not, so a list is never
   // replaced because of a choice made last week.
   const [count, setCount] = usePref<number | string>("prompts.count", 8, { valid: (value: unknown) => Number(value) >= 1 });
   const [target, setTarget] = useState("qwen");
+  const forges = useForges();
   // For the music target: what the anchor is (an idea, the person's lyrics, or nothing sung).
   const [song, setSong] = useState<SongMode>("idea");
   const [axes, setAxes] = useState("");
@@ -47,8 +50,8 @@ export function useWriterLine(shape: PipelineShape) {
     if (state.request?.rules) setRules(state.request.rules);
     if (state.request?.song) setSong(state.request.song);
   };
-  return { anchor, setAnchor, count, setCount, target, pickTarget, song, setSong, isMusic: target === "music", axes, setAxes,
-    rules, setRules, takeRequest };
+  return { anchor, setAnchor, count, setCount, target, pickTarget, forges, song, setSong, isMusic: writesSongs(forges, target),
+    axes, setAxes, rules, setRules, takeRequest };
 }
 
 export type WriterLine = ReturnType<typeof useWriterLine>;

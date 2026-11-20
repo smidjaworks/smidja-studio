@@ -1,0 +1,24 @@
+post:
+  tags:
+  - Prompts
+  summary: Read a forge file before adding it
+  description: >-
+    The file is checked as `POST /forges/import` checks it (workbench-files, then prompt-forge's
+    reader, then its id against the forges there are) and answered with its rules, so the page
+    can show it before it is added. Nothing is kept.
+  operationId: checkForge
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/forges.yaml#/ForgeFileBody
+  responses:
+    '200':
+      description: The forge the file holds.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/forges.yaml#/ForgePreview
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest

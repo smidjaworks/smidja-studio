@@ -5,6 +5,7 @@
 
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import * as api from "./api.js";
+import { base64Of } from "./base64.js";
 
 export type SavedPalette = Schema<"SavedPalette">;
 export type PaletteColour = Schema<"PaletteColourBody">;
@@ -52,16 +53,6 @@ export const savePalette = (name: string, colours: PaletteColour[], madeFrom?: s
 export const renamePalette = (id: string, name: string): Promise<SavedPalette> => api.palettes.rename(id, name).then(changed);
 
 export const removePalette = (id: string): Promise<unknown> => api.palettes.remove(id).then(changed);
-
-// A file's bytes as base64, as the server takes an upload.
-function base64Of(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result).split(",")[1] ?? "");
-    reader.onerror = () => reject(reader.error ?? new Error(file.name));
-    reader.readAsDataURL(file);
-  });
-}
 
 // An extract-palette JSON file (tools/palette-extractor) imported as a palette.
 export const importPalette = (file: File): Promise<SavedPalette> =>

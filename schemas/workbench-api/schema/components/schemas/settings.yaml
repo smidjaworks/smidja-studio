@@ -67,7 +67,9 @@ Settings:
         type: integer
     target_model:
       type: string
-      description: The image model prompts are written for by default.
+      description: >
+        The forge prompts are written for by default: a built-in one (`qwen`, `h3`, `music`) or
+        one imported (`GET /forges.json`).
       examples:
         - qwen
     workflow_dir:

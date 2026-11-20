@@ -28,7 +28,7 @@ uv run forge-prompts "@examples/input/anchor.txt" --dry-run
 ```
 
 ```
-would ask (unset) at http://127.0.0.1:11434/v1 for 8 qwen variation prompts (10366 chars of system prompt)
+would ask (unset) at http://127.0.0.1:11434/v1 for 8 qwen variation prompts (10337 chars of system prompt)
 dry run: nothing written
 ```
 
@@ -44,7 +44,7 @@ uv run forge-prompts "@examples/input/anchor.txt" -n 12 --target-model h3 --dry-
 ```
 
 ```
-would ask (unset) at http://127.0.0.1:11434/v1 for 12 h3 variation prompts (10335 chars of system prompt)
+would ask (unset) at http://127.0.0.1:11434/v1 for 12 h3 variation prompts (10287 chars of system prompt)
 dry run: nothing written
 ```
 
@@ -59,7 +59,7 @@ uv run forge-prompts "@examples/input/anchor.txt" --rules "no wings, under 40 wo
 ```
 
 ```
-would ask (unset) at http://127.0.0.1:11434/v1 for 8 qwen variation prompts (10366 chars of system prompt)
+would ask (unset) at http://127.0.0.1:11434/v1 for 8 qwen variation prompts (10337 chars of system prompt)
 rules: no wings, under 40 words
 dry run: nothing written
 ```
@@ -79,7 +79,7 @@ uv run forge-prompts "@examples/input/anchor.txt" --avoid-existing examples/inpu
 ```
 
 ```
-would ask (unset) at http://127.0.0.1:11434/v1 for 8 qwen variation prompts (10366 chars of system prompt)
+would ask (unset) at http://127.0.0.1:11434/v1 for 8 qwen variation prompts (10337 chars of system prompt)
 avoiding 2 existing prompts
 dry run: nothing written
 ```
@@ -90,9 +90,54 @@ differ on at least one axis. Without it a second run from the same anchor mostly
 repeats the first. Only the new prompts are written, so give `-o` a new file; the
 two files can then be merged or rendered separately.
 
-## 5. The real thing
+## 5. A forge of your own
 
-Uncomment step 5 in the runner and point it at a model you have running:
+```powershell
+uv run forge-prompts "@examples/input/anchor.txt" --forge examples/input/forges --target-model flux --dry-run
+```
+
+```
+would ask (unset) at http://127.0.0.1:11434/v1 for 8 flux variation prompts (8269 chars of system prompt)
+dry run: nothing written
+```
+
+A forge is the formatting rules for one target model. `qwen`, `h3` and `music` come built in;
+`input/forges/flux.md` is one more, a Markdown file whose TOML front matter (between `+++`
+lines) names it and says its kind, and whose body is the rules. `--forge` adds a file or a
+folder of them, and `--target-model` then names one by its id (or takes a forge file's path
+directly). The reply's JSON shape is prompt-forge's own and goes after the forge's rules, so a
+forge only ever changes how a prompt is written.
+
+## 6. Is this file a forge?
+
+```powershell
+uv run forge-prompts --check examples/input/forges/flux.md
+```
+
+```
+id    flux
+name  FLUX.1
+kind  image
+```
+
+`--check` reads one file and says which forge it is, without running anything.
+
+## 7. A skill is not a forge
+
+```powershell
+uv run forge-prompts --check examples/input/not-a-forge.md
+```
+
+```
+error: not-a-forge.md does not open with front matter between +++ lines
+```
+
+A skill's `SKILL.md` opens with YAML between `---` lines; it is written for an agent with tools,
+and prompt-forge does not read it. The check exits 2, as any bad input does.
+
+## 8. The real thing
+
+Uncomment step 8 in the runner and point it at a model you have running:
 
 ```powershell
 uv run forge-prompts "@examples/input/anchor.txt" --model qwen2.5:14b -o examples/out/deer.json --force

@@ -11,9 +11,9 @@ written for from pictures; a video pipeline without one takes words written for 
 - **The list is the page** (prompts canvas 2026-10-31, https://claude.ai/artifact/LQfcioUxgCRoUssK87KNPA,
   P1B2): the writer is one line over the list and the batch a table under it.
 - **Writer** (`.writer`): one line of the idea field (*write about …*, with *from an image* inside
-  it; for music, the song or the lyrics), the target model (`qwen` for image, `h3` for video,
-  `music` for audio, until another is picked; it wins over the settings' default however late
-  that arrives), how many, and the write button, a `SplitButton`
+  it; for music, the song or the lyrics), the target model (a forge, below: `qwen` for image,
+  `h3` for video, `music` for audio, until another is picked; it wins over the settings' default
+  however late that arrives; a forge of kind `song` asks for a song's mode), how many, and the write button, a `SplitButton`
   that says what it does: *add 8*, *refill 2 culled*, *replace all 8* (red; the only one that
   throws work away, so it alone leaves a 30-second undo), or *write 8* for a first batch. Its caret
   switches the way (each with a line on what it does) and never writes. The rules and axes
@@ -97,6 +97,20 @@ written for from pictures; a video pipeline without one takes words written for 
   ... prompt" changes the row and the stage keeps the old one for "keep old". A row can compare its
   rounds in a table and match a reference picture.
 - **Export**: download `prompts.json` for forge-prompts and comfy-batch.
+- **Forges** (TODO 2026-11-20, item 1): a target model is a *forge*, prompt-forge's formatting rules
+  for one model, one Markdown file (TOML front matter between `+++` lines: `id`, `name`,
+  `description`, `kind` = image, video or song; then the rules; tools/prompt-forge/README.md#forges).
+  `qwen`, `h3` and `music` are built in. Settings › LLM › *forges* lists them all under *writes
+  prompts for* (`ListRows`, an *imported* mark on the person's own, *remove…* on those only) and
+  *import forge…* takes a `.md` file: the server reads it (`POST /forges/check`) and a dialog shows
+  its id, name, kind and rules read-only, then *add forge* keeps it (`POST /forges/import`) or
+  *cancel* does not. A file that is no forge says why in a toast, in prompt-forge's own code
+  (`forge.no_front_matter`, `forge.missing_field`, `forge.unknown_kind`, `forge.too_large`,
+  `forge.duplicate`, ...). A skill's SKILL.md is not a forge: skills are written for an agent with
+  tools, and their words are not taken as the writer's rules. The writer's target and the setting
+  offer the server's list (`GET /forges.json`, `lib/target_models.ts`), never a list of their own.
+  Removing a forge the setting names puts the setting back to `qwen`; a built-in one is refused
+  (`forge.builtin`).
 - **Copy to tab ▾** (canvas 2026-10-24, D), in the selection bar: the selected prompts go after another
   generate tab's own (`POST /generate/tabs/{id}/prompts`), each row's second line saying what that
   tab's pipeline wants of them (a start picture, lyrics); or *a new tab with these prompts…*, which
@@ -119,6 +133,13 @@ written for from pictures; a video pipeline without one takes words written for 
   caption | lyrics tabs, with a strip that puts a `[section]` tag on its own line at the cursor.
 
 ## State
+- **Imported forges** are `<id>.md` in `forges/` in the workbench home, for every game
+  (`forges.py`'s `ForgeStore`, read afresh on every list, so the setting's choices and the writer
+  agree at once). A file there that no longer reads, or whose id another has, is skipped and logged.
+  An imported forge has no model prompt: settings › model prompts edits only the built-in ones'
+  `forge.*`, and an imported one's own rules are sent; to change them, remove it and import the
+  changed file. The reply's JSON shape is prompt-forge's own, put after the forge's rules, so a
+  forge changes how a prompt is written and never what comes back.
 - The batch is the active generate tab's ([generate](generate.md), Tabs): the first tab's is
   `prompts.json` in the project's `.asset-workbench/`, another's `tabs/<id>/prompts.json`
   (`features/make/prompts_stage.py`), including the picture it was made from. Every edit writes it
@@ -159,7 +180,8 @@ written for from pictures; a video pipeline without one takes words written for 
 ## Routes
 `web/routes/`: `prompts.py` (`prompts.json`, generate, refine, chat-edit, from-sources, motion (one clip prompt, not
 added to the batch), edit, export, save),
-`prompt_library.py` (library, facets, add, tag, parent, edit, versions, restore, styles, searches,
+`forges.py` (`GET /forges.json`, `POST /forges/check` (nothing kept), `POST /forges/import`,
+`DELETE /forges/{id}`), `prompt_library.py` (library, facets, add, tag, parent, edit, versions, restore, styles, searches,
 remove, collections; `GET /prompt-library/outputs?id=` what was made from a prompt, newest first,
 and `GET /prompt-library/prompts-of?kind=render|library&id=` the prompts a render of the open
 project or a library entry was made from, for agents and a later page), `describe.py`, `games.py` (another game's prompts, and
@@ -178,6 +200,9 @@ refine loops (`/refine`, run, stop, resume, discard, improve-again).
   `refine_panel.tsx` (with `refine_model.ts`, `refine_parts.tsx`, `refine_round.tsx`,
   `refine_want.tsx`); `static/stages/clip_sources.tsx` (shared with generate); `static/shared/{prompt_panes,prompt_chat,prompt_row,prompt_parts,prompt_item_dialogs}.tsx`; `static/state/{refine,
   prompt_offer}.js`; `static/panels/{prompts_place,prompts_browser}.js`
+- Forges: `forges.py` (base: the store, `loaded()` for the target-model setting and the stage),
+  `features/make/routes/forges.py`, `uploads.FORGE_FILES` (a `.md` checked by prompt-forge's
+  reader, ADR 0002); the page's `lib/target_models.ts` and `panels/settings/forges.tsx`.
 - `features/make/prompts_stage.py` (drives `tools/prompt-forge`), `services/{prompt_library,refine_service,
   describe_service,llm_service,prompt_chat,motion_service}.py`, `catalog/db/prompts.py`,
   `catalog/repository/prompts.py`; what was made from a prompt: `prompt_outputs.py` (recorded from
@@ -204,9 +229,18 @@ refine loops (`/refine`, run, stop, resume, discard, improve-again).
   `sprite-prompt-variations`. prompt-forge's `music` target (`resources/music.md`) is the last's contract.
 - Tests: `tests/e2e/make/test_prompts_table.py`, `tests/e2e/make/test_prompt_matrix.py`, `tests/make/` (`test_prompt_chat.py`, `test_prompt_outputs.py`), `tests/refine/`, `tests/llm/`, `tests/catalog/test_prompt_query.py`,
   `tests/e2e/make/test_prompts_follow_pipeline.py`, `tests/e2e/make/test_prompt_chat.py`,
-  `tests/e2e/make/test_song_prompts.py`, `tests/make/test_music_pipeline.py`.
+  `tests/e2e/make/test_song_prompts.py`, `tests/make/test_music_pipeline.py`; forges:
+  `tests/make/test_forges.py`, `tests/core/test_forges_stay_out_of_tool_turns.py`,
+  `tests/e2e/make/test_forges_settings.py`.
 
 ## Decisions and open
+- 2026-11-20: forges are prompt-forge's own format only (TOML front matter, then the rules), never
+  a skill's SKILL.md: a skill is written for an agent with tools, a surface for injected words. An
+  imported forge's text reaches a model only through prompt-forge's system prompt (the writer),
+  never a turn that offers tools (the board's chat, the recipes planner);
+  `tests/core/test_forges_stay_out_of_tool_turns.py` holds it in the code and over HTTP. Imported
+  forges are read-only in settings › model prompts (workbench-prompts' registry is the files'
+  ids, fixed when it loads).
 - 2026-11-16: what was made from a saved prompt is a table of the game's catalog
   (`prompt_outputs`), not a field on the render: a render outlives its batch row, and a library
   entry outlives its render. Recorded on the server as a render ends, from the row's

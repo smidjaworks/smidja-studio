@@ -967,6 +967,10 @@ Saved palettes are kept once for every game, in `palettes.json` in the workbench
 (generate's palette fold, every colour box, the board's *save as palette…*, settings ›
 palettes).
 
+Forges imported for the writer (settings › LLM › *import forge…*: prompt-forge's rules for one
+target model, a `.md` file) are kept once for every game too, as `forges/<id>.md` in the
+workbench home, and offered wherever the target model is chosen.
+
 The choices that belong to no project are written to the home file only: the theme, the
 history pin, the prompts place and the catalog tab. They live on the server rather than in
 the browser, because the page is served on a free port by default and a browser keeps its

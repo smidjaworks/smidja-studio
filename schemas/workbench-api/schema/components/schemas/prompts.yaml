@@ -335,8 +335,9 @@ GenerateBody:
     target_model:
       type: [string, 'null']
       description: >
-        The model to write for (`qwen`, `h3`, or `music`, which writes a caption and lyrics
-        per prompt); the saved setting when left out.
+        The forge to write for (`GET /forges.json`: `qwen`, `h3`, `music`, which writes a
+        caption and lyrics per prompt, or one imported); the saved setting when left out. One
+        that is no forge is `forge.unknown`.
     axes:
       type: array
       default: []

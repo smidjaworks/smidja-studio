@@ -86,7 +86,14 @@ one given, each of its type; a list is joined with its separator.
 prompt-forge stands alone and does not know the library. Its `system_prompt`, `build_messages`
 and `generate_variations` take `parts=` (`{"method": text, ...}`, the names in
 `prompt_forge.system.PARTS`); the app passes `forge_parts(render)`, its `forge.*` prompts. They are
-copies of prompt-forge's `resources/` today, and `test_model_prompts.py` fails when they drift.
+copies of prompt-forge's `resources/` today (a built-in forge's is its file after the front
+matter), and `test_model_prompts.py` fails when they drift.
+
+A forge the person imports (settings › LLM, `forges.py`; docs/spec/sections/prompts.md, Forges) has
+no model prompt: the registry's ids are its files', fixed when it loads, so an imported forge is
+read-only here and its own rules are what the writer is sent. A forge's words go only into
+prompt-forge's system prompt for the writer, followed by its reply contract, and never into a turn
+that offers tools (`tests/core/test_forges_stay_out_of_tool_turns.py`).
 
 ## Layers
 

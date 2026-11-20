@@ -42,7 +42,7 @@ from pydantic_ai.messages import (
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.usage import RequestUsage
 
-from asset_workbench import model_prompts, settings
+from asset_workbench import forges, model_prompts, settings
 from asset_workbench.features.core.editors import EditorService
 from asset_workbench.keystore import InMemoryKeyStore
 from asset_workbench.server import studio_server
@@ -892,6 +892,8 @@ def _serve(tmp_path, monkeypatch, open_project: bool):
     server.server_close()
     # The app hooked its settings' prompt edits into every render; a later test starts clean.
     model_prompts.use_layer(None)
+    # And its forges' folder into the target-model choices.
+    forges.use_store(None)
 
 
 @pytest.fixture

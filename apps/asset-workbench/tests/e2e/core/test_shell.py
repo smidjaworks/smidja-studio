@@ -1011,7 +1011,7 @@ def test_the_llm_section_groups_the_chosen_providers_rows_under_its_name(workben
         expect(own.locator(".set-row-name", has_text=re.compile(f"^{label}"))).to_have_count(1)
     expect(own.locator(".set-row-name", has_text="writes prompts for")).to_have_count(0)
     expect(dialog.get_by_role("group", name="prompts").locator(".set-row-name")).to_have_text(
-        "writes prompts for"
+        ["writes prompts for", "forges"]
     )
 
 

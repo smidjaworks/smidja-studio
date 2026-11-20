@@ -14,7 +14,8 @@ from pathlib import Path
 import pytest
 
 from asset_workbench.model_prompts import PROMPTS, forge_parts, json_reply, render
-from prompt_forge.system import PARTS
+from prompt_forge import builtin_forges
+from prompt_forge.system import PARTS, SHARED_PARTS
 
 SRC = Path(__file__).resolve().parents[2] / "src" / "asset_workbench"
 FILES = SRC / "model_prompts"
@@ -64,10 +65,17 @@ def test_the_forge_prompts_are_prompt_forges_parts():
     )
 
 
+def _prompt_forges(name: str) -> str:
+    """prompt-forge's own words for a part: a shared piece's file, or a built-in forge's
+    contract (its file after the front matter)."""
+    if name in SHARED_PARTS:
+        return resources.files("prompt_forge.resources").joinpath(f"{name}.md").read_text("utf-8")
+    return next(forge.contract for forge in builtin_forges() if forge.id == name)
+
+
 @pytest.mark.parametrize("name", PARTS)
 def test_a_forge_prompt_says_what_prompt_forge_says(name):
-    own = resources.files("prompt_forge.resources").joinpath(f"{name}.md").read_text("utf-8")
-    assert forge_parts(render)[name] == own, (
+    assert forge_parts(render)[name] == _prompt_forges(name), (
         f"forge.{name} has drifted from prompt-forge's resources/{name}.md; copy one into the"
         " other (doubling each $)"
     )

@@ -53,10 +53,20 @@ from ..features.gallery.assets import AssetsService
 from ..features.gallery.lineage_service import LineageService
 from ..features.gallery.routes import assets, gallery, lineage, looks, picture, tags
 from ..features.make.backgrounds import BackgroundCheck
-from ..features.make.routes import comfy, describe, generate, prompts, recipes, renders, tabs
+from ..features.make.routes import (
+    comfy,
+    describe,
+    forges,
+    generate,
+    prompts,
+    recipes,
+    renders,
+    tabs,
+)
 from ..features.make.routes import prompt_library as prompt_library_routes
 from ..features.refine.refine_steps import RefineSteps
 from ..features.refine.routes import refine
+from ..forges import ForgeStore, use_store
 from ..model_prompts import use_layer as use_prompt_edits
 from ..preferences import Preferences
 from ..services.catalog_database import CatalogDatabase
@@ -98,6 +108,7 @@ ROUTERS = (
     browse.router,
     progress.router,
     prompts.router,
+    forges.router,
     refine.router,
     prompt_library_routes.router,
     describe.router,
@@ -152,6 +163,8 @@ NOT_CHANGES = (
     "/catalog/export/game/plan",
     # Asking a connection whether it answers, as settings' test does.
     "/checks/{check_id}/run",
+    # A forge file read for its preview before it is added; nothing is kept.
+    "/forges/check",
     "/generate/palette/extract",
     "/levels/export/plan",
     "/settings/test",
@@ -210,6 +223,15 @@ def _connections(app: FastAPI, llm_service: LlmService, comfy_service: ComfyServ
     app.state.comfy = comfy_service
     registry = app_checks(app.state.settings, llm_service, comfy_service, app.state.features)
     app.state.checks = Scheduler(registry, every_of(app.state.settings))
+
+
+def _home_stores(app: FastAPI, home: Path) -> None:
+    """What the home keeps for every game, beside the settings: the saved palettes (named
+    colours), and the forges imported for the writer (settings › LLM), one file each, which the
+    target-model choices read through ``forges.use_store``."""
+    app.state.saved_palettes = SavedPalettes(home / "palettes.json")
+    app.state.forges = ForgeStore(home / "forges")
+    use_store(app.state.forges)
 
 
 def create_app(
@@ -300,8 +322,7 @@ def create_app(
     app.state.preferences = Preferences(
         JsonFile(settings_service.path.with_name("preferences.json"), sort_keys=True)
     )
-    # Saved palettes, named colours kept for every game, beside them.
-    app.state.saved_palettes = SavedPalettes(home / "palettes.json")
+    _home_stores(app, home)
     app.state.build_flow = BuildFlow(registry, gallery_service, settings_service, catalog_db)
     # What a refine loop's steps call, for a loop running in its own project (studio.refine).
     app.state.refine_steps = RefineSteps(app.state)

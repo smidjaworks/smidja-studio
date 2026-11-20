@@ -1,0 +1,21 @@
+delete:
+  tags:
+  - Prompts
+  summary: Remove an imported forge
+  description: >-
+    Its file goes from `forges/`. A built-in forge is refused (`forge.builtin`). When the
+    target-model setting named it, the setting goes back to `qwen`.
+  operationId: removeForge
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/ForgeId
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/common.yaml#/Removed
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound

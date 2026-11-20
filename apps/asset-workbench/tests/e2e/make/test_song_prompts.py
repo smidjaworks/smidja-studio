@@ -44,7 +44,9 @@ def test_a_music_pipeline_writes_songs_in_the_mode_chosen(workbench, page, tmp_p
     workbench.fakes.llm = lambda: asked.append(Answers(reply)) or asked[-1]
     open_stage(page, workbench, "prompts")
 
-    expect(page.get_by_role("combobox", name="target model")).to_have_text(re.compile("music"))
+    expect(page.get_by_role("combobox", name="target model")).to_have_text(
+        re.compile("music", re.I)
+    )
     page.get_by_label("the song: what it is for, its mood, its voice").fill("a boss theme")
     page.get_by_role("group", name="what the writer is given").get_by_role(
         "button", name="instrumental"

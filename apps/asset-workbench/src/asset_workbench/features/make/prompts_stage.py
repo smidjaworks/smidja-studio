@@ -10,10 +10,12 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from prompt_forge import generate_variations
+from prompt_forge import ForgeError, generate_variations
+from sprite_workbench.refusals import invalid_from
 from sprite_workbench.web.errors import Invalid, error_body
 from workbench_core.jsonstore import write_atomic
 
+from ...forges import loaded as loaded_forges
 from ...model_prompts import Render, forge_parts
 from ...projectdir import state_file
 from ...services.comfy_service import SEED_LIMIT
@@ -275,23 +277,29 @@ class PromptsStage:
         asked = (
             "\n".join(part for part in (rules, song_rules, (nudge or "").strip()) if part) or None
         )
-        manifest = generate_variations(
-            anchor=anchor,
-            idea=idea,
-            count=count,
-            target_model=target_model,
-            axes=tuple(axes),
-            rules=asked,
-            existing=tuple(p["prompt"] for p in kept or ()),
-            model=model,
-            base_url=base_url,
-            temperature=temperature,
-            client=completer,
-            on_partial=on_partial,
-            on_phase=on_phase,
-            should_stop=should_stop,
-            parts=forge_parts(prompts),
-        )
+        # The target is a built-in forge or one imported (forges.py); an imported one has no
+        # model prompt, so its own contract is its words.
+        try:
+            manifest = generate_variations(
+                anchor=anchor,
+                idea=idea,
+                count=count,
+                target_model=target_model,
+                axes=tuple(axes),
+                rules=asked,
+                existing=tuple(p["prompt"] for p in kept or ()),
+                model=model,
+                base_url=base_url,
+                temperature=temperature,
+                client=completer,
+                on_partial=on_partial,
+                on_phase=on_phase,
+                should_stop=should_stop,
+                parts=forge_parts(prompts),
+                forges=loaded_forges(),
+            )
+        except ForgeError as error:
+            raise invalid_from(error) from None
         written = (
             [{**p, "from_library": parent} for p in manifest["prompts"]]
             if parent

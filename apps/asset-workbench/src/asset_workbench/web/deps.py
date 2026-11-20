@@ -19,6 +19,7 @@ from ..features.core.editors import EditorService
 from ..features.gallery.assets import AssetsService
 from ..features.gallery.lineage_service import LineageService
 from ..features.make.backgrounds import BackgroundCheck
+from ..forges import ForgeStore
 from ..preferences import Preferences
 from ..services.catalog_database import CatalogDatabase
 from ..services.comfy_service import ComfyService
@@ -166,6 +167,10 @@ def get_preferences(request: Request) -> Preferences:
 
 def get_saved_palettes(request: Request) -> SavedPalettes:
     return request.app.state.saved_palettes
+
+
+def get_forges(request: Request) -> ForgeStore:
+    return request.app.state.forges
 
 
 def get_save_flow(request: Request) -> SaveFlow:

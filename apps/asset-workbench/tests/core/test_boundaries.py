@@ -61,6 +61,9 @@ BASE = [
     "clock",
     "events",
     "feature_registry",
+    # The forges the writer writes for (prompt-forge's, and those imported): the target-model
+    # setting's choices and the prompts stage both read them.
+    "forges",
     "frameset",
     "gallery",
     "keystore",

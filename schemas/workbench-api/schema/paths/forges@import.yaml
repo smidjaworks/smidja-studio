@@ -1,0 +1,25 @@
+post:
+  tags:
+  - Prompts
+  summary: Add a forge
+  description: >-
+    The file is checked as a forge file (workbench-files: a `.md` file within its limit, which
+    prompt-forge's reader reads) and kept as `<id>.md` in `forges/` in the workbench home, for
+    every game. From then on it is a target model the writer and settings › LLM offer. Its rules
+    are its own: an imported forge has no model prompt to edit.
+  operationId: importForge
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/forges.yaml#/ForgeFileBody
+  responses:
+    '200':
+      description: The forge as kept.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/forges.yaml#/Forge
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest

@@ -150,3 +150,64 @@ def test_cli_prints_the_prompts_when_they_cannot_be_saved(chat_server, tmp_path)
     assert result.returncode == 1
     assert "could not write" in result.stderr
     assert json.loads(result.stdout)["count"] == 8
+
+
+FORGE = """+++
+id = "flux"
+name = "FLUX.1"
+description = "one paragraph per prompt"
+kind = "image"
++++
+# FLUX.1
+
+One paragraph per prompt.
+"""
+
+
+def test_cli_writes_for_a_forge_added_from_a_folder(tmp_path):
+    folder = tmp_path / "forges"
+    folder.mkdir()
+    (folder / "flux.md").write_text(FORGE, encoding="utf-8")
+
+    result = run_cli("a deer", "--forge", folder, "--target-model", "flux", "--dry-run")
+
+    assert result.returncode == 0, result.stderr
+    assert "8 flux variation prompts" in result.stderr
+
+
+def test_cli_takes_a_forge_file_as_the_target_model(tmp_path):
+    forge = tmp_path / "flux.md"
+    forge.write_text(FORGE, encoding="utf-8")
+
+    result = run_cli("a deer", "--target-model", forge, "--dry-run")
+
+    assert result.returncode == 0, result.stderr
+    assert "8 flux variation prompts" in result.stderr
+
+
+def test_cli_refuses_a_target_model_that_is_no_forge():
+    result = run_cli("a deer", "--target-model", "dalle", "--dry-run")
+
+    assert result.returncode == 2
+    assert result.stderr.startswith("error: --target-model must be a forge's id (h3, music, qwen)")
+
+
+def test_cli_refuses_a_forge_folder_holding_a_bad_file(tmp_path):
+    (tmp_path / "skill.md").write_text("---\nname: a-skill\n---\n# Skill\n", encoding="utf-8")
+
+    result = run_cli("a deer", "--forge", tmp_path, "--dry-run")
+
+    assert result.returncode == 2
+    assert "skill.md does not open with front matter" in result.stderr
+
+
+def test_cli_checks_a_forge_file(tmp_path):
+    forge = tmp_path / "flux.md"
+    forge.write_text(FORGE, encoding="utf-8")
+
+    good = run_cli("--check", forge)
+    bad = run_cli("--check", tmp_path / "missing.md")
+
+    assert good.returncode == 0, good.stderr
+    assert good.stdout.split() == ["id", "flux", "name", "FLUX.1", "kind", "image"]
+    assert bad.returncode == 2 and bad.stderr.startswith("error:")

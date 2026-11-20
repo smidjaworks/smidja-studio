@@ -115,6 +115,17 @@ dry run: nothing written</code></pre>
 <li><code>h3</code> writes the structured video and audio descriptions the MiniMax H3 video model expects.</li>
 <li><code>music</code> writes songs for MiniMax Music 3. Each variation is a short description of the track plus lyrics, and the batch varies by musical things (the moment in the game, energy, lead instrument, vocals, length) and not by the sprite axes.</li>
 </ul>
+<p>Each of the three is a <em>forge</em>: a Markdown file of rules for one generator. You can write your own for another generator. It starts with a head between two <code>+++</code> lines, then the rules in plain words:</p>
+<pre><code class="language-markdown">+++
+id = "flux"
+name = "FLUX.1"
+description = "one paragraph per prompt"
+kind = "image"
++++
+# FLUX.1
+
+Write each prompt as one paragraph of 40 to 80 words ...</code></pre>
+<p><code>kind</code> is <code>image</code>, <code>video</code> or <code>song</code>. Add it with <code>--forge flux.md</code>, or <code>--forge forges/</code> for a folder of them, and pick it by its id with <code>--target-model flux</code>. <code>--target-model</code> also takes the file itself: <code>--target-model flux.md</code>. To see whether a file is a forge without running anything, use <code>--check flux.md</code>: it prints the id, name and kind, or what is wrong. A skill's SKILL.md is not a forge. The shape of the model's answer stays the tool's own, so a forge only changes how each prompt is worded.</p>
 <h2 id="options">Options</h2>
 <div class="table-box"><table>
 <thead><tr><th>Option</th><th>Meaning</th></tr></thead>
@@ -125,7 +136,9 @@ dry run: nothing written</code></pre>
 <tr><td><code>--axis</code></td><td>prefer a kind of variation; repeatable</td></tr>
 <tr><td><code>--rules</code></td><td>rules for the writer: length, style, things to leave out, or <code>@path</code></td></tr>
 <tr><td><code>--avoid-existing</code></td><td>a prompts file the new prompts must differ from; only the new ones are written</td></tr>
-<tr><td><code>--target-model</code></td><td><code>qwen</code> (default), <code>h3</code> or <code>music</code></td></tr>
+<tr><td><code>--target-model</code></td><td><code>qwen</code> (default), <code>h3</code>, <code>music</code>, a forge's id, or a forge file</td></tr>
+<tr><td><code>--forge</code></td><td>add a forge file, or a folder of them; repeatable</td></tr>
+<tr><td><code>--check</code></td><td>check one forge file: its id, name and kind, or what is wrong</td></tr>
 <tr><td><code>--model</code></td><td>the model's name on the server (required unless <code>--dry-run</code>)</td></tr>
 <tr><td><code>--base-url</code></td><td>the server's address (default <code>http://127.0.0.1:11434/v1</code>)</td></tr>
 <tr><td><code>--api-key</code></td><td>the API key (default: the <code>OPENAI_API_KEY</code> environment variable, else none)</td></tr>
