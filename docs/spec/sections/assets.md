@@ -26,8 +26,10 @@ step and the library place of before are this one place.
 - **From disk** (`Chip`, after the kinds, with its count): what was imported, the search's
   `imported:yes`. It is there while anything was, or while it is on.
 - **Kind** (`ChipGroup`, `?kind=`; *frame sets*, `kind=frameset`, shows the game's frame sets under
-  the chips instead of the assets, see [frame sets](framesets.md)), **pipelines** (`SelectBox multiple`, writes `pipeline:` terms,
-  shown while more than one made what is listed), **search** (`AssetsSearch`, below), sort
+  the chips instead of the assets, see [frame sets](framesets.md)), **pipelines** (`PipelinePick`, a *pipeline* caption and a chip
+  `SelectBox multiple`, writes `pipeline:` terms, shown while more than one made what is listed; its list
+  is *any pipeline* with the count of all, then each pipeline's kind mark, name cut with … and count on
+  one line, no wider than 320 px; chosen, the chip is lit like the kind chips), **search** (`AssetsSearch`, below), sort
   (*newest first*, *oldest first*, *starred first*; the server's fourth, `kept`, is the order kept in,
   which the pickers read and the place does not offer), tile size, layout. Review state,
   kind and pipelines share the filter bar's first row at one height (28 px, `.fbar-row`), so their

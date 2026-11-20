@@ -32,7 +32,7 @@ Under the head is a row of filters:
 - The review state: **to review**, **kept**, **dropped** or **all**, each with its count. A dropped tile is dimmed, and its **⋯** menu restores it.
 - The kind: **stills**, **clips**, **tracks**, **sheets** and **animations**. **frame sets** shows the game's [frame sets](app-framesets.md) here instead of the assets.
 - **from disk**, once you have imported anything, shows what was imported.
-- The pipelines, when more than one made what is listed.
+- **pipeline**, when more than one made what is listed: **any pipeline**, or tick one or more. Each shows its kind (image, video or audio) and how many it made.
 - The search, the sort (**newest first**, **oldest first**, **starred first**), the tile size and the layout.
 
 ![the assets showing what is kept: the review states and the kinds as chips with their counts, the search and the layout under them, and three tiles, an animation, a sheet and a still, each marked kept](../figures/place-assets.png)

@@ -9,12 +9,13 @@ type StateSetter<T> = import("../src/asset_workbench/ui/static/vendor/hooks.modu
 // What a field's onInput hears: the input's event, or `changed(value)` from a stepper or a pick.
 type InputHandler = (event: { target: { value: string }; currentTarget: { value: string } }) => void;
 // A choice in a list: a value, [value, label, desc?] or { value, label, desc, detail, search, group, action, disabled, thumb }.
-// `thumb` is a picture's address, drawn small before the label in the list and in a SelectBox's closed box.
+// `thumb` is a picture's address, drawn small before the label in the list and in a SelectBox's closed box;
+// `icon` a small mark before the label in the list (a pipeline's kind).
 type Choice =
   | string
   | number
   | [any, Children?, string?]
-  | { value: any; label?: Children; desc?: string; detail?: string; search?: string; group?: string; action?: boolean; disabled?: boolean; title?: string; className?: string; thumb?: string };
+  | { value: any; label?: Children; desc?: string; detail?: string; search?: string; group?: string; action?: boolean; disabled?: boolean; title?: string; className?: string; thumb?: string; icon?: Children };
 // A Segmented option: [value, label] or { value, label, disabled, title, className }.
 type Segment = [any, Children] | { value: any; label: Children; disabled?: boolean; title?: string; className?: string };
 // A MenuButton or ContextMenu row: an action, or "divider". `group` heads the rows that share it

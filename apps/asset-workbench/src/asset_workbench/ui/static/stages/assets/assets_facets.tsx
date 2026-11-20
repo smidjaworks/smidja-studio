@@ -10,8 +10,9 @@ import { Segmented } from "../../ui/toggles.js";
 import { Chip, ChipGroup } from "../../ui/chip.js";
 import { PageHead } from "../../ui/page_head.js";
 import { TileSize } from "../../shared/tilesize.js";
+import { PipelinePick } from "../../shared/pipeline_pick.js";
 import { ShowMenu } from "../../shared/show_menu.js";
-import { AssetsSearch, countText, valuesOf, withValues } from "../../shared/assets_search.js";
+import { AssetsSearch, valuesOf, withValues } from "../../shared/assets_search.js";
 import type { SavedSearch } from "../../shared/assets_search.js";
 import { hasSweeps } from "../gallery_sweeps.js";
 import { FRAME_SETS, KINDS, LAYOUTS, SORTS, STATES, asRenders } from "./assets_model.js";
@@ -74,10 +75,8 @@ function FacetsPicks({ list }: FacetsProps): JSX.Element {
           .map((k) => ({ value: k.id, label: tw(k.label), count: kindCount(k.id) }))} />
       <FromDisk list={list} />
       {inCounts.pipelines.length > 1 && <><span class="fbar-sep"></span>
-        <SelectBox variant="chip" multiple searchable label={t("pipeline")} placeholder={t("any pipeline")} value={valuesOf(query, "pipeline")}
-          options={inCounts.pipelines.map(([name, n]) => ({ value: name, label: name, detail: countText(n) }))}
-          // A multiple box answers an array of values, which InputHandler's event does not say.
-          onChange={(e) => address.setQuery(withValues(query, "pipeline", e.currentTarget.value as unknown as string[]))} /></>}
+        <PipelinePick pipelines={inCounts.pipelines} total={kindCount("all")} value={valuesOf(query, "pipeline")}
+          onChange={(picked) => address.setQuery(withValues(query, "pipeline", picked))} /></>}
     </div>
   );
 }

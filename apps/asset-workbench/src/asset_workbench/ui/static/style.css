@@ -2135,12 +2135,14 @@ button.log-tokens:hover { background: var(--bg-panel-hover); color: var(--text-p
 .dd-opt.two:has(.dd-thumb) .dd-detail { padding-left: 36px; }
 .dd-empty { padding: 8px 10px; font-size: 12px; color: var(--text-tertiary); }
 /* The chip trigger (variant="chip"), for a filter bar. Its wrapper is .dd-chip, not .chip: the
-   prompt rows' .chip tag would draw a raised square round the trigger. */
+   prompt rows' .chip tag would draw a raised square round the trigger. Lit, it is .fchip.on like
+   the chips beside it; open, its border and words brighten, never a ring. A long value is cut
+   with …: a block, since the box's own flex value would not cut its text. */
 .dd.dd-chip { min-width: 0; display: inline-block; }
 .dd.dd-chip .dd-chipbox { display: inline-flex; align-items: center; gap: 4px; max-width: 260px; font-family: var(--font-ui); }
-.dd-chipbox .dd-value { padding: 0; display: inline; }
+.dd-chipbox .dd-value { padding: 0; display: block; }
 .dd-chipbox .dd-chev { width: auto; display: inline-flex; color: inherit; }
-.dd-chipbox.open { outline: 2px solid var(--accent-info); outline-offset: 1px; }
+.dd-chipbox.open:not(.on) { color: var(--text-primary); border-color: var(--border-input); }
 /* One lit row: the pointer moves the highlight (ui/anchored_list.js), so there is no :hover rule. */
 .dd-opt.dd-hi { background: var(--bg-panel-hover); color: var(--text-primary); }
 .dd-opt.on { color: var(--text-primary); }

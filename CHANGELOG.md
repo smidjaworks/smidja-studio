@@ -59,6 +59,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   always at its foot, and the sheet is fitted inside the preview, a 1-column strip as well as an
   8-column one, so no knob, sheet shape or view (sheet, animations, data) changes the cards or
   scrolls the page. Stacked on a narrow window, each card takes its own height again.
+- **The pipeline filter reads like the chips beside it.** In assets and the pickers' scope bar it is
+  captioned *pipeline*; its list starts with *any pipeline*, then each pipeline with its kind's mark,
+  its name cut with … and its count on the same line, and no longer grows wider for a long name.
+  Chosen, the chip is lit like the kind chips, without the blue ring.
 - **The guide scrolls like the app.** The guide drawer and the guide place show the app's slim
   themed scrollbar instead of the browser's default one.
 - **The rail's runs sit further apart.** The cards of make, kept and plan are 12px apart

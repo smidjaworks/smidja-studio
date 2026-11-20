@@ -31,12 +31,15 @@ export type OptionRow = {
   partial?: boolean;
   // a picture's address, drawn small before the label (a frame set's version)
   thumb?: string;
+  // a small mark before the label (a pipeline's kind)
+  icon?: ComponentChildren;
 };
 
 export type ListStyle = Record<string, string | number>;
 
-// An option is "a", ["a", "Label", "description"], or { value, label, desc, detail, search, thumb }:
-// `detail` is a second line under the label, `search` more words it is found by, `thumb` a picture.
+// An option is "a", ["a", "Label", "description"], or { value, label, desc, detail, search, thumb, icon }:
+// `detail` is a second line under the label, `search` more words it is found by, `thumb` a picture,
+// `icon` a small mark before the label.
 export function normalize(options: ReadonlyArray<Choice> | null | undefined): OptionRow[] {
   return (options || []).map((option: any): OptionRow =>
     Array.isArray(option)
@@ -44,7 +47,7 @@ export function normalize(options: ReadonlyArray<Choice> | null | undefined): Op
       : typeof option === "object" && option !== null
       ? { value: String(option.value), label: option.label ?? String(option.value), desc: option.desc || "", detail: option.detail || "",
           search: option.search || "", group: option.group || "", action: !!option.action, partial: !!option.partial,
-          thumb: option.thumb || undefined }
+          thumb: option.thumb || undefined, icon: option.icon || undefined }
       : { value: String(option), label: String(option), desc: "" }
   );
 }
@@ -69,20 +72,21 @@ function revealIn(list: HTMLElement, row: HTMLElement): void {
 }
 
 export const LIST_MAX = 320; // tallest a list grows before it scrolls
+export const LIST_WIDEST = 420; // widest a list grows; a long label is cut with …
 export const LIST_GAP = 4;
 export const EDGE = 8; // kept clear of the window's edges
 export const SEARCH_AFTER = 8; // a list longer than this opens with a search field
 
 // Where a list goes for a box at `box`: under it, or over it when there is more room above, as
-// tall as that room allows, no wider than the window.
-function listPlace(box: DOMRect, list: HTMLElement | null): ListStyle {
+// tall as that room allows, no wider than `widest` or the window.
+function listPlace(box: DOMRect, list: HTMLElement | null, widest: number): ListStyle {
   const windowWidth = window.innerWidth;
   const windowHeight = window.innerHeight;
   const below = windowHeight - box.bottom - LIST_GAP - EDGE;
   const above = box.top - LIST_GAP - EDGE;
   const isUp = below < Math.min(LIST_MAX, 180) && above > below;
   const room = Math.max(60, Math.min(LIST_MAX, isUp ? above : below));
-  const maxWidth = Math.min(420, windowWidth - 2 * EDGE);
+  const maxWidth = Math.min(widest, windowWidth - 2 * EDGE);
   const width = list ? Math.min(list.offsetWidth, maxWidth) : box.width;
   const left = Math.max(EDGE, Math.min(box.left, windowWidth - EDGE - width));
   return {
@@ -95,9 +99,9 @@ function listPlace(box: DOMRect, list: HTMLElement | null): ListStyle {
 // Where an open list goes. It is fixed to the window rather than placed under its box in
 // the page, so a dialog that scrolls (the refine panel) cannot clip it. It is placed again
 // whenever anything scrolls or the window changes size. Until it is measured it is
-// drawn transparent, so it never flashes in the wrong place.
+// drawn transparent, so it never flashes in the wrong place. `widest` caps its width.
 export function useAnchoredList(
-  boxRef: RefObject<HTMLElement | null>, listRef: RefObject<HTMLElement | null>, isOpen: boolean,
+  boxRef: RefObject<HTMLElement | null>, listRef: RefObject<HTMLElement | null>, isOpen: boolean, widest = LIST_WIDEST,
 ): ListStyle {
   const [style, setStyle] = useState<ListStyle | null>(null);
   // Before the browser paints, so the list is never seen, or found, where it was not put.
@@ -105,7 +109,7 @@ export function useAnchoredList(
     if (!isOpen) { setStyle(null); return undefined; }
     const place = () => {
       const box = boxRef.current;
-      if (box) setStyle(listPlace(box.getBoundingClientRect(), listRef.current));
+      if (box) setStyle(listPlace(box.getBoundingClientRect(), listRef.current, widest));
     };
     place();
     window.addEventListener("resize", place);
@@ -162,6 +166,7 @@ function OptionLine({ row, isLit, isOn, hit, onHover, onPick }: OptionLineProps)
       onMouseDown={(event) => { event.preventDefault(); onPick(); }}>
       <span class="dd-main">
         {row.thumb && <OptionThumb src={row.thumb} />}
+        {row.icon && <span class="dd-icon" aria-hidden="true">{row.icon}</span>}
         <FoundLabel label={row.label} hit={hit} />
         {row.desc && <span class="dd-desc">{row.desc}</span>}
         {isOn && <span class="dd-check"><IconCheck size="sm" /></span>}
