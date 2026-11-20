@@ -124,14 +124,6 @@ class AuditMiddleware:
     def _skipped(self, path: str) -> bool:
         return path in self.skip or any(pattern.fullmatch(path) for pattern in self.skip_like)
 
-    def _project(self) -> str | None:
-        if self.project is None:
-            return None
-        try:
-            return self.project()
-        except Exception:  # noqa: BLE001
-            return None
-
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if (
             scope["type"] != "http"
@@ -169,7 +161,7 @@ class AuditMiddleware:
             await send(message)
 
         request_id = headers.get("x-request-id") or uuid.uuid4().hex[:8]
-        with context.scope(project=self._project(), request_id=request_id):
+        with context.scope(project=context.safely(self.project), request_id=request_id):
             started = time.perf_counter()
 
             def entry(**fields: Unpack[EntryFields]) -> None:

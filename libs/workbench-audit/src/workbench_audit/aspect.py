@@ -46,16 +46,6 @@ def _ms(started: float) -> int:
     return round((time.perf_counter() - started) * 1000)
 
 
-def _safely(fn: Fn | None, *args: object, **kwargs: object) -> object:
-    """A describing lambda that fails leaves its field empty, never the call."""
-    if fn is None:
-        return None
-    try:
-        return fn(*args, **kwargs)
-    except Exception:  # noqa: BLE001
-        return None
-
-
 def _scope_fields(found: object) -> dict[str, str | None]:
     """What a ``scope`` lambda answered, kept to the context's own fields: a lambda that names
     another field (or answers no dict) leaves it out, never fails the call."""
@@ -107,8 +97,8 @@ def audited(
 
         @functools.wraps(fn)
         def around(*args: P.args, **kwargs: P.kwargs) -> R:
-            with context.scope(**_scope_fields(_safely(scope, *args, **kwargs))):
-                aim = _text(_safely(target, *args, **kwargs))
+            with context.scope(**_scope_fields(context.safely(scope, *args, **kwargs))):
+                aim = _text(context.safely(target, *args, **kwargs))
                 if announce:
                     record(source, name, target=aim, status="started")
                 started = time.perf_counter()
@@ -139,7 +129,7 @@ def audited(
                     source,
                     name,
                     target=aim,
-                    status=_text(_safely(outcome, result)) or "ok",
+                    status=_text(context.safely(outcome, result)) or "ok",
                     duration_ms=_ms(started),
                     detail=_extra(after),
                 )
@@ -152,7 +142,7 @@ def audited(
 
 
 def _extra(after: Fn | None) -> dict[str, object]:
-    found = _safely(after)
+    found = context.safely(after)
     if not isinstance(found, dict):
         return {}
     return {str(k): v for k, v in cast("dict[object, object]", found).items()}
@@ -225,7 +215,7 @@ def _close(chunks: Iterator[object]) -> None:
     """Let the stream behind go too (a reply it holds open), as its reader let this one go."""
     close = getattr(chunks, "close", None)
     if callable(close):
-        _safely(close)
+        context.safely(close)
 
 
 def audited_class(
