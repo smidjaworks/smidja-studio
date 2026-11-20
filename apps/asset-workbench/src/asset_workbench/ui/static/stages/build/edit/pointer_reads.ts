@@ -1,6 +1,7 @@
 // What the pointer reads off the canvas: where it is in the viewport, which frame pixel it is over,
 // that pixel's colour, and the readout chip in the corner that says both.
 
+import { hexOf } from "../../../shared/colour_math.js";
 import type { PixelColour } from "./tools/index.js";
 import type { PointerEnv } from "./pointer.js";
 import type { Point } from "./model/types.js";
@@ -25,8 +26,7 @@ export function pixelAt(env: PointerEnv, event: ClientPoint): Point {
   };
 }
 
-const hexOfRgb = (data: ImageData["data"], j: number): string =>
-  "#" + [data[j], data[j + 1], data[j + 2]].map((channel) => Math.round(channel).toString(16).padStart(2, "0")).join("");
+const hexOfRgb = (data: ImageData["data"], j: number): string => hexOf(data[j], data[j + 1], data[j + 2]);
 
 // The colour of the pixel under the pointer as the frame shows it; null off the frame or where
 // nothing is drawn.
