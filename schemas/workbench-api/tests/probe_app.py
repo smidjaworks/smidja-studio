@@ -27,6 +27,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
+from types import SimpleNamespace
 
 from PIL import Image
 
@@ -111,7 +112,11 @@ def frames(folder: Path, count: int = 6) -> Path:
     return folder
 
 
-def session(s: Session, root: Path) -> None:
+class Shared(SimpleNamespace):
+    """What one part of the session leaves for the parts after it."""
+
+
+def probe_settings_and_editors(s: Session, root: Path, ctx: Shared) -> None:
     project = root / "project"
     project.mkdir()
     walk = frames(root / "walk")
@@ -172,7 +177,11 @@ def session(s: Session, root: Path) -> None:
     s.call("GET", "/browse", f"/browse?path={urllib.request.quote(str(root / 'gone'))}")  # 404
     s.call("GET", "/progress/{id}", "/progress/nobody")
     s.call("POST", "/progress/{id}/cancel", "/progress/nobody/cancel")
+    vars(ctx).update(project=project, walk=walk)
 
+
+def probe_projects_and_prompts(s: Session, root: Path, ctx: Shared) -> None:
+    project, walk = ctx.project, ctx.walk
     entry = s.call("POST", "/projects/add", body={"path": str(project)})
     s.call("POST", "/projects/add", body={"path": str(root / "gone")})  # 400
     s.call("POST", "/projects/open", body={"id": entry["id"]})
@@ -200,7 +209,10 @@ def session(s: Session, root: Path) -> None:
         },
     )
     s.call("POST", "/prompts/save")
+    vars(ctx).update(entry=entry)
 
+
+def probe_prompt_library_and_describe(s: Session, ctx: Shared) -> None:
     added = s.call(
         "POST",
         "/prompt-library/add",
@@ -276,7 +288,10 @@ def session(s: Session, root: Path) -> None:
     preset = s.call("POST", "/describe/presets", body={"name": "colours", "text": "Which colours?"})
     s.call("DELETE", "/describe/presets", f"/describe/presets?id={preset['saved']['id']}")
     s.call("DELETE", "/describe/presets", "/describe/presets?id=nope")  # 404
+    vars(ctx).update(preset=preset)
 
+
+def probe_generate_and_renders(s: Session, ctx: Shared) -> None:
     workflows = s.call("GET", "/generate/workflows")["workflows"]
     image_ref = next(w["ref"] for w in workflows if w["type"] == "image")
     s.call("GET", "/generate/compat")
@@ -420,6 +435,11 @@ def session(s: Session, root: Path) -> None:
         "POST", "/renders/{id}/prompts/{prompt_index}/{action}", "/renders/w1/prompts/0/hold"
     )  # 400: not running
     s.call("POST", "/renders/{id}/stop", "/renders/w1/stop", body={"now": True})
+    vars(ctx).update(image_ref=image_ref, dot=dot)
+
+
+def probe_renders_assets_and_library(s: Session, ctx: Shared) -> None:
+    image_ref, dot = ctx.image_ref, ctx.dot
     s.call(
         "POST", "/renders", body={"kind": "prompts", "body": {"indices": [0]}, "id": "w2"}
     )  # 400: never rendered
@@ -474,6 +494,9 @@ def session(s: Session, root: Path) -> None:
     s.call("GET", "/library.json", "/library.json?kind=sheet")
     s.call("GET", "/library/thumb/{entry_id}", "/library/thumb/nope")  # 404
 
+
+def probe_build_pick_to_animate(s: Session, ctx: Shared) -> None:
+    walk = ctx.walk
     s.call("GET", "/build/state.json")
     s.call("GET", "/build/pick/frames.json")  # 409: no set open
     s.call(
@@ -526,6 +549,9 @@ def session(s: Session, root: Path) -> None:
     s.call("POST", "/build/animate/order", body={"names": ["idle", "hop", "walk"]})
     s.call("POST", "/build/animate/order", body={"names": ["walk"]})  # 400
     s.call("POST", "/build/animate/remove", body={"name": "idle"})
+
+
+def probe_build_compose_and_lineage(s: Session, ctx: Shared) -> None:
     s.call("POST", "/build/animate/export", body={"name": "walk", "knobs": {"format": "gif"}})
     s.call("GET", "/build/compose/base/{index}", "/build/compose/base/0")
     s.call("GET", "/build/compose/base-thumb/{index}", "/build/compose/base-thumb/0?w=64")
@@ -573,6 +599,9 @@ def session(s: Session, root: Path) -> None:
     s.call("GET", "/lineage/file", "/lineage/file?kind=render&id=nope")  # 404
     s.call("GET", "/events.json")
 
+
+def probe_catalog_characters(s: Session, ctx: Shared) -> None:
+    project = ctx.project
     # The catalog: what the game needs and which of it exists.
     s.call("GET", "/catalog.json")  # nothing added yet: the seeded lists, no file
     seeded = s.call("GET", "/catalog.json")
@@ -751,6 +780,27 @@ def session(s: Session, root: Path) -> None:
         "/catalog/backgrounds/save",
         body={"area_id": area["id"], "name": "woods tiles", "type": "tileset"},
     )
+    vars(ctx).update(
+        kinds=kinds,
+        template=template,
+        goblin=goblin,
+        cell=cell,
+        area=area,
+        preset=preset,
+        background=background,
+        tiles=tiles,
+    )
+
+
+def probe_catalog_levels(s: Session, ctx: Shared) -> None:
+    area, tiles, background, preset, kinds, goblin = (
+        ctx.area,
+        ctx.tiles,
+        ctx.background,
+        ctx.preset,
+        ctx.kinds,
+        ctx.goblin,
+    )
     s.call(
         "POST",
         "/levels/save",
@@ -862,6 +912,21 @@ def session(s: Session, root: Path) -> None:
         "/catalog/relations/save",
         body={"from_id": goblin["id"], "to_id": imp["id"], "kind": "rival", "mutual": True},
     )
+    vars(ctx).update(chest=chest, imp=imp, tie=tie)
+
+
+def probe_catalog_ties_and_games(s: Session, root: Path, ctx: Shared) -> None:
+    tie, imp, goblin, cell, project, area, template, chest, entry = (
+        ctx.tie,
+        ctx.imp,
+        ctx.goblin,
+        ctx.cell,
+        ctx.project,
+        ctx.area,
+        ctx.template,
+        ctx.chest,
+        ctx.entry,
+    )
     s.call("POST", "/catalog/relations/save", body={"id": tie["id"], "label": "since the swamp"})
     s.call(
         "POST",
@@ -933,6 +998,20 @@ def session(s: Session, root: Path) -> None:
 
     s.call("POST", "/projects/remove", body={"id": entry["id"]})
     s.call("GET", "/projects/closed.json")  # the project just closed
+
+
+def session(s: Session, root: Path) -> None:
+    ctx = Shared()
+    probe_settings_and_editors(s, root, ctx)
+    probe_projects_and_prompts(s, root, ctx)
+    probe_prompt_library_and_describe(s, ctx)
+    probe_generate_and_renders(s, ctx)
+    probe_renders_assets_and_library(s, ctx)
+    probe_build_pick_to_animate(s, ctx)
+    probe_build_compose_and_lineage(s, ctx)
+    probe_catalog_characters(s, ctx)
+    probe_catalog_levels(s, ctx)
+    probe_catalog_ties_and_games(s, root, ctx)
 
 
 def main(argv: list[str]) -> int:

@@ -28,6 +28,7 @@ import time
 import urllib.error
 import urllib.request
 from pathlib import Path
+from typing import NamedTuple
 
 REPO = Path(__file__).resolve().parents[4]
 
@@ -361,6 +362,106 @@ def move_cursor(page, locator, at: dict | None = None) -> None:
         page.wait_for_timeout(550)
 
 
+def _goto(page, base: str, verb: str, arg, timeout: float) -> None:
+    url = arg if arg.startswith("http") else base + ("/" + arg if arg.startswith("#") else arg)
+    page.goto(url)
+
+
+def _reload(page, base: str, verb: str, arg, timeout: float) -> None:
+    page.reload()
+
+
+def _back(page, base: str, verb: str, arg, timeout: float) -> None:
+    page.go_back()
+
+
+def _pause(page, base: str, verb: str, arg, timeout: float) -> None:
+    page.wait_for_timeout(float(arg) * 1000)
+
+
+def _wait_for(page, base: str, verb: str, arg, timeout: float) -> None:
+    target(page, arg).wait_for(state=arg.get("state", "visible"), timeout=timeout)
+
+
+def _pointer(page, base: str, verb: str, arg, timeout: float) -> None:
+    locator = target(page, arg)
+    locator.wait_for(state="visible", timeout=timeout)
+    # `at: {x, y}` lands on one spot of a big target, such as a place on the picture.
+    at = arg.get("at")
+    move_cursor(page, locator, at)
+    where = {"position": at} if at else {}
+    if verb == "rightclick":
+        page.evaluate("window.__demo && window.__demo.click()")
+        locator.click(button="right", timeout=timeout, **where)
+    elif verb != "hover":
+        page.evaluate("window.__demo && window.__demo.click()")
+        # `modifiers: [Shift]` adds to a selection, as a person's shift-click does.
+        keys = arg.get("modifiers") or []
+        click = locator.dblclick if verb == "dblclick" else locator.click
+        click(modifiers=keys, timeout=timeout, **where)
+
+
+def _drag(page, base: str, verb: str, arg, timeout: float) -> None:
+    locator = target(page, arg)
+    locator.wait_for(state="visible", timeout=timeout)
+    move_cursor(page, locator, arg.get("at"))
+    start = point_on(locator, arg.get("at"))
+    if not start:
+        raise StepError(f"nothing to drag at {arg}")
+    x, y = start["x"], start["y"]
+    to = {"x": x + float(arg.get("dx", 0)), "y": y + float(arg.get("dy", 0))}
+    page.mouse.move(x, y)
+    page.mouse.down()
+    page.mouse.move(to["x"], to["y"], steps=24)
+    page.evaluate("p => window.__demo && window.__demo.set(p)", to)
+    page.mouse.up()
+
+
+def _text(page, base: str, verb: str, arg, timeout: float) -> None:
+    locator = target(page, arg)
+    locator.wait_for(state="visible", timeout=timeout)
+    move_cursor(page, locator)
+    if verb == "fill":
+        locator.fill(str(arg["text"]), timeout=timeout)
+    else:
+        locator.fill("", timeout=timeout)
+        locator.press_sequentially(str(arg["text"]), delay=float(arg.get("delay", 45)))
+
+
+def _press(page, base: str, verb: str, arg, timeout: float) -> None:
+    if "key" not in arg:
+        raise StepError(f"press needs a key: {arg}")
+    if set(arg) - {"key", "timeout"}:
+        target(page, arg).press(arg["key"], timeout=timeout)
+    else:
+        page.keyboard.press(arg["key"])
+
+
+def _scroll(page, base: str, verb: str, arg, timeout: float) -> None:
+    if isinstance(arg, dict) and set(arg) & {"role", "label", "text", "css"}:
+        move_cursor(page, target(page, arg))
+    else:
+        page.mouse.wheel(0, float(arg.get("y", 400) if isinstance(arg, dict) else arg))
+
+
+VERBS = {
+    "goto": _goto,
+    "reload": _reload,
+    "back": _back,
+    "pause": _pause,
+    "wait_for": _wait_for,
+    "click": _pointer,
+    "dblclick": _pointer,
+    "rightclick": _pointer,
+    "hover": _pointer,
+    "drag": _drag,
+    "fill": _text,
+    "type": _text,
+    "press": _press,
+    "scroll": _scroll,
+}
+
+
 def run_action(page, base: str, action: dict) -> None:
     if len(action) != 1:
         raise StepError(f"an action has exactly one verb: {action}")
@@ -368,71 +469,10 @@ def run_action(page, base: str, action: dict) -> None:
     timeout = 15_000
     if isinstance(arg, dict) and "timeout" in arg:
         timeout = float(arg["timeout"]) * 1000
-
-    if verb == "goto":
-        url = arg if arg.startswith("http") else base + ("/" + arg if arg.startswith("#") else arg)
-        page.goto(url)
-    elif verb == "reload":
-        page.reload()
-    elif verb == "back":
-        page.go_back()
-    elif verb == "pause":
-        page.wait_for_timeout(float(arg) * 1000)
-    elif verb == "wait_for":
-        target(page, arg).wait_for(state=arg.get("state", "visible"), timeout=timeout)
-    elif verb in ("click", "dblclick", "rightclick", "hover"):
-        locator = target(page, arg)
-        locator.wait_for(state="visible", timeout=timeout)
-        # `at: {x, y}` lands on one spot of a big target, such as a place on the picture.
-        at = arg.get("at")
-        move_cursor(page, locator, at)
-        where = {"position": at} if at else {}
-        if verb == "rightclick":
-            page.evaluate("window.__demo && window.__demo.click()")
-            locator.click(button="right", timeout=timeout, **where)
-        elif verb != "hover":
-            page.evaluate("window.__demo && window.__demo.click()")
-            # `modifiers: [Shift]` adds to a selection, as a person's shift-click does.
-            keys = arg.get("modifiers") or []
-            click = locator.dblclick if verb == "dblclick" else locator.click
-            click(modifiers=keys, timeout=timeout, **where)
-    elif verb == "drag":
-        locator = target(page, arg)
-        locator.wait_for(state="visible", timeout=timeout)
-        move_cursor(page, locator, arg.get("at"))
-        start = point_on(locator, arg.get("at"))
-        if not start:
-            raise StepError(f"nothing to drag at {arg}")
-        x, y = start["x"], start["y"]
-        to = {"x": x + float(arg.get("dx", 0)), "y": y + float(arg.get("dy", 0))}
-        page.mouse.move(x, y)
-        page.mouse.down()
-        page.mouse.move(to["x"], to["y"], steps=24)
-        page.evaluate("p => window.__demo && window.__demo.set(p)", to)
-        page.mouse.up()
-    elif verb in ("fill", "type"):
-        locator = target(page, arg)
-        locator.wait_for(state="visible", timeout=timeout)
-        move_cursor(page, locator)
-        if verb == "fill":
-            locator.fill(str(arg["text"]), timeout=timeout)
-        else:
-            locator.fill("", timeout=timeout)
-            locator.press_sequentially(str(arg["text"]), delay=float(arg.get("delay", 45)))
-    elif verb == "press":
-        if "key" not in arg:
-            raise StepError(f"press needs a key: {arg}")
-        if set(arg) - {"key", "timeout"}:
-            target(page, arg).press(arg["key"], timeout=timeout)
-        else:
-            page.keyboard.press(arg["key"])
-    elif verb == "scroll":
-        if isinstance(arg, dict) and set(arg) & {"role", "label", "text", "css"}:
-            move_cursor(page, target(page, arg))
-        else:
-            page.mouse.wheel(0, float(arg.get("y", 400) if isinstance(arg, dict) else arg))
-    else:
+    handler = VERBS.get(verb)
+    if handler is None:
         raise StepError(f"unknown action '{verb}'")
+    handler(page, base, verb, arg, timeout)
 
 
 # ---- post -------------------------------------------------------------------
@@ -587,59 +627,51 @@ def record(
     return webm, timings, problems, failure
 
 
-def main(argv: list[str] | None = None) -> int:
-    args = parse_args(argv)
-    try:
-        scenario_path = args.scenario.resolve()
-        scenario = load_scenario(scenario_path)
-        slug = scenario.get("slug") or scenario_path.parent.name
-        out = (args.output or scenario_path.parent / "out").resolve()
-        mp4 = out / f"{slug}.mp4"
-        if mp4.exists() and not args.force:
-            raise UsageError(f"{mp4} exists; pass --force to record over it")
-        if not shutil.which("ffmpeg"):
-            raise UsageError("ffmpeg is not on PATH")
-        browser_exe = find_browser()
-        if browser_exe is None:
-            raise UsageError("no Chrome, Edge or Chromium found; set CHROME to one")
+class Setup(NamedTuple):
+    """What a recording starts from: the scenario, where it writes, the app's home and project."""
 
-        run = out / "run"
-        if run.exists():
-            shutil.rmtree(run)
-        run.mkdir(parents=True)
-        for stale in out.glob("failed-scene-*.png"):
-            stale.unlink()
-        home, settings = make_home(run, scenario.get("theme", "dark"))
-        if scenario.get("needs_comfy", True):
-            check_comfy(settings.get("comfy_host") or "http://127.0.0.1:8188")
-        project = seed_project(scenario.get("project"), run)
-    except UsageError as error:
-        print(f"error: {error}", file=sys.stderr)
-        return 2
+    scenario: dict
+    path: Path
+    slug: str
+    out: Path
+    mp4: Path
+    run: Path
+    home: Path
+    settings: dict
+    project: Path
+    browser: str
 
-    try:
-        process, base = start_app(project, home, run, scenario.get("stage"))
-    except UsageError as error:
-        print(f"error: {error}", file=sys.stderr)
-        return 2
-    try:
-        webm, timings, problems, failure = record(
-            scenario,
-            base,
-            browser_exe,
-            run,
-            args.headed,
-            {"project": project, "repo": REPO, "base": base},
-        )
-    finally:
-        process.terminate()
-        process.wait(timeout=10)
 
-    if not timings:
-        print(f"error: {failure or 'nothing was recorded'}", file=sys.stderr)
-        return 1
+def prepare(args) -> Setup:
+    """Check what a recording needs and lay its folders out; a UsageError says what is missing."""
+    scenario_path = args.scenario.resolve()
+    scenario = load_scenario(scenario_path)
+    slug = scenario.get("slug") or scenario_path.parent.name
+    out = (args.output or scenario_path.parent / "out").resolve()
+    mp4 = out / f"{slug}.mp4"
+    if mp4.exists() and not args.force:
+        raise UsageError(f"{mp4} exists; pass --force to record over it")
+    if not shutil.which("ffmpeg"):
+        raise UsageError("ffmpeg is not on PATH")
+    browser_exe = find_browser()
+    if browser_exe is None:
+        raise UsageError("no Chrome, Edge or Chromium found; set CHROME to one")
 
-    # The video starts where the first scene does: before that is a blank page loading.
+    run = out / "run"
+    if run.exists():
+        shutil.rmtree(run)
+    run.mkdir(parents=True)
+    for stale in out.glob("failed-scene-*.png"):
+        stale.unlink()
+    home, settings = make_home(run, scenario.get("theme", "dark"))
+    if scenario.get("needs_comfy", True):
+        check_comfy(settings.get("comfy_host") or "http://127.0.0.1:8188")
+    project = seed_project(scenario.get("project"), run)
+    return Setup(scenario, scenario_path, slug, out, mp4, run, home, settings, project, browser_exe)
+
+
+def timeline(timings: list[dict]) -> tuple[list[tuple[float, float, float]], list[dict], float]:
+    """The video's cuts, its scenes as they stand in it, and its length."""
     segments, scenes, clock = [], [], 0.0
     for n, timing in enumerate(timings):
         start = timing["start"]
@@ -658,38 +690,33 @@ def main(argv: list[str] | None = None) -> int:
             }
         )
         clock += length
+    return segments, scenes, clock
 
-    try:
-        encode(webm, mp4, segments)
-    except StepError as error:
-        print(f"error: {error}", file=sys.stderr)
-        return 1
+
+def manifest_of(setup: Setup, scenes: list[dict], problems: list, failure, length) -> dict:
+    mp4 = setup.mp4
     vtt, srt = mp4.with_suffix(".vtt"), mp4.with_suffix(".srt")
-    write_subtitles(scenes, vtt, srt)
-    if args.keep_webm:
-        shutil.copy2(webm, out / f"{slug}.webm")
-
-    real = duration(mp4)
-    manifest = {
-        "source": str(scenario_path.relative_to(REPO))
-        if scenario_path.is_relative_to(REPO)
-        else str(scenario_path),
+    return {
+        "source": str(setup.path.relative_to(REPO))
+        if setup.path.is_relative_to(REPO)
+        else str(setup.path),
         "settings": {
-            "viewport": scenario.get("viewport") or {"width": 1440, "height": 860},
-            "theme": scenario.get("theme", "dark"),
-            "comfy_host": settings.get("comfy_host"),
-            "llm_model": settings.get("llm_model"),
-            "browser": browser_exe,
+            "viewport": setup.scenario.get("viewport") or {"width": 1440, "height": 860},
+            "theme": setup.scenario.get("theme", "dark"),
+            "comfy_host": setup.settings.get("comfy_host"),
+            "llm_model": setup.settings.get("llm_model"),
+            "browser": setup.browser,
         },
         "video": mp4.name,
         "subtitles": [vtt.name, srt.name],
-        "duration": real if real is not None else round(clock, 3),
+        "duration": length,
         "complete": failure is None,
         "scenes": scenes,
         "problems": problems,
     }
-    (out / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
 
+
+def report(setup: Setup, scenes: list[dict], manifest: dict, problems: list) -> None:
     for n, scene in enumerate(scenes, 1):
         speed = f"  x{scene['speed']:g}" if scene["speed"] != 1 else ""
         label = scene["caption"] or scene["card"].splitlines()[0]
@@ -697,11 +724,61 @@ def main(argv: list[str] | None = None) -> int:
             f"  {n:>2}  {stamp(scene['start'], '.')[3:]}-{stamp(scene['end'], '.')[3:]}{speed}  {label}"
         )
     print(
-        f"recorded {len(scenes)} of {len(scenario['scenes'])} scenes, {manifest['duration']:.1f}s"
+        f"recorded {len(scenes)} of {len(setup.scenario['scenes'])} scenes, {manifest['duration']:.1f}s"
     )
     for problem in problems:
         print(f"note: the page reported {problem}")
-    print(f"written to {mp4}")
+    print(f"written to {setup.mp4}")
+
+
+def film(setup: Setup, args) -> tuple:
+    """Start the app, drive the browser through the scenes, stop the app."""
+    process, base = start_app(setup.project, setup.home, setup.run, setup.scenario.get("stage"))
+    try:
+        return record(
+            setup.scenario,
+            base,
+            setup.browser,
+            setup.run,
+            args.headed,
+            {"project": setup.project, "repo": REPO, "base": base},
+        )
+    finally:
+        process.terminate()
+        process.wait(timeout=10)
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = parse_args(argv)
+    try:
+        setup = prepare(args)
+        webm, timings, problems, failure = film(setup, args)
+    except UsageError as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 2
+
+    if not timings:
+        print(f"error: {failure or 'nothing was recorded'}", file=sys.stderr)
+        return 1
+
+    # The video starts where the first scene does: before that is a blank page loading.
+    segments, scenes, clock = timeline(timings)
+    try:
+        encode(webm, setup.mp4, segments)
+    except StepError as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 1
+    mp4 = setup.mp4
+    write_subtitles(scenes, mp4.with_suffix(".vtt"), mp4.with_suffix(".srt"))
+    if args.keep_webm:
+        shutil.copy2(webm, setup.out / f"{setup.slug}.webm")
+
+    real = duration(mp4)
+    manifest = manifest_of(
+        setup, scenes, problems, failure, real if real is not None else round(clock, 3)
+    )
+    (setup.out / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+    report(setup, scenes, manifest, problems)
     if failure:
         print(f"error: {failure}", file=sys.stderr)
         return 1
