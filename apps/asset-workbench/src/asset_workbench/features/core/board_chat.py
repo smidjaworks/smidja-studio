@@ -41,7 +41,7 @@ from dataclasses import dataclass, replace
 
 from pydantic_ai.models import Model
 
-from sprite_workbench.web.errors import Conflict, Invalid, Missing, Refusal
+from sprite_workbench.web.errors import Conflict, Invalid, Missing, Refusal, error_of
 from workbench_agent import (
     MAX_CALLS,
     CallRow,
@@ -408,7 +408,9 @@ class BoardChat:
                 with explaining():
                     await arun_turn(asked, ready.table, ready.messages, turn)
             except Exception as failed:
-                kept = await asyncio.to_thread(_said, turn, asked, speaker, _error(failed))
+                kept = await asyncio.to_thread(
+                    _said, turn, asked, speaker, error_of(failed, "upstream.llm")
+                )
                 await asyncio.to_thread(self._keep, ready.chat, kept)
                 raise
             except asyncio.CancelledError:  # the page left: what was done is kept, stopped
@@ -613,15 +615,6 @@ def _trimmed(value: object) -> object:
     if isinstance(value, dict):
         return {key: _trimmed(each) for key, each in value.items()}
     return value
-
-
-def _error(failed: Exception) -> dict:
-    """What a turn failed on, in the one error shape's words."""
-    return {
-        "code": getattr(failed, "code", "upstream.llm"),
-        "message": getattr(failed, "message", str(failed)),
-        "params": getattr(failed, "params", {}),
-    }
 
 
 def _waiting(chat: dict) -> dict | None:
