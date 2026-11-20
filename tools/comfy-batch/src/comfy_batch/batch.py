@@ -13,6 +13,7 @@ import json
 import random
 import time
 from collections.abc import Callable
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -89,194 +90,56 @@ def run_batch(
     ComfyUI was told to interrupt is reported as ``aborted`` rather than as a failure.
     """
     emit = on_event or (lambda event: None)
-    if not prompts:
-        raise ValueError("no prompts to run")
-    if lyrics is not None and len(lyrics) != len(prompts):
-        raise ValueError(f"lyrics has {len(lyrics)} entries for {len(prompts)} prompts")
-    sung_lines: list[str | None] = list(lyrics) if lyrics else [None] * len(prompts)
+    sung_lines = _sung_lines(prompts, lyrics)
     node_map = node_map or auto_map(graph, node_map_overrides)
     extra, overrides_skipped = resolve_overrides(graph, overrides or {})
-    if prompt_overrides is not None and len(prompt_overrides) != len(prompts):
-        raise ValueError(
-            f"prompt_overrides has {len(prompt_overrides)} entries for {len(prompts)} prompts"
-        )
-    per_prompt = []
-    for own in prompt_overrides or [None] * len(prompts):
-        patch, skipped = resolve_overrides(graph, own or {})
-        overrides_skipped += [s for s in skipped if s not in overrides_skipped]
-        merged = {node: dict(widgets) for node, widgets in extra.items()}
-        for node, widgets in patch.items():
-            merged.setdefault(node, {}).update(widgets)
-        per_prompt.append(merged)
-    width, height = size or (None, None)
-    rng = random.Random(base_seed)
+    per_prompt = _per_prompt_patches(graph, prompts, prompt_overrides, extra, overrides_skipped)
     seeds = seed_sequence(
         base=base_seed,
         strategy=seed_strategy,
         scope=seed_scope,
         prompt_count=len(prompts),
         images_per_prompt=images_per_prompt,
-        rng=rng,
+        rng=random.Random(base_seed),
     )
-
     output_dir = Path(output_dir)
-    total = len(prompts) * images_per_prompt
-    images: list[dict] = []
-    failures: list[dict] = []
-    stopped = False
-    crash: Exception | None = None  # what ended the run early; raised once its manifest is kept
-    done = 0
-
-    # Counts every saved image per prompt, across its queues, so names stay unique when
-    # images-per-prompt is more than one.
-    saved_count = [0] * len(prompts)
+    run = _Run(
+        graph=graph,
+        prompts=prompts,
+        sung_lines=sung_lines,
+        node_map=node_map,
+        per_prompt=per_prompt,
+        seeds=seeds,
+        size=size or (None, None),
+        images_per_prompt=images_per_prompt,
+        output_dir=output_dir,
+        client=client,
+        emit=emit,
+        listening=on_event is not None,
+        continue_on_error=continue_on_error,
+        should_stop=should_stop,
+    )
     # The generations still to make, in order. A held prompt's stay behind the others, so the
     # run moves on without it and comes back when it is released.
     todo = [(p, i) for p in range(len(prompts)) for i in range(images_per_prompt)]
-    aborted = 0
-    skipped = 0
-
+    total = len(prompts) * images_per_prompt
+    done = 0
     while todo:
-        if not dry_run and gate is not None:
-            pick, verdict = _next_to_run(todo, gate)
-            if verdict == "stop":
-                stopped = True
-                break
-            p_index, i = todo.pop(pick)
-            if verdict == "skip":
-                skipped += 1
-                emit(
-                    {
-                        "event": "skipped",
-                        "seed": seeds[p_index][i],
-                        "index": p_index * images_per_prompt + i,
-                        "prompt_index": p_index,
-                        "image_index": i,
-                    }
-                )
-                continue
-        else:
-            p_index, i = todo.pop(0)
-        prompt = prompts[p_index]
-        # Recorded only where they were sung: a workflow without a lyrics widget ignores them.
-        sung = sung_lines[p_index] is not None and node_map.lyrics_widget is not None
-        words = {"lyrics": sung_lines[p_index]} if sung else {}
-        seed = seeds[p_index][i]
-        patched = inject(
-            graph,
-            node_map,
-            prompt=prompt,
-            seed=seed,
-            lyrics=sung_lines[p_index],
-            width=width,
-            height=height,
-            extra=per_prompt[p_index],
-        )
-
-        if dry_run:
-            images.append(
-                {
-                    "index": len(images),
-                    "prompt_index": p_index,
-                    "prompt": prompt,
-                    **words,
-                    "seed": seed,
-                    "width": width,
-                    "height": height,
-                    "would_queue": True,
-                }
-            )
-            continue
-        if client is None:
-            raise ValueError("a run that queues needs a client; only a dry run goes without")
-
-        index = p_index * images_per_prompt + i
-        if should_stop is not None and should_stop():
-            stopped = True
+        job = run.take(todo, None if dry_run else gate)
+        if job is None:
             break
-        where = {"index": index, "prompt_index": p_index, "image_index": i}
-        queued_at = _now()
-        emit({"event": "queued", "seed": seed, **where})
-        prompt_id: str | None = None
-        try:
-            prompt_id = client.queue(patched)
-            # Lets a caller that wants to abort this generation know which one it is.
-            emit({"event": "submitted", "prompt_id": prompt_id, "seed": seed, **where})
-            waiting: dict = {}
-            if on_event is not None:
-                # Only handed over when someone is listening, so a client that
-                # predates the callbacks keeps working.
-                waiting = {
-                    "on_progress": lambda value, total, w=where: emit(
-                        {"event": "step", "step": value, "steps": total, **w}
-                    ),
-                    "on_node": lambda node, g=patched, w=where: emit(
-                        {
-                            "event": "node",
-                            "node": node,
-                            "class_type": g.get(node, {}).get("class_type", ""),
-                            **w,
-                        }
-                    ),
-                    # ComfyUI stopped answering (False) while this generation waited, or
-                    # answered again (True): the wait rides it out and finds the prompt by its id.
-                    "on_reach": lambda reachable, w=where: emit(
-                        {"event": "reach", "reachable": reachable, **w}
-                    ),
-                }
-            entry = client.await_prompt(prompt_id, **waiting)
-            completed_at = _now()
-            made: list[dict] = []
-            for out in collect_outputs(entry):
-                data = client.fetch_image(out["filename"], out["subfolder"], out["type"])
-                name = output_name(p_index, saved_count[p_index], out["filename"])
-                saved_count[p_index] += 1
-                saved = save_image(data, output_dir, name)
-                made.append(
-                    {
-                        "index": len(images) + len(made),
-                        "prompt_index": p_index,
-                        "prompt": prompt,
-                        **words,
-                        "seed": seed,
-                        "width": width,
-                        "height": height,
-                        "prompt_id": prompt_id,
-                        "node_id": out["node_id"],
-                        "filename": out["filename"],
-                        "subfolder": out["subfolder"],
-                        "type": out["type"],
-                        "media": out["media"],
-                        "saved_as": str(saved),
-                        "queued_at": queued_at,
-                        "completed_at": completed_at,
-                    }
-                )
-        except Interrupted:
-            # Stopped on purpose, so neither a failure nor worth re-raising. The gate says
-            # whether the whole run or only this prompt goes on.
-            aborted += 1
-            emit({"event": "aborted", "seed": seed, **where})
-        except Exception as exc:  # noqa: BLE001 -- recorded, or raised once the manifest is kept
-            # A ComfyUI that stopped answering fails every prompt after this one too.
-            if not continue_on_error or not images or isinstance(exc, Unreachable):
-                crash = exc
-                break
-            # Its prompt id, when ComfyUI took it: a retry can pick up what it made after all
-            # (a download that failed) instead of rendering it a second time.
-            queued_as = {"prompt_id": prompt_id} if prompt_id else {}
-            failures.append({**where, "seed": seed, "error": str(exc), **queued_as})
-            emit({"event": "failed", "error": str(exc), **where})
-        else:
-            images.extend(made)
-            emit({"event": "done", "seed": seed, "images": made, **where})
+        if dry_run:
+            run.plan(job)
+            continue
+        if not run.generate(job):
+            break
         done += 1
         if on_progress is not None:
             on_progress(done, total)
 
     manifest = _manifest(
         graph_map=node_map,
-        images=images,
+        images=run.images,
         settings={
             "host": None if client is None else client.host,
             "seed_strategy": seed_strategy,
@@ -294,25 +157,276 @@ def run_batch(
             "prompt_count": len(prompts),
         },
     )
-
-    if failures:
-        manifest["failures"] = failures
-    if aborted:
-        manifest["aborted"] = aborted
-    if skipped:
-        manifest["skipped"] = skipped
-    if stopped:
-        manifest["stopped"] = True
-    if crash is not None:
+    run.annotate(manifest)
+    if run.crash is not None:
         # The images saved before it are kept with a manifest, so the next run into this
         # folder is refused without --force instead of writing over them unseen.
-        manifest["failed"] = str(crash)
-        if images:
+        manifest["failed"] = str(run.crash)
+        if run.images:
             write_manifest(manifest, output_dir)
-        raise crash
+        raise run.crash
     if not dry_run:
         write_manifest(manifest, output_dir)
     return manifest
+
+
+def _sung_lines(prompts: list[str], lyrics: list[str | None] | None) -> list[str | None]:
+    """The words to sing for each prompt, ``None`` where there are none."""
+    if not prompts:
+        raise ValueError("no prompts to run")
+    if lyrics is not None and len(lyrics) != len(prompts):
+        raise ValueError(f"lyrics has {len(lyrics)} entries for {len(prompts)} prompts")
+    return list(lyrics) if lyrics else [None] * len(prompts)
+
+
+def _per_prompt_patches(
+    graph: dict,
+    prompts: list[str],
+    prompt_overrides: list[dict | None] | None,
+    extra: dict,
+    overrides_skipped: list[str],
+) -> list[dict]:
+    """Each prompt's overrides: the batch's ``extra`` with its own patched over it.
+
+    What has nowhere to go is added to ``overrides_skipped`` in place.
+    """
+    if prompt_overrides is not None and len(prompt_overrides) != len(prompts):
+        raise ValueError(
+            f"prompt_overrides has {len(prompt_overrides)} entries for {len(prompts)} prompts"
+        )
+    per_prompt = []
+    for own in prompt_overrides or [None] * len(prompts):
+        patch, skipped = resolve_overrides(graph, own or {})
+        overrides_skipped += [s for s in skipped if s not in overrides_skipped]
+        merged = {node: dict(widgets) for node, widgets in extra.items()}
+        for node, widgets in patch.items():
+            merged.setdefault(node, {}).update(widgets)
+        per_prompt.append(merged)
+    return per_prompt
+
+
+@dataclass
+class _Job:
+    """One generation: which prompt, which image of it, and the graph patched for it."""
+
+    p_index: int
+    i: int
+    seed: int
+    words: dict
+    where: dict
+    patched: dict
+
+
+@dataclass
+class _Run:
+    """What a batch carries from one generation to the next, and what it has made so far."""
+
+    graph: dict
+    prompts: list[str]
+    sung_lines: list[str | None]
+    node_map: NodeMap
+    per_prompt: list[dict]
+    seeds: list[list[int]]
+    size: tuple[int | None, int | None]
+    images_per_prompt: int
+    output_dir: Path
+    client: ComfyClient | None
+    emit: EventFn
+    listening: bool
+    continue_on_error: bool
+    should_stop: Callable[[], bool] | None
+    images: list[dict] = field(default_factory=list)
+    failures: list[dict] = field(default_factory=list)
+    stopped: bool = False
+    crash: Exception | None = None  # what ended the run early; raised once its manifest is kept
+    aborted: int = 0
+    skipped: int = 0
+    # Counts every saved image per prompt, across its queues, so names stay unique when
+    # images-per-prompt is more than one.
+    saved_count: list[int] = field(default_factory=list)
+
+    def __post_init__(self) -> None:
+        self.saved_count = [0] * len(self.prompts)
+
+    def take(self, todo: list[tuple[int, int]], gate: GateFn | None) -> _Job | None:
+        """Pop the next generation to make, or ``None`` when the gate stops the run."""
+        while todo:
+            if gate is None:
+                p_index, i = todo.pop(0)
+            else:
+                pick, verdict = _next_to_run(todo, gate)
+                if verdict == "stop":
+                    self.stopped = True
+                    return None
+                p_index, i = todo.pop(pick)
+                if verdict == "skip":
+                    self._skip(p_index, i)
+                    continue
+            return self._job(p_index, i)
+        return None
+
+    def _skip(self, p_index: int, i: int) -> None:
+        self.skipped += 1
+        self.emit(
+            {
+                "event": "skipped",
+                "seed": self.seeds[p_index][i],
+                "index": p_index * self.images_per_prompt + i,
+                "prompt_index": p_index,
+                "image_index": i,
+            }
+        )
+
+    def _job(self, p_index: int, i: int) -> _Job:
+        # Recorded only where they were sung: a workflow without a lyrics widget ignores them.
+        sung = self.sung_lines[p_index] is not None and self.node_map.lyrics_widget is not None
+        seed = self.seeds[p_index][i]
+        patched = inject(
+            self.graph,
+            self.node_map,
+            prompt=self.prompts[p_index],
+            seed=seed,
+            lyrics=self.sung_lines[p_index],
+            width=self.size[0],
+            height=self.size[1],
+            extra=self.per_prompt[p_index],
+        )
+        return _Job(
+            p_index=p_index,
+            i=i,
+            seed=seed,
+            words={"lyrics": self.sung_lines[p_index]} if sung else {},
+            where={
+                "index": p_index * self.images_per_prompt + i,
+                "prompt_index": p_index,
+                "image_index": i,
+            },
+            patched=patched,
+        )
+
+    def plan(self, job: _Job) -> None:
+        """Record what a dry run would queue."""
+        self.images.append(
+            {
+                "index": len(self.images),
+                "prompt_index": job.p_index,
+                "prompt": self.prompts[job.p_index],
+                **job.words,
+                "seed": job.seed,
+                "width": self.size[0],
+                "height": self.size[1],
+                "would_queue": True,
+            }
+        )
+
+    def generate(self, job: _Job) -> bool:
+        """Queue one generation and collect it; ``False`` when the run ends here."""
+        if self.client is None:
+            raise ValueError("a run that queues needs a client; only a dry run goes without")
+        if self.should_stop is not None and self.should_stop():
+            self.stopped = True
+            return False
+        queued_at = _now()
+        self.emit({"event": "queued", "seed": job.seed, **job.where})
+        prompt_id: str | None = None
+        try:
+            prompt_id = self.client.queue(job.patched)
+            # Lets a caller that wants to abort this generation know which one it is.
+            self.emit({"event": "submitted", "prompt_id": prompt_id, "seed": job.seed, **job.where})
+            entry = self.client.await_prompt(prompt_id, **self._waiting(job))
+            made = self._save_outputs(entry, job, prompt_id, queued_at, _now())
+        except Interrupted:
+            # Stopped on purpose, so neither a failure nor worth re-raising. The gate says
+            # whether the whole run or only this prompt goes on.
+            self.aborted += 1
+            self.emit({"event": "aborted", "seed": job.seed, **job.where})
+        except Exception as exc:  # noqa: BLE001 -- recorded, or raised once the manifest is kept
+            return self._failed(exc, job, prompt_id)
+        else:
+            self.images.extend(made)
+            self.emit({"event": "done", "seed": job.seed, "images": made, **job.where})
+        return True
+
+    def _waiting(self, job: _Job) -> dict:
+        """The callbacks to hand ``await_prompt``; none unless someone is listening."""
+        if not self.listening:
+            # A client that predates the callbacks keeps working.
+            return {}
+        emit, where, patched = self.emit, job.where, job.patched
+        return {
+            "on_progress": lambda value, total: emit(
+                {"event": "step", "step": value, "steps": total, **where}
+            ),
+            "on_node": lambda node: emit(
+                {
+                    "event": "node",
+                    "node": node,
+                    "class_type": patched.get(node, {}).get("class_type", ""),
+                    **where,
+                }
+            ),
+            # ComfyUI stopped answering (False) while this generation waited, or
+            # answered again (True): the wait rides it out and finds the prompt by its id.
+            "on_reach": lambda reachable: emit({"event": "reach", "reachable": reachable, **where}),
+        }
+
+    def _save_outputs(
+        self, entry: dict, job: _Job, prompt_id: str, queued_at: str, completed_at: str
+    ) -> list[dict]:
+        client = self.client
+        assert client is not None
+        p_index = job.p_index
+        made: list[dict] = []
+        for out in collect_outputs(entry):
+            data = client.fetch_image(out["filename"], out["subfolder"], out["type"])
+            name = output_name(p_index, self.saved_count[p_index], out["filename"])
+            self.saved_count[p_index] += 1
+            saved = save_image(data, self.output_dir, name)
+            made.append(
+                {
+                    "index": len(self.images) + len(made),
+                    "prompt_index": p_index,
+                    "prompt": self.prompts[p_index],
+                    **job.words,
+                    "seed": job.seed,
+                    "width": self.size[0],
+                    "height": self.size[1],
+                    "prompt_id": prompt_id,
+                    "node_id": out["node_id"],
+                    "filename": out["filename"],
+                    "subfolder": out["subfolder"],
+                    "type": out["type"],
+                    "media": out["media"],
+                    "saved_as": str(saved),
+                    "queued_at": queued_at,
+                    "completed_at": completed_at,
+                }
+            )
+        return made
+
+    def _failed(self, exc: Exception, job: _Job, prompt_id: str | None) -> bool:
+        """Record a failed generation; ``False`` when it ends the run instead."""
+        # A ComfyUI that stopped answering fails every prompt after this one too.
+        if not self.continue_on_error or not self.images or isinstance(exc, Unreachable):
+            self.crash = exc
+            return False
+        # Its prompt id, when ComfyUI took it: a retry can pick up what it made after all
+        # (a download that failed) instead of rendering it a second time.
+        queued_as = {"prompt_id": prompt_id} if prompt_id else {}
+        self.failures.append({**job.where, "seed": job.seed, "error": str(exc), **queued_as})
+        self.emit({"event": "failed", "error": str(exc), **job.where})
+        return True
+
+    def annotate(self, manifest: dict) -> None:
+        """Say in the manifest how the run went, when it did not go plainly."""
+        if self.failures:
+            manifest["failures"] = self.failures
+        if self.aborted:
+            manifest["aborted"] = self.aborted
+        if self.skipped:
+            manifest["skipped"] = self.skipped
+        if self.stopped:
+            manifest["stopped"] = True
 
 
 def _next_to_run(todo: list[tuple[int, int]], gate: GateFn) -> tuple[int, str]:

@@ -23,6 +23,29 @@ DEFAULT_OUTPUTS = {
 }
 
 
+def _uploaded(raw: bytes, uploads: list) -> bytes:
+    """Note an upload and answer as ComfyUI does, echoing the name the multipart part carried."""
+    name = re.search(rb'filename="([^"]+)"', raw).group(1).decode()
+    uploads.append({"name": name, "bytes": PNG_1x1 if PNG_1x1 in raw else raw})
+    return json.dumps({"name": name, "subfolder": "", "type": "input"}).encode()
+
+
+def _get_reply(outputs: dict, path: str) -> tuple[int, bytes, str]:
+    """The (status, body, content type) a GET at ``path`` gets."""
+    if path.startswith("/history/"):
+        prompt_id = path.rsplit("/", 1)[-1]
+        body = {prompt_id: {"outputs": outputs, "status": {"status_str": "success"}}}
+        return 200, json.dumps(body).encode(), "application/json"
+    if path == "/view":
+        return 200, PNG_1x1, "image/png"
+    if path == "/object_info":
+        return 200, b"{}", "application/json"
+    if path == "/system_stats":
+        body = {"system": {"comfyui_version": "0.3.99"}, "devices": []}
+        return 200, json.dumps(body).encode(), "application/json"
+    return 404, b"{}", "application/json"
+
+
 def _make_handler(outputs: dict, node_errors: dict | None, uploads: list, asked: list):
     class Handler(BaseHTTPRequestHandler):
         def _send(self, code: int, body: bytes, content_type: str) -> None:
@@ -43,21 +66,11 @@ def _make_handler(outputs: dict, node_errors: dict | None, uploads: list, asked:
             length = int(self.headers.get("Content-Length", 0))
             raw = self.rfile.read(length)
             if urlparse(self.path).path == "/upload/image":
-                # Echo the name the multipart part carried, as ComfyUI does.
-                name = re.search(rb'filename="([^"]+)"', raw).group(1).decode()
-                uploads.append({"name": name, "bytes": PNG_1x1 if PNG_1x1 in raw else raw})
-                self._send(
-                    200,
-                    json.dumps({"name": name, "subfolder": "", "type": "input"}).encode(),
-                    "application/json",
-                )
+                self._send(200, _uploaded(raw, uploads), "application/json")
                 return
             if node_errors:
-                self._send(
-                    200,
-                    json.dumps({"prompt_id": "job-1", "node_errors": node_errors}).encode(),
-                    "application/json",
-                )
+                body = json.dumps({"prompt_id": "job-1", "node_errors": node_errors}).encode()
+                self._send(200, body, "application/json")
                 return
             self._send(
                 200,
@@ -73,22 +86,7 @@ def _make_handler(outputs: dict, node_errors: dict | None, uploads: list, asked:
                     "key": self.headers.get("X-API-Key"),
                 }
             )
-            path = urlparse(self.path).path
-            if path.startswith("/history/"):
-                prompt_id = path.rsplit("/", 1)[-1]
-                body = json.dumps(
-                    {prompt_id: {"outputs": outputs, "status": {"status_str": "success"}}}
-                ).encode()
-                self._send(200, body, "application/json")
-            elif path == "/view":
-                self._send(200, PNG_1x1, "image/png")
-            elif path == "/object_info":
-                self._send(200, b"{}", "application/json")
-            elif path == "/system_stats":
-                body = {"system": {"comfyui_version": "0.3.99"}, "devices": []}
-                self._send(200, json.dumps(body).encode(), "application/json")
-            else:
-                self._send(404, b"{}", "application/json")
+            self._send(*_get_reply(outputs, urlparse(self.path).path))
 
         def log_message(self, *args):
             pass

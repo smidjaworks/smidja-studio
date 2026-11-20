@@ -241,6 +241,41 @@ def _trace_latent_size(graph: dict, link, depth: int = 0) -> str | None:
 _AUTOGROW = re.compile(r"^(?P<group>.+\.[A-Za-z]+?)(?P<sep>_?)(?P<n>\d+)$")
 
 
+def _source_role(graph: dict, node_id: str) -> tuple[str | None, int | None]:
+    """What one ``LoadImage`` is to the nodes that read it: ``(role, position)``."""
+    firsts = later = plain = 0
+    position = None
+    for node in graph.values():
+        inputs = node.get("inputs", {})
+        for name, value in inputs.items():
+            if not _is_link(value) or str(value[0]) != node_id:
+                continue
+            grown = _AUTOGROW.match(name)
+            if not grown:
+                plain += 1
+                continue
+            if grown["sep"] and position is None:
+                position = int(grown["n"])
+            if int(grown["n"]) == _first_slot(inputs, grown["group"]):
+                firsts += 1
+            else:
+                later += 1
+    if firsts:
+        return ("edit", position)
+    if later and not plain:
+        return ("reference", position)
+    return (None, position)
+
+
+def _first_slot(inputs: dict, group: str) -> int:
+    """The lowest N among the linked slots of one autogrow input group."""
+    return min(
+        int(m["n"])
+        for other, link in inputs.items()
+        if _is_link(link) and (m := _AUTOGROW.match(other)) and m["group"] == group
+    )
+
+
 def _source_roles(graph: dict, nodes: list[str]) -> dict[str, tuple[str | None, int | None]]:
     """What each ``LoadImage`` in ``nodes`` is to the nodes that read it: ``(role, position)``.
 
@@ -250,38 +285,7 @@ def _source_roles(graph: dict, nodes: list[str]) -> dict[str, tuple[str | None, 
     (:func:`drop_nodes`). ``position`` is its N in an ``image_N`` input. A picture read by no
     autogrow input is neither (``None``), as are all of them when none is the first slot.
     """
-    found: dict[str, tuple[str | None, int | None]] = {}
-    for node_id in nodes:
-        firsts = later = plain = 0
-        position = None
-        for node in graph.values():
-            inputs = node.get("inputs", {})
-            for name, value in inputs.items():
-                if not _is_link(value) or str(value[0]) != node_id:
-                    continue
-                grown = _AUTOGROW.match(name)
-                if not grown:
-                    plain += 1
-                    continue
-                if grown["sep"] and position is None:
-                    position = int(grown["n"])
-                siblings = [
-                    int(m["n"])
-                    for other, link in inputs.items()
-                    if _is_link(link)
-                    and (m := _AUTOGROW.match(other))
-                    and m["group"] == grown["group"]
-                ]
-                if int(grown["n"]) == min(siblings):
-                    firsts += 1
-                else:
-                    later += 1
-        if firsts:
-            found[node_id] = ("edit", position)
-        elif later and not plain:
-            found[node_id] = ("reference", position)
-        else:
-            found[node_id] = (None, position)
+    found = {node_id: _source_role(graph, node_id) for node_id in nodes}
     if not any(role == "edit" for role, _ in found.values()):
         # No picture is the one worked on: none can be told from another.
         return {node_id: (None, position) for node_id, (_, position) in found.items()}
