@@ -88,10 +88,7 @@ def copy_library(
     """Copy entries of another game's library into the open game's: the same file, prompt, stars and
     tags. An entry for a file the open game already holds is left as it is."""
     source = library_of(other_game(registry, body.game))
-    entries = []
-    for entry_id in body.ids:
-        entry = source.require(entry_id)
-        entries.append(entry)
+    entries = [source.require(entry_id) for entry_id in body.ids]
     gallery.append(entries)
     return {"copied": len(entries)}
 

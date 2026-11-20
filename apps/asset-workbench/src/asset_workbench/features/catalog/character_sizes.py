@@ -41,10 +41,8 @@ def _frames_of(folder: Path) -> list[Path]:
 def measures(folder: Path) -> list[Measure]:
     """Every frame of the folder measured, kept until a file in it changes."""
     files = _frames_of(folder)
-    signature = (
-        str(folder),
-        tuple((f.name, f.stat().st_mtime_ns, f.stat().st_size) for f in files),
-    )
+    stats = [(f.name, f.stat()) for f in files]
+    signature = (str(folder), tuple((name, s.st_mtime_ns, s.st_size) for name, s in stats))
     with _lock:
         held = _measured.get(signature)
     if held is not None:
