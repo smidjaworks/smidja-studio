@@ -14,8 +14,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - **The project page says what it is and what it takes.** Its first screen names 2D game art, leads to
   the guide and says what the app needs, over a hero video cut again from the guide's runs (it
-  plays by itself only on a wide screen). A new section, *What you bring*, covers ComfyUI (your
-  own or Comfy Cloud), the LLM, the chat's web search and what leaves the machine. The bar reads
+  plays by itself only on a wide screen). A new section, *What you bring*, covers ComfyUI, the
+  LLM, the chat's web search and what leaves the machine. The bar reads
   Features, Guide, Tools, Docs and *get it*; the five stages moved down beside the tools.
 - **Comfy Cloud as the ComfyUI host.** Settings › ComfyUI has an **API key** row under the
   host: with `https://cloud.comfy.org` as the host and a key from `platform.comfy.org`, every
