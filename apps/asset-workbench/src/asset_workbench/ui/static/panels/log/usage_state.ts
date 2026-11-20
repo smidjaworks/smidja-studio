@@ -1,8 +1,8 @@
 // The dock's usage tab (usage.tsx): the tokens the models used, as `/audit/usage.json` groups them,
 // and what the tab works out of them: a period's sums, the days for the calendar, the split.
 
-import { useEffect, useState } from "../../vendor/hooks.module.js";
 import * as api from "../../lib/api.js";
+import { useAnswer } from "../../lib/hooks.js";
 import { folderName } from "../../lib/format.js";
 import { t } from "../../lib/i18n.js";
 import { isoDay } from "../../ui/activity.js";
@@ -27,12 +27,7 @@ export function keyName(by: UsageBy, key: string): string {
 // The tokens over `days` (or the one `day` picked on the calendar), grouped `by`, for one project
 // (or all, null); null while read.
 export function useUsage(by: UsageBy, days: number, project: string | null, day: string | null = null): TokenGroups | null {
-  const [groups, setGroups] = useState<TokenGroups | null>(null);
-  useEffect(() => {
-    let isGone = false;
-    api.audit.usage({ by, days, project, day }).then((answer) => { if (!isGone) setGroups(answer); }).catch(() => {});
-    return () => { isGone = true; };
-  }, [by, days, project, day]);
+  const [groups] = useAnswer(() => api.audit.usage({ by, days, project, day }), [by, days, project, day]);
   return groups;
 }
 
