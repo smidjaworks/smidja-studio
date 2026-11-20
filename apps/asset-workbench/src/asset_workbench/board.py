@@ -72,7 +72,7 @@ from .board_shapes import (
 )
 from .docsync import STORE, tell
 from .projectdir import project_file, state_dir
-from .vectors import REF, Vectors, clean_strokes, numbers_in
+from .vectors import REF, Vectors, clean_strokes, number, numbers_in
 
 PICTURES = "board"
 # What a board file is called: its id and the extension of what was dropped.
@@ -100,12 +100,6 @@ BOARDS = "boards"
 MAX_BOARDS = 24
 MAX_REMOVED = 8
 MAX_NAME = 60
-
-
-def _num(value, default: float = 0.0, lo: float = -1e7, hi: float = 1e7) -> float:
-    if isinstance(value, bool) or not isinstance(value, (int, float)):
-        return default
-    return round(min(hi, max(lo, float(value))), 2)
 
 
 def _text(value, limit: int) -> str:
@@ -399,8 +393,8 @@ def _ink(raw: Raw, placed: Placed) -> InkItem | None:
     item: InkItem = {
         **placed,
         "kind": "ink",
-        "vw": _num(raw.get("vw"), placed["w"], 1, 20000),
-        "vh": _num(raw.get("vh"), placed["h"], 1, 20000),
+        "vw": number(raw.get("vw"), placed["w"], 1, 20000),
+        "vh": number(raw.get("vh"), placed["h"], 1, 20000),
     }
     # Its strokes: a vector file's ref, or (not stored yet) the strokes themselves.
     vector = raw.get("vector")
@@ -482,10 +476,10 @@ def _item(value: object) -> Item | None:
         return None
     placed: Placed = {
         "id": item_id,
-        "x": _num(raw.get("x")),
-        "y": _num(raw.get("y")),
-        "w": _num(raw.get("w"), 200, 8, 20000),
-        "h": _num(raw.get("h"), 160, 8, 20000),
+        "x": number(raw.get("x")),
+        "y": number(raw.get("y")),
+        "w": number(raw.get("w"), 200, 8, 20000),
+        "h": number(raw.get("h"), 160, 8, 20000),
     }
     group = raw.get("group")
     if isinstance(group, str) and ITEM_ID.match(group) and item_kind not in CONTAINERS:
