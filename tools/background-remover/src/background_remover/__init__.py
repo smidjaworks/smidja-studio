@@ -12,13 +12,13 @@ from .cutout import (
     METHODS,
     Cutout,
     cut_out,
-    find_images,
     plan,
     remove_background,
     resolve_grid,
     sample_key,
 )
 from .grid import Grid, detect_grid, from_cells, to_cells
+from .images import find_images
 from .mask import (
     background_mask,
     checker_mask,

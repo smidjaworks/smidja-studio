@@ -16,6 +16,7 @@ from PIL import Image
 
 from .color import RGB, border_flatness, sample_background, sample_checker
 from .grid import Grid, detect_grid, from_cells, to_cells
+from .images import find_images
 from .mask import (
     DEFAULT_HALO_TOLERANCE,
     DEFAULT_HALO_WIDTH,
@@ -55,10 +56,6 @@ def _two_colours(color: Key) -> tuple[RGB, RGB]:
         raise ValueError("a checker keys two colours")
     return color
 
-
-# What counts as an image. Deliberately narrow: a stray .txt or .psd in the
-# folder should be skipped rather than blow up half way through a batch.
-SUFFIXES = frozenset({".png", ".webp", ".gif", ".bmp", ".tga", ".jpg", ".jpeg", ".tif", ".tiff"})
 
 DEFAULT_DIR = Path("cutouts")
 
@@ -292,17 +289,6 @@ def sample_key(
             raise ValueError(f"the {method} method takes no colour; leave it out")
         return sample_checker(image, border=max(2, border)) if method == "checker" else None
     return color if color is not None else sample_background(image, border=border)
-
-
-def find_images(folder: str | Path, *, recursive: bool = False) -> list[Path]:
-    """Every image in ``folder``, by name."""
-    folder = Path(folder)
-    if not folder.is_dir():
-        raise NotADirectoryError(f"not a directory: {folder}")
-
-    walk = folder.rglob("*") if recursive else folder.iterdir()
-    found = [p for p in walk if p.is_file() and p.suffix.lower() in SUFFIXES]
-    return sorted(found, key=lambda p: str(p).lower())
 
 
 def plan(
