@@ -3,6 +3,7 @@
 // move whose seam is large will jump each time it starts over; *find the loop in it* looks for the
 // later frame closest to the first and ends the move's range there.
 
+import { loadImage } from "../../lib/load_image.js";
 import * as api from "../../lib/api.js";
 import { t } from "../../lib/i18n.js";
 
@@ -18,21 +19,19 @@ export type ClipSeam = { frames: number; fps: number; seconds: number; seam: num
 // Where one clean cycle ends: the frame, how far it is from the first, and the range's end in seconds.
 export type FoundLoop = { end: number; frame: number; seam: number };
 
+// A frame's pixels, WIDTH wide.
+function framePixels(img: HTMLImageElement): Uint8ClampedArray {
+  const canvas = document.createElement("canvas");
+  canvas.width = WIDTH;
+  canvas.height = Math.max(1, Math.round((img.naturalHeight / img.naturalWidth) * WIDTH));
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("no canvas");
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  return ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+}
+
 function pixels(url: string): Promise<Uint8ClampedArray> {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    img.onload = () => {
-      const canvas = document.createElement("canvas");
-      canvas.width = WIDTH;
-      canvas.height = Math.max(1, Math.round((img.naturalHeight / img.naturalWidth) * WIDTH));
-      const ctx = canvas.getContext("2d");
-      if (!ctx) { reject(new Error("no canvas")); return; }
-      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-      resolve(ctx.getImageData(0, 0, canvas.width, canvas.height).data);
-    };
-    img.onerror = () => reject(new Error(t("could not read a frame of the clip")));
-    img.src = url;
-  });
+  return loadImage(url).then(framePixels, () => { throw new Error(t("could not read a frame of the clip")); });
 }
 
 // Mean difference of two frames' colours, in percent.
