@@ -49,11 +49,15 @@ MAX_CONDITION = 160
 MAP_REACH = 100_000
 
 
-def _text(data: dict, key: str, most: int, what: str) -> str:
-    value = str(data.get(key) or "").strip()
+def within(value: str, most: int, what: str) -> str:
+    """``value``, refused as ``story.too_long`` (naming ``what``) past ``most`` characters."""
     if len(value) > most:
         raise Invalid("story.too_long", "{what} is at most {max} characters", what=what, max=most)
     return value
+
+
+def _text(data: dict, key: str, most: int, what: str) -> str:
+    return within(str(data.get(key) or "").strip(), most, what)
 
 
 def _flags(value, what: str) -> list[str]:
@@ -67,10 +71,7 @@ def _flags(value, what: str) -> list[str]:
         name = " ".join(str(raw or "").split())
         if not name:
             continue
-        if len(name) > MAX_FLAG:
-            raise Invalid(
-                "story.too_long", "{what} is at most {max} characters", what="a flag", max=MAX_FLAG
-            )
+        within(name, MAX_FLAG, "a flag")
         if name not in out:
             out.append(name)
     if len(out) > MAX_FLAGS:
@@ -83,15 +84,7 @@ def _name(data: Mapping[str, object], what: str) -> str:
     name = " ".join(str(data.get("name") or "").split())
     if not name:
         raise Invalid("catalog.no_name", "a {what} needs a name", what=what)
-    return _short_name(name)
-
-
-def _short_name(name: str) -> str:
-    if len(name) > MAX_NAME:
-        raise Invalid(
-            "story.too_long", "{what} is at most {max} characters", what="a name", max=MAX_NAME
-        )
-    return name
+    return within(name, MAX_NAME, "a name")
 
 
 def _map_coordinate(value, what: str) -> int | None:
@@ -389,7 +382,7 @@ class StoryRepository(RepositoryPart):
             if self._s.exec(select(Dialog).where(Dialog.step_id == step.id)).first():
                 raise Invalid("story.dialog.exists", "this step already has a dialog")
             name = " ".join(str(data.get("name") or "").split()) or step.goal[:MAX_NAME].strip()
-            item = Dialog(step_id=step.id, name=_short_name(name or "dialog"))
+            item = Dialog(step_id=step.id, name=within(name or "dialog", MAX_NAME, "a name"))
         item.updated = now()
         self._s.add(item)
         self._flush("dialog", item.name)
