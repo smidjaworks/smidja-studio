@@ -30,8 +30,6 @@ const MIN = 3;
 // description in one message. Any number up to it goes in one run, described in batches.
 const MAX = 300;
 const letter = (at: number): string => String.fromCharCode(65 + (at % 26)) + (at >= 26 ? String(Math.floor(at / 26)) : "");
-// api.ts names a look's group a string; the routes take its place in the list (MergeBody, RenameBody)
-const groupAt = (at: number): string => at as unknown as string;
 
 // A change to the groups answers with the groups, the renders whose tags moved, and any render
 // that already had the most tags allowed and so could not take its look's.
@@ -65,8 +63,8 @@ export function useLooks(onMarks?: ((images: Render[]) => void) | null) {
       .catch((error) => { if (!error.cancelled) showBanner.error(error); })
       .finally(() => setRunning(false));
   };
-  const merge = (from: number, into: number) => api.gallery.merge(groupAt(from), groupAt(into)).then(took).catch((error) => showBanner.error(error));
-  const rename = (at: number, tag: string) => api.gallery.rename(groupAt(at), tag).then(took).catch((error) => showBanner.error(error));
+  const merge = (from: number, into: number) => api.gallery.merge(from, into).then(took).catch((error) => showBanner.error(error));
+  const rename = (at: number, tag: string) => api.gallery.rename(at, tag).then(took).catch((error) => showBanner.error(error));
   // A look's name, or its kept and struck tags (which re-tag its renders).
   const edit = (at: number, change: LookChange) => api.gallery.edit({ group: at, ...change }).then(took).catch((error) => showBanner.error(error));
   const progress: string = job && job.running ? jobLine(job) : "";
