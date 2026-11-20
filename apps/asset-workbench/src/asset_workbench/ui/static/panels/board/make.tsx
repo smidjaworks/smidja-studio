@@ -18,7 +18,7 @@ import { nameOf } from "./kinds.js";
 import { useCast } from "./character.js";
 import { MAX_PALETTE, partsOf } from "./making.js";
 import type { Scope } from "./making.js";
-import { t } from "../../lib/i18n.js";
+import { t, tw } from "../../lib/i18n.js";
 
 
 export type Track = ReturnType<typeof useProgress>;
@@ -56,7 +56,7 @@ export function handPalette(tabs: GenerateTabs | null, colours: ReadonlyArray<st
   const key = tabKey(tab, "palette");
   const was = pref<object | null>(key, null, (value) => !!value && typeof value === "object");
   setPref(key, { prompt: true, picture: false, snap: false, ...(was || {}), on: true, colors: colours.slice(0, MAX_PALETTE) });
-  return { kind: "palette", label: `palette · tab ${tab}`, tab };
+  return { kind: "palette", label: t("palette · tab {tab}", { tab }), tab };
 }
 
 type CatalogDialogProps = { doc: BoardDoc; scope: Scope; boardId: string; onMade: (link: MadeLink) => void; onClose: () => void };
@@ -71,5 +71,5 @@ export function CatalogDialog({ doc, scope, boardId, onMade, onClose }: CatalogD
     name={(scope.group && ownName(scope.group)) || (pictures.length === 1 ? pictures[0].name || "" : "")}
     words={parts.notes.map((note) => note.text.trim()).join("\n\n").slice(0, 2000)}
     extra={{ character: { board: { board_id: boardId, item_ids: scope.owners.map((owner) => owner.id) } } }}
-    onClose={onClose} onMade={(made) => onMade({ kind: made.kind, label: `${made.kind} ${made.name}`, name: made.name, ref: made.id })} />;
+    onClose={onClose} onMade={(made) => onMade({ kind: made.kind, label: `${tw(made.kind)} ${made.name}`, name: made.name, ref: made.id })} />;
 }

@@ -7,7 +7,7 @@ import { useState } from "../vendor/hooks.module.js";
 import { MenuButton } from "../ui/menus.js";
 import { TextField } from "../ui/fields.js";
 import { IconCheck, IconChecklist, IconChevronDown, IconColumns, IconRuler, IconStar } from "../ui/icons.js";
-import { t } from "../lib/i18n.js";
+import { t, tn } from "../lib/i18n.js";
 import { isMake } from "./make_list.js";
 import { RemoveSelected, SelectionBar } from "./selection_bar.js";
 
@@ -48,7 +48,7 @@ function BulkTagBox({ count, tags, isUntagging, onUntagging, onTag }: BulkTagBox
     }
   };
   return <span class="bulk-tag">
-    <TextField bare className="tagedit-input bulk-input" label={"tag " + count + " images"} placeholder={t("add a tag…")}
+    <TextField bare className="tagedit-input bulk-input" label={tn(count, "tag {n} image", "tag {n} images")} placeholder={t("add a tag…")}
       value={draft} maxLength={24} onInput={(event) => setDraft(event.currentTarget.value)}
       onKeyDown={handleKeyDown} />
     <button type="button" class="btn text small" disabled={tags.length === 0}
