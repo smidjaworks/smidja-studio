@@ -383,6 +383,10 @@ table)` says which group each colour is in, `check_table` and `check_look` read 
 (a table joined or split by hand comes back with its shades ordered and its counts added up),
 and `folder_groups` / `recolour_folder` are the command's two halves.
 
+`sprite_packer.parsing` reads `--cell` and `--background` for a caller of its own: `parse_cell("64x64")`
+and `parse_color("#202030")` (None for `none`, `transparent` or nothing), refusing with a
+`ParseError`, a `ValueError` with a `code`, `template` and `params` like `AnchorError`.
+
 `grid_layout` and `shelf_layout` take plain `Sprite(width, height, ...)` records
 and return rectangles, so a different source of images — or a different notion
 of what to pack — needs none of the file handling above.
