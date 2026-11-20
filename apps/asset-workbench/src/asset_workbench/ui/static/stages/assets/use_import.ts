@@ -7,8 +7,7 @@
 
 import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import * as api from "../../lib/api.js";
-import { filesOf } from "../../lib/hooks.js";
-import { isTyping } from "../../lib/keys.js";
+import { filesOf, usePastedFiles } from "../../lib/hooks.js";
 import { t } from "../../lib/i18n.js";
 import { beginWork } from "../../state/page_work.js";
 import { readImageFile } from "../../shared/picker_disk.js";
@@ -76,24 +75,6 @@ export async function sendFiles(files: File[], on: KindId[], send: Send): Promis
 // Anything open over the place, which a paste then belongs to.
 const OVER_THE_PLACE = '[role="dialog"], [role="alertdialog"]';
 
-// Files pasted on the place (a copied picture, files copied in the file manager) are taken; a
-// paste into a field, into a dialog or one something else took is left alone.
-function usePastedFiles(take: (files: File[]) => void): void {
-  const latest = useRef(take);
-  latest.current = take;
-  useEffect(() => {
-    const handlePaste = (event: ClipboardEvent) => {
-      if (event.defaultPrevented || isTyping(event) || document.querySelector(OVER_THE_PLACE)) return;
-      const files = filesOf(event);
-      if (!files.length) return;
-      event.preventDefault();
-      latest.current(files);
-    };
-    document.addEventListener("paste", handlePaste);
-    return () => document.removeEventListener("paste", handlePaste);
-  }, []);
-}
-
 // The palette's ask (import_ask.ts), taken as the place arrives or while it is open.
 function useImportAsk(choose: () => void): void {
   const latest = useRef(choose);
@@ -142,7 +123,9 @@ export function useImport(list: AssetsList, ways: ImportWays) {
     if (ways.listFirst) setListing(files); else void importNow(files);
   };
   const choose = (): void => input.current?.click();
-  usePastedFiles(take);
+  // Every file pasted on the place is taken (the place says which it takes); not a paste into a
+  // dialog open over it.
+  usePastedFiles(take, { of: filesOf, unless: () => !!document.querySelector(OVER_THE_PLACE) });
   useImportAsk(choose);
   return { input, ways, listing, isBusy, take, choose, importNow, closeList: () => setListing(null) };
 }
