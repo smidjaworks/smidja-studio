@@ -5,7 +5,8 @@
 //
 // `onOpen` makes the whole row one button that opens its thing, with "open →" at its end;
 // without it the row is a plain item and `children` are its own buttons (remove…). `mono` sets
-// the line in mono (a path). `ListRows` is the list that holds them.
+// the line in mono (a path). `onDragStart` makes a plain row draggable (the relations map's cast,
+// dragged onto the map); `className` adds to its classes. `ListRows` is the list that holds them.
 
 import type { ComponentChildren, ComponentType, JSX } from "preact";
 import type { IconProps } from "./icons.js";
@@ -22,10 +23,12 @@ type ListRowProps = {
   onOpen?: (() => void) | null;
   openLabel?: string;
   title?: string;
+  className?: string;
+  onDragStart?: (event: DragEvent) => void;
   children?: ComponentChildren;
 };
 
-export function ListRow({ icon: Icon, lead, name, kind, line, mono = false, what, onOpen, openLabel, title, children }: ListRowProps): JSX.Element {
+export function ListRow({ icon: Icon, lead, name, kind, line, mono = false, what, onOpen, openLabel, title, className = "", onDragStart, children }: ListRowProps): JSX.Element {
   const body = (
     <>
       {Icon && <Icon size="xl" />}
@@ -46,7 +49,7 @@ export function ListRow({ icon: Icon, lead, name, kind, line, mono = false, what
       </li>
     );
   }
-  return <li class="list-row" title={title}>{body}{children}</li>;
+  return <li class={"list-row" + (className ? " " + className : "")} title={title} draggable={onDragStart ? true : undefined} onDragStart={onDragStart}>{body}{children}</li>;
 }
 
 export function ListRows({ label, className = "", children }: { label?: string; className?: string; children?: ComponentChildren }): JSX.Element {

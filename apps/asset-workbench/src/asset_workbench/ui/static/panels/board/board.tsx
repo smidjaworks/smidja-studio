@@ -29,7 +29,8 @@ import { useBanner } from "../../ui/banner.js";
 import { Loading } from "../../ui/empty.js";
 import { errorText, t } from "../../lib/i18n.js";
 import type { BoardDoc } from "./model.js";
-import { BoardCanvas, Minimap } from "./canvas.js";
+import { BoardCanvas } from "./canvas.js";
+import { Minimap } from "../../shared/minimap.js";
 import { BoardDock } from "./dock.js";
 import { kindFor, nameOf, reading } from "./kinds.js";
 import { PageEditor } from "./page.js";
@@ -171,7 +172,7 @@ function BoardOver({ board, actions, doc }: PartProps): JSX.Element {
         ? <PenBar pen={pen.pen} colours={pen.penColours} onPen={pen.penWith} onDone={pen.stopPen} />
         : <BoardDock onAdd={(id) => putInView(board, id)} chat={{ isShown: board.talk.isShown, onToggle: board.talk.toggle }}
           zoom={views.view.zoom} onZoom={views.zoomBy} onFit={() => views.fit(doc.items)} canFit={doc.items.length > 0} />}
-      <Minimap doc={doc} view={views.view} size={views.size} onView={views.setView} />
+      <Minimap frames={doc.items} view={views.view} size={views.size} label={t("the whole board")} onView={views.setView} />
     </>
   );
 }

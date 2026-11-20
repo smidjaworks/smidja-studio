@@ -2,7 +2,8 @@
 "use strict";
 
 // Ties between catalog characters in Czech (stages/catalog/relations.tsx, relations_view.tsx,
-// relation_forms.tsx, relation_graph.tsx, relation_model.ts). One entry per line.
+// relation_forms.tsx, relation_graph.tsx, relation_graph_parts.tsx, relation_menus.tsx,
+// relation_cast.tsx, relation_model.ts). One entry per line.
 
 /** @type {Record<string, import("../../i18n.js").Words>} */
 export default {
@@ -43,6 +44,26 @@ export default {
   "{n} ties": { one: "{n} pouto", few: "{n} pouta", other: "{n} pout" },
   "forget where the cards were dragged and lay them out again": "zapomenout, kam byly karty přetaženy, a rozložit je znovu",
   "relate two…": "svázat dvě…",
+
+  // ---- the map worked like a board (relation_graph_parts.tsx, relation_menus.tsx, relation_cast.tsx)
+  "drag to another character to relate them": "přetáhni na jinou postavu a svaž je",
+  "the whole map": "celá mapa",
+  "shift-drag to select · drag a card's dot onto another to relate them": "shift a tažení vybírá · tečku karty přetáhni na jinou a svaž je",
+  "the kind of tie": "druh pouta",
+  "with a label and a note…": "s popiskem a poznámkou…",
+  "kind · {kind}": "druh · {kind}",
+  "label and note…": "popisek a poznámka…",
+  "{name}'s menu": "nabídka postavy {name}",
+  "open the character": "otevřít postavu",
+  "take off the map": "sundat z mapy",
+  "take {n} off the map": "sundat z mapy ({n})",
+  "put on the map": "dát na mapu",
+  "cast": "obsazení",
+  "the cast": "obsazení",
+  "find a character": "najít postavu",
+  "{role} · on the map": "{role} · na mapě",
+  "drag onto the map, or onto a card to relate the two": "přetáhni na mapu, nebo na kartu a svaž ty dvě",
+  "Drag a character onto the map, or onto a card to relate the two. Pick a tie's chip to change it, or a card to open the character.": "Přetáhni postavu na mapu, nebo na kartu a svaž ty dvě. Vyber štítek pouta a uprav ho, nebo kartu a otevři postavu.",
 
   // ---- a character's relations -----------------------------------------------------
   "{name}'s ties": "pouta postavy {name}",

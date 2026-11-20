@@ -26,17 +26,26 @@ export function WaysField({ mutual, onChange }: Ways): JSX.Element {
 const characterOptions = (data: CatalogData, but: string) =>
   data.characters.filter((c) => c.id !== but).map((c) => ({ value: c.id, label: c.name }));
 
-type RelateFormProps = { data: CatalogData; act: Act; fromId?: string; onDone: () => void };
+type RelateFormProps = {
+  data: CatalogData;
+  act: Act;
+  fromId?: string;
+  initial?: { from?: string; to?: string };
+  onDone: () => void;
+  onSaved?: (id: string) => void;
+};
 
-// Two characters (or one more, when `fromId` is fixed), the kind, the label and which way.
-export function RelateForm({ data, act, fromId, onDone }: RelateFormProps): JSX.Element {
-  const [from, setFrom] = useState(fromId ?? data.characters[0]?.id ?? "");
-  const [to, setTo] = useState("");
+// Two characters (or one more, when `fromId` is fixed), the kind, the label and which way;
+// `initial` the ends it starts on (the relations map's drop, a card's *relate to…*), `onSaved`
+// told the new tie's id.
+export function RelateForm({ data, act, fromId, initial, onDone, onSaved }: RelateFormProps): JSX.Element {
+  const [from, setFrom] = useState(fromId ?? initial?.from ?? data.characters[0]?.id ?? "");
+  const [to, setTo] = useState(initial?.to ?? "");
   const [kind, setKind] = useState<RelationKind>("family");
   const [label, setLabel] = useState("");
   const [mutual, setMutual] = useState(false);
   const relate = () => act(api.catalog.relations.save({ from_id: from, to_id: to, kind, label: label.trim(), mutual }),
-    t("tied {from} and {to}", { from: nameOf(data, from), to: nameOf(data, to) })).then((saved) => { if (saved) onDone(); });
+    t("tied {from} and {to}", { from: nameOf(data, from), to: nameOf(data, to) })).then((saved) => { if (saved) { onDone(); onSaved?.(saved.id); } });
   return (
     <div class="panel cat-inline rel-form" role="group" aria-label={t("relate")}>
       {!fromId && <Field label={t("from")}><SelectBox label={t("from")} value={from} options={characterOptions(data, "")} onChange={(e) => setFrom(e.currentTarget.value)} /></Field>}

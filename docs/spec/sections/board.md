@@ -688,7 +688,10 @@ saved from. Contract: `schemas/workbench-api/schema/` (`paths/board@*.yaml`,
   drags, lets-go), `canvas_edges.tsx` (the relations drawn), `catalog_ties.tsx` (the catalog's
   ties between cards, a read-only layer: `useCatalogTies`, `CatalogTieLines`, `CatalogTieLabels`),
   `board_catalog_save.tsx` (`CatalogSave`, a relation's *save to the catalog as ▾*; the kinds and
-  their lines are `shared/relation_kinds.ts`) and `minimap.tsx` (`Minimap`),
+  their lines are `shared/relation_kinds.ts`); the minimap, the relate dot, its ghost line and the
+  selecting box are drawn by shared parts the catalog's relations map draws too
+  (`shared/minimap.tsx` `Minimap`, `shared/plane_parts.tsx` `RelateDot`, `GhostLine`, `DragBox`;
+  the box's and a hit's arithmetic `shared/plane_geometry.ts`),
   `kinds.tsx` (`KINDS`: what each kind is, see *Kinds*) with `kind_parts.tsx` (each kind's body,
   bar and thumb), `model.ts` (the board's types, geometry, relation suggestions, colours of a
   picture), `making.ts` (scope, what the writer reads), `make.tsx` (`CatalogDialog`, the palette
