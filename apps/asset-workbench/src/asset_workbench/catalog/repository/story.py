@@ -9,6 +9,7 @@ Nothing here derives anything: what a step owes, a quest's status and the map's 
 from __future__ import annotations
 
 import json
+from collections.abc import Mapping
 
 from sqlalchemy import delete
 from sqlmodel import Session, col, select
@@ -32,7 +33,7 @@ from ..db.story import (
     QuestStepWho,
 )
 from .mapper import next_position, row
-from .part import RepositoryPart
+from .part import RepositoryPart, one_of
 
 MAX_FLAG = 60
 MAX_FLAGS = 20
@@ -77,15 +78,20 @@ def _flags(value, what: str) -> list[str]:
     return out
 
 
-def _one_of(value, allowed, what: str):
-    if value not in allowed:
+def _name(data: Mapping[str, object], what: str) -> str:
+    """A story item's name: its words on one line, at most ``MAX_NAME`` characters."""
+    name = " ".join(str(data.get("name") or "").split())
+    if not name:
+        raise Invalid("catalog.no_name", "a {what} needs a name", what=what)
+    return _short_name(name)
+
+
+def _short_name(name: str) -> str:
+    if len(name) > MAX_NAME:
         raise Invalid(
-            "catalog.not_one_of",
-            "{field} must be one of {allowed}",
-            field=what,
-            allowed=", ".join(allowed),
+            "story.too_long", "{what} is at most {max} characters", what="a name", max=MAX_NAME
         )
-    return value
+    return name
 
 
 def _map_coordinate(value, what: str) -> int | None:
@@ -159,9 +165,9 @@ class StoryRepository(RepositoryPart):
         if data.get("id"):
             item = self._get(Act, data["id"], "act")
             if "name" in data:
-                item.name = self._act_name(data)
+                item.name = _name(data, "act")
         else:
-            given_name = self._act_name(data)
+            given_name = _name(data, "act")
             item = Act(name=given_name, position=next_position(self._s.exec(select(Act)).all()))
         if "notes" in data:
             item.notes = _text(data, "notes", MAX_SUMMARY, "the notes")
@@ -169,16 +175,6 @@ class StoryRepository(RepositoryPart):
         self._s.add(item)
         self._flush("act", item.name)
         return row(item)
-
-    def _act_name(self, data: dict) -> str:
-        name = " ".join(str(data.get("name") or "").split())
-        if not name:
-            raise Invalid("catalog.no_name", "a {what} needs a name", what="act")
-        if len(name) > 120:
-            raise Invalid(
-                "story.too_long", "{what} is at most {max} characters", what="a name", max=120
-            )
-        return name
 
     def remove_act(self, act_id: str) -> None:
         self._s.delete(self._get(Act, act_id, "act"))
@@ -206,7 +202,7 @@ class StoryRepository(RepositoryPart):
         if data.get("id"):
             item = self._get(Quest, data["id"], "quest")
             if "name" in data:
-                item.name = self._quest_name(data)
+                item.name = _name(data, "quest")
             if data.get("act_id") and data["act_id"] != item.act_id:
                 self._get(Act, data["act_id"], "act")
                 item.act_id = data["act_id"]
@@ -216,11 +212,11 @@ class StoryRepository(RepositoryPart):
             self._get(Act, act_id, "act")
             item = Quest(
                 act_id=act_id,
-                name=self._quest_name(data),
+                name=_name(data, "quest"),
                 position=next_position(self._quests_of(act_id)),
             )
         if "kind" in data:
-            item.kind = _one_of(data["kind"], QUEST_KINDS, "kind")
+            item.kind = one_of(data["kind"], QUEST_KINDS, "kind")
         if "summary" in data:
             item.summary = _text(data, "summary", MAX_SUMMARY, "the summary")
         if "map_x" in data:
@@ -231,16 +227,6 @@ class StoryRepository(RepositoryPart):
         self._s.add(item)
         self._flush("quest", item.name)
         return row(item)
-
-    def _quest_name(self, data: dict) -> str:
-        name = " ".join(str(data.get("name") or "").split())
-        if not name:
-            raise Invalid("catalog.no_name", "a {what} needs a name", what="quest")
-        if len(name) > 120:
-            raise Invalid(
-                "story.too_long", "{what} is at most {max} characters", what="a name", max=120
-            )
-        return name
 
     def _quests_of(self, act_id: str) -> list[Quest]:
         return list(self._s.exec(select(Quest).where(Quest.act_id == act_id)).all())
@@ -286,9 +272,9 @@ class StoryRepository(RepositoryPart):
                 self._get(Area, area_id, "area")
             item.area_id = area_id
         if "staging" in data:
-            item.staging = _one_of(data["staging"], STAGINGS, "staging")
+            item.staging = one_of(data["staging"], STAGINGS, "staging")
         if "state" in data:
-            item.state = _one_of(data["state"], STEP_STATES, "state")
+            item.state = one_of(data["state"], STEP_STATES, "state")
         if "needs" in data:
             item.needs = json.dumps(_flags(data["needs"], "flags needed"))
         if "gives" in data:
@@ -396,35 +382,18 @@ class StoryRepository(RepositoryPart):
         if data.get("id"):
             item = self._get(Dialog, data["id"], "dialog")
             if "name" in data:
-                item.name = self._dialog_name(data)
+                item.name = _name(data, "dialog")
                 self._rename_jumps(item.id, item.name)
         else:
             step = self._get(QuestStep, str(data.get("step_id") or ""), "step")
             if self._s.exec(select(Dialog).where(Dialog.step_id == step.id)).first():
                 raise Invalid("story.dialog.exists", "this step already has a dialog")
             name = " ".join(str(data.get("name") or "").split()) or step.goal[:MAX_NAME].strip()
-            item = Dialog(step_id=step.id, name=name or "dialog")
-            if len(item.name) > MAX_NAME:
-                raise Invalid(
-                    "story.too_long",
-                    "{what} is at most {max} characters",
-                    what="a name",
-                    max=MAX_NAME,
-                )
+            item = Dialog(step_id=step.id, name=_short_name(name or "dialog"))
         item.updated = now()
         self._s.add(item)
         self._flush("dialog", item.name)
         return row(item)
-
-    def _dialog_name(self, data: dict) -> str:
-        name = " ".join(str(data.get("name") or "").split())
-        if not name:
-            raise Invalid("catalog.no_name", "a {what} needs a name", what="dialog")
-        if len(name) > MAX_NAME:
-            raise Invalid(
-                "story.too_long", "{what} is at most {max} characters", what="a name", max=MAX_NAME
-            )
-        return name
 
     def remove_dialog(self, dialog_id: str) -> None:
         self._s.delete(self._get(Dialog, dialog_id, "dialog"))
@@ -529,13 +498,13 @@ class StoryRepository(RepositoryPart):
 
     def _set_line_kind(self, item: DialogLine, data: dict[str, object]) -> None:
         """A ``kind`` sent brings every field of the row with it."""
-        kind = _one_of(data["kind"], LINE_KINDS, "kind")
+        kind = one_of(data["kind"], LINE_KINDS, "kind")
         said = kind == "say"
         item.kind = kind
         item.speaker = _text(data, "speaker", MAX_NAME, "a name") if said else ""
         item.expression = _text(data, "expression", MAX_EXPRESSION, "an expression") if said else ""
         item.cue = _text(data, "cue", MAX_CUE, "a cue") if said else ""
-        item.what = _one_of(data.get("what"), STATE_WHATS, "what") if kind == "state" else ""
+        item.what = one_of(data.get("what"), STATE_WHATS, "what") if kind == "state" else ""
         item.text = _text(data, "text", MAX_WORDS, "a line") if kind != "end" else ""
         item.condition = (
             _text(data, "condition", MAX_CONDITION, "a condition")
