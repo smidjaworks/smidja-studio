@@ -49,13 +49,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
-<<<<<<< HEAD
 - **The guide scrolls like the app.** The guide drawer and the guide place show the app's slim
   themed scrollbar instead of the browser's default one.
-=======
 - **The rail's runs sit further apart.** The cards of make, kept and plan are 12px apart
   in place of 8px, so the runs read apart at a glance; a short window still scrolls the rail.
->>>>>>> 338398a7 (Places rail: the runs' cards 12px apart, not 8px)
 - **The starter pipelines are Qwen and MiniMax.** asset-workbench bundles the Qwen-Image 2.1
   edit, MiniMax H3 image-to-video and MiniMax Music 3 text-to-song workflows from
   `samples/workflows/` as starters, beside the Qwen3-VL describe one; the SDXL txt2img starter
