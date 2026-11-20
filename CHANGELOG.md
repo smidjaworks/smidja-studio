@@ -123,6 +123,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   still of their place (`docs/guide/figures/place-*.png`), the pages name the guide run that
   shows them, and the tool pages say the tools need the cloned repository and uv.
 
+### Fixed
+
+- **The assets and a level's split stay on the game their request began on.** The asset routes
+  and the split's render lookup asked for the open game again mid-request, so a switch in
+  another tab could pair one game's catalog with another's files. A picture brought in from
+  disk, an imported forge file and a board picture are written whole (no half file after a
+  crash); *character:* reads the catalog's characters once rather than twice per character.
+- **A failed refine round is said in the page's language.** The loop's `failure` carries the
+  refusal's code and params (else `refine.step_failed`), which the panel and its row show
+  through the error translations instead of the raw English.
+- **Server tidy-ups from the code review:** a stored source gone, a describe's picture, a story
+  name's limits, `one_of`, the board's number clamp and a failed chat turn's error are each
+  said once; the agent route files a refusal by its type; a forge upload is no longer decoded
+  in its route; a file too large for the board says the limit; the assets place no longer runs
+  SQL over the catalog's tables (`catalog/repository/library_uses.py`), and forgives only a
+  table a catalog does not have yet.
+
 ## 1.0.0 — not tagged yet
 
 The first release; nothing before it was published. Versioning starts here for every
