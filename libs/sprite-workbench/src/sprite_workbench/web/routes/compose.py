@@ -16,12 +16,11 @@ from fastapi import APIRouter, Depends, Request, Response
 from PIL import Image
 from pydantic import BaseModel
 
-from ...animate import BROWSER_TYPES
 from ...chain import Workbench
 from ...compose import ComposeStage, Layers
 from ...positions import at
 from ...refusals import Missing, Refusal
-from ...thumbs import flatten_over_white, jpeg_thumbnail
+from ...thumbs import BROWSER_TYPES, thumbnail
 from ..deps import get_layers, get_workbench
 from ..errors import answer
 from ..wire import CONTENT_TYPES, FRAME_CACHE, KnobBody
@@ -102,7 +101,7 @@ def base_frame(index: int, stage: ComposeStage = Depends(get_composing)) -> Resp
 def base_thumb(index: int, w: int = 96, stage: ComposeStage = Depends(get_composing)) -> Response:
     try:
         with Image.open(at(stage.base_paths(), index)) as opened:
-            body = jpeg_thumbnail(flatten_over_white(opened), max(48, min(640, w)))
+            body = thumbnail(opened, w)
     except (IndexError, OSError):
         return answer(404, "no_frame", "no such frame")
     return Response(body, media_type="image/jpeg", headers={"Cache-Control": FRAME_CACHE})

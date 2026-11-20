@@ -30,7 +30,6 @@ from __future__ import annotations
 import itertools
 import re
 import threading
-from collections import OrderedDict
 from io import BytesIO
 from pathlib import Path
 
@@ -62,19 +61,11 @@ from sprite_packer.mirror import FLIPS, mirror_frames, packed_count
 from .pack import _whole, parse_color
 from .positions import at
 from .refusals import Exists, Invalid
-from .thumbs import flatten_over_white, jpeg_thumbnail
+from .thumbs import THUMB_CACHE, THUMB_WIDTH, LockedLRU, frame_bytes, thumb_width, thumbnail
 
 # The suffix each format writes, so a saved animation lands where the command
 # line chain would have put it: anims/<name>.gif, .png or .webp.
 SUFFIX = {"gif": ".gif", "apng": ".png", "webp": ".webp"}
-
-THUMB_WIDTH = 320
-THUMB_CACHE = 512  # entries; a 320px JPEG is a few KB, so this is tens of MB
-
-# What a browser can decode straight from the wire. The rest of the image
-# suffixes count as frames but not as anything the page can play, so those
-# are re-encoded as PNG before they reach it.
-BROWSER_TYPES = frozenset({".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp"})
 
 _SIZE = re.compile(r"^(\d+)x(\d+)$", re.IGNORECASE)
 
@@ -368,10 +359,8 @@ class AnimateStage:
         for path in self.paths:
             with Image.open(path) as opened:
                 self.sizes.append(opened.size)
-        # The paths never change under a session, but the thumbnail cache is
-        # shared by every request thread, so the LRU still needs a guard.
         self._lock = threading.Lock()
-        self._thumbs: OrderedDict[tuple[int, int], bytes] = OrderedDict()
+        self._thumbs: LockedLRU[tuple[int, int], bytes] = LockedLRU(THUMB_CACHE)
         # The small copies the loop seam is measured on, one per frame, made once.
         self._small: dict[int, Image.Image] = {}
 
@@ -390,34 +379,18 @@ class AnimateStage:
 
     def frame_bytes(self, index: int) -> tuple[bytes, str]:
         """One frame for the page, re-encoded only if a browser cannot read it."""
-        path = at(self.paths, index)
-        suffix = path.suffix.lower()
-        if suffix in BROWSER_TYPES:
-            return path.read_bytes(), suffix
-        with Image.open(path) as opened:
-            opened.load()
-            buffer = BytesIO()
-            opened.save(buffer, "PNG")
-        return buffer.getvalue(), ".png"
+        return frame_bytes(at(self.paths, index))
 
     def thumbnail(self, index: int, width: int = THUMB_WIDTH) -> bytes:
         """A JPEG thumbnail of one frame, cached by frame and width."""
-        width = max(48, min(640, width))
-        key = (index, width)
-        with self._lock:
-            cached = self._thumbs.get(key)
-            if cached is not None:
-                self._thumbs.move_to_end(key)
-                return cached
-
+        key = (index, thumb_width(width))
+        cached = self._thumbs.get(key)
+        if cached is not None:
+            return cached
         at(self.paths, index)  # IndexError reaches the page as a 404
         with self._open(index) as opened:
-            data = jpeg_thumbnail(flatten_over_white(opened), width)
-
-        with self._lock:
-            self._thumbs[key] = data
-            while len(self._thumbs) > THUMB_CACHE:
-                self._thumbs.popitem(last=False)
+            data = thumbnail(opened, width)
+        self._thumbs.put(key, data)
         return data
 
     def small(self, index: int) -> Image.Image:
@@ -598,7 +571,7 @@ class SheetStage(AnimateStage):
         self.paths = [frame.path for frame in cut]
         self.sizes = [image.size for image in self._images]
         self.packed = packed_count(atlas)
-        self._thumbs: OrderedDict[tuple[int, int], bytes] = OrderedDict()
+        self._thumbs: LockedLRU[tuple[int, int], bytes] = LockedLRU(THUMB_CACHE)
         self._small: dict[int, Image.Image] = {}
 
     @property

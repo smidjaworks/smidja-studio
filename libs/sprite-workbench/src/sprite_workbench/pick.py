@@ -15,9 +15,7 @@ retuned.
 from __future__ import annotations
 
 import threading
-from collections import OrderedDict
 from collections.abc import Callable, Iterable, Iterator
-from io import BytesIO
 from pathlib import Path
 
 from PIL import Image
@@ -42,17 +40,11 @@ from .outputs import drop_stale, images_in
 from .positions import at
 from .refusals import Exists, Invalid
 from .size import DEFAULT_FLAG, Measure, measure
-from .thumbs import flatten_over_white, jpeg_thumbnail
+from .thumbs import THUMB_CACHE, THUMB_WIDTH, LockedLRU, frame_bytes, thumb_width, thumbnail
 
-THUMB_WIDTH = 320
-THUMB_CACHE = 512  # entries; a 320px JPEG is a few KB, so this is tens of MB
 # Frames are measured for character size on a copy this long on its longest side:
 # a whole clip is looked at, and a pixel or two of the height is not worth the wait.
 SIZE_SIDE = 320
-
-# What a browser can decode straight from the wire. The rest of SUFFIXES is
-# re-encoded before the lightbox ever asks for it.
-BROWSER_TYPES = frozenset({".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp"})
 
 
 class PickStage:
@@ -86,7 +78,7 @@ class PickStage:
         self.recursive = recursive
         self.sort = sort
         self._lock = threading.RLock()
-        self._thumbs: OrderedDict[tuple[int, int], bytes] = OrderedDict()
+        self._thumbs: LockedLRU[tuple[int, int], bytes] = LockedLRU(THUMB_CACHE)
         self._sizes: dict[int, Measure] = {}
 
         self.stats: list[FrameStats] = []
@@ -247,40 +239,19 @@ class PickStage:
 
     def thumbnail(self, index: int, width: int = THUMB_WIDTH) -> bytes:
         """A JPEG thumbnail of one frame, cached by frame and width."""
-        width = max(48, min(640, width))
-        key = (index, width)
-        with self._lock:
-            cached = self._thumbs.get(key)
-            if cached is not None:
-                self._thumbs.move_to_end(key)
-                return cached
-
+        key = (index, thumb_width(width))
+        cached = self._thumbs.get(key)
+        if cached is not None:
+            return cached
         stats = at(self.stats, index)  # IndexError reaches the page as a 404
         with Image.open(stats.path) as opened:
-            data = jpeg_thumbnail(flatten_over_white(opened), width)
-
-        with self._lock:
-            self._thumbs[key] = data
-            while len(self._thumbs) > THUMB_CACHE:
-                self._thumbs.popitem(last=False)
+            data = thumbnail(opened, width)
+        self._thumbs.put(key, data)
         return data
 
     def frame_bytes(self, index: int) -> tuple[bytes, str]:
-        """The full-size frame and the suffix to serve it as.
-
-        TIFF and TGA count as frames but not as anything a browser can
-        decode, so those are re-encoded as PNG rather than arriving at the
-        lightbox as a broken image.
-        """
-        path = at(self.stats, index).path
-        suffix = path.suffix.lower()
-        if suffix in BROWSER_TYPES:
-            return path.read_bytes(), suffix
-        with Image.open(path) as opened:
-            opened.load()
-            buffer = BytesIO()
-            opened.save(buffer, "PNG")
-        return buffer.getvalue(), ".png"
+        """The full-size frame and the suffix to serve it as."""
+        return frame_bytes(at(self.stats, index).path)
 
     def save(self, indices: Iterable[int], *, force: bool | None = None) -> dict:
         """Copy the clicked frames into the output and write the manifest.
