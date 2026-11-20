@@ -20,7 +20,6 @@ deletes a render as removing it from generate does, and forgets a kept file as t
 
 from __future__ import annotations
 
-import json
 import threading
 from collections.abc import Callable, Mapping
 from pathlib import Path
@@ -33,7 +32,7 @@ from workbench_events import Kept
 
 from ... import gallery, lineage
 from ...catalog import library_query
-from ...catalog.repository import LibraryRepository
+from ...catalog.repository import LibraryRepository, library_uses
 from ...services import tag_service
 from ...services.gallery_service import GalleryService, no_entry
 from ...services.saves import Report, SaveFlow
@@ -64,54 +63,7 @@ class Uses(TypedDict):
     frameset: int
 
 
-# The catalog's links to a library entry, as SQL over its tables: what ``used:catalog`` reads.
-_CATALOG_LINKS = (
-    "SELECT portrait_ref FROM characters WHERE portrait_kind = 'library'",
-    "SELECT ref FROM character_refs WHERE kind = 'library'",
-    "SELECT source_ref FROM animations WHERE source_kind = 'library'",
-    "SELECT sheet_ref FROM animations WHERE sheet_ref IS NOT NULL",
-    "SELECT anim_ref FROM animations WHERE anim_ref IS NOT NULL",
-    "SELECT source_ref FROM assets WHERE source_kind = 'library'",
-    "SELECT source_ref FROM backgrounds WHERE source_kind = 'library'",
-    "SELECT source_ref FROM scenes WHERE source_kind = 'library'",
-    "SELECT track_ref FROM scene_cues WHERE track_ref IS NOT NULL",
-    "SELECT track_ref FROM character_sounds",
-)
-
-
 _norm = gallery.norm_file
-
-# A character row as ``_character_pictures`` reads it: id, name, standing height, variant of.
-_CharacterRow = tuple[str, str, int | None, str | None]
-
-
-def _character_pictures(
-    repo: LibraryRepository,
-) -> tuple[list[_CharacterRow], list[tuple[str, str]]] | None:
-    """The catalog's characters by name, and each one's library pictures (its portrait and
-    references) as ``(character id, entry id)``: read once for every character. None for a
-    catalog from before the characters."""
-    try:
-        characters = list(
-            repo.session.execute(
-                text("SELECT id, name, standing_height, variant_of FROM characters ORDER BY name")
-            )
-        )
-        pictures = list(
-            repo.session.execute(
-                text(
-                    "SELECT id, portrait_ref FROM characters WHERE portrait_kind = 'library'"
-                    " UNION ALL SELECT character_id, ref FROM character_refs"
-                    " WHERE kind = 'library'"
-                )
-            )
-        )
-    except Exception:  # noqa: BLE001 -- a catalog with no characters has none to find
-        return None
-    return (
-        [(str(cid), str(name), height, base) for cid, name, height, base in characters],
-        [(str(cid), str(ref)) for cid, ref in pictures if ref],
-    )
 
 
 class AssetsService:
@@ -298,14 +250,8 @@ class AssetsService:
     def _used(self, repo: LibraryRepository, picked: list[dict], studio) -> dict[str, set[str]]:
         ids = {p["id"] for p in picked}
         session = repo.session
-        catalog: set[str] = set()
-        for query in _CATALOG_LINKS:
-            catalog |= {r[0] for r in session.execute(text(query)) if r[0]}
-        level: set[str] = set()
-        for (doc,) in session.execute(text("SELECT doc FROM levels")):
-            for prop in (json.loads(doc or "{}") or {}).get("props", []) or []:
-                if isinstance(prop, dict) and prop.get("picture"):
-                    level.add(str(prop["picture"]))
+        catalog = library_uses.catalog_links(session)
+        level = library_uses.level_pictures(session)
         board = studio.boards.library_refs() if studio is not None else set()
         refs = self._refs(picked)
         frameset = {
@@ -387,10 +333,7 @@ class AssetsService:
     def _of_characters(self, repo: LibraryRepository, names: list[str]) -> set[str]:
         """The library pictures a catalog character is drawn from (its portrait and references),
         and what was made from them, for any of ``names`` (a name, any case, or an id)."""
-        drawn = _character_pictures(repo)
-        if drawn is None:  # a catalog with no characters has none to find
-            return set()
-        characters, pictures = drawn
+        characters, pictures = library_uses.character_pictures(repo.session)
         wanted = {c[0] for c in characters if c[0] in names or c[1].casefold() in names}
         return self._drawn_from(repo, [ref for cid, ref in pictures if cid in wanted])
 
@@ -412,10 +355,7 @@ class AssetsService:
             if session is None:
                 return None
             repo = LibraryRepository(session)
-            drawn = _character_pictures(repo)
-            if drawn is None:
-                return None
-            characters, pictures = drawn
+            characters, pictures = library_uses.character_pictures(session)
             own = {cid: height for cid, _name, height, _base in characters}
             for cid, name, height, base in characters:
                 refs = [ref for owner, ref in pictures if owner == cid]
