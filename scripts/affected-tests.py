@@ -281,97 +281,126 @@ def changed_files(base):
     return sorted(paths)
 
 
+def _whole(runs, project):
+    runs[project] = None
+
+
+def _areas(runs, project, wanted):
+    if project in runs and runs[project] is None:
+        return
+    runs.setdefault(project, set()).update(wanted)
+
+
+def _dependents(runs, table, name):
+    projects, wanted = table[name]
+    for other in projects:
+        _whole(runs, other)
+    if wanted:
+        _areas(runs, WB, wanted)
+
+
+def _plan_lib(runs, project, name, rest):
+    if rest.startswith("tests/") or rest.endswith(".py") or rest == "pyproject.toml":
+        _whole(runs, project)
+    # Its pages carry no unit tests of their own; the host's browser tests are the check.
+    _dependents(runs, LIB_DEPENDENTS, name)
+    if "/ui/static/" in rest:
+        _areas(runs, WB, {"ui"})  # the host's static checks read the library's pages too
+
+
+def _plan_schema(runs, project, rest):
+    _whole(runs, project)
+    if rest.startswith("schema/"):
+        _areas(runs, WB, {"ui"})  # the page's API types are generated from it
+    if rest.startswith(("schema/agent-tools/", "schema/components/schemas/agent")):
+        _areas(runs, WB, {"core"})  # the board tools answer what the tools describe
+        _whole(runs, MCP)  # and the relay embeds their list
+
+
+def _plan_wb_tests(runs, rest):
+    parts = rest.split("/")[1:]
+    if parts[0] == "e2e":
+        parts = parts[1:]
+    if len(parts) > 1 and parts[0] in AREAS:
+        _areas(runs, WB, {parts[0]})
+    else:
+        _whole(runs, WB)  # tests/e2e/conftest.py and loose files
+
+
+def _plan_wb_source(runs, rest):
+    inner = rest[len("src/asset_workbench/") :]
+    wanted = source_areas(inner)
+    if wanted is None:
+        _whole(runs, WB)
+    else:
+        _areas(runs, WB, wanted)
+    if inner.startswith("ui/static/"):
+        _areas(runs, WB, {"ui"})
+    # A route, a body or an answer changed: the schema test checks the contract.
+    if ROUTE.match(inner) or inner == "catalog/models.py":
+        _whole(runs, "schemas/workbench-api")
+    # What workbench-mcp relays and finds the app by: its tests drive a real one.
+    if re.match(
+        r"(board|docsync|desktop|settings|cli|agent_tools)\.(py|json)"
+        r"|features/core/(board_tools/|board_pictures\.py|routes/(agent|board)\.py)",
+        inner,
+    ):
+        _whole(runs, MCP)
+
+
+def _plan_wb(runs, rest):
+    if rest in ("pyproject.toml", "uv.lock") or rest in ("tests/conftest.py",):
+        _whole(runs, WB)
+    elif rest == "tsconfig.json" or rest.startswith("types/"):
+        _areas(runs, WB, {"ui"})  # the type check, tests/ui/test_types.py
+    elif rest.startswith("tests/"):
+        _plan_wb_tests(runs, rest)
+    elif rest.startswith("src/asset_workbench/"):
+        _plan_wb_source(runs, rest)
+    else:
+        _whole(runs, WB)
+
+
+def _plan_project(runs, project, rest):
+    name = project.split("/", 1)[1]
+    if project.startswith("tools/"):
+        _whole(runs, project)
+        if name in TOOL_DEPENDENTS:
+            _dependents(runs, TOOL_DEPENDENTS, name)
+    elif project.startswith("libs/"):
+        _plan_lib(runs, project, name, rest)
+    elif project == "schemas/workbench-api":
+        _plan_schema(runs, project, rest)
+    elif project == WB:
+        _plan_wb(runs, rest)
+    else:
+        _whole(runs, project)
+
+
+def _plan_path(runs, notes, path):
+    if GUIDE_BUILT.match(path):
+        # The app serves the built guide: its help lines and the headings a "?" opens at.
+        _areas(runs, WB, {"core", "ui"})
+        return
+    if IGNORED.search(path) and not PROMPT_FILES.search(path):
+        return
+    found = PROJECT.match(path)
+    if not found:
+        notes.append(f"ignored (outside every project): {path}")
+        return
+    project, rest = found.groups()
+    if not (ROOT / project).is_dir():
+        notes.append(f"ignored (its project is gone): {path}")
+        return
+    _plan_project(runs, project, rest)
+
+
 def plan(paths):
     """Returns ({project: set of areas, or None for the whole project}, [notes])."""
     runs = {}
     notes = []
-
-    def whole(project):
-        runs[project] = None
-
-    def areas(project, wanted):
-        if project in runs and runs[project] is None:
-            return
-        runs.setdefault(project, set()).update(wanted)
-
-    def dependents(table, name):
-        projects, wanted = table[name]
-        for other in projects:
-            whole(other)
-        if wanted:
-            areas(WB, wanted)
-
     for path in paths:
-        if GUIDE_BUILT.match(path):
-            # The app serves the built guide: its help lines and the headings a "?" opens at.
-            areas(WB, {"core", "ui"})
-            continue
-        if IGNORED.search(path) and not PROMPT_FILES.search(path):
-            continue
-        found = PROJECT.match(path)
-        if not found:
-            notes.append(f"ignored (outside every project): {path}")
-            continue
-        project, rest = found.groups()
-        name = project.split("/", 1)[1]
-        if not (ROOT / project).is_dir():
-            notes.append(f"ignored (its project is gone): {path}")
-            continue
-
-        if project.startswith("tools/"):
-            whole(project)
-            if name in TOOL_DEPENDENTS:
-                dependents(TOOL_DEPENDENTS, name)
-        elif project.startswith("libs/"):
-            if rest.startswith("tests/") or rest.endswith(".py") or rest == "pyproject.toml":
-                whole(project)
-            # Its pages carry no unit tests of their own; the host's browser tests are the check.
-            dependents(LIB_DEPENDENTS, name)
-            if "/ui/static/" in rest:
-                areas(WB, {"ui"})  # the host's static checks read the library's pages too
-        elif project == "schemas/workbench-api":
-            whole(project)
-            if rest.startswith("schema/"):
-                areas(WB, {"ui"})  # the page's API types are generated from it
-            if rest.startswith(("schema/agent-tools/", "schema/components/schemas/agent")):
-                areas(WB, {"core"})  # the board tools answer what the tools describe
-                whole(MCP)  # and the relay embeds their list
-        elif project == WB:
-            if rest in ("pyproject.toml", "uv.lock") or rest in ("tests/conftest.py",):
-                whole(project)
-            elif rest == "tsconfig.json" or rest.startswith("types/"):
-                areas(project, {"ui"})  # the type check, tests/ui/test_types.py
-            elif rest.startswith("tests/"):
-                parts = rest.split("/")[1:]
-                if parts[0] == "e2e":
-                    parts = parts[1:]
-                if len(parts) > 1 and parts[0] in AREAS:
-                    areas(project, {parts[0]})
-                else:
-                    whole(project)  # tests/e2e/conftest.py and loose files
-            elif rest.startswith("src/asset_workbench/"):
-                inner = rest[len("src/asset_workbench/") :]
-                wanted = source_areas(inner)
-                if wanted is None:
-                    whole(project)
-                else:
-                    areas(project, wanted)
-                if inner.startswith("ui/static/"):
-                    areas(project, {"ui"})
-                # A route, a body or an answer changed: the schema test checks the contract.
-                if ROUTE.match(inner) or inner == "catalog/models.py":
-                    whole("schemas/workbench-api")
-                # What workbench-mcp relays and finds the app by: its tests drive a real one.
-                if re.match(
-                    r"(board|docsync|desktop|settings|cli|agent_tools)\.(py|json)"
-                    r"|features/core/(board_tools/|board_pictures\.py|routes/(agent|board)\.py)",
-                    inner,
-                ):
-                    whole(MCP)
-            else:
-                whole(project)
-        else:
-            whole(project)
+        _plan_path(runs, notes, path)
     return runs, notes
 
 
@@ -451,7 +480,7 @@ NO_DOCKER = """
   (slower under an antivirus, and heavy on sockets: close what else is running first)."""
 
 
-def main():
+def _arguments():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--run", action="store_true", help="run the plan, not just print it")
     parser.add_argument("--all", action="store_true", help="every project, whole")
@@ -460,39 +489,38 @@ def main():
     parser.add_argument(
         "--full", action="store_true", help="every browser test of the areas, not the smoke set"
     )
-    args = parser.parse_args()
+    return parser.parse_args()
 
-    if args.all:
-        runs = {
-            p.parent.as_posix(): None
-            for p in (
-                q.relative_to(ROOT)
-                for q in [*ROOT.glob("*/*/pyproject.toml"), *ROOT.glob("*/*/go.mod")]
-            )
-            if p.parts[0] in ("apps", "tools", "libs", "schemas")
-        }
-        notes = []
-        full = True
-        style = ruff_commands(None)
-        extra = docs_check(None)
-    else:
-        paths = changed_files(args.base)
-        runs, notes = plan(paths)
-        # A whole asset-workbench run (its build or conftest changed) stays whole.
-        full = args.full or page_changed(paths) or runs.get(WB, set()) is None
-        if WB in runs and not full:
-            notes.append(
-                "browser tests: the smoke set only (no page file changed; --full runs the areas')"
-            )
-        style = ruff_commands(paths)
-        extra = boundary_check(paths, runs) + docs_check(paths)
 
-    for note in notes:
-        print(note)
-    if not runs and not style and not extra:
-        print("nothing to test")
-        return 0
+def _everything():
+    """The plan of --all: (runs, notes, full, style, extra)."""
+    runs = {
+        p.parent.as_posix(): None
+        for p in (
+            q.relative_to(ROOT)
+            for q in [*ROOT.glob("*/*/pyproject.toml"), *ROOT.glob("*/*/go.mod")]
+        )
+        if p.parts[0] in ("apps", "tools", "libs", "schemas")
+    }
+    return runs, [], True, ruff_commands(None), docs_check(None)
 
+
+def _from_changes(args):
+    """The plan of what changed since the base: (runs, notes, full, style, extra)."""
+    paths = changed_files(args.base)
+    runs, notes = plan(paths)
+    # A whole asset-workbench run (its build or conftest changed) stays whole.
+    full = args.full or page_changed(paths) or runs.get(WB, set()) is None
+    if WB in runs and not full:
+        notes.append(
+            "browser tests: the smoke set only (no page file changed; --full runs the areas')"
+        )
+    extra = boundary_check(paths, runs) + docs_check(paths)
+    return runs, notes, full, ruff_commands(paths), extra
+
+
+def _run_style(style, run):
+    """Print (and with ``run`` run) each ruff command; the names of those that failed."""
     failed = []
     # The style comes first: it takes a second and says the most about a careless change.
     for what, cmd in style:
@@ -500,26 +528,20 @@ def main():
         what = " ".join(what)
         shown = " ".join(targets) if len(targets) < 4 else f"<{len(targets)} changed files>"
         print(f"\n[ruff] {' '.join(cmd[:3])} {what} {shown}")
-        if args.run and subprocess.run(cmd, cwd=ROOT).returncode != 0:
+        if run and subprocess.run(cmd, cwd=ROOT).returncode != 0:
             failed.append(f"ruff {what}")
-    docker = not args.host and bool(runs) and docker_ready()
-    if not args.host and runs and not docker:
-        if args.run:
-            print(NO_DOCKER, flush=True)
-            return 2
-        print("\n[docker] no Docker engine answers: --run would refuse (see --host)", flush=True)
-    # (label, where it runs from, the command, whether it goes into the container)
-    steps = [(p, p, command(p, runs[p], docker, full), docker) for p in sorted(runs)]
-    if docker and WB in runs:
-        steps.append((f"{WB} windows", WB, ["uv", "run", "pytest", "-q", "-m", "windows"], False))
-    steps += [(p, p, cmd, False) for p, cmd in extra]
+    return failed
 
+
+def _run_steps(steps, run):
+    """Print (and with ``run`` run) each step; the labels of those that failed."""
+    failed = []
     image = tree = None
     for label, project, cmd, boxed in steps:
         where = " (docker)" if boxed else ""
         shown = " ".join(repr(c) if " " in c else c for c in cmd)
         print(f"\n[{label}]{where} {shown}", flush=True)
-        if not args.run:
+        if not run:
             continue
         start = time.time()
         if boxed:
@@ -533,6 +555,33 @@ def main():
         print(f"[{label}] {'ok' if code == 0 else 'FAILED'} in {time.time() - start:.0f}s")
         if code != 0:
             failed.append(label)
+    return failed
+
+
+def main():
+    args = _arguments()
+    runs, notes, full, style, extra = _everything() if args.all else _from_changes(args)
+
+    for note in notes:
+        print(note)
+    if not runs and not style and not extra:
+        print("nothing to test")
+        return 0
+
+    failed = _run_style(style, args.run)
+    docker = not args.host and bool(runs) and docker_ready()
+    if not args.host and runs and not docker:
+        if args.run:
+            print(NO_DOCKER, flush=True)
+            return 2
+        print("\n[docker] no Docker engine answers: --run would refuse (see --host)", flush=True)
+    # (label, where it runs from, the command, whether it goes into the container)
+    steps = [(p, p, command(p, runs[p], docker, full), docker) for p in sorted(runs)]
+    if docker and WB in runs:
+        steps.append((f"{WB} windows", WB, ["uv", "run", "pytest", "-q", "-m", "windows"], False))
+    steps += [(p, p, cmd, False) for p, cmd in extra]
+
+    failed += _run_steps(steps, args.run)
     if failed:
         print("\nfailed: " + ", ".join(failed))
         return 1
