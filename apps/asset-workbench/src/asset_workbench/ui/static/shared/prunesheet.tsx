@@ -14,6 +14,7 @@ import { Check } from "../ui/toggles.js";
 import { useAction } from "../ui/action.js";
 import { bytesText } from "../lib/format.js";
 import * as api from "../lib/api.js";
+import { useAnswer } from "../lib/hooks.js";
 import { toggled } from "../lib/collections.js";
 import { t, tn } from "../lib/i18n.js";
 
@@ -22,19 +23,9 @@ type Pruned = Answer<"pruneIntermediates">;
 
 // The plan for `project`, and the ids of the rules that are not ticked (those not on by default).
 function usePlan(project: string | null, onFail: (error: Error) => void) {
-  const [plan, setPlan] = useState<Rule[] | null>(null);
+  const [plan] = useAnswer(() => api.disk.plan(project).then((found) => found.rules), [project], { onError: onFail });
   const [off, setOff] = useState<Set<string>>(() => new Set());
-  useEffect(() => {
-    let isCurrent = true;
-    api.disk.plan(project)
-      .then((found) => {
-        if (!isCurrent) return;
-        setPlan(found.rules);
-        setOff(new Set(found.rules.filter((rule) => !rule.default).map((rule) => rule.id)));
-      })
-      .catch((error) => { if (isCurrent) onFail(error); });
-    return () => { isCurrent = false; };
-  }, [project]);
+  useEffect(() => { if (plan) setOff(new Set(plan.filter((rule) => !rule.default).map((rule) => rule.id))); }, [plan]);
   const toggle = (id: string) => setOff((prev) => toggled(prev, id));
   return { plan, off, toggle };
 }
