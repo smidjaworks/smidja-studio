@@ -12,8 +12,10 @@ import type { Workflow } from "./pipelines_model.js";
 const NO_WORKFLOWS: Workflow[] = [];
 const QUIET = () => {}; // a mark is a nicety: no banner when the list cannot be read
 
+type KindByName = (name: string) => string;
+
 // Each pipeline's kind by the name a render records (its file name, or its ref); unknown is an image.
-function usePipelineKinds(): (name: string) => string {
+function usePipelineKinds(): KindByName {
   const [workflows] = useWorkflowList([], { empty: NO_WORKFLOWS, onError: QUIET });
   return (name) => kindOf((workflows || NO_WORKFLOWS).find((one) => one.name === name || one.ref === name)?.type);
 }
