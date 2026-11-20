@@ -4,17 +4,15 @@ from __future__ import annotations
 
 import argparse
 import json
-import re
 import sys
 import time
 from pathlib import Path
-
-from PIL import ImageColor
 
 from .anchors import FILE as ANCHORS_FILE
 from .engines import DEFAULT_FPS, ENGINES, export_path
 from .images import SORTS
 from .layout import DEFAULT_MAX_WIDTH
+from .parsing import parse_cell, parse_color
 from .sheet import write_sheet
 
 PROGRESS_INTERVAL_S = 0.25
@@ -237,42 +235,6 @@ def _add_shared_flags(parser: argparse.ArgumentParser) -> None:
     )
     parser.add_argument("--force", action="store_true", help="overwrite an existing sheet")
     parser.add_argument("-q", "--quiet", action="store_true", help="suppress progress output")
-
-
-_CELL = re.compile(r"^(\d+)x(\d+)$", re.IGNORECASE)
-
-
-def parse_cell(value: str) -> tuple[int, int]:
-    match = _CELL.match(value.strip())
-    if not match:
-        raise ValueError(f"cell must look like 64x64, not {value!r}")
-    width, height = int(match.group(1)), int(match.group(2))
-    if width < 1 or height < 1:
-        raise ValueError("cell must be at least 1x1")
-    return width, height
-
-
-def parse_color(value: str) -> tuple[int, int, int, int] | None:
-    """Parse a background colour, or None for transparent."""
-    value = value.strip()
-    if value.lower() in ("none", "transparent"):
-        return None
-
-    if "," in value:
-        try:
-            parts = [int(p) for p in value.split(",")]
-        except ValueError:
-            raise ValueError(f"not a colour: {value!r}") from None
-        if len(parts) == 3:
-            parts.append(255)
-        if len(parts) != 4 or not all(0 <= p <= 255 for p in parts):
-            raise ValueError(f"not a colour: {value!r}")
-        return tuple(parts)  # type: ignore[return-value]
-
-    try:
-        return ImageColor.getcolor(value, "RGBA")  # type: ignore[return-value]
-    except ValueError:
-        raise ValueError(f"not a colour: {value!r}") from None
 
 
 def _make_progress(quiet: bool):

@@ -36,6 +36,7 @@ from PIL import Image
 
 from .images import find_images, load
 from .paths import folder_seen_from
+from .pixelsnap import hex_colour
 
 VERSION = 1
 
@@ -202,10 +203,6 @@ def _lch(lab: np.ndarray) -> np.ndarray:
 def _from_lch(lch: np.ndarray) -> np.ndarray:
     angle = np.radians(lch[:, 2])
     return np.stack([lch[:, 0], lch[:, 1] * np.cos(angle), lch[:, 1] * np.sin(angle)], axis=1)
-
-
-def _hex(rgb: Sequence[int] | np.ndarray) -> str:
-    return "#{:02x}{:02x}{:02x}".format(*(int(c) for c in rgb))
 
 
 def _rgb(colour: str) -> tuple[int, int, int]:
@@ -486,7 +483,7 @@ def find_groups(
         return table
     shade_rgb, shade_counts = _shades(rgb, counts)
     shades: list[Shade] = [
-        {"colour": _hex(colour), "count": int(count)}
+        {"colour": hex_colour(colour), "count": int(count)}
         for colour, count in zip(shade_rgb, shade_counts)
     ]
     groups = [_group([shades[i] for i in run]) for run in _members(_lch(oklab(shade_rgb)))]

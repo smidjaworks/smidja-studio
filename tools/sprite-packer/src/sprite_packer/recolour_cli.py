@@ -8,6 +8,7 @@ import sys
 import time
 from pathlib import Path
 
+from .cli import UsageError, _require_directory
 from .images import SORTS
 from .recolour import (
     GroupTable,
@@ -46,10 +47,6 @@ examples
   recolour-sprites cutouts/fox --look blue-robe.json -o cutouts/fox-blue
   recolour-sprites cutouts/fox --look blue-robe.json --dry-run
 """
-
-
-class UsageError(ValueError):
-    """A misuse the command refuses before it runs: `error: {message}`, exit 2."""
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -198,11 +195,6 @@ def _read_look(path: Path | None) -> tuple[Look | None, GroupTable | None]:
     carried = raw.get("table") if isinstance(raw, dict) else None
     table = check_table(carried) if carried is not None else None
     return check_look(raw, table), table
-
-
-def _require_directory(path: Path, what: str = "directory") -> None:
-    if not path.is_dir():
-        raise UsageError(f"no such {what}: {path}")
 
 
 def _refuse_dirty_dir(output: Path, *, dry_run: bool, force: bool) -> None:

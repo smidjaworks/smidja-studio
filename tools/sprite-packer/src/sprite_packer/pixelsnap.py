@@ -16,6 +16,7 @@ colours do not flicker between them.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 import numpy as np
@@ -179,8 +180,9 @@ def apply_palette(image: Image.Image, palette: list[tuple[int, int, int]]) -> Im
     return Image.fromarray(out.astype(np.uint8), "RGBA")
 
 
-def hex_colour(colour: tuple[int, int, int]) -> str:
-    return "#{:02x}{:02x}{:02x}".format(*colour)
+def hex_colour(colour: Sequence[int] | np.ndarray) -> str:
+    """``#rrggbb`` for an RGB triple (a tuple, or a row of a numpy array)."""
+    return "#{:02x}{:02x}{:02x}".format(*(int(c) for c in colour[:3]))
 
 
 def snap_frames(

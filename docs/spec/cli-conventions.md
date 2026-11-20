@@ -239,7 +239,10 @@ signature, the same why-comments — so a reader moving between tools finds
 | `_require_directory`                     | the `no such {what}: {path}` refusal                           |
 | `_refuse_existing` / `_refuse_dirty_dir` | the two overwrite refusals                                     |
 
-A fix to one copy is a fix to all of them, applied tool by tool.
+A fix to one copy is a fix to all of them, applied tool by tool. sprite-packer's `parse_cell` and
+`parse_color` live in its public `parsing.py` (its `cli.py` imports them), since sprite-workbench
+reads its knobs with the same two; `recolour_cli.py` takes `UsageError` and `_require_directory`
+from the tool's own `cli.py`.
 
 ## When to split
 
