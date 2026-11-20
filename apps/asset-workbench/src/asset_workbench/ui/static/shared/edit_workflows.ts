@@ -2,7 +2,8 @@
 // every workflow the workbench knows, and the remembered choice among those that fit, the first
 // that fits when the remembered one does not; and the pictures the chosen one takes. Every read
 // of the workflows is `useWorkflowList`, here too: the pipelines table and its dialog, the
-// pipeline step, generate's tabs, the catalog's directions.
+// pipeline step, generate's tabs, the catalog's directions; and what ComfyUI lacks to run them
+// (`useCompat`), for the table and the dialog.
 
 import { useEffect } from "../vendor/hooks.module.js";
 import * as api from "../lib/api.js";
@@ -10,7 +11,7 @@ import { useAnswer } from "../lib/hooks.js";
 import type { AnswerState } from "../lib/hooks.js";
 import { usePref } from "../lib/prefs.js";
 import { useBanner } from "../ui/banner.js";
-import type { Workflow } from "./pipelines_model.js";
+import type { Compat, Workflow } from "./pipelines_model.js";
 
 type SourceField = Schema<"SourceField">;
 const NO_SLOTS: SourceField[] = [];
@@ -25,6 +26,16 @@ export function useWorkflowList(deps: ReadonlyArray<unknown> = [], { when = true
   const showBanner = useBanner();
   return useAnswer(() => (when ? api.generate.workflows().then((answer) => answer.workflows) : null), [when, ...deps],
     { empty, onError: onError ?? ((error) => showBanner.error(error)) });
+}
+
+// What ComfyUI could not be asked: every workflow then reads as unchecked, not as lacking.
+const UNCHECKED: Compat = { live: false, missing: {} };
+
+// What ComfyUI lacks to run each workflow, null until asked; asked again when `count` (how many
+// workflows there are) changes, and not while it is null (the list not read yet).
+export function useCompat(count: number | null): Compat | null {
+  const [compat] = useAnswer<Compat>(() => (count === null ? null : api.generate.compat().catch(() => UNCHECKED)), [count]);
+  return compat;
 }
 
 // Every workflow, null until read and empty when reading them failed (the banner says why).
