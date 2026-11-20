@@ -69,17 +69,21 @@ import math
 import re
 import shutil
 from collections.abc import Sequence
+from io import BytesIO
 from pathlib import Path
-from typing import Protocol, cast
+from typing import Literal, NotRequired, Protocol, TypedDict, TypeVar, cast
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
+from animation_builder import find_images
+from animation_builder.sheet import read_atlas
+from animation_builder.timing import MIN_DURATION_MS
 from sprite_packer.mirror import packed_count
 
 from . import anchors as anchor_marks
-from .atomic import write_json
-from .pack import marked
+from .atomic import write_bytes, write_json
+from .pack import decoded_picture, marked
 from .refusals import Invalid
 
 FILE = "compose.json"
@@ -87,26 +91,40 @@ IMAGE = "image:"
 ANIM = "anim:"
 # A drawn shadow under the base: no frames of its own.
 SHADOW = "shadow:"
-MAX_IMAGE_BYTES = 32 * 1024 * 1024
-MAX_IMAGE_SIDE = 4096
 VERSION = 1
 MAX_LAYERS = 8
 MAX_NAME = 40
 MAX_LENGTH = 96
 MAX_HOLD_MS = 60000
-MODES = ("runs", "fit", "once", "pin", "time")
-BETWEEN = ("hold", "linear", "ease")
-MISSING = ("hold", "interpolate", "hide")
-ORDERS = ("front", "behind")
-BLENDS = ("normal", "add", "multiply")
+Mode = Literal["runs", "fit", "once", "pin", "time"]
+Between = Literal["hold", "linear", "ease"]
+IfMissing = Literal["hold", "interpolate", "hide"]
+Order = Literal["front", "behind"]
+Blend = Literal["normal", "add", "multiply"]
+Before = Literal["first", "hidden"]
+After = Literal["last", "first", "hidden"]
+Keyed = Literal["dx", "dy", "rot", "opacity"]
+MODES: tuple[Mode, ...] = ("runs", "fit", "once", "pin", "time")
+BETWEEN: tuple[Between, ...] = ("hold", "linear", "ease")
+MISSING: tuple[IfMissing, ...] = ("hold", "interpolate", "hide")
+ORDERS: tuple[Order, ...] = ("front", "behind")
+BLENDS: tuple[Blend, ...] = ("normal", "add", "multiply")
 # How dark a shadow is at its middle, out of 255, before its opacity.
 SHADOW_ALPHA = 128
 # How flat a shadow's ellipse is: its height against its width.
 SHADOW_FLAT = 0.28
 # The smallest a shadow shrinks to as the feet rise.
 SHADOW_LEAST = 0.35
-BEFORE = ("first", "hidden")
-AFTER = ("last", "first", "hidden")
+BEFORE: tuple[Before, ...] = ("first", "hidden")
+AFTER: tuple[After, ...] = ("last", "first", "hidden")
+# What a key may change on a frame, and between what: the layer's own value has the same range.
+_KEY_RANGES: dict[Keyed, tuple[float, float]] = {
+    "dx": (-512, 512),
+    "dy": (-512, 512),
+    "rot": (-360, 360),
+    "opacity": (0, 100),
+}
+KEYED: tuple[Keyed, ...] = tuple(_KEY_RANGES)
 TURNS = {
     "nearest": Image.Resampling.NEAREST,
     "bilinear": Image.Resampling.BILINEAR,
@@ -114,6 +132,78 @@ TURNS = {
 }
 
 _ID = re.compile(r"^[a-z][a-z0-9_-]{0,23}$")
+
+_Option = TypeVar("_Option", bound=str)
+
+
+class Key(TypedDict, total=False):
+    """One base frame's key on a layer: what it moves, turns or fades there, and its side."""
+
+    dx: float
+    dy: float
+    rot: float
+    opacity: float
+    z: Order
+
+
+class Layer(TypedDict):
+    """A layer as ``clean`` keeps it."""
+
+    id: str
+    set: str
+    to: str
+    grip: str
+    mode: Mode
+    speed: float
+    start: int
+    at: int
+    before: Before
+    after: After
+    between: Between
+    missing: IfMissing
+    order: Order
+    flip: bool
+    visible: bool
+    lock: bool
+    dx: float
+    dy: float
+    rot: float
+    blend: Blend
+    opacity: float
+    pin: dict[str, int | None]
+    frames: dict[str, Key]
+    name: NotRequired[str]
+    use: NotRequired[list[int]]
+    # A shadow's own.
+    size: NotRequired[float]
+    softness: NotRequired[float]
+    shrink: NotRequired[bool]
+
+
+class ShadowShape(TypedDict):
+    width: int
+    height: int
+    softness: float
+
+
+class Row(TypedDict):
+    """Where a layer stands on one composed position, as the page draws it."""
+
+    child: int
+    file: int
+    x: float
+    y: float
+    rot: float
+    grip: list[float]
+    size: list[float]
+    flip: bool
+    z: Order
+    hand: list[float]
+    keyed: bool
+    missing: bool
+    opacity: float
+    blend: Blend
+    shadow: NotRequired[ShadowShape]
 
 
 class Layers(Protocol):
@@ -174,32 +264,17 @@ class WithImages:
 
     def add(self, name: str, data: bytes) -> dict:
         """Keep one picture as the next frame of ``image:<name>``; the set's name and frame count."""
-        import io
-
         if not _ID.match(name):
             raise Invalid(
                 "compose.picture_bad_name",
                 "name the pictures with lowercase letters, digits, - or _, starting with a letter",
             )
-        if len(data) > MAX_IMAGE_BYTES:
-            raise Invalid("compose.picture_too_large", "that picture is too large")
-        try:
-            with Image.open(io.BytesIO(data)) as opened:
-                picture = opened.convert("RGBA")
-        except Exception as error:  # PIL raises many kinds for a file that is not a picture
-            raise Invalid(
-                "compose.picture_unusable", "that is not a picture the page can use"
-            ) from error
-        if max(picture.size) > MAX_IMAGE_SIDE:
-            raise Invalid(
-                "compose.picture_too_wide",
-                "pictures are at most {max} px on a side",
-                max=MAX_IMAGE_SIDE,
-            )
+        picture = decoded_picture(data, "compose")
         held = self.folder_of / name
-        held.mkdir(parents=True, exist_ok=True)
-        count = sum(1 for f in held.iterdir() if f.suffix == ".png")
-        picture.save(held / f"{count + 1:04d}.png")
+        count = sum(1 for f in held.iterdir() if f.suffix == ".png") if held.is_dir() else 0
+        buffer = BytesIO()
+        picture.save(buffer, "PNG")
+        write_bytes(held / f"{count + 1:04d}.png", buffer.getvalue())
         return {"set": IMAGE + name, "count": count + 1}
 
 
@@ -216,8 +291,6 @@ def sheet_animations(sheet: Path | None) -> list[dict]:
     ``flip`` mirrors one here)."""
     if sheet is None:
         return []
-    from animation_builder.sheet import read_atlas
-
     try:
         animations = read_atlas(sheet).get("animations") or []
     except (OSError, ValueError, KeyError):
@@ -231,8 +304,6 @@ def played(
     """What an animation of ``sheet`` plays: the frames it was packed from (in ``folder``, or in
     the folder of the set that joined the sheet with them) in its order, its milliseconds and its
     loop. ``None`` is every frame of the sheet, untimed."""
-    from animation_builder.sheet import read_atlas
-
     atlas = read_atlas(sheet)
     # The mirrored copies a sheet carries for its flips have no file of their own.
     packed = atlas["frames"][: packed_count(atlas)]
@@ -392,15 +463,16 @@ def _number(value: object, what: str, low: float, high: float, whole: bool = Fal
     return int(value) if whole or value == int(value) else float(value)
 
 
-def _choice(value: object, what: str, options: tuple[str, ...]) -> str:
-    if value not in options:
-        raise Invalid(
-            "compose.not_one_of",
-            "{field} must be one of {allowed}",
-            field=what,
-            allowed=", ".join(options),
-        )
-    return value
+def _choice(value: object, what: str, options: tuple[_Option, ...]) -> _Option:
+    for option in options:
+        if value == option:
+            return option
+    raise Invalid(
+        "compose.not_one_of",
+        "{field} must be one of {allowed}",
+        field=what,
+        allowed=", ".join(options),
+    )
 
 
 def _holds(value: object) -> dict[str, int]:
@@ -409,8 +481,6 @@ def _holds(value: object) -> dict[str, int]:
         return {}
     if not isinstance(value, dict):
         raise Invalid("compose.holds_not_object", "holds must be an object")
-    from animation_builder.timing import MIN_DURATION_MS
-
     kept = {}
     for position, ms in value.items():
         if not str(position).isdigit() or int(position) >= MAX_LENGTH:
@@ -436,10 +506,11 @@ def _window(value: object, what: str, count: int) -> list[int] | None:
     return None if (first, last) == (0, count - 1) else [first, last]
 
 
+# A layer (or a key) as the page sent it, before ``clean`` has looked at it.
 Record = dict[str, object]
 
 
-def _layer_id(entry: Record, layers: list[Record]) -> str:
+def _layer_id(entry: Record, layers: list[Layer]) -> str:
     name = str(entry.get("id", "")).strip().lower()
     if not _ID.match(name):
         raise Invalid(
@@ -452,19 +523,20 @@ def _layer_id(entry: Record, layers: list[Record]) -> str:
     return name
 
 
-def _layer_fields(entry: Record, name: str, count: int, base: Sheet) -> Record:
+def _layer_fields(entry: Record, name: str, source: str, count: int, base: Sheet) -> Layer:
     who = f"layer {name}"
     return {
         "id": name,
-        "set": entry.get("set"),
+        "set": source,
         "to": str(entry.get("to") or "").strip().lower(),
         "grip": str(entry.get("grip") or "pivot").strip().lower(),
         "mode": _choice(entry.get("mode", "fit"), f"{who} mode", MODES),
         "speed": _number(entry.get("speed", 1), f"{who} speed", 0.1, 16),
-        "start": _number(entry.get("start", 0), f"{who} start", 0, max(count - 1, 0), True),
+        "start": int(_number(entry.get("start", 0), f"{who} start", 0, max(count - 1, 0), True)),
         # A shorter base (another animation chosen) moves a late start back onto its last frame.
         "at": min(
-            _number(entry.get("at", 0), f"{who} at", 0, MAX_LENGTH, True), max(len(base) - 1, 0)
+            int(_number(entry.get("at", 0), f"{who} at", 0, MAX_LENGTH, True)),
+            max(len(base) - 1, 0),
         ),
         "before": _choice(entry.get("before", "first"), f"{who} before", BEFORE),
         "after": _choice(entry.get("after", "first"), f"{who} after", AFTER),
@@ -474,33 +546,30 @@ def _layer_fields(entry: Record, name: str, count: int, base: Sheet) -> Record:
         "flip": bool(entry.get("flip", False)),
         "visible": bool(entry.get("visible", True)),
         "lock": bool(entry.get("lock", False)),
-        "dx": _number(entry.get("dx", 0), f"{who} dx", -512, 512),
-        "dy": _number(entry.get("dy", 0), f"{who} dy", -512, 512),
-        "rot": _number(entry.get("rot", 0), f"{who} rot", -360, 360),
+        "dx": _number(entry.get("dx", 0), f"{who} dx", *_KEY_RANGES["dx"]),
+        "dy": _number(entry.get("dy", 0), f"{who} dy", *_KEY_RANGES["dy"]),
+        "rot": _number(entry.get("rot", 0), f"{who} rot", *_KEY_RANGES["rot"]),
         "blend": _choice(entry.get("blend", "normal"), f"{who} blend", BLENDS),
-        "opacity": _number(entry.get("opacity", 100), f"{who} opacity", 0, 100),
+        "opacity": _number(entry.get("opacity", 100), f"{who} opacity", *_KEY_RANGES["opacity"]),
         "pin": {},
         "frames": {},
     }
 
 
-def _shadow_fields(entry: Record, who: str) -> Record:
+def _make_shadow(layer: Layer, entry: Record, who: str) -> None:
     # It stands under the feet; the point and grip are not its own to choose.
-    return {
-        "to": "pivot",
-        "grip": "pivot",
-        "mode": "fit",
-        "size": _number(entry.get("size", 66), f"{who} size", 10, 400),
-        "softness": _number(entry.get("softness", 4), f"{who} softness", 0, 64),
-        "shrink": bool(entry.get("shrink", True)),
-    }
+    layer["to"] = layer["grip"] = "pivot"
+    layer["mode"] = "fit"
+    layer["size"] = _number(entry.get("size", 66), f"{who} size", 10, 400)
+    layer["softness"] = _number(entry.get("softness", 4), f"{who} softness", 0, 64)
+    layer["shrink"] = bool(entry.get("shrink", True))
 
 
-def _clean_pin(entry: Record, name: str, count: int) -> dict[str, float | None]:
+def _clean_pin(entry: Record, name: str, count: int) -> dict[str, int | None]:
     pin = entry.get("pin") or {}
     if not isinstance(pin, dict):
         raise Invalid("compose.pin_not_object", "layer {id} pin must be an object", id=name)
-    kept: dict[str, float | None] = {}
+    kept: dict[str, int | None] = {}
     for position, shown in pin.items():
         if not str(position).isdigit():
             raise Invalid(
@@ -512,17 +581,14 @@ def _clean_pin(entry: Record, name: str, count: int) -> dict[str, float | None]:
         kept[str(int(position))] = (
             None
             if shown is None
-            else _number(shown, f"layer {name} pin {position}", 0, max(count - 1, 0), True)
+            else int(_number(shown, f"layer {name} pin {position}", 0, max(count - 1, 0), True))
         )
     return kept
 
 
-_KEY_RANGES = (("dx", -512, 512), ("dy", -512, 512), ("rot", -360, 360), ("opacity", 0, 100))
-
-
-def _clean_key(key: Record, who: str, stem: str) -> Record:
-    kept: Record = {}
-    for field, low, high in _KEY_RANGES:
+def _clean_key(key: Record, who: str, stem: str) -> Key:
+    kept: Key = {}
+    for field, (low, high) in _KEY_RANGES.items():
         if key.get(field) is not None:
             kept[field] = _number(key[field], f"{who} {stem} {field}", low, high)
     if key.get("z") is not None:
@@ -530,8 +596,8 @@ def _clean_key(key: Record, who: str, stem: str) -> Record:
     return kept
 
 
-def _clean_keys(entry: Record, name: str, known: set[str]) -> dict[str, Record]:
-    frames: dict[str, Record] = {}
+def _clean_keys(entry: Record, name: str, known: set[str]) -> dict[str, Key]:
+    frames: dict[str, Key] = {}
     for stem, key in cast("Record", entry.get("frames") or {}).items():
         if stem not in known:
             raise Invalid(
@@ -547,7 +613,7 @@ def _clean_keys(entry: Record, name: str, known: set[str]) -> dict[str, Record]:
                 id=name,
                 frame=stem,
             )
-        kept = _clean_key(key, f"layer {name}", stem)
+        kept = _clean_key(cast("Record", key), f"layer {name}", stem)
         if kept:
             frames[stem] = kept
     return frames
@@ -555,19 +621,19 @@ def _clean_keys(entry: Record, name: str, known: set[str]) -> dict[str, Record]:
 
 def _clean_layer(
     entry: object,
-    layers: list[Record],
+    layers: list[Layer],
     base: Sheet,
     sets: dict[str, int],
     stems: Sequence[str] | None,
-) -> Record:
+) -> Layer:
     if not isinstance(entry, dict):
         raise Invalid("compose.layer_not_object", "a layer must be an object")
     entry = cast("Record", entry)
     name = _layer_id(entry, layers)
     who = f"layer {name}"
-    source = cast("str", entry.get("set"))
+    source = entry.get("set")
     shadow = source == SHADOW
-    if not shadow and source not in sets:
+    if not isinstance(source, str) or (not shadow and source not in sets):
         raise Invalid(
             "compose.layer_no_set",
             "layer {id}: there is no frame set {set!r} to attach",
@@ -576,15 +642,15 @@ def _clean_layer(
         )
     use = None if shadow else _window(entry.get("use"), f"layer {name} use", sets[source])
     count = 1 if shadow else use[1] - use[0] + 1 if use else sets[source]
-    layer = _layer_fields(entry, name, count, base)
+    layer = _layer_fields(entry, name, source, count, base)
     called = str(entry.get("name") or "").strip()[:MAX_NAME]
     if called:
         layer["name"] = called
     if use:
         layer["use"] = use
     if shadow:
-        layer.update(_shadow_fields(entry, who))
-    elif not layer["to"] or not anchor_marks.POINT_NAME.match(cast("str", layer["to"])):
+        _make_shadow(layer, entry, who)
+    elif not layer["to"] or not anchor_marks.POINT_NAME.match(layer["to"]):
         raise Invalid(
             "compose.layer_no_point", "layer {id}: name the point of the base it rides", id=name
         )
@@ -619,7 +685,7 @@ def clean(
             "the sheet has no animation called {animation!r} to compose on",
             animation=chosen,
         )
-    layers = []
+    layers: list[Layer] = []
     for entry in raw.get("layers", []):
         layers.append(_clean_layer(entry, layers, base, sets, stems))
         if len(layers) > MAX_LAYERS:
@@ -633,13 +699,10 @@ def clean(
     return document
 
 
-KEYED = ("dx", "dy", "rot", "opacity")
-
-
-def _values(layer: dict, keys: dict[str, dict[int, float]], b: int) -> dict[str, float]:
+def _values(layer: Layer, keys: dict[Keyed, dict[int, float]], b: int) -> dict[Keyed, float]:
     """A layer's place, turn and opacity on base frame ``b``: keyed, worked out between keys,
     else the layer's own."""
-    values = {}
+    values: dict[Keyed, float] = {}
     for field in KEYED:
         across = _across(keys[field], b, layer["between"])
         values[field] = layer[field] if across is None else across
@@ -666,13 +729,41 @@ def _feet(base: Sheet) -> list[tuple[float, float, int]]:
     return feet
 
 
+def _row(
+    layer: Layer,
+    key: Key,
+    values: dict[Keyed, float],
+    corner: tuple[float, float],
+    grip: tuple[float, float],
+    size: tuple[float, float],
+    hand: tuple[float, float],
+) -> Row:
+    """A row of the plan: what every drawn layer says, the rest the caller's to fill."""
+    return {
+        "child": 0,
+        "file": 0,
+        "x": corner[0],
+        "y": corner[1],
+        "rot": values["rot"],
+        "grip": [grip[0], grip[1]],
+        "size": [size[0], size[1]],
+        "flip": False,
+        "z": key.get("z", layer["order"]),
+        "hand": [hand[0], hand[1]],
+        "keyed": any(f in key for f in ("dx", "dy", "rot")),
+        "missing": False,
+        "opacity": round(values["opacity"], 1),
+        "blend": layer["blend"],
+    }
+
+
 def _shadow_rows(
-    layer: dict,
+    layer: Layer,
     base: Sheet,
     feet: list[tuple[float, float, int]],
     length: int,
-    keys: dict[str, dict[int, float]],
-) -> list[dict | None]:
+    keys: dict[Keyed, dict[int, float]],
+) -> list[Row | None]:
     """A shadow's place on every composed position: under the feet, on the lowest frame's
     ground line, smaller as the feet rise when it shrinks."""
     n = len(base)
@@ -680,46 +771,32 @@ def _shadow_rows(
     tall = max(h for _, h in base.sizes) or 1
     widths = sorted(wide for _, _, wide in feet)
     middle = widths[len(widths) // 2]
-    pad = math.ceil(2 * layer["softness"])
-    rows: list[dict | None] = []
+    softness = layer.get("softness", 0)
+    pad = math.ceil(2 * softness)
+    rows: list[Row | None] = []
     for p in range(length):
         b = p % n
         if not layer["visible"]:
             rows.append(None)
             continue
         x, y, _ = feet[b]
-        smaller = max(SHADOW_LEAST, 1 - (ground - y) / tall) if layer["shrink"] else 1
-        wide = max(2, round(middle * layer["size"] / 100 * smaller))
+        smaller = max(SHADOW_LEAST, 1 - (ground - y) / tall) if layer.get("shrink") else 1
+        wide = max(2, round(middle * layer.get("size", 66) / 100 * smaller))
         high = max(1, round(wide * SHADOW_FLAT))
         size = (wide + 2 * pad, high + 2 * pad)
         values = _values(layer, keys, b)
-        key = layer["frames"].get(base.stems[b], {})
-        rows.append(
-            {
-                "child": 0,
-                "file": 0,
-                "x": x + values["dx"] - size[0] / 2,
-                "y": ground + values["dy"] - size[1] / 2,
-                "rot": values["rot"],
-                "grip": [size[0] / 2, size[1] / 2],
-                "size": [size[0], size[1]],
-                "flip": False,
-                "z": key.get("z", layer["order"]),
-                "hand": [x, ground],
-                "keyed": any(f in key for f in ("dx", "dy", "rot")),
-                "missing": False,
-                "opacity": round(values["opacity"], 1),
-                "blend": layer["blend"],
-                "shadow": {"width": wide, "height": high, "softness": layer["softness"]},
-            }
-        )
+        key = layer["frames"].get(base.stems[b], Key())
+        corner = (x + values["dx"] - size[0] / 2, ground + values["dy"] - size[1] / 2)
+        row = _row(layer, key, values, corner, (size[0] / 2, size[1] / 2), size, (x, ground))
+        row["shadow"] = {"width": wide, "height": high, "softness": softness}
+        rows.append(row)
     return rows
 
 
 # ---- which of a layer's frames is shown where ---------------------------------------------
 
 
-def _timed(layer: dict, base_ms: Sequence[int], own_ms: Sequence[int]) -> tuple[list[int], int]:
+def _timed(layer: Layer, base_ms: Sequence[int], own_ms: Sequence[int]) -> tuple[list[int], int]:
     """``time``: the frame of the layer playing as each base position begins, both on their own
     milliseconds, over as many base cycles as it takes for the layer to come round again."""
     positions, base_total = len(base_ms), sum(base_ms)
@@ -746,7 +823,7 @@ def _timed(layer: dict, base_ms: Sequence[int], own_ms: Sequence[int]) -> tuple[
 
 
 def schedule(
-    layer: dict,
+    layer: Layer,
     positions: int,
     count: int,
     base_ms: Sequence[int] | None = None,
@@ -777,8 +854,8 @@ def schedule(
     ], positions
 
 
-def _scheduled_runs(layer: Record, positions: int, count: int) -> tuple[list[int | None], int]:
-    speed, start = cast("float", layer["speed"]), cast("int", layer["start"])
+def _scheduled_runs(layer: Layer, positions: int, count: int) -> tuple[list[int | None], int]:
+    speed, start = layer["speed"], layer["start"]
     cycles = 1
     for k in range(1, count + 1):
         moved = k * positions * speed
@@ -789,9 +866,8 @@ def _scheduled_runs(layer: Record, positions: int, count: int) -> tuple[list[int
     return [(start + int(i * speed)) % count for i in range(length)], length
 
 
-def _scheduled_once(layer: Record, positions: int, count: int) -> list[int | None]:
-    at, speed = cast("float", layer["at"]), cast("float", layer["speed"])
-    after = cast("str", layer["after"])
+def _scheduled_once(layer: Layer, positions: int, count: int) -> list[int | None]:
+    at, speed, after = layer["at"], layer["speed"], layer["after"]
     shown: list[int | None] = []
     for i in range(positions):
         if i < at:
@@ -828,7 +904,7 @@ def _across(keys: dict[int, float], i: int, between: str) -> float | None:
     return keys[p] + (keys[q] - keys[p]) * t
 
 
-def hands(base: Sheet, layer: dict) -> list[tuple[float, float] | None]:
+def hands(base: Sheet, layer: Layer) -> list[tuple[float, float] | None]:
     """The point each base frame carries the layer on, the gaps filled as the layer says.
 
     None is a frame the layer is hidden on (``missing: hide``) or a base with no such point at
@@ -858,27 +934,19 @@ def hands(base: Sheet, layer: dict) -> list[tuple[float, float] | None]:
 Box = tuple[float, float, float, float]
 
 
-def _layers_of(document: Record) -> list[Record]:
-    return cast("list[Record]", document["layers"])
-
-
-def _child_of(children: dict[str, Sheet], layer: Record) -> Sheet:
-    return children[cast("str", layer["set"])].window(cast("list[int] | None", layer.get("use")))
-
-
 def _plans(
-    document: Record, base: Sheet, children: dict[str, Sheet]
+    layers: list[Layer], base: Sheet, children: dict[str, Sheet]
 ) -> tuple[int, list[Sequence[int | None]]]:
     """Every layer's schedule, and how many composed positions they all fit."""
     n = len(base)
     lengths: list[int] = []
     plans: list[Sequence[int | None]] = []
-    for layer in _layers_of(document):
+    for layer in layers:
         shown: Sequence[int | None]
         if layer["set"] == SHADOW:
             shown, length = [0] * n, n
         else:
-            child = _child_of(children, layer)
+            child = children[layer["set"]].window(layer.get("use"))
             shown, length = schedule(layer, n, len(child), base.durations, child.durations)
         lengths.append(length)
         plans.append(shown)
@@ -889,22 +957,21 @@ def _plans(
     return min(max(length, n), MAX_LENGTH), plans
 
 
-def _keys_of(base: Sheet, layer: Record, fields: tuple[str, ...]) -> dict[str, dict[int, float]]:
-    n = len(base)
-    frames = cast("dict[str, dict[str, float]]", layer["frames"])
-    return {
-        field: {
-            i: frames[base.stems[i]][field]
-            for i in range(n)
-            if field in frames.get(base.stems[i], {})
-        }
-        for field in fields
-    }
+def _keys_of(base: Sheet, layer: Layer) -> dict[Keyed, dict[int, float]]:
+    frames = layer["frames"]
+    keys: dict[Keyed, dict[int, float]] = {field: {} for field in KEYED}
+    for i, stem in enumerate(base.stems[: len(base)]):
+        key = frames.get(stem, Key())
+        for field in KEYED:
+            value = key.get(field)
+            if value is not None:
+                keys[field][i] = value
+    return keys
 
 
-def _point_notes(base: Sheet, layer: Record) -> list[str]:
+def _point_notes(base: Sheet, layer: Layer) -> list[str]:
     n = len(base)
-    to = cast("str", layer["to"])
+    to = layer["to"]
     if not any(base.point(i, to) for i in range(n)):
         return [
             f"{layer['id']}: the base has no {layer['to']} point; it is held at the middle of each frame"
@@ -919,18 +986,18 @@ def _point_notes(base: Sheet, layer: Record) -> list[str]:
 
 def _layer_row(
     base: Sheet,
-    layer: Record,
+    layer: Layer,
     child: Sheet,
     held: list[tuple[float, float] | None],
-    keys: dict[str, dict[int, float]],
+    keys: dict[Keyed, dict[int, float]],
     b: int,
     shown_at: int | None,
-) -> tuple[Record | None, Box | None]:
+) -> tuple[Row | None, Box | None]:
     """The layer on base frame ``b``, and the box it covers; None when it is not drawn there."""
     if not layer["visible"] or shown_at is None:
         return None, None
-    to = cast("str", layer["to"])
-    use = cast("list[int] | None", layer.get("use"))
+    to = layer["to"]
+    use = layer.get("use")
     hand = held[b]
     if hand is None and layer["missing"] == "hide" and base.point(b, to) is None and any(held):
         return None, None
@@ -938,29 +1005,18 @@ def _layer_row(
         width, height = base.sizes[b]
         hand = (width / 2, height / 2)
     values = _values(layer, keys, b)
-    grip = child.grip(shown_at, cast("str", layer["grip"]))
+    grip = child.grip(shown_at, layer["grip"])
     width, height = child.sizes[shown_at]
     if layer["flip"]:
         grip = (width - grip[0], grip[1])
     x = hand[0] + values["dx"] - grip[0]
     y = hand[1] + values["dy"] - grip[1]
-    key = cast("dict[str, float | str]", cast("Record", layer["frames"]).get(base.stems[b], {}))
-    row = {
-        "child": shown_at,
-        "file": shown_at + (use[0] if use else 0),
-        "x": x,
-        "y": y,
-        "rot": values["rot"],
-        "grip": [grip[0], grip[1]],
-        "size": [width, height],
-        "flip": layer["flip"],
-        "z": key.get("z", layer["order"]),
-        "hand": [hand[0], hand[1]],
-        "keyed": any(f in key for f in ("dx", "dy", "rot")),
-        "missing": base.point(b, to) is None,
-        "opacity": round(values["opacity"], 1),
-        "blend": layer["blend"],
-    }
+    key = layer["frames"].get(base.stems[b], Key())
+    row = _row(layer, key, values, (x, y), grip, (width, height), hand)
+    row["child"] = shown_at
+    row["file"] = shown_at + (use[0] if use else 0)
+    row["flip"] = layer["flip"]
+    row["missing"] = base.point(b, to) is None
     box = _turned_box(
         x, y, width, height, grip, values["rot"], hand[0] + values["dx"], hand[1] + values["dy"]
     )
@@ -968,12 +1024,12 @@ def _layer_row(
 
 
 def _layer_rows(
-    base: Sheet, layer: Record, shown: Sequence[int | None], children: dict[str, Sheet], length: int
-) -> tuple[list[Record | None], list[Box]]:
-    child = _child_of(children, layer)
+    base: Sheet, layer: Layer, shown: Sequence[int | None], children: dict[str, Sheet], length: int
+) -> tuple[list[Row | None], list[Box]]:
+    child = children[layer["set"]].window(layer.get("use"))
     held = hands(base, layer)
-    keys = _keys_of(base, layer, KEYED)
-    rows: list[Record | None] = []
+    keys = _keys_of(base, layer)
+    rows: list[Row | None] = []
     boxes: list[Box] = []
     for p in range(length):
         row, box = _layer_row(base, layer, child, held, keys, p % len(base), shown[p % len(shown)])
@@ -983,12 +1039,12 @@ def _layer_rows(
     return rows, boxes
 
 
-def _shadow_boxes(rows: list[Record | None]) -> list[Box]:
+def _shadow_boxes(rows: list[Row | None]) -> list[Box]:
     boxes: list[Box] = []
     for row in rows:
         if row is not None:
-            x, y = cast("float", row["x"]), cast("float", row["y"])
-            width, height = cast("list[float]", row["size"])
+            x, y = row["x"], row["y"]
+            width, height = row["size"]
             boxes.append((x, y, x + width, y + height))
     return boxes
 
@@ -999,21 +1055,21 @@ def _extent(boxes: list[Box], base: Sheet) -> tuple[tuple[int, int], tuple[int, 
     lo_y = min([0.0, *(box[1] for box in boxes)])
     hi_x = max([0.0, *(box[2] for box in boxes), max(w for w, _ in base.sizes)])
     hi_y = max([0.0, *(box[3] for box in boxes), max(h for _, h in base.sizes)])
-    origin = (math.ceil(-lo_x) if lo_x < 0 else 0, math.ceil(-lo_y) if lo_y < 0 else 0)
+    origin = (math.ceil(-lo_x), math.ceil(-lo_y))
     return (origin[0] + math.ceil(hi_x), origin[1] + math.ceil(hi_y)), origin
 
 
 def resolve(document: dict, base: Sheet, children: dict[str, Sheet]) -> dict:
     """Where every layer stands on every composed position, and the canvas that holds them all."""
     n = len(base)
-    length, plans = _plans(document, base, children)
+    length, plans = _plans(document["layers"], base, children)
     notes: list[str] = []
-    result_layers: dict[str, list[dict | None]] = {}
+    result_layers: dict[str, list[Row | None]] = {}
     boxes: list[Box] = []
     feet = _feet(base) if any(layer["set"] == SHADOW for layer in document["layers"]) else []
     for layer, shown in zip(document["layers"], plans):
         if layer["set"] == SHADOW:
-            rows = _shadow_rows(layer, base, feet, length, _keys_of(base, layer, KEYED))
+            rows = _shadow_rows(layer, base, feet, length, _keys_of(base, layer))
             boxes += _shadow_boxes(rows)
         else:
             notes += _point_notes(base, layer)
@@ -1218,8 +1274,6 @@ class ComposeStage:
         self._drawn: str | None = None
 
     def _sheet(self, folder: Path) -> Sheet:
-        from animation_builder import find_images
-
         return Sheet(folder, find_images(folder, recursive=self.recursive, sort=self.sort))
 
     # ---- the base: one of the sheet's animations
@@ -1244,8 +1298,6 @@ class ComposeStage:
     def base_paths(self) -> list[Path]:
         """The base's frames in its played order, without opening them: what the page shows."""
         if self.sheet is None:
-            from animation_builder import find_images
-
             return find_images(self.folder, recursive=self.recursive, sort=self.sort)
         name = self.base_name()
         animation = next((a for a in self.animations() if a["name"] == name), None)
@@ -1300,16 +1352,12 @@ class ComposeStage:
         if name.startswith(ANIM):
             folder, sheet, animation = self._source(name)
             return played(folder, sheet, animation)[0]
-        from animation_builder import find_images
-
         return find_images(self.layers.folder(name), recursive=self.recursive, sort=self.sort)
 
     def folder_of(self, name: str) -> Path:
         return self._source(name)[0] if name.startswith(ANIM) else self.layers.folder(name)
 
     def sets(self) -> dict[str, int]:
-        from animation_builder import find_images
-
         counts = {}
         for name in self.layers.names():
             try:
