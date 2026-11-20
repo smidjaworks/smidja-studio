@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import random
 import secrets
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Annotated, Any, Literal, TypedDict
 
@@ -433,7 +433,7 @@ _ON_EVENT = {
 _KEPT = ("queued", "submitted", "done", "failed", "aborted", "skipped")
 
 
-def track(job, keep=None):
+def track(job: Job, keep: Callable[..., None] | None = None) -> Callable[[dict[str, object]], None]:
     """Feed a render's events into the job the page is watching, one item per image, and
     tell ``keep`` (the queue) whenever an image starts or ends."""
 
