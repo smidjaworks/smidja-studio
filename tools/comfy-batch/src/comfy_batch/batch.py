@@ -16,6 +16,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Literal
 
 from .client import ComfyClient, Interrupted, Unreachable, collect_outputs
 from .images import output_name, save_image
@@ -243,7 +244,7 @@ class _Run:
     skipped: int = 0
     # Counts every saved image per prompt, across its queues, so names stay unique when
     # images-per-prompt is more than one.
-    saved_count: list[int] = field(default_factory=list)
+    saved_count: list[int] = field(init=False)
 
     def __post_init__(self) -> None:
         self.saved_count = [0] * len(self.prompts)
@@ -265,17 +266,17 @@ class _Run:
             return self._job(p_index, i)
         return None
 
+    def _where(self, p_index: int, i: int) -> dict:
+        """Which generation an event is about: across the batch, its prompt, within its prompt."""
+        return {
+            "index": p_index * self.images_per_prompt + i,
+            "prompt_index": p_index,
+            "image_index": i,
+        }
+
     def _skip(self, p_index: int, i: int) -> None:
         self.skipped += 1
-        self.emit(
-            {
-                "event": "skipped",
-                "seed": self.seeds[p_index][i],
-                "index": p_index * self.images_per_prompt + i,
-                "prompt_index": p_index,
-                "image_index": i,
-            }
-        )
+        self.emit({"event": "skipped", "seed": self.seeds[p_index][i], **self._where(p_index, i)})
 
     def _job(self, p_index: int, i: int) -> _Job:
         # Recorded only where they were sung: a workflow without a lyrics widget ignores them.
@@ -296,28 +297,25 @@ class _Run:
             i=i,
             seed=seed,
             words={"lyrics": self.sung_lines[p_index]} if sung else {},
-            where={
-                "index": p_index * self.images_per_prompt + i,
-                "prompt_index": p_index,
-                "image_index": i,
-            },
+            where=self._where(p_index, i),
             patched=patched,
         )
 
+    def _entry(self, job: _Job, index: int) -> dict:
+        """The manifest's image entry as far as every image goes: what it was made from."""
+        return {
+            "index": index,
+            "prompt_index": job.p_index,
+            "prompt": self.prompts[job.p_index],
+            **job.words,
+            "seed": job.seed,
+            "width": self.size[0],
+            "height": self.size[1],
+        }
+
     def plan(self, job: _Job) -> None:
         """Record what a dry run would queue."""
-        self.images.append(
-            {
-                "index": len(self.images),
-                "prompt_index": job.p_index,
-                "prompt": self.prompts[job.p_index],
-                **job.words,
-                "seed": job.seed,
-                "width": self.size[0],
-                "height": self.size[1],
-                "would_queue": True,
-            }
-        )
+        self.images.append({**self._entry(job, len(self.images)), "would_queue": True})
 
     def generate(self, job: _Job) -> bool:
         """Queue one generation and collect it; ``False`` when the run ends here."""
@@ -384,13 +382,7 @@ class _Run:
             saved = save_image(data, self.output_dir, name)
             made.append(
                 {
-                    "index": len(self.images) + len(made),
-                    "prompt_index": p_index,
-                    "prompt": self.prompts[p_index],
-                    **job.words,
-                    "seed": job.seed,
-                    "width": self.size[0],
-                    "height": self.size[1],
+                    **self._entry(job, len(self.images) + len(made)),
                     "prompt_id": prompt_id,
                     "node_id": out["node_id"],
                     "filename": out["filename"],
@@ -429,8 +421,11 @@ class _Run:
             manifest["stopped"] = True
 
 
-def _next_to_run(todo: list[tuple[int, int]], gate: GateFn) -> tuple[int, str]:
-    """Where in ``todo`` to go on, and with what verdict ("go", "skip" or "stop").
+def _next_to_run(
+    todo: list[tuple[int, int]], gate: GateFn
+) -> tuple[int, Literal["go", "skip", "stop"]]:
+    """Where in ``todo`` to go on, and with what verdict ("go", "skip" or "stop"; anything
+    else the gate says but "hold" is "go").
 
     A prompt the gate holds is passed over for the next one. When every prompt left is held
     this waits and asks again, so a resume (or a stop) is noticed within a fraction of a second.
@@ -438,10 +433,8 @@ def _next_to_run(todo: list[tuple[int, int]], gate: GateFn) -> tuple[int, str]:
     while True:
         for position, (p_index, _) in enumerate(todo):
             verdict = gate(p_index)
-            if verdict == "stop":
-                return position, "stop"
             if verdict != "hold":
-                return position, verdict
+                return position, verdict if verdict in ("skip", "stop") else "go"
         time.sleep(_HOLD_POLL_S)
 
 

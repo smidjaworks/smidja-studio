@@ -23,6 +23,7 @@ import urllib.parse
 import urllib.request
 import uuid
 from collections.abc import Callable
+from typing import TypeVar
 
 from . import cloud as cloud_dialect
 
@@ -331,13 +332,7 @@ class ComfyClient:
         A refusal is a :class:`ComfyError`. ComfyUI gone mid-download is forgiven as a wait is
         (for up to ``_UNREACHABLE_AFTER_S``, asking again meanwhile): the file is made, and a
         dropped connection must not lose it. Silent for longer, it is :class:`Unreachable`."""
-        silence = _Silence(None)
-        while True:
-            try:
-                return self._fetch_once(filename, subfolder, type)
-            except Unreachable as exc:
-                silence.missed(exc)
-                time.sleep(_POLL_INTERVAL_S)
+        return _forgiving(lambda: self._fetch_once(filename, subfolder, type), _Silence(None))
 
     def _fetch_once(self, filename: str, subfolder: str, type: str) -> bytes:
         try:
@@ -472,15 +467,7 @@ class ComfyClient:
     def _finished(self, prompt_id: str, silence: _Silence) -> dict:
         """The history entry of a prompt that is done, forgiving ComfyUI the same silence the
         wait does: a dropped connection must not lose a finished render."""
-        while True:
-            try:
-                entry = self.history(prompt_id)
-            except Unreachable as exc:
-                silence.missed(exc)
-                time.sleep(_POLL_INTERVAL_S)
-                continue
-            silence.heard()
-            return entry
+        return _forgiving(lambda: self.history(prompt_id), silence)
 
     def _checker(self, prompt_id: str, silence: _Silence | None = None) -> Callable[[], str]:
         """:meth:`_where`, forgiving ComfyUI its silence (a slow answer, a dropped connection, a
@@ -645,6 +632,23 @@ class _Silence:
     def _tell(self, reachable: bool) -> None:
         if self._on_reach is not None:
             self._on_reach(reachable)
+
+
+_T = TypeVar("_T")
+
+
+def _forgiving(ask: Callable[[], _T], silence: _Silence) -> _T:
+    """``ask()``, asked again while ComfyUI does not answer, for as long as ``silence`` forgives
+    it (then its :class:`Unreachable`)."""
+    while True:
+        try:
+            answer = ask()
+        except Unreachable as exc:
+            silence.missed(exc)
+            time.sleep(_POLL_INTERVAL_S)
+            continue
+        silence.heard()
+        return answer
 
 
 class _ClientClosesConnection(http.client.HTTPConnection):
