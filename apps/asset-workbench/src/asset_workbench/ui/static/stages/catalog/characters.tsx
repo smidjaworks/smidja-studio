@@ -11,6 +11,7 @@
 
 import type { JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
+import { useAction } from "../../ui/action.js";
 import { SheetsView } from "./sheets.js";
 import { ScenesView } from "./scenes.js";
 import { ReelView } from "./reel.js";
@@ -49,18 +50,14 @@ function useCharacterForm({ start, draftKey, onDraft }: FormStart, act: Act, onS
   const keep = (next: Partial<CharacterDraft>): void => { setChanges(keepUnsaved(draftKey, next, start)); onDraft(); };
   const set = (change: Partial<CharacterDraft>) => keep({ ...unsavedOf(draftKey, start), ...change });
   const isFresh = !draft.id;
-  const [isSaving, setSaving] = useState(false);
-  const save = () => {
-    setSaving(true);
-    return act(api.catalog.characters.save(bodyOf(draft)), isFresh ? t("added {name}", { name: draft.name }) : t("saved {name}", { name: draft.name }))
-      .then((saved) => { if (saved) { keep({}); onSaved(saved.id); } })
-      .finally(() => setSaving(false));
-  };
+  const saving = useAction();
+  const save = () => saving.run(() => act(api.catalog.characters.save(bodyOf(draft)), isFresh ? t("added {name}", { name: draft.name }) : t("saved {name}", { name: draft.name }))
+    .then((saved) => { if (saved) { keep({}); onSaved(saved.id); } }));
   const remove = () => {
     if (!draft.id) return;
     return act(api.catalog.characters.remove(draft.id), t("removed {name}", { name: draft.name })).then((ok) => { if (ok) { keep({}); onSaved(null); } });
   };
-  return { draft, set, isFresh, isSaving, save, remove, isUnsaved: Object.keys(changes).length > 0, revert: () => keep({}) };
+  return { draft, set, isFresh, isSaving: saving.busy, save, remove, isUnsaved: Object.keys(changes).length > 0, revert: () => keep({}) };
 }
 
 type CharacterFormProps = CatalogWays & FormStart & {
