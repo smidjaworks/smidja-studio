@@ -22,7 +22,7 @@ import { IconPlus, IconSearch } from "../ui/icons.js";
 import { EmptyState, Loading, NoMatch } from "../ui/empty.js";
 import { NameDialog } from "./name_dialog.js";
 import { RemoveDialog } from "./remove_dialog.js";
-import { setVocabulary } from "./tag_vocab.js";
+import { readVocabulary, setVocabulary, useVocabulary } from "./tag_vocab.js";
 import { SHOWS, STORES, assetsHref, carriedBy, itemsOf, lookAlikes, shownRows, showCounts } from "./tags_tab_model.js";
 import type { TagChange, TagRow, TagShow, Vocabulary } from "./tags_tab_model.js";
 
@@ -31,12 +31,13 @@ export { assetsHref } from "./tags_tab_model.js";
 // What is being asked about: a new tag, or one row's rename, merge or removal.
 type Asking = { kind: "new" } | { kind: "rename" | "merge" | "remove"; row: TagRow };
 
-// The vocabulary, read once, and the changes that rewrite it (each toasts what it did).
+// The vocabulary every tag editor shares, read afresh as the tab opens, and the changes that
+// rewrite it (each toasts what it did).
 function useTags() {
   const showBanner = useBanner();
-  const [vocabulary, setOwn] = useState<Vocabulary | null>(null);
-  const took = <T extends Vocabulary>(answer: T): T => { setOwn(answer); setVocabulary(answer); return answer; };
-  useEffect(() => { api.tags.vocabulary().then(took).catch((error) => showBanner.error(error)); }, []);
+  const vocabulary = useVocabulary();
+  const took = <T extends Vocabulary>(answer: T): T => { setVocabulary(answer); return answer; };
+  useEffect(() => { readVocabulary().catch((error) => showBanner.error(error)); }, []);
   const said = (answer: TagChange, sentence: string) => { took(answer); showBanner.done(sentence); };
   return {
     vocabulary, took,

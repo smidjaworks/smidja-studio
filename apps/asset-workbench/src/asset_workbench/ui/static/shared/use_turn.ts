@@ -4,8 +4,10 @@
 
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { useAction } from "../ui/action.js";
+import { useBanner } from "../ui/banner.js";
 import { t } from "../lib/i18n.js";
 import * as api from "../lib/api.js";
+import { useLoadedImage } from "../lib/load_image.js";
 import { comesToNothing, cropStep, turnedCanvas } from "./turn_model.js";
 import type { CropBox, Size, TurnOp, TurnStep } from "./turn_model.js";
 
@@ -23,22 +25,17 @@ export type TurnTarget = {
 
 export type Preview = { url: string; size: Size };
 
-// The picture's pixels, read once the first step or crop asks for them.
+// The picture's pixels, read once the first step or crop asks for them; one that cannot be read
+// is said, and the strip shows the picture unturned.
 function usePicture(src: string, wanted: boolean): HTMLImageElement | null {
-  const [image, setImage] = useState<HTMLImageElement | null>(null);
-  useEffect(() => {
-    if (!wanted || image) return;
-    const img = new Image();
-    img.onload = () => setImage(img);
-    img.src = src;
-  }, [wanted, src]);
-  return image;
+  const showBanner = useBanner();
+  return useLoadedImage(wanted ? src : null, (error) => showBanner.error(error));
 }
 
 function usePreview(image: HTMLImageElement | null, steps: TurnStep[]): Preview | null {
   const [preview, setPreview] = useState<Preview | null>(null);
   useEffect(() => {
-    if (!image) return;
+    if (!image) { setPreview(null); return; }
     const canvas = turnedCanvas(image, steps);
     setPreview({ url: canvas.toDataURL("image/png"), size: { width: canvas.width, height: canvas.height } });
   }, [image, steps]);

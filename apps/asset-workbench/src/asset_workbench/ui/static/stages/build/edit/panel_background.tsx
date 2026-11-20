@@ -5,10 +5,9 @@
 import type { JSX } from "preact";
 import { useEffect, useState } from "../../../vendor/hooks.module.js";
 import { IconChevronRight, IconContrast, IconGrid } from "../../../ui/icons.js";
-import { Check, Segmented, Switch } from "../../../ui/toggles.js";
+import { Check, checkedOf, Segmented, Switch } from "../../../ui/toggles.js";
 import { ColorBox } from "../../../ui/color_box.js";
 import { Pills } from "./pills.js";
-import { checkedOf } from "./inputs.js";
 import { Body, Cap, Range } from "./panel_parts.js";
 import type { Scope } from "./panel_parts.js";
 import type { BgSettings } from "./settings.js";

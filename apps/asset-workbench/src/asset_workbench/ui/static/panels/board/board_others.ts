@@ -3,7 +3,8 @@
 // export_dialog.tsx), import), and what is selected moved or copied to another board, or a new one. The toast's undo
 // takes it off there and, moved, puts it back here.
 
-import { useRef, useState } from "../../vendor/hooks.module.js";
+import { useState } from "../../vendor/hooks.module.js";
+import { useFileInput } from "../../ui/file_input.js";
 import * as api from "../../lib/api.js";
 import { saveBlob } from "../../lib/download.js";
 import { useBanner } from "../../ui/banner.js";
@@ -111,7 +112,6 @@ function useSend(options: OthersOptions) {
 // new board, the one shown.
 function useBoardFiles({ boardId, list, onList, docs }: OthersOptions) {
   const showBanner = useBanner();
-  const zipInputRef = useRef<HTMLInputElement | null>(null);
   const exportBoard = (id: string, format: string) => {
     const row = list.boards.find((b) => b.id === id);
     const kept = id === boardId ? docs.flush() : Promise.resolve();
@@ -123,14 +123,14 @@ function useBoardFiles({ boardId, list, onList, docs }: OthersOptions) {
       })
       .catch((e) => showBanner.error(e));
   };
-  const importBoard = (file: File | undefined) => {
-    if (!file) return;
+  const importBoard = (file: File) => {
     readImageFile(file) // any file: its bytes as base64
       .then(({ name, data }) => onList(api.board.importZip(name, data)))
       .then((next) => { if (next) showBanner.done(t("brought back {name}", { name: next.boards.find((b) => b.id === next.active)?.name || t("the board") })); })
       .catch((e) => showBanner.error(e));
   };
-  return { zipInputRef, exportBoard, importBoard };
+  const zip = useFileInput(([file]) => importBoard(file), { accept: ".smidjaboard,.zip,application/zip", label: t("a board file to bring back") });
+  return { zipInput: zip.input, chooseZip: zip.choose, exportBoard };
 }
 
 export function useOtherBoards(options: OthersOptions) {
@@ -146,7 +146,7 @@ export function useOtherBoards(options: OthersOptions) {
     else if (what === "new") onList(newBoard({}));
     else if (what === "duplicate") onList(newBoard({ copy_of: of || boardId }));
     else if (what === "rename" || what === "remove" || what === "export") setAsking({ what, id: of });
-    else if (what === "import") files.zipInputRef.current?.click();
+    else if (what === "import") files.chooseZip();
   };
   return { asking, setAsking, tabMenu, setTabMenu, boardRow, pickBoard, send: useSend(options), ...files };
 }

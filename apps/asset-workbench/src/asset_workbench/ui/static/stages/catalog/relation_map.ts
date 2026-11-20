@@ -3,6 +3,7 @@
 // picked, the form open, the cards selected, the menu open and the tie being removed.
 
 import { useMemo, useState } from "../../vendor/hooks.module.js";
+import { toggledIn } from "../../lib/collections.js";
 import { usePref } from "../../lib/prefs.js";
 import type { Place } from "../../shared/plane.js";
 import { NO_CAST, byName, castWith, isMapCast, layoutAll, onTheMap, shownTies, takeWanted } from "./relation_model.js";
@@ -46,7 +47,7 @@ export function useRelationsMap(data: CatalogContext["data"]) {
   const [selection, setSelection] = useState<ReadonlySet<string>>(new Set());
   const [menu, setMenu] = useState<RelationsMenu | null>(null);
   const [removing, setRemoving] = useState<string | null>(null);
-  const toggle = (id: string) => setHidden(hidden.includes(id) ? hidden.filter((one) => one !== id) : [...hidden, id]);
+  const toggle = (id: string) => setHidden(toggledIn(hidden, id));
   const tidy = () => { cast.forgetPlaces(); setTidied(tidied + 1); };
   const takeOff = (ids: string[]) => { cast.put(ids, false); setSelection(new Set()); };
   const pick = (id: string | null) => { setPicked(id); setRelating(null); };

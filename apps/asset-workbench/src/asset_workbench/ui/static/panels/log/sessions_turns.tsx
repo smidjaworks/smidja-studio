@@ -6,14 +6,13 @@ import { useState } from "../../vendor/hooks.module.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { Facts } from "../../ui/facts.js";
 import type { Fact } from "../../ui/facts.js";
-import { msText, timeText } from "../../lib/format.js";
+import { costText, countText, msText, timeText, whenText } from "../../lib/format.js";
 import { callDetail, callSays } from "../../lib/agent_tools.js";
 import type { AgentTools, ToolCall } from "../../lib/agent_tools.js";
 import { errorText, t, tw, w } from "../../lib/i18n.js";
 import { AgentCallRow, AgentCalls, callEnd } from "../../shared/agent_log.js";
 import type { CallEnd } from "../../shared/agent_log.js";
-import { many } from "./log_model.js";
-import { costText, useSession, whenText } from "./sessions_state.js";
+import { useSession } from "./sessions_state.js";
 import type { AgentSession, AgentTurn } from "./sessions_state.js";
 import type { SessionActions } from "./sessions.js";
 
@@ -68,7 +67,7 @@ function TurnLine({ turn, tools, onTrail }: TurnLineProps): JSX.Element {
         ? <button type="button" class="btn text small ag-at" title={t("its lines in the trail")} onClick={() => onTrail(requestId)}>{timeText(turn.at)}</button>
         : <span class="ag-at">{timeText(turn.at)}</span>}
       <span><span class="said">{said}</span>{turn.line && <><br /><DidLine turn={turn} tools={tools} /></>}</span>
-      <span class="mono">{msText(turn.ms)}{turn.tokens_in > 0 && " · " + t("{n} in", { n: many(turn.tokens_in) })}</span>
+      <span class="mono">{msText(turn.ms)}{turn.tokens_in > 0 && " · " + t("{n} in", { n: countText(turn.tokens_in) })}</span>
       <span class={"chip " + tone}>{tw(ended)}</span>
     </div>
   );
@@ -100,8 +99,8 @@ function turnFacts(turn: AgentTurn): (Fact | false | "" | null)[] {
     [t("model"), turn.model ? `${turn.model} · ${turn.provider}` : null, { mono: true }],
     [t("took"), msText(turn.ms), { mono: true }],
     [t("requests"), turn.requests, { mono: true }],
-    [t("tokens"), t("{in} in · {out} out", { in: many(turn.tokens_in), out: many(turn.tokens_out) }), { mono: true }],
-    turn.cache_in > 0 && [t("cached"), many(turn.cache_in), { mono: true }],
+    [t("tokens"), t("{in} in · {out} out", { in: countText(turn.tokens_in), out: countText(turn.tokens_out) }), { mono: true }],
+    turn.cache_in > 0 && [t("cached"), countText(turn.cache_in), { mono: true }],
     turn.searches > 0 && [t("searches"), turn.searches, { mono: true }],
     [t("cost"), turn.cost == null ? null : costText(turn.cost), { mono: true }],
     turn.request_id && [t("request"), turn.request_id, { mono: true }],

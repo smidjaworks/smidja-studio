@@ -82,8 +82,8 @@ export function groupsOf(tab: string, shown: PickerItem[], starredFirst: boolean
   if (tab === "frameset") return projectGroups(shown);
   const starred = starredFirst ? shown.filter((item) => item.starred) : [];
   if (starred.length === 0) return [{ id: "all", title: null, items: shown }];
-  return [{ id: "starred", title: "Starred", hint: `${starred.length} · the ones you starred in assets`, items: starred },
-    { id: "rest", title: "Everything else", hint: String(shown.length - starred.length), items: shown.filter((item) => !item.starred) }]
+  return [{ id: "starred", title: t("Starred"), hint: t("{n} · the ones you starred in assets", { n: starred.length }), items: starred },
+    { id: "rest", title: t("Everything else"), hint: String(shown.length - starred.length), items: shown.filter((item) => !item.starred) }]
     .filter((group) => group.items.length > 0);
 }
 

@@ -177,6 +177,7 @@ let openedProject: string | null = null;
 type BeforeChange = (id: string | null) => Promise<unknown>;
 const beforeChanges: BeforeChange[] = [];
 const beforeChange = async (id: string | null): Promise<void> => {
+  // A wait that fails has still ended, which is all the change waits for.
   for (const wait of [...beforeChanges].reverse()) await wait(id).catch(() => {});
 };
 export function beforeProjectChange(wait: BeforeChange): () => void {
@@ -237,6 +238,7 @@ export const games = {
 };
 
 export const prompts = {
+  // After the edit on its way has landed, failed or not (its failure is said where it was made).
   read: (): Promise<Answer<"getPrompts">> => promptsEdit.catch(() => {}).then(() => getJson("/prompts.json")),
   generate: (body: BodyOf<"writePrompts">, progressId?: ProgressId, signal?: AbortSignal): Promise<Answer<"writePrompts">> => postJson("/prompts/generate", body, watching(progressId), signal),
   // Clip prompts for a picture-to-video pipeline: one per render, each keeping its render as `source`.
@@ -403,8 +405,8 @@ export const gallery = {
   // The "by look" groups: read the saved ones, group renders afresh, fold one into another.
   looks: (): Promise<Answer<"getLooks">> => getJson("/gallery/looks"),
   group: (body: BodyOf<"groupByLook">, progressId?: ProgressId): Promise<Answer<"groupByLook">> => postJson("/gallery/looks", body, watching(progressId)),
-  merge: (group: string, into: string): Promise<Answer<"mergeLooks">> => postJson("/gallery/looks/merge", { group, into }),
-  rename: (group: string, tag: string): Promise<Answer<"renameLook">> => postJson("/gallery/looks/rename", { group, tag }),
+  merge: (group: number, into: number): Promise<Answer<"mergeLooks">> => postJson("/gallery/looks/merge", { group, into }),
+  rename: (group: number, tag: string): Promise<Answer<"renameLook">> => postJson("/gallery/looks/rename", { group, tag }),
   // A look's name, the tags it keeps (put on its renders) and the ones struck; each left out stays.
   edit: (body: BodyOf<"editLook">): Promise<Answer<"editLook">> => postJson("/gallery/looks/edit", body),
 };

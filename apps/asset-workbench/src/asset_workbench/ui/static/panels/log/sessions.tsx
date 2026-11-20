@@ -6,6 +6,7 @@
 
 import type { JSX } from "preact";
 import { useEffect, useState } from "../../vendor/hooks.module.js";
+import { costText, whenText } from "../../lib/format.js";
 import { usePref } from "../../lib/prefs.js";
 import * as api from "../../lib/api.js";
 import { Segmented } from "../../ui/toggles.js";
@@ -18,7 +19,8 @@ import type { AgentTools } from "../../lib/agent_tools.js";
 import { t } from "../../lib/i18n.js";
 import { ScopeChoice } from "./trail.js";
 import type { DockBarOf, Filters } from "./trail.js";
-import { costText, spanText, tokensText, useBoardNames, useSessions, whenText } from "./sessions_state.js";
+import { useBoardNames, useSessions } from "./sessions_state.js";
+import { spanText, tokensText } from "./log_model.js";
 import type { AgentSession, SessionKind } from "./sessions_state.js";
 import { SessionTurns, TurnsDialog } from "./sessions_turns.js";
 
@@ -108,6 +110,7 @@ export function Sessions({ filters, project, bar, onTrail, onOpenBoard }: Sessio
   const counted = filters.filters.project;
   const { sessions, failed, reload } = useSessions({ kind, project: counted, q });
   const [tools, setTools] = useState<AgentTools>(NO_TOOLS);
+  // Without the tools' descriptions a call's row says the tool's name.
   useEffect(() => { agentTools().then(setTools).catch(() => {}); }, []);
   const boards = useBoardNames(project);
   const [openId, setOpenId] = useState<string | null>(null);

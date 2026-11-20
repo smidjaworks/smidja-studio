@@ -6,14 +6,14 @@
 // and the words are import_model.ts.
 
 import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
+import { useFileInput } from "../../ui/file_input.js";
 import * as api from "../../lib/api.js";
-import { filesOf } from "../../lib/hooks.js";
-import { isTyping } from "../../lib/keys.js";
+import { filesOf, usePastedFiles } from "../../lib/hooks.js";
 import { t } from "../../lib/i18n.js";
 import { beginWork } from "../../state/page_work.js";
 import { readImageFile } from "../../shared/picker_disk.js";
 import { IMPORT_EVENT, takeImportAsk } from "./import_ask.js";
-import { TURN, leftText, refusalOf, saidOf, turnsOf } from "./import_model.js";
+import { TURN, acceptOf, leftText, refusalOf, saidOf, turnsOf } from "./import_model.js";
 import type { ImportedFile, KindId, Sent } from "./import_model.js";
 import type { AssetsList } from "./use_assets_list.js";
 
@@ -28,6 +28,7 @@ const unreadable = (file: File): ImportedFile => ({
 
 // One turn: the files read, those that could be sent, and what was said of each, in order.
 async function sendTurn(turn: File[], send: Send): Promise<ImportedFile[]> {
+  // A file that cannot be read is not sent; it is said as unreadable below.
   const read = await Promise.all(turn.map((file) => readImageFile(file).catch(() => null)));
   const uploads = read.flatMap((one, at) => (one ? [{ name: turn[at].name, data: one.data }] : []));
   const answered = uploads.length ? (await send(uploads)).files : [];
@@ -76,24 +77,6 @@ export async function sendFiles(files: File[], on: KindId[], send: Send): Promis
 // Anything open over the place, which a paste then belongs to.
 const OVER_THE_PLACE = '[role="dialog"], [role="alertdialog"]';
 
-// Files pasted on the place (a copied picture, files copied in the file manager) are taken; a
-// paste into a field, into a dialog or one something else took is left alone.
-function usePastedFiles(take: (files: File[]) => void): void {
-  const latest = useRef(take);
-  latest.current = take;
-  useEffect(() => {
-    const handlePaste = (event: ClipboardEvent) => {
-      if (event.defaultPrevented || isTyping(event) || document.querySelector(OVER_THE_PLACE)) return;
-      const files = filesOf(event);
-      if (!files.length) return;
-      event.preventDefault();
-      latest.current(files);
-    };
-    document.addEventListener("paste", handlePaste);
-    return () => document.removeEventListener("paste", handlePaste);
-  }, []);
-}
-
 // The palette's ask (import_ask.ts), taken as the place arrives or while it is open.
 function useImportAsk(choose: () => void): void {
   const latest = useRef(choose);
@@ -107,7 +90,6 @@ function useImportAsk(choose: () => void): void {
 }
 
 export function useImport(list: AssetsList, ways: ImportWays) {
-  const input = useRef<HTMLInputElement | null>(null);
   const [listing, setListing] = useState<File[] | null>(null);
   const [isBusy, setBusy] = useState(false);
   const { showBanner, address } = list;
@@ -141,10 +123,12 @@ export function useImport(list: AssetsList, ways: ImportWays) {
     if (!files.length || isBusy) return;
     if (ways.listFirst) setListing(files); else void importNow(files);
   };
-  const choose = (): void => input.current?.click();
-  usePastedFiles(take);
-  useImportAsk(choose);
-  return { input, ways, listing, isBusy, take, choose, importNow, closeList: () => setListing(null) };
+  const files = useFileInput(take, { accept: acceptOf(ways.kinds), multiple: true, label: t("choose files to import") });
+  // Every file pasted on the place is taken (the place says which it takes); not a paste into a
+  // dialog open over it.
+  usePastedFiles(take, { of: filesOf, unless: () => !!document.querySelector(OVER_THE_PLACE) });
+  useImportAsk(files.choose);
+  return { fileInput: files.input, ways, listing, isBusy, take, choose: files.choose, importNow, closeList: () => setListing(null) };
 }
 
 export type Import = ReturnType<typeof useImport>;

@@ -3,11 +3,14 @@
 
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import * as api from "../lib/api.js";
+import { useEvents } from "../shared/use_events.js";
 
 export type ProjectEntry = Answer<"listProjects">["entries"][number];
 export type ClosedProject = Answer<"listClosedProjects">["entries"][number];
 export type Studio = Answer<"getProjectState">;
 export type ActivityEvent = Answer<"listEvents">["events"][number];
+
+const NO_EVENTS: ActivityEvent[] = [];
 
 export function useProjects() {
   const [entries, setEntries] = useState<ProjectEntry[]>([]);
@@ -16,14 +19,15 @@ export function useProjects() {
   const [studio, setStudio] = useState<Studio | null>(null);
   // Whether a project is open: null until the server has said.
   const [hasFolder, setHasFolder] = useState<boolean | null>(null);
-  const [events, setEvents] = useState<ActivityEvent[]>([]);
   // Bumped after a save, so state (the step ticks) and the tabs re-fetch.
   const [version, setVersion] = useState(0);
   const refresh = () =>
     api.projects.list().then((answer) => { setEntries(answer.entries); setHasEntries(true); }).catch(() => setHasEntries(true));
-  useProjectReads({ version, studio, entryCount: entries.length, refresh, setClosed, setStudio, setHasFolder, setEvents });
+  useProjectReads({ version, entryCount: entries.length, refresh, setClosed, setStudio, setHasFolder });
+  // The activity log tells which build steps have been saved for the open frame set.
+  const events = useEvents(!!studio, [version, studio && studio.folder]);
   return {
-    entries, setEntries, hasEntries, closed, studio, setStudio, hasFolder, setHasFolder, events, version, refresh,
+    entries, setEntries, hasEntries, closed, studio, setStudio, hasFolder, setHasFolder, events: studio ? events : NO_EVENTS, version, refresh,
     bump: () => setVersion((count) => count + 1),
     // The open project is this one now (opened, or added without leaving the place shown).
     take: (answer: Studio) => { setStudio(answer); setHasFolder(true); },
@@ -34,17 +38,15 @@ export type Projects = ReturnType<typeof useProjects>;
 
 type ProjectReads = {
   version: number;
-  studio: Studio | null;
   entryCount: number;
   refresh: () => void;
   setClosed: (closed: ClosedProject[]) => void;
   setStudio: (studio: Studio | null) => void;
   setHasFolder: (hasFolder: boolean) => void;
-  setEvents: (events: ActivityEvent[]) => void;
 };
 
-// What is read again after a save: the list, the closed ones, the open project and its events.
-function useProjectReads({ version, studio, entryCount, refresh, setClosed, setStudio, setHasFolder, setEvents }: ProjectReads): void {
+// What is read again after a save: the list, the closed ones and the open project.
+function useProjectReads({ version, entryCount, refresh, setClosed, setStudio, setHasFolder }: ProjectReads): void {
   useEffect(() => { refresh(); }, [version]);
   useEffect(() => {
     api.projects.closed().then((answer) => setClosed(answer.entries)).catch(() => setClosed([]));
@@ -54,9 +56,4 @@ function useProjectReads({ version, studio, entryCount, refresh, setClosed, setS
       .then((answer) => { setStudio(answer); setHasFolder(true); })
       .catch(() => { setStudio(null); setHasFolder(false); });
   }, [version]);
-  // The activity log tells which build steps have been saved for the open frame set.
-  useEffect(() => {
-    if (!studio) { setEvents([]); return; }
-    api.events().then((answer) => setEvents(answer.events)).catch(() => setEvents([]));
-  }, [version, studio && studio.folder]);
 }

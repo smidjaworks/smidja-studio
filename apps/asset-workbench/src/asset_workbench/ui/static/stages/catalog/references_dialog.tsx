@@ -160,7 +160,7 @@ function PickedRow({ item, isPortrait, onPortrait, onLeave }: PickedRowProps): J
       <button type="button" class={"icon-btn" + (isPortrait ? " on" : "")} aria-pressed={isPortrait}
         aria-label={starTitle} title={starTitle}
         onClick={() => onPortrait(isPortrait ? null : item.key)}><IconStar size="sm" filled={isPortrait} /></button>
-      <button type="button" class="icon-btn" aria-label={"unpick " + nameOf(item)} title={t("unpick")} onClick={() => onLeave(item.key)}><IconX size="sm" /></button>
+      <button type="button" class="icon-btn" aria-label={t("unpick {name}", { name: nameOf(item) })} title={t("unpick")} onClick={() => onLeave(item.key)}><IconX size="sm" /></button>
     </li>
   );
 }

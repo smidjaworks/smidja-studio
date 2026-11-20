@@ -2,8 +2,8 @@
 // query its history is asked with, the live tail of the trail, and how its numbers read.
 
 import * as api from "../../lib/api.js";
-import { timeText } from "../../lib/format.js";
-import { w } from "../../lib/i18n.js";
+import { countText, durationText, timeText } from "../../lib/format.js";
+import { t, w } from "../../lib/i18n.js";
 
 export type AuditEntry = Schema<"AuditEntry">;
 export type Level = AuditEntry["level"];
@@ -28,7 +28,6 @@ export const LEVELS: [Level, string][] = [["info", w("all")], ["warn", w("warn")
 export const RANK: Record<Level, number> = { info: 0, warn: 1, error: 2 };
 
 export const logTime = (at: string): string => timeText(at, { ms: true }) || at;
-export const many = (count: number): string => (count >= 1e6 ? `${(count / 1e6).toFixed(1)}M` : count >= 1e4 ? `${Math.round(count / 1e3)}k` : count >= 1e3 ? `${(count / 1e3).toFixed(1)}k` : String(count));
 // The detail is the server's free-form record; the fields the dock reads are said in EntryDetail.
 export const detailOf = (entry: AuditEntry): EntryDetail => (entry.detail || {}) as EntryDetail;
 
@@ -76,4 +75,15 @@ export function tailAudit(onEntry: (entry: AuditEntry) => void, { after, onLive 
     onEntry(entry);
   });
   return source;
+}
+
+// A chat's tokens in and out; an agent's model is its own, so are its tokens.
+export function tokensText(session: Schema<"AgentSession">): string {
+  if (session.kind === "mcp") return t("its own");
+  return `${countText(session.tokens_in)} · ${countText(session.tokens_out)}`;
+}
+
+// How long an agent's session went on: "14 min", "2 h".
+export function spanText(session: Schema<"AgentSession">): string {
+  return durationText(Math.max(60, (Date.parse(session.last) - Date.parse(session.started)) / 1000));
 }

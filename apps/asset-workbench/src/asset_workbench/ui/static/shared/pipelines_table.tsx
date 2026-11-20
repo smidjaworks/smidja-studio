@@ -6,7 +6,7 @@
 // What it says of a preset is pipelines_model.ts's.
 
 import type { JSX } from "preact";
-import { useEffect, useState } from "../vendor/hooks.module.js";
+import { useState } from "../vendor/hooks.module.js";
 import * as api from "../lib/api.js";
 import { useBanner } from "../ui/banner.js";
 import { Segmented } from "../ui/toggles.js";
@@ -15,7 +15,7 @@ import { IconComfy, IconImage, IconPlus } from "../ui/icons.js";
 import { FolderField, useFolder } from "./folder_browser.js";
 import { KINDS, KindTag, PipelineIcon, kindName, kindOf } from "./pipeline_kind.js";
 import { RemoveDialog } from "./remove_dialog.js";
-import { useWorkflowList } from "./edit_workflows.js";
+import { useCompat, useWorkflowList } from "./edit_workflows.js";
 import { EmptyState, Loading } from "../ui/empty.js";
 import { WHOSE, importedLine, kindCounts, lacksLine, lacksOf, lacksWord, runsHere, shownWorkflows } from "./pipelines_model.js";
 import type { Compat, Scope, Workflow, WorkflowCheck } from "./pipelines_model.js";
@@ -49,11 +49,7 @@ type PipelinesOptions = { current?: string | null; onCleared?: (() => void) | nu
 function usePipelines({ current, onCleared, onChanged, onCopied }: PipelinesOptions & { onCopied: () => void }) {
   const showBanner = useBanner();
   const [workflows, setWorkflows] = useWorkflowList();
-  const [compat, setCompat] = useState<Compat | null>(null);
-  useEffect(() => {
-    if (workflows === null) return;
-    api.generate.compat().then(setCompat).catch(() => setCompat({ live: false, missing: {} }));
-  }, [workflows && workflows.length]);
+  const compat = useCompat(workflows && workflows.length);
   const copy = (path: string, scope: string, line: (workflow: Workflow, check: WorkflowCheck) => string) =>
     api.generate.importWorkflow(path, scope).then((data) => {
       setWorkflows(data.workflows);

@@ -103,10 +103,6 @@ export function startEdit(track: Track, key: string, body: unknown, label: strin
   return run;
 }
 
-export function forgetEdit(key: string): void {
-  setRun(key, null);
-}
-
 export type EditRunState = EditRun & { ids: string[]; done: boolean; lost: number };
 
 // A render-line job, as far as a run follows it.

@@ -4,6 +4,7 @@
 
 import type { ComponentChildren, JSX, RefObject } from "preact";
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
+import { toggledIn } from "../lib/collections.js";
 import { IconChevronDown } from "./icons.js";
 import { t, tx } from "../lib/i18n.js";
 import {
@@ -14,7 +15,7 @@ import type { OptionRow } from "./anchored_list.js";
 export { ComboBox, Combo } from "./select_combo.js";
 
 // The values chosen and whether a row is one of them, for one value or (`multiple`) several.
-function chosenValues(value: any, multiple: boolean) {
+function chosenValues(value: unknown, multiple: boolean) {
   const values: string[] = multiple ? (Array.isArray(value) ? value : []).map(String) : [];
   const isOn = (row: OptionRow) =>
     multiple ? (row.value === "" ? values.length === 0 : values.includes(row.value)) : row.value === String(value);
@@ -23,7 +24,7 @@ function chosenValues(value: any, multiple: boolean) {
 
 // What the closed box reads: the value's label, or with `multiple` the one chosen, or the first
 // and how many more.
-function boxText(rows: OptionRow[], value: any, values: string[], multiple: boolean, placeholder: string): ComponentChildren {
+function boxText(rows: OptionRow[], value: unknown, values: string[], multiple: boolean, placeholder: string): ComponentChildren {
   if (!multiple) {
     const current = rows.find((row) => row.value === String(value));
     if (!current) return String(value ?? "") || placeholder;
@@ -93,7 +94,7 @@ function selectKeyHandler(select: SelectState, isDisabled: boolean) {
 }
 
 type SelectBoxProps = {
-  value: any;
+  value: unknown;
   options: ReadonlyArray<Choice>;
   onChange: InputHandler;
   label?: string;
@@ -129,8 +130,7 @@ function useSelectBox({ value, options, onChange, searchable, multiple = false }
   const pick = (row: OptionRow) => {
     if (!multiple) { onChange(changed(row.value)); close(true); return; }
     // Several values: a row ticks or unticks, the "" row clears; the list stays open for more.
-    const toggled = values.includes(row.value) ? values.filter((chosen) => chosen !== row.value) : [...values, row.value];
-    onChange(changed(row.value === "" ? [] : toggled));
+    onChange(changed(row.value === "" ? [] : toggledIn(values, row.value)));
   };
   const typeAhead = useTypeAhead(rows, (row) => onChange(changed(row.value)));
   const state: SelectState = { rows, shown, isOpen, highlight, setHighlight, hasSearch, multiple, show, close, pick, typeAhead };
@@ -195,7 +195,7 @@ export function SelectBox(props: SelectBoxProps): JSX.Element {
 type SelectProps = {
   label: Children;
   title?: string;
-  value: any;
+  value: unknown;
   options: ReadonlyArray<Choice>;
   onChange: InputHandler;
   disabled?: boolean;

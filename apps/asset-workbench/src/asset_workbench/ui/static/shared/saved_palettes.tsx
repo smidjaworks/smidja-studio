@@ -4,8 +4,9 @@
 // palette's colours as a row of dots. The list itself is lib/saved_palettes.ts's.
 
 import type { JSX } from "preact";
-import { useRef } from "../vendor/hooks.module.js";
 import { useBanner } from "../ui/banner.js";
+import { useFileInput } from "../ui/file_input.js";
+import type { FileInput } from "../ui/file_input.js";
 import { t } from "../lib/i18n.js";
 import { importPalette, savePalette } from "../lib/saved_palettes.js";
 import type { PaletteColour, SavedPalette } from "../lib/saved_palettes.js";
@@ -32,19 +33,15 @@ export function SavePaletteDialog({ colours, madeFrom, value = "", onSaved, onCl
 // A hidden chooser for an extract-palette JSON file (tools/palette-extractor) and the way to open
 // it: `input` goes in the place's markup, `choose()` opens it. The palette imported is said in
 // the banner and handed to `onImported`.
-export function usePaletteImport(onImported?: (palette: SavedPalette) => void) {
-  const inputRef = useRef<HTMLInputElement | null>(null);
+export function usePaletteImport(onImported?: (palette: SavedPalette) => void): FileInput {
   const showBanner = useBanner();
-  const take = (file: File | undefined) => {
-    if (!file) return;
+  const take = ([file]: File[]) => {
     importPalette(file).then((palette) => {
       showBanner.done(t("imported the palette {name}", { name: palette.name }));
       onImported?.(palette);
     }).catch((error) => showBanner.error(error));
   };
-  const input = <input ref={inputRef} type="file" accept=".json,application/json" hidden aria-label={t("a palette file to import")}
-    onChange={(event) => { take(event.currentTarget.files?.[0]); event.currentTarget.value = ""; }} />;
-  return { input, choose: () => inputRef.current?.click() };
+  return useFileInput(take, { accept: ".json,application/json", label: t("a palette file to import") });
 }
 
 // A palette's colours as a row of dots, a few of them.

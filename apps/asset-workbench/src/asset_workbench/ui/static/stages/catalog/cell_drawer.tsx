@@ -5,6 +5,7 @@
 
 import type { JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
+import { toggledIn } from "../../lib/collections.js";
 import { Avatar, stagesOf, statusMeta } from "../../shared/catalog_status.js";
 import { LinkField } from "./link_field.js";
 import * as api from "../../lib/api.js";
@@ -94,7 +95,7 @@ function useCellDrawer(directions: string[], rows: SlotRows, type: AnimType | un
   const lead = rows[picked[0]];
   const [history] = useAnswer(() => (lead ? api.catalog.history("animation", lead.id).then((answer) => answer.history) : null),
     [lead && lead.id, lead && lead.status], { initial: [], empty: [] });
-  const toggle = (name: string) => setPicked((now) => (now.includes(name) ? now.filter((d) => d !== name) : [...now, name]));
+  const toggle = (name: string) => setPicked((now) => toggledIn(now, name));
   return { picked, setPicked, toggle, form, set, files, setFiles, isResetting, setResetting, history: history || [] };
 }
 

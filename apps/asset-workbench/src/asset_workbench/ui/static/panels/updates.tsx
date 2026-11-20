@@ -7,6 +7,7 @@
 
 import type { JSX } from "preact";
 import { useState } from "../vendor/hooks.module.js";
+import { bytesText } from "../lib/format.js";
 import { Markdown } from "../lib/markdown.js";
 import { copyText } from "../lib/download.js";
 import { useBanner } from "../ui/banner.js";
@@ -23,8 +24,6 @@ const HOW: Record<UpdateStatus["install"], string> = {
   source: w("running from a git checkout"),
   package: w("installed as a Python package"),
 };
-
-const mb = (bytes: number): string => (bytes / 1048576).toFixed(0);
 
 // The answer and what can be done with it, each refusal shown; installing until the app closes.
 function useUpdateActions() {
@@ -109,7 +108,7 @@ function Downloading({ download, latest, onCancel }: { download: Download; lates
         <span style={{ width: share + "%" }}></span>
       </div>
       <div class="upd-foot">
-        <span class="grow upd-count">{t("{done} / {total} MB", { done: mb(download.done), total: mb(download.total) })}</span>
+        <span class="grow upd-count">{t("{done} of {total}", { done: bytesText(download.done), total: bytesText(download.total) })}</span>
         <button type="button" class="btn text" onClick={onCancel}>{t("cancel")}</button>
       </div>
     </>

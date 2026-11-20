@@ -2,6 +2,7 @@
 // bookkeeping a stroke needs, colours. Nothing here knows about tools or
 // history; a frame's layers and how they composite are model/layers.ts's.
 
+import { hexOf } from "../../../shared/colour_math.js";
 import { composite } from "./model/layers.js";
 import type { Frame, Pixels, Rect } from "./model/types.js";
 
@@ -72,9 +73,6 @@ export function writeRect(layer: Pixels, width: number, rect: Rect, data: Pixels
 export function isBlank(layer: Pixels): boolean {
   return !new Uint32Array(layer.buffer).some((v) => v !== 0);
 }
-
-const hexOf = (r: number, g: number, b: number): string =>
-  "#" + [r, g, b].map((v) => Math.round(v).toString(16).padStart(2, "0")).join("");
 
 // The colours most of an image is drawn in, most used first, for a colour picker to offer.
 // Near colours (the same to 4 bits a channel) count as one, shown as the first of them met;

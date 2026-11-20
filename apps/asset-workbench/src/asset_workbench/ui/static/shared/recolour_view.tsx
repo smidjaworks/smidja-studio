@@ -4,7 +4,8 @@
 // picture picks the group of the pixel under it. The picture itself is never changed.
 
 import type { JSX } from "preact";
-import { useEffect, useMemo, useRef, useState } from "../vendor/hooks.module.js";
+import { useEffect, useMemo, useRef } from "../vendor/hooks.module.js";
+import { useLoadedImage } from "../lib/load_image.js";
 import { Segmented } from "../ui/toggles.js";
 import { hexOf } from "./colour_math.js";
 import { overOf } from "./colour_paint.js";
@@ -18,26 +19,22 @@ const MOST = 1024;
 // A picture this small is pixel art: shown bigger, its pixels stay square.
 const CRISP_UNDER = 384;
 
+// The picture's pixels, its longest side at most MOST.
+function pixelsOf(image: HTMLImageElement): ImageData {
+  const scale = Math.min(1, MOST / Math.max(image.naturalWidth, image.naturalHeight));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+  canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+  const ctx = canvas.getContext("2d", { willReadFrequently: true })!; // a fresh canvas has a 2d context
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+  return ctx.getImageData(0, 0, canvas.width, canvas.height);
+}
+
 // The picture's pixels as the preview reads them; null until it has loaded, or when it cannot.
 export function usePixels(url: string): ImageData | null {
-  const [pixels, setPixels] = useState<ImageData | null>(null);
-  useEffect(() => {
-    let isCurrent = true;
-    const image = new Image();
-    image.onload = () => {
-      const scale = Math.min(1, MOST / Math.max(image.naturalWidth, image.naturalHeight));
-      const canvas = document.createElement("canvas");
-      canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
-      canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
-      const ctx = canvas.getContext("2d", { willReadFrequently: true })!; // a fresh canvas has a 2d context
-      ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-      if (isCurrent) setPixels(ctx.getImageData(0, 0, canvas.width, canvas.height));
-    };
-    image.src = url;
-    return () => { isCurrent = false; };
-  }, [url]);
-  return pixels;
+  const image = useLoadedImage(url);
+  return useMemo(() => (image ? pixelsOf(image) : null), [image]);
 }
 
 // Where in `pixels.data` the pixel under the pointer starts, -1 off the picture: the canvas fills

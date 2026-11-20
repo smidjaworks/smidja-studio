@@ -20,8 +20,6 @@ export type Start = "her" | "have" | "items" | "recolour";
 export const STARTS: ReadonlyArray<[Start, string]> = [
   ["her", w("her picture")], ["have", w("a picture I have")], ["items", w("items")], ["recolour", w("a recolour")],
 ];
-// The ways that need her portrait.
-export const needsHer = (start: Start): boolean => start !== "have";
 // The ways that put a render on the line.
 export const renders = (start: Start): boolean => start === "her" || start === "items";
 

@@ -4,6 +4,8 @@
 // target's hue and chroma, each shade keeping its own step in lightness; `flat` is the target
 // itself), then turns its hue, scales its chroma and shifts its lightness.
 
+import { toHex } from "../ui/color_model.js";
+
 export type Table = Schema<"GroupTable">;
 export type Group = Schema<"ColourGroup">;
 export type Move = Schema<"Move">;
@@ -135,4 +137,5 @@ export function recolourerOf(table: Table, moves: Moves, sorter: Sorter): Recolo
   };
 }
 
-export const hexOf = (r: number, g: number, b: number): string => "#" + packed(r, g, b).toString(16).padStart(6, "0");
+// "#rrggbb" of three bytes (rounded), as ColorBox writes one.
+export const hexOf = (r: number, g: number, b: number): string => toHex({ r, g, b });

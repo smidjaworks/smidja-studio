@@ -13,8 +13,8 @@
 // the field is named by that role, else by the node's title.
 
 import type { JSX } from "preact";
-import { useEffect, useState } from "../vendor/hooks.module.js";
-import { imageFilesOf, useFileDrop } from "../lib/hooks.js";
+import { useState } from "../vendor/hooks.module.js";
+import { useFileDrop, usePastedFiles } from "../lib/hooks.js";
 import { keptWord } from "../shared/kept_sources.js";
 import type { KeptPicture, KeptSources } from "../shared/kept_sources.js";
 import { ChipGroup } from "../ui/chip.js";
@@ -59,23 +59,6 @@ type SourceFieldProps = {
   onTakeOut?: (() => void) | null;
 };
 
-// A picture pasted while nothing that takes text has the focus; a picker's own paste comes first.
-function usePasteHere(isOn: boolean, take: (files: File[]) => void): void {
-  useEffect(() => {
-    if (!isOn) return undefined;
-    const handlePaste = (event: ClipboardEvent) => {
-      const target = event.target as Element | null; // a paste's target is an element of the page
-      if (event.defaultPrevented || (target && target.closest && target.closest("input, textarea, [contenteditable]"))) return;
-      const files = imageFilesOf(event);
-      if (!files.length) return;
-      event.preventDefault();
-      take(files);
-    };
-    document.addEventListener("paste", handlePaste);
-    return () => document.removeEventListener("paste", handlePaste);
-  });
-}
-
 // The filmstrip's selected row, and what puts pictures on rows: one chosen, the rest filled with
 // it, the renders in turn, or files from disk (on the one picture, or on the rows from `start`).
 function useSourceField({ slot, prompts, images, onMany, onOne, keep, onError, pasteHere = false, disabled }: SourceFieldProps) {
@@ -102,7 +85,7 @@ function useSourceField({ slot, prompts, images, onMany, onOne, keep, onError, p
     setSelected(nextEmpty(next, prompts.length, rows.length ? rows[rows.length - 1] : start));
     setNote(pictures.length > 1 ? { text: placedText(rows, pictures.length - rows.length), before: many } : null);
   }).catch(onError);
-  usePasteHere(pasteHere && !disabled, (files) => (isEach ? takeRows(at, files) : takeOne(files)));
+  usePastedFiles((files) => (isEach ? takeRows(at, files) : takeOne(files)), { active: pasteHere && !disabled });
   return { at, setSelected, note, setNote, isEach, assign, fillRest, cycle, takeOne, takeRows };
 }
 
