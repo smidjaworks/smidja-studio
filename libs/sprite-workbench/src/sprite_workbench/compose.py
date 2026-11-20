@@ -65,11 +65,13 @@ above the lowest frame's. It stays on that ground line; its keys nudge it.
 from __future__ import annotations
 
 import json
+import logging
 import math
 import re
 import shutil
 from collections.abc import Sequence
 from io import BytesIO
+from itertools import accumulate
 from pathlib import Path
 from typing import Literal, NotRequired, Protocol, TypedDict, TypeVar, cast
 
@@ -132,6 +134,8 @@ TURNS = {
 }
 
 _ID = re.compile(r"^[a-z][a-z0-9_-]{0,23}$")
+
+_log = logging.getLogger(__name__)
 
 _Option = TypeVar("_Option", bound=str)
 
@@ -293,7 +297,11 @@ def sheet_animations(sheet: Path | None) -> list[dict]:
         return []
     try:
         animations = read_atlas(sheet).get("animations") or []
-    except (OSError, ValueError, KeyError):
+    except OSError:
+        return []  # gone between looking and reading: no sheet yet
+    except (ValueError, KeyError) as error:
+        # Composing goes on without the sheet's animations, but a broken atlas is said.
+        _log.warning("the atlas of %s cannot be read: %s", sheet, error)
         return []
     return [a for a in animations if not a.get("flip_of")]
 
@@ -796,25 +804,26 @@ def _shadow_rows(
 # ---- which of a layer's frames is shown where ---------------------------------------------
 
 
+def _cycles(moved: float, period: int, most: int) -> int:
+    """The fewest base cycles (up to ``most``) after which a layer moving ``moved`` of its own
+    frames (or milliseconds) a cycle is back where it began, out of ``period``; 1 when none is."""
+    for k in range(1, most + 1):
+        step = k * moved
+        if step == int(step) and int(step) % period == 0:
+            return k
+    return 1
+
+
 def _timed(layer: Layer, base_ms: Sequence[int], own_ms: Sequence[int]) -> tuple[list[int], int]:
     """``time``: the frame of the layer playing as each base position begins, both on their own
     milliseconds, over as many base cycles as it takes for the layer to come round again."""
     positions, base_total = len(base_ms), sum(base_ms)
     speed = layer["speed"]
-    starts = [0]
-    for ms in own_ms:
-        starts.append(starts[-1] + ms)
+    starts = [0, *accumulate(own_ms)]
     own_total = starts[-1]
     offset = starts[layer["start"]]
-    cycles = 1
-    for k in range(1, MAX_LENGTH // positions + 1):
-        moved = k * base_total * speed
-        if moved == int(moved) and int(moved) % own_total == 0:
-            cycles = k
-            break
-    begins = [0]
-    for ms in base_ms[:-1]:
-        begins.append(begins[-1] + ms)
+    cycles = _cycles(base_total * speed, own_total, MAX_LENGTH // positions)
+    begins = [0, *accumulate(base_ms[:-1])]
     shown = []
     for i in range(positions * cycles):
         t = (offset + ((i // positions) * base_total + begins[i % positions]) * speed) % own_total
@@ -856,13 +865,7 @@ def schedule(
 
 def _scheduled_runs(layer: Layer, positions: int, count: int) -> tuple[list[int | None], int]:
     speed, start = layer["speed"], layer["start"]
-    cycles = 1
-    for k in range(1, count + 1):
-        moved = k * positions * speed
-        if moved == int(moved) and int(moved) % count == 0 and k * positions <= MAX_LENGTH:
-            cycles = k
-            break
-    length = positions * cycles
+    length = positions * _cycles(positions * speed, count, min(count, MAX_LENGTH // positions))
     return [(start + int(i * speed)) % count for i in range(length)], length
 
 
