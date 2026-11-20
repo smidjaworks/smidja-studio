@@ -14,7 +14,7 @@ type Choice =
   | string
   | number
   | [any, Children?, string?]
-  | { value: any; label?: Children; desc?: string; detail?: string; search?: string; group?: string; action?: boolean; disabled?: boolean; title?: string; className?: string; thumb?: string };
+  | { value: any; label?: Children; desc?: string; detail?: string; search?: string; group?: string; action?: boolean; partial?: boolean; disabled?: boolean; title?: string; className?: string; thumb?: string };
 // A Segmented option: [value, label] or { value, label, disabled, title, className }.
 type Segment = [any, Children] | { value: any; label: Children; disabled?: boolean; title?: string; className?: string };
 // A MenuButton or ContextMenu row: an action, or "divider". `group` heads the rows that share it

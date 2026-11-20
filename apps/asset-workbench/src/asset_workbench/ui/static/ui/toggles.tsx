@@ -63,19 +63,19 @@ export function Check({ label, title, checked, onChange, ariaLabel, disabled = f
 // option's own value, so numbers stay numbers. `label` is the group's accessible name.
 type SegmentOption = Exclude<Segment, readonly unknown[]>;
 
-type SegmentedProps = {
+type SegmentedProps<T> = {
   label: string;
-  value: unknown;
+  value: T | null | undefined;
   options: ReadonlyArray<Segment>;
-  onChange: (value: any) => void;
+  onChange: (value: T) => void;
   wide?: boolean;
   className?: string;
   disabled?: boolean;
 };
 
-export function Segmented({
+export function Segmented<T>({
   label, value, options, onChange, wide = false, className = "", disabled = false,
-}: SegmentedProps): JSX.Element {
+}: SegmentedProps<T>): JSX.Element {
   return (
     <div class={"fseg" + (wide ? " wide" : "") + (className ? " " + className : "")} role="group" aria-label={label}>
       {options.map((o) => {

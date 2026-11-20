@@ -54,32 +54,38 @@ export function Chip({ on, onClick, onRemove, removeLabel, role, count, title, d
   );
 }
 
-type ChipOption = { value: any; label: ComponentChildren; count?: ComponentChildren; title?: string; disabled?: boolean; className?: string };
+type ChipOption<T> = { value: T; label: ComponentChildren; count?: ComponentChildren; title?: string; disabled?: boolean; className?: string };
 
-const optionOf = (option: ChipOption | [any, ComponentChildren, ComponentChildren?]): ChipOption =>
+type ChipChoice<T> = ChipOption<T> | [T, ComponentChildren, ComponentChildren?];
+
+const optionOf = <T,>(option: ChipChoice<T>): ChipOption<T> =>
   Array.isArray(option) ? { value: option[0], label: option[1], count: option[2] } : option;
 
-type ChipGroupProps = {
+// `V` is what is chosen: one option's value, or a list of them (several ticked); none chosen
+// yet is null.
+type OneOf<V> = V extends ReadonlyArray<infer E> ? E : V;
+type ChipGroupProps<V> = {
+  value: V | null | undefined;
+  onChange: (value: V) => void;
   label: string;
-  options: ReadonlyArray<ChipOption | [any, ComponentChildren, ComponentChildren?]>;
-  value: any;
-  onChange: (value: any) => void;
+  options: ReadonlyArray<ChipChoice<NoInfer<OneOf<V>>>>;
   kind?: "radio" | "tab";
   className?: string;
   chipClass?: string;
   disabled?: boolean;
 };
 
-export function ChipGroup({ label, options, value, onChange, kind = "radio", className = "", chipClass = "", disabled }: ChipGroupProps): JSX.Element {
-  const isMany = Array.isArray(value);
+export function ChipGroup<V>({ label, options, value, onChange, kind = "radio", className = "", chipClass = "", disabled }: ChipGroupProps<V>): JSX.Element {
+  const many = Array.isArray(value) ? value as ReadonlyArray<OneOf<V>> : null;
+  const isMany = !!many;
   const groupRole = isMany ? "group" : kind === "tab" ? "tablist" : "radiogroup";
-  const toggle = (picked: any) =>
-    onChange(isMany ? toggledIn(value, picked) : picked);
+  const toggle = (picked: OneOf<V>) =>
+    onChange((many ? toggledIn(many, picked) : picked) as V);
   return (
     <div class={className} role={groupRole} aria-label={label}>
       {options.map(optionOf).map((option) => (
         <Chip key={String(option.value)} role={isMany ? null : kind}
-          on={isMany ? value.includes(option.value) : value === option.value} count={option.count} title={option.title}
+          on={many ? many.includes(option.value) : value === option.value} count={option.count} title={option.title}
           disabled={disabled || option.disabled} className={[chipClass, option.className].filter(Boolean).join(" ")}
           onClick={() => toggle(option.value)}>{option.label}</Chip>
       ))}

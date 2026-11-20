@@ -40,8 +40,9 @@ export function soloDock(layout: DockLayout): number {
 // a missing one added to the last dock, an empty dock gone, an active tab that is not in its dock
 // replaced by the dock's first, a solo tab that is no longer shown forgotten. Anything unreadable
 // starts from `fallback`.
-export function conformDocks(saved: any, ids: ReadonlyArray<string>, fallback: DockLayout): DockLayout {
-  const source: DockLayout = saved && Array.isArray(saved.docks) && saved.docks.length ? saved : fallback;
+export function conformDocks(saved: unknown, ids: ReadonlyArray<string>, fallback: DockLayout): DockLayout {
+  const read = saved as Partial<DockLayout> | null | undefined;
+  const source: DockLayout = read && Array.isArray(read.docks) && read.docks.length ? read as DockLayout : fallback;
   const seen = new Set<string>();
   const docks: Dock[] = [];
   for (const dock of source.docks) {

@@ -41,10 +41,10 @@ export function useAction({ inline = false }: ActionOptions = {}): Action {
   const isMounted = useRef(true);
   useEffect(() => () => { isMounted.current = false; }, []);
   const isRunning = useRef(false);
-  const failed = (error: any): boolean => {
+  const failed = (error: unknown): boolean => {
     if (isCancelled(error)) return false;
     if (inline && isMounted.current) setProblem(errorText(error));
-    else showBanner.error(error);
+    else showBanner.error(error as Error);
     return false;
   };
   const run = <Answer>(task: () => Answer | Promise<Answer>, { say = null, onDone = null }: RunOptions<Answer> = {}) => {
