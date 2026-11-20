@@ -13,14 +13,14 @@ dependencies outside the standard library.
 
 ## What it holds
 
-| Module          | What it gives                                                                  |
-| --------------- | ------------------------------------------------------------------------------ |
-| `model.py`      | `AuditEntry`: source, action, level, target, status, duration, context, detail |
-| `context.py`    | `scope(project=, request_id=, job_id=)` and `current()`, on a `ContextVar`     |
-| `aspect.py`     | `@audited`, `@audited_class`, `audited_calls(obj, source, methods)`            |
-| `middleware.py` | `AuditMiddleware`: one entry per POST, PUT, PATCH or DELETE (plain ASGI)       |
-| `logs.py`       | `AuditHandler`: `logging` warnings and errors as `server` entries              |
-| `sink.py`       | `AuditSink` (`record(entry)`), `install`, `uninstall`, `record`                |
+| Module          | What it gives                                                                        |
+| --------------- | ------------------------------------------------------------------------------------ |
+| `model.py`      | `AuditEntry`: source, action, level, target, status, duration, context, detail       |
+| `context.py`    | `scope(project=, request_id=, job_id=)` and `current()`, on a `ContextVar`; `safely` |
+| `aspect.py`     | `@audited`, `@audited_class`, `audited_calls(obj, source, methods)`                  |
+| `middleware.py` | `AuditMiddleware`: one entry per POST, PUT, PATCH or DELETE (plain ASGI)             |
+| `logs.py`       | `AuditHandler`: `logging` warnings and errors as `server` entries                    |
+| `sink.py`       | `AuditSink` (`record(entry)`), `install`, `uninstall`, `record`                      |
 
 ## Marking
 
