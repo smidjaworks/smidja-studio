@@ -3,7 +3,8 @@
 // folder kept with "use this folder" (as every folder field: FolderField), a choice or a switch
 // kept when made. By id, the rows drawn their own way: a host with its test, a key (a secret
 // has no kind control: it is written only on "store key"), a choice named from the list the
-// prompts stage shares, and the page's own rows.
+// prompts stage shares, and the page's own rows. A row of an experimental feature (the server
+// marks it: Comfy Cloud's API key, web search's) carries the experimental badge after its name.
 
 import type { JSX } from "preact";
 import { useBanner } from "../../ui/banner.js";
@@ -14,6 +15,7 @@ import { TextField } from "../../ui/fields.js";
 import { TARGET_MODELS } from "../../lib/target_models.js";
 import { OptionCards } from "../../ui/options.js";
 import { SettingRow } from "../../ui/setting_row.js";
+import { ExperimentalMark } from "../../ui/experimental_mark.js";
 import { CheckGrid } from "../../ui/check_grid.js";
 import { THEMES } from "../../lib/hooks.js";
 import type { Everyday } from "../../lib/hooks.js";
@@ -305,7 +307,7 @@ export function SettingLine({ state, id, crumb = null }: SettingLineProps): JSX.
   const { isSaved, refused } = state.formState;
   const error = id === "comfy_host" && state.comfyTest.status === "err" ? state.comfyTest.error : searchError(state, id) ?? refused(id);
   return (
-    <SettingRow label={tw(row.label)} hint={row.hint && tw(row.hint)} warn={searchWarn(state, id)}
+    <SettingRow label={<>{tw(row.label)}<ExperimentalMark item={row} /></>} hint={row.hint && tw(row.hint)} warn={searchWarn(state, id)}
       crumb={crumb} saved={isSaved(id)} error={error} wide={!!row.wide}><OwnControl state={state} row={row} /></SettingRow>
   );
 }

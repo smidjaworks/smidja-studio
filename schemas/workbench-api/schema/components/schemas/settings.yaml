@@ -10,7 +10,7 @@ Settings:
       description: >-
         The ComfyUI address renders and describes go to: one of your own, or a hosted one
         (`https://cloud.comfy.org`, Comfy Cloud), which is sent the `comfy_api_key` stored
-        for it.
+        for it while the experimental `comfy-cloud` feature is on; off, no key is sent.
       examples:
         - http://127.0.0.1:8188
     comfy_key_set:
@@ -242,7 +242,17 @@ SettingDescribed:
       description: The row's name, in English.
     hint:
       type: string
-      description: A line on what it is for, in English.
+      description: >-
+        A line on what it is for, in English; for some rows it says more while a feature is
+        enabled (the ComfyUI host names Comfy Cloud while `comfy-cloud` is).
+    experimental:
+      type: boolean
+      description: >-
+        The row belongs to an experimental feature (`GET /features.json`), and the page marks it
+        so; absent otherwise.
+    added_in:
+      type: string
+      description: The version that feature came in, beside `experimental`.
     kind:
       type: string
       enum: [text, folder, choice, chips, switch, secret, check grid]
@@ -338,7 +348,7 @@ SettingsBody:
     chat's web search key (Tavily), is kept in the keyring the same way, one for every provider;
     so is `search_service_key`, the search service's (smidja-search), and `comfy_api_key`,
     the key a hosted ComfyUI (Comfy Cloud) asks for: kept for the `comfy_host` the save lands
-    on, and sent to that host only.
+    on, and sent to that host only, and only while the experimental `comfy-cloud` feature is on.
   additionalProperties: false
   properties:
     comfy_host:

@@ -21,6 +21,7 @@ export type SettingsForm = Record<string, unknown>;
 export type Section = { id: string; name: string; icon: ComponentType<IconProps>; about: string; feature?: string };
 
 // A row of a section: one the server describes (its key as `id`), or one of the page's own.
+// `experimental` and `added_in` are the server's mark of a row whose feature is experimental.
 export type SettingRowDef = {
   id: string;
   section: string;
@@ -32,6 +33,8 @@ export type SettingRowDef = {
   wide?: boolean;
   rows?: Schema<"Named">[];
   columns?: Schema<"Named">[];
+  experimental?: boolean;
+  added_in?: string;
   after?: string;
 };
 export type KeyScope = { id: string; name: string; actions: Record<string, Binding> };

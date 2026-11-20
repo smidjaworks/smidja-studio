@@ -112,18 +112,28 @@ class Setting:
     rows: tuple[tuple[str, str], ...] = ()
     columns: tuple[tuple[str, str], ...] = ()
     # The feature (feature_registry.py) the row belongs to: while it is off, the page is not
-    # sent the row. None, always there.
+    # sent the row, and while it is experimental the row says so. None, always there.
     feature: str | None = None
+    # (feature, hint): the hint said in place of ``hint`` while that feature is enabled, for a
+    # row that is always there but tells of more with it (the ComfyUI host, of Comfy Cloud).
+    hint_with: tuple[str, str] | None = None
 
     def allowed(self) -> list[str]:
         """The values a choice may take: its ``choices``, else its options' values."""
         return list(self.choices()) if self.choices else [value for value, _ in self.options]
 
-    def described(self) -> dict:
-        """What the page draws this setting's row from."""
+    def described(self, features: FeatureState | None = None) -> dict[str, object]:
+        """What the page draws this setting's row from, with ``features`` switched as they are:
+        the hint for what is enabled, and the mark of an experimental feature it belongs to."""
         shown = {"key": self.key, "section": self.section, "label": self.label, "kind": self.kind}
-        if self.hint:
-            shown["hint"] = self.hint
+        hint = self.hint
+        if self.hint_with and features and features.is_enabled(self.hint_with[0]):
+            hint = self.hint_with[1]
+        if hint:
+            shown["hint"] = hint
+        if self.feature and features and features.registry.get(self.feature).experimental:
+            shown["experimental"] = True
+            shown["added_in"] = features.registry.get(self.feature).added_in
         if self.group:
             shown["group"] = self.group
         if self.options:
@@ -286,12 +296,18 @@ SETTINGS: tuple[Setting, ...] = (
         url,
         section="comfyui",
         label="ComfyUI host",
-        hint="the address ComfyUI serves on; https://cloud.comfy.org renders on Comfy Cloud",
+        hint="the address ComfyUI serves on",
         kind="text",
+        hint_with=(
+            "comfy-cloud",
+            "the address ComfyUI serves on; https://cloud.comfy.org renders on Comfy Cloud",
+        ),
     ),
     # The key a hosted ComfyUI asks for (Comfy Cloud); one of your own takes none. Kept once
     # per host (``comfy:<host>``) and sent only to the host it was stored for: a host changed
-    # to another address, a mistyped one too, is never sent a key stored for the first.
+    # to another address, a mistyped one too, is never sent a key stored for the first. Only
+    # while Comfy Cloud is on (experimental): off, the row is not sent and no key goes out
+    # (services/comfy_service.py), though one stored stays in the keyring.
     Setting(
         "comfy_api_key",
         check=text,
@@ -303,6 +319,7 @@ SETTINGS: tuple[Setting, ...] = (
         label="API key",
         hint="only for a hosted ComfyUI such as Comfy Cloud · kept in the OS keyring, never shown back",
         kind="secret",
+        feature="comfy-cloud",
     ),
     Setting(
         "workflow_dir",
@@ -563,4 +580,4 @@ def described(features: FeatureState | None = None) -> list[dict]:
     """The settings on the settings page, in its order, as the page draws them; with the
     ``features`` switched as they are, only the rows of features that are enabled."""
     shown = [s for s in SETTINGS if s.section]
-    return [s.described() for s in (features.filter(shown) if features else shown)]
+    return [s.described(features) for s in (features.filter(shown) if features else shown)]

@@ -13,7 +13,7 @@ from asset_workbench.agent_tools import described as agent_tools
 from asset_workbench.feature_registry import FEATURES
 from asset_workbench.features.core.routes.guide import guide_root
 from asset_workbench.features.core.routes.static import STATIC
-from asset_workbench.settings_registry import described
+from asset_workbench.settings_registry import SETTINGS, described
 from asset_workbench.ui.pagebuild import page_modules
 from asset_workbench.web.errors import CODES
 
@@ -113,6 +113,10 @@ def sentences() -> tuple[dict[str, set[str]], list[str]]:
         ]:
             if words:
                 asked.setdefault(words, names(words))
+    # A row's hint while a feature is on (the ComfyUI host's, with Comfy Cloud).
+    for setting in SETTINGS:
+        if setting.hint_with:
+            asked.setdefault(setting.hint_with[1], names(setting.hint_with[1]))
     # A part of a place (settings › features) is shown in its own words; a place in nav.json's.
     for feature in FEATURES:
         if feature.kind != "place":

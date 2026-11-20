@@ -4,7 +4,11 @@ A factory rather than a held client, so a changed ComfyUI host takes effect on
 the next render. Tests pass their own factory to keep off the network. A hosted
 ComfyUI (Comfy Cloud) asks for a key: the one stored for the host in force is read
 from the OS keyring for each client and handed to the factory as ``comfy_api_key``,
-never kept or said here, and never sent to another host. A
+never kept or said here, and never sent to another host. Comfy Cloud is experimental
+(``comfy-cloud``, off until turned on in settings › features), and this is the one place the
+server asks: while it is off no key is read or sent, whatever the keyring holds, the host is
+asked as a ComfyUI of one's own, and a host that asks for a key has simply failed
+(``upstream.comfy``), never ``comfy.key_refused`` or ``comfy.key_needed``. A
 workflow's pipeline type (image / video / audio / text) is read off the graph's node
 class_types, so the page can tell presets apart at a glance, and says which node gave it
 away. A wrong guess is corrected with a kind set by hand, kept beside the preset.
@@ -20,13 +24,15 @@ import threading
 import time
 from collections.abc import Callable
 from pathlib import Path
-from typing import Protocol, TypedDict, cast
+from typing import Protocol, TypedDict, TypeVar, cast
 
 from sprite_workbench.web.errors import Exists, Gone, Invalid, error_body
 from workbench_audit import audited_calls
 
 from .. import media as media_kinds
 from .. import settings
+from ..feature_registry import COMFY_CLOUD
+from .feature_service import FeatureService
 from .media_knobs import combo_options
 from .settings_service import SettingsService
 
@@ -56,8 +62,9 @@ HEALTH_TIMEOUT_S = 3.0
 HEALTH_TTL_S = 5.0
 
 # The secret a hosted ComfyUI is sent (settings_registry.py); the factory's settings carry it
-# under the same name.
+# under the same name, and whether Comfy Cloud is on (feature_registry.py) as ``comfy_cloud``.
 KEY_SETTING = "comfy_api_key"
+CLOUD_TOLD = "comfy_cloud"
 
 
 # The calls to ComfyUI that the audit trail records, and what each says about itself.
@@ -124,7 +131,44 @@ def key_refusal(exc: BaseException) -> dict[str, object]:
 def _default_factory(settings: dict):
     from comfy_batch import ComfyClient
 
-    return ComfyClient(settings["comfy_host"], api_key=settings.get(KEY_SETTING) or None)
+    return ComfyClient(
+        settings["comfy_host"],
+        api_key=settings.get(KEY_SETTING) or None,
+        # Off, even cloud.comfy.org is asked as a ComfyUI of one's own.
+        cloud=None if settings.get(CLOUD_TOLD) else False,
+    )
+
+
+class _Keyless:
+    """A client while Comfy Cloud is off: it was handed no key, and a host that asks for one
+    (``Refused``) has failed like any host that will not answer, in its own words, so nothing
+    asks for a key the page has no row for."""
+
+    def __init__(self, client: object) -> None:
+        self._client = client
+
+    def __getattr__(self, name: str) -> object:
+        value = getattr(self._client, name)
+        if not callable(value):
+            return value
+
+        def call(*args: object, **kwargs: object) -> object:
+            from comfy_batch.client import ComfyError, Refused
+
+            try:
+                return value(*args, **kwargs)
+            except Refused as exc:
+                raise ComfyError(str(exc)) from None
+
+        return call
+
+
+Client = TypeVar("Client")
+
+
+def _keyless(client: Client) -> Client:
+    """``client`` as a ``_Keyless`` stands in for it: every attribute passed through."""
+    return cast("Client", _Keyless(client))
 
 
 # A host that would not take the key: the wrong one, or none where one is asked for.
@@ -515,6 +559,7 @@ class ComfyService:
         factory: Callable[[dict], object] | None = None,
     ) -> None:
         self._settings = settings
+        self._features = FeatureService(settings)
         self._factory = factory or _default_factory
         self._health_lock = threading.Lock()
         self._health: tuple[float, dict] | None = None  # (monotonic time asked, answer)
@@ -528,12 +573,23 @@ class ComfyService:
         self._info_count = 0  # asks finished, so a waiting caller sees one finished meanwhile
         self._info_asking: str | None = None  # the host being asked for its node info
 
-    def client(self):
-        """A client for the current host, with the key stored for it. What it sends ComfyUI
-        is audited; its reads (the health check, the node list) are not."""
+    def _told(self) -> dict[str, object]:
+        """The settings a client is made from: with the key stored for the host in force while
+        Comfy Cloud is on, and none (``""``) while it is off."""
         told = self._settings.get()
-        told[KEY_SETTING] = self._settings.secret(KEY_SETTING, told["comfy_host"])
-        return audited_calls(self._factory(told), "comfy", COMFY_AUDITED)
+        cloud = self._features.state().is_enabled(COMFY_CLOUD)
+        told[CLOUD_TOLD] = cloud
+        host = str(told["comfy_host"])
+        told[KEY_SETTING] = self._settings.secret(KEY_SETTING, host) if cloud else ""
+        return told
+
+    def client(self):
+        """A client for the current host, with the key stored for it (only while Comfy Cloud
+        is on: off, a ``_Keyless`` one). What it sends ComfyUI is audited; its reads (the health
+        check, the node list) are not."""
+        told = self._told()
+        client = audited_calls(self._factory(told), "comfy", COMFY_AUDITED)
+        return client if told[CLOUD_TOLD] else _keyless(client)
 
     @staticmethod
     def media_of(path: Path) -> str:
@@ -556,8 +612,8 @@ class ComfyService:
         last answer stands: ComfyUI is busy answering, and a check sent then would wait
         behind it and time out, calling a working ComfyUI offline.
         """
-        host = self._settings.get()["comfy_host"]
-        secret = self._settings.secret(KEY_SETTING, host)
+        told = self._told()
+        host, secret = str(told["comfy_host"]), str(told[KEY_SETTING] or "")
         key = hashlib.sha256(secret.encode("utf-8")).hexdigest() if secret else ""
         with self._health_lock:
             now = time.monotonic()

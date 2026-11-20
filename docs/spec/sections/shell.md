@@ -158,15 +158,18 @@ another branch.
   settings themselves, live, under a crumb ("library ›"); Enter goes to the first hit's section,
   Esc clears, `/` focuses it. ComfyUI: the host with its status at the field's end (`.conn`: ok with
   the version, not reachable, testing) and *test* (a host typed and not yet kept is kept, then asked,
-  `/comfy/health?force=true`); the *API key* a hosted ComfyUI asks for (`comfy_api_key`; Comfy
-  Cloud at `https://cloud.comfy.org`, which the host's hint names; one of your own takes none),
+  `/comfy/health?force=true`); while the experimental `comfy-cloud` feature is on (off by
+  default; *Feature flags* below), the *API key* a hosted ComfyUI asks for (`comfy_api_key`,
+  marked *experimental*; Comfy Cloud at `https://cloud.comfy.org`, which the host's hint names
+  then and only then, `Setting.hint_with`; one of your own takes none),
   the LLM key's own row (`StoredKey` / `KeyField`: *stored* with *replace…* and *remove…*, or a
   password field and *store key*), kept in the keyring once per host (`comfy:<host>`: stored
   with the host in the form, and sent as `X-API-Key` to that host only, so a host changed or
   mistyped is never sent it) and never answered (`comfy_key_set` says whether the host kept now
   has one); ComfyUI is asked again as it is stored or removed. A host that will not take the key
   is not *not reachable*: the status reads *key refused* (`comfy.key_refused`) or *needs a key*
-  (`comfy.key_needed`), here and on connections. Then the workflow folder. LLM (`service_pages.tsx`; settings canvas
+  (`comfy.key_needed`), here and on connections. While `comfy-cloud` is off there is no such row,
+  the host's hint is only *the address ComfyUI serves on*, and none of this is said. Then the workflow folder. LLM (`service_pages.tsx`; settings canvas
   2026-11-14, 2A): three groups. The provider as cards in a wide row *provider* (each says no
   key needed, key stored or needs a key, and whether its last test passed: works, test failed,
   not tested); then a group titled with the chosen provider's name holding *base URL*, *model*
@@ -194,7 +197,9 @@ another branch.
   features canvas 2026-11-03, F1): one group, *places*, every place of the rail in its order, each
   row the rail's icon and name (recipes, levels and story with the warn badge *experimental*), the rail's
   title as its hint, *added in 1.0.0* (`.set-added`) and a `Switch`; recipes, catalog, levels and story
-  switch, every other place's switch is `locked` (on, greyed, a lock and *always on*). Turning one
+  switch, every other place's switch is `locked` (on, greyed, a lock and *always on*); then a group,
+  *parts of a place*, each under its place's icon: the board's chat, its web search and Comfy Cloud
+  (under generate's), all experimental. Turning one
   posts it (`useFlags().change`, `POST /features`) and reloads the page; a refusal is said under
   the row. The search finds a place by its name and title, under *features ›*. Model prompts
   (`panels/model_prompts_section.tsx`, TODO canvas 2026-11-06, P1; `docs/spec/model-prompts.md`,
@@ -626,7 +631,9 @@ another branch.
 - **Feature flags** (settings › features). `feature_registry.py` lists every feature once (one
   `Feature` per place, `kind` "place", and a part of a place, `kind` "part" under its `parent`: the
   board's chat, `board-chat`, experimental, and its web search, `web-search`, experimental, off
-  by default and enabled only with the chat; all added in 1.0.0), with `libs/workbench-flags`.
+  by default and enabled only with the chat; Comfy Cloud, `comfy-cloud` under generate,
+  experimental and off by default, since it was written from the cloud's published API and never
+  tried against it; all added in 1.0.0), with `libs/workbench-flags`.
   The levels and the story stand on the catalog (a level is one of its areas, a step is where
   its characters are, what a step owes is made there), so each `requires` it: with the catalog
   off they are not enabled, whatever their own switch, and their rows in settings › features
@@ -650,10 +657,17 @@ another branch.
   place's `PageHead` is given as `place`) answers each place with them, and the rail, the palette's
   place commands and the head read them off the item as they read its label. `tests/ui/test_flags_boundary.py` holds who may import the flags. The server
   filters its own lists the same way (`FeatureState.filter`: the settings dialog's rows, by a
-  `Setting`'s `feature`); its routes do not check flags, but for what a model may reach: a board
-  chat line with the web is refused while `web-search` is off (`board.chat.web_off`), and the
+  `Setting`'s `feature`), and marks a row whose feature is experimental (`experimental`,
+  `added_in` in `settings.described`; the page draws the `ExperimentalMark` badge after its name:
+  Comfy Cloud's *API key*, web search's rows); its routes do not check flags, but for what a
+  model may reach and what ComfyUI is sent: a board
+  chat line with the web is refused while `web-search` is off (`board.chat.web_off`), the
   recipe tools are offered to the chat and to agents only while `recipes` is on
-  (docs/spec/agent-tools.md).
+  (docs/spec/agent-tools.md), and while `comfy-cloud` is off `ComfyService` (one place, the
+  settings it makes every client from) reads no key and sends none, whatever the keyring holds,
+  asks even `cloud.comfy.org` as a ComfyUI of one's own, and says a host that asks for a key as
+  any failure (`upstream.comfy`), never `comfy.key_refused` or `comfy.key_needed`. A key stored
+  stays in the keyring and goes out again once the feature is turned back on.
 - **Per project**, in `<project>/.asset-workbench/`: `prompts.json`, `render_queue.json`, `images.json`, `recipe.json`, `looks.json`, `tabs.json` (the generate tabs; tab 2 and on keep their prompts, pipeline and recipe under `tabs/<id>/`),
   `pipeline.json`, `refine.json`, `preferences.json`, `sources.json`, `board.json` and `boards.json`
   ([board](board.md)), `references.json` (the library entry each copy in `references/` is,
