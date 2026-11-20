@@ -39,11 +39,23 @@ RefineSession:
       oneOf:
         - type: 'null'
         - type: object
+          description: >
+            Why the round stopped and at which step, in the Error object's words: a refusal's
+            own code and params, else `refine.step_failed` with the error's words. A loop that
+            failed before codes were kept has `step` and `message` alone.
           properties:
             step:
               type: string
+            code:
+              $ref: ./common.yaml#/ErrorCode
             message:
               type: string
+            params:
+              type: object
+            errors:
+              type: array
+              items:
+                type: object
           required: [step, message]
     auto:
       type: [integer, 'null']

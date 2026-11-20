@@ -20,7 +20,7 @@ import type { PanelPicture, Refine, RefineForm, RefineRound, RefineSession, Roun
 import { RoundCard, RoundSteps } from "./refine_round.js";
 import { WantColumn } from "./refine_want.js";
 import type { WantForm } from "./refine_want.js";
-import { t, tn, tx } from "../../lib/i18n.js";
+import { errorText, t, tn, tx } from "../../lib/i18n.js";
 
 export { mergeSeen } from "./refine_model.js";
 export { RefineOnRow } from "./refine_parts.js";
@@ -165,7 +165,7 @@ function RoundSide({ panel, prompt }: { panel: Panel; prompt: string }): JSX.Ele
       { prompt })}</p>}
     {isRunning && <RoundSteps step={loop.step} isWaiting={isWaiting} job={job} />}
     {loop.failure && !isRunning && <DialogError error={loop.failure}>{tx("Stopped at {step}: {why}. Nothing on the row changed. Trying again repeats the round.",
-      { step: <b>{stepName(loop.failure.step)}</b>, why: loop.failure.message })}</DialogError>}
+      { step: <b>{stepName(loop.failure.step)}</b>, why: errorText(loop.failure) })}</DialogError>}
     {shown && <RoundCard round={shown} isLast={panel.isLast} isBusy={isRunning} isEditing={panel.isEditing}
       isGone={!!panel.gone[shown.n]} onGone={() => panel.setGone((now) => ({ ...now, [shown.n]: true }))}
       proposalText={panel.proposalText} keep={want.keep} onKeep={want.toggleKeep} onEditing={panel.setEditing}

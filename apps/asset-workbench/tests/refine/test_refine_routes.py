@@ -61,6 +61,7 @@ def test_without_a_recipe_the_round_fails_at_render_and_says_why(workbench):
     done = _settled(workbench)
     assert done["step"] == "failed" and done["failure"]["step"] == "render"
     assert "render once from the Generate step first" in done["failure"]["message"]
+    assert done["failure"]["code"] == "render.no_settings"  # a refusal keeps its own code
 
 
 def test_a_loop_belongs_to_its_project_and_is_there_after_another_is_opened(workbench, tmp_path):
