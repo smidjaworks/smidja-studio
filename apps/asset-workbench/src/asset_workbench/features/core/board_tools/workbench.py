@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import itertools
 import threading
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -23,7 +23,8 @@ from ....board_shapes import BoardDoc, Source
 from ....services.catalog_database import for_project
 from ....services.gallery_service import GalleryService
 from ....studio import Studio
-from .. import board_characters, board_pictures
+from .. import board_catalog, board_characters, board_pictures
+from ..board_catalog import CharacterSent, Made, OwnerSaid, TagCount, Tagged, VariationMade
 from ..board_characters import Related
 
 # Each client's batches are numbered in the order sent: the store takes a (client, seq) it has
@@ -127,6 +128,28 @@ class Live:
         with for_project(self.studio.folder).writing() as session:
             return board_characters.related(session, data)
 
+    def create_character(self, sent: CharacterSent) -> Made:
+        """A new character, kept in the game's catalog at once."""
+        with for_project(self.studio.folder).writing() as session:
+            return board_catalog.made_character(session, sent)
+
+    def add_variation(self, base_id: str, name: str, own: Sequence[str]) -> VariationMade:
+        """A new variation of a character, kept in the game's catalog at once."""
+        with for_project(self.studio.folder).writing() as session:
+            return board_catalog.made_variation(session, base_id, name, own)
+
+    def tag(
+        self, owners: Sequence[OwnerSaid], add: Sequence[str], remove: Sequence[str]
+    ) -> list[Tagged]:
+        """Tags put on things of the game and taken off, kept at once."""
+        with for_project(self.studio.folder).writing() as session:
+            return board_catalog.tagged(session, owners, add, remove)
+
+    def tags(self) -> list[TagCount]:
+        """The game's tags, the most used first."""
+        with for_project(self.studio.folder).reading() as session:
+            return board_catalog.tag_counts(session, self.studio.folder)
+
 
 _SHAPE = Shape(("items", "edges"), synced)
 
@@ -206,3 +229,29 @@ class Scratch:
             "a tie is kept in the catalog at once, and this turn only proposes; "
             "ask for it in a line without the web, with ask first off",
         )
+
+    def create_character(self, sent: CharacterSent) -> Made:
+        raise Invalid(
+            "character.ask_first",
+            "a character is kept in the catalog at once, and this turn only proposes; "
+            "ask for it in a line without the web, with ask first off",
+        )
+
+    def add_variation(self, base_id: str, name: str, own: Sequence[str]) -> VariationMade:
+        raise Invalid(
+            "variation.ask_first",
+            "a variation is kept in the catalog at once, and this turn only proposes; "
+            "ask for it in a line without the web, with ask first off",
+        )
+
+    def tag(
+        self, owners: Sequence[OwnerSaid], add: Sequence[str], remove: Sequence[str]
+    ) -> list[Tagged]:
+        raise Invalid(
+            "tags.ask_first",
+            "tags are kept at once, and this turn only proposes; "
+            "ask for them in a line without the web, with ask first off",
+        )
+
+    def tags(self) -> list[TagCount]:
+        return self.live.tags()

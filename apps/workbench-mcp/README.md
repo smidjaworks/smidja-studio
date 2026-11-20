@@ -27,6 +27,11 @@ The spec is `docs/spec/mcp.md`.
 | `add_sound`       | a sound: a track kept in the library, by its id                 |
 | `add_character`   | a catalog character's card, by the character's id               |
 | `relate_characters` | a tie between two catalog characters (family, rival, ...), kept in the catalog |
+| `give_item`       | an item for a catalog character to hold or wear, kept in the catalog |
+| `create_character` | a new character in the catalog (a name it has is refused)      |
+| `add_variation`   | a variation of a catalog character, kept in the catalog         |
+| `list_tags`       | the game's tags, the most used first                            |
+| `tag`             | tags put on and taken off catalog items, prompts and library entries |
 | `add_drawing`     | a drawing of strokes, in any coordinates                        |
 | `add_group`       | a named group round things where they are, or an empty one      |
 | `edit_note`       | a note's or page's whole text                                   |

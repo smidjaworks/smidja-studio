@@ -344,6 +344,12 @@ CODES: dict[str, tuple[str, ...]] = {
     "look.not_found": ("what", "name"),  # retired: item.not_found
     "item.ask_first": (),
     "item.not_found": ("what", "name"),
+    "character.ask_first": (),
+    "character.exists": ("name",),
+    "variation.ask_first": (),
+    "tags.ask_first": (),
+    "tags.owner_missing": ("kind", "name"),
+    "tags.owner_unnamed": (),
     "recipe.no_group": ("board", "group"),
     "recipe.unknown_knob": ("recipe", "steps"),
     "recipe.nothing_made": (),

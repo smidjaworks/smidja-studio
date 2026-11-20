@@ -559,6 +559,12 @@ ErrorCode:
     - look.not_found
     - item.ask_first
     - item.not_found
+    - character.ask_first
+    - character.exists
+    - variation.ask_first
+    - tags.ask_first
+    - tags.owner_missing
+    - tags.owner_unnamed
     - recipe.no_group
     - recipe.unknown_knob
     - recipe.nothing_made

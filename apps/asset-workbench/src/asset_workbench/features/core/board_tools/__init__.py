@@ -14,7 +14,7 @@ is given (``add_web_picture`` needs both), and the recipe tools the part ``recip
 from __future__ import annotations
 
 from ....agent_tools import Tools
-from . import characters, items, media, recipes, tools, web
+from . import catalog_writes, characters, items, media, recipes, tools, web
 from .web import WEB, Searcher, addresses_in
 from .workbench import PART, RECIPES, Kept, Live, Proposed, Scratch, boards_of, caller_on
 
@@ -59,6 +59,13 @@ for _handler in (
 for _handler in (recipes.list_recipes, recipes.run_recipe):
     TOOLS.register(_handler.__name__, _handler, needs=(PART, RECIPES))
 TOOLS.register(items.give_item.__name__, items.give_item, needs=(PART,))
+for _handler in (
+    catalog_writes.create_character,
+    catalog_writes.add_variation,
+    catalog_writes.list_tags,
+    catalog_writes.tag,
+):
+    TOOLS.register(_handler.__name__, _handler, needs=(PART,))
 TOOLS.register(web.web_search.__name__, web.web_search, needs=(WEB,))
 TOOLS.register(web.web_read.__name__, web.web_read, needs=(WEB,))
 TOOLS.register(web.add_web_picture.__name__, web.add_web_picture, needs=(WEB, PART))

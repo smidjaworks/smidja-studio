@@ -93,6 +93,32 @@
   output: ItemGiven
   says:
     - say: give {item} to {character}
+- name: create_character
+  input: CreateCharacterInput
+  output: CharacterCreated
+  says:
+    - when: variant_of
+      say: add {variant_of}'s variation “{name}” to the catalog
+    - say: add character “{name}” to the catalog
+- name: add_variation
+  input: AddVariationInput
+  output: VariationAdded
+  says:
+    - say: add {character}'s variation “{name}” to the catalog
+- name: list_tags
+  input: ListTagsInput
+  output: TagsListed
+  reads: true
+  says:
+    - say: list the tags
+- name: tag
+  input: TagInput
+  output: Tagged
+  says:
+    - one: change the tags of {n} thing
+      say: change the tags of {n} things
+  fills:
+    n: {arg: owners, as: count}
 - name: add_drawing
   input: AddDrawingInput
   output: Added

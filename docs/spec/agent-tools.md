@@ -3,8 +3,9 @@
 **Status: built (2026-11-05).** Built: the tools described once in workbench-api
 (`schema/agent-tools/`, `components/schemas/agent-tools.yaml`), written into asset-workbench's
 `agent_tools.json` by workbench-api's `scripts/agent_tools.py`; the server's registry
-(`agent_tools.py`) and the 22 tools in Python (`features/core/board_tools/`: 18 on the board, 2 on
-the recipes, and the chat's `web_search` and `web_read`), served at `GET /agent/tools` and `POST
+(`agent_tools.py`) and the 29 tools in Python (`features/core/board_tools/`: 24 on the board and
+its game's catalog, 2 on the recipes, and the chat's `web_search`, `web_read` and
+`add_web_picture`), served at `GET /agent/tools` and `POST
 /agent/tools/{name}`; workbench-mcp as a relay of those routes (`docs/spec/mcp.md`); the chat
 loop and its routes (`features/core/board_chat.py`, `/board/boards/{id}/chat…`), ask first
 included; the page's chat drawer (`panels/board/chat.tsx`, `docs/spec/sections/board.md`).
@@ -129,12 +130,39 @@ flowchart LR
   with the board's part, since its caller is the open game; a proposed turn (ask first, a web
   line) is not offered it, and a call is refused (`relation.ask_first`), as `run_recipe` is: the
   catalog has no scratch copy. A tie to oneself is `relation.same_ends`.
-- **A character, named.** `add_character`, `relate_characters` and `give_item` take a character
+- **A character, named.** `add_character`, `relate_characters`, `give_item`, `add_variation`,
+  `create_character`'s `variant_of` and `tag` take a character
   the same way (2026-11-17), through one resolver (`board_characters.named`, called by
   `characters.character_named`): its id, else a base character's name, else a variation's own
   name or its full name (`Fox · Ice`), in any case, spaces folded. One the catalog has not is
   `agent.character.missing` (param `id`: what was said), naming `list_characters`. A variation
   in `list_characters` says whose it is (`variation_of`).
+- **A character made.** `create_character` (2026-11-20) makes a new character in the game's
+  catalog (`board_tools/catalog_writes.py` over `board_catalog.made_character`, which calls
+  `CatalogService.save_character`): its `name`, `role`, `description` and `tags`, and with
+  `variant_of` (a character, named as below) a variation of that one instead, its role then the
+  base's. A name the catalog has already, in any case, spaces folded, among the base characters
+  (or the base's variations) is refused (`character.exists`, 409), so a model uses the one there.
+  It is not `add_character`, which puts a card of a character the catalog already has on a board;
+  both descriptions say so. Answers the character's id, its full name, role and tags.
+- **A variation made.** `add_variation` (2026-11-20) makes a variation of a base character
+  (`CatalogService.make_variation`): its own `name` (full name `Fox · Ice`), and `own`, the
+  animation types it gets its own of at once (by name or id; `catalog.missing` for one the game
+  has not); it follows the base's others. A name the base has a variation of already is
+  `character.exists`, a variation of a variation `catalog.variation_of_variation`.
+- **Tags.** `tag` (2026-11-20) puts tags on things of the game and takes them off: each of
+  `owners` is its `kind` (`character`, `background`, `asset`, `prompt`, `library`) and its `id`
+  or `name` (any case; a prompt's and a library entry's label; a character named as below). It
+  goes through `TagService.tag` with `remove`, then `add`, source `hand` (the agent acts for the
+  person): never `set`, so nothing else a thing carries changes. A thing the game has not is
+  `tags.owner_missing` (params `kind`, `name`) and one named by neither is `tags.owner_unnamed`;
+  either changes nothing, nor does a tag too long or too many (`tag.too_long`, `tag.too_many`).
+  `list_tags` (reads) answers the game's vocabulary (`TagService.vocabulary`): each tag, how many
+  things carry it, its old spellings, the most used first, so a model reuses a tag.
+- **Catalog writes are never proposed.** `create_character`, `add_variation` and `tag` write at
+  once, as `relate_characters` and `give_item` do: a proposed turn (ask first, a web line) is
+  not offered them, and a call on the scratch copy is refused (`character.ask_first`,
+  `variation.ask_first`, `tags.ask_first`). `list_tags` only reads, so a proposed turn lists too.
 - **The catalog's characters.** `list_characters` (2026-11-13) names the open game's
   catalog characters (`board_characters.listed`): each one's id, name, role and the first
   160 characters of its description, with the pictures it is drawn from: its `portrait`,
