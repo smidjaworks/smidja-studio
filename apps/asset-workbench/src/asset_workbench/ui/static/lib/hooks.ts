@@ -333,26 +333,6 @@ export function scroller(element: Element | null | undefined): HTMLElement | nul
   return root || null;
 }
 
-// True once the element `ref` holds has scrolled up out of its scrolling container, under
-// the fixed band `coverRef` holds (its height is taken off the top). `ready` is false while
-// the element is not drawn, and the watch starts when it is.
-export function useOutOfView(ref: ElementRef, coverRef: ElementRef<HTMLElement> | null | undefined, ready = true): boolean {
-  const [isOut, setOut] = useState(false);
-  useEffect(() => {
-    const element = ref.current;
-    if (!ready || !element || typeof IntersectionObserver === "undefined") { setOut(false); return undefined; }
-    const cover = coverRef && coverRef.current ? coverRef.current.offsetHeight : 0;
-    const watch = new IntersectionObserver(([entry]) => {
-      const top = entry.rootBounds ? entry.rootBounds.top : 0;
-      // Out of view above, not below: a page scrolled to the top keeps it "in view".
-      setOut(!entry.isIntersecting && entry.boundingClientRect.bottom <= top + 1);
-    }, { root: scroller(element), rootMargin: `-${cover}px 0px 0px 0px` });
-    watch.observe(element);
-    return () => watch.disconnect();
-  }, [ready]);
-  return isOut;
-}
-
 export type Progressive = { limit: number; more: () => void; sentinelRef: { current: HTMLElement | null }; held: number };
 
 // A long list drawn `step` at a time: `limit` is how many to draw, `more()` adds a batch,

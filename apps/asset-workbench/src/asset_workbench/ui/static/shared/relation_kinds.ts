@@ -53,7 +53,3 @@ export const tieClass = (tie: Pick<CharacterRelation, "kind">): string => `rel-t
 // What a tie's chip says: its label, else its kind; ⇄ when it is both ways.
 export const tieChip = (tie: Pick<CharacterRelation, "kind" | "label" | "mutual">): string =>
   (tie.label || kindWord(tie.kind)) + (tie.mutual ? " ⇄" : "");
-
-// The ties between two characters, either way.
-export const tiesBetween = (ties: ReadonlyArray<CharacterRelation>, a: string, b: string): CharacterRelation[] =>
-  ties.filter((tie) => (tie.from_id === a && tie.to_id === b) || (tie.from_id === b && tie.to_id === a));
