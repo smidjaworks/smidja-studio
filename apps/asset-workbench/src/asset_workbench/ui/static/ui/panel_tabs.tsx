@@ -212,16 +212,16 @@ export function PanelTabs({ label, tabs, layout, onLayout, render, foot = null, 
   );
 }
 
-type ScopeRowProps = {
+type ScopeRowProps<T extends string> = {
   label: string;
   lead?: string;
-  value: string;
+  value: T;
   options: ReadonlyArray<Segment>;
-  onChange: (value: any) => void;
+  onChange: (value: T) => void;
 };
 
 // The head of a tab that acts on frames: a word ("on", "copy to") and what it acts on.
-export function ScopeRow({ label, lead = "", value, options, onChange }: ScopeRowProps): JSX.Element {
+export function ScopeRow<T extends string>({ label, lead = "", value, options, onChange }: ScopeRowProps<T>): JSX.Element {
   return (
     <div class="ptabs-scope">
       {lead && <span class="ptabs-scope-lead">{lead}</span>}

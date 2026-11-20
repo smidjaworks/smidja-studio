@@ -16,7 +16,8 @@ import { IconCheck } from "./icons.js";
 // The event a control sends as it changes: what InputHandler hears.
 export type ChangedEvent = { currentTarget: { value: string }; target: { value: string } };
 
-export const changed = (value: any): ChangedEvent => ({ currentTarget: { value }, target: { value } });
+// A box of several (`multiple`) sends its list as the value; its handler reads it as one.
+export const changed = (value: string | string[]): ChangedEvent => ({ currentTarget: { value: value as string }, target: { value: value as string } });
 
 // An option as the lists draw it, whatever shape it was given in.
 export type OptionRow = {
@@ -38,7 +39,7 @@ export type ListStyle = Record<string, string | number>;
 // An option is "a", ["a", "Label", "description"], or { value, label, desc, detail, search, thumb }:
 // `detail` is a second line under the label, `search` more words it is found by, `thumb` a picture.
 export function normalize(options: ReadonlyArray<Choice> | null | undefined): OptionRow[] {
-  return (options || []).map((option: any): OptionRow =>
+  return (options || []).map((option): OptionRow =>
     Array.isArray(option)
       ? { value: String(option[0]), label: option[1] ?? String(option[0]), desc: option[2] || "" }
       : typeof option === "object" && option !== null
