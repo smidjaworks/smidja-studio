@@ -108,6 +108,7 @@ export function Sessions({ filters, project, bar, onTrail, onOpenBoard }: Sessio
   const counted = filters.filters.project;
   const { sessions, failed, reload } = useSessions({ kind, project: counted, q });
   const [tools, setTools] = useState<AgentTools>(NO_TOOLS);
+  // Without the tools' descriptions a call's row says the tool's name.
   useEffect(() => { agentTools().then(setTools).catch(() => {}); }, []);
   const boards = useBoardNames(project);
   const [openId, setOpenId] = useState<string | null>(null);

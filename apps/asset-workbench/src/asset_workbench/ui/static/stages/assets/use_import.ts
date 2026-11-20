@@ -28,6 +28,7 @@ const unreadable = (file: File): ImportedFile => ({
 
 // One turn: the files read, those that could be sent, and what was said of each, in order.
 async function sendTurn(turn: File[], send: Send): Promise<ImportedFile[]> {
+  // A file that cannot be read is not sent; it is said as unreadable below.
   const read = await Promise.all(turn.map((file) => readImageFile(file).catch(() => null)));
   const uploads = read.flatMap((one, at) => (one ? [{ name: turn[at].name, data: one.data }] : []));
   const answered = uploads.length ? (await send(uploads)).files : [];

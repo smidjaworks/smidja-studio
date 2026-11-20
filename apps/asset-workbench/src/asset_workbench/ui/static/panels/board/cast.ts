@@ -176,6 +176,7 @@ export function partRefs(data: CatalogData, character: Character): string[] {
 // plays, as any library sheet does), in a row beside its card, in a group named after it. The
 // things to put on the board; none when it has no kept part.
 export async function laidOut(card: CharacterItem, refs: string[], items: ReadonlyArray<BoardItem>): Promise<BoardItem[]> {
+  // A part that cannot be read (removed meanwhile) is left out; the rest are laid out.
   const answers = await Promise.all(refs.map((ref) => api.board.picture({ library_id: ref }).catch(() => null)));
   let x = 0;
   const pictures = answers.filter((answer) => answer !== null).map((answer) => {

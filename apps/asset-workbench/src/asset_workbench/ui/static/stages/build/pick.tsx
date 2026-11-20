@@ -134,6 +134,7 @@ function usePickSizes(revision: string) {
   const [sizes, setSizes] = useState<Schema<"PickSizes"> | null>(null);
   useEffect(() => {
     let isCurrent = true;
+    // Unmeasured, the grid draws without the heights; the next revision measures again.
     api.pick.sizes(DEFAULT_FLAG).then((data) => isCurrent && setSizes(data)).catch(() => {});
     return () => { isCurrent = false; };
   }, [revision]);
