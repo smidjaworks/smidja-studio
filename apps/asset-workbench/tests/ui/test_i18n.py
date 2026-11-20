@@ -1,8 +1,8 @@
 """Every language the page speaks has a sentence for each of the server's codes, with the params
 that code is registered with, and one for each English sentence the page passes to t(), tn() or
 tx() (or tc(), keyed "context|english"), or reads from a file and draws with tw() (the rail, the
-settings rows, the agent tools, the guide's help lines), with the same {names}; a catalog holds no
-sentence nothing asks for (docs/spec/i18n.md)."""
+settings rows, the agent tools, the guide's help lines, the built-in forges' descriptions), with
+the same {names}; a catalog holds no sentence nothing asks for (docs/spec/i18n.md)."""
 
 from __future__ import annotations
 
@@ -16,6 +16,7 @@ from asset_workbench.features.core.routes.static import STATIC
 from asset_workbench.settings_registry import SETTINGS, described
 from asset_workbench.ui.pagebuild import page_modules
 from asset_workbench.web.errors import CODES
+from prompt_forge import builtin_forges
 
 LOCALES = STATIC / "lib" / "locales"
 LANGUAGES = ("cs",)
@@ -128,6 +129,10 @@ def sentences() -> tuple[dict[str, set[str]], list[str]]:
         for line in tool["says"]["lines"]:
             counted = names(line.get("one", "")) | ({"n"} if "one" in line else set())
             asked.setdefault(line["say"], names(line["say"]) | counted)
+    # What a built-in forge writes (lib/target_models.ts draws it with tw; an imported one's own
+    # words are read as written).
+    for forge in builtin_forges():
+        asked.setdefault(forge.description, names(forge.description))
     # What a "?" says (ui/help_tip.tsx, drawn with tw): the guide's help lines.
     for line in help_lines().values():
         asked.setdefault(line, names(line))

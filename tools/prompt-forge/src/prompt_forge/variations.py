@@ -14,6 +14,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Protocol
 
+from .forges import Forge
 from .parse import Variation, parse_partial, parse_variations
 from .system import build_messages
 
@@ -33,7 +34,7 @@ def generate_variations(
     anchor: str | None = None,
     idea: str | None = None,
     count: int = 8,
-    target_model: str = "qwen",
+    target_model: str | Forge = "qwen",
     axes: tuple[str, ...] = (),
     rules: str | None = None,
     existing: tuple[str, ...] | list[str] = (),
@@ -46,6 +47,7 @@ def generate_variations(
     on_phase: Callable[[str], None] | None = None,
     should_stop: Callable[[], bool] | None = None,
     parts: Mapping[str, str] | None = None,
+    forges: Mapping[str, Forge] | None = None,
 ) -> dict:
     """Generate a batch of variation prompts and return the manifest.
 
@@ -63,7 +65,8 @@ def generate_variations(
     variations finished so far and the fields of the one being written;
     ``should_stop`` is asked after every chunk, and a True keeps what has arrived.
 
-    ``parts`` is the caller's words for the system prompt's embedded pieces (``system_prompt``).
+    ``parts`` is the caller's words for the system prompt's pieces, and ``forges`` the forges
+    ``target_model`` is looked up in (``system_prompt``; the built-in ones when None).
     """
     axes = tuple(axes)
     rules = (rules or "").strip() or None
@@ -76,7 +79,9 @@ def generate_variations(
         rules=rules,
         existing=tuple(existing),
         parts=parts,
+        forges=forges,
     )
+    target = target_model.id if isinstance(target_model, Forge) else target_model
     source = {"anchor": anchor, "idea": idea}
     settings = {
         "model": model,
@@ -84,7 +89,7 @@ def generate_variations(
         "temperature": temperature,
         "count": count,
         "axes": list(axes),
-        "target_model": target_model,
+        "target_model": target,
         "rules": rules,
     }
 
@@ -92,7 +97,7 @@ def generate_variations(
         planned = {
             "model": model,
             "base_url": base_url,
-            "target_model": target_model,
+            "target_model": target,
             "rules": rules,  # the preview below is cut short, so say it separately
             "existing_count": len(existing),
             "message_count": len(messages),

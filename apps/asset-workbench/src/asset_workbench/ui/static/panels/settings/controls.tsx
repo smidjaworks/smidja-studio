@@ -12,7 +12,7 @@ import { Switch } from "../../ui/toggles.js";
 import { SelectBox } from "../../ui/select.js";
 import { ChipGroup } from "../../ui/chip.js";
 import { TextField } from "../../ui/fields.js";
-import { TARGET_MODELS } from "../../lib/target_models.js";
+import { targetOptions, useForges } from "../../lib/target_models.js";
 import { OptionCards } from "../../ui/options.js";
 import { SettingRow } from "../../ui/setting_row.js";
 import { ExperimentalMark } from "../../ui/experimental_mark.js";
@@ -24,6 +24,7 @@ import { language, LANGUAGES, t, tw } from "../../lib/i18n.js";
 import type { Language } from "../../lib/i18n.js";
 import { setLanguage } from "../../lib/language.js";
 import { downWord } from "../../state/comfy.js";
+import { ForgesControl } from "./forges.js";
 import { searchKeyHeld } from "./services.js";
 import type { ComfyKeyState, LlmState, SearchKeyState, SearchState, Test } from "./services.js";
 import type { SettingRowDef } from "./sections.js";
@@ -275,6 +276,13 @@ function CheckNow({ state }: { state: SettingsState }): JSX.Element {
   );
 }
 
+// The forge prompts are written for by default: the server's list, imported ones too.
+function TargetModel({ state, row }: ControlProps): JSX.Element {
+  const forges = useForges();
+  return <SelectBox label={tw(row.label)} value={(valueOf(state, "target_model") as string | undefined) ?? "qwen"}
+    options={targetOptions(forges)} onChange={(e) => state.formState.pick("target_model", e.currentTarget.value)} />;
+}
+
 // The rows drawn their own way, by id.
 function OwnControl({ state, row }: ControlProps): JSX.Element | null {
   const { pick } = state.formState;
@@ -286,9 +294,8 @@ function OwnControl({ state, row }: ControlProps): JSX.Element | null {
     case "search_provider": return <SearchProviderCards state={state} />;
     case "search_api_key": return <SearchKey state={state} row={row} keyState={state.tavilyKey} />;
     case "search_service_key": return <SearchKey state={state} row={row} keyState={state.serviceKey} />;
-    case "target_model":
-      return <SelectBox label={tw(row.label)} value={(valueOf(state, "target_model") as string | undefined) ?? "qwen"}
-        options={TARGET_MODELS.map(([id, name, what]) => [id, name, tw(what)])} onChange={(e) => pick("target_model", e.currentTarget.value)} />;
+    case "target_model": return <TargetModel state={state} row={row} />;
+    case "forges": return <ForgesControl />;
     case "programs": return <button type="button" class="btn small text" onClick={() => state.setTab("programs")}>{t("go to programs →")}</button>;
     case "theme": return <ThemeChoice state={state} />;
     case "language":

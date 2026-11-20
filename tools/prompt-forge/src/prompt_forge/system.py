@@ -1,16 +1,17 @@
 """Assemble the messages sent to the model.
 
-The system prompt is built from three embedded pieces: the variation *method*, the
-*axis catalogue*, and the selected target model's *output contract*. prompt-forge
-overrides the skills' single-block output with a machine-readable JSON contract, so
-a batch comes back as one parseable object rather than prose.
+The system prompt is built from three pieces: the variation *method*, the *axis catalogue*, and
+the target forge's *contract* (``forges.py``: the built-in qwen, h3 and music, or one read from a
+file). After them comes prompt-forge's machine-readable JSON reply contract, so a batch comes
+back as one parseable object rather than prose; it is always last and always prompt-forge's own,
+so no forge can replace it.
 
-A song is not a picture: the ``music`` target brings its own method and axes (in its
-contract file) in place of the sprite ones, and each variation is a caption plus lyrics.
+A song is not a picture: a forge of kind ``song`` brings its own method and axes (in its
+contract) in place of the sprite ones, and each variation is a caption plus lyrics.
 
-The embedded pieces are prompt-forge's own; a caller that keeps its own words for them passes
-``parts`` (``{"method": text, ...}``, the names in ``PARTS``), and any piece it leaves out is
-read from ``resources/`` as before.
+The pieces are prompt-forge's own; a caller that keeps its own words for them passes ``parts``
+(``{"method": text, ...}``, named as ``parts_of`` names them), and any piece it leaves out is
+prompt-forge's.
 """
 
 from __future__ import annotations
@@ -18,23 +19,19 @@ from __future__ import annotations
 from collections.abc import Mapping
 from importlib import resources
 
-# The models whose formatting rules are embedded under ``resources/``. Each maps to
-# a contract file and the human name used in the system prompt.
-TARGET_MODELS = {
-    "qwen": ("qwen.md", "the local open-weight Qwen image family"),
-    "h3": ("h3.md", "MiniMax H3 (Hailuo 3.0), the open-weight video+audio model"),
-    "music": ("music.md", "MiniMax Music 3, the open-weight text-to-music model"),
-}
-# Targets whose contract file carries its own method and axes, and whose variations are
-# a caption and lyrics rather than one prompt.
-SONG_TARGETS = frozenset({"music"})
-# The embedded pieces a caller may give its own words for: each file under resources/,
-# named without its .md.
-PARTS = (
-    "method",
-    "variation-axes",
-    *(file.removesuffix(".md") for file, _ in TARGET_MODELS.values()),
-)
+from .forges import Forge, ForgeError, builtin_forges, resolve
+
+# The pieces every image or video batch shares, each a file under resources/.
+SHARED_PARTS = ("method", "variation-axes")
+# The pieces a caller may give its own words for with the built-in forges: the shared ones and
+# each built-in forge's contract, by its id.
+PARTS = (*SHARED_PARTS, *(forge.id for forge in builtin_forges()))
+
+
+def parts_of(forges: Mapping[str, Forge] | None = None) -> tuple[str, ...]:
+    """The pieces a caller may give its own words for, with ``forges`` loaded (the built-in
+    ones when None)."""
+    return PARTS if forges is None else (*SHARED_PARTS, *forges)
 
 
 def _resource(name: str) -> str:
@@ -42,50 +39,56 @@ def _resource(name: str) -> str:
 
 
 def _part(name: str, parts: Mapping[str, str] | None) -> str:
-    """The caller's words for an embedded piece, else prompt-forge's own."""
+    """The caller's words for a shared piece, else prompt-forge's own."""
     if parts is not None and name in parts:
         return parts[name]
     return _resource(f"{name}.md")
 
 
 def system_prompt(
-    target_model: str = "qwen", *, count: int = 8, parts: Mapping[str, str] | None = None
+    target_model: str | Forge = "qwen",
+    *,
+    count: int = 8,
+    parts: Mapping[str, str] | None = None,
+    forges: Mapping[str, Forge] | None = None,
 ) -> str:
-    """The full system prompt for one batch aimed at ``target_model``.
+    """The full system prompt for one batch aimed at ``target_model``: a forge, or the id of one
+    in ``forges`` (``load_forges``; the built-in ones when None).
 
-    ``parts`` replaces embedded pieces by name (see ``PARTS``); one it does not name is read
-    from ``resources/``.
+    ``parts`` replaces pieces by name (see ``parts_of``); one it does not name is prompt-forge's.
     """
-    if target_model not in TARGET_MODELS:
-        raise ValueError(
-            f"target_model must be one of {', '.join(sorted(TARGET_MODELS))}, not {target_model!r}"
-        )
-    unknown = sorted(set(parts or ()) - set(PARTS))
+    forge = resolve(target_model, forges)
+    allowed = {*parts_of(forges), forge.id}
+    unknown = sorted(set(parts or ()) - allowed)
     if unknown:
-        raise ValueError(f"parts names one of {', '.join(PARTS)}, not {', '.join(unknown)}")
-    contract_file, model_name = TARGET_MODELS[target_model]
-    contract = contract_file.removesuffix(".md")
-    if target_model in SONG_TARGETS:
+        raise ForgeError(
+            "forge.unknown_part",
+            "parts names one of {allowed}, not {unknown}",
+            allowed=", ".join(sorted(allowed)),
+            unknown=", ".join(unknown),
+        )
+    contract = (parts or {}).get(forge.id, forge.contract)
+    if forge.song:
         return "\n\n".join(
             (
-                f"You are a prompt engineer for {model_name}. You take one anchor "
+                f"You are a prompt engineer for {forge.name}. You take one anchor "
                 "idea for a game's music and fan it out into a batch of distinct "
                 "songs, each a caption and its lyrics. Follow the method, choose from "
                 "the axes, and format every song to the output contract below.",
-                _part(contract, parts),
+                contract,
                 _song_contract(count),
             )
         )
 
     return "\n\n".join(
         (
-            f"You are a prompt engineer for {model_name}. You take one anchor "
+            f"You are a prompt engineer for {forge.name}. You take one anchor "
             "prompt for a game asset and fan it out into a batch of distinct, "
             "individually pasteable variation prompts. Follow the method, choose "
             "from the axes, and format every prompt to the output contract below.",
             _part("method", parts),
             _part("variation-axes", parts),
-            _part(contract, parts),
+            contract,
             _output_contract(count),
         )
     )
@@ -128,11 +131,12 @@ def build_messages(
     anchor: str | None = None,
     idea: str | None = None,
     count: int = 8,
-    target_model: str = "qwen",
+    target_model: str | Forge = "qwen",
     axes: tuple[str, ...] = (),
     rules: str | None = None,
     existing: tuple[str, ...] = (),
     parts: Mapping[str, str] | None = None,
+    forges: Mapping[str, Forge] | None = None,
 ) -> list[dict[str, str]]:
     """The system+user message pair for one generation.
 
@@ -140,7 +144,8 @@ def build_messages(
     out); it rides in the user message so it can override the defaults above it.
     ``existing`` are prompts already in the batch; the model is told to write
     different ones, which is what makes a second run an addition and not a repeat.
-    ``parts`` is the caller's words for the system prompt's pieces (see ``system_prompt``).
+    ``parts`` is the caller's words for the system prompt's pieces, and ``forges`` the forges
+    ``target_model`` is looked up in (see ``system_prompt``).
     """
     if not anchor and not idea:
         raise ValueError("give an anchor prompt or a rough idea")
@@ -180,6 +185,9 @@ def build_messages(
         ]
 
     return [
-        {"role": "system", "content": system_prompt(target_model, count=count, parts=parts)},
+        {
+            "role": "system",
+            "content": system_prompt(target_model, count=count, parts=parts, forges=forges),
+        },
         {"role": "user", "content": "\n".join(lines)},
     ]

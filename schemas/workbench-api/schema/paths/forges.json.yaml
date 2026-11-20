@@ -1,0 +1,16 @@
+get:
+  tags:
+  - Prompts
+  summary: The forges the writer can write for
+  description: >-
+    Every target model the writer formats prompts for: the built-in forges (qwen, h3, music),
+    then those imported. The page's target-model choices (the writer, settings › LLM) come from
+    this list.
+  operationId: listForges
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/forges.yaml#/ForgeList

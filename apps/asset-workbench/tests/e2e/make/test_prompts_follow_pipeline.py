@@ -38,7 +38,7 @@ def test_an_image_pipeline_keeps_the_words_and_writes_for_qwen(workbench, page):
     expect(page.locator(".stage-head .kind-chip")).to_contain_text("image")
     expect(page.get_by_label("anchor prompt (or a rough idea)")).to_be_visible()
     expect(page.get_by_role("region", name="source pictures")).to_have_count(0)
-    expect(page.get_by_role("combobox", name="target model")).to_have_text(re.compile("qwen"))
+    expect(page.get_by_role("combobox", name="target model")).to_have_text(re.compile("qwen", re.I))
 
 
 def test_a_picture_to_video_pipeline_starts_from_pictures_and_generate_starts_each_clip_from_its_own(
@@ -49,7 +49,7 @@ def test_a_picture_to_video_pipeline_starts_from_pictures_and_generate_starts_ea
     open_stage(page, workbench, "prompts")
 
     expect(page.locator(".stage-head .kind-chip")).to_contain_text("a clip from a source image")
-    expect(page.get_by_role("combobox", name="target model")).to_have_text(re.compile("h3"))
+    expect(page.get_by_role("combobox", name="target model")).to_have_text(re.compile("h3", re.I))
     panel = page.get_by_role("region", name="source pictures")
     expect(panel).to_be_visible()
     # The words fold away under the pictures, and come back when asked for.
@@ -110,7 +110,7 @@ def test_a_video_pipeline_without_a_start_frame_takes_words_written_as_clips(
     expect(
         page.get_by_label("the subject and what happens (no picture to start from)")
     ).to_be_visible()
-    expect(page.get_by_role("combobox", name="target model")).to_have_text(re.compile("h3"))
+    expect(page.get_by_role("combobox", name="target model")).to_have_text(re.compile("h3", re.I))
     page.locator("textarea").first.fill("a fox girl runs through snow")
     expect(page.get_by_role("button", name=re.compile(r"^write \d+$"))).to_be_enabled()
 

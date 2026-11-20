@@ -28,10 +28,9 @@ from typing import TYPE_CHECKING, Literal
 from urllib.parse import urlsplit
 
 import workbench_websearch as websearch
-from prompt_forge.system import TARGET_MODELS
 from sprite_workbench.web.errors import Invalid
 
-from . import providers
+from . import forges, providers
 
 if TYPE_CHECKING:
     from workbench_flags import FeatureState
@@ -437,16 +436,17 @@ SETTINGS: tuple[Setting, ...] = (
     # checks/), only what differs from a check's default. Not on the form: settings ›
     # connections changes it, through PUT /checks/{id} (features/core/routes/checks.py).
     Setting("check_every", {}),
-    # Which model's formatting rules prompts are written for. The page names them from the list
-    # the prompts stage shares (TARGET_MODELS in ui/static/lib/target_models.js).
+    # Which forge's formatting rules prompts are written for: a built-in one or one imported
+    # (forges.py). The page names them from /forges.json, as the prompts stage does
+    # (ui/static/lib/target_models.ts).
     Setting(
         "target_model",
         "qwen",
         target,
-        choices=lambda: sorted(TARGET_MODELS),
+        choices=lambda: sorted(forges.loaded()),
         section="llm",
         label="writes prompts for",
-        hint="the image model the prompts are shaped to",
+        hint="the model the prompts are shaped to: a forge, built in or imported",
         kind="choice",
     ),
     # The library folder that collects kept images.

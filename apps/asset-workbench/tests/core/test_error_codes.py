@@ -10,6 +10,7 @@ from pathlib import Path
 import yaml
 
 import frame_sizer
+import prompt_forge
 import sprite_packer
 import sprite_workbench
 from asset_workbench.web.errors import CODES
@@ -22,6 +23,8 @@ SOURCES = (
     # AnchorError (anchors.*), frame-sizer's SizeError (size.*, resize.*).
     Path(sprite_packer.__file__).resolve().parent,
     Path(frame_sizer.__file__).resolve().parent,
+    # prompt-forge's ForgeError (forge.*): a forge file the person imports, refused.
+    Path(prompt_forge.__file__).resolve().parent,
 )
 COMMON = (
     APP.parents[1]
@@ -33,7 +36,17 @@ COMMON = (
     / "common.yaml"
 )
 
-KINDS = {"Refusal", "Invalid", "Missing", "Gone", "Exists", "Conflict", "AnchorError", "SizeError"}
+KINDS = {
+    "Refusal",
+    "Invalid",
+    "Missing",
+    "Gone",
+    "Exists",
+    "Conflict",
+    "AnchorError",
+    "SizeError",
+    "ForgeError",
+}
 BUILDERS = {"error_body": 0, "error_of": 1, "answer": 1, "sub_error": 0}  # where the code is
 NOT_PARAMS = {"status", "errors"}
 

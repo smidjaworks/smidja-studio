@@ -171,6 +171,14 @@ AgentSessionId:
   description: An agent session (`GET /agent/sessions.json`).
   schema:
     type: string
+ForgeId:
+  name: forge_id
+  in: path
+  required: true
+  description: A forge's id (`GET /forges.json`).
+  schema:
+    type: string
+
 BoardId:
   name: board_id
   in: path

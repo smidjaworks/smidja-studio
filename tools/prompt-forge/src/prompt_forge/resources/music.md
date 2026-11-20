@@ -1,3 +1,9 @@
++++
+id = "music"
+name = "MiniMax Music 3"
+description = "songs for MiniMax Music 3: a caption and tagged lyrics each"
+kind = "song"
++++
 # MiniMax Music 3 output contract
 
 Each variation targets MiniMax Music 3, the open-weight text-to-music model. Music 3

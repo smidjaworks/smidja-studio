@@ -49,6 +49,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   hint does not name the cloud, and the app sends no key to any host (one stored stays in the
   keyring) nor says one was refused or is needed. A row of an experimental feature in settings
   now carries the experimental badge (web search's rows too).
+- **Forges: target models of your own.** prompt-forge's per-model rules are *forges*, one
+  Markdown file each (TOML front matter between `+++` lines: `id`, `name`, `description`,
+  `kind` = image, video or song; then the rules). `qwen`, `h3` and `music` are forge files now,
+  and `forge-prompts --forge PATH` (a file or a folder, repeatable) adds more; `--target-model`
+  takes a loaded id or a forge file, and `--check FILE` says whether a file is a forge. A forge
+  that is no forge is a coded `ForgeError` (`forge.missing_field`, `forge.duplicate`, ...). The
+  JSON reply contract stays prompt-forge's own, after the forge's rules. A skill's SKILL.md is
+  not read. The workbench imports forges in settings › LLM (a read-only preview, then *add
+  forge*), keeps them in the home's `forges/`, lists them with an *imported* mark and a
+  remove, and offers them in the writer and the target-model setting, both now fed from
+  `GET /forges.json` (`POST /forges/check`, `POST /forges/import`, `DELETE /forges/{id}`). A
+  forge's text never reaches the board chat, the recipes planner or any turn that offers tools.
 - **`pack-sprites` carries a folder's anchors.** A folder with `anchors.json` (the pivots,
   hurt/hitboxes and points edit places) packs with them in the atlas under each frame's `data`,
   as the workbench's pack already did; `--no-anchors` leaves them out. The file and its checks

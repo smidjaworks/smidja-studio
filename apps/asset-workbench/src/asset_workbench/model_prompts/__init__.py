@@ -55,7 +55,11 @@ def json_reply(prompts: Render, shape_id: str) -> str:
 
 def forge_parts(prompts: Render) -> dict[str, str]:
     """prompt-forge's embedded pieces as the ``forge.*`` model prompts have them, for its
-    ``parts=``: prompt-forge stays standalone, and the app's words reach it."""
+    ``parts=``: prompt-forge stays standalone, and the app's words reach it.
+
+    Only the built-in forges' pieces (``PARTS``): a forge the person imported (``forges.py``)
+    has no model prompt of its own, so it is not edited in settings › model prompts and its
+    file's own contract is what the writer is sent. To change it, remove it and import the changed file."""
     return {name: prompts(f"forge.{name}") for name in FORGE_PARTS}
 
 

@@ -23,5 +23,14 @@ uv run forge-prompts "@examples/input/anchor.txt" --rules "no wings, under 40 wo
 step "4  add to a batch you already have (still a dry run)"
 uv run forge-prompts "@examples/input/anchor.txt" --avoid-existing examples/input/deer-batch.json --dry-run
 
-# step "5  the real thing (needs a local model)"
+step "5  a forge of your own, from a folder (still a dry run)"
+uv run forge-prompts "@examples/input/anchor.txt" --forge examples/input/forges --target-model flux --dry-run
+
+step "6  is this file a forge?"
+uv run forge-prompts --check examples/input/forges/flux.md
+
+step "7  a skill is not a forge"
+uv run forge-prompts --check examples/input/not-a-forge.md || true
+
+# step "8  the real thing (needs a local model)"
 # uv run forge-prompts "@examples/input/anchor.txt" --model qwen2.5:14b -o examples/out/deer.json --force

@@ -1,0 +1,55 @@
+Forge:
+  type: object
+  description: >
+    A forge: prompt-forge's formatting rules for one target model (tools/prompt-forge/README.md).
+    `qwen`, `h3` and `music` come built in; one the person imported (`POST /forges/import`) is
+    kept in `forges/` in the workbench home and offered wherever the target model is chosen.
+  additionalProperties: false
+  required: [id, name, description, kind, imported]
+  properties:
+    id:
+      type: string
+      description: What `target_model` names it by.
+      pattern: '^[a-z0-9][a-z0-9_-]{0,39}$'
+      examples: [qwen]
+    name: {type: string, examples: [Qwen image]}
+    description: {type: string}
+    kind:
+      type: string
+      enum: [image, video, song]
+      description: A song's prompts are a caption and lyrics; an image's or a video's one prompt.
+    imported:
+      type: boolean
+      description: Imported by the person, so it can be removed; false for a built-in one.
+ForgeList:
+  type: object
+  additionalProperties: false
+  required: [forges]
+  properties:
+    forges:
+      type: array
+      description: The built-in forges, then the imported ones by file name.
+      items:
+        $ref: '#/Forge'
+ForgePreview:
+  description: A forge file read as it would be added, with the rules it holds.
+  allOf:
+    - $ref: '#/Forge'
+    - type: object
+      required: [contract]
+      properties:
+        contract:
+          type: string
+          description: The forge's rules, the Markdown after its front matter, at most 32 KB.
+ForgeFileBody:
+  type: object
+  description: >
+    A forge file, base64 as a FileReader hands it over: a `.md` file of 40 KB at most, TOML front
+    matter between `+++` lines (`id`, `name`, `description`, `kind`), then the rules. A file that
+    is not one is refused with the code prompt-forge's reader gives (`forge.no_front_matter`,
+    `forge.missing_field`, `forge.unknown_kind`, `forge.too_large`, ...); an id a forge already
+    has is `forge.duplicate`. A skill's SKILL.md is not a forge.
+  required: [name, data]
+  properties:
+    name: {type: string, minLength: 1, maxLength: 200}
+    data: {type: string, description: 'The file''s bytes, base64.'}

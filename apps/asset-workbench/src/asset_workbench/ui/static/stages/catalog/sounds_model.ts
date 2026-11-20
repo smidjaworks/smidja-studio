@@ -4,6 +4,7 @@
 // (`POST /catalog/characters/save`, `sounds`), which replaces it.
 
 import * as api from "../../lib/api.js";
+import { base64Of } from "../../lib/base64.js";
 
 export type Sound = Schema<"CharacterSound">;
 export type SoundDraft = Schema<"CharacterSoundInput">;
@@ -36,15 +37,6 @@ export const soundsFor = (action: SoundAction, trackIds: ReadonlyArray<string>, 
 export async function addSoundFiles(files: ReadonlyArray<File>): Promise<string[]> {
   const read = await Promise.all(files.map(async (file) => ({ name: file.name, data: await base64Of(file) })));
   return (await api.library.uploadSounds(read)).ids;
-}
-
-function base64Of(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result).replace(/^data:[^,]*,/, ""));
-    reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(file);
-  });
 }
 
 export const SOUND_FILES = ".wav,.ogg,.mp3,.flac,audio/*";

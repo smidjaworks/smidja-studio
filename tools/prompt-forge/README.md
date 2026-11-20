@@ -63,7 +63,46 @@ See [examples/README.md](examples/README.md) for a full worked run and its outpu
   (`"lyrics"` beside `"prompt"` in `prompts.json`), fanned out over music axes (game
   moment, energy, lead, vocals, length) instead of the sprite ones. The contracts are embedded, so the
   tool needs no access to the repo's skills at runtime. (Those skills remain the
-  source of truth; the embedded copies can be re-synced if they drift.)
+  source of truth; the embedded copies can be re-synced if they drift.) Each of the
+  three is a *forge*, and more can be added (below).
+
+## Forges
+
+A forge is the formatting rules for one target model, in one Markdown file: TOML
+front matter between `+++` lines, then the rules (the *contract*) in plain words.
+
+```markdown
++++
+id = "flux"
+name = "FLUX.1"
+description = "one natural-language paragraph per prompt for FLUX.1"
+kind = "image"
++++
+# FLUX.1 output contract
+
+Each variation prompt targets FLUX.1, ...
+```
+
+- `id` names it for `--target-model`: lower-case letters, digits, `-` and `_`, at most 40;
+  `method` and `variation-axes` are taken.
+- `kind` is `image`, `video` or `song`. An image or video forge shares the method and the
+  axis catalogue; a song forge brings its own in its contract, and its variations are a
+  caption plus lyrics.
+- The contract is at most 32 KB.
+
+`--forge PATH` adds a forge file, or a folder of `.md` forge files (repeatable), and
+`--target-model` names any loaded forge by id or takes a forge file's path directly.
+`--check FILE` reads one file and prints its id, name and kind, or why it is not a forge,
+without running anything. The built-in three (`resources/qwen.md`, `h3.md`, `music.md`) are
+forge files too.
+
+Only this format is read. A skill's `SKILL.md` (YAML between `---` lines) is not a forge:
+skills are written for an agent with tools, and prompt-forge does not take one as rules.
+A forge only says how a prompt is written: the JSON the reply comes back in is
+prompt-forge's own, always placed after the forge's text, and the reply is parsed against
+it, so a forge cannot change what comes back. Ids, missing fields, an unknown kind, a
+contract too long and an id given twice are refused with a `ForgeError`, a `ValueError` that
+carries a `code` (`forge.missing_field`, `forge.duplicate`, ...), its `template` and `params`.
 
 ## Options
 
@@ -75,7 +114,9 @@ See [examples/README.md](examples/README.md) for a full worked run and its outpu
 | `--axis`           | prioritise a variation axis; repeatable                                        |
 | `--rules`          | rules for the writer: length, style, things to leave out (or `@path`)          |
 | `--avoid-existing` | a prompts file the new prompts must differ from; only the new ones are written |
-| `--target-model`   | formatting rules to follow: `qwen` (default), `h3` or `music`                  |
+| `--target-model`   | the forge to follow: `qwen` (default), `h3`, `music`, one added, or a file     |
+| `--forge`          | add a forge file, or a folder of them; repeatable                              |
+| `--check`          | check one forge file: print its id, name and kind, or why it is not one        |
 | `--model`          | the model name the endpoint serves (required unless `--dry-run`)               |
 | `--base-url`       | OpenAI-compatible endpoint (default: `http://127.0.0.1:11434/v1`)              |
 | `--api-key`        | API key (default: the `OPENAI_API_KEY` env var, else none)                     |
@@ -135,11 +176,19 @@ real generation and too patient for a quick reachability check.
 `generate_variations` takes `rules=` too, the same free text as `--rules`, and
 `existing=`, a list of prompts the new ones must differ from (`--avoid-existing`).
 
-A caller that keeps its own words for the embedded pieces passes `parts=` to
-`generate_variations`, `build_messages` or `system_prompt`: `{name: text}`, the names in
-`prompt_forge.system.PARTS` (`method`, `variation-axes`, `qwen`, `h3`, `music`, the files under
-`resources/` without `.md`). A piece it leaves out is read from `resources/`; a name that is not
-one is refused. asset-workbench passes its model prompts (`forge.*`) this way.
+Forges as a library: `load_forges(*paths)` answers the built-in forges and those in each
+path (a file or a folder) by id; `read_forge(path)` and `parse_forge_bytes(data, where)` read
+one `Forge` (`id`, `name`, `description`, `kind`, `contract`, `path`, `builtin`);
+`builtin_forges()` are the three. `generate_variations`, `build_messages` and `system_prompt`
+take `target_model=` as a `Forge` or an id, looked up in `forges=` (the built-in ones when
+left out).
+
+A caller that keeps its own words for the pieces passes `parts=` to
+`generate_variations`, `build_messages` or `system_prompt`: `{name: text}`, the names
+`prompt_forge.system.parts_of(forges)` gives (`method`, `variation-axes` and each forge's id;
+`PARTS` are those of the built-in ones). A piece it leaves out is prompt-forge's (a forge's own
+contract); a name that is not one is refused. asset-workbench passes its model prompts
+(`forge.*`) this way.
 
 To watch a run, pass `on_partial`, `on_phase` or `should_stop` to `generate_variations`.
 `Client.stream(messages)` yields the reply as it arrives, so `on_partial(done, writing)`

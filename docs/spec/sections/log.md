@@ -103,7 +103,8 @@ The marks live in `libs/workbench-audit`. The store is asset-workbench's (`audit
   and compose plans (`/build/animate/plan`, `/build/compose/plan`), edit resize, size and work
   (`/build/edit/resize`, `/build/edit/size`, `/build/edit/work`), the game and level export plans
   (`/catalog/export/game/plan`, `/levels/export/plan`), the palette read off a picture
-  `/generate/palette/extract`, a check run `/checks/{check_id}/run`, `/settings/test`,
+  `/generate/palette/extract`, a check run `/checks/{check_id}/run`, a forge file read for its
+  preview `/forges/check`, `/settings/test`,
   `/settings/test-search`, describe's tag suggestions `/tags/suggest`). Each entry has:
   - the route template as its action (`POST /items/{id}`) and the status
   - a body summary (up to 400 characters, with secrets blanked)

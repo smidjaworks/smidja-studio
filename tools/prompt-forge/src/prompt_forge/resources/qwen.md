@@ -1,3 +1,9 @@
++++
+id = "qwen"
+name = "Qwen image"
+description = "1-3 sentence prompts for the local open-weight Qwen image family"
+kind = "image"
++++
 # Qwen image output contract
 
 Each variation prompt targets the local open-weight Qwen image family

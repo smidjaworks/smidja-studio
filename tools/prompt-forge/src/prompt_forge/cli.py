@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 from .client import DEFAULT_BASE_URL, DEFAULT_TEMPERATURE, Client
-from .system import TARGET_MODELS
+from .forges import Forge, load_forges, read_forge
 from .variations import generate_variations, write_prompts
 
 _SLUG = re.compile(r"[^a-z0-9]+")
@@ -22,11 +22,17 @@ the model
   key comes from --api-key or the OPENAI_API_KEY environment variable; local
   servers ignore it.
 
-target models
-  --target-model chooses which formatting rules every prompt follows:
+forges
+  A forge is the formatting rules for one target model. --target-model chooses
+  which one every prompt follows; three come built in:
     qwen  (default)  1-3 sentence prompts for the local Qwen image family
     h3               structured video+audio documents for MiniMax H3
     music            songs for MiniMax Music 3: a caption and tagged lyrics each
+  More are Markdown files: TOML front matter between +++ lines (id, name,
+  description, kind = image, video or song), then the rules in plain words.
+  --forge PATH adds a file or a folder of them (repeatable) for --target-model
+  to name by id; --target-model also takes a forge file's path. --check FILE
+  says whether a file is a forge, and which, without running anything.
 
 input
   Give an anchor prompt to vary, or --idea for a rough idea to build an anchor
@@ -50,6 +56,8 @@ examples
   forge-prompts "a 2D pixel art sprite of a deer, side view, flat white background" --model qwen2.5:14b
   forge-prompts "@idea.txt" -n 12 --model qwen2.5:14b
   forge-prompts "a knight" --idea "a knight" --target-model h3 --dry-run
+  forge-prompts "a 2D pixel art sprite of a deer" --forge forges/ --target-model flux --dry-run
+  forge-prompts --check forges/flux.md
   forge-prompts "a 2D pixel art sprite of a deer" --rules "no wings, under 40 words" --model qwen2.5:14b
   forge-prompts "a 2D pixel art sprite of a deer" --avoid-existing prompts/deer.json -o prompts/deer-more.json --model qwen2.5:14b
   forge-prompts "a potion bottle icon" --axis tier --axis element -o prompts/potions.json --model qwen2.5:14b
@@ -69,6 +77,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     _add_input_arguments(parser)
     _add_variation_arguments(parser)
+    _add_forge_arguments(parser)
     _add_model_arguments(parser)
     _add_shared_flags(parser)
     return parser
@@ -113,11 +122,30 @@ def _add_variation_arguments(parser: argparse.ArgumentParser) -> None:
         help="a prompts file whose prompts the new ones must differ from; "
         "writes only the new prompts, so give -o a new file",
     )
+
+
+def _add_forge_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--target-model",
-        choices=sorted(TARGET_MODELS),
         default="qwen",
-        help="which model's formatting rules to follow (default: qwen)",
+        metavar="ID_OR_FILE",
+        help="which forge's formatting rules to follow: an id (qwen, h3, music, or one --forge "
+        "added) or a forge file (default: qwen)",
+    )
+    parser.add_argument(
+        "--forge",
+        dest="forges",
+        action="append",
+        default=[],
+        type=Path,
+        metavar="PATH",
+        help="add a forge file, or a folder of them (repeatable)",
+    )
+    parser.add_argument(
+        "--check",
+        type=Path,
+        metavar="FILE",
+        help="check a forge file: print its id, name and kind, or why it is not one",
     )
 
 
@@ -188,6 +216,8 @@ def _slug(text: str) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    if args.check is not None:
+        return _check(args.check)
 
     try:
         anchor = _read_arg(args.anchor)
@@ -205,9 +235,10 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         _validate(args, anchor, idea)
+        forges, target = _forges(args)
         output = args.output or Path("prompts") / f"{_slug(anchor or idea or '')}.json"
         _refuse_existing(output, dry_run=args.dry_run, force=args.force)
-    except ValueError as exc:  # UsageError is one
+    except (OSError, ValueError) as exc:  # UsageError and ForgeError are ValueErrors
         print(f"error: {exc}", file=sys.stderr)
         return 2
 
@@ -225,7 +256,7 @@ def main(argv: list[str] | None = None) -> int:
             anchor=anchor,
             idea=idea,
             count=args.count,
-            target_model=args.target_model,
+            target_model=target,
             axes=tuple(args.axes),
             rules=rules,
             existing=existing,
@@ -234,6 +265,7 @@ def main(argv: list[str] | None = None) -> int:
             temperature=args.temperature,
             client=client,
             dry_run=args.dry_run,
+            forges=forges,
         )
     except Exception as exc:  # noqa: BLE001 - surface any model or parse failure plainly
         print(f"error: {exc}", file=sys.stderr)
@@ -262,6 +294,30 @@ def _validate(args: argparse.Namespace, anchor: str | None, idea: str | None) ->
         raise UsageError("--temperature must be >= 0")
     if not args.dry_run and not args.model:
         raise UsageError("--model is required (or pass --dry-run to preview the request)")
+
+
+def _forges(args: argparse.Namespace) -> tuple[dict[str, Forge], Forge]:
+    """The forges loaded (built in and --forge) and the one --target-model names."""
+    forges = load_forges(*args.forges)
+    if args.target_model in forges:
+        return forges, forges[args.target_model]
+    if Path(args.target_model).is_file():
+        return forges, read_forge(args.target_model)
+    raise UsageError(
+        f"--target-model must be a forge's id ({', '.join(sorted(forges))}) "
+        f"or a forge file, not {args.target_model}"
+    )
+
+
+def _check(path: Path) -> int:
+    """``--check``: the forge in ``path``, or why it is not one."""
+    try:
+        forge = read_forge(path)
+    except (OSError, ValueError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    print(f"id    {forge.id}\nname  {forge.name}\nkind  {forge.kind}")
+    return 0
 
 
 def _refuse_existing(output: Path, *, dry_run: bool, force: bool) -> None:

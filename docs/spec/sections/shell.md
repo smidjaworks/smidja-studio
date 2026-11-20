@@ -827,8 +827,9 @@ the package. Nothing imports from `docs/guide/`: the files are read, never run.
   `described` (key, section, label, hint, kind, options, wide, in the registry's order); a row's
   control comes from its kind (text, folder, choice → SelectBox, switch). The rows drawn their own
   way stay by id in `panels/settings/settings.tsx`: the host with its test, the provider cards, the key, the
-  target model (named from the list the prompts stage shares), and the page's own rows (programs,
-  theme, language, check now), each placed after the row it follows. The registry's words are
+  target model (named from the server's forges, `GET /forges.json`, as the prompts stage's writer
+  is), and the page's own rows (programs, theme, language, check now, forges: settings › LLM's
+  list of forges with *import forge…*, docs/spec/sections/prompts.md), each placed after the row it follows. The registry's words are
   English the page translates; `tests/ui/test_i18n.py` asks the Czech for them. The log switch is
   named by its row, as the behaviour section's switches are.
 - 2026-10-22: the activity log moved into `catalog.sqlite3` (revision 0009: `activity_events`,

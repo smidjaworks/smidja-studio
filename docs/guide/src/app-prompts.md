@@ -11,7 +11,7 @@ The step follows the tab's pipeline. For an image pipeline the prompts are words
 The writer is one line over the list. From left to right it holds:
 
 - the idea field, where you type the anchor prompt or a rough idea of what to write about (for music, the song or its lyrics),
-- the target model, which decides how the prompts are worded. It starts on *qwen* for an image pipeline, *h3* for a video pipeline and *music* for an audio one, until you pick another,
+- the target model, which decides how the prompts are worded. It starts on *Qwen image* for an image pipeline, *MiniMax H3* for a video pipeline and *MiniMax Music 3* for an audio one, until you pick another. Any forge you have added is offered here too (see [Your own target models](#your-own-target-models)),
 - how many prompts to write,
 - the write button.
 
@@ -115,6 +115,30 @@ For a music pipeline, a prompt is a song's caption, the short description of how
 A song's row shows the caption on one line, then its sections and how many lines are sung. Editing a song opens **caption** and **lyrics** tabs, and a strip of section names puts a section mark on its own line where the cursor is.
 
 A music pipeline has not yet been tried on a real ComfyUI.
+
+## Your own target models
+
+Each target model is a *forge*: the rules the writer follows to word a prompt for one generator. Three come with the workbench, and you can add your own for a generator it does not know yet, such as FLUX or SDXL.
+
+A forge is a Markdown file (`.md`). It starts with a short head between two `+++` lines that names it, and the rules follow in plain words:
+
+```markdown
++++
+id = "flux"
+name = "FLUX.1"
+description = "one paragraph per prompt"
+kind = "image"
++++
+# FLUX.1
+
+Write each prompt as one paragraph of 40 to 80 words ...
+```
+
+The `id` is a short name of lower-case letters, digits and dashes. The `kind` is `image`, `video` or `song`; a song forge writes a caption and lyrics, as the music writer does. Write only how a prompt should be worded: the shape of the writer's answer is the workbench's own and cannot be changed by a forge. The rules may run to 32 KB.
+
+To add one, open **settings › LLM**. Under **writes prompts for**, **forges** lists every forge, yours with an *imported* mark. Press **import forge…** and choose the file. The workbench reads it first and shows its id, name, kind and rules; **add forge** keeps it, **cancel** leaves it out. A file that is not a forge says why, for example when the head is missing or the kind is not one of the three. A skill's SKILL.md is not a forge, even though it is Markdown too.
+
+From then on the forge is a target model in the writer and in **writes prompts for**, in every game. **remove…** on its row takes it away again; if it was your default, the default goes back to Qwen image. The three that come with the workbench cannot be removed. To change a forge of your own, remove it and import the changed file.
 
 ## Moving prompts elsewhere
 

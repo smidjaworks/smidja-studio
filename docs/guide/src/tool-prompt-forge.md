@@ -78,6 +78,22 @@ Different generators want differently shaped prompts, and `--target-model` picks
 - `h3` writes the structured video and audio descriptions the MiniMax H3 video model expects.
 - `music` writes songs for MiniMax Music 3. Each variation is a short description of the track plus lyrics, and the batch varies by musical things (the moment in the game, energy, lead instrument, vocals, length) and not by the sprite axes.
 
+Each of the three is a *forge*: a Markdown file of rules for one generator. You can write your own for another generator. It starts with a head between two `+++` lines, then the rules in plain words:
+
+```markdown
++++
+id = "flux"
+name = "FLUX.1"
+description = "one paragraph per prompt"
+kind = "image"
++++
+# FLUX.1
+
+Write each prompt as one paragraph of 40 to 80 words ...
+```
+
+`kind` is `image`, `video` or `song`. Add it with `--forge flux.md`, or `--forge forges/` for a folder of them, and pick it by its id with `--target-model flux`. `--target-model` also takes the file itself: `--target-model flux.md`. To see whether a file is a forge without running anything, use `--check flux.md`: it prints the id, name and kind, or what is wrong. A skill's SKILL.md is not a forge. The shape of the model's answer stays the tool's own, so a forge only changes how each prompt is worded.
+
 ## Options
 
 | Option             | Meaning                                                                        |
@@ -88,7 +104,9 @@ Different generators want differently shaped prompts, and `--target-model` picks
 | `--axis`           | prefer a kind of variation; repeatable                                         |
 | `--rules`          | rules for the writer: length, style, things to leave out, or `@path`           |
 | `--avoid-existing` | a prompts file the new prompts must differ from; only the new ones are written |
-| `--target-model`   | `qwen` (default), `h3` or `music`                                              |
+| `--target-model`   | `qwen` (default), `h3`, `music`, a forge's id, or a forge file                 |
+| `--forge`          | add a forge file, or a folder of them; repeatable                              |
+| `--check`          | check one forge file: its id, name and kind, or what is wrong                  |
 | `--model`          | the model's name on the server (required unless `--dry-run`)                   |
 | `--base-url`       | the server's address (default `http://127.0.0.1:11434/v1`)                     |
 | `--api-key`        | the API key (default: the `OPENAI_API_KEY` environment variable, else none)    |

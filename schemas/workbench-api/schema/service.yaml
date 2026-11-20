@@ -283,6 +283,14 @@ paths:
     $ref: ./paths/prompts@motion.yaml
   /prompts/variant:
     $ref: ./paths/prompts@variant.yaml
+  /forges.json:
+    $ref: ./paths/forges.json.yaml
+  /forges/check:
+    $ref: ./paths/forges@check.yaml
+  /forges/import:
+    $ref: ./paths/forges@import.yaml
+  /forges/{forge_id}:
+    $ref: ./paths/forges@{forge_id}.yaml
   /refine:
     $ref: ./paths/refine.yaml
   /refine/run:

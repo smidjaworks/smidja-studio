@@ -611,6 +611,23 @@ ErrorCode:
     - palettes.import_too_large
     - palettes.import_not_json
     - palettes.import_not_a_palette
+    - forge.no_front_matter
+    - forge.bad_front_matter
+    - forge.missing_field
+    - forge.bad_field
+    - forge.bad_id
+    - forge.reserved_id
+    - forge.unknown_kind
+    - forge.too_large
+    - forge.not_text
+    - forge.duplicate
+    - forge.unknown
+    - forge.unknown_part
+    - forge.import_unreadable
+    - forge.import_too_large
+    - forge.import_not_markdown
+    - forge.missing
+    - forge.builtin
     - motion.no_prompt
     - motion.prompt_too_long
     - motion.note_too_long

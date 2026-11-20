@@ -373,6 +373,25 @@ export default {
   "extract.not_empty": "{path} není prázdná; pro přepsání pošli force",
   "file.unreadable": "{what} nejde přečíst: {name}",
 
+  // ---- forges -------------------------------------------------------------------
+  "forge.bad_field": "{field} v {where} musí být text",
+  "forge.bad_front_matter": "hlavička {where} není TOML: {error}",
+  "forge.bad_id": "id {id} v {where} smí mít jen malá písmena, číslice, - a _, nejvýš 40 znaků",
+  "forge.builtin": "forge {id} je součástí workbenche a odebrat nejde",
+  "forge.duplicate": "forge {id} už existuje ({where})",
+  "forge.import_not_markdown": "{name} není soubor forge; forge je soubor .md",
+  "forge.import_too_large": "{name} je větší než {kb} KB",
+  "forge.import_unreadable": "{name} se nepodařilo přečíst",
+  "forge.missing": "forge {id} neexistuje",
+  "forge.missing_field": "{where} nemá {field}",
+  "forge.no_front_matter": "{where} nezačíná hlavičkou mezi řádky +++",
+  "forge.not_text": "{where} není text v UTF-8",
+  "forge.reserved_id": "id {id} v {where} si drží prompt-forge pro sebe",
+  "forge.too_large": "pravidla v {where} mají {kb} KB; forge unese nejvýš {max} KB",
+  "forge.unknown": "target_model musí být jedno z: {known}, ne {id}",
+  "forge.unknown_kind": "kind v {where} musí být image, video nebo song, ne {kind}",
+  "forge.unknown_part": "parts jmenuje jen {allowed}, ne {unknown}",
+
   // ---- frame sets ---------------------------------------------------------------
   "frameset.all_present": "všechny ty obrázky už v sadě jsou",
   "frameset.bad_name": "název sady má 1–64 písmen, číslic, mezer, teček, pomlček nebo podtržítek a začíná písmenem nebo číslicí",
