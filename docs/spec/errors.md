@@ -44,7 +44,8 @@ ComfyUI's text as a string.
   builtin (`KeyError`, `ValueError`, `TypeError`, `IndexError`) is not among
   them in the app: one that reaches a handler is a bug, `internal`, logged with
   its traceback (see [the boundary](#the-boundary)). sprite-workbench's own
-  handlers still answer them 400 and 404 for a host of their own.
+  handlers (one table, `ANSWERS`) answer the same: 500 `internal`; a stage refuses a knob
+  with an `Invalid`, a frame with a `NoFrame`.
 
 | code                 | status | from                                               |
 | -------------------- | ------ | -------------------------------------------------- |
@@ -147,7 +148,8 @@ the code, filled from the params, or `e.message` when it has none
   (`error_body`, `sub_error`), `Refusal` and its kinds, `CODES` (fallbacks and
   stages).
 - `libs/sprite-workbench/src/sprite_workbench/web/errors.py`: re-exports those,
-  with `answer`, `error_of` and the base handlers.
+  with `answer`, `error_of` and the base handlers (`ANSWERS`: which exceptions that are not
+  refusals answer what).
 - `apps/asset-workbench/src/asset_workbench/web/errors.py`: the app's `CODES`
   and its own handlers, installed after the stages'.
 - `libs/workbench-core/src/workbench_core/middleware.py`: the 403.

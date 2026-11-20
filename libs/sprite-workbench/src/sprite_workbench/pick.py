@@ -267,9 +267,11 @@ class PickStage:
         chosen: list[int] = []
         for index in set(indices):
             # bool is an int, and True would silently read as frame 1.
-            if isinstance(index, bool) or not isinstance(index, int):
-                raise TypeError(f"no frame {index!r}")
-            if not 0 <= index < len(self.stats):
+            if (
+                isinstance(index, bool)
+                or not isinstance(index, int)
+                or not 0 <= index < len(self.stats)
+            ):
                 raise Invalid("pick.no_frame", "no frame {frame}", frame=index)
             chosen.append(index)
 

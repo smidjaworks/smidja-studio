@@ -105,13 +105,34 @@ def _is_unrouted(exc: StarletteHTTPException) -> bool:
     return exc.status_code == 405 or (exc.status_code == 404 and exc.detail in (None, "Not Found"))
 
 
+# The exceptions that are not Refusals but still say something about what was asked, and what
+# each answers. Order matters: the first that matches answers (a FileExistsError is an OSError).
+# A builtin ValueError, TypeError, KeyError or IndexError is not here: it is a bug, a 500, so a
+# stage that refuses a knob raises an ``Invalid`` (a ``NoFrame`` for a frame that is not there).
+ANSWERS: tuple[tuple[type[Exception], int, str], ...] = (
+    (StaleStage, 409, "conflict.stale"),
+    # 409: nothing is wrong with what was asked, only it is too early for it.
+    (NoSheet, 409, "conflict.no_sheet"),
+    # 409 for a refused overwrite, so a re-save can tell it from a bad knob.
+    (FileExistsError, 409, "conflict.exists"),
+    (FileNotFoundError, 404, "not_found"),
+    (OSError, 500, "disk"),
+)
+
+
+def _crashed(exc: Exception) -> JSONResponse:
+    kind = type(exc).__name__
+    return answer(500, "internal", f"internal error: {kind}: {exc}", {"type": kind})
+
+
+def _answered(exc: Exception) -> JSONResponse:
+    for kind, status, code in ANSWERS:
+        if isinstance(exc, kind):
+            return answer(status, code, str(exc))
+    return _crashed(exc)
+
+
 def install_handlers(app: FastAPI) -> None:
-    _install_request_handlers(app)
-    _install_state_handlers(app)
-    _install_disk_handlers(app)
-
-
-def _install_request_handlers(app: FastAPI) -> None:
     @app.exception_handler(Refusal)
     async def _refused(request: Request, exc: Refusal):
         return JSONResponse(exc.body(), status_code=exc.status)
@@ -131,37 +152,12 @@ def _install_request_handlers(app: FastAPI) -> None:
         code = {404: "not_found", 409: "conflict"}.get(exc.status_code, "bad_request")
         return answer(exc.status_code, code, str(exc.detail))
 
-    @app.exception_handler(FileExistsError)
-    async def _refused_overwrite(request: Request, exc: FileExistsError):
-        # 409 for a refused overwrite, so a re-save can tell it from a bad knob.
-        return answer(409, "conflict.exists", str(exc))
+    async def _known(request: Request, exc: Exception):
+        return _answered(exc)
 
+    for kind, _, _ in ANSWERS:
+        app.add_exception_handler(kind, _known)
 
-def _install_state_handlers(app: FastAPI) -> None:
-    @app.exception_handler(StaleStage)
-    async def _stale_frames(request: Request, exc: StaleStage):
-        return answer(409, "conflict.stale", str(exc))
-
-    @app.exception_handler(NoSheet)
-    async def _no_sheet(request: Request, exc: NoSheet):
-        # 409: nothing is wrong with what was asked, only it is too early for it.
-        return answer(409, "conflict.no_sheet", str(exc))
-
-    @app.exception_handler(FileNotFoundError)
-    async def _missing_directory(request: Request, exc: FileNotFoundError):
-        return answer(404, "not_found", str(exc))
-
-    @app.exception_handler(ValueError)
-    @app.exception_handler(TypeError)
-    async def _bad_knob(request: Request, exc: ValueError | TypeError):
-        return answer(400, "bad_request", str(exc))
-
-
-def _install_disk_handlers(app: FastAPI) -> None:
-    @app.exception_handler(OSError)
-    async def _disk_error(request: Request, exc: OSError):
-        return answer(500, "disk", str(exc))
-
-    @app.exception_handler(IndexError)
-    async def _no_frame(request: Request, exc: IndexError):
-        return answer(404, "no_frame", "no such frame")
+    @app.exception_handler(Exception)
+    async def _bug(request: Request, exc: Exception):
+        return _crashed(exc)

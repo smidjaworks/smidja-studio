@@ -58,9 +58,9 @@ from frame_picker.images import find_images
 from . import anchors as anchor_marks
 from . import layers as layer_kinds
 from . import work as kept_work
+from .knobs import is_number, whole
 from .layers import Layer, Slot
 from .outputs import drop_stale, images_in
-from .pack import _whole
 from .positions import at
 from .refusals import Exists, Invalid, NoFrame
 from .resize import resize_set, resize_settings
@@ -157,7 +157,7 @@ def _grid_knob(raw: object) -> int | str | None:
                 "grid must be off, auto or a cell size, not {value!r}",
                 value=raw,
             ) from None
-    cell = _whole(raw, "grid", minimum=1)
+    cell = whole(raw, "grid", minimum=1)
     return None if cell == 1 else cell
 
 
@@ -181,22 +181,22 @@ def edit_settings(knobs: dict) -> EditSettings:
     named = parse_color(str(color)) if color not in (None, "") else None
     settings = dict(
         color=named,
-        tolerance=_whole(knobs.get("tolerance", DEFAULT_TOLERANCE), "tolerance", minimum=0),
-        soft=_whole(knobs.get("soft", 0), "soft", minimum=0),
+        tolerance=whole(knobs.get("tolerance", DEFAULT_TOLERANCE), "tolerance", minimum=0),
+        soft=whole(knobs.get("soft", 0), "soft", minimum=0),
         despill=bool(knobs.get("despill")),
-        defringe=_whole(knobs.get("defringe", DEFAULT_DEFRINGE), "defringe", minimum=0),
+        defringe=whole(knobs.get("defringe", DEFAULT_DEFRINGE), "defringe", minimum=0),
         edges=not bool(knobs.get("everywhere")),
-        border=_whole(knobs.get("border", 1), "border", minimum=1),
+        border=whole(knobs.get("border", 1), "border", minimum=1),
         method=method,
         grid=_grid_knob(knobs.get("grid")),
-        halo_width=_whole(knobs.get("halo_width", DEFAULT_HALO_WIDTH), "halo_width", minimum=0),
-        halo_tolerance=_whole(
+        halo_width=whole(knobs.get("halo_width", DEFAULT_HALO_WIDTH), "halo_width", minimum=0),
+        halo_tolerance=whole(
             knobs.get("halo_tolerance", DEFAULT_HALO_TOLERANCE), "halo_tolerance", minimum=0
         ),
-        outline_dark=_whole(
+        outline_dark=whole(
             knobs.get("outline_dark", DEFAULT_OUTLINE_DARK), "outline_dark", minimum=0
         ),
-        outline_gap=_whole(knobs.get("outline_gap", DEFAULT_OUTLINE_GAP), "outline_gap", minimum=0),
+        outline_gap=whole(knobs.get("outline_gap", DEFAULT_OUTLINE_GAP), "outline_gap", minimum=0),
     )
     if settings["outline_dark"] > 255:
         raise Invalid("edit.outline_dark_range", "outline_dark must be <= {max}", max=255)
@@ -346,7 +346,7 @@ def _decode_slot(entry: object, seen: set[str]) -> Slot:
             max=MAX_NAME,
         )
     opacity = entry.get("opacity", 1)
-    if isinstance(opacity, bool) or not isinstance(opacity, (int, float)) or not 0 <= opacity <= 1:
+    if not is_number(opacity) or not 0 <= opacity <= 1:
         raise Invalid(
             "edit.layout.opacity_range", "the opacity of {id} must be 0 to 1", id=layer_id
         )
@@ -843,11 +843,7 @@ class EditStage:
             seen.add(layer_id)
             kind = layer_kinds.kind(entry.get("kind"))
             opacity = entry.get("opacity", 1)
-            if (
-                isinstance(opacity, bool)
-                or not isinstance(opacity, (int, float))
-                or not 0 <= opacity <= 1
-            ):
+            if not is_number(opacity) or not 0 <= opacity <= 1:
                 raise Invalid(
                     "edit.layer_opacity_range",
                     "the opacity of {id} on frame {frame} must be 0 to 1",

@@ -155,7 +155,7 @@ def test_saving_records_the_grouping_as_suggestions(sharp_frames, tmp_path):
 def test_saving_refuses_an_index_that_is_not_a_whole_frame(frames, tmp_path):
     stage = PickStage(frames, output=tmp_path / "picked")
 
-    with pytest.raises(TypeError, match="no frame"):
+    with pytest.raises(ValueError, match="no frame"):
         stage.save([1.5])
 
 

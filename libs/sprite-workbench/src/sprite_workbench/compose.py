@@ -85,6 +85,7 @@ from sprite_packer.mirror import packed_count
 
 from . import anchors as anchor_marks
 from .atomic import write_bytes, write_json
+from .knobs import is_number
 from .pack import decoded_picture, marked
 from .refusals import Invalid
 
@@ -456,7 +457,7 @@ def write(path: str | Path, document: dict) -> None:
 
 
 def _number(value: object, what: str, low: float, high: float, whole: bool = False) -> float:
-    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+    if not is_number(value):
         raise Invalid("compose.not_number", "{field} must be a number", field=what)
     if whole and value != int(value):
         raise Invalid("compose.not_whole", "{field} must be a whole number", field=what)
