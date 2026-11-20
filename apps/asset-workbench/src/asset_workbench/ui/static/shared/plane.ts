@@ -3,6 +3,9 @@
 // a drag on a node moves it and `onMoved(id, x, y)` keeps where it landed, a click on a node is
 // `onPick(id)`, a click on the plane `onClear()`. `fit()` shows every node. The board's pan and
 // zoom arithmetic, reused as code; what the nodes are and how they are laid out is the caller's.
+// A plane may also select (`selection`, `onSelect`: shift-drag a box, the board's `.bd-box`) and
+// relate (`onRelate`, `relateDown` on the board's `.bd-relate` dot, its `.bd-ghost` line while it
+// is drawn); the drags themselves are plane_drag.ts's, the drawn parts plane_parts.tsx's.
 //
 //   const { planeRef, planeProps, nodeDown, view, at, fit, moving } = usePlane({...});
 //   <div ref={planeRef} {...planeProps}><div style={`transform:translate(${view.x}px, ...)`}>
@@ -13,30 +16,29 @@
 
 import { useRef, useState } from "../vendor/hooks.module.js";
 import { clamp } from "../lib/format.js";
-import { useWheelZoom } from "../lib/view.js";
+import { useElementSize, useWheelZoom } from "../lib/view.js";
+import { usePlaneDrag } from "./plane_drag.js";
+import type { Ghost, Moving, PlaneLive } from "./plane_drag.js";
+import type { Frame, Place, PlaneView } from "./plane_geometry.js";
 
-export type Place = { x: number; y: number };
-export type PlaneView = { x: number; y: number; zoom: number };
+export { boxBetween, inside, overlaps } from "./plane_geometry.js";
+export type { Frame, Place, PlaneView, Ghost, Moving };
 type Size = { w: number; h: number };
-type Moving = { id: string; x: number; y: number };
-type Callbacks = {
-  view: PlaneView;
-  onMoved: (id: string, x: number, y: number) => unknown;
-  onPick: (id: string) => void;
-  onClear: () => void;
-};
-// A press in flight: the node pressed (null for the plane), where it started, and whether it has
-// gone far enough to be a drag.
-type Drag = { id: string | null; startX: number; startY: number; from: Place | null; view: PlaneView; hasMoved: boolean };
 
 type PlaneOptions = {
   nodes: string[];
   placeOf: (id: string) => Place;
   node: Size;
   pad: Place;
-  onMoved: Callbacks["onMoved"];
-  onPick: Callbacks["onPick"];
-  onClear: Callbacks["onClear"];
+  onMoved: PlaneLive["onMoved"];
+  onPick: PlaneLive["onPick"];
+  onClear: PlaneLive["onClear"];
+  // A plane that selects: shift-click a node in or out, shift-drag a box round nodes; a node
+  // dragged takes the rest of the selection with it.
+  selection?: ReadonlySet<string> | null;
+  onSelect?: PlaneLive["onSelect"];
+  // A plane that relates: `relateDown` on a node's dot draws a line to the node it is let go over.
+  onRelate?: PlaneLive["onRelate"];
   ready?: boolean;
   zoomMin?: number;
   zoomMax?: number;
@@ -52,72 +54,41 @@ function viewFitting(places: Place[], node: Size, pad: Place, width: number, hei
   return { zoom, x: (width - spanX * zoom) / 2 - minX * zoom, y: (height - spanY * zoom) / 2 - minY * zoom };
 }
 
-const DRAG_FROM = 4; // px a press travels before it is a drag
+// Where a node is drawn: where its data puts it, or, while it is dragged, where the drag took it.
+const placeWhile = (moving: Moving | null, placeOf: (id: string) => Place, id: string): Place => {
+  if (!moving || !moving.ids.includes(id)) return placeOf(id);
+  const from = placeOf(id);
+  return { x: from.x + moving.dx, y: from.y + moving.dy };
+};
 
-// Where a dragged node lands, the pointer at (clientX, clientY).
-const landing = (drag: Drag, clientX: number, clientY: number): Place => ({
-  x: Math.round((drag.from as Place).x + (clientX - drag.startX) / drag.view.zoom),
-  y: Math.round((drag.from as Place).y + (clientY - drag.startY) / drag.view.zoom),
-});
-
-// A press on a node or the plane, then a move (dragging the node or panning) or a click.
-function usePlaneDrag(at: (id: string) => Place, live: { current: Callbacks }, setView: (view: PlaneView) => void,
-  setMoving: (moving: Moving | null) => void) {
-  const dragRef = useRef<Drag | null>(null);
-  const down = (event: PointerEvent, id: string | null = null) => {
-    if (event.button !== 0) return;
-    event.stopPropagation();
-    (event.currentTarget as Element).setPointerCapture(event.pointerId);
-    dragRef.current = { id, startX: event.clientX, startY: event.clientY, from: id ? at(id) : null, view: live.current.view, hasMoved: false };
-  };
-  const move = (event: PointerEvent) => {
-    const drag = dragRef.current;
-    if (!drag) return;
-    const dx = event.clientX - drag.startX;
-    const dy = event.clientY - drag.startY;
-    if (!drag.hasMoved && Math.hypot(dx, dy) < DRAG_FROM) return;
-    drag.hasMoved = true;
-    if (drag.id) setMoving({ id: drag.id, ...landing(drag, event.clientX, event.clientY) });
-    else setView({ ...drag.view, x: drag.view.x + dx, y: drag.view.y + dy });
-  };
-  const up = (event: PointerEvent) => {
-    const drag = dragRef.current;
-    dragRef.current = null;
-    if (!drag) return;
-    if (drag.id && drag.hasMoved) {
-      const { x, y } = landing(drag, event.clientX, event.clientY);
-      Promise.resolve(live.current.onMoved(drag.id, x, y)).finally(() => setMoving(null));
-    } else if (drag.id) live.current.onPick(drag.id);
-    else if (!drag.hasMoved) live.current.onClear();
-  };
-  return { down, move, up };
-}
-
-export function usePlane({ nodes, placeOf, node, pad, onMoved, onPick, onClear, ready = true, zoomMin = 0.25, zoomMax = 2.5 }: PlaneOptions) {
+export function usePlane(options: PlaneOptions) {
+  const { nodes, placeOf, node, pad, ready = true, zoomMin = 0.25, zoomMax = 2.5 } = options;
   const [view, setView] = useState<PlaneView>({ x: 0, y: 0, zoom: 1 });
-  // While a node is dragged: its id and the place it is at now (kept when let go).
   const [moving, setMoving] = useState<Moving | null>(null);
+  const [box, setBox] = useState<Frame | null>(null);
+  const [ghost, setGhost] = useState<Ghost | null>(null);
   const planeRef = useRef<HTMLDivElement | null>(null);
-  const live = useRef<Callbacks>({ view, onMoved, onPick, onClear });
-  live.current = { view, onMoved, onPick, onClear };
-  const at = (id: string): Place => (moving && moving.id === id ? moving : placeOf(id));
+  const live = useRef<PlaneLive>({ ...options, view, selection: options.selection ?? null });
+  live.current = { ...options, view, selection: options.selection ?? null };
+  const at = (id: string): Place => placeWhile(moving, placeOf, id);
+  // A point on the screen as a point on the plane.
+  const toPlane = (e: { clientX: number; clientY: number }): Place => {
+    const rect = (planeRef.current as HTMLDivElement).getBoundingClientRect(); // a press reaches only a drawn plane
+    return { x: (e.clientX - rect.left - view.x) / view.zoom, y: (e.clientY - rect.top - view.y) / view.zoom };
+  };
   useWheelZoom(planeRef, { view, onView: setView, min: zoomMin, max: zoomMax }, [ready]);
-  const { down, move, up } = usePlaneDrag(at, live, setView, setMoving);
-
+  const size = useElementSize(planeRef, [ready]);
+  const drag = usePlaneDrag(live, at, toPlane, { setView, setMoving, setBox, setGhost });
   const fit = () => {
     const plane = planeRef.current;
     if (!plane || nodes.length === 0) return;
     setView(viewFitting(nodes.map(at), node, pad, plane.clientWidth, plane.clientHeight, zoomMin));
   };
-
   return {
-    planeRef,
-    view,
-    moving,
-    at,
-    fit,
-    planeProps: { onPointerDown: (event: PointerEvent) => down(event), onPointerMove: move, onPointerUp: up, onPointerCancel: up },
-    nodeDown: (event: PointerEvent, id: string) => down(event, id),
+    planeRef, view, setView, size, moving, box, ghost, at, fit, toPlane,
+    planeProps: { onPointerDown: drag.down, onPointerMove: drag.move, onPointerUp: drag.up, onPointerCancel: drag.up },
+    nodeDown: drag.nodeDown,
+    relateDown: drag.relateDown,
   };
 }
 

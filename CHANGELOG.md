@@ -17,6 +17,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   characters, backgrounds, assets, saved prompts and library entries (`tag`), and read the
   game's tags first (`list_tags`). A name the catalog has already is refused; a turn that only
   proposes is not offered the writes.
+- **The catalog's relations map is worked like a board.** A card pointed at shows the board's
+  relate dot: drag it onto another card and a menu asks the kind, each with its line, and saves
+  the tie (one way, opened in the editor beside the map); a refusal such as *already have a tie*
+  is said. A right-click on a tie changes its kind, reverses it, makes it both ways, opens its
+  label and note or removes it; on a card it opens the character, relates it through the form
+  or takes it off the map. Shift-drag draws the board's box and the cards selected move
+  together; the board's minimap sits in the corner. Beside the map, the cast: find a character,
+  drag it onto the map (onto a card: beside it, and the two are tied), or put it on and take it
+  off with its button. Who is on the map is remembered for the game (`catalog.relations.cast`).
+  *relate two…* stays. The relate dot, its ghost line, the box and the minimap are shared parts
+  (`shared/plane_parts.tsx`, `shared/minimap.tsx`) the board draws as before.
 - **The project page says what it is and what it takes.** Its first screen names 2D game art, leads to
   the guide and says what the app needs, over a hero video cut again from the guide's runs (it
   plays by itself only on a wide screen). A new section, *What you bring*, covers ComfyUI, the

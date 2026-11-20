@@ -8,6 +8,20 @@ first, so a later change can see what it is overturning.
 Scope: these decisions were made in asset-workbench. Where sprite-workbench is
 affected it is said so.
 
+## 2026-11-20 · The relations map is worked like a board
+
+A tie was made only through *relate two…*'s form (TODO 2026-11-20, 8). The TODO canvas's row R
+(R1 + R2 + R3 picked) gives the map the board's own parts, moved into `shared/` so neither draws
+them alone: a card's relate dot dragged onto another card, its dashed ghost line, the selecting
+box and the minimap. The kind is asked at the drop in the page's `ContextMenu`, each kind with its
+line, and a click saves the tie one way and opens it in the editor: the kind is the one thing a
+tie cannot be without, the rest is said after. The box is drawn with shift, not by a plain drag as
+on the board: the map, like the story's maps on the same plane, pans when dragged, and a person
+who pans it daily should not find it selecting. Who is on the map is the game's pref
+(`catalog.relations.cast`, beside the places), not a column: a character tied to another is on it
+unless taken off, the rest wait in the cast list, so a catalog of many characters keeps a map of
+the ones that matter.
+
 ## 2026-11-18 · The rail's runs are cards
 
 The rail set its runs (make, kept, plan) apart by a hairline and 8px above each heading but the

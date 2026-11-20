@@ -10,6 +10,7 @@ import { t } from "../../lib/i18n.js";
 import { edgeLine } from "./model.js";
 import type { BoardEdge, BoardItem, EdgeLine } from "./model.js";
 import type { Ghost } from "./canvas_pointer.js";
+import { GhostLine } from "../../shared/plane_parts.js";
 
 // A press on a relation selects it; the right-click is its menu.
 export type EdgeHandlers = {
@@ -49,7 +50,7 @@ export function EdgeLines({ lines, selEdge, ghost, handlers, proposed }: EdgeLin
           <line x1={line.x1} y1={line.y1} x2={line.x2} y2={line.y2} marker-end={edge.loose ? undefined : "url(#bd-arrow)"} />
         </g>
       ))}
-      {ghost && <line class="bd-ghost" x1={ghost.from.x + ghost.from.w} y1={ghost.from.y + ghost.from.h / 2} x2={ghost.to.x} y2={ghost.to.y} />}
+      {ghost && <GhostLine from={ghost.from} to={ghost.to} />}
     </svg>
   );
 }

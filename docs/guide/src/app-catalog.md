@@ -144,16 +144,34 @@ A tie goes from one character to another and reads "from is to's label": *Ember 
 
 Two characters have one tie each way, and a tie both ways is their only one. A character cannot be tied to itself. Removing a character removes its ties.
 
-There are two places to work on ties. A character's **relations** view lists that character's ties and has **relate to…**. The **Relations** tab shows every character on one map.
+There are two places to work on ties. A character's **relations** view lists that character's ties and has **relate to…**. The **Relations** tab shows the characters on one map, and you work it much as you work a board.
 
 ### An example: a family and a rival
 
 1. Open the catalog, **Characters**, and pick *Ember Matron*. Choose **relations** in its row of views.
 2. Choose **relate to…** and pick *Fire Mage*. Under *Ember Matron is their*, pick **family**. Type the label *mother* and choose **one way**. Then press **relate**. The row reads *Ember Matron is Fire Mage's mother*. If you made it the wrong way round, **reverse** in the row's **⋯** menu turns it.
 3. Pick *Fire Mage* and choose **relate to…** again: *Snow Fox Noble*, **rival**, the label *rival since the frost festival*, **both ways**. Fire Mage's list now has *Ember Matron* under *family* and *Snow Fox Noble* under *rivals and enemies*, and her small map shows both ties.
-4. Open the **Relations** tab. Every character is on the map. Click the dashed *rival ⇄* chip. The panel at the side changes its kind, its label, whether it holds both ways, and its note. It can also turn the tie round with **reverse**, or remove it. Each change is saved as you make it.
+4. Open the **Relations** tab. The three of them are on the map. Click the dashed *rival ⇄* chip. The panel at the side changes its kind, its label, whether it holds both ways, and its note. It can also turn the tie round with **reverse**, or remove it. Each change is saved as you make it.
 
-On the map, drag a card to move it, and it stays where you put it; **tidy** lays the cards out again. The wheel zooms and dragging the background pans. The chips at the top show only the kinds you pick. **relate two…** ties any two characters without opening either, and a click on a card opens that character.
+On the map, drag a card to move it, and it stays where you put it; **tidy** lays the cards out again. The wheel zooms and dragging the background pans. The chips at the top show only the kinds you pick. A click on a card opens that character.
+
+### Ties drawn on the map
+
+You can tie two characters right on the map, the way you relate two things on a board:
+
+1. Point at a card. A small dot shows on its right edge.
+2. Drag the dot onto another card. A dashed line follows the pointer, and the card under it lights up.
+3. Let go. A menu asks what kind of tie it is, each kind shown with its line. Pick one and the tie is saved one way, then opened in the panel at the side, where you give it a label, a note, or both ways. **with a label and a note…** opens the full form with both characters filled in instead.
+
+If the two are already tied that way, the app says so and nothing changes. **relate two…** still ties any two characters from a form.
+
+Right-click a tie's line or its chip for its menu: change its **kind**, **reverse** it, make it hold **both ways**, open its **label and note…**, or **remove…** it. Right-click a card to open the character, to relate it to someone through the form, or to take it off the map.
+
+Hold shift and drag on the background to draw a box: the cards it touches are selected, and dragging one of them moves them all. Shift-click a card to add it to the selection or drop it. The small map in the corner shows the whole map; click in it to go there.
+
+### Who is on the map
+
+Beside the map, while no tie is open, is the **cast**: every character of the game, with **find a character** to narrow it. A character tied to someone is on the map; the others wait in the list. Drag a character from the list onto the map to put it there, or onto a card to put it beside that card and tie the two at once. **put on the map** and **take off the map** on each row do the same without dragging. Who is on the map, and where each card stands, is remembered for the game.
 
 ### On a board
 

@@ -50,7 +50,8 @@ export const NODE_W = 210;
 export const NODE_H = 60;
 export const GAP = 70;
 
-// Every character on a ring (a few) or in rows (many); a place dragged to is kept by its id.
+// Every character on a ring (a few) or in rows (many); a place dragged to is kept by its id. The
+// relations tab lays out the whole cast, so a card stands still when another is put on or taken off.
 export function layoutAll(ids: string[], kept: Record<string, Place>): Map<string, Place> {
   const places = new Map<string, Place>();
   const columns = Math.max(1, Math.ceil(Math.sqrt(ids.length * 1.5)));
@@ -78,6 +79,27 @@ export function layoutAround(centre: string, others: string[]): Map<string, Plac
   });
   return places;
 }
+
+// Who the relations map holds (TODO canvas 2026-11-20, R3), the game's pref beside the places:
+// those put on it from the cast (`added`) and those taken off (`removed`). Everyone tied to
+// someone, or dragged to a place before, is on it unless taken off; the rest wait in the cast.
+export type MapCast = { added: string[]; removed: string[] };
+
+export const NO_CAST: MapCast = { added: [], removed: [] };
+
+export const isMapCast = (value: unknown): value is MapCast =>
+  !!value && typeof value === "object" && Array.isArray((value as MapCast).added) && Array.isArray((value as MapCast).removed);
+
+export function onTheMap(characters: Character[], relations: CharacterRelation[], kept: Record<string, Place>, cast: MapCast): Character[] {
+  const tied = new Set(relations.flatMap((r) => [r.from_id, r.to_id]));
+  return characters.filter((c) => !cast.removed.includes(c.id) && (tied.has(c.id) || c.id in kept || cast.added.includes(c.id)));
+}
+
+// The cast with `ids` put on the map, or taken off it.
+export const castWith = (cast: MapCast, ids: string[], isOn: boolean): MapCast => ({
+  added: isOn ? [...new Set([...cast.added, ...ids])] : cast.added.filter((id) => !ids.includes(id)),
+  removed: isOn ? cast.removed.filter((id) => !ids.includes(id)) : [...new Set([...cast.removed, ...ids])],
+});
 
 // The ties shown when some groups are filtered out.
 export const shownTies = (relations: CharacterRelation[], hidden: string[]): CharacterRelation[] =>

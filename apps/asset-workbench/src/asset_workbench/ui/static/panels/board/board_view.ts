@@ -4,7 +4,8 @@
 
 import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import { pref, setPref } from "../../lib/prefs.js";
-import type { View } from "../../lib/view.js";
+import { useElementSize } from "../../lib/view.js";
+import type { Size, View } from "../../lib/view.js";
 import { bounds } from "./model.js";
 import type { BoardItem, Frame, Point } from "./model.js";
 import { ZOOM_MAX, ZOOM_MIN } from "./canvas.js";
@@ -14,7 +15,7 @@ const viewPref = (id: string): string => (id === "1" ? "board.view" : `board.vie
 
 const clampZoom = (zoom: number): number => Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, zoom));
 
-export type Size = { w: number; h: number };
+export type { Size };
 
 // The view that shows `frame` in the middle of `size`, `margin` round it, at most at `most`.
 function viewOn(frame: Frame, size: Size, margin: number, most: number): View {
@@ -25,14 +26,7 @@ function viewOn(frame: Frame, size: Size, margin: number, most: number): View {
 // The holder's size, followed as it changes; observed again once the board is drawn (`isReady`).
 function useHolderSize(isReady: boolean) {
   const holderRef = useRef<HTMLDivElement | null>(null);
-  const [size, setSize] = useState<Size>({ w: 0, h: 0 });
-  useEffect(() => {
-    const el = holderRef.current;
-    if (!el) return undefined;
-    const seen = new ResizeObserver(() => setSize({ w: el.clientWidth, h: el.clientHeight }));
-    seen.observe(el);
-    return () => seen.disconnect();
-  }, [isReady]);
+  const size = useElementSize(holderRef, [isReady]);
   return { holderRef, size };
 }
 

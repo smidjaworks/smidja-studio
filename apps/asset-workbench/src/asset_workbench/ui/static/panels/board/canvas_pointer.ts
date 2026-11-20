@@ -8,6 +8,7 @@
 import { useRef, useState } from "../../vendor/hooks.module.js";
 import type { View } from "../../lib/view.js";
 import { inside, membersOf, overlaps } from "./model.js";
+import { boxBetween } from "../../shared/plane_geometry.js";
 import type { BoardDoc, BoardItem, Frame, Point, Stroke } from "./model.js";
 import { isContainer, kindFor } from "./kinds.js";
 import type { CastRead } from "./cast.js";
@@ -257,7 +258,7 @@ function resized(it: BoardItem, dx: number, dy: number, isFree: boolean, cast: C
 function useDragMove({ options, dragRef, point, setWet, setBox, setGhost }: DragParts) {
   const { doc, view, onView, onSelect, onErase } = options;
   const boxMove = (drag: Extract<Drag, { mode: "box" }>, p: Point) => {
-    const box = { x: Math.min(drag.p.x, p.x), y: Math.min(drag.p.y, p.y), w: Math.abs(p.x - drag.p.x), h: Math.abs(p.y - drag.p.y) };
+    const box = boxBetween(drag.p, p);
     setBox(box);
     onSelect(new Set([...drag.before, ...touchedBy(doc.items, box).map((it) => it.id)]), null);
   };

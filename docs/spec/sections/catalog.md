@@ -260,8 +260,9 @@ chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in th
     the cast characters it is required of or made for; danger at none). The anim type picker hides.
   A click on a sprite opens the player; on an empty cell of *every animation*, the slot's drawer.
 - **Relations** (`relations.tsx`, TODO canvas 2026-11-17, R1; the model in [catalog](../catalog.md#relationships)):
-  who is whose mother, sister, rival or mentor, every character on one map. The head says *N
-  characters · M ties*, then a filter chip per group of kinds (*family*, *friends*, *mentors*,
+  who is whose mother, sister, rival or mentor, the characters on one map, worked like a board
+  (TODO canvas 2026-11-20, R1-R3). The head says *N characters · M ties* (N: those on the map),
+  then a filter chip per group of kinds (*family*, *friends*, *mentors*,
   *rivals and enemies*, *serves*, *other*), all on at first, one off hiding its ties (not remembered), *tidy* and *relate
   two…* (`RelateForm` with both ends to pick). The map (`relation_graph.tsx` `RelationGraph`, on
   `shared/plane.ts`: wheel zoom, drag to pan, drag a card to move it) has a card per character
@@ -269,13 +270,34 @@ chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in th
   dotted, a rival or an enemy dashed, a mentor and who serves whom solid with an arrow at the
   `to` end; a tie both ways has no arrow and ⇄ in its chip (`shared/relation_kinds.ts`, which the
   board draws its ties with too). Cards stand where they were dragged (pref
-  `catalog.relations.places`, by character id), the rest in an automatic layout
-  (`relation_model.ts`); *tidy* forgets the places. A click on a card opens the character; a
+  `catalog.relations.places`, by character id), the rest in an automatic layout of the whole
+  cast (`relation_model.ts`, so a card stands still when another comes or goes); *tidy* forgets
+  the places. A click on a card opens the character; a
   click on a tie's chip or line picks it, and the side panel (`TieEditor`) edits it: *A ⇄ B* (or
   *A → B*), *a tie kept in the catalog*, kind (`SelectBox`), label, *both ways / one way*, the
   note (`TextArea`, markdown), *reverse* and *remove…* (`ConfirmButton`). Each change is saved
   as it is made (a label or a note when it is left) and the catalog read again. With fewer
-  than two characters, an `EmptyState`.
+  than two characters, an `EmptyState`. The board's parts, shared (`shared/plane_parts.tsx`,
+  `shared/minimap.tsx`):
+  - **drag to relate** (R1): a card pointed at shows the board's relate dot (`.bd-relate`) on its
+    right edge; dragged, the board's dashed line (`.bd-ghost`) follows and a card under the
+    pointer rings; let go on a card, a `ContextMenu` (`relation_menus.tsx`) headed *A → B* lists
+    the kinds, each with its line, and *with a label and a note…* (*relate two…*'s form with both
+    ends filled). A kind saves the tie one way (`POST /catalog/relations/save`) and picks it, so
+    the editor opens on it. A refusal (`relation.exists`, `relation.same_ends`) is the banner's.
+    *relate two…* stays.
+  - **box, menus, minimap** (R2): shift-drag on the plane draws the board's box (`.bd-box`); the
+    cards it touches are selected (shift-click adds or drops one) and dragged together; a click on
+    the plane clears. A right-click on a tie's line or chip: *kind ›* (the kinds, the current
+    ticked), *reverse*, *both ways* (ticked when it is), *label and note…* (picks it), *remove…*
+    (`RemoveDialog`). On a card: *open the character*, *relate to…* (the form, from it), *take
+    off the map* (*take N off the map* on a selection). The board's minimap in the corner.
+  - **cast** (R3, `relation_cast.tsx` `CastList`): beside the map while no tie is picked and
+    the form is shut, *cast*: *find a character* and a `ListRow` per character (portrait, role,
+    *· on the map* and greyed when on it) with *put on the map* / *take off the map*. A row
+    dragged onto the plane puts her there; onto a card, beside it, and the kind picker asks the
+    tie. Who is on the map is the pref `catalog.relations.cast` (`{added, removed}`): a character
+    tied to another, or with a kept place, is on it unless taken off; one put on stays.
 - **Backgrounds** (`backgrounds.tsx`): areas down the side, layers across the top, each cell the
   status of that layer in that area, in the same grid as the matrix. A layer preset applied to an
   area makes one background to draw per layer; layers can be added one by one; variants (night, rain)
@@ -499,6 +521,12 @@ templates, characters (and `from-images`, `add-references`, `refs/update`, `soun
   `tests/export/test_game_export.py` and `tests/e2e/export/test_game_export.py`.
 
 ## Decisions and open
+- 2026-11-20, TODO canvas (https://claude.ai/artifact/Lfa5xtupA496bcdnTvDx27), row R: R1 + R2 + R3
+  built (TODO 8, the relations tab works like a board). The board's relate dot, ghost line, box
+  and minimap moved into `shared/` and the board draws them from there; the board's own pointer
+  (`canvas_pointer.ts`, with its pen, groups and resize) stays its own, the relations map's drags
+  are `shared/plane_drag.ts`. The box takes shift (the map pans when dragged, as the story's maps
+  do); who is on the map is a pref, no schema change and no route changed.
 - 2026-11-17, TODO canvas (https://claude.ai/artifact/SmEEXN2MouBnJ7btxh9LR5), row R: R1 (the
   relations tab), R2 (a character's relations view) and R3 (the board shows the catalog's ties
   between cards, [board](board.md)) built together. The catalog owns a tie; the board never

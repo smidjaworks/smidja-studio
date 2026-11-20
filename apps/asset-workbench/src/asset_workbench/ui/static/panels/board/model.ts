@@ -7,6 +7,7 @@
 // containers (groups) always behind the rest. What each kind of item is lives in kinds.tsx.
 
 import * as api from "../../lib/api.js";
+import { inside, overlaps } from "../../shared/plane_geometry.js";
 import { isContainer } from "./kinds.js";
 import { t } from "../../lib/i18n.js";
 
@@ -68,10 +69,8 @@ export const RECOLOUR_OF = "recolour of";
 
 export const centre = (frame: Frame): Point => ({ x: frame.x + frame.w / 2, y: frame.y + frame.h / 2 });
 
-export const inside = (point: Point, frame: Frame): boolean =>
-  point.x >= frame.x && point.x <= frame.x + frame.w && point.y >= frame.y && point.y <= frame.y + frame.h;
-
-export const overlaps = (a: Frame, b: Frame): boolean => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+// Whether a point is in a frame, and two frames overlap: the shared plane's.
+export { inside, overlaps };
 
 // The smallest container (a group) whose frame holds the item's centre, or null.
 export function groupAt(items: ReadonlyArray<BoardItem>, item: BoardItem): BoardItem | null {

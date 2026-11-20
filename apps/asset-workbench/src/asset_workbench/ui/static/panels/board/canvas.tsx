@@ -38,8 +38,7 @@ import type { PointerOptions } from "./canvas_pointer.js";
 import { EdgeLabels, EdgeLines, EdgeNote, placed } from "./canvas_edges.js";
 import type { EdgeHandlers } from "./canvas_edges.js";
 import { CatalogTieLabels, CatalogTieLines, useCatalogTies } from "./catalog_ties.js";
-
-export { Minimap } from "./minimap.js";
+import { DragBox, RelateDot } from "../../shared/plane_parts.js";
 
 export const ZOOM_MIN = 0.1;
 export const ZOOM_MAX = 4;
@@ -193,8 +192,8 @@ function Handles({ props, pointer }: PartsProps): JSX.Element | null {
     <>
       <span class="bd-resize" style={`left:${one.x + one.w}px;top:${one.y + one.h}px;--z:${1 / view.zoom}`}
         title={t("drag to resize (shift: free)")} onPointerDown={pointer.pressResize(one)}></span>
-      <span class="bd-relate" style={`left:${one.x + one.w}px;top:${one.y + one.h / 2}px;--z:${1 / view.zoom}`}
-        title={t("drag to another thing to relate them")} onPointerDown={pointer.pressRelate(one)}></span>
+      <RelateDot at={{ x: one.x + one.w, y: one.y + one.h / 2 }} zoom={view.zoom} title={t("drag to another thing to relate them")}
+        onDown={pointer.pressRelate(one)} />
     </>
   );
 }
@@ -225,7 +224,7 @@ export function BoardCanvas(props: BoardCanvasProps): JSX.Element {
         <Things {...parts} />
         {pointer.wet && <svg class="bd-wet" aria-hidden="true"><Stroke stroke={pointer.wet} /></svg>}
         <Handles {...parts} />
-        {pointer.box && <div class="bd-box" style={frameStyle(pointer.box)}></div>}
+        {pointer.box && <DragBox frame={pointer.box} />}
       </div>
     </div>
   );
