@@ -143,11 +143,9 @@ answer on Windows and in the Docker image. Bumping the pin: change it in every c
   pydantic's own pattern). For one line, `# pyright: ignore[rule] -- reason`.
 - Every package ships `py.typed`, so its users read its types.
 
-A function stays small: at most ten branches (`C901`) and fifty statements (`PLR0915`). The
-files that broke either when the two came in (2026-11-03) are listed at the end of
-`ruff.toml`'s `per-file-ignores`, each marked "baseline 2026-11-03, split pending"; that list
-only shrinks. Splitting a file's long functions into small, named ones takes it off the list
-in the same commit; new code never joins it.
+A function stays small: at most ten branches (`C901`) and fifty statements (`PLR0915`), for
+every file; there is no baseline left, so a function that grows past either is split in the
+same commit.
 To move to a newer ruff, change `required-version` in `ruff.toml` and the version above,
 then run `format` and `check --fix` over the repo in a commit of their own.
 

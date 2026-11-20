@@ -42,57 +42,6 @@ ignore = [
 # A baseline revision creates (and drops) every table in one function, as Alembic writes it.
 "**/migrations/versions/0001_*.py" = ["PLR0915"]
 
-# Baseline 2026-11-03: what was too complex (C901) or too long (PLR0915) when the rules came in.
-# New code passes them; a file leaves this list once its functions are split, never joins it.
-# What it holds back: uvx ruff@0.17.5 check . --select C901,PLR0915 --config "lint.per-file-ignores = {}"
-".claude/skills/demo-record/scripts/record_demo.py" = ["C901", "PLR0915"]  # baseline 2026-11-03, split pending
-"apps/asset-workbench/src/asset_workbench/audit/store.py" = ["C901"]  # baseline 2026-11-03, split pending
-"apps/asset-workbench/src/asset_workbench/board.py" = ["C901"]  # baseline 2026-11-03, split pending
-"apps/asset-workbench/src/asset_workbench/catalog/library_query.py" = ["C901"]  # baseline 2026-11-03, split pending
-"apps/asset-workbench/src/asset_workbench/catalog/repository/catalog.py" = ["C901"]  # baseline 2026-11-03, split pending
-"apps/asset-workbench/src/asset_workbench/catalog/repository/library.py" = ["C901"]  # baseline 2026-11-03, split pending
-"apps/asset-workbench/src/asset_workbench/catalog/repository/prompts.py" = ["C901"]  # baseline 2026-11-03, split pending
-"apps/asset-workbench/src/asset_workbench/catalog/repository/story.py" = ["C901"]  # baseline 2026-11-03, split pending
-"apps/asset-workbench/src/asset_workbench/catalog/repository/tags.py" = ["C901", "PLR0915"]  # baseline 2026-11-03, split pending
-"apps/asset-workbench/src/asset_workbench/exports/board/board_zip.py" = ["C901"]  # baseline 2026-11-03, split pending
-"apps/asset-workbench/src/asset_workbench/frameset.py" = ["C901", "PLR0915"]  # baseline 2026-11-03, split pending
-"apps/asset-workbench/src/asset_workbench/features/catalog/catalog_links.py" = ["C901"]  # baseline 2026-11-03, split pending
-"apps/asset-workbench/src/asset_workbench/features/catalog/catalog_service.py" = ["C901"]  # baseline 2026-11-03, split pending
-"apps/asset-workbench/src/asset_workbench/features/make/character_use.py" = ["C901"]  # baseline 2026-11-03, split pending
-"apps/asset-workbench/src/asset_workbench/services/comfy_service.py" = ["C901"]  # baseline 2026-11-03, split pending
-"apps/asset-workbench/src/asset_workbench/features/catalog/dialog_script.py" = ["C901"]  # baseline 2026-11-03, split pending
-"apps/asset-workbench/src/asset_workbench/features/make/refine_service.py" = ["C901"]  # baseline 2026-11-03, split pending
-"apps/asset-workbench/src/asset_workbench/services/saves.py" = ["C901"]  # baseline 2026-11-03, split pending
-"apps/asset-workbench/src/asset_workbench/studio.py" = ["C901"]  # baseline 2026-11-03, split pending
-"apps/asset-workbench/src/asset_workbench/features/make/tabs.py" = ["C901"]  # baseline 2026-11-03, split pending
-"apps/asset-workbench/src/asset_workbench/features/make/render_jobs.py" = ["C901"]  # baseline 2026-11-03, split pending
-"apps/asset-workbench/src/asset_workbench/features/catalog/routes/catalog.py" = ["C901"]  # baseline 2026-11-03, split pending
-"apps/asset-workbench/src/asset_workbench/features/make/routes/describe.py" = ["C901"]  # baseline 2026-11-03, split pending
-"apps/asset-workbench/tests/core/test_boundaries.py" = ["C901"]  # baseline 2026-11-03, split pending
-"apps/asset-workbench/tests/e2e/catalog/test_story_dialog.py" = ["PLR0915"]  # baseline 2026-11-03, split pending
-"apps/asset-workbench/tests/e2e/core/test_keymap.py" = ["PLR0915"]  # baseline 2026-11-03, split pending
-"apps/asset-workbench/tests/e2e/frames/test_anchor_shapes.py" = ["PLR0915"]  # baseline 2026-11-03, split pending
-"apps/asset-workbench/tests/e2e/frames/test_anchors.py" = ["PLR0915"]  # baseline 2026-11-03, split pending
-"apps/asset-workbench/tests/e2e/frames/test_edit_resize.py" = ["PLR0915"]  # baseline 2026-11-03, split pending
-"apps/asset-workbench/tests/ui/test_i18n.py" = ["C901"]  # baseline 2026-11-03, split pending
-"libs/sprite-workbench/src/sprite_workbench/compose.py" = ["C901", "PLR0915"]  # baseline 2026-11-03, split pending
-"libs/sprite-workbench/src/sprite_workbench/edit.py" = ["C901"]  # baseline 2026-11-03, split pending
-"libs/sprite-workbench/src/sprite_workbench/web/errors.py" = ["C901"]  # baseline 2026-11-03, split pending
-"libs/sprite-workbench/tests/test_routes.py" = ["PLR0915"]  # baseline 2026-11-03, split pending
-"libs/workbench-audit/src/workbench_audit/middleware.py" = ["C901"]  # baseline 2026-11-03, split pending
-"schemas/workbench-api/tests/probe_app.py" = ["PLR0915"]  # baseline 2026-11-03, split pending
-"scripts/affected-tests.py" = ["C901", "PLR0915"]  # baseline 2026-11-03, split pending
-"tools/animation-builder/src/animation_builder/animate.py" = ["C901", "PLR0915"]  # baseline 2026-11-03, split pending
-"tools/background-remover/src/background_remover/cutout.py" = ["C901"]  # baseline 2026-11-03, split pending
-"tools/comfy-batch/src/comfy_batch/batch.py" = ["C901", "PLR0915"]  # baseline 2026-11-03, split pending
-"tools/comfy-batch/src/comfy_batch/client.py" = ["C901"]  # baseline 2026-11-03, split pending
-"tools/comfy-batch/src/comfy_batch/workflow.py" = ["C901"]  # baseline 2026-11-03, split pending
-"tools/comfy-batch/tests/conftest.py" = ["C901"]  # baseline 2026-11-03, split pending
-"tools/prompt-forge/src/prompt_forge/parse.py" = ["C901"]  # baseline 2026-11-03, split pending
-"tools/sprite-packer/src/sprite_packer/animations.py" = ["C901"]  # baseline 2026-11-03, split pending
-"tools/sprite-packer/src/sprite_packer/mirror.py" = ["PLR0915"]  # baseline 2026-11-03, split pending
-"tools/sprite-packer/src/sprite_packer/sheet.py" = ["C901"]  # baseline 2026-11-03, split pending
-
 [lint.mccabe]
 # Branches a function may take: past ten, it is two functions.
 max-complexity = 10
