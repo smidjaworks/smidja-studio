@@ -69,7 +69,7 @@ export default {
   "agent.picture.choose_one": "zadej právě jedno z file, library_id a render_id",
   "agent.picture.unshrinkable": "formát tohoto obrázku tu nejde zmenšit a na poslání tak, jak je, je příliš velký",
   "agent.file.not_image": "{path} není obrázek, který nástěnka bere (PNG, JPEG, WebP, GIF nebo BMP)",
-  "agent.file.too_large": "{path} má {mb} MB; nástěnka bere nejvýš 12 MB",
+  "agent.file.too_large": "{path} má {mb} MB; nástěnka bere nejvýš {max_mb} MB",
   "agent.file.unreadable": "{path} nejde přečíst: {why}",
   "agent.stroke": "tah {index}: body jsou dvojice x, y, aspoň jedna",
 
