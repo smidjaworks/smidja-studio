@@ -163,7 +163,7 @@ function useClipSeek(video: VideoRef, clip: ClipFrames, seconds: number, setTime
     if (!element) return;
     if (!element.paused) return element.pause();
     if (frames && !isWhole && (frame < rangeStart || frame >= rangeEnd)) element.currentTime = (rangeStart + 0.5) / fps;
-    element.play().catch(() => {});
+    element.play().catch(() => {}); // a clip the browser cannot play stays where it is
   };
   const goFrame = (at: number) => {
     const element = video.current;

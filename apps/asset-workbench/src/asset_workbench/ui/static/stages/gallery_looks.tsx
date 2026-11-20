@@ -49,7 +49,7 @@ export function useLooks(onMarks?: ((images: Render[]) => void) | null) {
   const { job, cancel } = useJob("looks");
   const [looks, setLooks] = useState<Looks | null>(null);
   const [isRunning, setRunning] = useState(false);
-  useEffect(() => { api.gallery.looks().then((answer) => setLooks(answer.looks)).catch(() => {}); }, []);
+  useEffect(() => { api.gallery.looks().then((answer) => setLooks(answer.looks)).catch((error) => showBanner.error(error)); }, []);
   const took = (answer: LooksAnswer) => {
     setLooks(answer.looks);
     if (answer.images && answer.images.length && onMarks) onMarks(answer.images);

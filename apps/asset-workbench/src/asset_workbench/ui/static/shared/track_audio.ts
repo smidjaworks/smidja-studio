@@ -78,7 +78,7 @@ export function useAudio(ref: AudioRef) {
   const toggle = () => {
     const audio = ref.current;
     if (!audio) return;
-    if (audio.paused) audio.play().catch(() => {});
+    if (audio.paused) audio.play().catch(() => {}); // a track the browser cannot play stays paused
     else audio.pause();
   };
   const seekTo = (fraction: number) => {

@@ -32,7 +32,7 @@ function useLibraryCounts() {
   const loadStyles = () => api.promptLibrary.styles().then((answer) => setStyles(answer.styles)).catch((error) => showBanner.error(error));
   const loadKept = () => api.assets.search("state:kept", { limit: 1000 })
     .then((answer) => setKeptTexts(new Set((answer.entries || []).map((entry) => folded(entry.prompt)).filter(Boolean))))
-    .catch(() => {});
+    .catch(() => {}); // unread, no row is marked as kept; nothing else depends on it
   useEffect(() => { loadSaved(); loadStyles(); loadKept(); }, []);
   return { saved, revision, styles, keptTexts, loadSaved, loadStyles, loadKept };
 }

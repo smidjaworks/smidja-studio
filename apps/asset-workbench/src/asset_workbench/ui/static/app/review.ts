@@ -33,7 +33,7 @@ function useRenderEndedToast(core: ShellCore, visitAssets: VisitAssets): void {
         key: "review",
         action: { label: tn(mine.total, "review {n} →", "review {n} →"), onClick: () => visitAssets(reviewOf(ended)) },
       });
-    }).catch(() => {});
+    }).catch(() => {}); // the toast is a way in; the renders wait in assets all the same
   }, [jobs]);
 }
 
@@ -44,6 +44,7 @@ export function useReview(core: ShellCore, liveJob: TrackedJob | null, visitAsse
   const [assetsTick, setAssetsTick] = useState(0);
   useEffect(() => {
     if (!studio) { setToReview(0); return; }
+    // A count that cannot be read stays as it was; the next change of the assets reads it again.
     api.assets.facets("state:review").then((answer) => setToReview(statesOf(answer).to_review)).catch(() => {});
   }, [studio && studio.folder, version, assetsTick, liveJob && liveJob.id, liveJob && liveJob.running]);
   useRenderEndedToast(core, visitAssets);

@@ -137,6 +137,7 @@ export function useBoardChat(boardId: string, isOpen: boolean) {
   // A refused change rereads the chat: an apply that failed partway kept what it had sent.
   const refused = (isNewest: () => boolean) => (error: unknown): void => {
     setProblem(error);
+    // The refusal is said; a chat that cannot be read again stays as it was shown.
     api.board.chat.read(boardId).then((next) => isNewest() && setChat(next)).catch(() => {});
   };
   const { isChanging, changed } = useChange(requests, answered, refused, setProblem);
@@ -150,6 +151,7 @@ export function useBoardChat(boardId: string, isOpen: boolean) {
       answered(isNewest)(await track(t("talking to the board"), (id) => api.board.chat.talk(boardId, { text, reads, web }, id), { stage: CHAT_STAGE }));
     } catch (error) {
       setProblem(error);
+      // The problem is said; a chat that cannot be read again stays as it was shown.
       api.board.chat.read(boardId).then((next) => isNewest() && setChat(next)).catch(() => {});
     } finally {
       requests.pending.current -= 1;

@@ -51,7 +51,7 @@ function useRemembered(tk: (name: string) => string, preset: Workflow | null, ki
       setRecipe(answer.recipe || null);
       const count = ownPref<number>(tk("per_prompt")) ?? answer.recipe?.images_per_prompt ?? pref<number | null>(tabKey("1", "per_prompt"), null);
       if (count) setPerPrompt(count);
-    }).catch(() => {}).finally(() => setRecipeRead(true));
+    }).catch(() => {}).finally(() => setRecipeRead(true)); // no recipe read: the knobs start from their own defaults
   }, []);
   useEffect(() => {
     if (!isRecipeRead || !preset) return;

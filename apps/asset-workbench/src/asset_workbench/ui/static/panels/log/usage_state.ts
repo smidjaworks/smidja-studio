@@ -1,6 +1,7 @@
 // The dock's usage tab (usage.tsx): the tokens the models used, as `/audit/usage.json` groups them,
 // and what the tab works out of them: a period's sums, the days for the calendar, the split.
 
+import { useBanner } from "../../ui/banner.js";
 import * as api from "../../lib/api.js";
 import { useAnswer } from "../../lib/hooks.js";
 import { folderName } from "../../lib/format.js";
@@ -27,7 +28,10 @@ export function keyName(by: UsageBy, key: string): string {
 // The tokens over `days` (or the one `day` picked on the calendar), grouped `by`, for one project
 // (or all, null); null while read.
 export function useUsage(by: UsageBy, days: number, project: string | null, day: string | null = null): TokenGroups | null {
-  const [groups] = useAnswer(() => api.audit.usage({ by, days, project, day }), [by, days, project, day]);
+  const showBanner = useBanner();
+  // The tab's two reads fail together (the audit cannot be read): one toast says it.
+  const [groups] = useAnswer(() => api.audit.usage({ by, days, project, day }), [by, days, project, day],
+    { onError: (error) => showBanner.error(error, { key: "usage" }) });
   return groups;
 }
 

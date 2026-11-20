@@ -141,7 +141,7 @@ export function loadAnim(url: string): Promise<Anim | null> {
   if (!read) {
     const draw = sheets.get(url);
     const reading = url.startsWith("sheet:") ? (draw ? cut(draw) : Promise.resolve(null)) : decode(url);
-    read = reading.catch(() => null);
+    read = reading.catch(() => null); // a file that cannot be read is shown as the file itself
     decoded.set(url, read);
   }
   return read;
