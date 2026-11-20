@@ -4,7 +4,7 @@
 // the plane's own units (inside its transformed layer); the dot keeps its size on screen.
 //
 //   <RelateDot at={{ x: w, y: h / 2 }} zoom={view.zoom} title={…} onDown={(e) => relateDown(e, id)} />
-//   <svg>…<GhostLine from={frame} to={pointer} /></svg>
+//   <GhostLine from={frame} to={pointer} />   (inside the plane's SVG)
 //   {box && <DragBox frame={box} />}
 
 import type { JSX } from "preact";
