@@ -35,7 +35,7 @@ says how every view is laid out.
   `.bar-rule` between them.
 - The **places rail** is `NavRail` over `lib/nav.json`. The current place is
   brand with a 3px edge bar. Its places come in runs, each a card of its own
-  (`.place-run`, hairline border on `--bg-panel`, 8px corners, 6px apart) with its
+  (`.place-run`, hairline border on `--bg-panel`, 8px corners, 12px apart) with its
   group head (`.place-head`) at its top: *make*, where board, recipes,
   generate and the frame places (edit, sheet, layers) read as one flow (a small chevron
   under each), *kept* (assets, prompts) and *plan*; the game sits at the foot.

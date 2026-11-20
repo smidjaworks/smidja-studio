@@ -601,11 +601,12 @@ label.field > span, div.field > span, .field-cap { display: block; color: var(--
 .place.flow::after { content: "▾"; position: absolute; bottom: -6px; left: 50%; transform: translateX(-50%);
   font-size: 8px; line-height: 8px; color: var(--text-faint); pointer-events: none; }
 /* A run (make, kept, plan: nav.json's `heading` starts one) is a card of its own on the rail, its
-   heading at its top, the runs 8px apart (TODO canvas 2026-11-18-b, R5; before, a rule above each
-   heading, places rail canvas 2026-10-26, C). The foot's places stay loose at the rail's foot. */
+   heading at its top, the runs 12px apart (TODO canvas 2026-11-18-b, R5, at 8px until TODO 2026-11-20;
+   before, a rule above each heading, places rail canvas 2026-10-26, C). The foot's places stay loose
+   at the rail's foot. */
 .place-run { flex: none; display: flex; flex-direction: column; gap: 2px; margin: 0 4px; padding: 2px 0;
   border: 1px solid var(--border-subtle); border-radius: 8px; background: var(--bg-panel); }
-.place-run + .place-run { margin-top: 6px; }
+.place-run + .place-run { margin-top: 10px; }
 .place-run .place { border-radius: 6px; margin: 0 2px; }
 .place-run .place.on::before { left: -2px; }
 .place-head { position: relative; flex: none; height: 18px; padding: 0 4px; display: flex; align-items: center; justify-content: center;
