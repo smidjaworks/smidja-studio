@@ -1,0 +1,126 @@
+title: "Smidja Studio into Godot"
+covers: the game export and the level export, Godot engine (TODO item 6)
+viewport: {width: 1440, height: 860}
+theme: dusk
+needs_comfy: false
+# The app half of the video; the Godot half is recorded by hand (godot-shots.md) and joined on
+# with join.py (README.md). Opened in place: the Sii game the guide's runs made, whose catalog
+# (in its own .asset-workbench/) holds Sii with her walk linked to the sheet, status planned.
+# Back the folder up before a take: this approves the walk and makes a level "Meadow".
+# The game folder is the sample Godot project outside the repo; reset it first (its README).
+project: "J:/smidja-demo/sii2-game"
+start: "/#/catalog/coverage"
+scenes:
+  - card: "Smidja Studio into Godot\nSii's walk and a level, exported into a Godot game"
+    hold: 3.5
+
+  - caption: "Sii's walk is in the catalog, not approved yet"
+    actions:
+      - click: {css: ".place-catalog"}
+      - pause: 0.6
+      - click: {role: tab, name_re: "^Coverage"}
+      - wait_for: {role: button, name_re: "^Sii walk", timeout: 30}
+      - pause: 1.5
+    hold: 2
+
+  - caption: "Approve the walk, so it can go to the game"
+    actions:
+      - click: {role: button, name_re: "^Sii walk"}
+      - wait_for: {role: dialog, name: "Sii walk"}
+      - pause: 1
+      - click: {role: combobox, name: status, exact: true, within: {role: dialog, name: "Sii walk"}}
+      - pause: 0.6
+      - click: {role: option, name_re: "^approved( |$)"}
+      - pause: 0.8
+      - click: {role: button, name_re: "^save", within: {role: dialog, name: "Sii walk"}}
+      - wait_for: {role: dialog, name: "Sii walk", state: hidden, timeout: 30}
+      - wait_for: {role: button, name_re: "^Sii walk: approved", timeout: 30}
+      - pause: 1
+    hold: 2
+
+  - caption: "Export game assets, with Godot as the engine"
+    actions:
+      - click: {role: button, name: export, exact: true}
+      - pause: 0.6
+      - click: {role: menuitem, name_re: "^game assets"}
+      - wait_for: {role: dialog, name: "export game assets"}
+      - pause: 1
+      - click: {role: radio, name_re: "^Godot", within: {role: radiogroup, name: engine}}
+      - pause: 1.2
+    hold: 2
+
+  - caption: "The game folder is the Godot project"
+    actions:
+      - fill: {css: "input[placeholder='paste a path, or browse']", within: {role: dialog, name: "export game assets"}, text: "J:/smidja-demo/godot-sample"}
+      - wait_for: {css: ".game-table tbody tr", has_text: "sii/walk", timeout: 30}
+      - pause: 1
+      - hover: {css: ".game-table tbody tr", has_text: "sii/walk"}
+      - pause: 1.5
+    hold: 2.5
+
+  - caption: "The plan lists every file before anything is written"
+    actions:
+      - hover: {label: "assets.json", exact: true}
+      - pause: 2.5
+    hold: 2
+
+  - caption: "Export writes the sheet, its SpriteFrames and assets.json"
+    actions:
+      - click: {role: button, name_re: "^export \\d+ sheets?$"}
+      - wait_for: {css: ".toast", has_text: "wrote", timeout: 60}
+      - pause: 1.5
+    hold: 2.5
+
+  - caption: "Now a level for her: the Meadow"
+    actions:
+      - click: {css: ".place-levels"}
+      - pause: 1
+      - click: {role: button, name_re: "^(make a level|\\+ level)$"}
+      - wait_for: {role: dialog, name: "new level"}
+      - pause: 0.8
+      - type: {role: textbox, name: name, exact: true, within: {role: dialog, name: "new level"}, text: "Meadow", delay: 90}
+      - pause: 0.8
+      - click: {role: button, name: "make the level", exact: true}
+      - wait_for: {css: ".lv-title", has_text: "Meadow", timeout: 30}
+      - pause: 1.2
+    hold: 2
+
+  - caption: "Place Sii from her catalog slot, and a spawn marker"
+    actions:
+      - click: {role: button, name: "+ add", within: {css: ".lv-list-foot"}}
+      - pause: 0.6
+      - click: {role: menuitem, name: "character or NPC…"}
+      - wait_for: {css: ".lv-slot", has_text: "Sii", timeout: 30}
+      - pause: 1.2
+      - click: {css: ".lv-slot", has_text: "Sii"}
+      - wait_for: {css: ".lv-sprite", timeout: 30}
+      - pause: 1
+      - click: {role: button, name: "+ add", within: {css: ".lv-list-foot"}}
+      - pause: 0.5
+      - click: {role: menuitem, name: "marker"}
+      - wait_for: {css: ".lv-marker", has_text: "spawn"}
+      - wait_for: {css: ".lv-saved", has_text: "saved", timeout: 30}
+      - pause: 1.5
+    hold: 2.5
+
+  - caption: "Export the level as a Godot scene"
+    actions:
+      - click: {role: button, name: "export…", within: {css: ".lv-head"}}
+      - wait_for: {role: dialog, name: "export level"}
+      - pause: 1
+      - click: {role: radio, name_re: "^Godot", within: {role: radiogroup, name: engine}}
+      - pause: 0.8
+      - fill: {css: "input[placeholder='paste a path, or browse']", within: {role: dialog, name: "export level"}, text: "J:/smidja-demo/godot-sample"}
+      - wait_for: {css: "tbody tr", has_text: "levels/meadow/meadow.tscn", within: {role: table, name: "files to write"}, timeout: 30}
+      - pause: 2.5
+    hold: 2
+
+  - caption: "The scene, its sprite and camera go into the game"
+    actions:
+      - click: {role: button, name_re: "^export \\d+ files?$"}
+      - wait_for: {role: dialog, name: "export level", state: hidden, timeout: 60}
+      - pause: 1.5
+    hold: 2
+
+  - card: "Next, in Godot\nthe same files, opened in the game"
+    hold: 3
