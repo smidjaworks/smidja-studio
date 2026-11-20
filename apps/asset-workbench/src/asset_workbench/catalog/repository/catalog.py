@@ -53,6 +53,7 @@ from ..db.story import Act, Dialog, DialogLine, Quest, QuestRelation, QuestStep,
 from ..removal import Removal, removal
 from .items import ItemFieldsSent, ItemRepository, item_row
 from .mapper import link_fields, next_position, row
+from .part import one_of
 from .refs import checked_caption, checked_role, ref_key, ref_row
 from .relations import RelationRepository
 from .story import StoryRepository
@@ -168,17 +169,6 @@ def _named(self_get, model, data: dict) -> dict:
     if data.get("id") and "name" not in data:
         data["name"] = self_get(model, data["id"], "item").name
     return data
-
-
-def _one_of(value, allowed, what: str):
-    if value not in allowed:
-        raise Invalid(
-            "catalog.not_one_of",
-            "{field} must be one of {allowed}",
-            field=what,
-            allowed=", ".join(map(str, allowed)),
-        )
-    return value
 
 
 def _entry_ref(value, what: str) -> str | None:
@@ -310,11 +300,11 @@ def _scroll(value: str | float) -> float:
 def _check_background_fields(data: Sent) -> None:
     """Check and clean, in place, what a background is saved with."""
     if "type" in data:
-        _one_of(data["type"], vocab.BACKGROUND_TYPES, "type")
+        one_of(data["type"], vocab.BACKGROUND_TYPES, "type")
     if "status" in data:
-        _one_of(data["status"], vocab.STATUSES, "status")
+        one_of(data["status"], vocab.STATUSES, "status")
     if "priority" in data:
-        _one_of(data["priority"], vocab.PRIORITIES, "priority")
+        one_of(data["priority"], vocab.PRIORITIES, "priority")
     for key in ("w", "h"):
         if key in data:
             data[key] = _count(data, key)
@@ -401,9 +391,9 @@ def _standing_height(data: Sent) -> int | None:
 def _check_slot_fields(data: Sent) -> None:
     """Check and clean, in place, what an animation slot is saved with."""
     if "status" in data:
-        _one_of(data["status"], vocab.STATUSES, "status")
+        one_of(data["status"], vocab.STATUSES, "status")
     if "priority" in data:
-        _one_of(data["priority"], vocab.PRIORITIES, "priority")
+        one_of(data["priority"], vocab.PRIORITIES, "priority")
     for key in ("frames", "fps", "frame_w", "frame_h"):
         if key in data:
             data[key] = _count(data, key)
@@ -615,7 +605,7 @@ class CatalogRepository(StoryRepository, RelationRepository, ItemRepository, Var
             item.position = next_position(self._s.exec(select(AnimType)).all())
         item.name = name
         if "category" in data or not data.get("id"):
-            item.category = _one_of(
+            item.category = one_of(
                 data.get("category", item.category), vocab.ANIM_CATEGORIES, "category"
             )
         if "loops" in data:
@@ -669,10 +659,10 @@ class CatalogRepository(StoryRepository, RelationRepository, ItemRepository, Var
 
     def _check_character(self, data: dict, item: Character) -> None:
         if "role" in data:
-            _one_of(data["role"], vocab.ROLES, "role")
+            one_of(data["role"], vocab.ROLES, "role")
         if "directions" in data:
             data["directions"] = int(data["directions"])
-            _one_of(data["directions"], vocab.DIRECTION_COUNTS, "directions")
+            one_of(data["directions"], vocab.DIRECTION_COUNTS, "directions")
         if "standing_height" in data:
             data["standing_height"] = _standing_height(data)
         if data.get("template_id"):
@@ -875,7 +865,7 @@ class CatalogRepository(StoryRepository, RelationRepository, ItemRepository, Var
         """``add`` or ``remove`` an animation against the template; ``default`` goes back to what it says."""
         self._get(Character, character_id, "character")
         self._get(AnimType, anim_type_id, "animation type")
-        _one_of(mode, ("add", "remove", "default"), "mode")
+        one_of(mode, ("add", "remove", "default"), "mode")
         existing = self._s.get(CharacterReq, (character_id, anim_type_id))
         if mode == "default":
             if existing is not None:
@@ -1021,7 +1011,7 @@ class CatalogRepository(StoryRepository, RelationRepository, ItemRepository, Var
         that animation. A link someone set stays; the status is not touched.
         ``same_project(path)`` says whether a slot's project folder is the one saved in. Answers
         the slots it filled."""
-        _one_of(field, ("sheet_ref", "anim_ref"), "field")
+        one_of(field, ("sheet_ref", "anim_ref"), "field")
         filled = []
         for slot in self._built_from(same_project, set_name):
             if getattr(slot, field) or (anim_name is not None and slot.anim_name != anim_name):
@@ -1090,7 +1080,7 @@ class CatalogRepository(StoryRepository, RelationRepository, ItemRepository, Var
         sheet, is refused (a 409) unless ``replace``; a new link drops the old one's preview
         file. The status is not moved.
         """
-        _one_of(field, ("sheet_ref", "anim_ref"), "field")
+        one_of(field, ("sheet_ref", "anim_ref"), "field")
         anim_name = _anim_name(anim_name) if field == "sheet_ref" else None
         self._get(AnimType, anim_type_id, "animation type")
         directions = list(dict.fromkeys(directions or [""]))
@@ -1204,7 +1194,7 @@ class CatalogRepository(StoryRepository, RelationRepository, ItemRepository, Var
         item = self._new_scene(data) if creating else self._get(Scene, data["id"], "scene")
         for field, allowed in (("status", vocab.STATUSES), ("priority", vocab.PRIORITIES)):
             if field in data:
-                _one_of(data[field], allowed, field)
+                one_of(data[field], allowed, field)
         if "length_ms" in data:
             data["length_ms"] = _count(data, "length_ms")
         before = "missing" if creating else item.status
@@ -1292,7 +1282,7 @@ class CatalogRepository(StoryRepository, RelationRepository, ItemRepository, Var
         old = cast(Area, item).name
         item.name = name
         if "kind" in data:
-            item.kind = _one_of(data["kind"], vocab.AREA_KINDS, "kind")
+            item.kind = one_of(data["kind"], vocab.AREA_KINDS, "kind")
         if "notes" in data:
             item.notes = str(data["notes"] or "")
         self._s.add(item)
@@ -1325,7 +1315,7 @@ class CatalogRepository(StoryRepository, RelationRepository, ItemRepository, Var
                     LayerPresetLayer(
                         preset_id=item.id,
                         name=_name(layer, "layer"),
-                        type=_one_of(
+                        type=one_of(
                             layer.get("type", "parallax"), vocab.BACKGROUND_TYPES, "layer type"
                         ),
                         position=position,
@@ -1639,7 +1629,7 @@ class CatalogRepository(StoryRepository, RelationRepository, ItemRepository, Var
                     cursor = parent.parent_id if parent else None
             item.parent_id = parent_id
         if "default_status" in data:
-            item.default_status = _one_of(data["default_status"], vocab.STATUSES, "status")
+            item.default_status = one_of(data["default_status"], vocab.STATUSES, "status")
         self._s.add(item)
         self._flush("asset type")
         return row(item)
@@ -1660,7 +1650,7 @@ class CatalogRepository(StoryRepository, RelationRepository, ItemRepository, Var
                 data["status"] = kind.default_status
         for field, allowed in (("status", vocab.STATUSES), ("priority", vocab.PRIORITIES)):
             if field in data:
-                _one_of(data[field], allowed, field)
+                one_of(data[field], allowed, field)
         for key in ("w", "h"):
             if key in data:
                 data[key] = _count(data, key)

@@ -10,7 +10,6 @@ animations is said by its own rows (``coverage.py``).
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Collection
 from typing import TYPE_CHECKING, TypedDict, cast
 
 from sqlalchemy import update
@@ -22,7 +21,7 @@ from .. import vocab
 from ..db import Asset, AssetType, Character, CharacterItem, ItemSlot
 from ..db.base import now
 from .mapper import LinkRow, next_position, row
-from .part import RepositoryPart
+from .part import RepositoryPart, one_of
 
 SLOT_NAME_MAX = 48
 POINT_MAX = 32
@@ -105,17 +104,6 @@ class ItemFieldsSent(TypedDict, total=False):
     slot_id: str | None
     usually: str | None
     layer: str | None
-
-
-def _one(value: object, allowed: Collection[str], what: str) -> str:
-    if value not in allowed:
-        raise Invalid(
-            "catalog.not_one_of",
-            "{field} must be one of {allowed}",
-            field=what,
-            allowed=", ".join(map(str, allowed)),
-        )
-    return cast(str, value)
 
 
 def _fraction(value: object) -> float | None:
@@ -213,7 +201,7 @@ class ItemRepository(RepositoryPart):
         if "point" in data:
             item.point = str(data["point"] or "").strip()[:POINT_MAX] or None
         if "layer" in data:
-            item.layer = _one(data["layer"], vocab.ITEM_LAYERS, "layer")
+            item.layer = one_of(data["layer"], vocab.ITEM_LAYERS, "layer")
         if "drawn_only" in data:
             item.drawn_only = bool(data["drawn_only"])
         if "type_id" in data:
@@ -267,7 +255,7 @@ class ItemRepository(RepositoryPart):
 
     def _fill(self, held: CharacterItem, data: HeldSent, slot: ItemSlot) -> None:
         if "how" in data and data["how"] is not None:
-            held.how = _one(data["how"], vocab.ITEM_HOWS, "how")
+            held.how = one_of(data["how"], vocab.ITEM_HOWS, "how")
         if slot.drawn_only:
             if "how" in data and data["how"] == "attached":
                 raise Invalid(
@@ -277,7 +265,7 @@ class ItemRepository(RepositoryPart):
                 )
             held.how = "drawn_in"
         if "layer" in data and data["layer"] is not None:
-            held.layer = _one(data["layer"], vocab.ITEM_LAYERS, "layer")
+            held.layer = one_of(data["layer"], vocab.ITEM_LAYERS, "layer")
         if "loop_ref" in data:
             ref = str(data["loop_ref"] or "").strip()
             if len(ref) > 40:
@@ -300,9 +288,9 @@ class ItemRepository(RepositoryPart):
             item.usually = (
                 None
                 if data["usually"] is None
-                else _one(data["usually"], vocab.ITEM_HOWS, "usually")
+                else one_of(data["usually"], vocab.ITEM_HOWS, "usually")
             )
         if "layer" in data:
             item.layer = (
-                None if data["layer"] is None else _one(data["layer"], vocab.ITEM_LAYERS, "layer")
+                None if data["layer"] is None else one_of(data["layer"], vocab.ITEM_LAYERS, "layer")
             )
