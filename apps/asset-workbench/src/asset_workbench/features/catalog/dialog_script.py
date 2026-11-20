@@ -172,8 +172,7 @@ def _say(text: str) -> dict | None:
     if not (found := _SAY.match(text)):
         return None
     head = _HEAD.match(found.group(1).strip())
-    speaker = head.group(1).strip() if head else ""
-    if not speaker:
+    if head is None or not (speaker := head.group(1).strip()):
         raise Invalid("story.line.unknown", "a line starts with who says it: Name: words")
     return {
         "kind": "say",
@@ -184,9 +183,24 @@ def _say(text: str) -> dict | None:
     }
 
 
-def format_line(line: dict) -> str:
+def format_line(line: Line) -> str:
     """The row's text, the canonical way (what ``parse`` reads back to the same fields)."""
-    return _FORMATS.get(line["kind"], _format_end)(line)
+    condition = f" if {line['condition']}" if line.get("condition") else ""
+    match line["kind"]:
+        case "say":
+            return _format_say(line)
+        case "state":
+            return f"{GLYPHS.get(line['what'], '♪')} {line['text']}"
+        case "choice":
+            target = f" → {line['target']}" if line.get("target") else ""
+            return f"‣ {line['text']}{target}{condition}"
+        case "label":
+            return f"== {line['text']}"
+        case "jump":
+            return f"→ {line['text']}{condition}"
+        case _:  # the end, and what this does not know
+            gives = line.get("gives") or []
+            return "ends · gives " + ", ".join(gives) if gives else "ends"
 
 
 def _format_say(line: Line) -> str:
@@ -196,43 +210,6 @@ def _format_say(line: Line) -> str:
     if line.get("cue"):
         head += f" [{line['cue']}]"
     return f"{head}: {line['text']}".rstrip()
-
-
-def _format_state(line: Line) -> str:
-    return f"{GLYPHS.get(line['what'], '♪')} {line['text']}"
-
-
-def _format_choice(line: Line) -> str:
-    out = f"‣ {line['text']}"
-    if line.get("target"):
-        out += f" → {line['target']}"
-    return out + _format_condition(line)
-
-
-def _format_label(line: Line) -> str:
-    return f"== {line['text']}"
-
-
-def _format_jump(line: Line) -> str:
-    return f"→ {line['text']}" + _format_condition(line)
-
-
-def _format_condition(line: Line) -> str:
-    return f" if {line['condition']}" if line.get("condition") else ""
-
-
-def _format_end(line: Line) -> str:
-    gives = line.get("gives") or []
-    return "ends · gives " + ", ".join(gives) if gives else "ends"
-
-
-_FORMATS = {
-    "say": _format_say,
-    "state": _format_state,
-    "choice": _format_choice,
-    "label": _format_label,
-    "jump": _format_jump,
-}
 
 
 def _block_id(name: str, used: set[str]) -> str:
