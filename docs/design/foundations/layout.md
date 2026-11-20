@@ -12,7 +12,7 @@ the wider 28 and 32 only pad an empty page. Choose by what the gap separates:
 | 6px     | a button's icon from its text, chips in a row                                   |
 | 8px     | a control from its label (`.knob`), buttons in a dialog's foot                  |
 | 10px    | items in a bar (title bar, set bar, stage actions), a toast's parts             |
-| 12px    | groups in a stage head, a dialog's padding (12 by 14)                           |
+| 12px    | groups in a stage head, a dialog's padding (12 by 14), the rail's runs          |
 | 14–16px | a bar's side padding (title bar 16), a tab's padding                            |
 | 18–20px | a drawer: head 16 by 20, body 18 by 20 with 18 between its parts, foot 14 by 20 |
 | 20–24px | a stage's side padding (24), a set bar's or stepper's (20–24)                   |
