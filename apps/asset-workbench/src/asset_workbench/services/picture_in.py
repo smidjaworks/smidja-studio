@@ -12,8 +12,8 @@ from pathlib import Path
 from typing import NamedTuple
 
 from comfy_batch import media_of
-from sprite_workbench.web.errors import Refusal
-from workbench_files import Refused
+from sprite_workbench.web.errors import Invalid, Refusal
+from workbench_files import Reason, Refused
 
 from .. import uploads
 from ..web.wire import Upload
@@ -62,4 +62,38 @@ def one_picture(
         raise file_gone
     return PictureIn(
         file.read_bytes(), f"{prefix}{file.suffix.lower() or '.png'}", file.name, entry_id
+    )
+
+
+def _not_described(refused: Refused) -> Refusal:
+    """Why a dropped file is not read to be described, in the API's codes."""
+    if refused.reason is Reason.TOO_LARGE:
+        return Invalid("describe.too_large", "that file is too large to describe")
+    return Invalid("source.unreadable", "the dropped file could not be read")
+
+
+def picture_to_describe(
+    gallery: GalleryService,
+    image_of: Callable[[str], Mapping[str, object]],
+    *,
+    render_id: str | None = None,
+    library_id: str | None = None,
+    upload: Upload | None = None,
+    prefix: str,
+) -> PictureIn:
+    """``one_picture`` for the describe model (a describe, a tag suggestion), refused in
+    describe's words."""
+    return one_picture(
+        gallery,
+        image_of,
+        render_id=render_id,
+        library_id=library_id,
+        upload=upload,
+        prefix=prefix,
+        not_read=_not_described,
+        not_a_picture=Invalid(
+            "describe.not_a_picture",
+            "describe reads a picture, and that is a video clip or an audio track",
+        ),
+        file_gone=Invalid("source.file_gone", "that image's file is gone"),
     )
