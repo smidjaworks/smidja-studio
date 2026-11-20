@@ -51,7 +51,8 @@ PATTERNS = {
             "app:panels/board/catalog_ties.tsx",  # the catalog's ties drawn between character cards
             "app:panels/board/canvas.tsx",  # the stroke being drawn, before it is let go
             "app:panels/story/map_parts.tsx",  # the edges drawn between the quests
-            "app:stages/catalog/relation_graph.tsx",  # the ties drawn between characters
+            "app:stages/catalog/relation_graph_parts.tsx",  # the ties drawn between characters
+            "app:stages/catalog/relation_menus.tsx",  # a kind's line, as the map draws it, in its menu row
             "app:panels/story/flow_parts.tsx",  # the edges drawn between a dialog's blocks
             "app:panels/board/ink.tsx",  # a drawing's strokes
         },
@@ -198,6 +199,8 @@ PATTERNS = {
             "app:panels/story/outline.tsx",  # its acts and quests through useReorderDrag (§7)
             "app:ui/panel_tabs.tsx",  # a tab dragged to another dock, not rows into an order
             "app:ui/panel_tabs_dock.tsx",  # the same, on the dock's strip
+            "app:ui/list_row.tsx",  # a plain row dragged out of its list, not into an order
+            "app:stages/catalog/relation_cast.tsx",  # a cast row dragged onto the relations map
         },
     ),
     "a remove asked with ConfirmDialog, its action named (RemoveDialog)": (

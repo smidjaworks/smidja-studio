@@ -40,7 +40,6 @@ export default {
   "not two characters yet": "zatím nejsou dvě postavy",
   "Make two characters, then tie them here or in a character's relations view.": "Udělej dvě postavy a pak je svaž tady nebo v pohledu vztahy u postavy.",
   "the relations map": "mapa vztahů",
-  "Pick a tie's chip to change it, or a card to open the character.": "Vyber štítek pouta a uprav ho, nebo kartu a otevři postavu.",
   "{n} ties": { one: "{n} pouto", few: "{n} pouta", other: "{n} pout" },
   "forget where the cards were dragged and lay them out again": "zapomenout, kam byly karty přetaženy, a rozložit je znovu",
   "relate two…": "svázat dvě…",
