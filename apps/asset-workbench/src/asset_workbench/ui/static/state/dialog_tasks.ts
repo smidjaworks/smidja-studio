@@ -49,7 +49,6 @@ const tasks = new Map<string, SessionTask>();
 const running = new Map<string, Running>();
 let asks = 0;
 
-export const taskOf = (id: string): SessionTask | undefined => tasks.get(id);
 export const allTasks = (): [string, SessionTask][] => [...tasks.entries()];
 
 // A change to the task of session `id`, when it is still the one asked as `ask` (null: whichever).

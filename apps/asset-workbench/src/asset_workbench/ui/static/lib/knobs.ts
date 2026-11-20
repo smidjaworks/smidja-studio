@@ -121,8 +121,6 @@ export function resetAllKnobs(): void {
   bump();
 }
 
-export const changedKnobs = (): number => Object.keys(REG.values).length;
-
 // One scope's knobs, each with its value now and whether that differs from its default.
 function knobStatesOf(scope: string): Record<string, KnobState> {
   return Object.fromEntries(Object.entries(REG.scopes.get(scope) || {}).map(([id, knobDef]) => {

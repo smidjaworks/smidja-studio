@@ -16,7 +16,6 @@ import type { Kept, Wire } from "../../lib/sync/synced_doc.js";
 import { newId } from "./model.js";
 import type { BoardDoc, BoardItem, InkItem, Pen, Point, Stroke } from "./model.js";
 
-export const PENS: Pen[] = ["pen", "marker", "highlighter"];
 export const SIZES: Record<Pen, number[]> = { pen: [2, 4, 8], marker: [6, 10, 16], highlighter: [12, 20, 32] };
 export const STROKES_MAX = 500;
 export const STROKE_NUMBERS = 4000;

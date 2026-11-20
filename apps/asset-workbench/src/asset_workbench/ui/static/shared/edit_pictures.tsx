@@ -92,8 +92,6 @@ export function isVariantSession(kind: string, state: unknown, props: unknown): 
   return asked?.variant ?? (kind === VARIANT || !!(props as EditOpen | null)?.variant);
 }
 
-// A look's picture: the character first, then each item (`look.slots` the slot each goes in).
-export const openLook = (pictures: EditPicture[], look: LookOpen): void => openDialog(LOOK, editKey(pictures), { pictures, look });
 
 // A look's instruction to start from: its name, and each item and the slot it goes in.
 export const lookText = (look: LookOpen): string => modelPrompt("look.instruction", {
