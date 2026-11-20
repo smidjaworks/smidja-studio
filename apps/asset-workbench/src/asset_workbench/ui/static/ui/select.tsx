@@ -4,6 +4,7 @@
 
 import type { ComponentChildren, JSX, RefObject } from "preact";
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
+import { toggledIn } from "../lib/collections.js";
 import { IconChevronDown } from "./icons.js";
 import { t, tx } from "../lib/i18n.js";
 import {
@@ -129,8 +130,7 @@ function useSelectBox({ value, options, onChange, searchable, multiple = false }
   const pick = (row: OptionRow) => {
     if (!multiple) { onChange(changed(row.value)); close(true); return; }
     // Several values: a row ticks or unticks, the "" row clears; the list stays open for more.
-    const toggled = values.includes(row.value) ? values.filter((chosen) => chosen !== row.value) : [...values, row.value];
-    onChange(changed(row.value === "" ? [] : toggled));
+    onChange(changed(row.value === "" ? [] : toggledIn(values, row.value)));
   };
   const typeAhead = useTypeAhead(rows, (row) => onChange(changed(row.value)));
   const state: SelectState = { rows, shown, isOpen, highlight, setHighlight, hasSearch, multiple, show, close, pick, typeAhead };

@@ -5,6 +5,7 @@
 
 import type { JSX } from "preact";
 import { useMemo, useState } from "../../vendor/hooks.module.js";
+import { toggledIn } from "../../lib/collections.js";
 import { t, tn, tw } from "../../lib/i18n.js";
 import { usePref } from "../../lib/prefs.js";
 import { Chip } from "../../ui/chip.js";
@@ -31,7 +32,7 @@ function useRelationsMap(data: CatalogContext["data"]) {
   const characters = byName(data.characters);
   const places = useMemo(() => layoutAll(characters.map((c) => c.id), kept), [data.characters, kept]);
   const relations = shownTies(data.character_relations, hidden);
-  const toggle = (id: string) => setHidden(hidden.includes(id) ? hidden.filter((one) => one !== id) : [...hidden, id]);
+  const toggle = (id: string) => setHidden(toggledIn(hidden, id));
   const move = (id: string, x: number, y: number) => setKept({ ...kept, [id]: { x, y } });
   const tidy = () => { setKept({}); setTidied(tidied + 1); };
   return { characters, places, relations, hidden, toggle, picked, setPicked, isRelating, setRelating, move, tidy, tidied, hasKept: Object.keys(kept).length > 0 };

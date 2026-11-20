@@ -18,7 +18,7 @@ import { Chip } from "../../ui/chip.js";
 import { ExportCatalog, scopeOptions } from "./gaps_export.js";
 import { EmptyState, Loading } from "../../ui/empty.js";
 import { PageHead } from "../../ui/page_head.js";
-import { toggled } from "../../lib/collections.js";
+import { toggled, toggledIn } from "../../lib/collections.js";
 import type { CatalogAnimation, CatalogContext, CatalogData, CatalogDrawer, CoverageMatrix } from "./state.js";
 import { rowOf } from "./variation_model.js";
 import { t, tn } from "../../lib/i18n.js";
@@ -88,7 +88,7 @@ function useGaps(data: CatalogData) {
   const [status, setStatus] = useState<string[]>([]);
   const [listing] = useAnswer<Gaps>(() => api.catalog.gaps({ scope, priority: priority || undefined, status }),
     [scope, priority, status.join(), data], { onError: (e) => showBanner.error(e) });
-  const toggleStatus = (id: string) => setStatus((now) => (now.includes(id) ? now.filter((s) => s !== id) : [...now, id]));
+  const toggleStatus = (id: string) => setStatus((now) => toggledIn(now, id));
   return { scope, setScope, priority, setPriority, status, toggleStatus, listing };
 }
 

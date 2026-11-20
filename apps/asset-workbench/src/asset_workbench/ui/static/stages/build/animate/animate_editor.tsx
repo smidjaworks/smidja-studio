@@ -6,6 +6,7 @@
 
 import type { JSX } from "preact";
 import { useState } from "../../../vendor/hooks.module.js";
+import { toggledIn } from "../../../lib/collections.js";
 import { useKeymap } from "../../../lib/keymap.js";
 import * as api from "../api.js";
 import { PlayedSequence } from "./animate_seq.js";
@@ -73,7 +74,7 @@ function useChosenSteps(draft: AnimDraft) {
   const [chosen, setChosen] = useState<number[]>([]);
   const onStep = (position: number, add: boolean) => {
     const { player } = draft.play;
-    if (add) { setChosen((now) => (now.includes(position) ? now.filter((p) => p !== position) : [...now, position])); return; }
+    if (add) { setChosen((now) => toggledIn(now, position)); return; }
     setChosen([]);
     player.setPlaying(false);
     player.setAt(position);

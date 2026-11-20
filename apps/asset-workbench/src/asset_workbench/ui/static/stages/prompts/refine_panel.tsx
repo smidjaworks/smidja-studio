@@ -6,6 +6,7 @@
 
 import type { JSX } from "preact";
 import { useEffect, useState } from "../../vendor/hooks.module.js";
+import { toggledIn } from "../../lib/collections.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { DialogError } from "../../ui/dialog_error.js";
 import { MAX_AUTO, differing, isBusy, recordOf } from "../../state/refine.js";
@@ -44,7 +45,7 @@ function useWantForm(start: RefineForm): WantForm {
       setWorkflow((now) => (now && state.workflows.some((w) => w.ref === now) ? now : state.workflow || ""));
     }).catch(() => setPipelines([]));
   }, []);
-  const toggleKeep = (line: string) => setKeep((now) => (now.includes(line) ? now.filter((k) => k !== line) : [...now, line]));
+  const toggleKeep = (line: string) => setKeep((now) => toggledIn(now, line));
   const addKeep = () => {
     const text = typedKeep.trim();
     if (text && !keep.includes(text)) setKeep([...keep, text]);
