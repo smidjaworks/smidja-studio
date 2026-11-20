@@ -51,6 +51,7 @@ function useBackgrounds(all: Entry[], isHere: (item: Entry) => boolean) {
   const renderKey = all.filter(isHere).map((item) => item.render_id).join(",");
   useEffect(() => {
     if (!renderKey) return;
+    // Unchecked, no tile warns of its background; the next change of the renders asks again.
     api.generate.backgrounds().then((d) => setBackgrounds(d.backgrounds)).catch(() => {});
   }, [renderKey]);
   return (item: Entry) => (isHere(item) && item.render_id ? backgrounds[item.render_id] : null);

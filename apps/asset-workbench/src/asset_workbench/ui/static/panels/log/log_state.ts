@@ -2,6 +2,7 @@
 // the rows (the history, then the live tail), today's tokens, and holding the tail.
 
 import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
+import { useBanner } from "../../ui/banner.js";
 import * as api from "../../lib/api.js";
 import { usePref } from "../../lib/prefs.js";
 import { RANK, SOURCES, detailOf, filterQuery, passes, tailAudit } from "./log_model.js";
@@ -31,6 +32,7 @@ export function useLogFilters(project: string | null) {
 // The history for these filters, then the live tail from where it ends; while the tail is held
 // (`isHeldRef`), what arrives is counted. `older()` pages back, keeping the list where it was.
 export function useLogRows(filters: LogFilters, isHeldRef: { current: boolean }, listRef: { current: HTMLDivElement | null }) {
+  const showBanner = useBanner();
   const [rows, setRows] = useState<AuditEntry[]>([]);
   const [hasMore, setMore] = useState(true);
   const [waiting, setWaiting] = useState(0);
@@ -56,7 +58,7 @@ export function useLogRows(filters: LogFilters, isHeldRef: { current: boolean },
         if (isHeldRef.current) setWaiting((count) => count + 1);
         setRows((now) => (now.length >= KEEP ? [...now.slice(now.length - KEEP + 1), entry] : [...now, entry]));
       }, { after: page.last_id, onLive: setLive });
-    }).catch(() => {});
+    }).catch((error) => { if (!isGone) showBanner.error(error); });
     return () => { isGone = true; if (source) source.close(); };
   }, [JSON.stringify(filters)]);
   const older = (): void => {
@@ -70,7 +72,7 @@ export function useLogRows(filters: LogFilters, isHeldRef: { current: boolean },
       setMore(page.entries.length === PAGE);
       setRows((now) => [...page.entries.slice().reverse(), ...now]);
       requestAnimationFrame(() => { if (list) list.scrollTop += list.scrollHeight - before; });
-    }).catch(() => {}).finally(() => { if (asked === generation.current) isPaging.current = false; });
+    }).catch((error) => showBanner.error(error)).finally(() => { if (asked === generation.current) isPaging.current = false; });
   };
   return { rows, waiting, setWaiting, isLive, older };
 }
@@ -84,6 +86,7 @@ export function useTokensToday(counted: string): TokensToday | null {
   useEffect(() => {
     let isGone = false;
     setToday(null);
+    // Today's count unread stays "–"; the calls that end from now on still add to it.
     api.audit.tokens({ days: 1, project: counted || null }).then((tokens) => { if (!isGone) setToday(tokens.today); }).catch(() => {});
     const source = tailAudit((entry) => {
       const detail = detailOf(entry);

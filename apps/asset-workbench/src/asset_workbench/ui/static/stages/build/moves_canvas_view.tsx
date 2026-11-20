@@ -3,7 +3,8 @@
 // the fields that set it (moves_canvas.ts works it out).
 
 import type { JSX } from "preact";
-import { useEffect, useState } from "../../vendor/hooks.module.js";
+import { useMemo } from "../../vendor/hooks.module.js";
+import { useLoadedImage } from "../../lib/load_image.js";
 import { Captioned, NumberField } from "../../ui/fields.js";
 import { Segmented } from "../../ui/toggles.js";
 import { AnchorGrid } from "../../ui/anchor_grid.js";
@@ -38,17 +39,9 @@ function cornerOf(image: HTMLImageElement): string | null {
 /** The picture read at its own size. */
 export function useClipPicture(source: MovesSource): ClipPicture {
   const src = fullUrl(source);
-  const [read, setRead] = useState<{ size: Size | null; corner: string | null }>({ size: null, corner: null });
-  useEffect(() => {
-    let isLive = true;
-    const image = new Image();
-    image.onload = () => {
-      if (isLive) setRead({ size: { w: image.naturalWidth, h: image.naturalHeight }, corner: cornerOf(image) });
-    };
-    image.src = src;
-    return () => { isLive = false; };
-  }, [src]);
-  return { src, ...read };
+  const image = useLoadedImage(src);
+  const corner = useMemo(() => (image ? cornerOf(image) : null), [image]);
+  return { src, size: image ? { w: image.naturalWidth, h: image.naturalHeight } : null, corner };
 }
 
 // The fill as the preview paints it: white, the corner's colour, or the checkerboard.

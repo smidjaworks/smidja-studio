@@ -18,7 +18,7 @@ import { useAnswer } from "../../lib/hooks.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { DialogError } from "../../ui/dialog_error.js";
 import { useBanner } from "../../ui/banner.js";
-import { Check, Segmented } from "../../ui/toggles.js";
+import { Check, checkedOf, Segmented } from "../../ui/toggles.js";
 import { Captioned, TextField } from "../../ui/fields.js";
 import { OptionCards } from "../../ui/options.js";
 import { ConflictChoice } from "../../shared/exportdialog.js";
@@ -80,7 +80,6 @@ const valid = (value: unknown): boolean => {
 };
 
 // What a Check's box says now.
-const checkedOf = (event: Event): boolean => (event.currentTarget as HTMLInputElement).checked; // a Check is a checkbox
 
 // The body without a remembered `replace`: the server's default stands, and the conflict choice says it.
 function bodyOf(options: Options): Body {

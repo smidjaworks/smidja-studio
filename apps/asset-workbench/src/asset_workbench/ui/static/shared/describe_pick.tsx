@@ -18,13 +18,18 @@ export type DescribePipelines = {
   none: boolean;
 };
 
-// `pipelines` is null until known; an empty list means none is set up.
-export function useDescribePipelines(): DescribePipelines {
+// `pipelines` is null until known; an empty list means none is set up (or the list could not be
+// read, which the picker says the same way). The choice starts at `preferred` (the one used
+// before) while it is still set up, else at the saved one.
+export function useDescribePipelines(preferred = ""): DescribePipelines {
   const [pipelines, setPipelines] = useState<DescribeWorkflow[] | null>(null);
-  const [workflow, setWorkflow] = useState("");
+  const [workflow, setWorkflow] = useState(preferred);
   useEffect(() => {
     api.describe.state()
-      .then((state) => { setPipelines(state.workflows); setWorkflow(state.workflow || ""); })
+      .then((state) => {
+        setPipelines(state.workflows);
+        setWorkflow((now) => (now && state.workflows.some((w) => w.ref === now) ? now : state.workflow || ""));
+      })
       .catch(() => setPipelines([]));
   }, []);
   return { pipelines, workflow, setWorkflow, none: pipelines !== null && pipelines.length === 0 };

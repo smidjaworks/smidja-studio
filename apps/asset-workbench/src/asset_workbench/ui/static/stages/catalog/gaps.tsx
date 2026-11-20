@@ -5,7 +5,8 @@
 // for an artist is made from.
 
 import type { JSX } from "preact";
-import { useEffect, useState } from "../../vendor/hooks.module.js";
+import { useState } from "../../vendor/hooks.module.js";
+import { useAnswer } from "../../lib/hooks.js";
 import { useBanner } from "../../ui/banner.js";
 import { Segmented } from "../../ui/toggles.js";
 import { SelectBox } from "../../ui/select.js";
@@ -17,7 +18,7 @@ import { Chip } from "../../ui/chip.js";
 import { ExportCatalog, scopeOptions } from "./gaps_export.js";
 import { EmptyState, Loading } from "../../ui/empty.js";
 import { PageHead } from "../../ui/page_head.js";
-import { toggled } from "../../lib/collections.js";
+import { toggled, toggledIn } from "../../lib/collections.js";
 import type { CatalogAnimation, CatalogContext, CatalogData, CatalogDrawer, CoverageMatrix } from "./state.js";
 import { rowOf } from "./variation_model.js";
 import { t, tn } from "../../lib/i18n.js";
@@ -85,11 +86,9 @@ function useGaps(data: CatalogData) {
   const [scope, setScope] = useState("project");
   const [priority, setPriority] = useState("");
   const [status, setStatus] = useState<string[]>([]);
-  const [listing, setListing] = useState<Gaps | null>(null);
-  useEffect(() => {
-    api.catalog.gaps({ scope, priority: priority || undefined, status }).then(setListing).catch((e) => showBanner.error(e));
-  }, [scope, priority, status.join(), data]);
-  const toggleStatus = (id: string) => setStatus((now) => (now.includes(id) ? now.filter((s) => s !== id) : [...now, id]));
+  const [listing] = useAnswer<Gaps>(() => api.catalog.gaps({ scope, priority: priority || undefined, status }),
+    [scope, priority, status.join(), data], { onError: (e) => showBanner.error(e) });
+  const toggleStatus = (id: string) => setStatus((now) => toggledIn(now, id));
   return { scope, setScope, priority, setPriority, status, toggleStatus, listing };
 }
 

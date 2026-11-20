@@ -5,10 +5,9 @@
 import type { JSX } from "preact";
 import { EmptyState } from "../../../ui/empty.js";
 import { IconPalette } from "../../../ui/icons.js";
-import { Switch } from "../../../ui/toggles.js";
+import { checkedOf, Switch } from "../../../ui/toggles.js";
 import { ColourPanel } from "../../../shared/colour_panel.js";
 import type { OnSample } from "../../../shared/colour_panel.js";
-import { checkedOf } from "./inputs.js";
 import type { Colours } from "./colours.js";
 import { Body } from "./panel_parts.js";
 import { t, tn } from "../../../lib/i18n.js";

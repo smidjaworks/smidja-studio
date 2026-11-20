@@ -3,7 +3,7 @@
 
 import type { JSX } from "preact";
 import { keyOf } from "../../lib/keymap.js";
-import { Segmented, Switch } from "../../ui/toggles.js";
+import { checkedOf, Segmented, Switch } from "../../ui/toggles.js";
 import { KeyHints } from "../../ui/key_hints.js";
 import { IconChevronLeft, IconPlay, IconRedo, IconUndo } from "../../ui/icons.js";
 import * as api from "../../lib/api.js";
@@ -16,7 +16,6 @@ import { BudgetPanel } from "./budget.js";
 import { PlayPanel, findings } from "./play.js";
 import { LayerInspector, LevelInspector, MarkerInspector, PropInspector, SpriteInspector } from "./inspectors.js";
 import { TileInspector } from "./tile_inspector.js";
-import { checkedOf } from "./model.js";
 import { engineLabel } from "./export.js";
 import type { Layer, Level, Marker, Prop, Sprite } from "./model.js";
 import type { EditorMode } from "./editor_keys.js";

@@ -12,7 +12,7 @@ import { t, tn } from "../../lib/i18n.js";
 import { usePref } from "../../lib/prefs.js";
 import { EmptyState } from "../../ui/empty.js";
 import { IconText } from "../../ui/icons.js";
-import { Check } from "../../ui/toggles.js";
+import { Check, checkedOf } from "../../ui/toggles.js";
 import { TextArea, TextField } from "../../ui/fields.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { toggled } from "../../lib/collections.js";
@@ -22,7 +22,6 @@ import type { MadeRow, OwnReading, OwnRow } from "./own_prompts_model.js";
 
 export { MATRIX_ASK, MATRIX_MAX, detectMode, expand, matrixRows, readOwn, splitPasted } from "./own_prompts_model.js";
 
-const checkedOf = (event: Event): boolean => (event.currentTarget as HTMLInputElement).checked;
 
 // The ways the helper card offers, each with what to put in the field.
 const WAYS = [

@@ -13,6 +13,7 @@
 
 import { createContext } from "../vendor/preact.module.js";
 import { useCallback, useContext, useEffect, useRef } from "../vendor/hooks.module.js";
+import { t } from "../lib/i18n.js";
 import type { JSX } from "preact";
 import { useJobs, useProgress } from "./progress.js";
 import type { TrackedJob } from "./progress.js";
@@ -63,7 +64,7 @@ function useLoopNotice(store: LoopStore) {
       return;
     }
     closeNotice.current = showBanner.info(next.text,
-      { key: "refine-notice", ms: NOTICE_MS, action: { label: "show", onClick: () => show(next.id) } });
+      { key: "refine-notice", ms: NOTICE_MS, action: { label: t("show"), onClick: () => show(next.id) } });
   };
   const show = (id: string) => {
     const loop = store.loops.current.find((one) => one.id === id);
@@ -131,6 +132,7 @@ function takeLoops(store: LoopStore, answer: Answer<"listRefineLoops">, ended: (
 // Reading the active project's loops: `project` is bumped on a switch, so an answer for the last
 // project is dropped. Polled while a loop runs, here or (after a reload) found running on the server.
 function useLoopLoad(store: LoopStore, jobs: LoopJobs, ended: (loop: RefineLoop) => void) {
+  const showBanner = useBanner();
   const project = useRef(0);
   const load = useCallback(() => {
     const asked = project.current;
@@ -140,7 +142,7 @@ function useLoopLoad(store: LoopStore, jobs: LoopJobs, ended: (loop: RefineLoop)
       for (const loop of store.loops.current) if (isBusy(loop)) jobs.follow(loop);
       jobs.settleJobs();
       store.redraw();
-    }).catch(() => {});
+    }).catch((error) => { if (asked === project.current) showBanner.error(error); });
   }, []);
 
   const isAnyBusy = store.loops.current.some(isBusy);

@@ -24,11 +24,18 @@ export function setVocabulary(vocabulary: Vocabulary): void {
   tell(vocabulary);
 }
 
+// The vocabulary read now and shared with every editor; rejects when it cannot be read, for the
+// tags tab, which says so.
+export function readVocabulary(): Promise<Vocabulary> {
+  return api.tags.vocabulary().then((vocabulary) => { setVocabulary(vocabulary); return vocabulary; });
+}
+
 function read(): Promise<void> {
   if (!reading) {
-    reading = api.tags.vocabulary()
-      .then((vocabulary) => setVocabulary(vocabulary))
-      .catch(() => {})
+    reading = readVocabulary()
+      .then(() => undefined)
+      // An editor offers the tags it has; one it could not read is asked again when the next opens.
+      .catch(() => undefined)
       .finally(() => { reading = null; });
   }
   return reading;

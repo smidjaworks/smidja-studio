@@ -103,7 +103,7 @@ function sendOnLeaving(): void {
     /* storage can be blocked; the keepalive send below is still made */
   }
   for (const [scope, values] of takePending()) {
-    api.preferences.update(values, scope, { keepalive: true }).catch(() => {});
+    api.preferences.update(values, scope, { keepalive: true }).catch(() => {}); // the stash above sends it next load
   }
 }
 if (typeof window !== "undefined") window.addEventListener("pagehide", sendOnLeaving);

@@ -1,5 +1,5 @@
 // Small list and set helpers the pages share: a list indexed by id, a shift-click's range, a row
-// moved in a copy of a list, a set with one key flipped. Each answers a new value and leaves what it was given alone,
+// moved in a copy of a list, a set or a list with one key flipped. Each answers a new value and leaves what it was given alone,
 // so a state setter can take the answer as it is.
 
 // A map from `id` to item, for a list looked up by id more than once.
@@ -33,6 +33,11 @@ export function toggled<T>(set: ReadonlySet<T>, key: T, on?: boolean): Set<T> {
   else next.delete(key);
   return next;
 }
+
+// A copy of `list` with `item` taken out when it was in, or put at the end when it was not: a
+// chip or a row ticked among several.
+export const toggledIn = <T>(list: ReadonlyArray<T>, item: T): T[] =>
+  (list.includes(item) ? list.filter((each) => each !== item) : [...list, item]);
 
 // The keys of `all` with those `order` names first, in its order, then the rest as they come
 // (a registry's scopes: the ones settings names, then any declared without a name).

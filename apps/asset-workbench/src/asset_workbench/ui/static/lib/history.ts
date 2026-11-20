@@ -26,7 +26,7 @@ export type HistoryOptions = { limit?: number; mergeMs?: number };
 // and undo and redo only move a state from one to the other. Changes sharing a `group` within
 // `mergeMs` of the last one are one step, so a slider dragged or a number typed undoes in one
 // go; undo and redo end the group, so the next change is a step of its own.
-export function createHistory<S = any>({ limit = 100, mergeMs = 500 }: HistoryOptions = {}): History<S> {
+export function createHistory<S = unknown>({ limit = 100, mergeMs = 500 }: HistoryOptions = {}): History<S> {
   const cap = Math.max(1, Math.floor(limit));
   let past: S[] = [];
   let future: S[] = [];
@@ -74,7 +74,7 @@ export function createHistory<S = any>({ limit = 100, mergeMs = 500 }: HistoryOp
 
 // One history for the life of the component, emptied whenever `resetKey` changes (a new
 // revision of the frames makes the old states meaningless).
-export function useHistory<S = any>(resetKey: unknown, options?: HistoryOptions): History<S> {
+export function useHistory<S = unknown>(resetKey: unknown, options?: HistoryOptions): History<S> {
   const history = useRef<History<S> | null>(null);
   if (!history.current) history.current = createHistory<S>(options);
   const made = history.current;

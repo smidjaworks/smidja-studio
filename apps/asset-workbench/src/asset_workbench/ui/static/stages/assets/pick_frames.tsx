@@ -9,6 +9,7 @@
 
 import type { JSX } from "preact";
 import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
+import { useAction } from "../../ui/action.js";
 import * as api from "../../lib/api.js";
 import * as buildApi from "../build/api.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
@@ -114,7 +115,8 @@ export function PickFramesDialog({ render, onDone, onClose }: PickFramesProps): 
   const { job, cancel } = useJob("import");
   const [Pick, setPick] = useState<Page | null>(null);
   const [picks, setPicks] = useState<number[]>([]);
-  const [busy, setBusy] = useState(false);
+  const making = useAction();
+  const { busy } = making;
   const leave = (made: Target | null) => { if (made && made.made) api.build.remove(made.name).catch(showBanner.error); onClose(); };
   const clip = useClipSet(render, () => onClose());
   useEffect(() => { loadPage("pick").then((page) => setPick(() => page)).catch(showBanner.error); }, []);
@@ -127,13 +129,9 @@ export function PickFramesDialog({ render, onDone, onClose }: PickFramesProps): 
   const name = target && target.made ? setName.clean : target ? target.name : "";
   const isTaken = !!target && target.made && setName.isTaken;
   const mode = setName.mode;
-  const make = async () => {
+  const make = () => {
     if (!target) return;
-    setBusy(true);
-    try {
-      await makeSet(target, name, modeFor(isTaken, mode), picks);
-      onDone({ name, frames: picks, notes: [] }, "edit");
-    } catch (error) { showBanner.error(error as Error); setBusy(false); }
+    making.run(() => makeSet(target, name, modeFor(isTaken, mode), picks), { onDone: () => onDone({ name, frames: picks, notes: [] }, "edit") });
   };
   const title = t("pick frames from {what}", { what: render.range && render.range.label ? render.range.label : t("the clip") });
   return (

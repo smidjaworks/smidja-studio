@@ -121,8 +121,6 @@ export function resetAllKeys(): void {
   bump();
 }
 
-export const changedKeys = (): number => Object.keys(MAP.overrides).length;
-
 // The scopes settings lists, in order, each { id, name, actions }.
 export function scopesNow(): { id: string; name: string; actions: Record<string, Binding> }[] {
   return orderedFirst(MAP.order, MAP.scopes.keys())

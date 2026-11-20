@@ -10,7 +10,6 @@
 
 import type { JSX } from "preact";
 import { useEffect, useMemo, useState } from "../../vendor/hooks.module.js";
-import * as api from "../../lib/api.js";
 import { BatchView } from "./batchview.js";
 import type { BatchEvent } from "./batchview.js";
 import { IconActivity, IconClock } from "../../ui/icons.js";
@@ -20,6 +19,7 @@ import { EmptyState } from "../../ui/empty.js";
 import { FILTERS, countsOf, groupsByDay, inFilter } from "./shapes.js";
 import type { ActivityEvent, Counts, DayGroup, Shape } from "./shapes.js";
 import { EventRow } from "./rows.js";
+import { useEvents } from "../../shared/use_events.js";
 import { t, tw } from "../../lib/i18n.js";
 
 type ActivityRailProps = {
@@ -34,7 +34,6 @@ type ActivityRailProps = {
 // The rail's state: the events (read while it shows), the filter, the row expanded, the batch
 // open, and what a click on a row does.
 function useActivity({ version, pinned, open = true, onJump }: ActivityRailProps) {
-  const [events, setEvents] = useState<ActivityEvent[]>([]);
   // Only a rendered event with its images is opened as a batch (see activate).
   const [batch, setBatch] = useState<ActivityEvent | null>(null);
   const [filter, setFilter] = useState("all");
@@ -51,10 +50,8 @@ function useActivity({ version, pinned, open = true, onJump }: ActivityRailProps
     if (open && !pinned) { setFilter("all"); setExpanded(null); }
   }, [open, pinned]);
   // Closed, it reads nothing; opened again, it reads what happened meanwhile.
-  useEffect(() => {
-    if (!isShowing) { setBatch(null); return; }
-    api.events().then((answer) => setEvents(answer.events)).catch(() => {});
-  }, [version, isShowing]);
+  const events = useEvents(isShowing, [version]);
+  useEffect(() => { if (!isShowing) setBatch(null); }, [isShowing]);
   const counts = useMemo(() => countsOf(events), [events]);
   return { events, batch, setBatch, filter, setFilter, expanded, setExpanded, activate, counts };
 }

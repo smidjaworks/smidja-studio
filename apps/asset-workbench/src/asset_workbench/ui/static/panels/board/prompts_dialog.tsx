@@ -100,7 +100,7 @@ async function writePrompts(writing: Writing, options: WriteOptions): Promise<[M
   signal.throwIfAborted();
   // The tab is opened (or made) first: the writer writes into the active one.
   const tabs = into === "new" ? await api.generate.newTab("blank", { pipeline }) : await api.generate.openTab(into);
-  const closeNew = async (): Promise<void> => { if (into === "new") await api.generate.closeTab(tabs.active).catch(() => {}); };
+  const closeNew = async (): Promise<void> => { if (into === "new") await api.generate.closeTab(tabs.active).catch(() => {}); }; // a tab left open is only an empty tab
   const written = into === "new" ? noteUndo(BOARD_PROMPTS, tabs.active) : () => {};
   const link = await writeInto(tabs.active, said, writing, options).catch(async (error) => { await closeNew(); throw error; }).finally(written);
   if (!link) await closeNew();

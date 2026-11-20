@@ -3,9 +3,9 @@
 import type { JSX } from "preact";
 import { useLayoutEffect, useRef } from "../../../vendor/hooks.module.js";
 import { percent } from "../sizes.js";
-import { Check } from "../../../ui/toggles.js";
+import { Check, checkedOf } from "../../../ui/toggles.js";
 import { Slider } from "./slider.js";
-import { checkedOf, numberOf } from "./inputs.js";
+import { numberOf } from "./inputs.js";
 import { isMeasured } from "./anchors.js";
 import type { Survey } from "./live.js";
 import type { TurnPreview } from "./transforming.js";

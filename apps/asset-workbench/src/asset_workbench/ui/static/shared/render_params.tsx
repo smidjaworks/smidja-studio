@@ -9,6 +9,7 @@ import { useBanner } from "../ui/banner.js";
 import { Loading } from "../ui/empty.js";
 import { ServiceNotice } from "../ui/service_notice.js";
 import * as api from "../lib/api.js";
+import { useAnswer } from "../lib/hooks.js";
 import { t } from "../lib/i18n.js";
 import { paramKind } from "./param_kinds.js";
 import type { ParamField } from "./param_kinds.js";
@@ -44,26 +45,22 @@ export function paramOverrides(changed: ReadonlyArray<RenderField>, values: Reco
   return overrides;
 }
 
+const NO_FIELDS: RenderField[] = [];
+
 // The fields of `pipeline`, read once `isWanted` and kept after, so what was changed still goes
 // with the render; `hidden` are the keys shown elsewhere (generate's clip knobs).
 export function useRenderParams(pipeline: string | null | undefined, isWanted: boolean, hidden: ReadonlySet<string>) {
   const showBanner = useBanner();
-  const [fields, setFields] = useState<RenderField[]>([]);
+  const isAsked = isWanted && !!pipeline;
+  const read = useAnswer(() => (pipeline && isWanted ? api.generate.params(pipeline) : null), [pipeline, isWanted],
+    { onError: (error) => showBanner.error(error), empty: null });
   const [values, setValues] = useState<Record<string, unknown>>({});
-  const [isLive, setLive] = useState(true);
-  const [isLoading, setLoading] = useState(false);
   useEffect(() => {
-    if (!isWanted || !pipeline) { setFields([]); setValues({}); return undefined; }
-    let isAlive = true;
-    setLoading(true);
-    api.generate.params(pipeline).then((answer) => {
-      if (!isAlive) return;
-      setFields(answer.fields);
-      setLive(answer.live);
-      setValues(Object.fromEntries(answer.fields.map((field) => [paramKey(field), field.value])));
-    }).catch((error) => isAlive && showBanner.error(error)).finally(() => isAlive && setLoading(false));
-    return () => { isAlive = false; };
-  }, [pipeline, isWanted]);
+    setValues(Object.fromEntries((read.answer?.fields ?? []).map((field) => [paramKey(field), field.value])));
+  }, [read.answer]);
+  const fields = read.answer?.fields ?? NO_FIELDS;
+  const isLive = read.answer?.live ?? true;
+  const isLoading = isAsked && read.loading;
   const optional = fields.filter((field) => !hidden.has(paramKey(field)));
   return { fields, values, isLive, isLoading, optional, changed: optional.filter((field) => isChanged(field, values)),
     setValue: (key: string, value: unknown) => setValues((now) => ({ ...now, [key]: value })) };

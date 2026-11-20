@@ -62,6 +62,7 @@ export function useSettingsDialog(start: Start) {
   // held here, read again when the dialog closes (a test there is remembered by the server only).
   useEffect(() => { takeModelSettings(settings); }, [settings]);
   const wasOpen = useRef(false);
+  // A reread that fails keeps the settings held; the next one (opening settings) reads them again.
   useEffect(() => { if (wasOpen.current && !shown.isOpen) reread().catch(() => {}); wasOpen.current = shown.isOpen; }, [shown.isOpen]);
   // A check keeps what it found as a test does (llm_tested, search_tested): read them again, so a
   // model that stopped answering is said where it is asked, and is ready again once it answers.

@@ -2,6 +2,7 @@
 // details view, or a variant with its picture as the row's source, which the toast can render.
 
 import { useRef } from "../../vendor/hooks.module.js";
+import { pad } from "../../lib/format.js";
 import { useBanner } from "../../ui/banner.js";
 import { t } from "../../lib/i18n.js";
 import type { PromptOffer } from "../../state/prompt_offer.js";
@@ -22,7 +23,7 @@ export function useOffered(rr: RowRenderState): Offered {
       showBanner.done(t("added the prompt from the details view; render it from its row"));
       return;
     }
-    const row = String(at + 1).padStart(2, "0");
+    const row = pad(at + 1);
     showBanner.done(t("a variant is row {row}: its picture as the source, its prompt as the words. Change them, then render.", { row }),
       { ms: VARIANT_MS, action: { label: t("render it"), onClick: () => { latest.current.renderOne(at); } } });
   };

@@ -48,8 +48,7 @@ export function BoardHead({ board, doc }: PartProps): JSX.Element {
   return (
     <>
       <BoardTabs list={props.list} onPick={others.pickBoard} onMenu={(id, at) => others.setTabMenu({ id, at })} />
-      <input type="file" ref={others.zipInputRef} hidden accept=".smidjaboard,.zip,application/zip" aria-label={t("a board file to bring back")}
-        onChange={(e) => { others.importBoard(e.currentTarget.files?.[0]); e.currentTarget.value = ""; }} />
+      {others.zipInput}
       <PageHead title={t("board")} count={doc.items.length ? `${tn(doc.items.length - groups, "{n} thing", "{n} things")} · ${tn(groups, "{n} group", "{n} groups")}` : t("empty")}
         hint={doc.edges.length ? tn(doc.edges.length, "{n} relation", "{n} relations") : t("the game's ideas, before anything is made")}
         aside={<>

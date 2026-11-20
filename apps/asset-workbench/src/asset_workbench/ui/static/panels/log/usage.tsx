@@ -10,14 +10,12 @@
 import type { JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
 import { usePref } from "../../lib/prefs.js";
-import { dayText } from "../../lib/format.js";
+import { costText, countText, dayText } from "../../lib/format.js";
 import { Segmented } from "../../ui/toggles.js";
 import { EmptyState } from "../../ui/empty.js";
 import { ActivityGrid, KindBar } from "../../ui/activity.js";
 import { IconChart } from "../../ui/icons.js";
 import { t, tn } from "../../lib/i18n.js";
-import { many } from "./log_model.js";
-import { costText } from "./sessions_state.js";
 import { ScopeChoice } from "./trail.js";
 import type { DockBarOf, Filters } from "./trail.js";
 import { calendarDays, keyName, periodSums, splitColours, splitOf, useUsage } from "./usage_state.js";
@@ -41,8 +39,8 @@ function UsageTiles({ byDay, period, onPeriod }: TilesProps): JSX.Element {
         return (
           <button key={days} type="button" class={isOn ? "on" : undefined} aria-pressed={isOn} onClick={() => onPeriod(days)}>
             <span class="stat-name">{PERIOD_WORDS[days]()}</span>
-            <b class="mono">{t("{n} in", { n: many(sums.tokens_in) })}</b>
-            <span class="mono">{t("{n} out", { n: many(sums.tokens_out) }) + (sums.cost ? " · " + costText(sums.cost) : "")}</span>
+            <b class="mono">{t("{n} in", { n: countText(sums.tokens_in) })}</b>
+            <span class="mono">{t("{n} out", { n: countText(sums.tokens_out) }) + (sums.cost ? " · " + costText(sums.cost) : "")}</span>
           </button>
         );
       })}
@@ -56,7 +54,7 @@ const GROUP_WORDS: Record<string, () => string> = { model: () => t("model"), use
 function UseTable({ groups }: { groups: TokenGroups }): JSX.Element {
   const colours = splitColours(groups.rows);
   const figures = (row: TokenGroups["total"]) => [
-    row.calls, many(row.tokens_in), many(row.cache_in), many(row.tokens_out), row.searches,
+    row.calls, countText(row.tokens_in), countText(row.cache_in), countText(row.tokens_out), row.searches,
   ].map((value, at) => <td key={at}>{value}</td>);
   const cost = (row: TokenGroups["total"]) => <td class={row.priced ? undefined : "none"} title={row.priced ? undefined : t("no price known")}>{costText(row.cost)}</td>;
   const name = (key: string) => <td class={key ? undefined : "none"}><i class={"use-key " + (colours.get(key) || "")}></i>{keyName(groups.by, key)}</td>;
@@ -100,7 +98,7 @@ function UsageGrouped({ days, day, onAll, group, onGroup, groups }: GroupedProps
         <Segmented label={t("group by")} value={group} onChange={onGroup}
           options={GROUPS.map((by) => ({ value: by, label: GROUP_WORDS[by]() }))} />
       </div>
-      {groups && <KindBar indexed legend={false} kinds={splitOf(groups.by, groups.rows)} format={many}
+      {groups && <KindBar indexed legend={false} kinds={splitOf(groups.by, groups.rows)} format={countText}
         label={t("tokens in by {group}", { group: GROUP_WORDS[groups.by]() })} />}
       {groups && <UseTable groups={groups} />}
       <CostHint groups={groups} />
@@ -132,7 +130,7 @@ export function Usage({ filters, project, bar }: UsageProps): JSX.Element {
           {byDay && <UsageTiles byDay={byDay} period={period} onPeriod={(value) => { setDay(null); setPeriod(value); }} />}
           <span class="hint">{t("tokens in per day")}</span>
           {byDay && <ActivityGrid days={calendarDays(byDay.rows)} label={t("tokens in by day")} selected={day} onPick={setDay}
-            counted={(total) => t("{n} tokens in", { n: many(total) })} />}
+            counted={(total) => t("{n} tokens in", { n: countText(total) })} />}
         </div>
         <UsageGrouped days={days} day={day} onAll={() => setDay(null)} group={group} onGroup={setGroup} groups={grouped} />
       </div>

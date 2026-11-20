@@ -4,12 +4,11 @@
 // (select.ts has the arithmetic).
 
 import type { JSX } from "preact";
-import { Check, Segmented } from "../../../ui/toggles.js";
+import { Check, checkedOf, Segmented } from "../../../ui/toggles.js";
 import { ColorBox } from "../../../ui/color_box.js";
 import { Pills } from "./pills.js";
 import { HOWS, MODES } from "./select.js";
 import type { How, SelectRule } from "./select.js";
-import { checkedOf } from "./inputs.js";
 import { Body, Cap, Range } from "./panel_parts.js";
 import type { Scope } from "./panel_parts.js";
 import type { OnSample } from "./tools/index.js";

@@ -12,6 +12,7 @@
 import type { JSX } from "preact";
 import { useEffect, useMemo, useRef, useState } from "../vendor/hooks.module.js";
 import { commandsNow, searchHits } from "../lib/commands.js";
+import { useAnswer } from "../lib/hooks.js";
 import type { OfferedCommand } from "../lib/commands.js";
 import { Dialog } from "../ui/dialog.js";
 import { KeyHints } from "../ui/key_hints.js";
@@ -26,18 +27,16 @@ const DELAY = 120;
 // What the palette searches, said under the list.
 const SCOPE = "projects, catalog, sets, assets, prompts, actions, settings";
 
-// The server's hits for the words, asked a pause after typing stops (none for ">" or nothing).
+// No hits: one array, so the list's cursor is not reset by a new empty one each render.
+const NO_HITS: Hit[] = [];
+
+// The server's hits for the words, asked a pause after typing stops (none for ">" or nothing, at
+// once); a search that fails shows no hits, and what the page offers still lists.
 function useSearchHits(needle: string, isActionsOnly: boolean): Hit[] {
-  const [hits, setHits] = useState<Hit[]>([]);
-  useEffect(() => {
-    if (isActionsOnly || !needle) { setHits([]); return undefined; }
-    let isCurrent = true;
-    const timer = setTimeout(() => {
-      searchHits(needle).then((found) => { if (isCurrent) setHits(found); }).catch(() => { if (isCurrent) setHits([]); });
-    }, DELAY);
-    return () => { isCurrent = false; clearTimeout(timer); };
-  }, [needle, isActionsOnly]);
-  return hits;
+  const isAsked = !isActionsOnly && !!needle;
+  const [hits] = useAnswer(() => isAsked && searchHits(needle), [needle, isActionsOnly],
+    { delay: isAsked ? DELAY : 0, initial: NO_HITS, empty: NO_HITS });
+  return hits ?? NO_HITS;
 }
 
 type UsePaletteOptions = { onOpen: (hit: Hit, step?: string) => void; onClose: () => void };

@@ -4,6 +4,10 @@
 import type { JSX } from "preact";
 import { IconLock } from "./icons.js";
 
+// Whether the Switch or Check an onChange came from is now on: their input is a check box, the
+// event's currentTarget.
+export const checkedOf = (event: Event): boolean => (event.currentTarget as HTMLInputElement).checked;
+
 // `ariaLabel` names a switch that has no caption of its own (one in a table row). `disabled`
 // cannot be turned (its track dimmed); `locked` is disabled for good, with a lock before its
 // label ("always on": a feature that cannot be turned off, settings › features).
@@ -59,19 +63,19 @@ export function Check({ label, title, checked, onChange, ariaLabel, disabled = f
 // option's own value, so numbers stay numbers. `label` is the group's accessible name.
 type SegmentOption = Exclude<Segment, readonly unknown[]>;
 
-type SegmentedProps = {
+type SegmentedProps<T> = {
   label: string;
-  value: unknown;
+  value: T | null | undefined;
   options: ReadonlyArray<Segment>;
-  onChange: (value: any) => void;
+  onChange: (value: T) => void;
   wide?: boolean;
   className?: string;
   disabled?: boolean;
 };
 
-export function Segmented({
+export function Segmented<T>({
   label, value, options, onChange, wide = false, className = "", disabled = false,
-}: SegmentedProps): JSX.Element {
+}: SegmentedProps<T>): JSX.Element {
   return (
     <div class={"fseg" + (wide ? " wide" : "") + (className ? " " + className : "")} role="group" aria-label={label}>
       {options.map((o) => {

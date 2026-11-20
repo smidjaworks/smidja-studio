@@ -52,6 +52,7 @@ export default {
   "The views are on the render line; close this and they go on. The ones not picked stay in assets.": "Pohledy jsou ve frontě renderů; zavři tohle a poběží dál. Ty nevybrané zůstanou v podkladech.",
   "Tick it to export it anyway ({n} more held back).": "Zaškrtni ho a exportuje se i tak (zadrženo dalších {n}).",
   "Tick it to export it anyway.": "Zaškrtni ho a exportuje se i tak.",
+  "unpick {name}": "zrušit výběr: {name}",
   "Whispering Woods": "Šeptající hvozd",
   "a board no longer there": "nástěnka, která už neexistuje",
   "a board of another game": "nástěnka jiné hry",

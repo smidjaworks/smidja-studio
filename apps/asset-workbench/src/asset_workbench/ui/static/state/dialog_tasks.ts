@@ -49,7 +49,6 @@ const tasks = new Map<string, SessionTask>();
 const running = new Map<string, Running>();
 let asks = 0;
 
-export const taskOf = (id: string): SessionTask | undefined => tasks.get(id);
 export const allTasks = (): [string, SessionTask][] => [...tasks.entries()];
 
 // A change to the task of session `id`, when it is still the one asked as `ask` (null: whichever).
@@ -91,6 +90,7 @@ export function dropTask(id: string): Promise<void> {
   running.delete(id);
   if (tasks.delete(id)) sessionsChanged();
   if (!task?.running || !live) return Promise.resolve();
+  // A job that already ended has nothing to cancel, and a task stopped is not news when it fails.
   if (task.jobId) api.cancelJob(task.jobId).catch(() => {});
   live.stop.abort();
   return live.ended.catch(() => {});
@@ -177,6 +177,7 @@ export async function undoCut(game: string | null): Promise<number> {
   const noted = notedUndos();
   noteUndos([]);
   const mine = noted.filter((one) => one.game === game && undos.has(one.kind));
+  // Each undo is tried on its own; one that fails (its work already gone) does not stop the rest.
   await Promise.all(mine.map((one) => undos.get(one.kind)!(one.value).catch(() => {})));
   return mine.length;
 }

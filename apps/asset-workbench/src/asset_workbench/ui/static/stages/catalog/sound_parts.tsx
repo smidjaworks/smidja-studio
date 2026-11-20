@@ -4,7 +4,9 @@
 // action's sound prompt), the library's tracks to tick, and one sound as a row.
 
 import type { ComponentChildren, JSX } from "preact";
-import { useRef, useState } from "../../vendor/hooks.module.js";
+import { useState } from "../../vendor/hooks.module.js";
+import { useFileInput } from "../../ui/file_input.js";
+import { toggledIn } from "../../lib/collections.js";
 import * as api from "../../lib/api.js";
 import { t, tn } from "../../lib/i18n.js";
 import { MenuButton } from "../../ui/menus.js";
@@ -37,7 +39,7 @@ export function SoundAdd(props: SoundAddProps): JSX.Element {
   return (
     <>
       <MenuButton label={props.label ?? t("add a sound")} caret items={add.items} onPick={add.pick} />
-      <input ref={add.fileRef} type="file" accept={SOUND_FILES} multiple hidden aria-label={t("choose sound files")} onChange={add.handleFiles} />
+      {add.fileInput}
       {add.isPicking && <TrackPickDialog onClose={() => add.setPicking(false)}
         onPick={(ids) => { add.setPicking(false); props.onAdd(ids); }} />}
     </>
@@ -45,7 +47,6 @@ export function SoundAdd(props: SoundAddProps): JSX.Element {
 }
 
 function useSoundAdd({ action, characterId, act, onAdd, onSoundTab }: SoundAddProps) {
-  const fileRef = useRef<HTMLInputElement | null>(null);
   const [isPicking, setPicking] = useState(false);
   const items: MenuItem[] = [
     { id: "files", label: t("choose files…") },
@@ -56,20 +57,17 @@ function useSoundAdd({ action, characterId, act, onAdd, onSoundTab }: SoundAddPr
     const body = { character_id: characterId, anim_type_id: action.anim_type_id ?? null, voice: action.voice ?? null };
     act(api.catalog.characters.soundTab(body), null).then((tabs) => { if (tabs && onSoundTab) onSoundTab(tabs); });
   };
-  const pick = (id: string) => {
-    if (id === "files") fileRef.current?.click();
-    else if (id === "library") setPicking(true);
-    else generate();
-  };
-  const handleFiles = (event: Event) => {
-    const input = event.currentTarget as HTMLInputElement;
-    const files = [...(input.files || [])];
-    input.value = "";
-    if (!files.length) return;
+  const addFiles = (files: File[]) => {
     act(addSoundFiles(files), tn(files.length, "added {n} sound to assets", "added {n} sounds to assets"))
       .then((ids) => { if (ids) { loadLibrary(); onAdd(ids); } });
   };
-  return { fileRef, isPicking, setPicking, items, pick, handleFiles };
+  const files = useFileInput(addFiles, { accept: SOUND_FILES, multiple: true, label: t("choose sound files") });
+  const pick = (id: string) => {
+    if (id === "files") files.choose();
+    else if (id === "library") setPicking(true);
+    else generate();
+  };
+  return { fileInput: files.input, isPicking, setPicking, items, pick };
 }
 
 type TrackPickDialogProps = { onPick: (ids: string[]) => void; onClose: () => void };
@@ -79,7 +77,7 @@ function TrackPickDialog({ onPick, onClose }: TrackPickDialogProps): JSX.Element
   const { entries } = useLibrary();
   const [ticked, setTicked] = useState<string[]>([]);
   const tracks = (entries || []).filter((entry) => entry.kind === "track" && entry.exists !== false);
-  const toggle = (id: string) => setTicked((now) => (now.includes(id) ? now.filter((x) => x !== id) : [...now, id]));
+  const toggle = (id: string) => setTicked((now) => toggledIn(now, id));
   return (
     <Dialog label={t("choose sounds from assets")} onClose={onClose} size="medium">
       <DialogHeader title={t("choose sounds from assets")} onClose={onClose} />

@@ -6,7 +6,7 @@ import type { JSX } from "preact";
 import { t, tn } from "../../lib/i18n.js";
 import { DropVeil } from "../../ui/drop_veil.js";
 import { ImportDialog } from "./import_dialog.js";
-import { acceptOf, takesText } from "./import_model.js";
+import { takesText } from "./import_model.js";
 import type { KindId } from "./import_model.js";
 import type { Import } from "./use_import.js";
 
@@ -26,8 +26,7 @@ export function ImportParts({ importing, dragged, game, onError }: ImportPartsPr
   return (
     <>
       {dragged !== null && <DropVeil title={t("drop to import into assets")} hint={veilHint(dragged, kinds, game)} />}
-      <input ref={importing.input} type="file" multiple hidden accept={acceptOf(kinds)} aria-label={t("choose files to import")}
-        onChange={(event) => { importing.take([...(event.currentTarget.files || [])]); event.currentTarget.value = ""; }} />
+      {importing.fileInput}
       {importing.listing && <ImportDialog files={importing.listing} kinds={kinds} onImport={importing.importNow}
         onError={onError} onClose={importing.closeList} />}
     </>

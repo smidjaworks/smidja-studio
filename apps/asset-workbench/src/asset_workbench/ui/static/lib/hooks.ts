@@ -1,11 +1,13 @@
 // Small shared hooks: a debounce, a server answer that follows its inputs, the dialogs a place has
 // open, a popover closed by a press outside it, a check run again when the tab comes back, rows
-// dragged into another order, files dropped from the desktop, the theme and dark mode, whether
-// something has scrolled away under a fixed header, and a long list drawn a batch at a time.
+// dragged into another order, files dropped from the desktop or pasted, the theme and dark mode, an
+// element's size, whether something has scrolled away under a fixed header, and a long list drawn
+// a batch at a time.
 
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { pref, setPref } from "./prefs.js";
 import { w } from "./i18n.js";
+import { isTyping } from "./keys.js";
 
 type ElementRef<E extends Element = Element> = { current: E | null };
 
@@ -217,6 +219,33 @@ export const imageFilesOf = (event: CarriesFiles): File[] => filesOf(event).filt
 export const dragsFiles = (event: { dataTransfer?: DataTransfer | null }): boolean =>
   [...(event.dataTransfer?.types || [])].includes("Files");
 
+export type PasteOptions = {
+  active?: boolean;
+  of?: (event: ClipboardEvent) => File[];
+  unless?: () => boolean;
+};
+
+// Files pasted on the page while nothing that takes text has the focus and nothing else took the
+// paste (a picker's own paste comes first): `take` hears what `of` reads off it (its images, by
+// default), when that is anything. Heard while `active` and not `unless()` (a dialog over the
+// place); the newest `take` is the one called.
+export function usePastedFiles(take: (files: File[]) => void, { active = true, of = imageFilesOf, unless }: PasteOptions = {}): void {
+  const latest = useRef({ take, unless });
+  latest.current = { take, unless };
+  useEffect(() => {
+    if (!active) return undefined;
+    const handlePaste = (event: ClipboardEvent): void => {
+      if (event.defaultPrevented || isTyping(event) || latest.current.unless?.()) return;
+      const files = of(event);
+      if (!files.length) return;
+      event.preventDefault();
+      latest.current.take(files);
+    };
+    document.addEventListener("paste", handlePaste);
+    return () => document.removeEventListener("paste", handlePaste);
+  }, [active, of]);
+}
+
 export type FileDropHandlers = {
   onDragOver: (event: DragEvent) => void;
   onDragLeave: (event: DragEvent) => void;
@@ -274,6 +303,27 @@ export function usePlaceDrop(onFiles: (files: File[]) => void, disabled?: boolea
   return [over, { ...handlers, onDragOver: onPlace(handlers.onDragOver), onDrop: onPlace(handlers.onDrop) }];
 }
 
+// ---- an element's size ----
+
+export type ElementSize = { width: number; height: number };
+
+// The client size of the element `ref` holds, followed as it changes (a panel resized beside it,
+// not only the window); 0 by 0 until measured. Watched again when `deps` change (an element drawn
+// later, a measure that depends on them).
+export function useElementSize(ref: ElementRef<HTMLElement>, deps: ReadonlyArray<unknown> = []): ElementSize {
+  const [size, setSize] = useState<ElementSize>({ width: 0, height: 0 });
+  useEffect(() => {
+    const element = ref.current;
+    if (!element || typeof ResizeObserver === "undefined") return undefined;
+    const measure = (): void => setSize({ width: element.clientWidth, height: element.clientHeight });
+    measure();
+    const watch = new ResizeObserver(measure);
+    watch.observe(element);
+    return () => watch.disconnect();
+  }, deps);
+  return size;
+}
+
 // ---- what has scrolled out of view, and a long list drawn in batches ----
 
 // The nearest ancestor that scrolls, which an IntersectionObserver watches against.
@@ -281,26 +331,6 @@ export function scroller(element: Element | null | undefined): HTMLElement | nul
   let root = element ? element.parentElement : null;
   while (root && !/(auto|scroll)/.test(getComputedStyle(root).overflowY)) root = root.parentElement;
   return root || null;
-}
-
-// True once the element `ref` holds has scrolled up out of its scrolling container, under
-// the fixed band `coverRef` holds (its height is taken off the top). `ready` is false while
-// the element is not drawn, and the watch starts when it is.
-export function useOutOfView(ref: ElementRef, coverRef: ElementRef<HTMLElement> | null | undefined, ready = true): boolean {
-  const [isOut, setOut] = useState(false);
-  useEffect(() => {
-    const element = ref.current;
-    if (!ready || !element || typeof IntersectionObserver === "undefined") { setOut(false); return undefined; }
-    const cover = coverRef && coverRef.current ? coverRef.current.offsetHeight : 0;
-    const watch = new IntersectionObserver(([entry]) => {
-      const top = entry.rootBounds ? entry.rootBounds.top : 0;
-      // Out of view above, not below: a page scrolled to the top keeps it "in view".
-      setOut(!entry.isIntersecting && entry.boundingClientRect.bottom <= top + 1);
-    }, { root: scroller(element), rootMargin: `-${cover}px 0px 0px 0px` });
-    watch.observe(element);
-    return () => watch.disconnect();
-  }, [ready]);
-  return isOut;
 }
 
 export type Progressive = { limit: number; more: () => void; sentinelRef: { current: HTMLElement | null }; held: number };

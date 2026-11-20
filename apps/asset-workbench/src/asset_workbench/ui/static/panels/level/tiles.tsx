@@ -4,7 +4,8 @@
 // the paint tools, the edge check) is tiles_paint.ts.
 
 import type { JSX } from "preact";
-import { useEffect, useMemo, useRef, useState } from "../../vendor/hooks.module.js";
+import { useEffect, useMemo, useRef } from "../../vendor/hooks.module.js";
+import { useLoadedImage } from "../../lib/load_image.js";
 import { clamp } from "../../lib/format.js";
 import { at, seams } from "./tiles_paint.js";
 import type { Seam, Tileset } from "./tiles_paint.js";
@@ -33,16 +34,8 @@ function pixelsOf(img: HTMLImageElement): ImageData | null {
 
 // The tileset's picture and its pixels once loaded, cut into `src` px tiles; null until then.
 export function useTileset(image: string | null | undefined, src: number): Tileset | null {
-  const [loaded, setLoaded] = useState<Loaded | null>(null);
-  useEffect(() => {
-    setLoaded(null);
-    if (!image) return undefined;
-    let isLive = true;
-    const img = new Image();
-    img.onload = () => { if (isLive) setLoaded({ img, pixels: pixelsOf(img), w: img.naturalWidth, h: img.naturalHeight }); };
-    img.src = image;
-    return () => { isLive = false; };
-  }, [image]);
+  const img = useLoadedImage(image);
+  const loaded = useMemo((): Loaded | null => (img ? { img, pixels: pixelsOf(img), w: img.naturalWidth, h: img.naturalHeight } : null), [img]);
   return useMemo(() => (loaded && src > 0
     ? { ...loaded, src, columns: Math.max(1, Math.floor(loaded.w / src)), rows: Math.max(1, Math.floor(loaded.h / src)) }
     : null), [loaded, src]);

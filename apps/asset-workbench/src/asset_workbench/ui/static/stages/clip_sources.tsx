@@ -8,12 +8,12 @@
 // from what the describe pipeline reads off it.
 
 import type { JSX } from "preact";
-import { useEffect, useState } from "../vendor/hooks.module.js";
+import { useState } from "../vendor/hooks.module.js";
 import { IconImage, IconPlus, IconX } from "../ui/icons.js";
 import { KINDS, PipelineIcon, isPicture, kindOf } from "../shared/pipeline_kind.js";
 import type { PipelineKind } from "../shared/pipeline_kind.js";
 import * as api from "../lib/api.js";
-import { imageFilesOf, useAnswer, useFileDrop } from "../lib/hooks.js";
+import { useAnswer, useFileDrop, usePastedFiles } from "../lib/hooks.js";
 import { SourcePicture, isKeptId, keptPicture, keptWord } from "../shared/kept_sources.js";
 import type { KeptPicture } from "../shared/kept_sources.js";
 import { indexById } from "../lib/collections.js";
@@ -50,23 +50,6 @@ export function KindChip({ preset }: { preset: Workflow | null }): JSX.Element |
   return <span class={"kind-chip k-" + kind} title={t("the pipeline chosen for this game: {name}", { name: preset.name })}>
     <PipelineIcon type={kind} size="sm" /><b>{tw(KINDS[kind].name)}</b> · {what}
     <span class="kind-chip-name">{preset.name.replace(/\.json$/, "")}</span></span>;
-}
-
-// A picture pasted while nothing that takes text has the focus; a picker's own paste comes first.
-function usePastedPictures(onFiles: (files: File[]) => void, disabled: boolean): void {
-  useEffect(() => {
-    if (disabled) return undefined;
-    const handlePaste = (event: ClipboardEvent) => {
-      const target = event.target as Element | null; // a paste lands on an element (or the document)
-      if (event.defaultPrevented || (target && target.closest && target.closest("input, textarea, [contenteditable]"))) return;
-      const files = imageFilesOf(event);
-      if (!files.length) return;
-      event.preventDefault();
-      onFiles(files);
-    };
-    document.addEventListener("paste", handlePaste);
-    return () => document.removeEventListener("paste", handlePaste);
-  });
 }
 
 const promptOf = (picture: StripPicture): string => ("prompt" in picture ? picture.prompt : "") || "";
@@ -147,7 +130,7 @@ export function ClipPanel({
   const pictures = chosen.map((id): StripPicture | null => byId.get(id) || kept[id] || (isKeptId(id) ? keptPicture(id) : null))
     .filter((picture): picture is StripPicture => !!picture);
   const [isOver, drop] = useFileDrop(onFiles, disabled);
-  usePastedPictures(onFiles, disabled);
+  usePastedFiles(onFiles, { active: !disabled });
   return <section class={"clip-panel source-drop" + (isOver ? " over" : "")} aria-label={t("source pictures")} {...drop}>
     <div class="clip-head">
       <b>{t("source pictures")}</b>
