@@ -131,7 +131,7 @@ CODES: dict[str, tuple[str, ...]] = {
     "agent.picture.choose_one": (),
     "agent.picture.unshrinkable": (),
     "agent.file.not_image": ("path",),
-    "agent.file.too_large": ("path", "mb"),
+    "agent.file.too_large": ("path", "mb", "max_mb"),
     "agent.file.unreadable": ("path", "why"),
     "agent.stroke": ("index",),
     "catalog.no_name": ("what",),
