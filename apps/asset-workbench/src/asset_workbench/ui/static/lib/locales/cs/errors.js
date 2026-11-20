@@ -717,6 +717,7 @@ export default {
   "refine.no_round": "kolo {n} není",
   "refine.no_target": "napiš, co chceš, nebo vyber obrázek, kterému se přiblížit",
   "refine.nothing_described": "rendery se popsaly ničím, co by šlo porovnat; popiš je znovu",
+  "refine.step_failed": "{message}",
   "refine.nothing_to_resume": "není žádné přerušené kolo k pokračování",
   "refine.prompt_busy": "tento prompt se už vylepšuje; nejdřív to zastav",
   "refine.render_empty": "render neudělal žádné obrázky",

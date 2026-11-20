@@ -444,6 +444,7 @@ CODES: dict[str, tuple[str, ...]] = {
     "prompt.too_long": ("max",),
     "refine.seen_too_many": ("max",),
     "refine.nothing_described": (),
+    "refine.step_failed": (),
     "refine.keep_too_long": ("max", "max_text"),
     "prompt.rules_too_long": ("max",),
     "writer.empty_answer": (),
