@@ -101,7 +101,17 @@ def _unrouted(request: Request) -> JSONResponse:
     return answer(404, "no_route", "no such endpoint", path)
 
 
+def _is_unrouted(exc: StarletteHTTPException) -> bool:
+    return exc.status_code == 405 or (exc.status_code == 404 and exc.detail in (None, "Not Found"))
+
+
 def install_handlers(app: FastAPI) -> None:
+    _install_request_handlers(app)
+    _install_state_handlers(app)
+    _install_disk_handlers(app)
+
+
+def _install_request_handlers(app: FastAPI) -> None:
     @app.exception_handler(Refusal)
     async def _refused(request: Request, exc: Refusal):
         return JSONResponse(exc.body(), status_code=exc.status)
@@ -116,7 +126,7 @@ def install_handlers(app: FastAPI) -> None:
     @app.exception_handler(StarletteHTTPException)
     async def _http_error(request: Request, exc: StarletteHTTPException):
         # Starlette's own 404 ("Not Found") and 405 mean no route; a route's 404 keeps its words.
-        if exc.status_code == 405 or (exc.status_code == 404 and exc.detail in (None, "Not Found")):
+        if _is_unrouted(exc):
             return _unrouted(request)
         code = {404: "not_found", 409: "conflict"}.get(exc.status_code, "bad_request")
         return answer(exc.status_code, code, str(exc.detail))
@@ -126,6 +136,8 @@ def install_handlers(app: FastAPI) -> None:
         # 409 for a refused overwrite, so a re-save can tell it from a bad knob.
         return answer(409, "conflict.exists", str(exc))
 
+
+def _install_state_handlers(app: FastAPI) -> None:
     @app.exception_handler(StaleStage)
     async def _stale_frames(request: Request, exc: StaleStage):
         return answer(409, "conflict.stale", str(exc))
@@ -144,6 +156,8 @@ def install_handlers(app: FastAPI) -> None:
     async def _bad_knob(request: Request, exc: ValueError | TypeError):
         return answer(400, "bad_request", str(exc))
 
+
+def _install_disk_handlers(app: FastAPI) -> None:
     @app.exception_handler(OSError)
     async def _disk_error(request: Request, exc: OSError):
         return answer(500, "disk", str(exc))

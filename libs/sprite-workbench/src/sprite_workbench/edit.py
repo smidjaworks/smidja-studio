@@ -35,6 +35,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from io import BytesIO
 from pathlib import Path
+from typing import cast
 
 from PIL import Image
 
@@ -321,6 +322,37 @@ def _decode_layer(index: int, name: str, text: object, size: tuple[int, int] | N
     return image
 
 
+def _decode_slot(entry: object, seen: set[str]) -> Slot:
+    """One layer of a layout off the wire; its id joins ``seen``."""
+    if not isinstance(entry, dict):
+        raise Invalid("edit.layout.layer_not_object", "each layer of the layout must be an object")
+    layer_id = entry.get("id")
+    if not isinstance(layer_id, str) or not LAYER_ID.fullmatch(layer_id):
+        raise Invalid(
+            "edit.layout.bad_id", "a layer of the layout has no usable id ({id!r})", id=layer_id
+        )
+    if layer_id in seen:
+        raise Invalid(
+            "edit.layout.duplicate_id", "the layout has two layers called {id}", id=layer_id
+        )
+    seen.add(layer_id)
+    kind = layer_kinds.kind(cast("str", entry.get("kind")))
+    name = entry.get("name", layer_id)
+    if not isinstance(name, str) or not name.strip() or len(name) > MAX_NAME:
+        raise Invalid(
+            "edit.layout.name_length",
+            "the name of {id} must be 1 to {max} characters",
+            id=layer_id,
+            max=MAX_NAME,
+        )
+    opacity = entry.get("opacity", 1)
+    if isinstance(opacity, bool) or not isinstance(opacity, (int, float)) or not 0 <= opacity <= 1:
+        raise Invalid(
+            "edit.layout.opacity_range", "the opacity of {id} must be 0 to 1", id=layer_id
+        )
+    return Slot(layer_id, kind.name, name.strip(), bool(entry.get("visible", True)), float(opacity))
+
+
 def decode_layout(raw: object) -> tuple[Slot, ...] | None:
     """A set's layer layout off the wire, bottom first: ``{"layers": [{"id", "kind", "name",
     "visible", "opacity"}], "active": id}``. None for none. Every complaint is a ValueError."""
@@ -333,43 +365,7 @@ def decode_layout(raw: object) -> tuple[Slot, ...] | None:
         raise Invalid("edit.layout.layer_count", "a layout has 1 to {max} layers", max=MAX_LAYERS)
     slots, seen = [], set()
     for entry in entries:
-        if not isinstance(entry, dict):
-            raise Invalid(
-                "edit.layout.layer_not_object", "each layer of the layout must be an object"
-            )
-        layer_id = entry.get("id")
-        if not isinstance(layer_id, str) or not LAYER_ID.fullmatch(layer_id):
-            raise Invalid(
-                "edit.layout.bad_id", "a layer of the layout has no usable id ({id!r})", id=layer_id
-            )
-        if layer_id in seen:
-            raise Invalid(
-                "edit.layout.duplicate_id", "the layout has two layers called {id}", id=layer_id
-            )
-        seen.add(layer_id)
-        kind = layer_kinds.kind(entry.get("kind"))
-        name = entry.get("name", layer_id)
-        if not isinstance(name, str) or not name.strip() or len(name) > MAX_NAME:
-            raise Invalid(
-                "edit.layout.name_length",
-                "the name of {id} must be 1 to {max} characters",
-                id=layer_id,
-                max=MAX_NAME,
-            )
-        opacity = entry.get("opacity", 1)
-        if (
-            isinstance(opacity, bool)
-            or not isinstance(opacity, (int, float))
-            or not 0 <= opacity <= 1
-        ):
-            raise Invalid(
-                "edit.layout.opacity_range", "the opacity of {id} must be 0 to 1", id=layer_id
-            )
-        slots.append(
-            Slot(
-                layer_id, kind.name, name.strip(), bool(entry.get("visible", True)), float(opacity)
-            )
-        )
+        slots.append(_decode_slot(entry, seen))
     active = raw.get("active")
     if active is not None and active not in seen:
         raise Invalid(

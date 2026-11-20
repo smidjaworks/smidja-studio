@@ -167,9 +167,7 @@ def layer_png(size: tuple[int, int], pixels: dict) -> str:
     return "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode()
 
 
-def test_the_edit_endpoints_serve_originals_key_previews_and_save(site):
-    base, workbench, root = site
-
+def _check_edit_serves_and_previews(base):
     status, _, body = get(base, "/edit/frames.json")
     assert status == 200
     assert json.loads(body)["count"] == RUNS * PER_RUN
@@ -201,8 +199,9 @@ def test_the_edit_endpoints_serve_originals_key_previews_and_save(site):
     assert exc.value.code == 400
     assert "method must be one of" in exc.value.error
 
+
+def _check_edit_save_refusals(base, cutouts):
     # The refusals come before anything is written, so no 409 gets in the way.
-    cutouts = root / "cutouts" / workbench.folder.name
     status, payload = post(base, "/edit/save", {"frames": {"0": {"paint": "nope"}}})
     assert status == 400
     assert "paint for frame 0 must be a PNG data URL" in payload["message"]
@@ -213,6 +212,8 @@ def test_the_edit_endpoints_serve_originals_key_previews_and_save(site):
     assert status == 400
     assert not cutouts.exists()
 
+
+def _check_edit_save_writes(base, workbench, cutouts) -> dict:
     with Image.open(next(iter(sorted(workbench.folder.glob("*.png"))))) as opened:
         size = opened.size
     status, payload = post(
@@ -238,7 +239,10 @@ def test_the_edit_endpoints_serve_originals_key_previews_and_save(site):
         assert edited.getpixel((1, 1))[3] == 255
         assert edited.getpixel((3, 3))[3] == 0
         assert edited.getpixel((2, 2)) == (0, 0, 255, 255)
+    return payload
 
+
+def _check_edit_save_re_aims(base, workbench, root, payload):
     version = root / "versions" / workbench.folder.name / str(payload["version"]["n"])
     state = workbench.state()
     assert state["stages"]["pack"]["input"] == str(version)
@@ -248,6 +252,15 @@ def test_the_edit_endpoints_serve_originals_key_previews_and_save(site):
     status, payload = post(base, "/edit/save", {})
     assert status == 409
     assert "save with overwrite on" in payload["message"]
+
+
+def test_the_edit_endpoints_serve_originals_key_previews_and_save(site):
+    base, workbench, root = site
+    cutouts = root / "cutouts" / workbench.folder.name
+    _check_edit_serves_and_previews(base)
+    _check_edit_save_refusals(base, cutouts)
+    payload = _check_edit_save_writes(base, workbench, cutouts)
+    _check_edit_save_re_aims(base, workbench, root, payload)
 
 
 def test_the_pack_endpoints_lay_out_and_compose(site):
@@ -315,10 +328,7 @@ def test_animate_waits_for_a_saved_sheet(site):
     assert "no saved sheet yet; pack it first" in payload["message"]
 
 
-def test_the_animate_endpoints_plan_play_and_save(site):
-    base, workbench, root = site
-    assert post(base, "/pack/save", {"mode": "grid", "columns": 3})[0] == 200
-
+def _check_animate_plans_and_frames(base):
     status, plan = post(base, "/animate/plan", {"format": "gif", "fps": 10})
     assert status == 200
     assert plan["order"] == list(range(RUNS * PER_RUN))
@@ -346,6 +356,8 @@ def test_the_animate_endpoints_plan_play_and_save(site):
         get(base, "/animate/thumb/999")
     assert exc.value.code == 404
 
+
+def _check_animate_save_names_the_animation(base, workbench, root):
     status, plan = post(base, "/animate/plan", {"frames": [2, 0], "duration": 100})
     assert plan["order"] == [2, 0] and plan["base"] == [2, 0]
 
@@ -364,6 +376,9 @@ def test_the_animate_endpoints_plan_play_and_save(site):
             "knobs": knobs,
         }
     ]
+
+
+def _check_animate_save_renames(base):
     status, payload = post(
         base, "/animate/save", {"name": "idle", "previous": "idle", "knobs": {"frames": [3]}}
     )
@@ -380,6 +395,8 @@ def test_the_animate_endpoints_plan_play_and_save(site):
     status, payload = post(base, "/animate/save", {"name": "../x", "knobs": {}})
     assert status == 400
 
+
+def _check_animate_export_and_order(base, workbench, root):
     # A preview file of one is written apart, named by the sheet and the animation.
     status, payload = post(base, "/animate/export", {"name": "walk", "knobs": {"format": "gif"}})
     assert status == 200
@@ -399,6 +416,15 @@ def test_the_animate_endpoints_plan_play_and_save(site):
     assert [a["name"] for a in payload["animations"]] == ["hurt"]
     status, _, body = get(base, "/animate/state.json")
     assert [a["name"] for a in json.loads(body)["animations"]] == ["hurt"]
+
+
+def test_the_animate_endpoints_plan_play_and_save(site):
+    base, workbench, root = site
+    assert post(base, "/pack/save", {"mode": "grid", "columns": 3})[0] == 200
+    _check_animate_plans_and_frames(base)
+    _check_animate_save_names_the_animation(base, workbench, root)
+    _check_animate_save_renames(base)
+    _check_animate_export_and_order(base, workbench, root)
 
 
 # ---- the library: copies at save time ----------------------------------------

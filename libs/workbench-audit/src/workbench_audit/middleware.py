@@ -88,6 +88,19 @@ def _route_pattern(path: str) -> re.Pattern[str]:
     return re.compile("[^/]+".join(re.escape(part) for part in parts))
 
 
+def _answer_fields(status: int, answered: bytes) -> EntryFields:
+    """What the entry says of an answer: its status, and for a failure its message and code."""
+    if status < 400:
+        return {"status": str(status)}
+    error, code = _error_of(answered)
+    return {
+        "level": "error" if status >= 500 else "warn",
+        "status": str(status),
+        "target": error and error[:300],
+        "detail": {"error": error, **({"code": code} if code else {})} if error else {},
+    }
+
+
 class AuditMiddleware:
     """ASGI middleware: one entry per mutating request.
 
@@ -186,14 +199,4 @@ class AuditMiddleware:
                     detail={"traceback": traceback.format_exc()[-6000:]},
                 )
                 raise
-            status = seen["status"]
-            if status >= 400:
-                error, code = _error_of(bytes(answered))
-                entry(
-                    level="error" if status >= 500 else "warn",
-                    status=str(status),
-                    target=error and error[:300],
-                    detail={"error": error, **({"code": code} if code else {})} if error else {},
-                )
-            else:
-                entry(status=str(status))
+            entry(**_answer_fields(seen["status"], bytes(answered)))
