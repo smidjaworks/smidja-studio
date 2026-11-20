@@ -16,7 +16,7 @@ from collections.abc import Callable
 
 from PIL import Image
 
-from prompt_forge.forges import MAX_CONTRACT_BYTES, ForgeError, parse_forge_bytes
+from prompt_forge.forges import MAX_CONTRACT_BYTES
 from sprite_workbench.web.errors import Refusal
 from workbench_files import PICTURES, SOUNDS, Checked, Kind, Refused, Registry, limited
 
@@ -80,26 +80,16 @@ JSON = Kind(
 PALETTE_FILES = Registry([JSON])
 
 
-def reads_as_forge(data: bytes) -> bool:
-    """Whether the bytes are a forge prompt-forge reads (front matter, fields, a contract within
-    its limit); the route reads it again to say why one is not."""
-    try:
-        parse_forge_bytes(data)
-    except ForgeError:
-        return False
-    return True
-
-
 # A forge imported for the writer (settings › LLM): a Markdown file, text a sniff does not know,
-# so its name vouches and prompt-forge's reader decides. Its contract is held to 32 KB, the file
-# to a little more for the front matter.
+# so its name vouches. No probe: the route reads it with prompt-forge's reader next, whose
+# ForgeError says why one is no forge. Its contract is held to 32 KB, the file to a little
+# more for the front matter.
 FORGE = Kind(
     "forge",
     "text",
     (".md",),
     ("text/markdown", ".md"),
     max_bytes=MAX_CONTRACT_BYTES + 8 * 1024,
-    probe=reads_as_forge,
     by_name=True,
 )
 FORGE_FILES = Registry([FORGE])
