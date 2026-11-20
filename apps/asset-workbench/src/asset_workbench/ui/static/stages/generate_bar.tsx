@@ -6,6 +6,7 @@
 import type { JSX } from "preact";
 import { IconAlert, IconArrowUp, IconCheck } from "../ui/icons.js";
 import { ComfyOffline } from "../shared/comfy_status.js";
+import { durationText } from "../lib/format.js";
 import { t, tn } from "../lib/i18n.js";
 import { UNITS } from "../shared/pipeline_kind.js";
 import type { Unit } from "../shared/pipeline_kind.js";
@@ -20,8 +21,7 @@ export function costLine(prompts: number, per: number, seconds: number | null | 
   const line = `${tn(prompts, "{n} prompt", "{n} prompts")} × ${unit.count(per)} = ${tn(total, "{n} render", "{n} renders")}`;
   if (!seconds || !total) return { line, note: "", total };
   const guess = total * seconds;
-  const span = guess < 90 ? `${Math.max(1, Math.round(guess))} s` : `${Math.round(guess / 60)} min`;
-  return { line, note: t("about {span}, from {seconds} s each so far", { span, seconds: Math.round(seconds) }), total };
+  return { line, note: t("about {span}, from {seconds} s each so far", { span: durationText(guess), seconds: Math.round(seconds) }), total };
 }
 
 type RenderStateProps = { blocker: string | null; isRendering: boolean; waiting: number; onBlocker: (() => void) | null };

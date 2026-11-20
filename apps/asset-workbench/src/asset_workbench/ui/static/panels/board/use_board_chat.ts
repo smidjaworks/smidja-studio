@@ -10,6 +10,7 @@
 // `web` may search the web, and its turn proposes as ask first does (chat_web.tsx).
 
 import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
+import { useLatestAsk } from "../../lib/hooks.js";
 import * as api from "../../lib/api.js";
 import { t } from "../../lib/i18n.js";
 import { usePref } from "../../lib/prefs.js";
@@ -81,9 +82,8 @@ type Requests = { newest: () => () => boolean; pending: { current: number } };
 // is pending until it answers; while one is, no other change is sent and showing the chat reads
 // nothing, so a chat closed mid-turn and opened again still takes the turn's answer.
 function useRequests(): Requests {
-  const latest = useRef(0);
+  const newest = useLatestAsk();
   const pending = useRef(0);
-  const newest = (): (() => boolean) => { latest.current += 1; const asked = latest.current; return () => asked === latest.current; };
   return { newest, pending };
 }
 
