@@ -30,7 +30,6 @@ import hashlib
 import json
 import re
 import threading
-from collections import OrderedDict
 from collections.abc import Iterator
 from dataclasses import dataclass
 from io import BytesIO
@@ -66,6 +65,7 @@ from .positions import at
 from .refusals import Exists, Invalid, NoFrame
 from .resize import resize_set, resize_settings
 from .size import Measure, anchor_line, measure, normalise_set, normalise_settings, plan, survey
+from .thumbs import LockedLRU, thumb_width
 
 SOURCE_CACHE = 512  # entries; a shrunk RGBA PNG is tens of KB, so tens of MB
 # Keyed frames kept for the resize preview, which composes the whole set on every
@@ -401,8 +401,10 @@ class EditStage:
         self.force = force
         self.paths = find_images(folder, recursive=recursive, sort=sort)
         self._lock = threading.RLock()
-        self._sources: OrderedDict[tuple, bytes] = OrderedDict()
-        self._keyed_images: OrderedDict[tuple, Image.Image] = OrderedDict()
+        self._sources: LockedLRU[tuple[int, int | None], bytes] = LockedLRU(SOURCE_CACHE)
+        self._keyed_images: LockedLRU[tuple[int, tuple[object, ...]], Image.Image] = LockedLRU(
+            KEYED_CACHE
+        )
         self._measures: dict[tuple[int, str], Measure] = {}
 
     @property
@@ -484,16 +486,11 @@ class EditStage:
     def _keyed_image(self, index: int, settings: EditSettings) -> Image.Image:
         """The keyed frame's pixels, a copy the caller may change, cached by key."""
         cache_key = (index, settings.key)
-        with self._lock:
-            cached = self._keyed_images.get(cache_key)
-            if cached is not None:
-                self._keyed_images.move_to_end(cache_key)
-                return cached.copy()
+        cached = self._keyed_images.get(cache_key)
+        if cached is not None:
+            return cached.copy()
         image = self._keyed(index, settings).image
-        with self._lock:
-            self._keyed_images[cache_key] = image.copy()
-            while len(self._keyed_images) > KEYED_CACHE:
-                self._keyed_images.popitem(last=False)
+        self._keyed_images.put(cache_key, image.copy())
         return image
 
     def _composed(self, index: int, edit: FrameEdits | None) -> Image.Image:
@@ -663,13 +660,11 @@ class EditStage:
         transparency is the whole point of the picture. Cached by frame and
         width: the originals never change under a running session.
         """
-        width = None if width is None else max(48, min(640, width))
+        width = None if width is None else thumb_width(width)
         cache_key = (index, width)
-        with self._lock:
-            cached = self._sources.get(cache_key)
-            if cached is not None:
-                self._sources.move_to_end(cache_key)
-                return cached
+        cached = self._sources.get(cache_key)
+        if cached is not None:
+            return cached
 
         image = self._original(index)
         if width is not None and width != image.width:
@@ -679,10 +674,7 @@ class EditStage:
         image.save(buffer, "PNG")
         result = buffer.getvalue()
 
-        with self._lock:
-            self._sources[cache_key] = result
-            while len(self._sources) > SOURCE_CACHE:
-                self._sources.popitem(last=False)
+        self._sources.put(cache_key, result)
         return result
 
     def _size_of(self, index: int, edit: FrameEdits | None) -> tuple[int, int]:

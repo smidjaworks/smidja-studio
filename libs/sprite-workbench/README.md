@@ -134,8 +134,10 @@ uv run asset-workbench
   `compose.json`, one frame each: `ComposeStage.add_image`), and may use only a window of its
   set's frames (`use: [first, last]`). Its `holds` stretch composed positions to milliseconds
   of their own, in the composed timing only; the sheet's animation keeps its timing.
-- `thumbs.py` shrinks frames into the JPEG thumbnails pick's grid and
-  the animations' sheet strip share.
+- `thumbs.py` shrinks frames into the JPEG thumbnails pick's grid, the
+  animations' sheet strip and compose's base strip share, serves a frame as
+  it is when a browser can read it (`frame_bytes`), and holds the stages'
+  caches (`LockedLRU`, a least-recently-used cache safe across request threads).
 - `services/saves.py` is the `SaveFlow`: everything after a stage's save,
   the re-aiming, the copy of a finished sheet or preview file
   into a library folder (a sheet packed again, or an animation stored on it, copies
