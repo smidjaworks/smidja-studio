@@ -3,6 +3,7 @@
 // board, and the + menu's entries and what each does. The sheet they are changed in is
 // swatch.tsx; the swatch's entry in KINDS is kinds.tsx.
 
+import { hexOf, hexToRgb } from "../../shared/colour_math.js";
 import type { BoardItem, ItemPatch, PictureItem, SwatchItem } from "./model.js";
 import { t } from "../../lib/i18n.js";
 
@@ -15,10 +16,9 @@ export type BoardColour = { hex: string; name: string };
 
 // `hex` moved toward white (by > 0) or black (by < 0), by that share of the way.
 export function shade(hex: string, by: number): string {
-  const n = parseInt(hex.slice(1), 16);
   const to = by > 0 ? 255 : 0;
-  const channel = (value: number) => Math.round(value + (to - value) * Math.abs(by)).toString(16).padStart(2, "0");
-  return "#" + channel(n >> 16) + channel((n >> 8) & 255) + channel(n & 255);
+  const [r, g, b] = hexToRgb(hex).map((value) => value + (to - value) * Math.abs(by));
+  return hexOf(r, g, b);
 }
 
 // The patch that gives a swatch these colours and names (a name per colour, "" for none).

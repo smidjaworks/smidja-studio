@@ -6,6 +6,7 @@
 // A document is {items, edges}, as the server keeps it (board.py). Items are drawn in their order,
 // containers (groups) always behind the rest. What each kind of item is lives in kinds.tsx.
 
+import { hexOf } from "../../shared/colour_math.js";
 import { loadImage } from "../../lib/load_image.js";
 import * as api from "../../lib/api.js";
 import { isContainer } from "./kinds.js";
@@ -167,8 +168,6 @@ export function frameOf(w: number, h: number, moves: boolean): { w: number; h: n
   return { w: w * times, h: h * times };
 }
 
-const hex2 = (n: number): string => n.toString(16).padStart(2, "0");
-
 type Rgb = [number, number, number];
 type Bin = { n: number; r: number; g: number; b: number };
 
@@ -202,7 +201,7 @@ function distinct(ranked: Rgb[], count: number): string[] {
     if (picked.every((p) => Math.abs(p[0] - colour[0]) + Math.abs(p[1] - colour[1]) + Math.abs(p[2] - colour[2]) > 60)) picked.push(colour);
     if (picked.length >= count) break;
   }
-  return picked.map(([r, g, b]) => `#${hex2(r)}${hex2(g)}${hex2(b)}`);
+  return picked.map(([r, g, b]) => hexOf(r, g, b));
 }
 
 // The `count` colours a picture is mostly made of, by a coarse count of its pixels (transparent
