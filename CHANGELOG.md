@@ -54,6 +54,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- **The sheet step's cards keep one height.** On the sheet step both cards are as tall as the
+  window leaves below the page head: the settings scroll inside their card with **save sheet**
+  always at its foot, and the sheet is fitted inside the preview, a 1-column strip as well as an
+  8-column one, so no knob, sheet shape or view (sheet, animations, data) changes the cards or
+  scrolls the page. Stacked on a narrow window, each card takes its own height again.
 - **The guide scrolls like the app.** The guide drawer and the guide place show the app's slim
   themed scrollbar instead of the browser's default one.
 - **The rail's runs sit further apart.** The cards of make, kept and plan are 12px apart

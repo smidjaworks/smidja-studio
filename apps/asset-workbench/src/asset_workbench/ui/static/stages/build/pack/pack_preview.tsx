@@ -40,28 +40,30 @@ export function PreviewCard({ view, onView, layout, preview, snapPair, revision,
   return (
     <div class="card wide">
       <PreviewHead view={view} onView={onView} sheet={sheet} laidOut={!!layout} />
-      {view === "animations" && revision === null
-        ? <Loading slot className="stage-slot">{t("reading the sheet…")}</Loading>
-        : view === "animations"
-        ? <SheetAnimations version={revision} onSaved={onAnimationsSaved} onPack={() => onView("sheet")} />
-        : <>
-            <SheetStats layout={layout} />
-            {view === "sheet" && cellDrag.line && <div class="hint pack-order">{cellDrag.line}
-              {cellDrag.ordered && <button type="button" class="btn text small"
-                title={t("every set's frames back in the order of their files")} onClick={onFileOrder}>{t("back to file order")}</button>}
-              {cellDrag.leftOut > 0 && <button type="button" class="btn text small"
-                title={t("put every frame taken off back on the sheet")} onClick={onBringBack}>
-                {tn(cellDrag.leftOut, "bring back {n} frame", "bring back {n} frames")}</button>}</div>}
-            {view === "data" && layout
-              ? <><AtlasCheck layout={layout} /><FrameData layout={layout} on={frameData} name={name} onTurnOn={onFrameData} /></>
-              : !preview
-              ? <EmptySlot className="stage-slot" icon={IconGrid}>{t("the sheet shows here")}</EmptySlot>
-              : <SheetPicture {...picture} src={preview} />}
-            {snapPair && <>
-              <div class="card-label sub">{t("first frame · before and after")}</div>
-              <div class="checker snap-pair"><img src={snapPair} alt={t("the first frame before and after pixel snap")} /></div>
+      <div class="pack-view">
+        {view === "animations" && revision === null
+          ? <Loading slot className="stage-slot">{t("reading the sheet…")}</Loading>
+          : view === "animations"
+          ? <SheetAnimations version={revision} onSaved={onAnimationsSaved} onPack={() => onView("sheet")} />
+          : <>
+              <SheetStats layout={layout} />
+              {view === "sheet" && cellDrag.line && <div class="hint pack-order">{cellDrag.line}
+                {cellDrag.ordered && <button type="button" class="btn text small"
+                  title={t("every set's frames back in the order of their files")} onClick={onFileOrder}>{t("back to file order")}</button>}
+                {cellDrag.leftOut > 0 && <button type="button" class="btn text small"
+                  title={t("put every frame taken off back on the sheet")} onClick={onBringBack}>
+                  {tn(cellDrag.leftOut, "bring back {n} frame", "bring back {n} frames")}</button>}</div>}
+              {view === "data" && layout
+                ? <><AtlasCheck layout={layout} /><FrameData layout={layout} on={frameData} name={name} onTurnOn={onFrameData} /></>
+                : !preview
+                ? <EmptySlot className="stage-slot" icon={IconGrid}>{t("the sheet shows here")}</EmptySlot>
+                : <SheetPicture {...picture} src={preview} />}
+              {snapPair && <>
+                <div class="card-label sub">{t("first frame · before and after")}</div>
+                <div class="checker snap-pair"><img src={snapPair} alt={t("the first frame before and after pixel snap")} /></div>
+              </>}
             </>}
-          </>}
+      </div>
     </div>
   );
 }
@@ -117,14 +119,21 @@ type SheetPictureProps = {
   overlay: JSX.Element | null;
 };
 
-// The sheet itself, a whole number of times larger when snapped small, its grid numbered over it
-// (or the cells dragged), and each joined set's frames tinted as its row.
+// The sheet's width on the preview: its own (a whole number of times larger when snapped small),
+// never wider than the checker nor taller than it (--pack-fit-h, build.css), so a 1-column sheet
+// and an 8-column one both sit whole inside the card's one height (S2).
+function fittedWidth(sheet: LayoutSheet, zoom: number): string {
+  return `width: min(${sheet.width * zoom}px, 100cqw, calc(var(--pack-fit-h) * ${sheet.width} / ${sheet.height}))`;
+}
+
+// The sheet itself, fitted, its grid numbered over it (or the cells dragged), and each joined
+// set's frames tinted as its row.
 function SheetPicture({ src, sheet, imgRef, zoom, pixelated, cells, regions, overlay }: SheetPictureProps): JSX.Element {
   return (
     <>
       <div class={"checker" + (pixelated ? " pixelated" : "")}>
         <div class="pack-sheet">
-          <img ref={imgRef} src={src} alt={t("sheet preview")} style={sheet && zoom > 1 ? `width: ${sheet.width * zoom}px` : ""} />
+          <img ref={imgRef} src={src} alt={t("sheet preview")} style={sheet ? fittedWidth(sheet, zoom) : ""} />
           {overlay || sheet && cells.length > 0 && <div class="pack-grid" aria-hidden="true">
             {cells.map((c) => <span key={c.n} class="pack-cell" style={boxStyle(c, sheet)}>
               {(sheet.columns <= 16) && <span class="pack-cell-n">{c.n}</span>}</span>)}

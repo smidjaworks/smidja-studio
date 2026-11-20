@@ -2,7 +2,7 @@
 
 The sheet place packs a frame set's frames into a **sprite sheet**: one picture that holds every frame, which is how most game engines want to load an animated character. Beside the picture it writes an **atlas**, a small data file that says where on the sheet each frame sits. You come here once the frames are picked and cleaned up in [Edit](app-edit.md), and from here you go on to make the sheet's animations (see [Animate](app-animate.md)).
 
-The page has two halves. On the left are the settings, and on the right a preview that redraws as you change them, so you see the sheet before anything is written. Nothing is kept until you save. The packing itself is the same as the [`pack-sprites`](tool-sprite-packer.md) tool does. To see it done, watch [Sheet and animation](guide.md#sheet-and-animation) in the guide.
+The page has two halves. On the left are the settings, and on the right a preview that redraws as you change them, so you see the sheet before anything is written. Both halves keep the window's height: the settings scroll inside their half, with **save sheet** always at its foot, and the sheet is shrunk to fit the preview however tall or wide it comes out, so nothing on the page jumps as you change things. Nothing is kept until you save. The packing itself is the same as the [`pack-sprites`](tool-sprite-packer.md) tool does. To see it done, watch [Sheet and animation](guide.md#sheet-and-animation) in the guide.
 
 ![the sheet place: on the left the sets on the sheet, the layout settings, pixel snap and the engine files; on the right the preview of a walk's 29 frames packed as a grid of numbered cells, 97% of the sheet used](../figures/place-sheet.png)
 
