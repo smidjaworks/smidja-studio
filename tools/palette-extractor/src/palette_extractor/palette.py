@@ -11,6 +11,8 @@ from __future__ import annotations
 import colorsys
 import json
 import os
+import time
+import uuid
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from importlib.resources import files
@@ -405,9 +407,30 @@ def _write(
     output: Path, manifest: dict, picture: Image.Image | None, picture_path: Path | None
 ) -> None:
     """The JSON (written whole, then moved into place) and the swatch beside it."""
-    output.parent.mkdir(parents=True, exist_ok=True)
-    partial = output.with_name(output.name + ".partial")
-    partial.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8", newline="\n")
-    os.replace(partial, output)
+    _write_atomic(output, (json.dumps(manifest, indent=2) + "\n").encode("utf-8"))
     if picture is not None and picture_path is not None:
         picture.save(picture_path)
+
+
+def _write_atomic(path: Path, data: bytes) -> None:
+    """Whole or not at all, as workbench-core's ``write_atomic_bytes`` (see CONTRIBUTING's copies
+    that stay): a temp name per write, fsync, a short retry, the temp removed on any failure."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f"{path.name}.{uuid.uuid4().hex[:8]}.tmp")
+    try:
+        with open(tmp, "wb") as handle:
+            handle.write(data)
+            handle.flush()
+            os.fsync(handle.fileno())
+        # Windows refuses os.replace while another replace of the same target is in flight.
+        for attempt in range(10):
+            try:
+                os.replace(tmp, path)
+                break
+            except PermissionError:
+                if attempt == 9:
+                    raise
+                time.sleep(0.01 * (attempt + 1))
+    except BaseException:
+        tmp.unlink(missing_ok=True)
+        raise
