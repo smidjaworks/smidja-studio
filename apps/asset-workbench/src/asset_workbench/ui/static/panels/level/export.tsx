@@ -13,7 +13,7 @@ import { bytesText } from "../../lib/format.js";
 import { pref } from "../../lib/prefs.js";
 import * as api from "../../lib/api.js";
 import { useAction } from "../../ui/action.js";
-import { Switch } from "../../ui/toggles.js";
+import { checkedOf, Switch } from "../../ui/toggles.js";
 import { OptionCards } from "../../ui/options.js";
 import { Captioned } from "../../ui/fields.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
@@ -24,7 +24,6 @@ import { ConflictChoice } from "../../shared/exportdialog.js";
 import { engineCards, useEngines } from "../../shared/engines.js";
 import type { EngineChoice } from "../../shared/engines.js";
 import { errorText, t, tn } from "../../lib/i18n.js";
-import { checkedOf } from "./model.js";
 import type { Level } from "./model.js";
 
 type Plan = Schema<"LevelExportPlan">;

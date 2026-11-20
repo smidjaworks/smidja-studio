@@ -4,11 +4,10 @@
 
 import type { JSX } from "preact";
 import { AnchorGrid } from "../../../ui/anchor_grid.js";
-import { Switch } from "../../../ui/toggles.js";
+import { checkedOf, Switch } from "../../../ui/toggles.js";
 import { NumberField } from "../../../ui/fields.js";
 import { Select } from "../../../ui/select.js";
 import { Pills } from "./pills.js";
-import { checkedOf } from "./inputs.js";
 import { Body, Cap } from "./panel_parts.js";
 import type { ResizeSettings } from "./settings.js";
 import { t, tw, w } from "../../../lib/i18n.js";

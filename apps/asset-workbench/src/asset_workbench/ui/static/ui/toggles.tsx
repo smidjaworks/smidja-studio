@@ -4,6 +4,10 @@
 import type { JSX } from "preact";
 import { IconLock } from "./icons.js";
 
+// Whether the Switch or Check an onChange came from is now on: their input is a check box, the
+// event's currentTarget.
+export const checkedOf = (event: Event): boolean => (event.currentTarget as HTMLInputElement).checked;
+
 // `ariaLabel` names a switch that has no caption of its own (one in a table row). `disabled`
 // cannot be turned (its track dimmed); `locked` is disabled for good, with a lock before its
 // label ("always on": a feature that cannot be turned off, settings › features).
