@@ -6,6 +6,10 @@
    coupling is written down in docs/guide/README.md). */
 
 html.in-app { scroll-padding-top: 12px; }
+/* The app's scrollbar (style.css), which does not reach into the frame. Unscoped: an `.in-app`
+   descendant selector misses the page's own scrollbar, and this sheet is only ever on a framed page. */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 5px; }
 .in-app body { background-image: none; font-size: 13px; }
 /* The site's own frame: its bar, its foot and where a page was made from. */
 .in-app .bar, .in-app .foot, .in-app .doc .source { display: none; }
