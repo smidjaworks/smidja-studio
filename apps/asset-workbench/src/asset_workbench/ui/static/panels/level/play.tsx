@@ -8,12 +8,11 @@ import type { JSX } from "preact";
 import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import { EmptyState, GoTo } from "../../ui/empty.js";
 import { defineKeys, useKeymap } from "../../lib/keymap.js";
-import { Switch } from "../../ui/toggles.js";
+import { checkedOf, Switch } from "../../ui/toggles.js";
 import { SelectBox } from "../../ui/select.js";
 import { Knob, NumberField } from "../../ui/fields.js";
 import { ATTACK_MS, startBody, stepBody, worldOf } from "./play_model.js";
 import type { Body, Finding, PlayFrame } from "./play_model.js";
-import { checkedOf } from "./model.js";
 import type { Level, Slot } from "./model.js";
 import { t, tn, tc } from "../../lib/i18n.js";
 

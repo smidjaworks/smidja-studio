@@ -7,9 +7,9 @@ import { IconWand } from "../../../../ui/icons.js";
 import { howOf, wandSelection } from "../select.js";
 import { nudgeKey } from "./lasso.js";
 import { HowOptions } from "./options.js";
-import { Check } from "../../../../ui/toggles.js";
+import { Check, checkedOf } from "../../../../ui/toggles.js";
 import { Slider } from "../slider.js";
-import { checkedOf, numberOf } from "../inputs.js";
+import { numberOf } from "../inputs.js";
 import type { Tool, ToolOptionsProps } from "./types.js";
 import { t, w } from "../../../../lib/i18n.js";
 

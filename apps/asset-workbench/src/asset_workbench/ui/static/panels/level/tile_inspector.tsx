@@ -2,14 +2,13 @@
 // the palette to paint from, which tiles are solid, how they collide, and its edge check.
 
 import type { JSX } from "preact";
-import { Segmented, Switch } from "../../ui/toggles.js";
+import { checkedOf, Segmented, Switch } from "../../ui/toggles.js";
 import { SelectBox } from "../../ui/select.js";
 import { Knob, NumberField, TextField } from "../../ui/fields.js";
 import { TilePalette, useTileset } from "./tiles.js";
 import { COLLISIONS, seams } from "./tiles_paint.js";
 import type { TileCollision, Tileset } from "./tiles_paint.js";
 import { typed } from "./inspectors.js";
-import { checkedOf } from "./model.js";
 import type { Layer, Stamp, TileLayer } from "./model.js";
 import { t, tn, tw } from "../../lib/i18n.js";
 

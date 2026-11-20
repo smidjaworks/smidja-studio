@@ -8,8 +8,7 @@ import { knob } from "../../../../lib/knobs.js";
 import { APPLY, PLACES, SHAPES, inWords } from "../anchors.js";
 import type { MarkKind } from "../anchors.js";
 import { Pills } from "../pills.js";
-import { Check } from "../../../../ui/toggles.js";
-import { checkedOf } from "../inputs.js";
+import { Check, checkedOf } from "../../../../ui/toggles.js";
 import type { Tool, ToolCtx, ToolOptionsProps } from "./types.js";
 import { t, tw, w } from "../../../../lib/i18n.js";
 

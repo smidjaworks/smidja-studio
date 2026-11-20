@@ -7,7 +7,7 @@
 
 import type { JSX } from "preact";
 import { useState } from "../vendor/hooks.module.js";
-import { Check, Segmented, Switch } from "../ui/toggles.js";
+import { Check, checkedOf, Segmented, Switch } from "../ui/toggles.js";
 import { ColorBox } from "../ui/color_box.js";
 import { IconPlus, IconX } from "../ui/icons.js";
 import { MenuButton } from "../ui/menus.js";
@@ -70,7 +70,6 @@ export function paletteSummary(palette: Palette, hasSlot: boolean): { summary: s
 }
 
 const NEW_COLOUR = "#808080";
-const checkedOf = (event: Event): boolean => (event.currentTarget as HTMLInputElement).checked;
 
 type ColoursProps = { value: Palette; hasPictures: boolean; onSet: (change: Partial<Palette>) => void; onChoose: () => void };
 

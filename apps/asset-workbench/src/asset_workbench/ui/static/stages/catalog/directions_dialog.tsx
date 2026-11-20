@@ -7,7 +7,7 @@ import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { DialogError } from "../../ui/dialog_error.js";
 import { EmptyState, GoTo, Loading } from "../../ui/empty.js";
 import { IconFilm } from "../../ui/icons.js";
-import { Check, Segmented } from "../../ui/toggles.js";
+import { Check, checkedOf, Segmented } from "../../ui/toggles.js";
 import { SelectBox } from "../../ui/select.js";
 import { Captioned, NumberField, TextField } from "../../ui/fields.js";
 import { directionText, statusMeta } from "../../shared/catalog_status.js";
@@ -22,7 +22,6 @@ export type { DirectionsOwner } from "./directions.js";
 
 const STEPS = [w("views"), w("you pick"), w("clips"), w("build sprites"), w("review")];
 // What a Check's box says now.
-const checkedOf = (event: Event): boolean => (event.currentTarget as HTMLInputElement).checked; // a Check is a checkbox
 
 type ShellProps = { title: string; step: string; isBusy: boolean; problem: string | null; foot: ComponentChildren; onClose: () => void; children?: ComponentChildren };
 

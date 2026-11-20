@@ -6,9 +6,8 @@
 
 import type { JSX } from "preact";
 import { Loading } from "../../../ui/empty.js";
-import { Check } from "../../../ui/toggles.js";
+import { Check, checkedOf } from "../../../ui/toggles.js";
 import { HeightBars } from "../height_bars.js";
-import { checkedOf } from "./inputs.js";
 import type { Survey } from "./live.js";
 import { t } from "../../../lib/i18n.js";
 

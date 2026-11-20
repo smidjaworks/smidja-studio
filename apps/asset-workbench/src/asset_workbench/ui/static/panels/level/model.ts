@@ -32,9 +32,6 @@ export type Item = Sprite | Prop | Marker | TileLayer;
 export type ItemPatch = Partial<Sprite> | Partial<Prop> | Partial<Marker> | Partial<TileLayer>;
 export type ListKey = "sprites" | "props" | "markers" | "tiles";
 
-// Whether a switch was turned on.
-export const checkedOf = (e: Event): boolean => (e.currentTarget as HTMLInputElement).checked; // a switch is a check box
-
 export const THINGS = new Set<string>(["sprite", "prop", "marker"]);
 export const isThing = (kind: string | undefined): kind is ThingKind => !!kind && THINGS.has(kind);
 
