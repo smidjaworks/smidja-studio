@@ -556,7 +556,7 @@ step and the library place of before are this one place.
     changed, it is *yours* (`h3Own`); *write again* asks once more, *back to the plain words* drops
     it. Each row's button says *writing…* while it is asked, the head's while any is; a failure is
     said in the banner, once, and while a row is written or being written the model's state is
-    said above the rows (`ModelOffline`). The writer is offered when the clip pipeline's kind
+    said above the rows (`ModelNotice`). The writer is offered when the clip pipeline's kind
     writes for H3 (`media.json`: a video pipeline's target model is `h3`, which every clip
     pipeline is today); otherwise its buttons are not shown and a written row keeps its text.
     The way the picture faces and the ticks do not rewrite a written row: *write again* does.

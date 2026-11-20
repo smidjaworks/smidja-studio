@@ -50,7 +50,7 @@ function goingRow(run: Run, asks: RunAsks): JobRow {
 // place in line or what cut it off, and off the line.
 function waitingRow(run: Run, place: number, hold: LineHold, asks: RunAsks): JobRow {
   const isCutOff = run.state === "interrupted";
-  const where = isCutOff && hold.reason === "comfy" ? t("ComfyUI stopped answering") : placeText(place, isCutOff);
+  const where = isCutOff && hold.reason === "comfy" ? t("ComfyUI was not reachable") : placeText(place, isCutOff);
   return rowOf({
     key: "run:" + run.id, group: "waiting", tone: "waiting", title: titleOf(run),
     line: [t("recipes line"), where].join(" · "),
@@ -93,7 +93,7 @@ export function heldRows(state: JobState, recipes: RecipeLine, asks: RunAsks): J
   const runs = heldRuns(recipes.runs, recipes.hold);
   const rows: JobRow[] = [];
   if (renders.leftOver.length) {
-    const why = renders.heldBy === "comfy" ? t("ComfyUI stopped answering") : t("the workbench restarted");
+    const why = renders.heldBy === "comfy" ? t("ComfyUI was not reachable") : t("the workbench restarted");
     rows.push(rowOf({
       key: "held:renders", group: "you", tone: "held", title: t("rendering is paused"),
       line: [why, tn(renders.leftOver.length, "{n} render waits", "{n} renders wait")].join(" · "),
@@ -104,7 +104,7 @@ export function heldRows(state: JobState, recipes: RecipeLine, asks: RunAsks): J
     const stopAll = () => Promise.all(runs.leftOver.map((run) => api.recipes.stop(run.id))).finally(recipes.reload);
     rows.push(rowOf({
       key: "held:recipes", group: "you", tone: "held", title: t("recipes are paused"),
-      line: [runs.isRestart ? t("the workbench restarted") : runs.isComfy ? t("ComfyUI stopped answering") : t("the line was paused"), tn(runs.leftOver.length, "{n} run waits", "{n} runs wait")].join(" · "),
+      line: [runs.isRestart ? t("the workbench restarted") : runs.isComfy ? t("ComfyUI was not reachable") : t("the line was paused"), tn(runs.leftOver.length, "{n} run waits", "{n} runs wait")].join(" · "),
       buttons: heldButtons(() => api.recipes.resume().then(recipes.reload), stopAll, asks),
     }));
   }

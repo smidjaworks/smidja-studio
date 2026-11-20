@@ -21,7 +21,7 @@ import { TextArea } from "../../ui/fields.js";
 import { allSessions, openDialog, useSessionState } from "../../state/dialog_sessions.js";
 import { useTask } from "../../state/dialog_tasks.js";
 import { guardUnload } from "../../lib/unsaved.js";
-import { ModelOffline } from "../../shared/model_status.js";
+import { ModelNotice } from "../../shared/model_status.js";
 
 export const STEPS = "story-steps";
 export type StepsOpen = { quest: { id: string; name: string } };
@@ -128,7 +128,7 @@ export function StepsDialog({ sessionId, quest, onAdded, onClose }: StepsDialogP
     <Dialog label={t("steps from writing")} className="story-write" locked={writer.isAdding} onClose={onClose}>
       <DialogHeader title={t("steps from writing")} step={quest.name} onClose={onClose} />
       <div class="dialog-body story-write-body">
-        <ModelOffline what={t("writing steps")} />
+        <ModelNotice what={t("writing steps")} />
         <label class="handoff-field"><span class="field-cap">{t("what happens in the quest?")}</span>
           <TextArea bare className="notes-box story-write-text" rows="4" label={t("what happens in the quest")} value={text} maxLength={MAX} autoFocus disabled={busy}
             placeholder={t("Fox Girl asks the miller for the sluice key; he will not give it up until the imps are gone from the millrace. She clears them, he softens, and she opens the sluice.")}

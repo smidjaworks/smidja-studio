@@ -6,7 +6,7 @@ import { Check, Segmented } from "../../ui/toggles.js";
 import { Select } from "../../ui/select.js";
 import { TextArea, TextField } from "../../ui/fields.js";
 import { IconStar } from "../../ui/icons.js";
-import { ComfyOffline } from "../../shared/comfy_status.js";
+import { ComfyNotice } from "../../shared/comfy_status.js";
 import { describeOption } from "../../shared/pipeline_kind.js";
 import { Chip, ChipGroup } from "../../ui/chip.js";
 import { RemoveDialog } from "../../shared/remove_dialog.js";
@@ -113,7 +113,7 @@ export function AskForm(props: AskFormProps): JSX.Element {
   const { config, presets, presetId, preset, question, settings, onChoose, onQuestion, onSettings, isRemoving, onRemoving } = props;
   const isWithoutPipeline = !!config && !config.workflow;
   return <div class="dialog-body dsc-form">
-    <ComfyOffline what={t("describing")} />
+    <ComfyNotice what={t("describing")} />
     <div class="dsc-ask">
       <div class="field-cap">{t("start from")}</div>
       <ChipGroup className="tag-row" label={t("question presets")} value={presetId}

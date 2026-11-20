@@ -638,7 +638,7 @@ export default {
   "answer…": "odpovědět…",
   "rendering is paused": "vykreslování je pozastavené",
   "recipes are paused": "recepty jsou pozastavené",
-  "ComfyUI stopped answering": "ComfyUI přestalo odpovídat",
+  "ComfyUI was not reachable": "ComfyUI nebylo dostupné",
   "waits for ComfyUI": "čeká na ComfyUI",
   "the workbench restarted": "workbench se restartoval",
   "the line was paused": "fronta byla pozastavena",

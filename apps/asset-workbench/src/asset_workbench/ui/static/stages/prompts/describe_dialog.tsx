@@ -11,6 +11,7 @@ import type { JSX } from "preact";
 import { useEffect, useState } from "../../vendor/hooks.module.js";
 import { openDialog, sessionId, sessionOf, useSessionState } from "../../state/dialog_sessions.js";
 import { useTask } from "../../state/dialog_tasks.js";
+import { useComfyDown } from "../../state/comfy.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { useJob, useProgress } from "../../state/progress.js";
 import { stepText } from "../../state/progress_model.js";
@@ -233,6 +234,7 @@ type FootProps = AnswerFootProps & { phase: string | null; onClose: () => void }
 function DescribeFoot({ describe, phase, canInsert, onInsert, onClose }: FootProps): JSX.Element {
   const { result, isChoosing, picked, isRunning, question, presets } = describe;
   const isWithoutPipeline = !!presets.config && !presets.config.workflow;
+  const isComfyDown = useComfyDown(); // describing runs a pipeline: off while ComfyUI is down, its notice says why
   if (result) return <div class="dialog-footer dsc-foot"><AnswerFoot describe={describe} canInsert={canInsert} onInsert={onInsert} /></div>;
   if (isChoosing) {
     return <div class="dialog-footer dsc-foot">
@@ -245,7 +247,7 @@ function DescribeFoot({ describe, phase, canInsert, onInsert, onClose }: FootPro
     <span class="hint grow">{isRunning ? t("{step} close this and it goes on; the title bar says when it is ready", { step: phase ? phase + "…" : t("starting…") })
       : ""}</span>
     <button class="btn text" onClick={onClose}>{isRunning ? t("close") : t("cancel")}</button>
-    <button class="btn filled" disabled={isRunning || !picked || !question.trim() || isWithoutPipeline} onClick={describe.run}>
+    <button class="btn filled" disabled={isRunning || !picked || !question.trim() || isWithoutPipeline || isComfyDown} onClick={describe.run}>
       {isRunning ? t("describing…") : t("describe")}</button>
   </div>;
 }

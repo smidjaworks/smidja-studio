@@ -7,6 +7,7 @@ import type { JSX } from "preact";
 import { useState } from "../vendor/hooks.module.js";
 import { useBanner } from "../ui/banner.js";
 import { useProgress } from "../state/progress.js";
+import { useComfyDown } from "../state/comfy.js";
 import { SelectBox } from "../ui/select.js";
 import * as api from "../lib/api.js";
 import { Thumb, renderRef } from "./thumb.js";
@@ -51,6 +52,8 @@ export function useRowRender({ rows, apply, onChanged }: RowRenderOptions) {
   const states = rowStates(rows, coverage);
   const todo = states.filter((row) => (row.state === "edited" || row.state === "never") && !inLine.has(row.slot));
   const isReady = Boolean(coverage && coverage.recipe);
+  // The rows' render buttons are off while ComfyUI is down; the place's ComfyNotice says why.
+  const isComfyDown = useComfyDown();
 
   const render = (asked: ReadonlyArray<number | null>): Promise<unknown> => {
     const slots = asked.filter((slot) => !inLine.has(slot));
@@ -73,7 +76,7 @@ export function useRowRender({ rows, apply, onChanged }: RowRenderOptions) {
   };
 
   return {
-    coverage, states, per, setPer, isReady, todo,
+    coverage, states, per, setPer, isReady, todo, isComfyDown,
     isRendering: (at: number) => inLine.has(states[at]?.slot),
     renderOne: (at: number) => render([states[at].slot]),
     // Several rows at once (the prompts step's selection); a culled or blank one is left out.
@@ -110,7 +113,7 @@ export function StaleNote({ rr, primary = true }: StaleNoteProps): JSX.Element |
     <span class="hint rr-per">{t("images each")}
       <SelectBox label={t("images for each prompt")} value={String(rr.per)} options={COUNTS.map(String)}
         onChange={(event) => rr.setPer(Number(event.currentTarget.value))} /></span>
-    <button type="button" class={"btn small " + (primary ? "filled" : "tonal")} disabled={rr.todo.length === 0}
+    <button type="button" class={"btn small " + (primary ? "filled" : "tonal")} disabled={rr.todo.length === 0 || rr.isComfyDown}
       onClick={rr.renderTodo}>{t("render the {n}", { n: rr.todo.length })}</button>
   </div>;
 }
@@ -130,14 +133,14 @@ export function RowRender({ rr, at, compact = false }: RowRenderProps): JSX.Elem
   const row: RowState | undefined = rr.states[at];
   if (!rr.isReady || !row || row.state === "skipped") return null;
   if (compact) {
-    return <button type="button" class="icon-btn rr-icon" disabled={rr.isRendering(at)}
+    return <button type="button" class="icon-btn rr-icon" disabled={rr.isRendering(at) || rr.isComfyDown}
       aria-label={tn(rr.per, "render prompt {at}, {n} image", "render prompt {at}, {n} images", { at: at + 1 })} title={t("render ×{n}", { n: rr.per })}
       onClick={() => rr.renderOne(at)}><IconPlay size="sm" /><span class="mono">×{rr.per}</span></button>;
   }
   return <span class="row-render">
     <span class={"render-state " + row.state}>{tw(STATE_TEXT[row.state])}</span>
     <button type="button" class={"btn small " + (row.state === "current" ? "tonal" : "filled")}
-      disabled={rr.isRendering(at)}
+      disabled={rr.isRendering(at) || rr.isComfyDown}
       aria-label={tn(rr.per, "render prompt {at}, {n} image", "render prompt {at}, {n} images", { at: at + 1 })}
       onClick={() => rr.renderOne(at)}>{t("render ×{n}", { n: rr.per })}</button>
   </span>;

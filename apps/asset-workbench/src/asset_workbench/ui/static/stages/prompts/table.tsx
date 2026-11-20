@@ -4,6 +4,7 @@
 
 import type { JSX } from "preact";
 import { t } from "../../lib/i18n.js";
+import { ComfyNotice } from "../../shared/comfy_status.js";
 import { Check } from "../../ui/toggles.js";
 import { TextField } from "../../ui/fields.js";
 import { MenuButton } from "../../ui/menus.js";
@@ -117,6 +118,7 @@ export function PromptsTable({ rows, table, rr, context, refining, isKept, bulk,
   };
   return <div class="stage-body ptable-body">
     <StaleNote rr={rr} primary={false} />
+    {rr.isReady && <ComfyNotice compact />}
     {rows.length === 0
       ? <EmptyState inline icon={IconText} title={t("no prompts yet")}
           action={<button type="button" class="btn tonal small" onClick={onOwn}><IconPlus size="sm" /> {t("write my own")}</button>}>

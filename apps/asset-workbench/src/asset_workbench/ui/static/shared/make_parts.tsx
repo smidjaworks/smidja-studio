@@ -4,6 +4,8 @@
 
 import type { JSX } from "preact";
 import { t, tn, tw, w } from "../lib/i18n.js";
+import { useComfyDown } from "../state/comfy.js";
+import { ComfyNotice } from "./comfy_status.js";
 import { Check, Segmented } from "../ui/toggles.js";
 import { Tabs } from "../ui/tabs.js";
 import { SelectBox } from "../ui/select.js";
@@ -132,17 +134,19 @@ export function MakeTop({ make }: { make: MakeState }): JSX.Element {
 export function LookField({ make }: { make: MakeState }): JSX.Element {
   const { kind, fields, match, isDescribing, busy, catalog } = make;
   const isCharacter = kind.group === "character";
+  const isComfyDown = useComfyDown(); // describing runs a pipeline: off while ComfyUI is down, the notice says why
   return (
     <div class="handoff-field"><span class="field-cap">{isCharacter ? t("look") : t("notes")}</span>
       <TextArea bare className="notes-box" rows={3} label={isCharacter ? t("look description") : t("notes")} value={fields.words}
         placeholder={isCharacter ? t("what it looks like, for the prompts that will draw it") : t("what it is, where the game uses it")}
         onInput={(event) => fields.setWords(event.currentTarget.value)} />
       <div class="handoff-choices">
-        <button type="button" class="btn tonal small" disabled={isDescribing || busy || match.pick.none || !catalog}
+        <button type="button" class="btn tonal small" disabled={isDescribing || busy || match.pick.none || !catalog || isComfyDown}
           title={match.pick.none ? t("no describe pipeline is set up; add one in settings") : t("read it from the portrait, and what it is")}
           onClick={make.describe}>{isDescribing ? t("describing…") : t("describe from the portrait")}</button>
         <DescribePipelineSelect pick={match.pick} disabled={isDescribing || match.running} />
       </div>
+      <ComfyNotice compact what={t("describing")} />
     </div>
   );
 }

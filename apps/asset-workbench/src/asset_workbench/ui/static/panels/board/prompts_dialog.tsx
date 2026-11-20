@@ -33,7 +33,7 @@ import type { GenerateTabs, Track } from "./make.js";
 import { describedOf, ideaOf } from "./making.js";
 import type { Parts } from "./making.js";
 import { t, tn } from "../../lib/i18n.js";
-import { ModelOffline } from "../../shared/model_status.js";
+import { ModelNotice } from "../../shared/model_status.js";
 
 const MAX_COUNT = 50;
 
@@ -248,7 +248,7 @@ export function PromptsDialog(props: PromptsDialogProps): JSX.Element {
     <Dialog label={t("prompts from the board")} className="bd-make-dialog" onClose={onClose}>
       <DialogHeader title={t("prompts from {what}", { what: name || tn(open.things, "{n} thing", "{n} things") })} onClose={onClose} />
       <div class="dialog-body bd-make">
-        <ModelOffline what={t("writing prompts")} />
+        <ModelNotice what={t("writing prompts")} />
         <div class="handoff-field"><span class="field-cap">{t("the writer reads")}</span>
           {reads.length ? reads.map(([key, label]) => <Check key={key} label={label} checked={read[key]} disabled={isHeld}
             onChange={() => update((was) => ({ read: { ...was.read, [key]: !was.read[key] } }))} />)

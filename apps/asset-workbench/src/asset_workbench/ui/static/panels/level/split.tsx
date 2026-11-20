@@ -22,7 +22,8 @@ import { useJobs, useProgress } from "../../state/progress.js";
 import { stepText } from "../../state/progress_model.js";
 import { PicturePicker, rememberPicture } from "../../shared/picturepicker.js";
 import type { PictureChoice } from "../../shared/picturepicker.js";
-import { ComfyOffline } from "../../shared/comfy_status.js";
+import { ComfyNotice } from "../../shared/comfy_status.js";
+import { useComfyDown } from "../../state/comfy.js";
 import { Thumb } from "../../shared/thumb.js";
 import { pictureSource } from "./picture.js";
 import type { Layer } from "./model.js";
@@ -119,7 +120,7 @@ function SplitForm({ split, picked }: { split: Split; picked: PictureChoice }): 
   const { state, workflows, chosen } = split;
   return (
     <div class="dialog-body lv-split-form">
-      <ComfyOffline what={t("splitting")} />
+      <ComfyNotice what={t("splitting")} />
       <div class="dsc-picked">
         <Thumb src={picked.preview} lazy={false} />
         <span class="hint grow"><b>{picked.name}</b><br />{picked.detail}</span>
@@ -169,13 +170,14 @@ function SplittingHint({ jobId }: { jobId: string | null }): JSX.Element {
 
 function SplitFooter({ split, onClose }: { split: Split; onClose: () => void }): JSX.Element {
   const { results, isChoosing, isRunning, isSplitting, picked } = split;
+  const isComfyDown = useComfyDown(); // splitting runs a pipeline: off while ComfyUI is down, its notice says why
   return (
     <div class="dialog-footer">
       {isSplitting ? <SplittingHint jobId={split.jobId} /> : <span class="hint grow" />}
       <button type="button" class="btn text" disabled={split.isPlacing} onClick={onClose}>{results || isSplitting ? t("close") : t("cancel")}</button>
       {!results && isChoosing && <button type="button" class="btn filled" disabled={!picked} onClick={() => split.setChoosing(false)}>
         {t("use this picture")}</button>}
-      {!results && !isChoosing && <button type="button" class="btn filled" disabled={isRunning || !split.chosen || !picked} onClick={() => picked && split.split(picked)}>
+      {!results && !isChoosing && <button type="button" class="btn filled" disabled={isRunning || !split.chosen || !picked || isComfyDown} onClick={() => picked && split.split(picked)}>
         {isSplitting ? t("splitting…") : t("split")}</button>}
       {results && <button type="button" class="btn filled" disabled={isRunning || split.placed === 0} onClick={() => split.place(results)}>
         {tn(split.placed, "place {n} layer", "place {n} layers")}</button>}

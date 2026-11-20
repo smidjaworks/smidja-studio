@@ -56,7 +56,7 @@ one with no picture, a jump to a dialog that is not there.
   in the catalog leaves its steps (without it, or without a place) and its dialog lines (without
   a speaker); the catalog's remove dialog counts both first ([catalog](catalog.md)).
 - **Steps from writing** (2B, `panels/story/sentence.tsx`): a `Dialog` with a textarea (at most
-  2000 characters, Ctrl+Enter writes), over it `ModelOffline` while no model is known to be
+  2000 characters, Ctrl+Enter writes), over it `ModelNotice` while no model is known to be
   ready ([shell](shell.md)); the writer's model answers steps, listed with what it
   named: a place or character the catalog has is a green chip, one it made up an amber one (the
   step is still added, without it), the flags as chips. Each step is ticked to land; *add n

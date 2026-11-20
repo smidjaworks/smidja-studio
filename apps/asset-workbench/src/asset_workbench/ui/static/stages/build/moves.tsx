@@ -32,6 +32,7 @@ import { usePref } from "../../lib/prefs.js";
 import * as api from "../../lib/api.js";
 import { isSeedChoice } from "../../shared/render_options.js";
 import { t } from "../../lib/i18n.js";
+import { ComfyNotice } from "../../shared/comfy_status.js";
 import { MOVES, canClip, firstRows, negativeOf, newSession } from "./moves_model.js";
 import type { FrameSet, MovesCatalog, MovesCharacter, MovesSession, MovesSource, NegativeField } from "./moves_model.js";
 import { catalogWords, readSetup, startOf } from "./moves_said.js";
@@ -150,7 +151,7 @@ function MovesShell({ moves, foot, className = "", step = "", children }: MovesS
   return (
     <Dialog label={t("make moves")} size="large" wide className={"rot moves " + className} locked={action.busy} onClose={onClose}>
       <DialogHeader title={t("make moves of {name}", { name: source.name })} step={step || source.step || ""} onClose={onClose} />
-      <div class="dialog-body">{children}<DialogError error={action.problem} /></div>
+      <div class="dialog-body"><ComfyNotice compact />{children}<DialogError error={action.problem} /></div>
       <div class="dialog-footer">{foot}</div>
     </Dialog>
   );

@@ -84,8 +84,8 @@ def test_a_run_comfyui_did_not_answer_is_held_and_the_note_resumes_it(workbench,
     assert wait_run(workbench.base, run_id, "interrupted", "failed")["state"] == "interrupted"
 
     page.goto(workbench.base + "/#/recipes")
-    note = page.locator(".waiting-note.recipe-line")
-    expect(note).to_contain_text("ComfyUI did not answer the run Ember · asset from a board")
+    note = page.locator(".service-notice.recipe-line")
+    expect(note).to_contain_text("ComfyUI was not reachable for the run Ember · asset from a board")
     expect(note).to_contain_text("Start ComfyUI again, then resume.")
     # The run is on its way, cut off at the render, and its head says why.
     expect(page.locator(".stepper .step.on .step-note")).to_have_text("cut off")

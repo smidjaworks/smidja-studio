@@ -74,6 +74,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   captioned *pipeline*; its list starts with *any pipeline*, then each pipeline with its kind's mark,
   its name cut with … and its count on the same line, and no longer grows wider for a long name.
   Chosen, the chip is lit like the kind chips, without the blue ring.
+- **ComfyUI being down is said one way, everywhere a render starts.** One `ServiceNotice` (a
+  warn band: not reachable, key refused, untested, paused, saved values, and a one-line compact
+  form) replaces the render bar's, describe's, refine's and the split's boxes, the grey *showing
+  saved values* lines, the paused lines' own note and the model's line. The render bar's state
+  says *ComfyUI offline* instead of *ready* and its button is off until ComfyUI answers; edit with
+  a pipeline, change view, make moves, make's describe, likeness and the prompts list, which said
+  nothing, now show the compact notice with their render off. The words are *not reachable*
+  throughout (*stopped answering* and *did not answer* are gone).
 - **The guide scrolls like the app.** The guide drawer and the guide place show the app's slim
   themed scrollbar instead of the browser's default one.
 - **The rail's runs sit further apart.** The cards of make, kept and plan are 12px apart

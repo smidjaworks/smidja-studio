@@ -1,11 +1,13 @@
 // What the page says about ComfyUI: a mark in the title bar with a dot that is green while it
-// answers and red while it does not, and a warning line in every step that renders, shown only while it does not.
+// answers and red while it does not, and a notice (ServiceNotice) in every step that renders, shown only while it does not.
 // Both read the one check (state/comfy.tsx), and both can ask again at once.
 
 import type { JSX } from "preact";
 import { MenuButton } from "../ui/menus.js";
-import { IconAlert, IconChevronDown, IconRefresh } from "../ui/icons.js";
+import { IconChevronDown, IconRefresh } from "../ui/icons.js";
+import { ServiceNotice } from "../ui/service_notice.js";
 import { downWord, isKeyTrouble, useComfyHealth } from "../state/comfy.js";
+import { openSettings } from "../lib/settings_link.js";
 import { t, tx } from "../lib/i18n.js";
 
 // The title bar's mark: a dot and the name, quiet while ComfyUI answers and red ("offline") while
@@ -34,20 +36,29 @@ export function ComfyStatus({ onSettings }: ComfyStatusProps): JSX.Element {
     onPick={(id) => (id === "host" && onSettings ? onSettings() : recheck())} />;
 }
 
-// The warning a rendering step shows while ComfyUI does not answer; nothing otherwise.
-type ComfyOfflineProps = { what?: string };
+// The notice a step that renders shows while ComfyUI does not answer (or would not take the key);
+// nothing otherwise. `what` is the work that waits ("rendering", "describing"). `compact` is the
+// one-line form, without buttons, for a dialog whose render is off meanwhile.
+type ComfyNoticeProps = { what?: string; compact?: boolean };
 
-export function ComfyOffline({ what = t("rendering") }: ComfyOfflineProps): JSX.Element | null {
-  const { ok, host, code, checking, recheck } = useComfyHealth();
+export function ComfyNotice({ what = t("rendering"), compact = false }: ComfyNoticeProps): JSX.Element | null {
+  const { ok, host, code } = useComfyHealth();
   if (ok !== false) return null;
+  const isKey = isKeyTrouble(code);
   const where = { host: <span class="mono">{host}</span>, what };
-  return <div class="comfy-offline" role="alert">
-    <IconAlert size="lg" />
-    <span>{isKeyTrouble(code)
-      ? tx("ComfyUI at {host} would not take the API key, so {what} will fail. Store a working one in settings › ComfyUI.", where)
-      : tx("ComfyUI is not reachable at {host}, so {what} will fail. Start it, or change the host in settings.", where)}</span>
-    <span class="grow"></span>
-    <button type="button" class="btn tonal small" disabled={checking} onClick={recheck}>
-      <IconRefresh size="md" /> {checking ? t("checking…") : t("check again")}</button>
-  </div>;
+  return <ServiceNotice state={isKey ? "key" : "down"} compact={compact} className="comfy"
+    actions={compact ? null : <ComfyNoticeActions isKey={isKey} />}>
+    {isKey ? tx("ComfyUI at {host} would not take the API key, so {what} waits until a working one is stored.", where)
+      : tx("ComfyUI is not reachable at {host}, so {what} waits until it answers.", where)}
+  </ServiceNotice>;
+}
+
+// Settings › ComfyUI, where the host and the key are; and, while it is only not reachable, asking again.
+function ComfyNoticeActions({ isKey }: { isKey: boolean }): JSX.Element {
+  const { checking, recheck } = useComfyHealth();
+  return <>
+    <button type="button" class={"btn small " + (isKey ? "tonal" : "text")} onClick={() => openSettings("comfyui")}>{t("ComfyUI settings…")}</button>
+    {!isKey && <button type="button" class="btn tonal small" disabled={checking} onClick={recheck}>
+      <IconRefresh size="md" /> {checking ? t("checking…") : t("check again")}</button>}
+  </>;
 }

@@ -299,7 +299,20 @@ another branch.
   renders are refused at once. ComfyUI's check asks the same health afresh, so the mark follows it.
   A hosted ComfyUI that will not take the key answers, so the mark reads *key refused* or *needs a
   key* (`downWord`, `state/comfy.tsx`) in place of *offline*, its menu says the sentence, and the
-  steps' warning line says to store a working key in settings › ComfyUI.
+  steps' notice says to store a working key in settings › ComfyUI.
+- **One notice for a service that does not answer** (`ServiceNotice`, `ui/service_notice.tsx`;
+  TODO canvas 2026-11-20, N1): a warn-tinted band whose state is *down*, *key*, *untested*,
+  *paused* or *saved*; *down* and *key* are alerts, the rest a status. ComfyUI's is `ComfyNotice`:
+  *ComfyUI is not reachable at <host>, so <work> waits until it answers.* with *ComfyUI settings…*
+  and *check again* (the key's: *… would not take the API key, so <work> waits until a working one
+  is stored.*, settings only), drawn by the render bar, describe, refine and the level split, and
+  in its `compact` one-line form (no buttons) by edit with a pipeline, change view, make moves,
+  make's describe, likeness on pick and the prompts list. Every action there that would render is
+  off while ComfyUI is down (`useComfyDown`), and the render bar's state says *ComfyUI offline*
+  (or *ComfyUI key refused*) in place of *ready*. The fields over a pipeline's optional
+  parameters say *ComfyUI is not reachable, so these are the saved values …* (`saved`, compact),
+  and the held lines' notes are its *paused* state. The word is *not reachable* in a sentence,
+  *offline* only as a short state.
 - **Connection checks** (`state/checks.tsx`, `shared/check_status.tsx`; the server's registry and
   scheduler in [checks](../checks.md)): the server asks ComfyUI, the LLM and the web search (while
   its feature is on) whether each still answers, each on its own interval (ComfyUI every minute,
@@ -319,7 +332,7 @@ another branch.
   last test failed; ready when its last test passed at the base URL it is asked at now; unknown
   when it was never tested there. The shell hands its settings in as it reads or changes them
   and reads them again when the settings dialog closes (a test there is remembered by the
-  server only). An action that asks the model draws `ModelOffline` (ComfyOffline's line): an
+  server only). An action that asks the model draws `ModelNotice` (a `ServiceNotice`, as ComfyUI's): an
   alert when not ready, a status (*has not been tested yet … may fail*) when unknown, nothing
   when ready, with *settings › LLM…*, which opens settings on that section. It never disables
   the action: a model never tested may well answer. Drawn by the story's *steps from writing*,

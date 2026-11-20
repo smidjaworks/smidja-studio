@@ -26,6 +26,7 @@ import { cameraOf, useGameView } from "./game_view.js";
 import { usePref } from "../lib/prefs.js";
 import { isSeedChoice } from "./render_options.js";
 import { t } from "../lib/i18n.js";
+import { ComfyNotice } from "./comfy_status.js";
 import { useWorkflowPref, useWorkflows } from "./edit_workflows.js";
 import { useEditKnobs } from "./edit_knobs.js";
 import { ROTATE, canClip, newSession } from "./rotate_model.js";
@@ -88,7 +89,7 @@ export function RotateShell({ rotate, className, foot, children }: RotateShellPr
   return (
     <Dialog label={t("change view")} size="large" wide className={"rot " + className} locked={action.busy} onClose={onClose}>
       <DialogHeader title={t("change the view of {name}", { name: source.name })} step={source.step || ""} onClose={onClose} />
-      <div class="dialog-body">{children}<DialogError error={action.problem} /></div>
+      <div class="dialog-body"><ComfyNotice compact />{children}<DialogError error={action.problem} /></div>
       <div class="dialog-footer">{foot}</div>
     </Dialog>
   );

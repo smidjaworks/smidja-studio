@@ -54,7 +54,9 @@ per setup, shown on every generate step.
   lyrics, its length cap and its decode (tiled or in one go), read by `read_shape`.
 - `GET /generate/compat` says, by ref, which nodes (`missing`) and which choices (`values`, such
   as a model not in its folder) a workflow needs that the server lacks; the ComfyUI health check
-  (`/comfy/health`) warns while it does not answer and renders are refused at once. ComfyUI's
+  (`/comfy/health`) warns while it does not answer and renders are refused at once: the render
+  bar's `ComfyNotice` says so, its state reads *ComfyUI offline* and its button is off until
+  ComfyUI answers (every surface that renders, [shell](shell.md)). ComfyUI's
   node info (`/object_info`, behind compat, `/generate/params` and `/generate/knobs`) is asked
   through `ComfyService.object_info`, one ask at a time and shared by whoever waited for it;
   while it is being answered the health check keeps its last answer, since ComfyUI builds it
@@ -223,7 +225,7 @@ per setup, shown on every generate step.
   and a render that had made nothing yet fails whole, its entry's `failure` the code). ComfyUI
   silent for 10 minutes (`Unreachable`) does not fail the render: it stops running and is held
   on the line as a restart holds it (`interrupted`, its `error` saying why; `RenderQueue.keeps_job`),
-  and the line pauses (`reason: comfy`) under the stepper note *ComfyUI stopped answering in the
+  and the line pauses (`reason: comfy`) under the stepper notice *ComfyUI was not reachable in the
   middle of a render. N of its M images are still to make*, to resume once it is back or clear:
   a render never stays running for good. The image it was on is not marked failed; it keeps its
   prompt id, so **resume** waits on it again and picks up what ComfyUI made meanwhile (below),

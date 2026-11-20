@@ -19,6 +19,8 @@ import * as api from "../../lib/api.js";
 import { Thumb } from "../../shared/thumb.js";
 import { toggled } from "../../lib/collections.js";
 import { t, tn } from "../../lib/i18n.js";
+import { ComfyNotice } from "../../shared/comfy_status.js";
+import { useComfyDown } from "../../state/comfy.js";
 
 const MIN = 3;
 const MAX = 32;
@@ -105,6 +107,7 @@ export function LikenessBar({ frames, selected, setSelected }: LikenessBarProps)
   const like = useContext(LikenessContext);
   const { job, cancel } = useJob("likeness");
   const { pipelines, workflow, setWorkflow } = useDescribePipelines();
+  const isComfyDown = useComfyDown(); // the check describes through a pipeline: off while ComfyUI is down
   if (!like) return null;
   const { result, odd, filter, running } = like;
 
@@ -117,7 +120,7 @@ export function LikenessBar({ frames, selected, setSelected }: LikenessBarProps)
   return (
     <div class="likeness" role="region" aria-label={t("likeness")}>
       <div class="likeness-row">
-        <button type="button" class="btn tonal small" disabled={running || !!why} title={why}
+        <button type="button" class="btn tonal small" disabled={running || !!why || isComfyDown} title={why}
           onClick={() => like.run(indices, workflow)}>
           {checkLabel(!!result, why ? null : indices.length, isPicked)}</button>
         {pipelines && pipelines.length > 1 && <Select label={t("describe pipeline")} value={workflow} disabled={running}
@@ -126,6 +129,7 @@ export function LikenessBar({ frames, selected, setSelected }: LikenessBarProps)
           <button type="button" class="btn text small" onClick={() => cancel()}>{t("stop")}</button></>}
         {!running && result && <LikenessSummary like={like} result={result} count={frames.length} />}
       </div>
+      <ComfyNotice compact what={t("describing")} />
       {!running && filter === "odd" && odd.length > 0 && <div class="likeness-cards">
         {odd.map((frame) => <OddCard key={frame.index} frame={frame} selected={selected} setSelected={setSelected}
           onFine={() => like.markFine(frame.index)} />)}
