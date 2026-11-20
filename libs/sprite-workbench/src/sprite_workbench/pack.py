@@ -35,7 +35,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from io import BytesIO
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
 from PIL import Image
 
@@ -85,6 +85,33 @@ PICTURE = "picture:"
 MAX_PICTURE_BYTES = 32 * 1024 * 1024
 MAX_PICTURE_SIDE = 4096
 _PICTURE_NAME = re.compile(r"[^A-Za-z0-9 _.-]+")
+
+# What a picture handed in is refused as, by who keeps it: pack's sheet pictures, compose's
+# imported layers. The codes are the area's; the checks are the same.
+_UNUSABLE = {
+    "pack": "that is not a picture the sheet can use",
+    "compose": "that is not a picture the page can use",
+}
+_TOO_WIDE = {
+    "pack": "a picture on the sheet is at most {max} px on a side",
+    "compose": "pictures are at most {max} px on a side",
+}
+
+
+def decoded_picture(data: bytes, area: Literal["pack", "compose"]) -> Image.Image:
+    """An uploaded picture as RGBA, refused (``<area>.picture_*``) when it is too large, not a
+    picture, or too wide."""
+    if len(data) > MAX_PICTURE_BYTES:
+        raise Invalid(f"{area}.picture_too_large", "that picture is too large")
+    try:
+        with Image.open(BytesIO(data)) as opened:
+            picture = opened.convert("RGBA")
+    except Exception as error:  # PIL raises many kinds for a file that is not a picture
+        raise Invalid(f"{area}.picture_unusable", _UNUSABLE[area]) from error
+    if max(picture.size) > MAX_PICTURE_SIDE:
+        raise Invalid(f"{area}.picture_too_wide", _TOO_WIDE[area], max=MAX_PICTURE_SIDE)
+    return picture
+
 
 # sprite-packer's own grammar for ``--cell`` and ``--background``, its complaint an ``Invalid``.
 parse_cell = invalid_on(ParseError)(parsing.parse_cell)
@@ -369,21 +396,7 @@ class PackStage:
         pixels answer the name they already have."""
         if self.pictures is None:
             raise Invalid("pack.no_picture_store", "this host cannot keep pictures for a sheet")
-        if len(data) > MAX_PICTURE_BYTES:
-            raise Invalid("pack.picture_too_large", "that picture is too large")
-        try:
-            with Image.open(BytesIO(data)) as opened:
-                picture = opened.convert("RGBA")
-        except Exception as error:  # PIL raises many kinds for a file that is not a picture
-            raise Invalid(
-                "pack.picture_unusable", "that is not a picture the sheet can use"
-            ) from error
-        if max(picture.size) > MAX_PICTURE_SIDE:
-            raise Invalid(
-                "pack.picture_too_wide",
-                "a picture on the sheet is at most {max} px on a side",
-                max=MAX_PICTURE_SIDE,
-            )
+        picture = decoded_picture(data, "pack")
         buffer = BytesIO()
         picture.save(buffer, "PNG")
         png = buffer.getvalue()
