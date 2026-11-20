@@ -37,7 +37,7 @@ from io import BytesIO
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from PIL import Image, ImageColor
+from PIL import Image
 
 from sprite_packer import (
     ENGINES,
@@ -48,6 +48,7 @@ from sprite_packer import (
     find_images,
     load,
     pack,
+    parsing,
     set_animations,
     snap_sources,
     whole_sheet,
@@ -56,10 +57,11 @@ from sprite_packer import (
 from sprite_packer.engines import DEFAULT_FPS
 from sprite_packer.layout import DEFAULT_MAX_WIDTH
 from sprite_packer.mirror import packed_count
+from sprite_packer.parsing import ParseError
 
 from . import anchors as anchor_marks
 from .atomic import write_bytes, write_json
-from .refusals import Exists, Invalid, Missing
+from .refusals import Exists, Invalid, Missing, invalid_on
 from .size import DEFAULT_FLAG, Measure, measure, median_height
 
 if TYPE_CHECKING:
@@ -84,52 +86,9 @@ MAX_PICTURE_BYTES = 32 * 1024 * 1024
 MAX_PICTURE_SIDE = 4096
 _PICTURE_NAME = re.compile(r"[^A-Za-z0-9 _.-]+")
 
-_CELL = re.compile(r"^(\d+)x(\d+)$", re.IGNORECASE)
-
-
-def parse_cell(value: str) -> tuple[int, int]:
-    """Read a ``64x64`` cell size.
-
-    sprite-packer keeps this in its own cli, which is not the surface a
-    library caller is meant to import, so the grammar lives here too.
-    """
-    match = _CELL.match(value.strip())
-    if not match:
-        raise Invalid(
-            "pack.cell_malformed", "cell must look like 64x64, not {value!r}", value=value
-        )
-    width, height = int(match.group(1)), int(match.group(2))
-    if width < 1 or height < 1:
-        raise Invalid("pack.cell_too_small", "cell must be at least 1x1")
-    return width, height
-
-
-def parse_color(value: str) -> tuple[int, int, int, int] | None:
-    """Read a background colour, or None for transparent.
-
-    The same grammar sprite-packer and animation-builder both accept: none, a
-    hex code, a colour name, or r,g,b[,a]. It lives here once because both of
-    the workbench's other knob panels want it.
-    """
-    value = value.strip()
-    if value.lower() in ("none", "transparent", ""):
-        return None
-
-    if "," in value:
-        try:
-            parts = [int(p) for p in value.split(",")]
-        except ValueError:
-            raise Invalid("pack.not_a_colour", "not a colour: {value!r}", value=value) from None
-        if len(parts) == 3:
-            parts.append(255)
-        if len(parts) != 4 or not all(0 <= p <= 255 for p in parts):
-            raise Invalid("pack.not_a_colour", "not a colour: {value!r}", value=value)
-        return tuple(parts)  # type: ignore[return-value]
-
-    try:
-        return ImageColor.getcolor(value, "RGBA")  # type: ignore[return-value]
-    except ValueError:
-        raise Invalid("pack.not_a_colour", "not a colour: {value!r}", value=value) from None
+# sprite-packer's own grammar for ``--cell`` and ``--background``, its complaint an ``Invalid``.
+parse_cell = invalid_on(ParseError)(parsing.parse_cell)
+parse_color = invalid_on(ParseError)(parsing.parse_color)
 
 
 def _whole(value: object, name: str, *, minimum: int) -> int:
