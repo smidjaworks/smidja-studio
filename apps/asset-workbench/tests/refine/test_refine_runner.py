@@ -176,7 +176,13 @@ def test_a_failed_step_says_which_and_why(tmp_path):
     sid = _run(loops, Steps(fail="improve"))
     loops.join()
 
-    assert loops.get(sid)["failure"] == {"step": "improve", "message": "improve went wrong"}
+    assert loops.get(sid)["failure"] == {
+        "step": "improve",
+        "code": "refine.step_failed",
+        "message": "improve went wrong",
+        "params": {},
+        "errors": [],
+    }
     assert loops.get(sid)["step"] == "failed"
 
 

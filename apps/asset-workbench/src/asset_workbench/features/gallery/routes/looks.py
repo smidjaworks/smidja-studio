@@ -181,7 +181,16 @@ def group_by_look(
     return _answer(saved, changed, untagged)
 
 
-def _add_to_looks(body, studio, comfy, settings, describe, llm, board, watch) -> dict:
+def _add_to_looks(
+    body: GroupBody,
+    studio: Studio,
+    comfy: ComfyService,
+    settings: SettingsService,
+    describe: DescribeService,
+    llm: LlmService,
+    board: ProgressBoard,
+    watch: str | None,
+) -> dict[str, object]:
     current = _saved(studio)
     groups = current["groups"]
     is_unplaced = [looks_service.is_unplaced(g) for g in groups]

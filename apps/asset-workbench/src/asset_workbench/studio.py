@@ -471,8 +471,6 @@ class Studio:
             clip = self.generate.image(render_id)
         except KeyError:
             return
-        if clip is None:
-            return
         self._link_set(
             built,
             [{**self.generate.history_node(clip), "role": "frames of", "count": count}],

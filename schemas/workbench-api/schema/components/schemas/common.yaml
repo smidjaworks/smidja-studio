@@ -659,6 +659,7 @@ ErrorCode:
     - prompt.too_long
     - refine.seen_too_many
     - refine.nothing_described
+    - refine.step_failed
     - refine.keep_too_long
     - prompt.rules_too_long
     - writer.empty_answer

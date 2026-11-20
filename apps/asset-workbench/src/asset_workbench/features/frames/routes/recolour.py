@@ -107,8 +107,9 @@ def keep_look(
 ) -> dict:
     """Keep a look with the game; one of that name the open set was offered is replaced."""
     roots, _ = recolours.roots_of(studio, name)
-    kept = recolours.Looks(studio.folder).keep(body.model_dump(), name, roots)
-    return {"look": kept, "looks": _looks(studio, name)}
+    held = recolours.Looks(studio.folder)
+    kept = held.keep(body.model_dump(), name, roots)
+    return {"look": kept, "looks": held.of(name, roots)}
 
 
 @router.delete("/looks/{look}")
@@ -117,8 +118,9 @@ def remove_look(
 ) -> dict:
     """Forget a look; the sets made by it stay."""
     roots, _ = recolours.roots_of(studio, name)
-    recolours.Looks(studio.folder).remove(look, name, roots)
-    return {"removed": look, "looks": _looks(studio, name)}
+    held = recolours.Looks(studio.folder)
+    held.remove(look, name, roots)
+    return {"removed": look, "looks": held.of(name, roots)}
 
 
 @router.get("/plan.json")
