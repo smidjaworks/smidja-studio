@@ -1,10 +1,11 @@
 """A hosted ComfyUI's key on the page: stored under the host in settings › ComfyUI as the LLM's
 key is, and a host that will not take it said as that, in settings and in the title bar, not as
-ComfyUI being offline. ComfyUI here is the suite's fake: nothing asks the real cloud."""
+ComfyUI being offline. ComfyUI here is the suite's fake: nothing asks the real cloud. Comfy Cloud
+is experimental and off until turned on (settings › features): off, the row is not there."""
 
 from __future__ import annotations
 
-from conftest import FakeComfyClient, get_json
+from conftest import FakeComfyClient, features_on, get_json
 from playwright.sync_api import expect
 
 from comfy_batch import Refused
@@ -21,6 +22,7 @@ class RefusedKey(FakeComfyClient):
 
 
 def test_a_key_is_stored_for_the_host_typed_and_a_refused_one_is_said(workbench, page):
+    features_on(workbench.base, "comfy-cloud")
     open_stage(page, workbench, "prompts")
     dialog = open_settings(page, "ComfyUI")
 
@@ -55,6 +57,7 @@ def test_a_key_is_stored_for_the_host_typed_and_a_refused_one_is_said(workbench,
 
 
 def test_the_title_bar_says_the_key_was_refused_not_that_comfyui_is_offline(workbench, page):
+    features_on(workbench.base, "comfy-cloud")
     workbench.fakes.comfy = RefusedKey
     get_json(workbench.base, "/comfy/health?force=true")
 
@@ -64,3 +67,25 @@ def test_the_title_bar_says_the_key_was_refused_not_that_comfyui_is_offline(work
     expect(mark).to_contain_text("key refused")
     expect(mark).not_to_contain_text("offline")
     expect(page.locator(".render-bar .comfy-offline")).to_contain_text("would not take the API key")
+
+
+def test_the_key_row_is_there_only_while_comfy_cloud_is_on_and_says_it_is_experimental(
+    workbench, page
+):
+    open_stage(page, workbench, "prompts")
+    dialog = open_settings(page, "ComfyUI")
+    host = dialog.locator(".set-row", has=page.get_by_label("ComfyUI host", exact=True))
+    expect(host.locator(".set-row-hint")).to_have_text("the address ComfyUI serves on")
+    expect(dialog.get_by_label("API key", exact=True)).to_have_count(0)
+    expect(dialog.locator(".set-row-name", has_text="API key")).to_have_count(0)
+    page.keyboard.press("Escape")
+
+    features_on(workbench.base, "comfy-cloud")
+    page.reload()
+    dialog = open_settings(page, "ComfyUI")
+
+    expect(host.locator(".set-row-hint")).to_contain_text("https://cloud.comfy.org")
+    expect(dialog.get_by_label("API key", exact=True)).to_be_visible()
+    name = dialog.locator(".set-row-name", has_text="API key")
+    expect(name.locator(".badge.warn")).to_have_text("experimental")
+    expect(host.locator(".badge")).to_have_count(0)

@@ -858,7 +858,7 @@ describe different schemas. [`spec/catalog.md`](../../docs/spec/catalog.md) is t
 
 | Setting             | Meaning                                                                                                        |
 | ------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `comfy_host`        | ComfyUI address (default `http://127.0.0.1:8188`); `https://cloud.comfy.org` renders on Comfy Cloud, with a key |
+| `comfy_host`        | ComfyUI address (default `http://127.0.0.1:8188`); `https://cloud.comfy.org` renders on Comfy Cloud, with a key, while that feature is on |
 | `llm_provider`      | which preset the picker is on: `local`, `openai`, `deepseek`, `glm`, `togetherai`, `custom`                    |
 | `llm_base_url`      | OpenAI-compatible endpoint (filled from the provider, editable)                                                |
 | `llm_model`         | the model the endpoint serves                                                                                  |
@@ -893,7 +893,11 @@ or clear it from the page. A stored key is only ever sent to the URL it was save
 provider's own: testing a different, unsaved base URL needs the key typed in the
 form, so a mistyped or hostile URL cannot carry a stored key off the machine.
 
-A hosted ComfyUI's key (`comfy_api_key`; Comfy Cloud at `https://cloud.comfy.org`) is kept the
+Comfy Cloud is experimental and off until turned on in settings › features (`comfy-cloud`):
+written from its published API, it has not been tried against the real cloud. While it is off,
+settings › ComfyUI has no key row, no key is sent to any host (one already stored stays in the
+keyring, unused) and a host that asks for one has simply failed (`upstream.comfy`). While it is
+on, a hosted ComfyUI's key (`comfy_api_key`; Comfy Cloud at `https://cloud.comfy.org`) is kept the
 same way, one entry per host (`comfy:<host>`), set in settings › ComfyUI under the host. Every
 call to ComfyUI carries the key stored for the host in force, as `X-API-Key`, and no other host
 is sent it: change the host and the key stays behind. The answer says only whether the host kept

@@ -17,8 +17,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   plays by itself only on a wide screen). A new section, *What you bring*, covers ComfyUI, the
   LLM, the chat's web search and what leaves the machine. The bar reads
   Features, Guide, Tools, Docs and *get it*; the five stages moved down beside the tools.
-- **Comfy Cloud as the ComfyUI host.** Settings › ComfyUI has an **API key** row under the
-  host: with `https://cloud.comfy.org` as the host and a key from `platform.comfy.org`, every
+- **Comfy Cloud as the ComfyUI host, experimental and off by default.** Turned on in settings ›
+  features (`comfy-cloud`, under generate), settings › ComfyUI has an **API key** row under the
+  host, marked *experimental*: with `https://cloud.comfy.org` as the host and a key from `platform.comfy.org`, every
   render, describe, split and pipeline check goes to Comfy Cloud. The key is kept in the OS
   keyring once per host (`comfy:<host>`), sent as `X-API-Key` to that host only, and is never in
   `settings.json`, an answer, the log or the audit trail. A host that will not take it is said
@@ -28,7 +29,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   job record in place of `/history`, outputs redirected to its file store and fetched without
   the key, the key as the websocket's `token`) is `comfy_batch/cloud.py`; a ComfyUI of your own
   is asked exactly as before. Written from Comfy Cloud's published API reference and tried
-  against a stand-in only.
+  against a stand-in only, hence experimental: while it is off there is no key row, the host's
+  hint does not name the cloud, and the app sends no key to any host (one stored stays in the
+  keyring) nor says one was refused or is needed. A row of an experimental feature in settings
+  now carries the experimental badge (web search's rows too).
 - **`pack-sprites` carries a folder's anchors.** A folder with `anchors.json` (the pivots,
   hurt/hitboxes and points edit places) packs with them in the atlas under each frame's `data`,
   as the workbench's pack already did; `--no-anchors` leaves them out. The file and its checks
