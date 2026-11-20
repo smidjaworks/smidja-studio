@@ -11,6 +11,16 @@ from playwright.sync_api import expect
 
 
 def test_a_dialog_is_written_in_the_script_and_read_as_a_flow(workbench, page):
+    dialog = _open_the_dialog(workbench, page)
+    _type_the_lines(workbench, page)
+    _lines_are_drawn_by_kind(page, dialog)
+    _edit_a_row_in_place(page)
+    _read_the_flow(page)
+    _flow_beside_the_script(page)
+
+
+def _open_the_dialog(workbench, page):
+    """A quest with a step, the step's row unfolded and its dialog opened; the dialog page."""
     post_json(
         workbench.base,
         "/catalog/characters/save",
@@ -32,25 +42,25 @@ def test_a_dialog_is_written_in_the_script_and_read_as_a_flow(workbench, page):
     expect(dialog).to_contain_text("talk to the miller")
     expect(dialog).to_contain_text("the miller's key")
     expect(page.get_by_text("no lines yet")).to_be_visible()
+    return dialog
 
-    # Lines are typed as rows; Enter keeps one and opens the next row.
+
+def _type_the_lines(workbench, page):
+    """Lines are typed as rows; Enter keeps one and opens the next row."""
     box = page.get_by_role("textbox", name="a new line")
     box.fill("Old Tinker (gruff): Keys are for people who pay their way, fox.")
     box.press("Enter")
     rows = page.locator(".script-row")
     expect(rows.filter(has_text="Keys are for people")).to_have_count(1)
-    box = page.get_by_role("textbox", name="a new line")
-    box.fill("Fox Girl: The water's not running.")
-    box.press("Enter")
-    box = page.get_by_role("textbox", name="a new line")
-    box.fill("‣ I'll clear them. → clear")
-    box.press("Enter")
-    box = page.get_by_role("textbox", name="a new line")
-    box.fill("== clear")
-    box.press("Enter")
-    box = page.get_by_role("textbox", name="a new line")
-    box.fill("ends · gives miller's favour")
-    box.press("Enter")
+    for line in (
+        "Fox Girl: The water's not running.",
+        "‣ I'll clear them. → clear",
+        "== clear",
+        "ends · gives miller's favour",
+    ):
+        box = page.get_by_role("textbox", name="a new line")
+        box.fill(line)
+        box.press("Enter")
     # A row is drawn from the dialog as read again after its save, so the fifth one means the
     # last save has landed.
     expect(page.locator(".script-row:not(.new)")).to_have_count(5)
@@ -58,7 +68,9 @@ def test_a_dialog_is_written_in_the_script_and_read_as_a_flow(workbench, page):
     assert [ln["kind"] for ln in view["lines"]] == ["say", "say", "choice", "label", "end"]
     assert view["lines"][0]["speaker_id"] is not None and view["lines"][1]["speaker_id"] is None
 
-    # Drawn by kind: the speaker in its own line, what a line owes on it, the choice and the end.
+
+def _lines_are_drawn_by_kind(page, dialog):
+    """The speaker in its own line, what a line owes on it, the choice and the end."""
     expect(page.locator(".script-row.say").first).to_contain_text("Old Tinker")
     expect(page.locator(".script-row.say").first).to_contain_text("gruff")
     expect(page.locator(".script-row.say").first).to_contain_text("no portrait")
@@ -67,7 +79,9 @@ def test_a_dialog_is_written_in_the_script_and_read_as_a_flow(workbench, page):
     expect(page.locator(".script-row.end")).to_contain_text("miller's favour")
     expect(dialog.locator(".owed-strip")).to_contain_text("Fox Girl")
 
-    # A click on a row turns it into its text; Enter keeps the change.
+
+def _edit_a_row_in_place(page):
+    """A click on a row turns it into its text; Enter keeps the change."""
     page.locator(".script-row.say").nth(1).click()
     field = page.get_by_role("textbox", name="line 2")
     expect(field).to_have_value("Fox Girl: The water's not running.")
@@ -77,7 +91,9 @@ def test_a_dialog_is_written_in_the_script_and_read_as_a_flow(workbench, page):
     expect(page.locator(".script-row.say").nth(1)).to_contain_text("your sluice")
     page.keyboard.press("Escape")
 
-    # The flow view draws the two blocks and the choice between them; its card opens the script.
+
+def _read_the_flow(page):
+    """The flow view draws the two blocks and the choice between them; its card opens the script."""
     page.get_by_role("button", name="flow", exact=True).click()
     nodes = page.locator(".story-node.block")
     expect(nodes).to_have_count(2)
@@ -92,7 +108,9 @@ def test_a_dialog_is_written_in_the_script_and_read_as_a_flow(workbench, page):
     expect(page.locator(".script-row.label.lit")).to_have_count(1)
     expect(page.locator(".script-row.end.lit")).to_have_count(1)
 
-    # Beside the script, a block click lights its rows; the crumb goes back to the quest.
+
+def _flow_beside_the_script(page):
+    """Beside the script, a block click lights its rows; the crumb goes back to the quest."""
     page.get_by_role("button", name="flow beside").click()
     expect(page.locator(".story-flow-side .story-node.block")).to_have_count(2)
     page.locator(".story-flow-side .story-node.block").first.click()

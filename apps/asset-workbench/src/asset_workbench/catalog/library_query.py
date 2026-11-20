@@ -216,58 +216,77 @@ def parse(text: str, *, today: date | None = None) -> LibraryQuery:
     return query
 
 
+_NEGATABLE = {
+    "tag": ("tags", "not_tags"),
+    "project": ("projects", "not_projects"),
+    "pipeline": ("pipelines", "not_pipelines"),
+}
+_APPENDED = {
+    "label": "labels",
+    "tab": "tabs",
+    "run": "runs",
+    "from": "made_from",
+    "like": "like",
+    "character": "characters",
+}
+_YES_FLAGS = ("starred", "imported", "missing", "busy")
+
+
 def _term(query: LibraryQuery, key: str, word: str, minus: bool, today: date) -> bool:
     """Put one ``key:word`` term on ``query``; False when it is no term (so it is a word)."""
     if not key or not word:
         return False
-    if key == "tag":
-        (query.not_tags if minus else query.tags).append(word)
-    elif key == "project":
-        (query.not_projects if minus else query.projects).append(word)
-    elif key == "pipeline":
-        (query.not_pipelines if minus else query.pipelines).append(word)
-    elif minus:
+    if key in _NEGATABLE:
+        yes, no = _NEGATABLE[key]
+        getattr(query, no if minus else yes).append(word)
+        return True
+    if minus:
         return False
-    elif key == "label":
-        query.labels.append(word)
-    elif key == "kind" and word in KINDS:
+    if key in _APPENDED:
+        getattr(query, _APPENDED[key]).append(word)
+        return True
+    if key in _YES_FLAGS:
+        setattr(query, key, word in YES)
+        return True
+    return _valued_term(query, key, word, today)
+
+
+def _valued_term(query: LibraryQuery, key: str, word: str, today: date) -> bool:
+    """The terms whose word must be understood (a kind, a state, a number, a date)."""
+    if key == "kind" and word in KINDS:
         query.kinds.append(word)
-    elif key == "starred":
-        query.starred = word in YES
-    elif key == "imported":
-        query.imported = word in YES
-    elif key == "missing":
-        query.missing = word in YES
-    elif key == "busy":
-        query.busy = word in YES
-    elif key == "state" and word in ("all", "any"):
-        query.all_states = True
-    elif key == "state" and word in STATE_WORDS:
-        query.states.append(STATE_WORDS[word])
-    elif key == "tab":
-        query.tabs.append(word)
-    elif key == "run":
-        query.runs.append(word)
+    elif key == "state":
+        return _state_term(query, word)
     elif key == "job":
         query.jobs.extend(one for one in word.split(",") if one)
     elif key == "seed" and (seed := _seed(word)) is not None:
         query.seed = seed
     elif key == "date" and (days := _days(word, today)) is not None:
         query.days = days
-    elif key == "size" and word in SHAPES:
+    elif key == "used" and word in USES:
+        query.used.append(word)
+    else:
+        return _size_term(query, key, word)
+    return True
+
+
+def _state_term(query: LibraryQuery, word: str) -> bool:
+    if word in ("all", "any"):
+        query.all_states = True
+    elif word in STATE_WORDS:
+        query.states.append(STATE_WORDS[word])
+    else:
+        return False
+    return True
+
+
+def _size_term(query: LibraryQuery, key: str, word: str) -> bool:
+    if key == "size" and word in SHAPES:
         query.shapes.append(word)
     elif key in ("size", "w", "h") and (found := _compare(word)) is not None:
         query.sizes.append(("long" if key == "size" else key, *found))
     elif key == "bytes" and (found := _compare(word, units=True)) is not None:
         query.bytes.append(found)
-    elif key == "used" and word in USES:
-        query.used.append(word)
-    elif key == "from":
-        query.made_from.append(word)
-    elif key == "like":
-        query.like.append(word)
-    elif key == "character":
-        query.characters.append(word)
     else:
         return False
     return True

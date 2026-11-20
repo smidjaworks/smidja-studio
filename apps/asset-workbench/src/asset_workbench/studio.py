@@ -15,6 +15,7 @@ from __future__ import annotations
 import shutil
 import threading
 import weakref
+from collections.abc import Callable
 from pathlib import Path
 
 from sprite_workbench import operations
@@ -51,6 +52,45 @@ def _span(start: float | None, end: float | None) -> str | None:
     if start is None and end is None:
         return None
     return f"{start or 0:g}–{end:g} s" if end is not None else f"from {start:g} s"
+
+
+def _decode_video(
+    path: str,
+    scratch: Path,
+    start: float | None,
+    end: float | None,
+    max_frames: int | None,
+    on_progress: Callable[[int], None] | None,
+    should_stop: Callable[[], bool] | None,
+) -> None:
+    """Decode the video at ``path`` into ``scratch``; ``Stopped`` once ``should_stop()`` is true,
+    ``frameset.video_unreadable`` when the decoder cannot read it."""
+    # Imported here: the decoder is a heavy import a make-only session never needs.
+    from sprite_workbench import extract_frames
+
+    def heard(_decoded: int, kept: int) -> None:
+        if should_stop is not None and should_stop():
+            raise Stopped()
+        if on_progress is not None:
+            on_progress(kept)
+
+    try:
+        extract_frames(
+            path,
+            str(scratch),
+            force=True,
+            start=start,
+            end=end,
+            max_frames=max_frames,
+            on_progress=heard,
+        )
+    except ValueError:
+        # The decoder reports any failure, ours included, as a ValueError.
+        if should_stop is not None and should_stop():
+            raise Stopped() from None
+        raise Invalid(
+            "frameset.video_unreadable", "{path} could not be decoded", path=path
+        ) from None
 
 
 def project_sets(folder: str | Path, frames: str | Path | None = None) -> list[frameset.ListedSet]:
@@ -397,9 +437,6 @@ class Studio:
         same path as every other set, so a refusal (a taken name) is raised
         before anything of the old set is touched, and the scratch is removed.
         """
-        # Imported here: the decoder is a heavy import a make-only session never needs.
-        from sprite_workbench import extract_frames
-
         name = frameset.clean_name(name)
         if mode == "new" and frameset.set_path(self.folder, name).exists():
             raise Exists(
@@ -408,30 +445,7 @@ class Studio:
         scratch = frameset.frames_root(self.folder) / (name + ".extracting")
         shutil.rmtree(scratch, ignore_errors=True)
         try:
-
-            def heard(_decoded: int, kept: int) -> None:
-                if should_stop is not None and should_stop():
-                    raise Stopped()
-                if on_progress is not None:
-                    on_progress(kept)
-
-            try:
-                extract_frames(
-                    path,
-                    str(scratch),
-                    force=True,
-                    start=start,
-                    end=end,
-                    max_frames=max_frames,
-                    on_progress=heard,
-                )
-            except ValueError:
-                # The decoder reports any failure, ours included, as a ValueError.
-                if should_stop is not None and should_stop():
-                    raise Stopped() from None
-                raise Invalid(
-                    "frameset.video_unreadable", "{path} could not be decoded", path=path
-                ) from None
+            _decode_video(path, scratch, start, end, max_frames, on_progress, should_stop)
             files = sorted(scratch.glob("frame_*.png"))
             source = {
                 "kind": "video",
@@ -446,24 +460,25 @@ class Studio:
         finally:
             shutil.rmtree(scratch, ignore_errors=True)
         if render_id is not None:
-            try:
-                clip = self.generate.image(render_id)
-            except KeyError:
-                clip = None
-            if clip is not None:
-                self._link_set(
-                    built,
-                    [
-                        {
-                            **self.generate.history_node(clip),
-                            "role": "frames of",
-                            "count": len(files),
-                        }
-                    ],
-                    op="extract",
-                    detail=_span(start, end),
-                )
+            self._link_clip(built, render_id, len(files), _span(start, end))
         return self._opened(built, mode, "video", opens=opens)
+
+    def _link_clip(
+        self, built: dict[str, object], render_id: str, count: int, span: str | None
+    ) -> None:
+        """Link the set ``built`` to the rendered clip it was decoded from, when it is known."""
+        try:
+            clip = self.generate.image(render_id)
+        except KeyError:
+            return
+        if clip is None:
+            return
+        self._link_set(
+            built,
+            [{**self.generate.history_node(clip), "role": "frames of", "count": count}],
+            op="extract",
+            detail=span,
+        )
 
     def import_render(self, render_id: str, name: str, **decode) -> dict:
         """Decode a rendered clip into a frame set and open it: `import_video` on the

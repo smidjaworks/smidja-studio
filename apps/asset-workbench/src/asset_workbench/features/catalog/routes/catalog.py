@@ -547,16 +547,7 @@ def background_from_images(
 PICTURE_KINDS = ("render", "library", "board", "frameset")
 
 
-@router.post("/catalog/characters/add-references")
-def add_character_references(
-    body: CharacterReferencesBody,
-    db: CatalogDatabase = Depends(get_catalog_db),
-    gallery: GalleryService = Depends(get_gallery),
-    studio: Studio = Depends(get_studio),
-    flow: SaveFlow = Depends(get_save_flow),
-) -> dict:
-    """More pictures a character is drawn from (rotate's views, the references picker): renders
-    and board pictures are kept in the library, the character links them after the ones it has."""
+def _check_references(body: CharacterReferencesBody, gallery: GalleryService) -> None:
     if not body.render_ids and not body.pictures:
         raise Invalid("catalog.no_images", "pick at least one image")
     if body.portrait is not None and not 0 <= body.portrait < len(body.pictures):
@@ -570,6 +561,19 @@ def add_character_references(
             )
         if picture.kind == "library":
             gallery.require(picture.ref)
+
+
+@router.post("/catalog/characters/add-references")
+def add_character_references(
+    body: CharacterReferencesBody,
+    db: CatalogDatabase = Depends(get_catalog_db),
+    gallery: GalleryService = Depends(get_gallery),
+    studio: Studio = Depends(get_studio),
+    flow: SaveFlow = Depends(get_save_flow),
+) -> dict:
+    """More pictures a character is drawn from (rotate's views, the references picker): renders
+    and board pictures are kept in the library, the character links them after the ones it has."""
+    _check_references(body, gallery)
     with db.reading() as session:
         if session is None or session.get(Character, body.id) is None:
             raise Missing("catalog.missing", "no such {what}", what="character")

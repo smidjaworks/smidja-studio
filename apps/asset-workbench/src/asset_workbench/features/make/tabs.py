@@ -211,20 +211,11 @@ class GenerateTabs:
                 )
             if copy_of is not None and copy_of not in self._tab_ids(closed=True):
                 raise Missing("tab.missing", "no tab {id}", id=copy_of)
-            ids = [int(i) for i in self._tab_ids(closed=True)]
-            # Ids are never handed out twice, so a closed tab's folder is never reused by another.
-            used = [
-                int(p.name) for p in (state_dir(self.folder) / "tabs").glob("*") if p.name.isdigit()
-            ]
-            new_id = str(max([*ids, *used, 1]) + 1)
+            new_id = self._next_id()
             target = state_dir(self.folder) / "tabs" / new_id
             target.mkdir(parents=True, exist_ok=True)
             if copy_of is not None:
-                source = self.tab(copy_of).dir
-                for file in COPIED:
-                    if (source / file).is_file():
-                        shutil.copyfile(source / file, target / file)
-                self._copy_prefs(copy_of, new_id)
+                self._copy_files(copy_of, new_id, target)
             row = {"id": new_id}
             if name and name.strip():
                 row["name"] = name.strip()[:NAME_MAX]
@@ -241,6 +232,23 @@ class GenerateTabs:
                     tab.prompts.set_prompts(prompts)
                     tab.prompts.save()
             return self.payload()
+
+    def _next_id(self) -> str:
+        """The id of the next tab; ids are never handed out twice, so a closed tab's folder is
+        never reused by another."""
+        ids = [int(i) for i in self._tab_ids(closed=True)]
+        used = [
+            int(p.name) for p in (state_dir(self.folder) / "tabs").glob("*") if p.name.isdigit()
+        ]
+        return str(max([*ids, *used, 1]) + 1)
+
+    def _copy_files(self, copy_of: str, new_id: str, target: Path) -> None:
+        """What a copied tab takes along: its files into ``target`` and its remembered knobs."""
+        source = self.tab(copy_of).dir
+        for file in COPIED:
+            if (source / file).is_file():
+                shutil.copyfile(source / file, target / file)
+        self._copy_prefs(copy_of, new_id)
 
     def close(self, tab_id: str, busy: bool = False) -> dict:
         """Close a tab; its files stay, so it can be reopened. The last one stays open."""

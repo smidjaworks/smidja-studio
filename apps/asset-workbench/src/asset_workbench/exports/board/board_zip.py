@@ -14,6 +14,7 @@ import json
 import zipfile
 from collections.abc import Callable
 from pathlib import PurePosixPath
+from typing import cast
 
 from sprite_workbench.web.errors import Invalid
 from workbench_export import FileSet
@@ -58,6 +59,33 @@ def write(doc: BoardDoc, name: str, picture_of: PictureOf) -> FileSet:
     return FileSet(files=files, held=held, primary="board.json")
 
 
+def _kept_items(
+    archive: zipfile.ZipFile,
+    raw: dict[str, object],
+    keep_picture: Callable[[bytes], dict[str, object]],
+) -> list[object]:
+    """The board's items, each picture kept; an item whose picture is missing or bad is left out."""
+    names = set(archive.namelist())
+    items = []
+    for item in cast("list[object]", raw.get("items") or []):
+        if isinstance(item, dict) and boards.is_pictured(item):
+            ref = (item.get("source") or {}).get("ref")
+            path = PurePosixPath(ref) if isinstance(ref, str) else None
+            if (
+                path is None
+                or path.parent != PurePosixPath(PICTURES)
+                or path.suffix.lower() not in PICTURE_SUFFIXES
+                or str(path) not in names
+            ):
+                continue
+            try:
+                item = {**item, "source": keep_picture(archive.read(str(path)))["source"]}
+            except ValueError:  # no picture after all: left out, as a missing one is
+                continue
+        items.append(item)
+    return items
+
+
 def read_board_zip(data: bytes, keep_picture: Callable[[bytes], dict]) -> tuple[str, dict]:
     """A board zip's name and board, its pictures kept by ``keep_picture(bytes) -> {source, ...}``.
 
@@ -92,23 +120,6 @@ def read_board_zip(data: bytes, keep_picture: Callable[[bytes], dict]) -> tuple[
             )
         if not isinstance(raw.get("version"), int) or raw["version"] > FORMAT_VERSION:
             raise Invalid("board.import.newer", "that board was exported by a newer workbench")
-        names = set(archive.namelist())
-        items = []
-        for item in raw.get("items") or []:
-            if isinstance(item, dict) and boards.is_pictured(item):
-                ref = (item.get("source") or {}).get("ref")
-                path = PurePosixPath(ref) if isinstance(ref, str) else None
-                if (
-                    path is None
-                    or path.parent != PurePosixPath(PICTURES)
-                    or path.suffix.lower() not in PICTURE_SUFFIXES
-                    or str(path) not in names
-                ):
-                    continue
-                try:
-                    item = {**item, "source": keep_picture(archive.read(str(path)))["source"]}
-                except ValueError:  # no picture after all: left out, as a missing one is
-                    continue
-            items.append(item)
+        items = _kept_items(archive, raw, keep_picture)
     name = raw.get("name") if isinstance(raw.get("name"), str) else ""
     return name.strip()[: boards.MAX_NAME], {"items": items, "edges": raw.get("edges") or []}

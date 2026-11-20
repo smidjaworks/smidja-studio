@@ -303,6 +303,11 @@ def _number(value) -> float | None:
     return value if isinstance(value, (int, float)) and not isinstance(value, bool) else None
 
 
+# A graph node: its class and its inputs. A row of what a render comes out as.
+Node = tuple[str, dict[str, object]]
+ShapeRow = dict[str, str | None]
+
+
 def _nodes(path: Path) -> list[tuple[str, dict]]:
     return [
         (n["class_type"], n.get("inputs") or {})
@@ -343,20 +348,7 @@ def read_shape(path: Path, kind: str) -> list[dict]:
         shape.append({"label": "size", "value": f"{int(width)}×{int(height)}", "source": from_w})
 
     if kind == "video":
-        frames, from_f = _first(nodes, _FRAME_WIDGETS, latent)
-        fps, from_r = _first(nodes, _FPS_WIDGETS)
-        if frames and fps:
-            shape.append(
-                {
-                    "label": "length",
-                    "source": f"{from_f}, {from_r}",
-                    "value": f"{int(frames)} frames at {fps:g} fps ≈ {frames / fps:.1f} s",
-                }
-            )
-        elif frames:
-            shape.append({"label": "length", "value": f"{int(frames)} frames", "source": from_f})
-        elif fps:
-            shape.append({"label": "length", "value": f"{fps:g} fps", "source": from_r})
+        shape.extend(_video_length(nodes, latent))
     if kind == "audio":
         seconds, from_s = _first(nodes, _SECONDS_WIDGETS, latent)
         if seconds:
@@ -364,6 +356,31 @@ def read_shape(path: Path, kind: str) -> list[dict]:
         else:
             shape.extend(_song_shape(path))
 
+    shape.extend(_saved_as(nodes))
+    return shape
+
+
+def _video_length(nodes: list[Node], latent: Callable[[str], bool]) -> list[ShapeRow]:
+    """A video graph's length: its frames and fps, whichever of them are typed in."""
+    frames, from_f = _first(nodes, _FRAME_WIDGETS, latent)
+    fps, from_r = _first(nodes, _FPS_WIDGETS)
+    if frames and fps:
+        return [
+            {
+                "label": "length",
+                "source": f"{from_f}, {from_r}",
+                "value": f"{int(frames)} frames at {fps:g} fps ≈ {frames / fps:.1f} s",
+            }
+        ]
+    if frames:
+        return [{"label": "length", "value": f"{int(frames)} frames", "source": from_f}]
+    if fps:
+        return [{"label": "length", "value": f"{fps:g} fps", "source": from_r}]
+    return []
+
+
+def _saved_as(nodes: list[Node]) -> list[ShapeRow]:
+    """What the first saving node writes, as one ``saves as`` row; none when none says."""
     for class_type, inputs in nodes:
         low = class_type.lower()
         fmt = inputs.get("format")
@@ -372,17 +389,13 @@ def read_shape(path: Path, kind: str) -> list[dict]:
             media, _, rest = fmt.partition("/")
             codec, _, container = rest.rpartition("-")
             value = f"{container} ({codec})" if codec and container else (rest or media)
-            shape.append({"label": "saves as", "value": value, "source": class_type})
-            break
+            return [{"label": "saves as", "value": value, "source": class_type}]
         if low in _FORMAT_OF_SAVER:
-            shape.append(
-                {"label": "saves as", "value": _FORMAT_OF_SAVER[low], "source": class_type}
-            )
-            break
-    return shape
+            return [{"label": "saves as", "value": _FORMAT_OF_SAVER[low], "source": class_type}]
+    return []
 
 
-def _song_shape(path: Path) -> list[dict]:
+def _song_shape(path: Path) -> list[ShapeRow]:
     """A music graph's takes, length cap and decode, from where it holds them; none for another."""
     from .media_knobs import (
         track_knobs,  # media_knobs imports comfy_batch; keep it off the import path

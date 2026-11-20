@@ -209,24 +209,7 @@ class AuditLog:
         except Exception:  # noqa: BLE001 -- said once by _open; reads then answer the error
             pass
         while True:
-            batch, marks, closing = [], [], False
-            item = self._queue.get()
-            while True:
-                if item is _CLOSE:
-                    closing = True
-                elif isinstance(item, threading.Event):
-                    marks.append(item)  # flush(): set once everything ahead of it is written
-                else:
-                    batch.append(item)
-                if len(batch) >= BATCH:
-                    break
-                try:
-                    # The first entry waits a little for company; the rest are taken as they are.
-                    item = self._queue.get(
-                        timeout=FLUSH_S if len(batch) == 1 and not (marks or closing) else 0
-                    )
-                except queue.Empty:
-                    break
+            batch, marks, closing = self._take_batch()
             if batch:
                 self._write(batch)
             for mark in marks:
@@ -234,7 +217,29 @@ class AuditLog:
             if closing:
                 return
 
-    def _write(self, batch: list[AuditEntry]) -> None:
+    def _take_batch(self) -> tuple[list[AuditEntry | _Later], list[threading.Event], bool]:
+        """The next entries to write, the flush marks among them, and whether to close after."""
+        batch, marks, closing = [], [], False
+        item = self._queue.get()
+        while True:
+            if item is _CLOSE:
+                closing = True
+            elif isinstance(item, threading.Event):
+                marks.append(item)  # flush(): set once everything ahead of it is written
+            else:
+                batch.append(item)
+            if len(batch) >= BATCH:
+                break
+            try:
+                # The first entry waits a little for company; the rest are taken as they are.
+                item = self._queue.get(
+                    timeout=FLUSH_S if len(batch) == 1 and not (marks or closing) else 0
+                )
+            except queue.Empty:
+                break
+        return batch, marks, closing
+
+    def _write(self, batch: list[AuditEntry | _Later]) -> None:
         try:
             engine = self._open()
             written = []

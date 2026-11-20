@@ -26,8 +26,17 @@ def test_shapes_clear_and_undo(workbench, page, tmp_path):
     expect(page.locator(".hud-chip.size-chip")).to_have_text("character 64 px")
     page.get_by_title("anchors (a)").click()
     bar = page.locator(".edit-options")
+    _a_capsule_hurtbox(page, bar)
+    section = _a_polygon_hitbox(page, bar)
+    _an_open_polygon_is_let_go(page)
+    _a_drawn_loop_is_accepted(page, bar)
+    _delete_and_undo_a_mark(page)
+    _the_clear_menu(page, section)
+    _clear_the_frame_and_save(page)
 
-    # The shape row is there from the start; choosing a shape from pivot moves to the hurtbox.
+
+def _a_capsule_hurtbox(page, bar):
+    """The shape row is there from the start; choosing a shape from pivot moves to the hurtbox."""
     expect(bar).to_contain_text("freehand")
     bar.get_by_role("button", name="capsule", exact=True).click()
     expect(bar.get_by_role("button", name="hurtbox")).to_have_attribute("aria-pressed", "true")
@@ -36,7 +45,9 @@ def test_shapes_clear_and_undo(workbench, page, tmp_path):
     drag(page, (40, 30), (58, 90))
     expect(page.locator(".mark-chip", has_text="hurtbox")).to_have_text("hurtbox capsule 18×60")
 
-    # A polygon is clicked out and closed on its first corner.
+
+def _a_polygon_hitbox(page, bar):
+    """A polygon is clicked out and closed on its first corner; the anchors section."""
     bar.get_by_role("button", name="hitbox").click()
     bar.get_by_role("button", name="polygon", exact=True).click()
     click_all(page, [(62, 30), (82, 34), (84, 60), (64, 56)])
@@ -51,14 +62,19 @@ def test_shapes_clear_and_undo(workbench, page, tmp_path):
     expect(panel.get_by_role("tab", name="anchors", exact=True)).to_have_attribute(
         "title", "hurtbox · hitbox · 1/6"
     )
+    return section
 
-    # The ring around the first corner is the mark of an open polygon; Escape lets it go.
+
+def _an_open_polygon_is_let_go(page):
+    """The ring around the first corner is the mark of an open polygon; Escape lets it go."""
     click_all(page, [(10, 10), (20, 10), (20, 20)])
     expect(page.locator(".mark-chip", has_text="close")).to_be_visible()
     page.keyboard.press("Escape")
     expect(page.locator(".mark-chip", has_text="close")).to_have_count(0)
 
-    # A drawn loop becomes a convex polygon after "accept", thinned by the slider.
+
+def _a_drawn_loop_is_accepted(page, bar):
+    """A drawn loop becomes a convex polygon after "accept", thinned by the slider."""
     bar.get_by_role("button", name="freehand", exact=True).click()
     page.mouse.move(*at(page, 10, 70))
     page.mouse.down()
@@ -71,13 +87,17 @@ def test_shapes_clear_and_undo(workbench, page, tmp_path):
     expect(pop).to_have_count(0)
     expect(page.locator(".mark-chip", has_text="hitbox")).to_contain_text("polygon")
 
-    # Del takes the selected mark; ctrl+z brings it back.
+
+def _delete_and_undo_a_mark(page):
+    """Del takes the selected mark; ctrl+z brings it back."""
     page.keyboard.press("Delete")
     expect(page.locator(".mark-chip", has_text="hitbox")).to_have_count(0)
     page.keyboard.press("Control+z")
     expect(page.locator(".mark-chip", has_text="hitbox")).to_have_count(1)
 
-    # The clear menu says what each line takes; "all hurtboxes" leaves the hitbox.
+
+def _the_clear_menu(page, section):
+    """The clear menu says what each line takes; "all hurtboxes" leaves the hitbox."""
     section.get_by_role("button", name="clear", exact=True).click()
     menu = page.get_by_role("menu")
     expect(menu.get_by_role("menuitem", name=re.compile(r"all hurtboxes\s*1"))).to_be_visible()
@@ -90,7 +110,9 @@ def test_shapes_clear_and_undo(workbench, page, tmp_path):
     page.keyboard.press("Control+z")
     expect(page.locator(".mark-chip", has_text="hurtbox")).to_have_count(1)
 
-    # Shift+Del clears the frame, and the set is left with nothing.
+
+def _clear_the_frame_and_save(page):
+    """Shift+Del clears the frame, and the set is left with nothing."""
     page.keyboard.press("Shift+Delete")
     expect(page.locator(".mark-chip")).to_have_count(0)
     page.keyboard.press("Control+z")

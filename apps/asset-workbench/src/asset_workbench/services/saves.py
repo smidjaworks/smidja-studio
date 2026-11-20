@@ -28,7 +28,7 @@ from ..frameset import IMAGE_SUFFIXES
 from ..sources import norm_file
 from ..studio import Studio
 from .file_facts import file_facts
-from .gallery_service import GalleryService
+from .gallery_service import Entry, GalleryService
 from .library_keeper import LibraryKeeper, library_node, write_whole
 from .references import AUDIO_SUFFIXES, reference_file, resolve_reference, store_reference
 from .registry import Registry
@@ -344,8 +344,7 @@ class SaveFlow:
         notes: list[str] = []
         already = 0
         for done, image in enumerate(images):
-            if report is not None:
-                report(done, len(images))
+            _progress(report, done, len(images))
             source = Path(image["file"])
             recorded = source
             if root is None and norm_file(source) in held:
@@ -371,18 +370,9 @@ class SaveFlow:
             if ids is not None:
                 entry["id"] = ids[done]
             elif image.get("id"):
-                # A render waiting in the assets becomes its row, which keeps its id. With no row
-                # yet, the entry takes the render's id as the assets' mirror would (see
-                # AssetsService._mirror): a read that mirrors the renders meanwhile then makes the
-                # same row, not one of another id that the kept entry is folded into.
-                entry["id"] = (
-                    library.row_of(image["id"], studio.folder)
-                    or (None if library.entry(image["id"]) else image["id"])
-                    or entry["id"]
-                )
+                entry["id"] = _render_row_id(library, studio, image, entry)
             entries.append(self._linked(studio, entry, image, made))
-        if report is not None:
-            report(len(images), len(images))
+        _progress(report, len(images), len(images))
         if already:
             notes.insert(0, f"{already} already in the library")
         return entries, notes
@@ -408,6 +398,27 @@ class SaveFlow:
         if self._on_save is not None:
             self._on_save("keep", len(entries), root)
         return {"saved": len(entries), "library": str(root) if root else None, "notes": notes}
+
+
+def _progress(report: Report | None, done: int, total: int) -> None:
+    """Tell ``report`` how far a copy has come, when someone listens."""
+    if report is not None:
+        report(done, total)
+
+
+def _render_row_id(library: GalleryService, studio: Studio, image: Entry, entry: Entry) -> str:
+    """The id of the entry that keeps the render ``image``.
+
+    A render waiting in the assets becomes its row, which keeps its id. With no row yet, the
+    entry takes the render's id as the assets' mirror would (see AssetsService._mirror): a read
+    that mirrors the renders meanwhile then makes the same row, not one of another id that the
+    kept entry is folded into.
+    """
+    return (
+        library.row_of(image["id"], studio.folder)
+        or (None if library.entry(image["id"]) else image["id"])
+        or entry["id"]
+    )
 
 
 # What an entry that keeps a replaced picture does not take from the entry it was: its id and

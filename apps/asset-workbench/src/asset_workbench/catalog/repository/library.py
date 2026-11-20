@@ -13,7 +13,7 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from datetime import UTC, date, datetime, time, timedelta
 
-from sqlalchemy import func, not_, or_
+from sqlalchemy import ColumnElement, func, not_, or_
 from sqlmodel import Session, col, select
 
 from sprite_workbench.web.errors import Invalid, Missing
@@ -108,13 +108,83 @@ def _local_day_stamps(first: str, last: str) -> tuple[str, str]:
     )
 
 
-def state_conds(q: library_query.LibraryQuery, default: tuple[str, ...] | None = (KEPT,)) -> list:
+def state_conds(
+    q: library_query.LibraryQuery, default: tuple[str, ...] | None = (KEPT,)
+) -> list[ColumnElement[bool]]:
     """Which review states ``q`` keeps: its ``state:`` terms, every state for ``state:all``, else
     ``default`` (None: every state). The library's own readers keep the kept entries alone."""
     if q.all_states:
         return []
     states = list(q.states) or (list(default) if default is not None else [])
     return [col(LibraryEntry.state).in_(states)] if states else []
+
+
+def _text_conds(q: library_query.LibraryQuery) -> list[ColumnElement[bool]]:
+    """What the words, tags, projects and labels of the query say."""
+    E = LibraryEntry
+    conds: list[ColumnElement[bool]] = []
+    for word in q.words:
+        conds.append(
+            or_(
+                func.lower(E.prompt).contains(word, autoescape=True),
+                func.lower(E.label).contains(word, autoescape=True),
+                PROJECT.contains(word, autoescape=True),
+                has_tag("library", col(E.id), containing=word),
+            )
+        )
+    for tag in q.tags:
+        conds.append(has_tag("library", col(E.id), tag))
+    for tag in q.not_tags:
+        conds.append(not_(has_tag("library", col(E.id), tag)))
+    if q.projects:
+        conds.append(or_(*(PROJECT == p for p in q.projects)))  # noqa: SIM300 -- the column first, so it types as SQL
+    for project in q.not_projects:
+        conds.append(PROJECT != project)  # noqa: SIM300 -- the column first, so it types as SQL
+    for label in q.labels:
+        conds.append(func.lower(E.label).contains(label, autoescape=True))
+    return conds
+
+
+def _file_conds(q: library_query.LibraryQuery) -> list[ColumnElement[bool]]:
+    """What the query says of the file's kind, star, origin, pipeline, tab and run."""
+    E = LibraryEntry
+    conds: list[ColumnElement[bool]] = []
+    if q.kinds:
+        conds.append(KIND.in_(q.kinds))
+    if q.starred:
+        conds.append(col(E.starred).is_(True))
+    if q.imported:
+        conds.append(IMPORTED)
+    if q.pipelines:
+        conds.append(or_(*(PIPELINE.contains(p, autoescape=True) for p in q.pipelines)))
+    for pipeline in q.not_pipelines:
+        conds.append(not_(PIPELINE.contains(pipeline, autoescape=True)))
+    if q.tabs:
+        conds.append(func.lower(func.coalesce(TAB, "")).in_(q.tabs))
+    if q.runs:
+        conds.append(func.lower(func.coalesce(RUN, "")).in_(q.runs))
+    return conds
+
+
+def _measure_conds(q: library_query.LibraryQuery) -> list[ColumnElement[bool]]:
+    """What the query says of the seed, the day, and the picture's and file's size."""
+    conds: list[ColumnElement[bool]] = []
+    if q.seed is not None:
+        conds.append(SEED.between(*q.seed))
+    if q.days is not None:
+        start, end = _local_day_stamps(*q.days)
+        conds += [start <= CREATED, end > CREATED]
+    for shape in q.shapes:
+        conds += [WIDTH.is_not(None), HEIGHT.is_not(None)]
+        conds.append(
+            {"square": WIDTH == HEIGHT, "tall": HEIGHT > WIDTH, "wide": WIDTH > HEIGHT}[shape]
+        )
+    for side, op, px in q.sizes:
+        value = {"w": WIDTH, "h": HEIGHT}.get(side, func.max(WIDTH, HEIGHT))
+        conds += [WIDTH.is_not(None), HEIGHT.is_not(None), _OPS[op](value, px)]
+    for op, size in q.bytes:
+        conds += [FILE_SIZE.is_not(None), _OPS[op](FILE_SIZE, size)]
+    return conds
 
 
 class LibraryRepository:
@@ -224,7 +294,9 @@ class LibraryRepository:
     # ---- searching ---------------------------------------------------------------------
 
     @staticmethod
-    def _matches(q: library_query.LibraryQuery, states: tuple[str, ...] | None = (KEPT,)) -> list:
+    def _matches(
+        q: library_query.LibraryQuery, states: tuple[str, ...] | None = (KEPT,)
+    ) -> list[ColumnElement[bool]]:
         """The query as SQL conditions on ``library_entries``; every one must hold.
 
         ``states`` is the review states kept when ``q`` names none (None: every one). What only
@@ -233,57 +305,8 @@ class LibraryRepository:
         through an alias (``tags.has_tag``), so the conditions also hold in a query over the tags
         themselves.
         """
-        E = LibraryEntry
         conds = state_conds(q, states)
-        for word in q.words:
-            conds.append(
-                or_(
-                    func.lower(E.prompt).contains(word, autoescape=True),
-                    func.lower(E.label).contains(word, autoescape=True),
-                    PROJECT.contains(word, autoescape=True),
-                    has_tag("library", col(E.id), containing=word),
-                )
-            )
-        for tag in q.tags:
-            conds.append(has_tag("library", col(E.id), tag))
-        for tag in q.not_tags:
-            conds.append(not_(has_tag("library", col(E.id), tag)))
-        if q.projects:
-            conds.append(or_(*(p == PROJECT for p in q.projects)))
-        for project in q.not_projects:
-            conds.append(project != PROJECT)
-        for label in q.labels:
-            conds.append(func.lower(E.label).contains(label, autoescape=True))
-        if q.kinds:
-            conds.append(KIND.in_(q.kinds))
-        if q.starred:
-            conds.append(col(E.starred).is_(True))
-        if q.imported:
-            conds.append(IMPORTED)
-        if q.pipelines:
-            conds.append(or_(*(PIPELINE.contains(p, autoescape=True) for p in q.pipelines)))
-        for pipeline in q.not_pipelines:
-            conds.append(not_(PIPELINE.contains(pipeline, autoescape=True)))
-        if q.tabs:
-            conds.append(func.lower(func.coalesce(TAB, "")).in_(q.tabs))
-        if q.runs:
-            conds.append(func.lower(func.coalesce(RUN, "")).in_(q.runs))
-        if q.seed is not None:
-            conds.append(SEED.between(*q.seed))
-        if q.days is not None:
-            start, end = _local_day_stamps(*q.days)
-            conds += [start <= CREATED, end > CREATED]
-        for shape in q.shapes:
-            conds += [WIDTH.is_not(None), HEIGHT.is_not(None)]
-            conds.append(
-                {"square": WIDTH == HEIGHT, "tall": HEIGHT > WIDTH, "wide": WIDTH > HEIGHT}[shape]
-            )
-        for side, op, px in q.sizes:
-            value = {"w": WIDTH, "h": HEIGHT}.get(side, func.max(WIDTH, HEIGHT))
-            conds += [WIDTH.is_not(None), HEIGHT.is_not(None), _OPS[op](value, px)]
-        for op, size in q.bytes:
-            conds += [FILE_SIZE.is_not(None), _OPS[op](FILE_SIZE, size)]
-        return conds
+        return [*conds, *_text_conds(q), *_file_conds(q), *_measure_conds(q)]
 
     def search(
         self,
@@ -317,7 +340,7 @@ class LibraryRepository:
         q: library_query.LibraryQuery,
         ids: list[str] | None,
         states: tuple[str, ...] | None = (KEPT,),
-    ) -> list:
+    ) -> list[ColumnElement[bool]]:
         conds = self._matches(q, states)
         if ids is not None:
             conds.append(col(LibraryEntry.id).in_(ids))

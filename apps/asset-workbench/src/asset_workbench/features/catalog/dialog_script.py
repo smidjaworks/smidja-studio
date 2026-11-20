@@ -23,9 +23,12 @@ speaker is and what a line owes are ``features/catalog/story.py``'s.
 from __future__ import annotations
 
 import re
+from typing import Any
 
 from sprite_workbench.web.errors import Invalid
 
+# A line of a script as the catalog keeps it: its fields depend on its kind.
+Line = dict[str, Any]  # pyright: ignore[reportExplicitAny] -- a row takes anything
 MAX_WORDS = 2000
 MAX_NAME = 120
 MAX_EXPRESSION = 60
@@ -184,32 +187,53 @@ def _say(text: str) -> dict | None:
 
 def format_line(line: dict) -> str:
     """The row's text, the canonical way (what ``parse`` reads back to the same fields)."""
-    kind = line["kind"]
-    if kind == "say":
-        head = line["speaker"]
-        if line.get("expression"):
-            head += f" ({line['expression']})"
-        if line.get("cue"):
-            head += f" [{line['cue']}]"
-        return f"{head}: {line['text']}".rstrip()
-    if kind == "state":
-        return f"{GLYPHS.get(line['what'], '♪')} {line['text']}"
-    if kind == "choice":
-        out = f"‣ {line['text']}"
-        if line.get("target"):
-            out += f" → {line['target']}"
-        if line.get("condition"):
-            out += f" if {line['condition']}"
-        return out
-    if kind == "label":
-        return f"== {line['text']}"
-    if kind == "jump":
-        out = f"→ {line['text']}"
-        if line.get("condition"):
-            out += f" if {line['condition']}"
-        return out
+    return _FORMATS.get(line["kind"], _format_end)(line)
+
+
+def _format_say(line: Line) -> str:
+    head = line["speaker"]
+    if line.get("expression"):
+        head += f" ({line['expression']})"
+    if line.get("cue"):
+        head += f" [{line['cue']}]"
+    return f"{head}: {line['text']}".rstrip()
+
+
+def _format_state(line: Line) -> str:
+    return f"{GLYPHS.get(line['what'], '♪')} {line['text']}"
+
+
+def _format_choice(line: Line) -> str:
+    out = f"‣ {line['text']}"
+    if line.get("target"):
+        out += f" → {line['target']}"
+    return out + _format_condition(line)
+
+
+def _format_label(line: Line) -> str:
+    return f"== {line['text']}"
+
+
+def _format_jump(line: Line) -> str:
+    return f"→ {line['text']}" + _format_condition(line)
+
+
+def _format_condition(line: Line) -> str:
+    return f" if {line['condition']}" if line.get("condition") else ""
+
+
+def _format_end(line: Line) -> str:
     gives = line.get("gives") or []
     return "ends · gives " + ", ".join(gives) if gives else "ends"
+
+
+_FORMATS = {
+    "say": _format_say,
+    "state": _format_state,
+    "choice": _format_choice,
+    "label": _format_label,
+    "jump": _format_jump,
+}
 
 
 def _block_id(name: str, used: set[str]) -> str:

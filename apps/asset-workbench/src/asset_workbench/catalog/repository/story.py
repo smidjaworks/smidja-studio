@@ -266,6 +266,18 @@ class StoryRepository(RepositoryPart):
             quest_id = str(data.get("quest_id") or "")
             self._get(Quest, quest_id, "quest")
             item = QuestStep(quest_id=quest_id, position=next_position(self._steps_of(quest_id)))
+        self._set_step_fields(item, data)
+        item.updated = now()
+        self._s.add(item)
+        self._flush("step")
+        who = None
+        if data.get("who") is not None:
+            who = self._set_who(item.id, data["who"])
+        if who is None:
+            who = self._who_of(item.id)
+        return self._step_row(item, who)
+
+    def _set_step_fields(self, item: QuestStep, data: dict[str, object]) -> None:
         if "goal" in data:
             item.goal = _text(data, "goal", MAX_GOAL, "the goal")
         if "area_id" in data:
@@ -281,22 +293,16 @@ class StoryRepository(RepositoryPart):
             item.needs = json.dumps(_flags(data["needs"], "flags needed"))
         if "gives" in data:
             item.gives = json.dumps(_flags(data["gives"], "flags given"))
-        item.updated = now()
-        self._s.add(item)
-        self._flush("step")
-        who = None
-        if data.get("who") is not None:
-            who = self._set_who(item.id, data["who"])
-        if who is None:
-            who = [
-                link.character_id
-                for link in self._s.exec(
-                    select(QuestStepWho)
-                    .where(QuestStepWho.step_id == item.id)
-                    .order_by(col(QuestStepWho.position))
-                ).all()
-            ]
-        return self._step_row(item, who)
+
+    def _who_of(self, step_id: str) -> list[str]:
+        return [
+            link.character_id
+            for link in self._s.exec(
+                select(QuestStepWho)
+                .where(QuestStepWho.step_id == step_id)
+                .order_by(col(QuestStepWho.position))
+            ).all()
+        ]
 
     def _set_who(self, step_id: str, ids) -> list[str]:
         if not isinstance(ids, list):
@@ -498,35 +504,7 @@ class StoryRepository(RepositoryPart):
                 dialog_id=dialog.id, position=next_position(self._lines_of(dialog.id))
             )
         if "kind" in data:
-            kind = _one_of(data["kind"], LINE_KINDS, "kind")
-            item.kind = kind
-            item.speaker = _text(data, "speaker", MAX_NAME, "a name") if kind == "say" else ""
-            item.expression = (
-                _text(data, "expression", MAX_EXPRESSION, "an expression") if kind == "say" else ""
-            )
-            item.cue = _text(data, "cue", MAX_CUE, "a cue") if kind == "say" else ""
-            item.what = _one_of(data.get("what"), STATE_WHATS, "what") if kind == "state" else ""
-            item.text = _text(data, "text", MAX_WORDS, "a line") if kind != "end" else ""
-            item.condition = (
-                _text(data, "condition", MAX_CONDITION, "a condition")
-                if kind in ("choice", "jump")
-                else ""
-            )
-            item.gives = (
-                json.dumps(_flags(data.get("gives"), "flags given")) if kind == "end" else "[]"
-            )
-            if kind == "say":
-                if not item.speaker:
-                    raise Invalid("catalog.no_name", "a {what} needs a name", what="speaker")
-                item.speaker_id = self._speaker_of(item)
-            else:
-                item.speaker_id = None
-            if kind == "choice":
-                item.target = _text(data, "target", MAX_NAME, "a label")
-            elif kind == "jump":
-                item.target = self._dialog_named(item.text, item.dialog_id) or ""
-            else:
-                item.target = ""
+            self._set_line_kind(item, data)
         if "map_x" in data:
             item.map_x = _map_coordinate(data["map_x"], "map_x")
         if "map_y" in data:
@@ -536,15 +514,44 @@ class StoryRepository(RepositoryPart):
         self._flush("line")
         after = str(data.get("after") or "")
         if after and not data.get("id"):
-            ordered = [ln for ln in self._lines_of(item.dialog_id) if ln.id != item.id]
-            at = next((i for i, ln in enumerate(ordered) if ln.id == after), None)
-            if at is None:
-                raise Missing("catalog.missing", "no such {what}", what="line")
-            ordered.insert(at + 1, item)
-            for position, line in enumerate(ordered):
-                line.position = position
-            self._flush("line")
+            self._place_after(item, after)
         return self._line_row(item)
+
+    def _place_after(self, item: DialogLine, after: str) -> None:
+        ordered = [ln for ln in self._lines_of(item.dialog_id) if ln.id != item.id]
+        at = next((i for i, ln in enumerate(ordered) if ln.id == after), None)
+        if at is None:
+            raise Missing("catalog.missing", "no such {what}", what="line")
+        ordered.insert(at + 1, item)
+        for position, line in enumerate(ordered):
+            line.position = position
+        self._flush("line")
+
+    def _set_line_kind(self, item: DialogLine, data: dict[str, object]) -> None:
+        """A ``kind`` sent brings every field of the row with it."""
+        kind = _one_of(data["kind"], LINE_KINDS, "kind")
+        said = kind == "say"
+        item.kind = kind
+        item.speaker = _text(data, "speaker", MAX_NAME, "a name") if said else ""
+        item.expression = _text(data, "expression", MAX_EXPRESSION, "an expression") if said else ""
+        item.cue = _text(data, "cue", MAX_CUE, "a cue") if said else ""
+        item.what = _one_of(data.get("what"), STATE_WHATS, "what") if kind == "state" else ""
+        item.text = _text(data, "text", MAX_WORDS, "a line") if kind != "end" else ""
+        item.condition = (
+            _text(data, "condition", MAX_CONDITION, "a condition")
+            if kind in ("choice", "jump")
+            else ""
+        )
+        item.gives = json.dumps(_flags(data.get("gives"), "flags given")) if kind == "end" else "[]"
+        if said and not item.speaker:
+            raise Invalid("catalog.no_name", "a {what} needs a name", what="speaker")
+        item.speaker_id = self._speaker_of(item) if said else None
+        if kind == "choice":
+            item.target = _text(data, "target", MAX_NAME, "a label")
+        elif kind == "jump":
+            item.target = self._dialog_named(item.text, item.dialog_id) or ""
+        else:
+            item.target = ""
 
     def remove_line(self, line_id: str) -> None:
         self._s.delete(self._get(DialogLine, line_id, "line"))
