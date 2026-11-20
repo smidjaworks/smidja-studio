@@ -19,7 +19,7 @@ from ....services.comfy_service import ComfyService
 from ....services.describe_service import DescribeService, describe_pipeline
 from ....services.gallery_service import GalleryService
 from ....services.llm_service import LlmError, LlmService
-from ....services.picture_in import PictureIn, one_picture
+from ....services.picture_in import PictureIn, picture_to_describe
 from ....services.progress import ProgressBoard
 from ....services.settings_service import SettingsService
 from ....services.tag_service import Done, TagService
@@ -155,18 +155,12 @@ def keep_apart(
 def _picture(body: SuggestTagsBody, studio: Studio, gallery: GalleryService) -> PictureIn:
     if len([x for x in (body.render_id, body.library_id) if x]) != 1:
         raise Invalid("describe.choose_one", "choose one image to describe")
-    return one_picture(
+    return picture_to_describe(
         gallery,
         studio.generate.image,
         render_id=body.render_id,
         library_id=body.library_id,
         prefix="asset-workbench-tags",
-        not_read=lambda refused: Invalid("source.unreadable", "the file could not be read"),
-        not_a_picture=Invalid(
-            "describe.not_a_picture",
-            "describe reads a picture, and that is a video clip or an audio track",
-        ),
-        file_gone=Invalid("source.file_gone", "that image's file is gone"),
     )
 
 
