@@ -5,7 +5,8 @@
 // for an artist is made from.
 
 import type { JSX } from "preact";
-import { useEffect, useState } from "../../vendor/hooks.module.js";
+import { useState } from "../../vendor/hooks.module.js";
+import { useAnswer } from "../../lib/hooks.js";
 import { useBanner } from "../../ui/banner.js";
 import { Segmented } from "../../ui/toggles.js";
 import { SelectBox } from "../../ui/select.js";
@@ -85,10 +86,8 @@ function useGaps(data: CatalogData) {
   const [scope, setScope] = useState("project");
   const [priority, setPriority] = useState("");
   const [status, setStatus] = useState<string[]>([]);
-  const [listing, setListing] = useState<Gaps | null>(null);
-  useEffect(() => {
-    api.catalog.gaps({ scope, priority: priority || undefined, status }).then(setListing).catch((e) => showBanner.error(e));
-  }, [scope, priority, status.join(), data]);
+  const [listing] = useAnswer<Gaps>(() => api.catalog.gaps({ scope, priority: priority || undefined, status }),
+    [scope, priority, status.join(), data], { onError: (e) => showBanner.error(e) });
   const toggleStatus = (id: string) => setStatus((now) => (now.includes(id) ? now.filter((s) => s !== id) : [...now, id]));
   return { scope, setScope, priority, setPriority, status, toggleStatus, listing };
 }

@@ -12,7 +12,8 @@
 // everything that waits (the queue is read again).
 
 import type { JSX } from "preact";
-import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
+import { useRef, useState } from "../vendor/hooks.module.js";
+import { useAnswer } from "../lib/hooks.js";
 import * as api from "../lib/api.js";
 import { sizeText } from "../lib/format.js";
 import { t, tn, tw, w } from "../lib/i18n.js";
@@ -75,18 +76,17 @@ type ReviewStageProps = {
 // The queue, read once; where the review is; what was decided here, by id. The decisions still on
 // their way to the server are held, so leaving waits for them and the assets read again show them.
 function useQueue({ query, sort, onClose, onError }: ReviewStageProps) {
-  const [queue, setQueue] = useState<Entry[] | null>(null);
   const [at, setAt] = useState(0);
+  // Read again only when what is reviewed changes (the run's chip dropped); while it is read
+  // there is no queue, so nothing is decided on the one read before.
+  const asked = useAnswer<Entry[]>(() => {
+    setAt(0);
+    return api.assets.search(query, { sort, limit: LIMIT }).then((answer) => answer.entries);
+  }, [query], { onError, empty: [] });
+  const queue = asked.loading ? null : asked.answer;
+  const setQueue = asked.setAnswer;
   const [said, setSaid] = useState<Record<string, Said>>({});
   const pending = useRef<Set<Promise<unknown>>>(new Set());
-  // Read again only when what is reviewed changes (the run's chip dropped).
-  useEffect(() => {
-    setQueue(null);
-    setAt(0);
-    api.assets.search(query, { sort, limit: LIMIT })
-      .then((answer) => setQueue(answer.entries))
-      .catch((error) => { onError(error); setQueue([]); });
-  }, [query]);
   const hold = (sent: Promise<unknown>) => {
     pending.current.add(sent);
     sent.finally(() => pending.current.delete(sent));

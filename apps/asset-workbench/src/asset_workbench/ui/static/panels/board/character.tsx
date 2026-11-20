@@ -15,13 +15,14 @@
 
 import type { JSX } from "preact";
 import { createContext } from "../../vendor/preact.module.js";
-import { useContext, useRef, useState } from "../../vendor/hooks.module.js";
+import { useContext, useRef } from "../../vendor/hooks.module.js";
 import * as api from "../../lib/api.js";
 import { t } from "../../lib/i18n.js";
 import { Chip } from "../../ui/chip.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { IconUser } from "../../ui/icons.js";
 import { MenuButton } from "../../ui/menus.js";
+import { useAction } from "../../ui/action.js";
 import { Sprite } from "../../shared/anim_play.js";
 import { sourceOf } from "../../shared/sources.js";
 import { TrackLine } from "../../shared/track_player.js";
@@ -129,13 +130,10 @@ export function CharacterBody({ item }: BodyProps<CharacterItem>): JSX.Element {
 // *lay out its parts*, asked of the server one part at a time and put on the board at once.
 function useLayOut(item: CharacterItem, character: Character | null | undefined, ctx: KindContext) {
   const cast = useCast();
-  const [isBusy, setBusy] = useState(false);
+  const { busy, run } = useAction();
   const refs = character && cast?.data ? partRefs(cast.data, character) : [];
-  const layOut = () => {
-    setBusy(true);
-    laidOut(item, refs, ctx.things).then((items) => { if (items.length) ctx.put(items); }).finally(() => setBusy(false));
-  };
-  return { canLayOut: refs.length > 0, isBusy, layOut };
+  const layOut = () => run(() => laidOut(item, refs, ctx.things), { onDone: (items) => { if (items.length) ctx.put(items); } });
+  return { canLayOut: refs.length > 0, isBusy: busy, layOut };
 }
 
 // "owed: run", "owed: run, attack, hurt +2": the animations required and not made, the first
