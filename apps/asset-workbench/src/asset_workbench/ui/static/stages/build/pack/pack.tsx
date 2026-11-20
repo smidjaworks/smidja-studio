@@ -8,7 +8,9 @@
 // Other frame sets may join the sheet after the open set's frames (a character's idle, run
 // and attack on one atlas, canvas C2), each bringing an animation named in its row; so may one
 // picture (sheet canvas 2026-11-03, M3: pack_picture.tsx). The frames themselves drag into another
-// order on the sheet preview (F2a: pack_cells.tsx).
+// order on the sheet preview (F2a: pack_cells.tsx). Both cards keep one height, the window's below
+// the page head: the settings scroll inside theirs, save at its foot, and the preview fits the sheet
+// (TODO canvas 2026-11-20, S2).
 //
 // This module is the page's entry and holds what is open: the view, the saves, the sets joining
 // (pack_sets.ts). What it sends and draws without state is pack_model.ts's; the reads are
@@ -135,14 +137,16 @@ export function PackStage({ stage, onSaved, onAssign, startView = "sheet" }: Pac
   return (
     <div class="stage">
       <StageHead title={t("sheet")} count={tn(count, "{n} sprite", "{n} sprites")} folder={stage.input} />
-      <div class="cards">
-        <div class="card">
-          <SetsCard sets={sets} name={name} own={stage.count} count={count} exporting={exporting > 0} />
-          <AtlasSettings knobs={knobs} set={set} sizes={cellSizes(layout && layout.frames)} />
-          <SnapSettings knobs={knobs} set={set} snapped={snapped} />
-          <ExportSettings knobs={knobs} set={set} />
-          <AnimationsLine animations={saved.animations} toMake={toMakeOf(sets, name, saved.animations)} name={name}
-            onEdit={view !== "animations" ? () => setView("animations") : null} />
+      <div class="cards pack-cards">
+        <div class="card pack-settings">
+          <div class="pack-settings-body">
+            <SetsCard sets={sets} name={name} own={stage.count} count={count} exporting={exporting > 0} />
+            <AtlasSettings knobs={knobs} set={set} sizes={cellSizes(layout && layout.frames)} />
+            <SnapSettings knobs={knobs} set={set} snapped={snapped} />
+            <ExportSettings knobs={knobs} set={set} />
+            <AnimationsLine animations={saved.animations} toMake={toMakeOf(sets, name, saved.animations)} name={name}
+              onEdit={view !== "animations" ? () => setView("animations") : null} />
+          </div>
           <button class="btn filled" disabled={!layout} onClick={save}>
             {exporting ? tn(exporting, "save sheet + {n} export", "save sheet + {n} exports") : t("save sheet")}
           </button>

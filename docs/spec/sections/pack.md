@@ -2,9 +2,14 @@
 
 ## Purpose
 The **sheet** step: `pack-sprites`' knobs in a settings card (one width, 440px, so the preview's
-views and the scrollbar a taller one brings never move it; one column under 1000px), the sheet
-drawn in a preview card beside it, and the saved sheet's named animations made in the same card (see
-[animate](animate.md)). The layout is recomputed as the knobs turn; Save runs the real writer, so
+views never move it; one column under 1000px), the sheet drawn in a preview card beside it, and
+the saved sheet's named animations made in the same card (see [animate](animate.md)). Both cards
+are one fixed height, the window's below the page head and never under 480px (TODO canvas
+2026-11-20, S2), so no knob, view or sheet shape changes a card's height or scrolls the page: the
+settings scroll inside their card with **save sheet** at its foot, the sheet view fits the sheet
+whole inside its checker (a 1-column strip as an 8-column one, never larger than its own size or
+its snapped zoom), and the data and animations views scroll inside the preview card. Stacked under
+1000px, each card takes its own height again and the sheet is at most 70% of the window tall. The layout is recomputed as the knobs turn; Save runs the real writer, so
 the sheet and atlas are exactly what the command writes, plus the engine files when an engine is
 ticked. Pack reads the set's current version (see [build](build.md), *Versions*) and writes
 `sheets/<sheet>.png` and `.json`: the set's own name, or a sheet named apart. It is the *sheet*
@@ -91,7 +96,8 @@ place of the rail; its id stays `pack`.
   last frame on the sheet has no ×; every frame of a set left out is `pack.all_left_out`. An
   animation that played a frame taken off loses it on save, as with a frame gone from its set.
   **bring back n frames** beside the order line puts every one back.
-- **Preview card** with three views: *sheet* (the composed sheet, shown at most 1280 wide,
+- **Preview card** with three views: *sheet* (the composed sheet, shown at most 1280 wide and fitted
+  inside the card, `fittedWidth` with `.pack-view`'s `--pack-fit-h`,
   with an occupancy bar and `% used`; a grid sheet has its cells drawn over it, dashed and numbered
   from 1, `pack-grid`, the numbers left off past 16 columns), *animations* second (the saved
   sheet's animations, see [animate](animate.md), the sheet's real playing), and *data* (headed by

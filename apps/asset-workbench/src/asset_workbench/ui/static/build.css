@@ -1550,3 +1550,26 @@ button.size-chip:hover { color: var(--text-primary); }
   border: 1px solid var(--tint);
   background: color-mix(in srgb, var(--tint) 14%, transparent);
 }
+/* The sheet step's two cards keep one height (TODO canvas 2026-11-20, S2): the window's below the
+   page head, never under 480px, so no knob, view or sheet shape moves a card or scrolls the page.
+   The settings scroll inside theirs, save sheet at its foot (the body reaches into the card's
+   padding so the sets' grips and the focus rings are not cut). The preview's views share what its
+   head leaves: the sheet fitted inside the checker (a size container; the img's width is
+   pack_preview.tsx's fittedWidth, never taller than --pack-fit-h), the data and the animations
+   scrolling. Stacked under 1000px each card takes its own height again, the sheet at most 70svh. */
+.cards.pack-cards { flex: 1; min-height: 480px; grid-template-rows: minmax(0, 1fr); }
+.pack-cards > .card { min-height: 0; }
+.pack-settings-body { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px;
+  margin: -4px -12px 0 -16px; padding: 4px 12px 4px 16px; }
+.pack-settings > .btn.filled { flex: none; }
+.pack-view { --pack-fit-h: 100cqh; flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+.pack-view > .checker { min-height: 0; container-type: size; }
+.pack-view > .empty-slot.stage-slot { min-height: 0; }
+.pack-view > .checker.snap-pair { flex: 0 0 140px; }
+.pack-view > .checker.snap-pair img { max-width: 100cqw; max-height: 100cqh; }
+@media (max-width: 1000px) {
+  .cards.pack-cards { flex: none; min-height: 0; grid-template-rows: none; }
+  .pack-settings-body, .pack-view { overflow: visible; }
+  .pack-view { --pack-fit-h: 70svh; }
+  .pack-view > .checker:not(.snap-pair) { min-height: 220px; container-type: inline-size; }
+}
