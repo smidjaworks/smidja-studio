@@ -15,8 +15,8 @@ from typing import Literal
 
 from fastapi import APIRouter, Body, Depends, Query, Request
 
-from sprite_workbench.web.errors import Invalid, Missing
-from workbench_agent import CallError, CallRow
+from sprite_workbench.web.errors import Invalid, Missing, Refusal
+from workbench_agent import CallError, CallRow, Refused
 
 from ....agent_tools import Caller
 from ....audit import AgentSessions
@@ -88,18 +88,22 @@ def call_tool(
 
     try:
         answer = TOOLS.call(name, args, caller)
-    except Exception as refused:
-        code = getattr(refused, "code", None)
-        if code is not None:
-            message = str(getattr(refused, "message", refused))
-            keep({**row, "status": "refused", "error": {"code": str(code), "message": message}})
-        else:  # a crash: a logged 500 for the agent, and the call is in its session all the same
-            why: CallError = {
-                "code": "agent.tool_failed",
-                "message": type(refused).__name__,
-                "params": {"tool": name, "why": type(refused).__name__},
+    except (Refusal, Refused) as refused:  # the app's no, or the registry's (no tool, bad args)
+        keep(
+            {
+                **row,
+                "status": "refused",
+                "error": {"code": refused.code, "message": refused.message},
             }
-            keep({**row, "status": "failed", "error": why})
+        )
+        raise
+    except Exception as crashed:  # a logged 500 for the agent, and the call is in its session
+        why: CallError = {
+            "code": "agent.tool_failed",
+            "message": type(crashed).__name__,
+            "params": {"tool": name, "why": type(crashed).__name__},
+        }
+        keep({**row, "status": "failed", "error": why})
         raise
     keep({**row, "result": answer.result})
     return answer.body()
