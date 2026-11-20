@@ -14,6 +14,7 @@ import { useJob } from "../../state/progress.js";
 import { PicturePicker } from "../../shared/picturepicker.js";
 import type { PictureChoice } from "../../shared/picturepicker.js";
 import { ComfyOffline } from "../../shared/comfy_status.js";
+import { useDescribePipelines } from "../../shared/describe_pick.js";
 import * as api from "../../lib/api.js";
 import { QUEUED, pictureChoice, stepName, stillOff, useLoops } from "./refine_model.js";
 import type { PanelPicture, Refine, RefineForm, RefineRound, RefineSession, RoundSettings } from "./refine_model.js";
@@ -25,8 +26,6 @@ import { t, tn, tx } from "../../lib/i18n.js";
 export { mergeSeen } from "./refine_model.js";
 export { RefineOnRow } from "./refine_parts.js";
 
-type DescribePipeline = Schema<"Workflow">;
-
 // The panel's fields, started from what the loop kept: what is wanted, the picture, the lines to
 // keep, images per round, the seed, and the describe pipeline (the one used before if it is still
 // there, else the server's default).
@@ -37,14 +36,7 @@ function useWantForm(start: RefineForm): WantForm {
   const [typedKeep, setTypedKeep] = useState("");
   const [per, setPer] = useState(start.per);
   const [sameSeed, setSameSeed] = useState(start.same_seed);
-  const [pipelines, setPipelines] = useState<DescribePipeline[] | null>(null);
-  const [workflow, setWorkflow] = useState(start.workflow || "");
-  useEffect(() => {
-    api.describe.state().then((state) => {
-      setPipelines(state.workflows);
-      setWorkflow((now) => (now && state.workflows.some((w) => w.ref === now) ? now : state.workflow || ""));
-    }).catch(() => setPipelines([]));
-  }, []);
+  const { pipelines, workflow, setWorkflow, none } = useDescribePipelines(start.workflow || "");
   const toggleKeep = (line: string) => setKeep((now) => toggledIn(now, line));
   const addKeep = () => {
     const text = typedKeep.trim();
@@ -52,7 +44,7 @@ function useWantForm(start: RefineForm): WantForm {
     setTypedKeep("");
   };
   return { target, setTarget, picture, setPicture, keep, toggleKeep, typedKeep, setTypedKeep, addKeep, per, setPer,
-    sameSeed, setSameSeed, pipelines, workflow, setWorkflow, isWithoutPipeline: pipelines !== null && pipelines.length === 0 };
+    sameSeed, setSameSeed, pipelines, workflow, setWorkflow, isWithoutPipeline: none };
 }
 
 type PanelRow = { label: string; prompt: string; refine?: Refine | null };
