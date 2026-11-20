@@ -13,10 +13,10 @@ import { usePref } from "../../lib/prefs.js";
 import { Tabs } from "../../ui/tabs.js";
 import { IconChart, IconChevronDown, IconHistory, IconTerminal, IconX } from "../../ui/icons.js";
 import type { IconProps } from "../../ui/icons.js";
-import { clamp } from "../../lib/format.js";
+import { clamp, countText } from "../../lib/format.js";
 import { dragOnWindow } from "../../lib/pointer.js";
 import { useExit } from "../../ui/drawer.js";
-import { many, tailAudit } from "./log_model.js";
+import { tailAudit } from "./log_model.js";
 import { useLogFilters, useTokensToday } from "./log_state.js";
 import { CollapsedTrail, Trail } from "./trail.js";
 import { Sessions } from "./sessions.js";
@@ -93,7 +93,7 @@ function DockBar({ tab, onTab, today, isProject, onCollapse, onClose, children }
       {today && <button type="button" class="log-tokens" onClick={() => onTab("usage")} title={isProject
         ? t("tokens the models used today in this game: {n} calls", { n: today.calls })
         : t("tokens the models used today: {n} calls", { n: today.calls })}>
-        {t("{in} in · {out} out", { in: many(today.tokens_in), out: many(today.tokens_out) })} <span class="dim">{t("tokens today")}</span>
+        {t("{in} in · {out} out", { in: countText(today.tokens_in), out: countText(today.tokens_out) })} <span class="dim">{t("tokens today")}</span>
       </button>}
       <button type="button" class="icon-btn" title={t("collapse the log to one line")} aria-label={t("collapse the log to one line")} onClick={onCollapse}>
         <IconChevronDown size="md" />
