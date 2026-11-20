@@ -24,14 +24,13 @@
   <nav class="wrap" aria-label="Site">
     <a class="brand" href="#top"><img src="assets/logo.svg" alt="">smidja studio</a>
     <div class="links">
-      <a href="#how">How</a>
-      <a href="#places">Places</a>
-      <a href="#features">Features</a>
+      <a href="#places">Features</a>
+      <a href="docs/guide.html">Guide</a>
       <a href="#tools">Tools</a>
-      <a href="#start">Quick start</a>
       <a href="docs/index.html">Docs</a>
     </div>
     <div class="spacer"></div>
+    <a class="btn small secondary" href="#start">get it</a>
     <a class="btn small primary" href="https://github.com/ppincak/smidja-studio">github ↗</a>
   </nav>
 </header>
@@ -39,48 +38,20 @@
 <main id="top">
   <section class="wrap hero">
     <div class="hero-copy">
-      <span class="chip">local · comfyui · image · video · music · mit</span>
+      <span class="chip">2d game art · local · open source</span>
       <h1>From one prompt to a playable sprite.</h1>
-      <p>Write prompts with an LLM, render pictures, clips and music in your own ComfyUI, keep the good ones, and pack them into sprite sheets, animations and Godot levels. One localhost page, ten tools underneath.</p>
+      <p>Smidja Studio helps you make the art for a 2D game: an LLM writes the prompts, your own ComfyUI renders them, and the page turns the results into sprite sheets, animations and levels your engine can load.</p>
       <div class="actions">
         <a class="btn primary" href="#start">▶ quick start</a>
-        <a class="btn secondary" href="https://github.com/ppincak/smidja-studio">source</a>
+        <a class="btn secondary" href="docs/guide.html">watch it made · 10 min</a>
       </div>
+      <div class="needs-line"><span><b>needs</b> a running ComfyUI</span><span>an OpenAI-compatible LLM, local or hosted</span><span><b>runs</b> on Windows, or from source</span></div>
     </div>
     <figure class="window">
-      <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>127.0.0.1:31288</span></div>
-      <video id="hero" src="assets/hero.mp4" poster="assets/hero-poster.jpg" autoplay muted loop playsinline
-        aria-label="The workbench: a game from notes on the board to a render, a walk clip, a sprite sheet and a character in the catalog"></video>
+      <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>127.0.0.1 · smidja studio</span></div>
+      <video id="hero" src="assets/hero.mp4" poster="assets/hero-poster.jpg" muted loop playsinline controls preload="none"
+        aria-label="The workbench: notes on the board, a render, a walk clip, its frames cut out, a sprite sheet, the walk named, and the character in the catalog"></video>
     </figure>
-  </section>
-
-  <section id="how" class="wrap section">
-    <h2>One clip, five stages</h2>
-    <p class="lede">The same frame of the sample clip at every step. Each stage writes a folder the next one reads; most add a manifest of what they did.</p>
-    <div class="strip-scroll" tabindex="0" role="region" aria-label="The five stages">
-      <ol class="strip">
-        <li class="stage">
-          <div class="checker"><img src="assets/stage-frame.png" alt="a frame of the sample clip"></div>
-          <div class="stage-text"><span class="pixel">frames/</span><span class="cmd">extract-frames</span><span class="out">frame_000005_t0.208s.png</span></div>
-        </li>
-        <li class="stage">
-          <div class="checker"><img src="assets/stage-cutout.png" alt="the same frame with its background removed"></div>
-          <div class="stage-text"><span class="pixel">cutouts/</span><span class="cmd">remove-background</span><span class="out">background keyed out</span></div>
-        </li>
-        <li class="stage">
-          <div class="checker"><img src="assets/stage-halo.png" alt="the same frame keyed hard by the halo method, its pale rim repainted"></div>
-          <div class="stage-text"><span class="pixel">pixel art</span><span class="cmd">remove-background -m halo</span><span class="out">hard edges, no pale rim</span></div>
-        </li>
-        <li class="stage">
-          <div class="checker"><img src="assets/fox-walk.png" alt="the packed fox sprite sheet"></div>
-          <div class="stage-text"><span class="pixel">sheets/</span><span class="cmd">pack-sprites</span><span class="out">fox-walk.png + .json</span></div>
-        </li>
-        <li class="stage">
-          <div class="checker"><picture><source srcset="assets/fox-still.png" media="(prefers-reduced-motion: reduce)"><img src="assets/fox.gif" alt="the fox animation"></picture></div>
-          <div class="stage-text"><span class="pixel">anims/</span><span class="cmd">build-animation</span><span class="out">fox.gif</span></div>
-        </li>
-      </ol>
-    </div>
   </section>
 
   <section id="places" class="wrap section">
@@ -328,6 +299,35 @@
     </div>
   </section>
 
+  <section id="how" class="wrap section">
+    <h2>One clip, five stages</h2>
+    <p class="lede">The same frame of the sample clip at every step. Each stage writes a folder the next one reads; most add a manifest of what they did.</p>
+    <div class="strip-scroll" tabindex="0" role="region" aria-label="The five stages">
+      <ol class="strip">
+        <li class="stage">
+          <div class="checker"><img src="assets/stage-frame.png" alt="a frame of the sample clip"></div>
+          <div class="stage-text"><span class="pixel">frames/</span><span class="cmd">extract-frames</span><span class="out">frame_000005_t0.208s.png</span></div>
+        </li>
+        <li class="stage">
+          <div class="checker"><img src="assets/stage-cutout.png" alt="the same frame with its background removed"></div>
+          <div class="stage-text"><span class="pixel">cutouts/</span><span class="cmd">remove-background</span><span class="out">background keyed out</span></div>
+        </li>
+        <li class="stage">
+          <div class="checker"><img src="assets/stage-halo.png" alt="the same frame keyed hard by the halo method, its pale rim repainted"></div>
+          <div class="stage-text"><span class="pixel">pixel art</span><span class="cmd">remove-background -m halo</span><span class="out">hard edges, no pale rim</span></div>
+        </li>
+        <li class="stage">
+          <div class="checker"><img src="assets/fox-walk.png" alt="the packed fox sprite sheet"></div>
+          <div class="stage-text"><span class="pixel">sheets/</span><span class="cmd">pack-sprites</span><span class="out">fox-walk.png + .json</span></div>
+        </li>
+        <li class="stage">
+          <div class="checker"><picture><source srcset="assets/fox-still.png" media="(prefers-reduced-motion: reduce)"><img src="assets/fox.gif" alt="the fox animation"></picture></div>
+          <div class="stage-text"><span class="pixel">anims/</span><span class="cmd">build-animation</span><span class="out">fox.gif</span></div>
+        </li>
+      </ol>
+    </div>
+  </section>
+
   <section id="tools" class="wrap section">
     <h2>Inventory</h2>
     <p class="lede">Ten command-line tools, eleven commands (sprite-packer also recolours), each usable without the app, from a script or as a Python library. Every one has a README, tests and an examples folder you can run.</p>
@@ -350,10 +350,37 @@
     </div>
   </section>
 
+  <section id="bring" class="wrap section">
+    <h2>What you bring</h2>
+    <p class="lede">The app renders nothing and writes no prompts by itself. It drives two things you run, and keeps the rest on your machine.</p>
+    <div class="need-grid">
+      <div class="need">
+        <h3>ComfyUI</h3>
+        <p>Running on this machine or one you can reach: <a href="https://github.com/comfyanonymous/ComfyUI">your own, from GitHub</a>, or hosted on <a href="https://www.comfy.org/cloud">Comfy Cloud</a> with an API key. Four workflows come with the app: Qwen-Image 2.1 for pictures, MiniMax H3 for clips, MiniMax Music 3 for songs and Qwen3-VL to describe a picture. Any other you export from ComfyUI works too.</p>
+        <small>each model's own page says what GPU it needs</small>
+      </div>
+      <div class="need">
+        <h3>An LLM</h3>
+        <p>Any OpenAI-compatible one. A local model through Ollama, LM Studio or vLLM costs nothing and needs no key; OpenAI, DeepSeek, GLM and Together AI work with a key, kept in your OS keyring.</p>
+        <small>the board's chat wants a model that can call tools</small>
+      </div>
+      <div class="need">
+        <h3>For the board's chat: a web search <span class="exp" title="it works, but may still change or go"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg>experimental</span></h3>
+        <p>Only if you want the chat to look things up. A Tavily key (hosted; your searches go to Tavily), or smidja-search, a search service you run yourself, which can also bring a page's pictures onto the board.</p>
+        <small>optional · set in settings › web search</small>
+      </div>
+      <div class="need">
+        <h3>Nothing else</h3>
+        <p>No account and no server of ours. The page is served to your browser only; what leaves the machine is what you send ComfyUI, a hosted LLM or Tavily, and a check for a new version.</p>
+        <small>no AI at hand? frames, cutouts and sheets from your own footage need neither</small>
+      </div>
+    </div>
+  </section>
+
   <section id="start" class="wrap section start">
     <div>
       <h2>Insert coin</h2>
-      <p>Bring <a href="https://docs.astral.sh/uv/">uv</a>, <a href="https://nodejs.org/">Node.js</a> (the page is built on its first start), a running <a href="https://github.com/comfyanonymous/ComfyUI">ComfyUI</a> (your own, or hosted on <a href="https://www.comfy.org/cloud">Comfy Cloud</a>) and any OpenAI-compatible LLM: ollama, LM Studio, vLLM or a cloud endpoint. The server binds to 127.0.0.1 and keeps keys in your OS keyring.</p>
+      <p>From source you need <a href="https://docs.astral.sh/uv/">uv</a> and <a href="https://nodejs.org/">Node.js</a> (the page is built on its first start), besides what you bring above. The server binds to 127.0.0.1 and keeps keys in your OS keyring.</p>
       <p>The app picks a free port and opens the page in your browser. Then set ComfyUI and the LLM up in settings; <a href="docs/guide.html#before-you-start">the guide's first run</a> shows how.</p>
       <p>On Windows the app can also be built into a <a href="https://github.com/ppincak/smidja-studio/tree/main/apps/asset-workbench/installer">setup exe</a> that needs no Python, uv or Node; it starts with a tray icon and opens the page.</p>
     </div>
@@ -384,12 +411,14 @@
 </footer>
 
 <script>
-  // Hold the hero still for anyone who asked for less motion; the poster stands in.
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    const hero = document.getElementById("hero");
-    hero.removeAttribute("autoplay");
-    hero.pause();
-    hero.controls = true;
+  // The hero plays by itself on a wide screen for anyone who did not ask for less motion. On a
+  // phone, or without this script, the poster stands in and the video loads only when played.
+  const hero = document.getElementById("hero");
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!still && window.matchMedia("(min-width: 700px)").matches) {
+    hero.controls = false;
+    hero.preload = "auto";
+    hero.play().catch(() => { hero.controls = true; });
   }
 
   // The places are tabs when this runs; without it they stand one under the other.
