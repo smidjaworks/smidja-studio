@@ -81,6 +81,38 @@ _CATALOG_LINKS = (
 
 _norm = gallery.norm_file
 
+# A character row as ``_character_pictures`` reads it: id, name, standing height, variant of.
+_CharacterRow = tuple[str, str, int | None, str | None]
+
+
+def _character_pictures(
+    repo: LibraryRepository,
+) -> tuple[list[_CharacterRow], list[tuple[str, str]]] | None:
+    """The catalog's characters by name, and each one's library pictures (its portrait and
+    references) as ``(character id, entry id)``: read once for every character. None for a
+    catalog from before the characters."""
+    try:
+        characters = list(
+            repo.session.execute(
+                text("SELECT id, name, standing_height, variant_of FROM characters ORDER BY name")
+            )
+        )
+        pictures = list(
+            repo.session.execute(
+                text(
+                    "SELECT id, portrait_ref FROM characters WHERE portrait_kind = 'library'"
+                    " UNION ALL SELECT character_id, ref FROM character_refs"
+                    " WHERE kind = 'library'"
+                )
+            )
+        )
+    except Exception:  # noqa: BLE001 -- a catalog with no characters has none to find
+        return None
+    return (
+        [(str(cid), str(name), height, base) for cid, name, height, base in characters],
+        [(str(cid), str(ref)) for cid, ref in pictures if ref],
+    )
+
 
 class AssetsService:
     """The assets place's reads and writes, over the library's table."""
@@ -355,25 +387,19 @@ class AssetsService:
     def _of_characters(self, repo: LibraryRepository, names: list[str]) -> set[str]:
         """The library pictures a catalog character is drawn from (its portrait and references),
         and what was made from them, for any of ``names`` (a name, any case, or an id)."""
+        drawn = _character_pictures(repo)
+        if drawn is None:  # a catalog with no characters has none to find
+            return set()
+        characters, pictures = drawn
+        wanted = {c[0] for c in characters if c[0] in names or c[1].casefold() in names}
+        return self._drawn_from(repo, [ref for cid, ref in pictures if cid in wanted])
+
+    def _drawn_from(self, repo: LibraryRepository, refs: list[str]) -> set[str]:
+        """The pictures ``refs`` and what was made from them."""
         found: set[str] = set()
-        try:
-            characters = list(repo.session.execute(text("SELECT id, name FROM characters")))
-            pictures = list(
-                repo.session.execute(
-                    text(
-                        "SELECT id, portrait_ref FROM characters WHERE portrait_kind = 'library'"
-                        " UNION ALL SELECT character_id, ref FROM character_refs"
-                        " WHERE kind = 'library'"
-                    )
-                )
-            )
-        except Exception:  # noqa: BLE001 -- a catalog with no characters has none to find
-            return found
-        wanted = {cid for cid, name in characters if cid in names or name.casefold() in names}
-        for cid, ref in pictures:
-            if cid in wanted and ref:
-                found.add(ref)
-                found |= self._children(repo, ref)
+        for ref in refs:
+            found.add(ref)
+            found |= self._children(repo, ref)
         return found
 
     def character_of(
@@ -386,21 +412,19 @@ class AssetsService:
             if session is None:
                 return None
             repo = LibraryRepository(session)
-            try:
-                rows = list(
-                    session.execute(
-                        text(
-                            "SELECT id, name, standing_height, variant_of FROM characters"
-                            " ORDER BY name"
-                        )
-                    )
-                )
-            except Exception:  # noqa: BLE001 -- a catalog with no characters has none to find
+            drawn = _character_pictures(repo)
+            if drawn is None:
                 return None
-            own = {cid: height for cid, _name, height, _base in rows}
-            for cid, name, height, base in rows:
-                if library_id in self._of_characters(repo, [cid]):
-                    return {"id": cid, "name": name, "standing": height or own.get(base)}
+            characters, pictures = drawn
+            own = {cid: height for cid, _name, height, _base in characters}
+            for cid, name, height, base in characters:
+                refs = [ref for owner, ref in pictures if owner == cid]
+                if library_id in self._drawn_from(repo, refs):
+                    return {
+                        "id": cid,
+                        "name": name,
+                        "standing": height or (own.get(base) if base else None),
+                    }
         return None
 
     # ---- writing ---------------------------------------------------------------------------
