@@ -28,7 +28,7 @@ filmstrip and compose.
 - **Tabs** for where the pictures are (the shared `Tabs`, with counts): renders, assets, frame sets, from disk,
   only the ones the picker offers. It opens on the first with something in it unless the person chose.
 - **Filters**: the shared `FilterBar` (search, all / starred, tags) on every tab, and `ScopeBar` (pipeline,
-  run) on renders. Renders sit under their run, newest first; the library can lead with its starred
+  run) on renders; its pipeline is the assets' `PipelinePick` (see [assets](assets.md)). Renders sit under their run, newest first; the library can lead with its starred
   (`starredFirst`); frame sets sit under their project.
 - **Tile**: `ImageTile pick` (`.ptile`): a square picture, a caption (seed, label, or the frame set's
   name), a star, a number when several are chosen in order, a full-size button. A refused picture is

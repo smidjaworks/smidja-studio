@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { IconChevronDown } from "./icons.js";
 import { t, tx } from "../lib/i18n.js";
 import {
-  OptionThumb, Options, SEARCH_AFTER, changed, labelText, matches, nextId, normalize, useAnchoredList, useScrollToHighlight,
+  LIST_MAX, OptionThumb, Options, SEARCH_AFTER, changed, labelText, matches, nextId, normalize, useAnchoredList, useScrollToHighlight,
 } from "./anchored_list.js";
 import type { OptionRow } from "./anchored_list.js";
 
@@ -145,7 +145,9 @@ function useSelectBox({ value, options, onChange, searchable, multiple = false }
 // `multiple` takes and answers an array of values: a pick ticks or unticks its row and the list
 // stays open, the row whose value is "" (when there is one) clears them all, and the box reads
 // the one chosen, or the first and how many more. An option's `thumb` (a picture's address) is drawn
-// small before its label, in the list and in the closed box (a frame set's version).
+// small before its label, in the list and in the closed box (a frame set's version); its `icon` (a
+// pipeline's kind) is a mark before its label in the list. A chip's list is no wider than LIST_MAX:
+// a long label is cut with …, its `desc` (a count) stays on the line.
 export function SelectBox(props: SelectBoxProps): JSX.Element {
   const { value, label, disabled, variant = "box", placeholder = "", className = "", multiple = false } = props;
   const [id] = useState(() => nextId("dd-list"));
@@ -156,9 +158,9 @@ export function SelectBox(props: SelectBoxProps): JSX.Element {
   const select = useSelectBox(props, boxRef);
   const { isOpen, rows, values } = select;
   useScrollToHighlight(listRef, isOpen, select.highlight);
-  const style = useAnchoredList(boxRef, listRef, isOpen);
-  useEffect(() => { if (isOpen && select.hasSearch && searchRef.current) searchRef.current.focus(); }, [isOpen]);
   const isChip = variant === "chip";
+  const style = useAnchoredList(boxRef, listRef, isOpen, isChip ? LIST_MAX : undefined);
+  useEffect(() => { if (isOpen && select.hasSearch && searchRef.current) searchRef.current.focus(); }, [isOpen]);
   const isLit = multiple ? values.length > 0 : !!value;
   const search = select.hasSearch && (
     <input ref={searchRef} type="text" class="dd-search" value={select.query}

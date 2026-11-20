@@ -7,6 +7,7 @@ import type { JSX } from "preact";
 import { Segmented } from "../ui/toggles.js";
 import { SelectBox } from "../ui/select.js";
 import { Chip } from "../ui/chip.js";
+import { PipelinePick } from "./pipeline_pick.js";
 import { t, tn } from "../lib/i18n.js";
 import { KEPT, NO_SCOPE, isScoped, pipelinesOf, runLabels, runsOf, tabOf } from "./gallery_scope_model.js";
 import type { Run, Scope, ScopedImage } from "./gallery_scope_model.js";
@@ -36,17 +37,6 @@ function TabPick({ images, scope, onChange, tabs }: PickProps & { tabs: Readonly
     onChange={(id: string) => onChange({ ...scope, tab: id === "every" ? null : id })}
     options={[{ value: "every", label: <>{t("every tab")} <span class="mono">{images.length}</span></> },
       ...tabs.map((tab) => ({ value: tab.id, label: <>{tab.name} <span class="mono">{images.filter((image) => tabOf(image) === tab.id).length}</span></> }))]} />;
-}
-
-// Any pipeline, or the ones picked.
-function PipelinePick({ images, scope, onChange, pipelines }: PickProps & { pipelines: Array<[string, number]> }): JSX.Element {
-  return <SelectBox variant="chip" multiple searchable label={t("pipeline")} placeholder={t("any pipeline")} value={scope.pipelines}
-    options={[
-      { value: "", label: t("any pipeline"), detail: tn(images.length, "{n} image", "{n} images") },
-      ...pipelines.map(([name, count]) => ({ value: name, label: name, detail: tn(count, "{n} image", "{n} images") })),
-    ]}
-    // A multiple box answers an array of values, which InputHandler's event does not say.
-    onChange={(event) => onChange({ ...scope, pipelines: event.currentTarget.value as unknown as string[] })} />;
 }
 
 // Any run, or one, each named by its time.
@@ -80,8 +70,9 @@ export function ScopeBar({ images, kept, scope, onChange, showKept = true, busy 
     <div class="fbar-row">
       {showKept && <KeptPick {...pick} kept={kept} />}
       {tabs.length > 1 && <><span class="fbar-sep"></span><TabPick {...pick} tabs={tabs} /></>}
-      {pipelines.length > 1 && <>{showKept && <span class="fbar-sep"></span>}<span class="hint">{t("pipeline")}</span>
-        <PipelinePick {...pick} pipelines={pipelines} /></>}
+      {pipelines.length > 1 && <>{showKept && <span class="fbar-sep"></span>}
+        <PipelinePick pipelines={pipelines} total={images.length} value={scope.pipelines}
+          onChange={(picked) => onChange({ ...scope, pipelines: picked })} /></>}
       {runs.length > 1 && <><span class="fbar-sep"></span><span class="hint">{t("run")}</span><RunPick {...pick} runs={runs} /></>}
       {busy.size > 0 && <><span class="fbar-sep"></span>
         <Chip className="busy-chip" on={!!scope.busy} count={images.filter((image) => busy.has(image.id)).length}

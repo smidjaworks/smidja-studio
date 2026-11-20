@@ -931,13 +931,57 @@ def test_a_saved_prompt_can_be_edited_and_an_earlier_version_compared_and_restor
     expect(drawer.get_by_role("button", name="v3")).to_be_visible()
 
 
+def _pick_a_pipeline_from_its_list(page, tiles, long_name):
+    """The assets' pipeline chip: its caption, its list (any pipeline first, then each pipeline's
+    kind mark, name and count on one line, a long name cut), and a pick lit like a kind chip."""
+    # The pipelines are one multiple choice under a caption: a pick ticks its row and the list
+    # stays open.
+    facets = page.locator(".assets-facets")
+    expect(facets.locator(".hint", has_text=re.compile("^pipeline$"))).to_be_visible()
+    pipeline = page.get_by_role("combobox", name="pipeline")
+    expect(pipeline).to_have_text("any pipeline")
+    pipeline.click()
+    listbox = page.get_by_role("listbox")
+    expect(listbox).to_have_attribute("aria-multiselectable", "true")
+    # "any pipeline" first with the count of all; each pipeline its kind's mark, its name and its
+    # count on one line; a long name is cut, and the list keeps its width.
+    options = page.get_by_role("option")
+    expect(options.first.locator(".dd-label")).to_have_text("any pipeline")
+    expect(options.first.locator(".dd-desc")).to_have_text("16")
+    long_row = page.get_by_role("option", name=re.compile("^character-turnaround"))
+    expect(long_row.locator(".dd-icon .k-icon.k-image")).to_have_count(1)
+    expect(long_row.locator(".dd-desc")).to_have_text("8")
+    assert long_row.locator(".dd-detail").count() == 0
+    label = long_row.locator(".dd-label").bounding_box()
+    count = long_row.locator(".dd-desc").bounding_box()
+    assert abs((label["y"] + label["height"] / 2) - (count["y"] + count["height"] / 2)) <= 2
+    assert long_row.locator(".dd-label").evaluate("(el) => el.scrollWidth > el.clientWidth")
+    assert page.locator(".dd-list").bounding_box()["width"] <= 320
+    long_row.click()
+    expect(tiles).to_have_count(8)
+    expect(long_row).to_have_attribute("aria-selected", "true")
+    # Chosen (and still open), it is lit as a kind chip is, with no ring of its own.
+    lit_kind = page.get_by_role("radiogroup", name="kind").locator(".fchip.on").first
+    lit_border = lit_kind.evaluate("(el) => getComputedStyle(el).borderTopColor")
+    expect(pipeline).to_have_css("border-top-color", lit_border)
+    expect(pipeline).to_have_css("outline-style", "none")
+    page.keyboard.press("Escape")
+    expect(pipeline).to_have_text(long_name)
+    assert pipeline.locator(".dd-value").evaluate("(el) => el.scrollWidth > el.clientWidth")
+    # An idle chip trigger is the chip alone: nothing drawn round it (the prompt rows' .chip
+    # tag once put a raised square behind it).
+    expect(page.locator(".dd", has=pipeline)).to_have_css("border-top-width", "0px")
+
+
 def test_the_assets_narrow_by_pipeline_run_and_kept_and_copy_a_selection_to_a_folder(
     workbench, page, tmp_path
 ):
     import json
 
     rendered(workbench)
-    other = tmp_path / "other.json"
+    # A long name: the list cuts it with … rather than growing past its width.
+    long_name = "character-turnaround-qwen-image-edit-2511-lightning-four-steps-other.json"
+    other = tmp_path / long_name
     # Another graph: the same one again would be refused (`pipeline.exists`).
     graph = json.loads((tmp_path / "workflows" / "flux.json").read_text(encoding="utf-8"))
     graph["7"]["inputs"]["text"] = "other"
@@ -946,28 +990,16 @@ def test_the_assets_narrow_by_pipeline_run_and_kept_and_copy_a_selection_to_a_fo
         post_json(workbench.base, "/generate/import", {"path": str(other), "scope": "global"})[0]
         == 200
     )
-    assert post_json(workbench.base, "/generate/queue", {"workflow": "global:other.json"})[0] == 200
+    assert (
+        post_json(workbench.base, "/generate/queue", {"workflow": f"global:{long_name}"})[0] == 200
+    )
 
     open_assets(page, workbench)
     tiles = page.locator(".gallery-tile")
     expect(tiles).to_have_count(16)
 
-    # The pipelines are one multiple choice: a pick ticks its row and the list stays open.
-    pipeline = page.get_by_role("combobox", name="pipeline")
-    expect(pipeline).to_have_text("any pipeline")
-    pipeline.click()
-    expect(page.get_by_role("listbox")).to_have_attribute("aria-multiselectable", "true")
-    page.get_by_role("option", name=re.compile(r"^other\.json")).click()
-    expect(tiles).to_have_count(8)
-    expect(page.get_by_role("option", name=re.compile(r"^other\.json"))).to_have_attribute(
-        "aria-selected", "true"
-    )
-    page.keyboard.press("Escape")
-    expect(pipeline).to_have_text("other.json")
-    # An idle chip trigger is the chip alone: nothing drawn round it (the prompt rows' .chip
-    # tag once put a raised square behind it).
-    expect(page.locator(".dd", has=pipeline)).to_have_css("border-top-width", "0px")
-    page.get_by_role("button", name="remove pipeline:other.json").click()
+    _pick_a_pipeline_from_its_list(page, tiles, long_name)
+    page.get_by_role("button", name=f"remove pipeline:{long_name}").click()
     expect(tiles).to_have_count(16)
 
     # A run is a term too, offered in the filters panel with its count.
