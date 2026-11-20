@@ -3,6 +3,8 @@
 // tab; and the orders and groups the gallery shows them in. Pure: each works on the image list
 // the stage already holds.
 
+import { locale } from "../lib/i18n.js";
+
 // What these read of a render.
 export type ScopedImage = {
   id: string;
@@ -158,7 +160,7 @@ export function runLabel(id: string | null | undefined, seconds = false): string
   const match = /^run-(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})?(?:-(\d+))?/.exec(id || "");
   if (!match) return id || "";
   const when = new Date(+match[1], +match[2] - 1, +match[3], +match[4], +match[5], +(match[6] || 0));
-  const text = when.toLocaleString(undefined, {
+  const text = when.toLocaleString(locale, {
     month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", ...(seconds ? { second: "2-digit" } : {}),
   });
   return seconds && match[7] ? `${text} (${match[7]})` : text;

@@ -38,7 +38,7 @@ export default {
   // ---- getting it ---------------------------------------------------------------------
   "download {version}": "stáhnout {version}",
   "downloading {version}": "stahuji {version}",
-  "{done} / {total} MB": "{done} / {total} MB",
+  "{done} of {total}": "{done} z {total}",
   "try again": "zkusit znovu",
   "{version} is downloaded. Smidja Studio closes, the setup runs, and it opens again; your games and settings stay.": "{version} je stažena. Smidja Studio se zavře, proběhne instalace a znovu se otevře; tvoje hry i nastavení zůstanou.",
   "later": "později",

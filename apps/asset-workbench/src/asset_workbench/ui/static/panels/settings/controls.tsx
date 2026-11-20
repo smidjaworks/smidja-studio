@@ -5,6 +5,7 @@
 // has no kind control: it is written only on "store key"), a choice named from the list the
 // prompts stage shares, and the page's own rows.
 
+import { timeText } from "../../lib/format.js";
 import type { JSX } from "preact";
 import { useBanner } from "../../ui/banner.js";
 import { Switch } from "../../ui/toggles.js";
@@ -257,7 +258,7 @@ function CheckNow({ state }: { state: SettingsState }): JSX.Element {
   const checkedAt = updates.status?.checked_at;
   return (
     <span class="upd-check">
-      {checkedAt && <span class="set-quiet">{t("last asked at {time}", { time: new Date(checkedAt * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) })}</span>}
+      {checkedAt && <span class="set-quiet">{t("last asked at {time}", { time: timeText(checkedAt * 1000) })}</span>}
       <button type="button" class="btn small tonal" disabled={isAsking}
         onClick={() => { setAsking(true); updates.check().catch((e) => showBanner.error(e)).finally(() => setAsking(false)); }}>
         {isAsking ? t("checking…") : t("check now")}</button>
