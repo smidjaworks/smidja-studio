@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import copy
 import json
+import math
 import re
 from pathlib import Path
 
@@ -74,6 +75,27 @@ def read(folder: str | Path) -> dict:
     }
 
 
+def load(folder: str | Path, sizes: dict[str, tuple[int, int]]) -> dict[str, object]:
+    """The folder's anchors checked by ``clean`` against the frames it holds, for packing.
+
+    Unlike ``read`` nothing is passed over: a file that is not JSON, or a mark that does not
+    fit, is refused. Marks for a frame that is not among ``sizes`` (one since removed, or not
+    packed) are left out rather than refused. No file is an empty document.
+    """
+    path = Path(folder) / FILE
+    try:
+        text = path.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return empty()
+    try:
+        raw = json.loads(text)
+    except ValueError as exc:
+        raise ValueError(f"{path} is not JSON: {exc}") from None
+    if isinstance(raw, dict) and isinstance(raw.get("frames"), dict):
+        raw = {**raw, "frames": {k: v for k, v in raw["frames"].items() if k in sizes}}
+    return clean(raw, sizes)
+
+
 def write(folder: str | Path, document: dict) -> bool:
     """Write the document beside the frames, or remove the file when it holds nothing.
 
@@ -88,7 +110,12 @@ def write(folder: str | Path, document: dict) -> bool:
 
 
 def _whole(value: object, what: str) -> int:
-    if isinstance(value, bool) or not isinstance(value, (int, float)) or value != int(value):
+    if (
+        isinstance(value, bool)
+        or not isinstance(value, (int, float))
+        or not math.isfinite(value)
+        or value != int(value)
+    ):
         raise AnchorError("anchors.not_whole", "{field} must be a whole number", field=what)
     return int(value)
 
@@ -220,8 +247,11 @@ def clean(raw: object, sizes: dict[str, tuple[int, int]]) -> dict:
     if not isinstance(raw, dict):
         raise AnchorError("edit.anchors_not_object", "anchors must be an object")
     points = _point_names(raw.get("points") or [])
+    marked = raw.get("frames") or {}
+    if not isinstance(marked, dict):
+        raise AnchorError("edit.anchors_frames_not_object", "anchors' frames must be an object")
     frames: dict[str, dict] = {}
-    for stem, entry in (raw.get("frames") or {}).items():
+    for stem, entry in marked.items():
         if stem not in sizes:
             raise AnchorError(
                 "edit.anchors_no_frame", "no frame {frame} to put anchors on", frame=stem
@@ -230,6 +260,11 @@ def clean(raw: object, sizes: dict[str, tuple[int, int]]) -> dict:
         if kept:
             frames[stem] = kept
     return {"version": VERSION, "points": points, "frames": frames}
+
+
+def _point_name(name: object) -> str:
+    """A point's name as the set keeps it: trimmed and lowercased."""
+    return str(name).strip().lower()
 
 
 def _point_names(names: object) -> list[str]:
@@ -242,7 +277,7 @@ def _point_names(names: object) -> list[str]:
         )
     points: list[str] = []
     for name in names:
-        name = str(name).strip().lower()
+        name = _point_name(name)
         if not POINT_NAME.match(name):
             raise AnchorError(
                 "anchors.bad_point_name",
@@ -280,7 +315,8 @@ def _placed_points(
             "anchors.points_not_object", "points of {frame} must be an object", frame=stem
         )
     found = {}
-    for name, at in placed.items():
+    for given, at in placed.items():
+        name = _point_name(given)
         if name not in points:
             raise AnchorError(
                 "anchors.point_unlisted",
@@ -296,14 +332,17 @@ def frame_data(document: dict, frames: list[tuple[str, tuple[int, int]]]) -> dic
     """What each frame carries into the atlas, every frame getting a pivot.
 
     ``frames`` lists ``(stem, (width, height))`` in sprite order. A frame with no anchors
-    takes the first frame that has some; with none at all, the pivot is the bottom centre.
+    takes the first frame that has some when the two are the same size (its marks would not
+    fit another); otherwise, and with none at all, the pivot is the bottom centre.
     """
     held = document.get("frames", {})
-    first = next((held[stem] for stem, _ in frames if held.get(stem)), None)
+    first = next(((held[stem], size) for stem, size in frames if held.get(stem)), None)
     data: dict[str, dict] = {}
     for stem, (width, height) in frames:
-        entry = held.get(stem) or first or {}
-        carried = copy.deepcopy(entry)
+        entry = held.get(stem)
+        if not entry and first is not None and first[1] == (width, height):
+            entry = first[0]
+        carried = copy.deepcopy(entry or {})
         carried.setdefault("pivot", [width // 2, height])
         data[stem] = carried
     return data

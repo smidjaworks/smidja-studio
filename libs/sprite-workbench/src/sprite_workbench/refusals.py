@@ -197,6 +197,7 @@ CODES: dict[str, tuple[str, ...]] = {
     "edit.layout.opacity_range": ("id",),
     "edit.layout.active_missing": ("id",),
     "edit.anchors_not_object": (),
+    "edit.anchors_frames_not_object": (),
     "edit.anchors_no_frame": ("frame",),
     "edit.key_no_frame": ("frame",),
     "edit.resize_and_normalise": (),

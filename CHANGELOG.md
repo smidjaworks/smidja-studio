@@ -223,6 +223,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   set's manifest again for each link to tell whether it was cut out; the link check, the stages
   and the cut-out now share one listing per project.
 
+### Fixed
+
+- **Anchors are checked wherever they are read.** `pack-sprites` runs a hand-written
+  `anchors.json` through the same checks as edit (a mark off its frame stops the pack), refuses
+  `--recursive` while carrying one, and no longer copies marks onto an unmarked frame of another
+  size. Frames that are not an object answer `edit.anchors_frames_not_object` instead of a 500;
+  NaN or infinite numbers are `anchors.not_whole`; a frame's point names are lowercased like the
+  set's.
+
 ## 1.0.0 — not tagged yet
 
 The first release; nothing before it was published. Versioning starts here for every

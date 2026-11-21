@@ -438,11 +438,14 @@ class EditStage:
             return anchor_marks.empty()
         if not isinstance(raw, dict):
             raise Invalid("edit.anchors_not_object", "anchors must be an object")
+        marked = raw.get("frames") or {}
+        if not isinstance(marked, dict):
+            raise Invalid("edit.anchors_frames_not_object", "anchors' frames must be an object")
         stems = {}
         for index, path in enumerate(self.paths):
             stems[str(index)] = path.stem
         by_stem = {}
-        for key, entry in (raw.get("frames") or {}).items():
+        for key, entry in marked.items():
             if str(key) not in stems:
                 raise Invalid(
                     "edit.anchors_no_frame", "no frame {frame} to put anchors on", frame=key

@@ -71,6 +71,27 @@ def test_an_unknown_frame_or_a_bad_point_name_is_refused():
         anchors.clean({"points": ["2fast"]}, SIZES)
 
 
+@pytest.mark.parametrize("value", [float("nan"), float("inf"), float("-inf")])
+def test_a_mark_that_is_not_a_finite_number_is_refused_as_not_whole(value):
+    with pytest.raises(AnchorError) as raised:
+        anchors.clean({"frames": {"walk_0": {"pivot": [value, 4]}}}, SIZES)
+    assert raised.value.code == "anchors.not_whole"
+
+
+@pytest.mark.parametrize("marked", [[1], "walk_0", 3])
+def test_frames_that_are_not_an_object_are_refused_with_a_code(marked):
+    with pytest.raises(AnchorError) as raised:
+        anchors.clean({"frames": marked}, SIZES)
+    assert raised.value.code == "edit.anchors_frames_not_object"
+
+
+def test_a_frames_point_names_are_normalised_as_the_sets_are():
+    document = anchors.clean(
+        {"points": ["Hand"], "frames": {"walk_0": {"points": {" HAND ": [2, 3]}}}}, SIZES
+    )
+    assert document["frames"]["walk_0"]["points"] == {"hand": [2, 3]}
+
+
 def test_a_complaint_carries_its_code_and_the_values_its_sentence_is_built_from():
     with pytest.raises(AnchorError) as raised:
         anchors.clean({"frames": {"walk_0": {"pivot": [40, 4]}}}, SIZES)
@@ -87,6 +108,14 @@ def test_every_frame_gets_a_pivot_and_the_first_anchored_frame_fills_the_rest():
     assert data["walk_1"]["pivot"] == [10, 40]
     assert data["walk_0"] == data["walk_2"] == data["walk_1"]
     assert data["walk_0"] is not data["walk_1"]
+
+
+def test_an_unmarked_frame_of_another_size_pivots_at_its_own_bottom_centre():
+    document = {"frames": {"a": {"pivot": [10, 40], "hurtbox": [8, 10, 5, 30]}}}
+    data = anchors.frame_data(document, [("a", SIZE), ("b", (20, 24)), ("c", SIZE)])
+
+    assert data["b"] == {"pivot": [10, 24]}
+    assert data["c"] == data["a"]
 
 
 def test_a_set_with_no_anchors_pivots_at_the_bottom_centre():
@@ -196,6 +225,52 @@ def test_write_sheet_carries_the_folders_anchors_with_a_pivot_on_every_frame(fra
 def test_write_sheet_refuses_anchors_with_pixel_snap(frames, tmp_path):
     with pytest.raises(ValueError, match="pixel snap"):
         write_sheet(frames, tmp_path / "walk.png", anchors=True, pixel_size=2)
+
+
+def test_write_sheet_checks_a_hand_written_anchors_file(frames, tmp_path):
+    (frames / anchors.FILE).write_text(
+        json.dumps({"points": [], "frames": {"walk_0": {"pivot": [99, 1]}}}), encoding="utf-8"
+    )
+    with pytest.raises(AnchorError, match="outside"):
+        write_sheet(frames, tmp_path / "walk.png", anchors=True)
+    (frames / anchors.FILE).write_text("{not json", encoding="utf-8")
+    with pytest.raises(ValueError, match="not JSON"):
+        write_sheet(frames, tmp_path / "walk.png", anchors=True)
+
+
+def test_write_sheet_leaves_out_marks_for_frames_it_does_not_pack(frames, tmp_path):
+    (frames / anchors.FILE).write_text(
+        json.dumps({"frames": {"gone": {"pivot": [99, 1]}, "walk_1": {"pivot": [3, 4]}}}),
+        encoding="utf-8",
+    )
+    atlas = write_sheet(frames, tmp_path / "walk.png", anchors=True)
+    assert [f["data"]["pivot"] for f in atlas["frames"]] == [[3, 4]] * 3
+
+
+def test_write_sheet_refuses_anchors_with_recursive(frames, tmp_path):
+    with pytest.raises(ValueError, match="recursively"):
+        write_sheet(frames, tmp_path / "walk.png", anchors=True, recursive=True)
+
+
+def test_the_cli_refuses_anchors_with_recursive_and_packs_with_no_anchors(frames, tmp_path):
+    _mark(frames)
+    refused = run_cli(frames, "-o", tmp_path / "a.png", "--recursive")
+    packed = run_cli(frames, "-o", tmp_path / "b.png", "--recursive", "--no-anchors")
+
+    assert refused.returncode == 2
+    assert "--no-anchors" in refused.stderr
+    assert packed.returncode == 0, packed.stderr
+
+
+def test_the_cli_refuses_a_mark_that_does_not_fit(frames, tmp_path):
+    (frames / anchors.FILE).write_text(
+        json.dumps({"frames": {"walk_0": {"pivot": [99, 1]}}}), encoding="utf-8"
+    )
+    result = run_cli(frames, "-o", tmp_path / "a.png")
+
+    assert result.returncode == 1
+    assert "outside" in result.stderr
+    assert not (tmp_path / "a.png").exists()
 
 
 def test_the_cli_carries_anchors_json_into_the_atlas(frames, tmp_path):

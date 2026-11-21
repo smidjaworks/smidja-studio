@@ -88,6 +88,7 @@ ErrorCode:
     - edit.layout.opacity_range
     - edit.layout.active_missing
     - edit.anchors_not_object
+    - edit.anchors_frames_not_object
     - edit.anchors_no_frame
     - edit.key_no_frame
     - edit.resize_and_normalise

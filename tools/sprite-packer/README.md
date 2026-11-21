@@ -249,9 +249,12 @@ A box is `[x, y, w, h]`, or `{"shape": "ellipse" | "capsule", "box": [x, y, w, h
 frame's own pixels, before any trim.
 
 When the folder has one, the atlas carries each frame's anchors under its `data`. Every frame gets a
-pivot: an unmarked frame takes the first marked frame's anchors, and a set with no marks at all
-would pivot at the bottom centre. `--no-anchors` leaves the file out. Pixel snap leaves it out too,
-with a note, because it resizes the frames the numbers sit on.
+pivot: an unmarked frame takes the first marked frame's anchors when the two are the same size, and
+otherwise (or in a set with no marks at all) pivots at its bottom centre. The file is checked as the
+edit stage checks it: a mark that does not fit its frame, or a file that is not JSON, stops the pack
+(exit 1); marks for a frame not in the folder are left out. `--no-anchors` leaves the file out.
+Pixel snap leaves it out too, with a note, because it resizes the frames the numbers sit on.
+`--recursive` is refused while the file is carried, since subfolders can repeat a frame's name.
 
 ## Options
 
@@ -374,8 +377,9 @@ from a run to the right, for an engine that cannot flip a frame.
 `write_sheet(..., frame_data={"walk_0": {...}})` keeps whatever you hand it for a frame (its file stem)
 in the atlas, under that frame's `data`: pivots, hit boxes, anything an engine loader wants.
 `write_sheet(..., anchors=True)` fills it from the folder's `anchors.json`. `sprite_packer.anchors`
-is the file itself: `read`, `write`, `clean` (checks a document against the frames' sizes and raises
-an `AnchorError`, a `ValueError` with a `code`, `template` and `params`) and `frame_data`.
+is the file itself: `read` (forgiving: an unreadable file is no anchors), `write`, `clean` (checks a
+document against the frames' sizes and raises an `AnchorError`, a `ValueError` with a `code`,
+`template` and `params`), `load` (the file read and `clean`ed, as packing reads it) and `frame_data`.
 
 `find_groups(images)` answers a set's colour groups (a `GroupTable`), `recolour(images, table,
 look)` the frames with the look's groups moved and `recolour_image` one of them; `assign(colours,
