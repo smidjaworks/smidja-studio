@@ -42,7 +42,6 @@ export function PipelinePick({ pipelines, total, value, onChange }: PipelinePick
         { value: "", label: t("any pipeline"), desc: String(total) },
         ...pipelines.map(([name, count]) => ({ value: name, label: name, desc: String(count), icon: <KindMark kind={kindOfPipeline(name)} /> })),
       ]}
-      // A multiple box answers an array of values, which InputHandler's event does not say.
-      onChange={(event) => onChange(event.currentTarget.value as unknown as string[])} />
+      onPick={onChange} />
   </>;
 }

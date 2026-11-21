@@ -93,21 +93,24 @@ function selectKeyHandler(select: SelectState, isDisabled: boolean) {
   };
 }
 
-type SelectBoxProps = {
+type SelectBoxCommon = {
   value: unknown;
   options: ReadonlyArray<Choice>;
-  onChange: InputHandler;
   label?: string;
   disabled?: boolean;
   searchable?: boolean;
   variant?: "box" | "chip";
   placeholder?: string;
   className?: string;
-  multiple?: boolean;
 };
+// One value answers `onChange` as an input would; several (`multiple`) answer `onPick` the values.
+type SelectBoxProps = SelectBoxCommon & (
+  | { multiple?: false; onChange: InputHandler }
+  | { multiple: true; onPick: (values: string[]) => void });
 
 // The open state, the search and the highlight of a SelectBox, and what a pick does.
-function useSelectBox({ value, options, onChange, searchable, multiple = false }: SelectBoxProps, boxRef: RefObject<HTMLElement | null>) {
+function useSelectBox(props: SelectBoxProps, boxRef: RefObject<HTMLElement | null>) {
+  const { value, options, searchable, multiple = false } = props;
   const rows = normalize(options);
   const [isOpen, setOpen] = useState(false);
   const [highlight, setHighlight] = useState(0);
@@ -128,11 +131,12 @@ function useSelectBox({ value, options, onChange, searchable, multiple = false }
     if (refocus && boxRef.current) boxRef.current.focus();
   };
   const pick = (row: OptionRow) => {
-    if (!multiple) { onChange(changed(row.value)); close(true); return; }
+    if (!props.multiple) { props.onChange(changed(row.value)); close(true); return; }
     // Several values: a row ticks or unticks, the "" row clears; the list stays open for more.
-    onChange(changed(row.value === "" ? [] : toggledIn(values, row.value)));
+    props.onPick(row.value === "" ? [] : toggledIn(values, row.value));
   };
-  const typeAhead = useTypeAhead(rows, (row) => onChange(changed(row.value)));
+  // Typing picks only in a box of one (the keys never call it for several).
+  const typeAhead = useTypeAhead(rows, (row) => { if (!props.multiple) props.onChange(changed(row.value)); });
   const state: SelectState = { rows, shown, isOpen, highlight, setHighlight, hasSearch, multiple, show, close, pick, typeAhead };
   return { ...state, query, setQuery, needle, values, isOn };
 }
@@ -142,7 +146,7 @@ function useSelectBox({ value, options, onChange, searchable, multiple = false }
 // under (rows of a group follow each other) and `action` for a last row that does rather than chooses. A long list opens
 // with a search field (`searchable` forces it either way). `variant="chip"` draws the box as
 // a filter-bar chip, lit when a value other than "" is chosen; `placeholder` names "".
-// `multiple` takes and answers an array of values: a pick ticks or unticks its row and the list
+// `multiple` takes an array of values and answers `onPick` the new one: a pick ticks or unticks its row and the list
 // stays open, the row whose value is "" (when there is one) clears them all, and the box reads
 // the one chosen, or the first and how many more. An option's `thumb` (a picture's address) is drawn
 // small before its label, in the list and in the closed box (a frame set's version); its `icon` (a

@@ -83,7 +83,9 @@ existing one rather than inventing a variant:
   `onInput` (typing) with `{ currentTarget: { value }, target: { value } }`, so a
   stage reads `e.currentTarget.value` whether it is native or not, and switching
   between them changes one line. Values are strings, as a DOM element's are. The
-  caller converts: `Number(e.currentTarget.value)`.
+  caller converts: `Number(e.currentTarget.value)`. A choice of several, which no
+  element's value can hold, is the one exception: `SelectBox multiple` calls
+  `onPick(values)` with the array instead of `onChange`.
 - **`label` is the accessible name.** It becomes the control's `aria-label`, and it
   is the name tests find it by. Every instance has one, even when a caption beside
   it says the same.
