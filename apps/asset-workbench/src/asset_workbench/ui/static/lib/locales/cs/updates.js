@@ -48,9 +48,10 @@ export default {
   "copy": "kopírovat",
   "copied": "zkopírováno",
   "the browser would not copy": "prohlížeč odmítl kopírovat",
-  // ---- the toast and the gear ---------------------------------------------------------
+  // ---- the toast, and the status panel's row (app/status_feeds.ts) ---------------------
   "smidja studio {version} is out; you have {mine}": "vyšlo smidja studio {version}; máš {mine}",
   "see what's new…": "co je nového…",
   "updated to {to} from {from}": "aktualizováno z {from} na {to}",
-  "settings · {version} is out": "nastavení · vyšla verze {version}",
+  "{version} is out; this is {mine}": "vyšla verze {version}; tahle je {mine}",
+  "see what's new →": "co je nového →",
 };

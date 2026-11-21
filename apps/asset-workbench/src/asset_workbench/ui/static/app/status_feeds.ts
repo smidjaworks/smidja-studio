@@ -1,0 +1,86 @@
+// The status panel's built-in rows (state/status_sources.ts; canvas 2026-11-21, S3): ComfyUI,
+// from the health the page asks every few seconds (state/comfy.tsx), each other connection check
+// (state/checks.tsx), and a newer version of the app (state/updates.tsx). Each says its state in
+// one line and offers one action; ComfyUI's line also offers to change the host.
+
+import { agoText, msText } from "../lib/format.js";
+import { t } from "../lib/i18n.js";
+import { pref } from "../lib/prefs.js";
+import { openSettings } from "../lib/settings_link.js";
+import { useBanner } from "../ui/banner.js";
+import { checkName, checkReason, everyName, useChecks } from "../state/checks.js";
+import type { CheckState } from "../state/checks.js";
+import { downWord, isKeyTrouble, useComfyHealth } from "../state/comfy.js";
+import type { ComfyHealth } from "../state/comfy.js";
+import { offered, UPDATE_SEEN_PREF, useUpdates } from "../state/updates.js";
+import { registerStatusFeed } from "../state/status_sources.js";
+import type { StatusSource } from "../state/status_sources.js";
+
+const joined = (parts: ReadonlyArray<string | null | undefined>): string => parts.filter(Boolean).join(" · ");
+
+// ComfyUI: checking, running where and how fast, why it does not answer, or that it would not
+// take the key (a hosted one: "key refused", "needs a key").
+function comfyLine(health: ComfyHealth): string {
+  const { ok, host, version, error, code, ms } = health;
+  if (ok === null) return t("checking {host}…", { host: host || "ComfyUI" });
+  if (ok) return joined([t("running at {host}", { host }), version, msText(ms)]);
+  if (isKeyTrouble(code)) return joined([downWord(code, ""), error]);
+  return t("no answer: {reason}", { reason: error || t("not reachable at {host}", { host }) });
+}
+
+function useComfyFeed(): StatusSource[] {
+  const health = useComfyHealth();
+  const { ok, code, checking, recheck } = health;
+  const more = isKeyTrouble(code) ? t("ComfyUI settings…") : t("change host…");
+  return [{
+    id: "comfyui", group: "connections", name: "ComfyUI", line: comfyLine(health),
+    tone: ok === null ? "unknown" : ok ? "ok" : "danger", isChecking: ok === null,
+    action: { label: checking ? t("checking…") : t("check again"), run: recheck, isBusy: checking },
+    more: { label: more, run: () => openSettings("comfyui"), leaves: true },
+  }];
+}
+
+// A check's provider, the part of its label after its name (`LLM · DeepSeek`).
+const providerOf = (check: CheckState): string => check.label.split(" · ").slice(1).join(" · ");
+
+function checkLine(check: CheckState, isAsking: boolean): string {
+  const { last } = check;
+  if (isAsking) return t("asking…");
+  if (!last) return joined([providerOf(check), t("not asked yet"), everyName(check.every)]);
+  if (!last.ok) return joined([t("no answer: {reason}", { reason: checkReason(check) }), t("checked {ago}", { ago: agoText(last.at) })]);
+  return joined([providerOf(check), msText(last.latency_ms), everyName(check.every)]);
+}
+
+function checkTone(check: CheckState): StatusSource["tone"] {
+  if (!check.last) return "unknown";
+  return check.last.ok ? "ok" : "danger";
+}
+
+// Every check but ComfyUI's, whose row follows the health asked more often.
+function useChecksFeed(): StatusSource[] {
+  const showBanner = useBanner();
+  const { checks, asking, runNow } = useChecks();
+  return checks.filter((check) => check.kind !== "comfy").map((check) => {
+    const isAsking = asking.has(check.id);
+    return {
+      id: `check:${check.id}`, group: "connections", name: checkName(check), tone: checkTone(check), line: checkLine(check, isAsking),
+      action: { label: t("check now"), isBusy: isAsking, run: () => { runNow(check.id).catch((error) => showBanner.error(error)); } },
+    };
+  });
+}
+
+// A newer version, while one is out and not skipped; news until settings › updates is opened.
+function useUpdatesFeed(): StatusSource[] {
+  const { status } = useUpdates();
+  const newer = offered(status);
+  if (!newer || !status) return [];
+  return [{
+    id: "updates", group: "app", name: t("updates"), tone: "info", isSeen: pref(UPDATE_SEEN_PREF, null) === newer.version,
+    line: t("{version} is out; this is {mine}", { version: newer.version, mine: status.version }),
+    action: { label: t("see what's new →"), run: () => openSettings("updates"), leaves: true },
+  }];
+}
+
+registerStatusFeed(useComfyFeed);
+registerStatusFeed(useChecksFeed);
+registerStatusFeed(useUpdatesFeed);

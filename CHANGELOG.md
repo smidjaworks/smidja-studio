@@ -143,6 +143,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `looks.json` or `images.json`, catalog dumps with looks, a settings file without `grid_rows`,
   a `versions.json` without `edit_base`, and the page's localStorage keys from before the server
   kept preferences.
+- **One status icon in the title bar** (canvas 2026-11-21, S3). ComfyUI's always-shown mark,
+  the red mark per connection that stops answering and the gear's update dot gave way to one
+  pulse icon: grey while everything answers, red with a count while some need a look, blue
+  while a newer version waits to be looked at. It opens the status panel, a row per source
+  under *connections*, *this game* and *the app*, each with a dot, a state line and one action
+  (*check again* and *change host…* for ComfyUI, *check now* for a check, *see what's new →*
+  for an update). The rows are a registry on the page (`state/status_sources.ts`), so a new
+  source is one feed registered.
 - **The project page shows today's places and what the app does.** Its places follow the rail
   (edit, sheet and layers in place of compose's steps; levels and story added) with pictures
   taken again, and a new section under them has a card for each of twelve features, recolour,

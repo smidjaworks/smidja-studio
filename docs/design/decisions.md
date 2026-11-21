@@ -8,6 +8,22 @@ first, so a later change can see what it is overturning.
 Scope: these decisions were made in asset-workbench. Where sprite-workbench is
 affected it is said so.
 
+## 2026-11-21 · One status icon over a mark per service
+
+Canvas 2026-11-21, S3 (row 6): the title bar no longer carries ComfyUI's always-visible mark, a
+mark per connection that stops answering and a dot on the gear for a newer version; it carries
+one status icon (Lucide *activity*), quiet and wordless while everything answers, red with a
+count while some need a look, blue while there is news. A press opens the status panel, a
+`.dd-list` popover as HelpTip's is (`role=dialog`, not a menu, since its rows hold buttons of
+their own): a row per source with a dot, its name, a state line and one `btn text small`
+action. S1 (a dot per service) and S2 (marks) were not picked: every new service (the game's
+engine sync) would have widened the bar, where here it is one more row registered in
+`state/status_sources.ts`. What is lost is ComfyUI being seen up at a glance; a render that
+cannot reach it is still off, and every step that renders still says so (`ComfyNotice`, the
+2026-11-20 entry below). This overturns the 2026-11-16 and 2026-10-28 entries below on where a
+failing check and a newer version are shown, and the 2026-11-20 entry's *offline* in the title
+bar: the status row says *no answer: <why>*, or *key refused* / *needs a key*.
+
 ## 2026-11-20 · The relations map is worked like a board
 
 A tie was made only through *relate two…*'s form (TODO 2026-11-20, 8). The TODO canvas's row R

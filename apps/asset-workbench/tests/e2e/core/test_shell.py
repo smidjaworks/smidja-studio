@@ -1084,10 +1084,10 @@ def test_a_dark_theme_saved_before_plum_dusk_comes_back_as_dark_mode_on(workbenc
     assert theme(page) == "dusk"
 
 
-def test_the_title_bar_groups_history_then_comfyui_then_theme_and_settings(workbench, page):
+def test_the_title_bar_groups_history_then_status_then_theme_and_settings(workbench, page):
     open_stage(page, workbench, "prompts")
     bar = page.locator(".title-bar")
-    names = ["history", "ComfyUI: running", "dark mode", "settings"]
+    names = ["history", "status", "dark mode", "settings"]
     xs = [
         bar.get_by_role("button", name=re.compile("^" + re.escape(n))).bounding_box()["x"]
         for n in names
