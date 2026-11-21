@@ -77,6 +77,14 @@ def test_a_shrunk_measure_reports_the_original_pixels():
     assert measure(big, max_side=100).height == pytest.approx(200, abs=4)
 
 
+def test_a_shrunk_measure_scales_each_axis_back_by_its_own_and_stays_inside():
+    # 300x7 shrinks to 100x2: the rows scale back by 3.5, not by the columns' 3.
+    wide = Image.new("RGBA", (300, 7), (0, 0, 0, 0))
+    wide.paste(BODY, (0, 0, 300, 7))
+    found = measure(wide, max_side=100)
+    assert found.box == (0, 0, 300, 7)
+
+
 def test_the_set_is_compared_with_its_median_and_the_far_frames_are_flagged():
     heights = [64, 62, 66, 44, 63, 74]
     found = survey([measure(knight(h)) for h in heights])
@@ -167,10 +175,33 @@ def test_keep_leaves_a_crouch_short_and_force_rescales_one_inside_the_band():
 
 
 def test_the_cell_grows_to_hold_the_largest_when_asked():
+    # Scaled to 100 on a foot line of 90, both heads would pass the top by 10 rows.
+    frames = [knight(60, cell=96), knight(50, cell=96)]
+    out, info = normalise_set(frames, normalise_settings({"target": 100, "grow": True}))
+    assert info["cell"] == [96, 106]
+    assert {f.size for f in out} == {(96, 106)}
+    after = [measure(f) for f in out]
+    assert [m.height for m in after] == [pytest.approx(100, abs=1)] * 2
+    assert {m.foot for m in after} == {99}
+
+
+def test_a_grown_cell_takes_only_the_room_the_characters_need():
     frames = [knight(60, cell=96), knight(20, cell=96)]
     out, info = normalise_set(frames, normalise_settings({"target": 90, "grow": True}))
-    assert info["cell"][1] >= 96
-    assert {f.size for f in out} == {tuple(info["cell"])}
+    assert info["cell"] == [96, 96]
+    assert [measure(f).height for f in out] == [pytest.approx(90, abs=1)] * 2
+
+
+def test_frames_of_mixed_sizes_are_refused_unless_the_cell_grows():
+    frames = [knight(64, cell=96), knight(44, cell=80, foot=74)]
+    with pytest.raises(SizeError) as raised:
+        normalise_set(frames, NormaliseSettings())
+    assert raised.value.code == "size.mixed_sizes"
+    assert raised.value.params == {"sizes": "80x80, 96x96"}
+
+    out, info = normalise_set(frames, NormaliseSettings(target=64, grow=True))
+    assert info["cell"] == [96, 96]
+    assert measure(out[1]).height == pytest.approx(64, abs=1)
 
 
 def test_a_set_already_in_the_band_says_nothing_was_rescaled():

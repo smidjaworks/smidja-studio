@@ -28,10 +28,15 @@ def load_frames(
     sort: str = "natural",
     on_progress: Callable[[int, int], None] | None = None,
 ) -> tuple[list[Path], list[Image.Image]]:
-    """The folder's images in order, each read as RGBA."""
+    """The folder's images in order, each read as RGBA.
+
+    Two images that share a name (``a.png``, ``a.webp``) are refused: each is written as its
+    stem's PNG, so one would overwrite the other.
+    """
     paths = find_images(folder, sort=sort)
     if not paths:
         raise ValueError(f"no images found in {folder}")
+    _refuse_shared_stems(paths)
     images = []
     for path in paths:
         with Image.open(path) as image:
@@ -39,6 +44,18 @@ def load_frames(
         if on_progress is not None:
             on_progress(len(images), len(paths))
     return paths, images
+
+
+def _refuse_shared_stems(paths: list[Path]) -> None:
+    by_stem: dict[str, list[str]] = {}
+    for path in paths:
+        by_stem.setdefault(path.stem.lower(), []).append(path.name)
+    shared = [names for names in by_stem.values() if len(names) > 1]
+    if shared:
+        raise ValueError(
+            "frames that share a name would be written over each other: "
+            + "; ".join(", ".join(names) for names in shared)
+        )
 
 
 def survey_folder(

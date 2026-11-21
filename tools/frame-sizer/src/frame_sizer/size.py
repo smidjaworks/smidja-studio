@@ -16,7 +16,8 @@ one height with the feet (or centre, or top) on one line.
 * **normalise**: every flagged frame is scaled to the target height about its
   own box, then placed so the anchor line (feet, centre, top) matches the
   other frames'. Frames inside the band keep their pixels. The cell stays
-  the size it was unless ``grow`` asks it to fit the largest scaled frame.
+  the size it was (the frames must share one) unless ``grow`` asks it to fit
+  every frame and every scaled character.
   The target is the set's median, a height, or one frame's own height
   (``reference``): the frames a zoom made big go back to that frame's.
 * **match_height**: one picture's character brought to a height, the picture
@@ -27,6 +28,7 @@ one height with the feet (or centre, or top) on one line.
 
 from __future__ import annotations
 
+import math
 import statistics
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -94,25 +96,35 @@ def measure(
     that looks at a whole clip's frames and can spare a pixel or two.
     ``silhouette`` turns a frame into the mask measured (the frame's alpha by default).
     """
-    scale = 1.0
-    if max_side and max(image.size) > max_side:
-        scale = max_side / max(image.size)
+    width, height = image.size
+    shrunk = bool(max_side) and max(image.size) > cast(int, max_side)
+    if shrunk:
+        scale = cast(int, max_side) / max(image.size)
         image = image.resize(
-            (max(1, round(image.width * scale)), max(1, round(image.height * scale))),
+            (max(1, round(width * scale)), max(1, round(height * scale))),
             Image.Resampling.BILINEAR,
         )
     # A shrunk copy blurs the edge into the margin; only the half-opaque and up is the character.
-    floor = 127 if scale != 1.0 else ALPHA_FLOOR
+    floor = 127 if shrunk else ALPHA_FLOOR
     mask = silhouette(image).point([255 if v > floor else 0 for v in range(256)])
     box = mask.getbbox()
-    if box is not None and scale != 1.0:
-        box = (
-            round(box[0] / scale),
-            round(box[1] / scale),
-            round(box[2] / scale),
-            round(box[3] / scale),
-        )
+    if box is not None and shrunk:
+        box = _scaled_back(box, image.size, (width, height))
     return Measure(box)
+
+
+def _scaled_back(
+    box: tuple[int, int, int, int], shrunk: tuple[int, int], size: tuple[int, int]
+) -> tuple[int, int, int, int]:
+    """A box found on a shrunk copy, in the original's pixels: each axis by its own scale (the
+    copy's sides were rounded apart), kept inside the original."""
+    across, down = size[0] / shrunk[0], size[1] / shrunk[1]
+    return (
+        min(size[0], round(box[0] * across)),
+        min(size[1], round(box[1] * down)),
+        min(size[0], round(box[2] * across)),
+        min(size[1], round(box[3] * down)),
+    )
 
 
 @dataclass(frozen=True)
@@ -338,6 +350,31 @@ def anchor_line(measures: list[Measure], scales: list[float | None], anchor: str
     return statistics.median(_anchor_y(box, anchor) for box in from_these) if from_these else 0
 
 
+def _cell(
+    frames: list[Image.Image], landed: list[tuple[int, int, int, int]], *, grow: bool
+) -> tuple[tuple[int, int], tuple[int, int]]:
+    """The cell every frame is drawn on, and how far each is moved onto it.
+
+    Without ``grow`` the frames must share one size, which is the cell (a smaller frame would be
+    padded and a larger one cut, so mixed sizes are refused). With it the cell is the union of
+    the frames and of where each rescaled character landed, moved so nothing is above or left
+    of the cell."""
+    if not grow:
+        sizes = sorted({f.size for f in frames})
+        if len(sizes) > 1:
+            raise SizeError(
+                "size.mixed_sizes",
+                "the frames are not all one size ({sizes}); grow the cell to take them all",
+                sizes=", ".join(f"{w}x{h}" for w, h in sizes),
+            )
+        return frames[0].size, (0, 0)
+    left = min(box[0] for box in landed)
+    top = min(box[1] for box in landed)
+    right = max(box[2] for box in landed)
+    bottom = max(box[3] for box in landed)
+    return (right - left, bottom - top), (-left, -top)
+
+
 def normalise_set(
     images: list[Image.Image],
     settings: NormaliseSettings,
@@ -350,7 +387,9 @@ def normalise_set(
     A rescaled frame is scaled about its character's box, then moved so its
     anchor line -- feet, centre or top, of the box -- lies where the kept
     frames' median anchor line lies, and its column keeps the box's own
-    horizontal centre. The cell is the frames' own size unless ``grow``.
+    horizontal centre. The cell is the frames' own size (frames of mixed sizes are refused,
+    ``size.mixed_sizes``) unless ``grow``, which fits the cell around every frame and every
+    rescaled character, moving them all down or right when one would pass the top or left.
     The info: the survey, ``scales`` per frame, ``cell`` and the knobs.
     """
     frames = [image.convert("RGBA") for image in images]
@@ -367,32 +406,35 @@ def normalise_set(
     info["line"] = line
 
     placed: list[tuple[Image.Image, tuple[int, int]]] = []
+    # Where each frame's character lands, to size a grown cell by.
+    landed: list[tuple[int, int, int, int]] = [(0, 0, f.width, f.height) for f in frames]
     for frame, m, scale in zip(frames, measures, scales):
         if scale is None or m.box is None:
             placed.append((frame, (0, 0)))
             continue
-        left, _top, right, _bottom = m.box
+        left, top, right, bottom = m.box
         w, h = frame.size
         nw, nh = max(1, round(w * scale)), max(1, round(h * scale))
         scaled = frame.resize((nw, nh), filt)
         # The box's anchor after scaling, then moved onto the line; x keeps the box's centre.
         ay = _anchor_y(m.box, settings.anchor) * nh / h
         cx_old, cx_new = (left + right) / 2, (left + right) / 2 * nw / w
-        placed.append((scaled, (round(cx_old - cx_new), round(line - ay))))
-
-    cell = frames[0].size
-    if settings.grow:
-        cell = (
-            max(f.width for f in frames),
-            max(max(img.height + off[1], f.height) for (img, off), f in zip(placed, frames)),
+        dx, dy = round(cx_old - cx_new), round(line - ay)
+        placed.append((scaled, (dx, dy)))
+        landed.append(
+            (
+                math.floor(left * nw / w) + dx,
+                math.floor(top * nh / h) + dy,
+                math.ceil(right * nw / w) + dx,
+                math.ceil(bottom * nh / h) + dy,
+            )
         )
+
+    cell, shift = _cell(frames, landed, grow=settings.grow)
     out: list[Image.Image] = []
-    for (img, (dx, dy)), original in zip(placed, frames):
+    for img, (dx, dy) in placed:
         canvas = Image.new("RGBA", cell, (0, 0, 0, 0))
-        if img is original:
-            canvas.paste(original, (0, 0))
-        else:
-            canvas.paste(img, (dx, dy))
+        canvas.paste(img, (dx + shift[0], dy + shift[1]))
         out.append(canvas)
     info["cell"] = list(cell)
     changed = sum(1 for s in scales if s is not None)

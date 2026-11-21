@@ -231,6 +231,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   size. Frames that are not an object answer `edit.anchors_frames_not_object` instead of a 500;
   NaN or infinite numbers are `anchors.not_whole`; a frame's point names are lowercased like the
   set's.
+- **`size-frames` neither crops nor overwrites silently.** `--grow` sizes the cell from where every
+  frame and rescaled character lands (it was cut at the top, or padded far too tall); frames of
+  mixed sizes without it are refused (`size.mixed_sizes`); two frames sharing a name (`a.png`,
+  `a.webp`) are refused; a survey refuses the flags only a normalise or resize uses, and `--to 64x`
+  is refused. A shrunk measure scales its box back per axis, and the trim box ignores alpha of 8
+  or under.
 
 ## 1.0.0 — not tagged yet
 

@@ -85,6 +85,15 @@ def test_the_whole_set_shares_one_trim_box_so_a_walk_stays_registered():
     assert out[1].getpixel((0, 0))[3] == 0 and out[1].getpixel((2, 0)) == INK
 
 
+def test_a_faint_haze_does_not_hold_the_trim_open():
+    hazy = critter()
+    hazy.putpixel((0, 0), (255, 255, 255, 5))
+    hazy.putpixel((19, 19), (255, 255, 255, 8))
+    settings = resize_settings({"width": 10, "height": 12, "resample": "nearest"})
+    _, info = resize_set([hazy], settings)
+    assert info["content"] == [10, 12]
+
+
 def test_pad_fits_inside_and_the_feet_anchor_keeps_the_ground_line():
     frame = painted(critter(size=(10, 12)), 8)
     settings = resize_settings({"width": 24, "height": 24, "anchor": "feet"})

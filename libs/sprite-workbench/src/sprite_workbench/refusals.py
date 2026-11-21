@@ -330,6 +330,7 @@ CODES: dict[str, tuple[str, ...]] = {
     "size.reference_range": ("count", "value"),
     "size.reference_empty": ("frame",),
     "size.no_character": ("name",),
+    "size.mixed_sizes": ("sizes",),
     "resize.not_whole": ("field",),
     "resize.not_whole_value": ("field", "value"),
     "resize.out_of_range": ("field", "max", "value"),

@@ -95,6 +95,11 @@ def test_a_dry_run_and_a_folder_already_written_write_nothing_more(frames, tmp_p
         (["--normalise", "--fit", "pad"], "--fit and --no-trim are for --to"),
         (["--to", "32", "--grow"], "--grow is for --normalise"),
         (["--to", "big"], "--to takes a size like 64x64"),
+        (["--to", "64x"], "--to takes a size like 64x64"),
+        (["--anchor", "feet"], "--anchor needs --normalise or --to"),
+        (["--resample", "smooth"], "--resample needs --normalise or --to"),
+        (["--grow"], "--grow needs --normalise or --to"),
+        (["--no-trim"], "--no-trim needs --normalise or --to"),
         (["--normalise", "--keep", "0"], "--keep counts frames from 1"),
         (["--normalise", "--anchor", "side"], "anchor must be one of"),
         (["--to", "32", "--fit", "squash"], "invalid choice"),
@@ -105,6 +110,16 @@ def test_bad_usage_is_refused_before_anything_is_read(frames, tmp_path, args, co
     result = run_cli(frames, *args, "-o", tmp_path / "x")
     assert result.returncode == 2
     assert complaint in result.stderr
+
+
+def test_frames_that_share_a_name_are_refused_naming_them(frames, tmp_path):
+    figure(50).save(frames / "run_0.webp")
+    result = run_cli(frames, "--normalise", "-o", tmp_path / "out")
+
+    assert result.returncode == 2
+    assert "share a name" in result.stderr
+    assert "run_0.png" in result.stderr and "run_0.webp" in result.stderr
+    assert not (tmp_path / "out").exists()
 
 
 def test_a_missing_folder_is_refused(tmp_path):

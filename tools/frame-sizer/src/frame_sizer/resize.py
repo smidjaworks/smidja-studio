@@ -31,6 +31,7 @@ from PIL import Image
 
 from .errors import SizeError
 from .pixelsnap import detect_pixel_size, snap
+from .size import ALPHA_FLOOR
 
 FITS = ("pad", "crop", "stretch")
 ANCHORS = ("centre", "feet")
@@ -139,8 +140,12 @@ def resize_settings(knobs: dict | None) -> ResizeSettings | None:
 
 
 def _union_box(images: list[Image.Image]) -> tuple[int, int, int, int] | None:
-    """The smallest box holding every frame's opaque pixels, or None for an empty set."""
-    boxes = [box for image in images if (box := image.getchannel("A").getbbox())]
+    """The smallest box holding every frame's opaque pixels, or None for an empty set.
+
+    Alpha at or under ``ALPHA_FLOOR`` (a soft edge's last specks) is not the sprite, as
+    ``size.measure`` has it, so a faint haze does not hold the trim open."""
+    floor = [255 if v > ALPHA_FLOOR else 0 for v in range(256)]
+    boxes = [box for image in images if (box := image.getchannel("A").point(floor).getbbox())]
     if not boxes:
         return None
     return (

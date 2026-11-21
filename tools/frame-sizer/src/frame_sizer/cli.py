@@ -158,8 +158,8 @@ def parse_size(value: str) -> dict:
     """``--to``: ``WxH`` (or one side for a square), or ``art``."""
     if value.strip().lower() == "art":
         return {"art": True}
-    width, _, height = value.strip().lower().partition("x")
-    if not width.isdigit() or (height and not height.isdigit()):
+    width, by, height = value.strip().lower().partition("x")
+    if not width.isdigit() or (by and not height.isdigit()):
         raise UsageError(f"--to takes a size like 64x64, or art, not {value!r}")
     return {"width": int(width), "height": int(height or width)}
 
@@ -231,12 +231,16 @@ def _prepare(args: argparse.Namespace) -> tuple[NormaliseSettings | None, Resize
     if args.to:
         return None, _resize_of(args)
     for flag, given in (
-        ("--keep", args.keep),
-        ("--rescale", args.rescale),
-        ("--reference", args.reference),
-        ("--fit", args.fit),
+        ("--keep", args.keep is not None),
+        ("--rescale", args.rescale is not None),
+        ("--reference", args.reference is not None),
+        ("--anchor", args.anchor is not None),
+        ("--resample", args.resample is not None),
+        ("--grow", args.grow),
+        ("--fit", args.fit is not None),
+        ("--no-trim", not args.trim),
     ):
-        if given is not None:
+        if given:
             raise UsageError(f"{flag} needs --normalise or --to")
     return None, None
 
