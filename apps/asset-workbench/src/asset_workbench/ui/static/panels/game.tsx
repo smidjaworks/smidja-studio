@@ -1,6 +1,7 @@
 // The game place (canvas 2026-10-24, 2A), at the foot of the rail: the open game's plumbing, a
 // tab each. disk (what it takes, and prune), pipelines (the ComfyUI presets it can use, and
-// whose they are), footage sources (the folders it reads), tags (its one vocabulary of tags) and about (its name, folder and view). What
+// whose they are), footage sources (the folders it reads), tags (its one vocabulary of tags), licences (the files in the
+// game's folder and the models they came from) and about (its name, folder and view). What
 // holds for every game (ComfyUI, the LLM, programs, the look) stays in the title bar's settings.
 // The tab is the address's `?tab=`, so a link can open one (generate's "manage pipelines…").
 
@@ -14,6 +15,7 @@ import { DiskTab } from "./disk.js";
 import { PipelinesTab } from "../shared/pipelines_table.js";
 import { SourcesPanel } from "../shared/games.js";
 import { TagsTab } from "../shared/tags_tab.js";
+import { LicencesTab } from "../shared/licences_tab.js";
 import { AboutTab } from "./game_about.js";
 import { t, tw, w } from "../lib/i18n.js";
 
@@ -23,6 +25,7 @@ export const GAME_TABS: [string, string][] = [
   ["pipelines", w("pipelines")],
   ["sources", w("footage sources")],
   ["tags", w("tags")],
+  ["licences", w("licences")],
   ["about", w("about")],
 ];
 
@@ -45,6 +48,7 @@ function GameTabBody({ tab, game, folder, version, onChanged, pipeline, onPipeli
       {tab === "pipelines" && <PipelinesTab current={pipeline} onCleared={onPipelineCleared} onChanged={onChanged} />}
       {tab === "sources" && <SourcesPanel onChanged={onChanged} />}
       {tab === "tags" && <TagsTab />}
+      {tab === "licences" && <LicencesTab />}
       {tab === "about" && <AboutTab game={game} folder={folder} />}
     </>
   );

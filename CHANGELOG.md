@@ -12,6 +12,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **What the game's files may be sold with.** A new **licences** tab in the game place lists the
+  sheets the game export put in the game's folder, each traced up its frame set's history to the
+  pipelines it was rendered with, and says what those pipelines' models' licences allow: *commercial
+  ok*, *with a condition*, *not for games you sell*, *not in the EU*, or *model not known*. It opens
+  on the files to look at, and gives the credits a licence asks for and a Steam AI disclosure to
+  copy. Settings › appearance keeps **where your studio is** (in the EU, the default, or
+  elsewhere). The guide's new page *Models and licences* groups the models by what their licence
+  lets a small studio do. The app knows about 35 models (`model_licences.json`, read 2026-11-21);
+  a summary, not legal advice.
 - **Agent tools fill the catalog.** The board's chat and an MCP agent can make a character
   (`create_character`), a variation of one (`add_variation`), put tags on and take them off
   characters, backgrounds, assets, saved prompts and library entries (`tag`), and read the

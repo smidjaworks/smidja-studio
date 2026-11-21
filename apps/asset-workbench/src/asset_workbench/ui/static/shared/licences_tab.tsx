@@ -1,0 +1,107 @@
+// The game place's licences tab (canvas 2026-11-21, C2): the files the game export put in the
+// game's folder, a row each, with the pipelines they were made with and what those pipelines'
+// models' licences let a studio where settings › appearance says it is do. It opens on the files
+// to look at before the game is sold; the clear ones fold into a line. Under the table, the
+// credits the models ask for and the store's AI disclosure, to copy. The rows are files, not
+// models: what a licence says stays in the chip's title and the guide's "Models and licences".
+
+import type { JSX } from "preact";
+import { useState } from "../vendor/hooks.module.js";
+import { useAnswer } from "../lib/hooks.js";
+import * as api from "../lib/api.js";
+import { copyText } from "../lib/download.js";
+import { useBanner } from "../ui/banner.js";
+import { Segmented } from "../ui/toggles.js";
+import { Facts } from "../ui/facts.js";
+import { EmptyState, Loading } from "../ui/empty.js";
+import { IconChecklist } from "../ui/icons.js";
+import { chipOf, clearLine, creditsText, disclosureText, exportBody, modelsLine, needsLook, setHref } from "./licences_model.js";
+import type { LicenceFile, Licences } from "./licences_model.js";
+import { errorText, t, tn } from "../lib/i18n.js";
+
+type FileRowProps = { file: LicenceFile; region: string };
+
+// What one file was made with: each pipeline's name and its verdict, its models in the title.
+function MadeWith({ file, region }: FileRowProps): JSX.Element {
+  if (!file.pipelines.length) return <span class="hint">{t("no model made it")}</span>;
+  return <span class="lic-made">{file.pipelines.map((p) => {
+    const chip = chipOf(p.verdict, region);
+    return <span key={p.ref} class="pipes-name"><span>{p.name}</span>
+      {chip && <span class={"chip " + chip.tone} title={modelsLine(p)}>{chip.word}</span>}</span>;
+  })}</span>;
+}
+
+// One file in the game's folder: where it is, what made it, how much of it, the way to its set.
+function FileRow({ file, region }: FileRowProps): JSX.Element {
+  return <tr>
+    <th scope="row"><span class="mono">{file.path}</span></th>
+    <td><MadeWith file={file} region={region} /></td>
+    <td>{file.renders ? tn(file.renders, "{n} render", "{n} renders") : <span class="hint">–</span>} · <span class="hint">{file.set}</span></td>
+    <td class="pipes-actions"><a class="btn text small" href={setHref(file.set)}>{t("show its set →")}</a></td>
+  </tr>;
+}
+
+type FilesProps = { files: LicenceFile[]; region: string };
+
+function FilesTable({ files, region }: FilesProps): JSX.Element {
+  return <table class="disk-table" aria-label={t("files in the game's folder")}>
+    <thead><tr>
+      <th scope="col">{t("in the game's folder")}</th><th scope="col">{t("made with")}</th>
+      <th scope="col">{t("made from")}</th><th scope="col"><span class="sr-only">{t("actions")}</span></th>
+    </tr></thead>
+    <tbody>{files.map((file) => <FileRow key={file.path} file={file} region={region} />)}</tbody>
+  </table>;
+}
+
+// The credits and the store's AI disclosure, each with its copy button.
+function CopyCard({ licences }: { licences: Licences }): JSX.Element {
+  const showBanner = useBanner();
+  const credits = creditsText(licences);
+  const disclosure = disclosureText(licences);
+  const copy = (text: string) => copyText(text).then((done) => (done ? showBanner.done(t("copied")) : showBanner.warn(t("could not copy"))));
+  return <div class="card">
+    <Facts columns={2} items={[[t("credits"), credits || null], [t("Steam AI disclosure"), disclosure]]} none={t("no model asks for a credit")} />
+    <div class="game-tab-tools"><span class="grow"></span>
+      {credits && <button type="button" class="btn tonal small" onClick={() => copy(credits)}>{t("copy credits")}</button>}
+      <button type="button" class="btn tonal small" onClick={() => copy(disclosure)}>{t("copy disclosure")}</button>
+    </div>
+  </div>;
+}
+
+type ToolsProps = { licences: Licences; only: string; onOnly: (only: string) => void };
+
+// Which files are shown, and where the studio is read as being.
+function LicencesTools({ licences, only, onOnly }: ToolsProps): JSX.Element {
+  return <div class="game-tab-tools">
+    <Segmented label={t("show")} value={only} onChange={onOnly} options={[
+      { value: "look", label: <>{t("needs a look")} <span class="mono">{licences.counts.look}</span></> },
+      { value: "all", label: <>{t("every file")} <span class="mono">{licences.files.length}</span></> }]} />
+    <span class="grow"></span>
+    <span class="hint">{licences.region === "eu" ? t("read for a studio in the EU") : t("read for a studio outside the EU")} · <a href="#/settings/appearance">{t("change in settings")}</a></span>
+  </div>;
+}
+
+// The tab once the check answered: the warning, the files, the clear ones in a line, the card.
+function LicencesBody({ licences }: { licences: Licences }): JSX.Element {
+  const [only, setOnly] = useState(licences.counts.look ? "look" : "all");
+  const files = only === "look" ? licences.files.filter(needsLook) : licences.files;
+  const look = licences.counts.look;
+  return <>
+    <LicencesTools licences={licences} only={only} onOnly={setOnly} />
+    {look > 0 && <div class="note-warn" role="note">{tn(look, "{n} file in the game's folder was made with a model that is not licensed for a game you sell here, or that the app does not know. Redo it, or read that model's licence.", "{n} files in the game's folder were made with models that are not licensed for a game you sell here, or that the app does not know. Redo them, or read those models' licences.")}</div>}
+    {files.length > 0 && <FilesTable files={files} region={licences.region} />}
+    {only === "look" && licences.files.length > files.length && <p class="hint">{clearLine(licences.counts)}</p>}
+    {licences.models.length > 0 && <CopyCard licences={licences} />}
+    <p class="hint disk-note">{t("what each file was made from, by its history · licences read on {date}, a summary and not legal advice · the guide's Models and licences says more", { date: licences.read })}</p>
+  </>;
+}
+
+export function LicencesTab(): JSX.Element {
+  const body = exportBody();
+  const asked = useAnswer<Licences>(() => (body ? api.catalog.gameLicences(body) : null), [JSON.stringify(body)]);
+  if (!body) return <EmptyState icon={IconChecklist} title={t("nothing exported to the game yet")}>{t("This tab reads the game's folder the game export last wrote to. Export the catalog's sheets into the game first.")}</EmptyState>;
+  if (asked.error) return <EmptyState inline needs title={t("could not read the game's folder")}>{errorText(asked.error)}</EmptyState>;
+  if (!asked.answer) return <Loading>{t("reading the game's folder…")}</Loading>;
+  if (!asked.answer.files.length) return <EmptyState icon={IconChecklist} title={t("no sheets in the game's folder")}>{t("The game export has not written a sheet into {folder} yet.", { folder: body.folder ?? "" })}</EmptyState>;
+  return <div class="game-tab"><LicencesBody licences={asked.answer} /></div>;
+}

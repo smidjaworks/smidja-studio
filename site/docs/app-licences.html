@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Models and licences · Smidja Studio docs</title>
+  <meta name="theme-color" content="#2A2226">
+  <link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<!-- Written by docs/guide/build.py; edit the markdown it is made from, then run it. -->
+
+<header class="bar">
+  <nav class="wrap" aria-label="Site">
+    <a class="brand" href="../index.html"><img src="../assets/logo.svg" alt="">smidja studio</a>
+    <div class="links">
+      <a href="index.html">Docs</a>
+      <a href="guide.html">Guide</a>
+      <a href="examples.html">Examples</a>
+    </div>
+    <div class="spacer"></div>
+    <a class="btn small primary" href="https://github.com/ppincak/smidja-studio">github ↗</a>
+  </nav>
+</header>
+
+<div class="wrap docs">
+  <details class="side" id="side">
+    <summary>Contents</summary>
+    <nav aria-label="Docs">
+<a class="guide-link" href="guide.html"><span class="pixel">guide →</span><small>9 runs · 10 min · start here</small></a>
+<ul class="side-list">
+<li><a href="index.html">Overview</a></li>
+</ul>
+<p class="side-head">Make</p><ul class="side-list">
+<li><a href="app-board.html">Board</a></li>
+<li><a href="app-recipes.html">Recipes</a></li>
+<li><a href="app-generate.html">Generate</a></li>
+<li><a href="app-build.html">Build</a><ul class="side-sub"><li><a href="app-pick.html">Pick</a></li><li><a href="app-edit.html">Edit</a></li><li><a href="app-pack.html">Sheet</a></li><li><a href="app-animate.html">Animate</a></li><li><a href="app-compose.html">Layers</a></li></ul></li>
+</ul>
+<p class="side-head">Kept</p><ul class="side-list">
+<li><a href="app-assets.html">Assets</a></li>
+<li><a href="app-framesets.html">Frame sets</a></li>
+<li><a href="app-prompts.html">Prompts</a></li>
+</ul>
+<p class="side-head">Plan</p><ul class="side-list">
+<li><a href="app-catalog.html">Catalog</a></li>
+<li><a href="app-level.html">Levels</a></li>
+<li><a href="app-story.html">Story</a></li>
+<li><a href="app-game.html">Game</a><ul class="side-sub"><li><a href="app-disk.html">Disk</a></li></ul></li>
+</ul>
+<p class="side-head">Around the app</p><ul class="side-list">
+<li><a href="app-shell.html">Shell and settings</a></li>
+<li><a href="app-pickers.html">Pickers</a></li>
+<li><a href="app-log.html">Log</a></li>
+<li><a href="app-licences.html" aria-current="page">Models and licences</a><ul class="toc"><li class="lvl2"><a href="#what-the-app-ships-and-what-you-download">What the app ships, and what you download</a></li><li class="lvl2"><a href="#free-to-use-in-games-you-sell">Free to use in games you sell</a></li><li class="lvl2"><a href="#free-with-a-condition">Free, with a condition</a></li><li class="lvl2"><a href="#not-for-games-you-sell">Not for games you sell</a></li><li class="lvl2"><a href="#not-licensed-in-the-eu">Not licensed in the EU</a></li><li class="lvl2"><a href="#before-you-sell-a-game">Before you sell a game</a></li></ul></li>
+</ul>
+<details class="side-fold"><summary>10 command-line tools</summary><ul class="side-list">
+<li><a href="tool-prompt-forge.html">prompt-forge</a></li>
+<li><a href="tool-comfy-batch.html">comfy-batch</a></li>
+<li><a href="tool-contact-sheet.html">contact-sheet</a></li>
+<li><a href="tool-frame-extractor.html">frame-extractor</a></li>
+<li><a href="tool-frame-picker.html">frame-picker</a></li>
+<li><a href="tool-background-remover.html">background-remover</a></li>
+<li><a href="tool-frame-sizer.html">frame-sizer</a></li>
+<li><a href="tool-sprite-packer.html">sprite-packer</a></li>
+<li><a href="tool-animation-builder.html">animation-builder</a></li>
+<li><a href="tool-palette-extractor.html">palette-extractor</a></li>
+</ul></details>
+<ul class="side-list side-last">
+<li><a href="examples.html">Examples <small>real runs</small></a></li>
+</ul>
+    </nav>
+  </details>
+  <main class="doc">
+<h1 id="models-and-licences">Models and licences</h1>
+<p>Smidja Studio is free and open source, but the models it drives are not part of it. Each model comes with its own licence, written by whoever published it, and that licence decides what you may do with the pictures, clips and sounds it makes. This page groups the models the starter pipelines use, and others you are likely to try, by what their licence lets a small studio do. It ends with what to check before you sell a game.</p>
+<blockquote>
+<p><strong>This is a summary to help you choose, not legal advice.</strong> The licences were read on 21 November 2026, and licences change. Before you sell anything, open the licence of each model you used and read it yourself.</p>
+</blockquote>
+<h2 id="what-the-app-ships-and-what-you-download">What the app ships, and what you download</h2>
+<p>The app does not include any model. You download the models into your own ComfyUI, and the app only asks ComfyUI to run them. So the app's own licence never limits what you make. A model's licence binds you, the person who downloaded it and uses what it makes.</p>
+<p>A free tool does not make the game free of the rules. Selling a game on Steam or itch.io is commercial use of every picture and sound in it. A model whose licence allows only research or non-commercial use cannot be used for that game's art, however you made the game.</p>
+<h2 id="free-to-use-in-games-you-sell">Free to use in games you sell</h2>
+<p>These are under Apache 2.0 or MIT. You may use what they make in any game, sold or free, in any country, with no fee and no credit required.</p>
+<div class="table-box"><table>
+<thead><tr><th>Model</th><th>Used for</th><th>Licence</th></tr></thead>
+<tbody>
+<tr><td>Qwen-Image 2512, Qwen-Image-Edit 2511, Qwen-Image-Layered</td><td>pictures, edits, a picture split into layers</td><td>Apache 2.0</td></tr>
+<tr><td>Z-Image Turbo</td><td>fast pictures, good for sketching ideas</td><td>Apache 2.0</td></tr>
+<tr><td>FLUX.2 klein 4B</td><td>fast pictures and edits</td><td>Apache 2.0</td></tr>
+<tr><td>Wan 2.2</td><td>animation from a picture and a reference clip</td><td>Apache 2.0</td></tr>
+<tr><td>Qwen3-VL</td><td>describing a picture in words</td><td>Apache 2.0</td></tr>
+<tr><td>BiRefNet</td><td>cutting out the background</td><td>MIT</td></tr>
+<tr><td>TRELLIS.2</td><td>a 3D model from a picture</td><td>MIT</td></tr>
+<tr><td>ACE-Step 1.5</td><td>music</td><td>MIT</td></tr>
+<tr><td>Kokoro</td><td>voices</td><td>Apache 2.0</td></tr>
+</tbody>
+</table></div>
+<h2 id="free-with-a-condition">Free, with a condition</h2>
+<div class="table-box"><table>
+<thead><tr><th>Model</th><th>Used for</th><th>Licence</th><th>The condition</th></tr></thead>
+<tbody>
+<tr><td>MiniMax Music 3</td><td>music</td><td>MiniMax community licence</td><td>show the name <em>MiniMax-Music3</em> in your credits; above US$20M a year, ask MiniMax</td></tr>
+<tr><td>Stable Audio</td><td>sound effects</td><td>Stability community licence</td><td>free while your studio makes under US$1M a year</td></tr>
+<tr><td>LTX-2</td><td>video clips</td><td>LTX-2 community licence</td><td>free while your studio makes under US$10M a year</td></tr>
+</tbody>
+</table></div>
+<h2 id="not-for-games-you-sell">Not for games you sell</h2>
+<p>These allow research, testing or personal use only. Try ideas with them if you like, then redo the art with a model from the first group before it goes into a game you sell.</p>
+<div class="table-box"><table>
+<thead><tr><th>Model</th><th>Used for</th><th>Licence</th></tr></thead>
+<tbody>
+<tr><td>Qwen-Image 2.1</td><td>pictures and edits</td><td>Qwen research licence</td></tr>
+<tr><td>FLUX.2 klein 9B, FLUX.2 dev</td><td>pictures</td><td>FLUX non-commercial licence</td></tr>
+<tr><td>Krea 2</td><td>pictures</td><td>non-commercial</td></tr>
+<tr><td>RMBG-2.0</td><td>cutting out</td><td>non-commercial</td></tr>
+<tr><td>MMAudio, F5-TTS, XTTS v2</td><td>sound and voices</td><td>non-commercial</td></tr>
+</tbody>
+</table></div>
+<p>The <strong>image</strong> starter pipeline uses Qwen-Image 2.1, so what it makes belongs in this group.</p>
+<p>A LoRA, a small add-on that teaches a model a style or a character, follows the licence of the model it was made for, whatever its own page says.</p>
+<h2 id="not-licensed-in-the-eu">Not licensed in the EU</h2>
+<div class="table-box"><table>
+<thead><tr><th>Model</th><th>Used for</th><th>Licence</th><th>Outside the EU</th></tr></thead>
+<tbody>
+<tr><td>MiniMax H3</td><td>video clips</td><td>MiniMax H3 community licence</td><td>free under US$20M a year; it also leaves out the US, the UK and South Korea</td></tr>
+<tr><td>HunyuanVideo, Hunyuan3D</td><td>video, 3D</td><td>Tencent Hunyuan community licence</td><td>free; it also leaves out the UK and South Korea</td></tr>
+</tbody>
+</table></div>
+<p>The <strong>video</strong> starter pipeline uses MiniMax H3.</p>
+<p>Where a licence leaves your country out, it gives you no rights there at all, even for a game you give away. This is the publisher's choice, not a rule against open models: everything in the first group is open and applies in the EU like anywhere else. A few publishers leave the EU out, most likely to avoid the duties the EU's AI Act gives anyone who offers a model there.</p>
+<p>Tell the app where your studio is in settings › <strong>appearance</strong>, under <strong>where your studio is</strong>. It starts on <strong>in the EU</strong>.</p>
+<h2 id="before-you-sell-a-game">Before you sell a game</h2>
+<ol>
+<li>Open <strong>game › licences</strong>. It lists the files the game export put in your game's folder that came from a model in the last three groups, or from a model the app does not know. See <a href="app-game.html">Game</a>.</li>
+<li>Redo those with a model from the first group, or get the publisher's commercial licence.</li>
+<li>Copy the credits the tab gives you into your game's credits.</li>
+<li>On Steam, copy the tab's AI disclosure into the store's form. Steam asks about pictures and sounds made by AI that players see or hear.</li>
+</ol>
+<p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/guide/src/app-licences.md"><code>docs/guide/src/app-licences.md</code></a>.</p>
+  </main>
+</div>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Smidja Studio · MIT · © 2026 ppincak</span>
+    <div class="spacer"></div>
+    <a href="../index.html">Home</a>
+    <a href="https://github.com/ppincak/smidja-studio">GitHub</a>
+    <a href="https://github.com/ppincak/smidja-studio/blob/main/CHANGELOG.md">Changelog</a>
+  </div>
+</footer>
+
+<script>
+  // The contents stay open beside the page on a wide screen; on a phone they fold above it.
+  const side = document.getElementById("side");
+  if (side && window.matchMedia("(min-width: 900px)").matches) side.open = true;
+</script>
+</body>
+</html>

@@ -70,6 +70,8 @@ BASE = [
     "lineage",
     "marks",
     "media",
+    # What a pipeline's models let you do with what it makes: the models known by licence.
+    "model_licences",
     # The model prompts: the registry of what the server sends the models, and its files.
     "model_prompts/__init__",
     "preferences",

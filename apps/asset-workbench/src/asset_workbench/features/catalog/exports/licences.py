@@ -1,0 +1,204 @@
+"""Which files in the game's folder came from which models, and what their licences let you do.
+
+The files are the sheets the game export put there: the export's plan, with the options it was
+last run with, says which sheets it writes and what each one's files are called; a sheet counts as
+in the folder when the folder's ledger records one of its files and the file is there. Each sheet
+is made from a frame set, and the set's history (``lineage``) goes up to the renders it came from:
+every render or kept still there names the pipeline it was made with. Each pipeline's models and
+their licences are ``model_licences``': read off the pipeline as it is now, since a render keeps
+only the pipeline's name. A set with no render in its history (footage, or drawn by hand) was made
+by no model.
+
+A file's verdict is its worst pipeline's, ``none`` for one no model made. ``counts`` say how many
+files need a look (a model not licensed for a game you sell there, or one the list does not know),
+carry a condition (a credit, a revenue cap), are clear, or were made by no model; ``credits`` and
+``models`` are what the credits and the store's AI disclosure name."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from pathlib import Path
+from typing import Literal, NotRequired, TypedDict
+
+from sprite_workbench.web.errors import Invalid, Missing
+
+from .... import lineage, model_licences
+from ....catalog.rows import Snapshot
+from ....model_licences import ModelUse, Verdict
+from ....services.comfy_service import ComfyService, read_graph
+from ....services.registry import Registry
+from ..catalog_links import known_project
+from . import game_root
+from .game import ExportRow, ExportSent, plan
+
+# A history node as the lineage answers it: kind, workflow, media and the rest of its summary.
+Node = dict[str, object]
+AtlasOf = Callable[[str], dict[str, object] | None]
+
+FileVerdict = Literal["ok", "condition", "unknown", "not_commercial", "not_here", "none"]
+LOOK: tuple[FileVerdict, ...] = ("unknown", "not_commercial", "not_here")
+# How far up a set's history is read: a sheet, its set, a clip, the still it started from...
+DEPTH = 12
+
+
+class PipelineUse(TypedDict):
+    ref: str
+    name: str
+    verdict: Verdict
+    models: list[ModelUse]
+    gone: NotRequired[bool]
+
+
+class LicenceFile(TypedDict):
+    path: str
+    id: str
+    set: str
+    verdict: FileVerdict
+    pipelines: list[PipelineUse]
+    renders: int
+    media: list[str]
+
+
+class LicenceCounts(TypedDict):
+    look: int
+    condition: int
+    ok: int
+    none: int
+
+
+class LicenceCheck(TypedDict):
+    region: str
+    read: str
+    files: list[LicenceFile]
+    counts: LicenceCounts
+    credits: list[str]
+    models: list[str]
+    media: list[str]
+
+
+def _in_folder(root: Path, row: ExportRow) -> str | None:
+    """The sheet's file the ledger records and the folder holds, its picture before its atlas
+    or the engine's file; None when there is none."""
+    held = [
+        p["path"] for p in row.get("paths") or [] if p["recorded"] and (root / p["path"]).is_file()
+    ]
+    return min(held, key=lambda path: (not path.endswith(".png"), path), default=None)
+
+
+def _source(snapshot: Snapshot, row: ExportRow) -> tuple[str, str] | None:
+    """The project folder and name of the frame set the sheet is packed from."""
+    animation_id = row["animation_id"].split(":", 1)[0]
+    animation = next((a for a in snapshot["animations"] if a["id"] == animation_id), None)
+    source = animation.get("source") if animation else None
+    if not source or source.get("kind") != "frameset":
+        return None
+    return source.get("project") or "", source["ref"]
+
+
+def _history(registry: Registry, project: str, name: str) -> list[Node]:
+    """Every item the set was made from, its own node left out."""
+    try:
+        folder = known_project(registry, project)["path"]
+    except Missing:
+        return []
+    item = lineage.ref("frameset", folder, name)
+    walked = lineage.default(folder).walk(item, "up", DEPTH)
+    own = lineage.key_of(item)
+    return [node for key, node in walked["nodes"].items() if key != own]
+
+
+class Check:
+    """One check: the pipelines read once each, for a studio in ``region``."""
+
+    def __init__(self, comfy: ComfyService, region: str, project: Path | None) -> None:
+        self.comfy = comfy
+        self.region = region
+        self.project = project
+        self.pipelines: dict[str, PipelineUse] = {}
+
+    def pipeline(self, ref: str) -> PipelineUse:
+        if ref not in self.pipelines:
+            self.pipelines[ref] = self._read(ref)
+        return self.pipelines[ref]
+
+    def _read(self, ref: str) -> PipelineUse:
+        name = ref.partition(":")[2] or ref
+        name = name.removesuffix(".json")
+        try:
+            path = self.comfy.resolve_workflow(ref, self.project)
+        except Invalid:
+            return {"ref": ref, "name": name, "verdict": "unknown", "models": [], "gone": True}
+        found = model_licences.of_graph(read_graph(path), self.region)
+        return {"ref": ref, "name": name, **found}
+
+    def file(self, path: str, row: ExportRow, made_from: list[Node], set_name: str) -> LicenceFile:
+        refs = sorted({str(n["workflow"]) for n in made_from if n.get("workflow")})
+        used = [self.pipeline(ref) for ref in refs]
+        verdict: FileVerdict = (
+            model_licences.worst([u["verdict"] for u in used]) if used else "none"
+        )
+        return {
+            "path": path,
+            "id": row["id"],
+            "set": set_name,
+            "verdict": verdict,
+            "pipelines": used,
+            "renders": sum(1 for n in made_from if n.get("kind") == "render"),
+            "media": sorted({str(n["media"]) for n in made_from if n.get("media")}),
+        }
+
+
+def _counts(files: list[LicenceFile]) -> LicenceCounts:
+    return {
+        "look": sum(1 for f in files if f["verdict"] in LOOK),
+        "condition": sum(1 for f in files if f["verdict"] == "condition"),
+        "ok": sum(1 for f in files if f["verdict"] == "ok"),
+        "none": sum(1 for f in files if f["verdict"] == "none"),
+    }
+
+
+def _named(files: list[LicenceFile]) -> tuple[list[str], list[str]]:
+    """The credits the models ask for, and the models' names, once each."""
+    uses = [m for f in files for p in f["pipelines"] for m in p["models"]]
+    credits = sorted({m["credit"] for m in uses if "credit" in m})
+    models = sorted({m["model"] for m in uses if m["model"]})
+    return credits, models
+
+
+def check(
+    snapshot: Snapshot,
+    registry: Registry,
+    comfy: ComfyService,
+    body: ExportSent,
+    region: str,
+    *,
+    atlas_of: AtlasOf | None = None,
+) -> LicenceCheck:
+    """The files the game export put in the game's folder, each with the models it came from."""
+    root = game_root(body.get("folder"))
+    planned = plan(snapshot, registry, {**body, "which": "all"}, atlas_of=atlas_of)
+    active = registry.active()
+    run = Check(comfy, region, Path(active.folder) if active else None)
+    files: list[LicenceFile] = []
+    for row in planned["rows"]:
+        path = _in_folder(root, row) if row["exportable"] else None
+        source = _source(snapshot, row) if path else None
+        if path is None or source is None:
+            continue
+        files.append(run.file(path, row, _history(registry, *source), source[1]))
+    files.sort(key=lambda f: (-_rank(f["verdict"]), f["path"]))
+    credits, models = _named(files)
+    return {
+        "region": region,
+        "read": model_licences.table()["read"],
+        "files": files,
+        "counts": _counts(files),
+        "credits": credits,
+        "models": models,
+        "media": sorted({m for f in files if f["verdict"] != "none" for m in f["media"]}),
+    }
+
+
+def _rank(verdict: FileVerdict) -> int:
+    """Worst first: a file to look at before one that is clear, and one no model made last."""
+    return -1 if verdict == "none" else model_licences.ORDER.index(verdict)

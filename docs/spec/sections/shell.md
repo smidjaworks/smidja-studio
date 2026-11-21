@@ -187,7 +187,8 @@ another branch.
   program…* through `FolderField` with `/browse?pick=program`, *use the one found*); *detect the
   missing* in the head. Appearance: the everyday theme as swatch cards (plum dusk, the default,
   or light) and a *dark mode* switch beside them; the language (English or čeština; picking one
-  reloads the page in it, see `docs/spec/i18n.md`). Palettes (`panels/palettes_section.tsx`,
+  reloads the page in it, see `docs/spec/i18n.md`); *where your studio is* (`studio_region`, *in
+  the EU* or *elsewhere*), which game › licences reads ([game](game.md)). Palettes (`panels/palettes_section.tsx`,
   canvas 2026-11-16, LA): the saved palettes kept for every game (the home's `palettes.json`,
   `/palettes*`), one `SettingRow` each (its colours as dots, its name, how many and what it was
   made from) with *rename…* (`NameDialog`) and *remove…* (`RemoveDialog`); *import palette…* in

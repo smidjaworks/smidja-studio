@@ -2,7 +2,8 @@
 
 ## Purpose
 The open game's plumbing in one place: what it takes on disk, the ComfyUI pipelines it can use and
-whose they are, the footage folders it reads, and its one vocabulary of tags. What holds for every game (ComfyUI host, the LLM,
+whose they are, the footage folders it reads, its one vocabulary of tags, and what the models behind
+the files in its game folder let it do. What holds for every game (ComfyUI host, the LLM,
 programs, the look, the log) stays in the title bar's settings.
 
 ## What the person sees
@@ -64,6 +65,37 @@ programs, the look, the log) stays in the title bar's settings.
     old spellings and the auto-tag rules that add it go too. The items stay.
   - **show in assets →** (while assets carry it) opens the assets on `tag:<tag>`, every state.
   - The hint under the table says what a merge does.
+- **licences** (`shared/licences_tab.tsx`, its words `shared/licences_model.ts`; canvas
+  2026-11-21 C2, https://claude.ai/artifact/5Qf9Da5YjdrfWr7ZroL8wg): may what is in the game's
+  folder be shipped. Rows are files, not models: each sheet the game export put in the folder the
+  export was last run with (the `export.game` pref; none, an `EmptyState` saying to export first),
+  with the pipelines its frame set's history was rendered with, each a name and a verdict chip
+  (`.chip ok` *commercial ok*, `.chip warn` *with a condition* / *model not known*, `.chip danger`
+  *not for games you sell* / *not in the EU*; the models and their licence terms in its title),
+  how many renders, and *show its set →* (the assets on the set's frame sets). A `Segmented`
+  *needs a look N / every file N* opens on the first while there is any: a model not licensed
+  for a game sold where the studio is, or one the list does not know; the clear files fold into
+  a line. A `.note-warn` over the table counts them. A `.card` under it holds `Facts` *credits*
+  (each name a licence asks a commercial product to show) and *Steam AI disclosure* (what the
+  renders were and the models' names, "nothing is made with AI while it is played"), with *copy
+  credits* / *copy disclosure*. The tool row names the region (*read for a studio in the EU*) and
+  links to settings › appearance, where `studio_region` (*where your studio is*: *in the EU*, the
+  default, or *elsewhere*) is kept.
+  - **What made a file** (`features/catalog/exports/licences.py`,
+    `POST /catalog/export/game/licences`, the export's body): the game export's `plan` with
+    `which: all`, so every sheet whatever its status; a sheet is in the folder when the ledger
+    records one of its files and the file is there (its `.png` named). Its frame set's history
+    (`lineage`, up 12 steps) gives every render and kept still with the pipeline it was made
+    with; a set with no render in it was made by no model (`none`, listed last). A pipeline is
+    read as it is now (a render keeps only its ref); one that is gone is *not known* (`gone`).
+  - **What a pipeline's models let you do** (`model_licences.py`, the list
+    `model_licences.json`, read 2026-11-21): every literal input of the graph that ends like a
+    model file, matched against the list in its order (the first model whose word is in the
+    file's name, case and `._-` aside, so `qwen_image_2.1` comes before `qwen_image`). A licence
+    has a verdict for a game you sell (`ok`, `condition`, `not_commercial`), the regions it
+    leaves out (`outside`: MiniMax H3 the EU, US, UK and South Korea), a credit and its terms in a
+    line; `not_here` where it leaves the studio's region out. A pipeline says its worst model's
+    (`ok` < `condition` < `unknown` < `not_commercial` < `not_here`).
 - **about** (`panels/game_about.tsx`): the game's name and folder, and **view**, how the game is
   seen: *not set*, *side view* (a platformer's camera: left and right), *top-down* or
   *isometric*, a `Segmented` in a `SettingRow` that keeps it at once (*saved*). It is the game's
@@ -92,10 +124,13 @@ one. The tables are the catalog's
   `static/shared/pipelines_table.tsx` (with `pipelines_model.ts`), `static/shared/game_view.ts` (which counts and layout a
   view means), `catalog/db/game.py`,
   `static/shared/games.tsx`, `static/stages/pipeline_dialog.tsx`, `static/shared/tags_tab.tsx` (with `tags_tab_model.ts`),
-  `static/shared/tag_vocab.ts`, `services/tag_service.py`, `features/gallery/routes/tags.py`,
+  `static/shared/tag_vocab.ts`, `static/shared/licences_tab.tsx` (with `licences_model.ts`),
+  `features/catalog/exports/licences.py`, `model_licences.py` (with `model_licences.json`),
+  `services/tag_service.py`, `features/gallery/routes/tags.py`,
   `catalog/repository/tags.py`, `catalog/tag_words.py`
 - Tests: `tests/e2e/core/test_game_place.py`, `tests/e2e/make/test_pipeline_kind.py`,
-  `tests/gallery/test_tags.py`, `tests/gallery/test_tag_service.py`, `tests/e2e/gallery/test_tags_tab.py`; the view in
+  `tests/core/test_model_licences.py`, `tests/export/test_game_licences.py`,
+  `tests/e2e/export/test_licences_tab.py`, `tests/gallery/test_tags.py`, `tests/gallery/test_tag_service.py`, `tests/e2e/gallery/test_tags_tab.py`; the view in
   `tests/catalog/test_catalog_routes.py` and `tests/e2e/catalog/test_catalog_playing.py`
 
 ## Decisions and open
@@ -110,5 +145,10 @@ one. The tables are the catalog's
   answers at once and the same way every time; a word for the same thing (`kimono` and `robe`) is
   only placed by describe's suggestions, which may ask the writer's model ([assets](assets.md)).
   The pipelines table's `sr-only` actions head showed as words until `.sr-only` was added.
+- Canvas 2026-11-21 (https://claude.ai/artifact/5Qf9Da5YjdrfWr7ZroL8wg), C1 + C2 built: the
+  guide's *Models and licences* (A1's tables inside A2's groups) and this tab by file (C2) over
+  B2's by model, so a licence's terms are said once, in the chip's title and the guide. B1, a
+  *licence* column in the pipelines tab, was not picked. The verdicts are a summary for choosing,
+  not a ruling: the list says when it was read, and two of its licences are from press.
 - Open: a Godot export tab (one game-wide Godot folder and live link; today each export asks for
   its folder).
