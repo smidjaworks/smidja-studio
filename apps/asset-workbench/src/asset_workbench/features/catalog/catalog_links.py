@@ -10,7 +10,7 @@ from sprite_workbench import versions as set_versions
 from sprite_workbench.versions import Versions
 from sprite_workbench.web.errors import Missing
 
-from ... import frameset, sources
+from ... import sources
 from ...catalog.repository import CatalogRepository
 from ...frameset import ListedSet
 from ...services import set_admin
@@ -70,13 +70,14 @@ def link_check(registry: Registry, gallery: GalleryService):
     entries = {e["id"]: e["exists"] for e in annotated}
     held = {e["id"]: e for e in annotated}
     known = registry.known()
-    sets: dict[str, set[str]] = {}
+    sets_of = _listed_once()
+    names_at: dict[str, set[str]] = {}
 
     def names(path: str) -> set[str]:
-        if path not in sets:
+        if path not in names_at:
             project = next((p for p in known if same_path(p["path"], path)), None)
-            sets[path] = {s["name"] for s in project_sets_of(project)} if project else set()
-        return sets[path]
+            names_at[path] = {s["name"] for s in sets_of(project)} if project else set()
+        return names_at[path]
 
     def check(link: dict) -> bool:
         if link["kind"] == "library":
@@ -92,7 +93,7 @@ def link_check(registry: Registry, gallery: GalleryService):
             return None
         return {a["name"] for a in sheet_animations(entry)}
 
-    check.stages = stage_check(registry, gallery)
+    check.stages = stage_check(registry, gallery, sets_of)
     check.animations = animations
     return check
 
@@ -108,13 +109,32 @@ def made_by(output_root: Path, name: str, by: str) -> bool:
     return held is not None and any(v["by"] == by for v in held["versions"])
 
 
-def stage_check(registry: Registry, gallery: GalleryService):
+def _listed_once() -> Callable[[KnownFolder], list[ListedSet]]:
+    """``sets_of(project)``: a project's sets, listed (every manifest read) once however many
+    links name one of them."""
+    listed: dict[str, list[ListedSet]] = {}
+
+    def sets_of(project: KnownFolder) -> list[ListedSet]:
+        if project["path"] not in listed:
+            listed[project["path"]] = project_sets_of(project)
+        return listed[project["path"]]
+
+    return sets_of
+
+
+def stage_check(
+    registry: Registry,
+    gallery: GalleryService,
+    sets_of: Callable[[KnownFolder], list[ListedSet]] | None = None,
+):
     """How far a linked frame set got through the build half: frames, picked, cutout, sheet,
-    animation. Read from what is on disk (its versions, older picked and cutouts folders, a set made by removing
-    the background) and from the library's sheets and animations that name the set. A link to
-    anything else, or to a set that is gone, has no stages (``None``)."""
+    animation. Read from what is on disk (its versions, older picked and cutouts folders, a set
+    made by removing the background) and from the library's sheets and animations that name the
+    set. A link to anything else, or to a set that is gone, has no stages (``None``). ``sets_of``
+    lists a project's sets, shared with a check that lists them too."""
     known = registry.known()
     built = _built_from_sets(gallery)
+    sets_of = sets_of or _listed_once()
 
     def stages(link: dict) -> dict | None:
         if link["kind"] != "frameset" or not link.get("project"):
@@ -122,10 +142,11 @@ def stage_check(registry: Registry, gallery: GalleryService):
         project = next((p for p in known if same_path(p["path"], link["project"])), None)
         if project is None:
             return None
-        found = set_named(project, link["ref"])
+        sets = sets_of(project)
+        found = next((s for s in sets if s["name"] == link["ref"]), None)
         if found is None:
             return None
-        return _set_stages(project, link["ref"], found["count"] > 0, built)
+        return _set_stages(project, link["ref"], found["count"] > 0, built, sets)
 
     return stages
 
@@ -144,21 +165,17 @@ def _built_from_sets(gallery: GalleryService) -> set[tuple[str, str, str]]:
     return built
 
 
-def _cut_out_set(path: Path, name: str) -> bool:
-    for other in frameset.list_sets(path):
-        if other.get("from") != name:
-            continue
-        try:
-            source = frameset.read_set(path, other["name"]).get("source") or {}
-        except KeyError:
-            continue
-        if source.get("kind") == "remove-background":
-            return True
-    return False
+def _cut_out(sets: list[ListedSet], name: str) -> bool:
+    """Whether one of the project's ``sets`` was made from ``name`` by removing its background."""
+    return any(s.get("from") == name and s.get("kind") == "remove-background" for s in sets)
 
 
 def _set_stages(
-    project: KnownFolder, name: str, has_frames: bool, built: set[tuple[str, str, str]]
+    project: KnownFolder,
+    name: str,
+    has_frames: bool,
+    built: set[tuple[str, str, str]],
+    sets: list[ListedSet],
 ) -> dict[str, bool]:
     path = Path(project["path"])
     out = set_admin.project_root(project)
@@ -168,7 +185,7 @@ def _set_stages(
         "picked": _has_files(out / "picked" / name) or made_by(out, name, "pick"),
         "cutout": _has_files(out / "cutouts" / name)
         or made_by(out, name, "edit")
-        or _cut_out_set(path, name),
+        or _cut_out(sets, name),
         "sheet": (resolved, name, "sheet") in built,
         "animation": (resolved, name, "animation") in built,
     }

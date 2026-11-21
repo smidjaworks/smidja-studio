@@ -395,6 +395,43 @@ def test_a_linked_frame_set_reports_the_stages_it_has_been_through(workbench):
     }
 
 
+def test_a_set_cut_out_from_a_linked_set_is_its_cutout_and_the_sets_are_listed_once(
+    workbench, monkeypatch
+):
+    from asset_workbench.features.catalog import catalog_links
+
+    _frame_set(workbench)
+    _frame_set(workbench, "walk")
+    cut = workbench.project / "frames" / "run-cut"
+    cut.mkdir()
+    manifest = {"frames": [], "source": {"kind": "remove-background", "set": "run"}}
+    (cut / "frameset.json").write_text(json.dumps(manifest), encoding="utf-8")
+    template, character, t = enemy(workbench, directions=2)
+    for direction, ref in (("left", "run"), ("right", "walk")):
+        post_json(
+            workbench.base,
+            "/catalog/animations/save",
+            {
+                "character_id": character,
+                "anim_type_id": t["idle"],
+                "directions": [direction],
+                "source": {"kind": "frameset", "ref": ref, "project": str(workbench.project)},
+            },
+        )
+    listed = []
+    real = catalog_links.project_sets_of
+    monkeypatch.setattr(
+        catalog_links, "project_sets_of", lambda p: listed.append(p["path"]) or real(p)
+    )
+
+    animations = get_json(workbench.base, "/catalog.json")["animations"]
+
+    stages = {a["direction"]: a["source"]["stages"] for a in animations}
+    assert stages["left"]["cutout"] is True and stages["right"]["cutout"] is False
+    # Two links into one project, and the check, the stages and the cut-out read one listing.
+    assert len(listed) == 1
+
+
 def test_a_frame_set_link_in_a_folder_that_is_not_a_project_does_not_resolve(workbench, tmp_path):
     template, character, t = enemy(workbench, directions=1)
     post_json(

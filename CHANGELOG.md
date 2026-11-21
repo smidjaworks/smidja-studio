@@ -185,6 +185,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   listed once (`model_licences.REGIONS`) and read through one `studio_region(settings)`. A frame
   set's entries and manifest are typed (`frameset.Entry`, `Manifest`) and its odd sizes counted
   once; ComfyUI's graph nodes, shape rows and Error objects are typed where they are made.
+- **The catalog lists a project's frame sets once per read.** A linked set's stages read every
+  set's manifest again for each link to tell whether it was cut out; the link check, the stages
+  and the cut-out now share one listing per project.
 
 ## 1.0.0 — not tagged yet
 
