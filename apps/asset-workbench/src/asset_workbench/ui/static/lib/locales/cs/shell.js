@@ -117,6 +117,15 @@ export default {
   "start from frames or video…": "začít ze snímků nebo videa…",
   "skip the make steps": "přeskočit kroky tvorby",
 
+  // ---- the title bar's status icon and panel (app/status_panel.tsx, app/status_feeds.ts) ----
+  "status: {n} need a look": { one: "stav: {n} potřebuje pozornost", few: "stav: {n} potřebují pozornost", other: "stav: {n} potřebuje pozornost" },
+  "status: something new": "stav: něco nového",
+  "status: checking…": "stav: kontroluji…",
+  "status: all answering": "stav: vše odpovídá",
+  "the app": "aplikace",
+  "checked on their own, each on its interval": "kontrolují se samy, každé ve svém intervalu",
+  "settings › connections →": "nastavení › spojení →",
+  "checked {ago}": "zkontrolováno {ago}",
   // ---- ComfyUI's status ---------------------------------------------------------
   "checking {host}…": "kontroluji {host}…",
   "running at {host}": "běží na {host}",
@@ -124,11 +133,7 @@ export default {
   "checking…": "kontroluji…",
   "check again": "zkontrolovat znovu",
   "change host…": "změnit hostitele…",
-  "in settings": "v nastavení",
   "offline": "offline",
-  "ComfyUI: checking": "ComfyUI: kontroluji",
-  "ComfyUI: running": "ComfyUI: běží",
-  "ComfyUI: not reachable": "ComfyUI: nedostupné",
   "rendering": "renderování",
   "ComfyUI is not reachable at {host}, so {what} waits until it answers.": "ComfyUI není dostupné na {host}, takže {what} počká, dokud neodpoví.",
   "ComfyUI {state}": "ComfyUI {state}",
@@ -200,7 +205,7 @@ export default {
   "test all": "otestovat vše",
   "asks each one whether it answers": "zeptá se každého, jestli odpovídá",
   "Keys are kept in the OS keyring and never shown back.": "Klíče se drží v klíčence systému a nikdy se znovu neukážou.",
-  // ---- settings › connections: each one's check (state/checks.tsx, shared/check_status.tsx) ----
+  // ---- settings › connections: each one's check (state/checks.tsx) ----
   "Each one is asked again on its own interval while the workbench runs; one that stops answering is marked in the title bar and said once in a toast. Never: it is asked only when you press check now or test.": "Každé se znovu ptá ve vlastním intervalu, dokud workbench běží; co přestane odpovídat, se označí v titulkové liště a jednou ohlásí v oznámení. Nikdy: ptá se jen, když stiskneš zkontrolovat teď nebo otestovat.",
   "every minute": "každou minutu",
   "every hour": "každou hodinu",
@@ -212,10 +217,7 @@ export default {
   "check {what} now": "zkontrolovat {what} teď",
   "{name} does not answer: {reason}": "{name} neodpovídá: {reason}",
   "{name} answers again.": "{name} zase odpovídá.",
-  "{name}: no answer": "{name}: bez odpovědi",
   "settings › connections…": "nastavení › spojení…",
-  "settings › connections": "nastavení › spojení",
-  "open settings →": "otevřít nastavení →",
   "ComfyUI, the LLM and web search: whether each answers": "ComfyUI, LLM a hledání na webu: jestli každé odpovídá",
   "ComfyUI": "ComfyUI",
   "LLM": "LLM",

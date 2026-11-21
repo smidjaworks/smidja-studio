@@ -13,8 +13,8 @@ another branch.
 ## What the person sees
 - **Title bar**: the open projects as tabs spanning the window under it, in every place;
   right-hand actions in scope groups (option A): history, the log (only when settings › log turns
-  it on; see [log](log.md)), a mark for each watched connection whose check found no answer
-  (*Connection checks* below), ComfyUI status, then dark mode (the moon) and settings.
+  it on; see [log](log.md)), the status icon (*Status* below), then dark mode (the moon) and
+  settings.
   The open project's tab is lit in every place, and so is its history button; choosing another tab
   opens that project and keeps the place shown.
 - **Places rail** down the left edge (`panels/places.ts`), in three named runs. *make*: first the
@@ -233,7 +233,8 @@ another branch.
   it starts, never) and *check now*; a newer release shows its notes, *skip this version* (*show
   it again*), and for the setup install *download*, its progress, *close and install*; a checkout
   gets the commands to type. The page reads `GET /updates?auto=true` at start and every 3 hours;
-  a new version is told once by a toast (`updates.told`) and the gear has a dot until the section
+  a new version is told once by a toast (`updates.told`) and is an *updates* row of the title bar's
+  status panel (*Status* below) while it is out, turning the status icon blue until the section
   is opened (`updates.seen`); the nav item shows the version. After an install the new app tells
   "updated to … from …" once (or why the setup failed). Installing refuses while a render,
   another job or another copy from the install folder runs (the setup cannot close a copy with
@@ -305,11 +306,31 @@ another branch.
   remembered like game export's replace.
 - **Log dock** (`panels/log/log.tsx`): the audit trail under the stage, live; see [log](log.md).
   The key is write-only; the server keeps it in the OS keyring and never sends it back.
+- **Status** (canvas 2026-11-21, S3; `app/status_panel.tsx`, the rows from `state/status_sources.ts`):
+  one icon in the title bar (Lucide *activity*, no words) for all the workbench watches, before the
+  rule ahead of dark mode and settings. Grey while everything answers (*status: all answering*);
+  red with a count `badge` while some need a look, a row down or behind (*status: 2 need a
+  look*); blue while there is news no one has looked at (a newer version; *status: something
+  new*); faint while ComfyUI is first asked (*status: checking…*). A press opens the status panel
+  under it, a popover (`role=dialog`, *status*; focused as it opens, Escape gives the focus back
+  to the icon, a press elsewhere or the focus leaving closes it): rows under *connections*, *this
+  game* and *the app* (a group with no rows is not drawn), each a dot (green up, red down, amber
+  behind or held, blue news, grey not known), its name, a state line and one small action. The
+  rows: **ComfyUI** from its health (*running at 127.0.0.1:8188 · 0.3.99 · 40 ms*, *no answer:
+  <why>*, *checking 127.0.0.1:8188…*), *check again*, and *change host…* in its line, which opens
+  settings › ComfyUI; **each other connection check** (*Tavily · 210 ms · every 15 min*, *no
+  answer: <why> · checked 2 minutes ago*, *not asked yet*), *check now*, which asks it and keeps
+  the panel open on the answer; **updates** while a newer version is out (*9.0.0 is out; this is
+  1.0.0*), *see what's new →* to settings › updates. Its foot: *checked on their own, each on its
+  interval* and *settings › connections →*. A row is a registered feed (`registerStatusFeed`, a
+  hook answering `StatusSource[]`), so another source (the game's engine sync) adds one feed and
+  no mark of its own. The built-in feeds are `app/status_feeds.ts`.
 - **ComfyUI status** (`shared/comfy_status.tsx`, `/comfy/health`): warns while it does not answer;
-  renders are refused at once. ComfyUI's check asks the same health afresh, so the mark follows it.
-  A hosted ComfyUI that will not take the key answers, so the mark reads *key refused* or *needs a
-  key* (`downWord`, `state/comfy.tsx`) in place of *offline*, its menu says the sentence, and the
-  steps' notice says to store a working key in settings › ComfyUI.
+  renders are refused at once. ComfyUI's check asks the same health afresh, so the status row
+  follows it. A hosted ComfyUI that will not take the key answers, so its status row says *key
+  refused* or *needs a key* (`downWord`, `state/comfy.tsx`) with the sentence, and offers
+  *ComfyUI settings…* in place of *change host…*; the steps' notice says to store a working key in
+  settings › ComfyUI.
 - **One notice for a service that does not answer** (`ServiceNotice`, `ui/service_notice.tsx`;
   TODO canvas 2026-11-20, N1): a warn-tinted band whose state is *down*, *key*, *untested*,
   *paused* or *saved*; *down* and *key* are alerts, the rest a status. ComfyUI's is `ComfyNotice`:
@@ -323,16 +344,15 @@ another branch.
   parameters say *ComfyUI is not reachable, so these are the saved values …* (`saved`, compact),
   and the held lines' notes are its *paused* state. The word is *not reachable* in a sentence,
   *offline* only as a short state.
-- **Connection checks** (`state/checks.tsx`, `shared/check_status.tsx`; the server's registry and
+- **Connection checks** (`state/checks.tsx`; the server's registry and
   scheduler in [checks](../checks.md)): the server asks ComfyUI, the LLM and the web search (while
   its feature is on) whether each still answers, each on its own interval (ComfyUI every minute,
   a local LLM every 5 min, smidja-search every 15 min; a hosted LLM and Tavily never until an
   interval is chosen, since a run may be billed), while the server runs. The page reads
   `GET /checks` every 10 s (not while the tab is hidden). A check asked on an interval
-  (*watched*) whose last run found no answer is a mark in the title bar beside ComfyUI's, drawn as
-  ComfyUI's offline mark: a red dot, its name and *no answer* (`CheckMarks`; ComfyUI has none
-  here, its check feeds its own mark); its menu says why, with *check now* and *open settings →*
-  (settings › connections). It goes once the check answers again. A watched check that stops
+  whose last run found no answer is a red row of the status panel and counts on the status icon
+  (*Status* above; ComfyUI's check feeds no row of its own, its health does), until it answers
+  again. A watched check (one asked on an interval) that stops
   answering is said once in a warn toast, *LLM does not answer: <why>*, with *settings ›
   connections…*; when it answers again the same toast (keyed per check) becomes *LLM answers
   again.* Nothing more is said while it stays down. A render never waits on a check.
@@ -766,7 +786,8 @@ the package. Nothing imports from `docs/guide/`: the files are read, never run.
 - `static/state/progress.tsx` (job tracking; its parts `progress_{model,store,line,track,controls,context}.ts`
   and `jobs_pill.tsx`; `page_work.ts`, the page's own work), `static/panels/jobs/` (the jobs bar: `jobs.tsx`,
   `strip.tsx`, `use_jobs.ts`, `rows.ts`, `dialog_rows.ts`, `line_rows.ts`, `recipe_line.ts`), `static/ui/rail.tsx`,
-  `static/state/{comfy,checks,server,updates,refine}.tsx` (`shared/check_status.tsx` the checks' title bar mark) (with `refine_model.ts`, `refine_loops.ts`), `static/ui/*` (dialog, banner, icons, components, nav_rail, tab_strip,
+  `static/state/{comfy,checks,server,updates,refine}.tsx` and `status_sources.ts` (the status panel's registry;
+  `app/status_panel.tsx` and `app/status_feeds.ts` the title bar's status icon, panel and built-in rows) (with `refine_model.ts`, `refine_loops.ts`), `static/ui/*` (dialog, banner, icons, components, nav_rail, tab_strip,
   page_head)
 - `projects.py`, `projectdir.py`, `events.py`, `activity_days.py`, `keystore.py`, `settings.py`,
   `settings_registry.py` (every setting: default, check, file or keyring), `preferences.py`, `services/{registry,settings_service,progress,fsbrowse,editors,updates,search_test}.py`,
@@ -957,3 +978,7 @@ the package. Nothing imports from `docs/guide/`: the files are read, never run.
 - 2026-11-18, TODO: settings had shrunk as a large dialog (min(1120px, 94vw) × min(1000px, 86vh),
   since 0db3b193) after being the whole window. It is `Dialog`'s fourth size, `page`, now:
   min(1440px, 96vw) × 92vh, its sections up to 900px wide. Only settings is a `page`.
+- 2026-11-21, canvas https://claude.ai/artifact/4EPkR2t7A5vDZTf3HcdaHB, row 6: picked S3 (one
+  status icon and a count, and the status panel). ComfyUI's always-shown mark, the mark per
+  failing check (`CheckMarks`) and the gear's update dot (B2 of 2026-10-28) went; their states
+  are rows of the panel. Not picked: S1 (a dot per service), S2 (a mark per service).

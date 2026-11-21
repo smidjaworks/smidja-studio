@@ -1,7 +1,10 @@
 """Settings › updates on the page (update check canvas 2026-10-28, A + B2 + C1): a toast once per
-version, a dot on the gear until the section is looked at, skipping, and download and install."""
+version, the title bar's status icon in blue until the section is looked at (canvas 2026-11-21,
+S3), skipping, and download and install."""
 
 from __future__ import annotations
+
+import re
 
 import pytest
 from core.test_updates import Feed
@@ -27,21 +30,26 @@ def _open(page, workbench):
     expect(chooser).to_have_count(0)
 
 
-def test_a_newer_version_is_told_once_and_the_gear_keeps_a_dot_until_looked_at(
+def _status(page):
+    return page.locator(".title-bar").get_by_role("button", name=re.compile("^status"))
+
+
+def test_a_newer_version_is_told_once_and_the_status_icon_keeps_it_until_looked_at(
     page, workbench, feed
 ):
     feed.release("9.0.0")
     _open(page, workbench)
     toast = page.get_by_text("smidja studio 9.0.0 is out")
     expect(toast).to_be_visible()
-    expect(page.locator(".bar-dot")).to_be_visible()
+    expect(_status(page)).to_have_accessible_name("status: something new")
+    expect(_status(page)).to_have_class(re.compile(r"\binfo\b"))
 
     page.get_by_role("button", name="see what's new…").click()
     dialog = page.locator(".dialog.settings.page")
     expect(dialog.get_by_role("heading", name="9.0.0 is out")).to_be_visible()
     expect(dialog.get_by_text("the sentence writer reads the board")).to_be_visible()
     dialog.locator(".dialog-footer .btn").click()
-    expect(page.locator(".bar-dot")).to_have_count(0)
+    expect(_status(page)).not_to_have_class(re.compile(r"\binfo\b"))
 
     # The page has the version's news, and has drawn what it makes of it: no toast again.
     with page.expect_response(lambda r: "/updates" in r.url and r.request.method == "GET"):
@@ -51,7 +59,13 @@ def test_a_newer_version_is_told_once_and_the_gear_keeps_a_dot_until_looked_at(
         "() => setTimeout(done, 0))))"
     )
     expect(toast).to_have_count(0)
-    expect(page.locator(".bar-dot")).to_have_count(0)
+    expect(_status(page)).not_to_have_class(re.compile(r"\binfo\b"))
+    # Its row stays in the status panel, and leads to settings › updates.
+    _status(page).click()
+    row = page.get_by_role("dialog", name="status").get_by_role("group", name="updates")
+    expect(row).to_contain_text("9.0.0 is out; this is")
+    row.get_by_role("button", name="see what's new →").click()
+    expect(dialog.get_by_role("heading", name="9.0.0 is out")).to_be_visible()
 
 
 def test_skipping_a_version_quiets_it_and_it_can_be_shown_again(page, workbench, feed):

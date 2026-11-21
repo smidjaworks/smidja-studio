@@ -135,7 +135,7 @@ export function useShell(start: Start) {
   const settingsDialog = useSettingsDialog(start);
   const place = placeUnder(usePlace(start), settingsDialog);
   const logDock = useLogDock(settingsDialog.settings);
-  const updates = useUpdateNotices(() => settingsDialog.open("updates"));
+  useUpdateNotices(() => settingsDialog.open("updates"));
   const { job: liveJob } = useLiveJob();
   const partial = useShellCore(start, place);
   const guide = useGuide(partial.activity, partial.jobsRail,
@@ -151,7 +151,7 @@ export function useShell(start: Start) {
   useHistoryOpens(actions.openHistoryNode);
   const blocked = blockedSteps(core.projects.studio, core.pipelines.activePipeline);
   useShellCommands({ core, actions, isDark: theme.dark, toggleDark: theme.toggleDark, logDock, settingsDialog, blocked });
-  return { ...open, theme, settingsDialog, logDock, updates, liveJob, jobs, unseen, pipelineKind, generateTabs, review, blocked, guide };
+  return { ...open, theme, settingsDialog, logDock, liveJob, jobs, unseen, pipelineKind, generateTabs, review, blocked, guide };
 }
 
 export type Shell = ReturnType<typeof useShell>;

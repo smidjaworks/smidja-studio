@@ -1,8 +1,8 @@
 // Whether each connection still answers, as the server's checks last found (GET /checks; the
 // server asks each on its own interval, docs/spec/checks.md). Read every few seconds for the whole
 // page, as state/comfy.tsx reads ComfyUI, and not while the tab is hidden: settings › connections
-// draws each check's interval and last answer, the title bar marks a watched check that fails
-// (shared/check_status.tsx), and a watched check that stops answering, or answers again, is said
+// draws each check's interval and last answer, the title bar's status panel has a row for each
+// (app/status_feeds.ts), and a watched check that stops answering, or answers again, is said
 // once in a toast. Whoever keeps what a check writes (the settings: llm_tested, which the model's
 // state reads) hears each new answer with `onCheckAnswered`.
 
@@ -28,8 +28,13 @@ export const checkName = (check: CheckState): string => NAMES[check.id]?.() ?? c
 export const checkReason = (check: CheckState): string =>
   (check.last?.error ? errorText(check.last.error) : check.last?.message) || t("no answer");
 
-// A check asked on an interval whose last run found no answer: the title bar marks it.
-export const isFailing = (check: CheckState): boolean => check.every > 0 && check.last?.ok === false;
+// An interval as settings › connections' select and the status panel name it: never, every
+// minute, every 5 min, every hour.
+export function everyName(minutes: number): string {
+  if (minutes === 0) return t("never");
+  if (minutes === 1) return t("every minute");
+  return minutes === 60 ? t("every hour") : t("every {n} min", { n: minutes });
+}
 
 const answeredListeners = new Set<(check: CheckState) => void>();
 

@@ -1,14 +1,14 @@
-// A newer version (update check canvas 2026-10-28, B2): a toast once per version, and a dot on
-// the gear until settings › updates is looked at. After an install this app started, a toast
-// says it worked (or did not), once.
+// A newer version (update check canvas 2026-10-28, B2): a toast once per version; the title bar's
+// status icon tells of it until settings › updates is looked at (app/status_feeds.ts). After an
+// install this app started, a toast says it worked (or did not), once.
 
 import { useEffect } from "../vendor/hooks.module.js";
 import { useBanner } from "../ui/banner.js";
 import { pref, setPref } from "../lib/prefs.js";
 import { t } from "../lib/i18n.js";
-import { offered, UPDATE_SEEN_PREF, UPDATE_TOLD_PREF, useUpdates } from "../state/updates.js";
+import { offered, UPDATE_TOLD_PREF, useUpdates } from "../state/updates.js";
 
-export function useUpdateNotices(openUpdates: () => void) {
+export function useUpdateNotices(openUpdates: () => void): void {
   const showBanner = useBanner();
   const updates = useUpdates();
   const status = updates.status;
@@ -25,5 +25,4 @@ export function useUpdateNotices(openUpdates: () => void) {
     else if (status.install_error) showBanner.warn(status.install_error, { key: "updated" });
     updates.seenUpdated().catch(() => {}); // not marked seen, it is said once more at the next start
   }, [!!status?.updated, !!status?.install_error]);
-  return { newer, hasUpdateDot: !!newer && pref(UPDATE_SEEN_PREF, null) !== newer.version };
 }

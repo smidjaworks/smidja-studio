@@ -1,21 +1,21 @@
 // The title bar: the mark and the open game's folder, then the actions grouped by scope, left to
 // right, with a rule between groups: the jobs pill (the jobs bar's button) and the project's history, the log (when
-// settings › log turns it on), a connection whose check found no answer, the ComfyUI server, then the app (dark mode and settings).
-// While settings is shown (app/settings_dialog.ts) the gear is pressed.
+// settings › log turns it on), the status icon (app/status_panel.tsx: the connections, the game and
+// the app, one icon and its panel), then the app (dark mode and settings). While settings is shown
+// (app/settings_dialog.ts) the gear is pressed.
 
 import type { JSX } from "preact";
 import { folderName } from "../lib/format.js";
 import { t, tn } from "../lib/i18n.js";
 import { IconClock, IconGear, IconMoon, IconTerminal } from "../ui/icons.js";
 import { JobsPill } from "../state/jobs_pill.js";
-import { ComfyStatus } from "../shared/comfy_status.js";
-import { CheckMarks } from "../shared/check_status.js";
+import { StatusButton } from "./status_panel.js";
 import type { Shell } from "./shell.js";
 
 type TitleBarProps = { shell: Shell };
 
 export function TitleBar({ shell }: TitleBarProps): JSX.Element {
-  const { core, settingsDialog } = shell;
+  const { core } = shell;
   const { studio, hasFolder } = core.projects;
   const isProjectShown = hasFolder === true;
   return (
@@ -27,8 +27,7 @@ export function TitleBar({ shell }: TitleBarProps): JSX.Element {
       {isProjectShown && <JobsPill counts={shell.jobs.counts} isOpen={core.jobsRail.isShown} isPinned={core.jobsRail.isPinned} onToggle={core.jobsRail.toggle} />}
       {isProjectShown && <ActivityButton shell={shell} />}
       {shell.logDock.isShown && <LogButton shell={shell} />}
-      <CheckMarks onSettings={() => settingsDialog.open("connections")} />
-      <ComfyStatus onSettings={() => settingsDialog.open("comfyui")} />
+      <StatusButton />
       <span class="bar-rule" aria-hidden="true"></span>
       <AppButtons shell={shell} />
     </header>
@@ -73,15 +72,13 @@ function LogButton({ shell }: TitleBarProps): JSX.Element {
   );
 }
 
-// Dark mode, and settings with a dot while a newer version waits to be looked at. The gear is
-// pressed while settings is shown, and pressing it again goes back to where it was opened from.
+// Dark mode, and settings. The gear is pressed while settings is shown, and pressing it again goes
+// back to where it was opened from. A newer version is the status icon's to tell of.
 function AppButtons({ shell }: TitleBarProps): JSX.Element {
   const { theme, settingsDialog } = shell;
-  const { newer, hasUpdateDot } = shell.updates;
-  const settingsLabel = hasUpdateDot && newer ? t("settings · {version} is out", { version: newer.version }) : t("settings");
   const handleSettings = (): void => {
     if (settingsDialog.isOpen) settingsDialog.close();
-    else settingsDialog.open(hasUpdateDot ? "updates" : null);
+    else settingsDialog.open(null);
   };
   return (
     <span class="bar-group">
@@ -89,10 +86,9 @@ function AppButtons({ shell }: TitleBarProps): JSX.Element {
         aria-label={t("dark mode")} title={theme.dark ? t("dark mode on — turn off for your theme (settings › appearance)") : t("dark mode")}>
         <IconMoon size="md" />
       </button>
-      <button class="icon-btn bar-icon" title={settingsLabel} aria-label={settingsLabel} aria-pressed={settingsDialog.isOpen}
+      <button class="icon-btn bar-icon" title={t("settings")} aria-label={t("settings")} aria-pressed={settingsDialog.isOpen}
         onClick={handleSettings}>
         <IconGear size="md" />
-        {hasUpdateDot && <span class="bar-dot" aria-hidden="true"></span>}
       </button>
     </span>
   );

@@ -8,7 +8,7 @@ import { SettingGroup, SettingRow } from "../../ui/setting_row.js";
 import { SelectBox } from "../../ui/select.js";
 import { useBanner } from "../../ui/banner.js";
 import { agoText, msText } from "../../lib/format.js";
-import { checkReason, useChecks } from "../../state/checks.js";
+import { checkReason, everyName, useChecks } from "../../state/checks.js";
 import { downWord } from "../../state/comfy.js";
 import type { CheckState } from "../../state/checks.js";
 import { t, tw } from "../../lib/i18n.js";
@@ -51,13 +51,6 @@ const CONNECTIONS: Record<string, (state: SettingsState, section: Section) => Co
 // The connections there are now, in the side list's order (web search only while it has a section).
 const connectionsOf = (state: SettingsState): Connection[] =>
   state.pages.filter((section) => section.id in CONNECTIONS).map((section) => CONNECTIONS[section.id](state, section));
-
-// An interval as the select names it: never, every minute, every 5 min, every hour.
-function everyName(minutes: number): string {
-  if (minutes === 0) return t("never");
-  if (minutes === 1) return t("every minute");
-  return minutes === 60 ? t("every hour") : t("every {n} min", { n: minutes });
-}
 
 // Where the connection stands: its check's last answer (HB, "answered 2 min ago · 340 ms", "no
 // answer: why") once it has one, else what the section's own test knows.

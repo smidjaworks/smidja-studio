@@ -272,18 +272,13 @@ button.activity-cell:hover { outline: 1px solid var(--border-input); outline-off
   font-size: 12px; color: var(--text-tertiary); min-width: 0;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-/* The actions come in groups by scope (project, ComfyUI, app), a thin rule between them. */
+/* The actions come in groups by scope (project, status, app), a thin rule between them. */
 .bar-rule { width: 1px; height: 16px; flex: none; background: var(--border-strong); }
 .bar-group { display: inline-flex; align-items: center; gap: 2px; }
 .bar-icon { width: 28px; height: 28px; align-items: center; justify-content: center; padding: 0; }
 .bar-icon:focus-visible { outline: 2px solid var(--accent-info); outline-offset: 2px; }
 /* Dark mode on: the moon keeps the brand colour, hovered or not. */
 .bar-icon[aria-pressed="true"], .bar-icon[aria-pressed="true"]:hover:not(:disabled) { color: var(--accent-brand); }
-/* A newer version is out and settings › updates was not looked at yet (state/updates.tsx). */
-.bar-icon { position: relative; }
-.bar-dot { position: absolute; top: 4px; right: 4px; width: 7px; height: 7px; border-radius: 50%;
-  background: var(--accent-brand); box-shadow: 0 0 0 2px var(--bg-bar); }
-
 /* Buttons: filled for the one action that matters, tonal and text for the rest. */
 .btn {
   display: inline-flex; align-items: center; gap: 6px;
@@ -4103,18 +4098,38 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
 .prog-path.missing { font: 12px var(--font-ui); }
 .prog-choose { display: flex; flex-direction: column; gap: 8px; padding: 4px 0 10px 36px; border-bottom: 1px solid var(--border-subtle); }
 
-/* ComfyUI's state in the title bar; what a rendering step shows while it does not answer is the ServiceNotice below. */
-/* The mark is a quiet menu trigger like the bar's other buttons; only "offline" takes colour. */
-.dd.comfy-status { min-width: 0; }
-.comfy-status > .icon-btn { align-items: center; gap: 6px; height: 28px; padding: 0 8px; box-sizing: border-box; font-size: 12.5px; }
-.comfy-status > .icon-btn.open { color: var(--text-primary); background: var(--bg-panel-raised); }
-.comfy-status .cdot { width: 7px; height: 7px; border-radius: 50%; flex: none; background: var(--text-tertiary); }
-.comfy-status.up .cdot { background: var(--accent-ok); }
-.comfy-status.down > .icon-btn { color: var(--accent-danger); background: var(--accent-danger-bg); }
-.comfy-status.down .cdot { background: var(--accent-danger); }
-.comfy-status-off { font-weight: 600; }
-.comfy-status.checking .cdot { opacity: .5; }
-@media (max-width: 720px) { .comfy-status-label { display: none; } }
+/* The title bar's status (app/status_panel.tsx; canvas 2026-11-21, S3): one icon, quiet while all
+   answers, red with a count while some need a look, blue while there is news, faint while first
+   asked. Its panel is a .dd-list: groups under a .card-label, a row per source with a dot, its
+   name, a state line and one text action, and a foot. */
+.status-wrap { display: inline-flex; }
+.status-btn { color: var(--text-secondary); }
+.status-btn.counted { width: auto; gap: 4px; padding: 0 6px; }
+.status-btn.danger, .status-btn.danger:hover:not(:disabled) { color: var(--accent-danger); }
+.status-btn.warn, .status-btn.warn:hover:not(:disabled) { color: var(--accent-warn); }
+.status-btn.info, .status-btn.info:hover:not(:disabled) { color: var(--accent-info); }
+.status-btn.checking { opacity: .55; }
+.status-btn[aria-expanded="true"] { color: var(--text-primary); background: var(--bg-panel-raised); }
+.badge.danger { background: var(--accent-danger-bg); color: var(--accent-danger); border-color: transparent; }
+.status-pop { width: 420px; padding: 10px 6px 6px; white-space: normal; }
+.status-group + .status-group { margin-top: 8px; }
+.status-group > .card-label { margin: 0; padding: 2px 10px 4px; font-weight: 400; }
+.status-row { display: grid; grid-template-columns: 8px minmax(0, 1fr) auto; align-items: start; column-gap: 10px;
+  padding: 6px 4px 6px 10px; border-radius: var(--radius-sm); }
+.status-row > .btn { align-self: center; }
+.status-dot { width: 7px; height: 7px; margin-top: 6px; border-radius: 50%; background: var(--border-strong); }
+.status-row.ok .status-dot { background: var(--accent-ok); }
+.status-row.danger .status-dot { background: var(--accent-danger); }
+.status-row.warn .status-dot { background: var(--accent-warn); }
+.status-row.info .status-dot { background: var(--accent-info); }
+.status-row-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.status-row-name { color: var(--text-primary); font-size: 13px; }
+.status-row-line { color: var(--text-tertiary); font-size: 11.5px; line-height: 1.45; overflow-wrap: anywhere; }
+.status-row.unknown .status-row-line { font-style: italic; }
+.btn.text.small.status-row-more { padding: 0 2px; font-size: 11.5px; color: var(--accent-info); vertical-align: baseline; }
+.status-pop-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  margin-top: 8px; padding: 8px 4px 2px 10px; border-top: 1px solid var(--border-subtle); }
+.status-pop-foot > .btn, .status-row > .btn { flex: none; white-space: nowrap; }
 
 /* ServiceNotice (ui/service_notice.tsx): a service that does not answer, said where its work starts,
    one look in every state (down, key, untested, paused, saved). It spans its container's row or
