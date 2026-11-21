@@ -52,9 +52,11 @@ export function useRelationsMap(data: CatalogContext["data"]) {
   const takeOff = (ids: string[]) => { cast.put(ids, false); setSelection(new Set()); };
   const pick = (id: string | null) => { setPicked(id); setRelating(null); };
   const drawn = new Set(cast.characters.map((c) => c.id));
-  const relations = shownTies(data.character_relations, hidden).filter((r) => drawn.has(r.from_id) && drawn.has(r.to_id));
+  // The ties between two on the map (the head counts them), and of those the ones the chips show.
+  const onMap = data.character_relations.filter((r) => drawn.has(r.from_id) && drawn.has(r.to_id));
+  const relations = shownTies(onMap, hidden);
   return {
-    ...cast, relations, hidden, toggle, tidy, tidied, takeOff,
+    ...cast, tieCount: onMap.length, relations, hidden, toggle, tidy, tidied, takeOff,
     picked, pick, relating, setRelating, selection, setSelection, menu, setMenu, removing, setRemoving,
   };
 }
