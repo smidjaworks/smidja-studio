@@ -174,8 +174,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   name's limits, `one_of`, the board's number clamp and a failed chat turn's error are each
   said once; the agent route files a refusal by its type; a forge upload is no longer decoded
   in its route; a file too large for the board says the limit; the assets place no longer runs
-  SQL over the catalog's tables (`catalog/repository/library_uses.py`), and forgives only a
-  table a catalog does not have yet.
+  SQL over the catalog's tables (`catalog/repository/library_uses.py`), and forgives no missing
+  table: a catalog is brought to the head before it is read, so one is a broken catalog.
 - **Game › licences is no longer logged as a change.** Its read of the game's folder
   (`POST /catalog/export/game/licences`) writes nothing, like the export's plan.
 - **Game › licences reads a project's own pipeline from the project its render is in**, not

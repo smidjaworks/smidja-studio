@@ -2,8 +2,9 @@
 pictures a character is drawn from. The assets place reads them (``used:catalog``,
 ``used:level``, ``character:``; ``features/gallery/assets.py``) without knowing the tables.
 
-A catalog from before one of these tables links nothing from it: only that is forgiven, so a
-broken catalog still says so.
+Every table read here is in the catalog's first migration, and a catalog file is brought to the
+head before any session reads it (``services/catalog_database.py``), so a missing table is a
+broken catalog and says so.
 """
 
 from __future__ import annotations
@@ -11,7 +12,6 @@ from __future__ import annotations
 import json
 
 from sqlalchemy import text
-from sqlalchemy.exc import OperationalError
 from sqlmodel import Session
 
 # The catalog's links to a library entry, as SQL over its tables: what ``used:catalog`` reads.
@@ -32,33 +32,19 @@ _LINKS = (
 CharacterRow = tuple[str, str, int | None, str | None]
 
 
-def _missing_table(error: OperationalError) -> bool:
-    return "no such table" in str(error.orig)
-
-
 def catalog_links(session: Session) -> set[str]:
     """The library entries a catalog entry links to (a portrait, a reference, a slot's source,
     sheet or animation, an asset's, background's or scene's source, a cue's or sound's track)."""
     found: set[str] = set()
     for query in _LINKS:
-        try:
-            found |= {r[0] for r in session.execute(text(query)) if r[0]}
-        except OperationalError as error:
-            if not _missing_table(error):
-                raise
+        found |= {r[0] for r in session.execute(text(query)) if r[0]}
     return found
 
 
 def level_pictures(session: Session) -> set[str]:
     """The library entries a level places as a prop."""
     found: set[str] = set()
-    try:
-        docs = [doc for (doc,) in session.execute(text("SELECT doc FROM levels"))]
-    except OperationalError as error:
-        if not _missing_table(error):
-            raise
-        return found
-    for doc in docs:
+    for (doc,) in session.execute(text("SELECT doc FROM levels")):
         for prop in (json.loads(doc or "{}") or {}).get("props", []) or []:
             if isinstance(prop, dict) and prop.get("picture"):
                 found.add(str(prop["picture"]))
@@ -68,25 +54,19 @@ def level_pictures(session: Session) -> set[str]:
 def character_pictures(session: Session) -> tuple[list[CharacterRow], list[tuple[str, str]]]:
     """The catalog's characters by name, and each one's library pictures (its portrait and
     references) as ``(character id, entry id)``, read once for every character."""
-    try:
-        characters = list(
-            session.execute(
-                text("SELECT id, name, standing_height, variant_of FROM characters ORDER BY name")
+    characters = list(
+        session.execute(
+            text("SELECT id, name, standing_height, variant_of FROM characters ORDER BY name")
+        )
+    )
+    pictures = list(
+        session.execute(
+            text(
+                "SELECT id, portrait_ref FROM characters WHERE portrait_kind = 'library'"
+                " UNION ALL SELECT character_id, ref FROM character_refs WHERE kind = 'library'"
             )
         )
-        pictures = list(
-            session.execute(
-                text(
-                    "SELECT id, portrait_ref FROM characters WHERE portrait_kind = 'library'"
-                    " UNION ALL SELECT character_id, ref FROM character_refs"
-                    " WHERE kind = 'library'"
-                )
-            )
-        )
-    except OperationalError as error:
-        if not _missing_table(error):
-            raise
-        return [], []
+    )
     return (
         [(str(cid), str(name), height, base) for cid, name, height, base in characters],
         [(str(cid), str(ref)) for cid, ref in pictures if ref],
