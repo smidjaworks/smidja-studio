@@ -31,7 +31,7 @@ from __future__ import annotations
 
 import json
 import re
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from io import BytesIO
 from pathlib import Path
@@ -88,29 +88,47 @@ MAX_PICTURE_SIDE = 4096
 _PICTURE_NAME = re.compile(r"[^A-Za-z0-9 _.-]+")
 
 # What a picture handed in is refused as, by who keeps it: pack's sheet pictures, compose's
-# imported layers. The codes are the area's; the checks are the same.
-_UNUSABLE = {
-    "pack": "that is not a picture the sheet can use",
-    "compose": "that is not a picture the page can use",
-}
-_TOO_WIDE = {
-    "pack": "a picture on the sheet is at most {max} px on a side",
-    "compose": "pictures are at most {max} px on a side",
+# imported layers. The codes are the area's (spelled out, so the code registry can check them);
+# the checks are the same.
+_REFUSALS: dict[str, dict[str, Callable[[], Invalid]]] = {
+    "pack": {
+        "large": lambda: Invalid("pack.picture_too_large", "that picture is too large"),
+        "unusable": lambda: Invalid(
+            "pack.picture_unusable", "that is not a picture the sheet can use"
+        ),
+        "wide": lambda: Invalid(
+            "pack.picture_too_wide",
+            "a picture on the sheet is at most {max} px on a side",
+            max=MAX_PICTURE_SIDE,
+        ),
+    },
+    "compose": {
+        "large": lambda: Invalid("compose.picture_too_large", "that picture is too large"),
+        "unusable": lambda: Invalid(
+            "compose.picture_unusable", "that is not a picture the page can use"
+        ),
+        "wide": lambda: Invalid(
+            "compose.picture_too_wide",
+            "pictures are at most {max} px on a side",
+            max=MAX_PICTURE_SIDE,
+        ),
+    },
 }
 
 
 def decoded_picture(data: bytes, area: Literal["pack", "compose"]) -> Image.Image:
     """An uploaded picture as RGBA, refused (``<area>.picture_*``) when it is too large, not a
     picture, or too wide."""
+    refuse = _REFUSALS[area]
     if len(data) > MAX_PICTURE_BYTES:
-        raise Invalid(f"{area}.picture_too_large", "that picture is too large")
+        raise refuse["large"]()
     try:
         with Image.open(BytesIO(data)) as opened:
             picture = opened.convert("RGBA")
     except Exception as error:  # PIL raises many kinds for a file that is not a picture
-        raise Invalid(f"{area}.picture_unusable", _UNUSABLE[area]) from error
+        raise refuse["unusable"]() from error
     if max(picture.size) > MAX_PICTURE_SIDE:
-        raise Invalid(f"{area}.picture_too_wide", _TOO_WIDE[area], max=MAX_PICTURE_SIDE)
+        raise refuse["wide"]()
     return picture
 
 
