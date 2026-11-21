@@ -12,6 +12,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **What it is for.** The README, the docs overview and the site say that Smidja Studio is a free,
+  open-source, mostly vibe-coded hobby project for developers who want to make games without the
+  time for art, and for quick prototypes, and that it is not meant to replace artists.
+
 - **What the game's files may be sold with.** A new **licences** tab in the game place lists the
   sheets the game export put in the game's folder, each traced up its frame set's history to the
   pipelines it was rendered with, and says what those pipelines' models' licences allow: *commercial
