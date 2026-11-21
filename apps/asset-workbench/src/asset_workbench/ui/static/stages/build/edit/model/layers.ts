@@ -50,10 +50,6 @@ const pixels: LayerKind = {
 
 export const KINDS: Record<string, LayerKind> = { mask, pixels };
 
-export function registerKind(name: string, kind: LayerKind): void {
-  KINDS[name] = kind;
-}
-
 export function makeLayer(frame: Frame, id: string, kind: string): Layer {
   return { id, kind, data: KINDS[kind].initial(frame), visible: true, opacity: 1 };
 }
