@@ -17,7 +17,7 @@ from pydantic import BaseModel
 
 from sprite_workbench.web.errors import Invalid, Missing
 
-from .... import frameset, model_prompts
+from .... import frameset, model_licences, model_prompts
 from ....board_shapes import Item
 from ....catalog.coverage import Coverage, Listing
 from ....catalog.db import Character
@@ -333,7 +333,7 @@ def game_licences_check(
         registry,
         comfy,
         cast(game_export.ExportSent, body.model_dump(exclude={"only"})),
-        str(settings.get().get("studio_region") or "eu"),
+        model_licences.studio_region(settings.get()),
         atlas_of=_atlas_of(gallery),
     )
 
