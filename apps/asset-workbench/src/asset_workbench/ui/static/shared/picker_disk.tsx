@@ -4,6 +4,7 @@
 import type { JSX } from "preact";
 import { imageFilesOf, useFileDrop } from "../lib/hooks.js";
 import { t } from "../lib/i18n.js";
+import { base64Part, dataUrlOf } from "../lib/base64.js";
 import { useFileInput } from "../ui/file_input.js";
 
 // A file read for sending: its name, its base64 bytes, and a data URL to preview it by.
@@ -14,12 +15,9 @@ export const imageFileOf = (event: ClipboardEvent | DragEvent): File | undefined
 
 // A DataURL's base64 part, with a preview for a strip. Rejects with a sentence.
 export function readImageFile(file: File): Promise<ReadFile> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve({ name: file.name || "pasted.png", data: String(reader.result).split(",")[1], preview: String(reader.result) });
-    reader.onerror = () => reject(new Error(t("the file could not be read")));
-    reader.readAsDataURL(file);
-  });
+  return dataUrlOf(file).then(
+    (preview) => ({ name: file.name || "pasted.png", data: base64Part(preview), preview }),
+    () => { throw new Error(t("the file could not be read")); });
 }
 
 type DiskProps = { onTake: (file: File) => void; multi: boolean };
