@@ -49,8 +49,10 @@ anchors
   A folder that holds anchors.json (a pivot, hurtbox, hitbox and named points
   per frame, as asset-workbench's edit stage writes them) has them carried into
   the atlas under each frame's "data"; every frame gets a pivot, the first
-  marked frame filling in for the unmarked ones. --no-anchors leaves them out.
-  Pixel snap resizes the frames the marks sit on, so it leaves them out too.
+  marked frame of the same size filling in for the unmarked ones. A mark that
+  does not fit its frame is refused. --no-anchors leaves them out. Pixel snap
+  resizes the frames the marks sit on, so it leaves them out too; --recursive
+  is refused with them, since subfolders can repeat a frame's name.
 
 engine exports
   --export godot|aseprite|unity (repeat it for several) also writes what that
@@ -267,11 +269,11 @@ def main(argv: list[str] | None = None) -> int:
         _refuse_existing(output, dry_run=args.dry_run, force=args.force)
         for engine in args.exports:
             _refuse_existing(export_path(output, engine), dry_run=args.dry_run, force=args.force)
+        anchors = _carry_anchors(args)
     except ValueError as exc:  # UsageError is one
         print(f"error: {exc}", file=sys.stderr)
         return 2
 
-    anchors = _carry_anchors(args)
     try:
         atlas = write_sheet(
             args.input,
@@ -344,10 +346,16 @@ def _validate(args: argparse.Namespace) -> None:
 
 
 def _carry_anchors(args: argparse.Namespace) -> bool:
-    """Whether the folder's anchors.json goes into the atlas; a note when pixel snap stops it."""
+    """Whether the folder's anchors.json goes into the atlas; a note when pixel snap stops it,
+    a refusal with --recursive."""
     if not args.anchors or not (args.input / ANCHORS_FILE).is_file():
         return False
     if args.pixel_snap is None and not args.colors:
+        if args.recursive:
+            raise UsageError(
+                f"{ANCHORS_FILE} names frames by file name, which subfolders can repeat; "
+                "pass --no-anchors to pack recursively"
+            )
         return True
     if not args.quiet:
         print(

@@ -307,6 +307,7 @@ export default {
 
   // ---- edit -------------------------------------------------------------------
   "edit.anchors_before_resize": "kotvy se kladou na snímky, jak jsou; nejdřív ulož změnu velikosti, pak je umísti",
+  "edit.anchors_frames_not_object": "snímky kotev musí být objekt",
   "edit.anchors_no_frame": "snímek {frame} pro kotvy není",
   "edit.anchors_not_object": "kotvy musí být objekt",
   "edit.grid_unknown": "grid musí být off, auto nebo velikost buňky, ne „{value}“",

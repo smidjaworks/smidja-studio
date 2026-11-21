@@ -203,6 +203,7 @@ def _check_request(
     snapping: bool,
     anchors: bool,
     frame_data: dict[str, dict] | None,
+    recursive: bool,
 ) -> None:
     unknown = [e for e in exports if e not in ENGINES]
     if unknown:
@@ -213,6 +214,11 @@ def _check_request(
         raise ValueError("anchors sit on the frames as they are; pixel snap resizes them")
     if anchors and frame_data is not None:
         raise ValueError("give frame_data or anchors, not both")
+    if anchors and recursive:
+        raise ValueError(
+            "anchors name frames by file stem, which subfolders can share; pack recursively "
+            "without anchors"
+        )
 
 
 def _load_sources(
@@ -304,7 +310,7 @@ def write_sheet(
     input_dir = Path(input_dir)
     output = Path(output)
     snapping = pixel_size is not None or bool(colors)
-    _check_request(exports, fps, snapping, anchors, frame_data)
+    _check_request(exports, fps, snapping, anchors, frame_data, recursive)
 
     if paths is not None:
         images = [Path(path) for path in paths]
@@ -321,10 +327,9 @@ def write_sheet(
         )
 
     if anchors:
-        marks = anchor_marks.read(input_dir)
-        frame_data = anchor_marks.frame_data(
-            marks, [(source.path.stem, source.source_size) for source in sources]
-        )
+        sizes = [(source.path.stem, source.source_size) for source in sources]
+        marks = anchor_marks.load(input_dir, dict(sizes))
+        frame_data = anchor_marks.frame_data(marks, sizes)
 
     layout = pack(sources, **pack_kwargs)
 

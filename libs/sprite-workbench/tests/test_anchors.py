@@ -76,6 +76,14 @@ def test_anchors_that_do_not_fit_stop_the_save_before_anything_is_written(frames
     assert not (tmp_path / "cutouts").exists()
 
 
+@pytest.mark.parametrize("raw", [{"frames": [1]}, {"frames": "walk_0"}])
+def test_anchors_whose_frames_are_not_an_object_are_refused_with_a_code(frames, tmp_path, raw):
+    stage = EditStage(frames, output=tmp_path / "cutouts")
+    with pytest.raises(Invalid) as raised:
+        stage.save({}, anchors=raw)
+    assert raised.value.code == "edit.anchors_frames_not_object"
+
+
 def test_a_resize_and_anchors_cannot_share_a_save(frames, tmp_path):
     stage = EditStage(frames, output=tmp_path / "cutouts")
     with pytest.raises(ValueError, match="save the resize first"):
