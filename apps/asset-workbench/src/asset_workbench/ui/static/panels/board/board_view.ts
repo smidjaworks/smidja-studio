@@ -4,8 +4,9 @@
 
 import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import { pref, setPref } from "../../lib/prefs.js";
-import { useElementSize } from "../../lib/view.js";
-import type { Size, View } from "../../lib/view.js";
+import { useElementSize } from "../../lib/hooks.js";
+import type { ElementSize } from "../../lib/hooks.js";
+import type { View } from "../../lib/view.js";
 import { bounds } from "./model.js";
 import type { BoardItem, Frame, Point } from "./model.js";
 import { ZOOM_MAX, ZOOM_MIN } from "./canvas.js";
@@ -15,12 +16,10 @@ const viewPref = (id: string): string => (id === "1" ? "board.view" : `board.vie
 
 const clampZoom = (zoom: number): number => Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, zoom));
 
-export type { Size };
-
 // The view that shows `frame` in the middle of `size`, `margin` round it, at most at `most`.
-function viewOn(frame: Frame, size: Size, margin: number, most: number): View {
-  const zoom = clampZoom(Math.min((size.w - margin) / frame.w, (size.h - margin) / frame.h, most));
-  return { zoom, x: (size.w - frame.w * zoom) / 2 - frame.x * zoom, y: (size.h - frame.h * zoom) / 2 - frame.y * zoom };
+function viewOn(frame: Frame, size: ElementSize, margin: number, most: number): View {
+  const zoom = clampZoom(Math.min((size.width - margin) / frame.w, (size.height - margin) / frame.h, most));
+  return { zoom, x: (size.width - frame.w * zoom) / 2 - frame.x * zoom, y: (size.height - frame.h * zoom) / 2 - frame.y * zoom };
 }
 
 // The holder's size, followed as it changes; observed again once the board is drawn (`isReady`).
@@ -37,14 +36,14 @@ const shiftInto = (from: number, to: number, first: number, last: number): numbe
 // The view moved just enough to show the whole thing, clear of the holder's sides, of the dock at
 // its foot and of the selection's bar at its head: a thing put on comes selected, and its own bar
 // (style.css, .bd-bar: 12 px down, a row of small buttons high) must not cover it.
-function revealing(was: View, size: Size, item: Frame): View {
+function revealing(was: View, size: ElementSize, item: Frame): View {
   const side = 24;
   const foot = 96;
   const head = 68;
   const left = was.x + item.x * was.zoom;
   const top = was.y + item.y * was.zoom;
-  const dx = shiftInto(left, left + item.w * was.zoom, side, size.w - side);
-  const dy = shiftInto(top, top + item.h * was.zoom, head, size.h - foot);
+  const dx = shiftInto(left, left + item.w * was.zoom, side, size.width - side);
+  const dy = shiftInto(top, top + item.h * was.zoom, head, size.height - foot);
   return dx || dy ? { ...was, x: was.x + dx, y: was.y + dy } : was;
 }
 
@@ -57,31 +56,31 @@ export function useBoardView(boardId: string, isReady: boolean) {
     const timer = setTimeout(() => setPref(viewPref(boardId), view), 600);
     return () => clearTimeout(timer);
   }, [view]);
-  const centreOfView = (): Point => ({ x: (size.w / 2 - view.x) / view.zoom, y: (size.h / 2 - view.y) / view.zoom });
+  const centreOfView = (): Point => ({ x: (size.width / 2 - view.x) / view.zoom, y: (size.height / 2 - view.y) / view.zoom });
   // All the board in view, at most at 150%.
   const fit = (items: ReadonlyArray<BoardItem>) => {
     const frame = bounds(items);
-    if (frame && size.w) setView(viewOn(frame, size, 80, 1.5));
+    if (frame && size.width) setView(viewOn(frame, size, 80, 1.5));
   };
   // The view fitted to these things, at most at full size.
   const frameThings = (things: ReadonlyArray<BoardItem>) => {
     const frame = bounds(things);
-    if (frame && size.w) setView(viewOn(frame, size, 160, 1));
+    if (frame && size.width) setView(viewOn(frame, size, 160, 1));
   };
   const zoomBy = (factor: number) => setView((was) => {
     const zoom = clampZoom(was.zoom * factor);
-    return { zoom, x: size.w / 2 - ((size.w / 2 - was.x) * zoom) / was.zoom, y: size.h / 2 - ((size.h / 2 - was.y) * zoom) / was.zoom };
+    return { zoom, x: size.width / 2 - ((size.width / 2 - was.x) * zoom) / was.zoom, y: size.height / 2 - ((size.height / 2 - was.y) * zoom) / was.zoom };
   });
   // The thing in the middle of the view, at the same zoom.
   const centreOn = (item: Frame) =>
-    setView((was) => ({ ...was, x: size.w / 2 - (item.x + item.w / 2) * was.zoom, y: size.h / 2 - (item.y + item.h / 2) * was.zoom }));
+    setView((was) => ({ ...was, x: size.width / 2 - (item.x + item.w / 2) * was.zoom, y: size.height / 2 - (item.y + item.h / 2) * was.zoom }));
   // The thing brought wholly into view, the view moved no more than that takes.
-  const reveal = (item: Frame) => setView((was) => (size.w ? revealing(was, size, item) : was));
+  const reveal = (item: Frame) => setView((was) => (size.width ? revealing(was, size, item) : was));
   // Whether the thing is off screen.
   const isAway = (item: Frame): boolean => {
     const left = view.x + item.x * view.zoom;
     const top = view.y + item.y * view.zoom;
-    return left > size.w || top > size.h || left + item.w * view.zoom < 0 || top + item.h * view.zoom < 0;
+    return left > size.width || top > size.height || left + item.w * view.zoom < 0 || top + item.h * view.zoom < 0;
   };
   // A thing's sheet rising from the board's foot: the thing kept in sight above it (`room` the
   // height left over the sheet).

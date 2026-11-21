@@ -16,14 +16,15 @@
 
 import { useRef, useState } from "../vendor/hooks.module.js";
 import { clamp } from "../lib/format.js";
-import { useElementSize, useWheelZoom } from "../lib/view.js";
+import { useElementSize } from "../lib/hooks.js";
+import { useWheelZoom } from "../lib/view.js";
+import type { Size } from "../lib/view.js";
 import { usePlaneDrag } from "./plane_drag.js";
 import type { Ghost, Moving, PlaneLive } from "./plane_drag.js";
 import type { Frame, Place, PlaneView } from "./plane_geometry.js";
 
 export { boxBetween, inside, overlaps } from "./plane_geometry.js";
 export type { Frame, Place, PlaneView, Ghost, Moving };
-type Size = { w: number; h: number };
 
 type PlaneOptions = {
   nodes: string[];
