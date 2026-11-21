@@ -14,8 +14,7 @@ body {
   color: var(--text-primary);
   background: var(--bg-app);
 }
-::-webkit-scrollbar { width: 10px; height: 10px; }
-::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 5px; }
+/* The scrollbars are style.css's: index.html loads it beside this sheet. */
 
 /* The shared controls (.btn, .switch, .knob, .icon-btn, .select.text, a range) and the stage's
    frame (.stage, .stage-head, .card, .path, .count) are the app's (style.css): only what a
