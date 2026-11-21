@@ -4,7 +4,7 @@
 
 import type { ComponentType } from "preact";
 import {
-  IconChat, IconComfy, IconDownload, IconExternal, IconFlag, IconGlobe, IconGrid, IconKeyboard, IconLibrary, IconPalette, IconPipette, IconPlug, IconSliders, IconSparkles,
+  IconChat, IconChecklist, IconComfy, IconDownload, IconExternal, IconFlag, IconGlobe, IconGrid, IconKeyboard, IconLibrary, IconPalette, IconPipette, IconPlug, IconSliders, IconSparkles,
   IconTerminal,
 } from "../../ui/icons.js";
 import type { IconProps } from "../../ui/icons.js";
@@ -53,6 +53,7 @@ export const SECTIONS: (string | Section)[] = [
   { id: "llm", name: w("LLM"), icon: IconSparkles, about: w("writes and rewrites prompts, and answers in the board chat") },
   { id: "web_search", name: w("web search"), icon: IconGlobe, about: w("the board chat's web line searches through this"), feature: "web-search" },
   { id: "model_prompts", name: w("model prompts"), icon: IconChat, about: w("what the workbench says to a model, in its own words; edit one to change what every later call sends") },
+  { id: "models", name: w("models"), icon: IconChecklist, about: w("the models the starter pipelines run, and others known to work; what each licence lets you do") },
   w("workbench"),
   { id: "library", name: w("assets"), icon: IconLibrary, about: w("where kept pictures land, for every game") },
   { id: "gallery", name: w("tiles and viewer"), icon: IconGrid, about: w("what tiles and the viewer show in each place; a place's show… menu changes it there") },

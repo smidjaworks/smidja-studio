@@ -1,8 +1,14 @@
 # Models and licences
 
-Smidja Studio is free and open source, but the models it drives are not part of it. Each model comes with its own licence, written by whoever published it, and that licence decides what you may do with the pictures, clips and sounds it makes. This page groups the models the starter pipelines use, and others you are likely to try, by what their licence lets a small studio do. It ends with what to check before you sell a game.
+Smidja Studio is free and open source, but the models it drives are not part of it. Each model comes with its own licence, written by whoever published it, and that licence decides what you may do with the pictures, clips and sounds it makes. This page groups the models the starter pipelines use, and others known to work, by what their licence lets a small studio do. It ends with what to check before you sell a game.
 
 > **This is a summary to help you choose, not legal advice.** The licences were read on 21 November 2026, and licences change. Before you sell anything, open the licence of each model you used and read it yourself.
+
+## Supported models, and any other
+
+A model marked **(supported)** below is one a starter pipeline runs: the app ships that pipeline, fits its prompts to the model, and its tests run it. You are not limited to those. Any pipeline you export from ComfyUI runs in the app, whatever model it loads, and game › licences still reads its licence when the model is one listed here. The same list is in the app, in settings › **models**, with the verdict for where your studio is.
+
+Each row links the model's own page and the text of its licence. Read the licence there before you sell.
 
 ## What the app ships, and what you download
 
@@ -14,37 +20,17 @@ A free tool does not make the game free of the rules. Selling a game on Steam or
 
 These are under Apache 2.0 or MIT. You may use what they make in any game, sold or free, in any country, with no fee and no credit required.
 
-| Model                                                       | Used for                                           | Licence    |
-| ----------------------------------------------------------- | -------------------------------------------------- | ---------- |
-| Qwen-Image 2512, Qwen-Image-Edit 2511, Qwen-Image-Layered   | pictures, edits, a picture split into layers       | Apache 2.0 |
-| Z-Image Turbo                                               | fast pictures, good for sketching ideas            | Apache 2.0 |
-| FLUX.2 klein 4B                                             | fast pictures and edits                            | Apache 2.0 |
-| Wan 2.2                                                     | animation from a picture and a reference clip      | Apache 2.0 |
-| Qwen3-VL                                                    | describing a picture in words                      | Apache 2.0 |
-| BiRefNet                                                    | cutting out the background                         | MIT        |
-| TRELLIS.2                                                   | a 3D model from a picture                          | MIT        |
-| ACE-Step 1.5                                                | music                                              | MIT        |
-| Kokoro                                                      | voices                                             | Apache 2.0 |
+<!-- models:ok -->
 
 ## Free, with a condition
 
-| Model                      | Used for      | Licence                     | The condition                                                                    |
-| -------------------------- | ------------- | --------------------------- | -------------------------------------------------------------------------------- |
-| MiniMax Music 3            | music         | MiniMax community licence   | show the name *MiniMax-Music3* in your credits; above US$20M a year, ask MiniMax |
-| Stable Audio               | sound effects | Stability community licence | free while your studio makes under US$1M a year                                  |
-| LTX-2                      | video clips   | LTX-2 community licence     | free while your studio makes under US$10M a year                                 |
+<!-- models:condition -->
 
 ## Not for games you sell
 
 These allow research, testing or personal use only. Try ideas with them if you like, then redo the art with a model from the first group before it goes into a game you sell.
 
-| Model                       | Used for           | Licence                       |
-| --------------------------- | ------------------ | ----------------------------- |
-| Qwen-Image 2.1              | pictures and edits | Qwen research licence         |
-| FLUX.2 klein 9B, FLUX.2 dev | pictures           | FLUX non-commercial licence   |
-| Krea 2                      | pictures           | non-commercial                |
-| RMBG-2.0                    | cutting out        | non-commercial                |
-| MMAudio, F5-TTS, XTTS v2    | sound and voices   | non-commercial                |
+<!-- models:not_commercial -->
 
 The **image** starter pipeline uses Qwen-Image 2.1, so what it makes belongs in this group.
 
@@ -52,10 +38,7 @@ A LoRA, a small add-on that teaches a model a style or a character, follows the 
 
 ## Not licensed in the EU
 
-| Model                        | Used for     | Licence                           | Outside the EU                                                               |
-| ---------------------------- | ------------ | --------------------------------- | ---------------------------------------------------------------------------- |
-| MiniMax H3                   | video clips  | MiniMax H3 community licence      | free under US$20M a year; it also leaves out the US, the UK and South Korea  |
-| HunyuanVideo, Hunyuan3D      | video, 3D    | Tencent Hunyuan community licence | free; it also leaves out the UK and South Korea                              |
+<!-- models:not_eu -->
 
 The **video** starter pipeline uses MiniMax H3.
 

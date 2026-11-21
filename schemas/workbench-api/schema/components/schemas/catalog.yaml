@@ -1232,6 +1232,9 @@ LicenceModelUse:
     url:
       type: string
       description: Where the licence can be read.
+    page:
+      type: string
+      description: The model's own page (its publisher's card).
   required: [file, model, licence, verdict]
 
 LicencePipeline:
@@ -1321,7 +1324,97 @@ GameLicences:
       type: array
       items:
         type: string
-  required: [region, read, files, counts, credits, models, media]
+    uses:
+      type: array
+      description: >-
+        The models the files came from, a row each (a file the list does not know is its own
+        row, `licence` null): the pipelines that ran it and how many of the files it is in,
+        worst verdict first.
+      items:
+        $ref: '#/LicenceGameModel'
+  required: [region, read, files, counts, credits, models, media, uses]
+
+LicenceGameModel:
+  type: object
+  properties:
+    name:
+      type: string
+      description: The model's name, or the file's for one the list does not know.
+    verdict:
+      $ref: '#/LicenceVerdict'
+    licence:
+      type: [string, 'null']
+    pipelines:
+      type: array
+      items:
+        type: string
+      description: The names of the pipelines that ran it.
+    files:
+      type: integer
+      description: How many files in the game's folder came from it.
+    page:
+      type: string
+    url:
+      type: string
+      description: Where the licence can be read.
+    terms:
+      type: string
+    credit:
+      type: string
+  required: [name, verdict, licence, pipelines, files]
+
+KnownModel:
+  type: object
+  properties:
+    name:
+      type: string
+    used_for:
+      type: string
+      description: What the model makes, in a few words, in English.
+    page:
+      type: string
+      description: The model's own page (its publisher's card).
+    support:
+      type: string
+      enum: [starter, works]
+      description: >-
+        `starter`: a starter pipeline the app ships runs it, and the tests read that pipeline;
+        `works`: any other model a pipeline may load.
+    starters:
+      type: array
+      items:
+        type: string
+      description: The starter pipelines' files that run it.
+    licence:
+      type: string
+    verdict:
+      $ref: '#/LicenceVerdict'
+    terms:
+      type: string
+    credit:
+      type: string
+    url:
+      type: string
+      description: Where the licence can be read.
+    from_press:
+      type: boolean
+      description: The licence was known from press reports, not read in full.
+  required: [name, used_for, page, support, starters, licence, verdict]
+
+KnownModels:
+  type: object
+  properties:
+    region:
+      type: string
+      enum: [eu, elsewhere]
+    read:
+      type: string
+      description: The date the licences were read, YYYY-MM-DD.
+    models:
+      type: array
+      items:
+        $ref: '#/KnownModel'
+  required: [region, read, models]
 
 GameExported:
   type: object

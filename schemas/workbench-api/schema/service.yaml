@@ -223,6 +223,8 @@ paths:
     $ref: ./paths/settings.yaml
   /settings/clear-key:
     $ref: ./paths/settings@clear-key.yaml
+  /settings/models:
+    $ref: ./paths/settings@models.yaml
   /llm/models:
     $ref: ./paths/llm@models.yaml
   /settings/test:

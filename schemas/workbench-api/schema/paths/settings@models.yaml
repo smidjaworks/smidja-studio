@@ -1,0 +1,19 @@
+get:
+  tags:
+  - Settings
+  summary: Every model the app knows by licence
+  description: >-
+    The one list of models (the app's `model_licences.json`): each model's name, what it is used
+    for, its page, and whether it is supported (`starter`: a starter pipeline the app ships runs
+    it, `starters` names the files) or only known to work (`works`). Each with its licence, where
+    that licence can be read (`url`) and its verdict for a studio where settings say it is
+    (`Settings.studio_region`). Supported models first, then by name. Game › licences and the
+    guide's Models and licences read the same list. Needs no open project.
+  operationId: listKnownModels
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/catalog.yaml#/KnownModels

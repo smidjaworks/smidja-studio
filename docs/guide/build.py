@@ -73,6 +73,10 @@ MEDIA = "docs/guide/media/"
 USER_PAGES = "docs/guide/src/"
 FIGURES_DIR = "docs/guide/figures/"
 TEXT = (".html", ".css", ".json", ".svg")
+# The one list of models by licence (the app's; its settings › models and game › licences read it
+# too). A user page's `<!-- models:<group> -->` line becomes that group's table.
+MODELS = REPO / "apps/asset-workbench/src/asset_workbench/model_licences.json"
+MODELS_MARK = re.compile(r"^<!-- models:([a-z_]+) -->$")
 
 
 def text_bytes(path: Path) -> bytes:
@@ -238,6 +242,68 @@ TABLE_SEP = re.compile(r"^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$")
 # section's first paragraph; help.json keeps it for the app's "?" on the setting the section is
 # about (ui/help_tip.tsx), so it is plain words, without markup, and one line.
 HELP = re.compile(r"^>\s*help:\s*(.+?)\s*$")
+
+
+def model_group(licence: dict, region: str = "eu") -> str:
+    """Which of the guide's groups a licence puts its models in, for a studio in the EU.
+
+    >>> model_group({"verdict": "ok", "outside": ["eu"]})
+    'not_eu'
+    >>> model_group({"verdict": "condition"})
+    'condition'
+    """
+    if region in licence.get("outside", []):
+        return "not_eu"
+    return licence["verdict"]
+
+
+def model_condition(licence: dict) -> str:
+    credit = licence.get("credit")
+    terms = licence.get("terms", "")
+    if credit and terms:
+        return f"show the name *{credit}* in your credits; {terms}"
+    return terms
+
+
+def models_table(group: str, table: dict) -> list[str]:
+    """The markdown table of one group's models: name (and whether a starter runs it), what it
+    is for, its licence (with the condition or the countries left out, where the group has
+    them), and links to its page and its licence.
+
+    >>> t = {"licences": {"mit": {"name": "MIT", "verdict": "ok", "url": "https://l"}},
+    ...      "models": [{"name": "A", "licence": "mit", "used_for": "pictures",
+    ...                  "page": "https://p", "support": "starter"}]}
+    >>> models_table("ok", t)[2]
+    '| A (supported) | pictures | MIT | [model page](https://p) · [licence](https://l) |'
+    """
+    extra = {"condition": "The condition", "not_eu": "Outside the EU"}.get(group)
+    head = ["Model", "Used for", "Licence"] + ([extra] if extra else []) + ["Links"]
+    rows = ["| " + " | ".join(head) + " |", "|" + "---|" * len(head)]
+    for model in table["models"]:
+        licence = table["licences"][model["licence"]]
+        if model_group(licence) != group:
+            continue
+        name = model["name"] + (" (supported)" if model["support"] == "starter" else "")
+        url = model.get("licence_url") or licence.get("url")
+        links = f"[model page]({model['page']})" + (f" · [licence]({url})" if url else "")
+        cells = [name, model["used_for"], licence["name"]]
+        cells += [model_condition(licence)] if extra else []
+        rows.append("| " + " | ".join([*cells, links]) + " |")
+    if len(rows) == 2:
+        raise SystemExit(f"models:{group}: no model of model_licences.json is in that group")
+    return rows
+
+
+def with_models(text: str) -> str:
+    """A user page's `<!-- models:<group> -->` lines as the tables they stand for."""
+    if "<!-- models:" not in text:
+        return text
+    table = json.loads(MODELS.read_text(encoding="utf-8"))
+    out: list[str] = []
+    for line in text.splitlines():
+        mark = MODELS_MARK.match(line.strip())
+        out += models_table(mark.group(1), table) if mark else [line]
+    return "\n".join(out)
 
 
 def help_line(text: str, heading_id: str | None, ctx: Ctx | None) -> str:
@@ -738,7 +804,7 @@ class Site:
                     f"missing: {src} (every page is written there; see docs/guide/README.md)"
                 )
             ctx = Ctx(src, self)
-            body = render(self.read(src).splitlines(), ctx)
+            body = render(with_models(self.read(src)).splitlines(), ctx)
             self.help.update({f"{name}#{anchor}": line for anchor, line in ctx.help.items()})
             self.search += sections_of(name, title, body)
             body = noted(body, note)

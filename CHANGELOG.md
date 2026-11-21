@@ -12,6 +12,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **One list of models, with links.** Settings › **models** lists every model the app knows by
+  licence, the supported ones (a starter pipeline runs them) first, each with what it is for,
+  what its licence lets a studio in the EU or elsewhere do, and links to its page and its
+  licence. Game › licences gains a *the models* view of the models the game's files came from.
+  The guide's *Models and licences* tables are now built from the same list
+  (`model_licences.json`), so the three cannot disagree.
+
 - **What it is for.** The README, the docs overview and the site say that Smidja Studio is a free,
   open-source, mostly vibe-coded hobby project for developers who want to make games without the
   time for art, and for quick prototypes, and that it is not meant to replace artists.
@@ -150,6 +157,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   shows them, and the tool pages say the tools need the cloned repository and uv.
 
 ### Fixed
+
+- **Krea 2 is free under US$1M a year**, not non-commercial: its licence text (22 June 2026)
+  allows commercial use, worldwide, while the studio makes under US$1M a year. The list, the
+  licences tab and the guide say so.
 
 - **The assets and a level's split stay on the game their request began on.** The asset routes
   and the split's render lookup asked for the open game again mid-request, so a switch in

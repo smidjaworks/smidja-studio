@@ -45,3 +45,35 @@ def test_with_nothing_exported_the_tab_says_so(workbench, page):
     page.goto(f"{workbench.base}/#/game?tab=licences")
 
     expect(page.get_by_text("nothing exported to the game yet")).to_be_visible()
+
+
+def test_the_models_view_has_a_row_per_model_with_its_links(workbench, tmp_path, page):
+    body = _exported(workbench, tmp_path)
+    _made_with(workbench.project, "attack-set", "c1", H3, media="video")
+
+    _open_tab(page, workbench, body)
+    page.get_by_role("button", name="the models").click()
+
+    table = page.get_by_role("table", name="models the game's files came from")
+    expect(table.get_by_role("row")).to_have_count(2)  # its head and MiniMax H3
+    expect(table).to_contain_text("video_minimax_h3_image_to_video")
+    expect(table).to_contain_text("not in the EU")
+    link = table.get_by_role("link", name="MiniMax H3's licence")
+    expect(link).to_have_attribute("href", "https://comfy.org/minimax/license.md")
+
+
+def test_settings_models_opens_on_the_supported_ones_and_shows_every_known_one(workbench, page):
+    open_stage(page, workbench, "prompts")
+    page.goto(f"{workbench.base}/#/settings/models")
+
+    table = page.get_by_role("table", name="models")
+    expect(table.get_by_role("row")).to_have_count(5)  # its head and the four starters' models
+    expect(page.get_by_role("note")).to_contain_text("2 of the supported models are restricted")
+    expect(table.get_by_role("link", name="Qwen3-VL's page")).to_have_attribute(
+        "href", "https://github.com/QwenLM/Qwen3-VL"
+    )
+
+    page.get_by_role("button", name="every known model").click()
+    krea = table.get_by_role("row").filter(has_text="Krea 2")
+    expect(krea).to_contain_text("with a condition")
+    expect(krea).to_contain_text("works, not tested")

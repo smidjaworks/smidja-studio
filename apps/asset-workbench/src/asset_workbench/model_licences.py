@@ -4,6 +4,10 @@ The list is data, ``model_licences.json`` beside this module: each licence's nam
 for a game you sell (``ok``, ``condition`` or ``not_commercial``), the countries it leaves out
 (``outside``), a credit it asks for, its terms in a line and where to read it; each model's name,
 the words its files are known by (``match``) and its licence, with the date they were read. The
+page
+(``page``), what it is used for (``used_for``), and whether it is *supported*: ``starter`` when
+a starter pipeline the app ships runs it (``starters`` names the files), ``works`` for any other
+model a pipeline may load. A model may name a licence text of its own (``licence_url``). The
 models drift, so the list is a summary to help choose, never a ruling.
 
 A pipeline names its models as files (``qwen_image_2.1_int8.safetensors``): every literal input
@@ -40,10 +44,18 @@ class Licence(TypedDict):
     from_press: NotRequired[bool]
 
 
+Support = Literal["starter", "works"]
+
+
 class KnownModel(TypedDict):
     name: str
     match: list[str]
     licence: str
+    used_for: str
+    page: str
+    support: Support
+    starters: NotRequired[list[str]]
+    licence_url: NotRequired[str]
 
 
 class Table(TypedDict):
@@ -62,6 +74,23 @@ class ModelUse(TypedDict):
     terms: NotRequired[str]
     credit: NotRequired[str]
     url: NotRequired[str]
+    page: NotRequired[str]
+
+
+class ModelRow(TypedDict):
+    """One model of the list as the models page shows it, read for a studio in a region."""
+
+    name: str
+    used_for: str
+    page: str
+    support: Support
+    starters: list[str]
+    licence: str
+    verdict: Verdict
+    terms: NotRequired[str]
+    credit: NotRequired[str]
+    url: NotRequired[str]
+    from_press: NotRequired[bool]
 
 
 class PipelineLicence(TypedDict):
@@ -124,9 +153,40 @@ def use_of(file: str, region: str) -> ModelUse:
         use["terms"] = licence["terms"]
     if "credit" in licence:
         use["credit"] = licence["credit"]
-    if "url" in licence:
-        use["url"] = licence["url"]
+    url = model.get("licence_url") or licence.get("url")
+    if url:
+        use["url"] = url
+    use["page"] = model["page"]
     return use
+
+
+def row_of(model: KnownModel, region: str) -> ModelRow:
+    licence = table()["licences"][model["licence"]]
+    row: ModelRow = {
+        "name": model["name"],
+        "used_for": model["used_for"],
+        "page": model["page"],
+        "support": model["support"],
+        "starters": model.get("starters", []),
+        "licence": licence["name"],
+        "verdict": verdict_of(licence, region),
+    }
+    url = model.get("licence_url") or licence.get("url")
+    if url:
+        row["url"] = url
+    if "terms" in licence:
+        row["terms"] = licence["terms"]
+    if "credit" in licence:
+        row["credit"] = licence["credit"]
+    if licence.get("from_press"):
+        row["from_press"] = True
+    return row
+
+
+def rows(region: str) -> list[ModelRow]:
+    """Every model of the list, the supported ones (a starter runs it) first, then by name."""
+    every = [row_of(model, region) for model in table()["models"]]
+    return sorted(every, key=lambda row: (row["support"] != "starter", row["name"].lower()))
 
 
 def worst(verdicts: list[Verdict]) -> Verdict:

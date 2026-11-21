@@ -4,7 +4,7 @@ a studio in the EU or elsewhere do (features/catalog/exports/licences.py)."""
 
 from __future__ import annotations
 
-from conftest import post_json
+from conftest import get_json, post_json
 
 from asset_workbench import lineage
 from export.test_game_export import _game, _linked_enemy
@@ -55,6 +55,25 @@ def test_a_sheet_from_a_research_only_model_needs_a_look_and_one_from_h3_is_not_
     assert answer["counts"] == {"look": 2, "condition": 0, "ok": 0, "none": 0}
     assert "Qwen-Image 2.1" in answer["models"] and "MiniMax H3" in answer["models"]
     assert answer["media"] == ["image", "video"]
+
+
+def test_the_models_view_has_a_row_per_model_with_its_pipelines_files_and_links(
+    workbench, tmp_path
+):
+    body = _exported(workbench, tmp_path)
+    _made_with(workbench.project, "idle-set", "r1", QWEN_2_1)
+    _made_with(workbench.project, "attack-set", "c1", H3, media="video")
+
+    _, answer = post_json(workbench.base, "/catalog/export/game/licences", body)
+
+    uses = answer["uses"]
+    assert [u["name"] for u in uses] == ["MiniMax H3", "Qwen-Image 2.1", "Qwen3-VL"]
+    h3, qwen, vl = uses
+    assert h3["verdict"] == "not_here" and h3["files"] == 1
+    assert h3["pipelines"] == ["video_minimax_h3_image_to_video"]
+    assert qwen["verdict"] == "not_commercial" and qwen["licence"] == "Qwen research licence"
+    assert vl["verdict"] == "ok" and vl["pipelines"] == ["image_qwen_image_2_1_edit"]
+    assert all(u["page"].startswith("https://") and u["url"].startswith("https://") for u in uses)
 
 
 def test_outside_the_eu_h3_is_clear_and_the_check_follows_the_setting(workbench, tmp_path):
@@ -109,3 +128,17 @@ def test_a_studio_region_outside_the_list_is_refused(workbench):
     status, answer = post_json(workbench.base, "/settings", {"studio_region": "mars"})
 
     assert status == 400 and answer["code"] == "settings.studio_region_unknown"
+
+
+def test_settings_models_lists_every_known_model_read_for_the_studios_region(workbench):
+    answer = get_json(workbench.base, "/settings/models")
+
+    assert answer["region"] == "eu" and answer["read"] == "2026-11-21"
+    rows = {r["name"]: r for r in answer["models"]}
+    assert answer["models"][0]["support"] == "starter"
+    assert rows["MiniMax H3"]["verdict"] == "not_here"
+    assert rows["MiniMax H3"]["starters"] == ["video_minimax_h3_image_to_video.json"]
+    assert rows["Krea 2"]["verdict"] == "condition" and rows["Krea 2"]["support"] == "works"
+    post_json(workbench.base, "/settings", {"studio_region": "elsewhere"})
+    again = {r["name"]: r for r in get_json(workbench.base, "/settings/models")["models"]}
+    assert again["MiniMax H3"]["verdict"] == "ok"

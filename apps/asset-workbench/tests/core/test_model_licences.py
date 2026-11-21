@@ -93,3 +93,43 @@ def test_every_model_names_a_licence_the_list_has():
         lic["verdict"] in ("ok", "condition", "not_commercial")
         for lic in table["licences"].values()
     )
+
+
+def test_every_model_has_a_page_a_use_and_a_support_and_every_licence_text_a_link():
+    table = model_licences.table()
+    for model in table["models"]:
+        assert model["page"].startswith("https://"), model["name"]
+        assert model["used_for"] and model["support"] in ("starter", "works"), model["name"]
+        licence = table["licences"][model["licence"]]
+        assert (model.get("licence_url") or licence.get("url", "")).startswith("https://"), model
+
+
+def test_the_supported_models_are_exactly_the_ones_a_starter_runs():
+    """A starter is claimed by the model it is for, and a model claims only starters there are:
+    "supported" stays true when a starter is added or removed."""
+    shipped = {path.name for path in STARTER_DIR.glob("*.json")}
+    claimed = [s for m in model_licences.table()["models"] for s in m.get("starters", [])]
+
+    assert sorted(claimed) == sorted(shipped)
+    for model in model_licences.table()["models"]:
+        assert (model["support"] == "starter") == bool(model.get("starters")), model["name"]
+
+
+def test_the_list_puts_the_supported_models_first_with_their_verdict_for_the_region():
+    rows = model_licences.rows("eu")
+    supported = [r["name"] for r in rows if r["support"] == "starter"]
+
+    assert [r["name"] for r in rows[: len(supported)]] == supported
+    assert supported == ["MiniMax H3", "MiniMax Music 3", "Qwen-Image 2.1", "Qwen3-VL"]
+    by_name = {r["name"]: r for r in rows}
+    assert by_name["MiniMax H3"]["verdict"] == "not_here" and by_name["MiniMax H3"]["from_press"]
+    assert model_licences.rows("elsewhere")[0]["verdict"] == "ok"
+    assert by_name["MiniMax Music 3"]["credit"] == "MiniMax-Music3"
+
+
+def test_krea_2_is_free_with_a_condition_under_a_million_a_year():
+    krea = model_licences.known("krea2_turbo_fp8.safetensors")
+    row = model_licences.row_of(krea, "eu")
+
+    assert row["verdict"] == "condition" and "US$1M" in row["terms"]
+    assert row["url"] == "https://krea.ai/krea-2-licensing"

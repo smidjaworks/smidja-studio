@@ -66,6 +66,20 @@ class LicenceCounts(TypedDict):
     none: int
 
 
+class GameModel(TypedDict):
+    """One model the files came from (or a file the list does not know), with its pipelines."""
+
+    name: str
+    verdict: Verdict
+    licence: str | None
+    pipelines: list[str]
+    files: int
+    page: NotRequired[str]
+    url: NotRequired[str]
+    terms: NotRequired[str]
+    credit: NotRequired[str]
+
+
 class LicenceCheck(TypedDict):
     region: str
     read: str
@@ -74,6 +88,7 @@ class LicenceCheck(TypedDict):
     credits: list[str]
     models: list[str]
     media: list[str]
+    uses: list[GameModel]
 
 
 def _in_folder(root: Path, row: ExportRow) -> str | None:
@@ -165,6 +180,43 @@ def _named(files: list[LicenceFile]) -> tuple[list[str], list[str]]:
     return credits, models
 
 
+def _model_of(use: ModelUse) -> GameModel:
+    row: GameModel = {
+        "name": use["model"] or use["file"],
+        "verdict": use["verdict"],
+        "licence": use["licence"],
+        "pipelines": [],
+        "files": 0,
+    }
+    if "page" in use:
+        row["page"] = use["page"]
+    if "url" in use:
+        row["url"] = use["url"]
+    if "terms" in use:
+        row["terms"] = use["terms"]
+    if "credit" in use:
+        row["credit"] = use["credit"]
+    return row
+
+
+def _uses(files: list[LicenceFile]) -> list[GameModel]:
+    """The models the files came from, a row each: the pipelines that ran it, the files it is
+    in; worst first, then by name."""
+    rows: dict[str, GameModel] = {}
+    for f in files:
+        seen: set[str] = set()
+        for pipeline in f["pipelines"]:
+            for use in pipeline["models"]:
+                row = rows.setdefault(use["model"] or use["file"], _model_of(use))
+                if pipeline["name"] not in row["pipelines"]:
+                    row["pipelines"].append(pipeline["name"])
+                if row["name"] not in seen:
+                    seen.add(row["name"])
+                    row["files"] += 1
+    ranked = sorted(rows.values(), key=lambda r: r["name"].lower())
+    return sorted(ranked, key=lambda r: -model_licences.ORDER.index(r["verdict"]))
+
+
 def check(
     snapshot: Snapshot,
     registry: Registry,
@@ -196,6 +248,7 @@ def check(
         "credits": credits,
         "models": models,
         "media": sorted({m for f in files if f["verdict"] != "none" for m in f["media"]}),
+        "uses": _uses(files),
     }
 
 
