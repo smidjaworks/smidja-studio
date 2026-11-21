@@ -62,14 +62,14 @@ function useListState() {
 function useStartFocus(start: Start, docs: DocState, sel: Selection, views: ViewState) {
   const focusRef = useRef(start && typeof start === "object" ? start.select : null);
   useEffect(() => {
-    if (!focusRef.current || !docs.doc || !views.size.w) return;
+    if (!focusRef.current || !docs.doc || !views.size.width) return;
     const ids = new Set(focusRef.current);
     focusRef.current = null;
     const things = docs.doc.items.filter((it) => ids.has(it.id));
     if (!things.length) return;
     sel.setSelection(new Set(things.map((it) => it.id)));
     views.frameThings(things);
-  }, [docs.doc, views.size.w]);
+  }, [docs.doc, views.size.width]);
 }
 
 // The board's chat (chat.tsx): a sheet rising at the canvas' foot, closed on each visit, or pinned,

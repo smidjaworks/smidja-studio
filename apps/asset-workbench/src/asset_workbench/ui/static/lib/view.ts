@@ -3,7 +3,7 @@
 // pointer stays under it; `useWheelZoom` does that for the wheel over an element. Edit and
 // compare zoom about their centre and keep their own arithmetic, stepping by `wheelStep`.
 
-import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
+import { useEffect, useRef } from "../vendor/hooks.module.js";
 import { clamp } from "./format.js";
 
 export type View = { x: number; y: number; zoom: number };
@@ -50,18 +50,4 @@ export function useWheelZoom(ref: { current: HTMLElement | null }, options: Whee
     element.addEventListener("wheel", handleWheel, { passive: false });
     return () => element.removeEventListener("wheel", handleWheel);
   }, deps);
-}
-
-// The size of the element `ref` holds, followed as it changes (the board's holder, a plane);
-// `deps` say when to observe again (the element drawn anew).
-export function useElementSize(ref: { current: HTMLElement | null }, deps: ReadonlyArray<unknown> = []): Size {
-  const [size, setSize] = useState<Size>({ w: 0, h: 0 });
-  useEffect(() => {
-    const element = ref.current;
-    if (!element) return undefined;
-    const seen = new ResizeObserver(() => setSize({ w: element.clientWidth, h: element.clientHeight }));
-    seen.observe(element);
-    return () => seen.disconnect();
-  }, deps);
-  return size;
 }

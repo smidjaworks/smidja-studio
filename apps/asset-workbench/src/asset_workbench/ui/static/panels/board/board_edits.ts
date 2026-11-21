@@ -110,7 +110,7 @@ export function useBoardEdits(options: EditsOptions) {
     if ((it?.kind === "note" && it.page) || kindFor(it).opens) { sel.select(new Set([id])); sel.setPageOpen(id); }
     // A swatch stays in sight above its sheet. The sheet is as tall as its colours, so this keeps
     // clear of the most it can be (style.css: .bd-swatch-drawer, max-height min(60%, 520px)).
-    if (it && kindFor(it).opens) views.keepAbove(it, views.size.h - Math.min(views.size.h * 0.6, 520) - 16);
+    if (it && kindFor(it).opens) views.keepAbove(it, views.size.height - Math.min(views.size.height * 0.6, 520) - 16);
     else sel.setEditing(id);
   };
   return {

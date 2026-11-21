@@ -109,6 +109,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- **The page tightened.** One `useElementSize` (lib/hooks.ts, `{width, height}`, guarded where
+  there is no ResizeObserver) for the board, the planes and the players.
+
 - **Tools and libraries tidied after a review for duplicates.** remove-background reads a folder
   in natural order (`frame_9` before `frame_10`), with the sanctioned `images.py` copy. sprite-packer's
   `--cell` and `--background` grammar is a public `sprite_packer.parsing` (`ParseError` carries a
