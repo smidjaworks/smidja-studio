@@ -5,12 +5,13 @@
 // "add forge" keeps it (lib/target_models.ts, POST /forges/check then /forges/import).
 
 import type { JSX } from "preact";
-import { useRef, useState } from "../../vendor/hooks.module.js";
+import { useState } from "../../vendor/hooks.module.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { DialogError } from "../../ui/dialog_error.js";
 import { useAction } from "../../ui/action.js";
 import { useBanner } from "../../ui/banner.js";
 import { Facts } from "../../ui/facts.js";
+import { useFileInput } from "../../ui/file_input.js";
 import { TextArea } from "../../ui/fields.js";
 import { ListRow, ListRows } from "../../ui/list_row.js";
 import { RemoveDialog } from "../../shared/remove_dialog.js";
@@ -34,15 +35,11 @@ function ForgeRow({ forge, onRemove }: { forge: Forge; onRemove: (forge: Forge) 
 // The file chooser behind "import forge…": a chosen file is read by the server, and what it holds
 // comes back for the preview; a file that is no forge says why in a banner.
 function useForgeFile(onRead: (read: Read) => void) {
-  const inputRef = useRef<HTMLInputElement | null>(null);
   const showBanner = useBanner();
-  const take = (file: File | undefined) => {
-    if (!file) return;
+  const take = ([file]: File[]) => {
     checkForge(file).then((forge) => onRead({ file, forge })).catch((error) => showBanner.error(error));
   };
-  const input = <input ref={inputRef} type="file" accept=".md,text/markdown" hidden aria-label={t("a forge file to import")}
-    onChange={(event) => { take(event.currentTarget.files?.[0]); event.currentTarget.value = ""; }} />;
-  return { input, choose: () => inputRef.current?.click() };
+  return useFileInput(take, { accept: ".md,text/markdown", label: t("a forge file to import") });
 }
 
 // What a forge file holds, read-only, before it is kept: "add forge" keeps it, "cancel" does not.
