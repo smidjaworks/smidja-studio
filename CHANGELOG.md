@@ -182,7 +182,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   from whichever game is open, so two projects' pipelines of one name are told apart.
 - **Server tightening:** a model's terms, credit and licence link are put on a use, a row and the
   licences tab's model by one helper (`model_licences.add_terms`), the studio's regions are
-  listed once (`model_licences.REGIONS`) and read through one `studio_region(settings)`.
+  listed once (`model_licences.REGIONS`) and read through one `studio_region(settings)`. A frame
+  set's entries and manifest are typed (`frameset.Entry`, `Manifest`) and its odd sizes counted
+  once; ComfyUI's graph nodes, shape rows and Error objects are typed where they are made.
 
 ## 1.0.0 — not tagged yet
 
