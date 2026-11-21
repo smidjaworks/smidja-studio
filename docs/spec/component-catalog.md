@@ -510,8 +510,8 @@ that dialog's parts (`KindNav`, `KindHead`, `MakeTop`, `LookField`, `PicturesFie
 drawing in a `*_model.ts` (`assign_model.ts`, `handoff_model.ts`, `make_model.ts`,
 `rotate_model.ts`); `edit_workflows.ts` (`useWorkflows`, `useWorkflowPref`, `useWorkflowList`, and `useEditPipeline(key, fits)`: the fitting pipelines, the one chosen and its slots) is the pipelines an edit
 dialog offers, and `useCompat(count)` what ComfyUI lacks to run them (the pipelines table and its
-dialog). `use_events.ts`'s `useEvents(when, deps)` is the open game's activity events, for the
-shell's step ticks and the history rail.
+dialog). `use_events.ts`'s `useEvents(when, deps)` is the open game's activity events, read once by the
+shell for its step ticks and handed to the history rail (read again when the rail opens).
 
 The rest of `shared/` is TypeScript the same way, its pure logic in a `*_model.ts` beside it:
 `jobpanel.tsx` re-exports `RenderJob` (`job_render.tsx`), `RenderResult` (`job_result.tsx`) and

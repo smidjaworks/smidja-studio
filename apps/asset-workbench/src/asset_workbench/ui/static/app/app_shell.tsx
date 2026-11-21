@@ -115,7 +115,7 @@ function ShellActivityRail({ shell }: ShellPartProps): JSX.Element {
     else { core.place.setPlace("projects"); core.steps.setStage(core.activeId, stageName); }
   };
   return (
-    <ActivityRail version={core.projects.version} pinned={activity.isPinned} open={activity.isPinned ? undefined : activity.isOpen}
+    <ActivityRail events={core.projects.events} onReread={core.projects.rereadEvents} pinned={activity.isPinned} open={activity.isPinned ? undefined : activity.isOpen}
       onPin={activity.flipPin} onClose={activity.close} onJump={handleJump} />
   );
 }

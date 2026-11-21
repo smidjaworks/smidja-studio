@@ -1,17 +1,15 @@
 // The games the shell knows: the saved list (its tabs), the ones closed from their tab, the open
-// one's state and its activity events, read again whenever `version` is bumped after a save.
+// one's state and its activity events, read again whenever `version` is bumped after a save (and
+// the events when the history rail opens, `rereadEvents`).
 
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import * as api from "../lib/api.js";
-import { useEvents } from "../shared/use_events.js";
+import { NO_EVENTS, useEvents } from "../shared/use_events.js";
 import { rememberGame } from "../shared/godot_model.js";
 
 export type ProjectEntry = Answer<"listProjects">["entries"][number];
 export type ClosedProject = Answer<"listClosedProjects">["entries"][number];
 export type Studio = Answer<"getProjectState">;
-export type ActivityEvent = Answer<"listEvents">["events"][number];
-
-const NO_EVENTS: ActivityEvent[] = [];
 
 export function useProjects() {
   const [entries, setEntries] = useState<ProjectEntry[]>([]);
@@ -22,16 +20,19 @@ export function useProjects() {
   const [hasFolder, setHasFolder] = useState<boolean | null>(null);
   // Bumped after a save, so state (the step ticks) and the tabs re-fetch.
   const [version, setVersion] = useState(0);
+  // Bumped when the history rail opens, so it shows what happened meanwhile (a tool's save, a job).
+  const [eventsAsked, setEventsAsked] = useState(0);
   const refresh = () =>
     api.projects.list().then((answer) => { setEntries(answer.entries); setHasEntries(true); }).catch(() => setHasEntries(true));
   useProjectReads({ version, entryCount: entries.length, refresh, setClosed, setStudio, setHasFolder });
   // The activity log tells which build steps have been saved for the open frame set.
-  const events = useEvents(!!studio, [version, studio && studio.folder]);
+  const events = useEvents(!!studio, [version, eventsAsked, studio && studio.folder]);
   // Where a Godot game's exports start (shared/godot_model.ts), known before a dialog opens.
   useEffect(() => { rememberGame(studio); }, [studio]);
   return {
     entries, setEntries, hasEntries, closed, studio, setStudio, hasFolder, setHasFolder, events: studio ? events : NO_EVENTS, version, refresh,
     bump: () => setVersion((count) => count + 1),
+    rereadEvents: () => setEventsAsked((count) => count + 1),
     // The open project is this one now (opened, or added without leaving the place shown).
     take: (answer: Studio) => { setStudio(answer); setHasFolder(true); },
   };

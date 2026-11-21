@@ -4,7 +4,8 @@
 
 import { t, tn } from "../lib/i18n.js";
 import { BUILD_STEPS } from "./steps.js";
-import type { ActivityEvent, Studio } from "./projects.js";
+import type { Studio } from "./projects.js";
+import type { ActivityEvent } from "../shared/use_events.js";
 
 export type Badge = { count: number; title: string };
 
