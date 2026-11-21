@@ -6,8 +6,9 @@ in the folder when the folder's ledger records one of its files and the file is 
 is made from a frame set, and the set's history (``lineage``) goes up to the renders it came from:
 every render or kept still there names the pipeline it was made with. Each pipeline's models and
 their licences are ``model_licences``': read off the pipeline as it is now, since a render keeps
-only the pipeline's name. A set with no render in its history (footage, or drawn by hand) was made
-by no model.
+only the pipeline's name, and found in the project the render is in (the set's, when its node
+names none), whichever game the page has open. A set with no render in its history (footage, or
+drawn by hand) was made by no model.
 
 A file's verdict is its worst pipeline's, ``none`` for one no model made. ``counts`` say how many
 files need a look (a model not licensed for a game you sell there, or one the list does not know),
@@ -110,45 +111,65 @@ def _source(snapshot: Snapshot, row: ExportRow) -> tuple[str, str] | None:
     return source.get("project") or "", source["ref"]
 
 
-def _history(registry: Registry, project: str, name: str) -> list[Node]:
-    """Every item the set was made from, its own node left out."""
+def _set_folder(registry: Registry, project: str) -> Path | None:
+    """The folder of the known project a set is in; None for one the workbench does not know."""
     try:
-        folder = known_project(registry, project)["path"]
+        return Path(known_project(registry, project)["path"])
     except Missing:
-        return []
+        return None
+
+
+def _history(folder: Path, name: str) -> list[Node]:
+    """Every item the set was made from, its own node left out."""
     item = lineage.ref("frameset", folder, name)
     walked = lineage.default(folder).walk(item, "up", DEPTH)
     own = lineage.key_of(item)
     return [node for key, node in walked["nodes"].items() if key != own]
 
 
-class Check:
-    """One check: the pipelines read once each, for a studio in ``region``."""
+# A pipeline as a render names it: the project folder it was made in, and its ref.
+PipelineKey = tuple[str, str]
 
-    def __init__(self, comfy: ComfyService, region: str, project: Path | None) -> None:
+
+def _pipelines_of(made_from: list[Node], folder: Path) -> list[PipelineKey]:
+    """The pipelines ``made_from`` names, once each, each with the project its render is in (the
+    set's ``folder`` when the node names none): a ``project:`` pipeline is that project's."""
+    keys = {
+        (str(n.get("project") or folder), str(n["workflow"]))
+        for n in made_from
+        if n.get("workflow")
+    }
+    return sorted(keys, key=lambda key: (key[1], key[0]))
+
+
+class Check:
+    """One check: the pipelines read once each (a project's own by its folder), for a studio in
+    ``region``."""
+
+    def __init__(self, comfy: ComfyService, region: str) -> None:
         self.comfy = comfy
         self.region = region
-        self.project = project
-        self.pipelines: dict[str, PipelineUse] = {}
+        self.pipelines: dict[PipelineKey, PipelineUse] = {}
 
-    def pipeline(self, ref: str) -> PipelineUse:
-        if ref not in self.pipelines:
-            self.pipelines[ref] = self._read(ref)
-        return self.pipelines[ref]
+    def pipeline(self, key: PipelineKey) -> PipelineUse:
+        if key not in self.pipelines:
+            self.pipelines[key] = self._read(*key)
+        return self.pipelines[key]
 
-    def _read(self, ref: str) -> PipelineUse:
+    def _read(self, folder: str, ref: str) -> PipelineUse:
         name = ref.partition(":")[2] or ref
         name = name.removesuffix(".json")
         try:
-            path = self.comfy.resolve_workflow(ref, self.project)
+            path = self.comfy.resolve_workflow(ref, Path(folder))
         except Invalid:
             return {"ref": ref, "name": name, "verdict": "unknown", "models": [], "gone": True}
         found = model_licences.of_graph(read_graph(path), self.region)
         return {"ref": ref, "name": name, **found}
 
-    def file(self, path: str, row: ExportRow, made_from: list[Node], set_name: str) -> LicenceFile:
-        refs = sorted({str(n["workflow"]) for n in made_from if n.get("workflow")})
-        used = [self.pipeline(ref) for ref in refs]
+    def file(
+        self, path: str, row: ExportRow, made_from: list[Node], set_name: str, folder: Path
+    ) -> LicenceFile:
+        used = [self.pipeline(key) for key in _pipelines_of(made_from, folder)]
         verdict: FileVerdict = (
             model_licences.worst([u["verdict"] for u in used]) if used else "none"
         )
@@ -229,15 +250,17 @@ def check(
     """The files the game export put in the game's folder, each with the models it came from."""
     root = game_root(body.get("folder"))
     planned = plan(snapshot, registry, {**body, "which": "all"}, atlas_of=atlas_of)
-    active = registry.active()
-    run = Check(comfy, region, Path(active.folder) if active else None)
+    run = Check(comfy, region)
     files: list[LicenceFile] = []
     for row in planned["rows"]:
         path = _in_folder(root, row) if row["exportable"] else None
         source = _source(snapshot, row) if path else None
         if path is None or source is None:
             continue
-        files.append(run.file(path, row, _history(registry, *source), source[1]))
+        # A set of a project the workbench no longer knows has no history to read.
+        folder = _set_folder(registry, source[0])
+        made_from = _history(folder, source[1]) if folder is not None else []
+        files.append(run.file(path, row, made_from, source[1], folder if folder else root))
     files.sort(key=lambda f: (-_rank(f["verdict"]), f["path"]))
     credits, models = _named(files)
     return {

@@ -178,6 +178,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   table a catalog does not have yet.
 - **Game › licences is no longer logged as a change.** Its read of the game's folder
   (`POST /catalog/export/game/licences`) writes nothing, like the export's plan.
+- **Game › licences reads a project's own pipeline from the project its render is in**, not
+  from whichever game is open, so two projects' pipelines of one name are told apart.
 
 ## 1.0.0 — not tagged yet
 
