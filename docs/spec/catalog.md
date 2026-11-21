@@ -249,7 +249,9 @@ names.
 - **A model** makes a character with `create_character`, a variation with `add_variation`, and
   tags characters, backgrounds, assets, saved prompts and library entries with `tag` (adds and
   removes, never replaces; `list_tags` first). A name the catalog has among the bases, or among a
-  base's variations, is refused (`character.exists`) ([agent tools](agent-tools.md)).
+  base's variations, is refused (`catalog.name_taken`), as it is for the page: the check is the
+  repository's (`refuse_name_taken`: spaces folded, any case, cut to `VARIATION_NAME_MAX`)
+  ([agent tools](agent-tools.md)).
 
 ### Story: act, quest, step, relation
 

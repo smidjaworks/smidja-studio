@@ -115,6 +115,39 @@ def test_a_variation_of_a_variation_and_a_base_with_variations_as_one_are_refuse
     assert with_variations.value.code == "catalog.variation_has_variations"
 
 
+def test_a_name_held_in_its_family_is_refused_in_any_case_with_spaces_folded(catalog):
+    character, _items, _types = fox(catalog)
+    catalog.make_variation({"base_id": character, "name": "Fire form"})
+    moth = catalog.save_character({"name": "Moth"})["id"]
+    long = catalog.save_character({"name": "x" * 64 + "a"})["id"]
+    for save in (
+        lambda: catalog.save_character({"name": " snow  FOX "}),
+        lambda: catalog.save_character({"id": moth, "name": "Snow Fox"}),
+        lambda: catalog.make_variation({"base_id": character, "name": "fire  FORM"}),
+        lambda: catalog.save_character({"name": "FIRE form", "variant_of": character}),
+        lambda: catalog.save_character({"name": "x" * 64 + "b"}),
+    ):
+        with pytest.raises(ValueError) as refused:
+            save()
+        assert refused.value.code == "catalog.name_taken"
+
+    # Its own name in another case, a variation of another base, a variation named as a base.
+    catalog.save_character({"id": character, "name": "snow fox"})
+    catalog.save_character({"id": long, "description": "kept"})
+    assert catalog.make_variation({"base_id": moth, "name": "Fire form"})["name"] == "Fire form"
+    assert catalog.make_variation({"base_id": character, "name": "Moth"})["name"] == "Moth"
+
+
+def test_the_page_meets_the_same_name_check(workbench):
+    status, _ = post_json(workbench.base, "/catalog/characters/save", {"name": "Ember"})
+    assert status == 200
+
+    status, answer = post_json(workbench.base, "/catalog/characters/save", {"name": "ember "})
+
+    assert (status, answer["code"]) == (400, "catalog.name_taken"), answer
+    assert answer["params"] == {"what": "character", "name": "ember"}
+
+
 def test_a_family_shares_its_role_directions_and_template(catalog):
     character, _items, _types = fox(catalog)
     variation = catalog.make_variation({"base_id": character, "name": "Fire form"})["id"]

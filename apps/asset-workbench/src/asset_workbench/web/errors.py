@@ -345,7 +345,6 @@ CODES: dict[str, tuple[str, ...]] = {
     "item.ask_first": (),
     "item.not_found": ("what", "name"),
     "character.ask_first": (),
-    "character.exists": ("name",),
     "variation.ask_first": (),
     "tags.ask_first": (),
     "tags.owner_missing": ("kind", "name"),

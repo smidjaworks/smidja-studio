@@ -142,14 +142,15 @@ flowchart LR
   `CatalogService.save_character`): its `name`, `role`, `description` and `tags`, and with
   `variant_of` (a character, named as below) a variation of that one instead, its role then the
   base's. A name the catalog has already, in any case, spaces folded, among the base characters
-  (or the base's variations) is refused (`character.exists`, 409), so a model uses the one there.
+  (or the base's variations) is refused (`catalog.name_taken`, 400: the repository's check, the
+  one the catalog's form meets too), so a model uses the one there.
   It is not `add_character`, which puts a card of a character the catalog already has on a board;
   both descriptions say so. Answers the character's id, its full name, role and tags.
 - **A variation made.** `add_variation` (2026-11-20) makes a variation of a base character
   (`CatalogService.make_variation`): its own `name` (full name `Fox · Ice`), and `own`, the
   animation types it gets its own of at once (by name or id; `catalog.missing` for one the game
   has not); it follows the base's others. A name the base has a variation of already is
-  `character.exists`, a variation of a variation `catalog.variation_of_variation`.
+  `catalog.name_taken`, a variation of a variation `catalog.variation_of_variation`.
 - **Tags.** `tag` (2026-11-20) puts tags on things of the game and takes them off: each of
   `owners` is its `kind` (`character`, `background`, `asset`, `prompt`, `library`) and its `id`
   or `name` (any case; a prompt's and a library entry's label; a character named as below). It

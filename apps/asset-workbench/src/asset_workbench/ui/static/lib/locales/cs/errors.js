@@ -535,7 +535,6 @@ export default {
   "item.ask_first": "předání předmětu mění katalog doopravdy a tenhle tah jen navrhuje; požádej o něj řádkem bez webu, s vypnutým „nejdřív se zeptej“",
   "item.not_found": "katalog nemá {what} {name}",
   "character.ask_first": "postava se do katalogu uloží hned a tenhle tah jen navrhuje; požádej o ni řádkem bez webu, s vypnutým „nejdřív se zeptej“",
-  "character.exists": "katalog už má postavu jménem {name}",
   "variation.ask_first": "variace se do katalogu uloží hned a tenhle tah jen navrhuje; požádej o ni řádkem bez webu, s vypnutým „nejdřív se zeptej“",
   "tags.ask_first": "štítky se uloží hned a tenhle tah jen navrhuje; požádej o ně řádkem bez webu, s vypnutým „nejdřív se zeptej“",
   "tags.owner_missing": "hra nemá {kind} {name}",

@@ -699,12 +699,16 @@ class CatalogRepository(StoryRepository, RelationRepository, ItemRepository, Var
         data["name"] = _name(data, "character")
         if creating and "template_id" not in data:
             data["template_id"] = None
+        held = cast(Character, item)
+        family = data.get("variant_of", held.variant_of) or None
         # A variation shares its base's role, directions and template.
-        self.shared_from_base(
-            data, data["variant_of"] if "variant_of" in data else cast(Character, item).variant_of
-        )
+        self.shared_from_base(data, family)
         self._check_character(data, item)
-        was_named = cast(Character, item).name
+        # Checked when the name or the family changes, so a pair named alike before the check
+        # was kept can still be saved.
+        if creating or data["name"] != held.name or family != held.variant_of:
+            self.refuse_name_taken(data["name"], family, held.id)
+        was_named = held.name
         self._apply(item, data, CHARACTER_FIELDS)
         if "portrait" in data:
             for key, value in link_fields(data["portrait"], "portrait").items():

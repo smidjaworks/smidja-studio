@@ -45,7 +45,7 @@ def _found(rows, said: str) -> object | None:
     """The row whose id is ``said``, else the first whose name is, in any case."""
     wanted = " ".join(said.split()).lower()
     return next((r for r in rows if r.id == said), None) or next(
-        (r for r in rows if r.name.lower() == wanted), None
+        (r for r in rows if " ".join(r.name.split()).lower() == wanted), None
     )
 
 

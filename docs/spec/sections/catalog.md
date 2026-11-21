@@ -44,6 +44,10 @@ chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in th
   on a base, *a variant…*; *a variation…* and both *+ a variation…* call `onNewVariation(base)`
   (`askVariationOf` in `characters.tsx`; the variation made is chosen), which opens the new-variation dialog (N1,
   `new_variation.tsx`).
+  A name another base has (for a variation, another of its base's variations), in any case and
+  spaces folded, is refused when a character is made, renamed or moved to another base, or a
+  variation made (`catalog.name_taken`; the repository's `refuse_name_taken`, so the form, the
+  dialogs and the agent tools all meet it). Two named alike from before stay savable as they are.
   A base with variations names itself among them in details (*called among its variations*,
   `variation_label`, saved with the form) in place of *variant of*.
   A variation's details (`variation_details.tsx`, C1) are two halves: *its own* (portrait and its
