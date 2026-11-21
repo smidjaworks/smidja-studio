@@ -23,8 +23,8 @@ import { usePlaneDrag } from "./plane_drag.js";
 import type { Ghost, Moving, PlaneLive } from "./plane_drag.js";
 import type { Frame, Place, PlaneView } from "./plane_geometry.js";
 
-export { boxBetween, inside, overlaps } from "./plane_geometry.js";
-export type { Frame, Place, PlaneView, Ghost, Moving };
+export { inside } from "./plane_geometry.js";
+export type { Frame, Place };
 
 type PlaneOptions = {
   nodes: string[];

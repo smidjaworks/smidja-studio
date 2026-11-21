@@ -598,7 +598,7 @@ label.field > span, div.field > span, .field-cap { display: block; color: var(--
 /* A run (make, kept, plan: nav.json's `heading` starts one) is a card of its own on the rail, its
    heading at its top, the runs 12px apart (TODO canvas 2026-11-18-b, R5, at 8px until TODO 2026-11-20;
    before, a rule above each heading, places rail canvas 2026-10-26, C). The foot's places stay loose
-   at the rail's foot. */
+   at the rail's foot. 12px is the margin below and the rail's own 2px gap. */
 .place-run { flex: none; display: flex; flex-direction: column; gap: 2px; margin: 0 4px; padding: 2px 0;
   border: 1px solid var(--border-subtle); border-radius: 8px; background: var(--bg-panel); }
 .place-run + .place-run { margin-top: 10px; }
