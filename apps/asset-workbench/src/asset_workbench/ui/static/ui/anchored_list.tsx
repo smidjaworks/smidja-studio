@@ -16,8 +16,7 @@ import { IconCheck } from "./icons.js";
 // The event a control sends as it changes: what InputHandler hears.
 export type ChangedEvent = { currentTarget: { value: string }; target: { value: string } };
 
-// A box of several (`multiple`) sends its list as the value; its handler reads it as one.
-export const changed = (value: string | string[]): ChangedEvent => ({ currentTarget: { value: value as string }, target: { value: value as string } });
+export const changed = (value: string): ChangedEvent => ({ currentTarget: { value }, target: { value } });
 
 // An option as the lists draw it, whatever shape it was given in.
 export type OptionRow = {
