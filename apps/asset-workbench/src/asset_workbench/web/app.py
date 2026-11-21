@@ -161,6 +161,8 @@ NOT_CHANGES = (
     "/build/edit/size",
     "/build/edit/work",
     "/catalog/export/game/plan",
+    # Game › licences reads the game's folder and the pipelines' models; nothing is written.
+    "/catalog/export/game/licences",
     # Asking a connection whether it answers, as settings' test does.
     "/checks/{check_id}/run",
     # A forge file read for its preview before it is added; nothing is kept.

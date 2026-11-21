@@ -102,7 +102,8 @@ The marks live in `libs/workbench-audit`. The store is asset-workbench's (`audit
   `/build/pack/preview`, `/build/pack/snap-preview`), pick regroup `/build/pick/group`, animate
   and compose plans (`/build/animate/plan`, `/build/compose/plan`), edit resize, size and work
   (`/build/edit/resize`, `/build/edit/size`, `/build/edit/work`), the game and level export plans
-  (`/catalog/export/game/plan`, `/levels/export/plan`), the palette read off a picture
+  (`/catalog/export/game/plan`, `/levels/export/plan`), game › licences' read of the game's
+  folder `/catalog/export/game/licences`, the palette read off a picture
   `/generate/palette/extract`, a check run `/checks/{check_id}/run`, a forge file read for its
   preview `/forges/check`, `/settings/test`,
   `/settings/test-search`, describe's tag suggestions `/tags/suggest`). Each entry has:

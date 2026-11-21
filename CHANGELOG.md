@@ -176,6 +176,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   in its route; a file too large for the board says the limit; the assets place no longer runs
   SQL over the catalog's tables (`catalog/repository/library_uses.py`), and forgives only a
   table a catalog does not have yet.
+- **Game › licences is no longer logged as a change.** Its read of the game's folder
+  (`POST /catalog/export/game/licences`) writes nothing, like the export's plan.
 
 ## 1.0.0 — not tagged yet
 
