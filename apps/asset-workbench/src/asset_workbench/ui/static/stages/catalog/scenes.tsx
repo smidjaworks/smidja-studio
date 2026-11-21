@@ -12,7 +12,6 @@ import { IconAudio, IconPlus, IconTrash } from "../../ui/icons.js";
 import { EmptyState } from "../../ui/empty.js";
 import { Drawer, useWasOpen } from "../../ui/drawer.js";
 import { AnimPlayer } from "../../shared/anim_player.js";
-import { rememberSceneOrigin } from "../../shared/scene_origin.js";
 import { Avatar, StatusTag, directionText, statusMeta } from "../../shared/catalog_status.js";
 import { LinkField } from "./link_field.js";
 import type { FieldLink } from "./link_field.js";
@@ -47,17 +46,16 @@ type SceneDrawerProps = {
   onView: (file: LibraryEntry) => void; onOpenSet?: OpenSet; onClose: () => void;
 };
 
-type SceneTopProps = { data: CatalogData; scene: Scene; character: Character; onView: (file: LibraryEntry) => void; onOpenSet?: OpenSet };
+type SceneTopProps = { data: CatalogData; scene: Scene; onView: (file: LibraryEntry) => void; onOpenSet?: OpenSet };
 
 // The composed file playing at the drawer's top, with the full player and the scene step a click away.
-function SceneTop({ data, scene, character, onView, onOpenSet }: SceneTopProps): JSX.Element | null {
+function SceneTop({ data, scene, onView, onOpenSet }: SceneTopProps): JSX.Element | null {
   const { byId } = useLibrary();
   const file = sceneFileOf(scene, byId);
   if (!file) return null;
   const way = sceneWayOf(scene, data, byId);
   const openScene = () => {
     if (!way.lineage || !onOpenSet) return;
-    rememberSceneOrigin({ scene_id: scene.id, name: scene.name, owner: "c:" + character.id, set: way.lineage.set });
     onOpenSet(way.lineage, "compose");
   };
   return <ScenePlayer scene={scene} file={file} way={way} onView={() => onView(file)} onOpenScene={onOpenSet ? openScene : null} />;
@@ -82,7 +80,7 @@ function SceneDrawer({ data, scene, character, act, still, viewing, onView, onOp
       foot={<><ConfirmButton what={t("this scene")} kind={t("scene")} onConfirm={remove}
           used={scene.layers.length + scene.cues.length > 0 ? t("it holds {what}", { what: facts }) : ""} />
         <button type="button" class="btn filled" disabled={!form.name.trim()} onClick={save}>{t("save")}</button></>}>
-      <SceneTop data={data} scene={scene} character={character} onView={onView} onOpenSet={onOpenSet} />
+      <SceneTop data={data} scene={scene} onView={onView} onOpenSet={onOpenSet} />
       <TextField label={t("name")} value={form.name} onInput={(e) => set({ name: e.currentTarget.value })} />
       <div class="cat-grid2">
         <StatusField value={form.status} onChange={(status) => set({ status })} />

@@ -53,10 +53,6 @@ export const OPS: Record<string, OpType> = {
   },
 };
 
-export function registerOp(type: string, op: OpType): void {
-  OPS[type] = op;
-}
-
 export function startHistory(frame: Frame): void {
   frame.ops = [{ type: "open", label: t("open frame"), seq: 0, at: Date.now() }];
   frame.cursor = 1;
