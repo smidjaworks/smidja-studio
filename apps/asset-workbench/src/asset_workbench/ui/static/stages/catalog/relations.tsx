@@ -34,7 +34,7 @@ export function RelationsTab({ data, act, onGo }: RelationsTabProps): JSX.Elemen
   }
   return (
     <div class="cat-page rel-page">
-      <RelationsHead map={map} count={data.character_relations.length} />
+      <RelationsHead map={map} />
       <div class="rel-split">
         <RelationsPlane map={map} onOpen={open} />
         <RelationsSide data={data} act={act} map={map} />
@@ -71,11 +71,11 @@ function RelationsSide({ data, act, map }: SideProps): JSX.Element {
   return <CastList map={map} />;
 }
 
-type HeadProps = { map: RelationsMap; count: number };
+type HeadProps = { map: RelationsMap };
 
-function RelationsHead({ map, count }: HeadProps): JSX.Element {
+function RelationsHead({ map }: HeadProps): JSX.Element {
   return (
-    <PageHead title={t("relations")} count={tn(map.characters.length, "{n} character", "{n} characters") + " · " + tn(count, "{n} tie", "{n} ties")}>
+    <PageHead title={t("relations")} count={tn(map.characters.length, "{n} character", "{n} characters") + " · " + tn(map.tieCount, "{n} tie", "{n} ties")}>
       {GROUPS.map((group) => <Chip key={group.id} on={!map.hidden.includes(group.id)} onClick={() => map.toggle(group.id)}>{tw(group.name)}</Chip>)}
       <span class="grow"></span>
       <button type="button" class="btn text small" disabled={!map.hasKept} title={t("forget where the cards were dragged and lay them out again")} onClick={map.tidy}>{t("tidy")}</button>

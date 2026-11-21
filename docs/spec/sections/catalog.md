@@ -265,7 +265,7 @@ chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in th
   A click on a sprite opens the player; on an empty cell of *every animation*, the slot's drawer.
 - **Relations** (`relations.tsx`, TODO canvas 2026-11-17, R1; the model in [catalog](../catalog.md#relationships)):
   who is whose mother, sister, rival or mentor, the characters on one map, worked like a board
-  (TODO canvas 2026-11-20, R1-R3). The head says *N characters · M ties* (N: those on the map),
+  (TODO canvas 2026-11-20, R1-R3). The head says *N characters · M ties* (N: those on the map, M: the ties between them),
   then a filter chip per group of kinds (*family*, *friends*, *mentors*,
   *rivals and enemies*, *serves*, *other*), all on at first, one off hiding its ties (not remembered), *tidy* and *relate
   two…* (`RelateForm` with both ends to pick). The map (`relation_graph.tsx` `RelationGraph`, on
