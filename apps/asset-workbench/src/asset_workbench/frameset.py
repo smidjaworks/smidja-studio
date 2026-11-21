@@ -22,7 +22,7 @@ import threading
 from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, NotRequired, TypedDict
+from typing import NotRequired, TypedDict
 
 from PIL import Image
 
@@ -233,7 +233,7 @@ def build_set(
         )
     if not renders:
         raise Invalid("frameset.nothing_picked", "pick at least one image to build from")
-    entries = [
+    entries: list[Entry] = [
         {
             "source": Path(render["file"]),
             "key": render["id"],
@@ -267,7 +267,7 @@ def import_set(
     name = clean_name(name)
     if not files:
         raise Invalid("frameset.no_images", "there are no images to build a set from")
-    entries = [
+    entries: list[Entry] = [
         {
             "source": Path(file),
             "key": f"{source.get('path', '')}|{Path(file).name}",
@@ -325,7 +325,7 @@ def mirror_set(
         held = {"frames": folder_frames(folder), "order": "given"}
     if name == source:
         raise Invalid("frameset.mirror_same_name", "a mirrored copy needs a name of its own")
-    entries = [
+    entries: list[Entry] = [
         {
             "source": folder / frame["file"],
             "key": f"{source}/{frame['file']}",
@@ -369,7 +369,7 @@ def duplicate_set(
         for frame in held["frames"]
     }
     pictures = files if files is not None else [folder / frame["file"] for frame in held["frames"]]
-    entries = [
+    entries: list[Entry] = [
         {
             "source": picture,
             "key": f"{source}/{picture.name}",
@@ -472,9 +472,9 @@ def derive_set(
         held = {frame["file"]: frame for frame in read_set(project, clean_name(source))["frames"]}
     except (KeyError, ValueError):
         held = {}  # a folder of frames opened as a set records nothing per frame
-    entries = [
+    entries: list[Entry] = [
         {
-            "image": image,
+            "source": image,
             "key": f"{source}/{file}",
             "meta": {
                 **{k: v for k, v in held.get(file, {}).items() if k not in ("file", "size")},
@@ -538,7 +538,7 @@ def recover_sets(project: Path) -> None:
 def _write_set(
     project: Path,
     name: str,
-    entries: list[dict],
+    entries: list[Entry],
     key_field: str,
     *,
     mode: str,
@@ -555,7 +555,7 @@ def _write_set(
 def _write_set_locked(
     project: Path,
     name: str,
-    entries: list[dict],
+    entries: list[Entry],
     key_field: str,
     *,
     mode: str,
@@ -564,9 +564,9 @@ def _write_set_locked(
 ) -> dict:
     """The shared half of building: refusals, copy, manifest, swap into place.
 
-    Each entry is ``{"source": Path, "key": ..., "meta": {...}}``, or carries an
-    ``image`` to save as PNG in place of a file to copy; `key_field` is the frame
-    field `add` uses to tell what the set already holds.
+    Each entry is an ``Entry``: a file to copy or a picture to save, its key and what
+    its frame records; `key_field` is the frame field `add` uses to tell what the set
+    already holds.
     """
     if mode not in MODES:
         raise Invalid(
@@ -583,7 +583,7 @@ def _write_set_locked(
     previous: dict | None = None
     if exists and mode == "add":
         previous = read_set(project, name)
-        entries = _fresh_entries(entries, previous, key_field, notes)
+        entries = _fresh_entries(entries, previous["frames"], key_field, notes)
 
     # Built beside the destination and moved in, so a replace never leaves a
     # half-written set where a good one was.
@@ -592,15 +592,21 @@ def _write_set_locked(
         shutil.rmtree(staging)
     staging.mkdir(parents=True)
     try:
-        frames = list(previous["frames"]) if previous else []
-        if previous:
-            for frame in frames:
-                shutil.copy2(destination / frame["file"], staging / frame["file"])
-        start = len(frames)
+        held = list(previous["frames"]) if previous else []
+        for frame in held:
+            shutil.copy2(destination / frame["file"], staging / frame["file"])
+        frames: list[Frame] = held
         for offset, entry in enumerate(entries):
-            frames.append(_stage_frame(staging, entry, start + offset))
+            frames.append(_stage_frame(staging, entry, len(held) + offset))
         _note_odd_sizes(frames, notes)
-        manifest = _manifest(name, frames, order, previous, source)
+        kept = previous or {}
+        manifest = _manifest(
+            name,
+            frames,
+            order,
+            kept.get("created"),
+            source if source is not None else kept.get("source"),
+        )
         write_atomic(staging / MANIFEST, json.dumps(manifest, indent=2))
         _swap(staging, destination)
     except BaseException:
@@ -609,36 +615,63 @@ def _write_set_locked(
     return {**manifest, "path": str(destination), "notes": notes}
 
 
-# A frame, an entry or a manifest: JSON of many keys, read with .get and []
-Loose = dict[str, Any]  # pyright: ignore[reportExplicitAny] -- a row takes anything
+# A frame as the manifest keeps it: its ``file`` and ``size``, and whatever it records of where it
+# came from (render, seed, prompt, marks, the frame it was copied, mirrored or made from), which
+# differs by how the set was made and is carried along unread.
+Frame = dict[str, object]
+
+
+class Entry(TypedDict):
+    """One frame to write: ``source``, a file to copy (turned over when ``flip`` says) or a picture
+    to save as PNG; ``key``, what ``add`` tells it from the set's frames by; ``meta``, what its
+    frame records."""
+
+    source: Path | Image.Image
+    key: str
+    meta: dict[str, object]
+    flip: NotRequired[str]
+
+
+class Manifest(TypedDict):
+    """A set's ``frameset.json``: its name, when it was made and changed, its order and frames,
+    and where the whole set came from when it came from something."""
+
+    name: str
+    created: str
+    updated: str
+    order: str
+    frames: list[Frame]
+    source: NotRequired[dict[str, object]]
 
 
 def _manifest(
-    name: str, frames: list[Loose], order: str, previous: Loose | None, source: Loose | None
-) -> Loose:
-    """The manifest of a staged set, keeping what the set ``previous`` had when added to."""
+    name: str,
+    frames: list[Frame],
+    order: str,
+    created: str | None,
+    source: dict[str, object] | None,
+) -> Manifest:
+    """The manifest of a staged set; ``created`` is the set's own when it was added to."""
     # Milliseconds, so two sets built in the same second still sort.
     now = datetime.now(UTC).isoformat(timespec="milliseconds")
-    manifest = {
+    manifest: Manifest = {
         "name": name,
-        "created": previous["created"] if previous else now,
+        "created": created or now,
         "updated": now,
         "order": order,
         "frames": frames,
     }
     if source is not None:
         manifest["source"] = source
-    elif previous and "source" in previous:
-        manifest["source"] = previous["source"]
     return manifest
 
 
 def _fresh_entries(
-    entries: list[Loose], previous: Loose, key_field: str, notes: list[str]
-) -> list[Loose]:
-    """The ``entries`` the set ``previous`` does not hold yet; refused when there are none."""
-    held = {frame.get(key_field) for frame in previous["frames"]}
-    fresh = [e for e in entries if e["key"] not in held]
+    entries: list[Entry], held: list[Frame], key_field: str, notes: list[str]
+) -> list[Entry]:
+    """The ``entries`` none of the frames ``held`` is yet; refused when there are none."""
+    keys = {frame.get(key_field) for frame in held}
+    fresh = [e for e in entries if e["key"] not in keys]
     if len(fresh) < len(entries):
         notes.append(f"{len(entries) - len(fresh)} already in the set, so skipped")
     if not fresh:
@@ -646,19 +679,20 @@ def _fresh_entries(
     return fresh
 
 
-def _stage_frame(staging: Path, entry: Loose, number: int) -> Loose:
+def _stage_frame(staging: Path, entry: Entry, number: int) -> Frame:
     """Write one entry into ``staging`` as frame ``number``; the frame's manifest row."""
-    if "image" in entry:
-        filename = f"frame_{number:03d}.png"
-        entry["image"].save(staging / filename)
-        return {"file": filename, **entry["meta"], "size": list(entry["image"].size)}
     origin = entry["source"]
+    if isinstance(origin, Image.Image):
+        filename = f"frame_{number:03d}.png"
+        origin.save(staging / filename)
+        return {"file": filename, **entry["meta"], "size": list(origin.size)}
     filename = f"frame_{number:03d}{origin.suffix.lower() or '.png'}"
-    if entry.get("flip"):
+    flip = entry.get("flip")
+    if flip:
         with Image.open(origin) as opened:
             turn = (
                 Image.Transpose.FLIP_LEFT_RIGHT
-                if entry["flip"] == "horizontal"
+                if flip == "horizontal"
                 else Image.Transpose.FLIP_TOP_BOTTOM
             )
             opened.transpose(turn).save(staging / filename)
@@ -669,10 +703,17 @@ def _stage_frame(staging: Path, entry: Loose, number: int) -> Loose:
     return {"file": filename, **entry["meta"], "size": size}
 
 
-def _note_odd_sizes(frames: list[Loose], notes: list[str]) -> None:
+def _size_of(frame: Frame) -> tuple[int, ...]:
+    size = frame.get("size")
+    return tuple(size) if isinstance(size, list) else ()
+
+
+def _note_odd_sizes(frames: list[Frame], notes: list[str]) -> None:
     """Add a note when the frames are not all one size."""
-    if len({tuple(frame["size"]) for frame in frames}) > 1:
-        odd = sum(1 for f in frames if tuple(f["size"]) != _commonest(frames))
+    sizes = [_size_of(frame) for frame in frames]
+    if len(set(sizes)) > 1:
+        commonest = _commonest(sizes)
+        odd = sum(1 for size in sizes if size != commonest)
         notes.append(
             f"{odd} of {len(frames)} frames differ in size; pack will need to "
             "fit them (centre, scale or crop)"
@@ -695,11 +736,10 @@ def _ordered(renders: list[dict], order: str) -> list[dict]:
     return list(renders)
 
 
-def _commonest(frames: list[dict]) -> tuple[int, ...]:
+def _commonest(sizes: list[tuple[int, ...]]) -> tuple[int, ...]:
     counts: dict[tuple[int, ...], int] = {}
-    for frame in frames:
-        key = tuple(frame["size"])
-        counts[key] = counts.get(key, 0) + 1
+    for size in sizes:
+        counts[size] = counts.get(size, 0) + 1
     return max(counts, key=counts.__getitem__)
 
 

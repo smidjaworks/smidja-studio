@@ -99,30 +99,33 @@ def comfy_failure(exc: BaseException) -> Failure | None:
     import comfy_batch
 
     if isinstance(exc, comfy_batch.Refused):
-        body = key_refusal(exc)
-    elif isinstance(exc, comfy_batch.Gone):
-        body = error_body(
+        return key_refusal(exc)
+    if isinstance(exc, comfy_batch.Gone):
+        return _failure(
             "comfy.prompt_gone",
             "ComfyUI no longer knows this render: it restarted, or the render was taken off its "
             "queue there",
         )
-    elif isinstance(exc, comfy_batch.Unreachable):
-        body = error_body("comfy.unreachable", "ComfyUI stopped answering and did not come back")
-    else:
-        return None
-    return cast("Failure", body)
+    if isinstance(exc, comfy_batch.Unreachable):
+        return _failure("comfy.unreachable", "ComfyUI stopped answering and did not come back")
+    return None
 
 
-def key_refusal(exc: BaseException) -> dict[str, object]:
+def _failure(code: str, message: str, params: dict[str, object] | None = None) -> Failure:
+    """The Error object ``error_body`` makes, as the type it is."""
+    return cast("Failure", error_body(code, message, params))
+
+
+def key_refusal(exc: BaseException) -> Failure:
     """A host that would not take the key, as an Error object: the key it was sent is wrong
     (``comfy.key_refused``), or it asks for one and none is stored (``comfy.key_needed``).
     The sentence is this server's, so nothing the host answered is repeated."""
     if getattr(exc, "keyed", True):
-        return error_body(
+        return _failure(
             "comfy.key_refused",
             "ComfyUI refused the API key; store a working one in settings › ComfyUI",
         )
-    return error_body(
+    return _failure(
         "comfy.key_needed",
         "this ComfyUI asks for an API key and none is stored; store one in settings › ComfyUI",
     )
@@ -175,14 +178,14 @@ def _keyless(client: Client) -> Client:
 KEY_CODES = ("comfy.key_refused", "comfy.key_needed")
 
 
-def _health_error(exc: BaseException, host: str) -> dict[str, object]:
+def _health_error(exc: BaseException, host: str) -> Failure:
     """Why a health check failed, as an Error object: the key was not taken, or (anything
     else) the host could not be reached."""
     import comfy_batch
 
     if isinstance(exc, comfy_batch.Refused):
         return key_refusal(exc)
-    return error_body(
+    return _failure(
         "upstream.comfy", str(exc) or f"could not reach ComfyUI at {host}", {"host": host}
     )
 
@@ -313,7 +316,7 @@ Node = tuple[str, dict[str, object]]
 ShapeRow = dict[str, str | None]
 
 
-def _nodes(path: Path) -> list[tuple[str, dict]]:
+def _nodes(path: Path) -> list[Node]:
     return [
         (n["class_type"], n.get("inputs") or {})
         for _, n in sorted(_graph(path).items())
@@ -336,7 +339,7 @@ def _first(nodes, widgets, prefer=lambda ct: True):
     return None, None
 
 
-def read_shape(path: Path, kind: str) -> list[dict]:
+def read_shape(path: Path, kind: str) -> list[ShapeRow]:
     """What one render of the workflow comes out as, read from its saved widgets:
     ``[{"label", "value", "source"}]`` for size, length and format, each naming the
     node it came from. Anything wired rather than typed in is left out, not guessed.
@@ -344,7 +347,7 @@ def read_shape(path: Path, kind: str) -> list[dict]:
     length cap and how its audio is decoded; it goes first when it is there.
     """
     nodes = _nodes(path)
-    shape: list[dict] = []
+    shape: list[ShapeRow] = []
     latent = lambda ct: "latent" in ct.lower()  # noqa: E731 -- a one-line preference
 
     width, from_w = _first(nodes, ("width",), latent)
