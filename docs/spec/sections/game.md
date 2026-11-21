@@ -87,7 +87,9 @@ programs, the look, the log) stays in the title bar's settings.
     records one of its files and the file is there (its `.png` named). Its frame set's history
     (`lineage`, up 12 steps) gives every render and kept still with the pipeline it was made
     with; a set with no render in it was made by no model (`none`, listed last). A pipeline is
-    read as it is now (a render keeps only its ref); one that is gone is *not known* (`gone`).
+    read as it is now (a render keeps only its ref), a `project:` one from the project its render
+    is in (the set's when its node names none; never just the open game's), each once per check;
+    one that is gone is *not known* (`gone`). It writes nothing, so the log leaves it out.
   - **What a pipeline's models let you do** (`model_licences.py`, the list
     `model_licences.json`, read 2026-11-21): every literal input of the graph that ends like a
     model file, matched against the list in its order (the first model whose word is in the

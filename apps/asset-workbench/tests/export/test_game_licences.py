@@ -4,6 +4,8 @@ a studio in the EU or elsewhere do (features/catalog/exports/licences.py)."""
 
 from __future__ import annotations
 
+import json
+
 from conftest import get_json, post_json
 
 from asset_workbench import lineage
@@ -107,6 +109,34 @@ def test_a_pipeline_that_is_gone_is_not_known(workbench, tmp_path):
         "models": [],
         "gone": True,
     }
+
+
+def _own_pipeline(folder, name: str, model: str) -> None:
+    """A project pipeline in ``folder`` whose one loader names ``model``."""
+    pipelines = folder / "pipelines"
+    pipelines.mkdir(parents=True, exist_ok=True)
+    graph = {"1": {"class_type": "CheckpointLoaderSimple", "inputs": {"ckpt_name": model}}}
+    (pipelines / name).write_text(json.dumps(graph), encoding="utf-8")
+
+
+def test_a_project_pipeline_is_read_from_the_project_its_render_is_in(workbench, tmp_path):
+    body = _exported(workbench, tmp_path)
+    other = tmp_path / "other-project"
+    # The same name in two projects: the render's own is the one read, not the open game's.
+    _own_pipeline(other, "own.json", "qwen_image_2.1_int8.safetensors")
+    _own_pipeline(workbench.project, "own.json", "unheard_of_model.safetensors")
+    child = lineage.node(lineage.ref("frameset", workbench.project, "idle-set"), label="idle-set")
+    parent = lineage.node(lineage.ref("render", other, "r9"), workflow="project:own.json")
+    lineage.default(workbench.project).record(child, [{**parent, "role": "frames of"}], op="build")
+    _made_with(workbench.project, "attack-set", "c1", "project:own.json")
+
+    _, answer = post_json(workbench.base, "/catalog/export/game/licences", body)
+
+    files = _files(answer)
+    (idle,) = files["moss_imp/idle"]["pipelines"]
+    assert idle["verdict"] == "not_commercial" and "gone" not in idle
+    (attack,) = files["moss_imp/attack"]["pipelines"]
+    assert attack["verdict"] == "unknown" and "gone" not in attack
 
 
 def test_a_sheet_the_export_never_wrote_is_not_listed(workbench, tmp_path):
