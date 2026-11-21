@@ -5,6 +5,7 @@
 // a clear.
 
 import { useRef } from "../vendor/hooks.module.js";
+import { toggled } from "../lib/collections.js";
 import { boxBetween, overlaps } from "./plane_geometry.js";
 import type { Frame, Place, PlaneView } from "./plane_geometry.js";
 
@@ -50,18 +51,11 @@ export function nodeAt(live: PlaneLive, at: (id: string) => Place, p: Place, exc
   return hits.length ? hits[hits.length - 1] : null;
 }
 
-// The selection with `id` toggled.
-const toggled = (selection: ReadonlySet<string> | null, id: string): ReadonlySet<string> => {
-  const next = new Set(selection ?? []);
-  if (next.has(id)) next.delete(id); else next.add(id);
-  return next;
-};
-
 function pressNode({ live, dragRef }: Parts, e: PointerEvent, id: string): void {
   if (e.button !== 0) return;
   e.stopPropagation();
   const { selection, onSelect, placeOf, view } = live.current;
-  if (e.shiftKey && onSelect) { onSelect(toggled(selection, id)); return; }
+  if (e.shiftKey && onSelect) { onSelect(toggled(selection ?? new Set(), id)); return; }
   (e.currentTarget as Element).setPointerCapture(e.pointerId);
   const ids = selection?.has(id) && selection.size > 1 ? [...selection] : [id];
   const from = Object.fromEntries(ids.map((one) => [one, placeOf(one)]));
