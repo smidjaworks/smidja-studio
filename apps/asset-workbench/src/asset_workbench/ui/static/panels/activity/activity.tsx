@@ -9,7 +9,7 @@
 // How each kind is drawn is shapes.ts; the rows are rows.tsx.
 
 import type { JSX } from "preact";
-import { useEffect, useMemo, useState } from "../../vendor/hooks.module.js";
+import { useEffect, useMemo, useRef, useState } from "../../vendor/hooks.module.js";
 import { BatchView } from "./batchview.js";
 import type { BatchEvent } from "./batchview.js";
 import { IconActivity, IconClock } from "../../ui/icons.js";
@@ -19,11 +19,11 @@ import { EmptyState } from "../../ui/empty.js";
 import { FILTERS, countsOf, groupsByDay, inFilter } from "./shapes.js";
 import type { ActivityEvent, Counts, DayGroup, Shape } from "./shapes.js";
 import { EventRow } from "./rows.js";
-import { useEvents } from "../../shared/use_events.js";
 import { t, tw } from "../../lib/i18n.js";
 
 type ActivityRailProps = {
-  version: number;
+  events: ActivityEvent[];
+  onReread: () => void;
   pinned: boolean;
   open?: boolean;
   onPin: () => void;
@@ -31,9 +31,18 @@ type ActivityRailProps = {
   onJump: (stage: string) => void;
 };
 
+// `onShown()` each time `isShowing` turns true after the first render.
+function useReopened(isShowing: boolean, onShown: () => void): void {
+  const wasShowing = useRef(isShowing);
+  useEffect(() => {
+    if (isShowing && !wasShowing.current) onShown();
+    wasShowing.current = isShowing;
+  }, [isShowing]);
+}
+
 // The rail's state: the events (read while it shows), the filter, the row expanded, the batch
 // open, and what a click on a row does.
-function useActivity({ version, pinned, open = true, onJump }: ActivityRailProps) {
+function useActivity({ events, onReread, pinned, open = true, onJump }: ActivityRailProps) {
   // Only a rendered event with its images is opened as a batch (see activate).
   const [batch, setBatch] = useState<ActivityEvent | null>(null);
   const [filter, setFilter] = useState("all");
@@ -49,8 +58,8 @@ function useActivity({ version, pinned, open = true, onJump }: ActivityRailProps
   useEffect(() => {
     if (open && !pinned) { setFilter("all"); setExpanded(null); }
   }, [open, pinned]);
-  // Closed, it reads nothing; opened again, it reads what happened meanwhile.
-  const events = useEvents(isShowing, [version]);
+  // The shell's events; opened again, they are read again for what happened meanwhile.
+  useReopened(isShowing, onReread);
   useEffect(() => { if (!isShowing) setBatch(null); }, [isShowing]);
   const counts = useMemo(() => countsOf(events), [events]);
   return { events, batch, setBatch, filter, setFilter, expanded, setExpanded, activate, counts };
