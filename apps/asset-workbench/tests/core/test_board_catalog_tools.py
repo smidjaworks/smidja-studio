@@ -32,7 +32,7 @@ def test_a_character_is_made_with_its_tags_and_a_name_held_is_refused(workbench)
     assert kept["description"] == "a fire mage" and kept["tags"] == ["fire", "mage"]
 
     status, body = post_json(workbench.base, "/agent/tools/create_character", {"name": " ember "})
-    assert (status, body["code"]) == (409, "character.exists"), body
+    assert (status, body["code"]) == (400, "catalog.name_taken"), body
     assert len(get_json(workbench.base, "/catalog.json")["characters"]) == 1
 
 
@@ -60,7 +60,7 @@ def test_a_variation_is_made_once_and_owns_what_it_was_given(workbench):
     status, body = post_json(
         workbench.base, "/agent/tools/add_variation", {"character": "Snow Fox", "name": "fire form"}
     )
-    assert (status, body["code"]) == (409, "character.exists"), body
+    assert (status, body["code"]) == (400, "catalog.name_taken"), body
     status, body = post_json(
         workbench.base,
         "/agent/tools/add_variation",

@@ -11,10 +11,9 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import NotRequired, TypedDict
 
-from sqlalchemy import func
-from sqlmodel import Session, SQLModel, col, select
+from sqlmodel import Session, SQLModel, select
 
-from sprite_workbench.web.errors import Exists, Missing
+from sprite_workbench.web.errors import Missing
 
 from ...catalog import family
 from ...catalog.db import AnimType, Asset, Background, Character, LibraryEntry, SavedPrompt
@@ -79,22 +78,9 @@ class TagCount(TypedDict):
 
 
 def _folded(said: str) -> str:
-    return " ".join(said.split()).lower()
-
-
-def _taken(session: Session, name: str, base_id: str | None) -> bool:
-    """Whether a base character (or a variation of ``base_id``) is called ``name`` already."""
-    wanted = _folded(name)
-    family_of = col(Character.variant_of)
-    where = family_of.is_(None) if base_id is None else family_of == base_id
-    return any(_folded(row.name) == wanted for row in session.exec(select(Character).where(where)))
-
-
-def _refuse_taken(session: Session, name: str, base_id: str | None) -> None:
-    if _taken(session, name, base_id):
-        raise Exists(
-            "character.exists", "the catalog has a character named {name} already", name=name
-        )
+    """A name as a tool's words are matched against one: spaces folded, any case. Both sides
+    are folded, so "Moss  Imp" in the catalog is found by "moss imp"."""
+    return " ".join(said.split()).casefold()
 
 
 def _full_name(session: Session, character: Character) -> tuple[str, str | None]:
@@ -106,8 +92,7 @@ def _full_name(session: Session, character: Character) -> tuple[str, str | None]
 
 def made_character(session: Session, sent: CharacterSent) -> Made:
     """A new character (or a variation, with ``variant_of``) saved with its tags; a name the
-    catalog has already is refused (``character.exists``)."""
-    _refuse_taken(session, sent["name"], sent.get("variant_of"))
+    catalog has already is refused by the repository (``catalog.name_taken``)."""
     kept = CatalogService(CatalogRepository(session)).save_character(dict(sent))
     character = session.get(Character, kept["id"])
     assert character is not None  # just saved in this session
@@ -125,12 +110,10 @@ def made_character(session: Session, sent: CharacterSent) -> Made:
 
 
 def _anim_type(session: Session, said: str) -> AnimType:
-    """The animation type ``said`` names, by its id or its name (any case)."""
-    found = (
-        session.get(AnimType, said)
-        or session.exec(
-            select(AnimType).where(func.lower(col(AnimType.name)) == _folded(said))
-        ).first()
+    """The animation type ``said`` names, by its id or its name (any case, spaces folded)."""
+    wanted = _folded(said)
+    found = session.get(AnimType, said) or next(
+        (t for t in session.exec(select(AnimType)) if _folded(t.name) == wanted), None
     )
     if found is None:
         raise Missing("catalog.missing", "no such {what}", what="animation type")
@@ -139,8 +122,8 @@ def _anim_type(session: Session, said: str) -> AnimType:
 
 def made_variation(session: Session, base_id: str, name: str, own: Sequence[str]) -> VariationMade:
     """A new variation of ``base_id`` called ``name``, owning the animation types ``own`` (each an
-    id or a name); a name the base has a variation of already is refused."""
-    _refuse_taken(session, name, base_id)
+    id or a name); a name the base has a variation of already is refused by the repository
+    (``catalog.name_taken``)."""
     types = list({t.id: t for t in (_anim_type(session, said) for said in own)}.values())
     made = CatalogService(CatalogRepository(session)).make_variation(
         {"base_id": base_id, "name": name, "own": [t.id for t in types]}
@@ -167,13 +150,17 @@ _NAMED: dict[OwnerKind, tuple[type[SQLModel], str]] = {
 
 
 def _owner(session: Session, owner: OwnerSaid) -> tuple[Owner, str]:
-    """What ``owner`` names, by its id or its name (any case), and its name; refused
-    (``tags.owner_missing``) when the game has none."""
+    """What ``owner`` names, by its id or its name (any case, spaces folded), and its name;
+    refused (``tags.owner_missing``) when the game has none."""
     model, field = _NAMED[owner["kind"]]
-    column = getattr(model, field)
-    found = (
-        session.get(model, owner["said"])
-        or session.exec(select(model).where(func.lower(column) == _folded(owner["said"]))).first()
+    wanted = _folded(owner["said"])
+    found = session.get(model, owner["said"]) or next(
+        (
+            row
+            for row in session.exec(select(model))
+            if _folded(str(getattr(row, field) or "")) == wanted
+        ),
+        None,
     )
     if found is None:
         raise Missing(

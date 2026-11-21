@@ -178,6 +178,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   table: a catalog is brought to the head before it is read, so one is a broken catalog.
 - **Game › licences is no longer logged as a change.** Its read of the game's folder
   (`POST /catalog/export/game/licences`) writes nothing, like the export's plan.
+- **A character's name is checked wherever it is saved.** Only the agent tools refused a name
+  the catalog had (`character.exists`); the catalog's form, the new-variation dialog and a
+  recolour's variation made a second one. The repository now refuses it for all of them, any
+  case and spaces folded, among the bases or among a base's variations, as `catalog.name_taken`
+  (`character.exists` is gone). The board tools find an animation type or a thing to tag by a
+  name folded on both sides.
 - **Game › licences reads a project's own pipeline from the project its render is in**, not
   from whichever game is open, so two projects' pipelines of one name are told apart.
 - **Server tightening:** a model's terms, credit and licence link are put on a use, a row and the

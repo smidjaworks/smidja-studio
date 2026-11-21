@@ -53,12 +53,35 @@ def refused_of_variation() -> Invalid:
     )
 
 
+def folded_name(name: str) -> str:
+    """A character's name as two are told apart: spaces folded, any case, as long as a name is
+    kept."""
+    return " ".join(name.split())[:VARIATION_NAME_MAX].casefold()
+
+
 class VariationRepository(RepositoryPart):
     """The variations' part of the catalog repository (a mixin; see the module)."""
 
     if TYPE_CHECKING:
 
         def _flush(self, what: str, name: str = "") -> None: ...
+
+    def refuse_name_taken(self, name: str, variant_of: str | None, own_id: str = "") -> None:
+        """Refused (``catalog.name_taken``) when a base character, or for a variation one of its
+        base ``variant_of``'s variations, other than ``own_id`` is called ``name`` already: two
+        names are the same under ``folded_name``. A variation may share a name with another
+        base's variation, or with a base."""
+        family = col(Character.variant_of)
+        where = family.is_(None) if variant_of is None else family == variant_of
+        wanted = folded_name(name)
+        for held in self._s.exec(select(Character).where(where)):
+            if held.id != own_id and folded_name(held.name) == wanted:
+                raise Invalid(
+                    "catalog.name_taken",
+                    "there is already a {what} named {name!r}",
+                    what="variation" if variant_of else "character",
+                    name=name,
+                )
 
     def variations_of(self, base_id: str) -> list[Character]:
         return list(
@@ -93,6 +116,7 @@ class VariationRepository(RepositoryPart):
         name = " ".join(str(data.get("name") or "").split())[:VARIATION_NAME_MAX]
         if not name:
             raise Invalid("catalog.no_name", "a {what} needs a name", what="variation")
+        self.refuse_name_taken(name, base.id)
         own = list(dict.fromkeys(data.get("own") or []))
         for type_id in own:
             if self._s.get(AnimType, type_id) is None:

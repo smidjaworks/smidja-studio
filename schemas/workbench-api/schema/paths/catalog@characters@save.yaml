@@ -4,7 +4,9 @@ post:
   summary: Save a character
   description: >-
     With an `id`, updates it and keeps every field the body leaves out; without one, makes a
-    character. A name that is taken, a value outside its list or an id that is not there is
+    character. A name that is taken (`catalog.name_taken`: a base's among the bases, a variation's
+    among its base's variations, any case, spaces folded; checked when the name or the base
+    changes), a value outside its list or an id that is not there is
     refused and nothing changes.
   operationId: saveCharacter
   requestBody:
