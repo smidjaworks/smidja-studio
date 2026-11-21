@@ -211,12 +211,7 @@ def _model_of(use: ModelUse) -> GameModel:
     }
     if "page" in use:
         row["page"] = use["page"]
-    if "url" in use:
-        row["url"] = use["url"]
-    if "terms" in use:
-        row["terms"] = use["terms"]
-    if "credit" in use:
-        row["credit"] = use["credit"]
+    model_licences.add_terms(row, use)
     return row
 
 

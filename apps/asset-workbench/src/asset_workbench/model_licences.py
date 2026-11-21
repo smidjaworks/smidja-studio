@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Mapping
 from functools import cache
 from pathlib import Path
 from typing import Literal, NotRequired, TypedDict, cast
@@ -29,6 +30,8 @@ from typing import Literal, NotRequired, TypedDict, cast
 Verdict = Literal["ok", "condition", "unknown", "not_commercial", "not_here"]
 # Worst last: a pipeline says the worst of its models'.
 ORDER: tuple[Verdict, ...] = ("ok", "condition", "unknown", "not_commercial", "not_here")
+# Where a studio may be, the first when settings say nothing; settings_registry.STUDIO_REGIONS
+# names each for the page.
 REGIONS = ("eu", "elsewhere")
 # What ends a model file's name in a ComfyUI graph.
 MODEL_SUFFIXES = (".safetensors", ".gguf", ".ckpt", ".pt", ".pth", ".bin", ".onnx", ".sft")
@@ -138,6 +141,33 @@ def verdict_of(licence: Licence, region: str) -> Verdict:
     return licence["verdict"]
 
 
+class Terms(TypedDict, total=False):
+    """What a licence says besides its verdict, each key only when it says it: its terms in a
+    line, the credit it asks for and where to read it. A licence, a use and a row all carry it."""
+
+    terms: str
+    credit: str
+    url: str
+
+
+def add_terms(to: Terms, said: Terms, url: str | None = None) -> None:
+    """``said``'s terms, credit and link put on ``to``; ``url`` (a model's own licence text) in
+    place of ``said``'s link."""
+    if "terms" in said:
+        to["terms"] = said["terms"]
+    if "credit" in said:
+        to["credit"] = said["credit"]
+    link = url or said.get("url")
+    if link:
+        to["url"] = link
+
+
+def studio_region(settings: Mapping[str, object]) -> str:
+    """Where settings say the studio is: one of ``REGIONS``, the first when they say none."""
+    region = settings.get("studio_region")
+    return region if isinstance(region, str) and region in REGIONS else REGIONS[0]
+
+
 def use_of(file: str, region: str) -> ModelUse:
     model = known(file)
     if model is None:
@@ -149,13 +179,7 @@ def use_of(file: str, region: str) -> ModelUse:
         "licence": licence["name"],
         "verdict": verdict_of(licence, region),
     }
-    if "terms" in licence:
-        use["terms"] = licence["terms"]
-    if "credit" in licence:
-        use["credit"] = licence["credit"]
-    url = model.get("licence_url") or licence.get("url")
-    if url:
-        use["url"] = url
+    add_terms(use, licence, model.get("licence_url"))
     use["page"] = model["page"]
     return use
 
@@ -171,13 +195,7 @@ def row_of(model: KnownModel, region: str) -> ModelRow:
         "licence": licence["name"],
         "verdict": verdict_of(licence, region),
     }
-    url = model.get("licence_url") or licence.get("url")
-    if url:
-        row["url"] = url
-    if "terms" in licence:
-        row["terms"] = licence["terms"]
-    if "credit" in licence:
-        row["credit"] = licence["credit"]
+    add_terms(row, licence, model.get("licence_url"))
     if licence.get("from_press"):
         row["from_press"] = True
     return row

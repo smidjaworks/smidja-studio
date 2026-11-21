@@ -180,6 +180,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   (`POST /catalog/export/game/licences`) writes nothing, like the export's plan.
 - **Game › licences reads a project's own pipeline from the project its render is in**, not
   from whichever game is open, so two projects' pipelines of one name are told apart.
+- **Server tightening:** a model's terms, credit and licence link are put on a use, a row and the
+  licences tab's model by one helper (`model_licences.add_terms`), the studio's regions are
+  listed once (`model_licences.REGIONS`) and read through one `studio_region(settings)`.
 
 ## 1.0.0 — not tagged yet
 

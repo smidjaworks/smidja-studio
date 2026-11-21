@@ -30,7 +30,7 @@ from urllib.parse import urlsplit
 import workbench_websearch as websearch
 from sprite_workbench.web.errors import Invalid
 
-from . import forges, providers
+from . import forges, model_licences, providers
 
 if TYPE_CHECKING:
     from workbench_flags import FeatureState
@@ -40,8 +40,10 @@ UPDATE_CHECK_OPTIONS = (("day", "once a day"), ("start", "each time it starts"),
 # The values alone; services/updates.py reads them.
 UPDATE_CHECKS = tuple(value for value, _ in UPDATE_CHECK_OPTIONS)
 
-# Where the studio is, for the model licences (model_licences.REGIONS), and what the page calls each.
-STUDIO_REGIONS = (("eu", "in the EU"), ("elsewhere", "elsewhere"))
+# Where the studio is, for the model licences (model_licences.REGIONS, the one list of them), and
+# what the page calls each.
+_REGION_WORDS = {"eu": "in the EU", "elsewhere": "elsewhere"}
+STUDIO_REGIONS = tuple((region, _REGION_WORDS[region]) for region in model_licences.REGIONS)
 
 # The shared control a row on the settings page draws.
 Kind = Literal["text", "folder", "choice", "chips", "switch", "secret", "check grid"]

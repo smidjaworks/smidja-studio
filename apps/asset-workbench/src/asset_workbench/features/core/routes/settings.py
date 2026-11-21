@@ -161,7 +161,7 @@ def known_models(settings: SettingsService = Depends(get_settings)) -> ModelList
     """Every model the app knows by licence, the supported ones (a starter runs them) first, each
     with its page, its licence's text and what that licence lets a studio where settings say it
     is do. The one list: game › licences and the guide read the same file."""
-    region = str(settings.get().get("studio_region") or "eu")
+    region = model_licences.studio_region(settings.get())
     return {
         "region": region,
         "read": model_licences.table()["read"],
