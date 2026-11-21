@@ -176,6 +176,28 @@ Sizes: S days, M about a week, L several weeks.
 | 9A       | character LoRA                          | L    | dataset from portrait/references/approved frames (dedupe, caption by **describe**), ComfyUI or kohya trainer on the render line alone, A/B scored by likeness, injected when a prompt names the character (alembic) |
 | 9B       | attack from key poses                   | L    | keys from a frame, a sketch (scribble ControlNet) or text; H3 first-and-last-frame clips between keys, resampled with easing; one **derive** with a `hit` event (needs 5B)                                          |
 
+### From the platformer gap report (2026-11-21)
+
+[docs/research/platformer-gaps-2026-11-21.md](research/platformer-gaps-2026-11-21.md): what a 2D
+platformer studio needs that is not built or listed above. Levels are laid out in **Tiled**; Smidja
+works with it and does not become a tile editor (user, 2026-11-21). Not picked yet; each is a canvas first.
+
+| Code | Idea                     | Size | How, in short                                                                                                                                                                                                       |
+|------|--------------------------|------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| PG1  | autotile tilesets        | M    | 16- and 47-tile blob templates; a pipeline renders a seamless tileset into one (seam mend, edge check); Tiled `.tsx` Wang sets with a collision object per tile; Godot `TileSet` terrains                           |
+| PG2  | Tiled round trip         | M    | tilesets, sprites as `.tx` templates and the catalog's kinds as `.tiled-project` types written through `GameFolder`; a `.tmx` read back (mtime) into the level for play and the Godot export. Tiled owns the layout |
+| PG3  | hitboxes and events out  | M    | per-frame shapes, points and events (5B) in export-model; Godot `Area2D`/`CollisionShape2D` keyed in an `AnimationPlayer`, method tracks; Unity and JSON the same                                                   |
+| PG4  | animation states         | M    | parts (`_start`, `_loop`, `_end`) exported chained, plus a starter Godot `AnimationTree` / Unity Animator                                                                                                           |
+| PG5  | sketch to asset          | M    | a drawing on the board or in edit plus a prompt to Qwen Edit or a scribble/lineart ControlNet, a *follow the drawing* slider; pixel art drawn small, rendered large, downscaled and palette snapped                 |
+| PG6  | blockout to level art    | L    | a `.tmx`'s solid and one-way tiles as a mask, painted by a depth/lineart pipeline: a painted level as a Tiled image layer, or the regions into a PG1 tileset                                                        |
+| PG7  | tileset from one tile    | M    | a sample tile made seamless (circular padding), edges and corners inpainted into the blob template                                                                                                                  |
+| PG8  | parallax from a panorama | M    | outpaint sideways until it loops, split by depth or Qwen-Image-Layered into far/middle/near, seam mended                                                                                                            |
+| PG9  | image to 3D directions   | L    | TRELLIS.2 / Pixal3D (native in ComfyUI 0.34) mesh from the portrait, rendered in 8 directions with one camera and light; baked normals feed 2A/2B                                                                   |
+| PG10 | SFX and voices           | M    | a sound pipeline kind (Stable Audio Open, MMAudio), TTS (Kokoro, Chatterbox) for the story's lines; sounds into the game export                                                                                     |
+| PG11 | AI provenance report     | S    | from the lineage: which shipped assets came from which model and pipeline, which by hand, for Steam's AI form                                                                                                       |
+| PG12 | more scenery             | M    | biome/weather variants by Qwen Edit, props from the catalog's list fit to the grid, looping H3 scenery as animated tiles                                                                                            |
+| PG13 | GameMaker adapter        | M    | a `libs/export-gamemaker` adapter with golden files                                                                                                                                                                 |
+
 Other canvases with boards never picked: attach layers (2026-10-21, animate "attach" tab), toasts
 (A/B/C), board add A/B/C, multiple boards C, board page B/C, catalog redesign, item history B/C,
 BG removal B, animation viewer C, sheet grid G2 / G3 (2026-11-02).
