@@ -807,6 +807,7 @@ export default {
   "settings.url_scheme": "{key} musí být URL http:// nebo https://",
   "size.anchor_unknown": "anchor musí být jedno z: {allowed}, ne „{value}“",
   "size.frames_not_list": "{field} musí být seznam čísel snímků",
+  "size.mixed_sizes": "snímky nemají všechny stejnou velikost ({sizes}); zvětši buňku, ať se vejdou všechny",
   "size.not_object": "normalise musí být objekt",
   "size.not_whole": "{field} musí být celé číslo",
   "size.not_whole_value": "{field} musí být celé číslo, ne „{value}“",

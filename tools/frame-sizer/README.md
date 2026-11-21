@@ -63,16 +63,18 @@ without a character do not pull the median.
 those named by `--keep`) to the target, each about its own box. It then moves each so its anchor
 (the feet, the centre or the top of its box) lies on the line the untouched frames share, its box's
 centre staying on its column. Frames inside the band keep every pixel. The cell stays the frames'
-size, so a frame scaled up is cut at the edge, unless `--grow` lets the cell grow to hold the
-largest. `nearest` (the default) keeps pixels hard; `smooth` (Lanczos) is for art that is not pixel
-art.
+size, so a frame scaled up is cut at the edge, unless `--grow` lets the cell grow to hold every
+frame and every rescaled character (moving them all down or right when one would pass the top or
+the left edge). Frames of mixed sizes need `--grow`: without it they are refused rather than padded
+or cut to the first frame's size. `nearest` (the default) keeps pixels hard; `smooth` (Lanczos) is
+for art that is not pixel art.
 
 **Resize** treats the set as one: one snap, one crop, one scale, so a walk cycle stays registered.
 
 1. **Snap** (the default resample): the block size the art was painted at is found once for the
    whole set, and each block becomes one pixel. Without a grid it says so and scales with nearest.
 2. **Trim**: the set is cropped to the box that holds every frame's sprite (`--no-trim` keeps the
-   canvas).
+   canvas). Alpha of 8 or under, a soft edge's last specks, is not the sprite.
 3. **Fit**: `pad` scales to fit inside the size and pads with transparency, `crop` scales to cover
    and cuts the overflow, `stretch` ignores the aspect. `--anchor centre` (the default) or `feet`.
 
@@ -97,7 +99,7 @@ moved, so its numbers would not fit them. The command says so.
 | `--reference`  | —                          | this frame's height is the target (from 1)                 |
 | `--keep`       | —                          | frames left alone, as `4,9` (from 1)                       |
 | `--rescale`    | —                          | frames rescaled though inside the band                     |
-| `--grow`       | off                        | the cell grows to hold the largest frame                   |
+| `--grow`       | off                        | the cell grows to hold every frame and character           |
 | `--fit`        | `pad`                      | `pad`, `crop`, `stretch` (`--to`)                          |
 | `--no-trim`    | off                        | keep the canvas instead of cropping to the sprite (`--to`) |
 | `--sort`       | `natural`                  | `natural`, `name`, `mtime`, `none`                         |
@@ -105,7 +107,9 @@ moved, so its numbers would not fit them. The command says so.
 | `--force`      | off                        | write into a non-empty folder                              |
 | `-q, --quiet`  | off                        | no progress or summary output                              |
 
-Without `--normalise` or `--to` the command only surveys; `--flag` and `--target` still apply.
+Without `--normalise` or `--to` the command only surveys; `--flag` and `--target` still apply, and
+the flags only a normalise or a resize uses are refused. Two frames that share a name (`a.png`,
+`a.webp`) are refused, since each is written as its name's PNG.
 
 ## Output
 

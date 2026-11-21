@@ -221,6 +221,7 @@ ErrorCode:
     - size.reference_range
     - size.reference_empty
     - size.no_character
+    - size.mixed_sizes
     - resize.not_whole
     - resize.not_whole_value
     - resize.out_of_range

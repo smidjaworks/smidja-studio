@@ -219,8 +219,10 @@ frame that is the picture as it was is refused (`picture.nothing_changes`).
   marked *reference*, so the frames a zoom made big go back to it; the knob is `reference`, a
   frame outside the set or with nothing in it refused, `size.reference_range`,
   `size.reference_empty`), anchor line (feet, centre, top), drift band, resample (`nearest`,
-  `smooth`), grow the cell, a before/after strip with feet aligned, and a tick per frame to force
-  or keep it (a crouch stays short by being unticked). Makes a new set. Reached from the size strip
+  `smooth`), grow the cell (as far as every frame and rescaled character reaches; frames of mixed
+  sizes are refused without it, `size.mixed_sizes`), a before/after strip with feet aligned, and
+  a tick per frame to force or keep it (a crouch stays short by being unticked). Makes a new set.
+  Reached from the size strip
   or the set bar's *character size…*, and opened once after a pick saved with *normalise on save*.
 
 ## Selection
