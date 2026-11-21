@@ -22,19 +22,32 @@
       "name": "MiniMax H3 community licence",
       "verdict": "ok",
       "terms": "free under US$20M a year; gives no rights in the EU, the US, the UK and South Korea",
-      "outside": ["eu", "us", "uk", "kr"],
+      "outside": [
+        "eu",
+        "us",
+        "uk",
+        "kr"
+      ],
       "from_press": true,
       "url": "https://comfy.org/minimax/license.md"
     },
     "stability-community": {
       "name": "Stability community licence",
       "verdict": "condition",
-      "terms": "free while the studio makes under US$1M a year"
+      "terms": "free while the studio makes under US$1M a year",
+      "url": "https://stability.ai/license"
     },
     "ltx-2": {
       "name": "LTX-2 community licence",
       "verdict": "condition",
-      "terms": "free while the studio makes under US$10M a year"
+      "terms": "free while the studio makes under US$10M a year",
+      "url": "https://huggingface.co/Lightricks/LTX-2.3/blob/main/LICENSE"
+    },
+    "krea-2-community": {
+      "name": "Krea 2 community licence",
+      "verdict": "condition",
+      "terms": "free while your studio makes under US$1M a year; Krea may end the licence on 30 days' notice",
+      "url": "https://krea.ai/krea-2-licensing"
     },
     "qwen-research": {
       "name": "Qwen research licence",
@@ -58,44 +71,49 @@
       "name": "Tencent Hunyuan community licence",
       "verdict": "ok",
       "terms": "gives no rights in the EU, the UK and South Korea",
-      "outside": ["eu", "uk", "kr"]
+      "outside": [
+        "eu",
+        "uk",
+        "kr"
+      ],
+      "url": "https://huggingface.co/tencent/HunyuanVideo-1.5/blob/main/LICENSE"
     }
   },
   "models": [
-    {"name": "MiniMax H3", "match": ["minimax_h3"], "licence": "minimax-h3"},
-    {"name": "MiniMax Music 3", "match": ["minimax_music3", "minimax_music_3"], "licence": "minimax-music-3"},
-    {"name": "Qwen-Image 2.1", "match": ["qwen_image_2.1"], "licence": "qwen-research"},
-    {"name": "Qwen-Image 2512", "match": ["qwen_image_2512"], "licence": "apache-2.0"},
-    {"name": "Qwen-Image-Edit 2511", "match": ["qwen_image_edit_2511"], "licence": "apache-2.0"},
-    {"name": "Qwen-Image-Edit 2509", "match": ["qwen_image_edit_2509"], "licence": "apache-2.0"},
-    {"name": "Qwen-Image-Layered", "match": ["qwen_image_layered"], "licence": "apache-2.0"},
-    {"name": "Qwen-Image", "match": ["qwen_image"], "licence": "apache-2.0"},
-    {"name": "Qwen3-VL", "match": ["qwen3vl", "qwen3_vl"], "licence": "apache-2.0"},
-    {"name": "Qwen3.5", "match": ["qwen3.5", "qwen3_5"], "licence": "apache-2.0"},
-    {"name": "Qwen2.5-VL", "match": ["qwen2.5_vl", "qwen_2.5_vl"], "licence": "apache-2.0"},
-    {"name": "Z-Image Turbo", "match": ["z_image"], "licence": "apache-2.0"},
-    {"name": "FLUX.2 klein 4B", "match": ["flux2_klein_4b", "flux_2_klein_4b"], "licence": "apache-2.0"},
-    {"name": "FLUX.2 klein 9B", "match": ["flux2_klein_9b", "flux_2_klein_9b"], "licence": "flux-non-commercial"},
-    {"name": "FLUX.2 dev", "match": ["flux2_dev", "flux_2_dev"], "licence": "flux-non-commercial"},
-    {"name": "FLUX.1 dev", "match": ["flux1_dev", "flux_1_dev", "flux1-dev"], "licence": "flux-non-commercial"},
-    {"name": "FLUX.1 schnell", "match": ["flux1_schnell", "flux_1_schnell"], "licence": "apache-2.0"},
-    {"name": "Krea 2", "match": ["krea"], "licence": "non-commercial"},
-    {"name": "Wan 2.2", "match": ["wan2.2", "wan2_2", "wan_2.2"], "licence": "apache-2.0"},
-    {"name": "Wan 2.1", "match": ["wan2.1", "wan2_1", "wan_2.1"], "licence": "apache-2.0"},
-    {"name": "LTX-2", "match": ["ltx_2", "ltx2"], "licence": "ltx-2"},
-    {"name": "HunyuanVideo", "match": ["hunyuan_video", "hunyuanvideo"], "licence": "tencent-hunyuan"},
-    {"name": "Hunyuan3D", "match": ["hunyuan3d"], "licence": "tencent-hunyuan"},
-    {"name": "TRELLIS.2", "match": ["trellis"], "licence": "mit"},
-    {"name": "BiRefNet", "match": ["birefnet"], "licence": "mit"},
-    {"name": "RMBG-2.0", "match": ["rmbg"], "licence": "non-commercial"},
-    {"name": "ACE-Step 1.5", "match": ["ace_step", "acestep"], "licence": "mit"},
-    {"name": "Stable Audio", "match": ["stable_audio"], "licence": "stability-community"},
-    {"name": "MMAudio", "match": ["mmaudio"], "licence": "non-commercial"},
-    {"name": "Kokoro", "match": ["kokoro"], "licence": "apache-2.0"},
-    {"name": "F5-TTS", "match": ["f5_tts", "f5tts"], "licence": "non-commercial"},
-    {"name": "XTTS v2", "match": ["xtts"], "licence": "non-commercial"},
-    {"name": "UMT5 (text encoder)", "match": ["umt5"], "licence": "apache-2.0"},
-    {"name": "T5 XXL (text encoder)", "match": ["t5xxl", "t5_xxl"], "licence": "apache-2.0"},
-    {"name": "CLIP (text encoder)", "match": ["clip_l", "clip_vision"], "licence": "mit"}
+    {"name": "MiniMax H3", "match": ["minimax_h3"], "licence": "minimax-h3", "used_for": "video clips from a picture, with sound", "page": "https://huggingface.co/MiniMaxAI/MiniMax-H3", "support": "starter", "starters": ["video_minimax_h3_image_to_video.json"]},
+    {"name": "MiniMax Music 3", "match": ["minimax_music3", "minimax_music_3"], "licence": "minimax-music-3", "used_for": "songs and music", "page": "https://huggingface.co/MiniMaxAI/MiniMax-Music3", "support": "starter", "starters": ["audio_minimax_music_3_text_to_song.json"]},
+    {"name": "Qwen-Image 2.1", "match": ["qwen_image_2.1"], "licence": "qwen-research", "used_for": "pictures and edits", "page": "https://github.com/QwenLM/Qwen-Image-2.1", "support": "starter", "starters": ["image_qwen_image_2_1_edit.json"]},
+    {"name": "Qwen-Image 2512", "match": ["qwen_image_2512"], "licence": "apache-2.0", "used_for": "pictures from words", "page": "https://huggingface.co/Qwen/Qwen-Image-2512", "support": "works"},
+    {"name": "Qwen-Image-Edit 2511", "match": ["qwen_image_edit_2511"], "licence": "apache-2.0", "used_for": "edits from reference pictures", "page": "https://huggingface.co/Qwen/Qwen-Image-Edit-2511", "support": "works"},
+    {"name": "Qwen-Image-Edit 2509", "match": ["qwen_image_edit_2509"], "licence": "apache-2.0", "used_for": "edits from reference pictures", "page": "https://huggingface.co/Qwen/Qwen-Image-Edit-2509", "support": "works"},
+    {"name": "Qwen-Image-Layered", "match": ["qwen_image_layered"], "licence": "apache-2.0", "used_for": "a picture split into layers", "page": "https://huggingface.co/Qwen/Qwen-Image-Layered", "support": "works"},
+    {"name": "Qwen-Image", "match": ["qwen_image"], "licence": "apache-2.0", "used_for": "pictures and edits", "page": "https://huggingface.co/Qwen/Qwen-Image", "support": "works"},
+    {"name": "Qwen3-VL", "match": ["qwen3vl", "qwen3_vl"], "licence": "apache-2.0", "used_for": "describing a picture in words", "page": "https://github.com/QwenLM/Qwen3-VL", "support": "starter", "starters": ["describe-qwen3vl.json"]},
+    {"name": "Qwen3.5", "match": ["qwen3.5", "qwen3_5"], "licence": "apache-2.0", "used_for": "writing prompts, describing pictures", "page": "https://huggingface.co/Qwen", "support": "works"},
+    {"name": "Qwen2.5-VL", "match": ["qwen2.5_vl", "qwen_2.5_vl"], "licence": "apache-2.0", "used_for": "describing a picture in words", "page": "https://github.com/QwenLM/Qwen2.5-VL", "support": "works"},
+    {"name": "Z-Image Turbo", "match": ["z_image"], "licence": "apache-2.0", "used_for": "fast pictures, good for sketching ideas", "page": "https://github.com/Tongyi-MAI/Z-Image", "support": "works"},
+    {"name": "FLUX.2 klein 4B", "match": ["flux2_klein_4b", "flux_2_klein_4b"], "licence": "apache-2.0", "used_for": "fast pictures and edits", "page": "https://bfl.ai/models/flux-2-klein", "support": "works"},
+    {"name": "FLUX.2 klein 9B", "match": ["flux2_klein_9b", "flux_2_klein_9b"], "licence": "flux-non-commercial", "used_for": "fast pictures and edits", "page": "https://bfl.ai/models/flux-2-klein", "support": "works"},
+    {"name": "FLUX.2 dev", "match": ["flux2_dev", "flux_2_dev"], "licence": "flux-non-commercial", "used_for": "pictures and edits", "page": "https://huggingface.co/black-forest-labs/FLUX.2-dev", "support": "works"},
+    {"name": "FLUX.1 dev", "match": ["flux1_dev", "flux_1_dev", "flux1-dev"], "licence": "flux-non-commercial", "used_for": "pictures", "page": "https://huggingface.co/black-forest-labs/FLUX.1-dev", "support": "works"},
+    {"name": "FLUX.1 schnell", "match": ["flux1_schnell", "flux_1_schnell"], "licence": "apache-2.0", "used_for": "fast pictures", "page": "https://huggingface.co/black-forest-labs/FLUX.1-schnell", "support": "works"},
+    {"name": "Krea 2", "match": ["krea"], "licence": "krea-2-community", "used_for": "pictures", "page": "https://huggingface.co/krea", "support": "works"},
+    {"name": "Wan 2.2", "match": ["wan2.2", "wan2_2", "wan_2.2"], "licence": "apache-2.0", "used_for": "animation from a picture, or from a picture and a reference clip", "page": "https://github.com/Wan-Video/Wan2.2", "support": "works"},
+    {"name": "Wan 2.1", "match": ["wan2.1", "wan2_1", "wan_2.1"], "licence": "apache-2.0", "used_for": "animation from a picture", "page": "https://github.com/Wan-Video/Wan2.1", "support": "works"},
+    {"name": "LTX-2", "match": ["ltx_2", "ltx2"], "licence": "ltx-2", "used_for": "video clips", "page": "https://github.com/Lightricks/LTX-2", "support": "works"},
+    {"name": "HunyuanVideo", "match": ["hunyuan_video", "hunyuanvideo"], "licence": "tencent-hunyuan", "used_for": "video clips", "page": "https://huggingface.co/tencent/HunyuanVideo-1.5", "support": "works"},
+    {"name": "Hunyuan3D", "match": ["hunyuan3d"], "licence": "tencent-hunyuan", "used_for": "a 3D model from a picture", "page": "https://huggingface.co/tencent/Hunyuan3D-2", "licence_url": "https://huggingface.co/tencent/Hunyuan3D-2/blob/main/LICENSE", "support": "works"},
+    {"name": "TRELLIS.2", "match": ["trellis"], "licence": "mit", "used_for": "a 3D model from a picture", "page": "https://huggingface.co/microsoft/TRELLIS.2-4B", "support": "works"},
+    {"name": "BiRefNet", "match": ["birefnet"], "licence": "mit", "used_for": "cutting out the background", "page": "https://github.com/ZhengPeng7/BiRefNet", "support": "works"},
+    {"name": "RMBG-2.0", "match": ["rmbg"], "licence": "non-commercial", "used_for": "cutting out the background", "page": "https://huggingface.co/briaai/RMBG-2.0", "licence_url": "https://huggingface.co/briaai/RMBG-2.0", "support": "works"},
+    {"name": "ACE-Step 1.5", "match": ["ace_step", "acestep"], "licence": "mit", "used_for": "songs and music", "page": "https://huggingface.co/ACE-Step/acestep-v15-base", "support": "works"},
+    {"name": "Stable Audio", "match": ["stable_audio"], "licence": "stability-community", "used_for": "sound effects", "page": "https://huggingface.co/stabilityai/stable-audio-open-1.0", "support": "works"},
+    {"name": "MMAudio", "match": ["mmaudio"], "licence": "non-commercial", "used_for": "sound for a clip", "page": "https://github.com/hkchengrex/MMAudio", "licence_url": "https://github.com/hkchengrex/MMAudio", "support": "works"},
+    {"name": "Kokoro", "match": ["kokoro"], "licence": "apache-2.0", "used_for": "voices", "page": "https://huggingface.co/hexgrad/Kokoro-82M", "support": "works"},
+    {"name": "F5-TTS", "match": ["f5_tts", "f5tts"], "licence": "non-commercial", "used_for": "voices", "page": "https://huggingface.co/SWivid/F5-TTS", "licence_url": "https://huggingface.co/SWivid/F5-TTS", "support": "works"},
+    {"name": "XTTS v2", "match": ["xtts"], "licence": "non-commercial", "used_for": "voices", "page": "https://huggingface.co/coqui/XTTS-v2", "licence_url": "https://huggingface.co/coqui/XTTS-v2/blob/main/LICENSE.txt", "support": "works"},
+    {"name": "UMT5 (text encoder)", "match": ["umt5"], "licence": "apache-2.0", "used_for": "reading the prompt, for other models", "page": "https://huggingface.co/google/umt5-xxl", "support": "works"},
+    {"name": "T5 XXL (text encoder)", "match": ["t5xxl", "t5_xxl"], "licence": "apache-2.0", "used_for": "reading the prompt, for other models", "page": "https://huggingface.co/google/t5-v1_1-xxl", "support": "works"},
+    {"name": "CLIP (text encoder)", "match": ["clip_l", "clip_vision"], "licence": "mit", "used_for": "reading the prompt, for other models", "page": "https://huggingface.co/openai/clip-vit-large-patch14", "support": "works"}
   ]
 }

@@ -57,7 +57,7 @@
 <li><a href="app-shell.html">Shell and settings</a></li>
 <li><a href="app-pickers.html">Pickers</a></li>
 <li><a href="app-log.html">Log</a></li>
-<li><a href="app-licences.html" aria-current="page">Models and licences</a><ul class="toc"><li class="lvl2"><a href="#what-the-app-ships-and-what-you-download">What the app ships, and what you download</a></li><li class="lvl2"><a href="#free-to-use-in-games-you-sell">Free to use in games you sell</a></li><li class="lvl2"><a href="#free-with-a-condition">Free, with a condition</a></li><li class="lvl2"><a href="#not-for-games-you-sell">Not for games you sell</a></li><li class="lvl2"><a href="#not-licensed-in-the-eu">Not licensed in the EU</a></li><li class="lvl2"><a href="#before-you-sell-a-game">Before you sell a game</a></li></ul></li>
+<li><a href="app-licences.html" aria-current="page">Models and licences</a><ul class="toc"><li class="lvl2"><a href="#supported-models-and-any-other">Supported models, and any other</a></li><li class="lvl2"><a href="#what-the-app-ships-and-what-you-download">What the app ships, and what you download</a></li><li class="lvl2"><a href="#free-to-use-in-games-you-sell">Free to use in games you sell</a></li><li class="lvl2"><a href="#free-with-a-condition">Free, with a condition</a></li><li class="lvl2"><a href="#not-for-games-you-sell">Not for games you sell</a></li><li class="lvl2"><a href="#not-licensed-in-the-eu">Not licensed in the EU</a></li><li class="lvl2"><a href="#before-you-sell-a-game">Before you sell a game</a></li></ul></li>
 </ul>
 <details class="side-fold"><summary>10 command-line tools</summary><ul class="side-list">
 <li><a href="tool-prompt-forge.html">prompt-forge</a></li>
@@ -78,58 +78,77 @@
   </details>
   <main class="doc">
 <h1 id="models-and-licences">Models and licences</h1>
-<p>Smidja Studio is free and open source, but the models it drives are not part of it. Each model comes with its own licence, written by whoever published it, and that licence decides what you may do with the pictures, clips and sounds it makes. This page groups the models the starter pipelines use, and others you are likely to try, by what their licence lets a small studio do. It ends with what to check before you sell a game.</p>
+<p>Smidja Studio is free and open source, but the models it drives are not part of it. Each model comes with its own licence, written by whoever published it, and that licence decides what you may do with the pictures, clips and sounds it makes. This page groups the models the starter pipelines use, and others known to work, by what their licence lets a small studio do. It ends with what to check before you sell a game.</p>
 <blockquote>
 <p><strong>This is a summary to help you choose, not legal advice.</strong> The licences were read on 21 November 2026, and licences change. Before you sell anything, open the licence of each model you used and read it yourself.</p>
 </blockquote>
+<h2 id="supported-models-and-any-other">Supported models, and any other</h2>
+<p>A model marked <strong>(supported)</strong> below is one a starter pipeline runs: the app ships that pipeline, fits its prompts to the model, and its tests run it. You are not limited to those. Any pipeline you export from ComfyUI runs in the app, whatever model it loads, and game › licences still reads its licence when the model is one listed here. The same list is in the app, in settings › <strong>models</strong>, with the verdict for where your studio is.</p>
+<p>Each row links the model's own page and the text of its licence. Read the licence there before you sell.</p>
 <h2 id="what-the-app-ships-and-what-you-download">What the app ships, and what you download</h2>
 <p>The app does not include any model. You download the models into your own ComfyUI, and the app only asks ComfyUI to run them. So the app's own licence never limits what you make. A model's licence binds you, the person who downloaded it and uses what it makes.</p>
 <p>A free tool does not make the game free of the rules. Selling a game on Steam or itch.io is commercial use of every picture and sound in it. A model whose licence allows only research or non-commercial use cannot be used for that game's art, however you made the game.</p>
 <h2 id="free-to-use-in-games-you-sell">Free to use in games you sell</h2>
 <p>These are under Apache 2.0 or MIT. You may use what they make in any game, sold or free, in any country, with no fee and no credit required.</p>
 <div class="table-box"><table>
-<thead><tr><th>Model</th><th>Used for</th><th>Licence</th></tr></thead>
+<thead><tr><th>Model</th><th>Used for</th><th>Licence</th><th>Links</th></tr></thead>
 <tbody>
-<tr><td>Qwen-Image 2512, Qwen-Image-Edit 2511, Qwen-Image-Layered</td><td>pictures, edits, a picture split into layers</td><td>Apache 2.0</td></tr>
-<tr><td>Z-Image Turbo</td><td>fast pictures, good for sketching ideas</td><td>Apache 2.0</td></tr>
-<tr><td>FLUX.2 klein 4B</td><td>fast pictures and edits</td><td>Apache 2.0</td></tr>
-<tr><td>Wan 2.2</td><td>animation from a picture and a reference clip</td><td>Apache 2.0</td></tr>
-<tr><td>Qwen3-VL</td><td>describing a picture in words</td><td>Apache 2.0</td></tr>
-<tr><td>BiRefNet</td><td>cutting out the background</td><td>MIT</td></tr>
-<tr><td>TRELLIS.2</td><td>a 3D model from a picture</td><td>MIT</td></tr>
-<tr><td>ACE-Step 1.5</td><td>music</td><td>MIT</td></tr>
-<tr><td>Kokoro</td><td>voices</td><td>Apache 2.0</td></tr>
+<tr><td>Qwen-Image 2512</td><td>pictures from words</td><td>Apache 2.0</td><td><a href="https://huggingface.co/Qwen/Qwen-Image-2512">model page</a> · <a href="https://www.apache.org/licenses/LICENSE-2.0">licence</a></td></tr>
+<tr><td>Qwen-Image-Edit 2511</td><td>edits from reference pictures</td><td>Apache 2.0</td><td><a href="https://huggingface.co/Qwen/Qwen-Image-Edit-2511">model page</a> · <a href="https://www.apache.org/licenses/LICENSE-2.0">licence</a></td></tr>
+<tr><td>Qwen-Image-Edit 2509</td><td>edits from reference pictures</td><td>Apache 2.0</td><td><a href="https://huggingface.co/Qwen/Qwen-Image-Edit-2509">model page</a> · <a href="https://www.apache.org/licenses/LICENSE-2.0">licence</a></td></tr>
+<tr><td>Qwen-Image-Layered</td><td>a picture split into layers</td><td>Apache 2.0</td><td><a href="https://huggingface.co/Qwen/Qwen-Image-Layered">model page</a> · <a href="https://www.apache.org/licenses/LICENSE-2.0">licence</a></td></tr>
+<tr><td>Qwen-Image</td><td>pictures and edits</td><td>Apache 2.0</td><td><a href="https://huggingface.co/Qwen/Qwen-Image">model page</a> · <a href="https://www.apache.org/licenses/LICENSE-2.0">licence</a></td></tr>
+<tr><td>Qwen3-VL (supported)</td><td>describing a picture in words</td><td>Apache 2.0</td><td><a href="https://github.com/QwenLM/Qwen3-VL">model page</a> · <a href="https://www.apache.org/licenses/LICENSE-2.0">licence</a></td></tr>
+<tr><td>Qwen3.5</td><td>writing prompts, describing pictures</td><td>Apache 2.0</td><td><a href="https://huggingface.co/Qwen">model page</a> · <a href="https://www.apache.org/licenses/LICENSE-2.0">licence</a></td></tr>
+<tr><td>Qwen2.5-VL</td><td>describing a picture in words</td><td>Apache 2.0</td><td><a href="https://github.com/QwenLM/Qwen2.5-VL">model page</a> · <a href="https://www.apache.org/licenses/LICENSE-2.0">licence</a></td></tr>
+<tr><td>Z-Image Turbo</td><td>fast pictures, good for sketching ideas</td><td>Apache 2.0</td><td><a href="https://github.com/Tongyi-MAI/Z-Image">model page</a> · <a href="https://www.apache.org/licenses/LICENSE-2.0">licence</a></td></tr>
+<tr><td>FLUX.2 klein 4B</td><td>fast pictures and edits</td><td>Apache 2.0</td><td><a href="https://bfl.ai/models/flux-2-klein">model page</a> · <a href="https://www.apache.org/licenses/LICENSE-2.0">licence</a></td></tr>
+<tr><td>FLUX.1 schnell</td><td>fast pictures</td><td>Apache 2.0</td><td><a href="https://huggingface.co/black-forest-labs/FLUX.1-schnell">model page</a> · <a href="https://www.apache.org/licenses/LICENSE-2.0">licence</a></td></tr>
+<tr><td>Wan 2.2</td><td>animation from a picture, or from a picture and a reference clip</td><td>Apache 2.0</td><td><a href="https://github.com/Wan-Video/Wan2.2">model page</a> · <a href="https://www.apache.org/licenses/LICENSE-2.0">licence</a></td></tr>
+<tr><td>Wan 2.1</td><td>animation from a picture</td><td>Apache 2.0</td><td><a href="https://github.com/Wan-Video/Wan2.1">model page</a> · <a href="https://www.apache.org/licenses/LICENSE-2.0">licence</a></td></tr>
+<tr><td>TRELLIS.2</td><td>a 3D model from a picture</td><td>MIT</td><td><a href="https://huggingface.co/microsoft/TRELLIS.2-4B">model page</a> · <a href="https://opensource.org/license/mit">licence</a></td></tr>
+<tr><td>BiRefNet</td><td>cutting out the background</td><td>MIT</td><td><a href="https://github.com/ZhengPeng7/BiRefNet">model page</a> · <a href="https://opensource.org/license/mit">licence</a></td></tr>
+<tr><td>ACE-Step 1.5</td><td>songs and music</td><td>MIT</td><td><a href="https://huggingface.co/ACE-Step/acestep-v15-base">model page</a> · <a href="https://opensource.org/license/mit">licence</a></td></tr>
+<tr><td>Kokoro</td><td>voices</td><td>Apache 2.0</td><td><a href="https://huggingface.co/hexgrad/Kokoro-82M">model page</a> · <a href="https://www.apache.org/licenses/LICENSE-2.0">licence</a></td></tr>
+<tr><td>UMT5 (text encoder)</td><td>reading the prompt, for other models</td><td>Apache 2.0</td><td><a href="https://huggingface.co/google/umt5-xxl">model page</a> · <a href="https://www.apache.org/licenses/LICENSE-2.0">licence</a></td></tr>
+<tr><td>T5 XXL (text encoder)</td><td>reading the prompt, for other models</td><td>Apache 2.0</td><td><a href="https://huggingface.co/google/t5-v1_1-xxl">model page</a> · <a href="https://www.apache.org/licenses/LICENSE-2.0">licence</a></td></tr>
+<tr><td>CLIP (text encoder)</td><td>reading the prompt, for other models</td><td>MIT</td><td><a href="https://huggingface.co/openai/clip-vit-large-patch14">model page</a> · <a href="https://opensource.org/license/mit">licence</a></td></tr>
 </tbody>
 </table></div>
 <h2 id="free-with-a-condition">Free, with a condition</h2>
 <div class="table-box"><table>
-<thead><tr><th>Model</th><th>Used for</th><th>Licence</th><th>The condition</th></tr></thead>
+<thead><tr><th>Model</th><th>Used for</th><th>Licence</th><th>The condition</th><th>Links</th></tr></thead>
 <tbody>
-<tr><td>MiniMax Music 3</td><td>music</td><td>MiniMax community licence</td><td>show the name <em>MiniMax-Music3</em> in your credits; above US$20M a year, ask MiniMax</td></tr>
-<tr><td>Stable Audio</td><td>sound effects</td><td>Stability community licence</td><td>free while your studio makes under US$1M a year</td></tr>
-<tr><td>LTX-2</td><td>video clips</td><td>LTX-2 community licence</td><td>free while your studio makes under US$10M a year</td></tr>
+<tr><td>MiniMax Music 3 (supported)</td><td>songs and music</td><td>MiniMax community licence</td><td>show the name <em>MiniMax-Music3</em> in your credits; a commercial product shows the name MiniMax-Music3; above US$20M a year needs MiniMax's written permission</td><td><a href="https://huggingface.co/MiniMaxAI/MiniMax-Music3">model page</a> · <a href="https://comfy.org/minimax/license.md">licence</a></td></tr>
+<tr><td>Krea 2</td><td>pictures</td><td>Krea 2 community licence</td><td>free while your studio makes under US$1M a year; Krea may end the licence on 30 days' notice</td><td><a href="https://huggingface.co/krea">model page</a> · <a href="https://krea.ai/krea-2-licensing">licence</a></td></tr>
+<tr><td>LTX-2</td><td>video clips</td><td>LTX-2 community licence</td><td>free while the studio makes under US$10M a year</td><td><a href="https://github.com/Lightricks/LTX-2">model page</a> · <a href="https://huggingface.co/Lightricks/LTX-2.3/blob/main/LICENSE">licence</a></td></tr>
+<tr><td>Stable Audio</td><td>sound effects</td><td>Stability community licence</td><td>free while the studio makes under US$1M a year</td><td><a href="https://huggingface.co/stabilityai/stable-audio-open-1.0">model page</a> · <a href="https://stability.ai/license">licence</a></td></tr>
 </tbody>
 </table></div>
 <h2 id="not-for-games-you-sell">Not for games you sell</h2>
 <p>These allow research, testing or personal use only. Try ideas with them if you like, then redo the art with a model from the first group before it goes into a game you sell.</p>
 <div class="table-box"><table>
-<thead><tr><th>Model</th><th>Used for</th><th>Licence</th></tr></thead>
+<thead><tr><th>Model</th><th>Used for</th><th>Licence</th><th>Links</th></tr></thead>
 <tbody>
-<tr><td>Qwen-Image 2.1</td><td>pictures and edits</td><td>Qwen research licence</td></tr>
-<tr><td>FLUX.2 klein 9B, FLUX.2 dev</td><td>pictures</td><td>FLUX non-commercial licence</td></tr>
-<tr><td>Krea 2</td><td>pictures</td><td>non-commercial</td></tr>
-<tr><td>RMBG-2.0</td><td>cutting out</td><td>non-commercial</td></tr>
-<tr><td>MMAudio, F5-TTS, XTTS v2</td><td>sound and voices</td><td>non-commercial</td></tr>
+<tr><td>Qwen-Image 2.1 (supported)</td><td>pictures and edits</td><td>Qwen research licence</td><td><a href="https://github.com/QwenLM/Qwen-Image-2.1">model page</a> · <a href="https://github.com/QwenLM/Qwen-Image-2.1">licence</a></td></tr>
+<tr><td>FLUX.2 klein 9B</td><td>fast pictures and edits</td><td>FLUX non-commercial licence</td><td><a href="https://bfl.ai/models/flux-2-klein">model page</a> · <a href="https://bfl.ai/legal/non-commercial-license-terms">licence</a></td></tr>
+<tr><td>FLUX.2 dev</td><td>pictures and edits</td><td>FLUX non-commercial licence</td><td><a href="https://huggingface.co/black-forest-labs/FLUX.2-dev">model page</a> · <a href="https://bfl.ai/legal/non-commercial-license-terms">licence</a></td></tr>
+<tr><td>FLUX.1 dev</td><td>pictures</td><td>FLUX non-commercial licence</td><td><a href="https://huggingface.co/black-forest-labs/FLUX.1-dev">model page</a> · <a href="https://bfl.ai/legal/non-commercial-license-terms">licence</a></td></tr>
+<tr><td>RMBG-2.0</td><td>cutting out the background</td><td>a non-commercial licence</td><td><a href="https://huggingface.co/briaai/RMBG-2.0">model page</a> · <a href="https://huggingface.co/briaai/RMBG-2.0">licence</a></td></tr>
+<tr><td>MMAudio</td><td>sound for a clip</td><td>a non-commercial licence</td><td><a href="https://github.com/hkchengrex/MMAudio">model page</a> · <a href="https://github.com/hkchengrex/MMAudio">licence</a></td></tr>
+<tr><td>F5-TTS</td><td>voices</td><td>a non-commercial licence</td><td><a href="https://huggingface.co/SWivid/F5-TTS">model page</a> · <a href="https://huggingface.co/SWivid/F5-TTS">licence</a></td></tr>
+<tr><td>XTTS v2</td><td>voices</td><td>a non-commercial licence</td><td><a href="https://huggingface.co/coqui/XTTS-v2">model page</a> · <a href="https://huggingface.co/coqui/XTTS-v2/blob/main/LICENSE.txt">licence</a></td></tr>
 </tbody>
 </table></div>
 <p>The <strong>image</strong> starter pipeline uses Qwen-Image 2.1, so what it makes belongs in this group.</p>
 <p>A LoRA, a small add-on that teaches a model a style or a character, follows the licence of the model it was made for, whatever its own page says.</p>
 <h2 id="not-licensed-in-the-eu">Not licensed in the EU</h2>
 <div class="table-box"><table>
-<thead><tr><th>Model</th><th>Used for</th><th>Licence</th><th>Outside the EU</th></tr></thead>
+<thead><tr><th>Model</th><th>Used for</th><th>Licence</th><th>Outside the EU</th><th>Links</th></tr></thead>
 <tbody>
-<tr><td>MiniMax H3</td><td>video clips</td><td>MiniMax H3 community licence</td><td>free under US$20M a year; it also leaves out the US, the UK and South Korea</td></tr>
-<tr><td>HunyuanVideo, Hunyuan3D</td><td>video, 3D</td><td>Tencent Hunyuan community licence</td><td>free; it also leaves out the UK and South Korea</td></tr>
+<tr><td>MiniMax H3 (supported)</td><td>video clips from a picture, with sound</td><td>MiniMax H3 community licence</td><td>free under US$20M a year; gives no rights in the EU, the US, the UK and South Korea</td><td><a href="https://huggingface.co/MiniMaxAI/MiniMax-H3">model page</a> · <a href="https://comfy.org/minimax/license.md">licence</a></td></tr>
+<tr><td>HunyuanVideo</td><td>video clips</td><td>Tencent Hunyuan community licence</td><td>gives no rights in the EU, the UK and South Korea</td><td><a href="https://huggingface.co/tencent/HunyuanVideo-1.5">model page</a> · <a href="https://huggingface.co/tencent/HunyuanVideo-1.5/blob/main/LICENSE">licence</a></td></tr>
+<tr><td>Hunyuan3D</td><td>a 3D model from a picture</td><td>Tencent Hunyuan community licence</td><td>gives no rights in the EU, the UK and South Korea</td><td><a href="https://huggingface.co/tencent/Hunyuan3D-2">model page</a> · <a href="https://huggingface.co/tencent/Hunyuan3D-2/blob/main/LICENSE">licence</a></td></tr>
 </tbody>
 </table></div>
 <p>The <strong>video</strong> starter pipeline uses MiniMax H3.</p>

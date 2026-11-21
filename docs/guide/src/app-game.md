@@ -54,6 +54,8 @@ The **licences** tab answers one question before you sell the game: may you ship
 
 The tab opens on **needs a look**: sheets made with a model that is not licensed for a game you sell where you are, or with a model the app does not know. A warning above the table says how many there are. Each row shows the file, the pipelines with a short verdict such as *not for games you sell* or *not in the EU*, how many renders it came from, and **show its set →**, which opens the frame set in the [Assets](app-assets.md). Point at a verdict to see the pipeline's models and their licences. The files that are clear fold into one line under the table; **every file** shows them all.
 
+**the models** turns the rows around: one per model the game's files came from, with the pipelines that ran it, how many files it is in, what its licence allows, and links to the model's page and its licence. Every model the app knows, whether this game uses it or not, is in settings › **models**.
+
 Under the table, **credits** lists the names a model's licence asks you to show, and **Steam AI disclosure** is a sentence saying what was made with which models. **copy credits** and **copy disclosure** put them on the clipboard for your credits screen and the store's form.
 
 The tab reads each pipeline as it is now, since a render keeps only the pipeline's name. A sheet whose history has no render, such as frames from your own footage or drawn by hand, was made by no model. The verdicts are a summary of each licence, read on the date the tab names, not legal advice: see [Models and licences](app-licences.md).

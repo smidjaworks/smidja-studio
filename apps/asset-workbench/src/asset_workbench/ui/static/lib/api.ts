@@ -577,6 +577,8 @@ export const updates = {
 };
 
 // Every LLM provider's models (the board chat's model chip); `refresh` asks the providers again.
+// Every model the app knows by licence, supported first, read for the studio's region.
+export const knownModels = (): Promise<Answer<"listKnownModels">> => getJson("/settings/models");
 export const llmModels = (refresh = false): Promise<Answer<"listLlmModels">> => getJson("/llm/models" + (refresh ? "?refresh=true" : ""));
 
 export const settings = {

@@ -2,8 +2,9 @@
 // game's folder, a row each, with the pipelines they were made with and what those pipelines'
 // models' licences let a studio where settings › appearance says it is do. It opens on the files
 // to look at before the game is sold; the clear ones fold into a line. Under the table, the
-// credits the models ask for and the store's AI disclosure, to copy. The rows are files, not
-// models: what a licence says stays in the chip's title and the guide's "Models and licences".
+// credits the models ask for and the store's AI disclosure, to copy. A second view (canvas
+// 2026-11-21, D2) turns the rows into the models those files came from, each with the pipelines
+// that ran it, how many files it is in, its page and its licence's text.
 
 import type { JSX } from "preact";
 import { useState } from "../vendor/hooks.module.js";
@@ -17,6 +18,7 @@ import { EmptyState, Loading } from "../ui/empty.js";
 import { IconChecklist } from "../ui/icons.js";
 import { chipOf, clearLine, creditsText, disclosureText, exportBody, modelsLine, needsLook, setHref } from "./licences_model.js";
 import type { LicenceFile, Licences } from "./licences_model.js";
+import { ModelLinks, ModelVerdict } from "./model_links.js";
 import { errorText, t, tn } from "../lib/i18n.js";
 
 type FileRowProps = { file: LicenceFile; region: string };
@@ -68,14 +70,42 @@ function CopyCard({ licences }: { licences: Licences }): JSX.Element {
   </div>;
 }
 
-type ToolsProps = { licences: Licences; only: string; onOnly: (only: string) => void };
+type GameModel = Licences["uses"][number];
 
-// Which files are shown, and where the studio is read as being.
-function LicencesTools({ licences, only, onOnly }: ToolsProps): JSX.Element {
+// One model the files came from: the pipelines that ran it, the files it is in, its links.
+function ModelUseRow({ use, region }: { use: GameModel; region: string }): JSX.Element {
+  return <tr>
+    <th scope="row">{use.name}</th>
+    <td><span class="mono">{use.pipelines.join(", ")}</span>
+      <span class="hint lic-sub">{tn(use.files, "{n} file in the game's folder", "{n} files in the game's folder")}</span></td>
+    <td><ModelVerdict verdict={use.verdict} region={region} terms={use.terms} credit={use.credit} /></td>
+    <td>{use.licence ?? <span class="hint">{t("not a model the app knows")}</span>}</td>
+    <td><ModelLinks name={use.name} page={use.page} url={use.url} /></td>
+  </tr>;
+}
+
+function ModelsTable({ licences }: { licences: Licences }): JSX.Element {
+  return <table class="disk-table lic-table" aria-label={t("models the game's files came from")}>
+    <thead><tr>
+      <th scope="col">{t("model")}</th><th scope="col">{t("in pipelines")}</th>
+      <th scope="col">{t("for a game you sell")}</th><th scope="col">{t("licence")}</th>
+      <th scope="col"><span class="sr-only">{t("links")}</span></th>
+    </tr></thead>
+    <tbody>{licences.uses.map((use) => <ModelUseRow key={use.name} use={use} region={licences.region} />)}</tbody>
+  </table>;
+}
+
+type ToolsProps = { licences: Licences; view: string; onView: (view: string) => void; only: string; onOnly: (only: string) => void };
+
+// The files or the models; which files are shown; where the studio is read as being.
+function LicencesTools({ licences, view, onView, only, onOnly }: ToolsProps): JSX.Element {
   return <div class="game-tab-tools">
-    <Segmented label={t("show")} value={only} onChange={onOnly} options={[
+    <Segmented label={t("view")} value={view} onChange={onView} options={[
+      { value: "files", label: <>{t("the files")} <span class="mono">{licences.files.length}</span></> },
+      { value: "models", label: <>{t("the models")} <span class="mono">{licences.uses.length}</span></> }]} />
+    {view === "files" && <Segmented label={t("show")} value={only} onChange={onOnly} options={[
       { value: "look", label: <>{t("needs a look")} <span class="mono">{licences.counts.look}</span></> },
-      { value: "all", label: <>{t("every file")} <span class="mono">{licences.files.length}</span></> }]} />
+      { value: "all", label: <>{t("every file")} <span class="mono">{licences.files.length}</span></> }]} />}
     <span class="grow"></span>
     <span class="hint">{licences.region === "eu" ? t("read for a studio in the EU") : t("read for a studio outside the EU")} · <a href="#/settings/appearance">{t("change in settings")}</a></span>
   </div>;
@@ -84,10 +114,18 @@ function LicencesTools({ licences, only, onOnly }: ToolsProps): JSX.Element {
 // The tab once the check answered: the warning, the files, the clear ones in a line, the card.
 function LicencesBody({ licences }: { licences: Licences }): JSX.Element {
   const [only, setOnly] = useState(licences.counts.look ? "look" : "all");
+  const [view, setView] = useState("files");
   const files = only === "look" ? licences.files.filter(needsLook) : licences.files;
   const look = licences.counts.look;
+  const tools = <LicencesTools licences={licences} view={view} onView={setView} only={only} onOnly={setOnly} />;
+  if (view === "models") return <>
+    {tools}
+    <p class="hint">{t("The models the files in the game's folder came from, with what their licences let you do.")}</p>
+    {licences.uses.length ? <ModelsTable licences={licences} /> : <p class="hint">{t("No file in the game's folder was made with a model.")}</p>}
+    <p class="hint disk-note">{t("every model the workbench knows, supported or not: settings › models")} · <a href="#/settings/models">{t("open →")}</a></p>
+  </>;
   return <>
-    <LicencesTools licences={licences} only={only} onOnly={setOnly} />
+    {tools}
     {look > 0 && <div class="note-warn" role="note">{tn(look, "{n} file in the game's folder was made with a model that is not licensed for a game you sell here, or that the app does not know. Redo it, or read that model's licence.", "{n} files in the game's folder were made with models that are not licensed for a game you sell here, or that the app does not know. Redo them, or read those models' licences.")}</div>}
     {files.length > 0 && <FilesTable files={files} region={licences.region} />}
     {only === "look" && licences.files.length > files.length && <p class="hint">{clearLine(licences.counts)}</p>}

@@ -96,6 +96,18 @@ programs, the look, the log) stays in the title bar's settings.
     leaves out (`outside`: MiniMax H3 the EU, US, UK and South Korea), a credit and its terms in a
     line; `not_here` where it leaves the studio's region out. A pipeline says its worst model's
     (`ok` < `condition` < `unknown` < `not_commercial` < `not_here`).
+  - **the models** (canvas 2026-11-21 D2): a second `Segmented` *the files N / the models N*
+    first in the tool row (*needs a look / every file* only on the files). A row per model the
+    files came from (`uses` in the answer, worst first; a file the list does not know is a row
+    of its own): the pipelines that ran it in mono, how many of the files it is in, its verdict
+    chip with a condition under it (a credit, a cap), its licence and `ModelLinks` (its page and
+    its licence's text, opened outside). A line under it links settings › models.
+  - **The one list** is `model_licences.json`: each model also has `used_for`, `page`, `support`
+    (`starter` when a starter pipeline runs it, `starters` naming the files; `works` otherwise)
+    and may name its own `licence_url`. Settings › models (`GET /settings/models`), this tab and
+    the guide's *Models and licences* (`docs/guide/build.py` fills its `<!-- models:<group> -->`
+    lines) all read it, so none can drift; `test_model_licences.py` holds that the starters
+    claimed are exactly those in `starters/`.
 - **about** (`panels/game_about.tsx`): the game's name and folder, and **view**, how the game is
   seen: *not set*, *side view* (a platformer's camera: left and right), *top-down* or
   *isometric*, a `Segmented` in a `SettingRow` that keeps it at once (*saved*). It is the game's
@@ -129,6 +141,7 @@ one. The tables are the catalog's
   `services/tag_service.py`, `features/gallery/routes/tags.py`,
   `catalog/repository/tags.py`, `catalog/tag_words.py`
 - Tests: `tests/e2e/core/test_game_place.py`, `tests/e2e/make/test_pipeline_kind.py`,
+  `static/shared/model_links.tsx`, `static/panels/settings/models_page.tsx`,
   `tests/core/test_model_licences.py`, `tests/export/test_game_licences.py`,
   `tests/e2e/export/test_licences_tab.py`, `tests/gallery/test_tags.py`, `tests/gallery/test_tag_service.py`, `tests/e2e/gallery/test_tags_tab.py`; the view in
   `tests/catalog/test_catalog_routes.py` and `tests/e2e/catalog/test_catalog_playing.py`

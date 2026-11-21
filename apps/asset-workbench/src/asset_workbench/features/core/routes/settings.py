@@ -9,7 +9,7 @@ and is never returned. The page is told only which providers hold a key
 
 from __future__ import annotations
 
-from typing import Any, Literal
+from typing import Any, Literal, TypedDict
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, ConfigDict, create_model
@@ -17,7 +17,7 @@ from pydantic import BaseModel, ConfigDict, create_model
 from sprite_workbench.web.errors import Invalid
 from workbench_websearch import PROVIDERS as SEARCH_PROVIDERS
 
-from .... import providers
+from .... import model_licences, providers
 from ....feature_registry import FEATURES
 from ....services.llm_service import LlmService
 from ....services.model_service import ModelService
@@ -147,6 +147,25 @@ def test_search(body: SearchTestBody, settings: SettingsService = Depends(get_se
         "status": health.status,
         "detail": health.detail,
         "reads": health.reads,
+    }
+
+
+class ModelList(TypedDict):
+    region: str
+    read: str
+    models: list[model_licences.ModelRow]
+
+
+@router.get("/settings/models", response_model=None)
+def known_models(settings: SettingsService = Depends(get_settings)) -> ModelList:
+    """Every model the app knows by licence, the supported ones (a starter runs them) first, each
+    with its page, its licence's text and what that licence lets a studio where settings say it
+    is do. The one list: game › licences and the guide read the same file."""
+    region = str(settings.get().get("studio_region") or "eu")
+    return {
+        "region": region,
+        "read": model_licences.table()["read"],
+        "models": model_licences.rows(region),
     }
 
 

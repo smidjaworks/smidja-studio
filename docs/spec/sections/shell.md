@@ -145,7 +145,7 @@ another branch.
   the dialog and stacks over it. The side list (256px) and the section's column (at most 760px) each
   scroll on their own; the foot says *each change is kept as you make it*.
   A side list of sections under two heads, *services*
-  (connections, ComfyUI, LLM, web search while its feature is on, model prompts) and *workbench* (assets, tiles
+  (connections, ComfyUI, LLM, web search while its feature is on, model prompts, models) and *workbench* (assets, tiles
   and viewer, programs, appearance, palettes, features, keys, behaviour, log, updates), `SECTIONS` in
   `sections.ts`, drawn by `Tabs vertical`
   (arrow keys up and down), with the section's page beside it. A section tagged with a `feature`
@@ -244,6 +244,15 @@ another branch.
   smidja-search's) waits for its own **store key** button, so a secret is never
   written because the focus moved; a stored one is replaced or removed the same way
   (`POST /settings/clear-key`; the remove dialog names it, *the stored Tavily key*).
+- **Settings › models** (canvas 2026-11-21 D1, https://claude.ai/artifact/5Qf9Da5YjdrfWr7ZroL8wg;
+  `models_page.tsx`, `GET /settings/models`): the one list of models the app knows by licence
+  (`model_licences.json`, see [game](game.md) › licences). The head names the region read for
+  with a link to appearance. A `Segmented` *supported N / every known model N* opens on the
+  supported ones (a starter pipeline runs them); a `.note-warn` counts those restricted for a game
+  sold where the studio is. A `.disk-table` row per model: name (under it *starter · file* or
+  *works, not tested*), what it is for, its verdict chip with a condition under it, its licence
+  (*known from press* where it was), and `ModelLinks` (page, licence). Two `.set-quiet` lines say
+  what supported means and when the licences were read.
 - **Settings › connections** (settings canvas 2026-11-14, 2B; `connections_page.tsx`): the first
   section, and the one settings opens on the first time (afterwards the section last shown). One
   `SettingGroup`, a `SettingRow` per thing the workbench talks to, in the side list's order:

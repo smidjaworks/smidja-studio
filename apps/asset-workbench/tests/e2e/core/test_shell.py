@@ -651,6 +651,7 @@ SECTIONS = [
     "ComfyUI",
     "LLM",
     "model prompts",
+    "models",
     "assets",
     "tiles and viewer",
     "programs",
