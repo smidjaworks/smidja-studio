@@ -772,6 +772,7 @@ export default {
   "settings.not_a_folder": "{key} není složka: {path}",
   "settings.not_bool": "{key} musí být true nebo false",
   "settings.update_check_unknown": "update_check musí být jedno z {allowed}",
+  "settings.studio_region_unknown": "studio_region musí být jedno z {allowed}",
   "settings.not_a_grid": "{key} musí přiřadit místům seznamy",
   "settings.grid_unknown": "{key} nezná {unknown}",
   "settings.not_among": "{key} bere jen něco z: {allowed}",

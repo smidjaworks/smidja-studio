@@ -1,0 +1,111 @@
+"""game › licences: the sheets the game export put in the game's folder, each traced up its frame
+set's history to the pipelines its renders were made with, and what their models' licences let
+a studio in the EU or elsewhere do (features/catalog/exports/licences.py)."""
+
+from __future__ import annotations
+
+from conftest import post_json
+
+from asset_workbench import lineage
+from export.test_game_export import _game, _linked_enemy
+
+QWEN_2_1 = "starter:image_qwen_image_2_1_edit.json"
+H3 = "starter:video_minimax_h3_image_to_video.json"
+
+
+def _made_with(folder, set_name: str, render: str, workflow: str, media: str = "image") -> None:
+    """Record ``set_name`` as built from render ``render``, made with ``workflow``."""
+    child = lineage.node(lineage.ref("frameset", folder, set_name), label=set_name)
+    parent = lineage.node(
+        lineage.ref("render", folder, render), label=render, workflow=workflow, media=media
+    )
+    lineage.default(folder).record(child, [{**parent, "role": "frames of"}], op="build")
+
+
+def _exported(workbench, tmp_path):
+    _linked_enemy(workbench, tmp_path)
+    game = _game(tmp_path)
+    body = {"engine": "godot", "folder": str(game), "hold_drift": False}
+    status, done = post_json(workbench.base, "/catalog/export/game", body)
+    assert status == 200 and len(done["written"]) == 2, done
+    return body
+
+
+def _files(answer):
+    return {f["id"]: f for f in answer["files"]}
+
+
+def test_a_sheet_from_a_research_only_model_needs_a_look_and_one_from_h3_is_not_in_the_eu(
+    workbench, tmp_path
+):
+    body = _exported(workbench, tmp_path)
+    _made_with(workbench.project, "idle-set", "r1", QWEN_2_1)
+    _made_with(workbench.project, "attack-set", "c1", H3, media="video")
+
+    status, answer = post_json(workbench.base, "/catalog/export/game/licences", body)
+
+    assert status == 200, answer
+    assert answer["region"] == "eu" and answer["read"] == "2026-11-21"
+    files = _files(answer)
+    idle, attack = files["moss_imp/idle"], files["moss_imp/attack"]
+    assert idle["path"] == "moss_imp/idle.png" and idle["set"] == "idle-set"
+    assert idle["verdict"] == "not_commercial" and idle["renders"] == 1
+    assert [p["name"] for p in idle["pipelines"]] == ["image_qwen_image_2_1_edit"]
+    assert attack["verdict"] == "not_here" and attack["media"] == ["video"]
+    assert answer["counts"] == {"look": 2, "condition": 0, "ok": 0, "none": 0}
+    assert "Qwen-Image 2.1" in answer["models"] and "MiniMax H3" in answer["models"]
+    assert answer["media"] == ["image", "video"]
+
+
+def test_outside_the_eu_h3_is_clear_and_the_check_follows_the_setting(workbench, tmp_path):
+    body = _exported(workbench, tmp_path)
+    _made_with(workbench.project, "attack-set", "c1", H3, media="video")
+    status, _ = post_json(workbench.base, "/settings", {"studio_region": "elsewhere"})
+    assert status == 200
+
+    _, answer = post_json(workbench.base, "/catalog/export/game/licences", body)
+
+    files = _files(answer)
+    assert answer["region"] == "elsewhere"
+    assert files["moss_imp/attack"]["verdict"] == "ok"
+    # idle has no render in its history: no model made it, and it comes last.
+    assert files["moss_imp/idle"]["verdict"] == "none"
+    assert [f["id"] for f in answer["files"]] == ["moss_imp/attack", "moss_imp/idle"]
+    assert answer["counts"] == {"look": 0, "condition": 0, "ok": 1, "none": 1}
+
+
+def test_a_pipeline_that_is_gone_is_not_known(workbench, tmp_path):
+    body = _exported(workbench, tmp_path)
+    _made_with(workbench.project, "idle-set", "r1", "project:gone.json")
+
+    _, answer = post_json(workbench.base, "/catalog/export/game/licences", body)
+
+    (pipeline,) = _files(answer)["moss_imp/idle"]["pipelines"]
+    assert pipeline == {
+        "ref": "project:gone.json",
+        "name": "gone",
+        "verdict": "unknown",
+        "models": [],
+        "gone": True,
+    }
+
+
+def test_a_sheet_the_export_never_wrote_is_not_listed(workbench, tmp_path):
+    _linked_enemy(workbench, tmp_path)
+    game = _game(tmp_path)
+
+    _, answer = post_json(workbench.base, "/catalog/export/game/licences", {"folder": str(game)})
+
+    assert answer["files"] == []
+
+
+def test_without_the_games_folder_it_is_refused(workbench):
+    status, answer = post_json(workbench.base, "/catalog/export/game/licences", {"folder": ""})
+
+    assert status == 400 and answer["code"] == "export.no_folder"
+
+
+def test_a_studio_region_outside_the_list_is_refused(workbench):
+    status, answer = post_json(workbench.base, "/settings", {"studio_region": "mars"})
+
+    assert status == 400 and answer["code"] == "settings.studio_region_unknown"

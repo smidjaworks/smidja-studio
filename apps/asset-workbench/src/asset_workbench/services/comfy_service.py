@@ -196,6 +196,11 @@ def _graph(path: Path) -> dict[str, object]:
     return data if isinstance(data, dict) else {}
 
 
+def read_graph(path: Path) -> dict[str, object]:
+    """A workflow file's graph, for a reader outside this module; empty when it is unreadable."""
+    return _graph(path)
+
+
 def _class_types(path: Path) -> set[str]:
     """The set of node class_types in a workflow, or empty if unreadable."""
     types = set()

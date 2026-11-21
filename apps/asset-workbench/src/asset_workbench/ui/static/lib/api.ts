@@ -854,6 +854,8 @@ export const catalog = {
   // Game assets: the sheets an export would write (nothing is written), and the export. The body is
   // engine, folder, pattern, which, frame_data, manifest, hold_drift, replace and the ticked `only`.
   gamePlan: (body: BodyOf<"planGameExport">): Promise<Answer<"planGameExport">> => postJson("/catalog/export/game/plan", body),
+  // The files that export put in the game's folder, with the models they came from (game › licences).
+  gameLicences: (body: BodyOf<"checkGameLicences">): Promise<Answer<"checkGameLicences">> => postJson("/catalog/export/game/licences", body),
   gameExport: (body: BodyOf<"exportGameAssets">): Promise<Answer<"exportGameAssets">> => postJson("/catalog/export/game", body),
   dump: (): Promise<Answer<"dumpCatalog">> => getJson("/catalog/dump"),
   restore: (document: BodyOf<"restoreCatalog">, overwrite = false): Promise<Answer<"restoreCatalog">> =>

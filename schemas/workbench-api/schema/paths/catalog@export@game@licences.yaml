@@ -1,0 +1,29 @@
+post:
+  tags:
+  - Catalog
+  summary: The files in the game's folder and the models they came from
+  description: >-
+    The sheets the game export put in the game's folder (the folder's ledger records one of a
+    sheet's files and the file is there), planned with the options sent, each with the pipelines
+    its frame set's history was rendered with, the model files each pipeline names and what
+    their licences let a studio do where settings › appearance says it is. A pipeline is read as
+    it is now; one that is gone is `gone`. A sheet whose history has no render was made by no
+    model (`none`). Also the credits the models ask for and the models' names, for the game's
+    credits and a store's AI disclosure. A summary of each licence, not legal advice. Writes
+    nothing.
+  operationId: checkGameLicences
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/catalog.yaml#/GameExportBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/catalog.yaml#/GameLicences
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest

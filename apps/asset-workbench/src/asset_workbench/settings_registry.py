@@ -40,6 +40,9 @@ UPDATE_CHECK_OPTIONS = (("day", "once a day"), ("start", "each time it starts"),
 # The values alone; services/updates.py reads them.
 UPDATE_CHECKS = tuple(value for value, _ in UPDATE_CHECK_OPTIONS)
 
+# Where the studio is, for the model licences (model_licences.REGIONS), and what the page calls each.
+STUDIO_REGIONS = (("eu", "in the EU"), ("elsewhere", "elsewhere"))
+
 # The shared control a row on the settings page draws.
 Kind = Literal["text", "folder", "choice", "chips", "switch", "secret", "check grid"]
 
@@ -240,6 +243,16 @@ def update_check(setting: Setting, value) -> str:
             allowed=allowed,
         )
     return value
+
+
+def studio_region(setting: Setting, value: object) -> str:
+    if allowed := _outside(setting, value):
+        raise Invalid(
+            "settings.studio_region_unknown",
+            "studio_region must be one of {allowed}",
+            allowed=allowed,
+        )
+    return str(value)
 
 
 def check_grid(setting: Setting, value) -> dict[str, list[str]]:
@@ -531,6 +544,19 @@ SETTINGS: tuple[Setting, ...] = (
     Setting("model_prompts", {}),
     # Whether a launched workbench opens a browser tab.
     Setting("open_browser", True, flag),
+    # Where the studio is, for what a model's licence lets it do there (settings › appearance;
+    # game › licences and model_licences.py read it). The EU by default: of the two, the one
+    # more licences leave out.
+    Setting(
+        "studio_region",
+        "eu",
+        studio_region,
+        options=STUDIO_REGIONS,
+        section="appearance",
+        label="where your studio is",
+        hint="some model licences leave the EU out; game › licences reads this",
+        kind="choice",
+    ),
     # How often the latest release is asked for (settings › updates).
     Setting(
         "update_check",

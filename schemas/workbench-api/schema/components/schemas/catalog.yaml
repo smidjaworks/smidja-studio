@@ -1202,6 +1202,127 @@ GameExportPlan:
       description: The ticked rows' files by state (all zero without a folder).
   required: [rows, manifest, engine, counts]
 
+LicenceVerdict:
+  type: string
+  enum: [ok, condition, unknown, not_commercial, not_here]
+  description: >-
+    What a licence lets a studio do with what a model makes, in a game it sells: `ok`; with a
+    `condition` (a credit, a revenue cap); `unknown`, a model file the list does not know;
+    `not_commercial`; `not_here`, a licence that leaves the studio's region out.
+
+LicenceModelUse:
+  type: object
+  properties:
+    file:
+      type: string
+      description: The model file as the pipeline names it.
+    model:
+      type: [string, 'null']
+      description: The model's name; null for a file the list does not know.
+    licence:
+      type: [string, 'null']
+    verdict:
+      $ref: '#/LicenceVerdict'
+    terms:
+      type: string
+      description: The licence's terms in a line, in English.
+    credit:
+      type: string
+      description: The name the licence asks a commercial product to show.
+    url:
+      type: string
+      description: Where the licence can be read.
+  required: [file, model, licence, verdict]
+
+LicencePipeline:
+  type: object
+  properties:
+    ref:
+      type: string
+    name:
+      type: string
+    verdict:
+      $ref: '#/LicenceVerdict'
+    models:
+      type: array
+      items:
+        $ref: '#/LicenceModelUse'
+    gone:
+      type: boolean
+      description: The pipeline is no longer there, so its models are not known.
+  required: [ref, name, verdict, models]
+
+LicenceFile:
+  type: object
+  properties:
+    path:
+      type: string
+      description: The sheet's file under the game's folder, with forward slashes.
+    id:
+      type: string
+    set:
+      type: string
+      description: The frame set the sheet is packed from.
+    verdict:
+      type: string
+      enum: [ok, condition, unknown, not_commercial, not_here, none]
+      description: The worst of its pipelines'; `none` when no model made it.
+    pipelines:
+      type: array
+      items:
+        $ref: '#/LicencePipeline'
+    renders:
+      type: integer
+      description: How many renders its history has.
+    media:
+      type: array
+      description: What the renders were (image, video).
+      items:
+        type: string
+  required: [path, id, set, verdict, pipelines, renders, media]
+
+GameLicences:
+  type: object
+  properties:
+    region:
+      type: string
+      enum: [eu, elsewhere]
+    read:
+      type: string
+      description: The date the licences were read, YYYY-MM-DD.
+    files:
+      type: array
+      description: The files in the folder, the ones to look at first.
+      items:
+        $ref: '#/LicenceFile'
+    counts:
+      type: object
+      properties:
+        look:
+          type: integer
+          description: Files from a model not licensed for a game you sell there, or not known.
+        condition:
+          type: integer
+        ok:
+          type: integer
+        none:
+          type: integer
+      required: [look, condition, ok, none]
+    credits:
+      type: array
+      items:
+        type: string
+    models:
+      type: array
+      description: The known models the files came from, once each.
+      items:
+        type: string
+    media:
+      type: array
+      items:
+        type: string
+  required: [region, read, files, counts, credits, models, media]
+
 GameExported:
   type: object
   properties:

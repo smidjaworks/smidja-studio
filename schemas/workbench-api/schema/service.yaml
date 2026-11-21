@@ -883,6 +883,8 @@ paths:
     $ref: ./paths/catalog@export.yaml
   /catalog/export/game/plan:
     $ref: ./paths/catalog@export@game@plan.yaml
+  /catalog/export/game/licences:
+    $ref: ./paths/catalog@export@game@licences.yaml
   /catalog/export/game:
     $ref: ./paths/catalog@export@game.yaml
   /catalog/dump:

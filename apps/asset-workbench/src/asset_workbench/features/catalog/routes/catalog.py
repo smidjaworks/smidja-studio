@@ -58,18 +58,22 @@ from ....catalog.repository.relations import RelationRow
 from ....catalog.repository.variations import NewVariation, VariationSent
 from ....catalog.rows import find_character
 from ....services.catalog_database import CatalogDatabase
+from ....services.comfy_service import ComfyService
 from ....services.gallery_service import GalleryService
 from ....services.registry import Registry
 from ....services.saves import Pick, SaveFlow
+from ....services.settings_service import SettingsService
 from ....services.thumbs_cache import ThumbCache
 from ....studio import Studio
 from ....web.deps import (
     get_catalog,
     get_catalog_db,
     get_catalog_writer,
+    get_comfy,
     get_gallery,
     get_registry,
     get_save_flow,
+    get_settings,
     get_studio,
     get_thumb_cache,
     request_studio,
@@ -90,6 +94,7 @@ from ..catalog_links import (
 from ..catalog_service import CatalogService
 from ..character_sizes import character_sizes, portrait_height, standing_for
 from ..exports import game as game_export
+from ..exports import licences as game_licences
 
 router = APIRouter()
 
@@ -308,6 +313,27 @@ def game_export_plan(
         registry,
         cast(game_export.ExportSent, body.model_dump(exclude={"only"})),
         body.only,
+        atlas_of=_atlas_of(gallery),
+    )
+
+
+@router.post("/catalog/export/game/licences", response_model=None)
+def game_licences_check(
+    body: GameExportBody,
+    service: CatalogService = Depends(get_catalog),
+    registry: Registry = Depends(get_registry),
+    gallery: GalleryService = Depends(get_gallery),
+    comfy: ComfyService = Depends(get_comfy),
+    settings: SettingsService = Depends(get_settings),
+) -> game_licences.LicenceCheck:
+    """The files the game export put in the game's folder, each with the pipelines and models it
+    came from and what their licences let a studio where settings say it is do. Writes nothing."""
+    return game_licences.check(
+        service.rows(),
+        registry,
+        comfy,
+        cast(game_export.ExportSent, body.model_dump(exclude={"only"})),
+        str(settings.get().get("studio_region") or "eu"),
         atlas_of=_atlas_of(gallery),
     )
 

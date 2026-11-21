@@ -2,7 +2,7 @@
 
 The game place holds the open game's own setup: what it takes on disk, the ComfyUI pipelines it can use, the footage folders it reads, its tags, and how the game is seen. You find it at the foot of the rail, apart from the places where you make things. Come here when something about the game as a whole needs looking after. Settings that hold for every game, such as where ComfyUI runs, the language model, the look of the app and the keys, stay in the title bar's settings.
 
-The place has five tabs: **disk**, **pipelines**, **footage sources**, **tags** and **about**.
+The place has six tabs: **disk**, **pipelines**, **footage sources**, **tags**, **licences** and **about**.
 
 ## Disk
 
@@ -47,6 +47,16 @@ Tags that look alike are marked. Two tags look alike when they are the same once
 - **show in assets →** opens the [Assets](app-assets.md) on everything with that tag.
 
 A rename or a merge remembers the old spelling. If you later type `pixelart` anywhere in the game, it is saved as `pixel-art`.
+
+## Licences
+
+The **licences** tab answers one question before you sell the game: may you ship what is in the game's folder? It reads the folder the game export from the [Catalog](app-catalog.md) last wrote to, and lists each sheet that export put there. For each sheet it follows the frame set's history back to the renders it came from, and names the pipelines those renders were made with. It then shows what the licences of those pipelines' models allow, for a studio where settings › **appearance** says yours is.
+
+The tab opens on **needs a look**: sheets made with a model that is not licensed for a game you sell where you are, or with a model the app does not know. A warning above the table says how many there are. Each row shows the file, the pipelines with a short verdict such as *not for games you sell* or *not in the EU*, how many renders it came from, and **show its set →**, which opens the frame set in the [Assets](app-assets.md). Point at a verdict to see the pipeline's models and their licences. The files that are clear fold into one line under the table; **every file** shows them all.
+
+Under the table, **credits** lists the names a model's licence asks you to show, and **Steam AI disclosure** is a sentence saying what was made with which models. **copy credits** and **copy disclosure** put them on the clipboard for your credits screen and the store's form.
+
+The tab reads each pipeline as it is now, since a render keeps only the pipeline's name. A sheet whose history has no render, such as frames from your own footage or drawn by hand, was made by no model. The verdicts are a summary of each licence, read on the date the tab names, not legal advice: see [Models and licences](app-licences.md).
 
 ## About
 

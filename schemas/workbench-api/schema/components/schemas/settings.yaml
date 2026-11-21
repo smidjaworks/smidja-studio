@@ -108,6 +108,12 @@ Settings:
       type: string
       enum: [day, start, never]
       description: How often the latest release is asked for by itself (settings › updates).
+    studio_region:
+      type: string
+      enum: [eu, elsewhere]
+      description: >-
+        Where the studio is (settings › appearance), for what a model's licence lets it do there:
+        game › licences marks a model whose licence leaves the region out.
     import_kinds:
       type: array
       description: >-
@@ -194,6 +200,7 @@ Settings:
     - features
     - model_prompts
     - update_check
+    - studio_region
     - import_kinds
     - import_list_first
     - tile_parts
@@ -237,7 +244,7 @@ SettingDescribed:
       description: The setting, as `Settings` names it (or `llm_api_key`, `search_api_key`, kept in the keyring).
     section:
       type: string
-      enum: [comfyui, llm, web_search, gallery, library, log, updates]
+      enum: [comfyui, llm, web_search, gallery, library, appearance, log, updates]
       description: The settings page's section the row is in.
     label:
       type: string
@@ -394,6 +401,9 @@ SettingsBody:
     update_check:
       type: [string, 'null']
       enum: [day, start, never, null]
+    studio_region:
+      type: [string, 'null']
+      enum: [eu, elsewhere, null]
     import_kinds:
       type: [array, 'null']
       items:

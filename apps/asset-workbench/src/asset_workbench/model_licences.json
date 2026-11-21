@@ -1,0 +1,101 @@
+{
+  "read": "2026-11-21",
+  "licences": {
+    "apache-2.0": {
+      "name": "Apache 2.0",
+      "verdict": "ok",
+      "url": "https://www.apache.org/licenses/LICENSE-2.0"
+    },
+    "mit": {
+      "name": "MIT",
+      "verdict": "ok",
+      "url": "https://opensource.org/license/mit"
+    },
+    "minimax-music-3": {
+      "name": "MiniMax community licence",
+      "verdict": "condition",
+      "credit": "MiniMax-Music3",
+      "terms": "a commercial product shows the name MiniMax-Music3; above US$20M a year needs MiniMax's written permission",
+      "url": "https://comfy.org/minimax/license.md"
+    },
+    "minimax-h3": {
+      "name": "MiniMax H3 community licence",
+      "verdict": "ok",
+      "terms": "free under US$20M a year; gives no rights in the EU, the US, the UK and South Korea",
+      "outside": ["eu", "us", "uk", "kr"],
+      "from_press": true,
+      "url": "https://comfy.org/minimax/license.md"
+    },
+    "stability-community": {
+      "name": "Stability community licence",
+      "verdict": "condition",
+      "terms": "free while the studio makes under US$1M a year"
+    },
+    "ltx-2": {
+      "name": "LTX-2 community licence",
+      "verdict": "condition",
+      "terms": "free while the studio makes under US$10M a year"
+    },
+    "qwen-research": {
+      "name": "Qwen research licence",
+      "verdict": "not_commercial",
+      "terms": "research and testing only; a game you sell needs Alibaba's commercial licence",
+      "from_press": true,
+      "url": "https://github.com/QwenLM/Qwen-Image-2.1"
+    },
+    "flux-non-commercial": {
+      "name": "FLUX non-commercial licence",
+      "verdict": "not_commercial",
+      "terms": "non-commercial use only",
+      "url": "https://bfl.ai/legal/non-commercial-license-terms"
+    },
+    "non-commercial": {
+      "name": "a non-commercial licence",
+      "verdict": "not_commercial",
+      "terms": "non-commercial use only"
+    },
+    "tencent-hunyuan": {
+      "name": "Tencent Hunyuan community licence",
+      "verdict": "ok",
+      "terms": "gives no rights in the EU, the UK and South Korea",
+      "outside": ["eu", "uk", "kr"]
+    }
+  },
+  "models": [
+    {"name": "MiniMax H3", "match": ["minimax_h3"], "licence": "minimax-h3"},
+    {"name": "MiniMax Music 3", "match": ["minimax_music3", "minimax_music_3"], "licence": "minimax-music-3"},
+    {"name": "Qwen-Image 2.1", "match": ["qwen_image_2.1"], "licence": "qwen-research"},
+    {"name": "Qwen-Image 2512", "match": ["qwen_image_2512"], "licence": "apache-2.0"},
+    {"name": "Qwen-Image-Edit 2511", "match": ["qwen_image_edit_2511"], "licence": "apache-2.0"},
+    {"name": "Qwen-Image-Edit 2509", "match": ["qwen_image_edit_2509"], "licence": "apache-2.0"},
+    {"name": "Qwen-Image-Layered", "match": ["qwen_image_layered"], "licence": "apache-2.0"},
+    {"name": "Qwen-Image", "match": ["qwen_image"], "licence": "apache-2.0"},
+    {"name": "Qwen3-VL", "match": ["qwen3vl", "qwen3_vl"], "licence": "apache-2.0"},
+    {"name": "Qwen3.5", "match": ["qwen3.5", "qwen3_5"], "licence": "apache-2.0"},
+    {"name": "Qwen2.5-VL", "match": ["qwen2.5_vl", "qwen_2.5_vl"], "licence": "apache-2.0"},
+    {"name": "Z-Image Turbo", "match": ["z_image"], "licence": "apache-2.0"},
+    {"name": "FLUX.2 klein 4B", "match": ["flux2_klein_4b", "flux_2_klein_4b"], "licence": "apache-2.0"},
+    {"name": "FLUX.2 klein 9B", "match": ["flux2_klein_9b", "flux_2_klein_9b"], "licence": "flux-non-commercial"},
+    {"name": "FLUX.2 dev", "match": ["flux2_dev", "flux_2_dev"], "licence": "flux-non-commercial"},
+    {"name": "FLUX.1 dev", "match": ["flux1_dev", "flux_1_dev", "flux1-dev"], "licence": "flux-non-commercial"},
+    {"name": "FLUX.1 schnell", "match": ["flux1_schnell", "flux_1_schnell"], "licence": "apache-2.0"},
+    {"name": "Krea 2", "match": ["krea"], "licence": "non-commercial"},
+    {"name": "Wan 2.2", "match": ["wan2.2", "wan2_2", "wan_2.2"], "licence": "apache-2.0"},
+    {"name": "Wan 2.1", "match": ["wan2.1", "wan2_1", "wan_2.1"], "licence": "apache-2.0"},
+    {"name": "LTX-2", "match": ["ltx_2", "ltx2"], "licence": "ltx-2"},
+    {"name": "HunyuanVideo", "match": ["hunyuan_video", "hunyuanvideo"], "licence": "tencent-hunyuan"},
+    {"name": "Hunyuan3D", "match": ["hunyuan3d"], "licence": "tencent-hunyuan"},
+    {"name": "TRELLIS.2", "match": ["trellis"], "licence": "mit"},
+    {"name": "BiRefNet", "match": ["birefnet"], "licence": "mit"},
+    {"name": "RMBG-2.0", "match": ["rmbg"], "licence": "non-commercial"},
+    {"name": "ACE-Step 1.5", "match": ["ace_step", "acestep"], "licence": "mit"},
+    {"name": "Stable Audio", "match": ["stable_audio"], "licence": "stability-community"},
+    {"name": "MMAudio", "match": ["mmaudio"], "licence": "non-commercial"},
+    {"name": "Kokoro", "match": ["kokoro"], "licence": "apache-2.0"},
+    {"name": "F5-TTS", "match": ["f5_tts", "f5tts"], "licence": "non-commercial"},
+    {"name": "XTTS v2", "match": ["xtts"], "licence": "non-commercial"},
+    {"name": "UMT5 (text encoder)", "match": ["umt5"], "licence": "apache-2.0"},
+    {"name": "T5 XXL (text encoder)", "match": ["t5xxl", "t5_xxl"], "licence": "apache-2.0"},
+    {"name": "CLIP (text encoder)", "match": ["clip_l", "clip_vision"], "licence": "mit"}
+  ]
+}
