@@ -28,6 +28,17 @@
 | ------------------------------------ | ------------------------------------- | ------------------------------------------------------ |
 | ![Pick frames](docs/images/pick.png) | ![Edit a frame](docs/images/edit.png) | ![A character in the catalog](docs/images/catalog.png) |
 
+## Why it exists
+
+Smidja Studio is a free, open-source hobby project, mostly vibe-coded: written with AI coding
+agents more than by hand. It is for developers who want to learn to make games but have no time
+to put into art: it gets them sprites, animations and sounds good enough to build and play the
+game. It also fits a prototyping workflow, for a quick playable version of an idea before anyone
+draws a thing.
+
+It is in no way meant to replace artists or the way games are usually made. What it makes is a
+stand-in; a game that grows past its prototype deserves an artist.
+
 ## Get started
 
 You need [uv](https://docs.astral.sh/uv/), [Node.js](https://nodejs.org/) (its `npx` builds the page on
