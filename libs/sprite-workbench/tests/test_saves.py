@@ -113,6 +113,8 @@ def test_an_edit_save_says_the_operation_that_made_its_version(workbench, tmp_pa
     # The key is kept with the hand work, so the next save still has it; it says what it did.
     assert again["version"]["n"] == made["version"]["n"] + 1
     assert again["keyed"] == 1 and again["version"]["what"] == "cut out"
+    # The page names the version the next save makes from the answer, `last` and all.
+    assert workbench.versions.as_dict()["next"] == again["version"]["n"] + 1
 
 
 def test_an_edit_save_naming_no_operation_there_is_writes_nothing(workbench, tmp_path):

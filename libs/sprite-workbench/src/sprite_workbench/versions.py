@@ -60,6 +60,9 @@ class StoredVersions(TypedDict):
     edit_base: int
     versions: list[VersionRow]
     last: NotRequired[int]
+    # In an answer, never kept: the number the next version takes (``_next``), so a page can name
+    # it (edit's "save v<n>") without knowing ``last``.
+    next: NotRequired[int]
 
 
 class MadeCurrent(StoredVersions):
@@ -119,7 +122,13 @@ def stored(output_root: str | Path, name: str) -> StoredVersions | None:
         "current": current,
         "edit_base": int(data.get("edit_base") or current),
         "versions": sorted(rows, key=lambda v: v["n"], reverse=True),
+        "next": _next_number(data),
     }
+
+
+def _next_number(data: StoredVersions) -> int:
+    """The newest number made plus one, also when that version was forgotten since."""
+    return max([int(v["n"]) for v in data["versions"]] + [int(data.get("last") or 0)]) + 1
 
 
 def protected(held: StoredVersions) -> set[int]:
@@ -240,6 +249,7 @@ class Versions:
             "current": int(data["current"]),
             "edit_base": _edit_base(data),
             "versions": [v.as_dict() for v in _newest_first(data)],
+            "next": self._next(data),
         }
 
     # ---- writing ---------------------------------------------------------------
@@ -249,7 +259,7 @@ class Versions:
 
     def _next(self, data: StoredVersions) -> int:
         """The newest number made plus one, also when that version was forgotten since."""
-        return max([int(v["n"]) for v in data["versions"]] + [int(data.get("last") or 0)]) + 1
+        return _next_number(data)
 
     def _add(
         self,

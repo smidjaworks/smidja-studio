@@ -146,6 +146,11 @@ SetVersions:
       type: array
       items:
         $ref: '#/SetVersion'
+    next:
+      type: integer
+      description: >
+        The number the next version takes: the newest ever made plus one, also when that one was
+        forgotten since (edit's background removal names it, "save v4").
   required: [current, edit_base, versions]
 
 EditFrames:

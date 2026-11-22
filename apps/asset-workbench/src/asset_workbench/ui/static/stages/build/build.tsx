@@ -217,7 +217,7 @@ type StageFolder = { input: string; count: number; revision?: unknown };
 function nextVersion(state: BuildState): { set: string; next: number } | null {
   const held = state.versions;
   if (!held || !state.active || !held.versions.length) return null;
-  return { set: state.active, next: Math.max(...held.versions.map((each) => each.n)) + 1 };
+  return { set: state.active, next: held.next ?? Math.max(...held.versions.map((each) => each.n)) + 1 };
 }
 
 // Whether "this set" offers "assign to catalog…" on this step: a page that offers it after a save

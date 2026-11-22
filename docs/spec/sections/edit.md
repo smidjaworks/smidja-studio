@@ -378,7 +378,7 @@ and named **points** (up to 16, `[a-z][a-z0-9_-]{0,23}`).
   *normalise* leave these frames alone and hand the hand work plus the key or size to the host,
   which makes a new linked set and opens it (see [build](build.md)). Without it the key lands in
   place, undoably, and the size is applied on save. *Remove background* with *save as v<n> of
-  <set>* (the host passes `version`: the open set and its next number, the largest kept plus one)
+  <set>* (the host passes `version`: the open set and its versions' `next`, the newest number ever made plus one)
   is the one exception: the frames of the scope (this frame, the checked, all) are keyed in place,
   one undo step each, as without a host, then saved as edit's save saves (the kept work first, the
   hand work with it), `made` naming the key, so the set stays open at its next version. A turned
