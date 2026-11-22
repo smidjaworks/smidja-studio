@@ -37,6 +37,10 @@ A sync writes the same files as the catalog's game export with the options you l
 
 The **about** tab of a Godot game shows the project again and says how many files changed since the last sync. **sync to Godot…** opens the same table in a dialog, with **cancel** and **sync**. The art folder is changed only in the Godot tab.
 
+## See when it is behind
+
+The status icon in the title bar keeps count. While files wait for a sync, it turns amber with a number, and its panel has a **Godot** row under *this game*, for example *5 files to sync · last synced 2 hours ago*. **sync…** on that row opens the Godot tab. Once you sync, the row says *in sync*.
+
 ## Move a game into a Godot project
 
 A game you started before it had a Godot project can be moved into one. In its **about** tab, press **move into a Godot project…** and choose the folder that holds `project.godot`. The dialog lists what moves (renders, frames, out, pipelines and the app's notes) and how much room each takes. Press **move** to move it all into `smidja/` in the project. The game opens again from there, and its catalog, frame sets and history follow it.

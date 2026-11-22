@@ -20,7 +20,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   into the art folder by `res://` path, never over a file changed in Godot. About shows how many
   files changed since the last sync, and a game made before can be moved into a Godot project
   from there. The game and level exports start on the art folder and the project
-  (ADR 0006; API schema: `/catalog/export/godot`, `/projects/godot`).
+  (ADR 0006; API schema: `/catalog/export/godot`, `/projects/godot`). The title bar's status
+  panel shows the Godot game under *this game*: how many files wait for a sync, counted by the
+  icon until they are synced.
 
 - **One list of models, with links.** Settings › **models** lists every model the app knows by
   licence, the supported ones (a starter pipeline runs them) first, each with what it is for,

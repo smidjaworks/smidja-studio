@@ -128,6 +128,11 @@ programs, the look, the log) stays in the title bar's settings.
   through `GameFolder` with conflicts `keep`. The merged `assets.json` is replaced. A file changed
   in Godot is never written over. Done, a toast says *synced 5 files to Knight Quest*, and the
   game's `godot.json` keeps `synced` and what was written.
+  - **In the title bar's status** (`shared/godot_status.ts`, [shell](shell.md)): a *Godot* row
+    under *this game*, *N files to sync · last synced 12 minutes ago* (`warn`, so the icon counts
+    it) or *in sync · …* (`ok`), with *sync…*, which opens this tab. The plan is read when the
+    game opens, after a sync or a new art folder (`godotPlanChanged`), every two minutes and when
+    the page is shown again. Any other game has no row.
 - **about** (`panels/game_about.tsx`): the game's name and folder, and **view**, how the game is
   seen: *not set*, *side view* (a platformer's camera: left and right), *top-down* or
   *isometric*, a `Segmented` in a `SettingRow` that keeps it at once (*saved*). It is the game's

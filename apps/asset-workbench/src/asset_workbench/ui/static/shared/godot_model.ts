@@ -62,7 +62,9 @@ let openGodot: OpenGodot | null = null;
 // Told each time the open game's state is read (app/projects.ts): a Godot game's project and
 // art folder, or none.
 export function rememberGame(studio: Studio | null): void {
+  const was = openGodot;
   openGodot = studio && studio.godot && studio.art_folder ? { folder: studio.game_folder, art: studio.art_folder } : null;
+  if (was?.folder !== openGodot?.folder || was?.art !== openGodot?.art) tellFollowers();
 }
 
 // The open Godot game's folders: the project (a level export's) and its art folder (the game
@@ -80,3 +82,18 @@ export function startFolder(own: string, which: "folder" | "art"): string {
   if (!openGodot || inside(own, openGodot.folder)) return own;
   return openGodot[which];
 }
+
+// ---- who follows the open Godot game (the status panel's row, shared/godot_status.ts) ----
+
+const followers = new Set<() => void>();
+const tellFollowers = (): void => { followers.forEach((hear) => hear()); };
+
+// `hear()` each time another Godot game opens, or a sync or a new art folder changes what a sync
+// would write; answers the way to stop hearing.
+export function followGodot(hear: () => void): () => void {
+  followers.add(hear);
+  return () => { followers.delete(hear); };
+}
+
+// A sync ran, or the art folder moved: what a sync would write is read again.
+export const godotPlanChanged = (): void => { tellFollowers(); };

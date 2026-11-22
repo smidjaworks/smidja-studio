@@ -14,6 +14,8 @@ import { downWord, isKeyTrouble, useComfyHealth } from "../state/comfy.js";
 import type { ComfyHealth } from "../state/comfy.js";
 import { offered, UPDATE_SEEN_PREF, useUpdates } from "../state/updates.js";
 import { registerStatusFeed } from "../state/status_sources.js";
+// A game inside its Godot project adds its own row (shared/godot_status.ts).
+import "../shared/godot_status.js";
 import type { StatusSource } from "../state/status_sources.js";
 
 const joined = (parts: ReadonlyArray<string | null | undefined>): string => parts.filter(Boolean).join(" · ");

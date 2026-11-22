@@ -96,3 +96,40 @@ def test_about_moves_a_game_into_a_godot_project_and_opens_it_again(bare_workben
     listed = get_json(bare_workbench.base, "/projects.json")["entries"]
     assert [e["godot"] for e in listed if e["id"] == entry["id"]] == [True]
     assert post_json(bare_workbench.base, "/catalog/export/godot/plan", {})[0] == 200
+
+
+def test_the_status_panel_counts_a_godot_game_that_is_behind_until_it_is_synced(
+    bare_workbench, page, tmp_path
+):
+    folder = _godot(tmp_path)
+    _open(bare_workbench, folder)
+    _approved_idle(bare_workbench, tmp_path, folder / "smidja")
+    page.goto(f"{bare_workbench.base}/#/game?tab=about")
+
+    status = page.locator(".title-bar").get_by_role("button", name=re.compile("^status"))
+    expect(status).to_have_accessible_name("status: 1 needs a look")
+    status.click()
+    panel = page.get_by_role("dialog", name="status")
+    row = panel.get_by_role("group", name="Godot", exact=True)
+    expect(row).to_contain_text(re.compile(r"\d+ files? to sync · never synced"))
+    row.get_by_role("button", name="sync…").click()
+
+    expect(page).to_have_url(re.compile(r"#/game\?tab=godot$"))
+    page.get_by_role("button", name=re.compile(r"^sync \d+ files? to Godot$")).click()
+    expect(page.get_by_text(re.compile(r"synced \d+ files? to Knight Quest"))).to_be_visible()
+    expect(status).to_have_accessible_name("status: all answering")
+    status.click()
+    expect(panel.get_by_role("group", name="Godot", exact=True)).to_contain_text(
+        "in sync · last synced"
+    )
+
+
+def test_a_game_outside_godot_has_no_godot_row(bare_workbench, page, tmp_path):
+    game = tmp_path / "meadow"
+    game.mkdir()
+    _open(bare_workbench, game)
+    page.goto(f"{bare_workbench.base}/#/game?tab=about")
+    page.locator(".title-bar").get_by_role("button", name=re.compile("^status")).click()
+    panel = page.get_by_role("dialog", name="status")
+    expect(panel.get_by_role("group", name="ComfyUI", exact=True)).to_be_visible()
+    expect(panel.get_by_role("group", name="Godot", exact=True)).to_have_count(0)
