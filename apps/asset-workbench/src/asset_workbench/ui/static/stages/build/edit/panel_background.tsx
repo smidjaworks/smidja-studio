@@ -13,16 +13,34 @@ import type { Scope } from "./panel_parts.js";
 import type { BgSettings } from "./settings.js";
 import type { SaveAs } from "./state_parts.js";
 import type { OnSample } from "./tools/index.js";
-import { t, tw, w } from "../../../lib/i18n.js";
+import { HelpTip } from "../../../ui/help_tip.js";
+import { useHelpLine } from "../../../lib/guide_help.js";
+import { openGuide } from "../../../lib/guide_link.js";
+import type { GuideSection } from "../../../lib/guide_link.js";
+import { t, tw } from "../../../lib/i18n.js";
 
-// background-remover's methods, and what each is for, in one line.
-const METHODS: Record<string, string> = {
-  smooth: w("anti-aliased art and video frames: fades and defringes the edge"),
-  pixel: w("pixel art: the same key with hard edges, nothing faded"),
-  checker: w("a painted transparency checkerboard: both squares go"),
-  outline: w("a sprite with a closed dark outline, on any background"),
-  halo: w("pixel art with a pale rim: hard key, rim repainted in sprite colours"),
+// background-remover's methods, each with its section of the guide: the line under the tiles is that
+// section's help line (what it is for, when to try another), and its link opens the section
+// (canvas RpGRbqPZ, B3). The words are the guide's, never the code's.
+const METHODS: Record<string, GuideSection> = {
+  smooth: { page: "tool-background-remover", anchor: "soft-edges" },
+  pixel: { page: "tool-background-remover", anchor: "pixel" },
+  checker: { page: "tool-background-remover", anchor: "checker" },
+  outline: { page: "tool-background-remover", anchor: "outline" },
+  halo: { page: "tool-background-remover", anchor: "halo" },
 };
+
+// The chosen method's line from the guide, and a link to the rest of its section.
+function MethodLine({ method }: { method: string }): JSX.Element {
+  const section = METHODS[method] || METHODS.smooth;
+  const line = tw(useHelpLine(section));
+  return (
+    <div>
+      <p class="panel-hint">{line}</p>
+      <button type="button" class="btn text small" onClick={() => openGuide(section)}>{t("read more in the guide →")}</button>
+    </div>
+  );
+}
 
 type SetBg = (patch: Partial<BgSettings>) => void;
 // The open set and the number its next version takes.
@@ -231,9 +249,9 @@ export function BackgroundTab(props: BackgroundTabProps): JSX.Element {
   const isKeyedMethod = bg.method !== "checker" && bg.method !== "outline";
   return (
     <Body scope={scope} className="bg-tab">
-      <Cap>{t("method")}</Cap>
+      <Cap>{t("method")}<HelpTip title={t("method")} guide={{ page: "tool-background-remover", anchor: "pixel-art-and-other-methods" }} /></Cap>
       <MethodTiles method={bg.method} thumbs={thumbs} setBg={setBg} />
-      <p class="panel-hint one-line" title={tw(METHODS[bg.method])}>{tw(METHODS[bg.method])}</p>
+      <MethodLine method={bg.method} />
       {isKeyedMethod && <KeyRow bg={bg} setBg={setBg} palette={palette} sample={sample} />}
       <MethodKnobs bg={bg} setBg={setBg} />
       <MoreKnobs bg={bg} setBg={setBg} more={props.more} onToggleMore={props.onToggleMore} />

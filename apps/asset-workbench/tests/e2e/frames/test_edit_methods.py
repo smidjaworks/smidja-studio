@@ -35,7 +35,7 @@ def test_the_method_picker_swaps_the_knobs_and_pixel_keys_on_the_grid_into_a_new
     method_tile(panel, "pixel").click()
     expect(panel.get_by_text("edge feather")).to_have_count(0)
     expect(panel.get_by_text("despill faded edges")).to_have_count(0)
-    expect(panel.get_by_text("pixel art: the same key with hard edges")).to_be_visible()
+    expect(panel.get_by_text("Pixel is for pixel art on a flat colour", exact=False)).to_be_visible()
     # The pixel grid waits behind "more", with the knobs seldom touched.
     panel.get_by_role("button", name=re.compile(r"^more ·")).click()
     panel.locator(".pills button", has_text="auto").last.click()

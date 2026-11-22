@@ -7,5 +7,11 @@
   "app-generate#seed-strategy": "How the seed changes from one image to the next: increment adds one, fixed keeps it, random draws a new one.",
   "app-generate#send-it-as-a-picture": "Sends a strip of the colours as the picture the pipeline reads. Only a pipeline with a source picture titled “palette” takes it.",
   "app-generate#snap-the-results-to-the-palette": "After the render, every pixel moves to its nearest palette colour: exact colours, at the cost of smooth shading. The render as it was is kept beside it.",
-  "app-generate#write-it-into-the-prompt": "Adds the colours to the end of every prompt as words. It works with every pipeline; a model may follow it loosely."
+  "app-generate#write-it-into-the-prompt": "Adds the colours to the end of every prompt as words. It works with every pipeline; a model may follow it loosely.",
+  "tool-background-remover#checker": "Checker is for a picture whose backdrop is the grey and white squares a generator paints for \"transparent\": both colours go. If the edge is a single colour, use pixel or smooth instead.",
+  "tool-background-remover#halo": "Halo is pixel with a clean-up: the pale ring a hard cut leaves is repainted in the sprite's own colours. Try it when pixel leaves a rim; if the ring is wider, raise its width.",
+  "tool-background-remover#outline": "Outline is for a sprite with a closed dark outline on a busy or graded backdrop: everything outside the outline goes, whatever its colour. If the outline has gaps the backdrop leaks in; on a flat colour, pixel or smooth is simpler.",
+  "tool-background-remover#pixel": "Pixel is for pixel art on a flat colour: the same match as smooth, but every pixel stays or goes, so the blocks keep hard edges. If a pale ring is left around the sprite, try halo.",
+  "tool-background-remover#pixel-art-and-other-methods": "How the background is told from the sprite. Smooth fades the edge, pixel and halo keep it hard, checker clears a painted checkerboard, and outline keeps whatever a dark outline closes in.",
+  "tool-background-remover#soft-edges": "Smooth is for video frames and soft-edged art: the outline fades out and the backdrop's tint is taken out of it. For pixel art try pixel, since smooth smears its blocks."
 }

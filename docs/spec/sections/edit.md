@@ -152,7 +152,10 @@ frame that is the picture as it was is refused (`picture.nothing_changes`).
     keyed that way, small; fetched while the tab shows, once the frame and the knobs have stood
     still for a moment, never while busy, and only for a frame with no see-through pixel; checker is never
     fetched, a frame not on a painted checkerboard is refused, so its tile is the checkerboard),
-    the method's line, key auto / colour key with its `ColorBox`, tolerance, edge feather,
+    the method's line (canvas RpGRbqPZ, B3: the help line of its section of the guide's
+    background-remover page, `soft-edges` / `pixel` / `checker` / `outline` / `halo`, and a *read
+    more in the guide →* link to it; the caption's `HelpTip` names `pixel-art-and-other-methods`;
+    never words of the code's), key auto / colour key with its `ColorBox`, tolerance, edge feather,
     defringe, despill as a switch, the method's own knobs (halo width / tolerance, outline
     darkness / gap), and behind *more*: sample depth, everywhere, pixel grid / cell. At the foot
     *compare methods…* and *preview*, then *save as* (canvas RpGRbqPZ, B2; a `Segmented`
@@ -479,7 +482,8 @@ when the page moves past it (a new set, other knobs) is aborted, so its stale 40
   `tests/e2e/frames/{test_edit_panel,test_edit_methods,test_edit_resize,test_undo,test_anchors,
   test_anchor_shapes,test_character_size,test_edit_after_new_picks,test_pixel_pencil,
   test_edit_tools,test_edit_select,test_edit_context_menu,test_edit_work,test_edit_model,
-  test_edit_layers,test_edit_transform,test_edit_bg_preview,test_edit_bg_save_as}.py`.
+  test_edit_layers,test_edit_transform,test_edit_bg_preview,test_edit_bg_save_as,
+  test_edit_method_help}.py`.
 
 ## Adding a tool
 A tool is one record in `tools/`: its name, glyph, key and hint, its options-bar part, and what a

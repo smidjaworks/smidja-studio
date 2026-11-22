@@ -107,6 +107,8 @@ This tab removes the background. First choose a **method**. The five methods are
 | outline | a sprite with a closed dark outline, on any background                             |
 | halo    | pixel art left with a pale rim; the rim is repainted in the sprite's colours       |
 
+Under the pictures a line says what the chosen method is for and when to try another, and **read more in the guide →** opens that method's part of the background-remover page. The **?** by *method* says how the methods differ.
+
 **compare methods…** shows the frame with every method side by side and large, with zoom and pan linked, and **use this** takes the one you like.
 
 ![comparing the methods on a frame, then removing its background, 29 seconds](../media/edit-background.mp4)
