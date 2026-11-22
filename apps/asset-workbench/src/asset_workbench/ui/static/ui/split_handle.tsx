@@ -5,17 +5,18 @@
 // its press from the picture under it (a stroke on edit's canvas).
 
 import type { JSX } from "preact";
+import { clamp } from "../lib/format.js";
 import { t } from "../lib/i18n.js";
 
 type SplitHandleProps = { at: number; onMove: (at: number) => void; label?: string };
 
 const STEP = 0.02;
-const clamp = (at: number) => Math.min(1, Math.max(0, at));
+const within = (at: number) => clamp(at, 0, 1);
 
 // Where the pointer is across the box the handle lies over.
 function atPointer(event: PointerEvent, grip: HTMLElement): number {
   const box = (grip.parentElement!.parentElement as HTMLElement).getBoundingClientRect(); // the handle sits in its box
-  return clamp((event.clientX - box.left) / Math.max(1, box.width));
+  return within((event.clientX - box.left) / Math.max(1, box.width));
 }
 
 const KEYS: Record<string, (at: number, far: boolean) => number> = {
@@ -42,7 +43,7 @@ export function SplitHandle({ at, onMove, label }: SplitHandleProps): JSX.Elemen
     if (!to) return;
     event.preventDefault();
     event.stopPropagation();
-    onMove(clamp(to(at, event.shiftKey)));
+    onMove(within(to(at, event.shiftKey)));
   };
   const name = label ?? t("move the split");
   return (
