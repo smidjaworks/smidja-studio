@@ -42,6 +42,8 @@ export function FoldButton({ row, hasFolds }: { row: LayerRowData; hasFolds: boo
   </button>;
 }
 
+// The name and the line in full, the pick's tooltip when the row cuts them short.
+const fullText = (row: LayerRowData) => (typeof row.kind === "string" && row.kind ? `${row.name} · ${row.kind}` : row.name);
 const depthClass = (row: LayerRowData) => (row.depth ? " depth-" + row.depth : "");
 const ownClass = (row: LayerRowData) => (row.className ? " " + row.className : "");
 
@@ -118,7 +120,7 @@ export function LayerRow({ row, reorderItem, isSolo, canDrag, hasFolds, hasLocks
     onPointerEnter={() => onHover && onHover(row.id)}
     onContextMenu={(event) => { event.preventDefault(); onMenu(row.id, { x: event.clientX, y: event.clientY }); }}>
     <FoldButton row={row} hasFolds={hasFolds} />
-    <button type="button" class="layer-pick" aria-pressed={!!row.on} title={row.title}
+    <button type="button" class="layer-pick" aria-pressed={!!row.on} title={row.title || fullText(row)}
         onClick={(event) => onPick(row.id, event)} onDblClick={onStartNaming}>
       {row.thumb || <span class="layer-thumb"></span>}
       <span class="layer-text">
