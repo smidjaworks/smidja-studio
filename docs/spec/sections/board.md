@@ -256,7 +256,7 @@ it into characters, prompts and palettes).
   `openFrameSet(…, "animate")`, as the catalog's *open its animations* does). The button is
   there only when the entry says which set and project it was saved from.
 - **The list** (`panels/board/list.tsx`, `BoardList`; board sidebar canvas 2026-11-01): the shared
-  `LayersStrip` (`shared/layers_strip.tsx`, edit's and compose's) at the board's left, 248px, headed
+  `LayersStrip` (`shared/layers_strip.tsx`, edit's and compose's) at the board's left, headed
   *on the board*, shown even on an empty board (*nothing on the board yet*) so nothing jumps when
   the first thing lands. Its rows are in reading order, as the markdown export reads: the groups
   top to bottom, then left to right, each with its things under it (`.depth-1`), then the things in
@@ -285,7 +285,14 @@ it into characters, prompts and palettes).
   - the selected thing's relations (`Relations`, `inline`) are the strip's foot; the corner panel
     is drawn only while the list is folded;
   - its chevron folds it to a 26px tab (*show the list of what is on the board*), as alt+1 does;
-    folded or not is the pref `board.list` (open at first).
+    folded or not is the pref `board.list` (open at first);
+  - how wide: at first it follows the screen, 16% of the window between 248 and 400px
+    (`clamp(248px, 16vw, 400px)`). Its right edge is a `PanelGrip` (`ui/panel_grip.tsx`): dragged,
+    the width is the person's own, 200 to 480px, the same on every board and every game (the
+    global pref `board.list.width`; absent or null, it follows the screen); the width shows in a
+    mono chip while dragged; a double-click on the edge lets it follow the screen again. The edge
+    takes the focus (`role=separator`), ← and → change the width by 16px; its tooltip says *drag
+    to set the list's width · double-click: follow the screen again*. Folded, there is no edge.
 - **Relations** panel at bottom-left while one thing is selected and the list is folded: its
   relations both ways; a row selects that relation.
 - **Minimap** at bottom-right (click to move there), and above it the dashed **hand-off**
@@ -1065,3 +1072,8 @@ items. `test_board.py` fails when the server's kinds, the page's and the schema'
   would go stale the moment the catalog changed it. A board relation becomes a tie only when
   asked (*save to the catalog as ▾*) and stays on the board as drawn. Not built: picking a tie
   on the board (it is edited in catalog › relations), a tie with only one card on the board.
+- 2026-11-22, board list width canvas (https://claude.ai/artifact/8jVWfMfNnUx5Vv5MaJbrLW): the
+  list was 248px on every screen, and a swatch's colour names ran past it. The long line now ends
+  in an ellipsis (on every option). W3 (grows with the screen, drag to set your own) picked over
+  W1 (only a dragged edge) and W2 (only wider on bigger screens). The edge is a shared part,
+  `PanelGrip`, so edit's and compose's strips may take it later; they keep their width for now.

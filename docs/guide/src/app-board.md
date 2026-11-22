@@ -105,6 +105,8 @@ Everything on the board is listed in a strip at its left, the way the editor lis
 
 **Alt+1** folds the strip to a narrow tab and shows it again. While it is folded, the selected thing's relations float in the board's corner instead.
 
+The strip grows with your screen at first: a little wider on a big monitor, a little narrower on a laptop. If you want it a different width, drag its right edge. The edge lights up blue when you point at it, and the width shows next to it while you drag. The width you set is kept on every board and in every game, anywhere from quite narrow to about twice the usual. Double-click the edge to let the strip follow the screen again. You can also click the edge and press the left and right arrow keys to change the width a step at a time.
+
 ## Pictures
 
 Choose **pictures…** in the dock to add a picture from the assets, from the game's renders or from disk. Its name is shown under it, and you can change the name in its bar.

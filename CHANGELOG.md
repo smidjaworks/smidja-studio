@@ -12,6 +12,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **The board's list follows the screen, or takes the width you drag.** The list beside the
+  board is 16% of the window at first (248 to 400px). Drag its right edge to set your own width
+  (200 to 480px), kept on every board and game; a double-click on the edge lets it follow the
+  screen again, and the focused edge takes ← and →. The edge is a new shared part, `PanelGrip`.
+
 - **A game inside its Godot project.** Opening a folder that holds `project.godot` shows a card
   with the project's name and Godot version, and keeps the game's renders, frames and state in
   `smidja/` inside the project, which Godot skips (a `.gdignore`); a tick adds them to the

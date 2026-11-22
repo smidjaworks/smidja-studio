@@ -5,7 +5,7 @@
 // the list's pointer is over, a name the list is asked to type, and the menu open.
 
 import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
-import { pref, setPref } from "../../lib/prefs.js";
+import { pref, setPref, usePref } from "../../lib/prefs.js";
 import type { Point } from "./model.js";
 import type { BoardList } from "./boards.js";
 import type { GenerateTabs } from "./make.js";
@@ -48,14 +48,16 @@ export type BoardEditorProps = PlaceProps & {
   onStarted: () => void;
 };
 
-// The list of what is on the board (list.tsx), shown or folded, kept between visits; the thing
-// its pointer is over, ringed on the board; a name it is asked to type (F2).
+// The list of what is on the board (list.tsx), shown or folded, kept between visits; its width
+// dragged to (null: it follows the screen), kept for every game; the thing its pointer is over,
+// ringed on the board; a name it is asked to type (F2).
 function useListState() {
   const [isListOpen, setListOpen] = useState(() => pref("board.list", true, (value) => typeof value === "boolean"));
   const openList = (isOn: boolean) => { setListOpen(isOn); setPref("board.list", isOn); };
+  const [listWidth, setListWidth] = usePref<number | null>("board.list.width", null, { scope: "global", valid: (value) => typeof value === "number" });
   const [hover, setHover] = useState<string | null>(null);
   const [nameAsk, setNameAsk] = useState<{ id: string } | null>(null);
-  return { isListOpen, openList, hover, setHover, nameAsk, setNameAsk };
+  return { isListOpen, openList, listWidth, setListWidth, hover, setHover, nameAsk, setNameAsk };
 }
 
 // A start's things, once the board and its size are known: selected and framed.

@@ -124,6 +124,7 @@ function BoardRows({ board, actions, doc }: PartProps): JSX.Element {
   };
   return (
     <BoardList doc={doc} selection={sel.selection} open={lists.isListOpen} onOpen={lists.openList}
+      width={lists.listWidth} onWidth={lists.setListWidth}
       onPick={actions.pickRow} onShow={actions.frameRow} onHover={lists.setHover} nameAsk={lists.nameAsk} waiting={!!pen.pen}
       onRename={(id, name) => docs.patchItem(id, { name: name.slice(0, 120) })} onMenu={handleMenu}
       onMoveInto={edits.moveInto} onRelation={sel.selectEdge} />
