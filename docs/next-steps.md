@@ -418,8 +418,12 @@ behaviour unless said; the copies meant to stay are in CONTRIBUTING.md, *Copies 
 
 ### From the plans that were built (`.claude/plans/`, removed)
 
-- **Export adapters:** no exported `.tmx` has been opened in Tiled, nor a level scene in Godot, by
-  hand; the goldens only prove nothing drifted. Unity and Aseprite level adapters would be new features.
+- **Export adapters:** no exported `.tmx` has been opened in Tiled. A synced Godot project (a sheet's
+  SpriteFrames, and a level scene with its Parallax2D, TileMapLayer, TileSet and AnimatedSprite2D)
+  was imported and loaded in Godot 4.5.1, headless, on 2026-11-22: all loaded, nothing under
+  `smidja/` imported. Not yet looked at in the editor or played. A tile picture smaller than the
+  tile size makes Godot refuse the tile ("outside the texture"); the level export could refuse it
+  first. Unity and Aseprite level adapters would be new features.
 - **Board chat:** *undo this turn* (row 2 of the canvas) is not built (board.md).
 - **workbench-mcp:** the outside-change toast could name the writer from the batch's `client` (a
   canvas first); the binary is not in the installer (mcp.md).
