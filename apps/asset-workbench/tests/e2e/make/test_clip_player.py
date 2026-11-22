@@ -113,30 +113,48 @@ def test_every_frame_of_a_range_opens_the_import_with_its_seconds(workbench, pag
     expect(sheet.get_by_label("end")).to_have_value("0.146")
 
 
-def test_pick_frames_from_a_range_reads_only_its_frames_and_makes_a_set_of_the_picks(
+def _pick_range_of_four(page, workbench):
+    """Pick frames from 1 – 4: the pick step on the set read from the range, and its band."""
+    player = _range_of_four(page, workbench)
+    player.get_by_role("button", name="pick frames from 1 – 4…").click()
+    expect(page).to_have_url(re.compile(r"/edit/pick$"), timeout=30000)
+    expect(page.locator(PICK_THUMBS)).to_have_count(4, timeout=30000)
+    # The heights are measured after the frames show (the long part): a set removed before they
+    # are in leaves the measuring to find its frames gone (a 404).
+    expect(page.locator(".size-chip").first).to_contain_text("height", timeout=15000)
+    return page.get_by_role("status").filter(has_text="Keep the ones you want")
+
+
+def test_pick_frames_from_a_range_reads_only_its_frames_into_a_set_and_opens_pick(
     workbench, page, fox_clip
 ):
-    player = _range_of_four(page, workbench)
+    band = _pick_range_of_four(page, workbench)
+    [made] = get_json(workbench.base, "/build/frames/sets")["sets"]
+    expect(band).to_contain_text(
+        f"made {made['name']} from frames 1 – 4 of the clip, 4 frames. Keep the ones you want."
+    )
 
-    player.get_by_role("button", name="pick frames from 1 – 4…").click()
+    # Every frame of the range kept, whatever was suggested.
+    page.locator(".grid").first.focus()
+    page.keyboard.press("Control+a")
+    page.get_by_role("region", name="your picks").get_by_role(
+        "button", name="save 4 picks →"
+    ).click()
 
-    dialog = page.get_by_role("dialog", name="pick frames from 1 – 4")
-    thumbs = dialog.locator(PICK_THUMBS)
-    expect(thumbs).to_have_count(4, timeout=30000)
-    # The heights are measured after the frames show (the long part): made before they are in,
-    # the set is renamed under the measuring, which then finds its frames gone (a 404).
-    expect(dialog.locator(".size-chip").first).to_contain_text("height", timeout=15000)
-    dialog.get_by_label("frame set name").fill("fox-steps")
-    make = dialog.get_by_role("button", name=re.compile(r"^make fox-steps · \d+ frames?$"))
-    expect(make).to_be_enabled()
-    picked = int(re.search(r"(\d+) frames?", make.inner_text()).group(1))
-    make.click()
-
-    expect(dialog).to_have_count(0)
     expect(page).to_have_url(re.compile(r"/edit/edit$"))
     versions = get_json(workbench.base, "/build/versions.json")
-    assert versions["current"] == 2 and versions["versions"][0]["count"] == picked
-    assert get_json(workbench.base, "/build/state.json")["active"] == "fox-steps"
+    assert versions["current"] == 2 and versions["versions"][0]["count"] == 4
+    assert get_json(workbench.base, "/build/state.json")["active"] == made["name"]
+
+
+def test_change_the_range_removes_the_set_and_opens_the_clip_again(workbench, page, fox_clip):
+    band = _pick_range_of_four(page, workbench)
+
+    band.get_by_role("button", name="change the range…").click()
+
+    player = page.get_by_role("region", name="clip player")
+    expect(player).to_contain_text("frame 1 / 124")
+    assert get_json(workbench.base, "/build/frames/sets")["sets"] == []
 
 
 def test_the_frame_shown_is_saved_to_the_gallery_as_a_picture(workbench, page, fox_clip):

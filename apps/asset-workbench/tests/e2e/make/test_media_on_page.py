@@ -8,7 +8,7 @@ import re
 from conftest import MediaComfyClient, TrackComfyClient, get_json, post_json, seed_prompts
 from playwright.sync_api import expect
 
-from e2e.conftest import PICK_THUMBS, open_assets, open_stage, page_until
+from e2e.conftest import PICK_THUMBS, open_assets, open_stage
 
 
 def _render(workbench, client):
@@ -75,112 +75,92 @@ def test_a_track_plays_on_its_tile_without_opening_it(workbench, page):
 
 
 def _pick_frames(page, workbench):
-    """Build sprites on the one clip: the pick frames… dialog, once the clip's frames are read."""
+    """Build sprites on the one clip: the pick step on the set read from it, under its band."""
     open_assets(page, workbench)
     page.locator(".gallery-tile").first.locator(".thumb img").click()
     page.get_by_role("button", name=re.compile("build sprites")).click()
-    dialog = page.get_by_role("dialog", name="pick frames from the clip")
-    expect(dialog.locator(PICK_THUMBS).first).to_be_visible(timeout=30000)
-    return dialog
+    expect(page).to_have_url(re.compile(r"/edit/pick$"), timeout=30000)
+    expect(page.locator(PICK_THUMBS).first).to_be_visible(timeout=30000)
+    return _band(page)
 
 
-def test_build_sprites_on_a_clip_picks_its_frames_into_a_set_and_lands_on_edit(workbench, page):
-    _render(workbench, MediaComfyClient)
-    dialog = _pick_frames(page, workbench)
-    expect(dialog.get_by_label("frame set name")).to_have_value("a-sprite-variation")
-    # The pick page in the dialog wears the build pages' stylesheet, though a dialog is the host's.
-    expect(dialog.locator(".build-scope .grid").first).to_have_css("display", "grid")
-
-    # The pick page opens with its suggestions picked: they are what is made.
-    dialog.get_by_role("button", name=re.compile(r"^make a-sprite-variation · \d")).click()
-
-    expect(dialog).to_have_count(0)
-    expect(page).to_have_url(re.compile(r"/edit/edit$"))
-    expect(page.get_by_role("combobox", name="frame set")).to_have_attribute(
-        "data-value", "a-sprite-variation"
-    )
-    assert get_json(workbench.base, "/build/versions.json")["current"] == 2
-
-
-def test_cancelling_pick_frames_removes_the_set_it_read_from_the_clip(workbench, page):
-    _render(workbench, MediaComfyClient)
-    dialog = _pick_frames(page, workbench)
-    assert [s["name"] for s in get_json(workbench.base, "/build/frames/sets")["sets"]] == [
-        "a-sprite-variation"
-    ]
-
-    dialog.get_by_role("button", name="cancel", exact=True).click()
-
-    expect(dialog).to_have_count(0)
-    page_until(page, lambda: not get_json(workbench.base, "/build/frames/sets")["sets"], 5)
-    assert get_json(workbench.base, "/build/frames/sets")["sets"] == []
+def _band(page):
+    return page.get_by_role("status").filter(has_text="Keep the ones you want")
 
 
 def _set_names(workbench):
     return [s["name"] for s in get_json(workbench.base, "/build/frames/sets")["sets"]]
 
 
-def test_escape_while_the_clip_is_read_leaves_no_set_behind(workbench, page):
-    _render(workbench, MediaComfyClient)
-    held = []
-    page.route(re.compile(r"/build/frames/import(\?.*)?$"), lambda route: held.append(route))
-    open_assets(page, workbench)
-    page.locator(".gallery-tile").first.locator(".thumb img").click()
-    page.get_by_role("button", name=re.compile("build sprites")).click()
-    dialog = page.get_by_role("dialog", name="pick frames from the clip")
-    expect(dialog.get_by_role("button", name="stop", exact=True)).to_be_visible()
-    # Route handlers only run while the page is being driven, so wait through it.
-    page_until(page, lambda: held, 5)
+def _save_picks(page):
+    page.get_by_role("region", name="your picks").get_by_role(
+        "button", name=re.compile(r"^save \d+ picks? →$")
+    ).click()
+    expect(page).to_have_url(re.compile(r"/edit/edit$"), timeout=10000)
 
-    page.keyboard.press("Escape")
-    expect(dialog).to_have_count(0)
-    # The read goes on to the server only now, after the dialog is gone: whatever it makes, the
-    # page removes.
-    with page.expect_response(re.compile(r"/build/frames/import(\?.*)?$")):
-        held[0].continue_()
-    page_until(page, lambda: not _set_names(workbench), 5)
+
+def test_build_sprites_on_a_clip_lands_on_the_pick_step_with_a_band(workbench, page):
+    _render(workbench, MediaComfyClient)
+    band = _pick_frames(page, workbench)
+    [made] = get_json(workbench.base, "/build/frames/sets")["sets"]
+    assert made["name"] == "a-sprite-variation"
+    expect(band).to_have_text(
+        re.compile(
+            rf"made a-sprite-variation from the clip, {made['count']} frames?\. "
+            "Keep the ones you want\\."
+        )
+    )
+    expect(page.get_by_role("combobox", name="frame set")).to_have_attribute(
+        "data-value", "a-sprite-variation"
+    )
+    # One foot: the pick step's own tray and its save, no dialog over it.
+    expect(page.get_by_role("dialog")).to_have_count(0)
+
+    # The pick step opens with its suggestions picked: they are what is saved.
+    _save_picks(page)
+
+    expect(_band(page)).to_have_count(0)
+    assert get_json(workbench.base, "/build/versions.json")["current"] == 2
+
+
+def test_remove_on_the_band_removes_the_set_and_goes_back_to_the_assets(workbench, page):
+    _render(workbench, MediaComfyClient)
+    band = _pick_frames(page, workbench)
+    assert _set_names(workbench) == ["a-sprite-variation"]
+
+    band.get_by_role("button", name="remove a-sprite-variation").click()
+
+    expect(page).to_have_url(re.compile(r"#/assets\?(.*&)?state=all"))
+    expect(page.locator(".gallery-tile").first).to_be_visible()
     assert _set_names(workbench) == []
 
 
-def test_picks_made_into_a_taken_name_are_added_to_that_set(workbench, page):
+def test_dismissing_the_band_keeps_the_set(workbench, page):
     _render(workbench, MediaComfyClient)
-    dialog = _pick_frames(page, workbench)
-    dialog.get_by_role("button", name=re.compile(r"^make a-sprite-variation · \d")).click()
-    expect(page).to_have_url(re.compile(r"/edit/edit$"))
-    [before] = get_json(workbench.base, "/build/frames/sets")["sets"]
+    band = _pick_frames(page, workbench)
 
-    dialog = _pick_frames(page, workbench)
-    dialog.get_by_label("frame set name").fill("a-sprite-variation")
-    make = dialog.get_by_role("button", name=re.compile(r"^make a-sprite-variation · \d"))
-    expect(dialog).to_contain_text("that name is taken")
-    expect(make).to_be_disabled()
-    dialog.get_by_role("radiogroup", name="if the name is taken").get_by_role(
-        "radio", name="add to it"
-    ).click()
-    picked = int(re.search(r"(\d+) frames?", make.inner_text()).group(1))
-    make.click()
+    band.get_by_role("button", name="dismiss").click()
 
-    expect(dialog).to_have_count(0)
-    expect(page).to_have_url(re.compile(r"/edit/edit$"))
-    [after] = get_json(workbench.base, "/build/frames/sets")["sets"]
-    assert after["name"] == "a-sprite-variation" and after["count"] == before["count"] + picked
+    expect(_band(page)).to_have_count(0)
+    expect(page).to_have_url(re.compile(r"/edit/pick$"))
+    assert _set_names(workbench) == ["a-sprite-variation"]
 
 
 def test_picking_a_clip_again_offers_a_new_version_of_the_set_made_from_it(workbench, page):
     _render(workbench, MediaComfyClient)
-    dialog = _pick_frames(page, workbench)
-    dialog.get_by_role("button", name=re.compile(r"^make a-sprite-variation · \d")).click()
-    expect(page).to_have_url(re.compile(r"/edit/edit$"))
+    _pick_frames(page, workbench)
+    _save_picks(page)
 
-    dialog = _pick_frames(page, workbench)
-    expect(dialog.get_by_label("frame set name")).to_have_value("a-sprite-variation-2")
-    dialog.get_by_role("button", name="or a new version of a-sprite-variation").click()
-    expect(dialog).to_contain_text("into a-sprite-variation, as its next version")
-    dialog.get_by_role("button", name=re.compile(r"^make a-sprite-variation · \d")).click()
+    band = _pick_frames(page, workbench)
+    expect(band).to_contain_text("made a-sprite-variation-2 from the clip")
+    band.get_by_role("button", name="or a new version of a-sprite-variation").click()
 
-    expect(dialog).to_have_count(0)
-    names = [s["name"] for s in get_json(workbench.base, "/build/frames/sets")["sets"]]
-    assert names == ["a-sprite-variation"]
+    expect(_band(page)).to_have_count(0)
+    expect(page.get_by_role("combobox", name="frame set")).to_have_attribute(
+        "data-value", "a-sprite-variation"
+    )
+    assert _set_names(workbench) == ["a-sprite-variation"]
+    _save_picks(page)
     assert get_json(workbench.base, "/build/versions.json")["current"] == 3
 
 

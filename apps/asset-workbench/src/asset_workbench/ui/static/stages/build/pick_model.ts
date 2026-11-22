@@ -24,7 +24,7 @@ export function fmt(sharp: number): string {
 }
 
 export const KEYS =
-  w("arrows move · space or click picks · shift-click takes a range · l or double-click enlarges · ctrl+z undoes");
+  w("arrows move · space or click picks · shift-click takes a range · ctrl+a picks every frame · l or double-click enlarges · ctrl+z undoes");
 
 // "runs: t 5 · vs last · no cuts": the folded grouping knobs, said in one line.
 export function groupingSummary(knobs: PickKnobs): string {

@@ -1107,12 +1107,6 @@ button.render-blocker:focus-visible { outline: 2px solid var(--accent-info); out
 .dialog.medium, .dialog.large, .dialog.page { max-height: none; overflow: hidden; }
 .dialog.wide { width: min(1600px, 94vw); }
 .dialog.medium > .dialog-body, .dialog.large > .dialog-body, .dialog.page > .dialog-body { flex: 1; min-height: 0; }
-/* Pick frames… on a clip (stages/assets/pick_frames.tsx): the pick page scrolls inside the dialog,
-   its own picks tray along the bottom of it, the dialog's foot below that. */
-.dialog.pick-frames > .pick-frames-body { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
-.pick-frames-into { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 16px; border-bottom: 1px solid var(--border-subtle); }
-.pick-frames-page { flex: 1; min-height: 0; overflow-y: auto; }
-.pick-frames-page > .build-scope > .stage { padding: 12px 16px; }
 /* Asked over the viewer too, so above its scrim. */
 .dialog-scrim.confirm { z-index: 35; }
 /* The ctrl+K palette (panels/command.tsx): a box near the top, the list under its search field. */
@@ -3238,6 +3232,11 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
   border-radius: var(--radius-sm); background: var(--bg-panel-raised); border: 1px solid var(--accent-brand); }
 .replace-ask-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 12px; }
 .replace-ask-text span { color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* ClipPickBand (stages/build/clip_band.tsx): one line under the set bar while pick is open on a set
+   just made from a clip, in the info colour; what was made, then its ways on. */
+.clip-band { flex: none; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; margin: 12px 20px 0; padding: 6px 8px 6px 12px;
+  border: 1px solid var(--accent-info); border-radius: var(--radius-md); background: var(--accent-info-bg); color: var(--text-primary); font-size: 12.5px; }
+.clip-band-text { flex: 1; min-width: 0; }
 
 /* ---- describe an image (prompts step) ---------------------------------- */
 .dsc-form { display: block; }

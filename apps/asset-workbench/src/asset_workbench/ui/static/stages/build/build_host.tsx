@@ -40,7 +40,7 @@ const PAGES: Record<string, [string, string]> = {
 
 // One import per page for the life of the session.
 const loading: Record<string, Promise<Page>> = {};
-export function loadPage(name: string): Promise<Page> {
+function loadPage(name: string): Promise<Page> {
   if (!loading[name]) {
     const [url, exported] = PAGES[name];
     // A page module's export is its stage component; what each takes is the host's to pass.

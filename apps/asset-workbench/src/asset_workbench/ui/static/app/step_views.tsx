@@ -63,6 +63,7 @@ function BuildView({ shell, gameLabel, step }: BuildViewProps): JSX.Element {
       onFootage={core.activeId ? () => core.asks.setSourcesAsk({ adding: true }) : null}
       game={gameLabel}
       onNewSet={() => core.place.setLibraryOpen(true)}
+      onBack={(back) => shell.actions.visitPlace(back.place, back.params)}
       onStart={(name: string) => goStep(name)} />
   );
 }

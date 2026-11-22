@@ -153,6 +153,35 @@ def test_saving_picks_again_is_the_next_version_and_asks_nothing(workbench, page
     assert versions["current"] == 3 and versions["versions"][0]["count"] == 2
 
 
+def test_select_all_keeps_every_frame(workbench, page, tmp_path):
+    open_pick(workbench, page, tmp_path)
+    select_all = page.get_by_role("button", name="select all")
+    expect(picked(page)).to_have_count(2)
+
+    select_all.click()
+
+    expect(picked(page)).to_have_count(6)
+    expect(page.get_by_text("6 of 6 picked")).to_be_visible()
+    expect(select_all).to_be_disabled()
+    page.get_by_role("region", name="your picks").get_by_role(
+        "button", name="save 6 picks →"
+    ).click()
+    expect(page).to_have_url(re.compile(r"/edit/edit$"), timeout=10000)
+    versions = get_json(workbench.base, "/build/versions.json")
+    assert versions["current"] == 2 and versions["versions"][0]["count"] == 6
+
+
+def test_ctrl_a_in_the_grid_picks_every_frame_and_undo_takes_it_back(workbench, page, tmp_path):
+    open_pick(workbench, page, tmp_path)
+    page.locator(".grid .cell").first.click()
+    expect(picked(page)).to_have_count(1)
+
+    page.keyboard.press("Control+a")
+    expect(picked(page)).to_have_count(6)
+    page.keyboard.press("Control+z")
+    expect(picked(page)).to_have_count(1)
+
+
 def test_run_grouping_folds_away_and_its_summary_follows_the_knobs(workbench, page, tmp_path):
     open_pick(workbench, page, tmp_path)
     toggle = page.get_by_role("button", name="run grouping")

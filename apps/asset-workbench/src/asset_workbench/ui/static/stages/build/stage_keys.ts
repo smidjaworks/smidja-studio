@@ -16,6 +16,7 @@ defineKeys("pick", {
   move: { keys: ["arrowleft", "arrowright", "arrowup", "arrowdown"], label: w("move"), fixed: true },
   pick: { keys: ["space", "enter"], label: w("pick the frame"), fixed: true },
   enlarge: { keys: ["l"], label: w("enlarge") },
+  pickAll: { keys: ["ctrl+a"], label: w("pick every frame shown") },
   close: { keys: ["escape"], label: w("close the enlarged frame"), fixed: true },
   ...UNDO_ACTIONS,
 });

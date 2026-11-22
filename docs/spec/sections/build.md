@@ -1,7 +1,8 @@
 # Build (frame sets and the host of the frame places)
 
 The frame places are three places of the rail (edit, sheet, layers) plus pick, an action reached
-from edit's *this set › pick again…* (or a clip's *pick frames from…*). Their pages sit beside
+from edit's *this set › pick again…* (or a clip's *pick frames from…*, which makes a set and opens
+it there). Their pages sit beside
 this host (`stages/build/`) and their stages and routes are `libs/sprite-workbench`'s. This file is the
 host: frame sets, the bar
 above the pages, and how each step finds its frames. Each step has its own spec
@@ -40,6 +41,17 @@ and mounts the step pages on whichever is open.
     ([catalog](catalog.md); a set with none saved says to save first); remove set…). A set made from another
     shows `made from <set>` under its name in the select.
 - With no set yet, a start page with the same three doors (folder, video, renders).
+- **Clip band** (`clip_band.tsx`, `ClipPickBand`; pick from a clip canvas 2026-11-22, P1): under
+  the set bar, while pick is open on a set a clip's *pick frames…* just made ([assets](assets.md)),
+  one line in the info colour (`role="status"`): *made <set> from frames a – b of the clip, N
+  frames. Keep the ones you want.* (*from the clip* for the whole clip), then *change the range…*
+  (removes the set and goes back to the assets with the clip open in its player, to set the range
+  again), *remove <set>* (removes it and goes back to the assets as they were), for each set made
+  from the same clip before *or a new version of <set>* (removes it and opens that set, whose
+  saved picks are its next version), and × (dismiss). It reads a note the assets hold for it
+  (`shared/clip_pick.ts`, in memory, not across a reload), shows only while that set is open on
+  pick, and goes once the picks are saved or it is dismissed. The host's `onBack` (the shell's
+  `visitPlace`) is the way back.
 - Sheets: `framesource.tsx` (import: folder or video, with a range and a frame cap, new / add /
   replace), `shared/mirror_sheet.tsx` (flip left-right or upside down, into a set of its own),
   `frame_edit.tsx` (edit with a pipeline…, below),
@@ -73,7 +85,7 @@ and mounts the step pages on whichever is open.
   the old one is kept until the new one is complete). Replacing a set also deletes its versions
   and cutouts, because they address frames by position, and with the cutouts everything kept beside
   them: edit's hand work (`.edit/`), `anchors.json`. Wherever a set is made (the import sheet,
-  build sprites, the mirrored copy, frame edit's results, the pick frames dialog) the mode is one `ChipGroup` captioned
+  build sprites, the mirrored copy, frame edit's results) the mode is one `ChipGroup` captioned
   *if the name is taken*, *add to it · replace it · new name* (`IfTaken`, `shared/replace_set.tsx`,
   dialog consistency canvas 2026-11-18, 3A), always in the same place, *new name* chosen to begin
   with; it is sent only while the name is taken (else `new`), and the yes waits while a taken name
@@ -120,8 +132,7 @@ and mounts the step pages on whichever is open.
   come from `frameset.free_name(<source>-<suffix>)`: `nobg`, `art` / `64` / `64x48`, `h<height>`.
   Duplicate (`POST /build/frames/duplicate`) takes a `mode` like any set made, and `current`
   copies the frames of the source's current version (its picks, its cutouts) instead of its own,
-  each keeping what the frame of its name records: the pick frames dialog makes its picks into a
-  taken name this way ([assets](assets.md)).
+  each keeping what the frame of its name records.
 - Recolour is a derive op too (`recolour`, suffix the look's name; the new set's manifest keeps
   the moves and the group table, so it can be made again), and edit's only op that can also
   land in place ([edit](edit.md)). `POST /build/recolour/sets` runs it over several sets: the
@@ -204,7 +215,7 @@ sprite-workbench's own routers mounted whole under the prefix. Contract: `schema
 
 ## Code map
 - `static/stages/build/` (`build.tsx` host, with `build_setbar.tsx` (the set bar), `build_host.tsx`
-  (what the pages are handed), `build_actions.ts` and `build_sheets.tsx`; `framesource.tsx`,
+  (what the pages are handed), `build_actions.ts`, `build_sheets.tsx` and `clip_band.tsx`; `framesource.tsx`,
   `clip_lane.tsx` with `lane.ts`, `static/shared/mirror_sheet.tsx` (the mirror dialog), `frame_edit.tsx`, `normalise.tsx`, `likeness.tsx`,
   `moves.tsx` with its `moves_*` parts; the pages `pick.tsx` (with `pick_parts.tsx`,
   `pick_model.ts`), `edit/`, `pack/`, `animate/` (each

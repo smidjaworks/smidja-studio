@@ -181,24 +181,20 @@ step and the library place of before are this one place.
   - Controls: first, previous frame (`,`), play (space), next frame (`.`), last; *frame N / M*
     with the time and fps; speed ¼ ½ 1 2×, loop (`l`), mute, zoom fit / 1:1 / 2× (pixelated),
     full screen. Speed, loop, mute and zoom are remembered.
-  - *pick frames from a – b…* (build places rethink canvas 2026-11-17, P) opens the pick frames
-    dialog (`stages/assets/pick_frames.tsx`) on the range; *every frame as a set…* beside it opens
-    the frame import with the range's start and end seconds filled in. The end handed over is half
-    a frame past the range's last frame, since the decode keeps a frame at the end's time.
-  - The pick frames dialog (also a clip's ⋯ menu › *make from this clip* › *pick frames…*, and
-    *build sprites* on one clip) reads the clip, or its range, into a new frame set as it opens
-    (named after the prompt, `-2`, `-3`… when taken; *stop* while it decodes), and mounts the pick
-    page in its body with the tray's own save left out (`PickStage` `onPicks`). Over the frames:
-    *into* the set's name, or, for each set made from the same clip before (the same `origin`),
-    *or a new version of <set>*, which removes the set just read and picks from that set's own
-    frames. Under *into*, *if the name is taken* (`IfTaken`, [build](build.md)): on a taken name
-    *make* waits on *new name*, and *add to it* or *replace it* copies the picks into that set
-    (`POST /build/frames/duplicate` with `current` and the mode) and removes the set read. *make
-    <name> · n frames* saves the picks (the set's version 2, or the earlier set's next version),
-    renames the set when the name was changed, and opens edit on it. *cancel* (and Escape)
-    removes the set the dialog read; Escape while it reads stops the reading as *stop* does, and
-    the dialog closed while it reads (by any way) stops it too and removes a set made all the same.
-    A set that cannot be removed is said in a banner. The menu's *every frame as a set…* opens the import.
+  - *pick frames from a – b…* (build places rethink canvas 2026-11-17, P) picks the range's
+    frames (below); *every frame as a set…* beside it opens the frame import with the range's
+    start and end seconds filled in. The end handed over is half a frame past the range's last
+    frame, since the decode keeps a frame at the end's time.
+  - Pick frames (pick from a clip canvas 2026-11-22, P1; also a clip's ⋯ menu › *make from this
+    clip* › *pick frames…*, and *build sprites* on one clip) opens no dialog
+    (`stages/assets/pick_from_clip.ts`). The clip, or the player's range, is decoded into a new
+    frame set (`POST /build/frames/import`, `mode: new`), named after the prompt, `-2`, `-3`… when
+    taken; the decode is the progress strip's job, stopped there (*stopped: nothing was added*).
+    Then the pick step opens on the set, as *every frame as a set…* does (the shell's `built`),
+    with the band its note asks for ([build](build.md), *Clip band*): the set, the range, the sets
+    made from the same clip before (the same `origin`), and the ways back, the assets' address as
+    it was when pick frames was pressed, and the same with `item` the clip, to set the range
+    again. One decode at a time. The menu's *every frame as a set…* opens the import.
     The import's *then · on to a sheet: pick, remove background, pack* (pref `import.lane`) runs
     the clip lane once the frames are out (canvas C7, `stages/build/clip_lane.tsx`): four steps in
     a list (extract, pick the frames that stand out, remove background, pack the sheet), each with

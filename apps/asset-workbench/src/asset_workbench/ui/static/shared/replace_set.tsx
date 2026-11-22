@@ -48,7 +48,7 @@ export function IfTaken({ name, isTaken, mode, onMode }: IfTakenProps): JSX.Elem
 }
 
 // The mode a make sends: the one chosen while the name is taken, else a new set.
-export const modeFor = (isTaken: boolean, mode: SetMode): SetMode => (isTaken ? mode : "new");
+const modeFor = (isTaken: boolean, mode: SetMode): SetMode => (isTaken ? mode : "new");
 
 // ---- the name a set is made under ----
 
