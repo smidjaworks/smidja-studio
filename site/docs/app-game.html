@@ -51,7 +51,7 @@
 <li><a href="app-catalog.html">Catalog</a></li>
 <li><a href="app-level.html">Levels</a></li>
 <li><a href="app-story.html">Story</a></li>
-<li><a href="app-game.html" aria-current="page">Game</a><ul class="toc"><li class="lvl2"><a href="#disk">Disk</a></li><li class="lvl2"><a href="#pipelines">Pipelines</a></li><li class="lvl3"><a href="#importing-a-workflow">Importing a workflow</a></li><li class="lvl2"><a href="#footage-sources">Footage sources</a></li><li class="lvl2"><a href="#tags">Tags</a></li><li class="lvl2"><a href="#licences">Licences</a></li><li class="lvl2"><a href="#about">About</a></li></ul><ul class="side-sub"><li><a href="app-disk.html">Disk</a></li></ul></li>
+<li><a href="app-game.html" aria-current="page">Game</a><ul class="toc"><li class="lvl2"><a href="#disk">Disk</a></li><li class="lvl2"><a href="#pipelines">Pipelines</a></li><li class="lvl3"><a href="#importing-a-workflow">Importing a workflow</a></li><li class="lvl2"><a href="#footage-sources">Footage sources</a></li><li class="lvl2"><a href="#tags">Tags</a></li><li class="lvl2"><a href="#licences">Licences</a></li><li class="lvl2"><a href="#about">About</a></li></ul><ul class="side-sub"><li><a href="app-disk.html">Disk</a></li><li><a href="app-godot.html">Working in a Godot project</a></li></ul></li>
 </ul>
 <p class="side-head">Around the app</p><ul class="side-list">
 <li><a href="app-shell.html">Shell and settings</a></li>
@@ -79,7 +79,7 @@
   <main class="doc">
 <h1 id="game">Game</h1>
 <p>The game place holds the open game's own setup: what it takes on disk, the ComfyUI pipelines it can use, the footage folders it reads, its tags, and how the game is seen. You find it at the foot of the rail, apart from the places where you make things. Come here when something about the game as a whole needs looking after. Settings that hold for every game, such as where ComfyUI runs, the language model, the look of the app and the keys, stay in the title bar's settings.</p>
-<p>The place has six tabs: <strong>disk</strong>, <strong>pipelines</strong>, <strong>footage sources</strong>, <strong>tags</strong>, <strong>licences</strong> and <strong>about</strong>.</p>
+<p>The place has six tabs: <strong>disk</strong>, <strong>pipelines</strong>, <strong>footage sources</strong>, <strong>tags</strong>, <strong>licences</strong> and <strong>about</strong>. A game opened on its Godot project has a seventh, <strong>Godot</strong>, before <strong>about</strong>: see <a href="app-godot.html">Working in a Godot project</a>.</p>
 <h2 id="disk">Disk</h2>
 <p>The <strong>disk</strong> tab shows how much room each frame set takes and what can be cleared. It has a page of its own: see <a href="app-disk.html">Disk</a>.</p>
 <h2 id="pipelines">Pipelines</h2>
@@ -118,6 +118,7 @@
 <h2 id="about">About</h2>
 <p>The <strong>about</strong> tab shows the game's name and folder, and its <strong>view</strong>: how the game is seen. Choose <strong>side view</strong> for a platformer's camera, where characters face left and right, or <strong>top-down</strong> or <strong>isometric</strong> for a game seen from above, where a character faces four or eight ways. It is saved as soon as you choose.</p>
 <p>The view matters in three places. In the <a href="app-catalog.html">Catalog</a>, the <strong>sides</strong> view lays each character out by it, and a new character is offered the numbers of directions that fit. And when you ask for a character from another side with <strong>change view</strong>, each side is asked for as that camera sees it. Left at <strong>not set</strong>, the catalog lays characters out as it does for top-down.</p>
+<p>Below the view, a game in a Godot project says how many files changed since the last sync, with <strong>sync to Godot…</strong>. Any other game offers <strong>move into a Godot project…</strong>, which moves its work into a Godot project you choose. Both are told in <a href="app-godot.html">Working in a Godot project</a>.</p>
 <p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/guide/src/app-game.md"><code>docs/guide/src/app-game.md</code></a>.</p>
   </main>
 </div>

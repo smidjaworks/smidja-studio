@@ -16,6 +16,16 @@ ProjectEntry:
     output_root:
       type: string
       description: Where the build half writes picks, cutouts, sheets and animations.
+    godot:
+      type: boolean
+      description: >-
+        The game lives in a Godot project (`path` holds project.godot) and keeps its work in
+        `work_root`, the project's `smidja/` (ADR 0006). Left out for any other game.
+    work_root:
+      type: string
+      description: >-
+        Where a Godot game keeps its renders, frames, out, pipelines and `.asset-workbench/`.
+        Left out for any other game, whose work is its folder.
     created:
       type: string
       format: date-time
@@ -225,6 +235,20 @@ ProjectState:
   properties:
     folder:
       type: string
+      description: >-
+        Where the game's work is (its renders, frames and state): its folder, or for a game in a
+        Godot project the project's `smidja/`.
+    game_folder:
+      type: string
+      description: The folder the game was opened on (the Godot project); else `folder`.
+    godot:
+      type: boolean
+      description: The game lives in a Godot project (ADR 0006).
+    art_folder:
+      type: [string, 'null']
+      description: >-
+        A Godot game's art folder on disk, where sync writes and the game export starts; null
+        for any other game.
     output_root:
       type: string
     renders_dir:
@@ -257,6 +281,9 @@ ProjectState:
       $ref: './build.yaml#/FrameSetList'
   required:
     - folder
+    - game_folder
+    - godot
+    - art_folder
     - output_root
     - renders_dir
     - stages
@@ -288,5 +315,12 @@ AddProjectBody:
     output_root:
       type: [string, 'null']
       description: Where the build half writes; the project's `out/` when left out.
+    gitignore:
+      type: boolean
+      default: false
+      description: >-
+        For a Godot project: add `smidja/renders/`, `smidja/frames/` and `smidja/out/` to the
+        end of its `.gitignore` where they are missing (made when there is none). Nothing else
+        in the file is touched.
   required:
     - path

@@ -17,7 +17,7 @@ from workbench_core import JsonFile, install_middleware
 from ..audit import AuditLog
 from ..checks import Scheduler
 from ..checks.kinds import app_checks, every_of
-from ..features.catalog.routes import catalog, levels, story
+from ..features.catalog.routes import catalog, godot, levels, story
 from ..features.core.editors import EditorService
 from ..features.core.routes import (
     agent,
@@ -134,6 +134,7 @@ ROUTERS = (
     disk.router,
     search.router,
     levels.router,
+    godot.router,
     story.router,
     build_ui.router,
     updates.router,

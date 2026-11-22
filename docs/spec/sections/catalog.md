@@ -491,7 +491,9 @@ added.
 ## Routes
 `features/catalog/routes/catalog.py` (reads: `catalog.json`, `framesets.json`, `frameset/thumb`, `characters/{id}/
 sizes.json`, `standing.json`, `coverage.json`, `gaps.json`, `history.json`, `removal` (what removing a
-character or an area takes with it and leaves without it); `export`, `export/game[/plan]`,
+character or an area takes with it and leaves without it); `export`, `export/game[/plan]`; the Godot
+sync, `export/godot.json`, `export/godot/art`, `export/godot[/plan]`, is
+`features/catalog/routes/godot.py` ([game](game.md), ADR 0006),
 `dump`, `restore`, `sheet-animations`, `played` (what a library sheet or animation file plays, by
 its library id: a sheet's named animations and the frames of one, for a place that draws it live,
 such as a picture on a board; `played.py`); a `save` and `remove` per kind: anim-types (and `reorder`),

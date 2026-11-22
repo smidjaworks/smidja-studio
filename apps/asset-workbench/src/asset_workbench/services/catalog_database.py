@@ -157,6 +157,14 @@ def shared(path: str | Path) -> CatalogDatabase:
         return db
 
 
+def release(path: str | Path) -> None:
+    """Let go of one shared file, so it can be moved (a game moved into a Godot project)."""
+    with _SHARED_LOCK:
+        db = _SHARED.pop(Path(os.path.abspath(path)), None)
+    if db is not None:
+        db.close()
+
+
 def close_shared() -> None:
     """Let go of every shared file (a test finished; its home is about to be removed)."""
     with _SHARED_LOCK:

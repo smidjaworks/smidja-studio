@@ -81,7 +81,9 @@ tile editor. In practice:
 8. **Sounds out to the game**: sounds are kept but never exported; also an SFX pipeline
    (jump, hit, coin) next to the music one.
 9. **One Godot folder with a live link for the whole game** (game.md, open), not a folder asked
-   for on each export.
+   for on each export. *Picked and built 2026-11-21* (canvas 4EPkR2t7, 1A + 2A + 2B + 5A): a game
+   opened on its Godot project keeps its work in `smidja/` and syncs its art into the art folder
+   ([ADR 0006](../adr/0006-a-game-inside-its-godot-project.md)).
 
 ### Tier 3: product and shipping
 10. **AI provenance report**: from the lineage already kept, list which shipped assets came from a

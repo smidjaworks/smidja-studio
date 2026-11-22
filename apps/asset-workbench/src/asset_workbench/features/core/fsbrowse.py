@@ -8,6 +8,7 @@ from pathlib import Path
 
 from sprite_workbench.web.errors import Gone
 
+from ...godot_project import WORK_DIR
 from ...projectdir import DIRNAME
 
 
@@ -26,8 +27,9 @@ def _list_dir(target: Path, files: tuple[str, ...]) -> dict:
     for child in children:
         try:
             if child.is_dir():
-                # A folder the workbench has worked in, so the open dialog can tell it apart.
-                project = (child / DIRNAME).is_dir()
+                # A folder the workbench has worked in, so the open dialog can tell it apart:
+                # its own state, or a Godot project's in smidja/ (ADR 0006).
+                project = (child / DIRNAME).is_dir() or (child / WORK_DIR / DIRNAME).is_dir()
                 entries.append(
                     {"name": child.name, "path": str(child), "kind": "dir", "project": project}
                 )

@@ -215,6 +215,11 @@ export const projects = {
     projects.add(path, extra).then((entry) =>
       projects.open(entry.id).then((answer): [Answer<"openProject">, string] => [answer, entry.id])
     ),
+  // A folder's project.godot, read before it is opened (the open dialog's card); nothing is written.
+  godotFolder: (path: string): Promise<Answer<"readGodotFolder">> => getJson("/projects/godot.json" + query({ path })),
+  // A game made before, moved into a Godot project: what would move (nothing does), and the move.
+  movePlan: (id: string, folder: string): Promise<Answer<"planMoveIntoGodot">> => postJson("/projects/godot/move/plan", { id, folder }),
+  moveIntoGodot: (id: string, folder: string): Promise<Answer<"moveIntoGodot">> => postJson("/projects/godot/move", { id, folder }),
 };
 
 // An edit still on its way (the prompts step applies what was changed as it is left); a read
@@ -859,6 +864,14 @@ export const catalog = {
   // The files that export put in the game's folder, with the models they came from (game › licences).
   gameLicences: (body: BodyOf<"checkGameLicences">): Promise<Answer<"checkGameLicences">> => postJson("/catalog/export/game/licences", body),
   gameExport: (body: BodyOf<"exportGameAssets">): Promise<Answer<"exportGameAssets">> => postJson("/catalog/export/game", body),
+  // A game in a Godot project: its project and art folder, what a sync would write (nothing is
+  // written), and the sync, the sheets and every level into the art folder.
+  godot: {
+    read: (): Promise<Answer<"readGodotGame">> => getJson("/catalog/export/godot.json"),
+    art: (art: string): Promise<Answer<"saveGodotArt">> => postJson("/catalog/export/godot/art", { art }),
+    plan: (): Promise<Answer<"planGodotSync">> => postJson("/catalog/export/godot/plan", {}),
+    sync: (): Promise<Answer<"syncGodot">> => postJson("/catalog/export/godot", {}),
+  },
   dump: (): Promise<Answer<"dumpCatalog">> => getJson("/catalog/dump"),
   restore: (document: BodyOf<"restoreCatalog">, overwrite = false): Promise<Answer<"restoreCatalog">> =>
     postJson("/catalog/restore", document, overwrite ? { "X-Overwrite": "1" } : undefined),

@@ -143,7 +143,7 @@ def main(argv: list[str] | None = None) -> int:
     studio = None
     if args.input is not None and args.input.is_dir():
         try:
-            studio = Studio(args.input.resolve())
+            studio = Studio.opened_on(args.input.resolve())
         except (OSError, ValueError, TypeError, AttributeError) as exc:
             print(f"error: could not open {args.input}: {exc}", file=sys.stderr)
     desktop = Desktop(studio)

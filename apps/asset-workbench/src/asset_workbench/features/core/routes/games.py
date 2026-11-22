@@ -11,6 +11,7 @@ from pydantic import BaseModel
 
 from sprite_workbench.web.errors import Invalid, Missing
 
+from .... import projects
 from ....catalog.repository import PromptRepository
 from ....services.catalog_database import for_project
 from ....services.gallery_service import GalleryService
@@ -40,12 +41,12 @@ def other_game(registry: Registry, game_id: str) -> dict:
 
 
 def library_of(entry: dict) -> GalleryService:
-    return GalleryService(for_project(entry["path"]))
+    return GalleryService(for_project(projects.work_root(entry)))
 
 
 def prompts_of(entry: dict, home: Path, query: str = "", limit: int | None = None) -> dict:
     """Another game's saved prompts, as its own prompt library answers a search."""
-    with for_project(entry["path"]).reading() as session:
+    with for_project(projects.work_root(entry)).reading() as session:
         library = PromptLibrary(PromptRepository(session) if session is not None else None, home)
         return library.search(query, limit=limit)
 

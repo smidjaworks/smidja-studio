@@ -110,6 +110,24 @@ programs, the look, the log) stays in the title bar's settings.
     the guide's *Models and licences* (`docs/guide/build.py` fills its `<!-- models:<group> -->`
     lines) all read it, so none can drift; `test_model_licences.py` holds that the starters
     claimed are exactly those in `starters/`.
+- **Godot** (`shared/godot_tab.tsx`, its words `shared/godot_model.ts`; canvas 2026-11-21, 2A),
+  shown only for a game in a Godot project ([ADR 0006](../../adr/0006-a-game-inside-its-godot-project.md)):
+  - facts: *Godot project* (its `config/name`), *made with* (its `config/features` version) and
+    *folder*;
+  - a `SettingGroup` with the **art folder**, a text field kept on blur or Enter
+    (`POST /catalog/export/godot/art`; `godot.bad_art` for `..`, an absolute path or `smidja/`),
+    and the **work folder**, `res://smidja/`, which Godot skips;
+  - a tool row: a `Segmented` *what changes N / every file N*, *last synced …* and
+    `btn filled` *sync N files to Godot*;
+  - the plan (`POST /catalog/export/godot/plan`) as a `.game-table`: `res://…`, what it is
+    (sheet, atlas, SpriteFrames, TileSet, level, picture, manifest) and a badge: *new* and
+    *update* `info`, *unchanged* `mini`, *changed in Godot · kept* `warn`.
+
+  The sync (`POST /catalog/export/godot`) is the game export, with its last options
+  (`export.game`), into the art folder, plus every saved level under `<art>/levels/<slug>/`,
+  through `GameFolder` with conflicts `keep`. The merged `assets.json` is replaced. A file changed
+  in Godot is never written over. Done, a toast says *synced 5 files to Knight Quest*, and the
+  game's `godot.json` keeps `synced` and what was written.
 - **about** (`panels/game_about.tsx`): the game's name and folder, and **view**, how the game is
   seen: *not set*, *side view* (a platformer's camera: left and right), *top-down* or
   *isometric*, a `Segmented` in a `SettingRow` that keeps it at once (*saved*). It is the game's
@@ -118,6 +136,19 @@ programs, the look, the log) stays in the title bar's settings.
   character is offered the direction counts that fit it, and change view and the catalog's missing
   directions ask an edit pipeline for each side from its camera (*in an isometric view, the
   camera above at a 30 degree angle*).
+  Below it (`shared/godot_about.tsx`):
+  - In a Godot game (2B): the project's facts, and a *sync* row whose hint says *N files changed
+    since the last sync*. Its `btn filled` *sync to Godot…* opens a `Dialog` with the Godot tab's
+    table, *cancel* and *sync N files*. The art folder is edited in the Godot tab only.
+  - In any other listed game (5A): a *Godot project* row with `btn tonal` *move into a Godot
+    project…*. It opens a `Dialog` with a `FolderField` and a table of the folders that move
+    (renders, frames, out, pipelines, `.asset-workbench`) with their sizes
+    (`POST /projects/godot/move/plan`), then *move* (`POST /projects/godot/move`).
+    The folders go under `<project>/smidja/`, the entry becomes a Godot game, and the paths the
+    catalogs and the game's JSON files hold are rewritten. The shell then opens the game again.
+    The move is refused while a job runs (`Busy`), outside a Godot project
+    (`export.not_engine_project`), when `smidja/` already holds a game (`godot.work_taken`), or
+    for a game already in one (`godot.already_in_project`).
 
 ## State
 Nothing of its own but the view, which is the catalog's: the tab is the address's. Pipelines are `GET /generate/workflows`; copying is
@@ -141,11 +172,14 @@ one. The tables are the catalog's
   `static/shared/tag_vocab.ts`, `static/shared/licences_tab.tsx` (with `licences_model.ts`),
   `features/catalog/exports/licences.py`, `model_licences.py` (with `model_licences.json`),
   `services/tag_service.py`, `features/gallery/routes/tags.py`,
-  `catalog/repository/tags.py`, `catalog/tag_words.py`
+  `catalog/repository/tags.py`, `catalog/tag_words.py`, `static/shared/godot_tab.tsx` (with
+  `godot_model.ts`), `static/shared/godot_about.tsx`, `features/catalog/exports/godot_sync.py`,
+  `features/catalog/routes/godot.py`, `godot_project.py`, `services/godot_move.py`
 - Tests: `tests/e2e/core/test_game_place.py`, `tests/e2e/make/test_pipeline_kind.py`,
   `static/shared/model_links.tsx`, `static/panels/settings/models_page.tsx`,
   `tests/core/test_model_licences.py`, `tests/export/test_game_licences.py`,
-  `tests/e2e/export/test_licences_tab.py`, `tests/gallery/test_tags.py`, `tests/gallery/test_tag_service.py`, `tests/e2e/gallery/test_tags_tab.py`; the view in
+  `tests/e2e/export/test_licences_tab.py`, `tests/export/test_godot_sync.py`,
+  `tests/core/test_godot_move.py`, `tests/e2e/export/test_godot_tab.py`, `tests/gallery/test_tags.py`, `tests/gallery/test_tag_service.py`, `tests/e2e/gallery/test_tags_tab.py`; the view in
   `tests/catalog/test_catalog_routes.py` and `tests/e2e/catalog/test_catalog_playing.py`
 
 ## Decisions and open
@@ -165,5 +199,8 @@ one. The tables are the catalog's
   B2's by model, so a licence's terms are said once, in the chip's title and the guide. B1, a
   *licence* column in the pipelines tab, was not picked. The verdicts are a summary for choosing,
   not a ruling: the list says when it was read, and two of its licences are from press.
-- Open: a Godot export tab (one game-wide Godot folder and live link; today each export asks for
-  its folder).
+- Canvas 2026-11-21 (https://claude.ai/artifact/4EPkR2t7A5vDZTf3HcdaHB), 1A + 2A + 2B + 5A built:
+  a game opened on a Godot project keeps its work in `smidja/` and syncs its art into the art
+  folder ([ADR 0006](../../adr/0006-a-game-inside-its-godot-project.md)). The exports keep their
+  folder fields. Open: the title bar names `smidja` for a Godot game (it shows `studio.folder`,
+  not `game_folder`).

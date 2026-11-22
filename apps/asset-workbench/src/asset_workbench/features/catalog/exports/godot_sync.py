@@ -1,0 +1,374 @@
+"""Sync a game that lives in a Godot project into it: the sheets and every level, in one go.
+
+A game opened on a Godot project keeps its work in ``smidja/`` (ADR 0006, ``godot_project.py``);
+what the game loads goes to the project's art folder (``art/`` by default, kept per game in
+``.asset-workbench/godot.json`` with when it was last synced). Sync is the two exports at once,
+each through its own ``workbench_export.GameFolder`` so either export run by hand into the same
+place plans the same files:
+
+    <project>/<art>/<id>.png, .json, .tres   the game export's sheets (``game.py``), the .tres
+                                             naming its png as ``res://<art>/<id>.png``
+    <project>/<art>/assets.json             their manifest, merged into what is there
+    <project>/<art>/.workbench.json         the sheets' ledger
+    <project>/<art>/levels/<level>/...      each saved level (``level.py``), its ledger beside it
+
+The sheets are written with the options the game export was last run with in this game (its
+``export.game`` preference: pattern, which, variations; never its folder or engine). A file
+changed in Godot since it was synced is kept, and said; nothing is ever written outside the
+project's art folder. The plan packs the sheets as sync would, so a file whose bytes are the
+same is *unchanged*, and reads nothing it would not write.
+"""
+
+from __future__ import annotations
+
+import tempfile
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
+from pathlib import Path
+from typing import TypedDict, cast
+
+from sprite_workbench.web.errors import Invalid
+from workbench_export import FileSet, GameFolder
+from workbench_export.target import LEDGER, Plan, Row, State
+
+from .... import clock, godot_project, sources
+from ....catalog.rows import Snapshot
+from ....projectdir import project_file
+from ....services.registry import Registry
+from ....studio import Studio
+from . import game as game_export
+from . import level as level_export
+
+
+class GodotGame(TypedDict):
+    """A Godot game as its tab shows it: the project's name and Godot version, its folder, the
+    work folder, the art folder (as kept and as the game names it) and the last sync."""
+
+    name: str | None
+    version: str | None
+    folder: str
+    work: str
+    art: str
+    art_folder: str
+    art_ref: str
+    work_ref: str
+    synced: str | None
+    written: int | None
+
+
+class SyncRow(TypedDict):
+    """One file sync writes: its path as the game names it, what it is, what writing does."""
+
+    path: str
+    what: str
+    state: State
+    recorded: bool
+
+
+class SyncPlan(TypedDict):
+    """What sync would do: a row per file, the counts per state, what is held back and why."""
+
+    folder: str
+    art: str
+    rows: list[SyncRow]
+    counts: dict[str, int]
+    held: list[dict[str, str]]
+    synced: str | None
+
+
+class Synced(SyncPlan):
+    """A sync done: the files written and those changed in Godot, kept as they are."""
+
+    written: list[str]
+    kept: list[str]
+
+
+Held = dict[str, str]
+Found = dict[str, object]
+
+
+@dataclass(frozen=True)
+class Catalog:
+    """What sync reads of the game: the catalog's rows (the sheets), its snapshot, each saved
+    level by its area, and how a link's picture, a library entry and a library sheet's atlas are
+    found."""
+
+    rows: Snapshot
+    snapshot: Found
+    level_of: Callable[[str], Found]
+    registry: Registry
+    picture_of: Callable[[Found | None], Path | None]
+    entry_of: Callable[[str], Found | None]
+    atlas_of: Callable[[str], Found | None]
+
+    def level_areas(self) -> list[str]:
+        """The areas whose level was saved, in the catalog's order."""
+        saved = self.snapshot.get("levels")
+        found = cast("list[Found]", saved) if isinstance(saved, list) else []
+        return [str(level["area_id"]) for level in found]
+
+
+@dataclass
+class _Part:
+    """One GameFolder's share of a sync: its root, ledger, files, the root's path under the
+    project, and whether a file changed there is written over (the merged manifest)."""
+
+    root: Path
+    ledger: str
+    files: FileSet
+    under: str
+    replace: bool = False
+
+
+# The game export's options a sync takes from the last export run by hand.
+_CARRIED = ("pattern", "which", "variations", "write_followed", "frame_data", "manifest")
+
+
+def require(studio: Studio) -> Path:
+    """The open game's Godot project; ``export.not_engine_project`` for any other game."""
+    if not studio.godot or not godot_project.holds_project(studio.game_folder):
+        raise Invalid(
+            "export.not_engine_project",
+            "{path} is not a {engine} project's folder",
+            path=studio.game_folder,
+            engine="Godot",
+        )
+    return studio.game_folder
+
+
+def _kept(studio: Studio) -> dict[str, object]:
+    return cast("dict[str, object]", project_file(studio.folder, "godot").read())
+
+
+def art_of(studio: Studio) -> str:
+    """The game's art folder under its project, as kept (``art``)."""
+    return godot_project.art_of(studio.folder)
+
+
+def info(studio: Studio) -> GodotGame:
+    """The open Godot game as its tab shows it."""
+    project = require(studio)
+    kept = _kept(studio)
+    art = art_of(studio)
+    facts = godot_project.facts(project)
+    synced = kept.get("synced")
+    written = kept.get("written")
+    return {
+        "name": facts["name"],
+        "version": facts["version"],
+        "folder": str(project),
+        "work": str(studio.folder),
+        "art": art,
+        "art_folder": str(project / art),
+        "art_ref": godot_project.reference(art + "/"),
+        "work_ref": godot_project.reference(godot_project.WORK_DIR + "/"),
+        "synced": synced if isinstance(synced, str) else None,
+        "written": written if isinstance(written, int) else None,
+    }
+
+
+def save_art(studio: Studio, art: str) -> GodotGame:
+    """Keep another art folder for the game (``godot.bad_art`` for a path that is not one)."""
+    require(studio)
+    checked = godot_project.check_art(art)
+    if checked is None:
+        raise Invalid(
+            "godot.bad_art",
+            "the art folder is a folder inside the project, not smidja/: {art}",
+            art=art,
+        )
+    project_file(studio.folder, "godot").update(lambda kept: {**kept, "art": checked})
+    return info(studio)
+
+
+def sheet_body(studio: Studio, art_folder: Path) -> game_export.ExportSent:
+    """The game export's options for a sync: the last export's in this game, into the art folder."""
+    stored = studio.preferences.get().get("export.game")
+    held = cast("dict[str, object]", stored) if isinstance(stored, dict) else {}
+    body = {key: held[key] for key in _CARRIED if key in held}
+    return cast(
+        game_export.ExportSent,
+        {**body, "engine": "godot", "folder": str(art_folder), "hold_drift": True},
+    )
+
+
+def sheet_reference(art: str) -> Callable[[str], str]:
+    """How a sheet's SpriteFrames names its png: by its path in the game, ``res://<art>/<id>.png``."""
+    return lambda png: godot_project.reference(f"{art}/{png}")
+
+
+def _sheets(
+    studio: Studio, catalog: Catalog, art: str, staged: Path
+) -> tuple[_Part, _Part, list[Held]]:
+    """The game export's sheets, packed into ``staged``, and their manifest, as two parts."""
+    folder = studio.game_folder / art
+    made = game_export.pack(
+        catalog.rows,
+        catalog.registry,
+        sheet_body(studio, folder),
+        None,
+        staged,
+        atlas_of=catalog.atlas_of,
+        sheet_path=sheet_reference(art),
+    )
+    sheets: dict[str, bytes | Path] = {**made["files"]}
+    manifest: dict[str, bytes | Path] = {}
+    if made["opts"]["manifest"] and made["packed"]:
+        manifest[game_export.MANIFEST] = game_export.manifest_bytes(
+            folder, made["packed"], made["opts"]
+        )
+    held = [{"name": s["id"], "why": s["why"]} for s in made["skipped"]]
+    return (
+        _Part(folder, LEDGER, FileSet(files=sheets), art),
+        _Part(folder, LEDGER, FileSet(files=manifest), art, replace=True),
+        held,
+    )
+
+
+def _levels(studio: Studio, catalog: Catalog, art: str) -> list[_Part]:
+    """Each saved level, under the art folder, its ledger beside its scene."""
+    parts: list[_Part] = []
+    for area_id in catalog.level_areas():
+        files = level_export.files_for(
+            catalog.snapshot,
+            catalog.level_of(area_id),
+            area_id,
+            catalog.picture_of,
+            catalog.entry_of,
+            under=art,
+        )
+        ledger = f"{(files.primary or '').rsplit('/', 1)[0]}/{LEDGER}"
+        parts.append(_Part(studio.game_folder, ledger, files, ""))
+    return parts
+
+
+def _what(path: str) -> str:
+    """What a file of the sync is, by its path: a word the tab shows."""
+    name = path.rsplit("/", 1)[-1]
+    if name == game_export.MANIFEST:
+        return "manifest"
+    if "/levels/" in f"/{path}":
+        if name.endswith(".tscn"):
+            return "level"
+        if name.endswith(".tres"):
+            return "SpriteFrames" if "/sprites/" in path else "TileSet"
+        return "picture"
+    if name.endswith(".tres"):
+        return "SpriteFrames"
+    return "atlas" if name.endswith(".json") else "sheet"
+
+
+def _planned(part: _Part) -> Plan:
+    """The part's plan, every file new while its folder is not there yet."""
+    if part.root.is_dir():
+        return GameFolder(part.root, ledger=part.ledger).plan(part.files)
+    rows: list[Row] = [
+        {"path": rel, "size": None, "state": "new", "recorded": False}
+        for rel in sorted(part.files.files)
+    ]
+    return {
+        "folder": str(part.root),
+        "rows": rows,
+        "counts": {"new": len(rows)},
+        "held": [{"name": h.name, "why": h.why} for h in part.files.held],
+    }
+
+
+def _row(part: _Part, row: Row) -> SyncRow:
+    rel = f"{part.under}/{row['path']}" if part.under else row["path"]
+    state: State = row["state"]
+    # The manifest is merged with what the game has, so a change made there is kept in it.
+    if part.replace and state == "changed":
+        state = "update"
+    return {
+        "path": godot_project.reference(rel),
+        "what": _what(rel),
+        "state": state,
+        "recorded": row["recorded"],
+    }
+
+
+def _parts(studio: Studio, catalog: Catalog, staged: Path) -> tuple[list[_Part], list[Held]]:
+    art = art_of(studio)
+    sheets, manifest, held = _sheets(studio, catalog, art, staged)
+    return [sheets, manifest, *_levels(studio, catalog, art)], held
+
+
+def _answer(
+    studio: Studio, parts: list[_Part], planned: Sequence[Plan], held: list[Held]
+) -> SyncPlan:
+    rows = [_row(part, row) for part, done in zip(parts, planned) for row in done["rows"]]
+    for done in planned:
+        held = [*held, *done["held"]]
+    rows.sort(key=lambda r: r["path"])
+    states = ("new", "update", "unchanged", "changed")
+    return {
+        "folder": str(studio.game_folder),
+        "art": art_of(studio),
+        "rows": rows,
+        "counts": {s: sum(1 for r in rows if r["state"] == s) for s in states},
+        "held": held,
+        "synced": info(studio)["synced"],
+    }
+
+
+def plan(studio: Studio, catalog: Catalog) -> SyncPlan:
+    """What a sync would write, file by file. Writes nothing."""
+    require(studio)
+    with tempfile.TemporaryDirectory(prefix="godot-sync-") as staging:
+        parts, held = _parts(studio, catalog, Path(staging))
+        return _answer(studio, parts, [_planned(p) for p in parts], held)
+
+
+def sync(studio: Studio, catalog: Catalog) -> Synced:
+    """Write the sheets and every level into the project's art folder. A file changed in Godot
+    since the last sync is kept as it is and said in ``kept``; the time of the sync is kept."""
+    project = require(studio)
+    with tempfile.TemporaryDirectory(prefix="godot-sync-") as staging:
+        parts, held = _parts(studio, catalog, Path(staging))
+        (project / art_of(studio)).mkdir(parents=True, exist_ok=True)
+        done = [
+            GameFolder(p.root, ledger=p.ledger).write(p.files, "replace" if p.replace else "keep")
+            for p in parts
+        ]
+    answer = _answer(studio, parts, done, held)
+    written = [
+        godot_project.reference(f"{p.under}/{rel}" if p.under else rel)
+        for p, wrote in zip(parts, done)
+        for rel in wrote["written"]
+    ]
+    kept = [r["path"] for r in answer["rows"] if r["state"] == "changed"]
+    stamp = clock.now()
+    project_file(studio.folder, "godot").update(
+        lambda now: {**now, "synced": stamp, "written": len(written)}
+    )
+    return {**answer, "synced": stamp, "written": written, "kept": kept}
+
+
+def level_under(studio: Studio | None, folder: str, engine: str) -> str:
+    """Where a level export into ``folder`` puts its level: under the art folder when that is the
+    open Godot game's own project, so the export and sync write the same files; else ""."""
+    if studio is None or not studio.godot or engine != level_export.LEVEL_ENGINE:
+        return ""
+    return art_of(studio) if sources.same_path(folder.strip(), studio.game_folder) else ""
+
+
+def _is_art_folder(studio: Studio | None, folder: str) -> bool:
+    if studio is None or not studio.godot or not folder.strip():
+        return False
+    return sources.same_path(folder.strip(), studio.game_folder / art_of(studio))
+
+
+def make_art(studio: Studio | None, folder: str) -> None:
+    """A game export into the open Godot game's art folder makes it when it is not there yet
+    (sync does the same), so the folder the dialog starts on is one it can write to."""
+    if _is_art_folder(studio, folder):
+        Path(folder.strip()).mkdir(parents=True, exist_ok=True)
+
+
+def sheet_path_for(studio: Studio | None, folder: str, engine: str) -> Callable[[str], str] | None:
+    """How a game export into ``folder`` names its sheets in their SpriteFrames: as sync does when
+    ``folder`` is the open Godot game's art folder; else None (the bare file name beside it)."""
+    if engine != "godot" or studio is None or not _is_art_folder(studio, folder):
+        return None
+    return sheet_reference(art_of(studio))

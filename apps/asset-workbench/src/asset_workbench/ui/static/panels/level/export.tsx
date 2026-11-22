@@ -11,6 +11,7 @@ import { useState } from "../../vendor/hooks.module.js";
 import { useAnswer } from "../../lib/hooks.js";
 import { bytesText } from "../../lib/format.js";
 import { pref } from "../../lib/prefs.js";
+import { startFolder } from "../../shared/godot_model.js";
 import * as api from "../../lib/api.js";
 import { useAction } from "../../ui/action.js";
 import { checkedOf, Switch } from "../../ui/toggles.js";
@@ -59,7 +60,8 @@ const STATE_WORD: Record<Exclude<RowState, "changed">, string> = { new: t("new")
 export const engineLabel = (engine: Engine): string => WORDS[engine].label;
 
 // The folder a level is exported to: its own, else the one the catalog's game export last used.
-export const exportFolder = (level: Level): string => level.export.folder || pref<{ folder?: string } | null>("export.game", null)?.folder || "";
+export const exportFolder = (level: Level): string =>
+  startFolder(level.export.folder || pref<{ folder?: string } | null>("export.game", null)?.folder || "", "folder");
 
 // Godot alone until the server's list of engines is read.
 const FIRST_ENGINES: EngineChoice[] = [["godot", "Godot"]];

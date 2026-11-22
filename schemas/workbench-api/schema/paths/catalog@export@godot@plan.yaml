@@ -1,0 +1,22 @@
+post:
+  tags:
+  - Catalog
+  summary: What a sync into the Godot project would write
+  description: >-
+    Every file a sync would write into the project's art folder, by its `res://` path: the game
+    export's sheets (with the options it was last run with in this game), their atlases,
+    SpriteFrames and `assets.json`, and every saved level under `levels/`. Each is new, an
+    update, unchanged (the sheets are packed to compare) or changed in Godot (kept by a sync).
+    Writes nothing. Refused for a game that is not in a Godot project.
+  operationId: planGodotSync
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/godot.yaml#/GodotSyncPlan
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

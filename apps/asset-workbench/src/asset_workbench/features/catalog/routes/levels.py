@@ -55,6 +55,7 @@ from ....web.leaving import Leaving, Left, working_until_left
 from .. import level_budget, level_layers, levels
 from ..catalog_links import link_check
 from ..catalog_service import CatalogService
+from ..exports import godot_sync
 from ..exports import level as level_export
 from ..exports.engines import engine_list
 
@@ -96,6 +97,7 @@ def _files(
     gallery: GalleryService,
     area_id: str,
     engine: str = level_export.LEVEL_ENGINE,
+    under: str = "",
 ):
     snapshot = service.snapshot()
     return level_export.files_for(
@@ -105,6 +107,7 @@ def _files(
         level_export.picture_files(registry, gallery),
         gallery.entry,
         engine,
+        under,
     )
 
 
@@ -128,6 +131,7 @@ def budget(
 @router.post("/save")
 def save(
     body: LevelBody,
+    request: Request,
     service: CatalogService = Depends(get_catalog_writer),
     registry: Registry = Depends(get_registry),
     gallery: GalleryService = Depends(get_gallery),
@@ -141,10 +145,12 @@ def save(
     if not saved["export"]["live"]:
         return saved
     engine = saved["export"]["engine"]
+    folder = saved["export"]["folder"]
+    under = godot_sync.level_under(request_studio(request), folder or "", engine)
     try:
         done = level_export.write(
-            saved["export"]["folder"],
-            _files(service, registry, gallery, body.area_id, engine),
+            folder,
+            _files(service, registry, gallery, body.area_id, engine, under),
             conflicts="keep",
             engine=engine,
         )
@@ -167,27 +173,33 @@ def engines(writes: Literal["level", "sheet"] = "level") -> list[dict]:
 @router.post("/export/plan")
 def export_plan(
     body: LevelWriteBody,
+    request: Request,
     service: CatalogService = Depends(get_catalog),
     registry: Registry = Depends(get_registry),
     gallery: GalleryService = Depends(get_gallery),
 ) -> dict:
-    """What writing the level into the game would do to each file, and what is held back. Writes nothing."""
-    files = _files(service, registry, gallery, body.area_id, body.engine)
+    """What writing the level into the game would do to each file, and what is held back. Writes
+    nothing. Into the open Godot game's own project, the level goes under its art folder."""
+    under = godot_sync.level_under(request_studio(request), body.folder, body.engine)
+    files = _files(service, registry, gallery, body.area_id, body.engine, under)
     return level_export.plan(body.folder, files, body.engine)
 
 
 @router.post("/export")
 def export(
     body: LevelWriteBody,
+    request: Request,
     service: CatalogService = Depends(get_catalog_writer),
     registry: Registry = Depends(get_registry),
     gallery: GalleryService = Depends(get_gallery),
 ) -> dict:
     """Write the level into the game, and remember the folder and the engine. A file changed in Godot since it was
-    written stops the write (``ask``), is left (``keep``) or is written over (``replace``)."""
+    written stops the write (``ask``), is left (``keep``) or is written over (``replace``). Into the
+    open Godot game's own project, the level goes under its art folder (as sync writes it)."""
+    under = godot_sync.level_under(request_studio(request), body.folder, body.engine)
     done = level_export.write(
         body.folder,
-        _files(service, registry, gallery, body.area_id, body.engine),
+        _files(service, registry, gallery, body.area_id, body.engine, under),
         conflicts=body.conflicts,
         engine=body.engine,
     )

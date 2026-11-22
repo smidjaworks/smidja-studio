@@ -1,0 +1,127 @@
+// The game place's Godot tab (canvas 2026-11-21, 2A), shown for a game in a Godot project: the
+// project's facts, the art folder sync writes into (edited here only) and the work folder Godot
+// skips, then what a sync would write and the sync. The table is about's sync dialog's too (2B).
+// Words for a plan are shared/godot_model.ts's; the server plans and syncs.
+
+import type { JSX } from "preact";
+import { useEffect, useState } from "../vendor/hooks.module.js";
+import * as api from "../lib/api.js";
+import { useAnswer } from "../lib/hooks.js";
+import { errorText, t, tn } from "../lib/i18n.js";
+import { useAction } from "../ui/action.js";
+import { Facts } from "../ui/facts.js";
+import { TextField } from "../ui/fields.js";
+import { SettingGroup, SettingRow } from "../ui/setting_row.js";
+import { Segmented } from "../ui/toggles.js";
+import { EmptyState, Loading } from "../ui/empty.js";
+import { changing, stateBadge, syncedLine, syncedSaid, whatWord, writes } from "./godot_model.js";
+import type { GodotGame, SyncPlan, SyncRow } from "./godot_model.js";
+
+type Shown = "changing" | "all";
+
+// The open game's project and what a sync would write, both read again after a sync or a new art folder.
+export function useGodotSync() {
+  const game = useAnswer<GodotGame>(() => api.catalog.godot.read(), []);
+  const plan = useAnswer<SyncPlan>(() => api.catalog.godot.plan(), [game.answer && game.answer.art]);
+  const reload = (): void => { game.reload(); plan.reload(); };
+  return { game: game.answer, plan: plan.answer, problem: game.error || plan.error, reload };
+}
+
+type SyncTableProps = { rows: ReadonlyArray<SyncRow> };
+
+// A row per file: where it goes in the project, what it is, and what a sync does with it.
+export function SyncTable({ rows }: SyncTableProps): JSX.Element {
+  if (rows.length === 0) return <p class="hint">{t("Nothing to write: every file is as the workbench has it.")}</p>;
+  return (
+    <div class="game-table-wrap"><table class="game-table" aria-label={t("files to sync")}>
+      <thead><tr><th>{t("file")} res://…</th><th>{t("what")}</th><th>{t("state")}</th></tr></thead>
+      <tbody>{rows.map((row) => {
+        const badge = stateBadge(row.state);
+        return <tr key={row.path}>
+          <td class="mono">{row.path}</td>
+          <td class="dim">{whatWord(row.what)}</td>
+          <td><span class={"badge " + badge.look}>{badge.word}</span></td>
+        </tr>;
+      })}</tbody>
+    </table></div>
+  );
+}
+
+// The project's name, the Godot it was made with, and its folder.
+export function GodotFacts({ game }: { game: GodotGame }): JSX.Element {
+  return <Facts label={t("the Godot project")} columns={3} items={[
+    [t("Godot project"), game.name],
+    [t("made with"), game.version ? "Godot " + game.version : null],
+    [t("folder"), game.folder, { mono: true }],
+  ]} />;
+}
+
+type ArtRowProps = { game: GodotGame; onSaved: () => void };
+
+// The art folder, kept when the field is left or Enter is pressed.
+function ArtRow({ game, onSaved }: ArtRowProps): JSX.Element {
+  const [art, setArt] = useState(game.art);
+  const [isSaved, setSaved] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => { setArt(game.art); }, [game.art]);
+  const keep = (): void => {
+    if (art.trim() === game.art) return;
+    setError(null);
+    api.catalog.godot.art(art).then(() => { setSaved(true); onSaved(); }).catch((e) => setError(errorText(e)));
+  };
+  return (
+    <SettingRow label={t("art folder")} saved={isSaved} error={error}
+      hint={t("Where sync writes the sheets, SpriteFrames, TileSets and levels: {ref}", { ref: game.art_ref })}>
+      <TextField bare ariaLabel={t("art folder")} value={art} onInput={(e) => setArt(e.currentTarget.value)} onBlur={keep} onEnter={keep} />
+    </SettingRow>
+  );
+}
+
+type ToolsProps = { plan: SyncPlan; shown: Shown; onShown: (shown: Shown) => void; synced: string | null; busy: boolean; onSync: () => void };
+
+// What the table shows, when the game was last synced, and the sync.
+function SyncTools({ plan, shown, onShown, synced, busy, onSync }: ToolsProps): JSX.Element {
+  const n = writes(plan);
+  return (
+    <div class="game-tab-tools">
+      <Segmented label={t("files shown")} value={shown} onChange={onShown} options={[
+        ["changing", t("what changes {n}", { n: changing(plan).length })],
+        ["all", t("every file {n}", { n: plan.rows.length })],
+      ]} />
+      <span class="grow" />
+      <span class="hint">{syncedLine(synced)}</span>
+      <button type="button" class="btn filled" disabled={busy || n === 0} onClick={onSync}>
+        {n === 0 ? t("nothing to sync") : tn(n, "sync {n} file to Godot", "sync {n} files to Godot")}</button>
+    </div>
+  );
+}
+
+// The sync, said in a toast once done, then everything read again.
+export function useSyncRun(game: GodotGame | null, onDone: () => void) {
+  const { busy, problem, run } = useAction();
+  const sync = () => run(() => api.catalog.godot.sync(), { say: (done) => syncedSaid(done, (game && game.name) || t("the game")), onDone });
+  return { busy, problem, sync };
+}
+
+export function GodotTab(): JSX.Element {
+  const { game, plan, problem, reload } = useGodotSync();
+  const [shown, setShown] = useState<Shown>("changing");
+  const { busy, sync } = useSyncRun(game, reload);
+  if (problem) return <EmptyState inline title={t("could not read the Godot project")}>{errorText(problem)}</EmptyState>;
+  if (!game) return <Loading inline>{t("reading the Godot project…")}</Loading>;
+  return (
+    <div class="game-tab">
+      <GodotFacts game={game} />
+      <SettingGroup label={t("folders")}>
+        <ArtRow game={game} onSaved={reload} />
+        <SettingRow label={t("work folder")} hint={t("Renders, frames and the workbench's own state. It holds a .gdignore, so Godot skips it.")}>
+          <span class="mono">{game.work_ref}</span>
+        </SettingRow>
+      </SettingGroup>
+      {plan ? <>
+        <SyncTools plan={plan} shown={shown} onShown={setShown} synced={game.synced} busy={busy} onSync={sync} />
+        <SyncTable rows={shown === "all" ? plan.rows : changing(plan)} />
+      </> : <Loading inline>{t("reading what a sync would write…")}</Loading>}
+    </div>
+  );
+}

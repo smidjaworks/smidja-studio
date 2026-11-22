@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import threading
+from collections.abc import Callable, Mapping
 from pathlib import Path
-from typing import TypedDict
+from typing import TypedDict, cast
 
 from sprite_workbench.web.errors import Gone, Invalid, Missing
 from workbench_core.jsonstore import JsonFile
 
-from .. import clock, projects, sources
+from .. import clock, godot_project, projects, sources
 from ..busy import Busy
 from ..studio import Studio
 
@@ -79,7 +80,7 @@ class Registry:
         """The listed project in ``folder``'s id and label, or ``(None, fallback)``."""
         here = Path(folder).resolve()
         matched = next(
-            (e for e in self.entries() if Path(e["path"]).resolve() == here),
+            (e for e in self.entries() if projects.work_root(e).resolve() == here),
             None,
         )
         if matched is None:
@@ -115,7 +116,8 @@ class Registry:
                 {
                     "id": e["id"],
                     "label": e["label"],
-                    "path": e["path"],
+                    # Where its sets, catalog and state are: a Godot game's smidja/.
+                    "path": str(projects.work_root(e)),
                     "frames": e.get("frames"),
                     "output_root": e.get("output_root"),
                 }
@@ -174,6 +176,8 @@ class Registry:
     ) -> dict:
         if not folder.is_dir():
             raise Invalid("project.no_folder", "no such directory: {path}", path=folder)
+        # A Godot project's smidja/ chosen by hand is its project, as the game is listed.
+        folder = godot_project.project_of(folder.resolve())
         with self._lock:
             entries = projects.load(self.projects_path)
             resolved = str(folder.resolve())
@@ -252,6 +256,32 @@ class Registry:
                 if self.active_id == entry_id:
                     self.active_id = None
 
+    def relocate(
+        self, entry_id: str, fields: Mapping[str, object], move: Callable[[], None]
+    ) -> dict[str, object]:
+        """Move a listed game's files and point its entry elsewhere (``fields`` replace its own),
+        its studio closed first so nothing writes meanwhile: refused (``Busy``) while a render or
+        a job runs in it. ``move()`` does the moving, with the studio closed and the list locked.
+        The game is opened again by the page; the answer is the entry."""
+        with self._lock:
+            studio = self._open.get(entry_id)
+            reason = studio.busy() if studio is not None else None
+            if reason:
+                raise Busy(f"{reason}; wait for it or stop it before moving the game")
+            entries = projects.load(self.projects_path)
+            entry = next((e for e in entries if e["id"] == entry_id), None)
+            if entry is None:
+                raise Missing("project.missing", "no project {id}", id=entry_id)
+            closed = self._open.pop(entry_id, None)
+            if closed is not None and not any(s is closed for s in self._open.values()):
+                closed.close()
+            if self.active_id == entry_id:
+                self.active_id = None
+            move()
+            entry.update(fields)
+            projects.save(entries, self.projects_path)
+        return next(e for e in self.entries() if e["id"] == entry_id)
+
     def _remember_closed(self, entry: dict) -> None:
         resolved = str(Path(entry["path"]).resolve())
         rest = [e for e in self.closed() if str(Path(e["path"]).resolve()) != resolved]
@@ -294,14 +324,12 @@ class Registry:
                     )
                 # One studio per folder: a second would have its own render lock and
                 # index, and the two would overwrite each other's images.json.
-                folder = Path(entry["path"]).resolve()
+                folder = projects.work_root(entry).resolve()
                 twin = next(
                     (s for s in self._open.values() if Path(s.folder).resolve() == folder), None
                 )
                 if twin is None:
-                    twin = Studio(
-                        Path(entry["path"]), entry.get("output_root"), entry.get("frames")
-                    )
+                    twin = self._studio_of(entry)
                     # The rows its renders are given at hold name the game as the list does.
                     label = str(entry.get("label") or folder.name)
                     twin.generate.label_of = lambda: label
@@ -310,6 +338,19 @@ class Registry:
             projects.save(entries, self.projects_path)
             self.active_id = entry_id
             return self._open[entry_id]
+
+    @staticmethod
+    def _studio_of(entry: Mapping[str, object]) -> Studio:
+        """The studio of a listed game: on its work root, which a Godot game's .gdignore marks
+        for Godot to skip (ADR 0006)."""
+        output = cast("str | None", entry.get("output_root"))
+        frames = cast("str | None", entry.get("frames"))
+        folder = Path(str(entry["path"]))
+        if not projects.is_godot(entry):
+            return Studio(folder, output, frames)
+        work = projects.work_root(entry)
+        godot_project.prepare(work)
+        return Studio(work, output, frames, game_folder=folder)
 
     def project_identity(self, folder_name: str) -> tuple[str | None, str]:
         """The active entry's id/label, or a fallback for an unlisted folder."""

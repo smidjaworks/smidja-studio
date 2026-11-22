@@ -4,6 +4,9 @@ Like an IDE's settings folder, it holds what only the workbench reads (the rende
 index, the waiting renders, the groups of looks, the chosen
 pipeline) so the project folder itself is left to the person's files: renders,
 frames and the build output. A prompt batch goes to ``forge-prompts`` by an explicit export.
+
+``folder`` is always the game's *work root* (``projects.work_root``): its folder, or for a game in
+a Godot project ``<project>/smidja/`` (ADR 0006), so the state goes where the work goes.
 """
 
 from __future__ import annotations
@@ -46,6 +49,8 @@ STATE = {
     # The looks the game keeps for recolouring its sets (features/frames/recolour.py).
     "recolours": StateFile("recolours.json"),
     "references": StateFile("references.json", sort_keys=True),
+    # A game in a Godot project: its art folder and when it was last synced (godot_sync.py).
+    "godot": StateFile("godot.json", sort_keys=True),
 }
 
 

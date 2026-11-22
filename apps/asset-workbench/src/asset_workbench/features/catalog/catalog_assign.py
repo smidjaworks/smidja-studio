@@ -4,11 +4,27 @@ sheets had named animations); the page offers sheets."""
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from sprite_workbench.web.errors import Invalid
 
 from ...gallery import manifest_of
 from ...services.gallery_service import GalleryService
 from .catalog_service import CatalogService
+
+
+def atlas_reader(gallery: GalleryService) -> Callable[[str], dict[str, object] | None]:
+    """A library sheet's atlas by its entry id, for the slots that name one of its animations
+    (the game export's ``atlas_of``)."""
+
+    def read(entry_id: str) -> dict[str, object] | None:
+        entry = gallery.entry(entry_id)
+        if entry is None or entry.get("kind") != "sheet":
+            return None
+        return manifest_of(entry) or None
+
+    return read
+
 
 FIELDS = {"sheet": "sheet_ref", "animation": "anim_ref"}
 

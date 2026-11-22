@@ -1,6 +1,8 @@
 // The game place's about tab: the game's name and folder, and how it is seen. The view (side view,
 // top-down, isometric) is the game's own, kept in its catalog: the catalog's sides page lays a
-// character out by it, and a new character is offered the direction counts that fit it.
+// character out by it, and a new character is offered the direction counts that fit it. A game in a
+// Godot project shows the project and its sync; any other game can be moved into one
+// (shared/godot_about.tsx).
 
 import type { JSX } from "preact";
 import { useState } from "../vendor/hooks.module.js";
@@ -10,6 +12,7 @@ import { Facts } from "../ui/facts.js";
 import { SettingGroup, SettingRow } from "../ui/setting_row.js";
 import { Segmented } from "../ui/toggles.js";
 import * as api from "../lib/api.js";
+import { GodotAbout, MoveIntoGodot } from "../shared/godot_about.js";
 
 type View = NonNullable<BodyOf<"saveGame">["view"]>;
 
@@ -31,9 +34,11 @@ function useGameView(folder: string | null) {
   return { hasCatalog: !!catalog, shown, isSaved, error, choose };
 }
 
-type AboutTabProps = { game: string | null; folder: string | null };
+type AboutTabProps = {
+  game: string | null; gameId: string | null; folder: string | null; isGodot: boolean; onMoved: (id: string) => void;
+};
 
-export function AboutTab({ game, folder }: AboutTabProps): JSX.Element {
+export function AboutTab({ game, gameId, folder, isGodot, onMoved }: AboutTabProps): JSX.Element {
   const { hasCatalog, shown, isSaved, error, choose } = useGameView(folder);
   return (
     <div class="game-about">
@@ -48,6 +53,7 @@ export function AboutTab({ game, folder }: AboutTabProps): JSX.Element {
             options={[["", t("not set")], ["side", t("side view")], ["top_down", t("top-down")], ["isometric", t("isometric")]]} />
         </SettingRow>
       </SettingGroup>
+      {isGodot ? <GodotAbout /> : <MoveIntoGodot id={gameId} onMoved={onMoved} />}
     </div>
   );
 }

@@ -1,0 +1,221 @@
+"""A game in a Godot project (ADR 0006): its work in smidja/, and sync writing the sheets and every
+level into the project's art folder, planned first, a file changed in Godot kept."""
+
+from __future__ import annotations
+
+import json
+from types import SimpleNamespace
+
+from catalog.test_catalog_routes import _walker_set, enemy
+from conftest import get_json, post_json
+
+PROJECT = """config_version=5
+
+[application]
+
+config/name="Knight Quest"
+config/features=PackedStringArray("4.3", "Forward Plus")
+"""
+
+
+def _godot(tmp_path, name="knight-quest"):
+    folder = tmp_path / name
+    folder.mkdir()
+    (folder / "project.godot").write_text(PROJECT, encoding="utf-8")
+    return folder
+
+
+def _open(wb, folder, **extra):
+    status, entry = post_json(wb.base, "/projects/add", {"path": str(folder), **extra})
+    assert status == 200, entry
+    status, state = post_json(wb.base, "/projects/open", {"id": entry["id"]})
+    assert status == 200, state
+    return entry, state
+
+
+def _approved_idle(wb, tmp_path, work):
+    """Moss Imp's idle, linked to an even set of the open game and approved."""
+    _walker_set(SimpleNamespace(base=wb.base), tmp_path, [40, 40, 40], name="idle-set")
+    _, character, t = enemy(wb, directions=1)
+    post_json(
+        wb.base,
+        "/catalog/animations/save",
+        {
+            "character_id": character,
+            "anim_type_id": t["idle"],
+            "status": "approved",
+            "source": {"kind": "frameset", "ref": "idle-set", "project": str(work)},
+        },
+    )
+
+
+def _rows(plan):
+    return {r["path"]: r for r in plan["rows"]}
+
+
+def test_a_godot_project_keeps_the_game_s_work_in_smidja_which_godot_skips(
+    bare_workbench, tmp_path
+):
+    folder = _godot(tmp_path)
+
+    entry, state = _open(bare_workbench, folder)
+
+    work = folder / "smidja"
+    assert entry["godot"] is True and entry["work_root"] == str(work)
+    assert entry["output_root"] == str(work / "out") and entry["label"] == "knight-quest"
+    assert state["folder"] == str(work) and state["game_folder"] == str(folder)
+    assert state["godot"] is True and state["renders_dir"] == str(work / "renders")
+    assert (work / ".gdignore").is_file()
+    # Nothing is written beside project.godot but smidja/.
+    assert sorted(p.name for p in folder.iterdir()) == ["project.godot", "smidja"]
+    # Opened again, by its folder or by smidja/ itself, it is the same game.
+    _, again = post_json(bare_workbench.base, "/projects/add", {"path": str(work)})
+    assert again["id"] == entry["id"]
+
+
+def test_the_open_dialog_reads_a_project_and_the_gitignore_lines_go_in_only_when_ticked(
+    bare_workbench, tmp_path
+):
+    folder = _godot(tmp_path)
+    (folder / ".gitignore").write_text(".godot/\nsmidja/out/", encoding="utf-8")
+    plain = tmp_path / "plain"
+    plain.mkdir()
+
+    read = get_json(bare_workbench.base, f"/projects/godot.json?path={folder}")
+    other = get_json(bare_workbench.base, f"/projects/godot.json?path={plain}")
+
+    assert read == {
+        "project": True,
+        "folder": str(folder),
+        "name": "Knight Quest",
+        "version": "4.3",
+        "work": str(folder / "smidja"),
+        "worked": False,
+        "gitignore": ["smidja/renders/", "smidja/frames/"],
+    }
+    assert other["project"] is False and other["name"] is None
+    _open(bare_workbench, folder, gitignore=True)
+    assert (folder / ".gitignore").read_text(encoding="utf-8") == (
+        ".godot/\nsmidja/out/\nsmidja/renders/\nsmidja/frames/\n"
+    )
+    (folder / "smidja" / ".asset-workbench").mkdir(exist_ok=True)
+    assert get_json(bare_workbench.base, f"/projects/godot.json?path={folder}")["worked"] is True
+
+
+def test_a_game_that_is_not_a_godot_project_is_refused_sync(workbench):
+    for status, answer in (
+        post_json(workbench.base, "/catalog/export/godot/plan", {}),
+        post_json(workbench.base, "/catalog/export/godot", {}),
+    ):
+        assert status == 400 and answer["code"] == "export.not_engine_project"
+    assert get_json(workbench.base, "/state.json")["godot"] is False
+
+
+def test_sync_plans_then_writes_the_sheets_into_the_art_folder_by_res_path(
+    bare_workbench, tmp_path
+):
+    folder = _godot(tmp_path)
+    _open(bare_workbench, folder)
+    _approved_idle(bare_workbench, tmp_path, folder / "smidja")
+
+    info = get_json(bare_workbench.base, "/catalog/export/godot.json")
+    _, plan = post_json(bare_workbench.base, "/catalog/export/godot/plan", {})
+
+    assert info["name"] == "Knight Quest" and info["art_ref"] == "res://art/"
+    assert info["work_ref"] == "res://smidja/" and info["synced"] is None
+    assert {p: r["what"] for p, r in _rows(plan).items()} == {
+        "res://art/assets.json": "manifest",
+        "res://art/moss_imp/idle.json": "atlas",
+        "res://art/moss_imp/idle.png": "sheet",
+        "res://art/moss_imp/idle.tres": "SpriteFrames",
+    }
+    assert plan["counts"]["new"] == 4 and not (folder / "art").exists()  # the plan writes nothing
+
+    status, done = post_json(bare_workbench.base, "/catalog/export/godot", {})
+
+    assert status == 200, done
+    assert len(done["written"]) == 4 and done["kept"] == [] and done["synced"]
+    tres = (folder / "art" / "moss_imp" / "idle.tres").read_text(encoding="utf-8")
+    assert 'path="res://art/moss_imp/idle.png"' in tres
+    assert json.loads((folder / "art" / "assets.json").read_text(encoding="utf-8"))["moss_imp"]
+    assert get_json(bare_workbench.base, "/catalog/export/godot.json")["written"] == 4
+    _, again = post_json(bare_workbench.base, "/catalog/export/godot/plan", {})
+    assert again["counts"] == {"new": 0, "update": 0, "unchanged": 4, "changed": 0}
+
+
+def test_a_file_changed_in_godot_is_kept_by_sync_and_said(bare_workbench, tmp_path):
+    folder = _godot(tmp_path)
+    _open(bare_workbench, folder)
+    _approved_idle(bare_workbench, tmp_path, folder / "smidja")
+    post_json(bare_workbench.base, "/catalog/export/godot", {})
+    tres = folder / "art" / "moss_imp" / "idle.tres"
+    tres.write_text(tres.read_text(encoding="utf-8") + "\n; edited in Godot\n", encoding="utf-8")
+
+    _, plan = post_json(bare_workbench.base, "/catalog/export/godot/plan", {})
+    _, done = post_json(bare_workbench.base, "/catalog/export/godot", {})
+
+    assert _rows(plan)["res://art/moss_imp/idle.tres"]["state"] == "changed"
+    assert done["kept"] == ["res://art/moss_imp/idle.tres"] and done["written"] == []
+    assert tres.read_text(encoding="utf-8").endswith("; edited in Godot\n")
+
+
+def test_the_art_folder_is_the_game_s_own_and_a_bad_one_is_refused(bare_workbench, tmp_path):
+    folder = _godot(tmp_path)
+    _open(bare_workbench, folder)
+    _approved_idle(bare_workbench, tmp_path, folder / "smidja")
+
+    for bad in ("", "../out", "smidja/art", "res://"):
+        status, refused = post_json(bare_workbench.base, "/catalog/export/godot/art", {"art": bad})
+        assert status == 400 and refused["code"] == "godot.bad_art", bad
+    _, kept = post_json(
+        bare_workbench.base, "/catalog/export/godot/art", {"art": "res://assets/sprites/"}
+    )
+    post_json(bare_workbench.base, "/catalog/export/godot", {})
+
+    assert kept["art"] == "assets/sprites" and kept["art_ref"] == "res://assets/sprites/"
+    assert (folder / "assets" / "sprites" / "moss_imp" / "idle.png").is_file()
+
+
+def test_the_game_export_into_the_art_folder_writes_what_sync_writes(bare_workbench, tmp_path):
+    folder = _godot(tmp_path)
+    _open(bare_workbench, folder)
+    _approved_idle(bare_workbench, tmp_path, folder / "smidja")
+
+    status, done = post_json(
+        bare_workbench.base,
+        "/catalog/export/game",
+        {"engine": "godot", "folder": str(folder / "art")},
+    )
+    _, plan = post_json(bare_workbench.base, "/catalog/export/godot/plan", {})
+
+    assert status == 200, done
+    tres = (folder / "art" / "moss_imp" / "idle.tres").read_text(encoding="utf-8")
+    assert 'path="res://art/moss_imp/idle.png"' in tres
+    assert plan["counts"]["unchanged"] == 4
+
+
+def test_a_saved_level_is_synced_under_the_art_folder_as_its_export_writes_it(
+    bare_workbench, tmp_path
+):
+    from export.test_level_export import _level
+
+    folder = _godot(tmp_path)
+    _open(bare_workbench, folder)
+    wb = SimpleNamespace(**{**vars(bare_workbench), "project": folder / "smidja"})
+    area = _level(wb)
+
+    _, plan = post_json(bare_workbench.base, "/catalog/export/godot/plan", {})
+    scene = "res://art/levels/moss_cave/moss_cave.tscn"
+    assert _rows(plan)[scene]["what"] == "level"
+    post_json(bare_workbench.base, "/catalog/export/godot", {})
+
+    written = (folder / "art" / "levels" / "moss_cave" / "moss_cave.tscn").read_text(
+        encoding="utf-8"
+    )
+    assert 'path="res://art/levels/moss_cave/' in written
+    assert (folder / "art" / "levels" / "moss_cave" / ".workbench.json").is_file()
+    # The level export into the game's own project plans the same files, unchanged.
+    _, again = post_json(
+        bare_workbench.base, "/levels/export/plan", {"area_id": area, "folder": str(folder)}
+    )
+    assert again["scene"] == scene and again["counts"]["new"] == 0

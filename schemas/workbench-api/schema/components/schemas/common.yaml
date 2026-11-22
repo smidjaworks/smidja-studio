@@ -733,6 +733,9 @@ ErrorCode:
     - export.pattern_empty
     - export.target_is_file
     - export.target_unusable
+    - godot.bad_art
+    - godot.already_in_project
+    - godot.work_taken
     - frameset.bad_name
     - frameset.name_reserved
     - frameset.order_unknown

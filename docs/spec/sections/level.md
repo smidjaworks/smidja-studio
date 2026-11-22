@@ -117,6 +117,10 @@ catalog's Scene (sprites + sound cues, a sword swing); a level is never called a
   lists what stays behind and why. *export N files* writes; *nothing to write* when all is unchanged.
   With the link on, every save writes the level, never over a file changed in Godot; a failed live
   write is a warning toast.
+  In a game that lives in a Godot project ([ADR 0006](../../adr/0006-a-game-inside-its-godot-project.md)),
+  the folder starts on the project unless the level's own is inside it. A Godot export into the
+  project itself writes the level under the art folder (`<art>/levels/<slug>/`, as the Godot
+  tab's sync writes it; `godot_sync.level_under`), so the two never write the same level twice.
 - **Play** (`panels/level/play.tsx`, *▶ play* in the head): the stage shows only the camera's view and
   follows a character run through the level; the parallax moves as in the game. It starts on the
   *spawn* marker (else the first marker, else the left), runs with ← → or A / D, jumps with space, ↑

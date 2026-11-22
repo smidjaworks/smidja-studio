@@ -124,6 +124,11 @@ GROUPS = [
             ("story", "Story", "acts, quests and their steps, what each owes, and the map"),
             ("game", "Game", "a game's folder: pipelines, footage sources, tags, licences, about"),
             ("disk", "Disk", "what a game takes on disk, and what can be cleared and remade"),
+            (
+                "godot",
+                "Working in a Godot project",
+                "a game inside its Godot project: the work Godot skips, the art synced in",
+            ),
         ],
     ),
     (
@@ -149,11 +154,11 @@ GROUPS = [
     ),
 ]
 
-# Sections that live inside another in the app: the frame places, and disk, a tab of game.
+# Sections that live inside another in the app: the frame places, and disk and Godot, tabs of game.
 # The side list nests them under it, and the map shows only the section they live in.
 NESTED = {
     "build": ("pick", "edit", "pack", "animate", "compose"),
-    "game": ("disk",),
+    "game": ("disk", "godot"),
 }
 INSIDE = {child for children in NESTED.values() for child in children}
 

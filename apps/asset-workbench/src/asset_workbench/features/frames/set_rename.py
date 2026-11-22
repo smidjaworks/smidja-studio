@@ -14,7 +14,7 @@ from pathlib import Path
 
 from sprite_workbench.web.errors import Conflict, Invalid
 
-from ... import frameset, lineage
+from ... import frameset, lineage, projects
 from ...catalog.repository import CatalogRepository, LibraryRepository, LineageRepository
 from ...jobs import line
 from ...services import set_admin
@@ -53,7 +53,7 @@ def _follow(registry: Registry, project: KnownFolder, name: str, to: str) -> int
     """Everything outside the set's folders that names it, in every game that reads it, names
     ``to``. Answers how many catalog links changed."""
     folder = Path(project["path"])
-    games = games_reading([e["path"] for e in registry.entries()], project)
+    games = games_reading([str(projects.work_root(e)) for e in registry.entries()], project)
     was = lineage.ref("frameset", folder, name)
     keys = {lineage.key_of(was): lineage.key_of({**was, "id": to})}
     first = _first_frame(folder, to)

@@ -12,6 +12,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **A game inside its Godot project.** Opening a folder that holds `project.godot` shows a card
+  with the project's name and Godot version, and keeps the game's renders, frames and state in
+  `smidja/` inside the project, which Godot skips (a `.gdignore`); a tick adds them to the
+  project's `.gitignore`. A new **Godot** tab in the game place sets the art folder (`art/` by
+  default) and syncs: every approved sheet with its SpriteFrames, and every saved level, written
+  into the art folder by `res://` path, never over a file changed in Godot. About shows how many
+  files changed since the last sync, and a game made before can be moved into a Godot project
+  from there. The game and level exports start on the art folder and the project
+  (ADR 0006; API schema: `/catalog/export/godot`, `/projects/godot`).
+
 - **One list of models, with links.** Settings › **models** lists every model the app knows by
   licence, the supported ones (a starter pipeline runs them) first, each with what it is for,
   what its licence lets a studio in the EU or elsewhere do, and links to its page and its
