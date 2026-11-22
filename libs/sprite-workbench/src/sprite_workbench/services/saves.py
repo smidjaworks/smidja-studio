@@ -22,7 +22,7 @@ from pathlib import Path
 from sprite_packer import export_path, write_exports
 from workbench_events import Animated, BuildEvent, Cutout, EventSink, Packed, Picked
 
-from .. import atomic
+from .. import atomic, operations
 from ..chain import Workbench
 
 # Nothing a label can contain that a filename cannot, cross-platform.
@@ -75,12 +75,17 @@ class SaveFlow:
         anchors: dict | None = None,
         *,
         overwrite: bool = False,
+        made: dict | None = None,
     ) -> dict:
+        """Edit's save: the cutouts written, then the set's next version. ``made`` names the
+        operation the page laid on the frames for this save (``{"op", "knobs"}``: edit's background
+        removal saved as a version), which the version says it was made by; checked first."""
+        what = operations.made_line(made) if made is not None else None
         summary = workbench.edit.save(
             frames, force=True if overwrite else None, size=size, anchors=anchors
         )
         # The cutouts are the set's next version: pack, animate and compose read it.
-        version = workbench.note_saved_edit(summary)
+        version = workbench.note_saved_edit(summary, what=what)
         self._log(workbench, Cutout(count=summary["images"]))
         return {
             "output": str(workbench.edit.output),

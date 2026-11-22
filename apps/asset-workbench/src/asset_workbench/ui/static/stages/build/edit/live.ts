@@ -25,6 +25,8 @@ export type LiveState = {
   solo: string | null;
   turnText: string;
   marksShown: boolean;
+  // Where the background removal goes: the set's next version, or a new set (always, without versions).
+  saveAs: "version" | "set";
 };
 
 export type Live = RefObject<LiveState>;

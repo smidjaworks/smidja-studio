@@ -7,12 +7,14 @@ import type { FrameWork } from "./model/types.js";
 
 type Knobs = Record<string, unknown>;
 type AnchorsBody = { points: string[]; frames: Record<string, Schema<"FrameAnchors">> };
+// What a save laid on the frames, which its version says it was made by (the background removal).
+export type Made = { op: string; knobs: Knobs };
 
 type EditRoutes = {
   frames: () => Promise<Answer<"getEditFrames">>;
   source: (index: number, revision?: string) => Promise<Blob>;
   keyed: (index: number, knobs?: Knobs) => Promise<Blob>;
-  save: (frames: Record<number, FrameWork>, size: ResizeKnobs | null, revision: string, anchors: AnchorsBody | null) => Promise<Answer<"saveCutouts">>;
+  save: (frames: Record<number, FrameWork>, size: ResizeKnobs | null, revision: string, anchors: AnchorsBody | null, made?: Made | null) => Promise<Answer<"saveCutouts">>;
   work: () => Promise<Answer<"getEditWork">>;
   keep: (frames: Record<number, FrameWork | null>, revision: string, layout: Schema<"EditLayout"> | null) => Promise<Answer<"keepEditWork">>;
   resized: (index: number, frames: Record<number, FrameWork>, size: ResizeKnobs | null, revision: string, signal?: AbortSignal) => Promise<Answer<"previewResize">>;

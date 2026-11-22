@@ -66,12 +66,15 @@ export type Editor = EditorState & {
 
 const toolOf = (s: EditorState): Tool => toolById(s.settings.tool);
 
+// Where the background removal goes: the person's choice, when the host keeps versions and makes sets.
+export const saveAsOf = (s: EditorState): "version" | "set" => (s.onDerive && s.version ? s.saveAs : "set");
+
 // What the handlers bound once read at the moment they run, written on every render.
 function writeLive(s: EditorState): void {
   s.live.current = {
     settings: s.settings, zoom: s.zoom, pan: s.pan, active: s.active, checked: s.checked, bgPreview: s.bgPreview,
     comparing: s.comparing, spaceHeld: s.spaceHeld, altHeld: s.altHeld, frames: s.frames, corners: s.corners, loop: s.loop,
-    solo: s.solo, turnText: s.turnText, marksShown: s.shown.includes("anchors"),
+    solo: s.solo, turnText: s.turnText, marksShown: s.shown.includes("anchors"), saveAs: saveAsOf(s),
   };
   s.surveyRef.current = s.survey;
 }
@@ -91,7 +94,7 @@ function makeWork(s: EditorState, view: View, kept: KeptWork, frame: Frame | nul
     s.setTurnText("");
     if ((angle ?? 0) % 360) transforming.apply(turnBy(angle), s.live.current.settings.transform.on);
   };
-  const actions = makeActions({ ...s, finishOps, keepWork: kept.keepWork, survey: s.survey, targetIndices });
+  const actions = makeActions({ ...s, finishOps, keepWork: kept.keepWork, survey: s.survey, targetIndices, saveMade: (made) => menus.save(made) });
   const selecting = makeSelecting({ ...s, ctx, finishOps, frame, targetFrames, targetIndices });
   const toggleChecked = (index: number) => s.setChecked((was) => toggled(was, index));
   const menus = makeMenus({

@@ -117,7 +117,7 @@ Normally only background that touches the frame's edge is removed, so white eyes
 
 **preview** shows the frame as the method and settings you have chosen would cut it, without cutting anything: what would go is tinted red over the see-through squares, and the picture follows each setting as you move it. A line with a handle splits the frame, the frame as it is on its left and the frame cut on its right; drag the handle, or use the arrow keys on it, to compare the two. **Shift+P** turns the preview on and off (P alone is the pencil).
 
-**remove background · new set** does it: it makes a new set in which the frame in view, or the checked frames, have their background removed and the rest are copied as they are, with your painting kept.
+The filled button does it, and **save as** says where the result goes. Its first choice names your set's next version, such as **v4 of fox-girl**, and is the default: it removes the background from the frame in view, or the checked frames, right here, saves your other work along with it, and keeps the set open: it is now at v4, which says *background removed* and the method, and v3 is one choice away in the set's versions if you want it back. The button then reads **remove background · save v4**. **a new set** keeps the set as it is and makes a new one beside it, named after it with `-nobg`, in which those frames have their background removed and the rest are copied as they are, with your painting kept; the new set opens. Choose it when you want both side by side. Your choice is remembered.
 
 ### Selection
 

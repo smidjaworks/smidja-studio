@@ -138,9 +138,10 @@ export const edit = {
   source: (index: number, v?: Version) => getBlob(`${BUILD}/edit/source/${index}${query({ v })}`),
   keyed: (index: number, knobs: Record<string, QueryValue>) => getBlob(`${BUILD}/edit/frame/${index}${query(knobs)}`),
   // `revision` is the stage's, so a write on frames that have changed since is refused.
+  // `made` names what the page laid on the frames for this save ({op, knobs}), which the version says.
   save: (frames: EditFrames, size: BodyOf<"saveCutouts">["size"] = null, revision: Revision = null,
-    anchors: BodyOf<"saveCutouts">["anchors"] = null) =>
-    postJson<Answer<"saveCutouts">>(BUILD + "/edit/save", { frames, size, anchors, revision }),
+    anchors: BodyOf<"saveCutouts">["anchors"] = null, made: BodyOf<"saveCutouts">["made"] = null) =>
+    postJson<Answer<"saveCutouts">>(BUILD + "/edit/save", made ? { frames, size, anchors, revision, made } : { frames, size, anchors, revision }),
   // The hand work kept for the set (work.py), and keeping it: frames that changed since, null for
   // one that has none any more.
   work: () => getJson<Answer<"getEditWork">>(BUILD + "/edit/work.json"),

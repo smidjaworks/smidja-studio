@@ -128,7 +128,10 @@ and mounts the step pages on whichever is open.
 - **A sheet is named.** `Workbench(sheet=)` packs `sheets/<sheet>.png` (the set's own name by
   default), never named after the version folder it reads.
 - Remove background, resize, normalise, mirror and duplicate **never edit in place**. Each makes
-  a new linked set, opens it, and leaves the source as the way back (`Studio.derive`). Names
+  a new linked set, opens it, and leaves the source as the way back (`Studio.derive`). Edit's
+  background removal may instead be the set's next version (its *save as*, canvas RpGRbqPZ, B2):
+  keyed on the page and saved as an edit save, the version reading *background removed · <method>*
+  ([edit](edit.md)). Names
   come from `frameset.free_name(<source>-<suffix>)`: `nobg`, `art` / `64` / `64x48`, `h<height>`.
   Duplicate (`POST /build/frames/duplicate`) takes a `mode` like any set made, and `current`
   copies the frames of the source's current version (its picks, its cutouts) instead of its own,

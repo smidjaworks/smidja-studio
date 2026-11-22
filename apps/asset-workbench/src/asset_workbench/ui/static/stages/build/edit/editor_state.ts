@@ -8,8 +8,8 @@ import { useBanner } from "../../../ui/banner.js";
 import type { Toaster } from "../../../ui/banner.js";
 import { storeFor } from "./store.js";
 import type { EditStore } from "./store.js";
-import { useAnchorDrafts, useCanvasRefs, useDocks, useEditSettings, useMeasure, useSampler, useStripOpen } from "./state_parts.js";
-import type { CanvasRefs, DocksState, DraftState, SamplerState, SettingsState } from "./state_parts.js";
+import { useAnchorDrafts, useCanvasRefs, useDocks, useEditSettings, useMeasure, useSampler, useSaveAs, useStripOpen } from "./state_parts.js";
+import type { CanvasRefs, DocksState, DraftState, SamplerState, SaveAsState, SettingsState } from "./state_parts.js";
 import type { CharacterSettings, NormaliseKnobs } from "./settings.js";
 import type { OnDerive } from "./actions.js";
 import type { OnRecolour } from "./colour_acts.js";
@@ -39,6 +39,8 @@ export type NormaliseProps = {
 // `onRecolour(body)` lays a look on sets as new sets (the colours tab's "recolour · new set…");
 // `recolourAsk` is a count the host raises to show the colours tab (the set bar's "recolour…").
 // `standing` ({name, height}) is the catalog height of the character the set belongs to, offered as a target.
+// `version` is the open set and the number its next version will have, from a host that keeps
+// versions: the background tab then offers to save its removal as that version.
 export type EditStageProps = {
   stage: { input: string; revision: string };
   onSaved?: (() => void) | null;
@@ -50,6 +52,7 @@ export type EditStageProps = {
   standing?: { name: string; height: number } | null;
   MenuButton?: MenuButtonType | null;
   sizeAsk?: number;
+  version?: { set: string; next: number } | null;
   // The edit page of one picture (single.tsx): the set is that picture alone, kept back into the assets.
   single?: SinglePicture | null;
 };
@@ -113,7 +116,7 @@ function useSetState(store: EditStore) {
   };
 }
 
-export type EditorState = EditStageProps & ViewState & SetState & SettingsState & DocksState & SamplerState & DraftState & CanvasRefs & {
+export type EditorState = EditStageProps & ViewState & SetState & SettingsState & DocksState & SamplerState & DraftState & CanvasRefs & SaveAsState & {
   folder: string;
   store: EditStore;
   showBanner: Toaster;
@@ -138,6 +141,7 @@ export function useEditorState(props: EditStageProps): EditorState {
     ...props, folder, store, ...set, ...view, ...docks,
     ...useEditSettings(store, !!props.onDerive, set.setSaved),
     ...useStripOpen(),
+    ...useSaveAs(),
     ...useMeasure(folder, () => set.setSurvey(null)),
     ...useSampler(),
     ...useAnchorDrafts(),

@@ -1,5 +1,6 @@
-// The editor's actions on frames: remove the background (in place, or as a new set through the
-// host's onDerive), resize the set as a new one, and the size report copied as markdown.
+// The editor's actions on frames: remove the background (in place, as the set's next version, or as
+// a new set through the host's onDerive), resize the set as a new one, and the size report copied
+// as markdown.
 
 import { routes } from "./routes.js";
 import { percent } from "../sizes.js";
@@ -8,6 +9,7 @@ import { t, tn } from "../../../lib/i18n.js";
 import { applyKey, ensureLoaded, exportStore } from "./store.js";
 import { bgKnobs, resizeKnobs } from "./settings.js";
 import type { EditStore } from "./store.js";
+import type { Made } from "./routes.js";
 import type { BgSettings } from "./settings.js";
 import type { Live, Survey } from "./live.js";
 import type { Toaster } from "../../../ui/banner.js";
@@ -29,6 +31,8 @@ export type ActionsEnv = {
   store: EditStore;
   survey: Survey | null;
   targetIndices: () => number[];
+  // Edit's save, saying what the page laid on the frames for it (frame_menus.ts).
+  saveMade: (made: Made) => Promise<boolean>;
 };
 
 export type Actions = {
@@ -55,18 +59,28 @@ async function keyInPlace(env: ActionsEnv, indices: number[], knobs: ReturnType<
 // ``patch`` is a change to the panel's knobs that a caller has just set and
 // that React may not have applied yet: compare's "use this".
 // `only` keys those frames instead of this one and the checked (a filmstrip tile's menu).
+// In a host the frames go where the tab's *save as* says: a new set made from this one (derive),
+// or the set's next version: keyed here, undoably, then saved as edit's save does, the version
+// saying what made it (canvas RpGRbqPZ, B2). Without a host the key stays on the frames, unsaved.
 async function removeBackground(env: ActionsEnv, patch: Partial<BgSettings> = {}, only: number[] | null = null): Promise<void> {
   const indices = only || env.targetIndices();
   const knobs = bgKnobs({ ...env.live.current.settings.bg, ...patch });
-  if (env.onDerive) {
+  if (env.onDerive && env.live.current.saveAs === "set") {
     await derive(env, { op: "remove-background", knobs, indices });
     return;
   }
+  if (await keyedHere(env, indices, knobs) && env.onDerive) await env.saveMade({ op: "remove-background", knobs });
+}
+
+// The frames keyed in place, busy meanwhile; false when a key was refused (it is shown).
+async function keyedHere(env: ActionsEnv, indices: number[], knobs: ReturnType<typeof bgKnobs>): Promise<boolean> {
   env.setBusy(true);
   try {
     await keyInPlace(env, indices, knobs);
+    return true;
   } catch (error) {
     env.showBanner.error(error as Error); // whatever a key throws is shown as it is
+    return false;
   } finally {
     env.setBusy(false);
   }
