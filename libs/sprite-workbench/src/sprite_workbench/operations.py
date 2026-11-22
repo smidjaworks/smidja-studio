@@ -13,7 +13,7 @@ a ``register`` call.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
@@ -48,6 +48,8 @@ class Operation:
     field: str
     # Whether the host's answer carries the info under the operation's own name.
     answers_info: bool = False
+    # What a version made by it says it was made by, before its detail ("background removed").
+    done: str = ""
 
 
 REGISTRY: dict[str, Operation] = {}
@@ -84,6 +86,19 @@ def run(
     return operation.run(stage, frames, knobs, indices)
 
 
+def made_line(made: Mapping[str, object]) -> str:
+    """What an edit save that laid operation ``made["op"]`` (with ``made["knobs"]``) on its frames
+    says as the version's line: "background removed · smooth". Only a frame operation names its
+    detail, which a set operation works out from what it did. ``edit.op_unknown`` for another op."""
+    operation = get(str(made.get("op") or ""))
+    knobs = made.get("knobs")
+    if operation.scope != "frame" or not isinstance(knobs, dict):
+        return operation.done
+    return " · ".join(
+        [operation.done, *(str(value) for value in operation.detail(knobs, None).values())]
+    )
+
+
 def _resize_suffix(knobs: dict, info: dict | None) -> str:
     width, height = info["to"]
     if info["size"] == "art":
@@ -107,6 +122,7 @@ register(
         role="background removed from",
         needs="removing the background needs the key's knobs",
         field="key",
+        done="background removed",
     )
 )
 
@@ -121,6 +137,7 @@ register(
         needs="a resize needs a size",
         field="size",
         answers_info=True,
+        done="resized",
     )
 )
 
@@ -135,6 +152,7 @@ register(
         needs="normalising needs the character height to bring frames to",
         field="normalise",
         answers_info=True,
+        done="normalised",
     )
 )
 
@@ -148,5 +166,6 @@ register(
         role="recoloured from",
         needs="a recolour needs a look: its name and what happens to which colour group",
         field="recolour",
+        done="recoloured",
     )
 )

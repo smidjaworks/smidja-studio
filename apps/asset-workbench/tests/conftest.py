@@ -963,6 +963,12 @@ def method_tile(panel, name):
     return panel.get_by_role("group", name="method").get_by_role("button", name=name, exact=True)
 
 
+def save_as(panel, choice):
+    """Edit's background *save as* choice (canvas RpGRbqPZ, B2): "a new set", or the version's
+    own words ("v2 of deer"); a regex matches either. The set's next version is the default."""
+    return panel.get_by_role("group", name="save as").get_by_role("button", name=choice)
+
+
 # ---- the browser, for the e2e tests (tests/e2e/, pytest-playwright) ---------
 #
 # Playwright drives the Chrome or Edge already on the machine rather than

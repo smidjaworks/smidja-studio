@@ -8,6 +8,8 @@ from pathlib import Path
 import pytest
 
 from sprite_workbench import SaveFlow, Workbench, packed_here
+from sprite_workbench.outputs import images_in
+from sprite_workbench.refusals import Invalid
 from workbench_events import Event
 
 
@@ -93,6 +95,36 @@ def test_every_save_is_recorded_in_the_log_it_is_given(workbench, tmp_path):
     assert sink.events[0].count == 3
     assert sink.events[2].name.endswith(".png")
     assert sink.events[3].name == "capture › run"
+
+
+def test_an_edit_save_says_the_operation_that_made_its_version(workbench, tmp_path):
+    # Edit's background removal saved as a version (canvas RpGRbqPZ, B2): the frames keyed on the
+    # page, saved as edit always saves, and the version says what made it.
+    flow = make_flow(tmp_path)
+    knobs = {"method": "pixel", "tolerance": 12}
+    keyed = {0: {"source": {"op": "remove-background", "knobs": knobs}, "layers": []}}
+
+    made = flow.edit(workbench, keyed, made={"op": "remove-background", "knobs": knobs})
+    again = flow.edit(workbench, None, overwrite=True)
+
+    assert made["keyed"] == 1
+    assert made["version"]["what"] == "background removed · pixel"
+    assert made["version"]["by"] == "edit"
+    # The key is kept with the hand work, so the next save still has it; it says what it did.
+    assert again["version"]["n"] == made["version"]["n"] + 1
+    assert again["keyed"] == 1 and again["version"]["what"] == "cut out"
+
+
+def test_an_edit_save_naming_no_operation_there_is_writes_nothing(workbench, tmp_path):
+    flow = make_flow(tmp_path)
+    count = len(workbench.versions.all())
+
+    with pytest.raises(Invalid) as refused:
+        flow.edit(workbench, None, made={"op": "sharpen", "knobs": {}})
+
+    assert refused.value.code == "edit.op_unknown"
+    assert not images_in(workbench.edit.output)
+    assert len(workbench.versions.all()) == count
 
 
 def test_without_a_log_saves_still_work(workbench, tmp_path):

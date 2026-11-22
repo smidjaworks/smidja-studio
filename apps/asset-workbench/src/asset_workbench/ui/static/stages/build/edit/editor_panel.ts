@@ -28,6 +28,7 @@ function backgroundPart(e: Editor): BackgroundTabProps {
     more: settings.moreKnobs, onToggleMore: () => setSettings({ moreKnobs: !settings.moreKnobs }),
     keyed: frame && !busy && opaqueSource(frame) ? (method) => routes.keyed(active, bgKnobs({ ...settings.bg, method, grid: "off" })) : null,
     thumbKey: `${active}:${!!frame}:${compareKeyOf(settings)}`,
+    saveAs: e.onDerive && e.version ? e.saveAs : null, onSaveAs: e.setSaveAs, version: e.version || null,
   };
 }
 

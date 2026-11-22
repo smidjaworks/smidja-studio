@@ -86,6 +86,18 @@ def _revision(folder: Path, paths: Iterable[Path]) -> str:
     return digest.hexdigest()[:12]
 
 
+def _edit_line(summary: Mapping[str, object]) -> str:
+    """What an edit save did, from its summary, as its version's line."""
+    edited = summary.get("edited") or 0
+    if summary.get("resize"):
+        return "resized"
+    if summary.get("keyed") and not edited:
+        return "cut out"
+    if edited:
+        return f"edited {edited} frame" + ("" if edited == 1 else "s")
+    return "saved from edit"
+
+
 class StaleStage(Exception):
     """A page asked for something on frames that are no longer the ones it opened with."""
 
@@ -205,20 +217,14 @@ class Workbench:
         self._aim(edit=True)
         return version
 
-    def note_saved_edit(self, summary: Mapping[str, object] | None = None) -> Version:
-        """Edit's cutouts as the next version; pick, pack and animate read it."""
-        edited = (summary or {}).get("edited") or 0
-        keyed = (summary or {}).get("keyed") or 0
-        resize = (summary or {}).get("resize")
-        if resize:
-            what = "resized"
-        elif keyed and not edited:
-            what = "cut out"
-        elif edited:
-            what = f"edited {edited} frame" + ("" if edited == 1 else "s")
-        else:
-            what = "saved from edit"
-        version = self.versions.edited(self.cutouts_folder(), what=what)
+    def note_saved_edit(
+        self, summary: Mapping[str, object] | None = None, *, what: str | None = None
+    ) -> Version:
+        """Edit's cutouts as the next version; pick, pack and animate read it. ``what`` is what
+        made it when the save names that (``operations.made_line``); else the summary says."""
+        version = self.versions.edited(
+            self.cutouts_folder(), what=what or _edit_line(summary or {})
+        )
         self._aim(edit=False)
         return version
 

@@ -11,6 +11,7 @@ import { Pills } from "./pills.js";
 import { Body, Cap, Range } from "./panel_parts.js";
 import type { Scope } from "./panel_parts.js";
 import type { BgSettings } from "./settings.js";
+import type { SaveAs } from "./state_parts.js";
 import type { OnSample } from "./tools/index.js";
 import { t, tw, w } from "../../../lib/i18n.js";
 
@@ -24,6 +25,8 @@ const METHODS: Record<string, string> = {
 };
 
 type SetBg = (patch: Partial<BgSettings>) => void;
+// The open set and the number its next version takes.
+type NextVersion = { set: string; next: number };
 // The frame keyed one method's way (the method tiles' pictures), or null when there is none to key.
 type KeyedBy = ((method: string) => Promise<Blob>) | null;
 
@@ -171,9 +174,23 @@ function MoreKnobs({ bg, setBg, more, onToggleMore }: MoreKnobsProps): JSX.Eleme
   );
 }
 
-type BgFootProps = Pick<BackgroundTabProps, "busy" | "hasFrame" | "target" | "bgPreview" | "onTogglePreview" | "comparing" | "onToggleCompare" | "onRemove" | "derives">;
+// What the filled button says it does: key here, save the set's next version, or make a new set.
+function removeLabel(derives: boolean, saveAs: SaveAs | null, version: NextVersion | null): string {
+  if (!derives) return t("remove background");
+  return saveAs === "version" && version ? t("remove background · save v{n}", { n: version.next }) : t("remove background · new set");
+}
 
-function BgFoot({ busy, hasFrame, target, bgPreview, onTogglePreview, comparing, onToggleCompare, onRemove, derives }: BgFootProps): JSX.Element {
+type SaveAsRowProps = { saveAs: SaveAs; onSaveAs: (to: SaveAs) => void; version: NextVersion };
+
+// Where the removal goes (canvas RpGRbqPZ, B2): the set's next version, or a new set made from it.
+function SaveAsRow({ saveAs, onSaveAs, version }: SaveAsRowProps): JSX.Element {
+  return <Pills label={t("save as")} value={saveAs} onPick={onSaveAs}
+    options={[["version", t("v{n} of {set}", { n: version.next, set: version.set })], ["set", t("a new set")]]} />;
+}
+
+type BgFootProps = Pick<BackgroundTabProps, "busy" | "hasFrame" | "target" | "bgPreview" | "onTogglePreview" | "comparing" | "onToggleCompare" | "onRemove" | "derives" | "saveAs" | "onSaveAs" | "version">;
+
+function BgFoot({ busy, hasFrame, target, bgPreview, onTogglePreview, comparing, onToggleCompare, onRemove, derives, saveAs, onSaveAs, version }: BgFootProps): JSX.Element {
   return (
     <div class="tab-foot">
       <div class="pair">
@@ -189,8 +206,9 @@ function BgFoot({ busy, hasFrame, target, bgPreview, onTogglePreview, comparing,
           <IconContrast size="sm" /> {bgPreview ? t("preview on") : t("preview")}
         </button>
       </div>
+      {saveAs && version && <SaveAsRow saveAs={saveAs} onSaveAs={onSaveAs} version={version} />}
       <button type="button" class="btn filled stacked" disabled={busy || !hasFrame} onClick={onRemove}>
-        <span>{derives ? t("remove background · new set") : t("remove background")}</span>
+        <span>{removeLabel(derives, saveAs, version)}</span>
         <small>{derives ? t("from {target}", { target }) : t("applies to {target}", { target })}</small>
       </button>
     </div>
@@ -202,6 +220,8 @@ export type BackgroundTabProps = {
   bgPreview: boolean; onTogglePreview: () => void; comparing: boolean; onToggleCompare: () => void; onRemove: () => void;
   more: boolean; onToggleMore: () => void; derives: boolean; palette: () => string[]; sample: OnSample | null;
   scope: Scope; keyed: KeyedBy; thumbKey: string;
+  // Where the removal goes, null when there is no choice (no host, or a set without versions).
+  saveAs: SaveAs | null; onSaveAs: (to: SaveAs) => void; version: NextVersion | null;
 };
 
 export function BackgroundTab(props: BackgroundTabProps): JSX.Element {

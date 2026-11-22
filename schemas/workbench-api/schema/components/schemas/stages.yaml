@@ -499,6 +499,26 @@ EditSaveBody:
                 pattern: '^\d+$'
               additionalProperties:
                 $ref: '#/FrameAnchors'
+    made:
+      description: >
+        The operation the page laid on the frames for this save, so the version says it was
+        made by it: edit's background removal saved as the set's next version sends
+        `{op: "remove-background", knobs}` with the keyed frames in `frames`, and the version
+        reads "background removed · smooth". Null (or left out): the version says what the save
+        did ("cut out", "edited 3 frames"). An op there is not is refused (`edit.op_unknown`)
+        before anything is written.
+      oneOf:
+        - type: 'null'
+        - type: object
+          required: [op]
+          properties:
+            op:
+              type: string
+              description: An operation of sprite-workbench's registry (`remove-background`).
+            knobs:
+              type: object
+              additionalProperties: true
+              description: Its knobs, as the page laid it on (the key's, for a background removal).
     revision:
       $ref: '#/StageRevisionAsked'
 

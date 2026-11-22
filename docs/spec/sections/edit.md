@@ -155,8 +155,11 @@ frame that is the picture as it was is refused (`picture.nothing_changes`).
     the method's line, key auto / colour key with its `ColorBox`, tolerance, edge feather,
     defringe, despill as a switch, the method's own knobs (halo width / tolerance, outline
     darkness / gap), and behind *more*: sample depth, everywhere, pixel grid / cell. At the foot
-    *compare methods…* and *preview*, then the one filled *remove background · new set*
-    (*remove background* without a host). *Compare methods* swaps the canvas for the frame keyed
+    *compare methods…* and *preview*, then *save as* (canvas RpGRbqPZ, B2; a `Segmented`
+    through `Pills`, in a host whose set keeps versions): *v<n> of <set>*, the default, or *a new
+    set*, kept as the pref `edit.background.save_as` (`version` / `set`, global), and the one filled
+    button, *remove background · save v<n>* or *remove background · new set* (*remove background*
+    without a host). *Compare methods* swaps the canvas for the frame keyed
     every way, side by side, with linked zoom and pan; "use this" sets the tab to that method and
     keys the frames.
   - **Background preview** (canvas RpGRbqPZ, B1; `bg_preview.ts`, `bg_preview_layer.tsx`): with
@@ -357,11 +360,19 @@ and named **points** (up to 16, `[a-z][a-z0-9_-]{0,23}`).
   save before is a version to go back to. Refuses
   existing cutouts (or `anchors.json`) unless overwrite is on; kept work alone does not count.
   Cutouts saved from fewer frames drop the old ones. Each save is the set's next version
-  (`note_saved_edit`). Once saved, the foot's button reads *continue to sheet →*.
+  (`note_saved_edit`). Once saved, the foot's button reads *continue to sheet →*. A save may name
+  `made` (`{op, knobs}`): what the page laid on the frames for it, which the version says it was
+  made by (`operations.made_line`: *background removed · smooth*), checked before anything is
+  written (`edit.op_unknown`).
 - **Host mode** (`onDerive`, set by asset-workbench): *remove background*, *resize* and
   *normalise* leave these frames alone and hand the hand work plus the key or size to the host,
   which makes a new linked set and opens it (see [build](build.md)). Without it the key lands in
-  place, undoably, and the size is applied on save.
+  place, undoably, and the size is applied on save. *Remove background* with *save as v<n> of
+  <set>* (the host passes `version`: the open set and its next number, the largest kept plus one)
+  is the one exception: the frames of the scope (this frame, the checked, all) are keyed in place,
+  one undo step each, as without a host, then saved as edit's save saves (the kept work first, the
+  hand work with it), `made` naming the key, so the set stays open at its next version. A turned
+  frame is refused as in place. *a new set* is the derive.
 - **Recolour** (`colours.ts` over `shared/colour_work.ts` `useColourWork`, which holds the table,
   the moves, the looks and the look in hand for whatever `ColourSource` it is given: the open
   set here, one picture in the recolour dialog; in the editor, so it outlives a tab switch but
@@ -468,7 +479,7 @@ when the page moves past it (a new set, other knobs) is aborted, so its stale 40
   `tests/e2e/frames/{test_edit_panel,test_edit_methods,test_edit_resize,test_undo,test_anchors,
   test_anchor_shapes,test_character_size,test_edit_after_new_picks,test_pixel_pencil,
   test_edit_tools,test_edit_select,test_edit_context_menu,test_edit_work,test_edit_model,
-  test_edit_layers,test_edit_transform,test_edit_bg_preview}.py`.
+  test_edit_layers,test_edit_transform,test_edit_bg_preview,test_edit_bg_save_as}.py`.
 
 ## Adding a tool
 A tool is one record in `tools/`: its name, glyph, key and hint, its options-bar part, and what a

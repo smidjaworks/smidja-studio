@@ -1,5 +1,6 @@
 """Background removal on edit: the method picker shows each method's knobs, pixel keys hard,
-and the frames keyed are a new set made from the open one, which stays as it was."""
+and the frames keyed are a new set made from the open one (*save as* a new set), which stays as
+it was; the set's next version is the other choice (test_edit_bg_save_as.py)."""
 
 from __future__ import annotations
 
@@ -7,7 +8,7 @@ import re
 from pathlib import Path
 
 import pytest
-from conftest import method_tile
+from conftest import method_tile, save_as
 from PIL import Image
 from playwright.sync_api import expect
 
@@ -39,6 +40,7 @@ def test_the_method_picker_swaps_the_knobs_and_pixel_keys_on_the_grid_into_a_new
     panel.get_by_role("button", name=re.compile(r"^more ·")).click()
     panel.locator(".pills button", has_text="auto").last.click()
 
+    save_as(panel, "a new set").click()
     expect(panel.get_by_role("button", name="remove background")).to_contain_text("new set")
     expect(panel.get_by_role("button", name="remove background")).to_contain_text("from this frame")
     with page.expect_response("**/build/frames/derive") as answer:
@@ -75,6 +77,7 @@ def test_compare_shows_every_method_moves_them_together_and_uses_the_one_picked(
     open_stage(page, workbench, "edit")
     panel = page.locator(".edit-panel")
     panel.get_by_label("method").wait_for()
+    save_as(panel, "a new set").click()
 
     panel.get_by_role("button", name="compare methods").click()
     compare = page.locator(".compare")
@@ -142,6 +145,7 @@ def test_the_new_set_a_removal_opens_is_measured_without_a_stale_refusal(workben
 
     page.route("**/build/state.json*", late)
     page.on("response", lambda r: r.url.endswith("/build/frames/derive") and slow.append(r.status))
+    save_as(panel, "a new set").click()
     panel.get_by_role("button", name="remove background").click()
     expect(page.locator(".setbar-from")).to_have_text("↩ from deer", timeout=15000)
     # The survey of the new set goes out after a pause; it must carry the new set's revision.

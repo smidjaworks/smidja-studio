@@ -84,6 +84,9 @@ class EditSaveBody(HandWorkBody):
     # The set's anchors: `points` (names) and `frames` (frame index -> pivot, hurtbox, hitbox,
     # points). None leaves the saved file alone; an empty set takes it away.
     anchors: dict | None = None
+    # What the page laid on the frames for this save, `{op, knobs}` (the background tab's "save as
+    # a version"): the version says it was made by it. None: the version says what the save did.
+    made: dict | None = None
 
 
 class ResizePreviewBody(HandWorkBody):
@@ -178,4 +181,4 @@ def save(
     flow: SaveFlow = Depends(get_save_flow),
 ) -> dict:
     workbench.require_revision("edit", body.revision)
-    return flow.edit(workbench, body.edits(), body.size, body.anchors)
+    return flow.edit(workbench, body.edits(), body.size, body.anchors, made=body.made)

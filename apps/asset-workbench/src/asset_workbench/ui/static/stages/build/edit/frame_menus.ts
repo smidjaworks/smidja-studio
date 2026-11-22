@@ -2,6 +2,7 @@
 // items do frame_menu_acts.ts), the save and its continue, and stepping through frames and the history.
 
 import { routes } from "./routes.js";
+import type { Made } from "./routes.js";
 import * as marks from "./anchors.js";
 import type { Marks } from "./anchors.js";
 import type * as sel from "./select.js";
@@ -92,7 +93,8 @@ export type Menus = {
   menuProps: (menu: MenuAsk) => EditMenu;
   jumpHistory: (cursor: number) => void;
   stepFrame: (delta: number) => void;
-  save: () => Promise<boolean>;
+  // `made`: what the page laid on the frames for this save, which the version says (the background tab).
+  save: (made?: Made | null) => Promise<boolean>;
   saveAndContinue: () => Promise<void>;
 };
 
@@ -158,7 +160,7 @@ function savedText(data: Answer<"saveCutouts">): string {
   return text + (resize && resize.note ? `. ${resize.note}` : "");
 }
 
-async function save(env: MenusEnv): Promise<boolean> {
+async function save(env: MenusEnv, made: Made | null = null): Promise<boolean> {
   const { live, store, held } = env;
   env.setBusy(true);
   try {
@@ -166,9 +168,9 @@ async function save(env: MenusEnv): Promise<boolean> {
     const size = env.onDerive ? null : resizeKnobs(live.current.settings.resize);
     const withMarks = !marks.isEmpty(held) || store.anchored;
     const anchorBody = withMarks ? marks.toServer(held, env.survey, live.current.settings.anchors.follow) : null;
-    const data: Answer<"saveCutouts"> = await routes.save(exportStore(store), size, env.stage.revision, anchorBody);
+    const data: Answer<"saveCutouts"> = await routes.save(exportStore(store), size, env.stage.revision, anchorBody, made);
     store.anchored = !marks.isEmpty(held);
-    env.showBanner.done(savedText(data));
+    env.showBanner.done(made ? t("background removed, saved as v{n}", { n: data.version.n }) : savedText(data));
     store.saved = true;
     env.setSaved(true);
     if (env.onSaved) env.onSaved();
@@ -199,7 +201,7 @@ export function makeMenus(env: MenusEnv): Menus {
       if (!n) return;
       env.setActive((a) => (a + delta + n) % n);
     },
-    save: () => save(env),
+    save: (made) => save(env, made),
     // One button, two presses: the first saves and says what was written,
     // the second moves on -- a re-save would only be refused anyway.
     saveAndContinue: async () => {

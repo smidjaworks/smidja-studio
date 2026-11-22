@@ -212,6 +212,14 @@ function Asked({ question, onAnswer }: { question: Question; onAnswer: (yes: boo
 
 type StageFolder = { input: string; count: number; revision?: unknown };
 
+// The open set and the number its next version takes, for edit's background removal saved as one;
+// null for a set that keeps no versions.
+function nextVersion(state: BuildState): { set: string; next: number } | null {
+  const held = state.versions;
+  if (!held || !state.active || !held.versions.length) return null;
+  return { set: state.active, next: Math.max(...held.versions.map((each) => each.n)) + 1 };
+}
+
 // Whether "this set" offers "assign to catalog…" on this step: a page that offers it after a save
 // goes through that row, so whatever takes the row out of the menu takes the offer out too.
 function offersAssign(state: BuildState, step: string): boolean {
@@ -245,6 +253,7 @@ function StepPage({ build, state }: { build: Build; state: BuildState }): JSX.El
     Normalise={name === "edit" ? NormaliseDialog : undefined}
     MenuButton={name === "edit" ? HostMenuButton : undefined}
     sizeAsk={name === "edit" ? sheets.sizeAsk : undefined}
+    version={name === "edit" ? nextVersion(state) : undefined}
     onRecolour={name === "edit" ? actions.recolour : undefined}
     recolourAsk={name === "edit" ? sheets.recolourAsk : undefined}
     Gallery={name === "compose" ? HostGallery : undefined}

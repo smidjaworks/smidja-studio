@@ -12,6 +12,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **Edit: background removal saves the set's next version.** The background tab's *save as*
+  chooses *v<n> of <set>* (the default) or *a new set* (as before, `<set>-nobg`). The version
+  choice removes the background from this frame, the checked or all on the page, undoably, and
+  saves them as edit's save does, with the hand work; the version reads *background removed ·
+  <method>* and the set stays open. The choice is kept. API schema: `POST /build/edit/save` takes
+  `made` (`{op, knobs}`), which the version says it was made by.
+
 - **The board's list follows the screen, or takes the width you drag.** The list beside the
   board is 16% of the window at first (248 to 400px). Drag its right edge to set your own width
   (200 to 480px), kept on every board and game; a double-click on the edge lets it follow the

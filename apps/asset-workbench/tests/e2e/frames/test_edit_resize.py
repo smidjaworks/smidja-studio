@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from conftest import SIZE, choose, method_tile, open_section
+from conftest import SIZE, choose, method_tile, open_section, save_as
 from PIL import Image
 from playwright.sync_api import expect
 
@@ -31,6 +31,7 @@ def _key_the_background_away(page, panel):
     open_section(panel, "frames")
     panel.get_by_role("button", name="check all").click()
     open_section(panel, "background")
+    save_as(panel, "a new set").click()
     expect(panel.get_by_role("button", name="remove background")).to_contain_text("from 3 frames")
     with page.expect_response("**/build/frames/derive") as keyed:
         panel.get_by_role("button", name="remove background").click()

@@ -132,9 +132,10 @@ class BuildFlow(SaveFlow):
         anchors: dict | None = None,
         *,
         overwrite: bool = False,
+        made: dict | None = None,
     ) -> dict:
         with _say_overwrite():
-            return super().edit(workbench, frames, size, anchors, overwrite=overwrite)
+            return super().edit(workbench, frames, size, anchors, overwrite=overwrite, made=made)
 
     def pack(
         self, workbench: Workbench, knobs: dict, *, overwrite: bool = False, layers=None
