@@ -23,7 +23,7 @@ def picked_twice(workbench, tmp_path):
     assert post_json(workbench.base, "/build/pick/save", {"indices": [0, 1]})[0] == 200
 
 
-def test_the_set_bar_names_the_version_beside_the_set_and_goes_back_to_an_older_one(
+def test_the_set_bar_names_the_version_beside_the_set_and_switches_to_an_older_one(
     workbench, page, tmp_path
 ):
     picked_twice(workbench, tmp_path)
@@ -43,10 +43,18 @@ def test_the_set_bar_names_the_version_beside_the_set_and_goes_back_to_an_older_
     )
     options.nth(1).click()
 
-    expect(version).to_contain_text("v3")
+    # Choosing a version switches to it: no version is made.
+    expect(version).to_contain_text("v1")
     expect(bar.get_by_role("combobox", name="frame set")).to_contain_text("deer · 3 frames")
     held = get_json(workbench.base, "/build/versions.json")
-    assert held["current"] == 3 and held["versions"][0]["count"] == 3
+    assert held["current"] == 1 and [v["n"] for v in held["versions"]] == [2, 1]
+
+    version.click()
+    page.get_by_role("listbox").get_by_role("option", name=re.compile("^v2")).click()
+    expect(version).to_contain_text("v2")
+    expect(bar.get_by_role("combobox", name="frame set")).to_contain_text("deer · 2 frames")
+    held = get_json(workbench.base, "/build/versions.json")
+    assert held["current"] == 2 and [v["n"] for v in held["versions"]] == [2, 1]
 
 
 def test_the_band_and_the_viewer_choose_a_version_with_the_same_select(workbench, page, tmp_path):

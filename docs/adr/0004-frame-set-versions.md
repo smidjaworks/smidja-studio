@@ -1,6 +1,6 @@
 # ADR 0004: a frame set's frames have versions; the picks and cutouts chain goes
 
-- **Status:** accepted (2026-11-17)
+- **Status:** accepted (2026-11-17), amended (2026-11-22: going back switches the current)
 - **Deciders:** ppincak
 - **Touches:** `libs/sprite-workbench` (`versions.py` new, `chain.py`, `services/saves.py`,
   `web/routes/versions.py`), `apps/asset-workbench` (`studio.py`, `services/set_admin.py`,
@@ -50,3 +50,21 @@ own, the assets place showing a set's history) needed a history to show.
 - Disk: every version is a copy of its frames (going back hard-links when it can). Prune clears
   the older ones.
 - A version cannot be edited; a mistake is undone by going back, not by fixing the version.
+
+## Amendment (2026-11-22): going back switches the current
+
+Point 3 is replaced: **going back to a version switches the current to it**, and no version is
+made. The versions after it stay; the next save (a pick, an edit save) on top of it is the newest
+number plus one, made from it. Edit then works on what it was made on when it was an edit save,
+else on it.
+
+Why: the set bar's version select is how a person looks at an older version, and each look made a
+copy on top (v2 chosen made v6, v3 then v7, ...). The list filled with *back to v<n>* rows nobody
+meant to make, and what was the newest moved every time. A switch is what choosing in a select
+says.
+
+So: `versions.json` also keeps `last`, the newest number made, so a number is never made twice
+now that a version after the current can be forgotten or pruned. What is protected follows the
+switch (the current, edit's base, the current pick's base). Rows `by: revert` made before this
+stay as they are, versions like any other; nothing makes them any more, and going back no longer
+hard-links.

@@ -17,8 +17,8 @@ on one open set ([build](build.md)); this is the overview beside them.
   `VersionSelect` (dialog consistency canvas 2026-11-18, 2B), a `SelectBox` whose options are the
   versions newest first, each with its first frame, *v<n> what made it* and its line (*the current*,
   *edit works on it*, when); a choice plays that version's frames (`/catalog/frameset/thumb?version=`),
-  and on an older one *make v<n> the current* goes back to it (`POST /framesets/versions/{n}/current`,
-  a new version on top, the open project's stages told). The band opened in place and edit's set bar
+  and on an older one *make v<n> the current* switches the current to it (`POST /framesets/versions/{n}/current`,
+  no version made, the open project's stages told). The band opened in place and edit's set bar
   choose the version with the same select (`useSetVersions`, shared with the viewer).
 - **Layout** (`Segmented`, pref `framesets.layout`): *grid*, or *by source* (board B): a section
   per clip or folder the frames were taken from (a set's `origin`), else per first set of a chain,

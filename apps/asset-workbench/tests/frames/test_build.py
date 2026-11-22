@@ -651,9 +651,10 @@ def _stages(workbench) -> dict:
     return get_json(workbench.base, "/build/state.json")["stages"]
 
 
-def test_every_save_is_a_version_and_going_back_is_one_too(workbench):
+def test_every_save_is_a_version_and_going_back_only_switches(workbench):
     """Picks, an edit save and picks again are versions 2 to 4; the stages read the current one
-    however they are built (a restart, frames added), and going back is a version on top."""
+    however they are built (a restart, frames added), and going back switches to it: no version
+    is made, and the next save is the newest plus one, made from the one gone back to."""
     ids = [image["id"] for image in render(workbench)[:4]]
     post_json(workbench.base, "/build/frames/build", {"render_ids": ids[:3], "name": "deer-walk"})
     assert post_json(workbench.base, "/build/pick/save", {"indices": [0, 1]})[0] == 200
@@ -672,9 +673,27 @@ def test_every_save_is_a_version_and_going_back_is_one_too(workbench):
     assert _stages(workbench)["pack"]["input"] == str(versions / "4")
 
     status, back = post_json(workbench.base, "/build/versions/3/current", {})
-    assert status == 200 and back["current"] == 5 and back["made"]["what"] == "back to v3"
+    assert status == 200 and back["current"] == 3 and back["made"]["n"] == 3
+    assert [v["n"] for v in back["versions"]] == [4, 3, 2, 1]
     assert _stages(workbench)["pack"]["count"] == 2
+    # Back to an edit save: edit works on what it was made on.
     assert _stages(workbench)["edit"]["input"] == str(versions / "2")
+
+    for n in (2, 3, 2):
+        assert post_json(workbench.base, f"/build/versions/{n}/current", {})[0] == 200
+    held = get_json(workbench.base, "/build/versions.json")
+    assert held["current"] == 2 and [v["n"] for v in held["versions"]] == [4, 3, 2, 1]
+    assert sorted(p.name for p in versions.iterdir() if p.is_dir()) == ["2", "3", "4"]
+    assert _stages(workbench)["edit"]["input"] == str(versions / "2")
+
+    # Edit's cutouts are there from its first save: this one writes over them.
+    again = {"frames": {}}
+    saved = post_json(workbench.base, "/build/edit/save", again, headers={"X-Overwrite": "1"})
+    assert saved[0] == 200
+    held = get_json(workbench.base, "/build/versions.json")
+    assert held["current"] == 5 and [v["n"] for v in held["versions"]] == [5, 4, 3, 2, 1]
+    assert held["versions"][0]["by"] == "edit" and held["versions"][0]["base"] == 2
+    assert held["versions"][0]["count"] == 2
 
 
 def test_the_footprint_counts_the_frames_edit_keeps_hand_work_for(workbench):

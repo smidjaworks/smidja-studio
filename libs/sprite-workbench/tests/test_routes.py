@@ -143,7 +143,8 @@ def test_saving_picks_writes_and_re_aims_the_chain(site):
 
     status, payload = post(base, "/versions/1/current", {})
     assert status == 200
-    assert payload["current"] == 3 and payload["made"]["what"] == "back to v1"
+    assert payload["current"] == 1 and payload["made"]["n"] == 1
+    assert [v["n"] for v in payload["versions"]] == [2, 1]
     assert workbench.state()["stages"]["pack"]["count"] == RUNS * PER_RUN
 
     status, payload = post(base, "/versions/9/current", {})

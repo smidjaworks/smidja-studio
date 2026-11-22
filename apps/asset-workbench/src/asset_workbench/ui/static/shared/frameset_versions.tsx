@@ -3,7 +3,7 @@
 // shown and *make it the current*, for the assets band and the viewer alike. `VersionSelect` is the
 // one way a version is chosen, in edit's set bar too: a SelectBox whose options carry the version's
 // first frame, its name and what made it, newest first. In the viewer and the band a choice plays
-// that version's frames; *make it the current* on an older one goes back to it, a version on top
+// that version's frames; *make it the current* on an older one switches to it, no version made
 // (versions.py), and *show the current* returns to what the set is now.
 
 import type { JSX } from "preact";
@@ -47,7 +47,7 @@ export function useSetVersions(set: VersionedSet): SetVersionsState {
   const on = held ? (shown ?? held.current) : null;
   const version = held && on !== null ? held.versions.find((each) => each.n === on) ?? null : null;
   const makeCurrent = (n: number) => api.framesets.makeCurrent(set.project_path, set.name, n)
-    .then((answer) => { versions.setAnswer(answer); setShown(null); showBanner.done(t("{what} is the current", { what: answer.made.what })); })
+    .then((answer) => { versions.setAnswer(answer); setShown(null); showBanner.done(t("v{n} is the current", { n: answer.made.n })); })
     .catch(showBanner.error);
   const frameUrl = (at: number, width: number) => api.framesets.thumbUrl(set.project_path, set.name, width, at, on);
   return { held, shown, on, setShown, count: version ? version.count : set.count, makeCurrent, frameUrl };

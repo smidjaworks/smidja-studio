@@ -1,9 +1,11 @@
 post:
   tags:
   - Versions
-  summary: Make a version the current again
+  summary: Make a version the current
   description: >-
-    Version `n` as the next version, the ones after it kept; every stage reads it from then on.
+    Switches the current to version `n`: no version is made and the ones after it are kept, so
+    the next save is still the newest plus one, made from `n`. Edit works on what `n` was made on
+    when it was an edit save, else on `n`. Every stage reads it from then on; `made` is `n`'s row.
   operationId: makeVersionCurrent
   parameters:
   - name: n

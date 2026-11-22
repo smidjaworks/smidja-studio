@@ -20,7 +20,7 @@ def versions(workbench: Workbench = Depends(get_workbench)) -> dict[str, object]
 
 @router.post("/versions/{n}/current", response_model=None)
 def make_current(n: int, workbench: Workbench = Depends(get_workbench)) -> dict[str, object]:
-    """Version ``n`` made the current again: the next version, the ones after it kept."""
+    """Version ``n`` made the current: a switch, no version made, the ones after it kept."""
     return dict(workbench.make_current(n))
 
 

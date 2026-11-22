@@ -174,37 +174,86 @@ def test_a_version_keeps_its_frames_when_edit_saves_again(frames, tmp_path):
     assert (workbench.versions.folder_of(first.n) / "frame_000000.png").read_bytes() == kept
 
 
-def test_going_back_is_the_next_version_and_keeps_the_ones_after(frames, tmp_path):
+def test_going_back_switches_the_current_and_keeps_the_ones_after(frames, tmp_path):
     workbench = Workbench(frames, output_root=tmp_path / "out")
     workbench.pick.save([0, 3])
     workbench.note_saved_picks()
     workbench.note_saved_edit(workbench.edit.save({}))
+    versions = tmp_path / "out" / "versions" / "capture"
 
-    back = workbench.revert(2)
+    workbench.make_current(2)
 
-    assert back.n == 4 and back.by == "revert" and back.what == "back to v2"
-    assert workbench.versions.current == 4
-    assert workbench.pack.count == 2
-    assert [v.n for v in workbench.versions.all()] == [4, 3, 2, 1]
+    assert workbench.versions.current == 2
+    assert workbench.pack.folder == versions / "2" and workbench.pack.count == 2
+    assert [v.n for v in workbench.versions.all()] == [3, 2, 1]
     # Back to a pick: edit works on it.
-    assert workbench.versions.edit_base == 4
+    assert workbench.versions.edit_base == 2 and workbench.edit.folder == versions / "2"
 
-    again = workbench.revert(3)
+    workbench.make_current(3)
     # Back to an edit: edit works on what that edit was made on.
-    assert again.n == 5 and workbench.versions.edit_base == 2
+    assert workbench.versions.current == 3 and workbench.versions.edit_base == 2
+    assert [v.n for v in workbench.versions.all()] == [3, 2, 1]
 
 
-def test_make_current_answers_the_versions_with_the_one_made_and_refuses_an_unknown(
+def test_switching_back_and_forth_makes_no_version_and_a_save_is_the_newest_plus_one(
     frames, tmp_path
 ):
+    workbench = Workbench(frames, output_root=tmp_path / "out")
+    workbench.pick.save([0, 3])
+    workbench.note_saved_picks()
+    workbench.note_saved_edit(workbench.edit.save({}))
+    versions = tmp_path / "out" / "versions" / "capture"
+
+    for n in (3, 2, 3, 2):
+        workbench.make_current(n)
+
+    assert [v.n for v in workbench.versions.all()] == [3, 2, 1]
+    assert sorted(p.name for p in versions.iterdir() if p.is_dir()) == ["2", "3"]
+    made = workbench.note_saved_edit(workbench.edit.save({0: {"key": {}}}, force=True))
+    assert made.n == 4 and made.by == "edit" and made.base == 2
+    assert workbench.versions.current == 4
+    assert [v.n for v in workbench.versions.all()] == [4, 3, 2, 1]
+
+
+def test_a_pick_after_going_back_is_made_from_what_the_current_was_picked_from(frames, tmp_path):
+    workbench = Workbench(frames, output_root=tmp_path / "out")
+    workbench.pick.save([0, 3])
+    workbench.note_saved_picks()
+    workbench.pick.save([0])
+    workbench.note_saved_picks()
+
+    workbench.make_current(2)
+    assert workbench.pick.folder == frames
+
+    workbench.pick.save([1, 2, 4])
+    made = workbench.note_saved_picks()
+    assert made.n == 4 and made.base == 1 and made.count == 3
+    assert workbench.versions.edit_base == 4
+
+
+def test_an_edit_whose_base_is_forgotten_is_worked_on_itself(frames, tmp_path):
+    workbench = Workbench(frames, output_root=tmp_path / "out")
+    workbench.pick.save([0, 3])
+    workbench.note_saved_picks()
+    workbench.note_saved_edit(workbench.edit.save({}))
+    workbench.make_current(1)
+    workbench.forget_version(2)
+
+    workbench.make_current(3)
+
+    assert workbench.versions.edit_base == 3
+
+
+def test_make_current_answers_the_versions_with_its_row_and_refuses_an_unknown(frames, tmp_path):
     workbench = Workbench(frames, output_root=tmp_path / "out")
     workbench.pick.save([0, 3])
     workbench.note_saved_picks()
 
     answer = workbench.make_current(1)
 
-    assert answer["current"] == 3 and answer["made"]["what"] == "back to v1"
-    assert [v["n"] for v in answer["versions"]] == [3, 2, 1]
+    assert answer["current"] == 1 and answer["edit_base"] == 1
+    assert answer["made"]["n"] == 1 and answer["made"]["by"] == "import"
+    assert [v["n"] for v in answer["versions"]] == [2, 1]
     assert workbench.pack.count == workbench.versions.get(1).count
     with pytest.raises(Missing) as refused:
         workbench.make_current(9)
@@ -222,11 +271,18 @@ def test_a_version_can_be_forgotten_but_not_the_current_or_the_first(frames, tmp
         workbench.forget_version(1)
     with pytest.raises(ValueError):
         workbench.forget_version(3)
-    workbench.revert(1)
+    workbench.make_current(1)
+    # Switching moves what is protected: v3 was the current, v1 is now.
+    with pytest.raises(ValueError):
+        workbench.forget_version(1)
+    workbench.forget_version(3)
     workbench.forget_version(2)
 
-    assert [v.n for v in workbench.versions.all()] == [4, 3, 1]
+    assert [v.n for v in workbench.versions.all()] == [1]
     assert not (tmp_path / "out" / "versions" / "capture" / "2").exists()
+    # A number once made is not made again, the newest forgotten or not.
+    workbench.pick.save([0])
+    assert workbench.note_saved_picks().n == 4
 
 
 def test_versions_are_read_back_after_a_restart(frames, tmp_path):

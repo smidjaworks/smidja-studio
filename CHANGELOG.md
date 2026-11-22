@@ -114,6 +114,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- **Choosing a frame set's version just switches to it.** The set bar's version select, and
+  *make v<n> the current* in the assets band and the frame set viewer, make that version the
+  current without making a new one; each choice used to add a *back to v<n>* copy on top, so
+  looking at old versions filled the list. The later versions stay, and the next pick or edit save
+  is the newest number plus one, made from the version switched to; edit works on what an edit
+  save was made on, else on the version itself. A version's number is never made twice, also when
+  the newest was forgotten (`versions.json` keeps `last`). ADR 0004 amended (2026-11-22); API
+  schema: `/build/versions/{n}/current`, `/framesets/versions/{n}/current` (`made` is the version's
+  row).
+
 - **The page tightened.** One `useElementSize` (lib/hooks.ts, `{width, height}`, guarded where
   there is no ResizeObserver) for the board, the planes and the players. Settings › forges
   chooses its file through `useFileInput`; the picker reads a file through lib/base64; the

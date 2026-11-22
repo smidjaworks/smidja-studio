@@ -20,9 +20,9 @@ and mounts the step pages on whichever is open.
   - a select of the project's sets (`name · N frames`, the open one counting its current version's
     frames); beside it the open set's **version** (`VersionSelect`, `shared/frameset_versions.tsx`,
     dialog consistency canvas 2026-11-18, 2B: always shown, also with v1 alone; each option the
-    version's first frame, *v<n> what made it* and its line). Choosing an older one makes it the
-    current again (`POST /build/versions/{n}/current`, edit's hand work on its way saved first; a
-    version on top, nothing lost); `a folder of frames, not built from renders` for an external
+    version's first frame, *v<n> what made it* and its line). Choosing another one switches the
+    current to it (`POST /build/versions/{n}/current`, edit's hand work on its way saved first; no
+    version is made, nothing lost); `a folder of frames, not built from renders` for an external
     folder; `↩ from <set>` to open the set this one was made from;
   - a chip `+N kept renders not in the set` that previews them and adds them in one click
     (`add N to <set>`) or sends the person to assets. Nothing changes until the click;
@@ -83,8 +83,9 @@ and mounts the step pages on whichever is open.
   The choice is the answer: nothing is asked a second time. The server does not ask either: a
   `replace` sent by anything else (a recipe, the API) replaces.
 - **Versions** ([ADR 0004](../../adr/0004-frame-set-versions.md), sprite-workbench
-  `versions.py`). A set's frames have versions: v1 is the set's own folder, and every pick save,
-  edit save and going back is the next version, a folder `versions/<set>/<n>/` that is never
+  `versions.py`). A set's frames have versions: v1 is the set's own folder, and every pick save
+  and edit save is the next version (the newest number made plus one, `last` in `versions.json`,
+  never made again even when that version was forgotten), a folder `versions/<set>/<n>/` that is never
   written again (`versions.json` beside them lists them and says which is `current` and which
   one edit works on, `edit_base`). Pick, pack, compose, a layer from the set and the catalog read
   the current version; edit reads `edit_base` and lays its kept hand work (`cutouts/<set>/.edit/`)
@@ -95,8 +96,14 @@ and mounts the step pages on whichever is open.
   every frame, not only the ones kept (`Versions.pick_source`); a base whose folder is gone falls
   back to the pick itself. The pick stage's `input`, `count` and `revision` in the state are of
   what it chooses from. Going back to
-  version k is the next version (hard links of k's files); edit then works on what k was made on
-  when k was an edit save, else on the new version. A version can be forgotten (its folder goes)
+  version k only switches the current to k (ADR 0004, amended 2026-11-22): no version is made and
+  the ones after k stay, so the next save on top of k is the newest plus one, made from k (a pick
+  from what k was picked from when k is a pick, else from k; an edit save from edit's base). Edit
+  then works on what k was made on when k was an edit save (a base no longer kept falls back to
+  k), else on k itself. The assets band's and the viewer's *make v<n> the current* is the same
+  switch (`POST /framesets/versions/{n}/current`). Rows `by: revert` (*back to v<n>*) are the
+  copies going back made before then; they stay versions like any other. What is protected follows
+  the switch. A version can be forgotten (its folder goes)
   but not v1, the current one, edit's or the one the current pick was made from
   (`versions.protected`); a prune of *older versions* clears the rest, and a
   version whose folder is gone drops out of the list. A set from before versions is read in once
