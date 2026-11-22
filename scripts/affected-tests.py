@@ -77,6 +77,12 @@ SOURCE_AREAS = [
     # palette (make), the story writer (catalog), likeness, looks and tags (gallery, and build's
     # likeness check in frames), the improve step and describe (refine); the golden test is core.
     (r"model_prompts/", {"core", "make", "catalog", "gallery", "refine", "frames"}),
+    # A game in a Godot project (ADR 0006): where its work goes (core), its sync (export), its tab.
+    (
+        r"godot_project\.py|services/godot_move\.py|features/catalog/routes/godot\.py"
+        r"|ui/static/shared/godot_|ui/static/panels/game_about|ui/static/stages/open\.",
+        {"core", "export", "catalog"},
+    ),
     # What is written out of the workbench, and what it reads from the catalog to do so.
     (
         r"exports/|features/catalog/exports/|catalog/export\.py"

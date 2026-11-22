@@ -8,11 +8,12 @@ only remembers where they are, not their contents.
 from __future__ import annotations
 
 import uuid
+from collections.abc import Mapping
 from pathlib import Path
 
 from workbench_core.jsonstore import JsonFile
 
-from . import clock
+from . import clock, godot_project
 
 
 def default_path() -> Path:
@@ -28,18 +29,37 @@ def make_entry(
     output_root: Path | None = None,
 ) -> dict:
     folder = folder.resolve()
-    return {
+    # A Godot project keeps the game's work in smidja/ inside it (ADR 0006); any other folder
+    # is its own work root. Decided once, when the game is listed: a game listed before keeps
+    # its work where it is, even once its folder holds a project.
+    work = godot_project.work_root(folder)
+    entry = {
         "id": uuid.uuid4().hex[:8],
         "path": str(folder),
         # A drive root or trailing-slash path has no final segment, so
         # ``folder.name`` is empty; fall back to the path so a tab is never blank.
         "label": label or folder.name or str(folder),
         # Where the build half writes (picked, cutouts, sheets, anims); older
-        # entries have none and read as <folder>/out.
-        "output_root": str(output_root.resolve()) if output_root else str(folder / "out"),
+        # entries have none and read as <work root>/out.
+        "output_root": str(output_root.resolve()) if output_root else str(work / "out"),
         "created": clock.now(),
         "last_opened": None,
     }
+    if work != folder:
+        entry["godot"] = True
+        entry["work_root"] = str(work)
+    return entry
+
+
+def work_root(entry: Mapping[str, object]) -> Path:
+    """Where a listed game keeps its work (renders, frames, out, pipelines, its state): its
+    ``work_root`` in a Godot project, else its folder."""
+    return Path(str(entry.get("work_root") or entry["path"]))
+
+
+def is_godot(entry: Mapping[str, object]) -> bool:
+    """Whether a listed game lives in a Godot project, its work in ``smidja/``."""
+    return entry.get("godot") is True and bool(entry.get("work_root"))
 
 
 def load(path: Path) -> list[dict]:

@@ -14,6 +14,10 @@ of its own::
                                              layer and a SpriteFrames per sheet
     levels/<level>/.workbench.json           what was written here, by hash
 
+In a game that lives in a Godot project (ADR 0006) the level goes under the project's art folder,
+``<art>/levels/<level>/``, whether it is written by sync (``godot_sync.py``) or by this export into
+the game's own project (``under``).
+
 A picture is copied as it is, but for a kind the engine does not import (a gif, a bmp), which
 becomes a png of its first frame. A file is *new*, *unchanged* (the same bytes are there), an
 *update* (what is there is what the workbench wrote last time) or *changed* (edited in the game
@@ -304,13 +308,15 @@ def gather(
     picture_of: Callable[[dict | None], Path | None],
     entry_of: Callable[[str], dict | None],
     pictures: tuple[str, ...],
+    under: str = "",
 ) -> tuple[Level, FileSet]:
     """The level in no engine's words, and its pictures under the game's folder with what was held
-    back. ``pictures`` are the endings the engine imports as they are."""
+    back. ``pictures`` are the endings the engine imports as they are. ``under`` is a folder of the
+    game's the level's own goes in (a Godot game's art folder, ``art``), else the game's top."""
     area = next((a for a in snapshot["areas"] if a["id"] == area_id), None)
     if area is None:
         raise Missing("catalog.area_missing", "no such area")
-    base = f"levels/{slug(area['name'])}"
+    base = "/".join(p for p in (under.strip("/"), "levels", slug(area["name"])) if p)
     gathering = _Gathering(base, pictures)
     layers = _layers(snapshot, level, area_id, picture_of, gathering)
     tiles = _tiles(snapshot, level, picture_of, gathering)
@@ -338,10 +344,14 @@ def files_for(
     picture_of: Callable[[dict | None], Path | None],
     entry_of: Callable[[str], dict | None],
     engine: str = LEVEL_ENGINE,
+    under: str = "",
 ) -> FileSet:
-    """The level as files under the game folder, the scene first, and what was held back."""
+    """The level as files under the game folder, the scene first, and what was held back; in
+    ``under`` when given (see ``gather``)."""
     writer = _writer(engine)
-    neutral, pictures = gather(snapshot, level, area_id, picture_of, entry_of, writer.pictures)
+    neutral, pictures = gather(
+        snapshot, level, area_id, picture_of, entry_of, writer.pictures, under
+    )
     written = writer.render(neutral)
     files = {**pictures.files, **{p: text.encode() for p, text in written.files.items()}}
     return FileSet(files=files, held=pictures.held, primary=written.primary)

@@ -1,0 +1,29 @@
+post:
+  tags:
+  - Projects
+  summary: Move a game into a Godot project
+  description: >-
+    Move the game's work into `<project>/smidja/` (with its `.gdignore`) and list it as a Godot
+    game; the paths its catalog and state files keep follow, and the home's catalog's too. The
+    game is closed while it moves; the page opens it again. Refused as the plan is, and while a
+    render or a job runs in it (`busy`).
+  operationId: moveIntoGodot
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/godot.yaml#/MoveIntoGodotBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/projects.yaml#/ListedProject
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/ProjectConflict

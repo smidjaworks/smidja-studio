@@ -429,7 +429,7 @@ class Updates:
         folder = self.home / "backups" / f"{self.version}-before-{to}"
         _copy_databases(self.home, folder)
         for game in _listed_games(self.home):
-            _copy_databases(Path(game["path"]) / DIRNAME, folder / "games" / game["id"])
+            _copy_databases(projects.work_root(game) / DIRNAME, folder / "games" / game["id"])
         return folder
 
 

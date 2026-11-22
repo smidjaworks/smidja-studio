@@ -1,0 +1,25 @@
+get:
+  tags:
+  - Projects
+  summary: Whether a folder is a Godot project
+  description: >-
+    What the open dialog shows of a folder before it is opened: a Godot project's name and
+    version, that the game's work would go in its `smidja/`, whether the workbench worked there
+    already and the `.gitignore` lines it lacks. Any other folder answers `project` false. Reads,
+    never writes.
+  operationId: readGodotFolder
+  parameters:
+  - name: path
+    in: query
+    required: true
+    schema:
+      type: string
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/godot.yaml#/GodotFolder
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest

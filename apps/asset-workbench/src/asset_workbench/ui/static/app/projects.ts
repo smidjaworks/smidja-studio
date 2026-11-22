@@ -4,6 +4,7 @@
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import * as api from "../lib/api.js";
 import { useEvents } from "../shared/use_events.js";
+import { rememberGame } from "../shared/godot_model.js";
 
 export type ProjectEntry = Answer<"listProjects">["entries"][number];
 export type ClosedProject = Answer<"listClosedProjects">["entries"][number];
@@ -26,6 +27,8 @@ export function useProjects() {
   useProjectReads({ version, entryCount: entries.length, refresh, setClosed, setStudio, setHasFolder });
   // The activity log tells which build steps have been saved for the open frame set.
   const events = useEvents(!!studio, [version, studio && studio.folder]);
+  // Where a Godot game's exports start (shared/godot_model.ts), known before a dialog opens.
+  useEffect(() => { rememberGame(studio); }, [studio]);
   return {
     entries, setEntries, hasEntries, closed, studio, setStudio, hasFolder, setHasFolder, events: studio ? events : NO_EVENTS, version, refresh,
     bump: () => setVersion((count) => count + 1),

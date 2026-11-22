@@ -987,7 +987,9 @@ at a time; another waits its turn in the render line.
 
 ## Output
 
-Under each project folder: `renders/` (one
+Under each project folder (for a folder that holds `project.godot`, under its `smidja/`, which
+holds a `.gdignore` so Godot skips it; see
+[ADR 0006](../../docs/adr/0006-a-game-inside-its-godot-project.md)): `renders/` (one
 `run-<time>/` folder per render, each with its images and `comfy-batch`'s
 `manifest.json`), and `.asset-workbench/`, the workbench's own state, in the way of an
 IDE's settings folder: `prompts.json` (the saved batch; **export** on the prompts page downloads
@@ -1009,7 +1011,10 @@ game, so a restart reads a few KB per picture instead of decoding each one again
 keeps them too and asks with their ETag, a 304 when nothing changed. A re-rendered picture gets a
 new one; the disk place's *Thumbnails* rule clears them all, and they are made again on use. The activity log behind the rail
 (prompts saved, batches rendered, images kept) is in the home's `~/.asset-workbench/catalog.sqlite3`,
-so the landing calendar counts every game. Projects and settings live in
+so the landing calendar counts every game. A Godot game's art goes in the project's art folder
+(`art/` unless the game › Godot tab says another), where *sync to Godot* writes the sheets,
+SpriteFrames and levels; `.asset-workbench/godot.json` keeps that folder and the last sync.
+Projects and settings live in
 `~/.asset-workbench/` too (moved by `ASSET_WORKBENCH_HOME`).
 
 The **history** button in the title bar opens a rail listing those recent events

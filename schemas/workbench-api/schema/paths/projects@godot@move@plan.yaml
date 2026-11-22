@@ -1,0 +1,29 @@
+post:
+  tags:
+  - Projects
+  summary: What moving a game into a Godot project would move
+  description: >-
+    For a game made before it lived in a Godot project: the folders of its work that would move
+    into `<project>/smidja/` (renders, frames, out, pipelines, `.asset-workbench`), each with its
+    size. Moves nothing. Refused when the folder is no Godot project, when its `smidja/` holds a
+    game already (`godot.work_taken`) and for a game in a project already.
+  operationId: planMoveIntoGodot
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/godot.yaml#/MoveIntoGodotBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/godot.yaml#/GodotMovePlan
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/ProjectConflict

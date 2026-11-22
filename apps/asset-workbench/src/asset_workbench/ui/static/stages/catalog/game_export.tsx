@@ -28,6 +28,7 @@ import { usePref } from "../../lib/prefs.js";
 import * as api from "../../lib/api.js";
 import { useAction } from "../../ui/action.js";
 import { folderName } from "../../lib/format.js";
+import { startFolder } from "../../shared/godot_model.js";
 import { EmptyState, Loading } from "../../ui/empty.js";
 import { IconChecklist } from "../../ui/icons.js";
 import { Avatar } from "../../shared/catalog_status.js";
@@ -108,13 +109,16 @@ function usePlan(body: Body, ticks: Ticks) {
 // The dialog's choices, the plan they make, and the export.
 function useGameExport(onClose: () => void) {
   const [stored, setOptions] = usePref("export.game", DEFAULTS, { valid });
-  // What was remembered before a choice was added takes the new choice's default.
-  const options: Options = { ...DEFAULTS, ...stored };
+  // What was remembered before a choice was added takes the new choice's default. A game in a
+  // Godot project opens on its art folder unless the folder kept is inside the project already.
+  const [opened] = useState(() => startFolder(stored.folder || "", "art"));
+  const [isChosen, setChosen] = useState(false);
+  const options: Options = { ...DEFAULTS, ...stored, folder: isChosen ? stored.folder || "" : opened };
   const [ticks, setTicks] = useState<Ticks>({});
   const [conflicts, setConflicts] = useState<Conflicts>("keep");
   const { busy, problem, run } = useAction({ inline: true });
   const set = (patch: Partial<Options>) => setOptions({ ...options, ...patch });
-  const where = useFolder("folder", { value: options.folder, onChange: (folder) => set({ folder }) });
+  const where = useFolder("folder", { value: options.folder, onChange: (folder) => { setChosen(true); set({ folder }); } });
   const body = bodyOf(options);
   const planned = usePlan(body, ticks);
   const go = () =>

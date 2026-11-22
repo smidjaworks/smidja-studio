@@ -65,6 +65,8 @@ BASE = [
     # setting's choices and the prompts stage both read them.
     "forges",
     "frameset",
+    # A game in a Godot project: its work in smidja/, the project.godot read (ADR 0006).
+    "godot_project",
     "gallery",
     "keystore",
     "lineage",
@@ -96,6 +98,8 @@ BASE = [
     "services/describe_service",
     "services/feature_service",
     "services/file_facts",
+    # A game made before moved into a Godot project (ADR 0006).
+    "services/godot_move",
     "services/library_keeper",
     "services/llm_reply",
     "services/media_knobs",

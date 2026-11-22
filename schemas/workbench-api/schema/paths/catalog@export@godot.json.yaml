@@ -1,0 +1,20 @@
+get:
+  tags:
+  - Catalog
+  summary: The open game's Godot project
+  description: >-
+    For a game that lives in a Godot project (ADR 0006): the project's name and Godot version
+    (from project.godot), its folder, the work folder (`smidja/`), the art folder sync writes to
+    (as kept and as `res://`) and when it was last synced. Refused for any other game.
+  operationId: readGodotGame
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/godot.yaml#/GodotGame
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

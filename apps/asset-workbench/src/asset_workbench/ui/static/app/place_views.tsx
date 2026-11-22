@@ -57,8 +57,8 @@ function GameView({ shell, gameLabel }: PlaceViewProps): JSX.Element {
   const { core } = shell;
   const { studio, version, bump } = core.projects;
   return (
-    <GamePlace key={"game:" + core.asks.visit} game={gameLabel} folder={studio && studio.folder} version={version}
-      onChanged={bump} pipeline={core.pipelines.activePipeline}
+    <GamePlace key={"game:" + core.asks.visit} game={gameLabel} gameId={core.activeId} folder={studio && studio.game_folder} isGodot={!!studio && studio.godot}
+      version={version} onChanged={bump} onMoved={(id) => shell.actions.openEntry(id, undefined, true)} pipeline={core.pipelines.activePipeline}
       onPipelineCleared={() => core.pipelines.setPipelineOf(core.activeId, null)} />
   );
 }

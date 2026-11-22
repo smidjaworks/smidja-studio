@@ -94,6 +94,7 @@ from ..catalog_links import (
 from ..catalog_service import CatalogService
 from ..character_sizes import character_sizes, portrait_height, standing_for
 from ..exports import game as game_export
+from ..exports import godot_sync
 from ..exports import licences as game_licences
 
 router = APIRouter()
@@ -290,24 +291,20 @@ class GameExportBody(BaseModel):
 
 def _atlas_of(gallery: GalleryService):
     """A library sheet's atlas by its entry id, for the slots that name one of its animations."""
-
-    def read(entry_id: str) -> dict | None:
-        entry = gallery.entry(entry_id)
-        if entry is None or entry.get("kind") != "sheet":
-            return None
-        return catalog_assign.manifest_of(entry) or None
-
-    return read
+    return catalog_assign.atlas_reader(gallery)
 
 
 @router.post("/catalog/export/game/plan", response_model=None)
 def game_export_plan(
     body: GameExportBody,
+    request: Request,
     service: CatalogService = Depends(get_catalog),
     registry: Registry = Depends(get_registry),
     gallery: GalleryService = Depends(get_gallery),
 ) -> game_export.Planned:
-    """The sheets an export would write, one row each, and the assets.json it would keep. Writes nothing."""
+    """The sheets an export would write, one row each, and the assets.json it would keep. Writes
+    nothing, but the open Godot game's art folder is made when it is the folder and not there."""
+    godot_sync.make_art(request_studio(request), body.folder)
     return game_export.plan(
         service.rows(),
         registry,
@@ -341,19 +338,24 @@ def game_licences_check(
 @router.post("/catalog/export/game", response_model=None)
 def game_export_write(
     body: GameExportBody,
+    request: Request,
     service: CatalogService = Depends(get_catalog),
     registry: Registry = Depends(get_registry),
     gallery: GalleryService = Depends(get_gallery),
 ) -> game_export.Exported:
     """Pack the ticked sheets into the game's folder, each with its atlas (and the engine's file), and
     keep an assets.json of them. A file changed in the game stops the write unless conflicts says
-    keep or replace."""
+    keep or replace. Into the open Godot game's art folder, the SpriteFrames name their sheets by
+    ``res://`` path, as sync writes them (ADR 0006); that folder is made when it is not there."""
+    studio = request_studio(request)
+    godot_sync.make_art(studio, body.folder)
     return game_export.export(
         service.rows(),
         registry,
         cast(game_export.ExportSent, body.model_dump(exclude={"only"})),
         body.only,
         atlas_of=_atlas_of(gallery),
+        sheet_path=godot_sync.sheet_path_for(studio, body.folder, body.engine),
     )
 
 

@@ -1,6 +1,7 @@
 """One project and the stages it flows through.
 
-A project is a workspace folder. Its private state, the saved prompts included, is under
+A project is a workspace folder (its *work root*: for a game in a Godot project, the project's
+``smidja/``, see ADR 0006 and ``godot_project.py``; below, ``<folder>`` is that root). Its private state, the saved prompts included, is under
 ``<folder>/.asset-workbench/``, renders land under ``<folder>/renders/``, and the kept images are copied out to
 the library. The build half lives in the same folder: frame sets under
 ``<folder>/frames/`` and what sprite-workbench's stages write under the
@@ -25,7 +26,7 @@ from sprite_workbench.versions import stored as stored_versions
 from sprite_workbench.web.errors import Conflict, Exists, Invalid, Missing
 from workbench_events import Built, Removed
 
-from . import frameset, lineage, sources
+from . import frameset, godot_project, lineage, sources
 from .board import Boards
 from .events import EventLog
 from .features.make.generate_stage import GenerateStage
@@ -35,7 +36,7 @@ from .features.make.tabs import GenerateTabs
 from .features.refine.refine_runner import RefineLoops
 from .jobs.lines import Lines
 from .preferences import Preferences
-from .projectdir import project_file
+from .projectdir import DIRNAME, project_file
 from .recipes.recipes import Recipes
 from .recipes.runs import RecipeLine
 from .services import set_admin, sheets
@@ -126,8 +127,16 @@ class Studio:
         folder: str | Path,
         output_root: str | Path | None = None,
         frames: str | Path | None = None,
+        *,
+        game_folder: str | Path | None = None,
     ) -> None:
+        # The work root: where everything the workbench makes for this game goes. For a game in
+        # a Godot project (``game_folder`` holding project.godot) it is the project's smidja/
+        # (ADR 0006); for any other game, its folder.
         self.folder = Path(folder)
+        # The folder the game was opened on: the Godot project, else the work root itself.
+        self.game_folder = Path(game_folder) if game_folder else self.folder
+        self.godot = game_folder is not None and godot_project.holds_project(self.game_folder)
         self.output_root = Path(output_root) if output_root else self.folder / "out"
         # A folder of frames that is a frame set in its own right, though it
         # was not built here: how a project that began as a plain folder of
@@ -177,6 +186,18 @@ class Studio:
         # under way on one says which game it belongs to (``holds``).
         self._made: weakref.WeakSet[object] = weakref.WeakSet()
         self._bench_lock = threading.RLock()
+
+    @classmethod
+    def opened_on(cls, folder: Path) -> Studio:
+        """A game opened straight on ``folder`` (the command line): in a Godot project its work
+        is the project's smidja/, made with its .gdignore; any other folder is its own, and so
+        is a project the workbench already worked in at its top (a game from before ADR 0006)."""
+        game = godot_project.project_of(folder)
+        work = godot_project.work_root(game)
+        if work == game or (game / DIRNAME).is_dir():
+            return cls(game)
+        godot_project.prepare(work)
+        return cls(work, game_folder=game)
 
     def _add_line(self, name: str, line) -> None:
         """A line of jobs, each run for the tab it was asked in."""
@@ -787,6 +808,14 @@ class Studio:
         """The whole studio as the page sees it."""
         return {
             "folder": str(self.folder),
+            # The folder the game was opened on, and whether it is a Godot project (its work,
+            # ``folder``, then the project's smidja/).
+            "game_folder": str(self.game_folder),
+            "godot": self.godot,
+            # Where sync and the exports write in the project: its art folder (godot_sync.py).
+            "art_folder": str(self.game_folder / godot_project.art_of(self.folder))
+            if self.godot
+            else None,
             "renders_dir": str(self.generate.renders_dir),
             "output_root": str(self.output_root),
             "stages": {

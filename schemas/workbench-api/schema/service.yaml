@@ -215,6 +215,12 @@ paths:
     $ref: ./paths/projects@rename.yaml
   /projects/open:
     $ref: ./paths/projects@open.yaml
+  /projects/godot.json:
+    $ref: ./paths/projects@godot.json.yaml
+  /projects/godot/move/plan:
+    $ref: ./paths/projects@godot@move@plan.yaml
+  /projects/godot/move:
+    $ref: ./paths/projects@godot@move.yaml
   /state.json:
     $ref: ./paths/state.json.yaml
   /settings.json:
@@ -889,6 +895,14 @@ paths:
     $ref: ./paths/catalog@export@game@licences.yaml
   /catalog/export/game:
     $ref: ./paths/catalog@export@game.yaml
+  /catalog/export/godot.json:
+    $ref: ./paths/catalog@export@godot.json.yaml
+  /catalog/export/godot/art:
+    $ref: ./paths/catalog@export@godot@art.yaml
+  /catalog/export/godot/plan:
+    $ref: ./paths/catalog@export@godot@plan.yaml
+  /catalog/export/godot:
+    $ref: ./paths/catalog@export@godot.yaml
   /catalog/dump:
     $ref: ./paths/catalog@dump.yaml
   /catalog/restore:

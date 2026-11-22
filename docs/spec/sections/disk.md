@@ -7,7 +7,9 @@ says where the room went.
 
 ## What the person sees
 - The first tab of the [game place](game.md) (`#/game`; the old `#/disk` lands there), one table
-  (`panels/disk.tsx`, `DiskTab`). A source (the game's folder, each footage folder) is a raised row with its total and a `prune N MB…` button; its
+  (`panels/disk.tsx`, `DiskTab`). A source (the game's folder (for a game in a Godot project its
+  `smidja/`, where its work is, [ADR 0006](../../adr/0006-a-game-inside-its-godot-project.md)),
+  each footage folder) is a raised row with its total and a `prune N MB…` button; its
   sets sit under it, largest first, one column each for *frames*, *versions* (a set's versions after its first, and a `picked/`
   from before versions), *cutouts*, *sheet*
   (sheets and animations), *total*, then *can be made again*. A set that holds nothing in a column

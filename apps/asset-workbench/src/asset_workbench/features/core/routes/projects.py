@@ -3,13 +3,16 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import TypedDict
 
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, field_validator
 
 from sprite_workbench.web.errors import Missing
 
-from .... import activity_days, sources
+from .... import activity_days, godot_project, projects, sources
+from ....projectdir import DIRNAME
+from ....services import godot_move
 from ....services.registry import Registry
 from ....services.thumbs_cache import ThumbCache
 from ....web.deps import get_registry, get_thumb_cache
@@ -20,11 +23,25 @@ from ..summary import preview_files, summarize
 router = APIRouter()
 
 
+class FolderGodot(TypedDict):
+    """A folder as the open dialog reads it: a Godot project or not, and if so its facts."""
+
+    project: bool
+    folder: str
+    name: str | None
+    version: str | None
+    work: str | None
+    worked: bool
+    gitignore: list[str]
+
+
 class AddBody(BaseModel):
     path: str
     label: str | None = None
     # Where the build half writes its output; the project's out/ when omitted.
     output_root: str | None = None
+    # A Godot project: add smidja/'s renders, frames and out to its .gitignore (ADR 0006).
+    gitignore: bool = False
 
     @field_validator("path")
     @classmethod
@@ -53,8 +70,8 @@ def summaries(registry: Registry = Depends(get_registry)) -> dict:
     how many footage folders it reads."""
     return {
         entry["id"]: {
-            **summarize(Path(entry["path"]), entry.get("output_root"), entry.get("frames")),
-            "sources": len(sources.load(entry["path"])),
+            **summarize(projects.work_root(entry), entry.get("output_root"), entry.get("frames")),
+            "sources": len(sources.load(projects.work_root(entry))),
         }
         for entry in registry.entries()
     }
@@ -66,7 +83,7 @@ def activity(days: int = 182, registry: Registry = Depends(get_registry)) -> dic
     calendar. Quiet days are left out; each busy day says how much of what kind, and in
     which projects (by id)."""
     days = max(1, min(days, 366))
-    by_path = {entry["path"]: entry["id"] for entry in registry.entries()}
+    by_path = {str(projects.work_root(entry)): entry["id"] for entry in registry.entries()}
     window = activity_days.window([Path(p) for p in by_path], days)
     return {
         "days": [
@@ -91,7 +108,7 @@ def preview(
     cache: ThumbCache = Depends(get_thumb_cache),
 ):
     entry = registry.entry(entry_id)
-    files = preview_files(Path(entry["path"])) if entry else []
+    files = preview_files(projects.work_root(entry)) if entry else []
     if not 0 <= index < len(files):
         raise Missing(
             "project.preview_missing",
@@ -104,11 +121,61 @@ def preview(
 
 @router.post("/projects/add")
 def add(body: AddBody, registry: Registry = Depends(get_registry)) -> dict:
-    return registry.add(
+    entry = registry.add(
         Path(body.path),
         label=body.label,
         output_root=Path(body.output_root) if body.output_root else None,
     )
+    if body.gitignore and projects.is_godot(entry):
+        godot_project.ignore_in_git(entry["path"])
+    return entry
+
+
+@router.get("/projects/godot.json", response_model=None)
+def godot_folder(path: str) -> FolderGodot:
+    """Whether a folder is a Godot project, as the open dialog asks before it is opened: its
+    name and Godot version, where the game's work would go and whether the workbench worked
+    there already, and the .gitignore lines it lacks. Reads, never writes."""
+    folder = godot_project.project_of(Path(path).expanduser())
+    if not path.strip() or not godot_project.holds_project(folder):
+        return {
+            "project": False,
+            "folder": str(folder),
+            "name": None,
+            "version": None,
+            "work": None,
+            "worked": False,
+            "gitignore": [],
+        }
+    facts = godot_project.facts(folder)
+    work = folder / godot_project.WORK_DIR
+    return {
+        "project": True,
+        "folder": str(folder),
+        "name": facts["name"],
+        "version": facts["version"],
+        "work": str(work),
+        "worked": (work / DIRNAME).is_dir() or (folder / DIRNAME).is_dir(),
+        "gitignore": godot_project.git_missing(folder),
+    }
+
+
+class MoveBody(BaseModel):
+    id: str
+    folder: str
+
+
+@router.post("/projects/godot/move/plan", response_model=None)
+def move_plan(body: MoveBody, registry: Registry = Depends(get_registry)) -> godot_move.MovePlan:
+    """What moving a game made before into the Godot project in ``folder`` moves. Moves nothing."""
+    return godot_move.plan(registry, body.id, body.folder)
+
+
+@router.post("/projects/godot/move")
+def move(body: MoveBody, registry: Registry = Depends(get_registry)) -> dict[str, object]:
+    """Move a game's work into the project's smidja/ and list it as a Godot game; the page opens
+    it again. Refused while a render or a job runs in it."""
+    return godot_move.move(registry, body.id, body.folder)
 
 
 class RenameBody(BaseModel):

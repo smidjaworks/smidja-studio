@@ -10,7 +10,7 @@ from sprite_workbench import versions as set_versions
 from sprite_workbench.versions import Versions
 from sprite_workbench.web.errors import Missing
 
-from ... import sources
+from ... import projects, sources
 from ...catalog.repository import CatalogRepository
 from ...frameset import ListedSet
 from ...services import set_admin
@@ -234,7 +234,7 @@ def set_users(registry: Registry) -> Callable[[KnownFolder, str], list[str]]:
 
     Links live in each game's own catalog, so neither the open game's nor the home's says what
     another game uses; a footage folder two games read is used by either one's links."""
-    games = [e["path"] for e in registry.entries()]
+    games = [str(projects.work_root(e)) for e in registry.entries()]
     snapshots: dict[str, dict] = {}
     readers: dict[str, list[str]] = {}
 

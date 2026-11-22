@@ -37,7 +37,7 @@ import json
 import re
 import tempfile
 from collections import defaultdict
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import NotRequired, TypedDict, cast
 
@@ -69,7 +69,7 @@ from ..catalog_assign import fps_of
 from ..catalog_links import known_project, set_named
 from ..character_sizes import measures
 from . import check_conflicts, game_root
-from .engines import PLAIN, sheet_engines, sheet_suffixes
+from .engines import ENGINES, PLAIN, sheet_engines, sheet_suffixes
 
 # The tokens a sheet's id is made of (the export's id pattern, settings in its dialog). A
 # variation's sheets go in a folder of their own under the character's; a character with no
@@ -839,26 +839,101 @@ def _animations(row: ExportRow, paths: list[Path]) -> list[dict]:
     return [whole_sheet(len(paths), name, fps=row["fps"], loop=bool(row["loop"]))]
 
 
+class Packed(TypedDict):
+    """The chosen sheets packed (``pack``): each file's bytes by its path under the game's folder,
+    the row each file is of, the rows packed, the chosen ones skipped, and the options read."""
+
+    files: dict[str, bytes]
+    owner: dict[str, ExportRow]
+    packed: list[ExportRow]
+    skipped: list[Skipped]
+    opts: Options
+
+
+def pack(
+    snapshot: Snapshot,
+    registry: Registry,
+    body: ExportSent,
+    only: list[str] | None,
+    staged: Path,
+    *,
+    atlas_of=None,
+    sheet_path: Callable[[str], str] | None = None,
+) -> Packed:
+    """Pack the sheets an export with these options writes into ``staged``, nothing written into
+    the game. ``sheet_path(png)`` is how the engine's file names a sheet's png (its path under the
+    game's folder): a Godot project's ``res://`` path (``godot_sync.py``); left out, the bare file
+    name beside it, as the pack stage writes it."""
+    opts = _options(body)
+    rows = plan(snapshot, registry, body, atlas_of=atlas_of)["rows"]
+    chosen = {r["animation_id"] for r in rows if r["on"]} if only is None else set(only)
+    skipped: list[Skipped] = []
+    files, owner, packed = _pack_rows(rows, chosen, staged, opts, skipped)
+    if sheet_path is not None:
+        _name_sheets(files, packed, staged, opts["engine"], sheet_path)
+    return {"files": files, "owner": owner, "packed": packed, "skipped": skipped, "opts": opts}
+
+
+def _name_sheets(
+    files: dict[str, bytes],
+    packed: list[ExportRow],
+    staged: Path,
+    engine: str,
+    sheet_path: Callable[[str], str],
+) -> None:
+    """Each packed sheet's engine file made again from its atlas, naming its png as ``sheet_path``
+    says: the same file the pack stage wrote, but for that one path."""
+    if engine == PLAIN:
+        return
+    writer = ENGINES.writer(engine, "sheet")
+    for row in packed:
+        png = f"{row['id']}.png"
+        atlas = json.loads((staged / f"{row['id']}.json").read_text(encoding="utf-8"))
+        atlas["sheet"]["file"] = sheet_path(png)
+        own = f"{row['id'].rsplit('/', 1)[0]}/" if "/" in row["id"] else ""
+        files[own + writer.file_of(png)] = writer.render(atlas).encode("utf-8")
+
+
+def manifest_bytes(root: Path, packed: list[ExportRow], opts: Options) -> bytes:
+    """``assets.json`` as an export into ``root`` would leave it: the packed sheets merged into
+    what the game has there already."""
+    existing = read_json(root / MANIFEST) if (root / MANIFEST).is_file() else {}
+    return manifest_text(_manifest(existing, packed, opts)).encode("utf-8")
+
+
 def export(
     snapshot: Snapshot,
     registry: Registry,
     body: ExportSent,
     only: list[str] | None = None,
     *,
-    atlas_of=None,
+    atlas_of: Callable[[str], dict[str, object] | None] | None = None,
+    sheet_path: Callable[[str], str] | None = None,
 ) -> Exported:
-    """Write the sheets. ``only`` names the animations ticked (the plan's own ticks when None).
+    """Write the sheets. ``only`` names the animations ticked (the plan's own ticks when None);
+    ``sheet_path`` as ``pack`` takes it.
 
     Returns ``written`` (id, the files written), ``skipped`` (id, why), the manifest's path, the
     target's file ``rows`` and ``counts``, and ``stopped`` when a file changed in the game stopped
     the write (``conflicts`` ask): then nothing is written. Invalid for a folder that is not there."""
     opts = _options(body)
     target = GameFolder(game_root(opts["folder"]))
-    rows = plan(snapshot, registry, body, atlas_of=atlas_of)["rows"]
-    chosen = {r["animation_id"] for r in rows if r["on"]} if only is None else set(only)
-    skipped: list[Skipped] = []
     with tempfile.TemporaryDirectory(prefix="game-export-") as staging:
-        files, owner, packed = _pack_rows(rows, chosen, Path(staging), opts, skipped)
+        made = pack(
+            snapshot,
+            registry,
+            body,
+            only,
+            Path(staging),
+            atlas_of=atlas_of,
+            sheet_path=sheet_path,
+        )
+        files, owner, packed, skipped = (
+            made["files"],
+            made["owner"],
+            made["packed"],
+            made["skipped"],
+        )
         # Nothing to pack leaves the folder as it is, ledger and all.
         done: Wrote = (
             target.write(FileSet(files=files), opts["conflicts"])

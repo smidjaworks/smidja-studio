@@ -2,6 +2,8 @@
 // doors. A folder browser on the left; on the right the way in (open the folder as a project, or
 // straight onto the build steps, whose start page imports a folder or a video) and the closed
 // projects; one yes in the footer. Cancel leaves the page where it was; no half-made tab is left.
+// A Godot project's folder gets a card of its own (canvas 2026-11-21, 1A): its name and Godot, where
+// the work goes (smidja/, which Godot skips), and keeping renders and frames out of git.
 
 import type { JSX } from "preact";
 import { useEffect, useState } from "../vendor/hooks.module.js";
@@ -14,6 +16,9 @@ import { OptionCards } from "../ui/options.js";
 import { FolderField, useFolder } from "../shared/folder_browser.js";
 import type { Folder } from "../shared/folder_browser.js";
 import { useAction } from "../ui/action.js";
+import { useAnswer } from "../lib/hooks.js";
+import { Facts } from "../ui/facts.js";
+import { Check, checkedOf } from "../ui/toggles.js";
 import { t, tw, w } from "../lib/i18n.js";
 
 // The folder the workbench keeps a game's own state in (projectdir.DIRNAME).
@@ -60,6 +65,32 @@ function useWay(folder: Folder, intent: string | null | undefined) {
   return { way, choose, isGame: isGame && !chosen };
 }
 
+type FolderGodot = Answer<"readGodotFolder">;
+
+// The folder's project.godot, read a moment after the path changes; null for any other folder.
+function useGodotFolder(path: string): FolderGodot | null {
+  const where = path.trim();
+  const asked = useAnswer<FolderGodot>(() => (where ? api.projects.godotFolder(where) : null), [where],
+    { delay: (held) => (held ? 300 : 0), empty: null });
+  return asked.answer && asked.answer.project ? asked.answer : null;
+}
+
+type GodotCardProps = { godot: FolderGodot; gitignore: boolean; onGitignore: (isOn: boolean) => void };
+
+// What opening a Godot project does: its facts, where the work goes, and .gitignore's lines.
+function GodotCard({ godot, gitignore, onGitignore }: GodotCardProps): JSX.Element {
+  return <div class="card">
+    <div class="card-label">{t("a Godot project")}</div>
+    <Facts label={t("the Godot project")} items={[
+      [t("name"), godot.name],
+      [t("made with"), godot.version ? "Godot " + godot.version : null],
+    ]} />
+    <p class="hint">{t("The game's work goes in smidja/ inside it, which Godot skips. Sync writes the art to res://art/.")}</p>
+    {godot.gitignore.length > 0 && <Check label={t("keep renders and frames out of git (.gitignore)")} checked={gitignore}
+      onChange={(e) => onGitignore(checkedOf(e))} />}
+  </div>;
+}
+
 type WayCardsProps = { way: Way; isGame: boolean; onWay: (way: Way) => void };
 
 // The way in, as cards in the body (dialog consistency canvas 2026-11-18, 6B); one yes in the foot.
@@ -78,12 +109,14 @@ export function OpenDialog({ intent, closed = [], onOpened, onOpenedForFrames, o
   const { path } = folder;
   const { way, choose, isGame } = useWay(folder, intent);
   const { busy, problem, run } = useAction({ inline: true });
+  const godot = useGodotFolder(path);
+  const [gitignore, setGitignore] = useState(true);
 
   // The first listing never wins over a path already typed (or Enter already pressed).
   useEffect(() => { folder.start(); }, []);
 
   const then = way === "frames" ? onOpenedForFrames : onOpened;
-  const openFolder = () => run(() => api.projects.openPath(path), { onDone: ([project, id]) => then(project, id) });
+  const openFolder = () => run(() => api.projects.openPath(path, godot ? { gitignore: gitignore && godot.gitignore.length > 0 } : undefined), { onDone: ([project, id]) => then(project, id) });
 
   return <Dialog size="medium" label={t("open a game")} locked={busy} onClose={onClose}>
     <DialogHeader title={t("open a game")} onClose={onClose} />
@@ -95,12 +128,15 @@ export function OpenDialog({ intent, closed = [], onOpened, onOpenedForFrames, o
       </div>
 
       <div class="handoff-side">
+        {godot && <GodotCard godot={godot} gitignore={gitignore} onGitignore={setGitignore} />}
         <WayCards way={way} isGame={isGame} onWay={choose} />
         <div class="handoff-field">
           <div class="card-label">{t("closed games")}</div>
           <ClosedList closed={closed} onReopen={onReopen} />
         </div>
-        <p class="hint">{t("renders/ and frames/ live under the folder you open; the workbench keeps its own state, prompts included, in .asset-workbench/")}</p>
+        <p class="hint">{godot
+          ? t("renders/ and frames/ live under smidja/ in the project; the workbench keeps its own state, prompts included, in smidja/.asset-workbench/")
+          : t("renders/ and frames/ live under the folder you open; the workbench keeps its own state, prompts included, in .asset-workbench/")}</p>
       </div>
     </div>
     <div class="dialog-footer open-foot">

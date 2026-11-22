@@ -1,0 +1,98 @@
+"""A game inside its Godot project (ADR 0006; canvas 2026-11-21): the open dialog's card (1A),
+game › Godot and its sync (2A), about's sync dialog (2B) and moving a game into a project (5A)."""
+
+from __future__ import annotations
+
+import re
+
+import pytest
+from conftest import get_json, post_json, problems_beyond_no_project
+from export.test_godot_sync import _approved_idle, _godot, _open
+from playwright.sync_api import expect
+
+
+# The landing asks for the open game first and is told there is none (a 409), as it always is.
+@pytest.mark.allow_problems
+def test_the_open_dialog_says_it_is_a_godot_project_and_keeps_renders_out_of_git(
+    bare_workbench, page, tmp_path
+):
+    folder = _godot(tmp_path)
+    page.goto(f"{bare_workbench.base}/")
+    page.get_by_role("button", name=re.compile("from an idea")).click()
+    dialog = page.locator(".dialog[aria-label='open a game']")
+    path = dialog.get_by_title("type or paste a path, then press Enter")
+    path.fill(str(folder))
+    path.press("Enter")
+
+    card = dialog.locator(".card", has_text="a Godot project")
+    expect(card).to_contain_text("Knight Quest")
+    expect(card).to_contain_text("Godot 4.3")
+    expect(card.get_by_label("keep renders and frames out of git (.gitignore)")).to_be_checked()
+    expect(dialog).to_contain_text("live under smidja/ in the project")
+    dialog.get_by_role("button", name="open game").click()
+
+    expect(dialog).to_have_count(0)
+    assert (folder / "smidja" / ".gdignore").is_file()
+    assert "smidja/renders/" in (folder / ".gitignore").read_text(encoding="utf-8")
+    assert problems_beyond_no_project(page) == []
+
+
+def test_the_godot_tab_syncs_the_art_and_says_so(bare_workbench, page, tmp_path):
+    folder = _godot(tmp_path)
+    _open(bare_workbench, folder)
+    _approved_idle(bare_workbench, tmp_path, folder / "smidja")
+    page.goto(f"{bare_workbench.base}/#/game?tab=godot")
+
+    expect(page.get_by_role("tab", name="Godot")).to_have_attribute("aria-selected", "true")
+    expect(page.get_by_text("res://smidja/")).to_be_visible()
+    table = page.get_by_role("table", name="files to sync")
+    expect(table).to_contain_text("res://art/")
+    expect(table.locator(".badge.info").first).to_have_text("new")
+    page.get_by_role("button", name=re.compile(r"^sync \d+ files? to Godot$")).click()
+
+    expect(page.get_by_text(re.compile(r"synced \d+ files? to Knight Quest"))).to_be_visible()
+    expect(page.get_by_role("button", name="nothing to sync")).to_be_disabled()
+    assert (folder / "art" / "assets.json").is_file()
+    page.get_by_role("button", name=re.compile("^every file")).click()
+    expect(table.locator(".badge.mini").first).to_have_text("unchanged")
+
+
+def test_about_syncs_through_a_dialog(bare_workbench, page, tmp_path):
+    folder = _godot(tmp_path)
+    _open(bare_workbench, folder)
+    _approved_idle(bare_workbench, tmp_path, folder / "smidja")
+    page.goto(f"{bare_workbench.base}/#/game?tab=about")
+
+    expect(page.get_by_text(re.compile(r"\d+ files? changed since the last sync"))).to_be_visible()
+    page.get_by_role("button", name="sync to Godot…").click()
+    dialog = page.get_by_role("dialog", name="sync to Godot")
+    expect(dialog.get_by_role("table", name="files to sync")).to_contain_text("res://art/")
+    dialog.get_by_role("button", name=re.compile(r"^sync \d+ files?$")).click()
+
+    expect(dialog).to_have_count(0)
+    expect(
+        page.get_by_text("Everything in the art folder is as the workbench has it.")
+    ).to_be_visible()
+
+
+def test_about_moves_a_game_into_a_godot_project_and_opens_it_again(bare_workbench, page, tmp_path):
+    game = tmp_path / "meadow"
+    (game / "renders").mkdir(parents=True)
+    (game / "renders" / "a.png").write_bytes(b"x" * 2048)
+    entry, _ = _open(bare_workbench, game)
+    folder = _godot(tmp_path)
+    page.goto(f"{bare_workbench.base}/#/game?tab=about")
+    expect(page.locator(".tabs .tab.on .label")).to_have_text("meadow")
+
+    page.get_by_role("button", name="move into a Godot project…").click()
+    dialog = page.get_by_role("dialog", name="move into a Godot project")
+    dialog.get_by_placeholder("paste a path, or browse").fill(str(folder))
+    expect(dialog.get_by_role("table", name="what moves")).to_contain_text("renders/")
+    dialog.get_by_role("button", name="move", exact=True).click()
+
+    expect(dialog).to_have_count(0)
+    expect(page.get_by_role("tab", name="Godot")).to_be_visible()
+    assert (folder / "smidja" / "renders" / "a.png").is_file()
+    listed = get_json(bare_workbench.base, "/projects.json")["entries"]
+    assert [e["godot"] for e in listed if e["id"] == entry["id"]] == [True]
+    assert post_json(bare_workbench.base, "/catalog/export/godot/plan", {})[0] == 200

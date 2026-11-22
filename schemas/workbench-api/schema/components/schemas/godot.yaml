@@ -1,0 +1,189 @@
+GodotFolder:
+  type: object
+  description: >-
+    A folder as the open dialog reads it before it is opened: a Godot project (it holds
+    project.godot) or not, and if so its name, the Godot it was made with, where the game's work
+    would go and the `.gitignore` lines it lacks. A project's `smidja/` reads as its project.
+  properties:
+    project:
+      type: boolean
+    folder:
+      type: string
+    name:
+      type: [string, 'null']
+      description: project.godot's `config/name`.
+    version:
+      type: [string, 'null']
+      description: The first version of project.godot's `config/features` (`4.3`).
+    work:
+      type: [string, 'null']
+      description: The project's `smidja/`, where the game's work goes; null for any other folder.
+    worked:
+      type: boolean
+      description: The workbench has worked in it already (its `.asset-workbench/` is there).
+    gitignore:
+      type: array
+      items:
+        type: string
+      description: The lines of `smidja/renders/`, `smidja/frames/`, `smidja/out/` its `.gitignore` lacks.
+  required: [project, folder, name, version, work, worked, gitignore]
+
+GodotGame:
+  type: object
+  description: The open game's Godot project, as its Godot tab and about show it.
+  properties:
+    name:
+      type: [string, 'null']
+    version:
+      type: [string, 'null']
+    folder:
+      type: string
+      description: The project's folder.
+    work:
+      type: string
+      description: The work folder, `<project>/smidja`.
+    art:
+      type: string
+      description: The art folder under the project, as kept (`art` by default).
+    art_folder:
+      type: string
+      description: The art folder on disk.
+    art_ref:
+      type: string
+      description: The art folder as the game names it (`res://art/`).
+    work_ref:
+      type: string
+      description: The work folder as the game names it (`res://smidja/`).
+    synced:
+      type: [string, 'null']
+      format: date-time
+      description: When the game was last synced; null before its first sync.
+    written:
+      type: [integer, 'null']
+      description: How many files the last sync wrote.
+  required: [name, version, folder, work, art, art_folder, art_ref, work_ref, synced, written]
+
+GodotArtBody:
+  type: object
+  properties:
+    art:
+      type: string
+      description: >-
+        A folder inside the project (`art`, `assets/sprites`, `res://art/`), not `smidja/` and
+        never above the project.
+  required: [art]
+
+GodotSyncRow:
+  type: object
+  description: One file sync writes, by its path in the game.
+  properties:
+    path:
+      type: string
+      description: The file as the game names it (`res://art/knight/walk_down.tres`).
+    what:
+      type: string
+      enum: [sheet, atlas, SpriteFrames, TileSet, level, picture, manifest]
+    state:
+      type: string
+      enum: [new, update, unchanged, changed]
+      description: >-
+        `changed`: changed in Godot since it was synced, or never written by the workbench; sync
+        keeps it as it is. The manifest is merged with what is there, so it is never `changed`.
+    recorded:
+      type: boolean
+      description: A sync or an export wrote it before (the folder's ledger has it).
+  required: [path, what, state, recorded]
+
+GodotSyncPlan:
+  type: object
+  properties:
+    folder:
+      type: string
+      description: The project's folder.
+    art:
+      type: string
+    rows:
+      type: array
+      items:
+        $ref: '#/GodotSyncRow'
+    counts:
+      $ref: './common.yaml#/ExportCounts'
+    held:
+      type: array
+      description: What is held back and why (a sheet not packed, a level's sprite whose slot is gone).
+      items:
+        type: object
+        properties:
+          name: {type: string}
+          why: {type: string}
+        required: [name, why]
+    synced:
+      type: [string, 'null']
+      format: date-time
+  required: [folder, art, rows, counts, held, synced]
+
+GodotSynced:
+  description: A sync done; `rows` and `counts` are the plan it carried out.
+  allOf:
+    - $ref: '#/GodotSyncPlan'
+    - type: object
+      properties:
+        written:
+          type: array
+          items:
+            type: string
+          description: The files written, as the game names them.
+        kept:
+          type: array
+          items:
+            type: string
+          description: The files changed in Godot, kept as they are.
+      required: [written, kept]
+
+MoveIntoGodotBody:
+  type: object
+  properties:
+    id:
+      type: string
+      description: The listed game to move.
+    folder:
+      type: string
+      description: A Godot project's folder (it holds project.godot); the game's own is allowed.
+  required: [id, folder]
+
+GodotMove:
+  type: object
+  description: One folder of the game's that moves, and its size.
+  properties:
+    name:
+      type: string
+      enum: [renders, frames, out, pipelines, .asset-workbench]
+    path:
+      type: string
+    to:
+      type: string
+    bytes:
+      type: integer
+      minimum: 0
+  required: [name, path, to, bytes]
+
+GodotMovePlan:
+  type: object
+  properties:
+    project:
+      type: string
+    name:
+      type: [string, 'null']
+    version:
+      type: [string, 'null']
+    work:
+      type: string
+      description: Where the game's work goes, `<project>/smidja`.
+    moves:
+      type: array
+      items:
+        $ref: '#/GodotMove'
+    bytes:
+      type: integer
+      minimum: 0
+  required: [project, name, version, work, moves, bytes]
