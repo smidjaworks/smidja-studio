@@ -155,10 +155,23 @@ frame that is the picture as it was is refused (`picture.nothing_changes`).
     the method's line, key auto / colour key with its `ColorBox`, tolerance, edge feather,
     defringe, despill as a switch, the method's own knobs (halo width / tolerance, outline
     darkness / gap), and behind *more*: sample depth, everywhere, pixel grid / cell. At the foot
-    *compare methods…* and *preview* (the mask), then the one filled *remove background · new set*
+    *compare methods…* and *preview*, then the one filled *remove background · new set*
     (*remove background* without a host). *Compare methods* swaps the canvas for the frame keyed
     every way, side by side, with linked zoom and pan; "use this" sets the tab to that method and
     keys the frames.
+  - **Background preview** (canvas RpGRbqPZ, B1; `bg_preview.ts`, `bg_preview_layer.tsx`): with
+    *preview* on (or `shift+P`, since `p` is the pencil), the canvas shows the frame as the method
+    and knobs now set would cut it: the keyed frame from `edit/frame/{i}`, the route the tiles use,
+    asked 250 ms after the knobs or the frame stood still, the last one shown until the next comes
+    (one the knobs moved past is dropped). What the key takes (the original's alpha less the keyed
+    frame's) is tinted `--accent-danger` at 40% over the see-through squares. A `SplitHandle`
+    (`ui/split_handle.tsx`) stands over the frame, at the middle to start: left of it the frame as
+    it is (the canvas, hand work and all), right of it the keyed one; it drags, or moves with ←/→
+    (shift: further), Home and End, and its press never reaches the tool. *before* and the knobs'
+    summary label the halves; a key refused (checker on a frame that is no checkerboard) says why
+    in the right one. Nothing is shown for a turned frame (the key is of the original) or while
+    comparing. The preview changes nothing: the canvas under it takes strokes as ever. Before
+    2026-11-22 *preview* showed the cut mask, which the layer strip's alt+click on its eye still does.
   - *selection*: the count (`N px`, where), *pick by* the rule (see [Selection](#selection)), width,
     tolerance for mismatch, *combine* new / add ⇧ / take ⌥ (the wand's and lasso's `selectHow`,
     which *select on …* also lays its pick on by; shift and alt on the button still add and take),
@@ -409,7 +422,8 @@ when the page moves past it (a new set, other knobs) is aborted, so its stale 40
   `toolbars.tsx`, `panel.tsx` (`EditPanel`) with a file per tab (`panel_background.tsx`,
   `panel_selection.tsx`, `panel_size.tsx`, `panel_anchors.tsx`, `panel_marks.tsx`, `panel_frames.tsx`,
   shared rows `panel_parts.tsx`), `filmstrip.tsx`, `sizestrip.tsx`, `resized.tsx`, `compare.tsx`,
-  `overlays.tsx` (freehand popover, size guides, transform box), `anchor_layer.tsx` (the marks over
+  `overlays.tsx` (freehand popover, size guides, transform box), `bg_preview_layer.tsx` (the
+  background preview over the frame; its pictures `bg_preview.ts`), `anchor_layer.tsx` (the marks over
   the frame), `select_ants.tsx` (the ants), `pills.tsx` (a captioned `Segmented`), `layers_strip.tsx`
   (edit's rows for the shared `../layers_strip.tsx`), `transform_dialog.tsx` (`TurnDialog`); the
   menus' items `menus.tsx` (frame, tile), `mark_menu.tsx`, `layer_menu.tsx`. Also `store.ts` (frame
@@ -454,7 +468,7 @@ when the page moves past it (a new set, other knobs) is aborted, so its stale 40
   `tests/e2e/frames/{test_edit_panel,test_edit_methods,test_edit_resize,test_undo,test_anchors,
   test_anchor_shapes,test_character_size,test_edit_after_new_picks,test_pixel_pencil,
   test_edit_tools,test_edit_select,test_edit_context_menu,test_edit_work,test_edit_model,
-  test_edit_layers,test_edit_transform}.py`.
+  test_edit_layers,test_edit_transform,test_edit_bg_preview}.py`.
 
 ## Adding a tool
 A tool is one record in `tools/`: its name, glyph, key and hint, its options-bar part, and what a

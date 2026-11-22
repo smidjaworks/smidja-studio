@@ -20,9 +20,9 @@ function backgroundPart(e: Editor): BackgroundTabProps {
   const { settings, setSettings, frame, busy, active } = e;
   const { pointer, actions } = e.work;
   return {
-    bg: settings.bg, setBg: e.setBg, busy, hasFrame: !!frame, target: batchOf(e).target, previewMask: e.previewMask, derives: !!e.onDerive,
+    bg: settings.bg, setBg: e.setBg, busy, hasFrame: !!frame, target: batchOf(e).target, bgPreview: e.bgPreview, derives: !!e.onDerive,
     palette: pointer.framePalette, sample: e.sample, scope: frameScope(e),
-    onTogglePreview: () => e.setPreviewMask((p) => !p),
+    onTogglePreview: () => e.setBgPreview((p) => !p),
     comparing: e.comparing, onToggleCompare: () => e.setComparing((c) => !c),
     onRemove: () => actions.removeBackground(),
     more: settings.moreKnobs, onToggleMore: () => setSettings({ moreKnobs: !settings.moreKnobs }),
