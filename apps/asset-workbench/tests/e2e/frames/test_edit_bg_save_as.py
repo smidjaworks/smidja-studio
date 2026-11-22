@@ -18,7 +18,7 @@ def test_the_removal_is_the_sets_next_version_and_the_set_stays_open(workbench, 
     import_set(workbench, tmp_path, painted_art, count=2)
     open_stage(page, workbench, "edit")
     panel = page.locator(".edit-panel")
-    panel.get_by_label("method").wait_for()
+    panel.get_by_role("group", name="method").wait_for()
     expect(save_as(panel, "v2 of deer")).to_have_attribute("aria-pressed", "true")
     remove = panel.get_by_role("button", name="remove background")
     expect(remove).to_contain_text("remove background · save v2")
@@ -34,7 +34,7 @@ def test_the_removal_is_the_sets_next_version_and_the_set_stays_open(workbench, 
     answer = saved.value.json()
     assert answer["version"]["n"] == 2
     assert answer["version"]["what"] == "background removed · pixel"
-    with Image.open(Path(answer["output"]) / "walk_0.png") as keyed:
+    with Image.open(sorted(Path(answer["output"]).glob("*.png"))[0]) as keyed:
         used = {v for v, n in enumerate(keyed.getchannel("A").histogram()) if n}
     assert used == {0, 255}
 
@@ -51,7 +51,7 @@ def test_a_new_set_is_made_as_before_and_the_choice_is_kept(workbench, page, tmp
     import_set(workbench, tmp_path, painted_art, count=2)
     open_stage(page, workbench, "edit")
     panel = page.locator(".edit-panel")
-    panel.get_by_label("method").wait_for()
+    panel.get_by_role("group", name="method").wait_for()
 
     save_as(panel, "a new set").click()
     remove = panel.get_by_role("button", name="remove background")
@@ -62,7 +62,7 @@ def test_a_new_set_is_made_as_before_and_the_choice_is_kept(workbench, page, tmp
     expect(page.locator(".setbar-from")).to_have_text("↩ from deer")
 
     page.reload()
-    panel.get_by_label("method").wait_for()
+    panel.get_by_role("group", name="method").wait_for()
     expect(save_as(panel, "a new set")).to_have_attribute("aria-pressed", "true")
     expect(save_as(panel, re.compile(r"^v\d+ of deer-nobg$"))).to_have_attribute(
         "aria-pressed", "false"

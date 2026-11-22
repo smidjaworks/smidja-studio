@@ -71,7 +71,7 @@ def test_two_docks_show_a_tab_each_and_a_tab_says_what_it_is_set_to(workbench, p
     open_section(panel, "history")
     expect(panel.locator(".size-section")).to_have_count(0)
     expect(panel.locator(".history-item")).to_have_count(1)
-    expect(panel.get_by_label("method")).to_be_visible()
+    expect(panel.get_by_role("group", name="method")).to_be_visible()
     # The save foot is under every dock.
     expect(panel.get_by_role("button", name=re.compile(r"^save & continue"))).to_be_visible()
 
@@ -252,7 +252,7 @@ def test_the_filmstrip_checks_every_frame_whatever_tab_is_shown_and_ctrl_a_does_
     expect(count).to_have_text("0/3 checked")
     expect(strip.get_by_role("button", name="deselect")).to_be_disabled()
 
-    expect(page.locator(".edit-panel").get_by_label("method")).to_be_visible()
+    expect(page.locator(".edit-panel").get_by_role("group", name="method")).to_be_visible()
     strip.get_by_role("button", name="select all").click()
     expect(count).to_have_text("3/3 checked")
     expect(strip.locator(".tile-check.on")).to_have_count(3)

@@ -30,7 +30,7 @@ def test_preview_shows_the_frame_keyed_by_the_knobs_tinted_where_it_goes_with_a_
     import_set(workbench, tmp_path, painted_art, count=2)
     open_stage(page, workbench, "edit")
     panel = page.locator(".edit-panel")
-    panel.get_by_label("method").wait_for()
+    panel.get_by_role("group", name="method").wait_for()
     frame = page.locator(".edit-viewport .frame-wrap")
     frame.locator("canvas.pixels").wait_for()
     expect(frame.locator(".bg-preview")).to_have_count(0)

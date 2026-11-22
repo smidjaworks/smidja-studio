@@ -78,7 +78,7 @@ def test_compare_shows_every_method_moves_them_together_and_uses_the_one_picked(
     import_set(workbench, tmp_path, painted_art, count=2)
     open_stage(page, workbench, "edit")
     panel = page.locator(".edit-panel")
-    panel.get_by_label("method").wait_for()
+    panel.get_by_role("group", name="method").wait_for()
     save_as(panel, "a new set").click()
 
     panel.get_by_role("button", name="compare methods").click()
