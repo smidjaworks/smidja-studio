@@ -36,6 +36,8 @@ import type { ResizeKnobs } from "./settings.js";
 import { effectiveTool, makeToolCtx } from "./editor_ctx.js";
 import { useCanvasDraw, useFramesLoad, useKeepCentre, useNormaliseAsk, useResizePreview, useSetLoad, useSizeSurvey } from "./editor_effects.js";
 import { useEditorState } from "./editor_state.js";
+import { useBgPreview } from "./bg_preview.js";
+import type { BgPreview } from "./bg_preview.js";
 import type { EditStageProps, EditorState } from "./editor_state.js";
 import { toolById } from "./tools/index.js";
 import type { Tool, ToolCtx } from "./tools/index.js";
@@ -54,6 +56,7 @@ export type Editor = EditorState & {
   isResizeReady: boolean;
   showSaved: boolean;
   resizeInfo: Answer<"previewResize"> | null;
+  bgShown: BgPreview | null;
   view: View;
   kept: KeptWork;
   colours: Colours;
@@ -66,7 +69,7 @@ const toolOf = (s: EditorState): Tool => toolById(s.settings.tool);
 // What the handlers bound once read at the moment they run, written on every render.
 function writeLive(s: EditorState): void {
   s.live.current = {
-    settings: s.settings, zoom: s.zoom, pan: s.pan, active: s.active, checked: s.checked, previewMask: s.previewMask,
+    settings: s.settings, zoom: s.zoom, pan: s.pan, active: s.active, checked: s.checked, bgPreview: s.bgPreview,
     comparing: s.comparing, spaceHeld: s.spaceHeld, altHeld: s.altHeld, frames: s.frames, corners: s.corners, loop: s.loop,
     solo: s.solo, turnText: s.turnText, marksShown: s.shown.includes("anchors"),
   };
@@ -128,6 +131,7 @@ export function useEditor(props: EditStageProps): Editor {
   const resizeInfo = useResizePreview(s, resizeNow, isResizeReady);
   useSizeSurvey(s);
   useNormaliseAsk(s);
+  const bgShown = useBgPreview(s, frame);
   const work = makeWork(s, view, kept, frame, held);
   // The tool or the frame changes: a turn waiting is dropped.
   // Before the next event, not after the paint: a typed angle must not be wiped by a late reset.
@@ -135,5 +139,5 @@ export function useEditor(props: EditStageProps): Editor {
   const keys = useWorkKeys(s, view, work, colours);
   // The set bar's "recolour…": the colours tab, shown.
   useEffect(() => { if (s.recolourAsk) s.showTab("colours"); }, [s.recolourAsk]);
-  return { ...s, frame, held, resizeNow, isResizeReady, showSaved, resizeInfo, view, kept, colours, work, keys };
+  return { ...s, frame, held, resizeNow, isResizeReady, showSaved, resizeInfo, bgShown, view, kept, colours, work, keys };
 }

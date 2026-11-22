@@ -2046,6 +2046,15 @@ button.log-tokens:hover { background: var(--bg-panel-hover); color: var(--text-p
 /* HelpTip (ui/help_tip.tsx): a small ? after a setting, opening a .dd-list popover with its name,
    a sentence or two, what is wrong here, and "read more in the guide →". */
 .help-tip { display: inline-flex; vertical-align: middle; }
+/* A before / after split over a picture (ui/split_handle.tsx): a line in --accent-info, its grip on
+   the panel's surface; only the grip takes the pointer. */
+.split-handle { position: absolute; top: 0; bottom: 0; width: 0; pointer-events: none; }
+.split-line { position: absolute; top: -8px; bottom: -8px; left: -1px; width: 2px; background: var(--accent-info); }
+.split-grip { position: absolute; top: 50%; left: -12px; width: 24px; height: 32px; margin-top: -16px; display: flex;
+  align-items: center; justify-content: center; border: 1px solid var(--accent-info); border-radius: var(--radius-sm);
+  background: var(--bg-panel); color: var(--text-primary); cursor: ew-resize; pointer-events: auto; touch-action: none;
+  user-select: none; font-size: 13px; }
+.split-grip:focus-visible { outline: 2px solid var(--accent-info); outline-offset: 2px; }
 .icon-btn.help-tip-btn { padding: 2px; margin-left: 4px; border-radius: 50%; }
 .icon-btn.help-tip-btn[aria-expanded="true"] { color: var(--accent-info); background: var(--accent-info-bg); }
 .check-help { display: inline-flex; align-items: center; gap: 2px; }

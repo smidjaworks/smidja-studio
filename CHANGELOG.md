@@ -209,6 +209,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- **Edit: the background preview shows what the knobs remove.** *preview* showed the cut mask, so
+  it never showed what the method and knobs now set would take, as the guide said it did. With it
+  on (or **shift+P**) the canvas shows the frame keyed as the knobs say, again as a knob moves,
+  what goes tinted red over the see-through squares, and a before / after split over the frame to
+  drag or move with the arrows. The split is a new shared part, `SplitHandle`.
 - **The board's list no longer scrolls sideways.** A long line under a row's name (a swatch's
   colour names) made the row wider than the strip; it ends in an ellipsis now, and the
   row's tooltip holds the whole of it. Edit's and compose's layers strips get the same.

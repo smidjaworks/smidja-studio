@@ -15,7 +15,7 @@ export type LiveState = {
   pan: Point;
   active: number;
   checked: Set<number>;
-  previewMask: boolean;
+  bgPreview: boolean;
   comparing: boolean;
   spaceHeld: boolean;
   altHeld: boolean;

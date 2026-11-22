@@ -60,7 +60,9 @@ type ViewState = ReturnType<typeof useViewState>;
 function useViewState() {
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState<Point>({ x: 0, y: 0 });
-  const [previewMask, setPreviewMask] = useState(false);
+  const [bgPreview, setBgPreview] = useState(false);
+  // Where the background preview's split stands, 0 (all after) to 1 (all before).
+  const [split, setSplit] = useState(0.5);
   // The layer shown on its own (alt+click its eye), and a layer whose name is asked for (F2, the
   // menu's rename).
   const [solo, setSolo] = useState<string | null>(null);
@@ -83,7 +85,7 @@ function useViewState() {
   // "recolour · new set…" is up (recolour_dialog.tsx).
   const [recolouring, setRecolouring] = useState(false);
   return {
-    zoom, setZoom, pan, setPan, previewMask, setPreviewMask, solo, setSolo, nameAsk, setNameAsk, comparing, setComparing,
+    zoom, setZoom, pan, setPan, bgPreview, setBgPreview, split, setSplit, solo, setSolo, nameAsk, setNameAsk, comparing, setComparing,
     sizeView, setSizeView, spaceHeld, setSpaceHeld, altHeld, setAltHeld, hovering, setHovering, hover, setHover,
     selLoop, setSelLoop, menu, setMenu, turnText, setTurnText, turnAsk, setTurnAsk, normalising, setNormalising,
     recolouring, setRecolouring,

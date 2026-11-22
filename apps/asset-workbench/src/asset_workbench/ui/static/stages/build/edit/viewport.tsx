@@ -15,6 +15,8 @@ import { CompareView, VARIANTS } from "./compare.js";
 import type { Variant } from "./compare.js";
 import { ResizedView } from "./resized.js";
 import { HudChips } from "./hud.js";
+import { BgPreviewLayer } from "./bg_preview_layer.js";
+import { bgSummary } from "./panel_background.js";
 import { bgKnobs } from "./settings.js";
 import { compareKeyOf } from "./editor_derived.js";
 import type { Editor } from "./editor.js";
@@ -52,6 +54,7 @@ function FrameLayer({ editor: e, frame, current, turn }: FrameLayerProps): JSX.E
     <div class={"frame-wrap" + (turn.preview ? " previewing" : "")}
       style={`left:${pan.x}px;top:${pan.y}px;width:${frame.width * zoom}px;height:${frame.height * zoom}px`}>
       <canvas class="pixels" ref={e.canvas}></canvas>
+      {e.bgShown && <BgPreviewLayer preview={e.bgShown} split={e.split} onSplit={e.setSplit} what={bgSummary(settings.bg)} />}
       {(frame.selection || e.selLoop) && <SelectionAnts path={frame.selectionPath} loop={e.selLoop} zoom={zoom} />}
       {settings.pixelGrid && zoom >= GRID_ZOOM && <div class="pixel-grid" style={`background-size:${zoom}px ${zoom}px`}></div>}
       {turn.box && <TransformBox box={turn.box} angle={turn.angle} zoom={zoom} preview={turn.preview} />}

@@ -171,9 +171,9 @@ function MoreKnobs({ bg, setBg, more, onToggleMore }: MoreKnobsProps): JSX.Eleme
   );
 }
 
-type BgFootProps = Pick<BackgroundTabProps, "busy" | "hasFrame" | "target" | "previewMask" | "onTogglePreview" | "comparing" | "onToggleCompare" | "onRemove" | "derives">;
+type BgFootProps = Pick<BackgroundTabProps, "busy" | "hasFrame" | "target" | "bgPreview" | "onTogglePreview" | "comparing" | "onToggleCompare" | "onRemove" | "derives">;
 
-function BgFoot({ busy, hasFrame, target, previewMask, onTogglePreview, comparing, onToggleCompare, onRemove, derives }: BgFootProps): JSX.Element {
+function BgFoot({ busy, hasFrame, target, bgPreview, onTogglePreview, comparing, onToggleCompare, onRemove, derives }: BgFootProps): JSX.Element {
   return (
     <div class="tab-foot">
       <div class="pair">
@@ -182,10 +182,11 @@ function BgFoot({ busy, hasFrame, target, previewMask, onTogglePreview, comparin
           aria-pressed={comparing} onClick={onToggleCompare}>
           <IconGrid size="sm" /> {comparing ? t("close compare") : t("compare methods…")}
         </button>
-        <button type="button" class={"btn tonal small" + (previewMask ? " on" : "")} disabled={comparing}
-          title={previewMask ? t("show the frame") : t("preview the mask")} aria-label={t("preview the mask")}
-          aria-pressed={previewMask} onClick={onTogglePreview}>
-          <IconContrast size="sm" /> {previewMask ? t("preview on") : t("preview")}
+        <button type="button" class={"btn tonal small" + (bgPreview ? " on" : "")} disabled={comparing}
+          title={bgPreview ? t("show the frame as it is (shift+P)") : t("preview: the frame as these knobs would cut it, what goes in red (shift+P)")}
+          aria-label={t("preview the removal")}
+          aria-pressed={bgPreview} onClick={onTogglePreview}>
+          <IconContrast size="sm" /> {bgPreview ? t("preview on") : t("preview")}
         </button>
       </div>
       <button type="button" class="btn filled stacked" disabled={busy || !hasFrame} onClick={onRemove}>
@@ -198,7 +199,7 @@ function BgFoot({ busy, hasFrame, target, previewMask, onTogglePreview, comparin
 
 export type BackgroundTabProps = {
   bg: BgSettings; setBg: SetBg; busy: boolean; hasFrame: boolean; target: string;
-  previewMask: boolean; onTogglePreview: () => void; comparing: boolean; onToggleCompare: () => void; onRemove: () => void;
+  bgPreview: boolean; onTogglePreview: () => void; comparing: boolean; onToggleCompare: () => void; onRemove: () => void;
   more: boolean; onToggleMore: () => void; derives: boolean; palette: () => string[]; sample: OnSample | null;
   scope: Scope; keyed: KeyedBy; thumbKey: string;
 };

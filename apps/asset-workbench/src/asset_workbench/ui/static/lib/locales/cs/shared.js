@@ -35,6 +35,7 @@ export default {
   "Its {what} show here once that game keeps some.": "Jeho {what} se tu ukážou, jakmile je ta hra nějaké bude mít.",
   "Left, about": "Zbývá asi",
   "Lost contact with the workbench…": "Spojení s workbenchem se ztratilo…",
+  "move the split": "posunout dělítko",
   "pause {which}": "pozastavit: {which}",
   "Replacing {name} drops what was made of its frames: {what}.": "Nahrazení sady {name} zahodí, co vzniklo z jejích snímků: {what}.",
   "resume {which}": "pokračovat: {which}",

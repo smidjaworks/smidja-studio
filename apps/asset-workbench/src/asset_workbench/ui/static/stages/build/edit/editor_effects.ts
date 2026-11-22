@@ -7,7 +7,7 @@ import { remember, remembered } from "../stage_hooks.js";
 import { routes } from "./routes.js";
 import * as marks from "./anchors.js";
 import { fullRect, unionRect } from "./pixels.js";
-import { composite, layerFor } from "./model/layers.js";
+import { composite } from "./model/layers.js";
 import { slotOf } from "./model/layout.js";
 import { ensureLoaded, exportStore } from "./store.js";
 import { normaliseKnobs } from "./settings.js";
@@ -64,18 +64,17 @@ export function useFramesLoad(s: EditorState, fit: (frame: Size) => void): void 
   }, [checked]);
 }
 
-// The layer drawn on its own: the one soloed, else the cut while the background fold shows the mask.
-export function shownAlone(s: EditorState, f: Frame): string | null {
-  const { solo: alone, previewMask: masked } = s.live.current;
-  if (alone && slotOf(s.store.layout, alone)) return alone;
-  return masked ? layerFor(f, "cut").id : null;
+// The layer drawn on its own: the one soloed (alt+click its eye), else none.
+export function shownAlone(s: EditorState): string | null {
+  const { solo: alone } = s.live.current;
+  return alone && slotOf(s.store.layout, alone) ? alone : null;
 }
 
 // The picture as it goes to the canvas: with what is laid over it (recolour's preview), unless a
 // layer is shown on its own.
-function shownPicture(s: EditorState, f: Frame, rect: Rect): ImageData {
+function shownPicture(s: EditorState, rect: Rect): ImageData {
   const display = s.display.current!; // drawn into just before
-  return s.over.current && !shownAlone(s, f) ? s.over.current(display, rect) : display;
+  return s.over.current && !shownAlone(s) ? s.over.current(display, rect) : display;
 }
 
 // The rect waiting to be drawn, drawn at the next frame.
@@ -85,8 +84,8 @@ function flushDraw(s: EditorState): void {
   s.dirty.current = null;
   const f = s.store.frames.get(s.live.current.active);
   if (!rect || !f || !s.display.current || !s.canvas.current) return;
-  composite(f, s.display.current, rect, { only: shownAlone(s, f) });
-  s.canvas.current.getContext("2d")!.putImageData(shownPicture(s, f, rect), 0, 0, rect.x, rect.y, rect.w, rect.h); // a canvas always gives a 2d context
+  composite(f, s.display.current, rect, { only: shownAlone(s) });
+  s.canvas.current.getContext("2d")!.putImageData(shownPicture(s, rect), 0, 0, rect.x, rect.y, rect.w, rect.h); // a canvas always gives a 2d context
 }
 
 export function markDirty(s: EditorState, rect: Rect): void {
@@ -108,9 +107,9 @@ export function useCanvasDraw(s: EditorState, frame: Frame | null, showSaved: bo
     }
     const ctx = canvas.getContext("2d")!; // a canvas always gives a 2d context
     s.display.current = ctx.createImageData(frame.width, frame.height);
-    composite(frame, s.display.current, fullRect(frame), { only: shownAlone(s, frame) });
-    ctx.putImageData(shownPicture(s, frame, fullRect(frame)), 0, 0);
-  }, [frame, frame && frame.version, s.previewMask, s.solo, s.comparing, showSaved, s.tick, overStamp]);
+    composite(frame, s.display.current, fullRect(frame), { only: shownAlone(s) });
+    ctx.putImageData(shownPicture(s, fullRect(frame)), 0, 0);
+  }, [frame, frame && frame.version, s.solo, s.comparing, showSaved, s.tick, overStamp]);
 }
 
 // A frame whose size changes under the canvas (a turn, its undo, a grown set) keeps its middle

@@ -115,7 +115,9 @@ By default the background colour is found for you (**auto**). Choose **colour ke
 
 Normally only background that touches the frame's edge is removed, so white eyes on a character in front of a white background stay. **everywhere**, behind **more**, removes every matching pixel.
 
-**preview** shows what would be removed without doing it. **remove background · new set** does it: it makes a new set in which the frame in view, or the checked frames, have their background removed and the rest are copied as they are, with your painting kept.
+**preview** shows the frame as the method and settings you have chosen would cut it, without cutting anything: what would go is tinted red over the see-through squares, and the picture follows each setting as you move it. A line with a handle splits the frame, the frame as it is on its left and the frame cut on its right; drag the handle, or use the arrow keys on it, to compare the two. **Shift+P** turns the preview on and off (P alone is the pencil).
+
+**remove background · new set** does it: it makes a new set in which the frame in view, or the checked frames, have their background removed and the rest are copied as they are, with your painting kept.
 
 ### Selection
 

@@ -303,6 +303,28 @@ canvas.pixels {
   height: 100%;
   image-rendering: pixelated;
 }
+/* The background preview (bg_preview_layer.tsx): right of the split, the frame as the knobs would
+   cut it on the frame's own squares, what the key takes tinted --accent-danger at 40%. */
+.bg-preview { position: absolute; inset: 0; pointer-events: none; }
+.bg-preview-after {
+  position: absolute; inset: 0;
+  background-color: var(--bg-panel-raised);
+  background-image:
+    linear-gradient(45deg, var(--border-strong) 25%, transparent 25%),
+    linear-gradient(-45deg, var(--border-strong) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, var(--border-strong) 75%),
+    linear-gradient(-45deg, transparent 75%, var(--border-strong) 75%);
+  background-size: 20px 20px;
+  background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+}
+.bg-preview-tint { position: absolute; inset: 0; background: var(--accent-danger); opacity: .4;
+  mask-size: 100% 100%; -webkit-mask-size: 100% 100%; mask-repeat: no-repeat; -webkit-mask-repeat: no-repeat; }
+.bg-preview-keyed { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+.bg-preview-label { position: absolute; top: 8px; padding: 1px 6px; border-radius: var(--radius-sm); background: var(--on-media-bg);
+  color: var(--on-media-text); font: 11px var(--font-mono); white-space: nowrap; }
+.bg-preview-label.before { left: 8px; }
+.bg-preview-label.after { right: 8px; }
+.bg-preview-label.refused { color: var(--accent-danger); font-family: var(--font-ui); white-space: normal; max-width: 60%; }
 /* The frame at the size it is saved at: centred, whole zoom, nothing to draw on. */
 .edit-viewport.resized-view { display: flex; align-items: center; justify-content: center; cursor: default; }
 .resized-frame {
