@@ -1168,6 +1168,39 @@ def test_the_list_beside_the_board_holds_everything_on_it(workbench, page):
 
 
 @pytest.mark.allow_problems
+def test_a_long_line_in_the_list_is_cut_short_and_never_scrolls_sideways(workbench, page):
+    # A swatch's colour names are its row's line: it ends in an ellipsis, as in Photoshop's layers
+    # panel, and the full line is the row's tooltip; the list never scrolls sideways.
+    names = ["burnt sienna orange", "lantern gold yellow", "midnight navy", "fog grey blue"]
+    put_json(
+        workbench.base,
+        "/board/board.json",
+        {
+            "items": [
+                {"id": "g", "kind": "group", "x": 20, "y": 20, "w": 520, "h": 300, "name": "hero"},
+                {
+                    "id": "sw",
+                    "kind": "swatch",
+                    "x": 40,
+                    "y": 60,
+                    "w": 120,
+                    "h": 46,
+                    "colours": ["#c84b2c", "#f0bb5a", "#223344", "#99aabb"],
+                    "names": names,
+                    "group": "g",
+                },
+            ],
+            "edges": [],
+        },
+    )
+    page.goto(workbench.base + "/#/board")
+    rows = page.locator(".bd-list .layers-list")
+    expect(rows.locator(".layer-row")).to_have_count(2)
+    assert rows.evaluate("el => el.scrollWidth <= el.clientWidth")
+    pick = rows.locator(".layer-row.depth-1 .layer-pick")
+    expect(pick).to_have_attribute("title", re.compile("fog grey blue"))
+
+
 def test_a_picture_whose_asset_was_removed_keeps_its_place_and_says_it_is_gone(workbench, page):
     a, b = (image["id"] for image in render(workbench, count=2)[:2])
     post_json(workbench.base, "/assets/state", {"ids": [a, b], "state": "kept"})

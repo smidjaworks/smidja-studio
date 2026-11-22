@@ -265,6 +265,8 @@ it into characters, prompts and palettes).
   swatch's colour names or first hexes, a drawing's strokes, a group's count; a moving picture's
   *animation*, or *sheet · idle* with the animation it shows), then *· n relations*. A moving
   picture's thumbnail is its file's (a sheet's whole picture, an animation's first frame).
+  The name and the line end in an ellipsis where the strip is too narrow (the list never scrolls
+  sideways); the row's tooltip holds both in full.
   No eye: nothing on a board is hidden. A group with things folds (its chevron); one holding
   something selected stays open. *find on the board* (a search field over the rows; Escape clears
   it) keeps what its name or words match, with its group's row; *nothing here is called that*.

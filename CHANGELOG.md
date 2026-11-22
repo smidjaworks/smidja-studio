@@ -186,6 +186,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- **The board's list no longer scrolls sideways.** A long line under a row's name (a swatch's
+  colour names) made the row wider than the strip; it ends in an ellipsis now, and the
+  row's tooltip holds the whole of it. Edit's and compose's layers strips get the same.
 - **Animate: an unsaved animation survives a reload made straight after an edit.** The draft was
   held for the session only after two effects past the paint, so a quick reload lost the last
   change (and made `test_animate_new`'s reload test flaky); it is held as it is set now.
