@@ -15,6 +15,8 @@ The frame you are working on fills the middle, on a checkerboard that stands for
 
 Click a tile in the filmstrip to work on that frame. Each tile also has a check. Checking frames makes a **batch**: several tabs of the panel can then act on the checked frames together instead of on one. Tabs that act on frames begin with a row that says which frames they will touch: **this frame**, the **checked** ones or **all** of them.
 
+At the right end of the filmstrip, the play button plays the set on the picture itself, so you can watch the motion while you fix it. Next to it are the frame shown out of how many play, the speed in frames per second (6, 12 or 24), and **all** or **checked**: with two or more frames checked, only those play. **K** plays and pauses (Space is the hand). Clicking or painting on the picture, picking another tool or another frame stops it on the frame it was showing, ready to work on.
+
 Small chips in the corners of the picture tell you the frame's number and size, the character's height, how many frames are checked, and the position and colour of the pixel under the pointer.
 
 ## A usual order of work

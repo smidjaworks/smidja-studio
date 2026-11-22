@@ -231,7 +231,14 @@ frame that is the picture as it was is refused (`picture.nothing_changes`).
   it off for a set that holds an item or a tile and no character; it then folds to one line and
   nothing is measured (kept per set in `edit.measure`).
 - **Filmstrip**: a tile per frame (edited pixels once touched), a check for the batch, a mark on
-  frames that carry anchors.
+  frames that carry anchors. At its right end, sticky, **play** (canvas RpGRbqPZ, E1;
+  `film_play.ts` over lib/player.ts, `film_play_bar.tsx`): the shared `Transport` (step back, play /
+  pause, step on) with *n/N* of what plays, fps 6 / 12 / 24 and *all · checked* (checked needs two
+  or more), kept as the global pref `edit.play` (`{fps, over}`). Each tick makes the next frame the
+  active one, so the canvas plays the set in place with every layer and no onion skin (edit has
+  none); frames are loaded as play starts. **K** plays and pauses (`playFrames`; space pans). A
+  pointer down on the canvas (any tool's click or stroke), another tool, a tile picked or a key's
+  frame step stops it on the frame shown.
 - **Normalise dialog** (host): target height (the median, a typed height, the catalog
   character's `standing`, or *a frame*: one frame's own height, TODO canvas 2026-11-18-b, S3;
   frame 001 first, a click on a frame's number in the table makes it the reference, its row
@@ -435,7 +442,7 @@ when the page moves past it (a new set, other knobs) is aborted, so its stale 40
   what is drawn over it, compare, the saved size), `hud.tsx` (the corner chips), `dialogs.tsx`,
   `toolbars.tsx`, `panel.tsx` (`EditPanel`) with a file per tab (`panel_background.tsx`,
   `panel_selection.tsx`, `panel_size.tsx`, `panel_anchors.tsx`, `panel_marks.tsx`, `panel_frames.tsx`,
-  shared rows `panel_parts.tsx`), `filmstrip.tsx`, `sizestrip.tsx`, `resized.tsx`, `compare.tsx`,
+  shared rows `panel_parts.tsx`), `filmstrip.tsx` (its play: `film_play.ts`, `film_play_bar.tsx`), `sizestrip.tsx`, `resized.tsx`, `compare.tsx`,
   `overlays.tsx` (freehand popover, size guides, transform box), `bg_preview_layer.tsx` (the
   background preview over the frame; its pictures `bg_preview.ts`), `anchor_layer.tsx` (the marks over
   the frame), `select_ants.tsx` (the ants), `pills.tsx` (a captioned `Segmented`), `layers_strip.tsx`
@@ -483,7 +490,7 @@ when the page moves past it (a new set, other knobs) is aborted, so its stale 40
   test_anchor_shapes,test_character_size,test_edit_after_new_picks,test_pixel_pencil,
   test_edit_tools,test_edit_select,test_edit_context_menu,test_edit_work,test_edit_model,
   test_edit_layers,test_edit_transform,test_edit_bg_preview,test_edit_bg_save_as,
-  test_edit_method_help}.py`.
+  test_edit_method_help,test_edit_film_play}.py`.
 
 ## Adding a tool
 A tool is one record in `tools/`: its name, glyph, key and hint, its options-bar part, and what a

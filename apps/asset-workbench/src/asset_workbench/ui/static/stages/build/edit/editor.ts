@@ -26,6 +26,8 @@ import type { Selecting } from "./selecting.js";
 import { makeMenus } from "./frame_menus.js";
 import type { Menus } from "./frame_menus.js";
 import { useEditKeys } from "./editkeys.js";
+import { useFilmPlay } from "./film_play.js";
+import type { FilmPlay } from "./film_play.js";
 import type { EditKeys } from "./editkeys.js";
 import { turnBy } from "./model/transform.js";
 import { toggled } from "../../../lib/collections.js";
@@ -57,6 +59,7 @@ export type Editor = EditorState & {
   showSaved: boolean;
   resizeInfo: Answer<"previewResize"> | null;
   bgShown: BgPreview | null;
+  film: FilmPlay;
   view: View;
   kept: KeptWork;
   colours: Colours;
@@ -106,11 +109,11 @@ function makeWork(s: EditorState, view: View, kept: KeptWork, frame: Frame | nul
   return { pointer, layering, placing, ctx, transforming, actions, selecting, menus, applyTurn, toggleChecked };
 }
 
-function useWorkKeys(s: EditorState, view: View, work: Work, colours: Colours): EditKeys {
+function useWorkKeys(s: EditorState, view: View, work: Work, colours: Colours, film: FilmPlay): EditKeys {
   const { selecting, layering, pointer } = work;
   return useEditKeys({
     ...s, ...selecting, actualSize: view.actualSize, fit: view.fit, zoomBy: view.zoomBy, checkAll: pointer.checkAll,
-    layering, transforming: work.transforming, stepFrame: work.menus.stepFrame, setBefore: colours.setBefore,
+    layering, transforming: work.transforming, stepFrame: work.menus.stepFrame, setBefore: colours.setBefore, togglePlay: film.toggle,
     renameActive: () => s.setNameAsk({ id: s.store.layout.active!, n: Date.now() }), // the layout always has an active layer
   });
 }
@@ -135,12 +138,13 @@ export function useEditor(props: EditStageProps): Editor {
   useSizeSurvey(s);
   useNormaliseAsk(s);
   const bgShown = useBgPreview(s, frame);
+  const film = useFilmPlay(s);
   const work = makeWork(s, view, kept, frame, held);
   // The tool or the frame changes: a turn waiting is dropped.
   // Before the next event, not after the paint: a typed angle must not be wiped by a late reset.
   useLayoutEffect(() => s.setTurnText(""), [s.settings.tool, s.active]);
-  const keys = useWorkKeys(s, view, work, colours);
+  const keys = useWorkKeys(s, view, work, colours, film);
   // The set bar's "recolour…": the colours tab, shown.
   useEffect(() => { if (s.recolourAsk) s.showTab("colours"); }, [s.recolourAsk]);
-  return { ...s, frame, held, resizeNow, isResizeReady, showSaved, resizeInfo, bgShown, view, kept, colours, work, keys };
+  return { ...s, frame, held, resizeNow, isResizeReady, showSaved, resizeInfo, bgShown, film, view, kept, colours, work, keys };
 }

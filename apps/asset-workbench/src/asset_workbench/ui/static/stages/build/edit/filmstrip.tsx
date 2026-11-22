@@ -9,6 +9,8 @@ import { routes } from "./routes.js";
 import { IconCheck, IconDiamond } from "../../../ui/icons.js";
 import type { FrameEntry, Survey } from "./live.js";
 import type { HeldFrames, Point } from "./model/types.js";
+import { FilmPlayBar } from "./film_play_bar.js";
+import type { FilmPlay } from "./film_play.js";
 import { t } from "../../../lib/i18n.js";
 
 type SizeEntry = Survey["frames"][number];
@@ -29,9 +31,10 @@ type FilmstripProps = {
   onCheckAll: () => void;
   onClearChecked: () => void;
   onMenu?: ((index: number, at: Point) => void) | null;
+  film?: FilmPlay | null;
 };
 
-type FilmTileProps = Omit<FilmstripProps, "frames" | "onCheckAll" | "onClearChecked"> & { frame: FrameEntry };
+type FilmTileProps = Omit<FilmstripProps, "frames" | "onCheckAll" | "onClearChecked" | "film"> & { frame: FrameEntry };
 
 function FilmTile({ frame: f, held, revision, active, checked, sizes = null, marks = null, painted = null, onSelect, onToggleChecked, onMenu = null }: FilmTileProps): JSX.Element {
   const loaded = held.get(f.index);
@@ -67,7 +70,8 @@ function FilmTile({ frame: f, held, revision, active, checked, sizes = null, mar
 // `sizes` is the size survey's frames ([{height, off}] by index) or null while it is measured.
 // `painted` is the layer painted on ({ name, frames }: the indices held that have something on it),
 // marked under each such tile.
-export function Filmstrip({ frames, checked, onCheckAll, onClearChecked, ...tile }: FilmstripProps): JSX.Element {
+// `film` is the set played in place (film_play.ts), its controls at the strip's end.
+export function Filmstrip({ frames, checked, onCheckAll, onClearChecked, film = null, ...tile }: FilmstripProps): JSX.Element {
   const isAll = frames.length > 0 && frames.every((f) => checked.has(f.index));
   return (
     <div class="filmstrip">
@@ -79,6 +83,7 @@ export function Filmstrip({ frames, checked, onCheckAll, onClearChecked, ...tile
           onClick={onClearChecked}>{t("deselect")}</button>
       </div>
       {frames.map((f) => <FilmTile key={f.index} frame={f} checked={checked} {...tile} />)}
+      {film && <FilmPlayBar film={film} />}
     </div>
   );
 }

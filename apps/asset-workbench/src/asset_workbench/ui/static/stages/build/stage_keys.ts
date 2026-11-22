@@ -48,6 +48,8 @@ defineKeys("edit", {
   showOriginal: { keys: ["o"], label: w("the frame without the recolour, while held") },
   // P is the pencil: the background preview takes shift+P.
   bgPreview: { keys: ["shift+p"], label: w("preview what the background removal takes") },
+  // Space pans: the frames play on K, as in a video editor.
+  playFrames: { keys: ["k"], label: w("play or pause the frames") },
   // With any tool in hand (transforming.js byKey): Aseprite's shift+H and shift+V, since H is the hand.
   flipAcross: { keys: ["shift+h"], label: w("flip across") },
   flipDown: { keys: ["shift+v"], label: w("flip down") },

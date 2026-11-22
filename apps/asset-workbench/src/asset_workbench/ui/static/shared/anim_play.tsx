@@ -134,15 +134,17 @@ type TransportProps = {
   onToggle: () => void;
   onStep: (by: number) => void;
   keys?: boolean | string;
+  playKey?: string;
   disabled?: boolean;
   children?: Children;
 };
 
 // A frame back, play / pause and a frame on: the one play control under every picture (sheet
 // canvas, P2). `keys` names the keys in the titles (the player has them): true for the arrows and
-// space, "space" for space alone. `disabled` greys all three (nothing to play); `children`, the
+// space, "space" for space alone. `playKey` is the key that plays where space is taken (edit's
+// canvas, where space pans: "k"; `keys` names it alone). `disabled` greys all three (nothing to play); `children`, the
 // "6 / 11" counter, sits after them.
-export function Transport({ playing, onToggle, onStep, keys = false, disabled = false, children = null }: TransportProps): JSX.Element {
+export function Transport({ playing, onToggle, onStep, keys = false, playKey = "space", disabled = false, children = null }: TransportProps): JSX.Element {
   const withKey = (what: string, key: string) => (keys === true || keys === key ? t("{what} ({key})", { what, key }) : what);
   const back = t("a frame back");
   const forward = t("a frame on");
@@ -150,7 +152,7 @@ export function Transport({ playing, onToggle, onStep, keys = false, disabled = 
   return (
     <span class="anim-transport">
       <button type="button" class="icon-btn" aria-label={back} title={withKey(back, "←")} disabled={disabled} onClick={() => onStep(-1)}><IconStepBack size="md" /></button>
-      <button type="button" class="icon-btn anim-play" aria-label={play} title={withKey(play, "space")} disabled={disabled}
+      <button type="button" class="icon-btn anim-play" aria-label={play} title={withKey(play, playKey)} disabled={disabled}
         onClick={onToggle}>{playing ? <IconPause size="md" /> : <IconPlay size="md" />}</button>
       <button type="button" class="icon-btn" aria-label={forward} title={withKey(forward, "→")} disabled={disabled} onClick={() => onStep(1)}><IconStepForward size="md" /></button>
       {children != null && children !== false && <span class="count anim-at">{children}</span>}

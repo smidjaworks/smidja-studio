@@ -46,6 +46,7 @@ export type KeysEnv = {
   sampler: RefObject<Sampler | null>;
   setAltHeld: StateSetter<boolean>;
   setBgPreview: StateSetter<boolean>;
+  togglePlay: () => void;
   setBefore: (isBefore: boolean) => void;
   setComparing: StateSetter<boolean>;
   setSettings: (patch: SettingsPatch) => void;
@@ -114,6 +115,7 @@ function viewHandlers(env: KeysEnv): Record<string, ActionHandler> {
     // Held: the frame without recolour's preview (colours.ts); any key let go ends it.
     showOriginal: () => env.setBefore(true),
     bgPreview: taking(() => env.setBgPreview((on) => !on)),
+    playFrames: taking(() => env.togglePlay()),
     flipAcross: taking(() => transforming.byKey(SPECS.flipX)),
     flipDown: taking(() => transforming.byKey(SPECS.flipY)),
     turnLeft: taking(() => transforming.byKey(SPECS.left)),
