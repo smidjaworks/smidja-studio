@@ -141,8 +141,8 @@ ids are used below). What was not done:
 - **Open a game (6B-open).** The folder listing lists no files, so footage is not recognised by
   content: *as a game* is preselected only when the folder holds `.asset-workbench/`, else the door
   that opened the dialog decides.
-- **Dialogs not moved to `DialogError` (UI-X4).** The pipeline dialog's load failure, the make
-  dialog's describe-portrait toast and pick frames still banner; the assets import dialog hands its
+- **Dialogs not moved to `DialogError` (UI-X4).** The pipeline dialog's load failure and the make
+  dialog's describe-portrait toast still banner; the assets import dialog hands its
   error to the list (`list.fail`) and closes. (`sessions_turns` shows its error inline now.)
 - **The transform dialog's knob (UI-C1).** Its angle stays an inline `Knob`, not `Captioned`.
 - **Guide runs 4 and 8** show the old compose UI and need re-taking (see the frame places list).

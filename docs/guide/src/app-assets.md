@@ -132,7 +132,7 @@ The player steps frame by frame (**,** and **.**), plays at a quarter, half, nor
 
 From a clip you can:
 
-- **pick frames from…**, which opens the clip's frames, or the range's, in a dialog where you choose the ones to use. They become a frame set, a group of frames you work on together, and the [editor](app-edit.md) opens on it. If you made a set from this clip before, you can save the picks as that set's next version instead. Cancelling removes the frames the dialog read.
+- **pick frames from…**, which reads the clip's frames, or the range's, into a new frame set (a group of frames you work on together) and opens [Pick](app-pick.md) on it, where you choose the ones to keep. A line at the top says what was made. From there **change the range…** brings you back to this player to set the range again, and **remove** takes the set away and brings you back here. If you made a set from this clip before, the line also offers **or a new version of** that set, so your picks go into it instead.
 - **every frame as a set…**, which takes all the frames in the range as a frame set.
 - **save this frame to assets**, which saves the frame shown as a new picture. It waits for review like any render.
 

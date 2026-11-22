@@ -60,7 +60,7 @@ export default {
   "anchors: close the shape, drop a corner, drop the draft; transform: apply the turn, drop it": "kotvy: uzavřít tvar, zahodit roh, zahodit rozpracované; transformace: použít otočení, zahodit ho",
   "anchors: copy the previous frame's marks": "kotvy: zkopírovat značky předchozího snímku",
   "anchors: remove the mark": "kotvy: odstranit značku",
-  "arrows move · space or click picks · shift-click takes a range · l or double-click enlarges · ctrl+z undoes": "šipky posouvají · mezerník nebo klik vybírá · shift+klik vezme rozsah · l nebo dvojklik zvětší · ctrl+z vrátí",
+  "arrows move · space or click picks · shift-click takes a range · ctrl+a picks every frame · l or double-click enlarges · ctrl+z undoes": "šipky posouvají · mezerník nebo klik vybírá · shift+klik vezme rozsah · ctrl+a vybere každý snímek · l nebo dvojklik zvětší · ctrl+z vrátí",
   "asks first, and says what goes with it": "nejdřív se zeptá a řekne, co zmizí s ní",
   "attach": "připojit",
   "back to suggestions": "zpět k návrhům",
@@ -469,4 +469,14 @@ export default {
   "frame {n}, measured {goal} px tall. Click a frame's number in the table to make it the reference: the frames the camera zoomed in on are scaled back to it.": "snímek {n}, naměřeno {goal} px. Klikni na číslo snímku v tabulce a bude vzorem: snímky, na které kamera přiblížila, se zmenší zpátky na něj.",
   "make frame {n} the reference": "udělat ze snímku {n} vzor",
   "imported {name}: {n} frames": { one: "importováno {name}: {n} snímek", few: "importováno {name}: {n} snímky", other: "importováno {name}: {n} snímků" },
+  // pick's select all (pick_parts.tsx), and its band on a set just made from a clip (clip_band.tsx)
+  "pick every frame shown": "vybrat každý zobrazený snímek",
+  "pick every frame shown (ctrl+A)": "vybrat každý zobrazený snímek (ctrl+A)",
+  "made {name} from frames {range} of the clip, {count}. Keep the ones you want.": "sada {name} vznikla ze snímků {range} klipu, {count}. Nech si ty, které chceš.",
+  "made {name} from the clip, {count}. Keep the ones you want.": "sada {name} vznikla z klipu, {count}. Nech si ty, které chceš.",
+  "change the range…": "změnit rozsah…",
+  "removes {name} and opens the clip, to set its range again": "odstraní {name} a otevře klip, abys znovu nastavil rozsah",
+  "or a new version of {name}": "nebo nová verze {name}",
+  "removes {name} and picks from {set}'s own frames instead": "odstraní {name} a místo toho vybírá z vlastních snímků {set}",
+  "opened {name}; the picks you save are its next version": "otevřeno {name}; výběr, který uložíš, bude jeho další verze",
 };

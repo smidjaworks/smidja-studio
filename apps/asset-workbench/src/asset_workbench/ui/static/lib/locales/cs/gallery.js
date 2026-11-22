@@ -331,19 +331,10 @@ export default {
   "It is still used. What uses it is left with a missing picture or sound:": "Stále se používá. To, co ho používá, zůstane s chybějícím obrázkem nebo zvukem:",
   "Some are still used. What uses them is left with a missing picture or sound:": "Některé se stále používají. To, co je používá, zůstane s chybějícím obrázkem nebo zvukem:",
   "What uses them could not be read: a catalog slot, a board or a level may be left with a missing picture or sound.": "Nepodařilo se přečíst, co je používá: místo v katalogu, nástěnka nebo úroveň může zůstat s chybějícím obrázkem nebo zvukem.",
-  // pick frames… on a clip (stages/assets/pick_frames.tsx) and the clip's menu
+  // a clip's menu (stages/assets/use_handoffs.tsx); pick frames… opens the pick step (pick_from_clip.ts)
   "make from this clip": "vyrobit z tohoto klipu",
   "pick frames…": "vybrat snímky…",
   "choose the frames worth keeping; they become a frame set": "vyber snímky, které stojí za to; stanou se sadou snímků",
   "every frame as a set…": "každý snímek jako sada…",
   "the clip's frames as they are, no picking": "snímky klipu tak, jak jsou, bez vybírání",
-  "pick frames from {what}": "vybrat snímky z {what}",
-  "reading the clip's frames…": "čtou se snímky klipu…",
-  "opening the frames…": "otevírají se snímky…",
-  "a new frame set": "nová sada snímků",
-  "or a new version of {name}": "nebo nová verze {name}",
-  "into {name}, as its next version": "do {name}, jako jeho další verze",
-  "cancel removes the set read from the clip": "zrušit odstraní sadu načtenou z klipu",
-  "make the set": "vyrobit sadu",
-  "make {name} · {n} frames": { one: "vyrobit {name} · {n} snímek", few: "vyrobit {name} · {n} snímky", other: "vyrobit {name} · {n} snímků" },
 };

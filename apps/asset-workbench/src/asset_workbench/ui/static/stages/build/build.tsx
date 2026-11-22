@@ -26,12 +26,17 @@ import { ReplaceAsk, SetBar, thisSetRows } from "./build_setbar.js";
 import type { BuildState } from "./build_setbar.js";
 import { setActions, useBuildCommands } from "./build_actions.js";
 import { ImportFor, SetSheets, StartBuild } from "./build_sheets.js";
+import { ClipPickBand } from "./clip_band.js";
+import { holdClipPick, useClipPick } from "../../shared/clip_pick.js";
+import type { PlaceBack } from "../../shared/clip_pick.js";
 import { t } from "../../lib/i18n.js";
 
 export type BuildStageProps = {
   name: string; version: number; animationsAsk?: number; game?: string | null;
   onSaved?: (() => void) | null; onContinue?: (() => void) | null; onNewSet: () => void;
   onStart?: ((step: string) => void) | null; onManage: () => void; onFootage?: (() => void) | null;
+  // To another place (the clip band's ways back, clip_band.tsx).
+  onBack?: ((back: PlaceBack) => void) | null;
 };
 
 // The sets and the stages, read again on every tick. A set not seen yet is measured frame by
@@ -170,6 +175,7 @@ export function BuildStage(props: BuildStageProps): JSX.Element {
         onOpen={actions.open} onNewSet={props.onNewSet} newer={build.newer} onAddNewer={actions.addNewer}
         onImport={actions.importFrom} onThisSet={actions.thisSet} onFootage={props.onFootage} onSheet={build.reread}
         onVersion={actions.makeCurrent} />
+      <ClipBandFor build={build} state={state} />
       {asks.asking && <ReplaceAsk path={asks.asking.path} onAnswer={asks.answer} />}
       {asks.confirming && <Asked question={asks.confirming} onAnswer={asks.confirmed} />}
       <div class="project build-scope">
@@ -179,6 +185,14 @@ export function BuildStage(props: BuildStageProps): JSX.Element {
       <SetSheets build={build} state={state} />
     </div>
   );
+}
+
+// The band on a set just made from a clip, while pick is open on it.
+function ClipBandFor({ build, state }: { build: Build; state: BuildState }): JSX.Element | null {
+  const note = useClipPick();
+  const { onBack } = build.props;
+  if (!note || !onBack || build.props.name !== "pick" || state.active !== note.set) return null;
+  return <ClipPickBand note={note} onBack={onBack} onOpened={build.reread} />;
 }
 
 // A page's question before a step it cannot undo. A remove is asked as every remove is: who uses
@@ -224,7 +238,7 @@ function StepPage({ build, state }: { build: Build; state: BuildState }): JSX.El
   if (name === "pick") {
     return <LikenessProvider value={like}><Page key={pageKey} stage={stage}
       marks={like.marks} only={like.only} Toolbar={HostLikenessBar} CellAction={HostOpenIn} standing={standing} setName={state.active}
-      onSaved={saved} onContinue={props.onContinue} /></LikenessProvider>;
+      onSaved={() => { holdClipPick(null); saved(); }} onContinue={props.onContinue} /></LikenessProvider>;
   }
   return <Page key={pageKey} stage={stage}
     onDerive={name === "edit" ? actions.derive : undefined}

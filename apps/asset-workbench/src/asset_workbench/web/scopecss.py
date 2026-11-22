@@ -32,8 +32,8 @@ _ROOT_WITH_TAIL = re.compile(r"^(:root(?:\[[^\]]*\])*)\s+(.+)$", re.S)
 # The host's own pieces inside the wrapper: its dialogs, its viewers, and `.host-ui`, the
 # box the host puts round a toolbar or menu it hands a stage.
 ISLANDS = (".dialog-scrim", ".lbx-scrim", ".host-ui")
-# A stage page the host mounts inside one of its own dialogs (assets' "pick frames…" holds the
-# pick page): a wrapper of its own in there, whose insides are the stage's again.
+# A stage page the host mounts inside one of its own dialogs or viewers: a wrapper of its own in
+# there, whose insides are the stage's again.
 _MOUNTED = ":is(.dialog-scrim, .lbx-scrim) .build-scope :not(.host-ui, .host-ui *)"
 _SPARE = (
     ":where(:not("

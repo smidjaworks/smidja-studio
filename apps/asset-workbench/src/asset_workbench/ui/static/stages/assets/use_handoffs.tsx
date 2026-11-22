@@ -19,6 +19,8 @@ import type { MakeContext } from "../../shared/make_list.js";
 import type { MakeSubject } from "../../shared/make_list.js";
 import type { ClipBuildRange } from "../../shared/clip_player.js";
 import { makeSubject, pictureSource } from "./assets_model.js";
+import { usePickFromClip } from "./pick_from_clip.js";
+import type { ClipToPick } from "./pick_from_clip.js";
 import type { Entry } from "./assets_model.js";
 import type { AssetsList } from "./use_assets_list.js";
 import type { States } from "./use_states.js";
@@ -42,8 +44,6 @@ export type AssetsWays = {
 type OpenDialogs = {
   building: RenderRow[];
   extracting: RenderRow;
-  // A clip whose frames are picked in the pick frames… dialog (pick_frames.tsx).
-  picking: RenderRow;
   makingFor: Entry[];
   comparing: string[];
   exporting: Entry[];
@@ -54,8 +54,13 @@ type OpenDialogs = {
 
 export type Dialogs = Opened<OpenDialogs>;
 
+// A clip's frames picked: decoded into a new set, which the pick step opens on (pick_from_clip.ts).
+type PickClip = (clip: ClipToPick) => void;
+// The clip a row is: its render (with the range its player handed over), and the row, to open again.
+export const clipOf = (item: Entry, range?: ClipBuildRange): ClipToPick => ({ render: { ...asRender(item), range }, entry: item.id });
+
 // On to a frame set or the catalog; each leaves out what it cannot take, saying why.
-function useTakes(list: AssetsList, dialogs: Dialogs) {
+function useTakes(list: AssetsList, dialogs: Dialogs, pickClip: PickClip) {
   const { showBanner, isHere } = list;
   // Leaves out what `ok` refuses, saying why in the banner; the rest goes on, or nothing does.
   const only = (chosen: Entry[], ok: (item: Entry) => boolean, why: string) => {
@@ -68,7 +73,7 @@ function useTakes(list: AssetsList, dialogs: Dialogs) {
     const renders = only(chosen, isHere, t("only this project's renders build a frame set"));
     const pictures = renders.filter(isPicture);
     const clips = renders.filter((item) => mediaOf(item) === "video");
-    if (!pictures.length && clips.length === 1) { dialogs.open("picking", asRender(clips[0])); return true; }
+    if (!pictures.length && clips.length === 1) { pickClip(clipOf(clips[0])); return true; }
     const taken = only(renders, isPicture, t("a frame set is made of pictures; choose a clip on its own to extract its frames"));
     if (taken.length) dialogs.open("building", taken.map(asRender));
     return taken.length > 0;
@@ -112,7 +117,8 @@ function useExports(list: AssetsList, only: ReturnType<typeof useTakes>["only"])
 
 export function useHandoffs(list: AssetsList, states: States, ways: AssetsWays) {
   const dialogs = useOpen<OpenDialogs>();
-  const takes = useTakes(list, dialogs);
+  const pickClip = usePickFromClip(ways.onBuilt, list.showBanner);
+  const takes = useTakes(list, dialogs, pickClip);
   const exports = useExports(list, takes.only);
   const moreLike = (item: Entry) => {
     if (!item.prompt) { list.showBanner.error(t("this image has no recorded prompt to render again")); return; }
@@ -129,22 +135,22 @@ export function useHandoffs(list: AssetsList, states: States, ways: AssetsWays) 
   const madeContext: MakeContext = { recolour: { onMade: () => { list.changed(); list.pages.reload(); } } };
   // A tile's ⋯ menu: what the picture can become, then the keep lines.
   const alsoFor = (chosen: Entry[]): ItemAction[] => [
-    ...(ways.onBuilt ? clipMenu(chosen.filter(list.isHere), dialogs) : []),
+    ...(ways.onBuilt ? clipMenu(chosen.filter(list.isHere), dialogs, pickClip) : []),
     ...makeActions(subjectsOf(chosen), madeContext, list.fail), ...keepFor(chosen)];
-  return { ...dialogs, ...takes, ...exports, moreLike, alsoFor, keepFor, subjectsOf, madeContext, canCatalog: !!toCatalog,
+  return { ...dialogs, ...takes, ...exports, pickClip, moreLike, alsoFor, keepFor, subjectsOf, madeContext, canCatalog: !!toCatalog,
     toCompare: (chosen: Entry[]) => dialogs.open("comparing", chosen.map((item) => item.id)) };
 }
 
 export type Handoffs = ReturnType<typeof useHandoffs>;
 
 // One clip of this project's: its frames picked into a frame set, or every frame taken as one.
-function clipMenu(chosen: Entry[], dialogs: Dialogs): ItemAction[] {
+function clipMenu(chosen: Entry[], dialogs: Dialogs, pickClip: PickClip): ItemAction[] {
   const clip = chosen.length === 1 && mediaOf(chosen[0]) === "video" ? chosen[0] : null;
   if (!clip) return [];
   const group = t("make from this clip");
   return [
     { id: "pick-frames", group, label: t("pick frames…"), desc: t("choose the frames worth keeping; they become a frame set"),
-      icon: <IconFilm size="md" />, onPick: () => dialogs.open("picking", asRender(clip)) },
+      icon: <IconFilm size="md" />, onPick: () => pickClip(clipOf(clip)) },
     { id: "every-frame", group, label: t("every frame as a set…"), desc: t("the clip's frames as they are, no picking"),
       icon: <IconFilm size="md" />, onPick: () => dialogs.open("extracting", asRender(clip)) },
   ];

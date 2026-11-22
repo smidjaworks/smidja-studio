@@ -20,8 +20,7 @@ type PicksTrayProps = {
   revision?: string | null;
   onFind: (index: number) => void;
   onUnpick: (index: number) => void;
-  // None: the host saves (the pick frames… dialog's foot), and the tray only shows the picks.
-  onSave?: (() => void) | null;
+  onSave: () => void;
   saveLabel?: Children;
   saveTitle?: string;
   next?: Children;
@@ -48,10 +47,10 @@ export function PicksTray({ picks, frames, revision, onFind, onUnpick, onSave, s
         </div>
       </div>
       <PicksLoop picks={picks} revision={revision} />
-      {onSave && <div class="picks-save">
+      <div class="picks-save">
         <button class="btn filled" disabled={!picks.length} onClick={onSave} title={saveTitle}>{saveLabel}</button>
         {next && <span class="count">{next}</span>}
-      </div>}
+      </div>
     </div>
   );
 }

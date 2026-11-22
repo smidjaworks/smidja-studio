@@ -2,8 +2,9 @@
 
 ## Purpose
 Pick is an action on a frame set, not a place of the rail: the edit place's set bar has *this set
-› pick again…* (the step `pick`, shown in the edit place), and a clip's *pick frames from…* opens
-the same page in a dialog ([assets](assets.md)). The frames arrive measured; the selection leaves
+› pick again…* (the step `pick`, shown in the edit place), and a clip's *pick frames from…* makes
+a set of the clip's frames and opens the step on it, under the clip band ([assets](assets.md),
+[build](build.md)). The frames arrive measured; the selection leaves
 as a list of indices. It opens with the suggested frames picked (`pick-frames`' grouping), and
 while the person has not changed the picks by hand they follow the knobs. A save makes the set's
 next version ([build](build.md), *Versions*), which every frame place reads from then on.
@@ -14,8 +15,12 @@ next version ([build](build.md), *Versions*), which every frame place reads from
 - Knobs (all sent together on every change): `unique`, `threshold`, `compare` (`last`, ...),
   `scenes`, `scene_threshold`, `pick` (`first`, ...). Remembered between visits (`pick.knobs`).
 - Keys (the `pick` scope of the keymap, rebound in settings › keys; arrows, space, Enter and
-  Escape fixed): arrows move, space or click picks, shift-click takes a range, `l` or double-click
-  enlarges, ctrl+z undoes.
+  Escape fixed): arrows move, space or click picks, shift-click takes a range, ctrl+a (`pickAll`,
+  while the grid has the focus) picks every frame shown, `l` or double-click enlarges, ctrl+z
+  undoes.
+- The head's actions: *back to suggestions* (while the picks are not the suggestions), *select
+  all* (added with the pick from a clip canvas 2026-11-22, P1: every frame shown picked beside the picks there are, one undo
+  step; with no filter on, every frame; disabled once they all are) and *deselect*.
 - **Picks tray** along the foot (`pick_tray.tsx`): picks in frame order (the play order), played
   as a loop at 8 fps, past a cap the rest are counted. Click a pick to find it in the grid, x
   unpicks. The save button is here.

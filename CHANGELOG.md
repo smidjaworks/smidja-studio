@@ -124,6 +124,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   schema: `/build/versions/{n}/current`, `/framesets/versions/{n}/current` (`made` is the version's
   row).
 
+- **Pick frames on a clip opens the pick step, not a dialog.** A clip's *pick frames…* (its menu,
+  its player's range, *build sprites* on one clip) reads the frames into a new set under a free
+  name and opens pick on it, with everything the pick step has (likeness, normalise on save, one
+  foot). A line at the top says what was made, with *change the range…* (back to the clip's
+  player), *remove <set>* (back to the assets) and, when the clip made sets before, *or a new
+  version of <set>*; it goes once the picks are saved. The pick frames dialog is gone. Pick also
+  has *select all* (ctrl+A in the grid): every frame shown picked at once.
+
 - **The page tightened.** One `useElementSize` (lib/hooks.ts, `{width, height}`, guarded where
   there is no ResizeObserver) for the board, the planes and the players. Settings › forges
   chooses its file through `useFileInput`; the picker reads a file through lib/base64; the

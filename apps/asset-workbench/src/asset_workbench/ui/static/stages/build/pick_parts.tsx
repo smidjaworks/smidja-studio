@@ -53,17 +53,23 @@ export function usePickGrid({ frames, shown, choose, toggle }: GridAsk) {
     if (cell) cell.scrollIntoView({ block: "center", behavior: "smooth" });
     setFocus(i);
   };
-  const onGridKey = (event: KeyboardEvent) => gridKey(event, { frames, shown, toggle, focus, setFocus, isEnlarged, setEnlarged, grid });
-  return { focus, setFocus, isEnlarged, setEnlarged, grid, onClick, find, onGridKey };
+  // Every frame drawn picked, beside the picks there are: with no filter on, every frame.
+  const pickAll = () => choose((set) => new Set([...set, ...drawnOf(frames, shown)]));
+  const onGridKey = (event: KeyboardEvent) => gridKey(event, { frames, shown, toggle, pickAll, focus, setFocus, isEnlarged, setEnlarged, grid });
+  return { focus, setFocus, isEnlarged, setEnlarged, grid, onClick, find, pickAll, onGridKey };
 }
 
+// The frames the grid draws, by index: all of them, or those a filter shows.
+export const drawnOf = (frames: PickFrame[], shown: number[] | null): number[] => (shown ? shown : frames.map((_, i) => i));
+
 type GridKeyAsk = Pick<GridAsk, "frames" | "shown" | "toggle"> & {
+  pickAll: () => void;
   focus: number; setFocus: (at: number | ((now: number) => number)) => void;
   isEnlarged: boolean; setEnlarged: (on: boolean) => void; grid: { current: HTMLDivElement | null };
 };
 
 // Arrows move through the frames drawn, space or Enter picks, the enlarge key enlarges.
-function gridKey(event: KeyboardEvent, { frames, shown, toggle, focus, setFocus, isEnlarged, setEnlarged, grid }: GridKeyAsk) {
+function gridKey(event: KeyboardEvent, { frames, shown, toggle, pickAll, focus, setFocus, isEnlarged, setEnlarged, grid }: GridKeyAsk) {
   if (isEnlarged) return; // the lightbox has the keys
   // A frame the filter hides is not drawn, so the keys step over it.
   const isDrawn = (i: number) => !shown || shown.includes(i);
@@ -92,15 +98,19 @@ function gridKey(event: KeyboardEvent, { frames, shown, toggle, focus, setFocus,
     toggle(focus);
   } else if (actionOf("pick", chordOf(event)) === "enlarge") {
     setEnlarged(true);
+  } else if (actionOf("pick", chordOf(event)) === "pickAll") {
+    event.preventDefault();
+    pickAll();
   }
 }
 
 type PickHeadProps = { pick: PickPage; folder: string; standing: Standing | null };
 
-// The title, how many are picked with the height chip, and back to suggestions or clear.
+// The title, how many are picked with the height chip, and back to suggestions, every frame, or clear.
 export function PickHead({ pick, folder, standing }: PickHeadProps): JSX.Element {
-  const { frames, selected, size, choose } = pick;
+  const { frames, selected, size, choose, shown, grid } = pick;
   const count = selected.size;
+  const isAllPicked = drawnOf(frames, shown).every((i) => selected.has(i));
   const suggested = suggestedOf(frames);
   const isOffSuggestions = frames.length > 0 && !sameSet(selected, suggested);
   return (
@@ -112,6 +122,8 @@ export function PickHead({ pick, folder, standing }: PickHeadProps): JSX.Element
       actions={<>{isOffSuggestions && <button class="btn text"
           title={t("pick the frame each run would give up, and follow the knobs again")}
           onClick={() => choose(suggested, true)}>{t("back to suggestions")}</button>}
+        <button class="btn tonal" disabled={!frames.length || isAllPicked} title={t("pick every frame shown (ctrl+A)")}
+          onClick={grid.pickAll}>{t("select all")}</button>
         <button class="btn tonal" disabled={!count} onClick={() => choose(new Set())}>{t("deselect")}</button></>}
     />
   );

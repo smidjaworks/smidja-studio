@@ -1228,6 +1228,16 @@ like work of its own and never counts. The views moved to a line of their own un
 (patterns.md, A place) for every character, since ten views beside a long name wrapped it a word
 a line.
 
+## Picking from a clip is the pick step, with a line on top (2026-11-22)
+
+*Pick frames…* on a clip once opened the pick page inside a dialog, with a naming row and a foot
+of its own under the page's own tray: two foot bars, and a pick without the likeness check or
+normalise on save. It now makes the set and opens the real pick step (pick from a clip canvas,
+P1). What the dialog said is one line under the set bar, `ClipPickBand`, a new part: in the info
+colour, since it is news about what was just made, not a question (`.replace-ask`) and not a
+service (`ServiceNotice`); its ways back are the clip's player (to change the range) and the
+assets (to remove the set). The name is a free one; renaming is the set bar's.
+
 ## Where the mockups live
 
 The progress and form-control designs were drawn as Claude Design canvases (private
