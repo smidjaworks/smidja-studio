@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import json
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from pathlib import Path
 
 from sprite_packer import export_path, write_exports
@@ -75,7 +75,7 @@ class SaveFlow:
         anchors: dict | None = None,
         *,
         overwrite: bool = False,
-        made: dict | None = None,
+        made: Mapping[str, object] | None = None,
     ) -> dict:
         """Edit's save: the cutouts written, then the set's next version. ``made`` names the
         operation the page laid on the frames for this save (``{"op", "knobs"}``: edit's background

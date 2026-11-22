@@ -86,7 +86,7 @@ class EditSaveBody(HandWorkBody):
     anchors: dict | None = None
     # What the page laid on the frames for this save, `{op, knobs}` (the background tab's "save as
     # a version"): the version says it was made by it. None: the version says what the save did.
-    made: dict | None = None
+    made: dict[str, object] | None = None
 
 
 class ResizePreviewBody(HandWorkBody):
