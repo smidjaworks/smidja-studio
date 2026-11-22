@@ -596,8 +596,9 @@ def _write_set_locked(
         for frame in held:
             shutil.copy2(destination / frame["file"], staging / frame["file"])
         frames: list[Frame] = held
+        start = len(frames)
         for offset, entry in enumerate(entries):
-            frames.append(_stage_frame(staging, entry, len(held) + offset))
+            frames.append(_stage_frame(staging, entry, start + offset))
         _note_odd_sizes(frames, notes)
         kept = previous or {}
         manifest = _manifest(
