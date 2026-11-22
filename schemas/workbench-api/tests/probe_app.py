@@ -906,7 +906,7 @@ def probe_catalog_levels(s: Session, ctx: Shared) -> None:
         body={"asset_id": chest["id"], "anim_type_id": kinds["idle"], "status": "planned"},
     )
     s.call("POST", "/catalog/assets/remove", body={"id": "nope"})  # 404
-    imp = s.call("POST", "/catalog/characters/save", body={"name": "Moss Imp", "role": "enemy"})
+    imp = s.call("POST", "/catalog/characters/save", body={"name": "Bog Imp", "role": "enemy"})
     tie = s.call(
         "POST",
         "/catalog/relations/save",
