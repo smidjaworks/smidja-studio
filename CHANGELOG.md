@@ -222,9 +222,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **The catalog lists a project's frame sets once per read.** A linked set's stages read every
   set's manifest again for each link to tell whether it was cut out; the link check, the stages
   and the cut-out now share one listing per project.
-
-### Fixed
-
 - **Anchors are checked wherever they are read.** `pack-sprites` runs a hand-written
   `anchors.json` through the same checks as edit (a mark off its frame stops the pack), refuses
   `--recursive` while carrying one, and no longer copies marks onto an unmarked frame of another
