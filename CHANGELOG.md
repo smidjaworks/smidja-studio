@@ -186,6 +186,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- **Animate: an unsaved animation survives a reload made straight after an edit.** The draft was
+  held for the session only after two effects past the paint, so a quick reload lost the last
+  change (and made `test_animate_new`'s reload test flaky); it is held as it is set now.
 - **Krea 2 is free under US$1M a year**, not non-commercial: its licence text (22 June 2026)
   allows commercial use, worldwide, while the studio makes under US$1M a year. The list, the
   licences tab and the guide say so.

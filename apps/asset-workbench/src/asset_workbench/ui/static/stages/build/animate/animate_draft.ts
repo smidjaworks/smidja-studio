@@ -4,7 +4,7 @@
 // saved goes back to the list (`onDraft`) when another animation is opened. useFrameEdits is
 // what the strip does to the frames it plays.
 
-import { useEffect, useRef, useState } from "../../../vendor/hooks.module.js";
+import { useEffect, useLayoutEffect, useRef, useState } from "../../../vendor/hooks.module.js";
 import { useBanner } from "../../../ui/banner.js";
 import { useReorder } from "../../../ui/reorder.js";
 import { moved } from "../../../lib/collections.js";
@@ -60,14 +60,15 @@ function useDraftPlan(sheet: SheetState, first: Draft, current: Current) {
 type Live = { current: Snapshot | null };
 
 // What is not saved goes back to the list as it changes (which holds it for the session, so a
-// reload keeps it) and when the editor closes.
+// reload keeps it) and when the editor closes. A layout effect, so it is told before the paint:
+// a reload right after an edit finds it held.
 function useDraftKept(live: Live, onDraft: (draft: Draft) => void) {
   const tell = () => {
     const now = live.current!; // set on every render
     if (now.dirty) onDraft({ name: now.name, knobs: now.knobs, repeats: now.repeats, runs: now.runs, dirty: true });
   };
   const { knobs, repeats, runs, name, dirty } = live.current!;
-  useEffect(tell, [knobs, repeats, runs, name, dirty]);
+  useLayoutEffect(tell, [knobs, repeats, runs, name, dirty]);
   useEffect(() => tell, []);
 }
 
