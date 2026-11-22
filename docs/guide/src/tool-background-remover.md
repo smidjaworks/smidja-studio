@@ -57,6 +57,8 @@ Pixels that are already transparent count as background, so running the tool a s
 
 ## Soft edges
 
+> help: Smooth is for video frames and soft-edged art: the outline fades out and the backdrop's tint is taken out of it. For pixel art try pixel, since smooth smears its blocks.
+
 Most drawn and rendered pictures have smooth edges: the pixels along the outline are a blend of the subject and the background. Four settings deal with them.
 
 - `--tolerance` (default 12) is how far a pixel's colour may be from the key and still be erased outright. It is measured on each of the red, green and blue values separately. The default absorbs compression noise and a background that is almost flat.
@@ -72,6 +74,8 @@ uv run remove-background picked/run "#00ff00" --soft 40 --despill -o clean/
 
 ## Pixel art and other methods
 
+> help: How the background is told from the sprite. Smooth fades the edge, pixel and halo keep it hard, checker clears a painted checkerboard, and outline keeps whatever a dark outline closes in.
+
 Everything above describes the `smooth` method, the default. It suits pictures with soft edges. Pixel art has no soft edges, yet an image generator asked for pixel art still paints slightly blurred blocks, and `smooth` fades every one of them into a smeared rim. When a picture looks like enlarged pixel art, the tool says so in a note and suggests the command to use.
 
 `-m` (or `--method`) picks another way to tell background from sprite. Every method but `smooth` either keeps a pixel as it was or clears it, with nothing in between.
@@ -84,6 +88,10 @@ Everything above describes the `smooth` method, the default. It suits pictures w
 | `outline` | everything outside the sprite's dark outline, whatever the background |
 | `halo`    | as `pixel`, then repaints the pale rim in the sprite's own colours    |
 
+### Pixel
+
+> help: Pixel is for pixel art on a flat colour: the same match as smooth, but every pixel stays or goes, so the blocks keep hard edges. If a pale ring is left around the sprite, try halo.
+
 `pixel` is the plain choice for pixel art on a flat colour:
 
 ```
@@ -92,11 +100,25 @@ uv run remove-background render.png --method pixel --grid auto
 
 `--grid` goes with every method except `smooth`. Pixel art from a generator is drawn large, each art pixel a block of several screen pixels. `--grid auto` finds the block size and makes each block one flat colour before keying, so the blur between blocks is gone and the cut follows the blocks. The picture keeps its size. When no grid is found a note says so, and `--grid 8` gives the size yourself.
 
+### Halo
+
+> help: Halo is pixel with a clean-up: the pale ring a hard cut leaves is repainted in the sprite's own colours. Try it when pixel leaves a rim; if the ring is wider, raise its width.
+
 `halo` is for the ring a hard key can leave: blurred outline pixels too far from the background to be removed and too pale to belong to the sprite. Along the cut, for `--halo-width` rows (default 2), a pixel within `--halo-tolerance` of the key (default 128) takes the colour of its neighbour further inside. That is usually the outline, so the ring becomes a clean outline, and no colour appears that the sprite did not already have.
+
+### Checker
+
+> help: Checker is for a picture whose backdrop is the grey and white squares a generator paints for "transparent": both colours go. If the edge is a single colour, use pixel or smooth instead.
 
 `checker` is for the grey and white squares an image generator paints when asked for a transparent background. It reads the two colours from the edge and removes both. A picture whose edge is a single colour is refused, since that is not a checkerboard.
 
+### Outline
+
+> help: Outline is for a sprite with a closed dark outline on a busy or graded backdrop: everything outside the outline goes, whatever its colour. If the outline has gaps the backdrop leaks in; on a flat colour, pixel or smooth is simpler.
+
 `outline` ignores colour altogether. Dark pixels (darker than `--outline-dark`, default 60) are the wall, and everything outside the wall goes, so a gradient or a busy backdrop clears as easily as a flat one. Small breaks in the outline, up to twice `--outline-gap` wide (default 1), are bridged. It needs a closed dark outline around the sprite, and it keeps any background the outline encloses, such as the gap between two legs.
+
+### A flag the method does not use
 
 A flag the chosen method does not use is refused, not quietly ignored. `--soft`, `--despill` and `--defringe` work only with `smooth`, and `--grid` only with the others. `--halo-width` and `--halo-tolerance` need `halo`; `--outline-dark` and `--outline-gap` need `outline`. `checker` and `outline` take no colour, and `outline` refuses `--everywhere`.
 

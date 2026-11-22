@@ -121,6 +121,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- **Edit: each background method says what it is for, in the guide's words.** The line under
+  the method tiles is the chosen method's help line from the background-remover page (what it
+  suits, when to try another), with *read more in the guide →* to its section; the *method*
+  caption has a ?. The guide page has a section per method now.
+
 - **Choosing a frame set's version just switches to it.** The set bar's version select, and
   *make v<n> the current* in the assets band and the frame set viewer, make that version the
   current without making a new one; each choice used to add a *back to v<n>* copy on top, so
