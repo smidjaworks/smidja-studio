@@ -114,9 +114,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   chooses its file through `useFileInput`; the picker reads a file through lib/base64; the
   plane's shift-pick uses lib/collections' `toggled`. The history rail shows the events the shell
   already reads (read again when it opens) instead of fetching its own. `SelectBox multiple`
-  answers `onPick(values)` rather than an array dressed as an input's value. ComfyUI's mark says
-  its key trouble in Czech too. Catalog › relations' head counts only the ties between
-  characters on the map. The build sheet no longer repeats style.css's scrollbars.
+  answers `onPick(values)` rather than an array dressed as an input's value. Catalog › relations'
+  head counts only the ties between characters on the map. The build sheet no longer repeats style.css's scrollbars.
 
 - **Tools and libraries tidied after a review for duplicates.** remove-background reads a folder
   in natural order (`frame_9` before `frame_10`), with the sanctioned `images.py` copy. sprite-packer's
