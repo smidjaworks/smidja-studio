@@ -6,8 +6,12 @@ from __future__ import annotations
 
 import pytest
 from conftest import get_json, post_json
+from sqlalchemy import update
+from sqlmodel import col
 
+from asset_workbench.catalog.db import Character
 from asset_workbench.features.catalog.dialog_script import flow, format_line, parse
+from asset_workbench.services.catalog_database import for_project
 from sprite_workbench.web.errors import Invalid
 
 
@@ -428,7 +432,11 @@ def test_a_line_stays_with_its_character_when_two_share_the_name(workbench):
     _, step = _quest_with_step(workbench)
     dialog = _dialog(workbench, step["id"])
     said = _line(workbench, dialog["id"], "Sentry: Halt.")
-    post_json(workbench.base, "/catalog/characters/save", {"id": second["id"], "name": "Guard"})
+    # Saving refuses a name another has (catalog.name_taken), so the pair is one from before it.
+    with for_project(workbench.project).writing() as session:
+        session.execute(
+            update(Character).where(col(Character.id) == second["id"]).values(name="Guard")
+        )
     _, again = post_json(
         workbench.base, "/story/lines/save", {"id": said["id"], "text": "Guard: Halt, I said."}
     )
