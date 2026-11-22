@@ -11,7 +11,7 @@ keeps.
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from pathlib import Path
 from typing import cast
@@ -82,8 +82,9 @@ class _Overwriting:
         frames: dict | None,
         size: dict | None = None,
         anchors: dict | None = None,
+        made: Mapping[str, object] | None = None,
     ) -> dict:
-        return self._flow.edit(workbench, frames, size, anchors, overwrite=True)
+        return self._flow.edit(workbench, frames, size, anchors, overwrite=True, made=made)
 
     def pack(self, workbench: Workbench, knobs: dict, *, layers=None) -> dict:
         return self._flow.pack(workbench, knobs, overwrite=True, layers=layers)
@@ -132,7 +133,7 @@ class BuildFlow(SaveFlow):
         anchors: dict | None = None,
         *,
         overwrite: bool = False,
-        made: dict | None = None,
+        made: Mapping[str, object] | None = None,
     ) -> dict:
         with _say_overwrite():
             return super().edit(workbench, frames, size, anchors, overwrite=overwrite, made=made)
