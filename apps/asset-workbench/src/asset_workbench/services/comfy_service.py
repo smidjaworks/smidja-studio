@@ -102,18 +102,22 @@ def comfy_failure(exc: BaseException) -> Failure | None:
         return key_refusal(exc)
     if isinstance(exc, comfy_batch.Gone):
         return _failure(
-            "comfy.prompt_gone",
-            "ComfyUI no longer knows this render: it restarted, or the render was taken off its "
-            "queue there",
+            error_body(
+                "comfy.prompt_gone",
+                "ComfyUI no longer knows this render: it restarted, or the render was taken off its "
+                "queue there",
+            )
         )
     if isinstance(exc, comfy_batch.Unreachable):
-        return _failure("comfy.unreachable", "ComfyUI stopped answering and did not come back")
+        return _failure(
+            error_body("comfy.unreachable", "ComfyUI stopped answering and did not come back")
+        )
     return None
 
 
-def _failure(code: str, message: str, params: dict[str, object] | None = None) -> Failure:
-    """The Error object ``error_body`` makes, as the type it is."""
-    return cast("Failure", error_body(code, message, params))
+def _failure(body: dict[str, object]) -> Failure:
+    """The Error object ``error_body`` made, as the type it is."""
+    return cast("Failure", body)
 
 
 def key_refusal(exc: BaseException) -> Failure:
@@ -122,12 +126,16 @@ def key_refusal(exc: BaseException) -> Failure:
     The sentence is this server's, so nothing the host answered is repeated."""
     if getattr(exc, "keyed", True):
         return _failure(
-            "comfy.key_refused",
-            "ComfyUI refused the API key; store a working one in settings › ComfyUI",
+            error_body(
+                "comfy.key_refused",
+                "ComfyUI refused the API key; store a working one in settings › ComfyUI",
+            )
         )
     return _failure(
-        "comfy.key_needed",
-        "this ComfyUI asks for an API key and none is stored; store one in settings › ComfyUI",
+        error_body(
+            "comfy.key_needed",
+            "this ComfyUI asks for an API key and none is stored; store one in settings › ComfyUI",
+        )
     )
 
 
@@ -186,7 +194,9 @@ def _health_error(exc: BaseException, host: str) -> Failure:
     if isinstance(exc, comfy_batch.Refused):
         return key_refusal(exc)
     return _failure(
-        "upstream.comfy", str(exc) or f"could not reach ComfyUI at {host}", {"host": host}
+        error_body(
+            "upstream.comfy", str(exc) or f"could not reach ComfyUI at {host}", {"host": host}
+        )
     )
 
 
