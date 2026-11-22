@@ -3,7 +3,7 @@
 // list. They are held per sheet, and let go when the sheet has another number of frames than
 // they were made on (their frames would name other pictures), when saved, and when removed.
 
-import { useEffect, useState } from "../../../vendor/hooks.module.js";
+import { useEffect, useRef, useState } from "../../../vendor/hooks.module.js";
 import type { Draft, SheetState } from "./animate_model.js";
 
 type Drafts = Record<string, Draft>;
@@ -30,20 +30,28 @@ function hold(sheet: string, count: number, drafts: Drafts): void {
 }
 
 // The drafts by animation, starting from what the session holds for the sheet once it is read
-// (`onHeld` then: an editor already open is made anew on its draft) and held as they change.
+// (`onHeld` then: an editor already open is made anew on its draft). Each change is held as it is
+// set, not in an effect after the paint: a reload straight after an edit would come first.
 export function useHeldDrafts(sheet: SheetState | null, onHeld: () => void) {
-  const [drafts, setDrafts] = useState<Drafts>({});
-  const [isRead, setRead] = useState(false);
+  const [drafts, setShown] = useState<Drafts>({});
+  const latest = useRef<Drafts>({});
+  const readFor = useRef<string | null>(null);
   const path = sheet ? sheet.sheet : null;
   const count = sheet ? sheet.count : 0;
+  const setDrafts = (change: Drafts | ((now: Drafts) => Drafts)) => {
+    const next = typeof change === "function" ? change(latest.current) : change;
+    latest.current = next;
+    if (path && readFor.current === path) hold(path, count, next);
+    setShown(next);
+  };
   useEffect(() => {
-    if (!path || isRead) return;
+    if (!path || readFor.current !== null) return;
+    readFor.current = path;
     const before = held(path, count);
-    setRead(true);
     if (!Object.keys(before).length) return;
-    setDrafts(before);
+    latest.current = before;
+    setShown(before);
     onHeld();
   }, [path]);
-  useEffect(() => { if (path && isRead) hold(path, count, drafts); }, [drafts, path, isRead]);
   return [drafts, setDrafts] as const;
 }
