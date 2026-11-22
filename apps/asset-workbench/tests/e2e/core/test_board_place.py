@@ -1167,7 +1167,6 @@ def test_the_list_beside_the_board_holds_everything_on_it(workbench, page):
     expect(page.get_by_role("region", name="on the board")).to_be_visible()
 
 
-@pytest.mark.allow_problems
 def test_a_long_line_in_the_list_is_cut_short_and_never_scrolls_sideways(workbench, page):
     # A swatch's colour names are its row's line: it ends in an ellipsis, as in Photoshop's layers
     # panel, and the full line is the row's tooltip; the list never scrolls sideways.
@@ -1201,6 +1200,7 @@ def test_a_long_line_in_the_list_is_cut_short_and_never_scrolls_sideways(workben
     expect(pick).to_have_attribute("title", re.compile("fog grey blue"))
 
 
+@pytest.mark.allow_problems
 def test_a_picture_whose_asset_was_removed_keeps_its_place_and_says_it_is_gone(workbench, page):
     a, b = (image["id"] for image in render(workbench, count=2)[:2])
     post_json(workbench.base, "/assets/state", {"ids": [a, b], "state": "kept"})
