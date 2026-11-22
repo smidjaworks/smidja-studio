@@ -1200,6 +1200,82 @@ def test_a_long_line_in_the_list_is_cut_short_and_never_scrolls_sideways(workben
     expect(pick).to_have_attribute("title", re.compile("fog grey blue"))
 
 
+def _list_edge(page):
+    return page.get_by_role("separator", name="the list's width")
+
+
+def test_the_list_follows_the_window_until_its_edge_is_dragged(workbench, page):
+    # Board list width canvas, W3: 16% of the window, between 248 and 400px; folded, no edge.
+    page.set_viewport_size({"width": 2000, "height": 860})
+    page.goto(workbench.base + "/#/board")
+    strip = page.get_by_role("region", name="on the board")
+    expect(strip).to_have_css("width", "320px")
+    edge = _list_edge(page)
+    expect(edge).to_have_attribute("aria-valuenow", "320")
+    expect(edge).to_have_attribute("aria-valuemin", "200")
+    expect(edge).to_have_attribute("aria-valuemax", "480")
+    expect(edge).to_have_attribute(
+        "title", "drag to set the list's width · double-click: follow the screen again"
+    )
+    page.set_viewport_size({"width": 1200, "height": 860})
+    expect(strip).to_have_css("width", "248px")
+    page.set_viewport_size({"width": 3000, "height": 860})
+    expect(strip).to_have_css("width", "400px")
+    page.keyboard.press("Alt+1")
+    expect(strip).to_have_count(0)
+    expect(edge).to_have_count(0)
+
+
+def test_the_lists_edge_dragged_sets_a_width_kept_until_a_double_click(workbench, page):
+    page.set_viewport_size({"width": 1600, "height": 860})
+    page.goto(workbench.base + "/#/board")
+    strip = page.get_by_role("region", name="on the board")
+    edge = _list_edge(page)
+    expect(edge).to_have_attribute("aria-valuenow", "256")
+    box = edge.bounding_box()
+    x, y = box["x"] + box["width"] / 2, box["y"] + 200
+    page.mouse.move(x, y)
+    page.mouse.down()
+    page.mouse.move(x + 60, y, steps=4)
+    chip = page.locator(".panel-grip-chip")
+    expect(chip).to_have_text("316px")
+    page.mouse.move(x + 1000, y, steps=4)  # no wider than 480px
+    expect(chip).to_have_text("480px")
+    page.mouse.move(x + 100, y, steps=4)
+    page.mouse.up()
+    expect(chip).to_have_count(0)
+    expect(strip).to_have_css("width", "356px")
+    # Kept: after a reload, and whatever the window does.
+    page.reload()
+    expect(strip).to_have_css("width", "356px")
+    page.set_viewport_size({"width": 2400, "height": 860})
+    expect(strip).to_have_css("width", "356px")
+    # A double-click lets it follow the screen again, after a reload too.
+    edge.dblclick()
+    expect(strip).to_have_css("width", "384px")
+    page.reload()
+    expect(strip).to_have_css("width", "384px")
+
+
+def test_the_lists_edge_takes_the_arrow_keys(workbench, page):
+    page.set_viewport_size({"width": 1600, "height": 860})
+    page.goto(workbench.base + "/#/board")
+    strip = page.get_by_role("region", name="on the board")
+    edge = _list_edge(page)
+    expect(edge).to_have_attribute("aria-valuenow", "256")
+    edge.click()  # a click on the edge gives it the focus
+    expect(edge).to_be_focused()
+    page.keyboard.press("ArrowRight")
+    expect(strip).to_have_css("width", "272px")
+    expect(edge).to_have_attribute("aria-valuenow", "272")
+    page.keyboard.press("ArrowLeft")
+    page.keyboard.press("ArrowLeft")
+    expect(strip).to_have_css("width", "240px")
+    for _ in range(5):
+        page.keyboard.press("ArrowLeft")
+    expect(strip).to_have_css("width", "200px")  # no narrower than 200px
+
+
 @pytest.mark.allow_problems
 def test_a_picture_whose_asset_was_removed_keeps_its_place_and_says_it_is_gone(workbench, page):
     a, b = (image["id"] for image in render(workbench, count=2)[:2])

@@ -353,6 +353,8 @@ export default {
   "a picture or a group selected": "vybraný obrázek nebo skupina",
   "find on the board": "najít na nástěnce",
   "fold the list": "sbalit seznam",
+  "the list's width": "šířka seznamu",
+  "drag to set the list's width · double-click: follow the screen again": "tažením nastavíš šířku seznamu · dvojklik: zase podle obrazovky",
   "show the list of what is on the board": "ukázat seznam toho, co je na nástěnce",
   "nothing here is called that": "nic se tu tak nejmenuje",
   "nothing on the board yet": "na nástěnce zatím nic není",

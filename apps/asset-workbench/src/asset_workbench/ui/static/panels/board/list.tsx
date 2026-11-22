@@ -7,11 +7,14 @@
 // the thing on the board, a double-click renames what has a name and frames the rest, the
 // right-click is the thing's own menu. Dragging a row onto a group puts it in that group's frame;
 // onto a row in no group, out of its group. The selected thing's relations are the foot.
+// How wide (board list width canvas 2026-11-22, W3): at first it follows the screen (style.css),
+// until its right edge (PanelGrip) is dragged; that width is kept, a double-click lets it follow again.
 
 import type { JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
 import { t, tn } from "../../lib/i18n.js";
 import { TextField } from "../../ui/fields.js";
+import { PanelGrip } from "../../ui/panel_grip.js";
 import { LayersStrip } from "../../shared/layers_strip.js";
 import type { LayerRowData } from "../../shared/layers_row.js";
 import { isContainer, kindFor, nameOf } from "./kinds.js";
@@ -28,6 +31,10 @@ const matches = (it: BoardItem, query: string): boolean =>
   !query || nameOf(it).toLowerCase().includes(query) || textOf(it).toLowerCase().includes(query);
 
 type Fold = LayerRowData["fold"];
+
+// The widths the list's edge is dragged between.
+const NARROWEST = 200;
+const WIDEST = 480;
 
 // One thing's row: its name, its kind's line (a group's count, its relations), its thumbnail.
 function rowOf(doc: BoardDoc, selection: ReadonlySet<string>, it: BoardItem, depth: number, fold: Fold = null): LayerRowData {
@@ -77,6 +84,8 @@ type BoardListProps = {
   onMenu: (id: string, at: Point) => void;
   onMoveInto: (id: string, groupId: string | null) => void;
   onRelation: (edgeId: string) => void;
+  width: number | null;
+  onWidth: (width: number | null) => void;
   nameAsk?: { id: string } | null;
   waiting?: boolean;
 };
@@ -85,10 +94,11 @@ type BoardListProps = {
  * `selection` the ids selected, `hover` the id ringed.
  * `onPick(id, event)`, `onShow(id)` (frame it), `onRename(id, name)`, `onHover(id | null)`,
  * `onMenu(id, at)`, `onMoveInto(id, groupId | null)`, `onRelation(edgeId)`; `nameAsk` ({ id })
- * starts typing a name; `waiting` while the pen is held (the rows wait).
+ * starts typing a name; `waiting` while the pen is held (the rows wait). `width` the width dragged
+ * to (null: it follows the screen), `onWidth(width | null)` hears a new one.
  */
 export function BoardList({ doc, selection, open, onOpen, onPick, onShow, onRename, onHover, onMenu, onMoveInto, onRelation,
-  nameAsk = null, waiting = false }: BoardListProps): JSX.Element {
+  width, onWidth, nameAsk = null, waiting = false }: BoardListProps): JSX.Element {
   const [folded, setFolded] = useState<ReadonlySet<string>>(() => new Set());
   const [find, setFind] = useState("");
   const query = find.trim().toLowerCase();
@@ -109,5 +119,7 @@ export function BoardList({ doc, selection, open, onOpen, onPick, onShow, onRena
     empty={query ? t("nothing here is called that") : t("nothing on the board yet")}
     top={<TextField bare type="search" className="fbar-search" label={t("find on the board")} placeholder={t("find on the board")}
       value={find} onInput={(e) => setFind(e.currentTarget.value)} onKeyDown={(e) => { if (e.key === "Escape") setFind(""); }} />}
-    footTop={one && <Relations doc={doc} item={one} onPick={onRelation} inline />} />;
+    footTop={one && <Relations doc={doc} item={one} onPick={onRelation} inline />} width={width}
+    grip={<PanelGrip min={NARROWEST} max={WIDEST} label={t("the list's width")} onWidth={onWidth} onReset={() => onWidth(null)}
+      title={t("drag to set the list's width · double-click: follow the screen again")} />} />;
 }

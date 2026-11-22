@@ -94,6 +94,7 @@ type LayersStripProps = {
   onMove?: ((from: number, to: number) => void) | null; onMenu: (id: string, at: At) => void; nameAsk?: { id: string } | null;
   top?: ComponentChildren; footTop?: ComponentChildren; buttons?: ComponentChildren; onMore?: ((id: string, at: At) => void) | null;
   lockHint?: string; className?: string; empty?: ComponentChildren; foldLabel?: string | null; showLabel?: string | null; nameMax?: number;
+  width?: number | null; grip?: ComponentChildren;
 };
 
 const NONE = () => {};
@@ -115,12 +116,14 @@ const NONE = () => {};
  * foot is left out when there is none of them. `foldLabel` and `showLabel` name the fold and the
  * folded tab's button (the layers', unless given); `nameMax` caps a typed name; `empty` is said when
  * there are no rows. `lockHint` says what a lock does, after "lock:" or
- * "locked:".
+ * "locked:". `width` is the open strip's own width in px (left out, its stylesheet's), `grip` what
+ * stands over its right edge while open (a `PanelGrip`, the board's list).
  */
 export function LayersStrip({
   rows, solo = null, open, onOpen, title = null, addLabel, addTitle, onAdd, onPick, onDouble = null, onHover = null,
   onRename, onToggle = null, onSolo = null, onLock = null, onMove = null, onMenu, nameAsk = null, top = null, footTop = null,
   buttons = null, onMore = null, lockHint = "", className = "", empty = null, foldLabel = null, showLabel = null, nameMax = 40,
+  width = null, grip = null,
 }: LayersStripProps): JSX.Element {
   const naming = useNaming({ rows, nameAsk, isOpen: open, onOpen, nameMax, onRename, onDouble });
   // Rows drag to a new place (ui/reorder.tsx): never onto a fixed row, by the mouse or alt+arrow.
@@ -136,7 +139,7 @@ export function LayersStrip({
   const hasLocks = rows.some((row) => row.locked !== undefined);
   const hasFolds = rows.some((row) => !!(row.fold || row.depth));
   const selected = rows.find((row) => row.on) || null;
-  return <div class={stripClass} role="region" aria-label={head}>
+  return <div class={stripClass} role="region" aria-label={head} style={width ? `width:${width}px` : undefined}>
     <StripHead head={head} addLabel={addLabel} addTitle={addTitle} onAdd={onAdd} foldLabel={foldLabel} onFold={() => onOpen(false)} />
     {top && <div class="layers-top">{top}</div>}
     <ul class="layers-list" onPointerLeave={() => onHover && onHover(null)}>
@@ -149,5 +152,6 @@ export function LayersStrip({
             onToggle={onToggle || NONE} onSolo={onSolo || NONE} />)}
     </ul>
     {(footTop || buttons || onMore) && <StripFoot footTop={footTop} buttons={buttons} selected={selected} onMore={onMore} />}
+    {grip}
   </div>;
 }
