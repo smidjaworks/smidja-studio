@@ -14,7 +14,7 @@ import { TextField } from "../ui/fields.js";
 import { SettingGroup, SettingRow } from "../ui/setting_row.js";
 import { Segmented } from "../ui/toggles.js";
 import { EmptyState, Loading } from "../ui/empty.js";
-import { changing, stateBadge, syncedLine, syncedSaid, whatWord, writes } from "./godot_model.js";
+import { changing, godotPlanChanged, stateBadge, syncedLine, syncedSaid, whatWord, writes } from "./godot_model.js";
 import type { GodotGame, SyncPlan, SyncRow } from "./godot_model.js";
 
 type Shown = "changing" | "all";
@@ -67,7 +67,7 @@ function ArtRow({ game, onSaved }: ArtRowProps): JSX.Element {
   const keep = (): void => {
     if (art.trim() === game.art) return;
     setError(null);
-    api.catalog.godot.art(art).then(() => { setSaved(true); onSaved(); }).catch((e) => setError(errorText(e)));
+    api.catalog.godot.art(art).then(() => { setSaved(true); godotPlanChanged(); onSaved(); }).catch((e) => setError(errorText(e)));
   };
   return (
     <SettingRow label={t("art folder")} saved={isSaved} error={error}
@@ -99,7 +99,8 @@ function SyncTools({ plan, shown, onShown, synced, busy, onSync }: ToolsProps): 
 // The sync, said in a toast once done, then everything read again.
 export function useSyncRun(game: GodotGame | null, onDone: () => void) {
   const { busy, problem, run } = useAction();
-  const sync = () => run(() => api.catalog.godot.sync(), { say: (done) => syncedSaid(done, (game && game.name) || t("the game")), onDone });
+  const sync = () => run(() => api.catalog.godot.sync(), { say: (done) => syncedSaid(done, (game && game.name) || t("the game")),
+    onDone: () => { godotPlanChanged(); onDone(); } });
   return { busy, problem, sync };
 }
 

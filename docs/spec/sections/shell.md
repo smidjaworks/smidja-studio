@@ -323,8 +323,9 @@ another branch.
   the panel open on the answer; **updates** while a newer version is out (*9.0.0 is out; this is
   1.0.0*), *see what's new →* to settings › updates. Its foot: *checked on their own, each on its
   interval* and *settings › connections →*. A row is a registered feed (`registerStatusFeed`, a
-  hook answering `StatusSource[]`), so another source (the game's engine sync) adds one feed and
-  no mark of its own. The built-in feeds are `app/status_feeds.ts`.
+  hook answering `StatusSource[]`), so another source adds one feed and no mark of its own. The
+  built-in feeds are `app/status_feeds.ts`; a game inside its Godot project adds **Godot** under
+  *this game* (`shared/godot_status.ts`, see [game](game.md)).
 - **ComfyUI status** (`shared/comfy_status.tsx`, `/comfy/health`): warns while it does not answer;
   renders are refused at once. ComfyUI's check asks the same health afresh, so the status row
   follows it. A hosted ComfyUI that will not take the key answers, so its status row says *key
