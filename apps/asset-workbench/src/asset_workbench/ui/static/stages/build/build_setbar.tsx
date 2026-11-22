@@ -91,7 +91,7 @@ type SetBarProps = {
   onImport: (door: string) => void; onThisSet: (action: string) => void; onFootage?: (() => void) | null;
   // The sheet place opens a sheet, not a set: what it reads again once one is opened or started.
   onSheet?: (() => void) | null;
-  // An older version of the open set chosen: it is made the current again (a version on top).
+  // Another version of the open set chosen: the current switches to it (no version is made).
   onVersion: (n: number) => void;
 };
 

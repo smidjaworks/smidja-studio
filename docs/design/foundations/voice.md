@@ -70,7 +70,7 @@ own names (`aborted`, `interrupted`, `parked`, `needs_review`, `todo`, `begun`) 
 
 ## Names that mean two things
 
-- **version.** A frame set's version is *v<n>* (*make v2 the current*, *back to v1*) and a saved
+- **version.** A frame set's version is *v<n>* (*make v2 the current*, *v2 is the current*) and a saved
   prompt's is its own (*a prompt's versions*); the app's release is a number (*added in 1.0.0*).
   Prose that could mean either says whose: *a set's version*, *a prompt's version*.
 - **layers and scene.** The rail's place is **layers**, and so is what it does in prose; a

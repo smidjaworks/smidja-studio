@@ -1,13 +1,15 @@
 """A frame set's versions: every save that changes its frames, kept as history.
 
-A set's first version is its own folder, the frames it was made with. Every pick, every edit
-save and every going back makes the next version: a folder of its own under
+A set's first version is its own folder, the frames it was made with. Every pick and every
+edit save makes the next version (the newest plus one): a folder of its own under
 ``<output_root>/versions/<set>/<n>/``, never written again once made, so any version can be
 looked at, made the current again, or turned into a set of its own. ``versions.json`` beside
 them says which is the current one (what pick, pack, compose and the catalog read) and which
 one edit works on (``edit_base``): edit keeps its hand work beside its cutouts and lays it on
 the frames it started from, so its saves are versions of their own without the work being
-laid on twice.
+laid on twice. Making a version the current only switches to it (``make_current``): nothing
+is made, and the versions after it stay. Rows ``by`` ``revert`` are from before that (ADR 0004,
+amended 2026-11-22), when going back made a copy on top.
 
 A set from before versions is read into them once (``adopt``): its frames, then its picks,
 then its cutouts while they were saved from the frames edit read.
@@ -19,12 +21,11 @@ only looks: a listing, a thumbnail, a prune. ``protected`` says which versions m
 from __future__ import annotations
 
 import json
-import os
 import shutil
 import threading
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Literal, TypedDict, cast
+from typing import Literal, NotRequired, TypedDict, cast
 
 from . import clock
 from .atomic import write_json
@@ -51,15 +52,18 @@ class VersionRow(TypedDict):
 
 
 class StoredVersions(TypedDict):
-    """``versions.json`` as kept: the current version, the one edit works on, every version."""
+    """``versions.json`` as kept: the current version, the one edit works on, every version, and
+    the newest number ever made (``last``): a version after the current can be forgotten now,
+    and its number is never made again. A file from before ``last`` goes by its rows."""
 
     current: int
     edit_base: int
     versions: list[VersionRow]
+    last: NotRequired[int]
 
 
 class MadeCurrent(StoredVersions):
-    """A set's versions after one was made the current again, with the version that made it."""
+    """A set's versions after one was made the current, with that version's row."""
 
     made: VersionRow
 
@@ -244,7 +248,8 @@ class Versions:
         write_json(self.root / FILE, data)
 
     def _next(self, data: StoredVersions) -> int:
-        return max(int(v["n"]) for v in data["versions"]) + 1
+        """The newest number made plus one, also when that version was forgotten since."""
+        return max([int(v["n"]) for v in data["versions"]] + [int(data.get("last") or 0)]) + 1
 
     def _add(
         self,
@@ -256,12 +261,11 @@ class Versions:
         by: By,
         base: int | None,
         move: bool = False,
-        link: bool = False,
     ) -> Version:
         n = self._next(data)
         target = self.root / str(n)
         shutil.rmtree(target, ignore_errors=True)
-        _snapshot(source, target, move=move, link=link)
+        _snapshot(source, target, move=move)
         version = Version(
             n=n,
             what=what,
@@ -273,6 +277,7 @@ class Versions:
         )
         data["versions"].append(version.as_dict())
         data["current"] = n
+        data["last"] = n
         return version
 
     def protected(self) -> set[int]:
@@ -316,34 +321,19 @@ class Versions:
             self._write(data)
             return version
 
-    def revert(self, n: int) -> Version:
-        """Version ``n`` made the current again, as the next version; the ones after it stay."""
+    def make_current(self, n: int) -> MadeCurrent:
+        """Version ``n`` as the current: a switch, no version made, the ones after it kept (the
+        next save is still the newest plus one). Refused when there is none. Answers the
+        versions as they are now with ``n``'s row: what a host's route answers."""
         with _LOCK:
             data = self._data()
-            old = next((v for v in data["versions"] if int(v["n"]) == n), None)
-            if old is None:
-                raise KeyError(n)
-            version = self._add(
-                data,
-                self.folder_of(n),
-                what=f"back to v{n}",
-                detail=old.get("what"),
-                by="revert",
-                base=old.get("base"),
-                link=n != 1,
-            )
-            # Edit works on what the version was made on when it was an edit, else on it.
-            made_on = old.get("base")
-            data["edit_base"] = int(made_on) if old.get("by") == "edit" and made_on else version.n
+            row = next((v for v in data["versions"] if int(v["n"]) == n), None)
+            if row is None:
+                raise Missing("versions.no_version", "no version {version}", version=n)
+            data["current"] = n
+            data["edit_base"] = _edit_base_of(row, {int(v["n"]) for v in data["versions"]})
             self._write(data)
-            return version
-
-    def make_current(self, n: int) -> MadeCurrent:
-        """Version ``n`` made the current again (``revert``), refused when there is none, and
-        the versions as they are now with the one that made it: what a host's route answers."""
-        self.known(n)
-        made = self.revert(n)
-        return {**self.as_dict(), "made": made.as_dict()}
+            return {**self.as_dict(), "made": _version(row).as_dict()}
 
     def forget(self, n: int) -> None:
         """Drop version ``n``'s frames and its row. Not the first, not the current, not one edit
@@ -386,6 +376,16 @@ class Versions:
             self._write(data)
 
 
+def _edit_base_of(row: VersionRow, kept: set[int]) -> int:
+    """The version edit works on once ``row``'s is the current: what it was made on when it was
+    an edit save (edit lays its hand work on that, not on its own cutouts), else itself. An edit
+    whose base is no longer kept (forgotten, pruned) is worked on itself."""
+    n, base = int(row["n"]), row.get("base")
+    if row.get("by") == "edit" and base and int(base) in kept:
+        return int(base)
+    return n
+
+
 def _version(raw: VersionRow) -> Version:
     base = raw.get("base")
     return Version(
@@ -399,12 +399,12 @@ def _version(raw: VersionRow) -> Version:
     )
 
 
-def _snapshot(source: Path, target: Path, *, move: bool, link: bool = False) -> None:
+def _snapshot(source: Path, target: Path, *, move: bool) -> None:
     """The files directly in ``source`` (frames, their manifest, anchors) into ``target``.
 
-    Moved when ``source`` is a scratch folder nothing else reads. Otherwise copied file by file:
-    hard-linked when ``source`` is itself a version (never written again), a real copy from a
-    folder a stage writes over in place (edit's cutouts), so the version keeps what it was."""
+    Moved when ``source`` is a scratch folder nothing else reads. Otherwise copied file by file,
+    a real copy from a folder a stage writes over in place (edit's cutouts), so the version keeps
+    what it was."""
     target.parent.mkdir(parents=True, exist_ok=True)
     if move:
         shutil.move(str(source), str(target))
@@ -413,11 +413,4 @@ def _snapshot(source: Path, target: Path, *, move: bool, link: bool = False) -> 
     for path in sorted(Path(source).iterdir()):
         if not path.is_file():
             continue
-        destination = target / path.name
-        if link:
-            try:
-                os.link(path, destination)
-                continue
-            except OSError:
-                pass
-        shutil.copy2(path, destination)
+        shutil.copy2(path, target / path.name)

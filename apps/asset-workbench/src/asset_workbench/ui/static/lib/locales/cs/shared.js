@@ -520,7 +520,7 @@ export default {
   "edit works on it": "úpravy pracují na ní",
   "version": "verze",
   "{n} · the ones you starred in assets": "{n} · ty, které jsi v podkladech označil hvězdičkou",
-  "{what} is the current": "{what} je aktuální",
+  "v{n} is the current": "v{n} je aktuální",
   "make v{n} the current": "udělat v{n} aktuální",
   "show the current": "ukázat aktuální",
   "by source": "podle zdroje",

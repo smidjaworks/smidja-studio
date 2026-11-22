@@ -104,5 +104,6 @@ def test_a_version_of_a_set_in_any_project_is_made_current_by_its_number(bare_wo
     status, made = post_json(bare_workbench.base, f"/framesets/versions/1/current?{where}", {})
     _, refused = post_json(bare_workbench.base, f"/framesets/versions/9/current?{where}", {})
 
-    assert status == 200 and made["current"] == 3 and made["made"]["what"] == "back to v1"
+    assert status == 200 and made["current"] == 1 and made["made"]["n"] == 1
+    assert [v["n"] for v in made["versions"]] == [2, 1]
     assert refused["code"] == "versions.no_version"

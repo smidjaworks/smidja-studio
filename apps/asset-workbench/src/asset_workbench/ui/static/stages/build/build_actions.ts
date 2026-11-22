@@ -71,9 +71,10 @@ export function setActions(build: BuildBase) {
     else if (action === "assign") assignSaved(build, failed);
   };
   const open = (setName: string) => api.build.open(setName).then(reread).catch(failed);
-  // The set bar's version select: an older version made the current again, every place reads it.
+  // The set bar's version select: the current switched to the chosen version (none is made),
+  // every place reads it.
   const makeCurrent = (n: number) => api.build.makeCurrent(n)
-    .then((answer) => { showBanner.done(t("{what} is the current", { what: answer.made.what })); reread(); }).catch(failed);
+    .then((answer) => { showBanner.done(t("v{n} is the current", { n: answer.made.n })); reread(); }).catch(failed);
   return { addNewer, derive, recolour, importFrom, thisSet, open, makeCurrent };
 }
 

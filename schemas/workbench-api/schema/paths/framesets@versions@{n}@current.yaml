@@ -1,11 +1,12 @@
 post:
   tags:
   - Frame sets
-  summary: Make a version of a frame set the current again, in any project
+  summary: Make a version of a frame set the current, in any project
   description: >-
-    Version `n` as the next version, the ones after it kept (`versions.no_version` when the set
-    has none), as `POST /build/versions/{n}/current` does for the open set. When the project is
-    open its stages aim at it from their next use.
+    Switches the current to version `n`, no version made and the ones after it kept
+    (`versions.no_version` when the set has none), as `POST /build/versions/{n}/current` does for
+    the open set; `made` is `n`'s row. When the project is open its stages aim at it from their
+    next use.
   operationId: makeFrameSetVersionCurrent
   parameters:
   - name: n

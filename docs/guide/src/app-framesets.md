@@ -27,7 +27,7 @@ The **full viewer** (also the ↗ on a card) shows the frames at full size. You 
 
 Both the band and the viewer have a **version** select. Every time picks or an edit are saved for a set, the set gets a new version (v1, v2, and so on), and the old ones are kept until you clear older versions in [Disk](app-disk.md). The select lists them, each with its first frame and what made it.
 
-Choosing a version here only plays it, so you can look back without changing anything. If you want to return to an older one, press **make v<n> the current**. Going back does not delete the later versions: it adds a new version on top with the older one's frames.
+Choosing a version here only plays it, so you can look back without changing anything. If you want to return to an older one, press **make v<n> the current**. It switches the set to that version without making a new one, and the later versions stay, so you can switch back to them the same way.
 
 ## What you can do with a set
 

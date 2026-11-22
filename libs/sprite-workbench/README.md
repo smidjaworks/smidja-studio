@@ -41,14 +41,17 @@ uv run asset-workbench
 ## What is in it
 
 - `versions.py` holds a set's **versions** ([ADR 0004](../../docs/adr/0004-frame-set-versions.md)):
-  v1 is the set's own folder, and every pick save, edit save and going back makes the next
-  one, a folder `<output_root>/versions/<set>/<n>/` never written again. `versions.json`
+  v1 is the set's own folder, and every pick save and edit save makes the next
+  one (the newest plus one), a folder `<output_root>/versions/<set>/<n>/` never written again. `versions.json`
   beside them lists each (`n`, `what`, `detail`, `at`, `count`, `by`, `base`) and says which is
   `current` and which one edit works on (`edit_base`). `pick_source` is what pick chooses
   from: what the current version was picked from when it is a pick, so picking again offers
-  every frame. Going back (`revert`) is a new version on top, never a rewind; `make_current(n)`
-  is it as a host's route answers it (`versions.no_version` for an `n` there is not, then the
-  versions with the one `made`), the stages re-aimed when it is `Workbench.make_current`; `forget` drops
+  every frame. Going back is `make_current(n)`: a switch, no version made and the later ones
+  kept, so the next save on top of `n` is still the newest plus one. Edit then works on what `n`
+  was made on when it was an edit save, else on `n` itself (rows `by: revert` are copies the
+  old going back made, before 2026-11-22). It answers as a host's route does
+  (`versions.no_version` for an `n` there is not, then the versions with `n`'s row as `made`),
+  the stages re-aimed when it is `Workbench.make_current`; `forget` drops
   an older one (not v1, the current, edit's or the current pick's base: `protected`). `reset`
   forgets every version but v1, for a host whose set's own frames were replaced (frames added
   to it leave the versions be: each is a snapshot of its own). A set
@@ -89,7 +92,7 @@ uv run asset-workbench
   frame in `cutouts/<set>/.edit/`) and a reload picks it up again; a save
   and `composed_set` compose from it, so saving again never writes an
   edited frame back to its source. The cutouts a save replaces are not
-  backed up: every save is the set's next version, and any version can be gone back to.
+  backed up: every save is the set's next version, and any version can be switched back to.
   `composed_set` hands back every frame with the page's hand work, keyed
   and resized, and writes nothing, for a host that makes a new set of them.
   The edit page takes the host's `onDerive(body)` the same way: given one,

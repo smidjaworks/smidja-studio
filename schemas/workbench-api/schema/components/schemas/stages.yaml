@@ -110,7 +110,9 @@ SetVersion:
       minimum: 1
     what:
       type: string
-      description: What made it, in words (`picked 8 of 24`, `cut out`, `back to v2`).
+      description: >-
+        What made it, in words (`picked 8 of 24`, `cut out`; `back to v2` on a copy going back
+        made before 2026-11-22).
     detail:
       type: [string, 'null']
     at:
@@ -121,6 +123,7 @@ SetVersion:
       minimum: 0
     by:
       type: string
+      description: What made it; `revert` only on a copy going back made before 2026-11-22.
       enum: [import, pick, edit, revert]
     base:
       type: [integer, 'null']

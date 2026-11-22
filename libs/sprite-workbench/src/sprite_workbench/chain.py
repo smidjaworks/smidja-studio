@@ -1,7 +1,7 @@
 """Where each stage reads and writes: the chain, held in one place.
 
-A set's frames have versions (``versions.py``): its own folder first, then every pick, edit
-save and going back. Pick, pack, animate and compose read the current version; edit reads
+A set's frames have versions (``versions.py``): its own folder first, then every pick and
+edit save; going back switches the current to an older one. Pick, pack, animate and compose read the current version; edit reads
 the version it works on (``edit_base``) with its kept hand work, and its save is the next
 version. Outputs land under one root with the names the command line chain uses:
 ``<root>/versions/<name>/``, ``<root>/cutouts/<name>/`` (edit's output and its kept work),
@@ -74,7 +74,8 @@ def _revision(folder: Path, paths: Iterable[Path]) -> str:
     otherwise stamp the same.
     """
     digest = hashlib.sha1()
-    # Versions may hold the very same files (going back hard-links them): the folder tells them apart.
+    # Versions may hold the very same files (going back hard-linked them before 2026-11-22): the
+    # folder tells them apart.
     digest.update(str(folder).encode())
     for path in [*paths, folder / "manifest.json"]:
         try:
@@ -221,14 +222,9 @@ class Workbench:
         self._aim(edit=False)
         return version
 
-    def revert(self, n: int) -> Version:
-        """Version ``n`` as the current again (the next version)."""
-        version = self.versions.revert(n)
-        self._aim(edit=True)
-        return version
-
     def make_current(self, n: int) -> MadeCurrent:
-        """``Versions.make_current`` on this set, the stages aimed at it after."""
+        """``Versions.make_current`` on this set (a switch, no version made), the stages aimed
+        at it after: edit at what it works on then."""
         answer = self.versions.make_current(n)
         self._aim(edit=True)
         return answer

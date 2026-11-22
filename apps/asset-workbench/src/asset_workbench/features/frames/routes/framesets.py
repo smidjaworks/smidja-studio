@@ -123,7 +123,7 @@ def make_current(
     name: str = Query(...),
     registry: Registry = Depends(get_registry),
 ) -> dict:
-    """Version ``n`` of the set as the current again (a new version on top). The project's
+    """Version ``n`` of the set as the current: a switch, no version made. The project's
     stages, when it is open, aim at it from their next use."""
     held, p = _versions(registry, project, name, adopt=True)
     answer = held.make_current(n)
