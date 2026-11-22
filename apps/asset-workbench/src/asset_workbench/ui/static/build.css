@@ -709,6 +709,24 @@ canvas.pixels {
 }
 .film-count { font-size: 10.5px; color: var(--text-secondary); text-align: center; white-space: nowrap; }
 .film-batch .btn { justify-content: center; }
+/* The play controls (canvas RpGRbqPZ, E1): at the strip's end, staying put while the tiles scroll. */
+.film-play {
+  position: sticky;
+  right: 0;
+  z-index: 1;
+  flex: none;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 4px;
+  margin: 0 -12px 0 auto;
+  padding: 0 12px;
+  background: var(--bg-bar);
+  border-left: 1px solid var(--border-subtle);
+}
+.film-play-row { display: flex; align-items: center; gap: 4px; }
 .film-tile {
   position: relative;
   flex: none;

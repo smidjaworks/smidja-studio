@@ -103,7 +103,7 @@ function EditViewport({ editor: e, tool, turn }: ViewportProps): JSX.Element {
   const isSelected = !!frame && !!frame.selection;
   return (
     <div class={"edit-viewport" + (e.sampling ? " sampling" : tool.viewClass ? " " + tool.viewClass : "")} ref={e.viewport}
-      onPointerDown={pointer.onPointerDown} onMouseDown={(event) => event.button === 1 && event.preventDefault()}
+      onPointerDown={(event) => { e.film.stop(); pointer.onPointerDown(event); }} onMouseDown={(event) => event.button === 1 && event.preventDefault()}
       onPointerMove={pointer.onPointerMove} onPointerUp={pointer.onPointerUp} onPointerCancel={pointer.onPointerUp}
       onLostPointerCapture={pointer.onPointerUp} onPointerLeave={() => e.setHovering(false)} onPointerEnter={() => e.setHovering(true)}
       onWheel={pointer.onWheel} onContextMenu={(event) => event.preventDefault()}>

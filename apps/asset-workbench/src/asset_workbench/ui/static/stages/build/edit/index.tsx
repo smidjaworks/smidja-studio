@@ -87,7 +87,7 @@ function EditStrips({ editor: e }: EditorProps): JSX.Element {
         marks={marks.isEmpty(held) ? null : new Set(Object.keys(held.frames).map(Number))}
         painted={activeSlot ? { name: activeSlot.name, frames: work.layering.paintedFrames(activeSlot.id) } : null}
         onSelect={e.setActive} onToggleChecked={work.toggleChecked} onCheckAll={work.pointer.checkAll}
-        onClearChecked={() => e.setChecked(new Set())} onMenu={(index, at) => e.setMenu({ on: "tile", at, index })} />
+        onClearChecked={() => e.setChecked(new Set())} onMenu={(index, at) => e.setMenu({ on: "tile", at, index })} film={e.film} />
     </>
   );
 }

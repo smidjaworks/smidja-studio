@@ -12,6 +12,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **Edit: play the frames in place.** The filmstrip ends in play controls (the shared
+  Transport, the frame shown of how many, fps 6 / 12 / 24, all or the checked): the canvas plays
+  the set where you edit it. K plays and pauses; a click or stroke on the canvas, another tool or
+  another frame stops it on the frame shown.
+
 - **Edit: background removal saves the set's next version.** The background tab's *save as*
   chooses *v<n> of <set>* (the default) or *a new set* (as before, `<set>-nobg`). The version
   choice removes the background from this frame, the checked or all on the page, undoably, and
