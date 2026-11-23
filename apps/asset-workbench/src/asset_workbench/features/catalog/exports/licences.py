@@ -121,11 +121,16 @@ def _set_folder(registry: Registry, project: str) -> Path | None:
 
 
 def _history(folder: Path, name: str) -> list[Node]:
-    """Every item the set was made from, its own node left out."""
-    item = lineage.ref("frameset", folder, SetRows(folder).key(name))
-    walked = lineage.default(folder).walk(item, "up", DEPTH)
-    own = lineage.key_of(item)
-    return [node for key, node in walked["nodes"].items() if key != own]
+    """Every item the set was made from, its own node left out. The set's item is keyed by its
+    row's id; one recorded under its name (before ids, or with no row) is read when that has none."""
+    store = lineage.default(folder)
+    for key in dict.fromkeys((SetRows(folder).key(name), name)):
+        item = lineage.ref("frameset", folder, key)
+        own = lineage.key_of(item)
+        walked = store.walk(item, "up", DEPTH)
+        if own in walked["nodes"]:
+            return [node for at, node in walked["nodes"].items() if at != own]
+    return []
 
 
 # A pipeline as a render names it: the project folder it was made in, and its ref.
