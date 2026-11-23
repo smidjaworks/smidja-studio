@@ -1,19 +1,40 @@
 """What the atlas holds: each state a place, a route and what to do there before it is frozen.
 
 A state's `id` is its board's file name on the canvas, `page` the canvas page it sits on, `scene`
-the game under it (landing: no game open; empty: a new game; filled: tests/atlas/seed.py).
-Adding a state is a line here; `act` drives the page with Playwright from the route on.
+the game under it (landing: no game open; empty: a new game; filled: tests/atlas/seed.py). A route
+may name the filled scene's ids: {area} (the level), {quest}, {item} (the first render).
+Adding a state is a line here; `act` drives the page (acts.py) once the route has loaded.
 """
 
 from __future__ import annotations
 
 import json
-from collections.abc import Callable
+import re
 from dataclasses import dataclass
 
-from conftest import SRC
+from conftest import SRC, open_section
 from e2e.conftest import open_activity, open_jobs
-from playwright.sync_api import Page
+
+from atlas.acts import (
+    Act,
+    button,
+    chain,
+    click,
+    dblclick,
+    evaluate,
+    item,
+    key,
+    rclick,
+    rclick_at,
+    segment,
+    select_tiles,
+    tab,
+)
+
+
+def section(name: str) -> Act:
+    """One of edit's panel tabs, wherever its dock left it (a tab shown alone hides the rest)."""
+    return lambda page: open_section(page.locator("body"), name)
 
 
 @dataclass(frozen=True)
@@ -24,7 +45,13 @@ class State:
     route: str
     scene: str = "filled"
     theme: str = "dusk"
-    act: Callable[[Page], None] | None = None
+    act: Act | None = None
+
+
+def s(
+    id: str, page: str, title: str, route: str, act: Act | None = None, scene: str = "filled"
+) -> State:
+    return State(id, page, title, route, scene=scene, act=act)
 
 
 NAV = json.loads((SRC / "ui/static/lib/nav.json").read_text("utf-8"))
@@ -48,19 +75,327 @@ def _places() -> list[State]:
 
 def _settings() -> list[State]:
     return [
-        State(f"settings-{name}", "settings", f"settings › {name}", f"#/settings/{name}")
+        s(f"settings-{name}", "settings", f"settings › {name}", f"#/settings/{name}")
         for name in SETTINGS
     ]
 
 
-DRAWERS = [
-    State("drawer-jobs", "drawers", "jobs", "#/projects/generate", act=open_jobs),
-    State("drawer-history", "drawers", "history", "#/projects/generate", act=open_activity),
+TOASTS = """async () => {
+  const { render } = await import("/vendor/preact.module.js");
+  const { html } = await import("/lib/html.js");
+  const { BannerProvider, useBanner } = await import("/ui/banner.js");
+  const box = document.createElement("div");
+  document.body.append(box);
+  let toaster;
+  function Probe() { toaster = useBanner(); return null; }
+  render(html`<${BannerProvider}><${Probe} /><//>`, box);
+  await new Promise((done) => setTimeout(done, 50));
+  toaster.done("copied 3 renders");
+  toaster.warn("ComfyUI is slow to answer");
+  toaster.error(new Error("could not reach ComfyUI at 127.0.0.1:8188: connection refused. Is it running?"));
+}"""
+
+GAME_MENU = chain(button("this game", within=".tabs .tab.on"))
+
+SHELL = [
+    s("shell-palette", "shell", "command palette", "#/board", key("Control+k")),
+    s("shell-palette-commands", "shell", "command palette › commands", "#/board",
+      chain(key("Control+k"), lambda page: page.keyboard.type(">mirror"))),
+    s("shell-guide-drawer", "shell", "the guide drawer", "#/board", key("F1")),
+    s("shell-status", "shell", "status", "#/board", button(re.compile("^status"), within=".title-bar")),
+    s("shell-jobs", "shell", "jobs drawer", "#/projects/generate", open_jobs),
+    s("shell-recent-history", "shell", "recent history", "#/projects/generate",
+      chain(open_jobs, button("open history →"))),
+    s("shell-history", "shell", "history bar", "#/projects/generate", open_activity),
+    s("shell-game-menu", "shell", "this game menu", "#/board", GAME_MENU),
+    s("shell-game-sources", "shell", "the game's sources", "#/board", chain(GAME_MENU, item(re.compile("^sources")))),
+    s("shell-open-menu", "shell", "open a game menu", "#/board", click(".tabs [title='open a game']")),
+    s("shell-open-folder", "shell", "open a folder", "#/board",
+      chain(click(".tabs [title='open a game']"), item(re.compile("open a folder")))),
+    s("shell-experimental", "shell", "experimental menu", "#/levels",
+      button("experimental", within=".page-head")),
+    s("shell-toasts", "shell", "toasts", "#/board", evaluate(TOASTS)),
+    s("landing-from-idea", "shell", "landing › from an idea", "#/",
+      button(re.compile("from an idea")), scene="landing"),
+    s("landing-from-footage", "shell", "landing › from footage", "#/",
+      button(re.compile("from footage")), scene="landing"),
+]  # fmt: skip
+
+DOCK = ".bd-dock"
+GROUP_MENU = rclick(".bd-group-title", has_text="the fox girl")
+CHAT = button(re.compile("talk to the board"), within=DOCK)
+
+BOARD = [
+    s("board-list-folded", "board", "list folded", "#/board", key("Alt+1")),
+    s("board-selection", "board", "two things selected", "#/board",
+      chain(click('[data-id="n2"]'), click('[data-id="n3"]', modifiers=["Shift"]))),
+    s("board-menu", "board", "the board's menu", "#/board", rclick_at(".bd-stage", 1000, 420)),
+    s("board-note-menu", "board", "a note's menu", "#/board", rclick('[data-id="n2"]')),
+    s("board-picture-menu", "board", "a picture's menu", "#/board", rclick('[data-id="fox"]')),
+    s("board-group-menu", "board", "a group's menu", "#/board", GROUP_MENU),
+    s("board-edge-menu", "board", "a relation's menu", "#/board", rclick(".bd-edge-label")),
+    s("board-tab-menu", "board", "a board tab's menu", "#/board", rclick(".bd-tabs .run-tab .rt-open")),
+    s("board-chat", "board", "talk to the board", "#/board", CHAT),
+    s("board-chat-pinned", "board", "the chat pinned", "#/board", chain(CHAT, button("pin the chat"))),
+    s("board-make-menu", "board", "make from the board…", "#/board", click(".bd-handoff")),
+    s("board-prompts", "board", "prompts from the board", "#/board",
+      chain(click(".bd-handoff"), item(re.compile("^prompts…")))),
+    s("board-add-to-catalog", "board", "add to the catalog", "#/board",
+      chain(GROUP_MENU, item(re.compile("^add to the catalog")))),
+    s("board-save-palette", "board", "save as a palette", "#/board",
+      chain(GROUP_MENU, item(re.compile("^save as palette…")))),
+    s("board-move-to", "board", "move to another board", "#/board",
+      chain(GROUP_MENU, item(re.compile("^move to board…")))),
+    s("board-export", "board", "export the board", "#/board", button("export…", within=".page-head")),
+    s("board-new-page", "board", "a page", "#/board",
+      lambda page: page.get_by_role("toolbar", name="add to the board").get_by_role("button", name="page", exact=True).click()),
+    s("board-colours", "board", "a swatch's colours", "#/board", button(re.compile("^colours"), within=DOCK)),
+    s("board-colour-picker", "board", "a colour", "#/board",
+      chain(button(re.compile("^colours"), within=DOCK), button("add a colour"), item("a new colour…"))),
+    s("board-pictures", "board", "a picture for the board", "#/board", button(re.compile("^pictures"), within=DOCK)),
+    s("board-sound", "board", "a sound for the board", "#/board", button(re.compile("^sound"), within=DOCK)),
+    s("board-character", "board", "a character for the board", "#/board", button(re.compile("^character"), within=DOCK)),
+    s("board-recolour", "board", "recolour a picture", "#/board",
+      chain(rclick('[data-id="fox"]'), item(re.compile("^recolour")))),
+    s("board-change-view", "board", "change view", "#/board",
+      chain(rclick('[data-id="fox"]'), item(re.compile("^change view")))),
+    s("board-make-moves", "board", "make moves", "#/board",
+      chain(rclick('[data-id="fox"]'), item(re.compile("^make moves")))),
+]  # fmt: skip
+
+RECIPES = [
+    s("recipes-open", "recipes", "a recipe", "#/recipes", click(".rc-start .list-row")),
+    s("recipes-step", "recipes", "a recipe's step", "#/recipes",
+      chain(click(".rc-start .list-row"), click(".stepper .step", nth=1))),
+    s("recipes-new-run", "recipes", "new run", "#/recipes",
+      chain(click(".rc-start .list-row"), button("new run", exact=True))),
+]  # fmt: skip
+
+GEN = "#/projects/generate"
+GENERATE = [
+    s("generate-pipeline", "generate", "step › pipeline", f"{GEN}/pipeline"),
+    s("generate-prompts", "generate", "step › prompts", f"{GEN}/prompts"),
+    s("generate-render", "generate", "step › render", f"{GEN}/render"),
+    s("generate-choose-pipeline", "generate", "choose a pipeline", f"{GEN}/pipeline", button("change pipeline")),
+    s("generate-new-tab", "generate", "new tab", f"{GEN}/prompts", button(re.compile("^new tab"))),
+    s("generate-tab-rename", "generate", "rename a tab", f"{GEN}/prompts", dblclick(".run-tab.on .rt-open")),
+    s("generate-own-prompts", "generate", "add your own prompts", f"{GEN}/prompts", button("my own")),
+    s("generate-saved-prompts", "generate", "saved prompts", f"{GEN}/prompts", button(re.compile(r"^saved prompts"))),
+    s("generate-refine", "generate", "refine a prompt", f"{GEN}/prompts", button("refine this prompt")),
+    s("generate-rewrite", "generate", "rewrite a prompt", f"{GEN}/prompts",
+      lambda page: page.locator(".prow").nth(1).get_by_title("rewrite this prompt").click()),
+    s("generate-palette", "generate", "the palette fold", f"{GEN}/render", button(re.compile(r"^palette\s"))),
+]  # fmt: skip
+
+ASSETS_ALL = "#/assets?state=all"
+STILLS = "#/assets?state=all&kind=still"
+TILE_MENU = click(".gallery-tile .item-menu button")
+VIEWER = f"{ASSETS_ALL}&item={{item}}"
+MAKE_FROM = lambda page: (
+    page.get_by_role("region", name="change it · make from it")
+    .get_by_role("button", name="every way to change it or make from it")
+    .click()
+)
+ASSETS = [
+    s("assets-kept", "assets", "kept", "#/assets?state=kept"),
+    s("assets-by-prompt", "assets", "by prompt", ASSETS_ALL, segment("layout", "by prompt")),
+    s("assets-clips", "assets", "clips", f"{ASSETS_ALL}&kind=clip"),
+    s("assets-framesets", "assets", "frame sets", f"{ASSETS_ALL}&kind=frameset"),
+    s("assets-sheets", "assets", "sheets", f"{ASSETS_ALL}&kind=sheet"),
+    s("assets-animations", "assets", "animations", f"{ASSETS_ALL}&kind=animation"),
+    s("assets-viewer", "assets", "image details", VIEWER),
+    s("assets-viewer-history", "assets", "image details › history", VIEWER, section("history")),
+    s("assets-viewer-made-from", "assets", "image details › made from", VIEWER, tab("made from")),
+    s("assets-viewer-more", "assets", "image details › more like this", VIEWER, tab("more like this")),
+    s("assets-make-from", "assets", "make from it", VIEWER, MAKE_FROM),
+    s("assets-change-view", "assets", "change view", VIEWER, chain(MAKE_FROM, item(re.compile("^change view")))),
+    s("assets-make-moves", "assets", "make moves", VIEWER, chain(MAKE_FROM, item(re.compile("^make moves")))),
+    s("assets-review", "assets", "review", "#/assets?state=to_review&review=1"),
+    s("assets-tile-menu", "assets", "a tile's menu", STILLS, TILE_MENU),
+    s("assets-add-to-catalog", "assets", "add to the catalog", STILLS, chain(TILE_MENU, item(re.compile("^add to the catalog")))),
+    s("assets-recolour", "assets", "recolour a picture", STILLS, chain(TILE_MENU, item(re.compile("^recolour")))),
+    s("assets-edit-pipeline", "assets", "edit with a pipeline", STILLS, chain(TILE_MENU, item(re.compile("^edit…")))),
+    s("assets-selected", "assets", "three selected", STILLS, select_tiles(".gallery-tile .thumb img", 3)),
+    s("assets-compare", "assets", "compare", STILLS,
+      chain(select_tiles(".gallery-tile .thumb img", 3), button("more", within=".bulk", exact=True), item(re.compile("^compare")))),
+    s("assets-export", "assets", "export images", STILLS,
+      chain(select_tiles(".gallery-tile .thumb img", 3), button(re.compile(r"^export \d"))))
+    ,
+    s("assets-build-sprites", "assets", "build sprites", STILLS,
+      chain(select_tiles(".gallery-tile .thumb img", 4), button(re.compile("build sprites")))),
+    s("assets-remove", "assets", "remove a render", VIEWER, key("Delete")),
+    s("assets-filters", "assets", "filters", ASSETS_ALL, button(re.compile("^filters"))),
+    s("assets-save-search", "assets", "save this search", ASSETS_ALL,
+      chain(lambda page: page.get_by_role("button", name="saved", exact=True).click(force=True),
+            lambda page: page.get_by_role("menuitem", name=re.compile("^save this search")).first.click(force=True))),
+    s("assets-show", "assets", "what the tiles show", ASSETS_ALL, button(re.compile("^show"))),
+    s("assets-set-menu", "assets", "a frame set's menu", f"{ASSETS_ALL}&kind=frameset",
+      button(re.compile("^deer-walk: make from it"))),
+    s("assets-set-frames", "assets", "a set's frames", f"{ASSETS_ALL}&kind=frameset",
+      chain(button(re.compile("^deer-walk: make from it")), item("show frames"))),
+    s("assets-sets-by-character", "assets", "sets by character", f"{ASSETS_ALL}&kind=frameset",
+      segment("layout", "by character")),
+    s("assets-clip-viewer", "assets", "a clip", f"{ASSETS_ALL}&kind=clip",
+      click(".gallery-tile .thumb img")),
+]  # fmt: skip
+
+# The picture editor, which leaves a one-picture set current behind it.
+EDITOR = [
+    s("assets-editor", "assets", "the picture editor", "#/assets?edit={item}"),
+    s(
+        "assets-match-size",
+        "assets",
+        "match size",
+        "#/assets?edit={item}",
+        button(re.compile("^match size to"), within=".single-bar"),
+    ),
 ]
+
+PROMPTS = [
+    s("prompts-styles", "prompts", "styles", "#/prompts", segment("what to show", re.compile("^styles"))),
+    s("prompts-copy", "prompts", "copy from another game", "#/prompts", button(re.compile("^copy from another game"))),
+]  # fmt: skip
+
+THIS_SET = button("this set")
+EDIT = "#/projects/edit/edit"
+EDIT_STATES = [
+    s("edit-pick", "edit", "pick", "#/projects/edit/pick"),
+    s("edit-pick-frame-menu", "edit", "a frame's menu (pick)", "#/projects/edit/pick", rclick(".grid > div", nth=1)),
+    s("edit-this-set", "edit", "this set menu", EDIT, THIS_SET),
+    s("edit-import-menu", "edit", "import menu", EDIT, button("+ import…")),
+    s("edit-import-frames", "edit", "import frames", EDIT, chain(button("+ import…"), item("from a video"))),
+    s("edit-rename-set", "edit", "rename the set", EDIT, chain(THIS_SET, item(re.compile("^rename set")))),
+    s("edit-mirrored", "edit", "a mirrored copy", EDIT, chain(THIS_SET, item(re.compile("^mirrored copy")))),
+    s("edit-with-pipeline", "edit", "edit with a pipeline", EDIT, chain(THIS_SET, item(re.compile("^edit with a pipeline")))),
+    s("edit-remove-older", "edit", "remove older versions", EDIT, chain(THIS_SET, item(re.compile("^remove older versions")))),
+    s("edit-versions", "edit", "versions", EDIT,
+      lambda page: page.locator(".setbar").get_by_role("combobox", name="version").click()),
+    s("edit-selection-tab", "edit", "panel › selection", EDIT, section("selection")),
+    s("edit-colours-tab", "edit", "panel › colours", EDIT, section("colours")),
+    s("edit-anchors-tab", "edit", "panel › anchors", EDIT, section("anchors")),
+    s("edit-frames-tab", "edit", "panel › frames", EDIT, section("frames")),
+    s("edit-history-tab", "edit", "panel › history", EDIT, section("history")),
+    s("edit-canvas-menu", "edit", "the frame's menu", EDIT, rclick_at("canvas.pixels", 120, 120)),
+    s("edit-film-menu", "edit", "a film tile's menu", EDIT, rclick(".film-tile", nth=1)),
+    s("edit-transform", "edit", "transform", EDIT,
+      chain(rclick_at("canvas.pixels", 120, 120), lambda page: page.get_by_role("menuitem", name="transform").hover())),
+    s("edit-normalise", "edit", "normalise character size", EDIT, button("normalise…")),
+    s("edit-method-help", "edit", "a method's help", EDIT,
+      chain(section("background"), button("about method", within=".edit-panel"))),
+]  # fmt: skip
+
+SHEET = "#/projects/sheet/pack"
+SHEET_STATES = [
+    s("sheet-animations", "sheet", "preview › animations", SHEET, segment("preview", "animations")),
+    s("sheet-data", "sheet", "preview › data", SHEET, segment("preview", "data")),
+    s("sheet-animate", "sheet", "animate", "#/projects/sheet/animate"),
+    s("sheet-add", "sheet", "+ add", SHEET, button("+ add")),
+    s("sheet-picture", "sheet", "a picture on the sheet", SHEET, chain(button("+ add"), item("a picture…"))),
+    s("sheet-remove-animation", "sheet", "remove an animation", "?stage=animate",
+      button('remove "anim" from the sheet…')),
+]  # fmt: skip
+
+LAYERS = []
+
+
+def CHARACTER(page) -> None:  # noqa: N802 -- an act, named like the others
+    page.locator(".cat-item").filter(has_text="Moss Imp").click()
+
+
+CHAR = "#/catalog/characters"
+
+
+def view(name: str) -> Act:
+    return chain(
+        CHARACTER,
+        lambda page: (
+            page.locator(".cat-views")
+            .get_by_role("button", name=re.compile(rf"^\W*{name}"))
+            .click()
+        ),
+    )
+
+
+CATALOG = [
+    *[s(f"catalog-{t}", "catalog", f"tab › {t}", f"#/catalog/{t}")
+      for t in ("coverage", "characters", "lineup", "relations", "backgrounds", "assets", "gaps", "setup")],
+    s("catalog-character", "catalog", "Moss Imp", CHAR, CHARACTER),
+    *[s(f"catalog-character-{v}", "catalog", f"Moss Imp › {v}", CHAR, view(v))
+      for v in ("gallery", "sheets", "scenes", "story", "reel", "sides", "sounds", "relations")],
+    s("catalog-cell", "catalog", "a cell: Moss Imp idle", "#/catalog/coverage",
+      lambda page: page.locator(".cat-r[role=row]").filter(has_text="Moss Imp").get_by_role("button", name=re.compile("Moss Imp idle")).click()),
+    s("catalog-variation", "catalog", "a new variation", CHAR,
+      chain(CHARACTER, button("make a variation or a variant"), item(re.compile("^a variation…")))),
+    s("catalog-remove", "catalog", "remove a character", CHAR, chain(CHARACTER, button("remove…"))),
+    s("catalog-export-menu", "catalog", "export", "#/catalog/coverage", button("export", exact=True)),
+    s("catalog-game-export", "catalog", "export game assets", "#/catalog/coverage",
+      chain(button("export", exact=True), item(re.compile("^game assets")))),
+    s("catalog-hand-off", "catalog", "hand-off for the artist", "#/catalog/gaps", button("export hand-off")),
+    s("catalog-assign", "catalog", "assign to the catalog", CHAR,
+      chain(view("sheets"), lambda page: page.locator(".cat-sheet-card").first.click(), button(re.compile("^assign animation")))),
+    s("catalog-relation-menu", "catalog", "a tie's menu", "#/catalog/relations", rclick(".rel-page .rel-chip")),
+    s("catalog-card-menu", "catalog", "a character's menu", "#/catalog/relations", rclick(".rel-page .rel-node", has_text="Old Tinker")),
+]  # fmt: skip
+
+LEVEL = "#/levels?level={area}"
+LEVELS = [
+    s("levels-new", "levels", "new level", "#/levels", button("make a level"), scene="empty"),
+    s("levels-card-menu", "levels", "a level's menu", "#/levels", button(re.compile("^more for Whispering"))),
+    s("levels-remove", "levels", "remove a level", "#/levels",
+      chain(button(re.compile("^more for Whispering")), item("remove…"))),
+    s("levels-open", "levels", "Whispering Woods 1-1", LEVEL),
+    s("levels-play", "levels", "play mode", LEVEL, segment("mode", "play")),
+    s("levels-budget", "levels", "budget mode", LEVEL, segment("mode", "budget")),
+    s("levels-add-menu", "levels", "add to the level", LEVEL, rclick_at(".lv-stage", 200, 100)),
+    s("levels-prop", "levels", "a picture for a prop", LEVEL, chain(rclick_at(".lv-stage", 200, 100), item(re.compile("^prop")))),
+    s("levels-add-character", "levels", "add a character or NPC", LEVEL,
+      chain(button("+ add", within=".lv-list-foot"), item("character or NPC…"))),
+    s("levels-export", "levels", "export level", LEVEL, button("export…")),
+    s("levels-split", "levels", "split a picture into layers", LEVEL,
+      chain(button("more for the layers", within=".lv-list-foot"), item(re.compile("^split a picture")))),
+]  # fmt: skip
+
+STEP_ROW = lambda page: (
+    page.locator(".story-card").get_by_role("row", name=re.compile("talk to the miller")).click()
+)
+STORY = [
+    s("story-new-quest", "story", "new quest", "#/story", button("make a quest"), scene="empty"),
+    s("story-step", "story", "a step unfolded", "#/story?quest={quest}", STEP_ROW),
+    s("story-map", "story", "map", "#/story?view=map"),
+    s("story-quest", "story", "the miller's key", "#/story?quest={quest}"),
+    s("story-map-popover", "story", "a quest on the map", "#/story?view=map", click(".story-node")),
+    s("story-from-writing", "story", "steps from writing", "#/story?quest={quest}",
+      button(re.compile("^steps from writing"), within=".story-card")),
+    s("story-dialog", "story", "a dialog", "#/story?quest={quest}", chain(STEP_ROW, button(re.compile("^write one")))),
+]  # fmt: skip
+
+GAME = [
+    *[s(f"game-{t}", "game", f"tab › {t}", f"#/game?tab={t}") for t in ("pipelines", "sources", "tags", "licences", "about")],
+    s("game-prune", "game", "prune intermediates", "#/game", button(re.compile("^prune"))),
+]  # fmt: skip
+
+GUIDE = [
+    *[s(f"guide-{p}", "guide", f"guide › {p}", f"#/guide?page={p}")
+      for p in ("app-board", "app-edit", "tool-sprite-packer")],
+]  # fmt: skip
 
 STATES: list[State] = [
     State("landing", "landing", "no game open", "#/", scene="landing"),
     *_places(),
+    *SHELL,
+    *BOARD,
+    *RECIPES,
+    *GENERATE,
+    *EDIT_STATES,
+    *SHEET_STATES,
+    *LAYERS,
+    *ASSETS,
+    *PROMPTS,
+    *CATALOG,
+    *LEVELS,
+    *STORY,
+    *GAME,
+    *GUIDE,
     *_settings(),
-    *DRAWERS,
+    *EDITOR,  # last: the picture editor makes its one-picture set the current one
 ]
