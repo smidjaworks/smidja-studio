@@ -171,7 +171,7 @@ function useRuns({ owner, type, act, reload, onClose }: DirectionsDialogProps, s
   const mirror = async (d: string) => {
     const from = state.linked(OPPOSITE[d]) as CatalogLink; // a mirror is offered only where its opposite is linked
     const built = await api.build.mirror({ name: mirrorName(from, d), source: from.ref } as BodyOf<"mirrorFrameSet">); // flip is left to the server's default, horizontal
-    await slot(d, { status: "needs_review", source: { kind: "frameset", ref: built.name, project: base?.project } });
+    await slot(d, { status: "needs_review", source: { kind: "frameset", ref: built.name, project: base?.project, ...(built.id ? { set_id: built.id } : {}) } });
   };
   const renderView = (d: string) => startEdit(track, viewKey(d), {
     workflow: state.editWf, set: base?.ref, frames: [Math.max(0, (Number(state.start) || 1) - 1)],

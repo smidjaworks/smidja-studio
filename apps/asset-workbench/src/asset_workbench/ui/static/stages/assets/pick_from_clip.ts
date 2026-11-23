@@ -19,11 +19,12 @@ import type { Toaster } from "../../ui/banner.js";
 import type { AssetsWays } from "./use_handoffs.js";
 
 type FrameSet = Schema<"FrameSet">;
+type FrameSetSummary = Schema<"FrameSetSummary">;
 // The clip: the render decoded, and its entry here, which opens it in the viewer again.
 export type ClipToPick = { render: ImportRender; entry: string };
 
-// The clip decoded into a new set, and the names of the sets made from it before; null when the
-// decode was stopped.
+// The clip decoded into a new set, and the names of the sets made from it before (by the rendered
+// clip their rows name, else by the clip file's name); null when the decode was stopped.
 async function readClip(render: ImportRender, track: Track): Promise<{ made: FrameSet; earlier: string[] } | null> {
   const before = (await api.build.sets()).sets;
   const name = freeName(clipName(render), new Set(before.map((set) => set.name)));
@@ -33,8 +34,10 @@ async function readClip(render: ImportRender, track: Track): Promise<{ made: Fra
   const result = await track(t("decoding video"), (id: string) => api.build.importFrames(body, id), { stage: "import" });
   if ("cancelled" in result) return null;
   const sets = (await api.build.sets()).sets;
-  const origin = sets.find((set) => set.name === result.name)?.origin;
-  const earlier = origin ? sets.filter((set) => set.origin === origin && set.name !== result.name).map((set) => set.name) : [];
+  const made = sets.find((set) => set.name === result.name);
+  const sameClip = (set: FrameSetSummary) => (made?.source_render_id ? set.source_render_id === made.source_render_id
+    : !!made?.origin && set.origin === made.origin);
+  const earlier = sets.filter((set) => set.name !== result.name && sameClip(set)).map((set) => set.name);
   return { made: result, earlier };
 }
 

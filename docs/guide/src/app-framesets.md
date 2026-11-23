@@ -48,7 +48,7 @@ Renaming a set moves everything made from it along: its frames, versions, cutout
 
 **remove…** asks first. The dialog counts what goes with the set: its frames, versions, cutouts, sheets and animations, and how much room that frees. Sets that were made from this one stay, and so do the renders the frames came from and any sheets and animations already kept in the assets.
 
-When catalog entries link to the set, the dialog names them. They lose the set, and the game export holds them back until you give them another. Removing is still allowed.
+When catalog entries link to the set, the dialog names them. They lose the set: their link says *removed*, and the game export holds them back until you give them another. Removing is still allowed. A set you make later under the same name is a new set: the old links do not pick it up, and neither do the old sheets or history.
 
 To remove several sets at once, tick them on their cards (or press **x**) and use the bar that appears.
 
