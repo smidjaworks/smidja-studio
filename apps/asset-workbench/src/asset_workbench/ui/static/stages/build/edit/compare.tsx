@@ -53,10 +53,10 @@ function measure(data: ImageData): { cleared: number; faded: number } {
 }
 
 // Every variant keyed, its tile set as it comes; `urls` collects the pictures to let go of.
-function keyAll(index: number, knobsFor: (variant: Variant) => Knobs, urls: string[], isCancelled: () => boolean, setTiles: StateSetter<Tiles>): void {
+// `keyed` asks for one variant's picture (the frame and the stage's revision are the caller's).
+function keyAll(keyed: (variant: Variant) => Promise<Blob>, urls: string[], isCancelled: () => boolean, setTiles: StateSetter<Tiles>): void {
   VARIANTS.forEach((variant) => {
-    routes
-      .keyed(index, knobsFor(variant))
+    keyed(variant)
       .then(async (blob) => {
         const stats = measure(await imageDataOf(blob));
         if (isCancelled()) return; // its tiles are gone, and what they held let go of: no picture to make
@@ -70,13 +70,14 @@ function keyAll(index: number, knobsFor: (variant: Variant) => Knobs, urls: stri
   });
 }
 
-function useKeyedTiles(index: number, knobsFor: (variant: Variant) => Knobs, baseKey: string): Tiles {
+function useKeyedTiles(index: number, knobsFor: (variant: Variant) => Knobs, baseKey: string, revision: string): Tiles {
   const [tiles, setTiles] = useState<Tiles>({});
   useEffect(() => {
     let cancelled = false;
     const urls: string[] = [];
     setTiles({});
-    const timer = setTimeout(() => keyAll(index, knobsFor, urls, () => cancelled, setTiles), SETTLE_MS);
+    const keyed = (variant: Variant) => routes.keyed(index, knobsFor(variant), revision);
+    const timer = setTimeout(() => keyAll(keyed, urls, () => cancelled, setTiles), SETTLE_MS);
     return () => {
       cancelled = true;
       clearTimeout(timer);
@@ -170,14 +171,16 @@ type CompareViewProps = {
   frameCount: number;
   knobsFor: (variant: Variant) => Knobs;
   baseKey: string;
+  // The edit stage's revision the frames are read at (the keyed tiles are looks, lib/looks.ts).
+  revision: string;
   inUse: string | undefined;
   busy: boolean;
   onUse: (variant: Variant) => void;
   onClose: () => void;
 };
 
-export function CompareView({ index, frame, frameCount, knobsFor, baseKey, inUse, busy, onUse, onClose }: CompareViewProps): JSX.Element {
-  const tiles = useKeyedTiles(index, knobsFor, baseKey);
+export function CompareView({ index, frame, frameCount, knobsFor, baseKey, revision, inUse, busy, onUse, onClose }: CompareViewProps): JSX.Element {
+  const tiles = useKeyedTiles(index, knobsFor, baseKey, revision);
   const grid = useRef<HTMLDivElement | null>(null);
   const { view, zoomCentre, pointer } = useCompareSpot(frame, grid);
   // A method that refused this frame (a checkerboard key on a flat border)

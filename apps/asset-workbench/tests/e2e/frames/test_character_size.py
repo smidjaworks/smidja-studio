@@ -82,8 +82,9 @@ def test_edit_measures_every_frame_flags_the_two_off_size_and_normalise_makes_a_
     # A tick forces a frame either way: the crouch (frame 4) stays short.
     dialog.get_by_label("rescale frame 4").uncheck()
     expect(footer).to_have_text("normalise 1 frame · save v2")
-    # Each tick asks for the survey again (after a pause): let it answer before the set is made,
-    # or it reaches the server with the old set's revision and is refused (409).
+    # Each tick asks for the survey again (after a pause): let it answer before the set is made.
+    # (A derive waits for a survey still on its way, lib/looks.ts, which once reached the server
+    # with the old set's revision and was refused, 409.)
     with page.expect_response("**/build/edit/size"):
         dialog.get_by_label("rescale frame 4").check()
     expect(footer).to_have_text("normalise 2 frames · save v2")

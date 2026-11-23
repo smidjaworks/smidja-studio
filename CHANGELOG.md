@@ -305,6 +305,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- **Choosing another version, set or game in edit no longer has a look refused.** The size
+  survey or a keyed frame asked a moment before the switch could reach the server after it, on
+  the old revision or with no folder open, and was refused (409). A switch now waits for the
+  looks on their way, and a look asked during it goes only if its frames are still the open ones
+  (`lib/looks.ts`).
 - **A frame set's older versions no longer turn into the newest in edit.** Edit kept one set of
   hand work for the whole set, so after saving v2, v3 and v4 from edit, choosing v2 showed v4's
   work laid on it, and saving there made another v4. The version folders themselves were never

@@ -27,8 +27,8 @@ function removedOf(orig: Pixels, keyed: ImageData): Promise<Blob | null> {
   return new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
 }
 
-async function previewOf(f: Frame, knobs: ReturnType<typeof bgKnobs>, key: string): Promise<BgPreview> {
-  const blob = await routes.keyed(f.index, knobs);
+async function previewOf(f: Frame, knobs: ReturnType<typeof bgKnobs>, key: string, revision: string): Promise<BgPreview> {
+  const blob = await routes.keyed(f.index, knobs, revision);
   const removed = await removedOf(f.orig, await imageDataOf(blob));
   return { index: f.index, key, keyed: URL.createObjectURL(blob), removed: removed && URL.createObjectURL(removed), refused: null };
 }
@@ -54,7 +54,7 @@ export function useBgPreview(s: EditorState, frame: Frame | null): BgPreview | n
     if (!isOn || !frame) return undefined;
     let cancelled = false;
     const timer = setTimeout(() => {
-      previewOf(frame, knobs, key)
+      previewOf(frame, knobs, key, s.stage.revision)
         .then((made) => (cancelled ? revoke(made) : show(made)))
         .catch((error: unknown) => !cancelled && show({ index: frame.index, key, keyed: null, removed: null, refused: errorText(error) }));
     }, PREVIEW_WAIT_MS);

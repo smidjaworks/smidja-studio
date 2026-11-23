@@ -57,6 +57,32 @@ def test_the_set_bar_names_the_version_beside_the_set_and_switches_to_an_older_o
     assert held["current"] == 2 and [v["n"] for v in held["versions"]] == [2, 1]
 
 
+def test_a_look_still_on_its_way_goes_before_the_version_switches(workbench, page, tmp_path):
+    """Edit's size survey is asked a moment after the page opens. A version chosen while it was
+    still on its way once reached the server first, and the survey was refused (409) as a look at
+    frames the set no longer had: the switch now waits for it (lib/looks.ts)."""
+    picked_twice(workbench, tmp_path)
+    held = []
+    page.route("**/build/edit/size", lambda route: held.append(route))
+    switches = []
+    page.on("request", lambda request: "/build/versions/" in request.url and switches.append(1))
+    with page.expect_request("**/build/edit/size"):
+        open_stage(page, workbench, "edit")
+    bar = page.locator(".setbar")
+    version = bar.get_by_role("combobox", name="version")
+    version.click()
+    page.get_by_role("listbox").get_by_role("option", name=re.compile("^v1")).click()
+
+    # Long enough for a switch that does not wait to be on the wire.
+    page.wait_for_timeout(500)
+    assert switches == []
+    for route in held:
+        route.continue_()
+    page.unroute("**/build/edit/size")
+    expect(version).to_contain_text("v1")
+    expect(bar.get_by_role("combobox", name="frame set")).to_contain_text("deer · 3 frames")
+
+
 def test_the_band_and_the_viewer_choose_a_version_with_the_same_select(workbench, page, tmp_path):
     picked_twice(workbench, tmp_path)
     page.goto(f"{workbench.base}/#/assets?state=all&kind=frameset")

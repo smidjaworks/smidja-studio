@@ -137,7 +137,7 @@ function Compare({ editor: e, frame }: CompareProps): JSX.Element {
   };
   return <CompareView index={e.active} frame={frame} frameCount={e.frames.length}
     knobsFor={(variant) => bgKnobs({ ...settings.bg, method: variant.method, grid: variant.grid })}
-    baseKey={compareKeyOf(settings)} inUse={(VARIANTS.find((v) => v.method === settings.bg.method && v.grid === bgGrid) || { id: undefined }).id}
+    baseKey={compareKeyOf(settings)} revision={e.stage.revision} inUse={(VARIANTS.find((v) => v.method === settings.bg.method && v.grid === bgGrid) || { id: undefined }).id}
     busy={e.busy} onUse={useVariant} onClose={() => e.setComparing(false)} />;
 }
 

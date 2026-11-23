@@ -235,6 +235,11 @@ whichever is open.
 - The page is made again (a React-style `key`) when the folder, the stage revision, or the
   count of frames added changes. Stage `revision` is a stamp of the frames a stage reads; a write
   made on stale frames is refused with 409 (`Workbench.require_revision`).
+- Edit's looks (the size survey, the resize preview, a keyed frame, the methods a frame refuses)
+  read the open set's frames too, so they go through `lib/looks.ts`: a change of what is open
+  (another game, set, sheet or version, a derive) waits for the looks on their way, and a look
+  asked during one waits for it and the next build state read, then goes only if its revision is
+  still the edit stage's; otherwise it is dropped unanswered, its page about to be made again.
 
 ## State
 - Sets: `<project>/frames/<name>/` with `frame_000.png ...` and `frameset.json`, and a row of the
