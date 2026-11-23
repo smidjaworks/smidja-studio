@@ -234,8 +234,9 @@ frame that is the picture as it was is refused (`picture.nothing_changes`).
 - **Filmstrip**: a tile per frame (edited pixels once touched), a check for the batch, a mark on
   frames that carry anchors. At its right end, sticky, **play** (canvas RpGRbqPZ, E1;
   `film_play.ts` over lib/player.ts, `film_play_bar.tsx`): the shared `Transport` (step back, play /
-  pause, step on) with *n/N* of what plays, fps 6 / 12 / 24 and *all · checked* (checked needs two
-  or more), kept as the global pref `edit.play` (`{fps, over}`). Each tick makes the next frame the
+  pause, step on) with *n/N* of what plays on one row, and fps 6 / 12 / 24 (its *fps* unit beside
+  it) and *all · checked* (checked needs two or more) on a second, both `Segmented`s at the panel's
+  compact size, centred on the strip; kept as the global pref `edit.play` (`{fps, over}`). Each tick makes the next frame the
   active one, so the canvas plays the set in place with every layer and no onion skin (edit has
   none); frames are loaded as play starts. **K** plays and pauses (`playFrames`; space pans). A
   pointer down on the canvas (any tool's click or stroke), another tool, a tile picked or a key's

@@ -1,6 +1,7 @@
 // The filmstrip's play controls (canvas RpGRbqPZ, E1): the shared Transport with the frame shown
-// of those that play, then the fps and what plays (all, or the checked when two or more are).
-// They sit at the strip's right end and stay put while the tiles scroll.
+// of those that play on the first row; the fps, its unit beside it, and what plays (all, or the
+// checked when two or more are) on the second. They sit at the strip's right end, centred on it,
+// and stay put while the tiles scroll.
 
 import type { JSX } from "preact";
 import { Transport } from "../../../shared/anim_play.js";
@@ -22,10 +23,12 @@ export function FilmPlayBar({ film }: { film: FilmPlay }): JSX.Element {
         {t("{n}/{count}", { n: film.at + 1, count: film.count })}
       </Transport>
       <div class="film-play-row">
-        <Segmented<FilmFps> label={t("frames per second")} value={film.fps} options={FPS_OPTIONS} onChange={film.setFps} />
-        <span class="hint">{t("fps")}</span>
+        <span class="film-play-fps">
+          <Segmented<FilmFps> label={t("frames per second")} value={film.fps} options={FPS_OPTIONS} onChange={film.setFps} />
+          <span class="film-play-unit" aria-hidden="true">{t("fps")}</span>
+        </span>
+        <Segmented<FilmOver> label={t("what plays")} value={film.canChecked ? film.over : "all"} options={overs} onChange={film.setOver} />
       </div>
-      <Segmented<FilmOver> label={t("what plays")} value={film.canChecked ? film.over : "all"} options={overs} onChange={film.setOver} />
     </div>
   );
 }

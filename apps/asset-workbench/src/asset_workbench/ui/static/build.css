@@ -722,13 +722,17 @@ canvas.pixels {
   flex-direction: column;
   justify-content: center;
   align-items: flex-start;
-  gap: 4px;
+  gap: 6px;
   margin: 0 -12px 0 auto;
   padding: 0 12px;
   background: var(--bg-bar);
   border-left: 1px solid var(--border-subtle);
 }
-.film-play-row { display: flex; align-items: center; gap: 4px; }
+/* The second row: the fps with its unit, then what plays; both Segmenteds the panel's compact size. */
+.film-play-row { display: flex; align-items: center; gap: 8px; }
+.film-play-fps { display: inline-flex; align-items: center; gap: 4px; }
+.film-play .fseg button { padding: 2px 8px; font-size: 11px; }
+.film-play-unit { font-size: 11px; color: var(--text-tertiary); }
 .film-tile {
   position: relative;
   flex: none;
