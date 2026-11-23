@@ -273,6 +273,24 @@ def test_a_switch_sets_unsaved_hand_work_aside_and_a_version_without_its_work_is
     assert not list(workbench.cutouts_folder().glob("*.png"))
 
 
+def test_saved_work_no_version_keeps_is_set_aside_on_the_first_switch(frames, tmp_path):
+    # Edit saves from before 2026-11-23 kept no work: the newest one's is only in edit's folder.
+    workbench = Workbench(frames, output_root=tmp_path / "out")
+    workbench.note_saved_edit(workbench.edit.save({0: KEY}))
+    workbench.note_saved_edit(workbench.edit.save({1: KEY}, force=True))
+    for n in (2, 3):
+        shutil.rmtree(workbench.versions.folder_of(n) / ".edit")
+
+    workbench.make_current(1)
+
+    unsaved = list((workbench.cutouts_folder() / ".unsaved").iterdir())
+    assert sorted(p.name for p in unsaved[0].glob("frame_*.json")) == [
+        "frame_000000.json",
+        "frame_000001.json",
+    ]
+    assert workbench.edit.work()["frames"] == {}
+
+
 def test_a_pick_after_going_back_is_made_from_what_the_current_was_picked_from(frames, tmp_path):
     workbench = Workbench(frames, output_root=tmp_path / "out")
     workbench.pick.save([0, 3])

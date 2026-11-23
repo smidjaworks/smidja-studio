@@ -230,8 +230,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   hand work for the whole set, so after saving v2, v3 and v4 from edit, choosing v2 showed v4's
   work laid on it, and saving there made another v4. The version folders themselves were never
   written. An edit save now keeps its hand work with its version, and choosing a version gives
-  edit that version's cutouts and work (none for a pick or the set's own frames); work not saved
-  yet is set aside in `cutouts/<set>/.unsaved/`. An edit save made before this kept no work, so
+  edit that version's cutouts and work (none for a pick or the set's own frames); work no version
+  keeps (not saved yet, or an older save's) is set aside in `cutouts/<set>/.unsaved/`. An edit save made before this kept no work, so
   edit works on its cutouts as they are. ADR 0004 amended (2026-11-23).
 
 - **Edit: the background preview shows what the knobs remove.** *preview* showed the cut mask, so
