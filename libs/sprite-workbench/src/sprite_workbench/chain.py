@@ -32,7 +32,7 @@ from .edit import EditStage
 from .outputs import images_in
 from .pack import PackStage
 from .pick import PickStage
-from .versions import MadeCurrent, Version, Versions
+from .versions import Holds, MadeCurrent, Version, Versions, VersionSpace, space
 
 Progress = Callable[[int, int], None]
 
@@ -136,6 +136,9 @@ class Workbench:
         self.name = self.folder.resolve().name
         self.sheet_name = sheet or self.name
         self.versions = versions_of(self.folder, self.output_root, recursive=recursive, sort=sort)
+        # What else holds which version (a sheet packed from it, a link naming it): the host's to
+        # say, so forgetting refuses those too. Nothing, on its own.
+        self.version_holds: Callable[[], Holds] = lambda: {}
         self._pick: PickStage | None = None
         self._aim(edit=True)
         # Pick measures every frame of the current version when it is made: made now, so the
@@ -268,7 +271,17 @@ class Workbench:
         return answer
 
     def forget_version(self, n: int) -> None:
-        self.versions.forget(n)
+        self.forget_versions([n])
+
+    def forget_versions(self, numbers: Iterable[int]) -> None:
+        """These versions and their frames gone, all or none: not one the set keeps, nor one the
+        host says holds it (``version_holds``; ``Versions.forget_all``)."""
+        self.versions.forget_all(list(numbers), self.version_holds())
+
+    def version_space(self) -> VersionSpace:
+        """What each version takes on disk and why it stays, when it does (``versions.space``)."""
+        held = space(self.output_root, self.name, self.version_holds())
+        return held or {"versions": [], "removable": 0}
 
     def note_saved_sheet(self) -> None:
         """Re-read the saved sheet the animate stage plays, or have none."""

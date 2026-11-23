@@ -54,8 +54,13 @@ uv run asset-workbench
   save, else none (an edit save from before 2026-11-23 kept none and is worked on itself), work
   no version keeps (not saved yet, or a pre-2026-11-23 save's) set aside in `cutouts/<set>/.unsaved/<when>/` first. It answers as a host's route does
   (`versions.no_version` for an `n` there is not, then the versions with `n`'s row as `made`),
-  the stages re-aimed when it is `Workbench.make_current`; `forget` drops
-  an older one (not v1, the current, edit's or the current pick's base: `protected`). `reset`
+  the stages re-aimed when it is `Workbench.make_current`; `forget_all` drops
+  older ones, all or none (`forget` one): not v1, the current, edit's or the current pick's base
+  (`protected`, and `kept_why` says which is which; `versions.keep_this_one`), nor one the host
+  says something else holds (`holds`, a `Kept` per version: a sheet, a link; `versions.in_use`),
+  and a number is never made again. A host hands its holds to `Workbench.version_holds`, which
+  `forget_versions` and the routes ask. `space` says each version's bytes and why it stays, and
+  `older(held, holds, keep=N)` which ones a clear-out keeping the newest N removes. `reset`
   forgets every version but v1, for a host whose set's own frames were replaced (frames added
   to it leave the versions be: each is a snapshot of its own). A set
   from before versions is read into them once (`adopt`: its `picked/<set>` as v2, picked from
