@@ -83,6 +83,24 @@ def test_a_look_still_on_its_way_goes_before_the_version_switches(workbench, pag
     expect(bar.get_by_role("combobox", name="frame set")).to_contain_text("deer · 3 frames")
 
 
+def test_a_change_no_state_read_follows_does_not_hold_looks_for_good(workbench, page, tmp_path):
+    """Looks wait after a change until the build state is read again. Where nothing reads it,
+    lib/looks.ts reads it itself a moment later, and the look goes rather than wait for good."""
+    picked_twice(workbench, tmp_path)
+    open_stage(page, workbench, "edit")
+    expect(page.locator(".setbar").get_by_role("combobox", name="version")).to_contain_text("v2")
+    with page.expect_request("**/build/state.json"):
+        answer = page.evaluate(
+            """async () => {
+                const looks = await import("/lib/looks.js");
+                await looks.changing(async () => "changed");
+                const held = new Promise((done) => setTimeout(() => done("held"), 3 * looks.READ_AFTER_CHANGE_MS));
+                return Promise.race([looks.look(null, async () => "sent"), held]);
+            }"""
+        )
+    assert answer == "sent"
+
+
 def test_the_band_and_the_viewer_choose_a_version_with_the_same_select(workbench, page, tmp_path):
     picked_twice(workbench, tmp_path)
     page.goto(f"{workbench.base}/#/assets?state=all&kind=frameset")

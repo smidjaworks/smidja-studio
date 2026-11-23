@@ -240,6 +240,8 @@ whichever is open.
   (another game, set, sheet or version, a derive) waits for the looks on their way, and a look
   asked during one waits for it and the next build state read, then goes only if its revision is
   still the edit stage's; otherwise it is dropped unanswered, its page about to be made again.
+  When no read follows a change within 3 s, `looks.ts` makes one itself; if that says nothing,
+  the looks go anyway (a 409 is seen, a freeze is not).
 
 ## State
 - Sets: `<project>/frames/<name>/` with `frame_000.png ...` and `frameset.json`, and a row of the
