@@ -65,7 +65,7 @@ def test_a_look_still_on_its_way_goes_before_the_version_switches(workbench, pag
     held = []
     page.route("**/build/edit/size", lambda route: held.append(route))
     switches = []
-    page.on("request", lambda request: "/build/versions/" in request.url and switches.append(1))
+    page.on("request", lambda request: request.url.endswith("/current") and switches.append(1))
     with page.expect_request("**/build/edit/size"):
         open_stage(page, workbench, "edit")
     bar = page.locator(".setbar")
