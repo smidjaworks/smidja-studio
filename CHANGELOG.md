@@ -234,6 +234,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   keeps (not saved yet, or an older save's) is set aside in `cutouts/<set>/.unsaved/`. An edit save made before this kept no work, so
   edit works on its cutouts as they are. ADR 0004 amended (2026-11-23).
 
+- **Edit: *saved size* shows the frame at the size it is saved at.** It was blown up to fill the
+  window (a 32 px sprite at 16x) and a big one ran out of it; now one saved pixel is one pixel of
+  the page, smaller only when the frame would not fit, and the chip says the scale.
 - **Edit: the filmstrip's play controls are two tidy rows.** Play and the frame counter on one,
   the fps (its unit beside it, where it floated off below) and *all · checked* on the other, at
   the panel's compact size.

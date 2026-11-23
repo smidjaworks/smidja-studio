@@ -118,7 +118,9 @@ frame that is the picture as it was is refused (`picture.nothing_changes`).
   drawn from 8x). HUD chips for frame number, size, the saved size, batch size, the character's
   height and a readout of the pixel under the pointer (x, y, colour). The
   *saved size / source* toggle swaps the canvas for the frame at the size a save would write
-  (`resized.tsx`).
+  (`resized.tsx`), drawn at that size (one saved pixel to a page pixel, the canvas's 100%; until
+  2026-11-23 it was blown up to the largest whole zoom), smaller only when it would not fit; its
+  chip says the size and the scale (`32×32 · 100%`).
 - **Panel** (right), docks of tabs (`ui/panel_tabs.tsx` `PanelTabs`, canvas 2026-10-31 9B): the
   tabs **background**, **selection**, **size**, **anchors**, **frames**, **history** sit in docks
   stacked down the panel, each dock showing its one active tab, so two are on screen at once
