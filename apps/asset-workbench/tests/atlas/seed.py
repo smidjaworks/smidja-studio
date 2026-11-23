@@ -1,5 +1,6 @@
 """A game with work in every place, for the atlas's filled states: real pictures (the fox girl's
-frames from the tools' examples) where the fake ComfyUI would answer a 1 px square."""
+frames from the tools' examples) where the fake ComfyUI would answer a 1 px square, and enough of
+everything that each dialog and menu in states.py has something to show."""
 
 from __future__ import annotations
 
@@ -8,7 +9,16 @@ import itertools
 import re
 from pathlib import Path
 
-from conftest import FakeComfyClient, board_change, group, note, put_op
+from conftest import (
+    SAMPLES,
+    FakeComfyClient,
+    MediaComfyClient,
+    get_json,
+    post_json,
+    put_json,
+    seed_prompts,
+    upload,
+)
 from e2e.catalog.test_catalog_sheets import built
 from e2e.core.test_features import turn
 from PIL import Image
@@ -19,9 +29,9 @@ FOX = sorted(
 )
 
 
-def _picture(path: Path) -> bytes:
+def _picture(path: Path, size: int = 384) -> bytes:
     with Image.open(path) as opened:
-        bigger = opened.convert("RGB").resize((384, 384), Image.Resampling.LANCZOS)
+        bigger = opened.convert("RGB").resize((size, size), Image.Resampling.LANCZOS)
     buffer = io.BytesIO()
     bigger.save(buffer, "PNG")
     return buffer.getvalue()
@@ -37,25 +47,93 @@ class FoxComfy(FakeComfyClient):
         return next(PICTURES)
 
 
-BOARD = [
-    group("g1", "the fox girl", x=40, y=40, w=520, h=340),
-    note("n1", "a fox girl, orange hair, teal scarf", x=60, y=90, group="g1"),
-    note("n2", "walks, idles, a short attack", x=300, y=90, group="g1"),
-    note("n3", "warm oranges on teal; 16-bit pixel art", x=620, y=60),
-    note("n4", "the mill yard: first level", x=620, y=240),
-]
-
-
-def fill(workbench, page: Page) -> None:
-    """Renders, the frame set deer-walk with its sheet and animation, Moss Imp in the catalog, a
-    board, a quest and a level; recipes on."""
+def fill(workbench, page: Page) -> dict[str, str]:
+    """Renders, the frame set deer-walk (several versions) with its sheet and animation, Moss Imp
+    and Old Tinker tied in the catalog, two boards, a quest, a level, two clips; recipes on.
+    Answers the ids the states' routes name: {area}, {quest}, {item}."""
     workbench.fakes.comfy = FoxComfy
     built(workbench)
     turn(workbench, recipes=True)
-    status, answer = board_change(workbench.base, [put_op(item) for item in BOARD])
-    assert status == 200, answer
+    for picked in ([0, 1], [0, 1, 2], [0, 2], [0, 1, 2]):  # versions, the newest whole
+        post_json(workbench.base, "/build/pick/save", {"indices": picked})
+    put_json(workbench.base, "/generate/pipeline", {"pipeline": "global:flux.json"})
+    post_json(workbench.base, "/prompt-library/add", {"prompts": LIBRARY})
+    _board(workbench.base)
+    _ideas_first(workbench.base, page)
+    _cast(workbench.base)
     _level(workbench, page)  # first: it makes the area the quest's step is in
     _quest(workbench, page)
+    _clips(workbench)
+    return ids(workbench.base)
+
+
+LIBRARY = [
+    {"prompt": "a fox girl with orange hair and a teal scarf, 16-bit pixel art", "label": "fox girl", "tags": ["hero"]},
+    {"prompt": "a moss imp, small and green, holding a twig", "label": "moss imp", "tags": ["enemy"]},
+    {"prompt": "the mill yard at dusk, warm light, side view", "label": "mill yard", "tags": ["level"]},
+]  # fmt: skip
+
+
+def _ideas_first(base: str, page: Page) -> None:
+    """Making "the world" opened it; the first board, with the work on it, is the one shown."""
+    page.goto(base + "/#/board")
+    page.locator(".bd-tabs .run-tab", has=page.locator(".rt-name", has_text="ideas")).locator(
+        ".rt-open"
+    ).click()
+    expect(page.locator('[data-id="n2"]')).to_be_visible()
+
+
+def ids(base: str) -> dict[str, str]:
+    catalog = get_json(base, "/catalog.json")
+    story = get_json(base, "/story/overview.json")
+    images = get_json(base, "/generate/images.json")["images"]
+    quests = [q for act in story["acts"] for q in act["quests"]]
+    return {
+        "area": str(catalog["areas"][0]["id"]),
+        "quest": str(quests[0]["id"]),
+        "item": str(images[0]["id"]),
+    }
+
+
+def _board(base: str) -> None:
+    _, fox = post_json(base, "/board/picture", {"upload": upload("fox.png", _picture(FOX[2], 240))})
+    items = [
+        {"id": "g1", "kind": "group", "x": 40, "y": 40, "w": 560, "h": 400, "name": "the fox girl"},
+        {"id": "fox", "kind": "picture", "x": 70, "y": 90, "w": 180, "h": 180,
+         "source": fox["source"], "name": "fox girl", "group": "g1"},
+        {"id": "n1", "kind": "note", "x": 290, "y": 90, "w": 280, "h": 120,
+         "text": "a fox girl, orange hair, teal scarf", "group": "g1"},
+        {"id": "sw", "kind": "swatch", "x": 70, "y": 320, "w": 200, "h": 46,
+         "colours": ["#c84b2c", "#f0bb5a", "#2b6f6b", "#1d2b3a"], "group": "g1"},
+        {"id": "n2", "kind": "note", "x": 680, "y": 60, "w": 240, "h": 120,
+         "text": "walks, idles, a short attack"},
+        {"id": "n3", "kind": "note", "x": 680, "y": 300, "w": 240, "h": 120,
+         "text": "the mill yard: first level"},
+    ]  # fmt: skip
+    edges = [{"id": "e1", "from": "n2", "to": "n3", "label": "where she learns it"}]
+    status, answer = put_json(base, "/board/board.json", {"items": items, "edges": edges})
+    assert status == 200, answer
+    post_json(base, "/board/boards", {"name": "the world"})
+
+
+def _cast(base: str) -> None:
+    post_json(base, "/catalog/characters/save", {"name": "Old Tinker", "role": "npc"})
+    named = {c["name"]: c["id"] for c in get_json(base, "/catalog.json")["characters"]}
+    post_json(
+        base,
+        "/catalog/relations/save",
+        {"from_id": named["Old Tinker"], "to_id": named["Moss Imp"], "kind": "mentor",
+         "label": "", "mutual": False},
+    )  # fmt: skip
+
+
+def _clips(workbench) -> None:
+    """Two clips of the fox girl, rendered last so the first renders stay pictures."""
+    MediaComfyClient._bytes = {"video": (SAMPLES / "fox-girl.mp4").read_bytes()}
+    workbench.fakes.comfy = MediaComfyClient
+    seed_prompts(workbench, 2, "the fox girl walks")
+    post_json(workbench.base, "/generate/queue", {"workflow": "flux.json", "images_per_prompt": 1})
+    workbench.fakes.comfy = FoxComfy
 
 
 def _quest(workbench, page: Page) -> None:
@@ -87,4 +165,6 @@ def _level(workbench, page: Page) -> None:
     page.get_by_role("menuitem", name="character or NPC…").click()
     page.locator(".lv-slot").filter(has_text="Moss Imp").click()
     expect(page.locator(".lv-sprite")).to_have_count(1)
+    page.locator(".lv-list-foot").get_by_role("button", name="+ add").click()
+    page.get_by_role("menuitem", name="marker").click()
     expect(page.locator(".lv-saved")).to_have_text("saved")

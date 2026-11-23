@@ -19,6 +19,7 @@ import pytest
 from conftest import get_bytes, post_json
 from e2e.conftest import settle
 from playwright.sync_api import Page
+from playwright.sync_api import TimeoutError as PlaywrightTimeout
 
 from atlas.seed import fill
 from atlas.states import STATES, State
@@ -37,7 +38,11 @@ window.fetch = (...args) => {
   return fetchOnce(...args).finally(() => { window.__inFlight -= 1; });
 };
 """
-DRAWN = "window.__inFlight === 0 && Array.from(document.images).every(i => i.complete)"
+# A lazy picture out of sight never loads; only what is on screen must be in.
+DRAWN = (
+    "window.__inFlight === 0 && Array.from(document.images).every(i => i.complete"
+    " || i.loading === 'lazy' || !i.getBoundingClientRect().height)"
+)
 BUSY = (
     "document.querySelectorAll('.loading, .loading-line, .loading-slot, [aria-busy=true]').length"
 )
@@ -65,16 +70,18 @@ def test_empty(workbench, page):
 @pytest.mark.allow_problems
 def test_filled(workbench, page):
     states = wanted("filled")
-    if states:
-        fill(workbench, page)
-    capture_all(workbench, page, states)
+    ids = fill(workbench, page) if states else {}
+    capture_all(workbench, page, states, ids)
 
 
-def capture_all(workbench, page: Page, states: list[State]) -> None:
+def capture_all(
+    workbench, page: Page, states: list[State], ids: dict[str, str] | None = None
+) -> None:
     """Each state into its own folder; one that fails says why in error.txt, and the run goes on."""
     if not states:
         pytest.skip("no state of this scene asked for")
     page.add_init_script(COUNT_FETCHES)
+    page.set_default_timeout(8000)  # a state that cannot be reached says so soon
     save_styles(workbench.base)
     failed = []
     for state in states:
@@ -82,9 +89,10 @@ def capture_all(workbench, page: Page, states: list[State]) -> None:
         folder.mkdir(parents=True, exist_ok=True)
         (folder / "error.txt").unlink(missing_ok=True)
         try:
-            capture(workbench.base, page, state, folder)
+            capture(workbench.base, page, state, folder, ids or {})
         except Exception:  # noqa: BLE001 -- one state's failure is written down, the rest go on
             (folder / "error.txt").write_text(traceback.format_exc(), encoding="utf-8")
+            page.screenshot(path=str(folder / "failed.png"))
             failed.append(state.id)
     assert not failed, f"not captured: {failed} (see each folder's error.txt)"
 
@@ -101,13 +109,14 @@ def use_theme(base: str, theme: str) -> None:
     post_json(base, "/preferences", {"values": values, "scope": "global"})
 
 
-def capture(base: str, page: Page, state: State, folder: Path) -> None:
+def capture(base: str, page: Page, state: State, folder: Path, ids: dict[str, str]) -> None:
     use_theme(base, state.theme)
     page.goto("about:blank")
     page.evaluate(
         "t => { try { localStorage.setItem('asset-workbench:theme', t) } catch {} }", state.theme
     )
-    page.goto(f"{base}/{state.route}")
+    route = state.route.format(**ids)
+    page.goto(f"{base}/{route}")
     page.locator(".shell, .landing, #app > *").first.wait_for()
     drawn(page)
     if state.act:
@@ -122,7 +131,7 @@ def capture(base: str, page: Page, state: State, folder: Path) -> None:
         "order": STATES.index(state),
         "page": state.page,
         "title": state.title,
-        "route": state.route,
+        "route": route,
         "scene": state.scene,
         "theme": frozen["theme"],
         "root_style": frozen["rootStyle"],
@@ -140,12 +149,18 @@ def drawn(page: Page, seconds: float = 20.0) -> None:
     (a lazy module or a second request often follows the first answer)."""
     calm = 0
     for _ in range(int(seconds / 0.3)):
-        page.wait_for_function(DRAWN)
+        try:
+            page.wait_for_function(DRAWN, timeout=5000)
+        except PlaywrightTimeout:
+            break  # something keeps loading (a clip, a poll): freeze what is there
         calm = calm + 1 if page.evaluate(BUSY) == 0 else 0
         if calm == 2:
             break
         page.wait_for_timeout(300)
-    settle(page)
+    try:
+        settle(page)
+    except PlaywrightTimeout:
+        pass  # a player that loops never settles: freeze it mid-play
 
 
 def save_images(page: Page, urls: list[str], folder: Path):

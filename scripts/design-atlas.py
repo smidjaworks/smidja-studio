@@ -33,9 +33,9 @@ WIDTH, HEIGHT = 1440, 860  # the capture's viewport; every board is one window
 GAP_X, GAP_Y = 80, 120
 TITLE_ABOVE = 300
 DESIGN_SYSTEM = "https://claude.ai/artifact/QAfyb5a8BhExZJw7agD4cS"
-FIRST_PAGES = ["landing"]
-LAST_PAGES = ["settings", "drawers", "themes"]
-COLUMNS = {"settings": 4, "drawers": 4, "themes": 2}
+FIRST_PAGES = ["landing", "shell"]
+LAST_PAGES = ["settings", "themes"]
+COLUMNS = {"settings": 4, "themes": 2}
 ENTRY = "landing"  # the canvas's entry board is Main.dc.html
 
 
