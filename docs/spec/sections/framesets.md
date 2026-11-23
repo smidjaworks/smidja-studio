@@ -37,7 +37,7 @@ on one open set ([build](build.md)); this is the overview beside them.
   name, mark *v<current>* or *from <set> v<n>* from `made_from_set`/`made_from_version`, frame
   count), then each variation as *variation · <name>* with its sets; *no character* last. A
   character's sets are its originals first, then the sets made from another, each by name. A set
-  row unfolds to its versions line (`versions.json`, newest first, each with its `by`), its
+  row unfolds to its versions line (`versions.json`, newest first, each with its `mark`, A1), its
   sheets (`SheetRow.version`, read from the atlas `source.dir`: *from v6*, and its
   `animation_names`; a click opens the sheet) and *used by*. Branches start open, set rows
   folded; the open rows are the viewer's pref `framesets.tree.folds`. A set row's ⋯ and
@@ -190,7 +190,7 @@ project it goes straight to the folder (`services/set_admin.py`, which both shar
 - Same canvas, C1: one tree, character › set › version › sheet, as a third layout, the set bar's
   grouping and the catalog character's *frame sets* line. *Belongs to…* is offered on every set
   with an id (drawn for a set with no character), so a wrong owner can be changed too. The
-  versions line names each version's `by` (import, pick, edit, revert); the grid's cursor keys
+  versions line names each version's `mark` (import, pick, edit and back in words, a take's own mark as it is: nobg, 32, h64); the grid's cursor keys
   stay bound while the tree shows. A tree row is a new part (`TreeRow`), not a `LayerRow`
   ([decisions](../../design/decisions.md)).
 - TODO canvas 2026-11-16 (https://claude.ai/artifact/QekFutkrKfQEzZU3XVquyq), row N, picked A: rename lists what moves
