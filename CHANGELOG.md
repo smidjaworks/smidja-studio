@@ -234,6 +234,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   keeps (not saved yet, or an older save's) is set aside in `cutouts/<set>/.unsaved/`. An edit save made before this kept no work, so
   edit works on its cutouts as they are. ADR 0004 amended (2026-11-23).
 
+- **Edit: the filmstrip's play controls are two tidy rows.** Play and the frame counter on one,
+  the fps (its unit beside it, where it floated off below) and *all · checked* on the other, at
+  the panel's compact size.
 - **Edit: a long set name in *save as* is cut short.** *v<n> of <set>* ran over *a new set* when
   the set's name was long; it ends in an ellipsis now, the whole of it in its tooltip.
 - **Edit: the background preview shows what the knobs remove.** *preview* showed the cut mask, so
