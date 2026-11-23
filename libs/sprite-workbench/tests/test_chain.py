@@ -291,6 +291,70 @@ def test_saved_work_no_version_keeps_is_set_aside_on_the_first_switch(frames, tm
     assert workbench.edit.work()["frames"] == {}
 
 
+SIZE = {"width": 16, "height": 16, "fit": "stretch"}
+
+
+def test_a_derive_is_the_next_version_edit_works_on_with_its_mark(frames, tmp_path):
+    # Sets and characters canvas 2026-11-22, A1: a take of the same set is a version of it.
+    from sprite_workbench import operations
+
+    workbench = Workbench(frames, output_root=tmp_path / "out")
+    workbench.pick.save([0, 3])
+    workbench.note_saved_picks()
+    workbench.edit.keep_work({0: KEY})
+    images, info = operations.run(workbench.edit, "resize", None, SIZE)
+    what, mark = operations.version_words("resize", SIZE, info)
+
+    named = zip((p.name for p in workbench.edit.paths), images, strict=True)
+    version = workbench.note_derived(named, what=what, mark=mark)
+
+    assert (version.n, version.by, version.base, version.mark) == (3, "derive", 2, "16")
+    assert version.what == "resized · 16x16"
+    assert workbench.pack.folder == workbench.versions.folder_of(3)
+    assert workbench.pack.count == 2
+    # Edit works on the new version, with no hand work of its own; the work it had is set aside.
+    assert workbench.edit.folder == workbench.versions.folder_of(3)
+    assert workbench.edit.work()["frames"] == {}
+    assert list((workbench.cutouts_folder() / ".unsaved").iterdir())
+    assert not (workbench.versions.root / ".derive").exists()
+    rows = workbench.versions.as_dict()["versions"]
+    assert [(v["n"], v["mark"]) for v in rows] == [(3, "16"), (2, "pick"), (1, "import")]
+
+
+def test_a_fold_copies_another_folder_in_as_the_next_version(frames, make_frames, tmp_path):
+    workbench = Workbench(frames, output_root=tmp_path / "out")
+    other = make_frames([4, 5], name="capture-nobg")
+
+    version = workbench.note_folded(
+        other, what="background removed · smooth", mark="nobg", detail="was capture-nobg"
+    )
+
+    assert (version.n, version.by, version.mark, version.detail) == (
+        2,
+        "fold",
+        "nobg",
+        "was capture-nobg",
+    )
+    assert workbench.pack.count == 6
+    assert len(list(other.glob("*.png"))) == 6  # copied, not moved
+
+
+def test_an_edit_save_that_removed_the_background_is_marked_nobg(frames, tmp_path):
+    workbench = Workbench(frames, output_root=tmp_path / "out")
+    keyed = workbench.note_saved_edit(
+        workbench.edit.save({0: KEY}), what="background removed · pixel", mark="nobg"
+    )
+    plain = workbench.note_saved_edit(workbench.edit.save({1: KEY}, force=True))
+
+    rows = {v["n"]: v["mark"] for v in workbench.versions.as_dict()["versions"]}
+    assert rows == {keyed.n: "nobg", plain.n: "edit", 1: "import"}
+    # A row from before marks were kept says one from what made it.
+    from sprite_workbench.versions import mark_of
+
+    assert mark_of("edit", "background removed · smooth") == "nobg"
+    assert mark_of("revert", "back to v2") == "back"
+
+
 def test_a_pick_after_going_back_is_made_from_what_the_current_was_picked_from(frames, tmp_path):
     workbench = Workbench(frames, output_root=tmp_path / "out")
     workbench.pick.save([0, 3])

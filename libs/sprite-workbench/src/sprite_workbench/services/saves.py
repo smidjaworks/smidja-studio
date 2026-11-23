@@ -81,11 +81,12 @@ class SaveFlow:
         operation the page laid on the frames for this save (``{"op", "knobs"}``: edit's background
         removal saved as a version), which the version says it was made by; checked first."""
         what = operations.made_line(made) if made is not None else None
+        mark = operations.made_mark(made) if made is not None else None
         summary = workbench.edit.save(
             frames, force=True if overwrite else None, size=size, anchors=anchors
         )
         # The cutouts are the set's next version: pack, animate and compose read it.
-        version = workbench.note_saved_edit(summary, what=what)
+        version = workbench.note_saved_edit(summary, what=what, mark=mark)
         self._log(workbench, Cutout(count=summary["images"]))
         return {
             "output": str(workbench.edit.output),

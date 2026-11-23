@@ -16,6 +16,12 @@ amended 2026-11-22), when going back made a copy on top.
 A set from before versions is read into them once (``adopt``): its frames, then its picks,
 then its cutouts while they were saved from the frames edit read.
 
+Anything else that changes a set's frames but leaves it the same set (a background removed, a
+resize, a normalise) is a version too (``derived``, ``by`` ``derive``), and so is a set made that
+way before (a ``-nobg`` set) folded back into the set it was made from (``by`` ``fold``). Each row
+carries a short ``mark`` the version select shows (``import``, ``pick``, ``edit``, ``nobg``,
+``h64`` ...; ``mark_of``).
+
 ``stored`` reads ``versions.json`` as it is kept and writes nothing (no adopting), for a host that
 only looks: a listing, a thumbnail, a prune. ``protected`` says which versions must stay.
 """
@@ -39,7 +45,12 @@ FILE = "versions.json"
 PICK_SCRATCH = ".pick"
 UNSAVED = ".unsaved"  # in edit's cutouts: hand work a switch set aside, unsaved, by when
 ANCHORS = "anchors.json"  # sprite-packer's, beside edit's cutouts when a save placed them
-By = Literal["import", "pick", "edit", "revert"]
+DERIVE_SCRATCH = ".derive"
+By = Literal["import", "pick", "edit", "revert", "derive", "fold"]
+# The mark a row from before marks were kept shows: what made it, in one short word.
+_MARKS: dict[str, str] = {"import": "import", "pick": "pick", "edit": "edit", "revert": "back"}
+# An edit save that removed the background said so in its words before marks were kept.
+_KEYED = "background removed"
 
 _LOCK = threading.RLock()
 
@@ -54,6 +65,9 @@ class VersionRow(TypedDict):
     count: int
     by: By
     base: int | None
+    # The short kind the version select shows (``mark_of``); kept since 2026-11-23, worked out
+    # from ``by`` for a row from before.
+    mark: NotRequired[str]
 
 
 class StoredVersions(TypedDict):
@@ -136,6 +150,16 @@ def _next_number(data: StoredVersions) -> int:
     return max([int(v["n"]) for v in data["versions"]] + [int(data.get("last") or 0)]) + 1
 
 
+def mark_of(by: str, what: str, mark: str | None = None) -> str:
+    """The short kind of a version: the one it was made with, else what ``by`` says (an edit save
+    whose words say it removed the background, ``nobg``)."""
+    if mark:
+        return mark
+    if by == "edit" and what.startswith(_KEYED):
+        return "nobg"
+    return _MARKS.get(by, by)
+
+
 def protected(held: StoredVersions) -> set[int]:
     """The versions that must stay: the first (the set's own frames), the current, the one
     edit works on, and the one the current pick was made from (what picking again offers)."""
@@ -155,6 +179,7 @@ class Version:
     count: int
     by: By
     base: int | None
+    mark: str | None = None
 
     def as_dict(self) -> VersionRow:
         return {
@@ -165,6 +190,7 @@ class Version:
             "count": self.count,
             "by": self.by,
             "base": self.base,
+            "mark": mark_of(self.by, self.what, self.mark),
         }
 
 
@@ -279,6 +305,7 @@ class Versions:
         base: int | None,
         move: bool = False,
         work: Path | None = None,
+        mark: str | None = None,
     ) -> Version:
         n = self._next(data)
         target = self.root / str(n)
@@ -295,8 +322,12 @@ class Versions:
             count=len(images_in(target)),
             by=by,
             base=base,
+            mark=mark,
         )
-        data["versions"].append(version.as_dict())
+        row = version.as_dict()
+        if mark is None:
+            del row["mark"]  # worked out from ``by`` when read, as for a row from before
+        data["versions"].append(row)
         data["current"] = n
         data["last"] = n
         return version
@@ -333,7 +364,9 @@ class Versions:
             self._write(data)
             return version
 
-    def edited(self, cutouts: Path, *, what: str, detail: str | None = None) -> Version:
+    def edited(
+        self, cutouts: Path, *, what: str, detail: str | None = None, mark: str | None = None
+    ) -> Version:
         """Edit's cutouts, as saved just now, as the next version, made on ``edit_base``."""
         with _LOCK:
             data = self._data()
@@ -346,8 +379,40 @@ class Versions:
                 by="edit",
                 base=base,
                 work=kept_work.folder(cutouts),
+                mark=mark,
             )
             self._write(data)
+            return version
+
+    def derive_scratch(self) -> Path:
+        """Where frames made outside the stages (a derive, a fold) are written before they
+        become a version."""
+        return self.root / DERIVE_SCRATCH
+
+    def derived(
+        self,
+        source: Path,
+        *,
+        what: str,
+        mark: str,
+        detail: str | None = None,
+        by: By = "derive",
+        move: bool = True,
+    ) -> Version:
+        """The frames in ``source`` as the next version, made on what edit works on: a background
+        removed, a resize or a normalise of the set (``by`` ``derive``, the hand work baked in),
+        or another set's frames folded in (``fold``, copied: ``move`` False). Edit then works on
+        it, with no work of its own; work not saved with a version is set aside first, never
+        dropped (``_edit_as``)."""
+        with _LOCK:
+            data = self._data()
+            base = _edit_base(data)
+            version = self._add(
+                data, source, what=what, detail=detail, by=by, base=base, move=move, mark=mark
+            )
+            data["edit_base"] = version.n
+            self._write(data)
+            self._edit_as(version.n, with_work=False, saved=_work_kept(self, data))
             return version
 
     def make_current(self, n: int) -> MadeCurrent:
@@ -459,6 +524,7 @@ def _unsaved(cutouts: Path) -> bool:
 
 def _version(raw: VersionRow) -> Version:
     base = raw.get("base")
+    mark = raw.get("mark")
     return Version(
         n=int(raw["n"]),
         what=str(raw.get("what") or ""),
@@ -467,6 +533,7 @@ def _version(raw: VersionRow) -> Version:
         count=int(raw.get("count") or 0),
         by=raw.get("by") or "import",
         base=int(base) if base else None,
+        mark=mark or None,
     )
 
 

@@ -99,6 +99,27 @@ def made_line(made: Mapping[str, object]) -> str:
     )
 
 
+def made_mark(made: Mapping[str, object]) -> str | None:
+    """The mark a version made by an edit save that laid operation ``made["op"]`` shows: a frame
+    operation's suffix (``nobg``); None for a set operation, which says it from what it did."""
+    operation = get(str(made.get("op") or ""))
+    knobs = made.get("knobs")
+    if operation.scope != "frame" or not isinstance(knobs, dict):
+        return None
+    return operation.suffix(knobs, None)
+
+
+def version_words(
+    name: str, knobs: dict[str, object], info: dict[str, object] | None
+) -> tuple[str, str]:
+    """What a version operation ``name`` made with ``knobs`` (``info``: what it did) says as its
+    line and its mark: ``("resized · 64x48", "64x48")``, ``("background removed · pixel",
+    "nobg")``, ``("normalised · 64 px", "h64")``."""
+    operation = get(name)
+    details = (str(value) for value in operation.detail(knobs, info).values())
+    return " · ".join([operation.done, *details]), operation.suffix(knobs, info)
+
+
 def _resize_suffix(knobs: dict, info: dict | None) -> str:
     width, height = info["to"]
     if info["size"] == "art":
