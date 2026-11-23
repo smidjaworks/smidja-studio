@@ -137,8 +137,10 @@ asset-workbench, the server:
   [workbench-export](libs/workbench-export/README.md), [export-model](libs/export-model/README.md#an-adapter)
 - what a model is sent: [model-prompts](docs/spec/model-prompts.md),
   [workbench-prompts](libs/workbench-prompts/README.md)
-- an LLM provider or model: [workbench-llm](libs/workbench-llm/README.md); the providers
-  offered are `src/asset_workbench/providers.json`
+- an LLM provider or model: [workbench-llm](libs/workbench-llm/README.md),
+  [the app's LLM section](apps/asset-workbench/README.md#llm-providers-and-models); the providers
+  offered are `src/asset_workbench/providers.json`, what each model can do
+  `src/asset_workbench/model_catalog.json`
 - the web search, or another search provider: [workbench-websearch](libs/workbench-websearch/README.md)
 - agent tools and the board chat: [agent-tools](docs/spec/agent-tools.md),
   [workbench-agent](libs/workbench-agent/README.md), [ADR 0001](docs/adr/0001-agent-loop-on-pydantic-ai.md)

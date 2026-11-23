@@ -43,7 +43,7 @@ stand-in; a game that grows past its prototype deserves an artist.
 
 You need [git](https://git-scm.com/), [uv](https://docs.astral.sh/uv/) (it brings the right Python),
 [Node.js](https://nodejs.org/) 18 or newer (its `npx` builds the page on first start, which needs the
-internet), a running [ComfyUI](https://github.com/comfyanonymous/ComfyUI), and an OpenAI-compatible LLM (ollama, LM Studio, vLLM or a cloud endpoint).
+internet), a running [ComfyUI](https://github.com/comfyanonymous/ComfyUI), and an LLM: an OpenAI-compatible one (ollama, LM Studio, vLLM or a cloud endpoint) or Anthropic's API.
 
 ```powershell
 git clone https://github.com/ppincak/smidja-studio

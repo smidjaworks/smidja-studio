@@ -36,8 +36,8 @@ the browser. From a checkout, `uv run asset-workbench-desktop` starts the same w
 
 You provide the two backends it drives:
 
-- an **OpenAI-compatible LLM** for the prompts (a local `ollama serve`, LM Studio,
-  vLLM, or a cloud endpoint), and
+- an **LLM** for the prompts: any OpenAI-compatible one (a local `ollama serve`, LM Studio,
+  vLLM, or a cloud endpoint) or Anthropic's API, and
 - a running **ComfyUI** for the rendering.
 
 Both are configured from the page's settings dialog (or by hand in
@@ -906,6 +906,38 @@ now has one (`comfy_key_set`). A host that will not take it is `comfy.key_refuse
 `comfy.key_needed` when none is stored), not ComfyUI being offline. What Comfy Cloud does
 differently from a ComfyUI of your own is comfy-batch's to know
 ([its README](../../tools/comfy-batch/README.md#comfy-cloud)).
+
+### LLM providers and models
+
+The providers settings › LLM offers are data, `src/asset_workbench/providers.json`
+(`{id, label, api, base_url, default_model, needs_key}`), read by
+[workbench-llm](../../libs/workbench-llm/README.md)'s `ProviderRegistry`. `api` is the wire
+format: `openai` (chat completions; every provider but one, and **Custom**) or `anthropic`
+(Anthropic's messages API, whose base URL has no `/v1`). `services/llm_models.py:built` makes
+the PydanticAI model for it (`OpenAIChatModel` or `AnthropicModel`), and `describe_failure` in
+`services/llm_service.py` words either SDK's errors. A new OpenAI-compatible provider is one
+entry in `providers.json` and its id in `settings.yaml`'s provider enum; a new `api` (Gemini is
+the one put off) is a value in workbench-llm's `Api`, its `ModelSource`, and a branch in
+`built`.
+
+What a model can do is written down once, `src/asset_workbench/model_catalog.json`
+(`{read, models: [{match, provider?, label?, tools?, sees?, temperature?, thinking?, context?,
+max_output?, note?, source}]}`), read by workbench-llm's `ModelCatalog`. `match` is a regex
+searched in the model id; every entry that matches is laid together, a provider-scoped one and
+an earlier one winning. The words are `yes`, `no` or `unknown`; `context` and `max_output` are
+tokens. `services/model_service.py` lays it under the provider's own listing (Anthropic's says
+each model's window and whether it sees and thinks) and settings.json's `llm_models`, so a
+person's word wins. What follows from it:
+
+- `sees: yes` is the only way a model is shown the board's pictures (`view_picture`);
+- `temperature: no` means `Completer` and the connection test send no sampling settings
+  (every Claude on Anthropic's API, OpenAI's o-series and GPT-5 refuse them);
+- `tools: no` makes the board chat ask the model to write its tool calls as text rather than
+  call them (a refusal of tools is remembered into `llm_models`).
+
+A new model family is an entry with its `source` (a page saying so) and, when it sees, a case
+in `tests/llm/test_anthropic_and_capabilities.py`; keep the provider's own claims first and the
+general patterns last, and raise `read` when you re-check the file.
 
 ### Opening an image in another program
 

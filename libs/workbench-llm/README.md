@@ -74,4 +74,7 @@ models.get("openai", "o3").sampling  # False: send it no temperature
   Later layers win, so a person can correct anything. `get` answers one model without asking
   anyone. `on_remember` hands what a call showed to the host to keep.
 
+asset-workbench's providers and catalog, and what it does with a model's words, are in
+[its README](../../apps/asset-workbench/README.md#llm-providers-and-models).
+
 Tests: `uv run pytest`.
