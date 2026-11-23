@@ -18,6 +18,7 @@ from sprite_workbench.versions import Versions
 from sprite_workbench.versions import stored as stored_versions
 from sprite_workbench.web.errors import Conflict, Missing
 
+from ....catalog.repository.framesets import SetRow
 from ....services import set_admin, sheets
 from ....services.registry import KnownFolder, Registry
 from ....services.thumbs_cache import ThumbCache
@@ -108,13 +109,13 @@ def remove(project: str, name: str, registry: Registry = Depends(get_registry)) 
     return set_admin.remove_in(registry, known_project(registry, project), name)
 
 
-@router.post("/character")
+@router.post("/character", response_model=None)
 def set_character(
     body: SetCharacterBody,
     project: str | None = None,
     registry: Registry = Depends(get_registry),
     studio: Studio | None = Depends(request_studio),
-) -> dict:
+) -> SetRow:
     """Whose a set is, said by hand (*belongs to…*): a character of the game the folder
     ``project`` belongs to (the open game without one), or nobody's. The set by its catalog id
     (ADR 0007); its row says it from then on."""
@@ -125,7 +126,7 @@ def set_character(
         game = str(studio.folder)
     else:
         raise Conflict("project.none_open", "no project open")
-    return dict(SetRows(game).set_character(body.set_id, body.character_id))
+    return SetRows(game).set_character(body.set_id, body.character_id)
 
 
 @router.post("/rename")
