@@ -333,6 +333,54 @@ def test_a_checker_key_on_a_flat_border_is_refused_with_a_code(stage):
     assert refused.value.code == "edit.not_a_checkerboard"
 
 
+@pytest.fixture()
+def cut_stage(tmp_path: Path) -> EditStage:
+    """A set already cut out: the red square on a clear ground, nothing at the edge to sample."""
+    folder = tmp_path / "cut"
+    folder.mkdir()
+    image = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
+    for px in range(16, 40):
+        for py in range(16, 40):
+            image.putpixel((px, py), (200, 30, 30, 255))
+    image.save(folder / "frame_000000.png")
+    return EditStage(folder, output=tmp_path / "out" / "cutouts" / "cut")
+
+
+@pytest.mark.parametrize("method", ["smooth", "pixel", "halo"])
+def test_a_sampled_key_on_a_frame_already_cut_is_refused_with_a_code(cut_stage, method):
+    with pytest.raises(Invalid) as refused:
+        cut_stage.cutout(0, {"method": method})
+
+    assert refused.value.code == "edit.edge_clear"
+
+
+def test_a_frame_already_cut_still_keys_by_a_named_colour_or_the_outline(cut_stage):
+    cut_stage.cutout(0, {"method": "pixel", "color": "#c81e1e"})
+    cut_stage.cutout(0, {"method": "outline"})
+
+
+def test_a_checker_key_on_a_frame_already_cut_is_no_checkerboard(cut_stage):
+    with pytest.raises(Invalid) as refused:
+        cut_stage.cutout(0, {"method": "checker"})
+
+    assert refused.value.code == "edit.not_a_checkerboard"
+
+
+def test_on_a_flat_white_border_only_the_checker_key_is_refused(stage):
+    refused = stage.methods_refused(0)
+
+    assert list(refused) == ["checker"]
+    assert refused["checker"]["code"] == "edit.not_a_checkerboard"
+
+
+def test_on_a_frame_already_cut_only_outline_keys_until_a_colour_is_named(cut_stage):
+    refused = cut_stage.methods_refused(0)
+    assert sorted(refused) == ["checker", "halo", "pixel", "smooth"]
+    assert refused["smooth"]["code"] == "edit.edge_clear"
+
+    assert list(cut_stage.methods_refused(0, color="#c81e1e")) == ["checker"]
+
+
 def test_the_method_defaults_to_smooth():
     assert edit_settings({}).method == "smooth"
 

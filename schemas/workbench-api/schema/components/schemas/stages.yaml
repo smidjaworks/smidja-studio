@@ -153,6 +153,17 @@ SetVersions:
         forgotten since (edit's background removal names it, "save v4").
   required: [current, edit_base, versions]
 
+EditMethodsRefused:
+  type: object
+  description: >
+    The background methods that cannot key the frame, each with the refusal a key would get.
+  properties:
+    refused:
+      type: object
+      additionalProperties:
+        $ref: common.yaml#/Error
+  required: [refused]
+
 EditFrames:
   type: object
   properties:

@@ -337,6 +337,7 @@ export default {
   "edit.layout.opacity_range": "krytí {id} musí být 0 až 1",
   "edit.method_unknown": "method musí být jedno z: {allowed}, ne „{value}“",
   "edit.not_a_checkerboard": "okraj není šachovnice; použij metodu pixel nebo hladké",
+  "edit.edge_clear": "okraj snímku je už průhledný, takže není z čeho vzít barvu pozadí; zvol barevný klíč nebo metodu outline",
   "edit.name_clash": "dva snímky by se zapsaly jako {name}; jeden přejmenuj",
   "edit.no_frame": "snímek {frame} k úpravě není",
   "edit.op_unknown": "op musí být jedno z: {allowed}",
