@@ -69,6 +69,23 @@ uv run pick-frames examples/input --unique --pick sharpest -o examples/out/picke
 written to examples\out\picked
 ```
 
+## Skipping blurred frames
+
+Grouping keeps what differs, and nothing differs more from the frame before it than a frame a quick move smeared. Each frame of a fast move starts a group of its own, so it is kept whatever `--pick` says, and the frame that opens the still pose after the move is often still settling, which is the one `first` keeps. `--skip-blur` stops that:
+
+```
+uv run pick-frames examples/input --unique --skip-blur -o examples/out/sharp
+```
+
+```
+2 of 16 frames
+written to examples\out\sharp
+```
+
+It compares each frame's sharpness with the sharpest frame of its own group, and a frame with less than `--blur-ratio` of that (0.8 unless you say) is never the one kept. A frame alone in its group is compared with the groups either side too, which show the same subject a moment before and after; when it is far blurrier than those, its group gives up nothing: it is a move passing through, and the groups either side hold its two ends. On the sample frames, `--unique` alone keeps four, three of them mid-move; with `--skip-blur` it keeps the two poses. Giving `--blur-ratio` alone turns `--skip-blur` on.
+
+The comparison is with the frames nearby, so footage that is soft all the way through keeps its frames, and unlike `--min-sharpness` you need no number that suits your footage. Leave it off when the move is what you want, such as a fast swing whose every frame is smeared.
+
 To find out whether the threshold suits your footage, look at `group_size` in the manifest, which says how many frames each pick stands for. If every group has one frame, the threshold is too tight. One enormous group means it is too loose.
 
 ## Other ways to thin
@@ -77,7 +94,7 @@ To find out whether the threshold suits your footage, look at `group_size` in th
 - `--min-sharpness` drops frames blurrier than a value, whatever group they are in.
 - `--max N` keeps at most N frames, spread evenly over what the other steps kept.
 
-These run in a fixed order: every Nth frame, then the sharpness floor, then grouping, then the pick from each group, then the maximum.
+These run in a fixed order: every Nth frame, then the sharpness floor, then grouping, then skipping blur, then the pick from each group, then the maximum.
 
 ```
 uv run pick-frames frames/capture --scenes --max 16 -o out/contact
@@ -99,6 +116,8 @@ uv run pick-frames frames/capture --scenes --max 16 -o out/contact
 | `--scene-threshold` | 0.25               | how big a change counts as a cut, 0 to 1              |
 | `--pick`            | `first`            | `first`, `middle` or `sharpest` frame of each group   |
 | `--min-sharpness`   |                    | drop frames blurrier than this                        |
+| `--skip-blur`       | off                | never keep a frame blurrier than the frames near it   |
+| `--blur-ratio`      | 0.8                | share of the sharpest nearby frame a frame needs      |
 | `--max`             |                    | keep at most this many, evenly spread                 |
 | `--dry-run`         | off                | report the picks, write nothing                       |
 | `--force`           | off                | write into a folder that is not empty                 |

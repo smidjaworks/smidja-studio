@@ -22,6 +22,9 @@ try {
 
     Step "4  no grouping, just every fifth frame"
     uv run pick-frames examples/input --every 5 -o examples/out/every --force
+
+    Step "5  skip the blurred frames of a move"
+    uv run pick-frames examples/input --unique --skip-blur -o examples/out/sharp --force
 }
 finally {
     Pop-Location

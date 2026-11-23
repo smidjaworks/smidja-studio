@@ -320,7 +320,24 @@ frame_000021_t0.875s.png
 frame_000026_t1.083s.png
 frame_000031_t1.292s.png</code></pre>
 <p>The same count as example 2 and a worse set. Every fifth frame is arithmetic, so it lands wherever it lands: the move at 18 and 19 is missed entirely, and three of the four picks are the same still pose. Thinning by content beats thinning by count on anything that does not move at a constant rate.</p>
-<h3 id="5-picking-by-hand">5. Picking by hand</h3>
+<h3 id="5-skip-the-blurred-frames-of-a-move">5. Skip the blurred frames of a move</h3>
+<pre><code class="language-powershell">uv run pick-frames examples/input --unique --skip-blur -o examples/out/sharp</code></pre>
+<pre><code>2 of 16 frames
+written to examples\out\sharp</code></pre>
+<pre><code>frame_000016_t0.667s.png
+frame_000021_t0.875s.png</code></pre>
+<p>Example 1 kept four, and three of them are the move: frames 18 and 19 stand alone because each differs most from the frame before it, and frame 20 opens the still stretch while the character is still settling. Those are the frames the move smeared, which is why they differ most. <code>--skip-blur</code> measures each frame against the sharpest of its own run (a frame alone in its run, against the runs either side too) and never keeps one less than 0.8 of it as sharp:</p>
+<div class="table-box"><table>
+<thead><tr><th>frame</th><th>run</th><th>sharpness</th><th>sharpest nearby</th><th>share</th><th></th></tr></thead>
+<tbody>
+<tr><td><code>000018</code></td><td>1</td><td>4981.4</td><td>6741.4</td><td>0.74</td><td>blurred</td></tr>
+<tr><td><code>000019</code></td><td>2</td><td>4162.1</td><td>6694.9</td><td>0.62</td><td>blurred</td></tr>
+<tr><td><code>000020</code></td><td>3</td><td>5104.7</td><td>6694.9</td><td>0.76</td><td>blurred</td></tr>
+<tr><td><code>000021</code></td><td>3</td><td>5732.7</td><td>6694.9</td><td>0.86</td><td>kept, first</td></tr>
+</tbody>
+</table></div>
+<p>Runs 1 and 2 are nothing but blur, so they give up no frame; run 3 gives up its first frame that is sharp enough. Even with <code>--pick first</code>, the default, the smear is gone and the two poses either side of the move stay. <code>--blur-ratio</code> moves the 0.8, and on its own turns <code>--skip-blur</code> on. The bar is relative, so a clip that is soft all the way through keeps its frames: only a frame blurrier than its neighbours is skipped.</p>
+<h3 id="6-picking-by-hand">6. Picking by hand</h3>
 <p>Picking by hand is a page rather than a command: import this folder into <a href="https://github.com/ppincak/smidja-studio/blob/main/apps/asset-workbench/README.md">asset-workbench</a> as a frame set and its pick step (sprite-workbench's pick page) shows the same thumbnails, the same runs and the same suggestions. Keeping frames 0, 2, 3 and 15 there takes the two mid-move moments and the last of the still stretch where example 2 took the first. The manifest it writes is the one this tool reads: <code>"mode": "manual"</code>, the grouping recorded under <code>suggestions</code>, honest that the grouping advised and the clicks decided.</p>
 <h3 id="next-1">Next</h3>
 <p><code>background-remover</code> keys the white background off frames like these. Its examples folder carries the seven frames this picker kept from the whole clip, rather than the four from this 16-frame window.</p>

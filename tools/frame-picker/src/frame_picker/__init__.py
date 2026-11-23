@@ -3,6 +3,7 @@
 from .metrics import FrameStats, dhash, hamming, sharpness, stats_for
 from .pick import (
     Pick,
+    blurred_frames,
     group_frames,
     pick_frames,
     picks_from_runs,
@@ -19,6 +20,7 @@ __all__ = [
     "Pick",
     "SceneCut",
     "Uniqueness",
+    "blurred_frames",
     "dhash",
     "group_frames",
     "hamming",

@@ -13,7 +13,15 @@ next version ([build](build.md), *Versions*), which every frame place reads from
 - A grid of frames; runs alternate two tones along the tiles' feet so where one ends shows
   without a badge. A folded **runs** line says the grouping knobs (`runs: t 5 · vs last · no cuts`).
 - Knobs (all sent together on every change): `unique`, `threshold`, `compare` (`last`, ...),
-  `scenes`, `scene_threshold`, `pick` (`first`, ...). Remembered between visits (`pick.knobs`).
+  `scenes`, `scene_threshold`, `pick` (`first`, ...), `skip_blur`. Remembered between visits
+  (`pick.knobs`). `skip_blur` (*skip blurred*, on by default; a body without it gets on) is
+  `pick-frames --skip-blur` at the tool's ratio, 0.8: a frame less sharp than that share of the
+  sharpest frame of its own run (for a run of one, of the runs either side too) is never suggested, and a run that is all
+  blur suggests nothing. Grouping alone suggests a quick move's smeared frames, since each differs
+  most from its neighbour (a run of one) and the frame opening the pose after it is still settling.
+- Help: a `HelpTip` after *near-duplicates* opens the guide's `app-pick#how-the-suggestion-is-made`,
+  one after *skip blurred* `app-pick#skipping-blurred-frames`; the page's words there, with real
+  picks of `samples/fox-girl.mp4` as its example.
 - Keys (the `pick` scope of the keymap, rebound in settings › keys; arrows, space, Enter and
   Escape fixed): arrows move, space or click picks, shift-click takes a range, ctrl+a (`pickAll`,
   while the grid has the focus) picks every frame shown, `l` or double-click enlarges, ctrl+z
@@ -62,7 +70,8 @@ differs. 3 to 32 frames at a time. Each has "it is fine" and "unpick it". Watcha
 - `static/stages/build/pick.tsx` (with `pick_parts.tsx`, `pick_model.ts`), `pick_tray.tsx`, `sizes.ts`; `static/lib/gridnav.ts`
 - `libs/sprite-workbench/src/sprite_workbench/pick.py` (drives `frame_picker`), `size.py`
 - `static/stages/build/likeness.tsx`, `features/gallery/likeness_service.py`
-- Tests: `libs/sprite-workbench/tests/test_pick.py`, `tests/e2e/frames/test_pick_tray.py`.
+- Tests: `libs/sprite-workbench/tests/test_pick.py`, `tests/e2e/frames/test_pick_tray.py`,
+  `tests/e2e/frames/test_pick_help.py`.
 
 ## Decisions and open
 - Declutter redesign: option C (leaner view plus the picks tray) was picked and merged.

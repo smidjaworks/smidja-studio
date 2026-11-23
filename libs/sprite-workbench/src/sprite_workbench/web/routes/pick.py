@@ -18,7 +18,8 @@ KNOBS = ("unique", "threshold", "compare", "scenes", "scene_threshold", "pick")
 
 
 class RegroupBody(BaseModel):
-    """The pick stage's knobs, all of which must arrive together."""
+    """The pick stage's knobs, all of which must arrive together. ``skip_blur`` came later, so
+    a body without it (a host's remembered knobs) gets what a fresh stage has: on."""
 
     unique: bool | None = None
     threshold: float | None = None
@@ -26,6 +27,7 @@ class RegroupBody(BaseModel):
     scenes: bool | None = None
     scene_threshold: float | None = None
     pick: str | None = None
+    skip_blur: bool = True
 
     @model_validator(mode="after")
     def _every_knob_must_be_there(self) -> RegroupBody:
@@ -35,7 +37,7 @@ class RegroupBody(BaseModel):
         return self
 
     def knobs(self) -> dict:
-        return {name: getattr(self, name) for name in KNOBS}
+        return {name: getattr(self, name) for name in (*KNOBS, "skip_blur")}
 
 
 class PickSaveBody(BaseModel):

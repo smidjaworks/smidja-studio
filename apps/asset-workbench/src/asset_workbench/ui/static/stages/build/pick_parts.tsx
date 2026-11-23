@@ -16,6 +16,7 @@ import { NumberField } from "../../ui/fields.js";
 import { Select } from "../../ui/select.js";
 import { Slider } from "../../ui/slider.js";
 import { Switch } from "../../ui/toggles.js";
+import { HelpTip } from "../../ui/help_tip.js";
 import { KEYS, cellClass, fmt, groupingSummary, sameSet, suggestedOf } from "./pick_model.js";
 import type { PickFrame, Standing } from "./pick_model.js";
 import type { CellActionProps, Mark, PickPage, ToolbarProps } from "./pick.js";
@@ -144,6 +145,20 @@ function SizeChip({ survey, offCount, isPicked, standing }: SizeChipProps): JSX.
   );
 }
 
+// Never suggesting a frame blurrier than the frames near it (frame-picker's --skip-blur); its "?"
+// says the guide's section on it, as near-duplicates' "?" says how the suggestion is made.
+function SkipBlur({ pick }: { pick: PickPage }): JSX.Element {
+  const { knobs, set: setKnob } = pick.knobs;
+  return (
+    <>
+      <Switch label={t("skip blurred")} title={t("never suggest a frame blurrier than the frames near it")} checked={knobs.skip_blur}
+        // the Switch's change comes from its checkbox
+        onChange={(e) => setKnob("skip_blur", (e.currentTarget as HTMLInputElement).checked)} />
+      <HelpTip title={t("skip blurred")} guide={{ page: "app-pick", anchor: "skipping-blurred-frames" }} />
+    </>
+  );
+}
+
 // The grouping knobs (folded behind their summary), the host's toolbar, and the thumbnail size.
 export function PickKnobsRow({ pick, Toolbar }: { pick: PickPage; Toolbar: ComponentType<ToolbarProps> | null }): JSX.Element {
   const { knobs: { knobs, set: setKnob }, view, setView, frames, selected, choose } = pick;
@@ -153,8 +168,10 @@ export function PickKnobsRow({ pick, Toolbar }: { pick: PickPage; Toolbar: Compo
       <Switch label={t("near-duplicates")} title={t("end a run when the picture stops looking the same")} checked={knobs.unique}
         // the Switch's change comes from its checkbox
         onChange={(e) => setKnob("unique", (e.currentTarget as HTMLInputElement).checked)} />
+      <HelpTip title={t("near-duplicates")} guide={{ page: "app-pick", anchor: "how-the-suggestion-is-made" }} />
       <Select label={t("keep")} title={t("which frame of a run to keep")} value={knobs.pick} options={["first", "middle", "sharpest"]}
         onChange={(e) => setKnob("pick", e.currentTarget.value as typeof knobs.pick)} /* the options are the knob's values */ />
+      <SkipBlur pick={pick} />
       <button type="button" class="btn text grouping-toggle" aria-label={t("run grouping")}
         aria-expanded={isOpen} disabled={!knobs.unique}
         title={knobs.unique ? t("what ends a run") : t("frames are not grouped into runs while near-duplicates is off")}

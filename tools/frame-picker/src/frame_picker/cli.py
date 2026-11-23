@@ -9,7 +9,7 @@ from pathlib import Path
 
 from .images import SORTS
 from .metrics import HASH_BITS
-from .pick import PICKS, write_picks
+from .pick import DEFAULT_BLUR_RATIO, PICKS, write_picks
 from .unique import COMPARES, DEFAULT_SCENE_THRESHOLD, DEFAULT_THRESHOLD
 
 PROGRESS_INTERVAL_S = 0.25
@@ -22,6 +22,7 @@ _EPILOG = """\
 examples
   pick-frames frames/capture --unique
   pick-frames frames/capture --unique --pick sharpest
+  pick-frames frames/capture --unique --skip-blur
   pick-frames frames/capture --unique -t 2 --dry-run
   pick-frames frames/capture --scenes --max 16 -o out/contact
   pick-frames frames/capture --every 5
@@ -29,7 +30,7 @@ examples
 how it picks
   Frames run through a fixed pipeline, and every stage is off by default:
 
-    collect -> --every -> --min-sharpness -> group -> --pick -> --max
+    collect -> --every -> --min-sharpness -> group -> --skip-blur -> --pick -> --max
 
   Grouping is the interesting part. Neighbouring frames that look like the
   same moment collapse into a run, and each run gives up exactly one frame.
@@ -49,6 +50,16 @@ thresholds
   --pick sharpest is what makes a run worth grouping: of six near-identical
   frames it hands back the one that is actually in focus rather than whichever
   came first.
+
+blur
+  A quick move smears the frames it passes through, and each of those differs
+  most from the one before it, so each starts a run of its own and is kept.
+  --skip-blur measures every frame against the sharpest frame of its own run,
+  and a frame alone in its run against the runs either side too, which show
+  the same subject still, and never keeps one less than --blur-ratio as sharp
+  (default 0.8). A run that is all blur gives up nothing. Unlike --min-sharpness the bar is relative, so it needs no
+  number fitted to the footage. Passing --blur-ratio on its own turns
+  --skip-blur on.
 
 picking by hand
   The pipeline decides by arithmetic; a person with eyes on the frames
@@ -130,6 +141,18 @@ def _add_pipeline_arguments(parser: argparse.ArgumentParser) -> None:
         help="which frame of a run to keep (default: first)",
     )
     parser.add_argument(
+        "--skip-blur",
+        action="store_true",
+        help="never keep a frame blurrier than the frames near it",
+    )
+    parser.add_argument(
+        "--blur-ratio",
+        type=float,
+        metavar="F",
+        help=f"share of the sharpest nearby frame a frame needs, 0-1 "
+        f"(default: {DEFAULT_BLUR_RATIO}); implies --skip-blur",
+    )
+    parser.add_argument(
         "--min-sharpness",
         type=float,
         metavar="F",
@@ -180,7 +203,7 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
 
     try:
-        unique, scenes, threshold, scene_threshold = _prepare(args)
+        unique, scenes, threshold, scene_threshold, skip_blur, blur_ratio = _prepare(args)
         output = args.output or Path("picked") / args.input.resolve().name
         _refuse_dirty_dir(output, dry_run=args.dry_run, force=args.force)
     except ValueError as exc:  # UsageError is one
@@ -202,6 +225,8 @@ def main(argv: list[str] | None = None) -> int:
             scene_threshold=scene_threshold,
             pick=args.pick,
             min_sharpness=args.min_sharpness,
+            skip_blur=skip_blur,
+            blur_ratio=blur_ratio,
             max_frames=args.max_frames,
             on_progress=_make_progress(args.quiet),
         )
@@ -217,7 +242,7 @@ def main(argv: list[str] | None = None) -> int:
     return 0
 
 
-def _prepare(args: argparse.Namespace) -> tuple[bool, bool, int, float]:
+def _prepare(args: argparse.Namespace) -> tuple[bool, bool, int, float, bool, float]:
     """Resolve the grouping stages the flags imply, and refuse bad values."""
     # A bare -t or --scene-threshold reads as "group this hard", so turn the
     # stage it belongs to on rather than quietly ignoring the number.
@@ -227,12 +252,16 @@ def _prepare(args: argparse.Namespace) -> tuple[bool, bool, int, float]:
     scene_threshold = (
         DEFAULT_SCENE_THRESHOLD if args.scene_threshold is None else args.scene_threshold
     )
+    skip_blur = args.skip_blur or args.blur_ratio is not None
+    blur_ratio = DEFAULT_BLUR_RATIO if args.blur_ratio is None else args.blur_ratio
 
     _require_directory(args.input)
     if not 0 <= threshold <= HASH_BITS:
         raise UsageError(f"--threshold must be between 0 and {HASH_BITS}")
     if not 0.0 <= scene_threshold <= 1.0:
         raise UsageError("--scene-threshold must be between 0 and 1")
+    if not 0.0 <= blur_ratio <= 1.0:
+        raise UsageError("--blur-ratio must be between 0 and 1")
     if args.every is not None and args.every < 1:
         raise UsageError("--every must be 1 or more")
     if args.max_frames is not None and args.max_frames < 1:
@@ -240,7 +269,7 @@ def _prepare(args: argparse.Namespace) -> tuple[bool, bool, int, float]:
     if args.min_sharpness is not None and args.min_sharpness < 0:
         raise UsageError("--min-sharpness must not be negative")
 
-    return unique, scenes, threshold, scene_threshold
+    return unique, scenes, threshold, scene_threshold, skip_blur, blur_ratio
 
 
 def _require_directory(path: Path, what: str = "directory") -> None:

@@ -75,7 +75,9 @@ uv run asset-workbench
   set. `recolour` is a set operation (`operations.py`).
 - `pick.py` holds the pick stage, driving frame-picker's grouping in
   pieces: measure once, regroup under the page's knobs, and turn the
-  clicked frames into the manifest `write_selected` writes.
+  clicked frames into the manifest `write_selected` writes. Its `skip_blur`
+  knob (on unless turned off) is `pick-frames --skip-blur` at the tool's
+  ratio: a frame blurrier than the frames near it is never suggested.
 - `edit.py` holds the edit stage: background-remover's
   `remove_background` keyed per frame for the page's base, and a save
   that keys each frame again under its own knobs, replaces its alpha with

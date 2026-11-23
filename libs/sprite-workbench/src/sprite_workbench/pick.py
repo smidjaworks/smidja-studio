@@ -23,6 +23,7 @@ from PIL import Image
 from frame_picker.images import find_images
 from frame_picker.metrics import FrameStats, stats_for
 from frame_picker.pick import (
+    DEFAULT_BLUR_RATIO,
     PICKS,
     Pick,
     group_frames,
@@ -69,6 +70,7 @@ class PickStage:
         scenes: bool = False,
         scene_threshold: float = DEFAULT_SCENE_THRESHOLD,
         pick: str = "first",
+        skip_blur: bool = True,
         force: bool = False,
         on_progress: Callable[[int, int], None] | None = None,
     ) -> None:
@@ -115,6 +117,7 @@ class PickStage:
             scenes=scenes,
             scene_threshold=scene_threshold,
             pick=pick,
+            skip_blur=skip_blur,
         )
 
     @property
@@ -140,12 +143,16 @@ class PickStage:
         scenes: bool,
         scene_threshold: float,
         pick: str,
+        skip_blur: bool,
     ) -> None:
         run_of: list[tuple[int, int]] = [(0, 1)] * len(self.stats)
         for number, run in enumerate(runs):
             for stats in run:
                 run_of[stats.index] = (number, len(run))
-        suggested = picks_from_runs(runs, test, pick)
+        # Blur is skipped at the tool's ratio: the page turns it on or off, never tunes it.
+        suggested = picks_from_runs(
+            runs, test, pick, blur_ratio=DEFAULT_BLUR_RATIO if skip_blur else None
+        )
 
         with self._lock:
             self.test = test
@@ -159,6 +166,7 @@ class PickStage:
                 "scenes": scenes,
                 "scene_threshold": scene_threshold,
                 "pick": pick,
+                "skip_blur": skip_blur,
             }
 
     def regroup(
@@ -170,6 +178,7 @@ class PickStage:
         scenes: bool,
         scene_threshold: float,
         pick: str,
+        skip_blur: bool = True,
     ) -> None:
         """Rebuild the runs under new knobs, from the stats already held.
 
@@ -195,6 +204,7 @@ class PickStage:
             scenes=scenes,
             scene_threshold=scene_threshold,
             pick=pick,
+            skip_blur=skip_blur,
         )
 
     def payload(self) -> dict:
@@ -285,6 +295,7 @@ class PickStage:
                 "unique": self.test.describe() if self.test is not None else None,
                 "pick": self.knobs["pick"],
                 "min_sharpness": None,
+                "skip_blur": DEFAULT_BLUR_RATIO if self.knobs["skip_blur"] else None,
                 "max": None,
             }
 

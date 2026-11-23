@@ -115,7 +115,44 @@ it lands wherever it lands: the move at 18 and 19 is missed entirely, and three
 of the four picks are the same still pose. Thinning by content beats thinning by
 count on anything that does not move at a constant rate.
 
-## 5. Picking by hand
+## 5. Skip the blurred frames of a move
+
+```powershell
+uv run pick-frames examples/input --unique --skip-blur -o examples/out/sharp
+```
+
+```
+2 of 16 frames
+written to examples\out\sharp
+```
+
+```
+frame_000016_t0.667s.png
+frame_000021_t0.875s.png
+```
+
+Example 1 kept four, and three of them are the move: frames 18 and 19 stand
+alone because each differs most from the frame before it, and frame 20 opens
+the still stretch while the character is still settling. Those are the frames
+the move smeared, which is why they differ most. `--skip-blur` measures each
+frame against the sharpest of its own run (a frame alone in its run, against
+the runs either side too) and never keeps one less than 0.8 of it as sharp:
+
+| frame    | run | sharpness | sharpest nearby | share |              |
+| -------- | --- | --------- | --------------- | ----- | ------------ |
+| `000018` | 1   | 4981.4    | 6741.4          | 0.74  | blurred      |
+| `000019` | 2   | 4162.1    | 6694.9          | 0.62  | blurred      |
+| `000020` | 3   | 5104.7    | 6694.9          | 0.76  | blurred      |
+| `000021` | 3   | 5732.7    | 6694.9          | 0.86  | kept, first  |
+
+Runs 1 and 2 are nothing but blur, so they give up no frame; run 3 gives up its
+first frame that is sharp enough. Even with `--pick first`, the default, the
+smear is gone and the two poses either side of the move stay. `--blur-ratio` moves the 0.8, and on
+its own turns `--skip-blur` on. The bar is relative, so a clip that is soft all
+the way through keeps its frames: only a frame blurrier than its neighbours is
+skipped.
+
+## 6. Picking by hand
 
 Picking by hand is a page rather than a command: import this folder into
 [asset-workbench](../../../apps/asset-workbench/README.md) as a frame set and its pick

@@ -64,7 +64,7 @@
 <li><a href="tool-comfy-batch.html">comfy-batch</a></li>
 <li><a href="tool-contact-sheet.html">contact-sheet</a></li>
 <li><a href="tool-frame-extractor.html">frame-extractor</a></li>
-<li><a href="tool-frame-picker.html" aria-current="page">frame-picker</a><ul class="toc"><li class="lvl2"><a href="#setting-it-up">Setting it up</a></li><li class="lvl2"><a href="#a-first-run">A first run</a></li><li class="lvl2"><a href="#how-frames-are-grouped">How frames are grouped</a></li><li class="lvl2"><a href="#which-frame-of-a-group-is-kept">Which frame of a group is kept</a></li><li class="lvl2"><a href="#other-ways-to-thin">Other ways to thin</a></li><li class="lvl2"><a href="#options">Options</a></li><li class="lvl2"><a href="#what-it-writes">What it writes</a></li></ul></li>
+<li><a href="tool-frame-picker.html" aria-current="page">frame-picker</a><ul class="toc"><li class="lvl2"><a href="#setting-it-up">Setting it up</a></li><li class="lvl2"><a href="#a-first-run">A first run</a></li><li class="lvl2"><a href="#how-frames-are-grouped">How frames are grouped</a></li><li class="lvl2"><a href="#which-frame-of-a-group-is-kept">Which frame of a group is kept</a></li><li class="lvl2"><a href="#skipping-blurred-frames">Skipping blurred frames</a></li><li class="lvl2"><a href="#other-ways-to-thin">Other ways to thin</a></li><li class="lvl2"><a href="#options">Options</a></li><li class="lvl2"><a href="#what-it-writes">What it writes</a></li></ul></li>
 <li><a href="tool-background-remover.html">background-remover</a></li>
 <li><a href="tool-frame-sizer.html">frame-sizer</a></li>
 <li><a href="tool-sprite-packer.html">sprite-packer</a></li>
@@ -114,6 +114,13 @@ dry run: nothing written</code></pre>
 <pre><code>uv run pick-frames examples/input --unique --pick sharpest -o examples/out/picked</code></pre>
 <pre><code>4 of 16 frames
 written to examples\out\picked</code></pre>
+<h2 id="skipping-blurred-frames">Skipping blurred frames</h2>
+<p>Grouping keeps what differs, and nothing differs more from the frame before it than a frame a quick move smeared. Each frame of a fast move starts a group of its own, so it is kept whatever <code>--pick</code> says, and the frame that opens the still pose after the move is often still settling, which is the one <code>first</code> keeps. <code>--skip-blur</code> stops that:</p>
+<pre><code>uv run pick-frames examples/input --unique --skip-blur -o examples/out/sharp</code></pre>
+<pre><code>2 of 16 frames
+written to examples\out\sharp</code></pre>
+<p>It compares each frame's sharpness with the sharpest frame of its own group, and a frame with less than <code>--blur-ratio</code> of that (0.8 unless you say) is never the one kept. A frame alone in its group is compared with the groups either side too, which show the same subject a moment before and after; when it is far blurrier than those, its group gives up nothing: it is a move passing through, and the groups either side hold its two ends. On the sample frames, <code>--unique</code> alone keeps four, three of them mid-move; with <code>--skip-blur</code> it keeps the two poses. Giving <code>--blur-ratio</code> alone turns <code>--skip-blur</code> on.</p>
+<p>The comparison is with the frames nearby, so footage that is soft all the way through keeps its frames, and unlike <code>--min-sharpness</code> you need no number that suits your footage. Leave it off when the move is what you want, such as a fast swing whose every frame is smeared.</p>
 <p>To find out whether the threshold suits your footage, look at <code>group_size</code> in the manifest, which says how many frames each pick stands for. If every group has one frame, the threshold is too tight. One enormous group means it is too loose.</p>
 <h2 id="other-ways-to-thin">Other ways to thin</h2>
 <ul>
@@ -121,7 +128,7 @@ written to examples\out\picked</code></pre>
 <li><code>--min-sharpness</code> drops frames blurrier than a value, whatever group they are in.</li>
 <li><code>--max N</code> keeps at most N frames, spread evenly over what the other steps kept.</li>
 </ul>
-<p>These run in a fixed order: every Nth frame, then the sharpness floor, then grouping, then the pick from each group, then the maximum.</p>
+<p>These run in a fixed order: every Nth frame, then the sharpness floor, then grouping, then skipping blur, then the pick from each group, then the maximum.</p>
 <pre><code>uv run pick-frames frames/capture --scenes --max 16 -o out/contact</code></pre>
 <h2 id="options">Options</h2>
 <div class="table-box"><table>
@@ -139,6 +146,8 @@ written to examples\out\picked</code></pre>
 <tr><td><code>--scene-threshold</code></td><td>0.25</td><td>how big a change counts as a cut, 0 to 1</td></tr>
 <tr><td><code>--pick</code></td><td><code>first</code></td><td><code>first</code>, <code>middle</code> or <code>sharpest</code> frame of each group</td></tr>
 <tr><td><code>--min-sharpness</code></td><td></td><td>drop frames blurrier than this</td></tr>
+<tr><td><code>--skip-blur</code></td><td>off</td><td>never keep a frame blurrier than the frames near it</td></tr>
+<tr><td><code>--blur-ratio</code></td><td>0.8</td><td>share of the sharpest nearby frame a frame needs</td></tr>
 <tr><td><code>--max</code></td><td></td><td>keep at most this many, evenly spread</td></tr>
 <tr><td><code>--dry-run</code></td><td>off</td><td>report the picks, write nothing</td></tr>
 <tr><td><code>--force</code></td><td>off</td><td>write into a folder that is not empty</td></tr>

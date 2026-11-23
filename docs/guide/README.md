@@ -14,6 +14,7 @@ docs/guide/
   docs.css          the docs pages' own rules, on top of it, by hand
   figures/          pictures the examples page shows that no tracked file holds, and the pages' stills
   media.py          a recorded run -> media/<run>.mp4 and a still per step
+  pick_figures.py   the pick page's figures: real picks of samples/fox-girl.mp4, drawn as strips
   media/            the runs' clips and stills
   runs/<run>/       each run's recording, scenario.yaml (the demo-record skill)
   html/             what build.py writes; never edit it
@@ -236,7 +237,10 @@ were written, and that path ends up in the video. A new file in `media/` needs `
 `figures/` holds what the examples page shows of a tool whose example writes it only into its
 untracked `out/` (`stage-cutout.png` is `tools/background-remover/examples/out/cutouts/frame_000005_t0.208s.png`,
 `stage-pixel.png` is `out/pixel-hard.png`). Replace one when its example changes; run the tool's
-`examples/run.ps1` to make them.
+`examples/run.ps1` to make them. The pick page's `pick-fox-*.png` are what `pick-frames` keeps of
+`samples/fox-girl.mp4` with and without skipping blur, drawn by `pick_figures.py` (its docstring
+has the commands); draw them again when frame-picker's picking changes, and the page's numbers
+with them.
 
 ## In the app
 

@@ -17,6 +17,7 @@ export const EMPTY_KNOBS: PickKnobs = {
   scenes: false,
   scene_threshold: 0.25,
   pick: "first",
+  skip_blur: true,
 };
 
 export function fmt(sharp: number): string {

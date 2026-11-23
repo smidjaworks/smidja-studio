@@ -42,6 +42,9 @@ uv run pick-frames frames/capture --unique --dry-run
 # Group harder, and take the crispest frame of each run
 uv run pick-frames frames/capture -t 10 --pick sharpest
 
+# Never keep a frame a quick move smeared
+uv run pick-frames frames/capture --unique --skip-blur
+
 # One frame per shot, sixteen at most, somewhere else
 uv run pick-frames frames/capture --scenes --max 16 -o out/contact
 
@@ -79,7 +82,7 @@ character moves twice and stands still for the rest. `pwsh examples/run.ps1` or
 Frames run through a fixed pipeline, and every stage is off by default:
 
 ```
-collect -> --every -> --min-sharpness -> group -> --pick -> --max
+collect -> --every -> --min-sharpness -> group -> --skip-blur -> --pick -> --max
 ```
 
 Grouping is the interesting part. Neighbouring frames that look like the same
@@ -113,6 +116,32 @@ of the Laplacian, measured on a 512px-wide copy, so it compares frames of the
 same scene well and frames of different scenes badly. That is exactly the
 comparison a run needs.
 
+### Skipping blur
+
+Grouping keeps whatever differs, and nothing differs more from its neighbour
+than a frame a quick move smeared. With `--compare last` every frame of the move
+starts a run of its own, and the frame that opens the still stretch after it is
+the one still settling, so `--pick first` keeps exactly the blurred frames and
+`--pick sharpest` cannot help a run of one.
+
+`--skip-blur` works after grouping, on the runs. Each frame is measured against
+the sharpest frame of its own run, and a frame less than `--blur-ratio`
+(default `0.8`) as sharp is never the one kept: that catches the frames opening
+a run while the subject settles. A frame alone in its run is measured against
+the runs either side too, which show the same subject a moment before and
+after: that catches the move itself, and such a run, nothing but blur, gives up
+nothing. Runs of two or more are never measured against each other, so a cut
+to a plainer picture is not mistaken for blur. On `samples/fox-girl.mp4` the
+default `--unique` keeps frames 0, 18, 19, 20, 40, 41 and 42, six of them
+mid-move; with `--skip-blur` it keeps 0, 22 and 45, the three poses.
+
+The bar is relative, so unlike `--min-sharpness` it needs no number fitted to
+the footage, and a clip that is soft throughout keeps its frames. Within one
+shot a blink or a new prop moves the score by about a tenth; a smear takes a
+quarter or more off it, and 0.8 sits between. A move that is the animation (a
+jump, a swing) is worth a look with it off. Passing `--blur-ratio` on its own
+turns `--skip-blur` on.
+
 ## Options
 
 | flag                | default                 |                                                                  |
@@ -129,6 +158,8 @@ comparison a run needs.
 | `--scene-threshold` | `0.25`                  | histogram distance that counts as a cut, 0-1; implies `--scenes` |
 | `--pick`            | `first`                 | `first`, `middle` or `sharpest` frame of each run                |
 | `--min-sharpness`   | —                       | drop frames blurrier than this outright                          |
+| `--skip-blur`       | off                     | never keep a frame blurrier than the frames near it              |
+| `--blur-ratio`      | `0.8`                   | share of the sharpest nearby frame, 0-1; implies `--skip-blur`   |
 | `--max`             | —                       | keep at most this many, spread evenly                            |
 | `--dry-run`         | off                     | report the pick, write nothing                                   |
 | `--force`           | off                     | write into a non-empty output directory                          |
@@ -154,7 +185,7 @@ pick:
   "settings": {
     "every": null,
     "unique": { "kind": "hash-distance", "threshold": 5, "compare": "last" },
-    "pick": "sharpest", "min_sharpness": null, "max": null
+    "pick": "sharpest", "min_sharpness": null, "skip_blur": null, "max": null
   },
   "frames_scanned": 124,
   "frames_picked": 13,
@@ -178,7 +209,7 @@ asset-workbench):
   "mode": "manual",
   "suggestions": {
     "unique": { "kind": "hash-distance", "threshold": 5, "compare": "last" },
-    "pick": "first", "every": null, "min_sharpness": null, "max": null
+    "pick": "first", "every": null, "min_sharpness": null, "skip_blur": 0.8, "max": null
   }
 }
 ```
@@ -206,8 +237,8 @@ is the one that copies and writes the manifest. Every frame is opened exactly
 once and reduced to a `FrameStats`, so a folder of a thousand PNGs is read from
 disk once no matter how many stages are enabled.
 
-`group_frames`, `picks_from_runs`, `representative` and `write_selected` are
-the pipeline in pieces — `write_selected` takes an explicit list of picks,
+`group_frames`, `picks_from_runs`, `blurred_frames`, `representative` and
+`write_selected` are the pipeline in pieces — `write_selected` takes an explicit list of picks,
 which is what anything with its own idea of a selection wants. The pieces are
 what sprite-workbench's pick page runs on: it measures the folder once,
 regroups under knobs turned in the browser, and hands the clicked frames to
@@ -258,6 +289,8 @@ uv run pytest
 ```
 
 The suite builds its own folder of five shots with six near-identical frames
-each, one of them planted in focus, and checks that the pick finds them. The
+each, one of them planted in focus, and checks that the pick finds them; and a
+pose, a smeared move and the next pose, and checks that skipping blur keeps the
+two poses and never the smear. The
 command runs as a subprocess in the tests, asserting on the exit code and
 stderr.

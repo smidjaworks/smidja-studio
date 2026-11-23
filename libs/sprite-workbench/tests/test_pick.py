@@ -77,6 +77,7 @@ def test_regrouping_under_new_knobs_rereads_nothing(sharp_frames, tmp_path):
         scenes=False,
         scene_threshold=0.25,
         pick="first",
+        skip_blur=False,
     )
     payload = stage.payload()
 
@@ -85,6 +86,31 @@ def test_regrouping_under_new_knobs_rereads_nothing(sharp_frames, tmp_path):
     assert [frame["name"] for frame in payload["frames"] if frame["suggested"]] == [
         "frame_000000.png"
     ]
+
+
+def test_a_fresh_stage_never_suggests_a_blurred_frame(sharp_frames, tmp_path):
+    """Skipping blur is on by default: `first` lands on each run's frame in focus, not on the
+    smeared one that opens it, and the manifest records the ratio the advice used."""
+    folder, planted = sharp_frames
+    stage = PickStage(folder, output=tmp_path / "picked", unique=True, pick="first")
+    payload = stage.payload()
+
+    assert payload["knobs"]["skip_blur"] is True
+    assert [frame["name"] for frame in payload["frames"] if frame["suggested"]] == planted
+
+    stage.regroup(
+        unique=True,
+        threshold=5,
+        compare="last",
+        scenes=False,
+        scene_threshold=0.25,
+        pick="first",
+        skip_blur=False,
+    )
+    suggested = [frame["name"] for frame in stage.payload()["frames"] if frame["suggested"]]
+    assert suggested == [f"frame_{run * PER_RUN:06d}.png" for run in range(RUNS)]
+    manifest = stage.save([1])
+    assert manifest["settings"]["suggestions"]["skip_blur"] is None
 
 
 def test_regrouping_refuses_knobs_the_tests_refuse(frames, tmp_path):
