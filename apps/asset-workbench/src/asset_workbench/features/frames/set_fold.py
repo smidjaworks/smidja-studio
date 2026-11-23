@@ -104,7 +104,7 @@ def fold_in(studio: Studio, name: str) -> Folded:
     }
 
 
-def answer(studio: Studio, name: str, said: str) -> Folded | None:
+def answered(studio: Studio, name: str, said: str) -> Folded | None:
     """The person's answer to a set's fold offer: ``fold`` folds it (``fold_in``), ``keep`` keeps
     it a set of its own, never offered again."""
     if said not in ANSWERS:
