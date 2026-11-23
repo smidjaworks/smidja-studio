@@ -16,9 +16,12 @@ of those animations, played from the current frames (where the anchors are).
 from __future__ import annotations
 
 import hashlib
+import shutil
 import threading
 from collections.abc import Callable, Iterable, Mapping
 from pathlib import Path
+
+from PIL import Image
 
 from animation_builder.sheet import is_sheet
 from frame_picker.images import find_images
@@ -218,14 +221,43 @@ class Workbench:
         return version
 
     def note_saved_edit(
-        self, summary: Mapping[str, object] | None = None, *, what: str | None = None
+        self,
+        summary: Mapping[str, object] | None = None,
+        *,
+        what: str | None = None,
+        mark: str | None = None,
     ) -> Version:
         """Edit's cutouts as the next version; pick, pack and animate read it. ``what`` is what
-        made it when the save names that (``operations.made_line``); else the summary says."""
+        made it when the save names that (``operations.made_line``, with its ``mark``); else the
+        summary says."""
         version = self.versions.edited(
-            self.cutouts_folder(), what=what or _edit_line(summary or {})
+            self.cutouts_folder(), what=what or _edit_line(summary or {}), mark=mark
         )
         self._aim(edit=False)
+        return version
+
+    def note_derived(
+        self, images: Iterable[tuple[str, Image.Image]], *, what: str, mark: str
+    ) -> Version:
+        """Frames an operation made of edit's (``operations.run``: a background removed, a
+        resize, a normalise, the hand work baked in) as the next version, each under the name
+        of the frame it was made from, as a PNG. Every stage reads it; edit works on it."""
+        scratch = self.versions.derive_scratch()
+        shutil.rmtree(scratch, ignore_errors=True)
+        scratch.mkdir(parents=True)
+        for name, image in images:
+            image.save(scratch / Path(name).with_suffix(".png").name)
+        version = self.versions.derived(scratch, what=what, mark=mark)
+        self._aim(edit=True)
+        return version
+
+    def note_folded(self, folder: Path, *, what: str, mark: str, detail: str | None) -> Version:
+        """Another set's frames (``folder``, its current version) copied in as the next version:
+        a set once made from this one folded back into it. Every stage reads it."""
+        version = self.versions.derived(
+            folder, what=what, mark=mark, detail=detail, by="fold", move=False
+        )
+        self._aim(edit=True)
         return version
 
     def make_current(self, n: int) -> MadeCurrent:

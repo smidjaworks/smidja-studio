@@ -61,12 +61,21 @@ uv run asset-workbench
   from before versions is read into them once (`adopt`: its `picked/<set>` as v2, picked from
   v1, its cutouts as v3 when they were current); nothing is deleted. `stored(output_root, name)`
   reads `versions.json` as kept and writes nothing, for a host that only looks.
+  A take of the set (a removal, a resize, a normalise: a host's derive) is the next version too,
+  `by: derive`, through `derived(folder, what=, mark=)`: the frames written into `.derive/` are
+  moved in, the version becomes edit's base, and unsaved work is set aside first; a set folded
+  into another (`by: fold`) is copied in the same way. Every row has a `mark`, its kind in a word
+  for a version select: the one stored (an operation's suffix, `nobg`, `32`, `art`, `h64`), else
+  `nobg` for an edit save that removed the background, else its `by` (`import`, `pick`, `edit`,
+  `back`).
 - `chain.py` holds the `Workbench`: which folder each stage reads, where it writes, and the
   re-aiming that follows a save (`versions_of` reads a set's versions, adopting an old set
   first). Pick, pack, animate and compose read the current version; edit reads `edit_base`
   with its kept hand work and writes `cutouts/<set>/`, and `note_saved_edit` copies those
   cutouts in as the next version (`note_saved_picks` does the same for pick's save, written
-  first to `versions/<set>/.pick/`), so the hand work is never laid on twice. A sheet is named
+  first to `versions/<set>/.pick/`), so the hand work is never laid on twice. `note_derived`
+  saves a derive's pictures as the next version and `note_folded` copies another set's frames in;
+  `operations.version_words` says such a version's words and mark. A sheet is named
   by the workbench (`sheet=`, the set's name by default), never after a version's folder.
 - `colours.py` holds a set's colour groups and a recoloured copy of it: sprite-packer's
   `recolour` finds the groups in the frames as they show (the hand work laid on), the table
