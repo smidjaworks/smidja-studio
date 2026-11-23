@@ -201,9 +201,17 @@ function removeLabel(derives: boolean, saveAs: SaveAs | null, version: NextVersi
 type SaveAsRowProps = { saveAs: SaveAs; onSaveAs: (to: SaveAs) => void; version: NextVersion };
 
 // Where the removal goes (canvas RpGRbqPZ, B2): the set's next version, or a new set made from it.
+// A set's name can be long: the version's words give way, cut with an ellipsis and whole in the
+// hover, and "a new set" keeps its width.
 function SaveAsRow({ saveAs, onSaveAs, version }: SaveAsRowProps): JSX.Element {
-  return <Pills label={t("save as")} value={saveAs} onPick={onSaveAs}
-    options={[["version", t("v{n} of {set}", { n: version.next, set: version.set })], ["set", t("a new set")]]} />;
+  const words = t("v{n} of {set}", { n: version.next, set: version.set });
+  return (
+    <div class="knob-row pill-row">
+      <span class="row-label">{t("save as")}</span>
+      <Segmented className="pills save-as" label={t("save as")} value={saveAs} onChange={onSaveAs}
+        options={[{ value: "version", title: words, label: <span class="seg-clip">{words}</span> }, { value: "set", label: t("a new set"), className: "seg-keep" }]} />
+    </div>
+  );
 }
 
 type BgFootProps = Pick<BackgroundTabProps, "busy" | "hasFrame" | "target" | "bgPreview" | "onTogglePreview" | "comparing" | "onToggleCompare" | "onRemove" | "derives" | "saveAs" | "onSaveAs" | "version">;

@@ -234,6 +234,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   keeps (not saved yet, or an older save's) is set aside in `cutouts/<set>/.unsaved/`. An edit save made before this kept no work, so
   edit works on its cutouts as they are. ADR 0004 amended (2026-11-23).
 
+- **Edit: a long set name in *save as* is cut short.** *v<n> of <set>* ran over *a new set* when
+  the set's name was long; it ends in an ellipsis now, the whole of it in its tooltip.
 - **Edit: the background preview shows what the knobs remove.** *preview* showed the cut mask, so
   it never showed what the method and knobs now set would take, as the guide said it did. With it
   on (or **shift+P**) the canvas shows the frame keyed as the knobs say, again as a knob moves,

@@ -625,6 +625,8 @@ canvas.pixels {
 .edit-panel .pill-row .fseg, .edit-panel .ptabs-scope .fseg { min-width: 0; }
 .edit-panel .pill-row .fseg button, .edit-panel .ptabs-scope .fseg button { flex: 1 1 auto; min-width: 0; padding-left: 6px; padding-right: 6px;
   justify-content: center; white-space: nowrap; }
+/* An option beside a long one keeps its width; the long one (.seg-clip) gives way. */
+.edit-panel .pill-row .fseg button.seg-keep { flex: none; }
 .edit-panel .panel-body { flex: 1; padding: 10px 12px 12px; animation: none; }
 .panel-foot.folded { padding: 8px 4px; border-top: 1px solid var(--border-subtle); }
 /* A tab's one primary action sits at its foot, under everything else in it. */
