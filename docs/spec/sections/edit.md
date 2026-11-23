@@ -158,9 +158,10 @@ frame that is the picture as it was is refused (`picture.nothing_changes`).
     never words of the code's), key auto / colour key with its `ColorBox`, tolerance, edge feather,
     defringe, despill as a switch, the method's own knobs (halo width / tolerance, outline
     darkness / gap), and behind *more*: sample depth, everywhere, pixel grid / cell. At the foot
-    *compare methods…* and *preview*, then *save as* (canvas RpGRbqPZ, B2; a `Segmented`
-    through `Pills`, in a host whose set keeps versions): *v<n> of <set>*, the default, or *a new
-    set*, kept as the pref `edit.background.save_as` (`version` / `set`, global), and the one filled
+    *compare methods…* and *preview*, then *save as* (canvas RpGRbqPZ, B2; a `Segmented` on a
+    caption row, in a host whose set keeps versions): *v<n> of <set>*, the default, or *a new
+    set*; a long set name gives way, cut with an ellipsis (`.seg-clip`, the whole of it in the
+    option's title), and *a new set* keeps its width; kept as the pref `edit.background.save_as` (`version` / `set`, global), and the one filled
     button, *remove background · save v<n>* or *remove background · new set* (*remove background*
     without a host). *Compare methods* swaps the canvas for the frame keyed
     every way, side by side, with linked zoom and pan; "use this" sets the tab to that method and
