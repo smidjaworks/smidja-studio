@@ -22,9 +22,10 @@ import { folderName } from "../../lib/format.js";
 import { Field } from "./fields.js";
 import { t } from "../../lib/i18n.js";
 
-// A link as a field holds it, and as it hands one back; `ok` false once its target is gone.
-export type FieldLink = Schema<"LinkInput"> & { ok?: boolean };
-type FrameSet = { name: string; project: string; projectLabel: string };
+// A link as a field holds it, and as it hands one back; `ok` false once its target is gone,
+// `removed` once the frame set it names by id was removed.
+export type FieldLink = Omit<Schema<"LinkInput">, "ref"> & { ref: string; ok?: boolean; removed?: boolean };
+type FrameSet = { id?: string | null; name: string; project: string; projectLabel: string };
 // A picture in the viewer; a library entry's id rides along so its star can be changed.
 type ViewedItem = LightboxItem & { entryId?: string };
 
@@ -84,7 +85,7 @@ function LinkDialog({ current, title, useLabel, onPick, onClose, kinds }: LinkDi
   const [chosen, setChosen] = useState(current ? keyOf(current) : "");
   const sets = useFrameSets();
   const every = (entries || []).filter((entry) => entry.exists !== false && (kinds ? kinds.includes(entry.kind) : entry.kind !== "track"));
-  const use = (key: string) => { if (key) onPick(fromKey(key) as FieldLink); }; // the picker offers library entries and frame sets only
+  const use = (key: string) => { if (key) onPick(linkOfKey(key, sets)); };
   const footer = (
     <>
       {chosen ? <Chosen chosen={chosen} every={every} sets={sets} /> : <span class="hint">{t("choose a picture")}</span>}
@@ -105,6 +106,14 @@ function LinkDialog({ current, title, useLabel, onPick, onClose, kinds }: LinkDi
           frameset: t("no project has frame sets yet; build one from the assets or import frames") }} />
     </PickerDialog>
   );
+}
+
+// The picked key as the link to keep: a frame set of the game's by its id (the picker offers library
+// entries and frame sets only).
+function linkOfKey(key: string, sets: FrameSet[]): FieldLink {
+  const link = fromKey(key) as FieldLink;
+  const set = link.kind === "frameset" ? sets.find((each) => each.name === link.ref && each.project === link.project) : undefined;
+  return set && set.id ? { ...link, set_id: set.id } : link;
 }
 
 type ChosenProps = { chosen: string; every: LibraryEntry[]; sets: FrameSet[] };
@@ -143,8 +152,12 @@ function useLinkLook(value: FieldLink | null, isPortrait: boolean) {
   const isKnown = entries !== null;
   const isGone = !!value && (value.ok === false || (value.kind === "library" && isKnown && (!entry || entry.exists === false)));
   const thumb = value && !isGone ? linkThumb(value, byId, isPortrait ? 480 : 96) : "";
-  return { entry, isGone, thumb, name: linkLabel(value, byId) };
+  return { entry, isGone, isRemoved: !!value && !!value.removed, thumb, name: linkLabel(value, byId) };
 }
+
+// What a gone link says after its name: a removed frame set, or a file that is missing.
+const goneWord = (look: { isGone: boolean; isRemoved: boolean }): string =>
+  (look.isGone ? ` (${look.isRemoved ? t("removed") : t("missing")})` : "");
 
 // What a link looks like in the form. `portrait` draws the large tile, the rest a one-line field.
 // `kinds` keeps the choice to library entries of those kinds (a slot's sheet, its animation).
@@ -189,7 +202,7 @@ function LinkLine({ value, look }: LinkLineProps): JSX.Element {
     <>
       {look.thumb && <span class="cat-linkthumb"><Thumb className="pic" src={look.thumb} lazy={false} /></span>}
       <span class={"cat-linkname" + (look.isGone ? " broken" : "")} title={look.isGone ? t("the file this points at is gone") : describeLink(value)}>
-        {look.name}{look.isGone ? " (missing)" : ""}</span>
+        {look.name}{goneWord(look)}</span>
     </>
   );
 }
@@ -207,7 +220,8 @@ function PortraitTile({ value, look, subject, onChoose, onView }: PortraitTilePr
   }
   if (look.isGone) {
     return (
-      <div class="pt broken"><span class="pt-glyph"><IconAlert size={26} /></span><b>{t("the file is gone")}</b>
+      <div class="pt broken"><span class="pt-glyph"><IconAlert size={26} /></span>
+        <b>{look.isRemoved ? t("the frame set was removed") : t("the file is gone")}</b>
         <span class="hint">{t("It was removed. The link is kept so you can see what it was.")}</span></div>
     );
   }
@@ -230,7 +244,7 @@ function PortraitCaption({ value, look, actions, onChoose, onClear }: PortraitCa
     : `assets · ${entry ? entry.kind : ""}${entrySize(entry) ? " · " + entrySize(entry) : ""}`;
   return (
     <>
-      <div class="pt-cap"><b class={isGone ? "broken" : ""}>{look.name}{isGone ? " (missing)" : ""}</b>
+      <div class="pt-cap"><b class={isGone ? "broken" : ""}>{look.name}{goneWord(look)}</b>
         <small>{where}</small></div>
       <div class="cat-row"><button type="button" class="btn tonal small grow" onClick={onChoose}>{t("change")}</button>
         {!isGone && actions}

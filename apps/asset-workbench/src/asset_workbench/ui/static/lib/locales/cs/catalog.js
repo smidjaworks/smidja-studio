@@ -345,6 +345,7 @@ export default {
   "the catalog is the game's own file; a dump is the same data as readable JSON": "katalog je vlastní soubor hry; výpis jsou stejná data jako čitelný JSON",
   "the clip": "klip",
   "the file is gone": "soubor je pryč",
+  "the frame set was removed": "sada snímků byla odstraněna",
   "the file this points at is gone": "soubor, na který to ukazuje, je pryč",
   "the id the game loads a sheet by": "id, podle kterého hra list načte",
   "the master list every character draws from": "hlavní seznam, ze kterého čerpá každá postava",

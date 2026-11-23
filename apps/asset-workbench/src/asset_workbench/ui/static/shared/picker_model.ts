@@ -40,7 +40,7 @@ export type PickerGroup = { id: string; title: string | null; hint?: string; ite
 
 type RenderImage = Schema<"Render">;
 type LibraryEntry = Schema<"LibraryEntry">;
-type FrameSetProject = { path: string; label: string; sets: { name: string; count: number }[] };
+type FrameSetProject = { path: string; label: string; sets: { id?: string | null; name: string; count: number }[] };
 
 // Each place's tab label and the kind its items have.
 export const TABS: Record<PlaceId, [string, string | null]> = {
@@ -56,8 +56,8 @@ export const ofLibrary = (list: ReadonlyArray<LibraryEntry>): PickerItem[] =>
     .map((raw) => ({ ...raw, from: "library", key: keyOf({ kind: "library", id: raw.id }) }));
 
 export const ofSets = (projects: ReadonlyArray<FrameSetProject>): PickerItem[] => projects.flatMap((project) => project.sets.map((set) => ({
-  from: "frameset", id: set.name, project: project.path, group: project.label, count: set.count, starred: false, prompt: "", label: set.name,
-  key: keyOf({ kind: "frameset", ref: set.name, project: project.path }),
+  from: "frameset", id: set.name, set_id: set.id ?? null, project: project.path, group: project.label, count: set.count, starred: false, prompt: "",
+  label: set.name, key: keyOf({ kind: "frameset", ref: set.name, project: project.path }),
 })));
 
 // Renders under their runs, newest first.
