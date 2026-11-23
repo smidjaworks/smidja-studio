@@ -366,17 +366,18 @@ class Versions:
             data["edit_base"] = _edit_base_of(row, kept, self.folder_of(n))
             self._write(data)
             if switched:
-                self._edit_as(n, with_work=data["edit_base"] != n)
+                self._edit_as(n, with_work=data["edit_base"] != n, saved=_work_kept(self, data))
             return {**self.as_dict(), "made": _version(row).as_dict()}
 
-    def _edit_as(self, n: int, *, with_work: bool) -> None:
+    def _edit_as(self, n: int, *, with_work: bool, saved: bool) -> None:
         """Edit's cutouts and hand work as version ``n``'s: its own cutouts and the work they
         were saved with when edit lays that work on ``n``'s base (``with_work``), else none, edit
-        working on ``n`` itself. Work changed since its last save is set aside first
-        (``cutouts/<set>/.unsaved/<when>/``), never dropped: every saved one is a version."""
+        working on ``n`` itself. Work no version keeps is set aside first, never dropped
+        (``cutouts/<set>/.unsaved/<when>/``): changed since its last save, or saved before an
+        edit save kept its work (not ``saved``)."""
         cutouts = self.cutouts
         held = kept_work.folder(cutouts)
-        if _unsaved(cutouts):
+        if kept_work.frames_kept(cutouts) and (_unsaved(cutouts) or not saved):
             aside = cutouts / UNSAVED / clock.now("milliseconds").replace(":", "-")
             aside.parent.mkdir(parents=True, exist_ok=True)
             shutil.move(str(held), str(aside))
@@ -443,10 +444,15 @@ def _edit_base_of(row: VersionRow, kept: set[int], folder: Path) -> int:
     return n
 
 
+def _work_kept(versions: Versions, data: StoredVersions) -> bool:
+    """Whether the newest edit save keeps its hand work (``<n>/.edit/``): the work in hand, as
+    last saved, is kept with a version. Not so for one saved before 2026-11-23."""
+    edits = [int(v["n"]) for v in data["versions"] if v.get("by") == "edit"]
+    return not edits or (versions.folder_of(max(edits)) / kept_work.DIRNAME).is_dir()
+
+
 def _unsaved(cutouts: Path) -> bool:
     """Whether edit's hand work beside ``cutouts`` changed since its cutouts were last saved."""
-    if not kept_work.frames_kept(cutouts):
-        return False
     when = kept_work.state(cutouts)
     return when["saved"] is None or (when["changed"] or "") > when["saved"]
 

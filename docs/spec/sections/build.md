@@ -115,8 +115,8 @@ and mounts the step pages on whichever is open.
   from before 2026-11-23 that kept no work, falls back to k), else on k itself. An edit save keeps
   the hand work it was saved with (`versions/<set>/<n>/.edit/`), and a switch to k makes edit's
   cutouts and work k's (ADR 0004, amended 2026-11-23): an edit save's own cutouts and work, any
-  other version none, so edit never lays a later save's work on an older version. Work changed
-  since its last save is set aside first (`cutouts/<set>/.unsaved/<when>/`), not dropped. The assets band's and the viewer's *make v<n> the current* is the same
+  other version none, so edit never lays a later save's work on an older version. Work no version
+  keeps (changed since its last save, or a pre-2026-11-23 save's) is set aside first (`cutouts/<set>/.unsaved/<when>/`), not dropped. The assets band's and the viewer's *make v<n> the current* is the same
   switch (`POST /framesets/versions/{n}/current`). Rows `by: revert` (*back to v<n>*) are the
   copies going back made before then; they stay versions like any other. What is protected follows
   the switch. A version can be forgotten (its folder goes)

@@ -52,7 +52,7 @@ uv run asset-workbench
   old going back made, before 2026-11-22). An edit save keeps the hand work it was saved with
   (`<n>/.edit/`), and a switch makes edit's cutouts and work `n`'s: its own when it is an edit
   save, else none (an edit save from before 2026-11-23 kept none and is worked on itself), work
-  not saved yet set aside in `cutouts/<set>/.unsaved/<when>/` first. It answers as a host's route does
+  no version keeps (not saved yet, or a pre-2026-11-23 save's) set aside in `cutouts/<set>/.unsaved/<when>/` first. It answers as a host's route does
   (`versions.no_version` for an `n` there is not, then the versions with `n`'s row as `made`),
   the stages re-aimed when it is `Workbench.make_current`; `forget` drops
   an older one (not v1, the current, edit's or the current pick's base: `protected`). `reset`
