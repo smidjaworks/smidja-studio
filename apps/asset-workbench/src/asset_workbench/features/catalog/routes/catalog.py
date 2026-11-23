@@ -90,6 +90,7 @@ from ..catalog_links import (
     same_path,
     set_named,
     version_folder,
+    with_ids,
 )
 from ..catalog_service import CatalogService
 from ..character_sizes import character_sizes, portrait_height, standing_for
@@ -156,10 +157,16 @@ def catalog(
 
 @router.get("/catalog/framesets.json")
 def framesets(registry: Registry = Depends(get_registry)) -> dict:
-    """Every project's frame sets, for the link picker: a link can point at any of them."""
+    """Every project's frame sets, for the link picker: a link can point at any of them. A set
+    of the game's carries its row's ``id``, which a link names it by."""
     return {
         "projects": [
-            {"id": p["id"], "label": p["label"], "path": p["path"], "sets": project_sets_of(p)}
+            {
+                "id": p["id"],
+                "label": p["label"],
+                "path": p["path"],
+                "sets": with_ids(p, project_sets_of(p)),
+            }
             for p in registry.known()
         ]
     }
@@ -228,9 +235,10 @@ def portrait_height_of_character(
 def standing(
     service: CatalogService = Depends(get_catalog), studio: Studio = Depends(get_studio)
 ) -> dict:
-    """The catalog character the open frame set belongs to and the height it stands at, for the
-    pages that compare a set's frames with it."""
-    return standing_for(service.snapshot(), str(studio.folder), studio.active_set)
+    """The catalog character the open frame set belongs to (its row's) and the height it stands
+    at, for the pages that compare a set's frames with it."""
+    held = studio.set_rows.by_name().get(studio.active_set or "")
+    return standing_for(service.snapshot(), held["character_id"] if held else None)
 
 
 @router.get("/catalog/coverage.json", response_model=None)

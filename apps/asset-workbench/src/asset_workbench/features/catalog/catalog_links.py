@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Collection, Iterator
+from collections.abc import Callable, Collection, Iterator, Mapping
 from pathlib import Path
 from typing import cast
 
@@ -17,6 +17,7 @@ from ...services import set_admin
 from ...services.catalog_database import CatalogDatabase, for_project
 from ...services.gallery_service import GalleryService
 from ...services.registry import KnownFolder, Registry
+from ...set_rows import SetRows
 from ...sources import same_path
 from ...studio import project_sets
 from .catalog_service import CatalogService
@@ -82,6 +83,9 @@ def link_check(registry: Registry, gallery: GalleryService):
     def check(link: dict) -> bool:
         if link["kind"] == "library":
             return entries.get(link["ref"], False)
+        # A removed set's link stays removed, whatever now has its name (ADR 0007).
+        if link.get("removed"):
+            return False
         return bool(link.get("project")) and link["ref"] in names(link["project"])
 
     def animations(ref: str) -> set[str] | None:
@@ -137,7 +141,7 @@ def stage_check(
     sets_of = sets_of or _listed_once()
 
     def stages(link: dict) -> dict | None:
-        if link["kind"] != "frameset" or not link.get("project"):
+        if link["kind"] != "frameset" or not link.get("project") or link.get("removed"):
             return None
         project = next((p for p in known if same_path(p["path"], link["project"])), None)
         if project is None:
@@ -146,18 +150,21 @@ def stage_check(
         found = next((s for s in sets if s["name"] == link["ref"]), None)
         if found is None:
             return None
-        return _set_stages(project, link["ref"], found["count"] > 0, built, sets)
+        return _set_stages(project, link, found["count"] > 0, built, sets)
 
     return stages
 
 
 def _built_from_sets(gallery: GalleryService) -> set[tuple[str, str, str]]:
-    """(project folder, set, "sheet" or "animation") of each the library kept from a set."""
+    """(project folder, set, "sheet" or "animation") of each the library kept from a set, and
+    ("", set id, kind) of each that names its set's id."""
     built: set[tuple[str, str, str]] = set()
     for entry in gallery.annotated_entries():
         if entry.get("kind") not in ("sheet", "animation"):
             continue
         provenance = entry.get("provenance") or {}
+        if provenance.get("set_id"):
+            built.add(("", str(provenance["set_id"]), entry["kind"]))
         if provenance.get("set") and provenance.get("project_path"):
             built.add(
                 (str(Path(provenance["project_path"]).resolve()), provenance["set"], entry["kind"])
@@ -172,22 +179,28 @@ def _cut_out(sets: list[ListedSet], name: str) -> bool:
 
 def _set_stages(
     project: KnownFolder,
-    name: str,
+    link: Mapping[str, object],
     has_frames: bool,
     built: set[tuple[str, str, str]],
     sets: list[ListedSet],
 ) -> dict[str, bool]:
+    name = str(link["ref"])
     path = Path(project["path"])
     out = set_admin.project_root(project)
     resolved = str(path.resolve())
+
+    def kept(kind: str) -> bool:
+        by_id = bool(link.get("set_id")) and ("", link["set_id"], kind) in built
+        return by_id or (resolved, name, kind) in built
+
     return {
         "frames": has_frames,
         "picked": _has_files(out / "picked" / name) or made_by(out, name, "pick"),
         "cutout": _has_files(out / "cutouts" / name)
         or made_by(out, name, "edit")
         or _cut_out(sets, name),
-        "sheet": (resolved, name, "sheet") in built,
-        "animation": (resolved, name, "animation") in built,
+        "sheet": kept("sheet"),
+        "animation": kept("animation"),
     }
 
 
@@ -299,11 +312,11 @@ def _entry_name(snapshot: dict, item: dict) -> str:
 
 def used_by(snapshot: dict, project: str, name: str) -> list[str]:
     """The catalog entries that link to a frame set, as "character Fox (portrait)",
-    "animation Fox › walk (source)" and so on."""
+    "animation Fox › walk (source)" and so on. A link to a removed set of the name is not one."""
     return [
         f"{key[:-1]} {_entry_name(snapshot, item)} ({field})"
         for key, item, field, link in _set_links(snapshot, project)
-        if link["ref"] == name
+        if link["ref"] == name and not link.get("removed")
     ]
 
 
@@ -319,3 +332,20 @@ def game_set_users(registry: Registry, name: str) -> list[str]:
     known = sorted(registry.known(), key=lambda project: project["id"] != registry.active_id)
     holder = next((p for p in known if set_named(p, name) is not None), None)
     return set_users(registry)(holder, name) if holder else []
+
+
+def with_ids(project: KnownFolder, listed: list[ListedSet]) -> list[dict[str, object]]:
+    """``listed`` (sets of the known folder ``project``) each with its row's ``id`` in the
+    catalog of the game it belongs to (ADR 0007): the game's own sets, and a footage folder read
+    as a set. A set built in a footage folder that was a project of its own has none (None): a
+    link names it by its name and folder."""
+    game = project.get("game") or project["path"]
+    rows = SetRows(game).by_name()
+    own = same_path(project["path"], game)
+    out: list[dict[str, object]] = []
+    for held in listed:
+        row = rows.get(held["name"])
+        external = bool(held.get("external"))
+        fits = row is not None and (row["footage"] is not None) == external and (own or external)
+        out.append({**held, "id": row["id"] if fits and row is not None else None})
+    return out

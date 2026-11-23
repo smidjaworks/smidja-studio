@@ -61,6 +61,10 @@ class Character(SQLModel, table=True):
     portrait_project: str | None = Field(
         default=None, sa_column=Column(VARCHAR(1024), nullable=True)
     )
+    # A frame-set portrait by id (``frame_sets.id``) and optionally its version; see
+    # ``Animation.source_set``.
+    portrait_set: str | None = Field(default=None, sa_column=Column(VARCHAR(8), nullable=True))
+    portrait_version: int | None = Field(default=None, sa_column=Column(Integer, nullable=True))
     artist: str = Field(default="", sa_column=Column(VARCHAR(128), nullable=False))
     license: str = Field(default="", sa_column=Column(VARCHAR(128), nullable=False))
     notes: str = Field(default="", sa_column=Column(VARCHAR(2048), nullable=False))
@@ -91,6 +95,9 @@ class CharacterRef(SQLModel, table=True):
     kind: str = Field(sa_column=Column(VARCHAR(16), nullable=False))
     ref: str = Field(sa_column=Column(VARCHAR(1024), nullable=False))
     project: str | None = Field(default=None, sa_column=Column(VARCHAR(1024), nullable=True))
+    # A frame set of this game's by id, and optionally its version (``Animation.source_set``).
+    set_id: str | None = Field(default=None, sa_column=Column(VARCHAR(8), nullable=True))
+    version: int | None = Field(default=None, sa_column=Column(Integer, nullable=True))
     role: str = Field(
         default="reference",
         sa_column=Column(VARCHAR(16), nullable=False, server_default="reference"),
@@ -265,8 +272,13 @@ class Animation(SQLModel, table=True):
     priority: str = Field(default="must", sa_column=Column(VARCHAR(8), nullable=False))
     source_kind: str | None = Field(default=None, sa_column=Column(VARCHAR(16), nullable=True))
     source_ref: str | None = Field(default=None, sa_column=Column(VARCHAR(1024), nullable=True))
-    # The project a frame-set link's set lives in (its folder's path); null for a library link.
+    # The project a frame-set link's set lives in (its folder's path); null for a library link
+    # and for a link by id (a set of this game's, ``source_set``).
     source_project: str | None = Field(default=None, sa_column=Column(VARCHAR(1024), nullable=True))
+    # The frame set (``frame_sets.id``) and, optionally, its version a frame-set link names. No
+    # foreign key: a removed set's row stays, and a dump restored elsewhere reads as missing.
+    source_set: str | None = Field(default=None, sa_column=Column(VARCHAR(8), nullable=True))
+    source_version: int | None = Field(default=None, sa_column=Column(Integer, nullable=True))
     frames: int | None = Field(default=None, sa_column=Column(Integer, nullable=True))
     fps: int | None = Field(default=None, sa_column=Column(Integer, nullable=True))
     frame_w: int | None = Field(default=None, sa_column=Column(Integer, nullable=True))

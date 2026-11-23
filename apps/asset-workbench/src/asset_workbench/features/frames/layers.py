@@ -35,7 +35,7 @@ class StudioLayers:
         own name started from it (`services/sheets.py`). Refused when it has none, so its
         animations are not offered."""
         root = self._studio.output_root_of(name)
-        for each in sheets.of_set(root, name):
+        for each in sheets.of_set(root, name, self._studio.set_rows.id_of(name)):
             sheet = root / "sheets" / f"{each}.png"
             if sheet.is_file() and sheet.with_suffix(".json").is_file():
                 return sheet

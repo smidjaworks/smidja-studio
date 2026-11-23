@@ -84,6 +84,8 @@ BASE = [
     "providers",
     "settings",
     "settings_registry",
+    # A game's frame sets as catalog rows: made, listed, renamed and removed with their folders.
+    "set_rows",
     "sources",
     "studio",
     "thumbs",

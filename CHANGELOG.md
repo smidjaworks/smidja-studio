@@ -12,6 +12,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **A frame set is a catalog row with an id** ([ADR 0007](docs/adr/0007-frame-sets-are-catalog-rows.md)).
+  Catalog revision `0002` adds `frame_sets` and reads every set and footage folder of a game into
+  it once; links (slots, scenes, assets, backgrounds, portraits, gallery pictures), a library
+  sheet's provenance, `sheets.json` and the history name a set by its id. Renaming a set keeps
+  every link; removing one makes its links say *removed*, and a new set under the old name starts
+  clean. Whose a set is and what it was made from are stored, not guessed. The API answers `id`
+  beside each set's name and `set_id`, `version`, `removed` on a link, and still takes a link by
+  name and project for one release.
+
 - **Anthropic as an LLM provider.** Settings › LLM offers Anthropic (Claude) beside OpenAI and the
   rest, on Anthropic's own API: its key, its model list with names, and a board chat that shows
   Claude the board's pictures. A provider says which API it speaks (`providers.json`'s `api`).

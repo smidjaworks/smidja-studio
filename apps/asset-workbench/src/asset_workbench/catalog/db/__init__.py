@@ -12,6 +12,7 @@ from .character import (  # noqa: F401
     CharacterSound,
 )
 from .database import MIGRATIONS, CatalogUnreadable, open_engine, upgrade  # noqa: F401
+from .framesets import FrameSet  # noqa: F401
 from .game import GameInfo  # noqa: F401
 from .items import CharacterItem, ItemSlot  # noqa: F401
 from .level import Level  # noqa: F401

@@ -42,6 +42,9 @@ class Scene(SQLModel, table=True):
     source_kind: str | None = Field(default=None, sa_column=Column(VARCHAR(16), nullable=True))
     source_ref: str | None = Field(default=None, sa_column=Column(VARCHAR(1024), nullable=True))
     source_project: str | None = Field(default=None, sa_column=Column(VARCHAR(1024), nullable=True))
+    # A frame set of this game's by id, and optionally its version (see ``Animation.source_set``).
+    source_set: str | None = Field(default=None, sa_column=Column(VARCHAR(8), nullable=True))
+    source_version: int | None = Field(default=None, sa_column=Column(Integer, nullable=True))
     notes: str = Field(default="", sa_column=Column(VARCHAR(2048), nullable=False))
     created: str = Field(default_factory=now, sa_column=Column(VARCHAR(20), nullable=False))
     updated: str = Field(default_factory=now, sa_column=Column(VARCHAR(20), nullable=False))

@@ -21,6 +21,7 @@ from workbench_events import Removed
 
 from .. import frameset
 from ..events import EventLog
+from ..set_rows import SetRows
 from ..sources import norm_file
 from . import sheets
 
@@ -66,15 +67,18 @@ def _keyed_paths(root: Path, name: str) -> dict[str, list[Path]]:
     }
 
 
-def outputs(output_root: Path, name: str, others: Iterable[str] = ()) -> dict[str, list[Path]]:
+def outputs(
+    output_root: Path, name: str, others: Iterable[str] = (), set_id: str | None = None
+) -> dict[str, list[Path]]:
     """What the stages wrote for a set, by kind: they key their folders by the set's name, and
     its sheets' (``services/sheets.py``: its own and the ones started from it) by theirs.
-    ``others`` are the game's set names, so one named ``<name>.<more>`` keeps its own.
+    ``others`` are the game's set names, so one named ``<name>.<more>`` keeps its own; ``set_id``
+    is the set's catalog id, which the sheets started from it name.
 
     Everything here goes with the set, so a new set of the same name starts with nothing."""
     root = Path(output_root)
     held = set(others)
-    owned = sheets.of_set(root, name)
+    owned = sheets.of_set(root, name, set_id)
     keyed = _keyed_paths(root, name)
     found = {
         "versions": keyed["versions"],
@@ -131,7 +135,7 @@ def footprint(folder: Path, output_root: Path, name: str) -> dict:
     """What removing a set would delete, for the page to say before it asks. ``frameset.missing`` if
     none."""
     frames = len(frameset.read_set(folder, name)["frames"])
-    found = outputs(output_root, name, set_names(folder))
+    found = outputs(output_root, name, set_names(folder), SetRows(folder).id_of(name))
     return {
         "name": name,
         "frames": frames,
@@ -159,14 +163,20 @@ def disk_bytes(folder: Path, output_root: Path, name: str) -> int:
     """What the set and everything the stages built from it take on disk."""
     held = [
         frameset.set_path(folder, name),
-        *(p for paths in outputs(output_root, name, set_names(folder)).values() for p in paths),
+        *(
+            p
+            for paths in outputs(
+                output_root, name, set_names(folder), SetRows(folder).id_of(name)
+            ).values()
+            for p in paths
+        ),
     ]
     return sum(path_bytes(p) for p in held if p.exists())
 
 
 def breakdown(folder: Path, output_root: Path, name: str) -> dict[str, int]:
     """Bytes a set takes, by what holds them: its own frames and each stage's output."""
-    found = outputs(output_root, name, set_names(folder))
+    found = outputs(output_root, name, set_names(folder), SetRows(folder).id_of(name))
     return {
         "frames": path_bytes(frameset.set_path(folder, name))
         if frameset.set_path(folder, name).exists()
@@ -183,15 +193,18 @@ def remove(folder: Path, output_root: Path, name: str) -> dict:
     """Delete a set and what the stages built from it; the answer is what went. ``frameset.missing``
     if none."""
     gone = footprint(folder, output_root, name)
-    found = outputs(output_root, name, set_names(folder))
+    found = outputs(output_root, name, set_names(folder), SetRows(folder).id_of(name))
     frameset.remove_set(folder, name)
     for paths in found.values():
         for path in paths:
             shutil.rmtree(path, ignore_errors=True) if path.is_dir() else path.unlink(
                 missing_ok=True
             )
+    rows = SetRows(folder)
     # The sheets started from it went with it: a new set of its name inherits none.
-    sheets.drop_owner(output_root, name)
+    sheets.drop_owner(output_root, name, rows.id_of(name))
+    # Its row stays, stamped: its links say "removed", and a new set of its name is another row.
+    rows.removed(name)
     return gone
 
 
@@ -349,6 +362,8 @@ def rename(folder: Path, output_root: Path, name: str, to: str) -> dict:
             name=to,
         )
     to = frameset.rename_set(folder, name, to)
+    # One column: every link names the row's id, so none of them moves.
+    SetRows(folder).renamed(name, to)
     for old, new in moves:
         new.parent.mkdir(parents=True, exist_ok=True)
         old.rename(new)

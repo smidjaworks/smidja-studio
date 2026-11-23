@@ -23,7 +23,13 @@ from ....services.thumbs_cache import ThumbCache
 from ....web.deps import get_registry, get_thumb_cache
 from ....web.imaging import thumb_response
 from ....web.wire import RenameSetBody
-from ...catalog.catalog_links import known_project, project_sets_of, set_named, set_users
+from ...catalog.catalog_links import (
+    known_project,
+    project_sets_of,
+    set_named,
+    set_users,
+    with_ids,
+)
 from .. import set_rename
 
 router = APIRouter(prefix="/framesets")
@@ -40,7 +46,7 @@ def overview(project: str | None = None, registry: Registry = Depends(get_regist
     out = []
     for p in shown:
         sets = []
-        for held in project_sets_of(p):
+        for held in with_ids(p, project_sets_of(p)):
             if held.get("external"):
                 sets.append({**held, "bytes": None, "used_by": []})
                 continue
@@ -48,15 +54,16 @@ def overview(project: str | None = None, registry: Registry = Depends(get_regist
                 {
                     **held,
                     "bytes": set_admin.disk_bytes(
-                        Path(p["path"]), set_admin.project_root(p), held["name"]
+                        Path(p["path"]), set_admin.project_root(p), str(held["name"])
                     ),
-                    "used_by": users(p, held["name"]),
+                    "used_by": users(p, str(held["name"])),
                 }
             )
         # The sheets of the game, by name (services/sheets.py): the assets' *by source* puts each
         # under the sets it holds.
+        ids = {str(s["id"]): str(s["name"]) for s in sets if s.get("id")}
         named = sheets.list_sheets(
-            set_admin.project_root(p), [s["name"] for s in sets if not s.get("external")]
+            set_admin.project_root(p), [str(s["name"]) for s in sets if not s.get("external")], ids
         )
         out.append(
             {"id": p["id"], "label": p["label"], "path": p["path"], "sets": sets, "sheets": named}

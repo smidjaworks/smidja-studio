@@ -16,8 +16,9 @@ from __future__ import annotations
 import shutil
 import threading
 import weakref
-from collections.abc import Callable
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
+from typing import cast
 
 from sprite_workbench import operations
 from sprite_workbench.outputs import images_in
@@ -28,6 +29,7 @@ from workbench_events import Built, Removed
 
 from . import frameset, godot_project, lineage, sources
 from .board import Boards
+from .catalog.repository.framesets import MadeSet, SetRow
 from .events import EventLog
 from .features.make.generate_stage import GenerateStage
 from .features.make.prompts_stage import PromptsStage
@@ -40,6 +42,7 @@ from .projectdir import DIRNAME, project_file
 from .recipes.recipes import Recipes
 from .recipes.runs import RecipeLine
 from .services import set_admin, sheets
+from .set_rows import SetRows
 
 IMAGE_SUFFIXES = frameset.IMAGE_SUFFIXES
 
@@ -156,6 +159,8 @@ class Studio:
         self.generate.tab_of = self.tabs.current_id
         self.generate.recipe_of = lambda: self.tabs.current().recipe_file
         self.events = EventLog(self.folder)
+        # The game's frame sets as rows of its catalog, with the ids everything links to (ADR 0007).
+        self.set_rows = SetRows(self.folder)
         # The line of renders, run on the server one at a time; kept in render_queue.json. Its
         # worker starts when the app hands it what renders (see web/deps.get_studio). Each
         # render runs for the tab it was asked in.
@@ -261,12 +266,26 @@ class Studio:
     def sets(self) -> list[dict]:
         """The game's frame sets: those built here, then one per footage folder (``source``
         naming it) unless a set built here has its name. Each says whether it waits for a
-        pick (``waits_for_pick``, see ``_waits_for_pick``)."""
-        built = [
-            {**s, "waits_for_pick": self._waits_for_pick(s)}
+        pick (``waits_for_pick``, see ``_waits_for_pick``), and what its row says (``with_rows``):
+        its id, whose it is and what it was made from."""
+        return self.with_rows(self._listed())
+
+    def with_rows(self, listed: list[dict[str, object]]) -> list[dict[str, object]]:
+        """Each set of ``listed`` with its row's id, character and what it was made from (a set
+        on disk with no row is given one first). ``from`` names the set it was made from as it is
+        called now."""
+        self.set_rows.adopt(listed)
+        rows = self.set_rows.by_name()
+        every = self.set_rows.every() if rows else {}
+        return [_with_row(held, rows.get(str(held["name"])), every) for held in listed]
+
+    def _listed(self) -> list[dict[str, object]]:
+        ids = {name: row["id"] for name, row in self.set_rows.by_name().items()}
+        built: list[dict[str, object]] = [
+            {**s, "waits_for_pick": self._waits_for_pick(s, ids.get(s["name"]))}
             for s in frameset.list_sets(self.folder)
         ]
-        names = {s["name"] for s in built}
+        names = {str(s["name"]) for s in built}
         for source in self.sources():
             folder = Path(source["path"])
             if folder.name in names or not folder.is_dir():
@@ -291,7 +310,34 @@ class Studio:
             )
         return built
 
-    def _waits_for_pick(self, built: frameset.ListedSet) -> bool:
+    def _row_of(self, built: dict[str, object], character_id: str | None = None) -> str | None:
+        """The row of the set ``built`` just wrote, made once (``built["id"]``): how it was made,
+        from which set and version, and whose it is (``character_id``, else its source's)."""
+        if "id" not in built:
+            source = _mapping(built.get("source"))
+            render = source.get("render_id")
+            how: MadeSet = {
+                "made_how": str(source.get("kind") or "renders"),
+                "source_render_id": render if isinstance(render, str) else None,
+                "character_id": character_id,
+            }
+            made_from = source.get("set")
+            if isinstance(made_from, str) and made_from != built["name"]:
+                how["made_from_set"] = self.set_rows.id_of(made_from)
+                how["made_from_version"] = self._current_version(made_from)
+            built["id"] = self.set_rows.made(str(built["name"]), how)
+        made = built["id"]
+        return made if isinstance(made, str) else None
+
+    def _current_version(self, name: str) -> int | None:
+        """The number of the version a set is at; None when it cannot be read."""
+        try:
+            versions = Versions(self._folder_of(name), self.output_root_of(name))
+            return versions.current if versions.exists() else 1
+        except (Missing, OSError, ValueError):
+            return None
+
+    def _waits_for_pick(self, built: frameset.ListedSet, set_id: str | None = None) -> bool:
         """Whether a set built here still waits for its frames to be picked: one built from
         renders, a video or a folder with no picks saved and nothing cut out or packed from it
         either (work that went on without a pick does not wait for one). A set made from another
@@ -309,7 +355,8 @@ class Studio:
             return False
         cutouts = root / "cutouts" / name
         cut = cutouts.is_dir() and any(p.suffix == ".png" for p in cutouts.iterdir())
-        packed = any((root / "sheets" / f"{s}.png").is_file() for s in sheets.of_set(root, name))
+        owned = sheets.of_set(root, name, set_id)
+        packed = any((root / "sheets" / f"{s}.png").is_file() for s in owned)
         return not cut and not packed
 
     def _footage(self, name: str) -> dict | None:
@@ -393,6 +440,7 @@ class Studio:
         built = frameset.build_set(
             self.folder, renders, name, order=order, mode=mode, source=source
         )
+        self._row_of(built, _character_of(renders))
         counts: dict[str, int] = {}
         for render in renders:
             counts[render["id"]] = counts.get(render["id"], 0) + 1
@@ -685,14 +733,15 @@ class Studio:
         return True
 
     def set_node(self, name: str) -> dict:
-        """A frame set of this project as the history names and shows it: by its first frame."""
+        """A frame set of this project as the history names and shows it: by its row's id (by its
+        name while it has none), shown by its first frame."""
         try:
             frames = frameset.read_set(self.folder, name)["frames"]
         except (KeyError, ValueError, OSError):
             frames = []
         first = frameset.set_path(self.folder, name) / frames[0]["file"] if frames else None
         return lineage.node(
-            lineage.ref("frameset", self.folder, name),
+            lineage.ref("frameset", self.folder, self.set_rows.key(name)),
             file=first,
             label=name,
             prompt=frames[0].get("prompt") if frames else None,
@@ -702,6 +751,7 @@ class Studio:
         self, built: dict, parents: list[dict], *, op: str, detail: str | None = None
     ) -> None:
         """Record what a set was made from. The set stands whether or not the home can be written."""
+        self._row_of(built)
         lineage.link(self.folder, self.set_node(built["name"]), parents, op=op, detail=detail)
 
     def _reset_set(self, name: str, mode: str) -> None:
@@ -718,6 +768,7 @@ class Studio:
 
     def _opened(self, built: dict, mode: str, source: str, *, opens: bool = True) -> dict:
         self._reset_set(built["name"], mode)
+        self._row_of(built)
         if opens:
             self.active_set = built["name"]
         self.events.record(
@@ -734,11 +785,15 @@ class Studio:
 
     def sheets(self) -> list[sheets.SheetRow]:
         """The game's sheets by name, each with the set it is packed from."""
-        return sheets.list_sheets(self.output_root, [s["name"] for s in self.sets()])
+        listed = self.sets()
+        ids = {s["id"]: s["name"] for s in listed if s.get("id")}
+        return sheets.list_sheets(self.output_root, [s["name"] for s in listed], ids)
 
     def open_sheet(self, name: str) -> None:
         """Open the sheet ``name``: its set, packing under that name."""
-        owner = sheets.owner_of(self.output_root, name, [s["name"] for s in self.sets()])
+        listed = self.sets()
+        ids = {s["id"]: s["name"] for s in listed if s.get("id")}
+        owner = sheets.owner_of(self.output_root, name, [s["name"] for s in listed], ids)
         if owner is None:
             raise Missing("sheet.no_such", "no sheet {name}", name=name)
         self.open_set(owner)
@@ -751,7 +806,7 @@ class Studio:
         if not sheets.free(self.output_root, name):
             raise Exists("sheet.exists", "a sheet called {name} is there already", name=name)
         if name != set_name:
-            sheets.record_owner(self.output_root, name, set_name)
+            sheets.record_owner(self.output_root, name, self.set_rows.id_of(set_name) or set_name)
         self.open_sheet(name)
 
     def unmeasured_frames(self, name: str | None = None) -> int | None:
@@ -824,3 +879,37 @@ class Studio:
             },
             "build": {"sets": self.sets(), "active": self.active_set, "sheet": self.active_sheet},
         }
+
+
+def _mapping(value: object) -> Mapping[str, object]:
+    """``value`` when it is a JSON object, else an empty one."""
+    return cast("Mapping[str, object]", value) if isinstance(value, dict) else {}
+
+
+def _character_of(renders: Sequence[Mapping[str, object]]) -> str | None:
+    """The catalog character a set built from ``renders`` is of: the one the first render that
+    names one was made for."""
+    for render in renders:
+        held = _mapping(render.get("character")).get("id")
+        if held:
+            return str(held)
+    return None
+
+
+def _with_row(
+    listed: Mapping[str, object], row: SetRow | None, every: dict[str, SetRow]
+) -> dict[str, object]:
+    """A listed set with what its row says; one with no row (no catalog yet) as it was."""
+    if row is None:
+        return {**listed, "id": None}
+    source = every.get(row["made_from_set"] or "")
+    return {
+        **listed,
+        "id": row["id"],
+        "character_id": row["character_id"],
+        "made_from_set": row["made_from_set"],
+        "made_from_version": row["made_from_version"],
+        "source_render_id": row["source_render_id"],
+        "source_clip_id": row["source_clip_id"],
+        "from": source["name"] if source is not None else listed.get("from"),
+    }

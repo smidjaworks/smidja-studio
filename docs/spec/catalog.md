@@ -354,10 +354,19 @@ A link is a pointer, never a copy.
 | Kind       | Ref              | Project                   | Resolved by                                   |
 | ---------- | ---------------- | ------------------------- | --------------------------------------------- |
 | `library`  | library entry id | none (the game's library) | `GalleryService` (a file still on disk)       |
+| `frameset` | the set's id     | none (the game's set)     | its row in `frame_sets` ([ADR 0007](../adr/0007-frame-sets-are-catalog-rows.md)) |
 | `frameset` | frame set name   | the project's folder      | `studio.project_sets` over `Registry.known()` |
 
-A frame-set link without a project is refused. A project that has left the projects list
-counts as gone, so its sets' links read `ok: false`.
+A frame set of the game's is kept by its id (`<prefix>_set`, and `<prefix>_version` when a version
+is meant; a gallery picture's `set_id` and `version`): read, the link answers `set_id`, the set's
+name and folder as they are now (`ref`, `project`) and `removed`. A rename changes nothing here; a
+removed set's link reads `removed` and `ok: false`, whatever set has its name since. A link sent
+by name and project folder is kept by id when the game has that set (one release of grace for the
+page, `SetLinks.columns`); only a set the game has no row for (one built in a footage folder that
+was a project of its own) stays a name and a folder. Such a link without a project is refused.
+A project that has left the projects list counts as gone, so its sets' links read `ok: false`.
+A set linked from a character's slot, portrait or gallery becomes that character's when it is
+nobody's yet (see *Frame sets* below).
 
 A frame-set link that resolves also carries `stages`, read on every catalog read and never stored: whether
 the set has `frames`, a non-empty `picked` or `cutouts` folder under the project's output root (or a set made
@@ -419,6 +428,8 @@ Rules:
 - 2026-11-19: the history (catalog 0001-0030, audit 0001-0004) was flattened into one `0001`
   each, building today's schema and seeds; the files then at the old head were restamped `0001`
   and their tables left as they were. A change to an entity is a new revision, `0002` onwards.
+- 2026-11-23: catalog `0002` makes frame sets rows (*Frame sets* below); it is the first revision
+  that reads the game's disk, once, inside the migration.
 
 ### Layout
 
@@ -641,6 +652,27 @@ model, only the store and `TagService` call `clean_tags`, and only the repositor
 - Routes: `GET /tags.json`, `POST /tags/{new,rename,merge,remove,apart,suggest}` (the `Tags` tag of
   the API schema).
 
+### Frame sets
+
+Revision 0002 ([ADR 0007](../adr/0007-frame-sets-are-catalog-rows.md)): `frame_sets`, one row per
+set of the game (`catalog/db/framesets.py`, `catalog/repository/framesets.py`): `id`, `name` (unique
+among the live rows, a partial index `WHERE removed_at IS NULL`), `folder` (from the work root:
+`frames/<name>`; a footage folder outside the game keeps its absolute path), `footage` (the source's
+id, `''` for the folder the game was opened on), `character_id` (→ characters, set null),
+`made_from_set` (→ frame_sets, set null), `made_from_version`, `made_how`, `source_clip_id`,
+`source_render_id`, `removed_at`, `created`. A row is never deleted: removing a set stamps it.
+`animations`, `assets`, `backgrounds` and `scenes` gain `source_set` and `source_version`,
+`characters` `portrait_set` and `portrait_version`, `character_refs` `set_id` and `version` (no
+foreign keys). The table is outside `TABLES`: a dump does not carry it, and a restore keeps each
+set's character.
+
+The repository reads a row's folder against the folder the file is in (`catalog_root`: the file is
+`<work root>/.asset-workbench/catalog.sqlite3`), so a game moved with its folder keeps every link.
+The app's side is `set_rows.py` (`SetRows`): the studio records a set it makes, the set lists give a
+row to a set found on disk without one, and the set admin renames and removes rows with their
+folders. The migration reads the disk once: see the ADR for what it fills and how it guesses a set's
+character.
+
 ### Lineage
 
 Item history (what each render, library entry and frame set was made from) lives in the same file:
@@ -652,7 +684,8 @@ from the item instead of loading every link. The `lineage.json` of earlier versi
 (its import went on 2026-10-24, after it had run on every home).
 
 - An item is one row per `(kind, project, item_id)`, unique; `project` is the folder, `''` for a library
-  entry (as in its key `kind|project|id`). It keeps the snapshot the history shows once the item is gone:
+  entry (as in its key `kind|project|id`). A frame set's `item_id` is its row's id (its name for an
+  item recorded before revision 0002 that matched no set). It keeps the snapshot the history shows once the item is gone:
   label, prompt, seed, workflow, media, file, the thumbnail's name, and `at`, when it first took part.
   A newer description wins field by field; a field it lacks keeps its old value.
 - A link is child, parent, role, op, at, count, detail; the same child, parent and role is one link, so

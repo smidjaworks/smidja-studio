@@ -4,12 +4,16 @@ caption; and the checks a role and a caption pass before they are kept."""
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import TypedDict
+from typing import TYPE_CHECKING, NotRequired, TypedDict, cast
 
 from sprite_workbench.web.errors import Invalid
 
 from ..db import CharacterRef
 from ..vocab import CAPTION_MAX, DRAWN_FROM, REF_ROLES
+from .mapper import link_of
+
+if TYPE_CHECKING:
+    from .framesets import SetLinks
 
 
 class RefRow(TypedDict):
@@ -17,24 +21,28 @@ class RefRow(TypedDict):
     kind: str
     ref: str
     project: str | None
+    set_id: NotRequired[str | None]
+    version: NotRequired[int | None]
+    removed: NotRequired[bool]
     role: str
     caption: str
 
 
-def ref_row(ref: CharacterRef) -> RefRow:
-    """A picture of the gallery as the catalog answers it: a link with its id, role and caption."""
-    return {
-        "id": ref.id,
-        "kind": ref.kind,
-        "ref": ref.ref,
-        "project": ref.project,
-        "role": ref.role,
-        "caption": ref.caption,
-    }
+def ref_row(ref: CharacterRef, sets: SetLinks | None = None) -> RefRow:
+    """A picture of the gallery as the catalog answers it: a link with its id, role and caption
+    (a frame set kept by id answered as it is now, through ``sets``)."""
+    link = link_of(ref.kind, ref.ref, ref.project, ref.set_id, ref.version)
+    held = sets.fill(link) if link is not None and sets is not None else link
+    return cast(RefRow, {"id": ref.id, **(held or {}), "role": ref.role, "caption": ref.caption})
 
 
-def ref_key(kind: str | None, ref: str | None, project: str | None) -> tuple[str, str, str | None]:
-    """What makes two pictures of a gallery the same one: a library entry has no project."""
+def ref_key(
+    kind: str | None, ref: str | None, project: str | None, set_id: str | None = None
+) -> tuple[str, str, str | None]:
+    """What makes two pictures of a gallery the same one: a library entry has no project, a
+    frame set kept by id is its id."""
+    if kind == "frameset" and set_id:
+        return (kind, set_id, None)
     return (kind or "", ref or "", None if kind == "library" else (project or None))
 
 

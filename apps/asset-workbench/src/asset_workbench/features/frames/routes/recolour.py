@@ -57,7 +57,10 @@ def _looks(studio: Studio, name: str) -> list[recolours.KeptLook]:
 
 
 def _character(db: CatalogDatabase, studio: Studio, sets: list[str]) -> VariationOf | None:
-    return character_using(snapshot_of(db), str(studio.folder), sets)
+    """Whose ``sets`` are, as their rows say."""
+    rows = studio.set_rows.by_name()
+    whose = [rows[name]["character_id"] if name in rows else None for name in sets]
+    return character_using(snapshot_of(db), whose)
 
 
 @router.get("/groups.json")

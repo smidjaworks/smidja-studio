@@ -120,7 +120,7 @@ def roots_of_item(studio: Studio, me: dict) -> tuple[list[str], list[dict[str, o
 
 def roots_of(studio: Studio, name: str) -> tuple[list[str], list[dict[str, object]]]:
     """The roots of the set ``name`` (see :func:`roots_of_item`)."""
-    return roots_of_item(studio, lineage.ref("frameset", studio.folder, name))
+    return roots_of_item(studio, lineage.ref("frameset", studio.folder, studio.set_rows.key(name)))
 
 
 def family(studio: Studio, name: str) -> list[str]:
@@ -143,7 +143,12 @@ def sets_under(
         for node in down["nodes"].values():
             if node["kind"] == "frameset" and node.get("project") == here:
                 found.add(str(node["id"]))
-    return [s["name"] for s in studio.sets() if s["name"] in found and s["name"] != apart]
+    # The history keys a set by its id (by its name from before ids).
+    return [
+        s["name"]
+        for s in studio.sets()
+        if (s["name"] in found or s.get("id") in found) and s["name"] != apart
+    ]
 
 
 def _sheet_atlas(studio: Studio, name: str) -> Path:
@@ -155,7 +160,7 @@ def _saved_sheet(studio: Studio, name: str) -> str | None:
     """A sheet saved from the set ``name``: its own first, else the first one started under a
     name of its own from it (`services/sheets.py`). None without one."""
     root = Path(studio.output_root_of(name))
-    found = sheets.of_set(root, name)
+    found = sheets.of_set(root, name, studio.set_rows.id_of(name))
     return next((each for each in found if sheets.atlas_file(root, each).is_file()), None)
 
 

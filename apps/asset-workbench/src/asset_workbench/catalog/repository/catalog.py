@@ -156,6 +156,17 @@ LEVEL_MAX_CELLS = 200_000
 TILE_COLLISIONS = ("solid", "one_way", "none")
 
 
+def _ref_key_of(link: Mapping[str, object]) -> tuple[str, str, str | None]:
+    """``ref_key`` of a gallery link as it is answered or sent."""
+    project, set_id = link.get("project"), link.get("set_id")
+    return ref_key(
+        str(link.get("kind") or ""),
+        str(link.get("ref") or ""),
+        project if isinstance(project, str) else None,
+        set_id if isinstance(set_id, str) else None,
+    )
+
+
 def _name(data: dict, what: str) -> str:
     name = " ".join(str(data.get("name") or "").split())
     if not name:
@@ -476,7 +487,7 @@ class CatalogRepository(StoryRepository, RelationRepository, ItemRepository, Var
             extras[req.character_id][req.anim_type_id] = req.mode
         references: dict[str, list[dict]] = defaultdict(list)
         for ref in s.exec(select(CharacterRef).order_by(col(CharacterRef.position))).all():
-            references[ref.character_id].append(ref_row(ref))
+            references[ref.character_id].append(ref_row(ref, self._sets))
         boards: dict[str, list[dict]] = defaultdict(list)
         for board in s.exec(select(CharacterBoard).order_by(col(CharacterBoard.position))).all():
             boards[board.character_id].append(
@@ -518,6 +529,7 @@ class CatalogRepository(StoryRepository, RelationRepository, ItemRepository, Var
                 row(
                     c,
                     "portrait",
+                    self._sets,
                     tags=tags[("character", c.id)],
                     extras=dict(extras[c.id]),
                     references=references[c.id],
@@ -529,14 +541,14 @@ class CatalogRepository(StoryRepository, RelationRepository, ItemRepository, Var
                 )
                 for c in characters
             ],
-            "animations": [row(a, "source") for a in s.exec(select(Animation)).all()],
+            "animations": [row(a, "source", self._sets) for a in s.exec(select(Animation)).all()],
             "scenes": self._scenes(),
             "areas": [
                 row(a)
                 for a in s.exec(select(Area).order_by(col(Area.position), col(Area.name))).all()
             ],
             "backgrounds": [
-                row(b, "source", tags=tags[("background", b.id)])
+                row(b, "source", self._sets, tags=tags[("background", b.id)])
                 for b in s.exec(
                     select(Background).order_by(col(Background.depth), col(Background.name))
                 ).all()
@@ -555,7 +567,7 @@ class CatalogRepository(StoryRepository, RelationRepository, ItemRepository, Var
             ],
             "tag_rules": self.tag_rules(),
             "assets": [
-                item_row(a, tags=tags[("asset", a.id)])
+                item_row(a, tags=tags[("asset", a.id)], sets=self._sets)
                 for a in s.exec(select(Asset).order_by(col(Asset.name))).all()
             ],
             "item_slots": self.item_slot_rows(),
@@ -711,10 +723,11 @@ class CatalogRepository(StoryRepository, RelationRepository, ItemRepository, Var
         was_named = held.name
         self._apply(item, data, CHARACTER_FIELDS)
         if "portrait" in data:
-            for key, value in link_fields(data["portrait"], "portrait").items():
+            for key, value in link_fields(data["portrait"], "portrait", self._sets).items():
                 setattr(item, key, value)
         self._s.add(item)
         self._flush("character", item.name)
+        self._sets.repo.claim(cast(Character, item).portrait_set, item.id)
         if not cast(Character, item).variant_of:
             self.share_with_variations(cast(Character, item))
         if not creating and was_named != data["name"]:
@@ -772,28 +785,43 @@ class CatalogRepository(StoryRepository, RelationRepository, ItemRepository, Var
         """Replace a character's gallery, kept in the order sent. A link that does not say its
         role or caption keeps the one it had (a save that only drops a picture leaves the rest
         as they are); a new one is a reference with no caption."""
-        had = {ref_key(r.kind, r.ref, r.project): r for r in self._refs_of(character_id)}
+        had = {ref_key(r.kind, r.ref, r.project, r.set_id): r for r in self._refs_of(character_id)}
         self._s.exec(delete(CharacterRef).where(col(CharacterRef.character_id) == character_id))
+        seen: set[tuple[str, str, str | None]] = set()
         for position, link in enumerate(links):
-            fields = link_fields(link, "ref")
+            fields = link_fields(link, "ref", self._sets)
             if fields["ref_kind"] is None:
                 raise Invalid("catalog.reference_empty", "a reference is a link, not empty")
-            old = had.get(ref_key(fields["ref_kind"], fields["ref_ref"], fields["ref_project"]))
+            set_id = cast("str | None", fields["ref_set"])
+            key = ref_key(
+                cast(str, fields["ref_kind"]),
+                cast(str, fields["ref_ref"]),
+                cast("str | None", fields["ref_project"]),
+                set_id,
+            )
+            # One set sent by its id and again by its name is one picture.
+            if key in seen:
+                continue
+            seen.add(key)
+            old = had.get(key)
             role = link.get("role") or (old.role if old else vocab.DRAWN_FROM)
             caption = link.get("caption")
             self._s.add(
                 CharacterRef(
                     character_id=character_id,
                     position=position,
-                    kind=fields["ref_kind"],
-                    ref=fields["ref_ref"] or "",  # never empty: the link has a kind
-                    project=fields["ref_project"],
+                    kind=cast(str, fields["ref_kind"]),
+                    ref=cast(str, fields["ref_ref"]) or "",  # never empty: the link has a kind
+                    project=cast("str | None", fields["ref_project"]),
+                    set_id=set_id,
+                    version=cast("int | None", fields["ref_version"]),
                     role=checked_role(role),
                     caption=checked_caption(
                         caption if caption is not None else (old.caption if old else "")
                     ),
                 )
             )
+            self._sets.repo.claim(set_id, character_id)
         self._s.flush()
 
     def update_refs(
@@ -827,11 +855,11 @@ class CatalogRepository(StoryRepository, RelationRepository, ItemRepository, Var
         """Put ``links`` after the pictures a character is drawn from; one it has already stays
         where it is. Answers how many were added."""
         self._get(Character, character_id, "character")
-        have = [ref_row(r) for r in self._refs_of(character_id)]
-        seen = {ref_key(link["kind"], link["ref"], link.get("project")) for link in have}
+        have = [ref_row(r, self._sets) for r in self._refs_of(character_id)]
+        seen = {_ref_key_of(link) for link in have}
         added = []
         for link in links:
-            key = ref_key(link["kind"], link["ref"], link.get("project"))
+            key = _ref_key_of(link)
             if key not in seen:
                 seen.add(key)
                 added.append(link)
@@ -958,25 +986,41 @@ class CatalogRepository(StoryRepository, RelationRepository, ItemRepository, Var
         self._s.add(item)
         self._flush("animation")
         self._log("animation", item.id, self._owner_label(item), before, item.status)
-        return row(item, "source")
+        self._sets.repo.claim(item.source_set, item.character_id)
+        return row(item, "source", self._sets)
 
     def save_animations(self, data: dict, directions: list[str]) -> list[dict]:
         """The same change for several directions at once (a whole cell)."""
         return [self.save_animation({**data, "direction": direction}) for direction in directions]
 
     def _built_from(self, same_project, set_name: str) -> list[Animation]:
-        """The slots whose source is the frame set ``set_name`` of the project ``same_project`` names."""
-        slots = self._s.exec(
+        """The slots whose source is the frame set ``set_name`` of the project ``same_project``
+        names: by the set's id, or by its name and folder (a link the game's sets do not hold)."""
+        ids = [
+            held.id
+            for held in self._sets.repo.live()
+            if held.name == set_name and same_project(self._sets.holder(held) or "")
+        ]
+        by_id = (
+            self._s.exec(select(Animation).where(col(Animation.source_set).in_(ids))).all()
+            if ids
+            else []
+        )
+        by_name = self._s.exec(
             select(Animation).where(
-                Animation.source_kind == "frameset", Animation.source_ref == set_name
+                Animation.source_kind == "frameset",
+                Animation.source_ref == set_name,
+                col(Animation.source_set).is_(None),
             )
         ).all()
-        return [slot for slot in slots if slot.source_project and same_project(slot.source_project)]
+        named = [s for s in by_name if s.source_project and same_project(s.source_project)]
+        return [*by_id, *named]
 
     def rename_frameset(self, same_project: Callable[[str], bool], set_name: str, to: str) -> int:
-        """A frame set renamed: every link to it (a portrait, a reference, an animation's, a
-        scene's, a background's or an asset's source) names ``to``. ``same_project(path)`` says
-        whether a link's project folder is the set's. Answers how many links changed."""
+        """A frame set renamed: every link to it by name (a portrait, a reference, an animation's,
+        a scene's, a background's or an asset's source) names ``to``. A link by id names the set
+        whatever it is called, and is left. ``same_project(path)`` says whether a link's project
+        folder is the set's. Answers how many links changed."""
         columns = (
             (Character, "portrait"),
             (Animation, "source"),
@@ -987,7 +1031,10 @@ class CatalogRepository(StoryRepository, RelationRepository, ItemRepository, Var
         changed = 0
         for model, field in columns:
             kind, ref = getattr(model, f"{field}_kind"), getattr(model, f"{field}_ref")
-            for item in self._s.exec(select(model).where(kind == "frameset", ref == set_name)):
+            by_id = col(getattr(model, f"{field}_set"))
+            for item in self._s.exec(
+                select(model).where(kind == "frameset", ref == set_name, by_id.is_(None))
+            ):
                 project = getattr(item, f"{field}_project")
                 if project and same_project(project):
                     setattr(item, f"{field}_ref", to)
@@ -995,7 +1042,9 @@ class CatalogRepository(StoryRepository, RelationRepository, ItemRepository, Var
                     changed += 1
         refs = self._s.exec(
             select(CharacterRef).where(
-                CharacterRef.kind == "frameset", CharacterRef.ref == set_name
+                CharacterRef.kind == "frameset",
+                CharacterRef.ref == set_name,
+                col(CharacterRef.set_id).is_(None),
             )
         ).all()
         for link in refs:
@@ -1165,7 +1214,7 @@ class CatalogRepository(StoryRepository, RelationRepository, ItemRepository, Var
         ).all():
             cues[cue.scene_id].append(row(cue))
         return [
-            row(s, "source", layers=layers[s.id], cues=cues[s.id])
+            row(s, "source", self._sets, layers=layers[s.id], cues=cues[s.id])
             for s in self._s.exec(select(Scene).order_by(col(Scene.name))).all()
         ]
 
@@ -1184,10 +1233,9 @@ class CatalogRepository(StoryRepository, RelationRepository, ItemRepository, Var
             character_id=character_id or None, asset_id=asset_id or None, name=data["name"]
         )
 
-    @staticmethod
-    def _link_source(item: SQLModel, data: Sent) -> None:
+    def _link_source(self, item: SQLModel, data: Sent) -> None:
         if "source" in data:
-            for key, value in link_fields(data["source"], "source").items():
+            for key, value in link_fields(data["source"], "source", self._sets).items():
                 setattr(item, key, value)
 
     def save_scene(self, data: dict) -> dict:
@@ -1356,7 +1404,7 @@ class CatalogRepository(StoryRepository, RelationRepository, ItemRepository, Var
             made.append(item)
         self._flush("background")
         # Just made, so no tags yet; the same shape the whole-catalog read gives a background.
-        return [row(b, "source", tags=[]) for b in made]
+        return [row(b, "source", self._sets, tags=[]) for b in made]
 
     def save_background(self, data: dict) -> dict:
         creating = not data.get("id")
@@ -1662,7 +1710,7 @@ class CatalogRepository(StoryRepository, RelationRepository, ItemRepository, Var
         self._apply(item, data, ASSET_FIELDS)
         self.item_fields(item, cast("ItemFieldsSent", data))
         if "source" in data:
-            for key, value in link_fields(data["source"], "source").items():
+            for key, value in link_fields(data["source"], "source", self._sets).items():
                 setattr(item, key, value)
         self._s.add(item)
         self._flush("asset", item.name)
@@ -1773,6 +1821,8 @@ class CatalogRepository(StoryRepository, RelationRepository, ItemRepository, Var
                     ) from None
             built.append((model, rows))
         rules, tags = _dumped_rules(tables), _dumped_tags(tables)
+        # The frame sets are not in a dump; deleting the characters sets theirs to null.
+        whose = self._sets.repo.keep_characters()
         self._s.exec(delete(TagRule))
         for model in reversed(TABLES):
             self._s.exec(delete(model))
@@ -1781,6 +1831,8 @@ class CatalogRepository(StoryRepository, RelationRepository, ItemRepository, Var
         for _model, rows in built:
             self._s.add_all(rows)
             self._flush("catalog")
+        characters = {cast(Character, c).id for c in dict(built).get(Character, [])}
+        self._sets.repo.give_characters(whose, characters)
         self._restore_tags(rules, tags, dict(built))
 
     def _restore_tags(

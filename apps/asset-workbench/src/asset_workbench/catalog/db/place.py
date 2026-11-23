@@ -69,8 +69,13 @@ class Background(SQLModel, table=True):
     priority: str = Field(default="must", sa_column=Column(VARCHAR(8), nullable=False))
     source_kind: str | None = Field(default=None, sa_column=Column(VARCHAR(16), nullable=True))
     source_ref: str | None = Field(default=None, sa_column=Column(VARCHAR(1024), nullable=True))
-    # The project a frame-set link's set lives in (its folder's path); null for a library link.
+    # The project a frame-set link's set lives in (its folder's path); null for a library link
+    # and for a link by id (a set of this game's, ``source_set``).
     source_project: str | None = Field(default=None, sa_column=Column(VARCHAR(1024), nullable=True))
+    # The frame set (``frame_sets.id``) and, optionally, its version a frame-set link names. No
+    # foreign key: a removed set's row stays, and a dump restored elsewhere reads as missing.
+    source_set: str | None = Field(default=None, sa_column=Column(VARCHAR(8), nullable=True))
+    source_version: int | None = Field(default=None, sa_column=Column(Integer, nullable=True))
     artist: str = Field(default="", sa_column=Column(VARCHAR(128), nullable=False))
     license: str = Field(default="", sa_column=Column(VARCHAR(128), nullable=False))
     notes: str = Field(default="", sa_column=Column(VARCHAR(2048), nullable=False))

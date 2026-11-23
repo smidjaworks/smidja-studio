@@ -23,6 +23,9 @@ from ..db.base import now
 from .mapper import LinkRow, next_position, row
 from .part import RepositoryPart, one_of
 
+if TYPE_CHECKING:
+    from .framesets import SetLinks
+
 SLOT_NAME_MAX = 48
 POINT_MAX = 32
 
@@ -127,9 +130,9 @@ def _grip(value: object) -> tuple[float | None, float | None]:
     return x, y
 
 
-def item_row(asset: Asset, tags: list[str]) -> ItemRow:
+def item_row(asset: Asset, tags: list[str], sets: SetLinks | None = None) -> ItemRow:
     """An asset as the catalog answers it, its grip folded into one ``{x, y}`` (or null)."""
-    data = row(asset, "source", tags=tags)
+    data = row(asset, "source", sets, tags=tags)
     x, y = data.pop("grip_x", None), data.pop("grip_y", None)
     data["grip"] = {"x": x, "y": y} if x is not None and y is not None else None
     return cast(ItemRow, data)

@@ -1,7 +1,13 @@
 FrameSetSummary:
   type: object
-  description: One frame set of the project, for the set bar.
+  description: >-
+    One frame set of the project, for the set bar. The set's row in the game's catalog (ADR 0007)
+    says its id, whose it is and what it was made from; a set listed before the game has a
+    catalog file has `id: null` and none of those.
   properties:
+    id:
+      type: [string, 'null']
+      description: The set's catalog id, which links name it by.
     name:
       type: string
     path:
@@ -17,7 +23,26 @@ FrameSetSummary:
       format: date-time
     from:
       type: [string, 'null']
-      description: The set it was made from (mirrored, background removed, resized); the way back.
+      description: >-
+        The set it was made from (mirrored, background removed, resized), by its name as it is now;
+        the way back. Read from the row's `made_from_set` when the set has a row.
+    made_from_set:
+      type: [string, 'null']
+      description: The id of the set it was made from.
+    made_from_version:
+      type: [integer, 'null']
+      description: The version of that set it was made from; null when unknown.
+    character_id:
+      type: [string, 'null']
+      description: >-
+        The catalog character the set is of, stored: given when it is made from a character's
+        render or set, or linked from a character's slot, portrait or gallery; null otherwise.
+    source_render_id:
+      type: [string, 'null']
+      description: The rendered clip its frames were decoded from; *from this clip* matches by it.
+    source_clip_id:
+      type: [string, 'null']
+      description: That clip's entry in the assets, when it has one.
     kind:
       type: string
       description: >-
@@ -171,8 +196,15 @@ FrameSetFrame:
 
 FrameSet:
   type: object
-  description: A frame set's manifest (`frameset.json`) as written, plus where it is and what to say about it.
+  description: >-
+    A frame set's manifest (`frameset.json`) as written, plus where it is and what to say about it.
+    The manifest is for the tools; the set's catalog row (`id`) is what says what it was made from.
   properties:
+    id:
+      type: [string, 'null']
+      description: >-
+        The set's catalog id; null for a picture's working set (no row) or when the catalog could
+        not be written.
     name:
       type: string
     path:

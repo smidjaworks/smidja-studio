@@ -128,7 +128,7 @@ class VariationRepository(RepositoryPart):
             **{key: getattr(base, key) for key in SHARED},
         )
         if portrait := data.get("portrait"):
-            for key, value in link_fields(portrait, "portrait").items():
+            for key, value in link_fields(portrait, "portrait", self._sets).items():
                 setattr(made, key, value)
         self._s.add(made)
         self._flush("character", name)
