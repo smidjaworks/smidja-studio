@@ -22,6 +22,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   temperature (Claude, OpenAI's o-series and GPT-5) is sent none. `settings.json`'s `llm_models`
   still corrects any of it.
 
+- **Docs for running from the repository.** The guide, the README and the site say how to get
+  the app with git and run it with uv, and how to update it (`git pull`, `uv sync`); they name git
+  and Node.js 18 or newer, and say the first start needs the internet. They no longer point users
+  at the setup program, which stays in the repository for now. The guide's generate page has
+  *Setting up ComfyUI*: each starter's model files and folders, that no custom nodes are needed,
+  the H3 starter's card, and why a new game needs a text-to-image workflow of its own.
+  `THIRD_PARTY_NOTICES.md` lists the vendored code, and Preact's licence sits beside it.
+
 - **Edit: play the frames in place.** The filmstrip ends in play controls (the shared
   Transport, the frame shown of how many, fps 6 / 12 / 24, all or the checked): the canvas plays
   the set where you edit it. K plays and pauses; a click or stroke on the canvas, another tool or

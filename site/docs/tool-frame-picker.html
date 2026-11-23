@@ -83,7 +83,7 @@
 <p>It sits in the middle of the sprite chain. <a href="tool-frame-extractor.html"><code>frame-extractor</code></a> fills a folder with frames, frame-picker thins it, and <a href="tool-background-remover.html"><code>background-remover</code></a> or <a href="tool-sprite-packer.html"><code>sprite-packer</code></a> takes the smaller folder from there. It writes the kept frames to a new folder with a <code>manifest.json</code> that says which frame each pick stands for and why.</p>
 <p>If you would sooner choose with your own eyes, Smidja Studio's <a href="app-pick.html">pick step</a> shows the same groups as thumbnails and lets you click the frames to keep.</p>
 <h2 id="setting-it-up">Setting it up</h2>
-<p>The tools do not come with the installed app. You need the project's repository cloned to your disk (the <a href="index.html#install">overview</a> shows how) and <a href="https://docs.astral.sh/uv/">uv</a>, which runs them. Each tool is a project of its own, so install it once from its folder:</p>
+<p>The tools run from the project's repository. You need it cloned to your disk (the <a href="index.html#install">overview</a> shows how) and <a href="https://docs.astral.sh/uv/">uv</a>, which runs them. Each tool is a project of its own, so install it once from its folder:</p>
 <pre><code>cd tools/frame-picker
 uv sync</code></pre>
 <p>Then run the commands below from that folder.</p>

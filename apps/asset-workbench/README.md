@@ -51,9 +51,9 @@ endpoint with the form's live values, before you save, and says why when it fail
 
 The page checks that ComfyUI answers (`GET /comfy/health`, ComfyUI's `/system_stats` with a
 3 s timeout) every 15 s, every 5 s while it does not, and again whenever the tab comes back or
-the settings are saved. The **ComfyUI** mark in the title bar has a green dot while it answers
-and turns red, reading "offline", while it does not ("key refused" or "needs a key" for a
-hosted ComfyUI that will not take the key); click it for a menu with the host and the
+the settings are saved. The status icon in the title bar stays grey while ComfyUI answers and
+turns red, with a count, while it does not ("key refused" or "needs a key" for a hosted ComfyUI
+that will not take the key); click it for a list whose **ComfyUI** line has the host and the
 reason, **check again** and **change host…** (which opens the settings). The title bar's other
 actions sit in groups by scope: the project's **history** on the left, then ComfyUI, then the
 dark mode (the moon; the everyday theme, plum dusk or light, is picked in settings › appearance) and the settings gear. Generate, refine and describe show a warning line while it is down. A

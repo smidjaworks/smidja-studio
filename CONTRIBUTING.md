@@ -1,6 +1,6 @@
 # Contributing
 
-The nine tools are separate projects that happen to live in one repository.
+The ten tools are separate projects that happen to live in one repository.
 Work happens inside a tool's folder, not at the root.
 
 ## Setup

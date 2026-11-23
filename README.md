@@ -41,8 +41,9 @@ stand-in; a game that grows past its prototype deserves an artist.
 
 ## Get started
 
-You need [uv](https://docs.astral.sh/uv/), [Node.js](https://nodejs.org/) (its `npx` builds the page on
-first start), a running [ComfyUI](https://github.com/comfyanonymous/ComfyUI), and an OpenAI-compatible LLM (ollama, LM Studio, vLLM or a cloud endpoint).
+You need [git](https://git-scm.com/), [uv](https://docs.astral.sh/uv/) (it brings the right Python),
+[Node.js](https://nodejs.org/) 18 or newer (its `npx` builds the page on first start, which needs the
+internet), a running [ComfyUI](https://github.com/comfyanonymous/ComfyUI), and an OpenAI-compatible LLM (ollama, LM Studio, vLLM or a cloud endpoint).
 
 ```powershell
 git clone https://github.com/ppincak/smidja-studio
@@ -52,8 +53,9 @@ uv run asset-workbench
 ```
 
 The app picks a free port and opens the page in your browser. Set the ComfyUI host and the
-LLM in settings, then open or start a game. On Windows the app can also be built into a setup exe that needs no Python, uv or Node; see
-[`apps/asset-workbench/installer`](apps/asset-workbench/installer/README.md).
+LLM in settings, then open or start a game. Which models and custom nodes the bundled ComfyUI
+pipelines need is in the guide, [setting up ComfyUI](docs/guide/src/app-generate.md#setting-up-comfyui). To update,
+stop the app, then `git pull` and `uv sync`.
 
 To learn the app, open its guide: press **F1** anywhere, or choose **guide** in the rail. It
 walks one character from a first idea to a finished sprite sheet, and has a page for every

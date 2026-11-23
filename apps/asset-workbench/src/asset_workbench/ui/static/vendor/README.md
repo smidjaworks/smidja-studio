@@ -1,6 +1,7 @@
 # vendor
 
-The page runs on two small MIT-licensed libraries, vendored so the workbench
+The page runs on two small MIT-licensed libraries (their notices: `LICENSE-preact` here and
+htm's header; the root `THIRD_PARTY_NOTICES.md` lists them), vendored so the workbench
 never fetches anything at run time:
 
 | file                  | what                                            | version | fetched from                                                               |
