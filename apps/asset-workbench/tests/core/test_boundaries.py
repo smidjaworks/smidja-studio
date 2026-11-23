@@ -131,6 +131,8 @@ BASE = [
     "services/thumbs_cache",
     # The update check: the desktop program asks it whether a setup waits for the launcher.
     "services/updates",
+    # What holds a set's version (a sheet, a link, the library): the studio, frames and core ask it.
+    "services/version_holds",
     "web/__init__",
     "web/routes/__init__",
     "web/app",
