@@ -33,6 +33,9 @@ import { assignRows, assignSavedSheet, duplicateRow, duplicateSet, renameRow, se
 import { AssignDialog, assignedLine } from "../../shared/assign_dialog.js";
 import type { ItemAction } from "../../shared/item_menu.js";
 import { MirrorSheet, mirroredLine } from "../../shared/mirror_sheet.js";
+import { BelongsToDialog, belongedLine } from "../../shared/belongs_to.js";
+import { SetsByCharacter } from "./sets_by_character.js";
+import { charactersOf, setTree } from "./sets_tree_model.js";
 import { t, tn, w } from "../../lib/i18n.js";
 
 // The frame sets' keys (lib/keymap.js), under the grid, as in the library; a click opens the drawer.
@@ -77,6 +80,8 @@ function useFrameSets(version: number) {
   const [assigning, setAssigning] = useState<Schema<"LibraryEntry"> | null>(null);
   // The set a new name is asked for.
   const [renaming, setRenaming] = useState<ListedSet | null>(null);
+  // The set whose character is asked (*belongs to…*, the tree's rows).
+  const [belonging, setBelonging] = useState<ListedSet | null>(null);
   const [overview, , load] = useAnswer(() => api.framesets.overview(), [version], { onError: (e) => showBanner.error(e) });
   const projects = overview ? overview.projects : [];
   const narrowed = projects.find((source) => source.id === projectId) || null;
@@ -87,7 +92,7 @@ function useFrameSets(version: number) {
     overview, load, projects, narrowed, all, matched, shown,
     filter, setFilter, query, setQuery, sort, setSort, tiles, setTiles, layout, setLayout,
     focus, setFocus, selected, setSelected, removing, setRemoving, viewing, setViewing, mirroring, setMirroring,
-    assigning, setAssigning, renaming, setRenaming,
+    assigning, setAssigning, renaming, setRenaming, belonging, setBelonging, characters: charactersOf(projects),
   };
 }
 
@@ -122,7 +127,8 @@ function useSetDialogs(state: FrameSetsState, onChanged: () => void) {
   const assigned = (slots: unknown[]): void => { state.setAssigning(null); changed(assignedLine(slots)); };
   const renamed = (result: RenamedSet): void => { state.setRenaming(null); letGo(); changed(renamedLine(result)); };
   const done = (results: unknown[]): void => { state.setRemoving(null); state.setSelected(new Set()); letGo(); changed(removedLine(results)); };
-  return { makes, keeps, assigned, mirrored, renamed, done };
+  const belonged = (row: Answer<"setFrameSetCharacter">): void => { state.setBelonging(null); changed(belongedLine(row, state.characters)); };
+  return { makes, keeps, assigned, mirrored, renamed, done, belonged };
 }
 
 // Which sets are chosen and shown: open one, show it in the viewer, select it, ask to remove, and
@@ -221,6 +227,7 @@ function SetGrid({ state, actions, cursor, gridRef, bulkBar }: SetGridProps): JS
   const band = opened && <SetBand key={keyOf(opened)} set={opened} onOpen={actions.open} onShow={actions.show}
     onRename={(set) => state.setRenaming(set)} onRemove={actions.ask} onClose={() => setFocus(null)} />;
   const laid = (sets: ListedSet[]) => withBand(sets, opened && sets.includes(opened) ? opened : null, columns, tile, band || null);
+  if (state.layout === "character") return <><SetsTree state={state} actions={actions} /><KeyHints scope="framesets" dock={bulkBar} /></>;
   return (
     <>
       {state.layout === "source"
@@ -230,6 +237,13 @@ function SetGrid({ state, actions, cursor, gridRef, bulkBar }: SetGridProps): JS
       <KeyHints scope="framesets" dock={bulkBar} />
     </>
   );
+}
+
+// The sets as one tree by character (sets and characters canvas 2026-11-23, C1).
+function SetsTree({ state, actions }: { state: FrameSetsState; actions: SetActions }): JSX.Element {
+  const tree = setTree(state.shown, state.all, listedSheets(state.projects, state.narrowed), state.characters);
+  return <SetsByCharacter tree={tree} characters={state.characters}
+    actions={{ onShow: actions.show, onOpen: actions.open, onSheet: actions.openSheet, onBelongs: state.setBelonging }} />;
 }
 
 // One source and the sets that came of it (build places rethink canvas 2026-11-17, B).
@@ -303,6 +317,8 @@ export function FrameSetsPlace({ game, version, onChanged, onOpenSet, onBack, in
         onClose={() => state.setRenaming(null)} onDone={actions.renamed} />}
       {state.assigning && <AssignDialog entry={state.assigning} onClose={() => state.setAssigning(null)}
         onDone={actions.assigned} />}
+      {state.belonging && state.belonging.id && <BelongsToDialog characters={state.characters} onClose={() => state.setBelonging(null)} onDone={actions.belonged}
+        set={{ id: state.belonging.id, name: state.belonging.name, project: state.belonging.project_path, character_id: state.belonging.character_id }} />}
       {state.mirroring && <MirrorSheet set={state.mirroring.name} taken={new Set(all.map((set) => set.name))}
         onClose={() => state.setMirroring(null)}
         onDone={actions.mirrored} />}

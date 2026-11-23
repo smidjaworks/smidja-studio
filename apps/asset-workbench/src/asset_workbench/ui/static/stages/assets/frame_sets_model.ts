@@ -67,8 +67,9 @@ export function countLine(all: ListedSet[], projects: FrameSource[], narrowed: F
     ? ` · ${tn(projects.length, "{n} source", "{n} sources")}` : ""}`;
 }
 
-// The layouts of the sets (build places rethink canvas 2026-11-17, B): one grid, or by source.
-export const LAYOUTS: [string, string][] = [["grid", w("grid")], ["source", w("by source")]];
+// The layouts of the sets (build places rethink canvas 2026-11-17, B): one grid, by source, or as
+// one tree by character (sets and characters canvas 2026-11-23, C1; sets_by_character.tsx).
+export const LAYOUTS: [string, string][] = [["grid", w("grid")], ["source", w("by source")], ["character", w("by character")]];
 
 // A sheet of the game's, with the folder of the project it is in.
 export type ListedSheet = Schema<"SheetRow"> & { project_path: string };

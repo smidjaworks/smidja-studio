@@ -15,7 +15,19 @@ The bar over the cards narrows them down:
 - When the game reads footage folders, a **source** select shows the sets of one folder.
 - **sort** orders them **newest first**, **largest first** or by **name**, and **size** changes how big the cards are.
 
-The **layout** is one **grid**, or **by source**. By source groups the sets under the clip or folder their frames came from, with the first set leading and the sets made from it after. Each group ends with the sheets packed from its sets, and a click on a sheet opens it in the sheet place.
+The **layout** is one **grid**, **by source** or **by character**. By source groups the sets under the clip or folder their frames came from, with the first set leading and the sets made from it after. Each group ends with the sheets packed from its sets, and a click on a sheet opens it in the sheet place.
+
+### By character
+
+**by character** shows the whole chain as one tree. Each character of the [Catalog](app-catalog.md) that has sets is a row, with its sets under it, and each of its variations follows as **variation · <name>** with that variation's sets. Sets that belong to no character are at the end, under **no character**. A row with a ▸ opens and folds with a click on it, and the tree remembers what you left open.
+
+A set's row shows its first frame, its name, the version it is at (**v6**), or for a set made from another, which set and version it came from (**from walk v4**), and how many frames it has. Click the name to see the frames. Open the row and you see:
+
+- the set's versions, newest first, and what made each one (import, pick, edit);
+- the sheets packed from it, each with the version it was packed from (**from v6**) and its animations; a click opens the sheet in the sheet place;
+- **used by**: what in the catalog uses the set.
+
+Right-click a set's row, or use its **⋯**, for **show frames**, **open the set** and **belongs to…**. **belongs to…** asks which character the set belongs to, or none, and the set moves under that character here, in the set select above the frame places and on the character's page in the catalog. Nothing is guessed: a set belongs to a character because it was made from that character's renders or from a set of theirs, because the character's portrait or animations link it, or because you said so.
 
 ## Looking at a set
 

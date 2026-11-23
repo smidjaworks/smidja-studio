@@ -73,7 +73,7 @@ chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in th
   character no set is linked to yet gets a height in the pixels its renders share. A portrait not
   from the assets is `catalog.no_portrait`; one with nothing standing out of its background
   `size.no_character`, as a picture's match size says it.
-  The lower sections, *requires*, *references*, *items* and *from the board*, each fold to one
+  The lower sections, *requires*, *references*, *items*, *frame sets* and *from the board*, each fold to one
   line saying what they hold (`cat_fold.tsx`, `FoldSection`: *Bronze · 6 animations*, *3 pictures*,
   *2 of 4 slots filled*, *1 board*); *requires* and *from the board* open until folded,
   *references* and *items* folded until opened, each remembered for every character
@@ -99,6 +99,11 @@ chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in th
   A character's card on a board (the board's `character` kind, [board](board.md), since
   2026-11-14) links the character to that board by the card's id for as long as the card is
   there: the board's page writes the link and takes it away with the card.
+  *Frame sets* (sets and characters canvas 2026-11-23, C1, `CharacterSets`, `character_sets.tsx`)
+  lists the sets whose row names the character (`character_id`, `GET /catalog/framesets`), and on
+  a base each variation's under *variation · <name>*: a button a set, opening it where it would
+  resume (`onOpenSet`), and *in assets →*, the assets' frame sets, whose *by character* layout
+  draws the same tree ([framesets](framesets.md)). Open until folded.
   *From the board* (canvas A1, `FromBoard`) lists the boards it came from (`character_boards`,
   alembic 0017): the board's name, the things it was made of as chips (or *the whole board*), *open
   on the board →* (the board place opens that board with them selected and framed, `showOnBoard`)

@@ -7,6 +7,7 @@ import { MirrorSheet, mirroredLine } from "../../shared/mirror_sheet.js";
 import { RemoveSheet, removedLine } from "../../shared/removeset.js";
 import { RenameSetDialog, renamedLine } from "../../shared/renameset.js";
 import { AssignDialog, assignedLine } from "../../shared/assign_dialog.js";
+import { BelongsToDialog, belongedLine } from "../../shared/belongs_to.js";
 import { EmptyState } from "../../ui/empty.js";
 import { IconFilm } from "../../ui/icons.js";
 import type { BuildState } from "./build_setbar.js";
@@ -48,6 +49,19 @@ export function ImportFor({ build }: { build: BuildBase }): JSX.Element | null {
   );
 }
 
+// *Belongs to…* on the open set: whose it is, said in the open game's catalog; the bar's groups
+// follow once it is read again.
+function BelongingFor({ build, state }: { build: BuildBase; state: BuildState }): JSX.Element | null {
+  const { sheets, showBanner, reread, characters } = build;
+  const set = state.sets.find((one) => one.name === sheets.is.belonging);
+  if (!set || !set.id) return null;
+  return (
+    <BelongsToDialog set={{ id: set.id, name: set.name, project: null, character_id: set.character_id }} characters={characters}
+      onClose={() => sheets.close("belonging")}
+      onDone={(row) => { sheets.close("belonging"); showBanner.done(belongedLine(row, characters)); reread(); }} />
+  );
+}
+
 // The sheets "this set" opens: rename, remove, add to catalog, edit with a pipeline, mirrored copy.
 export function SetSheets({ build, state }: { build: BuildBase; state: BuildState }): JSX.Element {
   const { sheets, showBanner, reread } = build;
@@ -57,6 +71,7 @@ export function SetSheets({ build, state }: { build: BuildBase; state: BuildStat
   const renamingSet = state.sets.find((set) => set.name === sheets.is.renaming);
   return (
     <>
+      <BelongingFor build={build} state={state} />
       {renamingSet && <RenameSetDialog set={{ name: renamingSet.name, count: renamingSet.count }} onClose={() => sheets.close("renaming")}
         onDone={(result) => { sheets.close("renaming"); showBanner.done(renamedLine(result)); reread(); }} />}
       {removing && <RemoveSheet sets={[{ name: removing }]} onClose={() => sheets.close("removing")}

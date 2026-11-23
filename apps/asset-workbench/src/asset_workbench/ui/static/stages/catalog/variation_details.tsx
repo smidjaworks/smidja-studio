@@ -15,6 +15,7 @@ import { NotesField, TagsField } from "./fields.js";
 import { SpriteSize } from "./character_requires.js";
 import { FromBoard, References } from "./character_links.js";
 import { ItemsSection } from "./items_section.js";
+import { CharacterSets } from "./character_sets.js";
 import { tiesOf } from "./relation_model.js";
 import { familyOf } from "./variation_model.js";
 import { FollowsMark } from "./variation_parts.js";
@@ -42,6 +43,7 @@ export function VariationDetails({ data, draft, set, live, owed, act, onOpenSet,
         <References character={live} act={act} onGallery={onGallery} />
         <ItemsSection data={data} character={live} act={act} />
         <NotesField rows={2} value={draft.notes} onChange={(notes) => set({ notes })} />
+        <CharacterSets data={data} character={live} onOpenSet={onOpenSet} />
         <FromBoard character={live} act={act} onOpenBoard={onOpenBoard} />
       </div>
       <div class="var-follows">

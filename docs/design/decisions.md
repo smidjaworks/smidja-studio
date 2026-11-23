@@ -8,6 +8,18 @@ first, so a later change can see what it is overturning.
 Scope: these decisions were made in asset-workbench. Where sprite-workbench is
 affected it is said so.
 
+## 2026-11-23 · A tree row of its own, not a layer row
+
+The sets and characters canvas (C1, https://claude.ai/artifact/DzsSbTgnRG5vT1o92MpQuU) shows the
+frame sets as one tree: character › set › its versions, sheets and users. `LayerRow` already
+indents (`.depth-1`) and folds (`.layer-fold`), but it is a layer: 44px tall with a 34px
+thumbnail, an eye and a lock, and its fold is a pair of chevrons swapped. The tree's rows are
+`TreeRow` (`ui/tree_row.tsx`), a new part: the same hover and radius as `.layer-row`, half its
+height, four levels of 20px indent, a mono mark with a strong border for the version a set is
+at, and FoldSection's own chevron (`.fold-chev`, turned 90° while open), so a fold reads the
+same in a form and in a tree. Which rows are open is the caller's (the tree keeps it as the
+person's pref); the row only asks.
+
 ## 2026-11-21 · One status icon over a mark per service
 
 Canvas 2026-11-21, S3 (row 6): the title bar no longer carries ComfyUI's always-visible mark, a

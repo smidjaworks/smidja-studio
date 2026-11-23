@@ -21,6 +21,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   beside each set's name and `set_id`, `version`, `removed` on a link, and still takes a link by
   name and project for one release.
 
+- **Frame sets by character.** Assets › frame sets has a third layout, *by character*: one tree
+  of character › its sets (and each variation's) › a set's versions, the sheets packed from it
+  (with the version they were packed from and their animations) and what uses it, with *no
+  character* last; it is read from what is stored, never guessed, and remembers what is open.
+  The set bar's set select groups the sets the same way, and a character in the catalog has a
+  *frame sets* section listing its sets. *Belongs to…* (the set bar's *this set ▾*, a tree row's
+  menu) says whose a set is: `POST /framesets/character`, refused with
+  `frameset.unknown_character`. The overview answers each set's `versions`, character and what it
+  was made from, and the game's `characters`; a sheet row its `version` and `animation_names`.
+  A new shared part, `TreeRow`.
+
 - **Anthropic as an LLM provider.** Settings › LLM offers Anthropic (Claude) beside OpenAI and the
   rest, on Anthropic's own API: its key, its model list with names, and a board chat that shows
   Claude the board's pictures. A provider says which API it speaks (`providers.json`'s `api`).

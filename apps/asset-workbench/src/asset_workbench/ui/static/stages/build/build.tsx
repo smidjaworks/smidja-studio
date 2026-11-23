@@ -28,6 +28,7 @@ import { setActions, useBuildCommands } from "./build_actions.js";
 import { ImportFor, SetSheets, StartBuild } from "./build_sheets.js";
 import { ClipPickBand } from "./clip_band.js";
 import { holdClipPick, useClipPick } from "../../shared/clip_pick.js";
+import { useSetCharacters } from "../../shared/set_characters.js";
 import type { PlaceBack } from "../../shared/clip_pick.js";
 import { t } from "../../lib/i18n.js";
 
@@ -108,7 +109,9 @@ function useSetReads(name: string, version: number, tick: number, active: string
       ? api.catalog.standing().then((answer) => (answer.character ? { name: answer.character.name, height: answer.height } : null))
       : null),
     [active, tick], { empty: null });
-  return { newer: newer || [], standing };
+  // The game's characters: the set bar groups its sets under theirs, and *belongs to…* offers them.
+  const characters = useSetCharacters([version, tick]);
+  return { newer: newer || [], standing, characters };
 }
 
 // The sheets the set bar opens, each on what it was opened for.
@@ -121,6 +124,8 @@ type SetBarSheets = {
   renaming: string;
   // The newest sheet or animation saved from the open set, offered to the catalog.
   assigning: Schema<"LibraryEntry">;
+  // *Belongs to…*: the set whose character is asked.
+  belonging: string;
 };
 
 // The sheets the set bar opens, and what it asks of edit.
@@ -174,7 +179,7 @@ export function BuildStage(props: BuildStageProps): JSX.Element {
       <SetBar step={props.name} state={state} game={props.game} replace={build.replace} onReplace={build.setReplace}
         onOpen={actions.open} onNewSet={props.onNewSet} newer={build.newer} onAddNewer={actions.addNewer}
         onImport={actions.importFrom} onThisSet={actions.thisSet} onFootage={props.onFootage} onSheet={build.reread}
-        onVersion={actions.makeCurrent} />
+        onVersion={actions.makeCurrent} characters={build.characters} />
       <ClipBandFor build={build} state={state} />
       {asks.asking && <ReplaceAsk path={asks.asking.path} onAnswer={asks.answer} />}
       {asks.confirming && <Asked question={asks.confirming} onAnswer={asks.confirmed} />}

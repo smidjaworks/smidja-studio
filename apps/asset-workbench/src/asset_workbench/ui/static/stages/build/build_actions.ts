@@ -7,6 +7,7 @@ import { imports, savedKindOf, thisSetRows } from "./build_setbar.js";
 import type { BuildBase } from "./build.js";
 import { assignSavedSheet, duplicateSet, frameSubject, openFrameEdit } from "../../shared/set_make.js";
 import { runMake } from "../../shared/make_list.js";
+import { belongsLabel } from "../../shared/belongs_to.js";
 import { t } from "../../lib/i18n.js";
 
 // What a derive made, said in the banner: its new size, or its height and how many were rescaled.
@@ -69,6 +70,7 @@ export function setActions(build: BuildBase) {
     else if (action === "size") sheets.setSizeAsk((count: number) => count + 1);
     else if (action === "recolour") sheets.setRecolourAsk((count: number) => count + 1);
     else if (action === "assign") assignSaved(build, failed);
+    else if (action === "belongs") sheets.open("belonging", state!.active!); // offered only for an open set with a row
   };
   const open = (setName: string) => api.build.open(setName).then(reread).catch(failed);
   // The set bar's version select: the current switched to the chosen version (none is made),
@@ -100,12 +102,13 @@ function assignSaved({ props, state, showBanner, sheets }: BuildBase, failed: (e
 }
 
 // The set bar's two menus, offered to the ctrl+K palette while a set is open.
-export function useBuildCommands({ props, state }: BuildBase, { thisSet, importFrom }: Pick<ReturnType<typeof setActions>, "thisSet" | "importFrom">) {
+export function useBuildCommands({ props, state, characters }: BuildBase, { thisSet, importFrom }: Pick<ReturnType<typeof setActions>, "thisSet" | "importFrom">) {
   const active = state && state.active;
   const activeSet = state && state.sets.find((set) => set.name === state.active);
+  const belongs = activeSet && activeSet.id ? belongsLabel(activeSet.character_id, characters) : null;
   useCommands(active ? t("on {set}", { set: active }) : t("frames"), active
     ? [
-      ...thisSetRows(active, !!(activeSet && activeSet.external), props.name)
+      ...thisSetRows(active, !!(activeSet && activeSet.external), props.name, belongs)
         .flatMap((item) => (item === "divider" ? [] : [item]))
         .map((item) => ({ id: item.id, label: item.label, detail: t("this set · {what}", { what: item.desc }), disabled: item.disabled, run: () => thisSet(item.id) })),
       ...imports().map((item) => ({ id: "import:" + item.id, label: t("import {what}", { what: item.label }), detail: t("+ import… · {what}", { what: item.desc }), run: () => importFrom(item.id) })),

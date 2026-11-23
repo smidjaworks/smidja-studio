@@ -46,11 +46,12 @@ The fields you change wait for **save**. Until then the form says *not saved* an
 
 **Standing height** is how tall the character stands in the game's own pixels. It matters because sheets are drawn at all sizes: the frame places bring a character's frames to this height, the line-up checks against it, and a level draws the character this tall. You can type it, or take it from what exists: **use median** takes the middle height of the frame sets linked to the character, and **measure the portrait** measures how tall the character stands in its portrait, which works before any frame set is linked.
 
-Under the form, four sections fold to one line each; click a section's title to open or fold it:
+Under the form, five sections fold to one line each; click a section's title to open or fold it:
 
 - **requires**: the animations this character needs, from its template or added one by one. If you stop requiring an animation that already has work, the work stays in the coverage table, marked *extra*.
 - **references**: the pictures the character is drawn from.
 - **items**: what it holds or wears (see [Variations and items](#variations-and-items)).
+- **frame sets**: the frame sets that belong to the character, and on a character with variations each variation's sets under its name. A click on a set opens it in the frame places, and **in assets →** shows every set of the game, where **by character** draws the same tree (see [Frame sets](app-framesets.md)). A set is given to a character with **belongs to…** on it.
 - **from the board**: the idea boards the character came from. A character made on the [idea board](app-board.md) links back to it, with **open on the board →**, and **link a board…** links another.
 
 **remove…** first counts what goes with the character (its animation slots, scenes, the items it holds and its sounds) and what is left without it (story steps, dialog lines, sprites placed in levels, cards on boards). Removing an area counts its level and what was placed in it the same way, here and in the levels.

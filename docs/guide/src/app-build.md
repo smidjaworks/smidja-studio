@@ -28,7 +28,7 @@ The sheet place opens a **sheet** by name. Every set has a sheet of its own, nam
 
 A bar runs above all three places. From left to right it holds:
 
-- **The set select.** It lists the game's frame sets with their frame counts, and choosing one opens it. A set made from another one says so under its name, and when such a set is open, **↩ from <set>** opens the set it was made from. That set was not changed, so it is your way back.
+- **The set select.** It lists the game's frame sets with their frame counts, and choosing one opens it. Once a set belongs to a character, the list is grouped by character: each character with its sets (a variation's under *<character> · <variation>*), then the sets of no character. A set made from another one says so under its name, and when such a set is open, **↩ from <set>** opens the set it was made from. That set was not changed, so it is your way back.
 - **The version select**, described above.
 - **A chip for new renders.** When you have kept renders that are not in the open set yet, a chip reads **+N kept renders not in the set**. Click it to see them, then add them all at the end of the set with one button, or **choose in assets** to pick which. Nothing changes until you click.
 - **replace without asking.** While this switch is off, a save that would overwrite a file from an earlier save stops and asks whether to keep the old one or replace it. Turn it on when you save the same sheet again and again and do not want to be asked each time. The switch is remembered.
@@ -61,6 +61,7 @@ Replacing is the one to be careful with. A set that already has versions, cutout
 - **duplicate**: copies the set unchanged, as `<set>-copy`.
 - **rename set…**: renames the set and everything made from it. The dialog lists what moves first.
 - **manage sets…**: opens every set of the game in the assets, with sizes and what uses each. See [Frame sets](app-framesets.md).
+- **belongs to…**: says which character of the [Catalog](app-catalog.md) the set belongs to, or that it belongs to none. A set made from a character's renders, or linked from the character's portrait or animations, belongs to it already, and then the row names it (**belongs to Fox…**), so you can change it. The set select, the assets and the character's page group the set under the character you choose.
 - **assign to catalog…** (on the sheet): gives the set's saved sheet to a character in the [Catalog](app-catalog.md) as one of its animations. Save the sheet first.
 - **remove set…**: removes the set. It asks first and says what goes with it.
 
