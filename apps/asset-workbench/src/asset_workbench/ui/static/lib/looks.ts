@@ -6,7 +6,7 @@
 //
 // So a change goes after the looks already on their way (they still read the frames they were
 // asked of), and a look asked while a change is under way, or after one before the build state
-// has been read again, waits. It is then sent only if its revision is still the one the state
+// has been read again, waits (a moment at most: readSoon below). It is then sent only if its revision is still the one the state
 // names; otherwise its page is about to be made again on the new frames and the look is dropped:
 // it never answers, as one the page had moved past (its callers already give those up).
 
@@ -67,6 +67,32 @@ export async function changing<T>(change: () => Promise<T>, before: () => Promis
   } finally {
     changesUnderWay -= 1;
     changeMoves += 1;
+    if (!stateKnown) readSoon();
     release();
   }
+}
+
+// The build page reads the state again after a change, but a change made where nothing does would
+// hold looks back for good, with no sign: previews and the size survey would just stop. So if no
+// trusted read has answered a moment after the change, one is made here (`readState`, lib/api.ts's
+// build.state, which says the revision itself). If even that says nothing (it failed, or another
+// change overlapped it and brings its own wait), looks go anyway: a 409 is seen, a freeze is not.
+export const READ_AFTER_CHANGE_MS = 3000;
+let readState: (() => Promise<unknown>) | null = null;
+
+export function readStateWith(read: () => Promise<unknown>): void {
+  readState = read;
+}
+
+function readSoon(): void {
+  const after = changeMoves;
+  setTimeout(() => {
+    if (stateKnown || changeMoves !== after) return; // read meanwhile, or a later change waits instead
+    const read = readState ? readState() : Promise.resolve();
+    read.catch(() => {}).then(() => {
+      if (stateKnown || changeMoves !== after) return;
+      stateKnown = true;
+      release();
+    });
+  }, READ_AFTER_CHANGE_MS);
 }

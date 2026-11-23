@@ -3,7 +3,7 @@
 // surface it belongs to so no stage spells a path of its own. Each route says what it answers
 // as `Answer<"operationId">` (types/wire.d.ts), so a caller's `.then` is typed.
 
-import { changing, heardStageRevision, look, readStarted } from "./looks.js";
+import { changing, heardStageRevision, look, readStarted, readStateWith } from "./looks.js";
 
 // A progress id the server reports a long request's steps under (useProgress); none for a quiet one.
 export type ProgressId = string | null | undefined;
@@ -663,6 +663,8 @@ export const build = {
   composeState: (): Promise<Answer<"getComposeState">> => getJson("/build/compose/state.json"),
   composeLayers: (layers: ComposeLayers["layers"], base?: ComposeLayers["base"], holds?: ComposeLayers["holds"]): Promise<Answer<"putComposeLayers">> => sendJson("PUT", "/build/compose/layers", { layers, base, holds }),
 };
+// What looks.ts reads when no build state read follows a change: looks never wait on one forever.
+readStateWith(() => build.state());
 
 type ComposeLayers = BodyOf<"putComposeLayers">;
 
