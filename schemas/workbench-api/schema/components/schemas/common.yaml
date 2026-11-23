@@ -108,6 +108,7 @@ ErrorCode:
     - save.not_empty
     - versions.no_version
     - versions.keep_this_one
+    - versions.in_use
     - edit.anchors_before_resize
     - edit.name_clash
     - compose.picture_bad_name

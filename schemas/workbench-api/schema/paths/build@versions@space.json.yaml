@@ -1,0 +1,19 @@
+get:
+  tags:
+  - Versions
+  summary: What the open set's versions take on disk
+  description: >-
+    Every version of the open set, newest first, with its size on disk and why it stays when it
+    does: the first, the current, edit's, what the current pick was made from, or a sheet, a
+    catalog link or a library entry naming it. What the set bar's version select and *remove older
+    versions…* show.
+  operationId: getVersionSpace
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/stages.yaml#/VersionSpace
+    '409':
+      $ref: ../components/responses/errors.yaml#/StageConflict

@@ -10,16 +10,22 @@ Adding a rule is one ``@rule(...)`` function below. Its ``risk`` says how the pa
 - ``safe``: redrawn on use, ticked for the person.
 - ``costly``: the work can be redone but takes a run, ticked for the person.
 - ``way-back``: the only copy of a step, never ticked for the person.
+
+A rule may have one ``knob``, a whole number the person sets on its row (how many of each set's
+older versions stay): the page sends it with the plan and with the prune, by the knob's id, and
+the rule reads it from ``Target.knobs``. Nothing is pruned on its own: a rule runs only when the
+person prunes.
 """
 
 from __future__ import annotations
 
 import shutil
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from sprite_workbench import anchors
+from sprite_workbench import versions as set_versions
 from sprite_workbench.web.errors import Missing
 
 from ... import frameset
@@ -42,6 +48,17 @@ class Target:
     active: str | None = None  # the set the project has open, when it is open
     # set name -> its catalog id (ADR 0007): the sheets started from a set name it by its id.
     ids: dict[str, str] = field(default_factory=dict)
+    # A rule's knob by its id, as the person set it; a knob not sent is at its default.
+    knobs: dict[str, int] = field(default_factory=dict)
+    # set name -> the versions of it a sheet, a catalog link or the library names
+    # (services/version_holds.py): never cleared.
+    holds: Callable[[str], Mapping[int, set_versions.Kept]] = lambda _name: {}
+
+    def knob(self, rule_id: str) -> int:
+        """The value of the knob of the rule ``rule_id``: as sent, else its default."""
+        chosen = next(r for r in RULES if r.id == rule_id).knob
+        assert chosen is not None, f"{rule_id} has no knob"
+        return max(chosen.low, self.knobs.get(chosen.id, chosen.default))
 
 
 @dataclass(frozen=True)
@@ -54,6 +71,22 @@ class Candidate:
     paths: tuple[Path, ...]
     bytes: int
     whole: bool = False
+    # What of the set goes, in short ("v2", "v5"), and how many there are: a set's versions.
+    parts: tuple[str, ...] = ()
+    of: int | None = None
+    # Done instead of deleting ``paths`` one by one, when the owner must (a set's versions file):
+    # what it leaves of ``paths`` is deleted after.
+    remove: Callable[[], object] | None = None
+
+
+@dataclass(frozen=True)
+class Knob:
+    """A rule's one setting: a whole number from ``low``, ``default`` until the person sets it."""
+
+    id: str
+    default: int
+    low: int = 0
+    high: int = 99
 
 
 @dataclass(frozen=True)
@@ -63,6 +96,7 @@ class Rule:
     hint: str
     risk: str
     scan: Callable[[Target], list[Candidate]]
+    knob: Knob | None = None
 
     @property
     def default(self) -> bool:
@@ -72,7 +106,7 @@ class Rule:
 RULES: list[Rule] = []
 
 
-def rule(id: str, label: str, hint: str, risk: str):
+def rule(id: str, label: str, hint: str, risk: str, knob: Knob | None = None):
     """Register a scan function as a rule."""
     if risk not in RISKS:
         raise ValueError(f"risk is one of {RISKS}, not {risk!r}")
@@ -80,7 +114,7 @@ def rule(id: str, label: str, hint: str, risk: str):
         raise ValueError(f"a rule {id!r} is already registered")
 
     def register(scan: Callable[[Target], list[Candidate]]):
-        RULES.append(Rule(id, label, hint, risk, scan))
+        RULES.append(Rule(id, label, hint, risk, scan, knob))
         return scan
 
     return register
@@ -164,24 +198,55 @@ def thumbnails(target: Target) -> list[Candidate]:
     return [Candidate("thumbs", None, (folder,), set_admin.path_bytes(folder))]
 
 
+# The id is the one it had while it cleared only sets with a sheet: kept, so a pruned event and
+# a person's habit still name it.
+VERSIONS_RULE = "built-versions"
+
+
 @rule(
-    "built-versions",
-    "Older versions of sets that were built",
-    "The current version stays; going back to a cleared one is no longer possible.",
+    VERSIONS_RULE,
+    "Older versions of every set",
+    "Each set keeps its newest few, and every version in use: the first, the current, edit's, "
+    "and any a sheet, a link or the library names. Going back to a cleared one is no longer "
+    "possible.",
     "safe",
+    Knob("keep", default=2),
 )
 def built_versions(target: Target) -> list[Candidate]:
     found = []
+    keep = target.knob(VERSIONS_RULE)
     for name in _owned(target):
-        if not _built(target, name):
-            continue
-        paths = (
-            *set_admin.older_versions(target.output_root, name),
-            *(p for p in [target.output_root / "picked" / name] if p.is_dir()),
-        )
-        if paths:
-            found.append(Candidate(name, name, paths, sum(set_admin.path_bytes(p) for p in paths)))
+        candidate = _older_versions(target, name, keep)
+        if candidate is not None:
+            found.append(candidate)
     return found
+
+
+def _older_versions(target: Target, name: str, keep: int) -> Candidate | None:
+    """The versions of the set ``name`` a clear-out keeping the ``keep`` newest of those not in
+    use removes (``versions.older``), and, once the set was built into a sheet or an animation,
+    picks left from before versions (not read in yet, they are its newest); None for nothing."""
+    held = set_versions.stored(target.output_root, name)
+    holds = target.holds(name) if held else {}
+    gone = set_versions.older(held, holds, keep=keep) if held else []
+    root = set_versions.root_of(target.output_root, name)
+    picked = target.output_root / "picked" / name
+    legacy = [picked] if picked.is_dir() and _built(target, name) else []
+    paths = (*(root / str(n) for n in gone), *legacy)
+    if not paths:
+        return None
+    folder = frameset.set_path(target.folder, name)
+    return Candidate(
+        name,
+        name,
+        paths,
+        sum(set_admin.path_bytes(p) for p in paths),
+        parts=tuple(f"v{n}" for n in gone),
+        of=len(held["versions"]) if held else None,
+        remove=(lambda: set_versions.Versions(folder, target.output_root).forget_all(gone, holds))
+        if gone
+        else None,
+    )
 
 
 @rule(
@@ -291,7 +356,9 @@ def prune(
             for path in c.paths:
                 if not _inside(target, path):
                     raise ValueError(f"{rule_id} reached outside the project: {path}")
-            for path in c.paths:
+            if c.remove is not None:
+                c.remove()
+            for path in (p for p in c.paths if p.exists()):
                 shutil.rmtree(path, ignore_errors=True) if path.is_dir() else path.unlink(
                     missing_ok=True
                 )

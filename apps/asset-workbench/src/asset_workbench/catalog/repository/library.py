@@ -647,6 +647,20 @@ class LibraryRepository:
         self.session.flush()
         return changed
 
+    def kept_versions(self, set_id: str) -> list[tuple[int, str]]:
+        """The versions of the set ``set_id`` the sheets and animations kept in the library were
+        made from (their provenance's ``version``), each with the entry's label."""
+        rows = self.session.exec(
+            select(LibraryEntry).where(col(LibraryEntry.kind).in_(("sheet", "animation")))
+        ).all()
+        found: list[tuple[int, str]] = []
+        for row in rows:
+            provenance = row.extra.get("provenance") or {}
+            version = provenance.get("version")
+            if provenance.get("set_id") == set_id and isinstance(version, int):
+                found.append((version, row.label or row.id))
+        return found
+
     def remove(self, entry_id: str) -> None:
         """Forget an entry (its tags and its pairings with saved prompts go with it); an unknown
         id is not an error. The file stays."""

@@ -1,0 +1,34 @@
+post:
+  tags:
+  - Frame sets
+  summary: Remove some of a frame set's versions, in any project
+  description: >-
+    As `POST /build/versions/forget`, for the set `name` of any known project, open or not; when
+    the project is open its stages read the versions again.
+  operationId: forgetFrameSetVersions
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/FrameSetProject
+  - name: name
+    in: query
+    required: true
+    schema:
+      type: string
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/stages.yaml#/ForgetVersionsBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/stages.yaml#/SetVersions
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/StageConflict

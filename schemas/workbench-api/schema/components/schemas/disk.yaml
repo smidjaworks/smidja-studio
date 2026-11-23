@@ -14,7 +14,25 @@ PruneRule:
     default:
       type: boolean
       description: Whether the page ticks it for the person.
-  required: [id, label, hint, risk, default]
+    knob:
+      description: >-
+        The rule's one setting, a whole number the person sets on its row (`keep`: how many of
+        each set's older versions stay, besides the ones in use), sent by its `id` with the plan
+        and the prune; null for a rule with none.
+      oneOf:
+        - type: object
+          properties:
+            id:
+              type: string
+            default:
+              type: integer
+            low:
+              type: integer
+            high:
+              type: integer
+          required: [id, default, low, high]
+        - type: 'null'
+  required: [id, label, hint, risk, default, knob]
 
 DiskKinds:
   type: object
@@ -127,7 +145,15 @@ PrunePlan:
                   type: [string, 'null']
                 bytes:
                   type: integer
-              required: [project, project_label, key, set, bytes]
+                parts:
+                  type: array
+                  items:
+                    type: string
+                  description: "What of the set goes, in short (`v2`, `v5`), for a set's versions."
+                of:
+                  type: [integer, 'null']
+                  description: How many there are of what `parts` names (the set's versions).
+              required: [project, project_label, key, set, bytes, parts, of]
         required: [count, bytes, items]
   required: [rules]
 
@@ -146,6 +172,11 @@ PruneBody:
           key:
             type: string
         required: [project, rule, key]
+    knobs:
+      type: object
+      additionalProperties:
+        type: integer
+      description: The rules' knobs as the plan was asked with, by the knob's id.
   required: [items]
 
 PruneResult:

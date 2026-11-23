@@ -1,0 +1,24 @@
+get:
+  tags:
+  - Frame sets
+  summary: What a frame set's versions take on disk, in any project
+  description: >-
+    As `GET /build/versions/space.json`, for the set `name` of any known project, open or not;
+    what holds a version is read from the catalog of the game it belongs to.
+  operationId: getFrameSetVersionSpace
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/FrameSetProject
+  - name: name
+    in: query
+    required: true
+    schema:
+      type: string
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/stages.yaml#/VersionSpace
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound

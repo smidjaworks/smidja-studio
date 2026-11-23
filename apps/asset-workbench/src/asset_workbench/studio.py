@@ -22,7 +22,7 @@ from typing import TYPE_CHECKING, cast
 
 from sprite_workbench import operations
 from sprite_workbench.outputs import images_in
-from sprite_workbench.versions import Versions
+from sprite_workbench.versions import Kept, Versions
 from sprite_workbench.versions import stored as stored_versions
 from sprite_workbench.web.errors import Conflict, Exists, Invalid, Missing
 from workbench_events import Built, Removed
@@ -42,6 +42,7 @@ from .projectdir import DIRNAME, project_file
 from .recipes.recipes import Recipes
 from .recipes.runs import RecipeLine
 from .services import set_admin, sheets
+from .services.version_holds import holds as held_versions
 from .set_rows import SetRows, fold_offer
 
 if TYPE_CHECKING:
@@ -901,6 +902,9 @@ class Studio:
                 self._benches[name] = Workbench(
                     folder, output_root=self.output_root_of(name), on_progress=on_progress
                 )
+                # What else holds its versions (a sheet, a link, the library), so forgetting one
+                # refuses those too (services/version_holds.py).
+                self._benches[name].version_holds = lambda name=name: self.version_holds(name)
                 self._made.add(self._benches[name])
             bench = self._benches[name]
             # The open set packs the sheet opened with it; any other set its own.
@@ -908,6 +912,12 @@ class Studio:
             if callable(use_sheet):
                 use_sheet(self.active_sheet if name == self.active_set else None)
             return bench
+
+    def version_holds(self, name: str) -> dict[int, Kept]:
+        """The versions of the set ``name`` that a sheet, a catalog link or the library names."""
+        return held_versions(
+            self.folder, self.output_root_of(name), name, self.set_rows.id_of(name)
+        )
 
     def forget_bench(self, name: str) -> None:
         """Drop the stages held for the set ``name``, so the next page that reads it measures

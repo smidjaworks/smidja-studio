@@ -14,7 +14,7 @@ from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import Response
 
 from sprite_workbench.chain import versions_of
-from sprite_workbench.versions import Versions
+from sprite_workbench.versions import Kept, Versions, space
 from sprite_workbench.versions import stored as stored_versions
 from sprite_workbench.web.errors import Conflict, Missing
 
@@ -22,11 +22,12 @@ from ....catalog.repository.framesets import SetRow
 from ....services import set_admin, sheets
 from ....services.registry import KnownFolder, Registry
 from ....services.thumbs_cache import ThumbCache
+from ....services.version_holds import holds as held_versions
 from ....set_rows import SetRows
 from ....studio import Studio
 from ....web.deps import get_registry, get_thumb_cache, request_studio
 from ....web.imaging import thumb_response
-from ....web.wire import RenameSetBody, SetCharacterBody
+from ....web.wire import ForgetVersionsBody, RenameSetBody, SetCharacterBody
 from ...catalog.catalog_links import (
     known_project,
     project_sets_of,
@@ -155,6 +156,46 @@ def _versions(
 def versions(project: str, name: str, registry: Registry = Depends(get_registry)) -> dict:
     """A set's versions, newest first, whichever project it is in (the assets' set viewer)."""
     return dict(_versions(registry, project, name, adopt=False)[0].as_dict())
+
+
+def _holds(p: KnownFolder, name: str, root: Path) -> dict[int, Kept]:
+    """What else names the versions of the set ``name`` of ``p``: a sheet, a catalog link of
+    the game it belongs to, the library (services/version_holds.py)."""
+    held = set_named(p, name)
+    listed = with_ids(p, [held]) if held is not None else []
+    set_id = listed[0].get("id") if listed else None
+    game = Path(p.get("game") or p["path"])
+    return held_versions(game, root, name, str(set_id) if set_id else None)
+
+
+@router.get("/versions/space")
+def version_space(
+    project: str, name: str, registry: Registry = Depends(get_registry)
+) -> dict[str, object]:
+    """What each version of the set takes on disk, newest first, and why it stays when it does
+    (the set's own reasons, or a sheet, a link or the library naming it)."""
+    held, p = _versions(registry, project, name, adopt=False)
+    root = set_admin.project_root(p)
+    found = space(root, held.name, _holds(p, name, root))
+    return dict(found or {"versions": [], "removable": 0})
+
+
+@router.post("/versions/forget")
+def forget_versions(
+    body: ForgetVersionsBody,
+    project: str,
+    name: str = Query(...),
+    registry: Registry = Depends(get_registry),
+) -> dict[str, object]:
+    """These versions of the set and their frames gone, all or none: refused for one the set
+    keeps (``versions.keep_this_one``) or something else names (``versions.in_use``). The
+    project's stages, when it is open, read the versions again."""
+    held, p = _versions(registry, project, name, adopt=True)
+    held.forget_all(body.numbers, _holds(p, name, set_admin.project_root(p)))
+    studio = registry.studio_at(p["path"])
+    if studio is not None:
+        studio.forget_bench(name)
+    return dict(held.as_dict())
 
 
 @router.post("/versions/{n}/current")

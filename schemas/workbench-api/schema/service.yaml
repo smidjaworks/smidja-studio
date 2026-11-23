@@ -689,6 +689,10 @@ paths:
     $ref: ./paths/framesets@versions.yaml
   /framesets/versions/{n}/current:
     $ref: ./paths/framesets@versions@{n}@current.yaml
+  /framesets/versions/space:
+    $ref: ./paths/framesets@versions@space.yaml
+  /framesets/versions/forget:
+    $ref: ./paths/framesets@versions@forget.yaml
   /disk/overview.json:
     $ref: ./paths/disk@overview.json.yaml
   /disk/prune-plan:
@@ -813,6 +817,10 @@ paths:
     $ref: ./paths/build@versions@{n}@current.yaml
   /build/versions/{n}:
     $ref: ./paths/build@versions@{n}.yaml
+  /build/versions/space.json:
+    $ref: ./paths/build@versions@space.json.yaml
+  /build/versions/forget:
+    $ref: ./paths/build@versions@forget.yaml
   /build/pack/layout:
     $ref: ./paths/build@pack@layout.yaml
   /build/pack/preview:

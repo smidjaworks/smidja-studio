@@ -1999,3 +1999,54 @@ ComposeState:
         - $ref: '#/ComposePlan'
         - type: 'null'
   required: [folder, sheet, document, gone, sets, base, plan]
+
+VersionKept:
+  type: object
+  description: >-
+    Why a version stays: `first` (the set's own frames), `current`, `edit` (edit works on it),
+    `pick` (the current pick was made from it), or what else names it, with that one's `name`:
+    `sheet` (a sheet packed from it), `link` (a catalog link naming the set at that version),
+    `library` (a sheet or animation kept in the library made from it).
+  properties:
+    why:
+      type: string
+      enum: [first, current, edit, pick, sheet, link, library]
+    name:
+      type: string
+  required: [why]
+
+VersionSpace:
+  type: object
+  description: >-
+    A frame set's versions, newest first, each with what it takes on disk (v1, the set's own
+    frames, counts 0 here) and why it stays (`kept`, null for one that can be removed);
+    `removable` is the bytes of those that can.
+  properties:
+    versions:
+      type: array
+      items:
+        type: object
+        properties:
+          n:
+            type: integer
+          bytes:
+            type: integer
+          kept:
+            oneOf:
+              - $ref: '#/VersionKept'
+              - type: 'null'
+        required: [n, bytes, kept]
+    removable:
+      type: integer
+  required: [versions, removable]
+
+ForgetVersionsBody:
+  type: object
+  properties:
+    numbers:
+      type: array
+      minItems: 1
+      items:
+        type: integer
+      description: The versions to remove, by number.
+  required: [numbers]

@@ -132,7 +132,13 @@ of a set of the open game),
 `POST /build/frames/sets/{name}/rename` for the open game's set, answering its set list too),
 `POST character?project` with `{set_id, character_id}` (whose the set is; `character_id` null
 for none; no `project`: the open game, 409 `project.none_open` without one; an unknown character
-is 404 `frameset.unknown_character`, an unknown set `frameset.unknown`; answers the row).
+is 404 `frameset.unknown_character`, an unknown set `frameset.unknown`; answers the row),
+`versions?project&name`, `POST versions/{n}/current?project&name`, `versions/space?project&name`
+(each version's size and why it stays: its own reasons, or a sheet, a link or the library naming
+it, read from its game's catalog; `services/version_holds.py`) and `POST versions/forget?project&name`
+with `{numbers}` (all or none; `versions.keep_this_one`, `versions.in_use`; the open project's
+stages told): the disk place's set row removes versions through these (sets and characters
+canvas 2026-11-23, D2; the set bar uses `/build/versions/*`, [build](build.md)).
 The overview gives each set its `versions` (`versions.json`, null for a footage folder), its
 `character_id`, `made_from_set` and `made_from_version`, and each project its `characters`
 (`SetRows.characters`: id, name, `variant_of`); a `SheetRow` says the `version` it was packed
