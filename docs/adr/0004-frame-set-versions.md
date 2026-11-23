@@ -68,3 +68,17 @@ now that a version after the current can be forgotten or pruned. What is protect
 switch (the current, edit's base, the current pick's base). Rows `by: revert` made before this
 stay as they are, versions like any other; nothing makes them any more, and going back no longer
 hard-links.
+
+## Amendment (2026-11-23): an edit save keeps its hand work, a switch restores it
+
+An edit save's version keeps the hand work it was saved with (`versions/<set>/<n>/.edit/`, a copy
+of `cutouts/<set>/.edit/`), and switching to a version makes edit's cutouts and work that
+version's: an edit save's own cutouts and work, laid again on what it was made on; any other
+version with no work, edit working on it itself. An edit save from before this keeps no work, so
+edit works on its cutouts as they are. Work changed since its last save is set aside first
+(`cutouts/<set>/.unsaved/<when>/`), never dropped.
+
+Why: the work lived only in `cutouts/<set>/.edit/`, one for the set, so edit laid the newest
+save's work on whichever version was switched to. v2, v3 and v4 saved from edit, then v2 chosen,
+showed v4 in edit, and saving there made a copy of v4: every older version looked overwritten by
+the newest, though their folders were never written (reported 2026-11-23).

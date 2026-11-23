@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import shutil
 from pathlib import Path
 
 import pytest
@@ -213,6 +214,63 @@ def test_switching_back_and_forth_makes_no_version_and_a_save_is_the_newest_plus
     assert made.n == 4 and made.by == "edit" and made.base == 2
     assert workbench.versions.current == 4
     assert [v.n for v in workbench.versions.all()] == [4, 3, 2, 1]
+
+
+def _files(folder: Path) -> dict[str, bytes]:
+    return {path.name: path.read_bytes() for path in sorted(folder.iterdir()) if path.is_file()}
+
+
+def _pixels(folder: Path) -> dict[str, bytes]:
+    from PIL import Image
+
+    return {path.name: Image.open(path).tobytes() for path in sorted(folder.glob("*.png"))}
+
+
+KEY = {"source": {"op": "remove-background", "knobs": {"method": "pixel"}}, "layers": []}
+
+
+def test_every_edit_save_is_a_new_copy_and_an_older_one_is_edited_as_it_was_saved(frames, tmp_path):
+    # Reported 2026-11-23: v2, v3, v4 saved from edit, and the older ones turned into the newest.
+    # Each is a copy of its own on disk, and switched back to, edit holds what that one was made
+    # of: its hand work, not the newest save's, so saving it again is that version again.
+    workbench = Workbench(frames, output_root=tmp_path / "out")
+    made = [workbench.note_saved_edit(workbench.edit.save({0: KEY}))]
+    made.append(workbench.note_saved_edit(workbench.edit.save({1: KEY}, force=True)))
+    made.append(workbench.note_saved_edit(workbench.edit.save({2: KEY}, force=True)))
+    folders = [workbench.versions.folder_of(v.n) for v in made]
+    as_saved = [_files(folder) for folder in folders]
+    assert [v.n for v in made] == [2, 3, 4]
+    assert len({str(_pixels(folder)) for folder in folders}) == 3
+
+    for version, folder in zip(made, folders, strict=True):
+        workbench.make_current(version.n)
+        assert sorted(workbench.edit.work()["frames"]) == list(range(version.n - 1))
+        again = workbench.note_saved_edit(workbench.edit.save(None, force=True))
+        assert _pixels(workbench.versions.folder_of(again.n)) == _pixels(folder)
+
+    # Nothing written since changed a version made before it.
+    assert [_files(folder) for folder in folders] == as_saved
+
+
+def test_a_switch_sets_unsaved_hand_work_aside_and_a_version_without_its_work_is_edited_itself(
+    frames, tmp_path
+):
+    workbench = Workbench(frames, output_root=tmp_path / "out")
+    workbench.note_saved_edit(workbench.edit.save({0: KEY}))
+    workbench.note_saved_edit(workbench.edit.save({1: KEY}, force=True))
+    workbench.edit.keep_work({2: KEY})
+    # An edit save from before its work was kept with it (2026-11-23).
+    shutil.rmtree(workbench.versions.folder_of(2) / ".edit")
+
+    workbench.make_current(2)
+
+    unsaved = list((workbench.cutouts_folder() / ".unsaved").iterdir())
+    assert len(unsaved) == 1 and (unsaved[0] / "frame_000002.json").is_file()
+    # Its own cutouts, worked on as they are, with no work laid on them twice.
+    assert workbench.versions.edit_base == 2
+    assert workbench.edit.folder == workbench.versions.folder_of(2)
+    assert workbench.edit.work()["frames"] == {}
+    assert not list(workbench.cutouts_folder().glob("*.png"))
 
 
 def test_a_pick_after_going_back_is_made_from_what_the_current_was_picked_from(frames, tmp_path):

@@ -226,6 +226,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- **A frame set's older versions no longer turn into the newest in edit.** Edit kept one set of
+  hand work for the whole set, so after saving v2, v3 and v4 from edit, choosing v2 showed v4's
+  work laid on it, and saving there made another v4. The version folders themselves were never
+  written. An edit save now keeps its hand work with its version, and choosing a version gives
+  edit that version's cutouts and work (none for a pick or the set's own frames); work not saved
+  yet is set aside in `cutouts/<set>/.unsaved/`. An edit save made before this kept no work, so
+  edit works on its cutouts as they are. ADR 0004 amended (2026-11-23).
+
 - **Edit: the background preview shows what the knobs remove.** *preview* showed the cut mask, so
   it never showed what the method and knobs now set would take, as the guide said it did. With it
   on (or **shift+P**) the canvas shows the frame keyed as the knobs say, again as a knob moves,
