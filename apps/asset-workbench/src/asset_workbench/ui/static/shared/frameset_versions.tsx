@@ -65,12 +65,13 @@ function metaOf(version: Version, held: Versions): string {
 }
 
 // The versions as a SelectBox's options, newest first: each with its first frame (`thumbOf(n)`),
-// its name and what made it, and its line.
+// its name, its kind as a small mono tag (`.chip.mark`: import, pick, edit, nobg, h64…; sets and
+// characters canvas 2026-11-22, A1) and what made it, and its line.
 export function versionChoices(held: Versions, thumbOf: (n: number) => string): Choice[] {
   return held.versions.map((version) => ({
     value: String(version.n), thumb: thumbOf(version.n), detail: metaOf(version, held),
-    label: <><b class="mono">{versionLabel(version.n)}</b> {version.what}</>,
-    search: `${versionLabel(version.n)} ${version.what}`,
+    label: <><b class="mono">{versionLabel(version.n)}</b> <span class="chip mark">{version.mark}</span> {version.what}</>,
+    search: `${versionLabel(version.n)} ${version.mark} ${version.what}`,
   }));
 }
 

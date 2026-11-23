@@ -1,5 +1,5 @@
 """Character size: pick and edit say how tall the character is in each frame, flag the ones off the
-set, and normalise makes a new set at one height."""
+set, and normalise saves the set's next version at one height (A1)."""
 
 from __future__ import annotations
 
@@ -76,31 +76,28 @@ def test_edit_measures_every_frame_flags_the_two_off_size_and_normalise_makes_a_
     expect(strip).to_contain_text("2 of 6 off size")
     expect(dialog.locator(".norm-table tbody tr")).to_have_count(6)
     expect(dialog.locator(".norm-strip")).to_have_count(2)
-    footer = dialog.get_by_role("button", name=re.compile(r"^normalise \d+ frames? · new set$"))
-    expect(footer).to_have_text("normalise 2 frames · new set")
+    footer = dialog.get_by_role("button", name=re.compile(r"^normalise \d+ frames? · save v\d+$"))
+    expect(footer).to_have_text("normalise 2 frames · save v2")
 
     # A tick forces a frame either way: the crouch (frame 4) stays short.
     dialog.get_by_label("rescale frame 4").uncheck()
-    expect(footer).to_have_text("normalise 1 frame · new set")
+    expect(footer).to_have_text("normalise 1 frame · save v2")
     # Each tick asks for the survey again (after a pause): let it answer before the set is made,
     # or it reaches the server with the old set's revision and is refused (409).
     with page.expect_response("**/build/edit/size"):
         dialog.get_by_label("rescale frame 4").check()
-    expect(footer).to_have_text("normalise 2 frames · new set")
+    expect(footer).to_have_text("normalise 2 frames · save v2")
 
     with page.expect_response("**/build/frames/derive") as made:
         footer.click()
     body = made.value.json()
-    assert body["name"] == "deer-h64" and body["source"] == {
-        "kind": "normalise",
-        "set": "deer",
-        "height": "64 px",
-    }
+    assert body["name"] == "deer" and body["version"]["n"] == 2
+    assert body["version"]["mark"] == "h64" and body["version"]["by"] == "derive"
     assert body["normalise"]["flagged"] == [3, 5]
-    # Every frame is now within a pixel or two of the set's 64, and the first set was never written to.
+    # Every frame is now within a pixel or two of the set's 64, and v1 is still there to go back to.
     assert all(abs(h - 64) <= 3 for h in heights_in(Path(body["path"])))
     assert {p.name: p.read_bytes() for p in source.iterdir()} == before
-    expect(page.locator(".setbar-from")).to_have_text("↩ from deer")
+    expect(page.locator(".setbar-from")).to_have_count(0)
 
 
 def test_pick_flags_the_off_size_picks_with_a_note_a_filter_and_a_switch(workbench, page, tmp_path):
@@ -226,8 +223,10 @@ def test_edit_and_pick_offer_the_characters_height_as_the_target(workbench, page
     # 60 ± 10%: 54-66. Frames 4 (44) and 6 (74) are still out; so is nothing else.
     expect(strip).to_contain_text("2 of 6 off size")
     with page.expect_response("**/build/frames/derive") as made:
-        dialog.get_by_role("button", name=re.compile(r"^normalise \d+ frames? · new set$")).click()
-    assert made.value.json()["name"] == "deer-h60"
+        dialog.get_by_role(
+            "button", name=re.compile(r"^normalise \d+ frames? · save v\d+$")
+        ).click()
+    assert made.value.json()["version"]["mark"] == "h60"
     assert all(abs(h - 60) <= 6 for h in heights_in(Path(made.value.json()["path"])))
 
 
@@ -280,10 +279,10 @@ def test_normalise_to_a_frame_brings_the_others_to_the_frame_chosen_in_the_table
     expect(dialog.locator(".norm-side")).to_contain_text("frame 004, measured 44 px tall")
     expect(dialog.locator("tr.is-reference")).to_contain_text("004")
     expect(dialog.locator(".dialog-footer")).to_contain_text("at frame 004's 44 px")
-    footer = dialog.get_by_role("button", name=re.compile(r"^normalise \d+ frames? · new set$"))
-    expect(footer).to_have_text("normalise 5 frames · new set")
+    footer = dialog.get_by_role("button", name=re.compile(r"^normalise \d+ frames? · save v\d+$"))
+    expect(footer).to_have_text("normalise 5 frames · save v2")
     with page.expect_response("**/build/frames/derive") as made:
         footer.click()
     body = made.value.json()
-    assert body["name"] == "deer-h44"
+    assert body["name"] == "deer" and body["version"]["mark"] == "h44"
     assert all(abs(h - 44) <= 2 for h in heights_in(Path(body["path"])))

@@ -102,7 +102,7 @@ const SHAPES: { [K in Kind]: (e: EventOf<K>) => Shape } = {
   built: (e) => ({
     icon: IconFolder,
     tint: "build",
-    label: t("built a set of {n}", { n: e.count }),
+    label: e.mode === "version" ? t("saved a version of {n}", { n: e.count }) : t("built a set of {n}", { n: e.count }),
     chips: named(e.set, tn(e.count ?? 0, "from {n} render", "from {n} renders")),
     stage: "pick",
     open: t("open pick →"),

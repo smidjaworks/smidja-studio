@@ -15,6 +15,22 @@ import type { SelectionTabProps } from "./panel_selection.js";
 import type { AnchorsTabProps } from "./panel_anchors.js";
 import type { FramesTabProps } from "./panel_frames.js";
 import { t, tw } from "../../../lib/i18n.js";
+import { folderName } from "../../../lib/format.js";
+
+// The name "save as a new set…" offers: the set's, then what the take did (`fox-nobg`).
+export function newSetName(e: Editor, suffix: string): string {
+  const set = e.version ? e.version.set : folderName(e.folder);
+  return `${set}-${suffix}`;
+}
+
+// A resize's suffix, as the server names a set it makes: its side, or both sides.
+function sizeSuffix(e: Editor): string {
+  const info = e.isResizeReady ? e.resizeInfo : null;
+  if (e.settings.resize.preset === "art") return "art";
+  if (!info || !info.to) return "resized";
+  const [width, height] = info.to;
+  return width === height ? String(width) : `${width}x${height}`;
+}
 
 function backgroundPart(e: Editor): BackgroundTabProps {
   const { settings, setSettings, frame, busy, active } = e;
@@ -31,7 +47,9 @@ function backgroundPart(e: Editor): BackgroundTabProps {
     thumbKey: `${active}:${!!frame}:${compareKeyOf(settings)}`,
     askRefused: frame && !busy ? () => routes.methodsRefused(active, String(knobs.color), Number(knobs.border)) : null,
     refusedKey: `${active}:${!!frame}:${knobs.color}:${knobs.border}`,
-    saveAs: e.onDerive && e.version ? e.saveAs : null, onSaveAs: e.setSaveAs, version: e.version || null,
+    version: e.onDerive && e.version ? e.version : null,
+    onNewSet: e.onDerive ? () => e.setNewSetAsk({ body: actions.removalAsked(), name: newSetName(e, "nobg") }) : null,
+    MenuButton: e.MenuButton || null,
   };
 }
 
@@ -84,6 +102,9 @@ export function panelParts(e: Editor): PanelParts {
     size: {
       resize: settings.resize, setResize: e.setResize, info: e.isResizeReady ? e.resizeInfo : null, frameCount: frames.length,
       derives: !!e.onDerive, ready: e.isResizeReady, busy, onResize: actions.resizeSet, thumb: thumbOf(e.store, e.active),
+      next: e.version ? e.version.next : null,
+      onNewSet: e.onDerive ? () => e.setNewSetAsk({ body: actions.resizeAsked(), name: newSetName(e, sizeSuffix(e)) }) : null,
+      MenuButton: e.MenuButton || null,
     },
     anchors: anchorsPart(e),
     frames: framesPart(e),

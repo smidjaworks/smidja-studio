@@ -650,6 +650,9 @@ label.field > span, div.field > span, .field-cap { display: block; color: var(--
 .chip.warn { color: var(--accent-warn); border-color: var(--accent-warn); background: var(--accent-warn-bg); }
 .chip.info { color: var(--accent-info); border-color: var(--accent-info); background: var(--accent-info-bg); }
 .chip.danger { color: var(--accent-danger); border-color: var(--accent-danger); background: var(--accent-danger-bg); white-space: normal; }
+/* A version's kind in the version select (VersionSelect: import, pick, edit, nobg, h64…; sets and
+   characters canvas 2026-11-22, A1): a small tag on no fill, the strong border. */
+.chip.mark { background: none; border-color: var(--border-strong); border-radius: 3px; padding: 0 4px; }
 .rowacts { display: flex; align-items: center; gap: 2px; }
 
 /* The batch as a table (stages/batch_row.js, prompts canvas 2026-10-31, P1B2): a `tbody.prow` per
@@ -3250,6 +3253,14 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .clip-band { flex: none; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; margin: 12px 20px 0; padding: 6px 8px 6px 12px;
   border: 1px solid var(--accent-info); border-radius: var(--radius-md); background: var(--accent-info-bg); color: var(--text-primary); font-size: 12.5px; }
 .clip-band-text { flex: 1; min-width: 0; }
+/* FoldBand (stages/build/fold_band.tsx, A1): the same band, offering once to fold a set made the old
+   way into its source as the next version. */
+.fold-band .btn.tonal { white-space: nowrap; }
+/* A take's button and its "…" (stages/build/edit/new_set_menu.tsx, A1): the button fills the row,
+   the menu of "save as a new set…" beside it. */
+.take-row { display: flex; align-items: stretch; gap: 4px; }
+.take-row > .btn.filled { flex: 1; min-width: 0; }
+.take-row > .take-more { flex: none; align-self: center; }
 
 /* ---- describe an image (prompts step) ---------------------------------- */
 .dsc-form { display: block; }

@@ -64,8 +64,10 @@ def test_a_clip_runs_on_to_a_sheet_with_the_knobs_pick_was_left_on(workbench, pa
     # The sheet is packed, or the lane stopped before it because the heights differ.
     last = steps.nth(3).inner_text()
     assert "done" in last or "heights differ by" in last, last
-    active = get_json(workbench.base, "/build/state.json")["active"]
-    assert active.endswith("-nobg"), active
+    # The removal is the clip's set's next version (A1), not a set of its own.
+    held = get_json(workbench.base, "/build/state.json")["versions"]
+    current = next(v for v in held["versions"] if v["n"] == held["current"])
+    assert current["mark"] == "nobg", held
     expect(finish).to_have_text("open the sheet →")
     if "done" in last:
         assert re.search(r"written to .+\.png", last), last

@@ -126,7 +126,9 @@ def test_a_picture_makes_moves_onto_one_sheet(workbench, page, tmp_path, fox):
     expect(dialog).to_contain_text("the sheet holds idle, walk")
     sets = {s["name"] for s in get_json(workbench.base, "/build/frames/sets")["sets"]}
     for move in ("idle", "walk"):
-        assert any(name.endswith(f"-{move}-nobg") for name in sets), sets
+        # The background removed is the move's set's next version (A1), no "-nobg" set beside it.
+        assert any(name.endswith(f"-{move}") for name in sets), sets
+        assert not any(name.endswith("-nobg") for name in sets), sets
 
     # Then the moves go to a catalog character, each to its anim type.
     pick(page, "character", "Fox")

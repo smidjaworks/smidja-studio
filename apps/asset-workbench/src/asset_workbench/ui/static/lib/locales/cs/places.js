@@ -260,4 +260,5 @@ export default {
   "{n} renders look alike": { one: "{n} render vypadá stejně", few: "{n} rendery vypadají stejně", other: "{n} renderů vypadá stejně" },
   "{odd} of {n} frames looked odd": "{odd} z {n} snímků vypadalo divně",
   "{odd} of {n} renders looked odd": "{odd} z {n} renderů vypadalo divně",
+  "saved a version of {n}": "uložena verze z {n}",
 };

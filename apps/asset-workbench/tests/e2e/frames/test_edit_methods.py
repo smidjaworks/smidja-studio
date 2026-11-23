@@ -1,6 +1,6 @@
 """Background removal on edit: the method picker shows each method's knobs, pixel keys hard,
-and the frames keyed are a new set made from the open one (*save as* a new set), which stays as
-it was; the set's next version is the other choice (test_edit_bg_save_as.py)."""
+and the frames keyed can be a new set made from the open one (*save as a new set…*), which stays
+as it was; the set's next version is the button's own (test_edit_bg_save_as.py)."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ import re
 from pathlib import Path
 
 import pytest
-from conftest import method_tile, save_as
+from conftest import method_tile, save_as_new_set
 from PIL import Image
 from playwright.sync_api import expect
 
@@ -42,14 +42,14 @@ def test_the_method_picker_swaps_the_knobs_and_pixel_keys_on_the_grid_into_a_new
     panel.get_by_role("button", name=re.compile(r"^more ·")).click()
     panel.locator(".pills button", has_text="auto").last.click()
 
-    save_as(panel, "a new set").click()
-    expect(panel.get_by_role("button", name="remove background")).to_contain_text("new set")
-    expect(panel.get_by_role("button", name="remove background")).to_contain_text("from this frame")
+    remove = panel.get_by_role("button", name="remove background")
+    expect(remove).to_contain_text("from this frame")
+    dialog = save_as_new_set(page, remove)
     with page.expect_response("**/build/frames/derive") as answer:
-        panel.get_by_role("button", name="remove background").click()
+        dialog.get_by_role("button", name="make the set").click()
     assert answer.value.status == 200
     sent = answer.value.request.post_data_json
-    assert sent["op"] == "remove-background" and sent["indices"] == [0]
+    assert sent["op"] == "remove-background" and sent["indices"] == [0] and sent["into"] == "set"
     assert sent["knobs"]["method"] == "pixel" and sent["knobs"]["grid"] == "auto"
     built = answer.value.json()
     assert built["name"] == "deer-nobg"
@@ -79,7 +79,6 @@ def test_compare_shows_every_method_moves_them_together_and_uses_the_one_picked(
     open_stage(page, workbench, "edit")
     panel = page.locator(".edit-panel")
     panel.get_by_role("group", name="method").wait_for()
-    save_as(panel, "a new set").click()
 
     panel.get_by_role("button", name="compare methods").click()
     compare = page.locator(".compare")
@@ -106,16 +105,17 @@ def test_compare_shows_every_method_moves_them_together_and_uses_the_one_picked(
     }
     assert len(styles) == 1
 
-    with page.expect_response("**/build/frames/derive") as answer:
+    # The one picked is used as the button would: the set's next version (A1).
+    with page.expect_response("**/build/edit/save") as answer:
         compare.locator('[data-variant="pixel-grid"]').get_by_role(
             "button", name="use this"
         ).click()
-    sent = answer.value.request.post_data_json
-    assert sent["knobs"]["method"] == "pixel" and sent["knobs"]["grid"] == "auto"
+    knobs = answer.value.request.post_data_json["made"]["knobs"]
+    assert knobs["method"] == "pixel" and knobs["grid"] == "auto"
     expect(compare).to_have_count(0)
     expect(page.locator(".edit-viewport")).to_be_visible()
     expect(method_tile(panel, "pixel")).to_have_attribute("aria-pressed", "true")
-    expect(page.locator(".setbar-from")).to_have_text("↩ from deer")
+    expect(page.locator(".setbar-from")).to_have_count(0)
 
     # Escape closes it as well.
     panel.get_by_role("button", name="compare methods").click()
@@ -147,8 +147,8 @@ def test_the_new_set_a_removal_opens_is_measured_without_a_stale_refusal(workben
 
     page.route("**/build/state.json*", late)
     page.on("response", lambda r: r.url.endswith("/build/frames/derive") and slow.append(r.status))
-    save_as(panel, "a new set").click()
-    panel.get_by_role("button", name="remove background").click()
+    dialog = save_as_new_set(page, panel.get_by_role("button", name="remove background"))
+    dialog.get_by_role("button", name="make the set").click()
     expect(page.locator(".setbar-from")).to_have_text("↩ from deer", timeout=15000)
     # The survey of the new set goes out after a pause; it must carry the new set's revision.
     measured.clear()

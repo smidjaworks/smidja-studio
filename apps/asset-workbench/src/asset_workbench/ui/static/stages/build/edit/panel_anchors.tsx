@@ -17,7 +17,10 @@ import type { Size } from "./model/types.js";
 import { t, tn } from "../../../lib/i18n.js";
 
 // The host's MenuButton (ui/menus), handed in through the stage.
-export type MenuButtonType = ComponentType<{ label: string; caret?: boolean; title?: string; items: ReadonlyArray<MenuItem>; onPick: (id: string) => void }>;
+export type MenuButtonType = ComponentType<{
+  label: string; caret?: boolean; title?: string; items: ReadonlyArray<MenuItem>; onPick: (id: string) => void;
+  icon?: ComponentChildren; disabled?: boolean; className?: string;
+}>;
 
 // What each kind of mark is drawn as in its row, the shape and colour it has on the canvas.
 const GLYPH: Record<MarkKind, JSX.Element> = {

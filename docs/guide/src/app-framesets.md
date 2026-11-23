@@ -1,6 +1,6 @@
 # Frame sets
 
-A **frame set** is a named group of frames that [Edit](app-edit.md), [Sheet](app-pack.md) and [Layers](app-compose.md) work on, one set at a time (see [Build](app-build.md)). After a while a game has many of them: the set picked from a clip, the one with its background removed, a mirrored copy, a recoloured one. This is the overview of them all. You come here to find a set, to see what was made from what, to look through a set's frames and versions, and to rename or remove sets you no longer need.
+A **frame set** is a named group of frames that [Edit](app-edit.md), [Sheet](app-pack.md) and [Layers](app-compose.md) work on, one set at a time (see [Build](app-build.md)). After a while a game has many of them: the set picked from a clip, a mirrored copy, a recoloured one. Removing the background, resizing or evening out the height does not add a set: it is the set's next version. This is the overview of them all. You come here to find a set, to see what was made from what, to look through a set's frames and versions, and to rename or remove sets you no longer need.
 
 The sets live in the [Assets](app-assets.md), under the **frame sets** chip, which appears once the game has a set. **this set ▾ › manage sets…** in the bar above edit, sheet and layers opens the same view. It shows every set of the open game, from its own folder and from any footage folders it reads.
 
@@ -37,7 +37,7 @@ The **full viewer** (also the ↗ on a card) shows the frames at full size. You 
 
 ### Versions
 
-Both the band and the viewer have a **version** select. Every time picks or an edit are saved for a set, the set gets a new version (v1, v2, and so on), and the old ones are kept until you clear older versions in [Disk](app-disk.md). The select lists them, each with its first frame and what made it.
+Both the band and the viewer have a **version** select. Every time picks or an edit are saved for a set, or its background is removed, it is resized or its height evened out, the set gets a new version (v1, v2, and so on), and the old ones are kept until you clear older versions in [Disk](app-disk.md). The select lists them, each with its first frame, a small tag saying what kind of version it is (such as **pick**, **edit** or **nobg**), and what made it.
 
 Choosing a version here only plays it, so you can look back without changing anything. If you want to return to an older one, press **make v<n> the current**. It switches the set to that version without making a new one, and the later versions stay, so you can switch back to them the same way.
 

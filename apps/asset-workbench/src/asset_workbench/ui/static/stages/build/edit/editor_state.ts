@@ -8,8 +8,8 @@ import { useBanner } from "../../../ui/banner.js";
 import type { Toaster } from "../../../ui/banner.js";
 import { storeFor } from "./store.js";
 import type { EditStore } from "./store.js";
-import { useAnchorDrafts, useCanvasRefs, useDocks, useEditSettings, useMeasure, useSampler, useSaveAs, useStripOpen } from "./state_parts.js";
-import type { CanvasRefs, DocksState, DraftState, SamplerState, SaveAsState, SettingsState } from "./state_parts.js";
+import { useAnchorDrafts, useCanvasRefs, useDocks, useEditSettings, useMeasure, useNewSetAsk, useSampler, useStripOpen } from "./state_parts.js";
+import type { CanvasRefs, DocksState, DraftState, NewSetAskState, SamplerState, SettingsState } from "./state_parts.js";
 import type { CharacterSettings, NormaliseKnobs } from "./settings.js";
 import type { OnDerive } from "./actions.js";
 import type { OnRecolour } from "./colour_acts.js";
@@ -31,6 +31,10 @@ export type NormaliseProps = {
   onClose: () => void;
   onKnobs: (patch: Partial<CharacterSettings>) => void;
   onNormalise: (knobs: NormaliseKnobs) => Promise<void>;
+  // The number the set's next version takes, for the button's words; null for a host without.
+  next?: number | null;
+  // "save as a new set…": the knobs go to a name asked for instead.
+  onNewSet?: ((knobs: NormaliseKnobs, goal: number | string) => void) | null;
 };
 
 // `Normalise`, when the host passes one with `onDerive`, is the dialog behind the size strip's
@@ -40,7 +44,8 @@ export type NormaliseProps = {
 // `recolourAsk` is a count the host raises to show the colours tab (the set bar's "recolour…").
 // `standing` ({name, height}) is the catalog height of the character the set belongs to, offered as a target.
 // `version` is the open set and the number its next version will have, from a host that keeps
-// versions: the background tab then offers to save its removal as that version.
+// versions: a removal, a resize or a normalise is saved as that version (A1), and "…" beside its
+// button offers a new set instead.
 export type EditStageProps = {
   stage: { input: string; revision: string };
   onSaved?: (() => void) | null;
@@ -116,7 +121,7 @@ function useSetState(store: EditStore) {
   };
 }
 
-export type EditorState = EditStageProps & ViewState & SetState & SettingsState & DocksState & SamplerState & DraftState & CanvasRefs & SaveAsState & {
+export type EditorState = EditStageProps & ViewState & SetState & SettingsState & DocksState & SamplerState & DraftState & CanvasRefs & NewSetAskState & {
   folder: string;
   store: EditStore;
   showBanner: Toaster;
@@ -141,7 +146,7 @@ export function useEditorState(props: EditStageProps): EditorState {
     ...props, folder, store, ...set, ...view, ...docks,
     ...useEditSettings(store, !!props.onDerive, set.setSaved),
     ...useStripOpen(),
-    ...useSaveAs(),
+    ...useNewSetAsk(),
     ...useMeasure(folder, () => set.setSurvey(null)),
     ...useSampler(),
     ...useAnchorDrafts(),
