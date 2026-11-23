@@ -262,6 +262,9 @@ CODES: dict[str, tuple[str, ...]] = {
     "library.image_missing": ("id",),  # retired: library.missing
     "catalog.link_malformed": ("kinds",),
     "catalog.link_no_project": (),
+    "catalog.link_version": (),
+    "frameset.unknown": ("id",),
+    "frameset.removed": ("name",),
     "library.duplicate": ("id",),
     "lineage.no_project": (),
     "render.size_malformed": (),

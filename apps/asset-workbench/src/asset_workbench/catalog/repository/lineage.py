@@ -156,6 +156,19 @@ class LineageRepository:
         self.session.flush()
         return True
 
+    def relabel(self, ref: dict[str, object], label: str, file: str | None = None) -> bool:
+        """The item ``ref`` (a frame set keyed by its id) shows as ``label`` from now on, its
+        picture at ``file`` when given. False when no link names it."""
+        row = self._row(ref)
+        if row is None:
+            return False
+        row.label = label
+        if file is not None:
+            row.file = file
+        self.session.add(row)
+        self.session.flush()
+        return True
+
     # ---- reading -----------------------------------------------------------------------
 
     def held(self) -> bool:

@@ -201,6 +201,10 @@ class BuildFlow(SaveFlow):
             project_label=label,
             provenance={
                 **provenance,
+                # The set by its catalog id and the version packed or animated (ADR 0007): a
+                # rename keeps it, a new set of a removed one's name is not it.
+                "set_id": studio.set_rows.id_of(provenance["set"]),
+                "version": workbench.versions.current,
                 "project_id": project_id,
                 # By path as well: a project opened from the command line
                 # has no id to reopen it by, but can always be added again.

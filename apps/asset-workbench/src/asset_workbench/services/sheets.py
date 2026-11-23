@@ -3,8 +3,10 @@
 A sheet is ``<output_root>/sheets/<name>.png`` with its atlas beside it. It is packed from one
 set, its *owner* (whose stages pack it), and may carry others the pack joined in (the atlas's
 ``sets``). A set's own sheet has its name; a sheet of another name records its owner in
-``sheets/sheets.json`` (``{sheet: set}``), written when it is started, since a sheet not yet
-packed has no atlas to say so.
+``sheets/sheets.json`` (``{sheet: set id}``), written when it is started, since a sheet not yet
+packed has no atlas to say so. The owner is the set's catalog id (ADR 0007), so a set renamed
+keeps its sheets and a new set of a removed one's name gets none of them; a file from before
+names the set, and is read by name.
 """
 
 from __future__ import annotations
@@ -36,10 +38,13 @@ class SheetRow(TypedDict):
     packed: bool
 
 
-def owners(output_root: Path) -> dict[str, str]:
-    """The sheets started under a name of their own, each with the set it is packed from."""
+def owners(output_root: Path, ids: Mapping[str, str] | None = None) -> dict[str, str]:
+    """The sheets started under a name of their own, each with the set it is packed from: by
+    the set's name, an owner kept by id read through ``ids`` (``{set id: name}``, the live sets).
+    A removed set's id stays an id, which names no set."""
     held = read_json(Path(output_root) / "sheets" / OWNERS)
-    return {str(k): str(v) for k, v in held.items() if isinstance(v, str)}
+    names = ids or {}
+    return {str(k): names.get(v, v) for k, v in held.items() if isinstance(v, str)}
 
 
 def _change_owners(output_root: Path, change: Callable[[JsonObject], JsonObject | None]) -> None:
@@ -49,9 +54,12 @@ def _change_owners(output_root: Path, change: Callable[[JsonObject], JsonObject 
         JsonFile(folder / OWNERS, sort_keys=True).update(change)
 
 
-def record_owner(output_root: Path, sheet: str, set_name: str) -> None:
+def record_owner(output_root: Path, sheet: str, set_ref: str) -> None:
+    """The sheet ``sheet`` is packed from the set ``set_ref``: its id (a set with none yet: its
+    name)."""
+
     def record(held: JsonObject) -> None:
-        held[sheet] = set_name
+        held[sheet] = set_ref
 
     _change_owners(output_root, record)
 
@@ -96,11 +104,13 @@ def _row(name: str, owner: str, atlas: dict, packed: bool) -> SheetRow:
     }
 
 
-def list_sheets(output_root: Path, set_names: list[str]) -> list[SheetRow]:
+def list_sheets(
+    output_root: Path, set_names: list[str], ids: Mapping[str, str] | None = None
+) -> list[SheetRow]:
     """Every sheet of the game whose set is still there: the packed ones, and the ones started
-    but not packed yet. By name."""
+    but not packed yet. By name; ``ids`` reads an owner kept by id (see ``owners``)."""
     folder = Path(output_root) / "sheets"
-    started = owners(output_root)
+    started = owners(output_root, ids)
     known = set(set_names)
     rows: dict[str, SheetRow] = {}
     for picture in sorted(folder.glob("*.png")) if folder.is_dir() else []:
@@ -117,10 +127,13 @@ def list_sheets(output_root: Path, set_names: list[str]) -> list[SheetRow]:
     return [rows[name] for name in sorted(rows)]
 
 
-def owner_of(output_root: Path, sheet: str, set_names: list[str]) -> str | None:
+def owner_of(
+    output_root: Path, sheet: str, set_names: list[str], ids: Mapping[str, str] | None = None
+) -> str | None:
     """The set the sheet ``sheet`` is packed from, or None for no such sheet."""
     return next(
-        (row["set"] for row in list_sheets(output_root, set_names) if row["name"] == sheet), None
+        (row["set"] for row in list_sheets(output_root, set_names, ids) if row["name"] == sheet),
+        None,
     )
 
 
@@ -132,15 +145,17 @@ def free(output_root: Path, sheet: str) -> bool:
     )
 
 
-def of_set(output_root: Path, set_name: str) -> list[str]:
-    """The sheets the set ``set_name`` is packed from (whose owner it is): its own, named after
-    it, once packed or started, then the sheets started under a name of their own from it."""
+def of_set(output_root: Path, set_name: str, set_id: str | None = None) -> list[str]:
+    """The sheets the set ``set_name`` (whose id is ``set_id``) is packed from (whose owner it
+    is): its own, named after it, once packed or started, then the sheets started under a name
+    of their own from it."""
     folder = Path(output_root) / "sheets"
     started = owners(output_root)
-    own = started.get(set_name, set_name) == set_name and any(
+    mine = {set_name, *([set_id] if set_id else [])}
+    own = started.get(set_name, set_name) in mine and any(
         (folder / f"{set_name}{end}").exists() for end in (".png", ".json")
     )
-    named = sorted(sheet for sheet, owner in started.items() if owner == set_name)
+    named = sorted(sheet for sheet, owner in started.items() if owner in mine)
     return [*([set_name] if own else []), *(sheet for sheet in named if sheet != set_name)]
 
 
@@ -151,13 +166,15 @@ def names(output_root: Path) -> set[str]:
     return packed | set(owners(output_root))
 
 
-def drop_owner(output_root: Path, set_name: str) -> None:
-    """Forget the sheets started from the set ``set_name``: it is gone, and so are they."""
-    if set_name not in owners(output_root).values():
+def drop_owner(output_root: Path, set_name: str, set_id: str | None = None) -> None:
+    """Forget the sheets started from the set ``set_name`` (by its name or its id ``set_id``):
+    it is gone, and so are they."""
+    mine = {set_name, *([set_id] if set_id else [])}
+    if not mine & set(owners(output_root).values()):
         return
 
     def drop(held: JsonObject) -> JsonObject:
-        return {sheet: owner for sheet, owner in held.items() if owner != set_name}
+        return {sheet: owner for sheet, owner in held.items() if owner not in mine}
 
     _change_owners(output_root, drop)
 

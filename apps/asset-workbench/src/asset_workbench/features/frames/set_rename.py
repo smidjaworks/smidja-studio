@@ -2,9 +2,10 @@
 
 The set's folder and what the stages wrote for it move on disk (``set_admin.rename``, through the
 project's studio when it is open). What names the set elsewhere then follows, in each game that
-reads the set's folder: the catalog's links to it, the sheets and animations the library kept
-from it, its item in the history (so what it was made from, and what was made from it, stay its
-own) and the recolour looks made on it. A set an edit waiting in the render line names is not
+reads the set's folder: the catalog's links still kept by its name (a link by its row's id, ADR
+0007, needs nothing; the row's name is renamed with the folder), the sheets and animations the
+library kept from it, its item's label in the history (so what it was made from, and what was made
+from it, stay its own) and the recolour looks made on it. A set an edit waiting in the render line names is not
 renamed under it, and a footage folder is the person's own and keeps its name.
 """
 
@@ -20,6 +21,7 @@ from ...jobs import line
 from ...services import set_admin
 from ...services.catalog_database import for_project
 from ...services.registry import KnownFolder, Registry
+from ...set_rows import SetRows
 from ...sources import same_path
 from ..catalog.catalog_links import games_reading, set_named
 from .recolour import Looks
@@ -55,6 +57,9 @@ def _follow(registry: Registry, project: KnownFolder, name: str, to: str) -> int
     folder = Path(project["path"])
     games = games_reading([str(projects.work_root(e)) for e in registry.entries()], project)
     was = lineage.ref("frameset", folder, name)
+    # The history keys a set with a row by its id: only its label and picture change.
+    set_id = SetRows(folder).id_of(to)
+    by_id = lineage.ref("frameset", folder, set_id) if set_id else None
     keys = {lineage.key_of(was): lineage.key_of({**was, "id": to})}
     first = _first_frame(folder, to)
     moved = set_admin.moved_output(set_admin.project_root(project), name, to)
@@ -70,6 +75,8 @@ def _follow(registry: Registry, project: KnownFolder, name: str, to: str) -> int
                 links += CatalogRepository(session).rename_frameset(here, name, to)
                 LibraryRepository(session).rename_set(here, name, to, moved)
                 LineageRepository(session).rename(was, to, first)
+                if by_id is not None:
+                    LineageRepository(session).relabel(by_id, to, first)
         Looks(game).rename_set(name, to, keys)
     return links
 

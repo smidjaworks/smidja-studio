@@ -16,16 +16,30 @@ Link:
     A pointer at a file the workbench holds, never a copy. `ok` says whether the target still
     exists when the catalog is read (a library entry whose file is on disk, a frame set in a
     project the workbench knows); a pointer whose target has gone stays and reads `ok: false`.
+    A frame set of the game's is kept by its id (`set_id`, ADR 0007): `ref` and `project` then
+    say its name and folder as they are now, so a rename keeps the link, and once the set is
+    removed the link says `removed` (and `ok: false`) whatever set has its name since. A link
+    to a set the game has no row for (another project's) keeps its name and folder, no `set_id`.
   properties:
     kind:
       type: string
       enum: [library, frameset]
     ref:
       type: string
-      description: A library entry's id, or a frame set's name.
+      description: A library entry's id, or a frame set's name (as it is now, for one kept by id).
     project:
       type: [string, 'null']
       description: The folder of the project a frame set is in; null for a library entry.
+    set_id:
+      type: [string, 'null']
+      description: The frame set's catalog id; absent or null for a set kept by its name.
+    version:
+      type: [integer, 'null']
+      minimum: 1
+      description: The version of the set the link means; null or absent for its current one.
+    removed:
+      type: boolean
+      description: For a set kept by id, whether it was removed. Absent for any other link.
     ok:
       type: boolean
     stages:
@@ -50,17 +64,26 @@ Link:
 LinkInput:
   type: object
   description: >
-    A pointer to save; `ok` is worked out on every read and is not sent. A frame set names
-    the project it is in (refused with 400 without one); a library entry's `project` is ignored.
+    A pointer to save; `ok` is worked out on every read and is not sent. A frame set is named by
+    its id (`set_id`; an unknown one is a 404 `frameset.unknown`, a removed one a 404
+    `frameset.removed`), or, for one release, by its name and the project it is in (refused with
+    400 without one), which is kept as the game's set of that name by its id when the game has
+    it. A library entry's `project` is ignored.
   properties:
     kind:
       type: string
       enum: [library, frameset]
     ref:
       type: string
+      description: A library entry's id, or a frame set's name; not needed with `set_id`.
     project:
       type: [string, 'null']
-  required: [kind, ref]
+    set_id:
+      type: [string, 'null']
+    version:
+      type: [integer, 'null']
+      minimum: 1
+  required: [kind]
 
 RefRole:
   type: string
@@ -100,6 +123,12 @@ RefLinkInput:
       type: string
     project:
       type: [string, 'null']
+    set_id:
+      type: [string, 'null']
+      description: A frame set of the game's by its id, as `LinkInput` takes it.
+    version:
+      type: [integer, 'null']
+      minimum: 1
     role:
       type: [string, 'null']
       enum: [reference, promotional, concept, other, null]
@@ -2282,7 +2311,13 @@ FrameSetsAnswer:
                 external:
                   type: boolean
                   description: The folder of frames the project was opened on, not a set built in it.
-              required: [name, path, count, created, updated]
+                id:
+                  type: [string, 'null']
+                  description: >-
+                    The set's catalog id in its game, which a link names it by; null for a set
+                    built in a footage folder that was a project of its own (a link names that one
+                    by its name and folder).
+              required: [name, path, count, created, updated, id]
         required: [id, label, path, sets]
   required: [projects]
 

@@ -28,6 +28,7 @@ from ....catalog.rows import Snapshot
 from ....model_licences import ModelUse, Verdict
 from ....services.comfy_service import ComfyService, read_graph
 from ....services.registry import Registry
+from ....set_rows import SetRows
 from ..catalog_links import known_project
 from . import game_root
 from .game import ExportRow, ExportSent, plan
@@ -121,7 +122,7 @@ def _set_folder(registry: Registry, project: str) -> Path | None:
 
 def _history(folder: Path, name: str) -> list[Node]:
     """Every item the set was made from, its own node left out."""
-    item = lineage.ref("frameset", folder, name)
+    item = lineage.ref("frameset", folder, SetRows(folder).key(name))
     walked = lineage.default(folder).walk(item, "up", DEPTH)
     own = lineage.key_of(item)
     return [node for key, node in walked["nodes"].items() if key != own]

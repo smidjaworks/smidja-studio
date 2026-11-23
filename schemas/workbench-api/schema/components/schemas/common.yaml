@@ -481,6 +481,7 @@ ErrorCode:
     - library.image_missing
     - catalog.link_malformed
     - catalog.link_no_project
+    - catalog.link_version
     - library.duplicate
     - lineage.no_project
     - render.size_malformed
@@ -861,6 +862,8 @@ ErrorCode:
     - tab.missing
     - refine.session_missing
     - frameset.missing
+    - frameset.removed
+    - frameset.unknown
     - frameset.video_unreadable
     - job.missing
     - prompts.missing

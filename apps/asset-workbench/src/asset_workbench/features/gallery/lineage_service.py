@@ -18,6 +18,7 @@ from ... import frameset, lineage
 from ...projectdir import project_file
 from ...services.gallery_service import GalleryService
 from ...services.registry import Registry
+from ...set_rows import SetRows
 
 # How far the history walks: back to the first thing made, forward only a little,
 # since a still can have a hundred clips made from it.
@@ -38,7 +39,8 @@ class LineageService:
         return lineage.default()
 
     def ref(self, kind: str, item_id: str, project: str | None) -> dict:
-        """The item a request names. A render or frame set with no project is the open project's."""
+        """The item a request names. A render or frame set with no project is the open project's;
+        a frame set named by its name is keyed by its row's id (ADR 0007)."""
         if kind != "library" and not project:
             studio = self._registry.active()
             if studio is None:
@@ -46,6 +48,8 @@ class LineageService:
                     "lineage.no_project", "open a project, or say which project the item is in"
                 )
             project = str(studio.folder)
+        if kind == "frameset" and project:
+            item_id = SetRows(project).key(item_id)
         return lineage.ref(kind, project, item_id)
 
     def history(self, kind: str, item_id: str, project: str | None = None) -> dict:
@@ -155,10 +159,14 @@ class LineageService:
             if node["id"] in held and on_disk:
                 return "held"
         elif node["kind"] == "frameset" and node.get("project"):
+            folder = Path(node["project"])
+            # Keyed by the set's id (by its name from before ids); a removed set's row stays.
+            row = SetRows(folder).every().get(node["id"])
+            if row is not None and row["removed_at"]:
+                return "gone"
+            name = row["name"] if row is not None else node["id"]
             try:
-                if (
-                    frameset.set_path(Path(node["project"]), node["id"]) / frameset.MANIFEST
-                ).is_file():
+                if (frameset.set_path(folder, name) / frameset.MANIFEST).is_file():
                     return "held"
             except ValueError:
                 pass  # a name no set could have: not held

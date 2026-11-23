@@ -13,6 +13,8 @@ from sqlmodel import Session, SQLModel
 
 from sprite_workbench.web.errors import Invalid, Missing
 
+from .framesets import SetLinks
+
 T = TypeVar("T", bound=SQLModel)
 V = TypeVar("V")
 
@@ -37,6 +39,14 @@ class RepositoryPart:
         def _flush(self, what: str, name: str = "") -> None:
             """CatalogRepository's: flush, and say a clash by what it was."""
             ...
+
+    @property
+    def _sets(self) -> SetLinks:
+        """The game's frame sets, for links to them: read once per repository."""
+        held = self.__dict__.get("_set_links")
+        if held is None:
+            held = self.__dict__["_set_links"] = SetLinks(self._s)
+        return held
 
     def _get(self, model: type[T], key: str, what: str) -> T:
         """The row of ``model`` at ``key``; ``catalog.missing`` (naming ``what``) when there is none."""

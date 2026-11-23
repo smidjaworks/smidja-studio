@@ -194,7 +194,15 @@ and mounts the step pages on whichever is open.
   made on stale frames is refused with 409 (`Workbench.require_revision`).
 
 ## State
-- Sets: `<project>/frames/<name>/` with `frame_000.png ...` and `frameset.json`. A frame
+- Sets: `<project>/frames/<name>/` with `frame_000.png ...` and `frameset.json`, and a row of the
+  game's catalog ([ADR 0007](../../adr/0007-frame-sets-are-catalog-rows.md), `set_rows.py`): its
+  `id` (what links, a library sheet's provenance, `sheets.json` and the history name), whose it is
+  (`character_id`: a character's render or a set made from one, or the first character whose slot,
+  portrait or picture links it), and what it was made from (`made_from_set`, the source's version
+  then, `made_how`, the clip). Every studio path that writes a set records its row (`_opened`); the
+  set lists give one to a set found without (`with_rows`), and answer `id`, `character_id`,
+  `made_from_*` and the clip beside the name, `from` read from the row. The manifest's
+  `source` is for the tools and is not read for *made from* where a row says it. A frame
   records the render it was copied from (`render_id`), its seed and prompt, never tags (an
   older manifest's are ignored and left out of a copy): a sheet's or an animation's tags are
   derived when it is saved (`gallery.frame_tags`), its frames' renders' tags as their assets
@@ -230,7 +238,8 @@ sprite-workbench's own routers mounted whole under the prefix. Contract: `schema
   `zoom_box.tsx`, `height_bars.tsx`, `frame_lightbox.tsx` (`Slider` is `static/ui/slider.tsx`), `stage_hooks.ts` (`useKnobs`;
   the undo history is `static/lib/history.ts`),
   `stage_keys.ts`), `static/build.css`, `features/frames/routes/build_ui.py` (the scoped stylesheet), `features/frames/build_flow.py` (`BuildFlow`: what a save records), `features/frames/layers.py` (the sets a layer may come from), `features/make/render_jobs.py` (the `edit` render), `static/shared/removeset.tsx`, `services/set_admin.py` (footprint and removal)
-- `studio.py` (sets, derive, bench), `frameset.py` (the on-disk format), `lineage.py`
+- `studio.py` (sets, derive, bench), `frameset.py` (the on-disk format), `set_rows.py` (the
+  rows), `lineage.py`
 - `libs/sprite-workbench/src/sprite_workbench/chain.py` (`Workbench`: what each stage reads;
   `current_frames`, which `features/frames/layers.py` asks too), `versions.py`, `work.py`
 - `static/shared/replace_set.tsx`

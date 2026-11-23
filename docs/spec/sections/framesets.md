@@ -93,14 +93,17 @@ on one open set ([build](build.md)); this is the overview beside them.
   renamed here: it is your own folder and keeps its name.
 
 ## State
-Nothing of its own. Sets are `<project>/frames/<name>/` ([build](build.md)); the size is the set
+Nothing of its own. Sets are `<project>/frames/<name>/` ([build](build.md)), each a row of its
+game's catalog with an id ([ADR 0007](../../adr/0007-frame-sets-are-catalog-rows.md)); the size is the set
 plus what the stages wrote for it (`versions/`, a `picked/` from before versions, `cutouts/`, `sheets/`, `anims/`, `compose/<set>.json`,
 `compose/<set>-images/`, `compose/<set>-drawn/` and `pack/<set>-pictures/` under the output
 root; `set_admin.outputs` lists them, and all of it goes with the set). *Used by* is read from the links in the catalog of each game that reads the set's folder
 (its own, or as footage), whichever game is open (`features/catalog/catalog_links.set_users` and
 `used_by`: portrait, references, animation / scene / background / asset sources, a slot and a
-scene named under their owner); library sheets and animations built from a set
-are counted in the remove dialog, not in *used by*.
+scene named under their owner; a link to a removed set of the same name is not one); library sheets
+and animations built from a set are counted in the remove dialog, not in *used by*. Removing a set
+stamps its row: its links then say *removed*, and a set made later under its name is another row
+that inherits none of them.
 
 ## Routes
 `features/frames/routes/framesets.py`, prefix `/framesets`: `overview.json` (the open game's sets and its
@@ -125,11 +128,16 @@ project it goes straight to the folder (`services/set_admin.py`, which both shar
 - Rename: `frameset.rename_set` (the folder and its manifest), `set_admin.rename` (the outputs:
   every path under the output root named for the set, the paths and set names inside the
   sheets', animations' and compose's JSON, an engine file's picture name, other sets'
-  `source.set`), `Studio.rename_set` (benches, the open set follows),
-  `features/frames/set_rename.py` (`rename_in`: the queue check, then each game reading the
-  folder: catalog links `CatalogRepository.rename_frameset`, library provenance
-  `LibraryRepository.rename_set`, the lineage node `LineageRepository.rename`, recolour looks).
+  `source.set`, and the row's name, `SetRows.renamed`), `Studio.rename_set` (benches, the open
+  set follows), `features/frames/set_rename.py` (`rename_in`: the queue check, then each game
+  reading the folder: the links still kept by name `CatalogRepository.rename_frameset` (a link by
+  id needs nothing), library provenance and moved files `LibraryRepository.rename_set`, the
+  lineage node's label `LineageRepository.relabel` (an item from before ids: `rename`), recolour
+  looks).
+- The rows: `set_rows.py` (`SetRows`), `catalog/repository/framesets.py`;
+  `catalog_links.with_ids` gives each listed set its id.
 - Tests: `tests/frames/test_framesets_place.py`, `tests/frames/test_set_rename.py`,
+  `tests/frames/test_set_rows.py`, `tests/catalog/test_frame_set_rows.py`,
   `tests/e2e/frames/test_frame_sets_place.py`, `tests/e2e/frames/test_rename_set.py`.
 
 ## Decisions and open
@@ -145,6 +153,10 @@ project it goes straight to the folder (`services/set_admin.py`, which both shar
   pictures go with it. Another set's sheet these frames were joined into (its atlas's `sets`,
   `joined_into` on the footprint) is named among what stays: the sheet keeps its picture, but
   packing it again will not find the frames.
+- 2026-11-23, sets and characters canvas (https://claude.ai/artifact/DzsSbTgnRG5vT1o92MpQuU), B1:
+  a set is a catalog row with an id ([ADR 0007](../../adr/0007-frame-sets-are-catalog-rows.md)).
+  Rename is the row's name and the folder's move; remove is soft, so links say *removed* and a
+  reused name starts clean; footage folders are rows too, a picture's working set is not.
 - TODO canvas 2026-11-16 (https://claude.ai/artifact/QekFutkrKfQEzZU3XVquyq), row N, picked A: rename lists what moves
   with the set, and moves all of it, catalog links and history included, rather than leaving
   them to break. A footage set is not renamed (its folder is the person's). Left as they are:

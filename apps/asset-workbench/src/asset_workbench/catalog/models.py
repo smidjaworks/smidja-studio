@@ -13,9 +13,14 @@ from ..web.wire import Upload
 
 class Link(BaseModel):
     kind: str
-    ref: str
+    # A library entry's id, or a frame set's name (with its project); a frame set named by its
+    # id needs none.
+    ref: str = ""
     # The folder of the project a frame set lives in; a library link has none.
     project: str | None = None
+    # A frame set of the game's by its id (ADR 0007), and the version meant, when one is.
+    set_id: str | None = None
+    version: int | None = Field(default=None, ge=1)
 
 
 class RefLink(Link):

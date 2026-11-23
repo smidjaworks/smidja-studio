@@ -38,32 +38,18 @@ class MadeVariation(TypedDict):
     slots: list[str]
 
 
-def _is_set(link: object, project: str, sets: set[str]) -> bool:
-    return frameset_ref(link, project, sets) is not None
-
-
 def _slots(snapshot: dict, character_id: str) -> list[dict]:
     return [a for a in snapshot.get("animations", []) if a.get("character_id") == character_id]
 
 
-def character_using(snapshot: dict, project: str, sets: list[str]) -> VariationOf | None:
-    """The character one of ``sets`` (frame sets of ``project``) belongs to: the one with the
-    most slots, or a portrait, made of them. A variation answers for its original, since a
-    variation of a variation is not kept."""
-    wanted = set(sets)
+def character_using(snapshot: dict, character_ids: list[str | None]) -> VariationOf | None:
+    """The character the sets whose rows name ``character_ids`` (in the sets' order) belong to:
+    the first one that is still in the catalog. Stored on the set's row (ADR 0007), never guessed.
+    A variation answers for its original, since a variation of a variation is not kept."""
     by_id = {c["id"]: c for c in snapshot.get("characters", [])}
-    best: tuple[int, str] | None = None
-    for character in by_id.values():
-        count = sum(
-            1
-            for slot in _slots(snapshot, character["id"])
-            if _is_set(slot.get("source"), project, wanted)
-        ) + (1 if _is_set(character.get("portrait"), project, wanted) else 0)
-        if count and (best is None or count > best[0]):
-            best = (count, character["id"])
-    if best is None:
+    found = next((by_id[c] for c in character_ids if c and c in by_id), None)
+    if found is None:
         return None
-    found = by_id[best[1]]
     original = by_id.get(found.get("variant_of") or "", found)
     return {"id": original["id"], "name": original["name"]}
 
@@ -112,7 +98,8 @@ def _swapped(
     ref = frameset_ref(link, project, set(renamed))
     if ref is None or link is None:
         return None
-    return {**link, "ref": renamed[ref]}
+    # By its name and folder: the new set is read as its id when the link is kept.
+    return {"kind": "frameset", "ref": renamed[ref], "project": link.get("project")}
 
 
 def make_variation(

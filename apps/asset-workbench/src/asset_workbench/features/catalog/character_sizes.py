@@ -107,30 +107,17 @@ def character_sizes(snapshot: dict, character_id: str, registry: Registry) -> di
     }
 
 
-def standing_for(snapshot: dict, project_path: str, set_name: str | None) -> dict:
-    """The character the open frame set belongs to, by the animations that link to it, and the
-    height it stands at. ``character`` is None when no animation links the set or none of its
-    characters has a height."""
-    none = {"character": None, "height": None}
-    if not set_name:
-        return none
-    ids = []
-    for animation in snapshot["animations"]:
-        source = animation.get("source")
-        if (
-            frameset_ref(source, project_path, [set_name]) is not None
-            and animation["character_id"]
-            and animation["character_id"] not in ids
-        ):
-            ids.append(animation["character_id"])
-    for character_id in ids:
-        character = find_character(snapshot, character_id)
-        if character and character.get("effective_height"):
-            return {
-                "character": {"id": character["id"], "name": character["name"]},
-                "height": character["effective_height"],
-            }
-    return none
+def standing_for(snapshot: dict, character_id: str | None) -> dict[str, object]:
+    """The character the open frame set belongs to (``character_id``, its row's), and the
+    height it stands at. ``character`` is None when the set is no character's or its character
+    has no height."""
+    character = find_character(snapshot, character_id) if character_id else None
+    if not character or not character.get("effective_height"):
+        return {"character": None, "height": None}
+    return {
+        "character": {"id": character["id"], "name": character["name"]},
+        "height": character["effective_height"],
+    }
 
 
 def portrait_height(snapshot: dict, character_id: str, entry_of) -> dict:
