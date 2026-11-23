@@ -866,6 +866,7 @@ export default {
   "frameset.missing": "sada snímků {name} není",
   "frameset.removed": "sada snímků {name} byla odstraněna",
   "frameset.unknown": "sada snímků {id} není",
+  "frameset.unknown_character": "postava {id} v katalogu této hry není",
   "frameset.video_unreadable": "video {path} se nepodařilo dekódovat",
   "job.missing": "úloha {id} není",
   "prompts.missing": "uložený prompt {id} není",

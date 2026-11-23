@@ -695,6 +695,9 @@ export const framesets = {
   footprint: (project: string | null, name: string): Promise<Answer<"getFrameSetFootprint">> => getJson("/framesets/footprint" + query({ project, name })),
   remove: (project: string | null, name: string): Promise<Answer<"removeFrameSetIn">> => sendJson("DELETE", "/framesets" + query({ project, name })),
   rename: (project: string, name: string, to: string): Promise<Answer<"renameFrameSetIn">> => postJson("/framesets/rename" + query({ project, name }), { to }),
+  // Whose a set is (*belongs to…*): the set by its id, a character of the game or null for nobody.
+  setCharacter: (project: string | null, body: BodyOf<"setFrameSetCharacter">): Promise<Answer<"setFrameSetCharacter">> =>
+    postJson("/framesets/character" + query({ project }), body),
   sheetThumbUrl: (project: string, name: string, w?: number): string => "/framesets/sheet/thumb" + query({ project, name, w }),
   // One frame of a set (its first unless `index`), of a version when `version` is given; `project` is its project's folder.
   thumbUrl: (project: string | null | undefined, name: string, w?: number, index?: number, version?: number | null): string =>

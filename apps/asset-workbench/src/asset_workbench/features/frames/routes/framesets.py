@@ -15,14 +15,17 @@ from fastapi.responses import Response
 
 from sprite_workbench.chain import versions_of
 from sprite_workbench.versions import Versions
-from sprite_workbench.web.errors import Missing
+from sprite_workbench.versions import stored as stored_versions
+from sprite_workbench.web.errors import Conflict, Missing
 
 from ....services import set_admin, sheets
 from ....services.registry import KnownFolder, Registry
 from ....services.thumbs_cache import ThumbCache
-from ....web.deps import get_registry, get_thumb_cache
+from ....set_rows import SetRows
+from ....studio import Studio
+from ....web.deps import get_registry, get_thumb_cache, request_studio
 from ....web.imaging import thumb_response
-from ....web.wire import RenameSetBody
+from ....web.wire import RenameSetBody, SetCharacterBody
 from ...catalog.catalog_links import (
     known_project,
     project_sets_of,
@@ -46,27 +49,37 @@ def overview(project: str | None = None, registry: Registry = Depends(get_regist
     out = []
     for p in shown:
         sets = []
+        root = set_admin.project_root(p)
         for held in with_ids(p, project_sets_of(p)):
             if held.get("external"):
-                sets.append({**held, "bytes": None, "used_by": []})
+                sets.append({**held, "bytes": None, "used_by": [], "versions": None})
                 continue
+            name = str(held["name"])
             sets.append(
                 {
                     **held,
-                    "bytes": set_admin.disk_bytes(
-                        Path(p["path"]), set_admin.project_root(p), str(held["name"])
-                    ),
-                    "used_by": users(p, str(held["name"])),
+                    "bytes": set_admin.disk_bytes(Path(p["path"]), root, name),
+                    "used_by": users(p, name),
+                    # As kept, never adopted by a look (the *by character* tree's versions line).
+                    "versions": stored_versions(root, name),
                 }
             )
         # The sheets of the game, by name (services/sheets.py): the assets' *by source* puts each
         # under the sets it holds.
         ids = {str(s["id"]): str(s["name"]) for s in sets if s.get("id")}
         named = sheets.list_sheets(
-            set_admin.project_root(p), [str(s["name"]) for s in sets if not s.get("external")], ids
+            root, [str(s["name"]) for s in sets if not s.get("external")], ids
         )
         out.append(
-            {"id": p["id"], "label": p["label"], "path": p["path"], "sets": sets, "sheets": named}
+            {
+                "id": p["id"],
+                "label": p["label"],
+                "path": p["path"],
+                "sets": sets,
+                "sheets": named,
+                # The characters of the game the folder belongs to, whose sets name them.
+                "characters": SetRows(p.get("game") or p["path"]).characters(),
+            }
         )
     return {
         "projects": out,
@@ -93,6 +106,26 @@ def footprint(project: str, name: str, registry: Registry = Depends(get_registry
 def remove(project: str, name: str, registry: Registry = Depends(get_registry)) -> dict:
     """Delete a set and what the stages built from it, whichever project it is in."""
     return set_admin.remove_in(registry, known_project(registry, project), name)
+
+
+@router.post("/character")
+def set_character(
+    body: SetCharacterBody,
+    project: str | None = None,
+    registry: Registry = Depends(get_registry),
+    studio: Studio | None = Depends(request_studio),
+) -> dict:
+    """Whose a set is, said by hand (*belongs to…*): a character of the game the folder
+    ``project`` belongs to (the open game without one), or nobody's. The set by its catalog id
+    (ADR 0007); its row says it from then on."""
+    if project:
+        p = known_project(registry, project)
+        game = p.get("game") or p["path"]
+    elif studio is not None:
+        game = str(studio.folder)
+    else:
+        raise Conflict("project.none_open", "no project open")
+    return dict(SetRows(game).set_character(body.set_id, body.character_id))
 
 
 @router.post("/rename")

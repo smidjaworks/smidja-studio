@@ -265,6 +265,7 @@ CODES: dict[str, tuple[str, ...]] = {
     "catalog.link_version": (),
     "frameset.unknown": ("id",),
     "frameset.removed": ("name",),
+    "frameset.unknown_character": ("id",),
     "library.duplicate": ("id",),
     "lineage.no_project": (),
     "render.size_malformed": (),

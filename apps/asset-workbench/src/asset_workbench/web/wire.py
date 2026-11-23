@@ -79,6 +79,12 @@ class RenameSetBody(BaseModel):
     to: str
 
 
+class SetCharacterBody(BaseModel):
+    # The set by its catalog id, and the character it belongs to; None (or left out): nobody's.
+    set_id: str
+    character_id: str | None = None
+
+
 class FolderExportBody(BaseModel):
     ids: list[str]
     folder: str

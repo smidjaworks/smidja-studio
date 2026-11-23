@@ -113,7 +113,19 @@ SheetRow:
     packed:
       type: boolean
       description: False for a sheet started and not packed yet.
-  required: [name, set, sets, frames, animations, packed]
+    animation_names:
+      type: array
+      items:
+        type: string
+      description: Its animations' names, in the atlas's order.
+    version:
+      type: [integer, 'null']
+      minimum: 1
+      description: >-
+        The version of its set it was last packed from, read from the folder its atlas names
+        (`versions/<set>/<n>/`, or the set's own `frames/<set>/` for 1); null when not packed, or
+        packed from a folder that is no version.
+  required: [name, set, sets, frames, animations, packed, animation_names, version]
 
 SheetList:
   type: object
@@ -438,7 +450,59 @@ SizedFrameSet:
       items:
         type: string
       description: The catalog entries linking to the set, as "character Fox (portrait)" or "animation Fox › walk (source)".
-  required: [bytes, used_by]
+    versions:
+      description: >-
+        Its versions as kept (`versions.json`, read without adopting anything), newest first; null
+        for a set that has only its own frames and for an external one. The assets' *by character*
+        tree says them on the set's versions line.
+      oneOf:
+        - type: 'null'
+        - $ref: stages.yaml#/SetVersions
+  required: [bytes, used_by, versions]
+
+SetCharacter:
+  type: object
+  description: A character of the game's catalog, as the sets are grouped under it.
+  properties:
+    id: {type: string}
+    name: {type: string}
+    variant_of:
+      type: [string, 'null']
+      description: The base it is a variation of; a variation's sets sit under its base.
+  required: [id, name, variant_of]
+
+SetCharacterBody:
+  type: object
+  properties:
+    set_id:
+      type: string
+      description: The set, by its catalog id.
+    character_id:
+      type: [string, 'null']
+      description: The character it belongs to; null (or left out) for nobody's.
+  required: [set_id]
+
+FrameSetRow:
+  type: object
+  description: A frame set's row in its game's catalog (ADR 0007).
+  properties:
+    id: {type: string}
+    name: {type: string}
+    folder:
+      type: string
+      description: Where its frames are, from the game's work root (absolute for a footage folder outside it).
+    footage:
+      type: [string, 'null']
+      description: The footage source it is; null for a set built here.
+    character_id: {type: [string, 'null']}
+    made_from_set: {type: [string, 'null']}
+    made_from_version: {type: [integer, 'null']}
+    made_how: {type: string}
+    source_clip_id: {type: [string, 'null']}
+    source_render_id: {type: [string, 'null']}
+    removed_at: {type: [string, 'null']}
+    created: {type: string}
+  required: [id, name, folder, footage, character_id, made_from_set, made_from_version, made_how, source_clip_id, source_render_id, removed_at, created]
 
 FrameSetsOverview:
   type: object
@@ -463,7 +527,14 @@ FrameSetsOverview:
             description: The project's sheets by name, each with the sets on it.
             items:
               $ref: '#/SheetRow'
-        required: [id, label, path, sets, sheets]
+          characters:
+            type: array
+            description: >-
+              The characters of the game the folder belongs to, by name: what a set's
+              `character_id` names (the assets' *by character* tree).
+            items:
+              $ref: '#/SetCharacter'
+        required: [id, label, path, sets, sheets, characters]
     active:
       type: [object, 'null']
       description: The open project's id and folder, and its open set.
