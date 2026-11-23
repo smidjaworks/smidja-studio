@@ -86,3 +86,12 @@ history. So:
 - Links by name stay possible for a release, so two kinds of frame-set link exist side by side;
   the old kind is only written for a set the game has no row for.
 - The downgrade of `0002` writes each link by id back as its set's name and the game's folder.
+
+## Note (2026-11-23): a derive is a version, an old derived set folds
+
+Since ADR 0004's amendment of 2026-11-23 (b) a remove-background, resize or normalise makes the
+set's next version, so `made_how` names those operations only on sets made before it, or asked for
+as a new set. Such a set is offered once to fold into its `made_from_set`: its links (`<prefix>_set`
+and `<prefix>_version`, and a character's set references), the library's provenance and the sheets
+naming its id move to the source's id and the version its frames became, and its row is stamped
+`removed_at`. A decline is the row's `fold_kept_at` (revision `0003`).

@@ -40,6 +40,8 @@ class Target:
     sets: list[frameset.ListedSet]
     used: dict[str, list[str]] = field(default_factory=dict)  # set name -> catalog entries using it
     active: str | None = None  # the set the project has open, when it is open
+    # set name -> its catalog id (ADR 0007): the sheets started from a set name it by its id.
+    ids: dict[str, str] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -94,10 +96,15 @@ def _names(target: Target) -> list[str]:
     return [s["name"] for s in target.sets]
 
 
+def _outputs(target: Target, name: str) -> dict[str, list[Path]]:
+    """What the stages wrote for the set ``name``, the sheets started from it by its id too."""
+    return set_admin.outputs(target.output_root, name, _names(target), target.ids.get(name))
+
+
 def _built(target: Target, name: str) -> bool:
     """Whether a sheet or an animation was made from the set: what it came to, so the older
     versions and cutouts on the way there are only a way to redo it."""
-    found = set_admin.outputs(target.output_root, name, _names(target))
+    found = _outputs(target, name)
     return bool(found["sheets"] or found["animations"])
 
 
@@ -113,11 +120,7 @@ def _stage_folder(target: Target, kind: str) -> list[Candidate]:
     for name in _owned(target):
         if not _built(target, name):
             continue
-        paths = tuple(
-            p
-            for p in set_admin.outputs(target.output_root, name, _names(target))[kind]
-            if not _hand_made(p)
-        )
+        paths = tuple(p for p in _outputs(target, name)[kind] if not _hand_made(p))
         if paths:
             found.append(Candidate(name, name, paths, sum(set_admin.path_bytes(p) for p in paths)))
     return found
@@ -205,7 +208,7 @@ def source_sets(target: Target) -> list[Candidate]:
     for name in _owned(target):
         if name not in parents or target.used.get(name) or name == target.active:
             continue
-        if any(set_admin.outputs(target.output_root, name, _names(target)).values()):
+        if any(_outputs(target, name).values()):
             continue
         found.append(
             Candidate(

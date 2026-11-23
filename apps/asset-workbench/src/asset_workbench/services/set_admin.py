@@ -208,6 +208,23 @@ def remove(folder: Path, output_root: Path, name: str) -> dict:
     return gone
 
 
+def remove_folded(folder: Path, output_root: Path, name: str, into_id: str) -> list[str]:
+    """Remove the set ``name`` once its frames were folded into the set ``into_id`` as a version
+    (A1): its sheets (its own and the ones started from it) become that set's, kept with their
+    animations and added pictures; its frames, versions, cutouts and composed scene go, and its
+    row is stamped removed. Answers the sheets that moved."""
+    rows = SetRows(folder)
+    moved = sheets.of_set(output_root, name, rows.id_of(name))
+    for sheet in moved:
+        sheets.record_owner(output_root, sheet, into_id)
+    found = _keyed_paths(Path(output_root), name)
+    frameset.remove_set(folder, name)
+    for path in [*found["versions"], *found["cutouts"], *found["scenes"]]:
+        shutil.rmtree(path, ignore_errors=True) if path.is_dir() else path.unlink(missing_ok=True)
+    rows.removed(name)
+    return moved
+
+
 # ---- renaming ------------------------------------------------------------------------------
 
 # The folders under the output root whose files a set's name starts (``<name>.png``, ``<name>.gif``,

@@ -127,7 +127,7 @@ def pick(ctx: StepContext, args: dict) -> dict:
     },
 )
 def remove_bg(ctx: StepContext, args: dict) -> dict:
-    """The picked frames with their background removed, as a new set made from the set."""
+    """The picked frames with their background removed, as the set's next version (A1)."""
     name = (args.get("frameset") or {}).get("set")
     if not name:
         raise Invalid("recipe.no_frameset", "there is no frame set to key")
@@ -137,9 +137,10 @@ def remove_bg(ctx: StepContext, args: dict) -> dict:
             "recipe.method_unknown", "method must be one of {allowed}", allowed=", ".join(METHODS)
         )
     ctx.check()
-    # Made from the set named, never the one the person has open, which stays open.
+    # On the set named, never the one the person has open, which stays open.
     built = ctx.studio.derive("remove-background", key={"method": method}, source=name, opens=False)
-    return {"set": built["name"], "frames": len(built["frames"]), "from": name}
+    version = built["version"]
+    return {"set": name, "frames": version["count"], "version": version["n"]}
 
 
 @step(

@@ -20,7 +20,7 @@ from ....events import EventLog
 from ....services import set_admin
 from ....services.registry import KnownFolder, Registry
 from ....web.deps import get_registry
-from ...catalog.catalog_links import known_project, project_sets_of, set_users
+from ...catalog.catalog_links import known_project, project_sets_of, set_users, with_ids
 from .. import prune
 
 router = APIRouter(prefix="/disk")
@@ -33,12 +33,14 @@ def _target(registry: Registry, users: Users, p: KnownFolder) -> prune.Target:
     each game reading it, never the open game's alone, so a set a game uses is never offered."""
     studio = registry.studio_at(p["path"])
     sets = project_sets_of(p)
+    ids = {str(s["name"]): str(s["id"]) for s in with_ids(p, sets) if s.get("id")}
     return prune.Target(
         folder=Path(p["path"]),
         output_root=set_admin.project_root(p),
         sets=sets,
         used={s["name"]: users(p, s["name"]) for s in sets if not s.get("external")},
         active=studio.active_set if studio is not None else None,
+        ids=ids,
     )
 
 

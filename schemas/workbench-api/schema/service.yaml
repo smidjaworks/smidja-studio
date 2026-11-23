@@ -641,6 +641,8 @@ paths:
     $ref: ./paths/build@frames@sets@{name}.yaml
   /build/frames/sets/{name}/rename:
     $ref: ./paths/build@frames@sets@{name}@rename.yaml
+  /build/frames/sets/{name}/fold:
+    $ref: ./paths/build@frames@sets@{name}@fold.yaml
   /search.json:
     $ref: ./paths/search.json.yaml
   /build/recolour/groups.json:

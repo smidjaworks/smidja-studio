@@ -1,0 +1,36 @@
+post:
+  tags:
+  - Frame sets
+  summary: Fold a set made the old way into the set it was made from, or keep it
+  description: >
+    A set a background removal, a resize or a normalise made as a set of its own before these
+    became versions (its `fold` in the set list) is offered once. `fold` copies its current frames
+    in as the next version of the set it was made from (`by: fold`, its mark the name's suffix,
+    `nobg`), moves the catalog links, gallery pictures and the assets' sheets and animations that
+    named it to that set at that version, makes its sheets that set's, and removes it (its row is
+    stamped removed; the set it folded into opens when it was open). `keep` leaves it a set of its
+    own and offers it no more. A set with no offer is 400 `frameset.fold_not_offered`.
+  operationId: foldFrameSet
+  parameters:
+  - name: name
+    in: path
+    required: true
+    schema:
+      type: string
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/build.yaml#/FoldBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/build.yaml#/FoldAnswer
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '409':
+      $ref: ../components/responses/errors.yaml#/ProjectConflict

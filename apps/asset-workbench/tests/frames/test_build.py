@@ -353,7 +353,8 @@ def test_mirroring_the_open_set_makes_a_flipped_copy_and_opens_it(workbench):
     )
 
 
-def test_removing_the_background_or_resizing_makes_a_new_set_from_the_open_one(workbench):
+def test_removing_the_background_or_resizing_is_the_open_sets_next_version(workbench):
+    # Sets and characters canvas 2026-11-22, A1: a take of the same set is a version of it.
     ids = [image["id"] for image in render(workbench)[:3]]
     source = Path(
         post_json(workbench.base, "/build/frames/build", {"render_ids": ids, "name": "deer-walk"})[
@@ -372,9 +373,15 @@ def test_removing_the_background_or_resizing_makes_a_new_set_from_the_open_one(w
         },
     )
     assert status == 200, keyed
-    assert keyed["name"] == "deer-walk-nobg"
-    assert keyed["source"] == {"kind": "remove-background", "set": "deer-walk", "method": "smooth"}
-    assert get_json(workbench.base, "/state.json")["build"]["active"] == "deer-walk-nobg"
+    assert keyed["name"] == "deer-walk" and keyed["id"]
+    version = keyed["version"]
+    assert (version["n"], version["by"], version["base"], version["mark"]) == (
+        2,
+        "derive",
+        1,
+        "nobg",
+    )
+    assert version["what"] == "background removed · smooth"
 
     status, sized = post_json(
         workbench.base,
@@ -382,20 +389,85 @@ def test_removing_the_background_or_resizing_makes_a_new_set_from_the_open_one(w
         {"op": "resize", "size": {"width": 16, "height": 16, "resample": "nearest"}},
     )
     assert status == 200, sized
-    # Made from the set open then: the one the background was removed from.
-    assert sized["name"] == "deer-walk-nobg-16" and sized["source"]["set"] == "deer-walk-nobg"
+    # Made on the version before it: the background removed, resized.
+    assert (sized["version"]["n"], sized["version"]["base"], sized["version"]["mark"]) == (
+        3,
+        2,
+        "16",
+    )
+    assert sized["resize"]["to"] == [16, 16]
+    state = get_json(workbench.base, "/build/state.json")
+    assert state["versions"]["current"] == 3 and state["versions"]["edit_base"] == 3
+    assert state["stages"]["pack"]["count"] == 3
+    built = get_json(workbench.base, "/state.json")["build"]
+    assert built["active"] == "deer-walk"
+    assert [s["name"] for s in built["sets"]] == ["deer-walk"]
+    assert {p.name: p.read_bytes() for p in source.iterdir()} == before
+    assert get_json(workbench.base, "/events.json")["events"][0]["mode"] == "version"
+
+
+def test_removing_the_background_into_a_set_makes_a_new_set_from_the_open_one(workbench):
+    ids = [image["id"] for image in render(workbench)[:3]]
+    source = Path(
+        post_json(workbench.base, "/build/frames/build", {"render_ids": ids, "name": "deer-walk"})[
+            1
+        ]["path"]
+    )
+    before = {p.name: p.read_bytes() for p in source.iterdir()}
+
+    status, keyed = post_json(
+        workbench.base,
+        "/build/frames/derive",
+        {
+            "op": "remove-background",
+            "knobs": {"method": "smooth", "color": "#ffffff"},
+            "indices": [0],
+            "into": "set",
+        },
+    )
+    assert status == 200, keyed
+    assert keyed["name"] == "deer-walk-nobg" and keyed["version"] is None
+    assert keyed["source"] == {"kind": "remove-background", "set": "deer-walk", "method": "smooth"}
+    assert get_json(workbench.base, "/state.json")["build"]["active"] == "deer-walk-nobg"
+
+    status, sized = post_json(
+        workbench.base,
+        "/build/frames/derive",
+        {
+            "op": "resize",
+            "size": {"width": 16, "height": 16, "resample": "nearest"},
+            "into": "set",
+            "name": "deer small",
+        },
+    )
+    assert status == 200, sized
+    # Made from the set open then: the one the background was removed from, named as asked.
+    assert sized["name"] == "deer small" and sized["source"]["set"] == "deer-walk-nobg"
     assert {tuple(f["size"]) for f in sized["frames"]} == {(16, 16)}
     assert sized["resize"]["to"] == [16, 16]
     assert {p.name: p.read_bytes() for p in source.iterdir()} == before
 
-    history = get_json(workbench.base, "/lineage.json?kind=frameset&id=deer-walk-nobg-16")
+    history = get_json(workbench.base, "/lineage.json?kind=frameset&id=deer%20small")
     assert "resized from" in json.dumps(history)
+    rows = {s["name"]: s for s in get_json(workbench.base, "/build/frames/sets")["sets"]}
+    assert rows["deer small"]["made_from_set"] == rows["deer-walk-nobg"]["id"]
+    assert rows["deer small"]["made_from_version"] == 1
 
     assert post_json(workbench.base, "/build/frames/derive", {"op": "blur"})[0] == 400
     assert post_json(workbench.base, "/build/frames/derive", {"op": "resize"})[0] == 400
+    status, taken = post_json(
+        workbench.base,
+        "/build/frames/derive",
+        {"op": "resize", "size": {"width": 8}, "into": "set", "name": "deer-walk-nobg"},
+    )
+    assert (status, taken["code"]) == (409, "frameset.exists")
+    status, odd = post_json(
+        workbench.base, "/build/frames/derive", {"op": "resize", "size": {"width": 8}, "into": "x"}
+    )
+    assert (status, odd["code"]) == (400, "frameset.into_unknown")
 
 
-def test_normalising_makes_a_new_set_at_one_character_height_and_leaves_the_open_one(workbench):
+def test_normalising_into_a_set_makes_a_new_set_at_one_character_height(workbench):
     ids = [image["id"] for image in render(workbench)[:3]]
     source = Path(
         post_json(workbench.base, "/build/frames/build", {"render_ids": ids, "name": "deer-walk"})[
@@ -413,7 +485,11 @@ def test_normalising_makes_a_new_set_at_one_character_height_and_leaves_the_open
     status, made = post_json(
         workbench.base,
         "/build/frames/derive",
-        {"op": "normalise", "normalise": {"target": 12, "flag": 5, "force": [0]}},
+        {
+            "op": "normalise",
+            "normalise": {"target": 12, "flag": 5, "force": [0]},
+            "into": "set",
+        },
     )
     assert status == 200, made
     assert made["name"] == "deer-walk-h12"
@@ -468,7 +544,7 @@ def test_deriving_from_picks_says_so_and_a_stale_page_is_refused(workbench):
     status, built = post_json(
         workbench.base,
         "/build/frames/derive",
-        {"op": "resize", "size": {"width": 8}, "revision": opened_with},
+        {"op": "resize", "size": {"width": 8}, "revision": opened_with, "into": "set"},
     )
     assert status == 200 and len(built["frames"]) == 2
     assert built["notes"] == ["made from the 2 picked frames of deer-walk, not all 3"]
@@ -578,7 +654,7 @@ def test_removing_a_set_leaves_the_sets_made_from_it_working(workbench):
     post_json(
         workbench.base,
         "/build/frames/derive",
-        {"op": "resize", "size": {"width": 16, "height": 16}},
+        {"op": "resize", "size": {"width": 16, "height": 16}, "into": "set"},
     )
     assert get_json(workbench.base, "/build/frames/footprint?name=deer-walk")["made_from"] == [
         "deer-walk-16"

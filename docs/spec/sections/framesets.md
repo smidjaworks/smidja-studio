@@ -15,8 +15,11 @@ on one open set ([build](build.md)); this is the overview beside them.
   `#/assets?state=all&kind=frameset` (`respellOld`), and the set bar's *manage sets…* opens it.
   The **viewer** has the set's versions (`SetVersions`, `shared/frameset_versions.tsx`): one
   `VersionSelect` (dialog consistency canvas 2026-11-18, 2B), a `SelectBox` whose options are the
-  versions newest first, each with its first frame, *v<n> what made it* and its line (*the current*,
-  *edit works on it*, when); a choice plays that version's frames (`/catalog/frameset/thumb?version=`),
+  versions newest first, each with its first frame, *v<n>*, its kind as a small mono tag
+  (`.chip.mark`: `import`, `pick`, `edit`, `back`, `nobg`, `32`, `art`, `h64`, `fold`'s suffix; the
+  row's `mark`), what made it and its line (*the current*, *edit works on it*, when); a removal, a
+  resize or a normalise is a version of the set, not a set of its own (A1, [build](build.md)), and a
+  set made that way before is offered once to fold into its source (the build places' set bar); a choice plays that version's frames (`/catalog/frameset/thumb?version=`),
   and on an older one *make v<n> the current* switches the current to it (`POST /framesets/versions/{n}/current`,
   no version made, the open project's stages told). The band opened in place and edit's set bar
   choose the version with the same select (`useSetVersions`, shared with the viewer).

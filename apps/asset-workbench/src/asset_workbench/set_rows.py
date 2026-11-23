@@ -17,7 +17,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Mapping
 from pathlib import Path
-from typing import TypeVar
+from typing import TypedDict, TypeVar
 
 from sqlalchemy.exc import SQLAlchemyError
 from sqlmodel import Session
@@ -36,6 +36,9 @@ T = TypeVar("T")
 
 # How a set from a picture's edit is made: a working set, kept out of the rows.
 SCRATCH = "picture"
+# How a set was made that a take now makes a version of instead (ADR 0004, amended 2026-11-23):
+# such a set (``Fox-nobg``, ``Fox-h64``) is offered once to be folded into its source.
+FOLDABLE = ("remove-background", "resize", "normalise")
 
 
 class SetRows:
@@ -157,6 +160,11 @@ class SetRows:
         under (the assets' *by character*, the set bar)."""
         return self._read(lambda repo: repo.characters(), [])
 
+    def fold_kept(self, name: str) -> None:
+        """The set ``name`` stays a set of its own: its fold is not offered again."""
+        if self._db().exists():
+            self._write(lambda repo: repo.fold_kept(name))
+
     def set_character(self, set_id: str, character_id: str | None) -> SetRow:
         """Whose the set is, said by hand (*belongs to…*): ``character_id``, or nobody's with
         None. ``frameset.unknown`` for no such live set, ``frameset.unknown_character`` for a
@@ -166,6 +174,32 @@ class SetRows:
         with self._db().writing() as session:
             _check_character(session, character_id)
             return set_row(FrameSetRepository(session).set_character(set_id, character_id))
+
+
+class FoldOffer(TypedDict):
+    """A set made the old way, offered to be folded into the set it was made from: that set's
+    name and id, and the version it would be there."""
+
+    into: str
+    into_id: str
+    version: int
+
+
+def fold_offer(
+    row: SetRow, every: Mapping[str, SetRow], next_of: Callable[[str], int]
+) -> FoldOffer | None:
+    """The offer to fold the set ``row`` into the set it was made from, when a take now makes a
+    version of that set (A1: a background removed, a resize, a normalise), the source is a live
+    set built in the game, and the person has not chosen to keep it (``fold_kept_at``). ``every``
+    is every row by id; ``next_of(name)`` the number a set's next version takes."""
+    if row["made_how"] not in FOLDABLE or row["removed_at"] or row["fold_kept_at"]:
+        return None
+    source = every.get(row["made_from_set"] or "")
+    if source is None or source["removed_at"] or source["footage"] is not None:
+        return None
+    if row["footage"] is not None:
+        return None
+    return {"into": source["name"], "into_id": source["id"], "version": next_of(source["name"])}
 
 
 def _check_character(session: Session, character_id: str | None) -> None:

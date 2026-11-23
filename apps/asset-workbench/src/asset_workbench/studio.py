@@ -18,7 +18,7 @@ import threading
 import weakref
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 from sprite_workbench import operations
 from sprite_workbench.outputs import images_in
@@ -42,9 +42,16 @@ from .projectdir import DIRNAME, project_file
 from .recipes.recipes import Recipes
 from .recipes.runs import RecipeLine
 from .services import set_admin, sheets
-from .set_rows import SetRows
+from .set_rows import SetRows, fold_offer
+
+if TYPE_CHECKING:
+    from sprite_workbench import Workbench
 
 IMAGE_SUFFIXES = frameset.IMAGE_SUFFIXES
+# Where a derive's frames go: the set's next version, or a new set made from it (A1).
+INTO = ("version", "set")
+# What is a different thing, always a new set: a recolour is a variation.
+NEW_SET_OPS = frozenset({"recolour"})
 
 
 class Stopped(Exception):
@@ -273,11 +280,21 @@ class Studio:
     def with_rows(self, listed: list[dict[str, object]]) -> list[dict[str, object]]:
         """Each set of ``listed`` with its row's id, character and what it was made from (a set
         on disk with no row is given one first). ``from`` names the set it was made from as it is
-        called now."""
+        called now. A set made the old way, which a take now makes a version of, carries the
+        offer to fold it into the set it was made from (``fold``, ``set_rows.fold_offer``)."""
         self.set_rows.adopt(listed)
         rows = self.set_rows.by_name()
         every = self.set_rows.every() if rows else {}
-        return [_with_row(held, rows.get(str(held["name"])), every) for held in listed]
+        return [
+            _with_row(held, rows.get(str(held["name"])), every, self.next_version)
+            for held in listed
+        ]
+
+    def next_version(self, name: str) -> int:
+        """The number the set ``name``'s next version takes, read as kept (a set with only its
+        own frames: 2)."""
+        held = stored_versions(self.output_root_of(name), name)
+        return int(held.get("next") or 2) if held is not None else 2
 
     def _listed(self) -> list[dict[str, object]]:
         ids = {name: row["id"] for name, row in self.set_rows.by_name().items()}
@@ -602,21 +619,32 @@ class Studio:
         revision: str | None = None,
         source: str | None = None,
         opens: bool = True,
+        into: str | None = None,
+        name: str | None = None,
     ) -> dict:
-        """The open set's frames (``source``'s when named), keyed, resized or normalised, as a
-        new set made from it, opened (unless ``opens`` is False).
+        """The open set's frames (``source``'s when named), keyed, resized or normalised, as the
+        set's next version, or (``into`` ``set``) as a new set made from it, opened (unless
+        ``opens`` is False).
 
-        The open set is not touched: it is the way back. ``frames`` is the edit
-        page's hand work, baked in; ``key`` with ``indices`` is "remove
-        background" on those frames (every one when None), ``size`` is a resize
-        of the whole set, ``normalise`` brings the character in every frame to one
-        height (see ``sprite_workbench.size``), ``recolour`` moves its colour groups by a
-        look (see ``sprite_workbench.colours``). The answer is the new set, with
+        ``frames`` is the edit page's hand work, baked in; ``key`` with ``indices`` is "remove
+        background" on those frames (every one when None), ``size`` is a resize of the whole
+        set, ``normalise`` brings the character in every frame to one height (see
+        ``sprite_workbench.size``), ``recolour`` moves its colour groups by a look (see
+        ``sprite_workbench.colours``). A take of the same set is a version of it (sets and
+        characters canvas 2026-11-22, A1): ``into`` is ``version`` unless said, except for a
+        recolour, a variation, which is always a new set. A new set is called ``name``, else
+        ``<source>-<suffix>`` (``-2`` on when taken), and the set it was made from stays as it
+        was, the way back. The answer is the set (its ``version`` made, null for a new set), with
         the resize's or the normalise's info.
         """
         source = source or self.active_set
         if source is None:
             raise Conflict("frameset.none_open", "no frame set is open")
+        into = into or "version"
+        if into not in INTO:
+            raise Invalid(
+                "frameset.into_unknown", "into is one of {allowed}", allowed=", ".join(INTO)
+            )
         bench = self.bench(source)
         bench.require_revision("edit", revision)
         stage = bench.edit
@@ -629,10 +657,34 @@ class Studio:
             operation.field
         ]
         images, info = operations.run(stage, op, frames, knobs, indices)
+        named = list(zip((path.name for path in stage.paths), images))
+        answer: dict[str, object] = {
+            other: None for other, each in operations.REGISTRY.items() if each.answers_info
+        }
+        if operation.answers_info:
+            answer[op] = info
+        if into == "version" and op not in NEW_SET_OPS:
+            what, mark = operations.version_words(op, cast("dict[str, object]", knobs), info)
+            held = cast("Workbench", bench)
+            version = held.note_derived(named, what=what, mark=mark)
+            self.events.record(Built(set=source, count=version.count, mode="version", source=op))
+            if opens:
+                self.active_set = source
+            # Where the version's frames are, not the set's own folder (v1).
+            built = frameset.as_built(self.folder, source, held.versions.folder_of(version.n))
+            return {
+                **built,
+                "id": self.set_rows.id_of(source),
+                "version": version.as_dict(),
+                **answer,
+            }
         suffix, detail = operation.suffix(knobs, info), operation.detail(knobs, info)
         # The source's name made into a stem a set name may hold, with room left for the suffix.
-        name = frameset.free_name(self.folder, f"{frameset.slug(source)}-{suffix}")
-        named = list(zip((path.name for path in stage.paths), images))
+        name = (
+            frameset.clean_name(name)
+            if name
+            else frameset.free_name(self.folder, f"{frameset.slug(source)}-{suffix}")
+        )
         built = frameset.derive_set(self.folder, source, name, named, op=op, detail=detail)
         # Edit reads the picks once there are any, so the new set holds those, not the whole set.
         whole = (
@@ -650,10 +702,7 @@ class Studio:
             op=op,
             detail=next(iter(detail.values())),
         )
-        answer = {other: None for other, each in operations.REGISTRY.items() if each.answers_info}
-        if operation.answers_info:
-            answer[op] = info
-        return {**self._opened(built, "new", op, opens=opens), **answer}
+        return {**self._opened(built, "new", op, opens=opens), "version": None, **answer}
 
     def duplicate(
         self, name: str, *, source: str | None = None, mode: str = "new", current: bool = False
@@ -702,6 +751,18 @@ class Studio:
             self.active_set = left[0]["name"] if left else None
         self.events.record(Removed(set=name, frames=gone["frames"]))
         return {**gone, "active": self.active_set}
+
+    def fold_away(self, name: str, into: str, into_id: str) -> list[str]:
+        """The set ``name`` is gone once folded into ``into`` (``set_admin.remove_folded``): its
+        stages are dropped and, when it was open, ``into`` opens. Answers the sheets that are
+        ``into``'s now."""
+        with self._bench_lock:
+            self._benches.pop(name, None)
+        moved = set_admin.remove_folded(self.folder, self.output_root, name, into_id)
+        if self.active_set == name:
+            self.active_set = into
+            self.active_sheet = None
+        return moved
 
     def rename_set(self, name: str, to: str) -> dict:
         """Give a set built here a new name, with what the stages built from it (see
@@ -897,11 +958,15 @@ def _character_of(renders: Sequence[Mapping[str, object]]) -> str | None:
 
 
 def _with_row(
-    listed: Mapping[str, object], row: SetRow | None, every: dict[str, SetRow]
+    listed: Mapping[str, object],
+    row: SetRow | None,
+    every: dict[str, SetRow],
+    next_of: Callable[[str], int],
 ) -> dict[str, object]:
-    """A listed set with what its row says; one with no row (no catalog yet) as it was."""
+    """A listed set with what its row says; one with no row (no catalog yet) as it was.
+    ``next_of(name)`` is the number a set's next version takes, for the fold offer."""
     if row is None:
-        return {**listed, "id": None}
+        return {**listed, "id": None, "fold": None}
     source = every.get(row["made_from_set"] or "")
     return {
         **listed,
@@ -912,4 +977,5 @@ def _with_row(
         "source_render_id": row["source_render_id"],
         "source_clip_id": row["source_clip_id"],
         "from": source["name"] if source is not None else listed.get("from"),
+        "fold": None if listed.get("external") else fold_offer(row, every, next_of),
     }

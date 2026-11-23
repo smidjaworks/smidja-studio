@@ -82,3 +82,30 @@ Why: the work lived only in `cutouts/<set>/.edit/`, one for the set, so edit lai
 save's work on whichever version was switched to. v2, v3 and v4 saved from edit, then v2 chosen,
 showed v4 in edit, and saving there made a copy of v4: every older version looked overwritten by
 the newest, though their folders were never written (reported 2026-11-23).
+
+## Amendment (2026-11-23 b): a take of the set is its next version
+
+Removing the background, resizing and normalising (the derives) now make the open set's **next
+version**, `by: derive`, through `versions.derived`, not a new set named `<set>-<suffix>`. The row
+says what made it (`what`: *background removed · pixel*, *resized · 32x32*), with the knobs in
+`detail`, and its kind in `mark`: the operation's suffix (`nobg`, `32`, `art`, `h64`); every other
+row's mark is its `by` (`import`, `pick`, `edit`, `back`; an edit save that removed the background
+is `nobg`). The version select shows the mark as a small tag. A derive's version is what edit then
+works on, its unsaved hand work set aside first as an edit save's would be.
+
+What is still a new set: a copy (duplicate), a mirror, a recolour, layers made into a set, a split,
+and a derive asked for as one (`into: "set"`, with a `name`: edit's *save as a new set…*). These
+record where they came from (`made_from_set` and `made_from_version`, ADR 0007).
+
+A set made the old way (`made_how` a remove-background, resize or normalise, from a set that is
+still there) is offered once, on its own row in the set list (`fold`), to fold into its source: its
+current frames are copied in as the source's next version (`by: fold`, its mark the suffix of its
+name, *was Fox-nobg* in the detail); the catalog's links, the library's provenance and the sheets
+naming it move to the source and that version; then it is removed (`removed_at`), its sheets and
+animations kept under the source. *Keep it as a set* is remembered in the row (`fold_kept_at`) and
+the offer is not made again.
+
+Why: a set's takes grew into a family of sets (`Fox`, `Fox-nobg`, `Fox-nobg-32`, `Fox-nobg-32-h64`)
+that the set bar listed side by side, each with its own links and sheets, while versions already
+held a set's history with a way back (canvas 2026-11-22, A1). One set with its takes as versions is
+what a person means by "the fox".

@@ -56,6 +56,14 @@ FrameSetSummary:
         The clip or folder its frames were taken from, by name, for a set taken in bulk (`video`,
         `folder`); null otherwise. The assets' *by source* groups by it.
       examples: [sii-walk.mp4]
+    fold:
+      description: >-
+        For a set a background removal, a resize or a normalise made as a set of its own before
+        these became versions (A1): the offer to fold it into the set it was made from, until it
+        is answered. Null for every other set.
+      oneOf:
+        - type: 'null'
+        - $ref: '#/FoldOffer'
     waits_for_pick:
       type: boolean
       description: >-
@@ -607,7 +615,9 @@ RenamedOpenSet:
 DeriveBody:
   type: object
   description: >
-    The open set made into a new one, which is opened; the open set is not changed.
+    The open set's frames, keyed, resized or normalised, as its next version (A1: a take of the
+    same set is a version of it), or as a new set made from it, which is opened and leaves the
+    open set as it was.
   properties:
     op:
       type: string
@@ -658,14 +668,34 @@ DeriveBody:
           required: [name, groups]
     revision:
       $ref: './stages.yaml#/StageRevisionAsked'
+    into:
+      type: [string, 'null']
+      enum: [version, set, null]
+      description: >-
+        Where the frames go: `version`, the set's next (the default), or `set`, a new set made from
+        it. A `recolour` is always a new set (a variation).
+    name:
+      type: [string, 'null']
+      description: >-
+        A new set's name (`into: set`); `<set>-<suffix>` (`-nobg`, `-64`, `-h64`, `-2` on when
+        taken) when left out. A taken name is 409 `frameset.exists`.
   required:
     - op
 
 DerivedSet:
+  description: >-
+    The set the frames went into: the open one at its new `version`, or the new set made from it
+    (`version` null), with what a resize or a normalise did. For a version, `path` is the
+    version's own folder (`versions/<set>/<n>/`).
   allOf:
     - $ref: '#/FrameSet'
     - type: object
       properties:
+        version:
+          description: The version made, when the frames are the set's next; null for a new set.
+          oneOf:
+            - type: 'null'
+            - $ref: './stages.yaml#/SetVersion'
         resize:
           description: What the resize did; null for the other ways.
           type: [object, 'null']
@@ -675,8 +705,80 @@ DerivedSet:
           type: [object, 'null']
           additionalProperties: true
       required:
+        - version
         - resize
         - normalise
+
+FoldBody:
+  type: object
+  description: The answer to a set's fold offer (its `fold` in the set list).
+  properties:
+    answer:
+      type: string
+      enum: [fold, keep]
+      description: >-
+        `fold`: its frames become the next version of the set it was made from, its links and
+        sheets follow, and it is removed. `keep`: it stays a set of its own and is not offered again.
+  required: [answer]
+
+FoldOffer:
+  type: object
+  description: >-
+    A set a background removal, a resize or a normalise made before these became versions
+    (`Fox-nobg`), offered once to be folded into the set it was made from.
+  properties:
+    into:
+      type: string
+      description: The name of the set it would fold into.
+    into_id:
+      type: string
+      description: That set's catalog id.
+    version:
+      type: integer
+      minimum: 2
+      description: The version it would be there.
+  required: [into, into_id, version]
+
+FoldedSet:
+  type: object
+  description: What a fold did.
+  properties:
+    set:
+      type: string
+      description: The set the frames went into.
+    version:
+      $ref: './stages.yaml#/SetVersion'
+    links:
+      type: integer
+      minimum: 0
+      description: Catalog links and gallery pictures that name that set at the version now.
+    library:
+      type: integer
+      minimum: 0
+      description: Sheets and animations in the assets whose provenance names it now.
+    sheets:
+      type: array
+      description: The folded set's sheets, which are that set's now.
+      items:
+        type: string
+  required: [set, version, links, library, sheets]
+
+FoldAnswer:
+  type: object
+  description: A fold offer answered, the project's sets after it and the open one.
+  properties:
+    folded:
+      description: What the fold did; null when the set was kept.
+      oneOf:
+        - type: 'null'
+        - $ref: '#/FoldedSet'
+    sets:
+      type: array
+      items:
+        $ref: '#/FrameSetSummary'
+    active:
+      type: [string, 'null']
+  required: [folded, sets, active]
 
 NewerRenders:
   type: object

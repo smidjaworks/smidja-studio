@@ -67,6 +67,24 @@ def test_each_rule_finds_only_what_can_be_made_again(tmp_path):
     assert raw.whole and raw.bytes > 0
 
 
+def test_a_sheet_started_from_a_set_by_its_id_counts_as_built(tmp_path):
+    # Since ADR 0007 a sheet of a name of its own records its set by id in sheets.json; prune read
+    # it by the set's name only, so run's sheet went unseen and its cutouts were kept.
+    from asset_workbench.services import sheets
+
+    folder = game(tmp_path / "forest")
+    out = folder / "out"
+    _picture(out / "cutouts" / "run" / "frame_000.png")
+    _picture(out / "sheets" / "hero.png")
+    sheets.record_owner(out, "hero", "id-run")
+
+    assert "run" not in found(target(folder))["built-cutouts"]
+    assert found(target(folder, ids={"run": "id-run"}))["built-cutouts"] == {
+        "walk": "walk",
+        "run": "run",
+    }
+
+
 @pytest.mark.parametrize("kept", [".edit/frame_000.json", "anchors.json"])
 def test_cutouts_holding_hand_work_or_hand_placed_points_are_not_offered(tmp_path, kept):
     """Edit's kept work, and points placed by hand in a folder with no kept work (saved before

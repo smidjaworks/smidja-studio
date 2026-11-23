@@ -130,6 +130,16 @@ def read_set(project: Path, name: str) -> dict:
         raise Missing("frameset.missing", "no frame set {name}", name=name) from None
 
 
+def as_built(project: Path, name: str, folder: Path) -> dict[str, object]:
+    """The set ``name`` (its frames in ``folder``) as a build answers a set: its manifest with
+    where it is and no notes; a folder opened as a set, which has none, as one made of it now."""
+    try:
+        manifest = read_set(project, name)
+    except Missing:
+        manifest = dict(_manifest(name, folder_frames(folder), "given", None, None))
+    return {**manifest, "path": str(folder), "notes": []}
+
+
 def update_manifest(
     project: Path, name: str, change: Callable[[dict[str, object]], dict[str, object] | None]
 ) -> dict[str, object]:

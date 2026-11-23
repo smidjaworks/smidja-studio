@@ -130,12 +130,21 @@ SetVersion:
       minimum: 0
     by:
       type: string
-      description: What made it; `revert` only on a copy going back made before 2026-11-22.
-      enum: [import, pick, edit, revert]
+      description: >-
+        What made it: `derive` a background removed, a resize or a normalise of the set (A1),
+        `fold` a set made that way before folded in; `revert` only on a copy going back made
+        before 2026-11-22.
+      enum: [import, pick, edit, revert, derive, fold]
     base:
       type: [integer, 'null']
-      description: The version an edit save was made on (or the one gone back to was).
-  required: [n, what, detail, at, count, by, base]
+      description: The version an edit save or a derive was made on (or the one gone back to was).
+    mark:
+      type: string
+      description: >-
+        The short kind the version select shows: `import`, `pick`, `edit`, `back`, or what a
+        derive or a fold made (`nobg`, `64x48`, `h64`).
+      examples: [nobg]
+  required: [n, what, detail, at, count, by, base, mark]
 
 SetVersions:
   type: object

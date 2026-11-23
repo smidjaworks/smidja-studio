@@ -179,6 +179,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- **Removing the background, resizing and normalising make the set's next version, not a new set**
+  ([ADR 0004](docs/adr/0004-frame-set-versions.md), amended 2026-11-23 b; sets and characters
+  canvas 2026-11-22, A1). Fox's background removed is Fox v7, marked `nobg`, no longer a set
+  *Fox-nobg* beside it; the versions before it are the way back. Edit's buttons say the version they
+  save (*remove background · save v7*, *resize · save v7*, *normalise 6 frames · save v7*), and a
+  "…" beside each holds *save as a new set…*, which asks a name; the *save as* row and its setting
+  are gone. The version select tags each version with its kind (`import`, `pick`, `edit`, `nobg`,
+  `32`, `h64`). A set made the old way is offered once, under the set bar, to fold into the set it
+  came from: its frames become that set's next version, the catalog's links, the library and its
+  sheets follow, and it is removed; *keep it as a set* is remembered. Duplicate, mirror, recolour,
+  layers → set and split still make new sets. The derive takes `into` (`version`, the default, or
+  `set`) and `name`, and answers the `version`; `POST /build/frames/sets/{name}/fold`; a version
+  row has a `mark`; catalog revision `0003` adds `frame_sets.fold_kept_at`. Recipes' `remove_bg`
+  answers the version it saved.
+- **Prune counts a sheet started from a set by its id.** Since sets became catalog rows a sheet
+  of a name of its own records its set's id; prune read it by name only, so the set's picks and
+  cutouts looked unbuilt and were never offered.
 - **Edit: each background method says what it is for, in the guide's words.** The line under
   the method tiles is the chosen method's help line from the background-remover page (what it
   suits, when to try another), with *read more in the guide →* to its section; the *method*

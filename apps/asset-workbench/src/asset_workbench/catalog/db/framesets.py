@@ -66,4 +66,7 @@ class FrameSet(SQLModel, table=True):
     source_clip_id: str | None = Field(default=None, sa_column=Column(VARCHAR(40), nullable=True))
     source_render_id: str | None = Field(default=None, sa_column=Column(VARCHAR(40), nullable=True))
     removed_at: str | None = Field(default=None, sa_column=Column(VARCHAR(20), nullable=True))
+    # When the person chose to keep a set made the old way (a ``-nobg``, a ``-h64``) as a set of its
+    # own rather than fold it into its source as a version (A1): it is not offered again.
+    fold_kept_at: str | None = Field(default=None, sa_column=Column(VARCHAR(20), nullable=True))
     created: str = Field(default_factory=now, sa_column=Column(VARCHAR(20), nullable=False))

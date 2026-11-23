@@ -49,7 +49,7 @@ from ...gallery.likeness_service import (
     describer,
 )
 from .. import recipe_steps as _recipe_steps  # noqa: F401 -- registers the build steps
-from .. import set_rename
+from .. import set_fold, set_rename
 
 router = APIRouter(prefix="/build")
 
@@ -136,6 +136,16 @@ class DeriveBody(BaseModel):
     recolour: dict | None = None
     # The edit stage's revision the page opened with; other frames are refused (409).
     revision: str | None = None
+    # Where the frames go: "version", the set's next (the default; A1), or "set", a new set made
+    # from it. A recolour is always a new set.
+    into: str | None = None
+    # A new set's name; <set>-<suffix> when absent.
+    name: str | None = None
+
+
+class FoldBody(BaseModel):
+    # "fold": into the set it was made from as its next version; "keep": a set of its own.
+    answer: str
 
 
 class LikenessBody(BaseModel):
@@ -290,7 +300,8 @@ def rename_set(
 
 @router.post("/frames/derive")
 def derive(body: DeriveBody, studio: Studio = Depends(get_studio)) -> dict:
-    """The open set with its background removed, resized or normalised, as a new set made from it, opened."""
+    """The open set with its background removed, resized or normalised, as its next version (or
+    a new set made from it, opened)."""
     return studio.derive(
         body.op,
         frames=body.frames,
@@ -300,7 +311,18 @@ def derive(body: DeriveBody, studio: Studio = Depends(get_studio)) -> dict:
         normalise=body.normalise,
         recolour=body.recolour,
         revision=body.revision,
+        into=body.into,
+        name=body.name,
     )
+
+
+@router.post("/frames/sets/{name}/fold")
+def fold_set(name: str, body: FoldBody, studio: Studio = Depends(get_studio)) -> dict[str, object]:
+    """A set made the old way (a background removed, a resize, a normalise as a set of its own)
+    folded into the set it was made from as its next version, or kept as it is and not offered
+    again (A1). The answer is what the fold did (null when kept), the sets and the open one."""
+    done = set_fold.answer(studio, name, body.answer)
+    return {"folded": done, "sets": studio.sets(), "active": studio.active_set}
 
 
 @router.post("/frames/open")
