@@ -8,27 +8,46 @@ is now built is left out. The designs are on the
 code at the start of its title. A picked item follows the usual flow: its section spec, a
 worktree, main fast-forwarded at the end.
 
-## 0 · Before 1.0.0 is tagged
+## 0 · Before the public release
 
-From the release review of 2026-10-28. The repository has a remote (`origin`,
-`github.com/ppincak/smidja-studio`) but nothing is released: no tag, no GitHub release.
+Release review of 2026-11-23. The release ships as a git checkout (`git clone`, `uv sync`,
+`uv run asset-workbench`). The installer stays in the repository and keeps working, but no user
+page mentions it for this release. Its own items (the `.iss`'s `LicenseFile`/`AppURL`, `gh
+release`, the site's download button pointing at `releases/latest`) wait until it is the focus.
+Done on 2026-11-23: the guide, README and site describe clone-and-run; the guide's generate page
+has *Setting up ComfyUI* (each starter's model files, no custom nodes, the H3 card note);
+`THIRD_PARTY_NOTICES.md` and the vendored Preact's licence.
 
 1. **Tests green**: the flakes in §4, and `--all` passing three runs in a row with node
    installed (`tests/ui/test_types.py` skips without it).
-2. **Real runs** of what was never run on a real ComfyUI or LLM (§3), from a checklist in
-   `docs/release/`; what still fails gets an *experimental* mark.
-3. **Docs a user can follow**: no first-run page naming the ComfyUI models and custom nodes each
-   starter workflow needs. `samples/workflows/README.md` names the model files of four workflows
-   but no custom nodes, and the guide's first-run section only says ComfyUI and an LLM are needed.
-4. **Third-party notices** for what the setup bundles (Python, PyAV with FFmpeg, numpy, openai,
-   puremagic, Preact/htm), and the `.iss`'s `LicenseFile`/`AppURL`.
-5. **Release it.** Unreleased was folded into `1.0.0 — not tagged yet` on 2026-11-19; what lands
-   under Unreleased before the tag is folded in the same way (`scripts/release.py` refuses
-   1.0.0 while Unreleased holds anything). Install and sign in to `gh`
-   (`winget install GitHub.cli`, `gh auth login`; it is not on this machine) and run
-   `task release -- 1.0.0 --dry-run`, then without `--dry-run` (CONTRIBUTING.md, *Releasing*).
-6. **The site's download button**: `site/index.html` links to the repository only; once a
-   release exists, point it at `releases/latest`.
+2. **Real runs** of what was never run on a real ComfyUI or LLM (§3, and the "untried" lines in
+   §1, §2, §5, §6), from a checklist in `docs/release/` (not written yet); what still fails gets
+   an *experimental* mark. Only places are flags today, so the unproven parts of places that are
+   always on (change view, describe, chat-edit, make from source, the Godot sync) need part-level
+   marks first.
+3. **A text-to-image starter.** The image starter edits pictures, so a new game with none cannot
+   render from the starters alone; three of the four starters' models also limit commercial use
+   (PG14). Ship one text-to-image workflow on a model a mid-range card runs, under a licence that
+   allows selling (pick it first), with its row in `model_licences.json`.
+4. **`sheet_file` and `\` paths** in the Godot and Aseprite adapters (§6 L1-L3): Windows exports.
+5. **Upgrades by `git pull`**:
+   - Back up `catalog.sqlite3` and `audit.sqlite3` before a migration whenever the revision
+     changes. Today only the setup install backs up (`services/updates.py` `back_up`).
+   - Keep unknown keys in `settings.json` on save. Today an older commit erases newer settings.
+   - The update check: from a checkout it compares the pyproject version, so a checkout many
+     commits behind reads "up to date". Make it off by default for a checkout, or compare
+     commits. `server.py`'s "nothing leaves the machine" leaves the check out.
+6. **First start**: `npx --yes esbuild@0.28.2` has no lockfile or integrity check
+   (`ui/pagebuild.py`), and an offline or proxied first start fails with npm's error. Pin it
+   (`package-lock.json`), and print a troubleshooting line.
+7. **workbench-mcp from a checkout**: the CLI start writes no `desktop.lock`, so the relay finds
+   no app without `--url`. `apps/workbench-mcp/Taskfile.yml` builds amd64 only.
+8. **A per-run token** for the routes that start programs (`/editors/{id}/path`, `/editors/open`)
+   and the agent tools. Today the `LocalOnly` Host/Origin check is the only guard. Limit the
+   agent's `add_picture` to project and library folders. Design first.
+9. **Rights of the bundled media**: where `samples/fox-girl.mp4` and the Sii media
+   (`docs/guide/media`, `site/assets`) came from, and the licence they ship under.
+10. **Release it**: fold Unreleased into `1.0.0`, tag, push the tag.
 
 Built since the ideas were written, so gone from here: 13A ctrl+K, 4A make the missing directions
 (mirror, Qwen edit of one frame, H3 clip), and 6A/6B/6C-budget/10A/10B/10C as the levels place

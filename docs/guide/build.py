@@ -1210,14 +1210,17 @@ makes as a stand-in: when your game grows past its prototype, its art deserves a
 still needs. Click a box to read about it.</p>
 {map_body()}
 <h2 id="install">Install</h2>
-<p>On Windows the simplest way is the setup program, which brings everything the app itself
-needs. To run it from the source instead, you need <a href="https://docs.astral.sh/uv/">uv</a>
-and <a href="https://nodejs.org/">Node.js</a>, then these four commands:</p>
+<p>The app runs from its repository on Windows, macOS and Linux. You need
+<a href="https://git-scm.com/">git</a>, <a href="https://docs.astral.sh/uv/">uv</a>, which brings
+the right Python by itself, and <a href="https://nodejs.org/">Node.js</a> 18 or newer, whose
+<code>npx</code> builds the page the first time the app starts (that first start needs the
+internet). Then these four commands:</p>
 <pre class="terminal"><span class="p">&gt;</span> git clone {GITHUB}
 <span class="p">&gt;</span> cd smidja-studio/apps/asset-workbench
 <span class="p">&gt;</span> uv sync
 <span class="p">&gt;</span> uv run asset-workbench       <span class="c"># add a game folder from the page</span></pre>
-<p>Either way, the app renders nothing by itself. It asks two programs that you run:
+<p>To update later, stop the app and run <code>git pull</code> and <code>uv sync</code> in the
+same folder. The app renders nothing by itself. It asks two programs that you run:
 <strong>ComfyUI</strong>, which makes the pictures, clips and music, and a language model that
 speaks the OpenAI API (a local one such as ollama or LM Studio, or a cloud provider), which
 writes and improves prompts. Tell the app where both are in settings; the
@@ -1226,9 +1229,8 @@ writes and improves prompts. Tell the app where both are in settings; the
 <h2 id="tools">Tools</h2>
 <p>Every step the app does to a clip or a folder of frames is also a small command-line tool.
 You do not need them to use the app, but they are there when you would rather script a job,
-and each one works without the others. They do not come with the installed app: to run one
-you need the repository cloned, as under <a href="#install">Install</a>, and
-<a href="https://docs.astral.sh/uv/">uv</a>.</p>
+and each one works without the others. They run from the same repository, cloned as under
+<a href="#install">Install</a>, with <a href="https://docs.astral.sh/uv/">uv</a>.</p>
 <div class="table-box"><table><tbody>{rows}</tbody></table></div>
 <h2>Examples</h2>
 <div class="cards"><a class="card open" href="examples.html"><span class="pixel">examples</span>

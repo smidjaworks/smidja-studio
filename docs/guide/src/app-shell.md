@@ -161,7 +161,7 @@ Under **workbench**:
 - **keys**: every keyboard shortcut, place by place. Click a key and press the new one to change it. A few keys are fixed (Escape, Enter, the arrows and a held space): they are greyed, show a lock and cannot be changed.
 - **behaviour**: sizes, steps and delays the places use, such as how far one zoom step goes.
 - **log**: whether the title bar shows the log button.
-- **updates**: the version you have, and how often the app looks for a newer one: once a day, each time it starts, or never. **check now** asks at once. The check asks GitHub for the latest release and sends nothing about you or your games. A new version is announced once in a message, and the status icon in the title bar stays blue until you open this section. Here you can read what changed or choose **skip this version**. The installed app can **download** it and then **close and install**. Installing is refused while a render or another job is running, so let those finish first. The app's databases are backed up before the new version goes in, and the app then starts again and says which version it updated from and to. If you run the app from its source, the section shows the commands to type instead.
+- **updates**: the version you have, and how often the app looks for a newer one: once a day, each time it starts, or never. **check now** asks at once. The check asks GitHub for the latest release and sends nothing about you or your games. A new version is announced once in a message, and the status icon in the title bar stays blue until you open this section. Here you can read what changed or choose **skip this version**. To update, the section shows the commands to type: stop the app, then `git pull` and `uv sync` in its folder, and start it again.
 
 ## Help and the guide
 
@@ -193,8 +193,6 @@ Each place has keys of its own, listed on its page. Most keys can be changed in 
 
 ## Starting and stopping
 
-The installed app runs from an icon in the system tray, with **Open Smidja Studio**, **Open data folder** and **Quit**. Only one copy runs at a time: starting it again opens the browser on the one already running.
+Start the app with `uv run asset-workbench` in its folder, `apps/asset-workbench` in the repository you cloned (the [overview](index.md#install) shows how). It picks a free port, serves the page and opens it in your browser. Press Ctrl+C in that console to stop it.
 
-If you run the app from its source, start it with `uv run asset-workbench` in the app's folder. It serves the page and opens it in your browser. Press Ctrl+C in that console to stop it.
-
-Either way the app runs on your own machine and serves its page only to your own browser.
+The app runs on your own machine and serves its page only to your own browser.

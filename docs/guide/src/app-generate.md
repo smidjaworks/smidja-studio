@@ -165,3 +165,22 @@ If the app itself is restarted while renders wait, nothing starts by itself afte
 If ComfyUI drops out for a moment in the middle of a render, the render waits and says it waits for ComfyUI, then carries on when ComfyUI answers again. If ComfyUI stays silent for 10 minutes, the render is held in the same way as after a restart and the line pauses, with a note saying how many renders are still to make. Start ComfyUI again and resume, or clear the line. A render cancelled inside ComfyUI's own window shows as aborted.
 
 A few other jobs take their turn in the same line because they also use ComfyUI: describing a picture, and splitting a picture into layers. Asked while renders wait, they say their place in line and run when it comes.
+
+## Setting up ComfyUI
+
+The app brings its starter pipelines, but not the models they run: those you download into your own ComfyUI. The starters use only nodes that come with ComfyUI itself, so no custom nodes are needed. Keep ComfyUI up to date, though, since these nodes are recent: when a starter says a node is missing, updating ComfyUI is the fix. When it says a model file is missing, put the file in the folder named below, inside ComfyUI's `models` folder, and press **check again**.
+
+| starter                           | what it does                                | model files and their folders                                                                                                                                                                                                                      |
+|-----------------------------------|---------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Qwen-Image 2.1, image to image    | edits a picture from one or two references  | `diffusion_models/qwen_image_2.1_int8_convrot.safetensors`, `text_encoders/qwen3vl_8b_int8_convrot.safetensors`, `text_encoders/qwen3.5_9b_qwen_image_2.1_pe_i2i.int8_convrot.safetensors`, `vae/qwen_image_2.1_vae_bf16.safetensors`              |
+| MiniMax H3, image to video        | turns a picture into a clip with sound      | `diffusion_models/minimax_h3_fl2va_pruned_int8_convrot.safetensors`, `text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors`, `vae/minimax_h3_video_vae_fp16.safetensors`, `vae/minimax_h3_audio_vae_fp32.safetensors`                         |
+| MiniMax Music 3, text to song     | writes a song from a caption and lyrics     | `diffusion_models/minimax_music3_dit_fp16.safetensors`, `text_encoders/minimax_music3_text_encoder_pruned_int8_convrot.safetensors`, `vae/minimax_music3_dav.safetensors`                                                                           |
+| Qwen3-VL 4B, describe a picture   | describes a picture in words                | `text_encoders/qwen3vl_4b_fp8_scaled.safetensors`                                                                                                                                                                                                  |
+
+The file names are the ones ComfyUI's own templates for these models use, so opening the matching template in ComfyUI (**Workflow › Browse Templates**) is the easiest way to find each file's download.
+
+A few things to know before you start:
+
+- **Your graphics card.** These are large models. The H3 video starter's text encoder is stored in a format (`nvfp4`) that only recent NVIDIA cards run, the RTX 50 series. On an older card, use a video workflow of your own built for it.
+- **A first picture from nothing.** The image starter edits pictures you give it, so a brand new game, with no pictures yet, needs an image workflow that starts from a prompt alone. Make one in ComfyUI (its templates have several), save it with **Save (API Format)**, and import it on the [game place](app-game.md)'s pipelines tab.
+- **Licences.** Some of these models limit what you may do with what they make: one is for research only, one is not offered in the EU, one asks for a credit. Read [Models and licences](app-licences.md) before you use their output in a game you sell.

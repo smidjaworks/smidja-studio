@@ -8,7 +8,7 @@ The writing is done by a language model (an LLM). prompt-forge works with any mo
 
 ## Setting it up
 
-The tools do not come with the installed app. You need the project's repository cloned to your disk (the [overview](index.md#install) shows how) and [uv](https://docs.astral.sh/uv/), which runs them. Each tool is a project of its own, so install it once from its folder:
+The tools run from the project's repository. You need it cloned to your disk (the [overview](index.md#install) shows how) and [uv](https://docs.astral.sh/uv/), which runs them. Each tool is a project of its own, so install it once from its folder:
 
 ```
 cd tools/prompt-forge

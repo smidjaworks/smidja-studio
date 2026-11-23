@@ -26,6 +26,6 @@ build-backend = "hatchling.build"
 packages = ["src/workbench_api"]
 
 [tool.uv]
-# This machine sits behind a TLS-inspecting proxy, so uv must trust the
-# system certificate store rather than its own bundled roots.
+# uv trusts the system certificate store rather than its own bundled roots,
+# so installs also work behind a TLS-inspecting proxy.
 native-tls = true

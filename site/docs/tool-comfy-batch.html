@@ -82,7 +82,7 @@
 <p>comfy-batch renders a list of prompts through ComfyUI and collects what comes out: images, and video clips and audio tracks too. You hand it a workflow you exported from ComfyUI and the prompts; it queues each one, waits for it, and saves the results in one folder.</p>
 <p>Reach for it when you want many renders from one workflow without clicking through ComfyUI for each. The prompts usually come from a <code>prompts.json</code> written by <a href="tool-prompt-forge.html"><code>prompt-forge</code></a>, but a plain JSON list of prompts or a few prompts typed on the command line work as well. Beside the files it writes a <em>manifest</em>, a JSON file that ties every file to the prompt and seed that made it, so a picture you like can be made again. <a href="tool-contact-sheet.html"><code>contact-sheet</code></a> reads that manifest to lay the whole batch out on one page.</p>
 <h2 id="setting-it-up">Setting it up</h2>
-<p>The tools do not come with the installed app. You need the project's repository cloned to your disk (the <a href="index.html#install">overview</a> shows how) and <a href="https://docs.astral.sh/uv/">uv</a>, which runs them. Each tool is a project of its own, so install it once from its folder:</p>
+<p>The tools run from the project's repository. You need it cloned to your disk (the <a href="index.html#install">overview</a> shows how) and <a href="https://docs.astral.sh/uv/">uv</a>, which runs them. Each tool is a project of its own, so install it once from its folder:</p>
 <pre><code>cd tools/comfy-batch
 uv sync</code></pre>
 <p>Then run the commands below from that folder.</p>
