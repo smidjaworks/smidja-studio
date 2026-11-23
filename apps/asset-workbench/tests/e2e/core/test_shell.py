@@ -308,7 +308,7 @@ def test_generate_ends_on_reviewing_and_the_edit_badge_counts_the_sets_waiting(w
     ids = rendered(workbench)
     post_json(workbench.base, "/build/frames/build", {"render_ids": ids[:3], "name": "deer-walk"})
     # A set made from another never waits for a pick: the badge still counts one.
-    resize = {"op": "resize", "size": {"width": 16, "height": 16}}
+    resize = {"op": "resize", "size": {"width": 16, "height": 16}, "into": "set"}
     assert post_json(workbench.base, "/build/frames/derive", resize)[0] == 200
     open_stage(page, workbench, "generate")
     expect(page.locator(".step-handoff")).to_contain_text("review 8 in assets")

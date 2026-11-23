@@ -321,7 +321,7 @@ def fold_set(name: str, body: FoldBody, studio: Studio = Depends(get_studio)) ->
     """A set made the old way (a background removed, a resize, a normalise as a set of its own)
     folded into the set it was made from as its next version, or kept as it is and not offered
     again (A1). The answer is what the fold did (null when kept), the sets and the open one."""
-    done = set_fold.answer(studio, name, body.answer)
+    done = set_fold.answered(studio, name, body.answer)
     return {"folded": done, "sets": studio.sets(), "active": studio.active_set}
 
 
