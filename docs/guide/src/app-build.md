@@ -12,11 +12,29 @@ A set can also come from outside the app, or from renders you kept. That is **+ 
 
 ## Versions
 
-Every time you save picks or save in edit, and every time you remove the background, resize or even out the character's height, the set gets a new **version**. Version 1 is the set as it first came, then v2, v3 and so on. Versions are kept, and none is ever written over, so a pick or an edit you regret is not lost work: you go back to the version before it. Older versions stay until you clear them yourself: once a set has a sheet or an animation, [Disk](app-disk.md) offers its older versions among what a prune can remove.
+Every time you save picks or save in edit, and every time you remove the background, resize or even out the character's height, the set gets a new **version**. Version 1 is the set as it first came, then v2, v3 and so on. Versions are kept, and none is ever written over, so a pick or an edit you regret is not lost work: you go back to the version before it. Each version is a full copy of the set's frames, though, so a set you have worked on for a while can take a lot of room. Older versions stay until you remove them yourself, as described under *Removing versions* below, or for every set at once in [Disk](app-disk.md).
 
 The **version** select sits beside the set's own select in the set bar. It lists the versions newest first, each with its first frame, a small tag saying what kind of version it is (**import**, **pick**, **edit**, **nobg** for a background removed, a size such as **32**, a height such as **h64**), and what made it. Choosing one makes it the current version, and that is all it does: no new version appears, and the later ones stay in the list, so you can switch back and forth as often as you like. Edit follows the version you choose: an edit you saved comes back with the painting and background removal it was saved with, so saving it again gives you that version again, never a later one. Anything in edit you had not saved yet is put aside, not lost, before the switch. When you save something after going back, say picks or an edit on v2 of a set that has five versions, the result is v6, made from v2.
 
 The sheet and layers always use the set's current version. The frame set viewer and a set opened in the assets have the same select. There, choosing a version only plays it, until you press **make v<n> the current** (see [Frame sets](app-framesets.md)).
+
+### Removing versions
+
+The version select in the set bar also says how much room each version takes, at the end of its row. A version you can remove has a small **×** there. Pressing it asks first: a list of the set's versions opens with that one ticked, and **remove 1 version** removes it. Its frames are deleted and the list forgets it. Its number is never used again, so the next version you save still gets the next new number.
+
+To clear out several at once, open **this set** and choose **remove older versions…**. The same list opens with every version that can go already ticked, and the top says how much the ticked ones free. Untick any you want to keep, then press **remove N versions**. Nothing is removed until you press it.
+
+Some versions are always kept, and the list shows them greyed out with the reason:
+
+- **the set's own frames**: version 1, the frames the set started with.
+- **the current**: the version every place works on now.
+- **edit works on it**: the version the editor lays your hand work on.
+- **the current pick was made from it**: what picking again chooses from.
+- **sheet <name> uses it**: a sprite sheet was packed from it.
+- **<name> links it**: a catalog entry, such as a character's portrait or an animation slot, uses the set at that version.
+- **<name> in assets was made from it**: a sheet or animation you kept in the assets came from it.
+
+To remove one of these, first make another version the current, or point the sheet or catalog entry at another version.
 
 To choose different frames for a set you already have, open it in edit and choose **this set ▾ › pick again…**. Picking again offers every frame the earlier picks were made from, not only the ones you kept.
 

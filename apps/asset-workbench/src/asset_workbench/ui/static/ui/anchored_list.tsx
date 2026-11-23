@@ -11,7 +11,7 @@
 
 import type { ComponentChildren, JSX, RefObject } from "preact";
 import { useEffect, useLayoutEffect, useState } from "../vendor/hooks.module.js";
-import { IconCheck } from "./icons.js";
+import { IconCheck, IconX } from "./icons.js";
 
 // The event a control sends as it changes: what InputHandler hears.
 export type ChangedEvent = { currentTarget: { value: string }; target: { value: string } };
@@ -33,13 +33,18 @@ export type OptionRow = {
   thumb?: string;
   // a small mark before the label (a pipeline's kind)
   icon?: ComponentChildren;
+  // an × at the row's end that removes what it is (a set's version), named by `label`
+  remove?: RowRemove;
 };
+
+// A row's own remove: its words (`remove v5`) and what it does; the row is not chosen by it.
+export type RowRemove = { label: string; onRemove: () => void };
 
 export type ListStyle = Record<string, string | number>;
 
-// An option is "a", ["a", "Label", "description"], or { value, label, desc, detail, search, thumb, icon }:
+// An option is "a", ["a", "Label", "description"], or { value, label, desc, detail, search, thumb, icon, remove }:
 // `detail` is a second line under the label, `search` more words it is found by, `thumb` a picture,
-// `icon` a small mark before the label.
+// `icon` a small mark before the label, `remove` an × at the row's end.
 export function normalize(options: ReadonlyArray<Choice> | null | undefined): OptionRow[] {
   return (options || []).map((option): OptionRow =>
     Array.isArray(option)
@@ -47,7 +52,7 @@ export function normalize(options: ReadonlyArray<Choice> | null | undefined): Op
       : typeof option === "object" && option !== null
       ? { value: String(option.value), label: option.label ?? String(option.value), desc: option.desc || "", detail: option.detail || "",
           search: option.search || "", group: option.group || "", action: !!option.action, partial: !!option.partial,
-          thumb: option.thumb || undefined, icon: option.icon || undefined }
+          thumb: option.thumb || undefined, icon: option.icon || undefined, remove: option.remove || undefined }
       : { value: String(option), label: String(option), desc: "" }
   );
 }
@@ -149,6 +154,15 @@ function FoundLabel({ label, hit }: { label: ComponentChildren; hit: string }): 
   return <span class="dd-label">{text.slice(0, at)}<b>{text.slice(at, at + hit.length)}</b>{text.slice(at + hit.length)}</span>;
 }
 
+// A row's ×: pressing it keeps the focus where it is (the list stays open) and never chooses the row.
+function RemoveMark({ remove }: { remove: RowRemove }): JSX.Element {
+  return (
+    <button type="button" class="icon-btn dd-remove" aria-label={remove.label} title={remove.label}
+      onMouseDown={(event) => { event.preventDefault(); event.stopPropagation(); }}
+      onClick={(event) => { event.stopPropagation(); remove.onRemove(); }}><IconX size="sm" /></button>
+  );
+}
+
 type OptionLineProps = {
   row: OptionRow;
   isLit: boolean;
@@ -170,6 +184,7 @@ function OptionLine({ row, isLit, isOn, hit, onHover, onPick }: OptionLineProps)
         <FoundLabel label={row.label} hit={hit} />
         {row.desc && <span class="dd-desc">{row.desc}</span>}
         {isOn && <span class="dd-check"><IconCheck size="sm" /></span>}
+        {row.remove && <RemoveMark remove={row.remove} />}
       </span>
       {row.detail && <span class="dd-detail">{row.detail}</span>}
     </div>

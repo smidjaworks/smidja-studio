@@ -127,6 +127,8 @@ type SetBarSheets = {
   assigning: Schema<"LibraryEntry">;
   // *Belongs to…*: the set whose character is asked.
   belonging: string;
+  // Removing the open set's versions: all that can go, or one (a version row's ×).
+  versioning: { only: number | null };
 };
 
 // The sheets the set bar opens, and what it asks of edit.
@@ -180,7 +182,7 @@ export function BuildStage(props: BuildStageProps): JSX.Element {
       <SetBar step={props.name} state={state} game={props.game} replace={build.replace} onReplace={build.setReplace}
         onOpen={actions.open} onNewSet={props.onNewSet} newer={build.newer} onAddNewer={actions.addNewer}
         onImport={actions.importFrom} onThisSet={actions.thisSet} onFootage={props.onFootage} onSheet={build.reread}
-        onVersion={actions.makeCurrent} characters={build.characters} />
+        onVersion={actions.makeCurrent} onRemoveVersion={actions.removeVersion} characters={build.characters} />
       <ClipBandFor build={build} state={state} />
       <FoldBandFor build={build} state={state} />
       {asks.asking && <ReplaceAsk path={asks.asking.path} onAnswer={asks.answer} />}

@@ -15,6 +15,8 @@ import { IconChevronDown } from "../../ui/icons.js";
 import { useClickAway } from "../../lib/hooks.js";
 import { assignRows, duplicateRow, renameRow } from "../../shared/set_make.js";
 import { VersionSelect } from "../../shared/frameset_versions.js";
+import { versionSpaceOf } from "../../shared/version_remove.js";
+import { useAnswer } from "../../lib/hooks.js";
 import { belongsLabel } from "../../shared/belongs_to.js";
 import { characterLabel, familyOrder } from "../../shared/set_characters.js";
 import type { SetCharacter } from "../../shared/set_characters.js";
@@ -56,6 +58,8 @@ export function thisSetRows(set: string | null, external: boolean, step: string,
     duplicateRow(set, external),
     ...(offersAssignOn(step) ? assignRows() : []),
     "divider",
+    // Its versions take room: every one that can go, asked with sizes (sets canvas 2026-11-23, D1).
+    { id: "versions", label: t("remove older versions…"), desc: t("each version's size; the ones in use stay"), disabled: external },
     { id: "manage", label: t("manage sets…"), desc: t("every set of this game: sizes, what uses them, remove") },
     ...(belongs ? [{ id: "belongs", label: belongs, desc: t("the catalog character it is of; its sets are grouped under it") }] : []),
     renameRow(external),
@@ -113,17 +117,20 @@ type SetBarProps = {
   onSheet?: (() => void) | null;
   // Another version of the open set chosen: the current switches to it (no version is made).
   onVersion: (n: number) => void;
+  // A version row's ×: asks before version `n` goes (shared/version_remove.tsx).
+  onRemoveVersion?: (n: number) => void;
   // The game's characters, the sets grouped under theirs (shared/set_characters.ts).
   characters?: SetCharacter[];
 };
 
 // The set the bar opens and its version, or, on the sheet place, the sheet (sheet_opener.tsx).
-function Opener({ step, state, game, onOpen, onFootage, onSheet, onVersion, characters = [] }: SetBarProps): JSX.Element {
+function Opener({ step, state, game, onOpen, onFootage, onSheet, onVersion, onRemoveVersion, characters = [] }: SetBarProps): JSX.Element {
+  const held = state.versions;
+  const active = state.active;
+  const space = useOpenSpace(active, held);
   if ((step === "pack" || step === "animate") && onSheet) {
     return <SheetOpener set={state.active} sheet={state.sheet ?? null} onOpened={onSheet} />;
   }
-  const held = state.versions;
-  const active = state.active;
   return (
     <>
       <span class="setbar-label">{t("frame set")}</span>
@@ -131,9 +138,17 @@ function Opener({ step, state, game, onOpen, onFootage, onSheet, onVersion, char
         options={setOptions(state.sets, game, onFootage, { name: active, versions: held }, characters)}
         onChange={(e) => (e.currentTarget.value === ADD_FOOTAGE ? onFootage!() : onOpen(e.currentTarget.value))} /* the row is offered only with onFootage */ />
       {held && active && <VersionSelect className="setbar-version" held={held} value={held.current}
-        thumbOf={(n) => api.framesets.thumbUrl(null, active, 56, 0, n)} onChange={(n) => n !== held.current && onVersion(n)} />}
+        thumbOf={(n) => api.framesets.thumbUrl(null, active, 56, 0, n)} onChange={(n) => n !== held.current && onVersion(n)}
+        space={space} onRemove={onRemoveVersion} />}
     </>
   );
+}
+
+// What each version of the open set takes on disk, read again whenever its versions change.
+function useOpenSpace(active: string | null, held: BuildState["versions"]) {
+  const key = held ? `${held.current}:${held.versions.map((each) => each.n).join(",")}` : "";
+  const [space] = useAnswer(() => (active && held ? versionSpaceOf({ name: active }) : null), [active, key], { empty: null });
+  return space;
 }
 
 export function SetBar(props: SetBarProps): JSX.Element {

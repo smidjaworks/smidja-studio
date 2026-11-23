@@ -622,6 +622,11 @@ export const build = {
   // what waits on the set (edit's hand work on its way) goes first, as for another set.
   makeCurrent: (n: number): Promise<Answer<"makeVersionCurrent">> => beforeChange(openedProject)
     .then(() => postJson(`/build/versions/${n}/current`, {})),
+  // What each version of the open set takes on disk and why it stays; some of them removed, all or
+  // none (a version something names is refused).
+  versions: (): Promise<Answer<"getVersions">> => getJson("/build/versions.json"),
+  versionSpace: (): Promise<Answer<"getVersionSpace">> => getJson("/build/versions/space.json"),
+  forgetVersions: (numbers: number[]): Promise<Answer<"forgetVersions">> => postJson("/build/versions/forget", { numbers }),
   // The game's sheets by name (services/sheets.py); opening one opens the set it is packed from.
   sheets: (): Promise<Answer<"listSheets">> => getJson("/build/sheets"),
   openSheet: (name: string): Promise<Answer<"openSheet">> => beforeChange(openedProject)
@@ -708,6 +713,11 @@ export const framesets = {
   versions: (project: string, name: string): Promise<Answer<"getFrameSetVersions">> => getJson("/framesets/versions" + query({ project, name })),
   makeCurrent: (project: string, name: string, n: number): Promise<Answer<"makeFrameSetVersionCurrent">> =>
     postJson(`/framesets/versions/${n}/current` + query({ project, name }), {}),
+  // What each version takes on disk and why it stays, and some of them removed (all or none).
+  versionSpace: (project: string, name: string): Promise<Answer<"getFrameSetVersionSpace">> =>
+    getJson("/framesets/versions/space" + query({ project, name })),
+  forgetVersions: (project: string, name: string, numbers: number[]): Promise<Answer<"forgetFrameSetVersions">> =>
+    postJson("/framesets/versions/forget" + query({ project, name }), { numbers }),
 };
 
 // The ctrl+K palette: projects, catalog names, frame sets, library and prompts that fit `q`.
@@ -836,8 +846,11 @@ export const story = {
 
 export const disk = {
   overview: (): Promise<Answer<"getDiskOverview">> => getJson("/disk/overview.json"),
-  plan: (project: string | null): Promise<Answer<"getPrunePlan">> => getJson("/disk/prune-plan" + query({ project })),
-  prune: (items: BodyOf<"pruneIntermediates">["items"]): Promise<Answer<"pruneIntermediates">> => postJson("/disk/prune", { items }),
+  // `knobs` are the rules' knobs by their id ({keep: 2}): the plan and the prune are asked with the same.
+  plan: (project: string | null, knobs: Record<string, number> = {}): Promise<Answer<"getPrunePlan">> =>
+    getJson("/disk/prune-plan" + query({ project, ...knobs })),
+  prune: (items: BodyOf<"pruneIntermediates">["items"], knobs: Record<string, number> = {}): Promise<Answer<"pruneIntermediates">> =>
+    postJson("/disk/prune", { items, knobs }),
 };
 
 type GapFilter = { scope?: string | null; priority?: string | null; status?: string[] };
