@@ -135,13 +135,17 @@ def _rule(r: prune.Rule) -> dict:
 def prune_plan(
     request: Request,
     project: str | None = None,
+    keep: int | None = None,
     registry: Registry = Depends(get_registry),
 ) -> dict:
     """What each rule would delete, across the projects asked for: one row per rule with its
     items. Only rules that found something are listed, and the ones with a knob (so it can be
-    set back). A rule's knob is sent by its id (``?keep=2``)."""
+    set back). A rule's knob is sent by its id (``?keep=2``, the versions rule's, named here
+    so the schema's parameter is one the route reads; any other knob by its id too)."""
     users = set_users(registry)
     knobs = _knobs(dict(request.query_params))
+    if keep is not None:
+        knobs["keep"] = keep
     items: dict[str, list[dict]] = defaultdict(list)
     for p in _shown(registry, project):
         for rule_id, found in prune.scan(_target(registry, users, p, knobs)).items():

@@ -899,12 +899,13 @@ class Studio:
                 # make-only session never needs.
                 from sprite_workbench import Workbench
 
-                self._benches[name] = Workbench(
+                made = Workbench(
                     folder, output_root=self.output_root_of(name), on_progress=on_progress
                 )
                 # What else holds its versions (a sheet, a link, the library), so forgetting one
                 # refuses those too (services/version_holds.py).
-                self._benches[name].version_holds = lambda name=name: self.version_holds(name)
+                made.version_holds = lambda name=name: self.version_holds(name)
+                self._benches[name] = made
                 self._made.add(self._benches[name])
             bench = self._benches[name]
             # The open set packs the sheet opened with it; any other set its own.

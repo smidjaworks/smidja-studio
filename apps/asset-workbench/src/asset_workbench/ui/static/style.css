@@ -3161,7 +3161,7 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 /* A rule's knob (keep newest N) and what it clears set by set (sets canvas 2026-11-23, D2). */
 .prune-rule { flex-wrap: wrap; }
 .prune-rule-knob { margin-left: auto; }
-.prune-sets { flex-basis: 100%; list-style: none; margin: 0; padding: 0 0 0 26px; display: flex; flex-direction: column; gap: 2px; font-size: 12px; }
+.prune-sets { flex-basis: 100%; list-style: none; margin: 0; padding: 0 0 0 24px; display: flex; flex-direction: column; gap: 2px; font-size: 12px; }
 .prune-sets li { display: grid; grid-template-columns: 1fr 64px 72px; gap: 8px; }
 .prune-sets li > :not(:first-child) { text-align: right; }
 .disk-versions { margin-left: 6px; }
