@@ -52,7 +52,10 @@ def portrait_at(folder: Path, name: str, version: int) -> None:
 def test_a_sheet_and_a_link_hold_the_versions_they_name(tmp_path):
     folder = tmp_path / "forest"
     out = versioned(folder)
+    with for_project(folder).writing():
+        pass  # the game's catalog file, so its sets are rows (listing makes none)
     SetRows(folder).adopt(frameset.list_sets(folder))
+    assert SetRows(folder).id_of("walk")
     set_id = SetRows(folder).id_of("walk")
     sheet_from(out, "walk", 3)
     portrait_at(folder, "walk", 2)

@@ -194,14 +194,15 @@ def mark_of(by: str, what: str, mark: str | None = None) -> str:
 
 
 def kept_why(held: StoredVersions) -> dict[int, Kept]:
-    """The versions that must stay, each with why: the first (the set's own frames), the one the
-    current pick was made from (what picking again offers), the one edit works on, and the
-    current, which says so first when it is also another."""
-    kept: dict[int, Kept] = {1: {"why": "first"}}
+    """The versions that must stay, each with why: the one the current pick was made from (what
+    picking again offers), the one edit works on, the first (the set's own frames), and the
+    current; a later reason says so over an earlier one."""
+    kept: dict[int, Kept] = {}
     current = next((v for v in held["versions"] if v["n"] == held["current"]), None)
     if current is not None and current["by"] == "pick" and current["base"]:
         kept[int(current["base"])] = {"why": "pick"}
     kept[int(held["edit_base"])] = {"why": "edit"}
+    kept[1] = {"why": "first"}
     kept[int(held["current"])] = {"why": "current"}
     return kept
 
