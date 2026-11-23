@@ -1,42 +1,45 @@
-"""Resize on edit: a size in the panel, the frame shown at it, and a resize that makes a new set."""
+"""Resize on edit: a size in the panel, the frame shown at it, and a resize saved as the set's next
+version (A1), or as a new set from the "…" beside it."""
 
 from __future__ import annotations
 
 import re
 from pathlib import Path
 
-from conftest import SIZE, choose, method_tile, open_section, save_as
+from conftest import SIZE, choose, method_tile, open_section, save_as_new_set
 from PIL import Image
 from playwright.sync_api import expect
 
 from e2e.conftest import import_set, open_stage, painted_art
 
 
-def test_a_size_shows_the_resized_frame_and_resize_makes_a_new_set_at_it(workbench, page, tmp_path):
-    source = import_set(workbench, tmp_path, painted_art) / "deer"
-    before = {p.name: p.read_bytes() for p in source.iterdir()}
+def test_a_size_shows_the_resized_frame_and_resize_saves_the_next_version_at_it(
+    workbench, page, tmp_path
+):
+    import_set(workbench, tmp_path, painted_art)
     open_stage(page, workbench, "edit")
     panel = page.locator(".edit-panel")
     _key_the_background_away(page, panel)
     size = _resize_to_a_side_and_a_size(page, panel)
     _show_the_saved_size(page)
-    _resize_to_art_into_a_new_set(page, size, source, before)
+    _resize_to_art_as_the_next_version(page, size)
+    _resize_as_a_new_set(page, size)
 
 
 def _key_the_background_away(page, panel):
-    """The pixel method, the background removed from every frame into deer-nobg."""
+    """The pixel method, the background removed from every frame: deer's v2."""
     method_tile(panel, "pixel").click()
     panel.get_by_role("button", name=re.compile(r"^more ·")).click()
     panel.locator(".pills button", has_text="auto").last.click()  # the pixel grid, not the key mode
     open_section(panel, "frames")
     panel.get_by_role("button", name="check all").click()
     open_section(panel, "background")
-    save_as(panel, "a new set").click()
-    expect(panel.get_by_role("button", name="remove background")).to_contain_text("from 3 frames")
-    with page.expect_response("**/build/frames/derive") as keyed:
-        panel.get_by_role("button", name="remove background").click()
-    assert keyed.value.json()["name"] == "deer-nobg"
-    expect(page.locator(".setbar-from")).to_have_text("↩ from deer")
+    remove = panel.get_by_role("button", name="remove background")
+    expect(remove).to_contain_text("from 3 frames")
+    with page.expect_response("**/build/edit/save") as keyed:
+        remove.click()
+    assert keyed.value.json()["version"]["n"] == 2
+    expect(remove).to_contain_text("save v3")
 
 
 def _resize_to_a_side_and_a_size(page, panel):
@@ -82,27 +85,38 @@ def _show_the_saved_size(page):
     expect(page.locator(".edit-viewport canvas.pixels")).to_be_visible()
 
 
-def _resize_to_art_into_a_new_set(page, size, source, before):
-    """art: the set at its own painted size, and the save writes every frame at one size."""
+def _resize_to_art_as_the_next_version(page, size):
+    """art: the set at its own painted size, every frame at one size, as deer's v3."""
     with page.expect_response("**/build/edit/resize"):
         size.locator(".pills button", has_text="art").click()
     expect(size.locator(".size-readout")).to_have_text("192×192 · 8 px grid → 14×16")
     expect(size.get_by_label("resample")).to_have_count(0)
     with page.expect_response("**/build/frames/derive") as made:
-        size.get_by_role("button", name="resize · new set").click()
+        size.get_by_role("button", name="resize · save v3").click()
     body = made.value.json()
-    assert body["name"] == "deer-nobg-art" and body["source"]["set"] == "deer-nobg"
+    assert body["name"] == "deer" and body["version"]["n"] == 3
+    assert body["version"]["mark"] == "art"
     assert body["resize"]["size"] == "art" and body["resize"]["to"] == [14, 16]
     sizes = set()
     for path in Path(body["path"]).glob("*.png"):
         with Image.open(path) as frame:
             sizes.add(frame.size)
     assert sizes == {(14, 16)}
-    expect(page.locator(".toast", has_text="made deer-nobg-art at 14×16")).to_be_visible()
-    expect(page.locator(".setbar-from")).to_have_text("↩ from deer-nobg")
-    # The set it all began with was never written to; the way back is one click.
-    assert {p.name: p.read_bytes() for p in source.iterdir()} == before
-    page.locator(".setbar-from").click()
+    expect(page.locator(".toast", has_text="saved v3 of deer at 14×16")).to_be_visible()
+    # No new set: the versions before it are the way back.
+    expect(page.locator(".setbar-from")).to_have_count(0)
+
+
+def _resize_as_a_new_set(page, size):
+    """*save as a new set…* beside it: a set of its own, named, the open one unchanged."""
+    take = size.get_by_role("button", name="resize · save v4")
+    dialog = save_as_new_set(page, take)
+    expect(dialog.get_by_role("textbox")).to_have_value("deer-art")
+    with page.expect_response("**/build/frames/derive") as made:
+        dialog.get_by_role("button", name="make the set").click()
+    body = made.value.json()
+    assert body["name"] == "deer-art" and body["source"]["set"] == "deer"
+    assert body["version"] is None
     expect(page.locator(".setbar-from")).to_have_text("↩ from deer")
 
 

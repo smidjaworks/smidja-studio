@@ -25,8 +25,9 @@ export type LiveState = {
   solo: string | null;
   turnText: string;
   marksShown: boolean;
-  // Where the background removal goes: the set's next version, or a new set (always, without versions).
-  saveAs: "version" | "set";
+  // Whether a background removal is keyed here and saved as edit saves, the set's next version (a
+  // host that keeps versions), rather than made by the host's derive.
+  keysHere: boolean;
 };
 
 export type Live = RefObject<LiveState>;

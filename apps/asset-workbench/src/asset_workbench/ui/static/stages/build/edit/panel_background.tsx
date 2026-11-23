@@ -5,14 +5,15 @@
 import type { JSX } from "preact";
 import { useEffect, useState } from "../../../vendor/hooks.module.js";
 import { IconChevronRight, IconContrast, IconGrid } from "../../../ui/icons.js";
+import { NewSetMenu } from "./new_set_menu.js";
 import { Check, checkedOf, Segmented, Switch } from "../../../ui/toggles.js";
 import { ColorBox } from "../../../ui/color_box.js";
 import { Pills } from "./pills.js";
 import { Body, Cap, Range } from "./panel_parts.js";
 import type { Scope } from "./panel_parts.js";
 import type { BgSettings } from "./settings.js";
-import type { SaveAs } from "./state_parts.js";
 import type { OnSample } from "./tools/index.js";
+import type { MenuButtonType } from "./panel_anchors.js";
 import { HelpTip } from "../../../ui/help_tip.js";
 import { useHelpLine } from "../../../lib/guide_help.js";
 import { openGuide } from "../../../lib/guide_link.js";
@@ -221,31 +222,16 @@ function MoreKnobs({ bg, setBg, more, onToggleMore }: MoreKnobsProps): JSX.Eleme
   );
 }
 
-// What the filled button says it does: key here, save the set's next version, or make a new set.
-function removeLabel(derives: boolean, saveAs: SaveAs | null, version: NextVersion | null): string {
+// What the filled button says it does: key here, or save the set's next version (A1: a take of the
+// set is a version of it; a new set is the "…" menu's).
+function removeLabel(derives: boolean, version: NextVersion | null): string {
   if (!derives) return t("remove background");
-  return saveAs === "version" && version ? t("remove background · save v{n}", { n: version.next }) : t("remove background · new set");
+  return version ? t("remove background · save v{n}", { n: version.next }) : t("remove background · save a version");
 }
 
-type SaveAsRowProps = { saveAs: SaveAs; onSaveAs: (to: SaveAs) => void; version: NextVersion };
+type BgFootProps = Pick<BackgroundTabProps, "busy" | "hasFrame" | "target" | "bgPreview" | "onTogglePreview" | "comparing" | "onToggleCompare" | "onRemove" | "derives" | "version" | "onNewSet" | "MenuButton">;
 
-// Where the removal goes (canvas RpGRbqPZ, B2): the set's next version, or a new set made from it.
-// A set's name can be long: the version's words give way, cut with an ellipsis and whole in the
-// hover, and "a new set" keeps its width.
-function SaveAsRow({ saveAs, onSaveAs, version }: SaveAsRowProps): JSX.Element {
-  const words = t("v{n} of {set}", { n: version.next, set: version.set });
-  return (
-    <div class="knob-row pill-row">
-      <span class="row-label">{t("save as")}</span>
-      <Segmented className="pills save-as" label={t("save as")} value={saveAs} onChange={onSaveAs}
-        options={[{ value: "version", title: words, label: <span class="seg-clip">{words}</span> }, { value: "set", label: t("a new set"), className: "seg-keep" }]} />
-    </div>
-  );
-}
-
-type BgFootProps = Pick<BackgroundTabProps, "busy" | "hasFrame" | "target" | "bgPreview" | "onTogglePreview" | "comparing" | "onToggleCompare" | "onRemove" | "derives" | "saveAs" | "onSaveAs" | "version">;
-
-function BgFoot({ busy, hasFrame, target, bgPreview, onTogglePreview, comparing, onToggleCompare, onRemove, derives, saveAs, onSaveAs, version }: BgFootProps): JSX.Element {
+function BgFoot({ busy, hasFrame, target, bgPreview, onTogglePreview, comparing, onToggleCompare, onRemove, derives, version, onNewSet, MenuButton }: BgFootProps): JSX.Element {
   return (
     <div class="tab-foot">
       <div class="pair">
@@ -261,11 +247,13 @@ function BgFoot({ busy, hasFrame, target, bgPreview, onTogglePreview, comparing,
           <IconContrast size="sm" /> {bgPreview ? t("preview on") : t("preview")}
         </button>
       </div>
-      {saveAs && version && <SaveAsRow saveAs={saveAs} onSaveAs={onSaveAs} version={version} />}
-      <button type="button" class="btn filled stacked" disabled={busy || !hasFrame} onClick={onRemove}>
-        <span>{removeLabel(derives, saveAs, version)}</span>
-        <small>{derives ? t("from {target}", { target }) : t("applies to {target}", { target })}</small>
-      </button>
+      <div class="take-row">
+        <button type="button" class="btn filled stacked" disabled={busy || !hasFrame} onClick={onRemove}>
+          <span>{removeLabel(derives, version)}</span>
+          <small>{derives ? t("from {target}", { target }) : t("applies to {target}", { target })}</small>
+        </button>
+        {onNewSet && MenuButton && <NewSetMenu MenuButton={MenuButton} disabled={busy || !hasFrame} onNewSet={onNewSet} />}
+      </div>
     </div>
   );
 }
@@ -275,8 +263,9 @@ export type BackgroundTabProps = {
   bgPreview: boolean; onTogglePreview: () => void; comparing: boolean; onToggleCompare: () => void; onRemove: () => void;
   more: boolean; onToggleMore: () => void; derives: boolean; palette: () => string[]; sample: OnSample | null;
   scope: Scope; keyed: KeyedBy; thumbKey: string; askRefused: AskRefused; refusedKey: string;
-  // Where the removal goes, null when there is no choice (no host, or a set without versions).
-  saveAs: SaveAs | null; onSaveAs: (to: SaveAs) => void; version: NextVersion | null;
+  // The set's next version, which the removal is saved as (null with no host, or a set without
+  // versions); `onNewSet` asks a name and makes a new set of it instead (null with no host).
+  version: NextVersion | null; onNewSet: (() => void) | null; MenuButton: MenuButtonType | null;
 };
 
 export function BackgroundTab(props: BackgroundTabProps): JSX.Element {

@@ -963,10 +963,17 @@ def method_tile(panel, name):
     return panel.get_by_role("group", name="method").get_by_role("button", name=name, exact=True)
 
 
-def save_as(panel, choice):
-    """Edit's background *save as* choice (canvas RpGRbqPZ, B2): "a new set", or the version's
-    own words ("v2 of deer"); a regex matches either. The set's next version is the default."""
-    return panel.get_by_role("group", name="save as").get_by_role("button", name=choice)
+def save_as_new_set(page, take, name=None):
+    """A take saved as a new set (sets and characters canvas 2026-11-22, A1): the take's button
+    (`take`) saves the set's next version, and the "…" beside it holds *save as a new set…*,
+    which asks a name. Answers the name dialog, `name` typed over the one offered; the caller
+    clicks its *make the set*."""
+    take.locator("xpath=..").get_by_role("button", name="more save choices").click()
+    page.get_by_role("menuitem", name="save as a new set…").click()
+    dialog = page.get_by_role("dialog", name="save as a new set")
+    if name is not None:
+        dialog.get_by_role("textbox").fill(name)
+    return dialog
 
 
 # ---- the browser, for the e2e tests (tests/e2e/, pytest-playwright) ---------

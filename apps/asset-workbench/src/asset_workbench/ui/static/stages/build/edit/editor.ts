@@ -69,15 +69,16 @@ export type Editor = EditorState & {
 
 const toolOf = (s: EditorState): Tool => toolById(s.settings.tool);
 
-// Where the background removal goes: the person's choice, when the host keeps versions and makes sets.
-export const saveAsOf = (s: EditorState): "version" | "set" => (s.onDerive && s.version ? s.saveAs : "set");
+// Whether a background removal is keyed here and saved as the set's next version: in a host that
+// keeps versions and makes takes of the set (A1).
+export const keysHereOf = (s: EditorState): boolean => !!(s.onDerive && s.version);
 
 // What the handlers bound once read at the moment they run, written on every render.
 function writeLive(s: EditorState): void {
   s.live.current = {
     settings: s.settings, zoom: s.zoom, pan: s.pan, active: s.active, checked: s.checked, bgPreview: s.bgPreview,
     comparing: s.comparing, spaceHeld: s.spaceHeld, altHeld: s.altHeld, frames: s.frames, corners: s.corners, loop: s.loop,
-    solo: s.solo, turnText: s.turnText, marksShown: s.shown.includes("anchors"), saveAs: saveAsOf(s),
+    solo: s.solo, turnText: s.turnText, marksShown: s.shown.includes("anchors"), keysHere: keysHereOf(s),
   };
   s.surveyRef.current = s.survey;
 }

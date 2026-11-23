@@ -1,5 +1,6 @@
 // "normalise…" on edit's size strip, and "character size…" in the set bar: the open set's frames brought to one
-// character height, as a new set made from it (the same road as resize and remove background).
+// character height, as the set's next version (A1: the same road as resize and remove background; "…" beside the
+// button saves it as a new set instead, under a name asked for).
 // The dialog asks for the height and the line the frames stand on, shows every frame before and
 // after with the feet aligned, and lists each frame's scale with a tick to force it either way:
 // a crouch stays short by being unticked. The measuring and the maths are the server's
@@ -22,6 +23,8 @@ import { pad } from "../../lib/format.js";
 import { useAnswer } from "../../lib/hooks.js";
 import { toggled } from "../../lib/collections.js";
 import { percent } from "./sizes.js";
+import { NewSetMenu } from "./edit/new_set_menu.js";
+import { MenuButton } from "../../ui/menus.js";
 import { t, tn } from "../../lib/i18n.js";
 
 const CELL = 96; // px: the height one frame is drawn at in the strips
@@ -143,7 +146,17 @@ type NormaliseDialogProps = {
   character: CharacterKnobs; standing: Standing | null; frames: unknown[]; revision: string;
   hands: () => BodyOf<"surveySize">["frames"]; busy: boolean; onClose: () => void;
   onNormalise: (knobs: Schema<"NormaliseKnobs">) => Promise<unknown>; onKnobs?: (knobs: CharacterKnobs) => void;
+  // The number the set's next version takes (the button's words), and "save as a new set…": the knobs
+  // and the height they bring the frames to, handed on for a name to be asked.
+  next?: number | null; onNewSet?: ((knobs: Schema<"NormaliseKnobs">, goal: number | string) => void) | null;
 };
+
+// What the footer's button says: the frames changed, and the version they are saved as.
+function normaliseLabel(changing: number, next: number | null | undefined): string {
+  return next
+    ? tn(changing, "normalise {n} frame · save v{v}", "normalise {n} frames · save v{v}", { v: next })
+    : tn(changing, "normalise {n} frame · save a version", "normalise {n} frames · save a version");
+}
 
 // The knobs, the ticks and the survey they ask for.
 function useNormalise({ character, standing, revision, hands, onKnobs }: NormaliseDialogProps) {
@@ -184,11 +197,15 @@ export function NormaliseDialog(props: NormaliseDialogProps): JSX.Element {
       </div>
       <div class="dialog-footer">
         <span class="hint grow">{state.knobs.which === "frame"
-          ? t("makes a new linked frame set at frame {n}'s {goal} px; the original stays.", { n: pad(state.knobs.reference + 1, 3), goal })
-          : t("makes a new linked frame set at {goal} px; the original stays, as with resize and remove background.", { goal })}</span>
+          ? t("saves the set's next version at frame {n}'s {goal} px; the versions before it stay.", { n: pad(state.knobs.reference + 1, 3), goal })
+          : t("saves the set's next version at {goal} px; the versions before it stay, as with resize and remove background.", { goal })}</span>
         <button type="button" class="btn text" onClick={onClose}>{t("cancel")}</button>
-        <button type="button" class="btn filled" disabled={busy || !survey || !changing}
-          onClick={() => action.run(() => onNormalise(state.sent))}>{busy ? t("normalising…") : tn(changing, "normalise {n} frame · new set", "normalise {n} frames · new set")}</button>
+        <span class="take-row">
+          <button type="button" class="btn filled" disabled={busy || !survey || !changing}
+            onClick={() => action.run(() => onNormalise(state.sent))}>{busy ? t("normalising…") : normaliseLabel(changing, props.next)}</button>
+          {props.onNewSet && <NewSetMenu MenuButton={MenuButton} disabled={busy || !survey || !changing}
+            onNewSet={() => props.onNewSet!(state.sent, goal)} />}
+        </span>
       </div>
     </Dialog>
   );

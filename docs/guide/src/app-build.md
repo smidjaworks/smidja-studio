@@ -12,9 +12,9 @@ A set can also come from outside the app, or from renders you kept. That is **+ 
 
 ## Versions
 
-Every time you save picks or save in edit, the set gets a new **version**. Version 1 is the set as it first came, then v2, v3 and so on. Versions are kept, and none is ever written over, so a pick or an edit you regret is not lost work: you go back to the version before it. Older versions stay until you clear them yourself: once a set has a sheet or an animation, [Disk](app-disk.md) offers its older versions among what a prune can remove.
+Every time you save picks or save in edit, and every time you remove the background, resize or even out the character's height, the set gets a new **version**. Version 1 is the set as it first came, then v2, v3 and so on. Versions are kept, and none is ever written over, so a pick or an edit you regret is not lost work: you go back to the version before it. Older versions stay until you clear them yourself: once a set has a sheet or an animation, [Disk](app-disk.md) offers its older versions among what a prune can remove.
 
-The **version** select sits beside the set's own select in the set bar. It lists the versions newest first, each with its first frame and what made it. Choosing one makes it the current version, and that is all it does: no new version appears, and the later ones stay in the list, so you can switch back and forth as often as you like. Edit follows the version you choose: an edit you saved comes back with the painting and background removal it was saved with, so saving it again gives you that version again, never a later one. Anything in edit you had not saved yet is put aside, not lost, before the switch. When you save something after going back, say picks or an edit on v2 of a set that has five versions, the result is v6, made from v2.
+The **version** select sits beside the set's own select in the set bar. It lists the versions newest first, each with its first frame, a small tag saying what kind of version it is (**import**, **pick**, **edit**, **nobg** for a background removed, a size such as **32**, a height such as **h64**), and what made it. Choosing one makes it the current version, and that is all it does: no new version appears, and the later ones stay in the list, so you can switch back and forth as often as you like. Edit follows the version you choose: an edit you saved comes back with the painting and background removal it was saved with, so saving it again gives you that version again, never a later one. Anything in edit you had not saved yet is put aside, not lost, before the switch. When you save something after going back, say picks or an edit on v2 of a set that has five versions, the result is v6, made from v2.
 
 The sheet and layers always use the set's current version. The frame set viewer and a set opened in the assets have the same select. There, choosing a version only plays it, until you press **make v<n> the current** (see [Frame sets](app-framesets.md)).
 
@@ -53,7 +53,7 @@ Replacing is the one to be careful with. A set that already has versions, cutout
 **this set ▾** lists what the open set can become and how to manage it:
 
 - **pick again…** (on edit): choose the frames again. The new picks are the set's next version. See [Pick](app-pick.md).
-- **character size…** (on edit): shows how tall the character is in each frame and makes a new set with every frame at one height. See [Edit](app-edit.md).
+- **character size…** (on edit): shows how tall the character is in each frame and saves the set's next version with every frame at one height. See [Edit](app-edit.md).
 - **recolour…** (on edit): opens edit's colours tab, where the set's colours are changed as groups.
 - **edit with a pipeline…**: changes the frames with an image model, described below.
 - **mirrored copy…**: makes a new set with every frame flipped, left to right for a walk that faces the other way, or upside down. The original stays as it is.
@@ -67,7 +67,11 @@ Replacing is the one to be careful with. A set that already has versions, cutout
 
 A folder of your own that the app reads as it is (a footage folder, for example) can be mirrored, but not duplicated, renamed or removed here. It is your folder, and it keeps its name.
 
-Some actions in edit also make a new set instead of changing the open one: removing the background, resizing, evening out the character's height and recolouring into a new set. The new set opens when it is ready, the original is left alone, and **↩ from <set>** takes you back to it.
+Removing the background, resizing and evening out the character's height are versions of the set, not sets of their own: Fox with its background removed is Fox's next version, not a set called *Fox-nobg* beside it. A new set is made by a copy, a mirrored copy, recolouring into a new set, and **save as a new set…** in the **…** beside each of those buttons in edit. The new set opens when it is ready, the original is left alone, and **↩ from <set>** takes you back to it.
+
+### Sets made the old way
+
+Sets made before this, such as a *Fox-nobg* made by removing Fox's background, are offered once to become versions. When you open one, a line under the bar asks whether to **fold into Fox as v7**. Folding makes its frames Fox's next version, moves the catalog entries, sheets and animations that used it over to Fox at that version, and removes the old set. **keep it as a set** leaves it as it is, and you are not asked again for that set.
 
 ## Edit with a pipeline
 

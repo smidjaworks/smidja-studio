@@ -5,7 +5,6 @@
 
 import { useRef, useState } from "../../../vendor/hooks.module.js";
 import { remember, remembered } from "../stage_hooks.js";
-import { usePref } from "../../../lib/prefs.js";
 import { conformDocks, showTab as showIn, shownTabs } from "../../../ui/panel_tabs.js";
 import type { DockLayout } from "../../../ui/panel_tabs.js";
 import type { Sampler } from "../../../ui/color_box.js";
@@ -78,15 +77,15 @@ export function useDocks(): DocksState {
   return { docks, setDocks, showTab, shown: shownTabs(docks) };
 }
 
-// Where the background tab's removal goes in a host that keeps versions (canvas RpGRbqPZ, B2):
-// the set's next version, or a new set made from it. The person's, in every project.
-export type SaveAs = "version" | "set";
-export type SaveAsState = { saveAs: SaveAs; setSaveAs: (next: SaveAs) => void };
+// A take of the set is its next version (sets and characters canvas 2026-11-22, A1); "save as a new
+// set…" beside a take's button asks a name first: what the take is (`body`, a derive's op and
+// knobs) and the name offered.
+export type NewSetAsk = { body: { op: string; [knob: string]: unknown }; name: string };
+export type NewSetAskState = { newSetAsk: NewSetAsk | null; setNewSetAsk: (ask: NewSetAsk | null) => void };
 
-export function useSaveAs(): SaveAsState {
-  const [saveAs, setSaveAs] = usePref<SaveAs>("edit.background.save_as", "version",
-    { valid: (value) => value === "version" || value === "set", scope: "global" });
-  return { saveAs, setSaveAs };
+export function useNewSetAsk(): NewSetAskState {
+  const [newSetAsk, setNewSetAsk] = useState<NewSetAsk | null>(null);
+  return { newSetAsk, setNewSetAsk };
 }
 
 // The layers strip open, remembered.

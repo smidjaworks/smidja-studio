@@ -23,6 +23,7 @@ import { IconFilm } from "../../ui/icons.js";
 import { useAnswer, useOpen } from "../../lib/hooks.js";
 import { HostGallery, HostLikenessBar, HostMenuButton, HostOpenIn, sendOverwrite, usePage } from "./build_host.js";
 import { ReplaceAsk, SetBar, thisSetRows } from "./build_setbar.js";
+import { FoldBand } from "./fold_band.js";
 import type { BuildState } from "./build_setbar.js";
 import { setActions, useBuildCommands } from "./build_actions.js";
 import { ImportFor, SetSheets, StartBuild } from "./build_sheets.js";
@@ -181,6 +182,7 @@ export function BuildStage(props: BuildStageProps): JSX.Element {
         onImport={actions.importFrom} onThisSet={actions.thisSet} onFootage={props.onFootage} onSheet={build.reread}
         onVersion={actions.makeCurrent} characters={build.characters} />
       <ClipBandFor build={build} state={state} />
+      <FoldBandFor build={build} state={state} />
       {asks.asking && <ReplaceAsk path={asks.asking.path} onAnswer={asks.answer} />}
       {asks.confirming && <Asked question={asks.confirming} onAnswer={asks.confirmed} />}
       <div class="project build-scope">
@@ -190,6 +192,12 @@ export function BuildStage(props: BuildStageProps): JSX.Element {
       <SetSheets build={build} state={state} />
     </div>
   );
+}
+
+// The offer to fold the open set, made the old way, into the set it came from (A1).
+function FoldBandFor({ build, state }: { build: Build; state: BuildState }): JSX.Element | null {
+  const open = state.sets.find((set) => set.name === state.active);
+  return open && open.fold ? <FoldBand key={open.name} set={open} onDone={build.reread} /> : null;
 }
 
 // The band on a set just made from a clip, while pick is open on it.

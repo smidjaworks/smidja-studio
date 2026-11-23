@@ -1,5 +1,6 @@
-// What the edit stage opens over itself: the host's normalise dialog, recolour's "new set…", a right-click menu (the
-// frame's, a tile's, a mark's or a layer's) and the "turn by…" dialog.
+// What the edit stage opens over itself: the host's normalise dialog, recolour's "new set…", the name a
+// take saved as a new set is given ("save as a new set…"), a right-click menu (the frame's, a tile's, a
+// mark's or a layer's) and the "turn by…" dialog.
 
 import type { JSX } from "preact";
 import { ContextMenu, findItem } from "../../../ui/menus.js";
@@ -10,6 +11,8 @@ import { TurnDialog } from "./transform_dialog.js";
 import { RecolourDialog } from "./recolour_dialog.js";
 import { recolourSets } from "./colour_acts.js";
 import { batchOf } from "./editor_derived.js";
+import { newSetName } from "./editor_panel.js";
+import { NameDialog } from "../../../shared/name_dialog.js";
 import type { EditMenu } from "./menus.js";
 import type { MenuAsk } from "./frame_menus.js";
 import type { Editor } from "./editor.js";
@@ -55,10 +58,27 @@ function Normalising({ editor: e }: EditorProps): JSX.Element | null {
   if (!e.normalising || !Normalise) return null;
   return <Normalise character={e.settings.character} standing={e.standing || null} frames={e.frames} revision={e.stage.revision}
     hands={() => exportStore(e.store)} busy={e.busy} onClose={() => e.setNormalising(false)} onKnobs={e.setCharacter}
+    next={e.version ? e.version.next : null}
+    onNewSet={(knobs, goal) => {
+      e.setNormalising(false);
+      e.setNewSetAsk({ body: { op: "normalise", normalise: knobs }, name: newSetName(e, `h${goal}`) });
+    }}
     onNormalise={async (knobs) => {
       await e.work.actions.derive({ op: "normalise", normalise: knobs }, true);
       e.setNormalising(false);
     }} />;
+}
+
+// "save as a new set…": the take's name asked for, then made as a set of its own through the host's
+// derive (the set open now stays as it is); a refusal (a name taken) is said in the dialog.
+function NewSetNaming({ editor: e }: EditorProps): JSX.Element | null {
+  const ask = e.newSetAsk;
+  if (!ask) return null;
+  return <NameDialog title={t("save as a new set")} label={t("new set's name")} max={64} value={ask.name} yes={t("make the set")}
+    onClose={() => e.setNewSetAsk(null)}
+    onYes={(name) => e.work.actions.derive({ ...ask.body, into: "set", name }, true)}>
+    <p class="hint">{t("the set open now stays as it is; the new one is made from it and opened")}</p>
+  </NameDialog>;
 }
 
 // "recolour · new set…": which sets, under what name, with what besides.
@@ -87,6 +107,7 @@ export function EditDialogs({ editor: e }: EditorProps): JSX.Element {
     <>
       <Normalising editor={e} />
       <Recolouring editor={e} />
+      <NewSetNaming editor={e} />
       {e.menu && <EditContextMenu editor={e} menu={e.menu} />}
       <Turning editor={e} />
     </>

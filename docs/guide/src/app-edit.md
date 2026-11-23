@@ -30,7 +30,7 @@ Nothing forces an order, but this one works for most sets:
 5. Place anchors in the **anchors** tab.
 6. Save.
 
-Removing the background, resizing and normalising do not change the open set. Each makes a new set from it, opens the new one, and leaves the original as the way back (**↩ from <set>** in the bar above). Place anchors after resizing, because anchors are positions in the frame as it is.
+Removing the background, resizing and normalising save the open set's next version. Nothing is written over: the versions before it stay, and choosing one in the bar above takes you back (see [Build](app-build.md)). Each of their buttons has a **…** beside it with **save as a new set…**, for when you want the result as a set of its own instead. Place anchors after resizing, because anchors are positions in the frame as it is.
 
 ## Tools
 
@@ -123,7 +123,9 @@ Normally only background that touches the frame's edge is removed, so white eyes
 
 **preview** shows the frame as the method and settings you have chosen would cut it, without cutting anything: what would go is tinted red over the see-through squares, and the picture follows each setting as you move it. A line with a handle splits the frame, the frame as it is on its left and the frame cut on its right; drag the handle, or use the arrow keys on it, to compare the two. **Shift+P** turns the preview on and off (P alone is the pencil).
 
-The filled button does it, and **save as** says where the result goes. Its first choice names your set's next version, such as **v4 of fox-girl**, and is the default: it removes the background from the frame in view, or the checked frames, right here, saves your other work along with it, and keeps the set open: it is now at v4, which says *background removed* and the method, and v3 is one choice away in the set's versions if you want it back. The button then reads **remove background · save v4**. **a new set** keeps the set as it is and makes a new one beside it, named after it with `-nobg`, in which those frames have their background removed and the rest are copied as they are, with your painting kept; the new set opens. Choose it when you want both side by side. Your choice is remembered.
+The filled button does it, and says the version it saves, such as **remove background · save v4**. It removes the background from the frame in view, or the checked frames, right here, saves your other work along with it, and keeps the set open: it is now at v4, which says *background removed* and the method, tagged **nobg** in the version list, and v3 is one choice away in the set's versions if you want it back.
+
+When you want both side by side instead, open the **…** beside the button and choose **save as a new set…**. It asks for a name, offering the set's own with `-nobg`, then keeps the set as it is and makes a new one beside it, in which those frames have their background removed and the rest are copied as they are, with your painting kept. The new set opens.
 
 ### Selection
 
@@ -143,7 +145,7 @@ This tab brings every frame of the set to one size. Choose a **preset**: **sourc
 
 **resample** says how the pixels are scaled. **snap**, the default, is for pixel art: it reads one colour for each painted block and then brings the frame to the size with hard pixels. **nearest** takes hard pixels straight from the frame as it is, soft edges and all. **smooth** blends, for art that is not pixel art. With **trim to the sprite first** on, the empty space around the character is cut away before the frames are fitted, so the character fills the new size. The same box is cut from every frame, so the frames still line up.
 
-A before and after shows the result. **resize · new set** makes a new set at that size and leaves this one alone.
+A before and after shows the result. **resize · save v4** saves every frame at that size as the set's next version, tagged with the size, such as **32** or **art**. The **…** beside it has **save as a new set…**, which makes a new set at that size instead, under a name you choose, and leaves this one alone.
 
 The **saved size / source** switch on the picture shows the frame as a save would write it, at the size it will have: a frame saved at 32 pixels shows 32 pixels across, so you see how small it really is. Only a frame too big for the window is shown smaller.
 
@@ -193,7 +195,7 @@ A set of changes you name with **keep as a look** is kept with the game and offe
 
 The strip over the filmstrip shows a bar for every frame: how tall the character is in that frame, against the median of the set. It tells you at a glance whether the character grows or shrinks during the animation, which happens when a camera zooms or a model drifts. **guides** draws the median, the foot line and the character's box on the picture, and **report…** copies the heights as a table.
 
-**normalise…** fixes it. It makes a new set with the character at one height in every frame. In its dialog you choose the target height: the set's median, a height you type, the character's standing height from the catalog when the set belongs to a catalog character, or **a frame**, which takes one frame's own height. For that last one, click a frame's number in the table to make it the reference, and the frames where the camera zoomed in go back to its size. You also choose what stays put (the feet, the centre or the top) and how far off a frame must be before it is rescaled. Frames inside that band keep their pixels untouched. Tick or untick a frame to force it either way, which is how a crouch stays short.
+**normalise…** fixes it. It saves the set's next version with the character at one height in every frame, tagged with the height, such as **h64**; the **…** beside its button saves it as a new set instead. In its dialog you choose the target height: the set's median, a height you type, the character's standing height from the catalog when the set belongs to a catalog character, or **a frame**, which takes one frame's own height. For that last one, click a frame's number in the table to make it the reference, and the frames where the camera zoomed in go back to its size. You also choose what stays put (the feet, the centre or the top) and how far off a frame must be before it is rescaled. Frames inside that band keep their pixels untouched. Tick or untick a frame to force it either way, which is how a crouch stays short.
 
 A set that holds an item or a tile has no character to measure. Turn **measure** off for it and the strip folds away.
 

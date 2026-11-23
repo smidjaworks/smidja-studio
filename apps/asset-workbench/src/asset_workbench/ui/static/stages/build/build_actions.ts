@@ -22,6 +22,14 @@ function derivedSize(built: Answer<"deriveFrameSet">): string {
     : "";
 }
 
+// What a derive saved, said in the banner: the set's next version, or a new set and what it came from.
+function derivedLine(built: Answer<"deriveFrameSet">): string {
+  const size = derivedSize(built);
+  if (built.version) return t("saved v{n} of {name}{size}: {what}", { n: built.version.n, name: built.name, size, what: built.version.what });
+  const from = built.source!.set; // a derived set always names the one it was made from
+  return t("made {name}{size} from {from}; {from} is unchanged", { name: built.name, size, from });
+}
+
 // What a recolour made, said in the banner: the sets, the variation, and a sheet that was not packed.
 function recolouredLine(made: Answer<"recolourSets">): string {
   const names = made.sets.map((set) => set.name).join(", ");
@@ -40,12 +48,12 @@ export function setActions(build: BuildBase) {
       sheets.setAdded((count: number) => count + 1);
       reread();
     }).catch(failed);
-  // Edit's "remove background", "resize" and "normalise": a new set made from the open one, opened in
-  // its place; the open one stays as it was, the way back.
+  // Edit's "remove background", "resize" and "normalise": the open set's next version (A1), the
+  // versions before it the way back; or, from "save as a new set…", a new set made from the open one
+  // and opened in its place, the open one unchanged.
   const derive = (body: BodyOf<"deriveFrameSet">) => api.build.derive(body).then((built) => {
     const notes = built.notes && built.notes.length ? ` · ${built.notes.join("; ")}` : "";
-    const from = built.source!.set; // a derived set always names the one it was made from
-    showBanner.done(t("made {name}{size} from {from}; {from} is unchanged", { name: built.name, size: derivedSize(built), from }) + notes);
+    showBanner.done(derivedLine(built) + notes);
     reread();
     return built;
   });
