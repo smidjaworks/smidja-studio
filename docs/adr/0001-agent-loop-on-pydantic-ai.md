@@ -418,8 +418,13 @@ Each phase is its own worktree and branch, fast-forwarded to main.
 Progress (2026-11-07): phases 0, 1, 2, 4, 5, 6, 7 and 8 are on main (6: the canvas, 1B 2B 3B 4B
 picked; 7: the log dock's tabs trail · sessions · usage; 8: `web_search` over Tavily on every
 provider, the *web* chip by send, `web-search` off by default, rows, sources and the proposed
-turn). Phase 3 is put off, Anthropic and Gemini not being needed for now (the user), and the
-provider's own search comes with it. Phase 9: the recipes planner runs on the bridge
+turn). Phase 3 was put off, Anthropic and Gemini not being needed then (the user). Since
+2026-11-23 its Anthropic half is on main: `Provider.api` (`openai` or `anthropic`), the
+`anthropic` preset, `AnthropicModels` (Anthropic's `/v1/models`, which also says each model's
+window and whether it sees and thinks), and `AnthropicModel` in `llm_models.py`. With it, what a
+model can do is written down in the app's `model_catalog.json` (workbench-llm's `ModelCatalog`),
+which replaced the id guess for seeing, and a model that refuses sampling settings is sent no
+temperature. Gemini, and the provider's own search, are still put off. Phase 9: the recipes planner runs on the bridge
 (`recipes/planner.py`, a `Table` with the caller `planner`, on main since 2026-11-08), but its
 turns are not recorded: `POST /recipes/plan` passes no `recorder`, and an agent session's kind is
 `chat` or `mcp` only (`audit/sessions.py`, `KINDS`). What is left of phase 9 is that recording

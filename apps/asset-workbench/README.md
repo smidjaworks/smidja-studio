@@ -44,7 +44,7 @@ Both are configured from the page's settings dialog (or by hand in
 `~/.asset-workbench/settings.json`): the ComfyUI host, the LLM provider / base
 URL / model, a folder of ComfyUI "Save (API Format)" workflow templates, and the
 library folder that kept images are copied into. Pick a provider (OpenAI,
-DeepSeek, GLM, Together AI, a local server, or custom) and its endpoint and a
+Anthropic, DeepSeek, GLM, Together AI, a local server, or custom) and its endpoint and a
 default model fill in; the key you add goes to your OS keyring, one per provider,
 never to the settings file. **Test connection** sends one tiny completion to the
 endpoint with the form's live values, before you save, and says why when it fails.
@@ -859,10 +859,11 @@ describe different schemas. [`spec/catalog.md`](../../docs/spec/catalog.md) is t
 | Setting             | Meaning                                                                                                        |
 | ------------------- | -------------------------------------------------------------------------------------------------------------- |
 | `comfy_host`        | ComfyUI address (default `http://127.0.0.1:8188`); `https://cloud.comfy.org` renders on Comfy Cloud, with a key, while that feature is on |
-| `llm_provider`      | which preset the picker is on: `local`, `openai`, `deepseek`, `glm`, `togetherai`, `custom`                    |
-| `llm_base_url`      | OpenAI-compatible endpoint (filled from the provider, editable)                                                |
+| `llm_provider`      | which preset the picker is on: `local`, `openai`, `anthropic`, `deepseek`, `glm`, `togetherai`, `custom`       |
+| `llm_base_url`      | the provider's endpoint (filled from the provider, editable; Anthropic's has no `/v1`)                         |
 | `llm_model`         | the model the endpoint serves                                                                                  |
 | `llm_timeout`       | seconds one request to the writer may take before it counts as unreachable (default 120; edit `settings.json`) |
+| `llm_models`        | what a model can do, as you say it (`{provider: {model: {tools?, sees?, temperature?, thinking?, context?, max_output?}}}`), over `model_catalog.json` and the provider's listing; a refusal of tools is written here |
 | `llm_tested`        | each provider's last connection test (`{ok, at, model, base_url}`), written by settings › LLM's *test*; the board chat offers only providers whose test passed |
 | `search_tested`     | each web search provider's last test (`{ok, at, reads, address, detail}`), written by settings › web search's *test*                                           |
 | `check_every`       | how often each connection is asked whether it answers (`{check id: minutes}`, 0 never), only where it differs from the default; settings › connections (docs/spec/checks.md) |

@@ -179,7 +179,11 @@ another branch.
   connection status and *test* (the form's live values; a test that reached the model is
   remembered per provider, `llm_tested`: ok, when, model, base URL, shown in the head as
   *works · tested <day>* or *failed* until a fresh one, and read by the board chat's picker;
-  removing a key forgets it). Folders (workflow, library) are picked as
+  removing a key forgets it). A provider speaks OpenAI's API or Anthropic's (`providers.json`'s
+  `api`; Anthropic's base URL has no `/v1`, and a failure's hint names `/v1` only for an
+  OpenAI-style one). What a model can do (tools, pictures, temperature, thinking, window) is
+  `model_catalog.json`'s, under the provider's listing and settings.json's `llm_models`; a model
+  that refuses sampling settings is sent no temperature. Folders (workflow, library) are picked as
   every folder is, a `FolderField` (type or paste, *browse…*, up) with *cancel* and *use this
   folder* under it. Programs (`panels/editors.tsx`) are one table: the mark, name (its title lists
   the file types it opens, `opens`), path or "not
@@ -804,6 +808,11 @@ the package. Nothing imports from `docs/guide/`: the files are read, never run.
   Czech).
 
 ## Decisions and open
+- 2026-11-23: Anthropic on its own API (ADR 0001 phase 3, Gemini still put off): a provider
+  names its `api`, and `services/llm_models.py` builds an `AnthropicModel` for it. What a model
+  can do is written down once, `model_catalog.json` (families matched by id, each with its
+  source), read by workbench-llm's `ModelCatalog`; it replaced the id guess for *sees*. The page
+  shows none of it yet: a canvas for capability marks in the picker and settings › LLM is open.
 - 2026-11-16, TODO canvas (2), row H, HB built: no *checks* section (HA); each connection's row
   on settings › connections takes its interval and says its last answer. A failure is HC's mark
   beside ComfyUI's and one toast. The registry underneath is generic (a check is a provider's,

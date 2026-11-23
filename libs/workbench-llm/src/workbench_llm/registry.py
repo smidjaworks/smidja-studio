@@ -1,10 +1,11 @@
 """The providers a host offers, and the models each has.
 
 ``ProviderRegistry`` holds the providers in the order a host shows them. ``ModelRegistry`` asks a
-provider's source for its models (cached for a while), lays the provider's default model and what
-the host knows over the listing (``known``: ``{provider: {model: {label?, tools?}}}``, a settings
-file's, read fresh on every call), and remembers what a call showed (``remember``: a model that
-refused tools is ``tools: no`` from then on). It knows nothing of keys or clients: the host passes
+provider's source for its models (cached for a while) and lays, from the bottom up: what the
+host's catalog says of each model's family (``catalog``), the listing, the provider's default
+model, what a call showed (``remember``: a model that refused tools is ``tools: no`` from then
+on), and what the host knows (``known``: ``{provider: {model: {label?, tools?, sees?, ...}}}``, a
+settings file's, read fresh on every call). It knows nothing of keys or clients: the host passes
 the base URL and the key to ask with.
 """
 
@@ -17,9 +18,10 @@ from collections.abc import Callable, Iterable, Iterator, Mapping
 from pathlib import Path
 from typing import cast
 
+from .catalog import ModelCatalog
 from .errors import BadRegistry, UnknownProvider
-from .model import ModelInfo, Provider, ProviderRow, Tools, model_from
-from .sources import OpenAICompatibleModels, merge
+from .model import APIS, ModelInfo, Provider, ProviderRow, Tools, model_from
+from .sources import merge, source_for
 
 Known = Callable[[], Mapping[str, object] | None]
 
@@ -65,8 +67,8 @@ class ProviderRegistry:
 
     @classmethod
     def from_data(cls, data: object) -> ProviderRegistry:
-        """The registry a host keeps as data, ``{default?, providers: [{id, label, base_url?,
-        default_model?, needs_key?}]}``; anything else raises ``BadRegistry``, saying where."""
+        """The registry a host keeps as data, ``{default?, providers: [{id, label, api?,
+        base_url?, default_model?, needs_key?}]}`` (``api``: ``openai`` unless said); anything else raises ``BadRegistry``, saying where."""
         if not isinstance(data, Mapping):
             raise BadRegistry("the registry is not an object")
         data = cast("Mapping[str, object]", data)
@@ -95,6 +97,7 @@ class ProviderRegistry:
 _PROVIDER_KEYS: dict[str, type] = {
     "id": str,
     "label": str,
+    "api": str,
     "base_url": str,
     "default_model": str,
     "needs_key": bool,
@@ -113,12 +116,16 @@ def _provider_from(at: int, entry: object) -> Provider:
             raise BadRegistry(f"providers[{at}].{key} is not a {wanted.__name__}")
     if "id" not in entry or "label" not in entry:
         raise BadRegistry(f"providers[{at}] needs an id and a label")
+    api = entry.get("api", "openai")
+    if api not in APIS:
+        raise BadRegistry(f"providers[{at}].api is not one of {APIS}")
     return Provider(
         id=str(entry["id"]),
         label=str(entry["label"]),
         base_url=str(entry.get("base_url", "")),
         default_model=str(entry.get("default_model", "")),
         needs_key=entry.get("needs_key") is True,
+        api=api,
     )
 
 
@@ -130,12 +137,14 @@ class ModelRegistry:
         providers: ProviderRegistry,
         *,
         known: Known | None = None,
+        catalog: ModelCatalog | None = None,
         on_remember: Callable[[str, str, Tools], None] | None = None,
         ttl: float = 600.0,
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
         self.providers = providers
         self._known = known or (lambda: None)
+        self.catalog = catalog or ModelCatalog()
         self._on_remember = on_remember
         self._ttl = ttl
         self._clock = clock
@@ -151,23 +160,25 @@ class ModelRegistry:
         refresh: bool = False,
     ) -> list[ModelInfo]:
         """The provider's models: its source's listing (cached ``ttl`` seconds per base URL), its
-        default model, then what calls showed and what the host knows. Raises ``ListingFailed``
-        when the source cannot answer (nothing is cached then)."""
+        default model, then what calls showed and what the host knows, all over what the catalog
+        says of each. Raises ``ListingFailed`` when the source cannot answer (nothing is cached
+        then)."""
         provider = self.providers.get(provider_id)
         url = provider.base_url if base_url is None else base_url
         listed = self._listing(provider, url, key, refresh)
         default = [ModelInfo(id=provider.default_model)] if provider.default_model else []
-        return list(merge(merge(listed, default).values(), self._over(provider_id)).values())
+        found = merge(merge(listed, default).values(), self._over(provider_id))
+        return [self._carded(provider_id, model) for model in found.values()]
 
     def get(self, provider_id: str, model_id: str) -> ModelInfo:
-        """One model as far as is known without asking: the cached listing, what calls showed and
-        what the host knows; a model none of them names is ``tools: unknown``."""
+        """One model as far as is known without asking: the catalog, the cached listing, what
+        calls showed and what the host knows; a model none of them names is all ``unknown``."""
         self.providers.get(provider_id)
         # A snapshot: listings land from other threads (the app lists providers in parallel).
         listed = list(self._listed.items())
         under = [m for (pid, _), (_, ms) in listed if pid == provider_id for m in ms]
         found = merge(under, self._over(provider_id))
-        return found.get(model_id, ModelInfo(id=model_id))
+        return self._carded(provider_id, found.get(model_id, ModelInfo(id=model_id)))
 
     def remember(self, provider_id: str, model_id: str, tools: Tools) -> None:
         """What a call showed (a model that refused tools), kept from now on, and handed to the
@@ -186,10 +197,14 @@ class ModelRegistry:
         cached = self._listed.get((provider.id, url))
         if cached and not refresh and self._clock() - cached[0] < self._ttl:
             return cached[1]
-        source = provider.models or OpenAICompatibleModels()
+        source = provider.models or source_for(provider.api)
         listed = source.models(provider, url, key)
         self._listed[(provider.id, url)] = (self._clock(), listed)
         return listed
+
+    def _carded(self, provider_id: str, model: ModelInfo) -> ModelInfo:
+        """``model`` over what the catalog says of its family."""
+        return model.over(self.catalog.lookup(provider_id, model.id))
 
     def _over(self, provider_id: str) -> list[ModelInfo]:
         """What calls showed, then what the host knows (the host wins: it may correct a call)."""

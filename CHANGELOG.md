@@ -12,6 +12,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **Anthropic as an LLM provider.** Settings › LLM offers Anthropic (Claude) beside OpenAI and the
+  rest, on Anthropic's own API: its key, its model list with names, and a board chat that shows
+  Claude the board's pictures. A provider says which API it speaks (`providers.json`'s `api`).
+
+- **What a model can do, written down.** `model_catalog.json` documents the common model families:
+  whether each calls tools, looks at pictures, takes a temperature and thinks, and its window,
+  each with its source. It replaced the guess by name for pictures; a model that refuses a
+  temperature (Claude, OpenAI's o-series and GPT-5) is sent none. `settings.json`'s `llm_models`
+  still corrects any of it.
+
 - **Edit: play the frames in place.** The filmstrip ends in play controls (the shared
   Transport, the frame shown of how many, fps 6 / 12 / 24, all or the checked): the canvas plays
   the set where you edit it. K plays and pauses; a click or stroke on the canvas, another tool or

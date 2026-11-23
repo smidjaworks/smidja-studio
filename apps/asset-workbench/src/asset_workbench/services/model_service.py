@@ -8,9 +8,14 @@ What providers and models are is ``workbench_llm``'s (``providers.py`` lists the
 wires its ``ModelRegistry`` to the settings: the base URL a provider is asked at (the saved one
 for the provider the settings use, else the provider's own, so a stored key only ever goes where
 it went before), its key from the keyring, and ``llm_models`` (``{provider: {model: {label?,
-tools?}}}``), which is what the registry knows over a listing. A model that refused tools is
-written there, so the next turn on it writes its calls at once instead of being refused again.
-A person may correct it in settings.json by hand.
+tools?, sees?, temperature?, thinking?, context?, max_output?}}}``), which is what the registry
+knows over a listing. A model that refused tools is written there, so the next turn on it writes
+its calls at once instead of being refused again. A person may correct it in settings.json by
+hand.
+
+What a model can do is laid from the bottom up: ``model_catalog.json`` beside the app (the
+documented families: tools, images, temperature, thinking, window), the provider's listing, what a
+call showed, then settings.json.
 """
 
 from __future__ import annotations
@@ -18,10 +23,12 @@ from __future__ import annotations
 from collections.abc import Mapping
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
+from pathlib import Path
 
 from sprite_workbench.web.errors import error_body
 from workbench_llm import (
     ListingFailed,
+    ModelCatalog,
     ModelInfo,
     ModelRegistry,
     ModelSource,
@@ -36,6 +43,8 @@ KEY = "llm_models"
 TESTED = "llm_tested"
 # A test hands every provider one source (no network); the app lists each through its own.
 LISTING: ModelSource | None = None
+# What model families can do, written down (workbench_llm.ModelCatalog's shape).
+CATALOG = ModelCatalog.read(Path(__file__).parent.parent / "model_catalog.json")
 
 
 class ModelService:
@@ -49,7 +58,9 @@ class ModelService:
             registry = ProviderRegistry(
                 [replace(p, models=source) for p in registry], registry.default
             )
-        self.registry = ModelRegistry(registry, known=self._known, on_remember=self._keep)
+        self.registry = ModelRegistry(
+            registry, known=self._known, catalog=CATALOG, on_remember=self._keep
+        )
 
     def base_url(self, provider: str) -> str:
         """Where ``provider`` is asked: the saved URL for the settings' provider, else its own."""
@@ -61,18 +72,21 @@ class ModelService:
     def key(self, provider: str) -> str | None:
         return self.settings.secret("llm_api_key", provider) or None
 
+    def capabilities(self, provider: str, model: str) -> ModelInfo:
+        """What ``model`` can do, as far as is known without asking anyone: the catalog, the
+        cached listing, what calls showed and settings.json; for a provider the registry does not
+        list, the catalog alone."""
+        if not providers.is_known(provider):
+            return CATALOG.lookup(provider, model)
+        return self.registry.get(provider, model)
+
     def tools(self, provider: str, model: str) -> Tools:
         """Whether ``model`` calls tools, as far as is known without asking anyone."""
-        return (
-            self.registry.get(provider, model).tools if providers.is_known(provider) else "unknown"
-        )
+        return self.capabilities(provider, model).tools
 
     def sees(self, provider: str, model: str) -> bool:
-        """Whether ``model`` is sent images: as settings.json's ``sees`` says, else as its id
-        suggests (``workbench_llm.ModelInfo.seeing``)."""
-        if not providers.is_known(provider):
-            return ModelInfo(id=model).seeing
-        return self.registry.get(provider, model).seeing
+        """Whether ``model`` is sent images: only when something says it sees them."""
+        return self.capabilities(provider, model).seeing
 
     def remember_no_tools(self, provider: str, model: str) -> None:
         """A refusal of tools, kept; unless settings.json already says what the model does (a

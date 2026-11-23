@@ -274,12 +274,14 @@ export played once through as one; exporting its parts to the game folder, chain
   its alignment fix (only the jobs bar's was looked at).
 
 - Agents on PydanticAI (docs/adr/0001): phases 0-2 and 4-8 are on main (every call to a
-  model runs on PydanticAI with its `use`, OpenAI-compatible providers only; the log dock's tabs
+  model runs on PydanticAI with its `use`, OpenAI-compatible providers and Anthropic; the log dock's tabs
   trail · sessions · usage show the agent sessions and token use from `audit.sqlite3`; the
   board chat's *web* chip searches and reads pages through Tavily or a smidja-search service,
   chosen in settings › web search, behind `web-search`, off by default).
-  Phase 3 (Anthropic and Gemini on their own APIs, and with it the provider's own search) is put
-  off: not needed for now (user, 2026-11-06). Left: of 9, recording the recipes planner's turns as agent sessions (the planner runs on the bridge, but `POST /recipes/plan` passes no `recorder` and a session's kind is `chat` or `mcp` only), a real Tavily search and
+  Phase 3: Anthropic is on main (2026-11-23); Gemini on its own API, and the provider's own
+  search, are put off. Owed: a live Anthropic run (settings test, model list, a chat turn with
+  `view_picture`, a prompts call) through this machine's TLS proxy, and a design canvas for
+  showing what a model can do (`model_catalog.json`) in the picker and settings › LLM. Left: of 9, recording the recipes planner's turns as agent sessions (the planner runs on the bridge, but `POST /recipes/plan` passes no `recorder` and a session's kind is `chat` or `mcp` only), a real Tavily search and
   read, and a real smidja-search one (only fakes ran). Live runs owed:
   Ollama and LM Studio (DeepSeek was run), and pictures to a model that sees them (`Table.pictures` is off in the chat until a model says
   it sees).

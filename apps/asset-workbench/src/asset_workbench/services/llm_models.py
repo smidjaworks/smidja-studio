@@ -2,9 +2,9 @@
 base URL, key and timeout, and audited on every request.
 
 The board chat's turn runs on PydanticAI (``workbench_agent.run_turn``), which speaks each
-provider's format. Every provider the app lists today speaks OpenAI's, so the model is an
-``OpenAIChatModel`` at the provider's base URL; a provider's own API (Anthropic, Gemini) comes
-with a provider's ``api`` (the ADR's phase 3).
+provider's format. A provider names its API (``providers.json``'s ``api``, the ADR's phase 3): an
+OpenAI-compatible one is an ``OpenAIChatModel`` at the provider's base URL, Anthropic an
+``AnthropicModel`` on Anthropic's own client.
 
 :class:`AuditedModel` writes the same line to the audit trail as the completer's calls do (source
 ``llm``: the model, what was sent, the tokens in and out, the calls asked for), so the log dock's
@@ -22,9 +22,10 @@ import contextvars
 import queue
 import threading
 import time
-from collections.abc import AsyncIterator, Callable, Iterator
+from collections.abc import AsyncIterator, Callable, Iterator, Mapping
 from concurrent.futures import Future
 from contextlib import asynccontextmanager
+from typing import TypedDict
 
 from pydantic_ai.messages import (
     ModelMessage,
@@ -44,6 +45,8 @@ from pydantic_ai.models.wrapper import WrapperModel
 from pydantic_ai.settings import ModelSettings
 
 from workbench_audit import record
+
+from .. import providers
 
 # A local server has no key; the client still wants one.
 NO_KEY = "not-needed-for-local"
@@ -74,20 +77,65 @@ TEMPERATURE = 0.9
 
 
 def built(settings: dict) -> Model:
-    """The model the settings name, at their base URL, with their key, timeout and retries."""
+    """The model the settings name, at their base URL, with their key, timeout and retries, on
+    the client of the API its provider speaks."""
+    if providers.api_of(settings.get("llm_provider") or "") == "anthropic":
+        return _anthropic(settings)
+    return _openai(settings)
+
+
+class _ClientOptions(TypedDict, total=False):
+    timeout: float
+    max_retries: int
+
+
+def _client_options(settings: Mapping[str, object]) -> _ClientOptions:
+    options: _ClientOptions = {}
+    timeout = settings.get("llm_timeout")
+    if isinstance(timeout, int | float) and timeout:
+        options["timeout"] = float(timeout)
+    retries = settings.get("llm_max_retries")
+    if isinstance(retries, int):
+        options["max_retries"] = retries
+    return options
+
+
+def _text(settings: Mapping[str, object], key: str) -> str:
+    value = settings.get(key)
+    return value if isinstance(value, str) else ""
+
+
+def _openai(settings: Mapping[str, object]) -> Model:
     from openai import AsyncOpenAI
     from pydantic_ai.models.openai import OpenAIChatModel
     from pydantic_ai.providers.openai import OpenAIProvider
 
-    options: dict = {}
-    if settings.get("llm_timeout"):
-        options["timeout"] = settings["llm_timeout"]
-    if settings.get("llm_max_retries") is not None:
-        options["max_retries"] = settings["llm_max_retries"]
     client = AsyncOpenAI(
-        base_url=settings["llm_base_url"], api_key=settings["llm_api_key"] or NO_KEY, **options
+        base_url=_text(settings, "llm_base_url") or None,
+        api_key=_text(settings, "llm_api_key") or NO_KEY,
+        **_client_options(settings),
     )
-    return OpenAIChatModel(settings["llm_model"], provider=OpenAIProvider(openai_client=client))
+    return OpenAIChatModel(
+        _text(settings, "llm_model"), provider=OpenAIProvider(openai_client=client)
+    )
+
+
+def _anthropic(settings: Mapping[str, object]) -> Model:
+    """Anthropic's messages API. Its SDK adds ``/v1`` itself, so a base URL that ends in it (as
+    an OpenAI-style one would) is taken without."""
+    from anthropic import AsyncAnthropic
+    from pydantic_ai.models.anthropic import AnthropicModel
+    from pydantic_ai.providers.anthropic import AnthropicProvider
+
+    base_url = _text(settings, "llm_base_url").rstrip("/").removesuffix("/v1") or None
+    client = AsyncAnthropic(
+        base_url=base_url,
+        api_key=_text(settings, "llm_api_key") or None,
+        **_client_options(settings),
+    )
+    return AnthropicModel(
+        _text(settings, "llm_model"), provider=AnthropicProvider(anthropic_client=client)
+    )
 
 
 class AuditedModel(WrapperModel):
@@ -229,9 +277,12 @@ class Completer:
     line in the audit trail is filed under the caller's request.
     """
 
-    def __init__(self, model: Model, temperature: float = TEMPERATURE) -> None:
+    def __init__(self, model: Model, temperature: float | None = TEMPERATURE) -> None:
+        """``temperature`` None sends none: for a model that refuses sampling settings."""
         self.model = model
-        self.settings = ModelSettings(temperature=temperature)
+        self.settings = (
+            ModelSettings(temperature=temperature) if temperature is not None else ModelSettings()
+        )
 
     def complete(self, messages: list[dict]) -> str:
         """The model's reply to ``messages``, as text."""

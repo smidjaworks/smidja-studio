@@ -268,7 +268,8 @@ flowchart LR
   said `refused` with that code and are shown as failed too). Bad arguments are
   told with their first five problems, each cut to 200 characters. A whole number written as a
   float (`40.0`) is no integer, and `Infinity`/`NaN` no number. A model that sees images
-  (`workbench_llm.ModelInfo.seeing`: settings.json's `llm_models` `sees`, else a guess by its id)
+  (`workbench_llm.ModelInfo.seeing`: settings.json's `llm_models` `sees`, else the provider's
+  listing, else `model_catalog.json`; a model nothing speaks for is not shown pictures)
   is offered `view_picture` and sent the picture; one that does not is not offered it. One turn at a time per board (`board.chat.busy`); the
   chat keeps its last 200 messages, and the model reads the last 40 of their words each turn,
   not the calls (the board as text says what they did).

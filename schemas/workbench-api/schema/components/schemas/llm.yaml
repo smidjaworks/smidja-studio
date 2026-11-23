@@ -41,4 +41,26 @@ LlmModel:
       type: string
       enum: ['yes', 'no', unknown]
       description: Whether it calls tools; `no` once it refused them (the chat then has it write its calls).
-  required: [id, label, tools]
+    sees:
+      $ref: '#/LlmWord'
+      description: Whether it takes images (the chat shows it pictures only when `yes`).
+    temperature:
+      $ref: '#/LlmWord'
+      description: Whether it takes sampling settings; a `no` model is sent no temperature.
+    thinking:
+      $ref: '#/LlmWord'
+      description: Whether it reasons before it answers.
+    context:
+      type: [integer, 'null']
+      description: Its context window in tokens, when known.
+    max_output:
+      type: [integer, 'null']
+      description: The longest answer it gives, in tokens, when known.
+  required: [id, label, tools, sees, temperature, thinking, context, max_output]
+  description: >-
+    A model and what it can do: laid from model_catalog.json (the documented families), the
+    provider's listing, what a call showed and settings.json's `llm_models`, the later winning.
+
+LlmWord:
+  type: string
+  enum: ['yes', 'no', unknown]

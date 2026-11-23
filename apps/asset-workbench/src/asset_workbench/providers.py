@@ -1,14 +1,15 @@
-"""The LLM providers the picker offers, each a preset over the same client.
+"""The LLM providers the picker offers, each a preset over the client of the API it speaks.
 
 The list is data, ``providers.json`` beside this module, in dropdown order: each provider's id,
-label, base URL, default model and whether a key is wanted, and which one is the default. Every
-provider there speaks the OpenAI-compatible ``/v1/chat/completions`` shape, so they all reuse
-``prompt_forge.Client`` unchanged. The base URLs and default models are starting points the user
+label, API, base URL, default model and whether a key is wanted, and which one is the default.
+A provider speaks OpenAI's ``/v1/chat/completions`` (``api`` left out: every local server and most
+hosted ones copy it) or Anthropic's messages (``"api": "anthropic"``);
+``services/llm_models.py`` builds the client each wants. The base URLs and default models are starting points the user
 can edit in the settings page; they drift, so they are convenience, not contract.
 
 What a provider is, how its list is read and how its models are listed is ``workbench_llm``'s;
-this module only reads the app's list. Each lists its models with ``GET {base_url}/models``
-(``OpenAICompatibleModels``, the default source), which the model registry
+this module only reads the app's list. Each lists its models through the source of its API
+(``GET {base_url}/models``, or Anthropic's ``/v1/models``), which the model registry
 (``services/model_service.py``) asks.
 
 ``local`` keeps the old behaviour (Ollama's endpoint, no key) and stays the default so an
@@ -20,7 +21,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from workbench_llm import ProviderRegistry, ProviderRow
+from workbench_llm import Api, ProviderRegistry, ProviderRow
 
 PROVIDERS = ProviderRegistry.read(Path(__file__).with_name("providers.json"))
 DEFAULT_PROVIDER = PROVIDERS.default
@@ -38,6 +39,11 @@ def public_list() -> list[ProviderRow]:
 def label_of(provider: str) -> str:
     """A provider's name, or "" for one the registry does not list."""
     return PROVIDERS.get(provider).label if provider in PROVIDERS else ""
+
+
+def api_of(provider: str) -> Api:
+    """The API a provider speaks; ``openai`` for one the registry does not list."""
+    return PROVIDERS.get(provider).api if provider in PROVIDERS else "openai"
 
 
 def needs_key(provider: str) -> bool:
