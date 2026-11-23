@@ -26,7 +26,10 @@ whichever is open.
     before; the characters from `useSetCharacters`); beside it the open set's **version** (`VersionSelect`, `shared/frameset_versions.tsx`,
     dialog consistency canvas 2026-11-18, 2B: always shown, also with v1 alone; each option the
     version's first frame, *v<n>*, its kind as a small mono tag (`.chip.mark`: `import`, `pick`,
-    `edit`, `back`, `nobg`, `32`, `art`, `h64`, …, the row's `mark`), what made it, and its line). Choosing another one switches the
+    `edit`, `back`, `nobg`, `32`, `art`, `h64`, …, the row's `mark`), what made it, and its line;
+    sets and characters canvas 2026-11-23, D1: each version's size on disk at the row's end
+    (`GET /build/versions/space.json`, read again as the versions change) and an × (*remove v<n>*,
+    the `SelectBox` row's `remove`) on each one that can go, which asks first). Choosing another one switches the
     current to it (`POST /build/versions/{n}/current`, edit's hand work on its way saved first; no
     version is made, nothing lost); `a folder of frames, not built from renders` for an external
     folder; `↩ from <set>` to open the set this one was made from;
@@ -136,16 +139,29 @@ whichever is open.
   keeps (changed since its last save, or a pre-2026-11-23 save's) is set aside first (`cutouts/<set>/.unsaved/<when>/`), not dropped. The assets band's and the viewer's *make v<n> the current* is the same
   switch (`POST /framesets/versions/{n}/current`). Rows `by: revert` (*back to v<n>*) are the
   copies going back made before then; they stay versions like any other. What is protected follows
-  the switch. A version can be forgotten (its folder goes)
+  the switch. A version can be removed (its folder goes; ADR 0004, amended 2026-11-23 c)
   but not v1, the current one, edit's or the one the current pick was made from
-  (`versions.protected`); a prune of *older versions* clears the rest, and a
+  (`versions.kept_why`, refused `versions.keep_this_one`), nor one something else names
+  (`services/version_holds.py`: a sheet packed from it, a catalog link naming the set at that
+  version, a sheet or animation in the library made from it; the studio hands these to the
+  workbench as `version_holds`, refused `versions.in_use`). Removing is all or none, and a number
+  is never made again. **Removing versions** (sets and characters canvas 2026-11-23, D1): a
+  version row's × and *this set › remove older versions…* ask with `RemoveVersionsDialog`
+  (`shared/version_remove.tsx`, the shared `RemoveDialog`): *remove N older versions of <set>?*,
+  what the ticked ones free, a tick per version with its mark, what made it and its size, every
+  one that can go ticked (the ×: only its own), the ones that stay disabled with why (*kept: the
+  current*, *kept: the set's own frames*, *kept: edit works on it*, *kept: the current pick was
+  made from it*, *kept: sheet <name> uses it*, *kept: <name> links it*, *kept: <name> in assets
+  was made from it*), then *cancel* and *remove N versions*. The disk place's prune clears the
+  older versions of every set, keeping each set's newest few ([disk](disk.md)), and a
   version whose folder is gone drops out of the list. A set from before versions is read in once
   when its stages are first built: `picked/<set>` as v2 (picked from v1), and `cutouts/<set>` as
   v3 while they were saved from the frames edit read then (`work.cutouts_of`). Nothing is deleted
   on the way. A look (the set listings, the frame sets place's versions, a thumbnail, the
   catalog's stages, a prune) reads `versions.json` as kept (`versions.stored`) and never reads a
   set in.
-  `GET /build/versions.json`, `POST /build/versions/{n}/current`, `DELETE /build/versions/{n}`.
+  `GET /build/versions.json`, `GET /build/versions/space.json`, `POST /build/versions/{n}/current`,
+  `POST /build/versions/forget {numbers}`, `DELETE /build/versions/{n}`.
 - **A sheet is named.** `Workbench(sheet=)` packs `sheets/<sheet>.png` (the set's own name by
   default), never named after the version folder it reads.
 - **A take of the set is its next version** (sets and characters canvas 2026-11-22, A1; ADR 0004,
@@ -264,7 +280,7 @@ sprite-workbench's own routers mounted whole under the prefix. Contract: `schema
   `pack.tsx` / `animate.tsx` with its `pack_*` / `animate_*` parts), `compose.tsx` with its `compose_*` parts, with `api.ts` their routes' client,
   `zoom_box.tsx`, `height_bars.tsx`, `frame_lightbox.tsx` (`Slider` is `static/ui/slider.tsx`), `stage_hooks.ts` (`useKnobs`;
   the undo history is `static/lib/history.ts`),
-  `stage_keys.ts`), `static/build.css`, `features/frames/routes/build_ui.py` (the scoped stylesheet), `features/frames/build_flow.py` (`BuildFlow`: what a save records), `features/frames/layers.py` (the sets a layer may come from), `features/make/render_jobs.py` (the `edit` render), `static/shared/removeset.tsx`, `services/set_admin.py` (footprint and removal)
+  `stage_keys.ts`), `static/build.css`, `features/frames/routes/build_ui.py` (the scoped stylesheet), `features/frames/build_flow.py` (`BuildFlow`: what a save records), `features/frames/layers.py` (the sets a layer may come from), `features/make/render_jobs.py` (the `edit` render), `static/shared/removeset.tsx`, `static/shared/version_remove.tsx` (removing versions), `services/set_admin.py` (footprint and removal), `services/version_holds.py` (what holds a version)
 - `studio.py` (sets, derive, bench), `frameset.py` (the on-disk format), `set_rows.py` (the
   rows), `lineage.py`
 - `libs/sprite-workbench/src/sprite_workbench/chain.py` (`Workbench`: what each stage reads;
@@ -272,7 +288,8 @@ sprite-workbench's own routers mounted whole under the prefix. Contract: `schema
 - `static/shared/replace_set.tsx`
 - Tests: `tests/frames/`, `tests/make/test_frame_edit.py`, `tests/e2e/frames/`
   (`test_mirror_set.py`, `test_remove_set.py`, `test_frame_edit.py`,
-  `test_replace_set.py`), `libs/sprite-workbench/tests/test_chain.py`.
+  `test_replace_set.py`, `test_set_versions_remove.py`), `tests/frames/test_version_removal.py`,
+  `libs/sprite-workbench/tests/test_chain.py`.
 
 ## Decisions and open
 - 2026-11-18, review batch 2 (BE-U1): the build half saves no composed animation any more

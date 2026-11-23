@@ -1,6 +1,6 @@
 # ADR 0004: a frame set's frames have versions; the picks and cutouts chain goes
 
-- **Status:** accepted (2026-11-17), amended (2026-11-22: going back switches the current)
+- **Status:** accepted (2026-11-17), amended (2026-11-22: going back switches the current; 2026-11-23: an edit save keeps its hand work, a take is a version, versions can be removed)
 - **Deciders:** ppincak
 - **Touches:** `libs/sprite-workbench` (`versions.py` new, `chain.py`, `services/saves.py`,
   `web/routes/versions.py`), `apps/asset-workbench` (`studio.py`, `services/set_admin.py`,
@@ -109,3 +109,35 @@ Why: a set's takes grew into a family of sets (`Fox`, `Fox-nobg`, `Fox-nobg-32`,
 that the set bar listed side by side, each with its own links and sheets, while versions already
 held a set's history with a way back (canvas 2026-11-22, A1). One set with its takes as versions is
 what a person means by "the fox".
+
+## Amendment (2026-11-23 c): versions can be removed, and what holds one stays
+
+Every version is a full copy of its frames, so a set worked on for a while takes room. A version
+can now be removed where it is chosen and for the whole game (sets and characters canvas
+2026-11-23, D1 and D2, https://claude.ai/artifact/DzsSbTgnRG5vT1o92MpQuU):
+
+- **What stays.** The set keeps its first version (its own frames), the current, the one edit
+  works on and the one the current pick was made from (`versions.kept_why`, each with why). The
+  app adds what else names a version (`services/version_holds.py`): a sheet packed from it (its
+  atlas's `source.dir`), a catalog link naming the set at that version (`<prefix>_version`, a
+  gallery picture's `version`) and a sheet or animation kept in the library whose provenance says
+  it was made from it. sprite-workbench takes these as `holds` (the workbench's `version_holds`,
+  set by the studio) and refuses forgetting one (`versions.in_use`, a conflict), as it refuses its
+  own (`versions.keep_this_one`).
+- **Removing** is all or none (`Versions.forget_all`): `POST /build/versions/forget` for the open
+  set, `POST /framesets/versions/forget` for a set of any project; `DELETE /build/versions/{n}`
+  goes the same way. A number is never made again (`last`).
+- **Sizes.** `GET /build/versions/space.json` and `GET /framesets/versions/space` answer each
+  version's bytes and why it stays (`versions.space`); v1 counts 0 there, its frames being the
+  set's own.
+- **The set bar** shows each version's size in its select and an × on the ones that can go, and
+  *this set › remove older versions…* asks with the shared `RemoveDialog`: a tick per version, the
+  ones that stay locked with why. The disk place's set row asks the same.
+- **The disk place's prune** clears the older versions of every set, not only of sets built into
+  a sheet, keeping each set's newest few besides the ones in use (a knob, 2 by default). Its rule
+  keeps the id `built-versions`. Nothing is removed on its own: only when the person prunes.
+
+Why: "we should also have option to prune versions, as it may take quite a lot of space"
+(2026-11-23). The server could forget a version, but the page offered it nowhere, and the prune
+cleared versions only of sets that had a sheet. A version a sheet or a link names was not
+protected, so a prune could leave a sheet whose frames were gone or a link pointing at nothing.

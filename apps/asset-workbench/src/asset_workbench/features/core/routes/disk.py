@@ -11,14 +11,15 @@ from collections import defaultdict
 from collections.abc import Callable
 from pathlib import Path
 
-from fastapi import APIRouter, Depends
-from pydantic import BaseModel
+from fastapi import APIRouter, Depends, Request
+from pydantic import BaseModel, Field
 
 from workbench_events import Pruned
 
 from ....events import EventLog
 from ....services import set_admin
 from ....services.registry import KnownFolder, Registry
+from ....services.version_holds import holds as held_versions
 from ....web.deps import get_registry
 from ...catalog.catalog_links import known_project, project_sets_of, set_users, with_ids
 from .. import prune
@@ -28,20 +29,34 @@ router = APIRouter(prefix="/disk")
 Users = Callable[[KnownFolder, str], list[str]]
 
 
-def _target(registry: Registry, users: Users, p: KnownFolder) -> prune.Target:
+def _target(
+    registry: Registry, users: Users, p: KnownFolder, knobs: dict[str, int] | None = None
+) -> prune.Target:
     """What the rules look at in one project. What links to its sets is read from the catalog of
-    each game reading it, never the open game's alone, so a set a game uses is never offered."""
+    each game reading it, never the open game's alone, so a set a game uses is never offered.
+    What holds a set's versions (a sheet, a link, the library) is read from its game's."""
     studio = registry.studio_at(p["path"])
     sets = project_sets_of(p)
     ids = {str(s["name"]): str(s["id"]) for s in with_ids(p, sets) if s.get("id")}
+    root = set_admin.project_root(p)
+    game = Path(p.get("game") or p["path"])
     return prune.Target(
         folder=Path(p["path"]),
-        output_root=set_admin.project_root(p),
+        output_root=root,
         sets=sets,
         used={s["name"]: users(p, s["name"]) for s in sets if not s.get("external")},
         active=studio.active_set if studio is not None else None,
         ids=ids,
+        knobs=dict(knobs or {}),
+        holds=lambda name: held_versions(game, root, name, ids.get(name)),
     )
+
+
+def _knobs(values: dict[str, str]) -> dict[str, int]:
+    """The rules' knobs as sent (a query's values, by the knob's id); one that is no whole
+    number is left at its default."""
+    ids = {r.knob.id for r in prune.RULES if r.knob is not None}
+    return {k: int(v) for k, v in values.items() if k in ids and v.lstrip("-").isdigit()}
 
 
 def _shown(registry: Registry, project: str | None) -> list[KnownFolder]:
@@ -103,20 +118,33 @@ def overview(
 
 
 def _rule(r: prune.Rule) -> dict:
-    return {"id": r.id, "label": r.label, "hint": r.hint, "risk": r.risk, "default": r.default}
+    knob = r.knob
+    return {
+        "id": r.id,
+        "label": r.label,
+        "hint": r.hint,
+        "risk": r.risk,
+        "default": r.default,
+        "knob": None
+        if knob is None
+        else {"id": knob.id, "default": knob.default, "low": knob.low, "high": knob.high},
+    }
 
 
 @router.get("/prune-plan")
 def prune_plan(
+    request: Request,
     project: str | None = None,
     registry: Registry = Depends(get_registry),
 ) -> dict:
     """What each rule would delete, across the projects asked for: one row per rule with its
-    items. Only rules that found something are listed."""
+    items. Only rules that found something are listed, and the ones with a knob (so it can be
+    set back). A rule's knob is sent by its id (``?keep=2``)."""
     users = set_users(registry)
+    knobs = _knobs(dict(request.query_params))
     items: dict[str, list[dict]] = defaultdict(list)
     for p in _shown(registry, project):
-        for rule_id, found in prune.scan(_target(registry, users, p)).items():
+        for rule_id, found in prune.scan(_target(registry, users, p, knobs)).items():
             items[rule_id] += [
                 {
                     "project": p["path"],
@@ -124,6 +152,8 @@ def prune_plan(
                     "key": c.key,
                     "set": c.set,
                     "bytes": c.bytes,
+                    "parts": list(c.parts),
+                    "of": c.of,
                 }
                 for c in found
             ]
@@ -136,7 +166,7 @@ def prune_plan(
                 "items": items[r.id],
             }
             for r in prune.RULES
-            if items[r.id]
+            if items[r.id] or r.knob is not None
         ]
     }
 
@@ -149,6 +179,8 @@ class PruneItem(BaseModel):
 
 class PruneBody(BaseModel):
     items: list[PruneItem]
+    # The rules' knobs as the plan was asked with, by the knob's id: the same items are found.
+    knobs: dict[str, int] = Field(default_factory=dict)
 
 
 @router.post("/prune")
@@ -165,7 +197,7 @@ def prune_items(
     gone: list[dict] = []
     for path, rules in by_project.items():
         p = known_project(registry, path)
-        target = _target(registry, users, p)
+        target = _target(registry, users, p, body.knobs)
         done: list[dict] = []
         for rule_id, keys in rules.items():
             done += prune.prune(

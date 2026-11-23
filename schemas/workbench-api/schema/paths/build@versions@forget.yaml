@@ -1,0 +1,29 @@
+post:
+  tags:
+  - Versions
+  summary: Remove some of the open set's versions
+  description: >-
+    These versions and their frames gone, all or none. Refused, nothing removed, for one the set
+    has not (`versions.no_version`), one it keeps (`versions.keep_this_one`: the first, the
+    current, edit's, what the current pick was made from) or one a sheet, a catalog link or the
+    library names (`versions.in_use`). Their numbers are never made again.
+  operationId: forgetVersions
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/stages.yaml#/ForgetVersionsBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/stages.yaml#/SetVersions
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/StageConflict

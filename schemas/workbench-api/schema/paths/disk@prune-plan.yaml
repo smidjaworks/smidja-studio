@@ -3,9 +3,10 @@ get:
   - Disk
   summary: What a prune would delete
   description: >-
-    One row per prune rule that found something, with its items, across every known project or
-    the one `project` names. Nothing is deleted. A rule whose `risk` is `way-back` is the only
-    copy of a step; the page leaves it unticked.
+    One row per prune rule that found something (and each rule with a knob, found or not), with
+    its items, across every known project or the one `project` names. Nothing is deleted. A rule
+    whose `risk` is `way-back` is the only copy of a step; the page leaves it unticked. A rule's
+    knob is sent by its id (`keep`).
   operationId: getPrunePlan
   parameters:
   - name: project
@@ -14,6 +15,15 @@ get:
     description: The folder of one project; every known project when left out.
     schema:
       type: string
+  - name: keep
+    in: query
+    required: false
+    description: >-
+      The older-versions rule's knob: how many of each set's older versions stay, besides the
+      ones in use (2 when left out).
+    schema:
+      type: integer
+      minimum: 0
   responses:
     '200':
       description: OK.

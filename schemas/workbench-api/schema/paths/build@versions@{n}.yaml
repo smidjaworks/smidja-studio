@@ -3,8 +3,9 @@ delete:
   - Versions
   summary: Forget a version
   description: >-
-    Version `n` and its frames gone. Not the first (the set's own frames), the current one or
-    the one edit works on.
+    Version `n` and its frames gone. Not the first (the set's own frames), the current one, the
+    one edit works on or what the current pick was made from (`versions.keep_this_one`), nor one
+    a sheet, a catalog link or the library names (`versions.in_use`).
   operationId: forgetVersion
   parameters:
   - name: n

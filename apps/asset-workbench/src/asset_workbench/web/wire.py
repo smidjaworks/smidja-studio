@@ -74,6 +74,12 @@ class IdsBody(BaseModel):
     ids: list[str]
 
 
+class ForgetVersionsBody(BaseModel):
+    """The versions of a set to remove, by number."""
+
+    numbers: list[int] = Field(min_length=1)
+
+
 class RenameSetBody(BaseModel):
     # The set's new name; the server checks it as every set name is checked.
     to: str

@@ -22,7 +22,16 @@ from sqlmodel import Session, col, select
 
 from sprite_workbench.web.errors import Gone, Invalid, Missing
 
-from ..db import Animation, Asset, Background, Character, CharacterRef, FrameSet, Scene
+from ..db import (
+    Animation,
+    AnimType,
+    Asset,
+    Background,
+    Character,
+    CharacterRef,
+    FrameSet,
+    Scene,
+)
 from ..db.base import now
 from .mapper import LinkRow
 
@@ -273,6 +282,44 @@ class FrameSetRepository:
             moved += 1
         self.session.flush()
         return moved
+
+    def linked_versions(self, set_id: str) -> list[tuple[int, str]]:
+        """The versions of the set ``set_id`` a catalog link names (a slot's, a scene's, a
+        background's, an asset's source, a portrait, a gallery picture), each with what links it
+        ("Fox › walk", "Fox"): what removing versions must leave. A link to no version follows
+        the current, so it holds none."""
+        found: list[tuple[int, str]] = []
+        for model, prefix in _LINKED:
+            version = getattr(model, f"{prefix}_version")
+            for held in self.session.exec(
+                select(model).where(
+                    getattr(model, f"{prefix}_set") == set_id, col(version).is_not(None)
+                )
+            ).all():
+                found.append((int(getattr(held, f"{prefix}_version")), self._link_label(held)))
+        for ref in self.session.exec(
+            select(CharacterRef).where(
+                CharacterRef.set_id == set_id, col(CharacterRef.version).is_not(None)
+            )
+        ).all():
+            found.append((int(ref.version or 0), self._character_name(ref.character_id)))
+        return found
+
+    def _character_name(self, character_id: str | None) -> str:
+        held = self.session.get(Character, character_id) if character_id else None
+        return held.name if held is not None else ""
+
+    def _link_label(self, held: object) -> str:
+        """What a linking row is called: an animation by its character and kind (``Fox › walk``),
+        a character (a portrait) or any other by its name."""
+        if isinstance(held, Animation):
+            kind = self.session.get(AnimType, held.anim_type_id)
+            name = " ".join(
+                filter(None, [kind.name if kind else held.anim_type_id, held.direction])
+            )
+            owner = self._character_name(held.character_id)
+            return f"{owner} › {name}" if owner else name
+        return str(getattr(held, "name", "") or "")
 
     def set_character(self, set_id: str, character_id: str | None) -> FrameSet:
         row = self.get(set_id)

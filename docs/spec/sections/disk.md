@@ -11,7 +11,8 @@ says where the room went.
   `smidja/`, where its work is, [ADR 0006](../../adr/0006-a-game-inside-its-godot-project.md)),
   each footage folder) is a raised row with its total and a `prune N MB…` button; its
   sets sit under it, largest first, one column each for *frames*, *versions* (a set's versions after its first, and a `picked/`
-  from before versions), *cutouts*, *sheet*
+  from before versions; with any, *remove older versions…*, the set bar's question for that set,
+  `RemoveVersionsDialog` on `/framesets/versions/*`, sets and characters canvas 2026-11-23, D2), *cutouts*, *sheet*
   (sheets and animations), *total*, then *can be made again*. A set that holds nothing in a column
   shows `–`; a folder opened as it is shows `a folder`. A last row, *caches the stages keep*, holds
   what belongs to no set.
@@ -21,19 +22,29 @@ says where the room went.
   found something: label, hint (what redoing it costs), item count, size, a tick. Rules whose risk
   is `way-back` start unticked and dashed. The solid red button ("remove 3 MB") says what it frees and removes only what
   is ticked; afterwards a banner says how much went and the table re-reads. The sheet is scoped to
-  one source when opened from that source's row.
+  one source when opened from that source's row. A rule with a knob shows it on its row (the
+  versions rule's *keep newest*, a `NumberField`, 2 by default); a change asks the plan again with
+  it, and the prune is sent with it. A rule whose items name what of a set goes (`parts`) lists
+  them by set, largest first: the set, *· v2 v3 v5*, *3 of 6*, the size, then *and N more sets*.
+  Nothing is pruned on its own.
 
 ## Prune rules (the part meant to grow)
 A rule is one `@rule(id, label, hint, risk)` function in `features/core/prune.py`. It only *scans*: it
 answers `Candidate`s (key, owning set, paths, bytes, `whole` when the candidate is a set). The page,
 the plan route and the event need no change for a new rule. `risk` is `safe` (redrawn on use),
 `costly` (redo takes a run) or `way-back` (the only copy of a step); only `way-back` starts unticked.
+A rule may take one `Knob` (`id`, `default`, `low`, `high`), sent by its id with the plan
+(`?keep=1`) and the prune (`knobs`), read from `Target.knobs`. A candidate may carry `parts` and
+`of` (what of its set goes, of how many) and `remove`, the owner's own removal, done before the
+paths left are deleted (a set's versions go through `Versions.forget_all`, so `versions.json`
+keeps `last`). `Target.holds(name)` says which of a set's versions something names
+(`services/version_holds.py`).
 
 | id               | risk     | what it finds                                                                                                                              |
 | ---------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | `compose-cache`  | safe     | `compose/<set>-drawn/` (`-images/` is the person's and is never touched)                                                                   |
 | `thumbnails`     | safe     | `.asset-workbench/thumbs/` of the game: every thumbnail the page was shown, each made again on use (`services/thumbs_cache.py`)            |
-| `built-versions` | safe     | older versions of a set that has a sheet or an animation: not v1, the current or edit's; plus a `picked/<set>/` left from before versions  |
+| `built-versions` | safe     | older versions of every set, its newest *keep* (a knob, 2) of those that can go kept: never v1, the current, edit's, the current pick's base, nor one a sheet, a catalog link or the library names; plus a `picked/<set>/` left from before versions of a set that has a sheet or an animation. The id is from when it cleared only built sets |
 | `built-cutouts`  | costly   | `cutouts/<set>/` of a set that has a sheet or an animation, unless it holds edit's kept work or hand-placed points (`anchors.json`)        |
 | `source-sets`    | way-back | a set others were made from that no catalog entry uses, nothing was built from and that is not open; removed through the host's own remove |
 | `board-pictures` | way-back | pictures dropped or pasted on a board and since taken off it, held by no board, removed or not ([board](board.md))                         |
@@ -51,8 +62,8 @@ sheet with its sheet); the project's sets and output root are the frame sets'
 
 ## Routes
 `features/core/routes/disk.py`, prefix `/disk`: `overview.json` (`?project=<folder>` narrows it; otherwise the
-open game and its sources, `registry.known()`), `prune-plan` (same narrowing; rules that found something, with
-their items), `POST prune {items: [{project, rule, key}]}`. Nothing but those three comes from the
+open game and its sources, `registry.known()`), `prune-plan` (same narrowing, a rule's knob by its id, `?keep=`;
+rules that found something and every rule with a knob, with their items), `POST prune {items: [{project, rule, key}], knobs}`. Nothing but those three comes from the
 request: the server scans again and deletes only candidates the rule finds under that key, and
 `prune.prune` refuses a path outside the project's folder or output root. A whole set goes through
 `set_admin.remove_in` (the open project's studio, else the folder). A prune logs one `pruned` event
@@ -65,7 +76,8 @@ per project (`freed`, `rules`) and drops the open project's cached stages for th
   `features/core/routes/disk.py`
 - `libs/workbench-events/.../kinds.py` (`Pruned`), `static/panels/activity/shapes.ts` (`pruned` shape)
 - Tests: `tests/frames/test_disk.py` (each rule's finds, prune deleting only those and never a
-  root, registering, the three routes and the `pruned` event).
+  root, registering, the three routes and the `pruned` event), `tests/frames/test_version_removal.py`
+  (the versions rule's knob and what holds a version), `tests/e2e/frames/test_set_versions_remove.py`.
 
 ## Decisions and open
 - Canvas of 2026-10-22 (https://claude.ai/artifact/8NAShhTNnpm8nUZpVFgWQP): A (a usage strip on the
@@ -74,6 +86,10 @@ per project (`freed`, `rules`) and drops the open project's cached stages for th
 - 2026-10-24, project = game (https://claude.ai/artifact/3bsctbMVcF6YnRjPmXVsRh): the place is the open game's, a footage folder a row
   of its own.
 - Rules are code, not settings: the person ticks what a prune does, not which things count.
+- 2026-11-23, sets and characters canvas (https://claude.ai/artifact/DzsSbTgnRG5vT1o92MpQuU), D2:
+  the versions rule covers every set with a *keep newest N* knob (counted after the versions in
+  use), lists what goes set by set, and the set row has *remove older versions…* (D1's question).
+  Its id stays `built-versions`. No automatic pruning.
 - 2026-10-24, delete / game settings / pipelines canvas (https://claude.ai/artifact/6Vo81qc9LfrKQFgZKnW61G), 2A: disk left
   the rail for the game place's first tab; the page head is the place's.
 - Open: unkept renders (dropped assets: a rule for them is not one `@rule` function like the
