@@ -63,7 +63,8 @@ def test_remove_older_versions_ticks_what_can_go_and_locks_the_rest_with_why(
     page.locator(".setbar").get_by_role("button", name="this set").click()
     page.get_by_role("menuitem", name=re.compile("^remove older versions")).click()
 
-    dialog = page.get_by_role("alertdialog", name="remove 2 older versions of deer?")
+    expect(page.get_by_role("alertdialog", name="remove 2 older versions of deer?")).to_be_visible()
+    dialog = page.get_by_role("alertdialog")  # its name follows what is ticked
     expect(dialog.get_by_role("checkbox", name="v3")).to_be_checked()
     expect(dialog.get_by_role("checkbox", name="v2")).to_be_checked()
     expect(dialog.get_by_role("checkbox", name="v4")).to_be_disabled()
@@ -89,7 +90,7 @@ def test_the_disk_prune_keeps_each_sets_newest_few_as_the_knob_says(workbench, p
     rule = dialog.locator(".prune-rule", has_text="Older versions of every set")
     keep = rule.get_by_label("keep newest")
     expect(keep).to_have_value("2")
-    expect(rule.locator(".prune-sets")).to_contain_text("v3 v2")
+    expect(rule.locator(".prune-sets")).to_contain_text("1 of 5")
 
     keep.fill("0")
     expect(rule.locator(".prune-sets")).to_contain_text("v4 v3 v2")

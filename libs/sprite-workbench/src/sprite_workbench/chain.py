@@ -47,6 +47,11 @@ def _legacy_cutouts_current(
     return stand == "current"
 
 
+def _no_holds() -> Holds:
+    """Nothing holds a version besides the set itself: a workbench with no host."""
+    return {}
+
+
 def versions_of(
     folder: str | Path, output_root: str | Path, *, recursive: bool = False, sort: str = "natural"
 ) -> Versions:
@@ -138,7 +143,7 @@ class Workbench:
         self.versions = versions_of(self.folder, self.output_root, recursive=recursive, sort=sort)
         # What else holds which version (a sheet packed from it, a link naming it): the host's to
         # say, so forgetting refuses those too. Nothing, on its own.
-        self.version_holds: Callable[[], Holds] = lambda: {}
+        self.version_holds: Callable[[], Holds] = _no_holds
         self._pick: PickStage | None = None
         self._aim(edit=True)
         # Pick measures every frame of the current version when it is made: made now, so the
