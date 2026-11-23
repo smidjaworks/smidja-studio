@@ -54,15 +54,25 @@ def test_every_way_of_choosing_skips_the_blur(move):
         assert len(kept) == 2, pick
 
 
-def test_blurred_frames_are_measured_against_the_runs_either_side(move):
+def test_blurred_frames_are_measured_against_the_held_poses_either_side(move):
     stats = [stats_for(path, index) for index, path in enumerate(sorted(move.iterdir()))]
     runs = group_frames(stats, HashDistance())
 
     assert [len(run) for run in runs] == [3, 1, 4]
-    assert blurred_frames(runs, 0.8) == {3, 4}
-    # Nothing is ever less than none of the sharpest, and all of it is the sharpest itself.
-    assert blurred_frames(runs, 0.0) == set()
-    assert blurred_frames(runs, 1.0) == {3, 4}
+    assert blurred_frames(runs, 0.03) == {3, 4}
+    # Nothing is more than all of the scale above the crispest; a margin of none is any blur.
+    assert blurred_frames(runs, 1.0) == set()
+    assert blurred_frames(runs, 0.0) == {3, 4}
+
+
+def test_every_frame_a_run_of_its_own_has_no_pose_to_be_blurrier_than(tmp_path):
+    """A walk of figures of different heights, every frame a look of its own: some have fewer
+    edges than others, and none is blurred (the false positive sharpness alone would give)."""
+    for index, cells in enumerate([16, 16, 16, 4, 16, 16]):
+        picture = scene(40 + index).resize((cells, cells)).resize((256, 256), Image.NEAREST)
+        picture.save(tmp_path / f"frame_{index:06d}.png")
+
+    assert len(pick_frames(tmp_path, unique=True, skip_blur=True)) == 6
 
 
 def test_footage_blurred_throughout_keeps_its_frames(tmp_path):
@@ -80,7 +90,7 @@ def test_a_plainer_shot_beside_a_busy_one_is_not_blur(tmp_path):
     for index, picture in enumerate([busy, busy, busy, plain, plain, plain]):
         picture.save(tmp_path / f"frame_{index:06d}.png")
     stats = [stats_for(path, index) for index, path in enumerate(sorted(tmp_path.iterdir()))]
-    assert stats[3].sharpness < 0.8 * stats[0].sharpness  # the fixture is what it says
+    assert stats[3].sharpness < 0.5 * stats[0].sharpness  # the fixture is what it says
 
     assert indices(pick_frames(tmp_path, unique=True, skip_blur=True)) == [0, 3]
 
@@ -99,16 +109,16 @@ def test_the_planted_frame_is_the_first_sharp_one_of_each_run(tmp_path):
     assert indices(pick_frames(tmp_path, unique=True, skip_blur=True)) == planted
 
 
-def test_the_ratio_is_refused_outside_nought_to_one(move):
-    with pytest.raises(ValueError, match="blur-ratio"):
-        pick_frames(move, unique=True, skip_blur=True, blur_ratio=1.5)
+def test_the_margin_is_refused_outside_nought_to_one(move):
+    with pytest.raises(ValueError, match="blur-margin"):
+        pick_frames(move, unique=True, skip_blur=True, blur_margin=1.5)
 
 
-def test_the_manifest_records_the_ratio_in_force(move, tmp_path):
+def test_the_manifest_records_the_margin_in_force(move, tmp_path):
     on = write_picks(move, tmp_path / "on", unique=True, skip_blur=True, dry_run=True)
     off = write_picks(move, tmp_path / "off", unique=True, dry_run=True)
 
-    assert on["settings"]["skip_blur"] == 0.8
+    assert on["settings"]["skip_blur"] == 0.03
     assert off["settings"]["skip_blur"] is None
 
 
@@ -122,17 +132,17 @@ def run_cli(*args: str, cwd: Path) -> subprocess.CompletedProcess:
     )
 
 
-def test_cli_blur_ratio_on_its_own_turns_skipping_on(move, tmp_path):
-    result = run_cli(str(move), "--unique", "--blur-ratio", "0.7", "-o", "out", cwd=tmp_path)
+def test_cli_blur_margin_on_its_own_turns_skipping_on(move, tmp_path):
+    result = run_cli(str(move), "--unique", "--blur-margin", "0.05", "-o", "out", cwd=tmp_path)
 
     assert result.returncode == 0, result.stderr
     manifest = json.loads((tmp_path / "out" / "manifest.json").read_text(encoding="utf-8"))
-    assert manifest["settings"]["skip_blur"] == 0.7
+    assert manifest["settings"]["skip_blur"] == 0.05
     assert [entry["index"] for entry in manifest["frames"]] == [0, 5]
 
 
-def test_cli_refuses_a_silly_blur_ratio(move, tmp_path):
-    result = run_cli(str(move), "--blur-ratio", "2", "--dry-run", cwd=tmp_path)
+def test_cli_refuses_a_silly_blur_margin(move, tmp_path):
+    result = run_cli(str(move), "--blur-margin", "2", "--dry-run", cwd=tmp_path)
 
     assert result.returncode == 2
-    assert "--blur-ratio" in result.stderr
+    assert "--blur-margin" in result.stderr

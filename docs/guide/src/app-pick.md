@@ -12,7 +12,7 @@ If the suggestion keeps too many or too few frames, change how the runs are made
 
 - **near-duplicates** turns the grouping on or off. While it is off, frames are not grouped at all.
 - **keep** says which frame of a run is picked: the **first**, the **middle** one or the **sharpest**.
-- **skip blurred** leaves out the frames a quick move smeared, so a blurred frame is never suggested. It is on until you turn it off.
+- **skip blurred** leaves out the frames a quick move smeared, so a blurred frame is never suggested. It is on until you turn it off, and it rests while **near-duplicates** is off, since then every frame is suggested.
 - The **runs** line unfolds the rest. **t** is how different a frame must look to end a run: a lower number makes more, shorter runs, and so more picks. **compare** is what each frame is measured against: the frame before it (**last**), the first frame of its run (**first**), or **all**, which also drops a run that repeats an earlier one. **scenes** ends a run at a hard cut, and **cut** is how big a change counts as one.
 - **size** changes how large the tiles are drawn.
 
@@ -24,7 +24,7 @@ To pick by hand, click a frame, or move to it with the arrow keys and press **sp
 
 > help: Frames that look alike, one after another, are gathered into runs, and each run offers one frame. The frames the runs offer are the suggestion.
 
-The app looks at every frame once and notes two things about it. The first is a tiny fingerprint of how the picture looks: small enough that compression noise or a one-pixel wobble leaves it alone, but a hand, a tail or the head moving changes it. The second is how sharp the frame is, which is how crisp its edges are. Blur softens edges, so a blurred frame scores lower than the same picture in focus. Each tile shows this score after its run, and the tile's tooltip names it.
+The app looks at every frame once and notes two things about it. The first is a tiny fingerprint of how the picture looks: small enough that compression noise or a one-pixel wobble leaves it alone, but a hand, a tail or the head moving changes it. The second is how sharp the frame is, which is how crisp its edges are. Blur softens edges, so a blurred frame scores lower than the same picture in focus. Each tile shows this score after its run, and the tile's tooltip names it. A picture with more in it has more edges and scores higher too, so this score only compares frames that show the same thing.
 
 Then it goes through the frames in order. A frame whose fingerprint stays close to the frame before it joins that frame's run. When the fingerprint changes by more than **t**, a new run starts. A character standing still makes one long run, and a character moving starts a new run every frame or two.
 
@@ -42,17 +42,19 @@ Turn **near-duplicates** off and nothing is grouped: every frame is a run of its
 
 Grouping keeps what differs, and nothing differs more from the frame before it than a frame caught mid-move. A quick move smears the frames it passes through, and each of them changes enough to start a run of its own. Alone in its run, a smeared frame is offered whatever **keep** says, since there is nothing sharper beside it to choose. The frame that opens the still pose after the move is often still settling, and **first** offers exactly that one. So without help, the suggestion collects the blur.
 
-**skip blurred** compares each frame's sharpness with the sharpest frame of its own run. A frame with less than four fifths of that sharpness counts as blurred and is never offered: **keep** chooses among the other frames of the run, so a pose still settling offers a frame from after it settled. A frame alone in its run has nothing of its own to be compared with, so it is compared with the runs on either side too, which show the same character a moment before and a moment after. A lone frame that a move smeared is far less sharp than those, so its run offers nothing, and the runs on either side still hold the two poses the move went between. Two longer runs are never compared with each other, so a plain picture next to a busy one is not mistaken for blur.
+**skip blurred** gives every frame a blur score of its own, from 0 for crisp to 1 for smeared. The app blurs the frame a little more and looks at how much that softens its edges: a crisp edge loses most of its contrast, an edge already smeared has little left to lose. Unlike sharpness, the score does not grow with how much the picture holds, so a small figure and a busy one, both in focus, score alike.
 
-Because each frame is compared with the frames near it, a clip that is a little soft all the way through keeps its frames: only a frame blurrier than its neighbours is left out. A blink or something new appearing changes the score far less than a smear does, so those frames stay. Turn it off when the move itself is what you want, such as a fast swing whose every frame is smeared and belongs in the animation. A frame left out is still in the grid, and you can pick it by hand.
+A frame whose score is more than 0.03 above the crispest frame of its own run counts as blurred and is never offered: **keep** chooses among the other frames of the run, so a pose still settling offers a frame from after it settled. A frame alone in its run is a moment that did not hold, so it is also compared with the nearest pose that did hold on each side, the runs of two or more frames it came from and went to. A lone frame that a move smeared scores well above those, so its run offers nothing, and the poses on either side still hold the two ends of the move.
+
+Because each frame is compared with the frames near it, a clip that is a little soft all the way through keeps its frames, and so does a clip where every frame is different, such as a walk drawn frame by frame: there is no held pose for a frame to be blurrier than. A blink or something new appearing moves the score by about 0.01, far less than a smear, so those frames stay. Turn it off when the move itself is what you want, such as a fast swing whose every frame is smeared and belongs in the animation. A frame left out is still in the grid, and you can pick it by hand.
 
 ### An example
 
-The sample clip of a fox girl has 124 frames. She stands still, moves quickly at frame 18 and settles into a new pose, then moves again at frame 40 and holds her last pose to the end. Here is what the page suggests with the settings it opens on but **skip blurred** off: seven frames. The number under each frame is its sharpness.
+The sample clip of a fox girl has 124 frames. She stands still, moves quickly at frame 18 and settles into a new pose, then moves again at frame 40 and holds her last pose to the end. Here is what the page suggests with the settings it opens on but **skip blurred** off: seven frames. The number under each frame is its blur score.
 
 ![the seven frames suggested with skip blurred off: 0, 18, 19, 20, 40, 41 and 42](../figures/pick-fox-first.png)
 
-Only frame 0 is a still pose. Frames 18 and 19, and 40 and 41, are the two moves, each a run of its own. Frames 20 and 42 open the poses after the moves, and both are still settling. Their sharpness, 213 to 329, is well under the still poses' 430 or so. Close up, frame 40 against frame 45, a few frames later in the same pose as frame 42:
+Only frame 0 is a still pose. Frames 18 and 19, and 40 and 41, are the two moves, each a run of its own. Frames 20 and 42 open the poses after the moves, and both are still settling. Their blur scores, 0.40 to 0.44, are well above the held poses' 0.35 to 0.38. Close up, frame 40 against frame 45, a few frames later in the same pose as frame 42:
 
 ![frame 40, smeared mid-move, beside frame 45, sharp](../figures/pick-fox-close.png)
 
@@ -60,7 +62,7 @@ With **skip blurred** on, the suggestion is three frames, one for each pose:
 
 ![the three frames suggested with skip blurred on: 0, 22 and 45](../figures/pick-fox-skip-blur.png)
 
-The runs of frames 18, 19, 40 and 41 were nothing but blur, so they offer nothing. The run that frame 20 opened offers frame 22, its first frame sharp enough, and the run that frame 42 opened offers frame 45. With **keep** set to **sharpest** the three are frames 4, 32 and 64, the crispest of each pose. With **skip blurred** off, **sharpest** still offers frames 18, 19, 40 and 41, since each is the only frame of its run.
+Frames 18, 19, 40 and 41 each score 0.07 to 0.09 above the crispest held pose beside them, so their runs offer nothing. The run that frame 20 opened is at its crispest 0.38, so frames 20 and 21 (0.43 and 0.42) are left out and it offers frame 22 (0.41), its first frame close enough. The run that frame 42 opened is at its crispest 0.35, and it offers frame 45 (0.37). With **keep** set to **sharpest** the three are frames 4, 32 and 64, the crispest of each pose. With **skip blurred** off, **sharpest** still offers frames 18, 19, 40 and 41, since each is the only frame of its run.
 
 ## The picks tray
 

@@ -15,9 +15,13 @@ next version ([build](build.md), *Versions*), which every frame place reads from
 - Knobs (all sent together on every change): `unique`, `threshold`, `compare` (`last`, ...),
   `scenes`, `scene_threshold`, `pick` (`first`, ...), `skip_blur`. Remembered between visits
   (`pick.knobs`). `skip_blur` (*skip blurred*, on by default; a body without it gets on) is
-  `pick-frames --skip-blur` at the tool's ratio, 0.8: a frame less sharp than that share of the
-  sharpest frame of its own run (for a run of one, of the runs either side too) is never suggested, and a run that is all
-  blur suggests nothing. Grouping alone suggests a quick move's smeared frames, since each differs
+  `pick-frames --skip-blur` at the tool's margin, 0.03: a frame whose blur score (Crete-Roffet,
+  0 crisp .. 1 smeared, independent of how much the picture holds) is more than that above the
+  crispest frame of its own run (for a run of one, of the nearest held run, two or more frames,
+  on each side too) is never suggested, and a run that is all blur suggests nothing. Only while
+  frames are grouped: with *near-duplicates* off every frame is suggested and the switch is
+  greyed. Laplacian sharpness compared across frames measured content (a 44 px figure beside
+  64 px ones, a plainer shot beside a busy one), hence the separate score. Grouping alone suggests a quick move's smeared frames, since each differs
   most from its neighbour (a run of one) and the frame opening the pose after it is still settling.
 - Help: a `HelpTip` after *near-duplicates* opens the guide's `app-pick#how-the-suggestion-is-made`,
   one after *skip blurred* `app-pick#skipping-blurred-frames`; the page's words there, with real
