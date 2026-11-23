@@ -12,12 +12,14 @@ import { useBanner } from "../ui/banner.js";
 import { SelectBox } from "../ui/select.js";
 import { Captioned } from "../ui/fields.js";
 import { useAnswer } from "../lib/hooks.js";
-import { agoText } from "../lib/format.js";
+import { agoText, bytesText } from "../lib/format.js";
 import * as api from "../lib/api.js";
 import { t, tn } from "../lib/i18n.js";
 
 type Versions = Answer<"getFrameSetVersions">;
 type Version = Schema<"SetVersion">;
+// What each version takes on disk and why it stays (shared/version_remove.tsx).
+export type VersionSpace = Answer<"getVersionSpace">;
 
 // How a version is named wherever it is listed.
 export const versionLabel = (n: number): string => `v${n}`;
@@ -64,24 +66,39 @@ function metaOf(version: Version, held: Versions): string {
   return marks.join(" · ") || tn(version.count, "{n} frame", "{n} frames");
 }
 
+// A version's size on disk and its ×, when the place shows them (`space`, `onRemove`; D1): a
+// version that stays (the first, the current, edit's, one a sheet or link names) has no ×.
+function spaceParts(n: number, space?: VersionSpace | null, onRemove?: (n: number) => void): Partial<Exclude<Choice, string | number | unknown[]>> {
+  const row = space ? space.versions.find((each) => each.n === n) : undefined;
+  if (!row) return {};
+  const remove = onRemove && !row.kept ? { label: t("remove v{n}", { n }), onRemove: () => onRemove(n) } : undefined;
+  return { desc: bytesText(row.bytes), remove };
+}
+
 // The versions as a SelectBox's options, newest first: each with its first frame (`thumbOf(n)`),
 // its name, its kind as a small mono tag (`.chip.mark`: import, pick, edit, nobg, h64…; sets and
-// characters canvas 2026-11-22, A1) and what made it, and its line.
-export function versionChoices(held: Versions, thumbOf: (n: number) => string): Choice[] {
+// characters canvas 2026-11-22, A1) and what made it, and its line; with `space` its size, and
+// with `onRemove` an × on each one that can go.
+export function versionChoices(held: Versions, thumbOf: (n: number) => string, space?: VersionSpace | null, onRemove?: (n: number) => void): Choice[] {
   return held.versions.map((version) => ({
     value: String(version.n), thumb: thumbOf(version.n), detail: metaOf(version, held),
     label: <><b class="mono">{versionLabel(version.n)}</b> <span class="chip mark">{version.mark}</span> {version.what}</>,
     search: `${versionLabel(version.n)} ${version.mark} ${version.what}`,
+    ...spaceParts(version.n, space, onRemove),
   }));
 }
 
-type VersionSelectProps = { held: Versions; value: number; thumbOf: (n: number) => string; onChange: (n: number) => void; className?: string };
+type VersionSelectProps = {
+  held: Versions; value: number; thumbOf: (n: number) => string; onChange: (n: number) => void; className?: string;
+  space?: VersionSpace | null; onRemove?: (n: number) => void;
+};
 
 // The one way a set's version is chosen: in edit's set bar, the assets band and the viewer alike.
-// What a choice does is the place's own.
-export function VersionSelect({ held, value, thumbOf, onChange, className = "" }: VersionSelectProps): JSX.Element {
+// What a choice does is the place's own; the set bar also shows each version's size and an × on
+// the ones that can go (`space`, `onRemove`).
+export function VersionSelect({ held, value, thumbOf, onChange, className = "", space, onRemove }: VersionSelectProps): JSX.Element {
   return <SelectBox label={t("version")} className={"version-select" + (className ? " " + className : "")} value={String(value)}
-    options={versionChoices(held, thumbOf)} onChange={(event) => onChange(Number(event.currentTarget.value))} />;
+    options={versionChoices(held, thumbOf, space, onRemove)} onChange={(event) => onChange(Number(event.currentTarget.value))} />;
 }
 
 // `versions` is the set's `useSetVersions`; `onShow` hears the version to play, null for the current

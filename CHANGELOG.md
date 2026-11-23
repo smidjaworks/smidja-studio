@@ -12,6 +12,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **Removing a frame set's versions** (sets and characters canvas 2026-11-23, D1 and D2; ADR 0004
+  amended). The set bar's version select says each version's size and has an × on the ones that
+  can go; *this set › remove older versions…* asks with a tick per version and what they free. A
+  version stays when it is the first, the current, edit's or the current pick's base, or when a
+  sheet, a catalog link or a library entry names it (`versions.in_use`). The disk place's versions
+  rule now covers every set with a *keep newest N* knob (2), lists what goes set by set, and the
+  disk table's set row offers the same remove. New routes: `GET /build/versions/space.json`,
+  `POST /build/versions/forget`, `GET /framesets/versions/space`, `POST /framesets/versions/forget`;
+  `/disk/prune-plan` takes `?keep=` and `/disk/prune` `knobs`.
 - **A frame set is a catalog row with an id** ([ADR 0007](docs/adr/0007-frame-sets-are-catalog-rows.md)).
   Catalog revision `0002` adds `frame_sets` and reads every set and footage folder of a game into
   it once; links (slots, scenes, assets, backgrounds, portraits, gallery pictures), a library

@@ -10,12 +10,13 @@ type StateSetter<T> = import("../src/asset_workbench/ui/static/vendor/hooks.modu
 type InputHandler = (event: { target: { value: string }; currentTarget: { value: string } }) => void;
 // A choice in a list: a value, [value, label, desc?] or { value, label, desc, detail, search, group, action, disabled, thumb }.
 // `thumb` is a picture's address, drawn small before the label in the list and in a SelectBox's closed box;
-// `icon` a small mark before the label in the list (a pipeline's kind).
+// `icon` a small mark before the label in the list (a pipeline's kind); `remove` an × at the row's end
+// that removes what the row is (`{label, onRemove}`: a set's version), never choosing it.
 type Choice =
   | string
   | number
   | [any, Children?, string?]
-  | { value: any; label?: Children; desc?: string; detail?: string; search?: string; group?: string; action?: boolean; partial?: boolean; disabled?: boolean; title?: string; className?: string; thumb?: string; icon?: Children };
+  | { value: any; label?: Children; desc?: string; detail?: string; search?: string; group?: string; action?: boolean; partial?: boolean; disabled?: boolean; title?: string; className?: string; thumb?: string; icon?: Children; remove?: { label: string; onRemove: () => void } };
 // A Segmented option: [value, label] or { value, label, disabled, title, className }.
 // `name` is the option's accessible name when its `title` says more than its name (why it is disabled).
 type Segment = [any, Children] | { value: any; label: Children; disabled?: boolean; title?: string; name?: string; className?: string };

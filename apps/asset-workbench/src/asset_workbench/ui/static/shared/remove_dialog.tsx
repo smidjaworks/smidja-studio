@@ -14,6 +14,9 @@
 //             nothing uses it. Removing stays allowed
 //   stays     what is not touched, in a sentence or two
 //   undone    the last line; a thing that can be brought back says how (a board)
+//   children  what to remove, when the person chooses among them (a set's versions, each ticked or
+//             locked with why), after the lead and the table
+//   disabled  holds the red button (nothing chosen)
 //   onConfirm may return a promise; the dialog closes once it settles to anything but false
 
 import type { ComponentChildren, JSX } from "preact";
@@ -39,6 +42,8 @@ type RemoveDialogProps = {
   usedLead?: ComponentChildren;
   stays?: ComponentChildren;
   undone?: ComponentChildren;
+  children?: ComponentChildren;
+  disabled?: boolean;
   onConfirm: () => unknown;
   onClose: () => void;
 };
@@ -71,10 +76,11 @@ function UsedTable({ used, lead }: { used: ReadonlyArray<UsedRow>; lead: Compone
 }
 
 export function RemoveDialog({
-  what, kind, action, title, goes, lead = t("Goes with it:"), used, usedLead = t("Still used, and left without it:"), stays, undone = t("It cannot be undone."), onConfirm, onClose,
+  what, kind, action, title, goes, lead = t("Goes with it:"), used, usedLead = t("Still used, and left without it:"), stays, undone = t("It cannot be undone."),
+  children, disabled = false, onConfirm, onClose,
 }: RemoveDialogProps): JSX.Element {
   const { busy, problem, run } = useAction({ inline: true });
-  const isCounting = goes === null || used === null;
+  const isCounting = goes === null || used === null || disabled;
   const handleYes = () => { if (!isCounting) run(onConfirm, { onDone: (answer) => answer !== false && onClose() }); };
   const { yesRef, handleKey } = useEnterAnswers("remove-dialog", handleYes, isCounting);
   const heading = title || t("remove {what}?", { what });
@@ -84,7 +90,8 @@ export function RemoveDialog({
       <DialogHeader title={heading} onClose={onClose} />
       <div class="dialog-body remove-body">
         {goes !== undefined && <><p>{lead}</p><GoesTable goes={goes} /></>}
-        {used === null && goes !== null && <p class="hint">{t("counting…")}</p>}
+        {children}
+        {used === null && goes !== null && !disabled && <p class="hint">{t("counting…")}</p>}
         {used && used.length > 0 && <UsedTable used={used} lead={usedLead} />}
         {stays && <p class="hint">{stays}</p>}
         <p class="hint">{undone}</p>

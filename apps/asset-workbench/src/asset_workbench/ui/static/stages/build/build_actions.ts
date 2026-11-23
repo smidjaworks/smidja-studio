@@ -79,13 +79,16 @@ export function setActions(build: BuildBase) {
     else if (action === "recolour") sheets.setRecolourAsk((count: number) => count + 1);
     else if (action === "assign") assignSaved(build, failed);
     else if (action === "belongs") sheets.open("belonging", state!.active!); // offered only for an open set with a row
+    else if (action === "versions") sheets.open("versioning", { only: null });
   };
+  // A version row's ×: the same question, that version alone ticked.
+  const removeVersion = (n: number) => sheets.open("versioning", { only: n });
   const open = (setName: string) => api.build.open(setName).then(reread).catch(failed);
   // The set bar's version select: the current switched to the chosen version (none is made),
   // every place reads it.
   const makeCurrent = (n: number) => api.build.makeCurrent(n)
     .then((answer) => { showBanner.done(t("v{n} is the current", { n: answer.made.n })); reread(); }).catch(failed);
-  return { addNewer, derive, recolour, importFrom, thisSet, open, makeCurrent };
+  return { addNewer, derive, recolour, importFrom, thisSet, open, makeCurrent, removeVersion };
 }
 
 // "edit with a pipeline…": the open set's dialog (frame_edit.tsx); the set it makes is listed.

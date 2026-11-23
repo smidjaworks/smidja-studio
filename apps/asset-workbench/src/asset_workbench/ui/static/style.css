@@ -2205,6 +2205,8 @@ button.log-tokens:hover { background: var(--bg-panel-hover); color: var(--text-p
 .dd-label { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dd-label b { color: var(--accent-brand); font-weight: 600; }
 .dd-desc { margin-left: auto; padding-left: 12px; font-family: var(--font-mono); font-size: 10.5px; color: var(--text-tertiary); white-space: nowrap; }
+/* A row's own remove (a set's version): an icon-btn at the row's end, after its size. */
+.dd-remove { flex: none; margin-left: 4px; width: 22px; height: 22px; }
 .dd-check { display: inline-flex; color: var(--accent-brand); flex: none; }
 
 /* Lightbox (shared/lightbox.js): the full image beside what it was rendered with. */
@@ -3110,6 +3112,11 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .remove-counts td { padding: 6px 12px; border-bottom: 1px solid var(--border-strong); }
 .remove-counts tr:last-child td { border-bottom: 0; }
 .remove-counts .num { text-align: right; font-family: var(--font-mono); }
+/* A set's versions to remove (shared/version_remove.tsx): a tick, its size, why a locked one stays. */
+.version-ticks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; max-height: 320px; overflow: auto; }
+.version-tick { display: grid; grid-template-columns: 1fr 64px minmax(120px, 200px); gap: 8px; align-items: center; font-size: 12px; }
+.version-tick.kept { opacity: .6; }
+.version-size, .version-kept { text-align: right; font-size: 11px; color: var(--text-tertiary); }
 /* rename set…: what moves with the set, under the name field (shared/renameset.tsx). */
 .rename-moves { display: flex; flex-direction: column; gap: 6px; margin-top: 16px; }
 .rename-moves ul { margin: 0; padding-left: 18px; font-size: 12.5px; color: var(--text-secondary); line-height: 1.6; }
@@ -3151,6 +3158,13 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .prune-rule.risk-way-back { border: 1px dashed var(--border-strong); }
 .prune-rule-text { display: flex; flex-direction: column; gap: 2px; font-size: 12.5px; }
 .prune-rule-size { font-size: 12.5px; white-space: nowrap; }
+/* A rule's knob (keep newest N) and what it clears set by set (sets canvas 2026-11-23, D2). */
+.prune-rule { flex-wrap: wrap; }
+.prune-rule-knob { margin-left: auto; }
+.prune-sets { flex-basis: 100%; list-style: none; margin: 0; padding: 0 0 0 26px; display: flex; flex-direction: column; gap: 2px; font-size: 12px; }
+.prune-sets li { display: grid; grid-template-columns: 1fr 64px 72px; gap: 8px; }
+.prune-sets li > :not(:first-child) { text-align: right; }
+.disk-versions { margin-left: 6px; }
 /* The red yes that removes (canvas 2026-10-23 audit, 2A): solid, in a dialog's or a sheet's foot, cancel as text before it.
    What only asks (a menu line, a foot, a bulk bar) is red text with "…". */
 .btn.danger, .btn.filled.danger { background: var(--accent-danger); color: #fff; padding: 8px 18px; font-weight: 600; box-shadow: none; }

@@ -5,6 +5,7 @@ import type { JSX } from "preact";
 import { ImportSheet } from "./framesource.js";
 import { MirrorSheet, mirroredLine } from "../../shared/mirror_sheet.js";
 import { RemoveSheet, removedLine } from "../../shared/removeset.js";
+import { RemoveVersionsDialog } from "../../shared/version_remove.js";
 import { RenameSetDialog, renamedLine } from "../../shared/renameset.js";
 import { AssignDialog, assignedLine } from "../../shared/assign_dialog.js";
 import { BelongsToDialog, belongedLine } from "../../shared/belongs_to.js";
@@ -78,6 +79,8 @@ export function SetSheets({ build, state }: { build: BuildBase; state: BuildStat
         onDone={(results) => { sheets.close("removing"); showBanner.done(removedLine(results)); reread(); }} />}
       {assigning && <AssignDialog entry={assigning} onClose={() => sheets.close("assigning")}
         onDone={(slots) => { sheets.close("assigning"); showBanner.done(assignedLine(slots)); }} />}
+      {sheets.is.versioning && <RemoveVersionsDialog set={{ name: active }} only={sheets.is.versioning.only}
+        onClose={() => sheets.close("versioning")} onDone={() => { sheets.close("versioning"); reread(); }} />}
       {mirroring && <MirrorSheet set={active} taken={taken}
         onClose={() => sheets.close("mirroring")}
         onDone={(result) => { sheets.close("mirroring"); showBanner.done(mirroredLine(result)); reread(); }} />}

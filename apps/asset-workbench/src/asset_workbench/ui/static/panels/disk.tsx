@@ -8,6 +8,8 @@ import { useState } from "../vendor/hooks.module.js";
 import { bytesText } from "../lib/format.js";
 import { useBanner } from "../ui/banner.js";
 import { PruneSheet } from "../shared/prunesheet.js";
+import { RemoveVersionsDialog } from "../shared/version_remove.js";
+import type { VersionedSetRef } from "../shared/version_remove.js";
 import * as api from "../lib/api.js";
 import { useAnswer } from "../lib/hooks.js";
 import { EmptyState, Loading } from "../ui/empty.js";
@@ -60,6 +62,9 @@ function useDiskTab(version: number, onChanged: () => void) {
   const showBanner = useBanner();
   const [overview, , load] = useAnswer(() => api.disk.overview(), [version], { onError: (e) => showBanner.error(e) });
   const [pruning, setPruning] = useState<{ project?: string } | null>(null);
+  // A set row's "remove older versions…" (sets canvas 2026-11-23, D2): the set bar's question.
+  const [versioning, setVersioning] = useState<VersionedSetRef | null>(null);
+  const versionsGone = (): void => { setVersioning(null); load(); onChanged(); };
   const done = (answer: Pruned): void => {
     showBanner(answer.freed > 0
       ? tn(new Set(answer.pruned.map((item) => item.project)).size, "freed {size} from {n} project", "freed {size} from {n} projects",
@@ -69,11 +74,11 @@ function useDiskTab(version: number, onChanged: () => void) {
     load();
     onChanged();
   };
-  return { overview, pruning, setPruning, done };
+  return { overview, pruning, setPruning, done, versioning, setVersioning, versionsGone };
 }
 
 export function DiskTab({ game, version, onChanged }: DiskTabProps): JSX.Element {
-  const { overview, pruning, setPruning, done } = useDiskTab(version, onChanged);
+  const { overview, pruning, setPruning, done, versioning, setVersioning, versionsGone } = useDiskTab(version, onChanged);
   const sources = sizedSources(overview);
   const total = sum(sources, (source) => source.bytes);
   return (
@@ -89,14 +94,17 @@ export function DiskTab({ game, version, onChanged }: DiskTabProps): JSX.Element
           ? <Loading>{t("measuring the folders…")}</Loading>
           : sources.length === 0
             ? <EmptyState icon={IconDisk} title={t("nothing on disk yet")}>{t("The game's frames, versions, cutouts and sheets show here with the room they take.")}</EmptyState>
-            : <DiskTable sources={sources} onPrune={(source) => setPruning({ project: source.path })} />}
+            : <DiskTable sources={sources} onPrune={(source) => setPruning({ project: source.path })} onVersions={setVersioning} />}
       </div>
       {pruning && <PruneSheet project={pruning.project ?? null} onClose={() => setPruning(null)} onDone={done} />}
+      {versioning && <RemoveVersionsDialog set={versioning} onClose={() => setVersioning(null)} onDone={versionsGone} />}
     </div>
   );
 }
 
-function DiskTable({ sources, onPrune }: { sources: SizedSource[]; onPrune: (source: SizedSource) => void }): JSX.Element {
+type DiskTableProps = { sources: SizedSource[]; onPrune: (source: SizedSource) => void; onVersions: (set: VersionedSetRef) => void };
+
+function DiskTable({ sources, onPrune, onVersions }: DiskTableProps): JSX.Element {
   const free = sum(sources, (source) => source.free);
   return (
     <>
@@ -107,7 +115,8 @@ function DiskTable({ sources, onPrune }: { sources: SizedSource[]; onPrune: (sou
           <th scope="col">{t("can be made again")}</th>
         </tr></thead>
         <tbody>
-          {sources.map((source) => <SourceRows key={source.id} source={source} onPrune={() => onPrune(source)} />)}
+          {sources.map((source) => <SourceRows key={source.id} source={source} onPrune={() => onPrune(source)}
+            onVersions={(name) => onVersions({ name, project: source.path })} />)}
         </tbody>
       </table>
       {free > 0
@@ -118,12 +127,21 @@ function DiskTable({ sources, onPrune }: { sources: SizedSource[]; onPrune: (sou
   );
 }
 
-function SetRow({ set }: { set: DiskSet }): JSX.Element {
+// A set's versions and, when it has any, "remove older versions…" (the set bar's question).
+function VersionsCell({ set, onVersions }: { set: DiskSet; onVersions: () => void }): JSX.Element {
+  const bytes = kindBytes(set, "versions");
+  return (
+    <td class="num">{cell(bytes)}{bytes ? <button type="button" class="btn text small disk-versions"
+      title={t("each version's size; the ones in use stay")} onClick={onVersions}>{t("remove older versions…")}</button> : null}</td>
+  );
+}
+
+function SetRow({ set, onVersions }: { set: DiskSet; onVersions: () => void }): JSX.Element {
   return (
     <tr class="disk-set">
       <th scope="row"><span title={set.from ? t("made from {name}", { name: set.from }) : set.name}>{set.name}</span> <span class="hint">{tn(set.count, "{n} frame", "{n} frames")}</span></th>
       <td class="num">{cell(kindBytes(set, "frames"))}</td>
-      <td class="num">{cell(kindBytes(set, "versions"))}</td>
+      <VersionsCell set={set} onVersions={onVersions} />
       <td class="num">{cell(kindBytes(set, "cutouts"))}</td>
       <td class="num">{cell(kindBytes(set, "sheets", "animations"))}</td>
       <td class="num">{set.external ? <span class="hint">{t("a folder")}</span> : bytesText(set.bytes ?? 0)}</td>
@@ -132,7 +150,9 @@ function SetRow({ set }: { set: DiskSet }): JSX.Element {
   );
 }
 
-function SourceRows({ source, onPrune }: { source: SizedSource; onPrune: () => void }): JSX.Element {
+type SourceRowsProps = { source: SizedSource; onPrune: () => void; onVersions: (name: string) => void };
+
+function SourceRows({ source, onPrune, onVersions }: SourceRowsProps): JSX.Element {
   return (
     <>
       <tr class="disk-project">
@@ -142,7 +162,7 @@ function SourceRows({ source, onPrune }: { source: SizedSource; onPrune: () => v
           ? <button type="button" class="btn tonal small" onClick={onPrune}>{t("prune {size}…", { size: bytesText(source.free) })}</button>
           : <span class="hint">{tc("disk", "none")}</span>}</td>
       </tr>
-      {source.sets.map((set) => <SetRow key={set.name} set={set} />)}
+      {source.sets.map((set) => <SetRow key={set.name} set={set} onVersions={() => onVersions(set.name)} />)}
       {source.other > 0 && <tr class="disk-set">
         <th scope="row"><span class="hint">{t("caches the stages keep")}</span></th>
         <td class="num">–</td><td class="num">–</td><td class="num">–</td><td class="num">–</td>
