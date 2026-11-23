@@ -628,6 +628,25 @@ class LibraryRepository:
         self.session.flush()
         return changed
 
+    def moved_set(self, from_id: str, to_id: str, to_name: str, version: int) -> int:
+        """The sheets and animations kept from the set ``from_id`` say they were made from the
+        set ``to_id`` (called ``to_name``) at ``version``: the set was folded into it as that
+        version (A1). Their files and labels stay. Answers how many changed."""
+        changed = 0
+        rows = self.session.exec(
+            select(LibraryEntry).where(col(LibraryEntry.kind).in_(("sheet", "animation")))
+        ).all()
+        for row in rows:
+            provenance = dict(row.extra.get("provenance") or {})
+            if provenance.get("set_id") != from_id:
+                continue
+            provenance.update({"set_id": to_id, "set": to_name, "version": version})
+            row.extra = {**row.extra, "provenance": provenance}
+            self.session.add(row)
+            changed += 1
+        self.session.flush()
+        return changed
+
     def remove(self, entry_id: str) -> None:
         """Forget an entry (its tags and its pairings with saved prompts go with it); an unknown
         id is not an error. The file stays."""

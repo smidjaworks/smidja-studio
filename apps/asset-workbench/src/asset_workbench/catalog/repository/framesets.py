@@ -22,13 +22,22 @@ from sqlmodel import Session, col, select
 
 from sprite_workbench.web.errors import Gone, Invalid, Missing
 
-from ..db import Character, FrameSet
+from ..db import Animation, Asset, Background, Character, CharacterRef, FrameSet, Scene
 from ..db.base import now
 from .mapper import LinkRow
 
 # Where a set built in the game keeps its frames, from the work root.
 FRAMES = "frames"
 STATE_DIR = ".asset-workbench"
+# The entities that link a frame set, with the prefix of their link's columns (``<prefix>_set``,
+# ``<prefix>_version``); a gallery picture (``CharacterRef``) has none.
+_LINKED: tuple[tuple[type, str], ...] = (
+    (Animation, "source"),
+    (Asset, "source"),
+    (Background, "source"),
+    (Scene, "source"),
+    (Character, "portrait"),
+)
 
 
 class SetRow(TypedDict):
@@ -45,6 +54,7 @@ class SetRow(TypedDict):
     source_clip_id: str | None
     source_render_id: str | None
     removed_at: str | None
+    fold_kept_at: str | None
     created: str
 
 
@@ -91,6 +101,7 @@ def set_row(row: FrameSet) -> SetRow:
         "source_clip_id": row.source_clip_id,
         "source_render_id": row.source_render_id,
         "removed_at": row.removed_at,
+        "fold_kept_at": row.fold_kept_at,
         "created": row.created,
     }
 
@@ -231,6 +242,37 @@ class FrameSetRepository:
         self.session.add(row)
         self.session.flush()
         return row
+
+    def fold_kept(self, name: str) -> FrameSet | None:
+        """The live set ``name`` stays a set of its own: it is not offered to be folded into the
+        set it was made from again. None when there is no such row."""
+        row = self.named(name)
+        if row is None:
+            return None
+        row.fold_kept_at = now()
+        self.session.add(row)
+        self.session.flush()
+        return row
+
+    def moved_links(self, from_id: str, to_id: str, version: int) -> int:
+        """Every catalog link that names the set ``from_id`` (a slot's, a scene's, a background's,
+        an asset's source, a portrait, a gallery picture) names ``to_id`` at ``version`` instead:
+        the set was folded into it as that version. Answers how many moved."""
+        moved = 0
+        for model, prefix in _LINKED:
+            for held in self.session.exec(
+                select(model).where(getattr(model, f"{prefix}_set") == from_id)
+            ).all():
+                setattr(held, f"{prefix}_set", to_id)
+                setattr(held, f"{prefix}_version", version)
+                self.session.add(held)
+                moved += 1
+        for ref in self.session.exec(select(CharacterRef).where(CharacterRef.set_id == from_id)):
+            ref.set_id, ref.version = to_id, version
+            self.session.add(ref)
+            moved += 1
+        self.session.flush()
+        return moved
 
     def set_character(self, set_id: str, character_id: str | None) -> FrameSet:
         row = self.get(set_id)

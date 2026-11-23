@@ -144,7 +144,8 @@ chosen step's form below, the planner a band at the foot).
   (the pick page's suggestions, spread over the clip), the background removed, a sheet and an
   animation, each through the build flow as the build pages save, never changing the set the
   person has open (`extract` names its set after the run, `-2` when that is taken, and
-  `remove_bg` derives from the set it is handed); `assign` (catalog) puts what
+  `remove_bg` saves the next version of the set it is handed, answering the set, its frames and
+  the version); `assign` (catalog) puts what
   was made into a catalog slot; the refine loop's `refine.*` (refine), which run only in a run
   their owner asks for (`steps.is_owned`): they are not listed nor offered to the planner, and
   check in no other plan. A step's `schema` is its

@@ -52,9 +52,8 @@ def test_after_the_clip_is_kept_the_run_builds_the_sheet_and_the_animation(workb
     assert answers["extract"]["render"] == clips[0] and answers["extract"]["frames"] >= 2
     # The fake clip's frames are all alike: one run, so one frame stands out of the 2 asked for.
     assert 1 <= len(answers["pick"]["indices"]) <= 2
-    assert (
-        answers["key"]["set"].endswith("-nobg") and answers["key"]["from"] == answers["pick"]["set"]
-    )
+    # The background removed is the picked set's next version (A1), not a set of its own.
+    assert answers["key"]["set"] == answers["pick"]["set"] and answers["key"]["version"] == 3
     assert Path(answers["pack"]["sheet"]).is_file() and Path(answers["pack"]["atlas"]).is_file()
     assert answers["animate"]["name"] == "walk" and Path(answers["animate"]["file"]).is_file()
     assert answers["pack"]["entry"] and answers["animate"]["entry"]

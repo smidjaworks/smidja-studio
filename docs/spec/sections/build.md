@@ -12,9 +12,10 @@ open the sheet step on its animations (`app/stage.ts`, `setStage`).
 
 ## Purpose
 A **frame set** is the unit the frame places work on: a folder of frames plus a manifest saying
-where each came from. The host makes sets (from renders, a folder, a video), derives new ones
-(remove background, resize, normalise, mirror, duplicate), opens one at a time, removes them,
-and mounts the step pages on whichever is open.
+where each came from. The host makes sets (from renders, a folder, a video), takes a set's next
+version (remove background, resize, normalise), makes new ones from it (mirror, duplicate, recolour,
+or a take saved as a new set), opens one at a time, removes them, and mounts the step pages on
+whichever is open.
 
 ## What the person sees
 - **Set bar** above every frame place (`stages/build/build_setbar.tsx`, `SetBar`):
@@ -24,10 +25,22 @@ and mounts the step pages on whichever is open.
     in family order, *no character* last; with no set of a character, by game and footage as
     before; the characters from `useSetCharacters`); beside it the open set's **version** (`VersionSelect`, `shared/frameset_versions.tsx`,
     dialog consistency canvas 2026-11-18, 2B: always shown, also with v1 alone; each option the
-    version's first frame, *v<n> what made it* and its line). Choosing another one switches the
+    version's first frame, *v<n>*, its kind as a small mono tag (`.chip.mark`: `import`, `pick`,
+    `edit`, `back`, `nobg`, `32`, `art`, `h64`, …, the row's `mark`), what made it, and its line). Choosing another one switches the
     current to it (`POST /build/versions/{n}/current`, edit's hand work on its way saved first; no
     version is made, nothing lost); `a folder of frames, not built from renders` for an external
     folder; `↩ from <set>` to open the set this one was made from;
+  - under the bar, once, on a set made the old way (a derive as a new set, `fold` on its row): the
+    **fold band** (`stages/build/fold_band.tsx`, a `.clip-band.fold-band`), *<set> was made from
+    <source> as a set of its own. Fold it into <source> as v<n>?* with *fold into <source> as v<n>*
+    and *keep it as a set* (`POST /build/frames/sets/{name}/fold`, `answer: fold | keep`). A fold
+    copies its current frames in as the source's next version (`by: fold`, the mark its name's
+    suffix, *was <set>* in the detail), moves the catalog's links, the library's provenance and the
+    sheets naming its id to the source and that version, removes its frames, versions, cutouts and
+    scenes (its sheets and animations stay, under the source) and stamps its row removed; the source
+    opens. A keep is the row's `fold_kept_at`, and the band is not offered again. It lives on the
+    child's own bar because that is where the person looks at the set it is about, and only there:
+    the set list stays quiet;
   - a chip `+N kept renders not in the set` that previews them and adds them in one click
     (`add N to <set>`) or sends the person to assets. Nothing changes until the click;
   - the **replace without asking** switch (remembered, `build.replace`), sent as an `X-Overwrite`
@@ -135,12 +148,22 @@ and mounts the step pages on whichever is open.
   `GET /build/versions.json`, `POST /build/versions/{n}/current`, `DELETE /build/versions/{n}`.
 - **A sheet is named.** `Workbench(sheet=)` packs `sheets/<sheet>.png` (the set's own name by
   default), never named after the version folder it reads.
-- Remove background, resize, normalise, mirror and duplicate **never edit in place**. Each makes
-  a new linked set, opens it, and leaves the source as the way back (`Studio.derive`). Edit's
-  background removal may instead be the set's next version (its *save as*, canvas RpGRbqPZ, B2):
-  keyed on the page and saved as an edit save, the version reading *background removed · <method>*
-  ([edit](edit.md)). Names
-  come from `frameset.free_name(<source>-<suffix>)`: `nobg`, `art` / `64` / `64x48`, `h<height>`.
+- **A take of the set is its next version** (sets and characters canvas 2026-11-22, A1; ADR 0004,
+  amended 2026-11-23 b). Remove background, resize and normalise (`POST /build/frames/derive`,
+  `into: version`, the default) make the open set's next version, `by: derive`, through
+  `versions.derived`: the row's `what` says what made it (*background removed · pixel*, *resized ·
+  32x32*, *normalised …*), `detail` the knobs, `mark` the operation's suffix; edit then works
+  on it, its unsaved hand work set aside first. The answer is the set as built, with `version`.
+  Edit's background removal in a host is keyed on the page and saved as an edit save, the version
+  reading *background removed · <method>* and marked `nobg` ([edit](edit.md)). Nothing is edited in
+  place: the versions before it are the way back.
+- **A new set** is still made by mirror, duplicate, recolour, layers → set, a split, and a derive
+  asked for as one (`into: set`, an optional `name`: edit's *save as a new set…*). Each opens the
+  new set and leaves the source as it was; the row records `made_from_set` and `made_from_version`
+  ([ADR 0007](../../adr/0007-frame-sets-are-catalog-rows.md)). A derive's name, when none is given,
+  comes from `frameset.free_name(<source>-<suffix>)`: `nobg`, `art` / `64` / `64x48`, `h<height>`;
+  a name given is cleaned, and a set of it is refused (`frameset.exists`). An `into` neither
+  `version` nor `set` is `frameset.into_unknown`; a recolour is always a new set.
   Duplicate (`POST /build/frames/duplicate`) takes a `mode` like any set made, and `current`
   copies the frames of the source's current version (its picks, its cutouts) instead of its own,
   each keeping what the frame of its name records.

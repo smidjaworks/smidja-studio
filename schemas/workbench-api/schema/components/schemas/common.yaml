@@ -757,6 +757,9 @@ ErrorCode:
     - frameset.rename_footage
     - frameset.rename_queued
     - frameset.outputs_taken
+    - frameset.into_unknown
+    - frameset.fold_not_offered
+    - frameset.fold_answer
     - project.bad_label
     - lineage.kind_unknown
     - tag.too_long

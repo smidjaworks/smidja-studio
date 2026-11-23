@@ -166,12 +166,13 @@ frame that is the picture as it was is refused (`picture.nothing_changes`).
     never words of the code's), key auto / colour key with its `ColorBox`, tolerance, edge feather,
     defringe, despill as a switch, the method's own knobs (halo width / tolerance, outline
     darkness / gap), and behind *more*: sample depth, everywhere, pixel grid / cell. At the foot
-    *compare methods…* and *preview*, then *save as* (canvas RpGRbqPZ, B2; a `Segmented` on a
-    caption row, in a host whose set keeps versions): *v<n> of <set>*, the default, or *a new
-    set*; a long set name gives way, cut with an ellipsis (`.seg-clip`, the whole of it in the
-    option's title), and *a new set* keeps its width; kept as the pref `edit.background.save_as` (`version` / `set`, global), and the one filled
-    button, *remove background · save v<n>* or *remove background · new set* (*remove background*
-    without a host). *Compare methods* swaps the canvas for the frame keyed
+    *compare methods…* and *preview*, then the one filled button, *remove background · save v<n>*
+    in a host whose set keeps versions (*remove background* without a host), and beside it a "…"
+    (`NewSetMenu`, `stages/build/edit/new_set_menu.tsx`: the host's `MenuButton` with `IconMore`, in
+    a `.take-row`) holding *save as a new set…* (sets and characters canvas 2026-11-22, A1; the
+    *save as* row of canvas RpGRbqPZ, B2, and its pref `edit.background.save_as`, are gone). *save
+    as a new set…* asks a name in a `NameDialog` (*<set>-nobg* offered; a name taken is said there)
+    and derives with `into: set`. *Compare methods* swaps the canvas for the frame keyed
     every way, side by side, with linked zoom and pan; "use this" sets the tab to that method and
     keys the frames.
   - **Background preview** (canvas RpGRbqPZ, B1; `bg_preview.ts`, `bg_preview_layer.tsx`): with
@@ -196,7 +197,8 @@ frame that is the picture as it was is refused (`picture.nothing_changes`).
     width × height), fit (`pad`, `crop`, `stretch`), anchor as an **anchor grid** (3×3; only
     centre and feet are offered, what `resize.py` knows) with a caption, resample (`snap` by
     default, `nearest`, `smooth`), trim, a before → after at one scale and the readout; the foot
-    *resize · new set*.
+    *resize · save v<n>* (the set's next version) with the same "…" beside it, *save as a new set…*
+    (*<set>-art*, *<set>-32*, *<set>-32x48* offered).
   - *anchors*: `+ add ▾`, *copy previous* (ctrl+d), `clear ▾`; a list of marks in their colours
     with one inspector for the selected one (shape, x · y, w · h); named points (hand, head,
     muzzle); a line on how many frames carry anchors.
@@ -257,7 +259,9 @@ frame that is the picture as it was is refused (`picture.nothing_changes`).
   `size.reference_empty`), anchor line (feet, centre, top), drift band, resample (`nearest`,
   `smooth`), grow the cell (as far as every frame and rescaled character reaches; frames of mixed
   sizes are refused without it, `size.mixed_sizes`), a before/after strip with feet aligned, and
-  a tick per frame to force or keep it (a crouch stays short by being unticked). Makes a new set.
+  a tick per frame to force or keep it (a crouch stays short by being unticked). Its button is
+  *normalise N frames · save v<n>*, the set's next version, with the "…" beside it (*save as a new
+  set…*, *<set>-h<height>* offered; the dialog closes and the name is asked).
   Reached from the size strip
   or the set bar's *character size…*, and opened once after a pick saved with *normalise on save*.
 
@@ -384,15 +388,16 @@ and named **points** (up to 16, `[a-z][a-z0-9_-]{0,23}`).
   `made` (`{op, knobs}`): what the page laid on the frames for it, which the version says it was
   made by (`operations.made_line`: *background removed · smooth*), checked before anything is
   written (`edit.op_unknown`).
-- **Host mode** (`onDerive`, set by asset-workbench): *remove background*, *resize* and
-  *normalise* leave these frames alone and hand the hand work plus the key or size to the host,
-  which makes a new linked set and opens it (see [build](build.md)). Without it the key lands in
-  place, undoably, and the size is applied on save. *Remove background* with *save as v<n> of
-  <set>* (the host passes `version`: the open set and its versions' `next`, the newest number ever made plus one)
-  is the one exception: the frames of the scope (this frame, the checked, all) are keyed in place,
-  one undo step each, as without a host, then saved as edit's save saves (the kept work first, the
-  hand work with it), `made` naming the key, so the set stays open at its next version. A turned
-  frame is refused as in place. *a new set* is the derive.
+- **Host mode** (`onDerive`, set by asset-workbench): *resize* and *normalise* leave these frames
+  alone and hand the hand work plus the size to the host, which saves them as the open set's next
+  version (see [build](build.md)). Without it the key lands in place, undoably, and the size is
+  applied on save. *Remove background* (the host passes `version`: the open set and its versions'
+  `next`, the newest number ever made plus one) keys the frames of the scope (this frame, the
+  checked, all) in place, one undo step each, as without a host, then saves them as edit's save
+  saves (the kept work first, the hand work with it), `made` naming the key, so the set stays open
+  at its next version, marked `nobg`. A turned frame is refused as in place. *save as a new set…*
+  beside any of the three is the derive with `into: set` and the name asked (`newSetAsk`,
+  `NewSetNaming` in `dialogs.tsx`); the new set opens.
 - **Recolour** (`colours.ts` over `shared/colour_work.ts` `useColourWork`, which holds the table,
   the moves, the looks and the look in hand for whatever `ColourSource` it is given: the open
   set here, one picture in the recolour dialog; in the editor, so it outlives a tab switch but
@@ -443,8 +448,8 @@ when the page moves past it (a new set, other knobs) is aborted, so its stale 40
   `env.late()`. The concerns: `pointer.ts` (press, drag, wheel, `finishOps`; what it reads off the
   canvas `pointer_reads.ts`), `keptwork.ts`, `selecting.ts` (the selection's actions, undo, redo,
   reset), `frame_menus.ts` (the right-click menus opened and answered, save; what their items do
-  `frame_menu_acts.ts`), `editkeys.ts`, `actions.ts` (remove background, resize as a new set, the
-  report), `view.ts` (zoom and pan), `placing.ts` (the anchors tool's placing work; the marks held
+  `frame_menu_acts.ts`), `editkeys.ts`, `actions.ts` (remove background, resize as the next
+  version, either asked as a new set, the report), `view.ts` (zoom and pan), `placing.ts` (the anchors tool's placing work; the marks held
   and `put` `placing_marks.ts`, the anchors section's buttons `placing_acts.ts`), `layering.ts`,
   `transforming.ts` (flips and turns; its preview `turn_preview.ts`). `editor_ctx.ts` is the tools'
   `ctx`, `editor_derived.ts` and `editor_panel.ts` what the layout reads off the editor.
@@ -523,9 +528,9 @@ schema. A page test pins its composite to the server's fold. The strip's `+` but
 `freshId`/`freshName` (`model/layout.ts`) name the kinds a person can add.
 
 ## Adding an operation
-A set operation (a new set made from this one, through the host's derive) is a record in
-`operations.py`: its scope (`frame` or `set`), how it runs over the hand work, how the new set is
-named and described, its source's role in the lineage and the derive field its knobs come in.
+A set operation (the set's next version, or a new set made from this one, through the host's
+derive) is a record in `operations.py`: its scope (`frame` or `set`), how it runs over the hand
+work, how the version or the new set is named, marked and described (`version_words`, `made_mark`), its source's role in the lineage and the derive field its knobs come in.
 `Studio.derive` and `frameset.DERIVED` read the registry. A frame's source operation (the key) is
 also in `edit.py` `SOURCE_OPS`; one op type more in the history is an entry in `model/history.ts`
 `OPS`.
