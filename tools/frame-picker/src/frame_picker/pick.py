@@ -3,7 +3,7 @@
 The pipeline is fixed and every stage is off by default, so the flags compose
 instead of arguing over one mode switch::
 
-    collect -> stride -> reject blur -> group -> choose one per group -> cap
+    collect -> stride -> reject blur -> group -> skip blur -> choose one per group -> cap
 
 Grouping is the heart of it. Consecutive frames that look like the same moment
 collapse into a run, and each run gives up exactly one frame. What counts as
@@ -32,6 +32,11 @@ from .unique import (
 
 PICKS = ("first", "middle", "sharpest")
 
+# A frame counts as blurred below this share of the sharpest frame near it. Content changes
+# move the score by about a tenth within one shot (a blink, an extra prop); motion blur takes
+# a quarter or more off it, so a fifth sits between the two.
+DEFAULT_BLUR_RATIO = 0.8
+
 
 @dataclass(frozen=True)
 class Pick:
@@ -56,6 +61,7 @@ def _validate(
     pick: str,
     every: int | None,
     max_frames: int | None,
+    blur_ratio: float = DEFAULT_BLUR_RATIO,
 ) -> None:
     if sort not in SORTS:
         raise ValueError(f"sort must be one of {', '.join(SORTS)}")
@@ -65,6 +71,8 @@ def _validate(
         raise ValueError("every must be 1 or more")
     if max_frames is not None and max_frames < 1:
         raise ValueError("max must be 1 or more")
+    if not 0.0 <= blur_ratio <= 1.0:
+        raise ValueError("blur-ratio must be between 0 and 1")
 
 
 def uniqueness_from_flags(
@@ -142,6 +150,28 @@ def group_frames(
     return runs
 
 
+def blurred_frames(runs: Sequence[Sequence[FrameStats]], ratio: float) -> set[int]:
+    """The indices of the frames that count as blurred, by the runs they fall into.
+
+    Sharpness only compares well between frames of the same picture, so a frame is measured
+    against the sharpest frame of its own run, which shows the same moment. A frame less than
+    ``ratio`` as sharp as that is blurred: the frames that open a run while the subject is
+    still settling. A frame alone in its run has nothing of its own to be measured against,
+    so it is measured against the runs either side too, which show the same subject a moment
+    before and after. That is what catches motion blur: a quick move breaks into smeared
+    in-between frames, each the most different from its neighbour and so each a run of its
+    own, between two still runs that hold the sharp picture. Runs of two or more are never
+    measured against each other, since a cut to a plainer picture is not blur.
+    """
+    peaks = [max(stats.sharpness for stats in run) for run in runs]
+    soft: set[int] = set()
+    for number, run in enumerate(runs):
+        nearby = peaks[max(0, number - 1) : number + 2] if len(run) == 1 else [peaks[number]]
+        floor = ratio * max(nearby)
+        soft.update(stats.index for stats in run if stats.sharpness < floor)
+    return soft
+
+
 def _thin_evenly(picks: list[Pick], limit: int) -> list[Pick]:
     """Cut down to ``limit`` frames spread across the whole sequence.
 
@@ -175,12 +205,25 @@ def _drop_repeats(picks: list[Pick], test: Uniqueness) -> list[Pick]:
     return kept
 
 
-def picks_from_runs(runs: list[list[FrameStats]], test: Uniqueness | None, pick: str) -> list[Pick]:
-    """One pick per run: its representative, minus runs already kept."""
-    picks = [
-        Pick(stats=representative(run, pick), group=number, group_size=len(run))
-        for number, run in enumerate(runs)
-    ]
+def picks_from_runs(
+    runs: list[list[FrameStats]],
+    test: Uniqueness | None,
+    pick: str,
+    *,
+    blur_ratio: float | None = None,
+) -> list[Pick]:
+    """One pick per run: its representative, minus runs already kept.
+
+    With ``blur_ratio`` the representative is chosen among the run's frames that are not
+    blurred (:func:`blurred_frames`), and a run that is nothing but blur gives up no frame:
+    it is a move passing through, and the runs either side hold its sharp ends.
+    """
+    soft = blurred_frames(runs, blur_ratio) if blur_ratio is not None else set()
+    picks: list[Pick] = []
+    for number, run in enumerate(runs):
+        sharp = [stats for stats in run if stats.index not in soft]
+        if sharp:
+            picks.append(Pick(stats=representative(sharp, pick), group=number, group_size=len(run)))
     if test is not None:
         picks = _drop_repeats(picks, test)
     return picks
@@ -200,6 +243,8 @@ def pick_frames(
     uniqueness: Uniqueness | None = None,
     pick: str = "first",
     min_sharpness: float | None = None,
+    skip_blur: bool = False,
+    blur_ratio: float = DEFAULT_BLUR_RATIO,
     max_frames: int | None = None,
     on_found: Callable[[int], None] | None = None,
     on_progress: Callable[[int, int], None] | None = None,
@@ -211,11 +256,15 @@ def pick_frames(
     test of your own, and cannot be combined with those two flags. See
     :mod:`frame_picker.unique`.
 
+    ``skip_blur`` leaves out the frames :func:`blurred_frames` finds under ``blur_ratio``
+    when each run's frame is chosen, after grouping, so a blurred frame still holds its run
+    together but is never the one kept.
+
     ``on_found`` fires once with the size of the folder, before any frame is
     opened. ``--every`` thins that list first, so it is the only place the
     caller can learn what it was pointed at.
     """
-    _validate(sort=sort, pick=pick, every=every, max_frames=max_frames)
+    _validate(sort=sort, pick=pick, every=every, max_frames=max_frames, blur_ratio=blur_ratio)
     test = uniqueness_from_flags(
         given=uniqueness,
         unique=unique,
@@ -243,7 +292,7 @@ def pick_frames(
             yield stats
 
     runs = group_frames(measured(), test, min_sharpness=min_sharpness, on_progress=on_progress)
-    picks = picks_from_runs(runs, test, pick)
+    picks = picks_from_runs(runs, test, pick, blur_ratio=blur_ratio if skip_blur else None)
 
     if max_frames is not None:
         picks = _thin_evenly(picks, max_frames)
@@ -287,6 +336,8 @@ def write_picks(
     uniqueness: Uniqueness | None = None,
     pick: str = "first",
     min_sharpness: float | None = None,
+    skip_blur: bool = False,
+    blur_ratio: float = DEFAULT_BLUR_RATIO,
     max_frames: int | None = None,
     on_progress: Callable[[int, int], None] | None = None,
 ) -> dict:
@@ -330,6 +381,8 @@ def write_picks(
         uniqueness=test,
         pick=pick,
         min_sharpness=min_sharpness,
+        skip_blur=skip_blur,
+        blur_ratio=blur_ratio,
         max_frames=max_frames,
         on_found=note_found,
         on_progress=count,
@@ -340,6 +393,7 @@ def write_picks(
         "unique": test.describe() if test is not None else None,
         "pick": pick,
         "min_sharpness": min_sharpness,
+        "skip_blur": blur_ratio if skip_blur else None,
         "max": max_frames,
     }
     return write_selected(

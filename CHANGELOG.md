@@ -120,6 +120,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   remove, and offers them in the writer and the target-model setting, both now fed from
   `GET /forges.json` (`POST /forges/check`, `POST /forges/import`, `DELETE /forges/{id}`). A
   forge's text never reaches the board chat, the recipes planner or any turn that offers tools.
+- **Picking skips blurred frames.** Grouping near-duplicates kept a quick move's smeared frames:
+  each differs most from the frame before it, so it is a run of its own, and the frame opening the
+  pose after the move is still settling, which `first` keeps. `pick-frames --skip-blur` (with
+  `--blur-ratio`, default 0.8) measures each frame against the sharpest of its own run (a frame
+  alone in its run, against the runs either side too) and never keeps one less sharp than that
+  share; a run that is all blur gives
+  up nothing. On `samples/fox-girl.mp4` the default `--unique` kept 0, 18, 19, 20, 40, 41 and 42
+  and now keeps 0, 22 and 45. Pick's **skip blurred** switch (`skip_blur`, on by default) is the
+  same, and a ? beside it and beside **near-duplicates** opens the guide's new sections on how the
+  suggestion is made, with the clip as the example.
+
 - **`pack-sprites` carries a folder's anchors.** A folder with `anchors.json` (the pivots,
   hurt/hitboxes and points edit places) packs with them in the atlas under each frame's `data`,
   as the workbench's pack already did; `--no-anchors` leaves them out. The file and its checks
