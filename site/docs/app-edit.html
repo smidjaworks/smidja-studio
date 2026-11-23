@@ -175,7 +175,7 @@
 <p><strong>fit</strong> says what happens when the shape differs: <strong>pad</strong> adds see-through space, <strong>crop</strong> cuts, <strong>stretch</strong> distorts. The <strong>anchor</strong> says which part of the picture stays put: the centre, or the feet, which keeps a walk from bobbing.</p>
 <p><strong>resample</strong> says how the pixels are scaled. <strong>snap</strong>, the default, is for pixel art: it reads one colour for each painted block and then brings the frame to the size with hard pixels. <strong>nearest</strong> takes hard pixels straight from the frame as it is, soft edges and all. <strong>smooth</strong> blends, for art that is not pixel art. With <strong>trim to the sprite first</strong> on, the empty space around the character is cut away before the frames are fitted, so the character fills the new size. The same box is cut from every frame, so the frames still line up.</p>
 <p>A before and after shows the result. <strong>resize · new set</strong> makes a new set at that size and leaves this one alone.</p>
-<p>The <strong>saved size / source</strong> switch on the picture shows the frame as a save would write it.</p>
+<p>The <strong>saved size / source</strong> switch on the picture shows the frame as a save would write it, at the size it will have: a frame saved at 32 pixels shows 32 pixels across, so you see how small it really is. Only a frame too big for the window is shown smaller.</p>
 <h3 id="anchors">Anchors</h3>
 <p>Anchors are marks on a frame that your game reads. There are four kinds:</p>
 <ul>

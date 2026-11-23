@@ -143,7 +143,7 @@ This tab brings every frame of the set to one size. Choose a **preset**: **sourc
 
 A before and after shows the result. **resize · new set** makes a new set at that size and leaves this one alone.
 
-The **saved size / source** switch on the picture shows the frame as a save would write it.
+The **saved size / source** switch on the picture shows the frame as a save would write it, at the size it will have: a frame saved at 32 pixels shows 32 pixels across, so you see how small it really is. Only a frame too big for the window is shown smaller.
 
 ### Anchors
 

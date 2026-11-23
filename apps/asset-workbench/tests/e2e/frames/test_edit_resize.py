@@ -73,6 +73,10 @@ def _show_the_saved_size(page):
     expect(shown).to_have_attribute("alt", "frame 1 at 32×32")
     shown.evaluate("img => img.decode()")
     assert shown.evaluate("img => [img.naturalWidth, img.naturalHeight]") == [32, 32]
+    # Drawn at the size it is saved at, one saved pixel to a page pixel, not blown up to fill.
+    box = shown.bounding_box()
+    assert box and (box["width"], box["height"]) == (32, 32)
+    expect(page.locator(".resized-scale")).to_have_text("32×32 · 100%")
     expect(page.locator(".edit-viewport canvas")).to_have_count(0)
     page.locator(".size-toggle").get_by_role("button", name="source").click()
     expect(page.locator(".edit-viewport canvas.pixels")).to_be_visible()
