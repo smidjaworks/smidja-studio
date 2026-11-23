@@ -11,6 +11,7 @@ names the set, and is read by name.
 
 from __future__ import annotations
 
+import os
 import threading
 from collections.abc import Callable, Mapping
 from pathlib import Path
@@ -36,6 +37,11 @@ class SheetRow(TypedDict):
     frames: int
     animations: int
     packed: bool
+    # The names of its animations, in the atlas's order.
+    animation_names: list[str]
+    # The version of its set it was last packed from (``packed_version``); None when the atlas
+    # does not say (not packed yet, or packed from a folder that is no version).
+    version: int | None
 
 
 def owners(output_root: Path, ids: Mapping[str, str] | None = None) -> dict[str, str]:
@@ -91,7 +97,29 @@ def joined_into(output_root: Path, set_name: str) -> list[str]:
     return found
 
 
-def _row(name: str, owner: str, atlas: dict, packed: bool) -> SheetRow:
+def packed_version(sheets_folder: Path, atlas: Mapping[str, object]) -> int | None:
+    """The version of its set a sheet was packed from. Pack reads the set's current version
+    (versions.py): ``versions/<set>/<n>/``, or the set's own ``frames/<set>/`` for v1, and the
+    atlas names that folder from the sheets' folder (sprite-packer's ``source.dir``). None when
+    it names none, or a folder that is neither."""
+    source = atlas.get("source")
+    held = cast("Mapping[str, object]", source).get("dir") if isinstance(source, dict) else None
+    if not isinstance(held, str) or not held:
+        return None
+    parts = Path(os.path.normpath(Path(sheets_folder) / held)).parts
+    if len(parts) >= 3 and parts[-3] == "versions" and parts[-1].isdigit():
+        return int(parts[-1])
+    return 1 if len(parts) >= 2 and parts[-2] == "frames" else None
+
+
+def _animation_names(atlas: Mapping[str, object]) -> list[str]:
+    held = atlas.get("animations")
+    listed = cast("list[object]", held) if isinstance(held, list) else []
+    named = (cast("dict[str, object]", one).get("name") for one in listed if isinstance(one, dict))
+    return [str(name) for name in named if name]
+
+
+def _row(name: str, owner: str, atlas: dict, packed: bool, folder: Path) -> SheetRow:
     spans = [s for s in atlas.get("sets") or [] if isinstance(s, dict) and s.get("set")]
     sets = [str(s["set"]) for s in spans] or [owner]
     return {
@@ -101,6 +129,8 @@ def _row(name: str, owner: str, atlas: dict, packed: bool) -> SheetRow:
         "frames": len(atlas.get("frames") or []),
         "animations": len(atlas.get("animations") or []),
         "packed": packed,
+        "animation_names": _animation_names(atlas),
+        "version": packed_version(folder, atlas) if packed else None,
     }
 
 
@@ -120,10 +150,10 @@ def list_sheets(
         name = picture.stem
         owner = started.get(name) or (name if name in known else None)
         if owner in known:
-            rows[name] = _row(name, owner, read_json(atlas_file), True)
+            rows[name] = _row(name, owner, read_json(atlas_file), True, folder)
     for name, owner in started.items():
         if name not in rows and owner in known:
-            rows[name] = _row(name, owner, {}, False)
+            rows[name] = _row(name, owner, {}, False, folder)
     return [rows[name] for name in sorted(rows)]
 
 

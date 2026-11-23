@@ -26,6 +26,7 @@ from .catalog.db import CatalogUnreadable
 from .catalog.repository.framesets import (
     FrameSetRepository,
     MadeSet,
+    SetCharacter,
     SetRow,
     built_folder,
     relative_folder,
@@ -151,9 +152,15 @@ class SetRows:
         if self._db().exists():
             self._write(lambda repo: repo.removed(name))
 
+    def characters(self) -> list[SetCharacter]:
+        """The game's characters, a set's owner among them, by name: what the sets are grouped
+        under (the assets' *by character*, the set bar)."""
+        return self._read(lambda repo: repo.characters(), [])
+
     def set_character(self, set_id: str, character_id: str | None) -> SetRow:
-        """Whose the set is, said by hand (the set bar). ``frameset.unknown`` for no such set; a
-        character that is not there is refused by the catalog."""
+        """Whose the set is, said by hand (*belongs to…*): ``character_id``, or nobody's with
+        None. ``frameset.unknown`` for no such live set, ``frameset.unknown_character`` for a
+        character the game's catalog does not have."""
         from .catalog.repository.framesets import set_row
 
         with self._db().writing() as session:
@@ -167,4 +174,4 @@ def _check_character(session: Session, character_id: str | None) -> None:
     from .catalog.db import Character
 
     if character_id and session.get(Character, character_id) is None:
-        raise Missing("catalog.missing", "no such {what}", what="character")
+        raise Missing("frameset.unknown_character", "no character {id}", id=character_id)

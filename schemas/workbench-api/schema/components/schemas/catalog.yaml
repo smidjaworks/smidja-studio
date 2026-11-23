@@ -2317,6 +2317,17 @@ FrameSetsAnswer:
                     The set's catalog id in its game, which a link names it by; null for a set
                     built in a footage folder that was a project of its own (a link names that one
                     by its name and folder).
+                character_id:
+                  type: [string, 'null']
+                  description: >-
+                    The catalog character the set is of, as its row stores it (left out with no
+                    id); a character's *sets* line lists the sets that name it.
+                made_from_set:
+                  type: [string, 'null']
+                  description: The id of the set it was made from (left out with no id).
+                made_from_version:
+                  type: [integer, 'null']
+                  description: The version of that set it was made from; null when unknown.
               required: [name, path, count, created, updated, id]
         required: [id, label, path, sets]
   required: [projects]

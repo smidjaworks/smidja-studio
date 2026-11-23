@@ -1,0 +1,45 @@
+post:
+  tags:
+  - Frame sets
+  summary: Say whose a frame set is
+  description: >
+    *Belongs to…* (the set bar's *this set* menu, the assets' *by character* tree): the set, by its
+    catalog id (ADR 0007), belongs to a character of the game the folder belongs to, or to nobody
+    (`character_id` null or left out). The set's row keeps it; the sets are grouped under it from
+    then on. A set given its character this way keeps it until it is said again.
+  operationId: setFrameSetCharacter
+  parameters:
+  - name: project
+    in: query
+    required: false
+    description: >-
+      The folder of a project the workbench knows, whose game's catalog the set is in; the open
+      game when left out (the set bar).
+    schema:
+      type: string
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/build.yaml#/SetCharacterBody
+  responses:
+    '200':
+      description: The set's row as it is now.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/build.yaml#/FrameSetRow
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      description: >
+        Not a project the workbench knows (`project.unknown`), no live set of that id
+        (`frameset.unknown`), or no such character in the game's catalog
+        (`frameset.unknown_character`).
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/common.yaml#/Error
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

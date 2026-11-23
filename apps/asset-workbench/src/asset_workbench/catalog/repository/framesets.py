@@ -60,6 +60,14 @@ class MadeSet(TypedDict, total=False):
     footage: str | None
 
 
+class SetCharacter(TypedDict):
+    """A character as the sets are grouped under it: a variation names its base."""
+
+    id: str
+    name: str
+    variant_of: str | None
+
+
 class SetLink(TypedDict):
     """A frame-set link's columns: the name it was linked under, the project folder of a link by
     name (null for one by id), the set's id and the version named."""
@@ -156,6 +164,10 @@ class FrameSetRepository:
 
     def rows(self) -> list[SetRow]:
         return [set_row(r) for r in self.live()]
+
+    def characters(self) -> list[SetCharacter]:
+        found = self.session.exec(select(Character).order_by(col(Character.name))).all()
+        return [{"id": c.id, "name": c.name, "variant_of": c.variant_of} for c in found]
 
     # ---- writing ---------------------------------------------------------------------------
 

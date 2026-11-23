@@ -338,7 +338,9 @@ def with_ids(project: KnownFolder, listed: list[ListedSet]) -> list[dict[str, ob
     """``listed`` (sets of the known folder ``project``) each with its row's ``id`` in the
     catalog of the game it belongs to (ADR 0007): the game's own sets, and a footage folder read
     as a set. A set built in a footage folder that was a project of its own has none (None): a
-    link names it by its name and folder."""
+    link names it by its name and folder. With the id come whose the set is and what it was made
+    from (``character_id``, ``made_from_set``, ``made_from_version``), what the assets' *by
+    character* tree is read from."""
     game = project.get("game") or project["path"]
     rows = SetRows(game).by_name()
     own = same_path(project["path"], game)
@@ -347,5 +349,16 @@ def with_ids(project: KnownFolder, listed: list[ListedSet]) -> list[dict[str, ob
         row = rows.get(held["name"])
         external = bool(held.get("external"))
         fits = row is not None and (row["footage"] is not None) == external and (own or external)
-        out.append({**held, "id": row["id"] if fits and row is not None else None})
+        if row is None or not fits:
+            out.append({**held, "id": None})
+            continue
+        out.append(
+            {
+                **held,
+                "id": row["id"],
+                "character_id": row["character_id"],
+                "made_from_set": row["made_from_set"],
+                "made_from_version": row["made_from_version"],
+            }
+        )
     return out

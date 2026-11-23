@@ -864,6 +864,7 @@ ErrorCode:
     - frameset.missing
     - frameset.removed
     - frameset.unknown
+    - frameset.unknown_character
     - frameset.video_unreadable
     - job.missing
     - prompts.missing
