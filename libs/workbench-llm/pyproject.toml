@@ -1,6 +1,6 @@
 [project]
 name = "workbench-llm"
-version = "1.1.0"
+version = "1.2.0"
 description = "LLM providers and the models each offers: a provider registry, model sources behind one interface, and a model registry that remembers what a model can do"
 license = "MIT"
 readme = "README.md"

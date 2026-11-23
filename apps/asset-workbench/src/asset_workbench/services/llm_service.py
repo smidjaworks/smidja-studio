@@ -16,13 +16,14 @@ from __future__ import annotations
 
 import re
 import time
+import types
 from contextlib import contextmanager
 from datetime import UTC, datetime
 
 from sprite_workbench.web.errors import Invalid, error_body
 
 from .. import providers
-from .llm_models import USES, AuditedModel, Builder, Completer, built
+from .llm_models import TEMPERATURE, USES, AuditedModel, Builder, Completer, built
 from .model_service import ModelService
 from .settings_service import SettingsService
 
@@ -56,6 +57,22 @@ def _sdk_error(exc: BaseException) -> BaseException:
     return inner
 
 
+def _sdks() -> list[types.ModuleType]:
+    """The model SDKs the app speaks through (OpenAI's, Anthropic's): their errors share names."""
+    found: list[types.ModuleType] = []
+    for name in ("openai", "anthropic"):
+        try:
+            found.append(__import__(name))
+        except ImportError:  # a hard dependency, but never mask the real error
+            continue
+    return found
+
+
+def _is(exc: BaseException, name: str) -> bool:
+    """Whether ``exc`` is the error any SDK calls ``name`` (``APITimeoutError``, ...)."""
+    return any(isinstance(exc, getattr(sdk, name)) for sdk in _sdks() if hasattr(sdk, name))
+
+
 def describe_failure(
     exc: Exception, *, provider: str, base_url: str, model: str, timeout: float
 ) -> tuple[str, str]:
@@ -67,47 +84,55 @@ def describe_failure(
     recognised falls back to its type and message rather than being hidden.
     """
     label = providers.label_of(provider) or provider or "the provider"
-    try:
-        import openai
-    except ImportError:  # the SDK is a hard dependency, but never mask the real error
-        return f"{type(exc).__name__}: {exc}", ""
+    openai_style = providers.api_of(provider) == "openai"
     exc = _sdk_error(exc)  # type: ignore[assignment] -- an exception all the same
 
-    if isinstance(exc, openai.APITimeoutError):
+    if _is(exc, "APITimeoutError"):
         return (
             f"No reply from {base_url} within {timeout:g}s",
             "The server may still be loading the model, or the URL is wrong.",
         )
-    if isinstance(exc, openai.APIConnectionError):
+    if _is(exc, "APIConnectionError"):
         cause = _cause(exc)
         return (
             f"Couldn't reach {base_url}" + (f" ({cause})" if cause else ""),
-            "Is the server running? Check the host and port; OpenAI-style "
-            "endpoints usually end in /v1.",
+            "Is the server running? Check the host and port"
+            + ("; OpenAI-style endpoints usually end in /v1." if openai_style else "."),
         )
-    if isinstance(exc, (openai.AuthenticationError, openai.PermissionDeniedError)):
+    if _is(exc, "AuthenticationError") or _is(exc, "PermissionDeniedError"):
         return (
-            f"{label} rejected the API key (HTTP {exc.status_code})",
+            f"{label} rejected the API key (HTTP {getattr(exc, 'status_code', '?')})",
             "Check the key is current and belongs to this provider, then type it again.",
         )
-    if isinstance(exc, openai.NotFoundError):
-        return (
-            f"Model '{model}' or the endpoint wasn't found at {base_url} (HTTP 404)",
-            "Check the model name against what the server offers, and that the base URL ends in /v1.",
-        )
-    if isinstance(exc, openai.RateLimitError):
+    if _is(exc, "NotFoundError"):
+        return _not_found(model, base_url, openai_style)
+    if _is(exc, "RateLimitError"):
         return (
             f"{label} is rate limiting this key or it is out of quota (HTTP 429)",
             "Wait a moment, or check the plan and billing for the account.",
         )
-    if isinstance(exc, openai.APIStatusError):
-        detail = (exc.message or "").strip()
-        return f"HTTP {exc.status_code}: {detail or 'the server refused the request'}", ""
-    return _described_by_pydantic_ai(exc, label, base_url, model, timeout)
+    if _is(exc, "APIStatusError"):
+        detail = (getattr(exc, "message", "") or "").strip()
+        status = getattr(exc, "status_code", "?")
+        return f"HTTP {status}: {detail or 'the server refused the request'}", ""
+    return _described_by_pydantic_ai(exc, label, base_url, model, timeout, openai_style)
+
+
+def _not_found(model: str, base_url: str, openai_style: bool) -> tuple[str, str]:
+    return (
+        f"Model '{model}' or the endpoint wasn't found at {base_url} (HTTP 404)",
+        "Check the model name against what the server offers"
+        + (", and that the base URL ends in /v1." if openai_style else "."),
+    )
 
 
 def _described_by_pydantic_ai(
-    exc: BaseException, label: str, base_url: str, model: str, timeout: float
+    exc: BaseException,
+    label: str,
+    base_url: str,
+    model: str,
+    timeout: float,
+    openai_style: bool = True,
 ) -> tuple[str, str]:
     """PydanticAI's own errors, when no SDK error lies under them."""
     from pydantic_ai.exceptions import ModelHTTPError, ModelTimeoutError
@@ -125,11 +150,7 @@ def _described_by_pydantic_ai(
             "Check the key is current and belongs to this provider, then type it again.",
         )
     if exc.status_code == 404:
-        return (
-            f"Model '{model}' or the endpoint wasn't found at {base_url} (HTTP 404)",
-            "Check the model name against what the server offers, and that the base URL "
-            "ends in /v1.",
-        )
+        return _not_found(model, base_url, openai_style)
     return f"HTTP {exc.status_code}: {_said_by(exc.body)}", ""
 
 
@@ -151,11 +172,7 @@ def _from_the_sdk(exc: BaseException) -> bool:
     """Whether the model's client (the SDK, or PydanticAI over it) raised this."""
     from pydantic_ai.exceptions import ModelAPIError
 
-    try:
-        import openai
-    except ImportError:
-        return isinstance(exc, ModelAPIError)
-    return isinstance(exc, (openai.OpenAIError, ModelAPIError))
+    return isinstance(exc, ModelAPIError) or _is(exc, "OpenAIError") or _is(exc, "AnthropicError")
 
 
 # How a provider says a model takes no tools, beside the word "tool": Ollama's "does not support
@@ -198,8 +215,14 @@ class LlmService:
         self, provider: str | None = None, model: str | None = None, *, use: str
     ) -> Completer:
         """prompt-forge's ``complete``/``stream`` on the settings' model (or ``model`` of
-        ``provider``), audited as :meth:`model` is, under ``use``."""
-        return Completer(self.model(provider, model, use=use))
+        ``provider``), audited as :meth:`model` is, under ``use``. A model that refuses
+        sampling settings (the catalog's ``temperature: no``) is sent none."""
+        audited = self.model(provider, model, use=use)
+        return Completer(audited, self._temperature(audited.provider_id, audited.model))
+
+    def _temperature(self, provider: str, model: str) -> float | None:
+        sampling = ModelService(self._settings).capabilities(provider, model).sampling
+        return TEMPERATURE if sampling else None
 
     def _resolved(self, provider: str | None, model: str | None) -> dict:
         """The settings with ``provider`` and ``model`` in place, and that provider's key.
@@ -310,7 +333,10 @@ class LlmService:
         started = time.perf_counter()
         try:
             # Not audited: a check of the settings, not a use of the model.
-            completer = Completer(self._builder({**current, "llm_use": ""}))
+            completer = Completer(
+                self._builder({**current, "llm_use": ""}),
+                self._temperature(provider, current["llm_model"]),
+            )
             completer.complete([{"role": "user", "content": "ping"}])
         except Exception as exc:  # noqa: BLE001 -- any failure is the test's result
             self._remember_test(provider, current, ok=False)

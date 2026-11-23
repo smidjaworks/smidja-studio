@@ -51,6 +51,7 @@ def test_providers_keep_their_order_and_refuse_what_does_not_hold_together():
     assert providers.described()[1] == {
         "id": "deepseek",
         "label": "DeepSeek",
+        "api": "openai",
         "base_url": "https://api.deepseek.com/v1",
         "default_model": "deepseek-chat",
         "needs_key": True,
@@ -173,7 +174,16 @@ def test_the_model_registry_lays_default_seen_and_known_over_the_listing():
     found = {m.id: m for m in models.models("deepseek")}
     assert list(found) == ["deepseek-reasoner", "deepseek-chat", "custom-x"]
     assert found["deepseek-reasoner"].tools == "no"
-    assert found["custom-x"].described() == {"id": "custom-x", "label": "X", "tools": "unknown"}
+    assert found["custom-x"].described() == {
+        "id": "custom-x",
+        "label": "X",
+        "tools": "unknown",
+        "sees": "unknown",
+        "temperature": "unknown",
+        "thinking": "unknown",
+        "context": None,
+        "max_output": None,
+    }
 
 
 def test_a_listing_is_cached_until_it_is_old_or_refreshed():
@@ -215,27 +225,34 @@ def test_junk_the_host_keeps_is_read_as_nothing():
         assert [m.tools for m in models.models("local")] == ["unknown"]
 
 
-@pytest.mark.parametrize(
-    ("model_id", "seeing"),
-    [
-        ("gpt-4o-mini", True),
-        ("claude-sonnet-5-5", True),
-        ("qwen2.5vl:7b", True),
-        ("llama3.2-vision:11b", True),
-        ("o3", True),
-        ("deepseek-chat", False),
-        ("qwen3:14b", False),
-        ("llama3-70b", False),
-    ],
-)
-def test_whether_a_model_sees_is_guessed_by_its_id_until_someone_says(model_id, seeing):
-    assert ModelInfo(model_id).seeing is seeing
-
-
-def test_what_the_host_says_a_model_sees_wins_over_the_guess():
+def test_a_model_sees_only_when_someone_says_so():
+    assert ModelInfo("gpt-4o").seeing is False  # no guess by the id: the catalog says
     assert model_from("gpt-4o", {"sees": "no"}).seeing is False
     assert model_from("qwen3:14b", {"sees": "yes"}).seeing is True
     assert model_from("qwen3:14b", {"sees": "maybe"}).sees == "unknown"
     assert ModelInfo("m", sees="yes").over(ModelInfo("m", sees="no")).sees == "yes"
     with pytest.raises(ValueError):
         ModelInfo("m", sees="sometimes")  # pyright: ignore[reportArgumentType] -- what is refused
+
+
+def test_every_word_and_number_lies_over_what_is_under_it():
+    under = ModelInfo("m", temperature="yes", thinking="no", context=8000, max_output=1000)
+    over = model_from("m", {"temperature": "no", "context": 200000, "max_output": 0})
+    laid = over.over(under)
+    assert (laid.temperature, laid.thinking, laid.context, laid.max_output) == (
+        "no",
+        "no",
+        200000,
+        1000,
+    )
+    assert laid.sampling is False and under.sampling is True and ModelInfo("x").sampling
+
+
+def test_a_provider_speaks_openai_unless_it_says_otherwise():
+    data = {"providers": [{"id": "a", "label": "A"}, {"id": "c", "label": "C", "api": "anthropic"}]}
+    read = ProviderRegistry.from_data(data)
+    assert [p.api for p in read] == ["openai", "anthropic"]
+    with pytest.raises(BadRegistry, match=r"api is not one of"):
+        ProviderRegistry.from_data({"providers": [{"id": "g", "label": "G", "api": "google"}]})
+    with pytest.raises(ValueError):
+        Provider("g", "G", api="google")  # pyright: ignore[reportArgumentType] -- what is refused

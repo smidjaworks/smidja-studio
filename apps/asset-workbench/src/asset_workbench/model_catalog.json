@@ -1,0 +1,140 @@
+{
+  "read": "2026-11-23",
+  "about": "What LLM families can do, matched by model id (workbench_llm.ModelCatalog). Words are yes, no or unknown: tools (calls tools), sees (takes images), temperature (takes sampling settings), thinking (reasons before it answers); context and max_output are tokens. Every matching entry says its part, a provider's own entries and earlier entries winning. A provider's listing, what a call showed and settings.json's llm_models all lie over this.",
+  "models": [
+    {
+      "match": "^claude-",
+      "provider": "anthropic",
+      "tools": "yes",
+      "temperature": "no",
+      "note": "On Anthropic's own API every Claude refuses sampling settings: the SDK the app uses (anthropic 2.x) speaks API version 2026-10-21, which answers 400 to temperature on every model.",
+      "source": "https://platform.claude.com/docs/en/about-claude/models/overview"
+    },
+    {
+      "match": "(^|/)claude-(fable|mythos)-5",
+      "tools": "yes",
+      "sees": "yes",
+      "temperature": "no",
+      "thinking": "yes",
+      "context": 1000000,
+      "max_output": 128000,
+      "note": "Claude Fable and Mythos 5.x: thinking always on, sampling settings refused.",
+      "source": "https://platform.claude.com/docs/en/about-claude/models/overview"
+    },
+    {
+      "match": "(^|/)claude-(opus|sonnet|haiku)-5",
+      "tools": "yes",
+      "sees": "yes",
+      "temperature": "no",
+      "thinking": "yes",
+      "context": 1000000,
+      "max_output": 128000,
+      "note": "Claude Opus 5 and 5.5, Sonnet 5 and 5.5, Haiku 5.5: sampling settings refused.",
+      "source": "https://platform.claude.com/docs/en/about-claude/models/overview"
+    },
+    {
+      "match": "(^|/)claude-opus-4-[78]",
+      "tools": "yes",
+      "sees": "yes",
+      "temperature": "no",
+      "thinking": "yes",
+      "context": 1000000,
+      "max_output": 128000,
+      "source": "https://platform.claude.com/docs/en/about-claude/models/overview"
+    },
+    {
+      "match": "(^|/)claude-(opus|sonnet)-4-6",
+      "tools": "yes",
+      "sees": "yes",
+      "thinking": "yes",
+      "context": 1000000,
+      "max_output": 128000,
+      "source": "https://platform.claude.com/docs/en/about-claude/models/overview"
+    },
+    {
+      "match": "(^|/)claude-haiku-4-5",
+      "tools": "yes",
+      "sees": "yes",
+      "thinking": "yes",
+      "context": 200000,
+      "source": "https://platform.claude.com/docs/en/about-claude/models/overview"
+    },
+    {
+      "match": "(^|/)claude",
+      "tools": "yes",
+      "sees": "yes",
+      "note": "Older Claude models, and Claude behind an OpenAI-compatible router.",
+      "source": "https://platform.claude.com/docs/en/about-claude/models/overview"
+    },
+    {
+      "match": "(^|/)(o1|o3|o4)(-|$)",
+      "tools": "yes",
+      "sees": "yes",
+      "temperature": "no",
+      "thinking": "yes",
+      "note": "OpenAI's reasoning models take no temperature but the default.",
+      "source": "https://platform.openai.com/docs/models"
+    },
+    {
+      "match": "(^|/)gpt-5",
+      "tools": "yes",
+      "sees": "yes",
+      "temperature": "no",
+      "thinking": "yes",
+      "note": "GPT-5 reasons and takes no temperature but the default.",
+      "source": "https://platform.openai.com/docs/models"
+    },
+    {
+      "match": "(^|/)gpt-4\\.1",
+      "tools": "yes",
+      "sees": "yes",
+      "temperature": "yes",
+      "source": "https://platform.openai.com/docs/models"
+    },
+    {
+      "match": "(^|/)gpt-4o",
+      "tools": "yes",
+      "sees": "yes",
+      "temperature": "yes",
+      "context": 128000,
+      "source": "https://platform.openai.com/docs/models"
+    },
+    {
+      "match": "gemini",
+      "tools": "yes",
+      "sees": "yes",
+      "source": "https://ai.google.dev/gemini-api/docs/models"
+    },
+    {
+      "match": "^deepseek-chat$",
+      "tools": "yes",
+      "sees": "no",
+      "temperature": "yes",
+      "source": "https://api-docs.deepseek.com/quick_start/pricing"
+    },
+    {
+      "match": "^deepseek-reasoner$",
+      "sees": "no",
+      "thinking": "yes",
+      "source": "https://api-docs.deepseek.com/quick_start/pricing"
+    },
+    {
+      "match": "^glm-4(\\.\\d+)?v",
+      "sees": "yes",
+      "note": "GLM's vision models end the family name in v (glm-4v, glm-4.5v).",
+      "source": "https://docs.bigmodel.cn/cn/guide/start/model-overview"
+    },
+    {
+      "match": "^glm-4",
+      "tools": "yes",
+      "sees": "no",
+      "source": "https://docs.bigmodel.cn/cn/guide/start/model-overview"
+    },
+    {
+      "match": "vision|-vl|vl-|llava|pixtral|gemma-?3|minicpm-v|moondream|qwen2\\.5vl|qwen3-vl|mistral-(medium|small)-3",
+      "sees": "yes",
+      "note": "Open-weight families that take images, as their makers name them (Ollama's vision list, Hugging Face model cards).",
+      "source": "https://ollama.com/search?c=vision"
+    }
+  ]
+}

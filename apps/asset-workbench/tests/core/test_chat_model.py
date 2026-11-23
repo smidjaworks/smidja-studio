@@ -118,7 +118,7 @@ def test_a_model_that_refused_tools_is_remembered_in_the_settings(tmp_path):
     assert service.tools("local", "qwen3:14b") == "no"
     assert service.settings.get()["llm_models"] == {"local": {"qwen3:14b": {"tools": "no"}}}
     listed = rows(service.answer())["local"]["models"]
-    assert listed == [{"id": "qwen3:14b", "label": "qwen3:14b", "tools": "no"}]
+    assert [(m["id"], m["label"], m["tools"]) for m in listed] == [("qwen3:14b", "qwen3:14b", "no")]
 
 
 def test_a_person_corrects_what_a_call_showed(tmp_path):

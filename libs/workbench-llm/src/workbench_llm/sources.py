@@ -2,6 +2,8 @@
 
 - ``OpenAICompatibleModels`` asks ``GET {base_url}/models`` (OpenAI, DeepSeek, Together, and the
   local servers: Ollama, LM Studio, vLLM all answer it).
+- ``AnthropicModels`` asks Anthropic's ``GET {base_url}/v1/models``, which says what each model
+  can do (its window, its longest answer, whether it sees images and thinks).
 - ``StaticModels`` is a fixed list (a provider with no listing, or a test).
 - ``LayeredModels`` lays sources over each other, the later's words winning.
 
@@ -13,12 +15,13 @@ from __future__ import annotations
 import http.client
 import json
 import urllib.error
+import urllib.parse
 import urllib.request
 from collections.abc import Callable, Iterable, Mapping
-from typing import cast
+from typing import Literal, cast
 
 from .errors import ListingFailed
-from .model import ModelInfo, ModelSource, Provider
+from .model import Api, ModelInfo, ModelSource, Provider
 
 # Asks a URL with headers and answers its JSON; the host may pass its own (a proxy, a test).
 Fetch = Callable[[str, Mapping[str, str], float], object]
@@ -67,6 +70,101 @@ def _ids_in(provider: str, answer: object) -> list[ModelInfo]:
         if isinstance(model_id, str) and model_id:
             found.add(model_id)
     return [ModelInfo(id=model_id) for model_id in found]
+
+
+# The version of Anthropic's API its listing is asked in.
+ANTHROPIC_VERSION = "2023-06-01"
+
+
+class AnthropicModels:
+    """Anthropic's ``GET {base_url}/v1/models``: ``{"data": [{id, display_name, max_input_tokens,
+    max_tokens, capabilities}], "has_more", "last_id"}``, followed page by page, sorted by id."""
+
+    def __init__(self, fetch: Fetch = fetch_json, timeout: float = 5.0, pages: int = 20) -> None:
+        self.fetch = fetch
+        self.timeout = timeout
+        self.pages = pages
+
+    def models(self, provider: Provider, base_url: str, key: str | None) -> list[ModelInfo]:
+        if not base_url.startswith(("http://", "https://")):
+            raise ListingFailed(provider.id, f"no http(s) base URL to ask ({base_url!r})")
+        if not key:
+            raise ListingFailed(provider.id, "Anthropic lists its models only to a key")
+        headers = {
+            "Accept": "application/json",
+            "x-api-key": key,
+            "anthropic-version": ANTHROPIC_VERSION,
+        }
+        root = base_url.rstrip("/").removesuffix("/v1") + "/v1/models?limit=1000"
+        found: dict[str, ModelInfo] = {}
+        after = ""
+        for _ in range(self.pages):
+            url = root + (f"&after_id={urllib.parse.quote(after)}" if after else "")
+            rows, after = _page(
+                provider.id, _asked(self.fetch, provider.id, url, headers, self.timeout)
+            )
+            found.update((model.id, model) for model in rows)
+            if not after:
+                break
+        return sorted(found.values(), key=lambda model: model.id)
+
+
+def _asked(
+    fetch: Fetch, provider: str, url: str, headers: Mapping[str, str], timeout: float
+) -> object:
+    try:
+        return fetch(url, headers, timeout)
+    except urllib.error.HTTPError as refused:
+        raise ListingFailed(provider, f"{url} answered HTTP {refused.code}") from None
+    except (OSError, ValueError, http.client.HTTPException) as failed:
+        raise ListingFailed(provider, f"could not ask {url}: {failed}") from None
+
+
+def _page(provider: str, answer: object) -> tuple[list[ModelInfo], str]:
+    """One page of Anthropic's listing: its models, and the id to ask after (``""``: the last)."""
+    said = _mapping(answer)
+    rows = said.get("data")
+    if not isinstance(rows, list):
+        raise ListingFailed(provider, "the answer has no list of models")
+    models = [m for m in (_anthropic_model(row) for row in cast("list[object]", rows)) if m]
+    last = said.get("last_id")
+    more = said.get("has_more") is True and isinstance(last, str) and bool(last)
+    return models, cast("str", last) if more else ""
+
+
+def _anthropic_model(row: object) -> ModelInfo | None:
+    said = _mapping(row)
+    model_id = said.get("id")
+    if not isinstance(model_id, str) or not model_id:
+        return None
+    label = said.get("display_name")
+    can = _mapping(said.get("capabilities"))
+    return ModelInfo(
+        id=model_id,
+        label=label if isinstance(label, str) else "",
+        sees=_supported(can.get("image_input")),
+        thinking=_supported(can.get("thinking")),
+        context=_tokens(said.get("max_input_tokens")),
+        max_output=_tokens(said.get("max_tokens")),
+    )
+
+
+def _supported(capability: object) -> Literal["yes", "no", "unknown"]:
+    flag = _mapping(capability).get("supported")
+    return "yes" if flag is True else "no" if flag is False else "unknown"
+
+
+def _tokens(value: object) -> int | None:
+    return value if isinstance(value, int) and not isinstance(value, bool) and value > 0 else None
+
+
+def _mapping(value: object) -> Mapping[str, object]:
+    return cast("Mapping[str, object]", value) if isinstance(value, Mapping) else {}
+
+
+def source_for(api: Api) -> ModelSource:
+    """The listing a provider that names no source of its own is asked through, by its API."""
+    return AnthropicModels() if api == "anthropic" else OpenAICompatibleModels()
 
 
 class StaticModels:

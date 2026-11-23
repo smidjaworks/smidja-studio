@@ -332,9 +332,16 @@ Provider:
   properties:
     id:
       type: string
-      enum: [local, openai, deepseek, glm, togetherai, custom]
+      enum: [local, openai, anthropic, deepseek, glm, togetherai, custom]
     label:
       type: string
+    api:
+      type: string
+      enum: [openai, anthropic]
+      description: >-
+        The API it speaks: OpenAI's chat completions (every local server and most hosted ones
+        copy it) or Anthropic's messages. Says what its base URL looks like (an OpenAI-style one
+        usually ends in /v1, Anthropic's does not).
     base_url:
       type: string
     default_model:
@@ -344,6 +351,7 @@ Provider:
   required:
     - id
     - label
+    - api
     - base_url
     - default_model
     - needs_key

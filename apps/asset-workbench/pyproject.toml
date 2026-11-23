@@ -37,7 +37,7 @@ dependencies = [
     "workbench-agent>=2.0.0",
     # The chat's model as PydanticAI speaks to it (docs/adr/0001); the same exact pin as
     # workbench-agent's. Only OpenAI's format so far: every provider listed speaks it.
-    "pydantic-ai-slim[openai]==2.68.0",
+    "pydantic-ai-slim[openai,anthropic]==2.68.0",
     # Files handed in (import, a dropped picture, a sound) are checked by it: declared kinds,
     # content sniffed with puremagic, limits, our probes (uploads.py, docs/adr/0002).
     "workbench-files>=1.0.0",
