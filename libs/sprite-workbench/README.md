@@ -49,7 +49,10 @@ uv run asset-workbench
   every frame. Going back is `make_current(n)`: a switch, no version made and the later ones
   kept, so the next save on top of `n` is still the newest plus one. Edit then works on what `n`
   was made on when it was an edit save, else on `n` itself (rows `by: revert` are copies the
-  old going back made, before 2026-11-22). It answers as a host's route does
+  old going back made, before 2026-11-22). An edit save keeps the hand work it was saved with
+  (`<n>/.edit/`), and a switch makes edit's cutouts and work `n`'s: its own when it is an edit
+  save, else none (an edit save from before 2026-11-23 kept none and is worked on itself), work
+  not saved yet set aside in `cutouts/<set>/.unsaved/<when>/` first. It answers as a host's route does
   (`versions.no_version` for an `n` there is not, then the versions with `n`'s row as `made`),
   the stages re-aimed when it is `Workbench.make_current`; `forget` drops
   an older one (not v1, the current, edit's or the current pick's base: `protected`). `reset`

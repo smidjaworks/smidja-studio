@@ -7,8 +7,10 @@ looked at, made the current again, or turned into a set of its own. ``versions.j
 them says which is the current one (what pick, pack, compose and the catalog read) and which
 one edit works on (``edit_base``): edit keeps its hand work beside its cutouts and lays it on
 the frames it started from, so its saves are versions of their own without the work being
-laid on twice. Making a version the current only switches to it (``make_current``): nothing
-is made, and the versions after it stay. Rows ``by`` ``revert`` are from before that (ADR 0004,
+laid on twice. An edit save keeps that work with its copy (``<n>/.edit/``), so a version
+switched back to is edited as it was saved, never with a later save's work. Making a version
+the current only switches to it (``make_current``): nothing is made, and the versions after it
+stay; edit's cutouts and work become that version's (work not saved yet is set aside first). Rows ``by`` ``revert`` are from before that (ADR 0004,
 amended 2026-11-22), when going back made a copy on top.
 
 A set from before versions is read into them once (``adopt``): its frames, then its picks,
@@ -28,12 +30,15 @@ from pathlib import Path
 from typing import Literal, NotRequired, TypedDict, cast
 
 from . import clock
+from . import work as kept_work
 from .atomic import write_json
 from .outputs import images_in
 from .refusals import Missing
 
 FILE = "versions.json"
 PICK_SCRATCH = ".pick"
+UNSAVED = ".unsaved"  # in edit's cutouts: hand work a switch set aside, unsaved, by when
+ANCHORS = "anchors.json"  # sprite-packer's, beside edit's cutouts when a save placed them
 By = Literal["import", "pick", "edit", "revert"]
 
 _LOCK = threading.RLock()
@@ -170,6 +175,8 @@ class Versions:
         self.folder = Path(folder)
         self.name = self.folder.resolve().name
         self.root = root_of(output_root, self.name)
+        # Edit's output and its kept hand work (``Workbench.cutouts_folder``).
+        self.cutouts = Path(output_root) / "cutouts" / self.name
 
     # ---- reading ---------------------------------------------------------------
 
@@ -271,11 +278,15 @@ class Versions:
         by: By,
         base: int | None,
         move: bool = False,
+        work: Path | None = None,
     ) -> Version:
         n = self._next(data)
         target = self.root / str(n)
         shutil.rmtree(target, ignore_errors=True)
         _snapshot(source, target, move=move)
+        if work is not None and work.is_dir():
+            # The hand work the frames were made with, so the version is edited as it was saved.
+            shutil.copytree(work, target / kept_work.DIRNAME)
         version = Version(
             n=n,
             what=what,
@@ -327,23 +338,56 @@ class Versions:
         with _LOCK:
             data = self._data()
             base = _edit_base(data)
-            version = self._add(data, cutouts, what=what, detail=detail, by="edit", base=base)
+            version = self._add(
+                data,
+                cutouts,
+                what=what,
+                detail=detail,
+                by="edit",
+                base=base,
+                work=kept_work.folder(cutouts),
+            )
             self._write(data)
             return version
 
     def make_current(self, n: int) -> MadeCurrent:
         """Version ``n`` as the current: a switch, no version made, the ones after it kept (the
-        next save is still the newest plus one). Refused when there is none. Answers the
-        versions as they are now with ``n``'s row: what a host's route answers."""
+        next save is still the newest plus one), and edit's cutouts and work made ``n``'s
+        (``_edit_as``). Refused when there is none. Answers the versions as they are now with
+        ``n``'s row: what a host's route answers."""
         with _LOCK:
             data = self._data()
             row = next((v for v in data["versions"] if int(v["n"]) == n), None)
             if row is None:
                 raise Missing("versions.no_version", "no version {version}", version=n)
+            switched = int(data["current"]) != n
             data["current"] = n
-            data["edit_base"] = _edit_base_of(row, {int(v["n"]) for v in data["versions"]})
+            kept = {int(v["n"]) for v in data["versions"]}
+            data["edit_base"] = _edit_base_of(row, kept, self.folder_of(n))
             self._write(data)
+            if switched:
+                self._edit_as(n, with_work=data["edit_base"] != n)
             return {**self.as_dict(), "made": _version(row).as_dict()}
+
+    def _edit_as(self, n: int, *, with_work: bool) -> None:
+        """Edit's cutouts and hand work as version ``n``'s: its own cutouts and the work they
+        were saved with when edit lays that work on ``n``'s base (``with_work``), else none, edit
+        working on ``n`` itself. Work changed since its last save is set aside first
+        (``cutouts/<set>/.unsaved/<when>/``), never dropped: every saved one is a version."""
+        cutouts = self.cutouts
+        held = kept_work.folder(cutouts)
+        if _unsaved(cutouts):
+            aside = cutouts / UNSAVED / clock.now("milliseconds").replace(":", "-")
+            aside.parent.mkdir(parents=True, exist_ok=True)
+            shutil.move(str(held), str(aside))
+        shutil.rmtree(held, ignore_errors=True)
+        for path in [*images_in(cutouts), cutouts / ANCHORS]:
+            path.unlink(missing_ok=True)
+        if not with_work:
+            return
+        version = self.folder_of(n)
+        _snapshot(version, cutouts, move=False)
+        shutil.copytree(version / kept_work.DIRNAME, held)
 
     def forget(self, n: int) -> None:
         """Drop version ``n``'s frames and its row. Not the first, not the current, not one edit
@@ -382,18 +426,29 @@ class Versions:
                     detail=None,
                     by="edit",
                     base=int(data["edit_base"]),
+                    work=kept_work.folder(cutouts),
                 )
             self._write(data)
 
 
-def _edit_base_of(row: VersionRow, kept: set[int]) -> int:
+def _edit_base_of(row: VersionRow, kept: set[int], folder: Path) -> int:
     """The version edit works on once ``row``'s is the current: what it was made on when it was
-    an edit save (edit lays its hand work on that, not on its own cutouts), else itself. An edit
-    whose base is no longer kept (forgotten, pruned) is worked on itself."""
+    an edit save (edit lays the hand work kept with it, in ``folder``, on that, not on its own
+    cutouts), else itself. An edit whose base is no longer kept (forgotten, pruned), or saved
+    before its work was kept with it (2026-11-23), is worked on itself."""
     n, base = int(row["n"]), row.get("base")
-    if row.get("by") == "edit" and base and int(base) in kept:
+    has_work = (folder / kept_work.DIRNAME).is_dir()
+    if row.get("by") == "edit" and base and int(base) in kept and has_work:
         return int(base)
     return n
+
+
+def _unsaved(cutouts: Path) -> bool:
+    """Whether edit's hand work beside ``cutouts`` changed since its cutouts were last saved."""
+    if not kept_work.frames_kept(cutouts):
+        return False
+    when = kept_work.state(cutouts)
+    return when["saved"] is None or (when["changed"] or "") > when["saved"]
 
 
 def _version(raw: VersionRow) -> Version:

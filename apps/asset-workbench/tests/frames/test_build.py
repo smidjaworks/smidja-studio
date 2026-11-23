@@ -696,6 +696,46 @@ def test_every_save_is_a_version_and_going_back_only_switches(workbench):
     assert held["versions"][0]["count"] == 2
 
 
+def _files(folder: Path) -> dict[str, bytes]:
+    return {path.name: path.read_bytes() for path in sorted(folder.iterdir()) if path.is_file()}
+
+
+def _pixels(folder: Path) -> dict[str, bytes]:
+    from PIL import Image
+
+    return {path.name: Image.open(path).tobytes() for path in sorted(folder.glob("*.png"))}
+
+
+def test_every_edit_save_is_a_new_version_and_an_older_one_saved_again_is_itself(
+    workbench, tmp_path
+):
+    """Reported 2026-11-23: saving v2, v3 and v4 from edit (its background removal saved as the
+    next version) made the older ones show as the newest. Each stays as it was saved on disk, and
+    switched back to, edit holds that version's work, so saving it again makes it again."""
+    folder = make_folder(tmp_path / "pics", ["f_1.png", "f_2.png", "f_3.png"])
+    body = {"source": "folder", "path": str(folder), "name": "deer-walk"}
+    assert post_json(workbench.base, "/build/frames/import", body)[0] == 200
+    key = {"source": {"op": "remove-background", "knobs": {"method": "pixel"}}, "layers": []}
+    made = {"op": "remove-background", "knobs": {"method": "pixel"}}
+    overwrite = {"X-Overwrite": "1"}
+    numbers = []
+    for index in range(3):
+        body = {"frames": {str(index): key}, "made": made}
+        status, saved = post_json(workbench.base, "/build/edit/save", body, headers=overwrite)
+        assert status == 200
+        numbers.append(saved["version"]["n"])
+    versions = workbench.project / "out" / "versions" / "deer-walk"
+    as_saved = {n: _files(versions / str(n)) for n in numbers}
+    assert numbers == [2, 3, 4] and len({str(_pixels(versions / str(n))) for n in numbers}) == 3
+
+    for n in numbers:
+        assert post_json(workbench.base, f"/build/versions/{n}/current", {})[0] == 200
+        again = post_json(workbench.base, "/build/edit/save", {"frames": {}}, headers=overwrite)
+        assert _pixels(versions / str(again[1]["version"]["n"])) == _pixels(versions / str(n))
+
+    assert {n: _files(versions / str(n)) for n in numbers} == as_saved
+
+
 def test_the_footprint_counts_the_frames_edit_keeps_hand_work_for(workbench):
     import base64
     import io
