@@ -19,7 +19,10 @@ and mounts the step pages on whichever is open.
 ## What the person sees
 - **Set bar** above every frame place (`stages/build/build_setbar.tsx`, `SetBar`):
   - a select of the project's sets (`name · N frames`, the open one counting its current version's
-    frames); beside it the open set's **version** (`VersionSelect`, `shared/frameset_versions.tsx`,
+    frames), grouped by character once a set has one (sets and characters canvas 2026-11-23, C1,
+    `setGrouping`: a character's sets under its name, a variation's under *<base> · <variation>*,
+    in family order, *no character* last; with no set of a character, by game and footage as
+    before; the characters from `useSetCharacters`); beside it the open set's **version** (`VersionSelect`, `shared/frameset_versions.tsx`,
     dialog consistency canvas 2026-11-18, 2B: always shown, also with v1 alone; each option the
     version's first frame, *v<n> what made it* and its line). Choosing another one switches the
     current to it (`POST /build/versions/{n}/current`, edit's hand work on its way saved first; no
@@ -35,7 +38,8 @@ and mounts the step pages on whichever is open.
     assets' frame sets chip has, `shared/set_make.tsx`: edit with a pipeline…, mirrored copy…, make moves…
     (from its first frame); duplicate; rename set… (`RenameSetDialog`, as the
     [frame sets](framesets.md) chip has it; not for a footage set); manage sets…, which opens the
-    assets on their [frame sets](framesets.md) chip; on the sheet place, assign to catalog…
+    assets on their [frame sets](framesets.md) chip; belongs to… (`BelongsToDialog`, a set with an id: whose it is,
+    *belongs to <name>…* when it has one; `POST /framesets/character`); on the sheet place, assign to catalog…
     (not while the catalog is turned off in settings › features),
     the newest sheet saved from the set onto a character's anim type
     ([catalog](catalog.md); a set with none saved says to save first); remove set…). A set made from another

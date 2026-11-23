@@ -28,6 +28,21 @@ on one open set ([build](build.md)); this is the overview beside them.
   N animations* or *not packed yet*; a click opens it on the sheet place with its set), and
   *also on the sheet <names>* for a sheet packed from another group's set that holds one of these.
   The overview carries each project's `sheets` (`services/sheets.list_sheets`).
+- **By character** (third layout, sets and characters canvas 2026-11-23, C1): one tree of
+  `TreeRow`s (`ui/tree_row.tsx`), read from stored data only (`setTree`, `sets_tree_model.ts`):
+  a character of the game's catalog that has sets (the overview's `characters`), its sets (thumb,
+  name, mark *v<current>* or *from <set> v<n>* from `made_from_set`/`made_from_version`, frame
+  count), then each variation as *variation · <name>* with its sets; *no character* last. A
+  character's sets are its originals first, then the sets made from another, each by name. A set
+  row unfolds to its versions line (`versions.json`, newest first, each with its `by`), its
+  sheets (`SheetRow.version`, read from the atlas `source.dir`: *from v6*, and its
+  `animation_names`; a click opens the sheet) and *used by*. Branches start open, set rows
+  folded; the open rows are the viewer's pref `framesets.tree.folds`. A set row's ⋯ and
+  right-click: *show frames*, *open the set*, *belongs to…*.
+- **Belongs to…** (`BelongsToDialog`, `shared/belongs_to.tsx`), on a set with an id here and in
+  the set bar's *this set ▾* ([build](build.md)): the game's characters in family order (a
+  variation after its base), or *no character*; `POST /framesets/character`. The row says
+  *belongs to <name>…* when the set has one.
 - **Card**: the set's first frame, its name on a line of its own and `N frames · size` under it
   (so sets sharing a long prefix stay apart; the full name, the source and the set it was made
   from in the tooltip), a badge top right (`↩ <set>` when made from another, *folder* for an
@@ -111,7 +126,14 @@ sources', sized, with `used_by`; `?project=<folder>` narrows it), `footprint?pro
 goes, and `used_by`: the catalog entries that lose the set; `/build/frames/footprint` says the same
 of a set of the open game),
 `DELETE ?project&name`, `POST rename?project&name` with `{to}` (and
-`POST /build/frames/sets/{name}/rename` for the open game's set, answering its set list too).
+`POST /build/frames/sets/{name}/rename` for the open game's set, answering its set list too),
+`POST character?project` with `{set_id, character_id}` (whose the set is; `character_id` null
+for none; no `project`: the open game, 409 `project.none_open` without one; an unknown character
+is 404 `frameset.unknown_character`, an unknown set `frameset.unknown`; answers the row).
+The overview gives each set its `versions` (`versions.json`, null for a footage folder), its
+`character_id`, `made_from_set` and `made_from_version`, and each project its `characters`
+(`SetRows.characters`: id, name, `variant_of`); a `SheetRow` says the `version` it was packed
+from and its `animation_names`.
 What is known is `registry.known()`: the open game and its sources (with no
 game open, every game and theirs); an unknown folder is a 404. Removing in the open project goes
 through its `Studio.remove_set` (stage caches, activity log, the open set moves on); in another
@@ -135,10 +157,15 @@ project it goes straight to the folder (`services/set_admin.py`, which both shar
   lineage node's label `LineageRepository.relabel` (an item from before ids: `rename`), recolour
   looks).
 - The rows: `set_rows.py` (`SetRows`), `catalog/repository/framesets.py`;
-  `catalog_links.with_ids` gives each listed set its id.
+  `catalog_links.with_ids` gives each listed set its id, character and what it was made from.
+- By character: `static/stages/assets/sets_by_character.tsx`, `sets_tree_model.ts`,
+  `static/ui/tree_row.tsx`, `static/shared/belongs_to.tsx`, `static/shared/set_characters.ts`;
+  `services/sheets.packed_version`.
 - Tests: `tests/frames/test_framesets_place.py`, `tests/frames/test_set_rename.py`,
   `tests/frames/test_set_rows.py`, `tests/catalog/test_frame_set_rows.py`,
-  `tests/e2e/frames/test_frame_sets_place.py`, `tests/e2e/frames/test_rename_set.py`.
+  `tests/frames/test_sets_by_character.py`,
+  `tests/e2e/frames/test_frame_sets_place.py`, `tests/e2e/frames/test_rename_set.py`,
+  `tests/e2e/frames/test_sets_by_character.py`.
 
 ## Decisions and open
 - 2026-10-24, project = game (https://claude.ai/artifact/3bsctbMVcF6YnRjPmXVsRh), S2: the place shows the open game only, narrowed by
@@ -157,6 +184,12 @@ project it goes straight to the folder (`services/set_admin.py`, which both shar
   a set is a catalog row with an id ([ADR 0007](../../adr/0007-frame-sets-are-catalog-rows.md)).
   Rename is the row's name and the folder's move; remove is soft, so links say *removed* and a
   reused name starts clean; footage folders are rows too, a picture's working set is not.
+- Same canvas, C1: one tree, character › set › version › sheet, as a third layout, the set bar's
+  grouping and the catalog character's *frame sets* line. *Belongs to…* is offered on every set
+  with an id (drawn for a set with no character), so a wrong owner can be changed too. The
+  versions line names each version's `by` (import, pick, edit, revert); the grid's cursor keys
+  stay bound while the tree shows. A tree row is a new part (`TreeRow`), not a `LayerRow`
+  ([decisions](../../design/decisions.md)).
 - TODO canvas 2026-11-16 (https://claude.ai/artifact/QekFutkrKfQEzZU3XVquyq), row N, picked A: rename lists what moves
   with the set, and moves all of it, catalog links and history included, rather than leaving
   them to break. A footage set is not renamed (its folder is the person's). Left as they are:

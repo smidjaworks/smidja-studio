@@ -20,6 +20,7 @@ import type { CharacterDraft } from "./character_model.js";
 import { Requirements, SpriteSize, templateOptions } from "./character_requires.js";
 import { FromBoard, References } from "./character_links.js";
 import { ItemsSection } from "./items_section.js";
+import { CharacterSets } from "./character_sets.js";
 import { VariationDetails } from "./variation_details.js";
 import type { Act, CatalogData, Character, OpenBoard, OpenSet } from "./state.js";
 
@@ -61,6 +62,7 @@ export function CharacterDetails(props: CharacterDetailsProps): JSX.Element {
         : <><Requirements data={data} character={live} act={act} />
           <References character={live} act={act} onGallery={onGallery} />
           <ItemsSection data={data} character={live} act={act} />
+          <CharacterSets data={data} character={live} onOpenSet={onOpenSet} />
           <FromBoard character={live} act={act} onOpenBoard={onOpenBoard} /></>}
     </div>
   );

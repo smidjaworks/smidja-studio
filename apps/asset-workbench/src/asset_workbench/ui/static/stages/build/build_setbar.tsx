@@ -15,6 +15,9 @@ import { IconChevronDown } from "../../ui/icons.js";
 import { useClickAway } from "../../lib/hooks.js";
 import { assignRows, duplicateRow, renameRow } from "../../shared/set_make.js";
 import { VersionSelect } from "../../shared/frameset_versions.js";
+import { belongsLabel } from "../../shared/belongs_to.js";
+import { characterLabel, familyOrder } from "../../shared/set_characters.js";
+import type { SetCharacter } from "../../shared/set_characters.js";
 import * as api from "../../lib/api.js";
 import { SheetOpener } from "./sheet_opener.js";
 import { t, tn } from "../../lib/i18n.js";
@@ -39,7 +42,8 @@ const offersAssignOn = (step: string): boolean => savedKindOf(step) !== null;
 type SetAction = { id: string; label: string; desc: string; disabled?: boolean; danger?: boolean };
 
 // A folder of frames opened as it is was not made here: it can be mirrored, not copied or removed.
-export function thisSetRows(set: string | null, external: boolean, step: string): (SetAction | "divider")[] {
+// `belongs` is *belongs to…*'s label (shared/belongs_to.tsx), for a set that has a catalog row.
+export function thisSetRows(set: string | null, external: boolean, step: string, belongs?: string | null): (SetAction | "divider")[] {
   return [
     // Edit's place has no stepper: picking the frames again is a row (every pick save a version).
     ...(step === "edit" ? [{ id: "pick", label: t("pick again…"), desc: t("choose which frames go on; the pick is the next version") }] : []),
@@ -53,6 +57,7 @@ export function thisSetRows(set: string | null, external: boolean, step: string)
     ...(offersAssignOn(step) ? assignRows() : []),
     "divider",
     { id: "manage", label: t("manage sets…"), desc: t("every set of this game: sizes, what uses them, remove") },
+    ...(belongs ? [{ id: "belongs", label: belongs, desc: t("the catalog character it is of; its sets are grouped under it") }] : []),
     renameRow(external),
     { id: "remove", label: t("remove set…"), desc: external ? t("a folder of yours; nothing here to delete") : t("asks first, and says what goes with it"), danger: true, disabled: external },
   ];
@@ -61,26 +66,41 @@ export function thisSetRows(set: string | null, external: boolean, step: string)
 // "+ add footage…" at the foot of the set list: a row that opens the sources dialog, not a set.
 const ADD_FOOTAGE = "+add-footage";
 
-// The sets grouped by where they come from (canvas 2026-10-24, G2): the game's own, then each
-// footage folder's. One group (no footage) needs no headings.
 // The open set says the version the places work on and its frames (ADR 0004), not its first's.
 type Current = { name: string | null; versions: BuildState["versions"] };
 
-function setOptions(sets: SetRow[], game: string | null | undefined, onFootage: (() => void) | null | undefined, current?: Current): Choice[] {
-  const own = sets.filter((set) => !set.source);
-  const footage = sets.filter((set) => set.source);
-  const isHeaded = footage.length > 0;
+// Where a set's row stands in the list: under its character, a variation's under its base's
+// family (sets and characters canvas 2026-11-23, C1), the sets of no character last; while no set
+// has a character, by where they come from (canvas 2026-10-24, G2): the game's own, then each
+// footage folder's, and one group (no footage) needs no headings.
+function setGrouping(sets: SetRow[], characters: SetCharacter[], game: string | null | undefined) {
+  const order = familyOrder(characters);
+  const ownerAt = (set: SetRow): number => { const at = order.findIndex((one) => one.id === set.character_id); return at < 0 ? order.length : at; };
+  const byCharacter = sets.some((set) => ownerAt(set) < order.length);
+  const isHeaded = sets.some((set) => set.source);
+  const whereFrom = (set: SetRow): string => (set.source ? t("{source} · footage", { source: set.source }) : game || t("this game"));
+  const groupOf = (set: SetRow): string => {
+    if (!byCharacter) return isHeaded ? whereFrom(set) : "";
+    return ownerAt(set) < order.length ? characterLabel(order[ownerAt(set)], characters) : t("no character");
+  };
+  const listed = byCharacter ? [...sets].sort((a, b) => ownerAt(a) - ownerAt(b))
+    : [...sets.filter((set) => !set.source), ...sets.filter((set) => set.source)];
+  return { listed, groupOf, byCharacter };
+}
+
+function setOptions(sets: SetRow[], game: string | null | undefined, onFootage: (() => void) | null | undefined, current?: Current, characters: SetCharacter[] = []): Choice[] {
+  const { listed, groupOf, byCharacter } = setGrouping(sets, characters, game);
   const held = current && current.versions;
   const now = held ? held.versions.find((each) => each.n === held.current) : undefined;
   // The version is the select beside this one's (VersionSelect); the open set counts its current frames.
   const countOf = (set: SetRow): number => (now && set.name === current?.name ? now.count : set.count);
   const labelOf = (set: SetRow): string => `${set.name} · ${tn(countOf(set), "{n} frame", "{n} frames")}`;
-  const row = (set: SetRow): Choice => ({
-    value: set.name, label: labelOf(set), detail: set.from ? t("made from {set}", { set: set.from }) : undefined,
-    group: isHeaded ? (set.source ? t("{source} · footage", { source: set.source }) : game || t("this game")) : "",
-  });
+  // Grouped by character, a footage set says where it is from on its line.
+  const detailOf = (set: SetRow): string | undefined => (set.from ? t("made from {set}", { set: set.from })
+    : byCharacter && set.source ? t("{source} · footage", { source: set.source }) : undefined);
+  const row = (set: SetRow): Choice => ({ value: set.name, label: labelOf(set), detail: detailOf(set), group: groupOf(set) });
   return [
-    ...own.map(row), ...footage.map(row),
+    ...listed.map(row),
     ...(onFootage ? [{ value: ADD_FOOTAGE, label: t("+ add footage to {game}…", { game: game || t("this game") }), action: true }] : []),
   ];
 }
@@ -93,10 +113,12 @@ type SetBarProps = {
   onSheet?: (() => void) | null;
   // Another version of the open set chosen: the current switches to it (no version is made).
   onVersion: (n: number) => void;
+  // The game's characters, the sets grouped under theirs (shared/set_characters.ts).
+  characters?: SetCharacter[];
 };
 
 // The set the bar opens and its version, or, on the sheet place, the sheet (sheet_opener.tsx).
-function Opener({ step, state, game, onOpen, onFootage, onSheet, onVersion }: SetBarProps): JSX.Element {
+function Opener({ step, state, game, onOpen, onFootage, onSheet, onVersion, characters = [] }: SetBarProps): JSX.Element {
   if ((step === "pack" || step === "animate") && onSheet) {
     return <SheetOpener set={state.active} sheet={state.sheet ?? null} onOpened={onSheet} />;
   }
@@ -106,7 +128,7 @@ function Opener({ step, state, game, onOpen, onFootage, onSheet, onVersion }: Se
     <>
       <span class="setbar-label">{t("frame set")}</span>
       <SelectBox className="setbar-select" label={t("frame set")} value={active || ""}
-        options={setOptions(state.sets, game, onFootage, { name: active, versions: held })}
+        options={setOptions(state.sets, game, onFootage, { name: active, versions: held }, characters)}
         onChange={(e) => (e.currentTarget.value === ADD_FOOTAGE ? onFootage!() : onOpen(e.currentTarget.value))} /* the row is offered only with onFootage */ />
       {held && active && <VersionSelect className="setbar-version" held={held} value={held.current}
         thumbOf={(n) => api.framesets.thumbUrl(null, active, 56, 0, n)} onChange={(n) => n !== held.current && onVersion(n)} />}
@@ -115,8 +137,9 @@ function Opener({ step, state, game, onOpen, onFootage, onSheet, onVersion }: Se
 }
 
 export function SetBar(props: SetBarProps): JSX.Element {
-  const { step, state, replace, onReplace, onOpen, onNewSet, onAddNewer, newer, onImport, onThisSet } = props;
+  const { step, state, replace, onReplace, onOpen, onNewSet, onAddNewer, newer, onImport, onThisSet, characters = [] } = props;
   const active = state.sets.find((set) => set.name === state.active);
+  const belongs = active && active.id ? belongsLabel(active.character_id, characters) : null;
   return (
     <div class="setbar">
       <Opener {...props} />
@@ -132,7 +155,7 @@ export function SetBar(props: SetBarProps): JSX.Element {
         checked={replace} onChange={(e) => onReplace((e.currentTarget as HTMLInputElement).checked)} />
       <MenuButton label={t("+ import…")} title={t("frames from a folder, a video or your renders")} items={imports()}
         onPick={onImport} />
-      <MenuButton label={t("this set")} caret title={t("copy, flip or remove the open set")} items={thisSetRows(state.active, !!(active && active.external), step)}
+      <MenuButton label={t("this set")} caret title={t("copy, flip or remove the open set")} items={thisSetRows(state.active, !!(active && active.external), step, belongs)}
         disabled={!state.active} onPick={onThisSet} />
     </div>
   );
