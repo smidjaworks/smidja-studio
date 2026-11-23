@@ -146,12 +146,14 @@ function SizeChip({ survey, offCount, isPicked, standing }: SizeChipProps): JSX.
 }
 
 // Never suggesting a frame blurrier than the frames near it (frame-picker's --skip-blur); its "?"
-// says the guide's section on it, as near-duplicates' "?" says how the suggestion is made.
+// says the guide's section on it, as near-duplicates' "?" says how the suggestion is made. With
+// near-duplicates off every frame is suggested, so it is greyed (the stage skips nothing then).
 function SkipBlur({ pick }: { pick: PickPage }): JSX.Element {
   const { knobs, set: setKnob } = pick.knobs;
   return (
     <>
-      <Switch label={t("skip blurred")} title={t("never suggest a frame blurrier than the frames near it")} checked={knobs.skip_blur}
+      <Switch label={t("skip blurred")} disabled={!knobs.unique} checked={knobs.skip_blur}
+        title={knobs.unique ? t("never suggest a frame blurrier than the frames near it") : t("every frame is suggested while near-duplicates is off")}
         // the Switch's change comes from its checkbox
         onChange={(e) => setKnob("skip_blur", (e.currentTarget as HTMLInputElement).checked)} />
       <HelpTip title={t("skip blurred")} guide={{ page: "app-pick", anchor: "skipping-blurred-frames" }} />

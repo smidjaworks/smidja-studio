@@ -1,8 +1,9 @@
-"""What one frame looks like, reduced to three numbers.
+"""What one frame looks like, reduced to four numbers.
 
 Each frame is opened exactly once and boiled down to a :class:`FrameStats`:
 a perceptual hash for "is this the same picture again", a sharpness score for
-"is this the one in focus", and a colour histogram for "did the shot cut here".
+"is this the one in focus", a blur score for "did motion smear this one", and a
+colour histogram for "did the shot cut here".
 Every later decision is arithmetic on those, so a folder of a thousand PNGs is
 read from disk once and never again.
 """
@@ -27,6 +28,9 @@ WORK_WIDTH = 512
 
 HIST_BINS = 64
 
+# The blur score's own blur: a box this many pixels long, along the rows and then the columns.
+BLUR_TAPS = 9
+
 
 @dataclass(frozen=True)
 class FrameStats:
@@ -37,6 +41,7 @@ class FrameStats:
     hash: int  # 64-bit dhash
     sharpness: float  # variance of the Laplacian; bigger is crisper
     histogram: np.ndarray = field(compare=False)  # 3 x HIST_BINS, each summing to 1
+    blur: float = 0.0  # 0 crisp .. 1 smeared, whatever the picture shows (see blur())
 
     @property
     def hex(self) -> str:
@@ -96,6 +101,40 @@ def sharpness(image: Image.Image) -> float:
     return float(laplacian.var())
 
 
+def _box_along(pixels: np.ndarray, axis: int) -> np.ndarray:
+    """``pixels`` averaged over BLUR_TAPS neighbours along one axis, the edges repeated."""
+    half = BLUR_TAPS // 2
+    pad = [(0, 0), (0, 0)]
+    pad[axis] = (half, half)
+    padded = np.pad(pixels, pad, mode="edge")
+    length = pixels.shape[axis]
+    taps = [np.take(padded, range(i, i + length), axis=axis) for i in range(BLUR_TAPS)]
+    return np.mean(taps, axis=0)
+
+
+def blur(image: Image.Image) -> float:
+    """How smeared ``image`` is, 0 crisp .. 1 smeared, after Crete-Roffet et al. (2007).
+
+    Blur the picture again and see how much of the difference between neighbouring pixels
+    that takes away. A crisp edge loses most of it; an edge already smeared has little left
+    to lose. The answer is that loss against the differences there were, so unlike
+    :func:`sharpness` it does not grow with how many edges the picture holds: a small
+    figure and a busy one, both in focus, score alike. Rows and columns are measured apart
+    and the blurrier of the two counts, since motion smears along one direction.
+    """
+    pixels = np.asarray(image.convert("L"), dtype=np.float32)
+    if pixels.shape[0] < 2 or pixels.shape[1] < 2:
+        return 0.0
+    scores = []
+    for axis in (0, 1):
+        before = np.abs(np.diff(pixels, axis=axis))
+        after = np.abs(np.diff(_box_along(pixels, axis), axis=axis))
+        total = float(before.sum())
+        lost = float(np.maximum(0.0, before - after).sum())
+        scores.append((total - lost) / total if total else 1.0)
+    return max(scores)
+
+
 def histogram(image: Image.Image) -> np.ndarray:
     """A 3 x HIST_BINS colour histogram, each channel summing to 1."""
     pixels = np.asarray(image.convert("RGB"), dtype=np.uint8)
@@ -129,4 +168,5 @@ def stats_for(path: str | Path, index: int = 0) -> FrameStats:
         hash=value,
         sharpness=sharpness(work),
         histogram=histogram(work),
+        blur=blur(work),
     )

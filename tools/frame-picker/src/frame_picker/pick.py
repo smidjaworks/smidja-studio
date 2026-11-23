@@ -32,10 +32,10 @@ from .unique import (
 
 PICKS = ("first", "middle", "sharpest")
 
-# A frame counts as blurred below this share of the sharpest frame near it. Content changes
-# move the score by about a tenth within one shot (a blink, an extra prop); motion blur takes
-# a quarter or more off it, so a fifth sits between the two.
-DEFAULT_BLUR_RATIO = 0.8
+# A frame counts as blurred when its blur score (metrics.blur, 0 crisp .. 1 smeared) is more
+# than this above the crispest frame near it. Within one shot a blink or a new prop moves the
+# score by about 0.01; a quick move's smear adds 0.04 to 0.09, so 0.03 sits between the two.
+DEFAULT_BLUR_MARGIN = 0.03
 
 
 @dataclass(frozen=True)
@@ -61,7 +61,7 @@ def _validate(
     pick: str,
     every: int | None,
     max_frames: int | None,
-    blur_ratio: float = DEFAULT_BLUR_RATIO,
+    blur_margin: float = DEFAULT_BLUR_MARGIN,
 ) -> None:
     if sort not in SORTS:
         raise ValueError(f"sort must be one of {', '.join(SORTS)}")
@@ -71,8 +71,8 @@ def _validate(
         raise ValueError("every must be 1 or more")
     if max_frames is not None and max_frames < 1:
         raise ValueError("max must be 1 or more")
-    if not 0.0 <= blur_ratio <= 1.0:
-        raise ValueError("blur-ratio must be between 0 and 1")
+    if not 0.0 <= blur_margin <= 1.0:
+        raise ValueError("blur-margin must be between 0 and 1")
 
 
 def uniqueness_from_flags(
@@ -150,25 +150,41 @@ def group_frames(
     return runs
 
 
-def blurred_frames(runs: Sequence[Sequence[FrameStats]], ratio: float) -> set[int]:
+def _nearest_held(runs: Sequence[Sequence[FrameStats]], number: int, step: int) -> int | None:
+    """The nearest run of two or more frames from run ``number``, going ``step`` (-1 or 1)."""
+    at = number + step
+    while 0 <= at < len(runs):
+        if len(runs[at]) > 1:
+            return at
+        at += step
+    return None
+
+
+def blurred_frames(runs: Sequence[Sequence[FrameStats]], margin: float) -> set[int]:
     """The indices of the frames that count as blurred, by the runs they fall into.
 
-    Sharpness only compares well between frames of the same picture, so a frame is measured
-    against the sharpest frame of its own run, which shows the same moment. A frame less than
-    ``ratio`` as sharp as that is blurred: the frames that open a run while the subject is
-    still settling. A frame alone in its run has nothing of its own to be measured against,
-    so it is measured against the runs either side too, which show the same subject a moment
-    before and after. That is what catches motion blur: a quick move breaks into smeared
-    in-between frames, each the most different from its neighbour and so each a run of its
-    own, between two still runs that hold the sharp picture. Runs of two or more are never
-    measured against each other, since a cut to a plainer picture is not blur.
+    A frame is blurred when its blur score is more than ``margin`` above the crispest frame
+    of its own run, which shows the same moment: the frames that open a run while the
+    subject is still settling. A frame alone in its run is a moment that did not hold, and
+    it is measured against the nearest run of two or more frames on each side too, the
+    poses it came from and went to. That is what catches motion blur: a quick move breaks
+    into smeared in-between frames, each the most different from its neighbour and so each a
+    run of its own, between two held poses that show the subject crisp. Footage where every
+    frame is a run of its own has no held pose to measure against, and nothing in it is
+    blurred. The score is the one :func:`~frame_picker.metrics.blur` gives, which does not
+    grow with how much the picture holds, so a plainer picture is not taken for a softer one.
     """
-    peaks = [max(stats.sharpness for stats in run) for run in runs]
+    crispest = [min(stats.blur for stats in run) for run in runs]
     soft: set[int] = set()
     for number, run in enumerate(runs):
-        nearby = peaks[max(0, number - 1) : number + 2] if len(run) == 1 else [peaks[number]]
-        floor = ratio * max(nearby)
-        soft.update(stats.index for stats in run if stats.sharpness < floor)
+        nearby = [crispest[number]]
+        if len(run) == 1:
+            for step in (-1, 1):
+                held = _nearest_held(runs, number, step)
+                if held is not None:
+                    nearby.append(crispest[held])
+        floor = min(nearby) + margin
+        soft.update(stats.index for stats in run if stats.blur > floor)
     return soft
 
 
@@ -210,15 +226,15 @@ def picks_from_runs(
     test: Uniqueness | None,
     pick: str,
     *,
-    blur_ratio: float | None = None,
+    blur_margin: float | None = None,
 ) -> list[Pick]:
     """One pick per run: its representative, minus runs already kept.
 
-    With ``blur_ratio`` the representative is chosen among the run's frames that are not
+    With ``blur_margin`` the representative is chosen among the run's frames that are not
     blurred (:func:`blurred_frames`), and a run that is nothing but blur gives up no frame:
     it is a move passing through, and the runs either side hold its sharp ends.
     """
-    soft = blurred_frames(runs, blur_ratio) if blur_ratio is not None else set()
+    soft = blurred_frames(runs, blur_margin) if blur_margin is not None else set()
     picks: list[Pick] = []
     for number, run in enumerate(runs):
         sharp = [stats for stats in run if stats.index not in soft]
@@ -244,7 +260,7 @@ def pick_frames(
     pick: str = "first",
     min_sharpness: float | None = None,
     skip_blur: bool = False,
-    blur_ratio: float = DEFAULT_BLUR_RATIO,
+    blur_margin: float = DEFAULT_BLUR_MARGIN,
     max_frames: int | None = None,
     on_found: Callable[[int], None] | None = None,
     on_progress: Callable[[int, int], None] | None = None,
@@ -256,7 +272,7 @@ def pick_frames(
     test of your own, and cannot be combined with those two flags. See
     :mod:`frame_picker.unique`.
 
-    ``skip_blur`` leaves out the frames :func:`blurred_frames` finds under ``blur_ratio``
+    ``skip_blur`` leaves out the frames :func:`blurred_frames` finds by ``blur_margin``
     when each run's frame is chosen, after grouping, so a blurred frame still holds its run
     together but is never the one kept.
 
@@ -264,7 +280,7 @@ def pick_frames(
     opened. ``--every`` thins that list first, so it is the only place the
     caller can learn what it was pointed at.
     """
-    _validate(sort=sort, pick=pick, every=every, max_frames=max_frames, blur_ratio=blur_ratio)
+    _validate(sort=sort, pick=pick, every=every, max_frames=max_frames, blur_margin=blur_margin)
     test = uniqueness_from_flags(
         given=uniqueness,
         unique=unique,
@@ -292,7 +308,7 @@ def pick_frames(
             yield stats
 
     runs = group_frames(measured(), test, min_sharpness=min_sharpness, on_progress=on_progress)
-    picks = picks_from_runs(runs, test, pick, blur_ratio=blur_ratio if skip_blur else None)
+    picks = picks_from_runs(runs, test, pick, blur_margin=blur_margin if skip_blur else None)
 
     if max_frames is not None:
         picks = _thin_evenly(picks, max_frames)
@@ -337,7 +353,7 @@ def write_picks(
     pick: str = "first",
     min_sharpness: float | None = None,
     skip_blur: bool = False,
-    blur_ratio: float = DEFAULT_BLUR_RATIO,
+    blur_margin: float = DEFAULT_BLUR_MARGIN,
     max_frames: int | None = None,
     on_progress: Callable[[int, int], None] | None = None,
 ) -> dict:
@@ -382,7 +398,7 @@ def write_picks(
         pick=pick,
         min_sharpness=min_sharpness,
         skip_blur=skip_blur,
-        blur_ratio=blur_ratio,
+        blur_margin=blur_margin,
         max_frames=max_frames,
         on_found=note_found,
         on_progress=count,
@@ -393,7 +409,7 @@ def write_picks(
         "unique": test.describe() if test is not None else None,
         "pick": pick,
         "min_sharpness": min_sharpness,
-        "skip_blur": blur_ratio if skip_blur else None,
+        "skip_blur": blur_margin if skip_blur else None,
         "max": max_frames,
     }
     return write_selected(

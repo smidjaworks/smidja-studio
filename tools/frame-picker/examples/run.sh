@@ -22,4 +22,4 @@ step "4  no grouping, just every fifth frame"
 uv run pick-frames examples/input --every 5 -o examples/out/every --force
 
 step "5  skip the blurred frames of a move"
-uv run pick-frames examples/input --unique --skip-blur -o examples/out/sharp --force
+uv run pick-frames examples/input --unique --blur-margin 0.01 -o examples/out/sharp --force

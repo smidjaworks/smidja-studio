@@ -1,4 +1,4 @@
-"""Hashing, sharpness and histogram distance."""
+"""Hashing, sharpness, the blur score and histogram distance."""
 
 from __future__ import annotations
 
@@ -7,6 +7,7 @@ from conftest import scene
 from PIL import Image, ImageFilter
 
 from frame_picker.metrics import (
+    blur,
     dhash,
     hamming,
     hist_distance,
@@ -65,3 +66,14 @@ def test_stats_for_reads_a_file(tmp_path):
     assert stats.hash == dhash(scene(4))
     assert len(stats.hex) == 16
     assert stats.histogram.shape == (3, 64)
+
+
+def test_the_blur_score_follows_blur_and_not_how_busy_the_picture_is():
+    """Sharpness grows with the edges a picture holds; the blur score does not."""
+    busy = scene(5)
+    plain = scene(6).resize((4, 4)).resize((SIZE, SIZE), Image.NEAREST)
+    smeared = busy.filter(ImageFilter.GaussianBlur(radius=4))
+
+    assert sharpness(plain) < 0.5 * sharpness(busy)
+    assert abs(blur(plain) - blur(busy)) < 0.03
+    assert blur(smeared) > blur(busy) + 0.1

@@ -39,7 +39,7 @@ def strip(frames: list[tuple[Path, str]], tile: int) -> Image.Image:
 def picks_strip(folder: Path, out: str, *, skip_blur: bool = False) -> list[int]:
     """What the pick page suggests on the page's own knobs, drawn as a strip into ``out``."""
     picks = pick_frames(folder, unique=True, skip_blur=skip_blur)
-    tiles = [(p.path, f"frame {p.index} · {p.stats.sharpness:.0f}") for p in picks]
+    tiles = [(p.path, f"frame {p.index} · blur {p.stats.blur:.2f}") for p in picks]
     strip(tiles, THUMB).save(FIGURES / out, optimize=True)
     return [p.index for p in picks]
 

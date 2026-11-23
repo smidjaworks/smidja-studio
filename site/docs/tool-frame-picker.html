@@ -116,11 +116,12 @@ dry run: nothing written</code></pre>
 written to examples\out\picked</code></pre>
 <h2 id="skipping-blurred-frames">Skipping blurred frames</h2>
 <p>Grouping keeps what differs, and nothing differs more from the frame before it than a frame a quick move smeared. Each frame of a fast move starts a group of its own, so it is kept whatever <code>--pick</code> says, and the frame that opens the still pose after the move is often still settling, which is the one <code>first</code> keeps. <code>--skip-blur</code> stops that:</p>
-<pre><code>uv run pick-frames examples/input --unique --skip-blur -o examples/out/sharp</code></pre>
+<pre><code>uv run pick-frames examples/input --unique --blur-margin 0.01 -o examples/out/sharp</code></pre>
 <pre><code>2 of 16 frames
 written to examples\out\sharp</code></pre>
-<p>It compares each frame's sharpness with the sharpest frame of its own group, and a frame with less than <code>--blur-ratio</code> of that (0.8 unless you say) is never the one kept. A frame alone in its group is compared with the groups either side too, which show the same subject a moment before and after; when it is far blurrier than those, its group gives up nothing: it is a move passing through, and the groups either side hold its two ends. On the sample frames, <code>--unique</code> alone keeps four, three of them mid-move; with <code>--skip-blur</code> it keeps the two poses. Giving <code>--blur-ratio</code> alone turns <code>--skip-blur</code> on.</p>
-<p>The comparison is with the frames nearby, so footage that is soft all the way through keeps its frames, and unlike <code>--min-sharpness</code> you need no number that suits your footage. Leave it off when the move is what you want, such as a fast swing whose every frame is smeared.</p>
+<p>It gives every frame a blur score, from 0 for crisp to 1 for smeared: how little blurring the frame a second time softens its edges. Unlike sharpness, the score does not grow with how much the picture holds. A frame scoring more than <code>--blur-margin</code> (0.03 unless you say) above the crispest frame of its own group is never the one kept. A frame alone in its group is also compared with the nearest group of two or more frames on each side, the poses it came from and went to; when it is that much blurrier, its group gives up nothing: it is a move passing through, and the groups either side hold its two ends. Giving <code>--blur-margin</code> alone turns <code>--skip-blur</code> on.</p>
+<p>The sample frames are only 128 pixels wide, where a smear covers less than a pixel and scores less, so the command above lowers the margin to 0.01. <code>--unique</code> alone keeps four frames there, three of them mid-move; with the lower margin it keeps the two poses. On full-size video frames the default is the one to start from.</p>
+<p>The comparison is with the frames nearby, so footage that is soft all the way through keeps its frames, and so does footage where every frame is a group of its own: there is no held pose to be blurrier than. Unlike <code>--min-sharpness</code>, which needs a number that suits each clip, the margin only changes with the size of the frames. Leave it off when the move is what you want, such as a fast swing whose every frame is smeared.</p>
 <p>To find out whether the threshold suits your footage, look at <code>group_size</code> in the manifest, which says how many frames each pick stands for. If every group has one frame, the threshold is too tight. One enormous group means it is too loose.</p>
 <h2 id="other-ways-to-thin">Other ways to thin</h2>
 <ul>
@@ -147,7 +148,7 @@ written to examples\out\sharp</code></pre>
 <tr><td><code>--pick</code></td><td><code>first</code></td><td><code>first</code>, <code>middle</code> or <code>sharpest</code> frame of each group</td></tr>
 <tr><td><code>--min-sharpness</code></td><td></td><td>drop frames blurrier than this</td></tr>
 <tr><td><code>--skip-blur</code></td><td>off</td><td>never keep a frame blurrier than the frames near it</td></tr>
-<tr><td><code>--blur-ratio</code></td><td>0.8</td><td>share of the sharpest nearby frame a frame needs</td></tr>
+<tr><td><code>--blur-margin</code></td><td>0.03</td><td>how much blurrier than the frames near it is blurred</td></tr>
 <tr><td><code>--max</code></td><td></td><td>keep at most this many, evenly spread</td></tr>
 <tr><td><code>--dry-run</code></td><td>off</td><td>report the picks, write nothing</td></tr>
 <tr><td><code>--force</code></td><td>off</td><td>write into a folder that is not empty</td></tr>

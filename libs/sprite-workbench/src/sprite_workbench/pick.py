@@ -23,7 +23,7 @@ from PIL import Image
 from frame_picker.images import find_images
 from frame_picker.metrics import FrameStats, stats_for
 from frame_picker.pick import (
-    DEFAULT_BLUR_RATIO,
+    DEFAULT_BLUR_MARGIN,
     PICKS,
     Pick,
     group_frames,
@@ -149,9 +149,11 @@ class PickStage:
         for number, run in enumerate(runs):
             for stats in run:
                 run_of[stats.index] = (number, len(run))
-        # Blur is skipped at the tool's ratio: the page turns it on or off, never tunes it.
+        # Blur is skipped at the tool's margin (the page turns it on or off, never tunes it), and
+        # only while frames are grouped: with near-duplicates off every frame is suggested.
+        skipping = skip_blur and test is not None
         suggested = picks_from_runs(
-            runs, test, pick, blur_ratio=DEFAULT_BLUR_RATIO if skip_blur else None
+            runs, test, pick, blur_margin=DEFAULT_BLUR_MARGIN if skipping else None
         )
 
         with self._lock:
@@ -295,7 +297,9 @@ class PickStage:
                 "unique": self.test.describe() if self.test is not None else None,
                 "pick": self.knobs["pick"],
                 "min_sharpness": None,
-                "skip_blur": DEFAULT_BLUR_RATIO if self.knobs["skip_blur"] else None,
+                "skip_blur": DEFAULT_BLUR_MARGIN
+                if self.knobs["skip_blur"] and self.test is not None
+                else None,
                 "max": None,
             }
 

@@ -124,23 +124,33 @@ starts a run of its own, and the frame that opens the still stretch after it is
 the one still settling, so `--pick first` keeps exactly the blurred frames and
 `--pick sharpest` cannot help a run of one.
 
-`--skip-blur` works after grouping, on the runs. Each frame is measured against
-the sharpest frame of its own run, and a frame less than `--blur-ratio`
-(default `0.8`) as sharp is never the one kept: that catches the frames opening
-a run while the subject settles. A frame alone in its run is measured against
-the runs either side too, which show the same subject a moment before and
-after: that catches the move itself, and such a run, nothing but blur, gives up
-nothing. Runs of two or more are never measured against each other, so a cut
-to a plainer picture is not mistaken for blur. On `samples/fox-girl.mp4` the
-default `--unique` keeps frames 0, 18, 19, 20, 40, 41 and 42, six of them
-mid-move; with `--skip-blur` it keeps 0, 22 and 45, the three poses.
+`--skip-blur` works after grouping, on the runs, with a score of its own. Every
+frame is measured once for blur as well as sharpness, after Crete-Roffet et al.
+(2007): blur the picture again and see how little of the difference between
+neighbouring pixels that takes away, against the differences there were. A
+crisp edge loses most of it; a smeared one has little left to lose. The score
+runs from 0 crisp to 1 smeared and, unlike the variance of the Laplacian, does
+not grow with how many edges the picture holds: a small figure and a busy one,
+both in focus, score alike. Sharpness alone takes a plainer picture for a
+blurrier one.
 
-The bar is relative, so unlike `--min-sharpness` it needs no number fitted to
-the footage, and a clip that is soft throughout keeps its frames. Within one
-shot a blink or a new prop moves the score by about a tenth; a smear takes a
-quarter or more off it, and 0.8 sits between. A move that is the animation (a
-jump, a swing) is worth a look with it off. Passing `--blur-ratio` on its own
-turns `--skip-blur` on.
+A frame scoring more than `--blur-margin` (default `0.03`) above the crispest
+frame of its own run is never the one kept: that catches the frames opening a
+run while the subject settles. A frame alone in its run is a moment that did
+not hold, and it is measured against the nearest run of two or more frames on
+each side too, the held poses it came from and went to: that catches the move
+itself, and such a run, nothing but blur, gives up nothing. Footage where every
+frame is a run of its own has no held pose and keeps everything. On
+`samples/fox-girl.mp4` the default `--unique` keeps frames 0, 18, 19, 20, 40, 41
+and 42, six of them mid-move (blur 0.40 to 0.44, against 0.35 to 0.38 for the
+held poses); with `--skip-blur` it keeps 0, 22 and 45, the three poses.
+
+Within one shot a blink or a new prop moves the score by about 0.01; a smear
+adds 0.04 to 0.09 on 640-pixel frames, and 0.03 sits between. Small frames
+score closer together, since a smear there covers less than a pixel: the
+128-pixel example frames want `--blur-margin 0.01`. A move that is the
+animation (a jump, a swing) is worth a look with it off. Passing
+`--blur-margin` on its own turns `--skip-blur` on.
 
 ## Options
 
@@ -159,7 +169,7 @@ turns `--skip-blur` on.
 | `--pick`            | `first`                 | `first`, `middle` or `sharpest` frame of each run                |
 | `--min-sharpness`   | —                       | drop frames blurrier than this outright                          |
 | `--skip-blur`       | off                     | never keep a frame blurrier than the frames near it              |
-| `--blur-ratio`      | `0.8`                   | share of the sharpest nearby frame, 0-1; implies `--skip-blur`   |
+| `--blur-margin`     | `0.03`                  | blur above the crispest nearby frame, 0-1; implies `--skip-blur` |
 | `--max`             | —                       | keep at most this many, spread evenly                            |
 | `--dry-run`         | off                     | report the pick, write nothing                                   |
 | `--force`           | off                     | write into a non-empty output directory                          |
@@ -209,7 +219,7 @@ asset-workbench):
   "mode": "manual",
   "suggestions": {
     "unique": { "kind": "hash-distance", "threshold": 5, "compare": "last" },
-    "pick": "first", "every": null, "min_sharpness": null, "skip_blur": 0.8, "max": null
+    "pick": "first", "every": null, "min_sharpness": null, "skip_blur": 0.03, "max": null
   }
 }
 ```
@@ -276,8 +286,8 @@ back; by default nothing is a repeat. `describe()` is what the manifest records
 under `settings.unique`, and defaults to the class name.
 
 Every frame is measured before any of this is called, so a test works on
-`FrameStats` — a 64-bit perceptual hash, a sharpness score and a colour
-histogram — and pays nothing for the frames it compares. One that needs
+`FrameStats` — a 64-bit perceptual hash, a sharpness score, a blur score and a
+colour histogram — and pays nothing for the frames it compares. One that needs
 something else, as the sketch above does, opens the file itself and pays for it
 on every frame. `uniqueness=` cannot be combined with `unique=` or `scenes=`;
 pass `AnyOf(BottomHalf(), SceneCut())` to run yours alongside a stock one.

@@ -118,7 +118,7 @@ count on anything that does not move at a constant rate.
 ## 5. Skip the blurred frames of a move
 
 ```powershell
-uv run pick-frames examples/input --unique --skip-blur -o examples/out/sharp
+uv run pick-frames examples/input --unique --blur-margin 0.01 -o examples/out/sharp
 ```
 
 ```
@@ -128,29 +128,35 @@ written to examples\out\sharp
 
 ```
 frame_000016_t0.667s.png
-frame_000021_t0.875s.png
+frame_000022_t0.917s.png
 ```
 
 Example 1 kept four, and three of them are the move: frames 18 and 19 stand
 alone because each differs most from the frame before it, and frame 20 opens
 the still stretch while the character is still settling. Those are the frames
-the move smeared, which is why they differ most. `--skip-blur` measures each
-frame against the sharpest of its own run (a frame alone in its run, against
-the runs either side too) and never keeps one less than 0.8 of it as sharp:
+the move smeared, which is why they differ most. `--skip-blur` gives each frame
+a blur score (0 crisp, 1 smeared) and never keeps one more than the margin above
+the crispest frame of its run; a frame alone in its run is measured against the
+nearest run of two or more on each side too, the held poses:
 
-| frame    | run | sharpness | sharpest nearby | share |              |
-| -------- | --- | --------- | --------------- | ----- | ------------ |
-| `000018` | 1   | 4981.4    | 6741.4          | 0.74  | blurred      |
-| `000019` | 2   | 4162.1    | 6694.9          | 0.62  | blurred      |
-| `000020` | 3   | 5104.7    | 6694.9          | 0.76  | blurred      |
-| `000021` | 3   | 5732.7    | 6694.9          | 0.86  | kept, first  |
+| frame    | run | blur   | crispest nearby | above  |             |
+| -------- | --- | ------ | --------------- | ------ | ----------- |
+| `000018` | 1   | 0.2459 | 0.2309          | 0.0150 | blurred     |
+| `000019` | 2   | 0.2597 | 0.2309          | 0.0288 | blurred     |
+| `000020` | 3   | 0.2484 | 0.2332          | 0.0152 | blurred     |
+| `000021` | 3   | 0.2460 | 0.2332          | 0.0128 | blurred     |
+| `000022` | 3   | 0.2428 | 0.2332          | 0.0096 | kept, first |
 
 Runs 1 and 2 are nothing but blur, so they give up no frame; run 3 gives up its
-first frame that is sharp enough. Even with `--pick first`, the default, the
-smear is gone and the two poses either side of the move stay. `--blur-ratio` moves the 0.8, and on
-its own turns `--skip-blur` on. The bar is relative, so a clip that is soft all
-the way through keeps its frames: only a frame blurrier than its neighbours is
-skipped.
+first frame close enough to its crispest. Even with `--pick first`, the
+default, the smear is gone and the two poses either side of the move stay.
+
+The margin here is 0.01, not the default 0.03. These frames are 128 pixels
+wide, and at that size a smear covers less than a pixel, so the scores sit
+close together: `--skip-blur` at its default keeps all four of example 1. On
+the full 640-pixel clip the move's frames score 0.04 to 0.09 above the held
+poses, and the default skips them. Passing `--blur-margin` on its own turns
+`--skip-blur` on.
 
 ## 6. Picking by hand
 

@@ -113,6 +113,14 @@ def test_a_fresh_stage_never_suggests_a_blurred_frame(sharp_frames, tmp_path):
     assert manifest["settings"]["suggestions"]["skip_blur"] is None
 
 
+def test_with_near_duplicates_off_every_frame_is_suggested_blurred_or_not(sharp_frames, tmp_path):
+    folder, _ = sharp_frames
+    stage = PickStage(folder, output=tmp_path / "picked", unique=False, skip_blur=True)
+
+    assert all(frame["suggested"] for frame in stage.payload()["frames"])
+    assert stage.save([0])["settings"]["suggestions"]["skip_blur"] is None
+
+
 def test_regrouping_refuses_knobs_the_tests_refuse(frames, tmp_path):
     stage = PickStage(frames, output=tmp_path / "picked")
     with pytest.raises(ValueError, match="pick must be"):

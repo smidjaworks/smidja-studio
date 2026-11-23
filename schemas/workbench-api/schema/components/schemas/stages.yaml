@@ -26,7 +26,8 @@ PickKnobs:
       default: true
       description: >-
         Never suggest a frame blurrier than the frames near it (`pick-frames --skip-blur`); a run
-        that is all blur suggests nothing. Sent with the others; a body without it gets on.
+        that is all blur suggests nothing. Only while frames are grouped (`unique` or `scenes`).
+        Sent with the others; a body without it gets on.
   required:
     - unique
     - threshold

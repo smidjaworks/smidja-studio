@@ -157,6 +157,7 @@ export default {
   "frame {n} of {set}": "snímek {n} sady {set}",
   "frame {n} — click: start here · shift-click: end here": "snímek {n} — klik: začít tady · shift+klik: skončit tady",
   "frame {n}, {height} px": "snímek {n}, {height} px",
+  "every frame is suggested while near-duplicates is off": "dokud jsou téměř-duplikáty vypnuté, navrhne se každý snímek",
   "frames are not grouped into runs while near-duplicates is off": "snímky se neseskupují do běhů, dokud jsou téměř-duplikáty vypnuté",
   "frames from a folder, a video or your renders": "snímky ze složky, videa nebo tvých renderů",
   "frames the layer uses": "snímky, které vrstva používá",
