@@ -102,6 +102,15 @@ across themes; greys, accents, tints, shadows and the scrim move. Icons draw in
 - A design choice that is not obvious from these rules is recorded in
   [`decisions.md`](decisions.md). A change of tokens regenerates `tokens.json`.
 
+## The page as it is
+
+The canvas "Smidja Studio as is" (`https://claude.ai/artifact/NeFQHZQLSWEuguv96CoUcY`) holds every
+place of the page, empty and filled, the settings sections, the drawers and each place in light
+and dark. A board is not drawn: it is the page's markup frozen by a capture
+([`tests/atlas`](../../apps/asset-workbench/tests/atlas/README.md)) and styled by `style.css` and
+`build.css` themselves. A design canvas starts from copies of these boards; the atlas itself is
+regenerated, never edited.
+
 ## The project site
 
 `site/` is the public page, static HTML and CSS with no build step, and nothing in

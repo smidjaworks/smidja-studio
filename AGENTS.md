@@ -251,6 +251,12 @@ real stylesheet and markup: `ui/static/style.css`, `build.css` under
 or invented classes. What the artifact lacks, add to it later rather than
 drawing around it.
 
+The page as it is lives on the "Smidja Studio as is" canvas
+(`https://claude.ai/artifact/NeFQHZQLSWEuguv96CoUcY`): every place, its empty and filled states,
+settings, drawers and the three themes, each board the page's own markup frozen. A design starts
+from copies of its boards, never a redrawn screen; refresh it after a UI change
+([tests/atlas](apps/asset-workbench/tests/atlas/README.md)).
+
 A design uses existing components ([component-catalog](docs/spec/component-catalog.md),
 [components](docs/design/components.md)). A part the system lacks is named in a *design
 system · new parts* note beside the board. Building the pick adds each such part

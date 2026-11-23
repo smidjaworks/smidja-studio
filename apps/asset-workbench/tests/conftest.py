@@ -63,9 +63,13 @@ def pytest_collection_modifyitems(items):
     """Everything under tests/e2e/ is an e2e test, so `-m "not e2e"` skips the
     browser without naming the folder. The folder under tests/ (or under
     tests/e2e/) is the test's area and becomes a marker of the same name, so
-    `-m frames` runs the unit and the browser tests of one area."""
+    `-m frames` runs the unit and the browser tests of one area. tests/atlas/ is no area: it
+    captures the design atlas, and only runs with AW_ATLAS_OUT naming where to."""
+    no_atlas = pytest.mark.skip(reason="the design atlas runs only with AW_ATLAS_OUT set")
     for item in items:
         parts = item.path.relative_to(Path(__file__).parent).parts
+        if parts[0] == "atlas" and not os.environ.get("AW_ATLAS_OUT"):
+            item.add_marker(no_atlas)
         if parts[0] == "e2e":
             item.add_marker(pytest.mark.e2e)
             parts = parts[1:]

@@ -12,6 +12,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **The design atlas**: the page as it is, a Claude Design canvas ("Smidja Studio as is") whose
+  70 boards are the page's own markup frozen: every place empty and filled, settings, drawers,
+  light and dark. `tests/atlas` captures it (`docker_tests.py --out`), `scripts/design-atlas.py`
+  turns the capture into the canvas's files.
 - **Removing a frame set's versions** (sets and characters canvas 2026-11-23, D1 and D2; ADR 0004
   amended). The set bar's version select says each version's size and has an × on the ones that
   can go; *this set › remove older versions…* asks with a tick per version and what they free. A
