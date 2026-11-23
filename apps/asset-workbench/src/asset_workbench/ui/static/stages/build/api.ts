@@ -9,6 +9,7 @@ import type { QueryValue } from "../../lib/api.js";
 import type { Plan } from "./animate/animate_model.js";
 import type { Layout } from "./pack/pack_model.js";
 import { t } from "../../lib/i18n.js";
+import { look } from "../../lib/looks.js";
 
 export { ServerError, getBlob, getJson };
 
@@ -136,10 +137,13 @@ export const edit = {
   // `v` is the stage's revision: the same path holds other frames after a new
   // save upstream, and the originals are cached by the browser.
   source: (index: number, v?: Version) => getBlob(`${BUILD}/edit/source/${index}${query({ v })}`),
-  keyed: (index: number, knobs: Record<string, QueryValue>) => getBlob(`${BUILD}/edit/frame/${index}${query(knobs)}`),
+  // The looks below (lib/looks.ts) name the stage's revision they are for, which a GET does not send:
+  // one asked as the set or game changes waits for the change, and is dropped if its frames went.
+  keyed: (index: number, knobs: Record<string, QueryValue>, revision: Revision = null) =>
+    look(revision, () => getBlob(`${BUILD}/edit/frame/${index}${query(knobs)}`)),
   // The background methods that cannot key the frame (its edge already clear, no checkerboard), and why.
-  methodsRefused: (index: number, color: string, border: number) =>
-    getJson<Answer<"getEditMethodsRefused">>(`${BUILD}/edit/methods/${index}${query({ color, border })}`),
+  methodsRefused: (index: number, color: string, border: number, revision: Revision = null) =>
+    look(revision, () => getJson<Answer<"getEditMethodsRefused">>(`${BUILD}/edit/methods/${index}${query({ color, border })}`)),
   // `revision` is the stage's, so a write on frames that have changed since is refused.
   // `made` names what the page laid on the frames for this save ({op, knobs}), which the version says.
   save: (frames: EditFrames, size: BodyOf<"saveCutouts">["size"] = null, revision: Revision = null,
@@ -153,10 +157,10 @@ export const edit = {
     postJson<Answer<"keepEditWork">>(BUILD + "/edit/work", layout ? { frames, revision, layout } : { frames, revision }),
   // The two looks below are dropped when the page moves past them: `signal` aborts the request.
   resized: (index: number, frames: EditFrames, size: BodyOf<"previewResize">["size"], revision: Revision = null, signal?: AbortSignal) =>
-    postJson<Answer<"previewResize">>(BUILD + "/edit/resize", { index, frames, size, revision }, {}, signal),
+    look(revision, () => postJson<Answer<"previewResize">>(BUILD + "/edit/resize", { index, frames, size, revision }, {}, signal)),
   // The character's height in every frame, and with `normalise` knobs the scale each would get.
   size: (frames: EditFrames, normalise: BodyOf<"surveySize">["normalise"] = null, revision: Revision = null, signal?: AbortSignal) =>
-    postJson<Answer<"surveySize">>(BUILD + "/edit/size", { frames, normalise, revision }, {}, signal),
+    look(revision, () => postJson<Answer<"surveySize">>(BUILD + "/edit/size", { frames, normalise, revision }, {}, signal)),
   sourceUrl: (index: number, w: number, v?: Version): string => `${BUILD}/edit/source/${index}${query({ w, v })}`,
 };
 

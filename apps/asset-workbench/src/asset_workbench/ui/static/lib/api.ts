@@ -3,6 +3,8 @@
 // surface it belongs to so no stage spells a path of its own. Each route says what it answers
 // as `Answer<"operationId">` (types/wire.d.ts), so a caller's `.then` is typed.
 
+import { changing, heardStageRevision, look, readStarted } from "./looks.js";
+
 // A progress id the server reports a long request's steps under (useProgress); none for a quiet one.
 export type ProgressId = string | null | undefined;
 type RequestHeaders = Record<string, string>;
@@ -197,9 +199,9 @@ export const projects = {
   // The prompts a saved project holds, read from its folder (it need not be open).
   previewUrl: (id: string, index: number, w?: number, v?: number | string): string =>
     `/projects/${encodeURIComponent(id)}/preview/${index}${query({ w, v })}`,
-  open: (id: string): Promise<Answer<"openProject">> => beforeChange(id)
-    .then(() => movingGame(() => postJson<Answer<"openProject">>("/projects/open", { id }), () => id))
-    .then((answer) => { openedProject = id; return answer; }),
+  open: (id: string): Promise<Answer<"openProject">> =>
+    changing(() => movingGame(() => postJson<Answer<"openProject">>("/projects/open", { id }), () => id), () => beforeChange(id))
+      .then((answer) => { openedProject = id; return answer; }),
   // The project the page last opened, so something applied on leaving a step can tell the
   // project is still the one it was made in (the server writes to whichever is open).
   opened: (): string | null => openedProject,
@@ -208,9 +210,12 @@ export const projects = {
   closed: (): Promise<Answer<"listClosedProjects">> => getJson("/projects/closed.json"),
   // The name on its tab and in lists; its folder stays.
   rename: (id: string, label: string): Promise<Answer<"renameProject">> => postJson("/projects/rename", { id, label }),
-  // Closing the game this window shows leaves none open: the next list read says so.
-  remove: (id: string): Promise<Answer<"removeProject">> =>
-    movingGame(() => postJson<Answer<"removeProject">>("/projects/remove", { id }), () => (id === shownGame ? undefined : shownGame)),
+  // Closing the game this window shows leaves none open: the next list read says so. Only that
+  // one is a change edit's looks wait on (looks.ts); closing another leaves its frames open.
+  remove: (id: string): Promise<Answer<"removeProject">> => {
+    const move = () => movingGame(() => postJson<Answer<"removeProject">>("/projects/remove", { id }), () => (id === shownGame ? undefined : shownGame));
+    return id === shownGame ? changing(move) : move();
+  },
   openPath: (path: string, extra?: Partial<BodyOf<"addProject">>): Promise<[Answer<"openProject">, string]> =>
     projects.add(path, extra).then((entry) =>
       projects.open(entry.id).then((answer): [Answer<"openProject">, string] => [answer, entry.id])
@@ -612,16 +617,21 @@ export const build = {
   // A frame of the open set as the pick stage serves it, `w` wide; the edit stage's source frame.
   pickThumbUrl: (index: number, w?: number): string => `/build/pick/thumb/${index}${query({ w })}`,
   editSourceUrl: (index: number, w?: number, v?: number | string): string => `/build/edit/source/${index}${query({ w, v })}`,
-  state: (progressId?: ProgressId): Promise<Answer<"getBuildState">> => getJson("/build/state.json", watching(progressId)),
+  // The read says which revision edit's looks are for (looks.ts).
+  state: (progressId?: ProgressId): Promise<Answer<"getBuildState">> => {
+    const startedAt = readStarted();
+    return getJson<Answer<"getBuildState">>("/build/state.json", watching(progressId))
+      .then((answer) => { heardStageRevision(answer.stages ? answer.stages.edit.revision : null, startedAt); return answer; });
+  },
   sets: (): Promise<Answer<"listFrameSets">> => getJson("/build/frames/sets"),
   // Another set of the open game: what waits on a change of game (edit's hand work on its way)
   // goes first here too, as the server answers the build steps for whichever set is open.
-  open: (name: string): Promise<Answer<"openFrameSet">> => beforeChange(openedProject)
-    .then(() => postJson("/build/frames/open", { name })),
+  open: (name: string): Promise<Answer<"openFrameSet">> =>
+    changing(() => postJson("/build/frames/open", { name }), () => beforeChange(openedProject)),
   // Version `n` of the open set made the current, a switch with no version made (versions.py);
   // what waits on the set (edit's hand work on its way) goes first, as for another set.
-  makeCurrent: (n: number): Promise<Answer<"makeVersionCurrent">> => beforeChange(openedProject)
-    .then(() => postJson(`/build/versions/${n}/current`, {})),
+  makeCurrent: (n: number): Promise<Answer<"makeVersionCurrent">> =>
+    changing(() => postJson(`/build/versions/${n}/current`, {}), () => beforeChange(openedProject)),
   // What each version of the open set takes on disk and why it stays; some of them removed, all or
   // none (a version something names is refused).
   versions: (): Promise<Answer<"getVersions">> => getJson("/build/versions.json"),
@@ -629,14 +639,14 @@ export const build = {
   forgetVersions: (numbers: number[]): Promise<Answer<"forgetVersions">> => postJson("/build/versions/forget", { numbers }),
   // The game's sheets by name (services/sheets.py); opening one opens the set it is packed from.
   sheets: (): Promise<Answer<"listSheets">> => getJson("/build/sheets"),
-  openSheet: (name: string): Promise<Answer<"openSheet">> => beforeChange(openedProject)
-    .then(() => postJson("/build/sheets/open", { name })),
+  openSheet: (name: string): Promise<Answer<"openSheet">> =>
+    changing(() => postJson("/build/sheets/open", { name }), () => beforeChange(openedProject)),
   newSheet: (name: string, set: string): Promise<Answer<"newSheet">> => postJson("/build/sheets/new", { name, set }),
   make: (body: BodyOf<"buildFrameSet">): Promise<Answer<"buildFrameSet">> => postJson("/build/frames/build", body),
   mirror: (body: BodyOf<"mirrorFrameSet">): Promise<Answer<"mirrorFrameSet">> => postJson("/build/frames/mirror", body),
-  derive: (body: BodyOf<"deriveFrameSet">): Promise<Answer<"deriveFrameSet">> => postJson("/build/frames/derive", body),
+  derive: (body: BodyOf<"deriveFrameSet">): Promise<Answer<"deriveFrameSet">> => changing(() => postJson("/build/frames/derive", body)),
   // The character's height in each frame of the open set, and a normalise's scales (sprite_workbench.size).
-  editSize: (body: BodyOf<"surveySize">): Promise<Answer<"surveySize">> => postJson("/build/edit/size", body),
+  editSize: (body: BodyOf<"surveySize">): Promise<Answer<"surveySize">> => look(body.revision, () => postJson("/build/edit/size", body)),
   duplicate: (body: BodyOf<"duplicateFrameSet">): Promise<Answer<"duplicateFrameSet">> => postJson("/build/frames/duplicate", body),
   // What removing a set would delete, and the removal itself.
   footprint: (name: string): Promise<Answer<"frameSetFootprint">> => getJson(`/build/frames/footprint${query({ name })}`),

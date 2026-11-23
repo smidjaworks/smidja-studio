@@ -161,7 +161,8 @@ export function useResizePreview(s: EditorState, resizeNow: ResizeKnobs | null, 
 // the cut leaves; the server measures a frame once per state of its work, so only what was
 // touched since the last look costs anything. After a pause, as a stroke comes in bursts.
 // Not while busy: a set being made from this one changes the frames under the look, and the
-// server refuses a look at the old revision (a 409), so one still on its way is aborted.
+// server refuses a look at the old revision (a 409), so one still on its way is aborted. A change
+// the page does not see coming (another version, set or game chosen) waits for it (lib/looks.ts).
 export function useSizeSurvey(s: EditorState): void {
   const { settings, standing = null } = s;
   const characterKey = JSON.stringify(normaliseKnobs(settings.character, {}, standing));

@@ -87,3 +87,27 @@ def test_work_still_waiting_goes_before_another_game_opens(workbench, page, tmp_
 
     expect(page.locator(".tabs .tab.on")).to_contain_text("meadow")
     assert list((tmp_path / "project").rglob(".edit/frame_*.json"))
+
+
+def test_a_keyed_frame_on_its_way_goes_before_another_game_opens(workbench, page, tmp_path):
+    """The background tab keys the frame each method's way, a look at the open set. Another game
+    opened while one was on its way once had the server refuse it (409, no folder open): the
+    switch now waits for it (lib/looks.ts)."""
+    other = tmp_path / "meadow"
+    other.mkdir()
+    post_json(workbench.base, "/projects/add", {"path": str(other)})
+    held = []
+    page.route("**/build/edit/frame/**", lambda route: held.append(route))
+    opens = []
+    page.on("request", lambda request: request.url.endswith("/projects/open") and opens.append(1))
+    with page.expect_request("**/build/edit/frame/**"):
+        open_edit(workbench, page, tmp_path)
+
+    page.locator(".tabs .tab").filter(has_text="meadow").click()
+    # Long enough for a switch that does not wait to be on the wire.
+    page.wait_for_timeout(500)
+    assert opens == []
+    for route in held:
+        route.continue_()
+    page.unroute("**/build/edit/frame/**")
+    expect(page.locator(".tabs .tab.on")).to_contain_text("meadow")
