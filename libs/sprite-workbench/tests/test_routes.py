@@ -650,3 +650,27 @@ def test_a_save_takes_a_layer_stack_as_well_as_the_first_format(site):
 
     assert status == 200 and payload["edited"] == 1
     assert payload["cleared"] > 0
+
+
+def test_versions_space_and_forgetting_some_over_http(site):
+    base, workbench, root = site
+    for chosen in ([0, 4], [0], [1]):
+        post(base, "/pick/save", {"indices": chosen})
+    workbench.version_holds = lambda: {3: {"why": "sheet", "name": "walk"}}
+
+    status, payload = get_json(base, "/versions/space.json")
+    assert status == 200
+    assert [row["n"] for row in payload["versions"]] == [4, 3, 2, 1]
+    assert payload["versions"][1]["kept"] == {"why": "sheet", "name": "walk"}
+    assert payload["removable"] == payload["versions"][2]["bytes"] > 0
+
+    status, payload = post(base, "/versions/forget", {"numbers": [3]})
+    assert status == 409 and payload["code"] == "versions.in_use"
+    status, payload = post(base, "/versions/forget", {"numbers": [4]})
+    assert status == 400 and payload["code"] == "versions.keep_this_one"
+
+    status, payload = post(base, "/versions/forget", {"numbers": [2]})
+    assert status == 200 and [v["n"] for v in payload["versions"]] == [4, 3, 1]
+    assert not (root / "versions" / workbench.folder.name / "2").exists()
+    response = base.delete("/versions/3")
+    assert response.status_code == 409

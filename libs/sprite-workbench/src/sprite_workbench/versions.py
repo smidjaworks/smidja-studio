@@ -23,7 +23,10 @@ carries a short ``mark`` the version select shows (``import``, ``pick``, ``edit`
 ``h64`` ...; ``mark_of``).
 
 ``stored`` reads ``versions.json`` as it is kept and writes nothing (no adopting), for a host that
-only looks: a listing, a thumbnail, a prune. ``protected`` says which versions must stay.
+only looks: a listing, a thumbnail, a prune. ``protected`` says which versions must stay and
+``kept_why`` why; a host adds what it knows holds a version (a sheet packed from it, a link naming
+it) as ``holds``, which ``forget_all`` refuses too. ``space`` says what each version takes on disk
+and ``older`` which ones a clear-out keeping the newest few removes.
 """
 
 from __future__ import annotations
@@ -31,6 +34,7 @@ from __future__ import annotations
 import json
 import shutil
 import threading
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal, NotRequired, TypedDict, cast
@@ -39,7 +43,7 @@ from . import clock
 from . import work as kept_work
 from .atomic import write_json
 from .outputs import images_in
-from .refusals import Missing
+from .refusals import Conflict, Invalid, Missing
 
 FILE = "versions.json"
 PICK_SCRATCH = ".pick"
@@ -82,6 +86,35 @@ class StoredVersions(TypedDict):
     # In an answer, never kept: the number the next version takes (``_next``), so a page can name
     # it (edit's "save v<n>") without knowing ``last``.
     next: NotRequired[int]
+
+
+class Kept(TypedDict):
+    """Why a version stays: ``first`` (the set's own frames), ``current``, ``edit`` (edit works on
+    it), ``pick`` (the current pick was made from it), or what a host says holds it (``sheet``,
+    ``link``, ``library``) with the ``name`` of what does."""
+
+    why: str
+    name: NotRequired[str]
+
+
+# What holds which version, as a host says it (``Workbench.version_holds``).
+Holds = Mapping[int, Kept]
+
+
+class VersionSize(TypedDict):
+    """One version's room on disk, and why it stays when it does (None: it can go)."""
+
+    n: int
+    bytes: int
+    kept: Kept | None
+
+
+class VersionSpace(TypedDict):
+    """A set's versions, newest first, each with its size and why it stays; ``removable`` is what
+    the ones that can go take together."""
+
+    versions: list[VersionSize]
+    removable: int
 
 
 class MadeCurrent(StoredVersions):
@@ -160,14 +193,58 @@ def mark_of(by: str, what: str, mark: str | None = None) -> str:
     return _MARKS.get(by, by)
 
 
-def protected(held: StoredVersions) -> set[int]:
-    """The versions that must stay: the first (the set's own frames), the current, the one
-    edit works on, and the one the current pick was made from (what picking again offers)."""
-    kept = {1, held["current"], held["edit_base"]}
+def kept_why(held: StoredVersions) -> dict[int, Kept]:
+    """The versions that must stay, each with why: the first (the set's own frames), the one the
+    current pick was made from (what picking again offers), the one edit works on, and the
+    current, which says so first when it is also another."""
+    kept: dict[int, Kept] = {1: {"why": "first"}}
     current = next((v for v in held["versions"] if v["n"] == held["current"]), None)
     if current is not None and current["by"] == "pick" and current["base"]:
-        kept.add(current["base"])
+        kept[int(current["base"])] = {"why": "pick"}
+    kept[int(held["edit_base"])] = {"why": "edit"}
+    kept[int(held["current"])] = {"why": "current"}
     return kept
+
+
+def protected(held: StoredVersions) -> set[int]:
+    """The versions that must stay (``kept_why``)."""
+    return set(kept_why(held))
+
+
+def every_kept(held: StoredVersions, holds: Holds | None = None) -> dict[int, Kept]:
+    """Why each version that stays does: the set's own reasons, else what holds it."""
+    return {**dict(holds or {}), **kept_why(held)}
+
+
+def older(held: StoredVersions, holds: Holds | None = None, *, keep: int = 0) -> list[int]:
+    """The versions a clear-out removes, newest first: every one nothing keeps (``every_kept``),
+    after the ``keep`` newest of those."""
+    kept = every_kept(held, holds)
+    free = sorted((int(v["n"]) for v in held["versions"] if int(v["n"]) not in kept), reverse=True)
+    return free[max(0, keep) :]
+
+
+def version_bytes(output_root: str | Path, name: str, n: int) -> int:
+    """What version ``n`` of the set ``name`` takes on disk: its own folder (v1 is the set's
+    folder, counted with the set, so 0 here)."""
+    if n == 1:
+        return 0
+    folder = root_of(output_root, name) / str(n)
+    return sum(f.stat().st_size for f in folder.rglob("*") if f.is_file()) if folder.is_dir() else 0
+
+
+def space(output_root: str | Path, name: str, holds: Holds | None = None) -> VersionSpace | None:
+    """Each version of the set ``name``, newest first, with what it takes and why it stays, read
+    as kept (``stored``): None for a set with only its own frames."""
+    held = stored(output_root, name)
+    if held is None:
+        return None
+    kept = every_kept(held, holds)
+    rows: list[VersionSize] = [
+        {"n": v["n"], "bytes": version_bytes(output_root, name, v["n"]), "kept": kept.get(v["n"])}
+        for v in held["versions"]
+    ]
+    return {"versions": rows, "removable": sum(r["bytes"] for r in rows if r["kept"] is None)}
 
 
 @dataclass(frozen=True)
@@ -455,15 +532,23 @@ class Versions:
         _snapshot(version, cutouts, move=False)
         shutil.copytree(version / kept_work.DIRNAME, held)
 
-    def forget(self, n: int) -> None:
-        """Drop version ``n``'s frames and its row. Not the first, not the current, not one edit
-        works on, and not the one the current pick was made from."""
+    def forget(self, n: int, holds: Holds | None = None) -> None:
+        """Drop version ``n``'s frames and its row (``forget_all``)."""
+        self.forget_all([n], holds)
+
+    def forget_all(self, numbers: Collection[int], holds: Holds | None = None) -> None:
+        """Drop these versions' frames and rows, all or none. Refused, nothing dropped, for one
+        the set has not (``versions.no_version``), one the set keeps (the first, the current,
+        edit's, what the current pick was made from: ``versions.keep_this_one``) and one
+        ``holds`` names (``versions.in_use``). A number is never made again (``last``)."""
         with _LOCK:
             data = self._data()
-            if n in self.protected():
-                raise ValueError(n)
-            data["versions"] = [v for v in data["versions"] if int(v["n"]) != n]
-            shutil.rmtree(self.root / str(n), ignore_errors=True)
+            gone = set(numbers)
+            _refuse_kept(data, gone, kept_why(self.as_dict()), holds or {})
+            data["last"] = self._next(data) - 1
+            data["versions"] = [v for v in data["versions"] if int(v["n"]) not in gone]
+            for n in gone:
+                shutil.rmtree(self.root / str(n), ignore_errors=True)
             self._write(data)
 
     def reset(self) -> None:
@@ -495,6 +580,30 @@ class Versions:
                     work=kept_work.folder(cutouts),
                 )
             self._write(data)
+
+
+def _refuse_kept(data: StoredVersions, gone: set[int], own: dict[int, Kept], holds: Holds) -> None:
+    """Refuse forgetting ``gone`` when one is no version of the set, one it keeps (``own``) or one
+    something holds (``holds``)."""
+    have = {int(v["n"]) for v in data["versions"]}
+    for n in sorted(gone):
+        if n not in have:
+            raise Missing("versions.no_version", "no version {version}", version=n)
+        if n in own:
+            raise Invalid(
+                "versions.keep_this_one",
+                "v{version} is the first, the current, edit's or what the current pick was made "
+                "from; it stays",
+                version=n,
+            )
+        if n in holds:
+            held = holds[n]
+            raise Conflict(
+                "versions.in_use",
+                "v{version} is used by {by}; it stays",
+                version=n,
+                by=held.get("name") or held["why"],
+            )
 
 
 def _edit_base_of(row: VersionRow, kept: set[int], folder: Path) -> int:

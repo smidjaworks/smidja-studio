@@ -637,3 +637,73 @@ def test_a_set_opened_as_dot_has_one_name_its_folders(frames, tmp_path, monkeypa
     assert workbench.name == "capture"
     assert workbench.pack.name == workbench.name
     assert workbench.versions.root.name == workbench.name
+
+
+def _four_picks(workbench: Workbench) -> None:
+    """v2..v5 picked in turn, each a pick of the one before's base (the set's own frames)."""
+    for chosen in ([0, 3], [0], [1, 2], [4]):
+        workbench.pick.save(chosen)
+        workbench.note_saved_picks()
+
+
+def test_some_versions_are_forgotten_at_once_all_or_none(frames, tmp_path):
+    from sprite_workbench.refusals import Conflict, Invalid
+
+    workbench = Workbench(frames, output_root=tmp_path / "out")
+    _four_picks(workbench)
+    workbench.version_holds = lambda: {3: {"why": "sheet", "name": "walk"}}
+
+    with pytest.raises(Conflict) as held:
+        workbench.forget_versions([2, 3])
+    assert held.value.code == "versions.in_use" and held.value.params["by"] == "walk"
+    with pytest.raises(Invalid) as kept:
+        workbench.forget_versions([2, 5])
+    assert kept.value.code == "versions.keep_this_one"
+    with pytest.raises(Missing):
+        workbench.forget_versions([2, 9])
+    # Refused, nothing went.
+    assert [v.n for v in workbench.versions.all()] == [5, 4, 3, 2, 1]
+
+    workbench.forget_versions([2, 4])
+
+    assert [v.n for v in workbench.versions.all()] == [5, 3, 1]
+    assert not (tmp_path / "out" / "versions" / "capture" / "4").exists()
+    workbench.pick.save([0])
+    assert workbench.note_saved_picks().n == 6
+
+
+def test_space_says_what_each_version_takes_and_why_it_stays(frames, tmp_path):
+    from sprite_workbench.versions import older, stored
+
+    workbench = Workbench(frames, output_root=tmp_path / "out")
+    _four_picks(workbench)
+    workbench.version_holds = lambda: {3: {"why": "link", "name": "Fox › walk"}}
+
+    held = workbench.version_space()
+
+    rows = {row["n"]: row for row in held["versions"]}
+    assert [row["n"] for row in held["versions"]] == [5, 4, 3, 2, 1]
+    assert rows[1]["bytes"] == 0 and rows[1]["kept"] == {"why": "first"}
+    assert rows[5]["kept"] == {"why": "current"}
+    assert rows[3]["kept"] == {"why": "link", "name": "Fox › walk"}
+    assert rows[4]["kept"] is None and rows[4]["bytes"] > 0
+    assert held["removable"] == rows[4]["bytes"] + rows[2]["bytes"]
+    # A clear-out keeping the newest one that can go leaves v4, clears v2.
+    versions = stored(tmp_path / "out", "capture")
+    assert versions is not None
+    assert older(versions, {3: {"why": "link"}}) == [4, 2]
+    assert older(versions, {3: {"why": "link"}}, keep=1) == [2]
+    assert older(versions, {3: {"why": "link"}}, keep=5) == []
+
+
+def test_the_current_says_so_before_the_other_reasons(frames, tmp_path):
+    from sprite_workbench.versions import kept_why, stored
+
+    workbench = Workbench(frames, output_root=tmp_path / "out")
+    workbench.pick.save([0, 3])
+    workbench.note_saved_picks()
+    workbench.make_current(1)
+
+    versions = stored(tmp_path / "out", "capture")
+    assert versions is not None
+    assert kept_why(versions) == {1: {"why": "current"}}
