@@ -133,6 +133,18 @@ def frame(
     return Response(workbench.edit.frame_png(index, knobs), media_type="image/png")
 
 
+@router.get("/edit/methods/{index}")
+def methods(
+    index: int,
+    color: str = Query(default=""),
+    border: int = Query(default=1),
+    workbench: Workbench = Depends(get_workbench),
+) -> dict[str, object]:
+    """The methods that cannot key the frame, and why: the page greys their tiles. An answer,
+    not a refusal, so asking about a frame already cut is no error."""
+    return {"refused": workbench.edit.methods_refused(index, color, border)}
+
+
 @router.post("/edit/resize")
 def resize_preview(body: ResizePreviewBody, workbench: Workbench = Depends(get_workbench)) -> dict:
     # A POST, since the set's hand work rides along: the trim box is the set's.

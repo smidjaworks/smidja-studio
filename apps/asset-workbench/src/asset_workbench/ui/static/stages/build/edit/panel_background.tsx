@@ -17,7 +17,7 @@ import { HelpTip } from "../../../ui/help_tip.js";
 import { useHelpLine } from "../../../lib/guide_help.js";
 import { openGuide } from "../../../lib/guide_link.js";
 import type { GuideSection } from "../../../lib/guide_link.js";
-import { t, tw } from "../../../lib/i18n.js";
+import { errorText, t, tw } from "../../../lib/i18n.js";
 
 // background-remover's methods, each with its section of the guide: the line under the tiles is that
 // section's help line (what it is for, when to try another), and its link opens the section
@@ -47,6 +47,8 @@ type SetBg = (patch: Partial<BgSettings>) => void;
 type NextVersion = { set: string; next: number };
 // The frame keyed one method's way (the method tiles' pictures), or null when there is none to key.
 type KeyedBy = ((method: string) => Promise<Blob>) | null;
+// The methods that cannot key the frame, as the server says, or null when there is none to ask about.
+type AskRefused = (() => Promise<Answer<"getEditMethodsRefused">>) | null;
 
 // What the background knobs are set to, in the few words a tab's title has room for.
 export function bgSummary(bg: BgSettings): string {
@@ -102,12 +104,39 @@ function useMethodThumbs(thumbKey: string, keyed: KeyedBy): Record<string, strin
   return isLive && thumbs.key === thumbKey ? thumbs.urls : {};
 }
 
-type MethodTilesProps = { method: string; thumbs: Record<string, string>; setBg: SetBg };
+type RefusedState = { key: string | null; why: Record<string, string> };
+const REFUSED_WAIT_MS = 150;
 
-function MethodTiles({ method, thumbs, setBg }: MethodTilesProps): JSX.Element {
+// The methods that cannot key the frame shown, each with why in the person's words (the server's
+// refusal: its edge already see-through, no painted checkerboard). Asked once the frame and the
+// key's colour and border have stood still a moment, and again when they change; nothing is
+// greyed while there is nothing to ask or the asking fails.
+function useRefusedMethods(refusedKey: string, ask: AskRefused): Record<string, string> {
+  const [refused, setRefused] = useState<RefusedState>({ key: null, why: {} });
+  const isLive = !!ask;
+  useEffect(() => {
+    if (!ask) return undefined;
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      ask().then((answer) => {
+        if (cancelled) return;
+        setRefused({ key: refusedKey, why: Object.fromEntries(Object.entries(answer.refused).map(([m, error]) => [m, errorText(error)])) });
+      }).catch(() => undefined);
+    }, REFUSED_WAIT_MS);
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [refusedKey, isLive]);
+  return isLive && refused.key === refusedKey ? refused.why : {};
+}
+
+type MethodTilesProps = { method: string; thumbs: Record<string, string>; refused: Record<string, string>; setBg: SetBg };
+
+// A method that cannot key this frame is greyed, the reason in its hover; its name stays its name.
+function MethodTiles({ method, thumbs, refused, setBg }: MethodTilesProps): JSX.Element {
   const tiles = Object.keys(METHODS).map((name) => ({
     value: name,
-    title: name,
+    name,
+    title: refused[name] || name,
+    disabled: !!refused[name],
     label: <><span class="seg-tile-thumb">{thumbs[name] ? <img src={thumbs[name]} alt="" draggable={false} /> : ""}</span>
       <span class="seg-tile-name">{name}</span></>,
   }));
@@ -245,7 +274,7 @@ export type BackgroundTabProps = {
   bg: BgSettings; setBg: SetBg; busy: boolean; hasFrame: boolean; target: string;
   bgPreview: boolean; onTogglePreview: () => void; comparing: boolean; onToggleCompare: () => void; onRemove: () => void;
   more: boolean; onToggleMore: () => void; derives: boolean; palette: () => string[]; sample: OnSample | null;
-  scope: Scope; keyed: KeyedBy; thumbKey: string;
+  scope: Scope; keyed: KeyedBy; thumbKey: string; askRefused: AskRefused; refusedKey: string;
   // Where the removal goes, null when there is no choice (no host, or a set without versions).
   saveAs: SaveAs | null; onSaveAs: (to: SaveAs) => void; version: NextVersion | null;
 };
@@ -253,12 +282,13 @@ export type BackgroundTabProps = {
 export function BackgroundTab(props: BackgroundTabProps): JSX.Element {
   const { bg, setBg, palette, sample, scope, keyed, thumbKey } = props;
   const thumbs = useMethodThumbs(thumbKey, keyed);
+  const refused = useRefusedMethods(props.refusedKey, props.askRefused);
   // checker samples its two colours and outline keys none, so neither has a colour to pick.
   const isKeyedMethod = bg.method !== "checker" && bg.method !== "outline";
   return (
     <Body scope={scope} className="bg-tab">
       <Cap>{t("method")}<HelpTip title={t("method")} guide={{ page: "tool-background-remover", anchor: "pixel-art-and-other-methods" }} /></Cap>
-      <MethodTiles method={bg.method} thumbs={thumbs} setBg={setBg} />
+      <MethodTiles method={bg.method} thumbs={thumbs} refused={refused} setBg={setBg} />
       <MethodLine method={bg.method} />
       {isKeyedMethod && <KeyRow bg={bg} setBg={setBg} palette={palette} sample={sample} />}
       <MethodKnobs bg={bg} setBg={setBg} />

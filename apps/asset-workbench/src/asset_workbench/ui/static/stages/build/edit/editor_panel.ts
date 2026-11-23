@@ -19,6 +19,7 @@ import { t, tw } from "../../../lib/i18n.js";
 function backgroundPart(e: Editor): BackgroundTabProps {
   const { settings, setSettings, frame, busy, active } = e;
   const { pointer, actions } = e.work;
+  const knobs = bgKnobs(settings.bg);
   return {
     bg: settings.bg, setBg: e.setBg, busy, hasFrame: !!frame, target: batchOf(e).target, bgPreview: e.bgPreview, derives: !!e.onDerive,
     palette: pointer.framePalette, sample: e.sample, scope: frameScope(e),
@@ -28,6 +29,8 @@ function backgroundPart(e: Editor): BackgroundTabProps {
     more: settings.moreKnobs, onToggleMore: () => setSettings({ moreKnobs: !settings.moreKnobs }),
     keyed: frame && !busy && opaqueSource(frame) ? (method) => routes.keyed(active, bgKnobs({ ...settings.bg, method, grid: "off" })) : null,
     thumbKey: `${active}:${!!frame}:${compareKeyOf(settings)}`,
+    askRefused: frame && !busy ? () => routes.methodsRefused(active, String(knobs.color), Number(knobs.border)) : null,
+    refusedKey: `${active}:${!!frame}:${knobs.color}:${knobs.border}`,
     saveAs: e.onDerive && e.version ? e.saveAs : null, onSaveAs: e.setSaveAs, version: e.version || null,
   };
 }

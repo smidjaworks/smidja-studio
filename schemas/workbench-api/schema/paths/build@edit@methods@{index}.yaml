@@ -1,0 +1,39 @@
+get:
+  tags:
+  - Edit
+  summary: The background methods that cannot key a frame, and why
+  description: >
+    Each method's key sampled off the frame as it came, without keying it: a colour sampled off an
+    edge already see-through (a frame cut before) is `edit.edge_clear`, a checker key off a
+    border that is no painted checkerboard `edit.not_a_checkerboard`. The methods left out of
+    `refused` can key it. An answer, not a refusal, so the page can grey the methods it lists.
+  operationId: getEditMethodsRefused
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/FrameIndex
+  - name: color
+    in: query
+    required: false
+    description: The colour key, as `GET /build/edit/frame/{index}` takes it; sampled when empty.
+    schema:
+      type: string
+      default: ''
+  - name: border
+    in: query
+    required: false
+    description: How many pixels of border to sample the colour from.
+    schema:
+      type: integer
+      default: 1
+  responses:
+    '200':
+      description: The methods refused, by name.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/stages.yaml#/EditMethodsRefused
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/StageConflict

@@ -137,6 +137,9 @@ export const edit = {
   // save upstream, and the originals are cached by the browser.
   source: (index: number, v?: Version) => getBlob(`${BUILD}/edit/source/${index}${query({ v })}`),
   keyed: (index: number, knobs: Record<string, QueryValue>) => getBlob(`${BUILD}/edit/frame/${index}${query(knobs)}`),
+  // The background methods that cannot key the frame (its edge already clear, no checkerboard), and why.
+  methodsRefused: (index: number, color: string, border: number) =>
+    getJson<Answer<"getEditMethodsRefused">>(`${BUILD}/edit/methods/${index}${query({ color, border })}`),
   // `revision` is the stage's, so a write on frames that have changed since is refused.
   // `made` names what the page laid on the frames for this save ({op, knobs}), which the version says.
   save: (frames: EditFrames, size: BodyOf<"saveCutouts">["size"] = null, revision: Revision = null,

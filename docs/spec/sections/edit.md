@@ -153,7 +153,13 @@ frame that is the picture as it was is refused (`picture.nothing_changes`).
   - *background* (9C): method as **method tiles** (a `Segmented` `tiles`, each the active frame
     keyed that way, small; fetched while the tab shows, once the frame and the knobs have stood
     still for a moment, never while busy, and only for a frame with no see-through pixel; checker is never
-    fetched, a frame not on a painted checkerboard is refused, so its tile is the checkerboard),
+    fetched, a frame not on a painted checkerboard is refused, so its tile is the checkerboard);
+    a method that cannot key the frame is greyed (`Segmented` option `disabled`, still named by
+    its name), its hover the reason in the person's words: `GET /build/edit/methods/{i}` (color,
+    border) samples each method's key off the frame as it came and answers the refusals it would
+    get, `edit.not_a_checkerboard` for checker, `edit.edge_clear` for a colour sampled off an edge
+    already see-through (smooth, pixel, halo with key auto on a frame cut before; outline and a
+    colour key still work), asked 150 ms after the frame, the colour or the sample depth stood still,
     the method's line (canvas RpGRbqPZ, B3: the help line of its section of the guide's
     background-remover page, `soft-edges` / `pixel` / `checker` / `outline` / `halo`, and a *read
     more in the guide →* link to it; the caption's `HelpTip` names `pixel-art-and-other-methods`;
@@ -494,7 +500,7 @@ when the page moves past it (a new set, other knobs) is aborted, so its stale 40
   test_anchor_shapes,test_character_size,test_edit_after_new_picks,test_pixel_pencil,
   test_edit_tools,test_edit_select,test_edit_context_menu,test_edit_work,test_edit_model,
   test_edit_layers,test_edit_transform,test_edit_bg_preview,test_edit_bg_save_as,
-  test_edit_method_help,test_edit_film_play}.py`.
+  test_edit_method_help,test_edit_film_play,test_edit_methods_refused}.py`.
 
 ## Adding a tool
 A tool is one record in `tools/`: its name, glyph, key and hint, its options-bar part, and what a

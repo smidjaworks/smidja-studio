@@ -791,6 +791,8 @@ paths:
     $ref: ./paths/build@edit@source@{index}.yaml
   /build/edit/frame/{index}:
     $ref: ./paths/build@edit@frame@{index}.yaml
+  /build/edit/methods/{index}:
+    $ref: ./paths/build@edit@methods@{index}.yaml
   /build/edit/resize:
     $ref: ./paths/build@edit@resize.yaml
   /build/edit/size:

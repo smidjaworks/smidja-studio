@@ -71,6 +71,7 @@ ErrorCode:
     - edit.method_unknown
     - edit.outline_dark_range
     - edit.not_a_checkerboard
+    - edit.edge_clear
     - edit.indices_not_whole
     - edit.index_not_whole
     - edit.layer.not_data_url

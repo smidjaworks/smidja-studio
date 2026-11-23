@@ -58,9 +58,11 @@ export function Check({ label, title, checked, onChange, ariaLabel, disabled = f
 }
 
 // Two to four views of the same thing, one on at a time: the `.fseg` group. `options` are
-// [value, label] pairs, or {value, label, disabled, title, className} when an option needs
-// more; a label may be a node (a count beside the words). `onChange(value)` gets the
-// option's own value, so numbers stay numbers. `label` is the group's accessible name.
+// [value, label] pairs, or {value, label, disabled, title, name, className} when an option needs
+// more; a label may be a node (a count beside the words). An option that is not a string is
+// named by its `title`, or by `name` when the title says more (why it is disabled).
+// `onChange(value)` gets the option's own value, so numbers stay numbers. `label` is the
+// group's accessible name.
 type SegmentOption = Exclude<Segment, readonly unknown[]>;
 
 type SegmentedProps<T> = {
@@ -84,7 +86,7 @@ export function Segmented<T>({
         return (
           <button type="button" key={String(option.value)} class={(on ? "on " : "") + (option.className || "")}
             aria-pressed={on} disabled={disabled || option.disabled} title={option.title}
-            aria-label={typeof option.label === "string" ? undefined : option.title}
+            aria-label={option.name ?? (typeof option.label === "string" ? undefined : option.title)}
             onClick={() => onChange(option.value)}>{option.label}</button>
         );
       })}

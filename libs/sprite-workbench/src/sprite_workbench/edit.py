@@ -229,17 +229,27 @@ class FrameEdits:
 
 
 def _sampled_key(image: Image.Image, settings: EditSettings) -> Key:
-    """The key the method samples off the frame's border. A checker key on a border that is
-    one colour (or already clear) is refused, not a fault: the frame was never on a checkerboard."""
+    """The key the method samples off the frame's border. Neither refusal is a fault: a checker
+    key on a border that is one colour (or already clear) means the frame was never on a
+    checkerboard, and a colour sampled off a border already clear (a frame cut before) has
+    nothing to sample. A named colour, or outline's no colour, samples nothing."""
     try:
         return sample_key(image, settings.method, color=settings.color, border=settings.border)
     except ValueError as exc:
-        if settings.method != "checker" or isinstance(exc, Invalid):
+        if isinstance(exc, Invalid):
             raise
-        raise Invalid(
-            "edit.not_a_checkerboard",
-            "the border is not a checkerboard; use the pixel or smooth method instead",
-        ) from exc
+        if settings.method == "checker":
+            raise Invalid(
+                "edit.not_a_checkerboard",
+                "the border is not a checkerboard; use the pixel or smooth method instead",
+            ) from exc
+        if settings.color is None and settings.method != "outline":
+            raise Invalid(
+                "edit.edge_clear",
+                "the frame's edge is already see-through, so there is no background colour to "
+                "sample; choose a colour key or the outline method",
+            ) from exc
+        raise
 
 
 def _hex(color: RGB) -> str:
@@ -649,6 +659,23 @@ class EditStage:
     def cutout(self, index: int, knobs: dict) -> Cutout:
         """One frame keyed at full size under the knobs. Never writes."""
         return self._keyed(index, edit_settings(knobs))
+
+    def methods_refused(
+        self, index: int, color: str = "", border: int = 1
+    ) -> dict[str, dict[str, object]]:
+        """The methods that cannot key frame ``index`` as it came, each with its refusal's
+        body: a colour sampled off an edge already clear (``edit.edge_clear``), a checker key
+        off a border that is no checkerboard (``edit.not_a_checkerboard``). Only the key is
+        sampled, so it is quick, and nothing is refused for asking."""
+        image = self._original(index)
+        refused: dict[str, dict[str, object]] = {}
+        for method in METHODS:
+            settings = edit_settings({"method": method, "color": color, "border": border})
+            try:
+                _sampled_key(image, settings)
+            except Invalid as refusal:
+                refused[method] = refusal.body()
+        return refused
 
     def frame_png(self, index: int, knobs: dict) -> bytes:
         """The keyed frame at full size, as RGBA PNG."""

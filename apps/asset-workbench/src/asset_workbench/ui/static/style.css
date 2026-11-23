@@ -2569,6 +2569,8 @@ video.lbx-img { background: #000; }
 .fseg button { display: inline-flex; align-items: center; gap: 4px; padding: 2px 12px; border: none; border-radius: 5px;
   background: none; color: var(--text-secondary); font: inherit; font-size: 12px; cursor: pointer; }
 .fseg button.on { background: var(--bg-panel-hover); color: var(--text-primary); }
+/* An option that cannot be had here: faded as a disabled .btn is, its title saying why. */
+.fseg button:disabled { opacity: .4; cursor: default; }
 /* A label that may be long (a set's name): cut with an ellipsis, the whole of it in the option's title. */
 .fseg .seg-clip { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fseg button:focus-visible, .fchip:focus-visible { outline: 2px solid var(--accent-info); outline-offset: 1px; }

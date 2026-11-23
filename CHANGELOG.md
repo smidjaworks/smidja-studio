@@ -234,6 +234,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   keeps (not saved yet, or an older save's) is set aside in `cutouts/<set>/.unsaved/`. An edit save made before this kept no work, so
   edit works on its cutouts as they are. ADR 0004 amended (2026-11-23).
 
+- **Edit: a background method that cannot work on the frame is greyed, its hover says why.**
+  checker is greyed on a frame that is no painted checkerboard; on a frame already cut out,
+  smooth, pixel and halo are greyed until a colour key is picked (outline still works). Keying
+  such a frame by a sampled colour was an internal error; it is refused as `edit.edge_clear`
+  now. API schema: `GET /build/edit/methods/{index}` answers which methods are refused and why,
+  and the error codes gain `edit.edge_clear`.
 - **Edit: *saved size* shows the frame at the size it is saved at.** It was blown up to fill the
   window (a 32 px sprite at 16x) and a big one ran out of it; now one saved pixel is one pixel of
   the page, smaller only when the frame would not fit, and the chip says the scale.
