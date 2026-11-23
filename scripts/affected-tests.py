@@ -325,6 +325,8 @@ def _plan_schema(runs, project, rest):
 
 def _plan_wb_tests(runs, rest):
     parts = rest.split("/")[1:]
+    if parts[0] == "atlas":
+        return  # the design atlas's capture, run by hand (tests/atlas/README.md)
     if parts[0] == "e2e":
         parts = parts[1:]
     if len(parts) > 1 and parts[0] in AREAS:

@@ -97,6 +97,12 @@ Without a Docker engine `affected-tests.py --run` runs nothing and says so (star
 pass `--host`): a host run nobody asked for opens hundreds of loopback connections a minute,
 enough for Windows to run out of sockets (WinError 10055) under whatever else is running.
 
+### The design atlas
+
+`tests/atlas/` is no area and no test of the app: it captures the page as frozen markup for the
+"Smidja Studio as is" canvas, skipped unless `AW_ATLAS_OUT` is set and never run by
+`affected-tests.py` ([its README](atlas/README.md)).
+
 ## Where a test file goes
 
 Both suites are grouped by feature area, and `tests/e2e/` repeats the same area folders:

@@ -4,6 +4,10 @@
     python scripts/docker_tests.py apps/asset-workbench tests/e2e/frames/test_edit_resize.py -x
     python scripts/docker_tests.py libs/workbench-export
     python scripts/docker_tests.py --host apps/asset-workbench -m ui     # here, not in Docker
+    python scripts/docker_tests.py --out out/atlas apps/asset-workbench tests/atlas
+
+`--out DIR` (first, or after --host) mounts DIR, made if missing, at /out in the container and
+names it in AW_ATLAS_OUT: the one way a run hands files back (the design atlas's captures).
 
 Everything after the project goes to `uv run pytest` untouched; a Go project (a go.mod, no
 pyproject.toml, such as apps/workbench-mcp) runs its `test.sh` instead, which hands them to
@@ -17,6 +21,7 @@ only.
 
 import hashlib
 import io
+import os
 import shlex
 import shutil
 import ssl
@@ -92,12 +97,16 @@ def tree_tar():
     return buffer.getvalue()
 
 
-def in_docker(image, project, cmd, workers="2"):
-    """`cmd` in a fresh runner with the tree unpacked under /repo, run from `project`."""
+def in_docker(image, project, cmd, workers="2", out=None):
+    """`cmd` in a fresh runner with the tree unpacked under /repo, run from `project`; `out`, a
+    host folder, mounted at /out and named in AW_ATLAS_OUT."""
     script = f"tar -xf - -C /repo && cd /repo/{project} && exec {shlex.join(cmd)}"
+    mounts = [*VOLUMES, f"{Path(out).resolve()}:/out"] if out else VOLUMES
     return [
         "docker", "run", "--rm", "-i", "--ipc=host",
-        *(arg for volume in VOLUMES for arg in ("-v", volume)),
+        *(arg for volume in mounts for arg in ("-v", volume)),
+        *(["-e", "AW_ATLAS_OUT=/out"] if out else []),
+        *(["-e", f"AW_ATLAS_ONLY={os.environ['AW_ATLAS_ONLY']}"] if os.environ.get("AW_ATLAS_ONLY") else []),
         "-e", f"UV_PROJECT_ENVIRONMENT=/venvs/{project}",
         "-e", f"AW_TEST_WORKERS={workers}",
         image, "sh", "-c", script,
@@ -113,25 +122,32 @@ def test_command(project, args):
     raise SystemExit(f"[docker] no project at {project} (a folder like apps/asset-workbench)")
 
 
-def run(project, args, host=False):
-    """`project`'s tests with `args`, in the runner unless `host`; their exit code."""
+def run(project, args, host=False, out=None):
+    """`project`'s tests with `args`, in the runner unless `host`; their exit code. `out` is a
+    host folder the run may write into (AW_ATLAS_OUT)."""
     cmd = test_command(project, args)
+    if out:
+        Path(out).mkdir(parents=True, exist_ok=True)
     if not host and not docker_ready():
         print("[docker] no Docker engine answers: the tests run on this machine", flush=True)
         host = True
     if host:
-        return subprocess.run(cmd, cwd=ROOT / project).returncode
+        env = {**os.environ, "AW_ATLAS_OUT": str(Path(out).resolve())} if out else None
+        return subprocess.run(cmd, cwd=ROOT / project, env=env).returncode
     image = docker_image()
-    return subprocess.run(in_docker(image, project, cmd), input=tree_tar()).returncode
+    return subprocess.run(in_docker(image, project, cmd, out=out), input=tree_tar()).returncode
 
 
 def main(argv):
     host = "--host" in argv[:1]
     rest = argv[1:] if host else argv
+    out = None
+    if rest[:1] == ["--out"] and len(rest) > 1:
+        out, rest = rest[1], rest[2:]
     if not rest or rest[0] in ("-h", "--help"):
         print(__doc__)
         return 0 if rest else 2
-    return run(rest[0].strip("/\\").replace("\\", "/"), rest[1:], host)
+    return run(rest[0].strip("/\\").replace("\\", "/"), rest[1:], host, out)
 
 
 if __name__ == "__main__":
