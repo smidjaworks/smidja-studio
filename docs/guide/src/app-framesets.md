@@ -23,7 +23,7 @@ The **layout** is one **grid**, **by source** or **by character**. By source gro
 
 A set's row shows its first frame, its name, the version it is at (**v6**), or for a set made from another, which set and version it came from (**from walk v4**), and how many frames it has. Click the name to see the frames. Open the row and you see:
 
-- the set's versions, newest first, and what made each one (import, pick, edit);
+- the set's versions, newest first, and what kind each one is (import, pick, edit, or a take such as nobg for the background removed or h64 for a height);
 - the sheets packed from it, each with the version it was packed from (**from v6**) and its animations; a click opens the sheet in the sheet place;
 - **used by**: what in the catalog uses the set.
 

@@ -77,10 +77,10 @@ export const branchSets = (branch: TreeCharacter): TreeSet[] => [...branch.sets,
 export const sheetCount = (sets: TreeSet[]): number => sets.reduce((sum, one) => sum + one.sheets.length, 0);
 
 // A set's versions newest first, as the line under it says them: its number and what made it.
-export function versionLine(set: ListedSet): { n: number; by: string }[] {
+export function versionLine(set: ListedSet): { n: number; mark: string }[] {
   const held = set.versions;
-  if (!held) return [{ n: 1, by: "import" }];
-  return held.versions.map((version) => ({ n: version.n, by: version.by }));
+  if (!held) return [{ n: 1, mark: "import" }];
+  return held.versions.map((version) => ({ n: version.n, mark: version.mark }));
 }
 
 // The version a set is at: its current, 1 for a set that has only its own frames.

@@ -52,12 +52,15 @@ function useTreeFolds(): Pick<TreeContext, "isOpen" | "fold"> {
   };
 }
 
-// What made a version, in the tree's words.
-function byWord(by: string): string {
-  if (by === "pick") return tc("version", "pick");
-  if (by === "edit") return tc("version", "edit");
-  if (by === "revert") return tc("version", "revert");
-  return tc("version", "import");
+// A version's kind (its mark, as the version select's tag says it: A1), in the tree's words: what
+// made it when that was an import, a pick, an edit or going back, else the take's own mark (nobg,
+// 32, h64), which is no word to translate.
+function markWord(mark: string): string {
+  if (mark === "pick") return tc("version", "pick");
+  if (mark === "edit") return tc("version", "edit");
+  if (mark === "back") return tc("version", "revert");
+  if (mark === "import") return tc("version", "import");
+  return mark;
 }
 
 // A set's actions, in its ⋯ and its right-click menu.
@@ -79,7 +82,7 @@ function setMark(entry: TreeSet): string {
 // What a set's row holds, once opened: its versions, its sheets and what uses it.
 function SetInside({ entry, depth, ctx }: { entry: TreeSet; depth: number; ctx: TreeContext }): JSX.Element {
   const { set } = entry;
-  const versions = versionLine(set).map((one) => `${versionLabel(one.n)} ${byWord(one.by)}`).join(" · ");
+  const versions = versionLine(set).map((one) => `${versionLabel(one.n)} ${markWord(one.mark)}`).join(" · ");
   return (
     <>
       <TreeRow depth={depth} quiet name={versions} title={t("its versions, newest first")} />
