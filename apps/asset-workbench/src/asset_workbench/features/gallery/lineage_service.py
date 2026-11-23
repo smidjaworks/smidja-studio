@@ -59,6 +59,11 @@ class LineageService:
         key = lineage.key_of(item_ref)
         store = self.store()
         up = store.walk(item_ref, "up", ANCESTOR_DEPTH)
+        if key not in up["nodes"] and kind == "frameset" and item_ref["id"] != item_id:
+            # A set's item recorded under its name (before ids, ADR 0007).
+            item_ref = lineage.ref(kind, item_ref["project"], item_id)
+            key = lineage.key_of(item_ref)
+            up = store.walk(item_ref, "up", ANCESTOR_DEPTH)
         if key not in up["nodes"]:
             return {"recorded": False, "item": None}
         down = store.walk(item_ref, "down", DESCENDANT_DEPTH)
@@ -126,7 +131,8 @@ class LineageService:
         return {
             "key": key,
             "kind": node["kind"],
-            "id": node["id"],
+            # A frame set is keyed by its row's id; the page names it by its name as it is now.
+            "id": self._set_name(project, node["id"]) if node["kind"] == "frameset" else node["id"],
             "project": project,
             "project_name": Path(project).name if project else None,
             # Whether the item is in the project open now, so the page can go to it in place.
@@ -141,6 +147,11 @@ class LineageService:
             "thumb": f"/lineage/thumb/{node['thumb']}" if node.get("thumb") else None,
             "state": states[key],
         }
+
+    @staticmethod
+    def _set_name(project: str | None, key: str) -> str:
+        """The name of the set whose item is keyed ``key`` (its id, or its name from before ids)."""
+        return SetRows(project).name_of(key) if project else key
 
     def _state(self, node: dict) -> str:
         """``held`` (the app can open it), ``on disk`` (only its file is left) or ``gone``."""

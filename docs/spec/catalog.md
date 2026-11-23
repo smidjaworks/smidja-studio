@@ -685,7 +685,7 @@ from the item instead of loading every link. The `lineage.json` of earlier versi
 
 - An item is one row per `(kind, project, item_id)`, unique; `project` is the folder, `''` for a library
   entry (as in its key `kind|project|id`). A frame set's `item_id` is its row's id (its name for an
-  item recorded before revision 0002 that matched no set). It keeps the snapshot the history shows once the item is gone:
+  item recorded before revision 0002 that matched no set); `/lineage.json` takes and answers a set by its name as it is now. It keeps the snapshot the history shows once the item is gone:
   label, prompt, seed, workflow, media, file, the thumbnail's name, and `at`, when it first took part.
   A newer description wins field by field; a field it lacks keeps its old value.
 - A link is child, parent, role, op, at, count, detail; the same child, parent and role is one link, so
