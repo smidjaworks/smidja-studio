@@ -1,7 +1,7 @@
 # Workbench design system
 
 The visual language of Smidja Studio (asset-workbench, its code name) and its
-build steps (pick, edit, pack, animate, compose). One set of tokens,
+frame places (pick, edit, sheet = pack + animate, layers). One set of tokens,
 one type scale, one set of components, three themes. This folder is the written authority; the stylesheets
 are the running one, and where the two disagree the stylesheet wins and this
 folder is fixed (`drift.md` lists what is known to disagree today).
@@ -43,8 +43,6 @@ folder is fixed (`drift.md` lists what is known to disagree today).
   place, a stage, a dialog, a drawer, a list with a selection, a long job.
 - [**Drift**](drift.md): where the stylesheets break the rules today, counted,
   and what to do with each.
-- [**UI review 2026-11-24**](review-2026-11-24.md): what the design atlas and the running
-  app show breaking the rules, place by place; struck as it is fixed.
 - [**Decisions**](decisions.md): the reasoning, newest first.
 
 ## Principles

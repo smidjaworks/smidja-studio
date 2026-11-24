@@ -45,9 +45,9 @@ action. S1 (a dot per service) and S2 (marks) were not picked: every new service
 engine sync) would have widened the bar, where here it is one more row registered in
 `state/status_sources.ts`. What is lost is ComfyUI being seen up at a glance; a render that
 cannot reach it is still off, and every step that renders still says so (`ComfyNotice`, the
-2026-11-20 entry below). This overturns the 2026-11-16 and 2026-10-28 entries below on where a
-failing check and a newer version are shown, and the 2026-11-20 entry's *offline* in the title
-bar: the status row says *no answer: <why>*, or *key refused* / *needs a key*.
+2026-11-20 entry below). A failing check no longer wears ComfyUI's offline mark and a newer version no longer
+dots the gear (a toast still says it once), and the 2026-11-20 entry's *offline* is not in the
+title bar: the status row says *no answer: <why>*, or *key refused* / *needs a key*.
 
 ## 2026-11-20 · The relations map is worked like a board
 
@@ -121,7 +121,7 @@ while the yes is still to press.
 
 ## 2026-11-18 · A set's version is one select with pictures
 
-The 2026-11-17 entry below drew a set's versions as history cards in the viewer, a `Segmented` in
+The frame places (2026-11-17) first drew a set's versions as history cards in the viewer, a `Segmented` in
 the assets band and words inside the set's label in edit's set bar: one thing chosen three ways. The
 dialog consistency canvas (2B) keeps one: `VersionSelect`, a `SelectBox` whose options carry the
 version's first frame (`thumb` on a choice, `.dd-thumb`), *v<n> what made it* and its line. Every
@@ -135,11 +135,8 @@ current*. The cards stay what history is drawn as (`History`).
 ## 2026-11-17 · The frame places: versions as cards, sets by source, the sheet in the set bar
 
 The build places rethink canvas split the one compose place into three frame places (edit, sheet,
-layers) and gave a set's frames versions (ADR 0004). Three choices are not obvious from the class
-list. A set's versions are history cards (`SetVersions`, drawn with `History`'s `.hist-card`), not
-a list or a select of their own: a version is a step in what the set went through, and the item
-history already had the one look for a step (board K2; the band in assets keeps a one-row
-`Segmented` where a card column would not fit). The frame sets left their place for a kind chip of
+layers) and gave a set's frames versions (ADR 0004). Two choices are not obvious from the class
+list (a set's versions, first drawn as cards, are one select since 2026-11-18, above). The frame sets left their place for a kind chip of
 the assets and gained a *by source* layout (board B): each clip or folder with the sets made from
 it, then the sheets packed from them as `SheetTile`s, an `ImageTile` card with a *sheet* kind
 badge, so a sheet sits beside its sets in the same tile as everything else in assets. The sheet
@@ -161,17 +158,6 @@ so the foot stays one row. What went wrong is one `DialogError` at the end of th
 form's column): a danger-tinted block with a warning icon, never a red line in the middle of the
 fields or in the foot, so the fields above it do not move when it comes.
 `tests/ui/test_no_hand_rolled.py` holds both.
-
-## 2026-11-16 · A connection that stops answering wears ComfyUI's offline mark
-
-A watched check that finds no answer (the LLM, the web search; TODO canvas (2), HB with HC's
-mark) is a title bar mark drawn as ComfyUI's is offline: `.comfy-status.down`, its dot, name and
-*no answer*, with `.check-status` added. Not a new part: the bar already had the one shape for
-"a service is down", and a second would make two kinds of the same warning side by side. It
-shows only while a check fails (ComfyUI's mark is always there, since rendering waits on it);
-ComfyUI's own check feeds ComfyUI's mark, never a second one. The connection row's interval is
-the shared `SelectBox` and its answer the shared `Status` (`answered` words its ok), so HB adds
-no component.
 
 ## 2026-11-15 · A menu's rows all have an icon or none has; a footer's buttons are words
 
@@ -245,7 +231,7 @@ vanished at once, which read as the chat not being a Drawer at all. Now every dr
 from the right and away when it closes, scrim or not; `still` keeps the catalog's drawer in
 place when it follows the next tile. The chat left the dock (a panel that stays is not an
 add) for a button in the board's head and alt+2, and took the activity rail's pin: pinned, it
-is a `docked` Drawer, a column beside the canvas, remembered. `PinButton` is the shared part.
+is a `docked` Drawer, remembered (a band under the canvas since the entry above). `PinButton` is the shared part.
 
 ## 2026-11-06 · Chip tones are one rule, and the chat drawer keeps one filled button
 A design system check found `.chip.ok` / `.warn` / `.info` written again by levels, the board
@@ -382,10 +368,6 @@ away as from Escape, and still reaches the page. Its own menus and pickers are d
 pressing them does not close it. A side drawer stays and follows the tile picked. The rules for
 Escape, × and a press outside are in [`foundations/interaction.md`](foundations/interaction.md#closing-what-is-open).
 
-## 2026-10-28 · A newer version is told once, then waits on the gear
-A new version is said once by a toast (`updates.told`); after that the gear keeps a brand dot
-(`.bar-dot`) until settings › updates is opened (`updates.seen`). Nothing nags past that.
-
 ## 2026-10-28 · Every setting is described once
 The server's settings are listed once, in `settings_registry.py` (name, hint, kind, where kept),
 and the page draws their rows from that list with the same `SettingRow` it uses for the rows only
@@ -430,7 +412,7 @@ settings › behaviour, and back to the default when a value falls out of range.
 differs from a default is stored.
 
 ## 2026-10-26 · Settings as a side list with a search
-This overturns the 2026-10-19 "Settings in tabs" entry below. Its sections are a side list under two heads, *services* and
+Settings had been four tabs, then more. Its sections are a side list under two heads, *services* and
 *workbench*, each with a status dot. One search finds any setting by its name or hint. Every
 setting is one `SettingRow` (name and hint at the left, the control at the right, saved ✓, the
 server's reason), so a knob, a key and a folder read alike.
@@ -455,7 +437,7 @@ the 2px grid the stylesheet uses (6 and 10 are as common as 8 and 12), not the 4
 README claimed and the stylesheet never kept.
 
 ## 2026-10-24 · A project is a game, and keeps its own catalog
-This overturns the 2026-10-14 entry below. A project became a game: its footage folders are its
+The catalog had been one for the whole workbench (2026-10-14). A project became a game: its footage folders are its
 sources, and the library, saved prompts, catalog, levels and item history moved into the game's own
 `<game>/.asset-workbench/catalog.sqlite3` (`GameDatabase` picks the open game's file per call). The
 home keeps a file for what spans every game, the activity log. Every rail place shows the open game
@@ -468,20 +450,8 @@ question. This refines the 2026-10-05 remove rule below.
 
 ## 2026-10-23 · The open-in menu opens, it does not configure
 The open-in menus ended with "manage programs in settings…". A menu on every tile is for opening
-the picture; which programs it offers is a setting, kept in settings › programs only. This
-overturns the line about "editors in settings…" in the 2026-10-19 entry below.
-
-## 2026-10-19 · Settings in tabs, program detection on its own tab
-*Superseded by 2026-10-26, settings as a side list with a search.*
-
-The settings dialog had grown into one long scroll (ComfyUI, LLM and its test, library, programs). It is now four tabs,
-**comfyui · llm · library · programs**, over one body, with one **save** that covers the first three; a dot on a tab marks
-unsaved edits in it. The programs tab applies each change at once (a detection or a path is something to try), so its footer
-is only **close**. Each of Aseprite, Clip Studio Paint and Photoshop has its own **detect** button, which looks for that one
-program and says what it found in the row, replacing the single "scan again". The open-in menus' "editors in settings…"
-opens the dialog on the programs tab. The card keeps one size on every tab (the body scrolls), so the tab strip and
-save do not jump as you click through. Later: two more tabs (appearance, log), and the card became a
-`Dialog size="medium"`, min(640px, 84vh) tall. `.fseg` is for views of one thing, so the tabs are a new general component, `Tabs`.
+the picture; which programs it offers is a setting, kept in settings › programs only. It
+replaces the menus' old "editors in settings…" row.
 
 ## 2026-10-19 · Stop, pause and resume a render, on a line kept by the server
 
@@ -527,19 +497,6 @@ filter, and a choice that is made before it is committed: a click selects, "use 
 viewer opens from the corner button or Space; it is the gallery's own viewer with a use button and the
 star toggle, and Escape closes only the viewer. Frame sets show their first frame and have no star.
 
-## 2026-10-14 · The catalog is one for the whole workbench, and a place in the rail
-This overturns the 2026-10-13 entry below. A game is usually made across several projects (one per
-character, one per area), so a catalog per project split what the game needs into pieces no one view
-could add up. There is now one catalog, `catalog.sqlite3` in the workbench home, and it is no longer
-project-level data. That reverses the reason it was kept out of the rail, so it became a fourth place
-beside Projects, Library and Prompts. The `Workflow | Catalog` switch is gone, and the steps row belongs
-to the workflow again. The catalog's tabs sit in a row of the same height where the steps would be.
-
-A frame set is the one thing a link pointed at inside a project, so a frame-set link now records the
-project's folder too. The picker lists the sets of every known project, grouped by project. The thumbnail
-route reads only from folders the workbench knows as projects. The old per-project files were not
-migrated; nothing depended on them yet.
-
 ## 2026-10-14 · The project tabs span the window, above the rail
 The tabs sat in the column beside the places rail and vanished outside Projects. They now run the full
 width under the title bar, in every place, with the rail and the page below them, the way an editor's file
@@ -548,14 +505,8 @@ choosing one goes back to that project's steps. The title bar is unchanged.
 
 ## 2026-10-14 · The catalog redesigned: one row, one grid
 
-The shipped catalog (below) had visual bugs and a switch in the wrong place, so it was redrawn on real
+The first catalog had visual bugs, so it was redrawn on real
 screenshots in Claude Design and rebuilt.
-
-**One row.** The `Workflow | Catalog` pill moved from the project tabs row into the steps row, where it is
-the first item and never moves. In the catalog the same row shows the catalog's tabs where the steps were.
-Putting the tabs below the pill would have made three stacked bars (project tabs, the view, the tabs), which
-was the clutter being removed; the steps and the catalog tabs are siblings, so they share a row, and the pill
-is set apart by its shape and a hairline. The project tabs row is exactly as it was before the catalog.
 
 **One row height, one control height.** Every matrix row is 68px and every cell 48px, with its direction
 squares always drawn, so a boss with one direction lines up with a player with eight. Every form control is
@@ -574,47 +525,6 @@ character, area or asset has a round mark (initials on one of six colours, until
 
 The sample world in placeholders, examples and tests is the Fox Girl one (Fox Girl, Fox Girl - Ember, Moss Imp,
 Old Tinker, Stag King; Whispering Woods; Lantern), matching `samples/fox-girl.mp4`.
-
-## 2026-10-13 · The catalog is a view of the project, not a place or a step
-
-*Superseded on 2026-10-14: the catalog became global and a place in the rail (above).*
-
-The catalog tracks what a game needs (characters and their animations, backgrounds by area, assets)
-against what exists. It is project-level data, so it could not sit beside Projects, Library and Prompts
-in the rail, which are places; and it has no order, so it could not be a third stepper group.
-
-Eight placements were drawn on a Claude Design canvas and one was picked (the redesign above then moved
-the switch into the steps row):
-
-| placement                                     | why not                                                                                                                               |
-| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| a switch at the right of the stepper row      | shares a row with the stepper and crowds it                                                                                           |
-| a third stepper group ("track", step 10)      | implies an order and gating that do not apply; earlier steps still look selectable                                                    |
-| **a switch in the project tabs row (chosen)** | the switch is a property of the open project, sits where projects open and close, and leaves the stepper its full width in both views |
-| a second strip under the tabs                 | costs every view 36px, and leaves the catalog with two stacked tab rows                                                               |
-| sub-items under Projects in the rail          | the rail is 64px wide, so the labels are tiny, and library and prompts are pushed down                                                |
-| a workspace switcher in the title bar         | global, so it has to remember a mode per project, and it is far from the stepper                                                      |
-| a dock beside the work                        | too narrow for the matrix; it could summarise, but editing a cell needs the full view                                                 |
-| a project group in the rail                   | grows the rail by a block whenever a project is open                                                                                  |
-
-The switch stays in the same place in both views, and the view is remembered per project for the
-session. The activity bar, the stepper and the waiting-renders note belong to the workflow and are not
-drawn in the catalog; anything that jumps to a step (the activity rail, the status strip's "view")
-switches back to the workflow first.
-
-**A cell is the lowest status among its directions**, shown as one status with a square per direction
-under it, so "three of four approved" reads without opening it. The row's percentage counts direction
-slots, not cells. A requirement that does not apply reads "not required", never an empty cell.
-
-**Editing a cell is a drawer, not a dialog**, the pattern the render lightbox uses: the matrix stays
-visible beside it. Directions are picked first, and what is typed applies to the picked ones.
-
-**Status is colour and a word and a mark.** Five statuses (missing, planned, in progress, review,
-approved) take the existing accent tokens; planned is a hollow dot and in progress a half-filled one, so
-no two differ by hue alone. The one new token is `--accent-warn-bg`.
-
-Mockups: the Claude Design canvas "Catalog design" (private). The shipped page is the truth where the two
-differ; the boards drew the dark theme only.
 
 ## 2026-10-05 · Consistency pass
 
@@ -641,10 +551,6 @@ what was done, and what was left alone on purpose.
 
 **Left alone, deliberately**
 
-- **White text on the brand orange in light theme.** `--accent-brand-text` is
-  `#FFFFFF` over `#E2793F`, about 3:1. It is sprite-workbench's token and the brand
-  colour is fixed across both themes, so a fix belongs in the shared token table,
-  not in one workbench. Raise it there if it is ever changed.
 - **Hard-coded colours that are constants, not theme values:** the ComfyUI blue on
   `.btn.comfy` (their brand, so the button reads as theirs), the white on the
   danger snackbar and the switch thumb, the fixed light text on the gallery's
@@ -1053,22 +959,6 @@ click on it picks the group. In edit the same panel is long, so the colours tab 
 tab: it takes the whole column rather than half of it (5B), and the way back is a text button
 on the strip that says what it brings back (*back to two docks*), not an icon.
 
-## Settings is a page, not a dialog (2026-11-14)
-
-*Superseded on 2026-11-15 by [Settings is a dialog again](#settings-is-a-dialog-again-large-2026-11-15):
-the address and what it brought stay, the whole-window page does not.*
-
-Settings was a medium `Dialog` (880 × 640) and had outgrown it: fourteen sections, three of
-them (the LLM, model prompts, keys) scrolling inside the card, and nothing to link to. It is
-now the *settings place*, with an address (`#/settings/<section>`) so a notice, a refusal or
-the docs can point at a section. It takes the whole window rather than the place's frame
-beside the rail: the rail and the tabs are a game's, and no setting is; drawing them beside
-it would say the settings belong to the open game. So the side list stands bare on the app's
-ground and the section is one 760px column, the two centred, which keeps a row's name and
-its control as near each other on a wide window as they were in the card. It is not an item
-of the rail (`nav.json`): it opens with no game, and cannot be switched off. The place under
-it stays as it was, hidden, so the way back returns to a half-written prompt intact.
-
 ## A drop on a place dims the place (2026-11-15)
 
 Files dropped on the assets place are imported, and the place had to say so while they are
@@ -1109,7 +999,7 @@ empty is what that pick left behind.
 
 ## Settings is a dialog again, large (2026-11-15)
 
-This supersedes *Settings is a page, not a dialog* (2026-11-14). The page solved two real
+On 2026-11-14 settings became a whole-window page with an address. The page solved two real
 problems, a card fourteen sections had outgrown and nothing to link to, and brought one of its
 own: opening settings took the game away. The tabs, the rail and the place went blank under
 it, the title bar dropped the game's name and the log, and a person who opened it to change

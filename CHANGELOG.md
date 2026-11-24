@@ -213,6 +213,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- **docs/design trimmed.** decisions.md loses the entries later ones overturned (settings in
+  tabs and as a page, the catalog per project and then global, the offline mark for a failing
+  check, the gear's update dot) and names no class the page no longer has, nor do components.md
+  and typography.md. The UI review of 2026-11-24 moved into `docs/next-steps.md` with what is still
+  open, and its file is gone.
 - **Words as voice.md says them.** A folder field's button is *choose…* (*choose files…* where it
   picks a file), not *browse…*; generate's size is `W×H` (768×768; typed with × or x, the page
   sends `768x768`, and the server takes either); key caps are lowercase and spelled as the menus
@@ -338,7 +343,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
-- **What the UI review of 2026-11-24 found broken** ([docs/design/review-2026-11-24.md](docs/design/review-2026-11-24.md)).
+- **What the UI review of 2026-11-24 found broken** ([docs/next-steps.md](docs/next-steps.md), *The UI review of 2026-11-24*).
   The rail packs its places tighter on a window under 940px tall, so game and guide stay in view;
   settings › connections keeps the check interval's select its width however long the state reads;
   the prompts place's empty styles say where a style is saved, with a way to generate; a help tip
