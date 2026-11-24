@@ -167,6 +167,20 @@ A list, menu or tooltip that floats over the page:
 might hold the control. The next popover reuses `useAnchoredList` rather than
 repeating its arithmetic.
 
+Help floats one way: a setting's ? (`HelpTip`) and a choice's hover card (`HoverTip`) draw the
+same popover, `HelpPop` in `ui/help_tip.tsx`, never a tooltip look of their own. `HoverTip`
+wraps one control (its wrapper is `display: contents`, so a row or grid keeps its layout) and:
+
+- opens after 400 ms of hover, or at once on a keyboard focus (`:focus-visible`); a click's
+  focus opens nothing, so choosing never leaves a card over the panel;
+- stays open while the pointer crosses the gap into the card (200 ms), so its guide link can
+  be pressed, and takes no focus: Tab from the control reaches the link;
+- closes on the pointer leaving both, a press on the control, Escape (stopped there) or the
+  focus leaving;
+- leaves the control no `title`: the card is its words. A control that is off and has a card
+  is `aria-disabled` rather than `disabled`, or it could not be hovered or focused to say why
+  (`Segmented`'s `wrap` does this); its handler does nothing while off.
+
 ### Roles
 
 Tests find controls by role and name, so the roles are part of the API:
@@ -179,6 +193,7 @@ Tests find controls by role and name, so the roles are part of the API:
 | its search field   | a text input labelled `search {label}`                                                                          |
 | a toggle button    | `aria-pressed`                                                                                                  |
 | a dialog           | `role=dialog` with an `aria-label`                                                                              |
+| a hover card       | `role=tooltip` (`HoverTip`), named in its control's `aria-describedby` while it shows                           |
 | a group of toggles | `role=group` with an `aria-label`                                                                               |
 
 ## Escape and layers

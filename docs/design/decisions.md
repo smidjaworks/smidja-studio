@@ -8,6 +8,19 @@ first, so a later change can see what it is overturning.
 Scope: these decisions were made in asset-workbench. Where sprite-workbench is
 affected it is said so.
 
+## 2026-11-24 · A choice's hover card is the ? popover
+
+TODO canvas 2026-11-24, 2A: edit's method tiles said what they were, and why a greyed one was
+off, in a native `title`, which looks like the OS rather than the page, cannot hold the guide's
+link, and is the *title of sentences* component-catalog.md forbids. They now open a card on
+hover (after 400 ms) or keyboard focus, `HoverTip`, which draws HelpTip's own popover (`HelpPop`,
+`.dd-list.help-pop`) rather than a tooltip look of its own, so help in the page has one look and
+one source of words (the guide's help line). It is a `role=tooltip` the control names in
+`aria-describedby`, not a dialog: it takes no focus, and Tab from the control reaches its link. A
+greyed tile is `aria-disabled` instead of `disabled`, so it can still be hovered and focused for
+the reason, which shows as a warning (`--accent-warn`, the warn icon). A click's focus opens
+nothing, so choosing a tile never leaves a card over the panel.
+
 ## 2026-11-23 · A tree row of its own, not a layer row
 
 The sets and characters canvas (C1, https://claude.ai/artifact/DzsSbTgnRG5vT1o92MpQuU) shows the

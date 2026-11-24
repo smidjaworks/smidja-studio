@@ -15,6 +15,7 @@ import type { BgSettings } from "./settings.js";
 import type { OnSample } from "./tools/index.js";
 import type { MenuButtonType } from "./panel_anchors.js";
 import { HelpTip } from "../../../ui/help_tip.js";
+import { HoverTip } from "../../../ui/hover_tip.js";
 import { useHelpLine } from "../../../lib/guide_help.js";
 import { openGuide } from "../../../lib/guide_link.js";
 import type { GuideSection } from "../../../lib/guide_link.js";
@@ -131,13 +132,15 @@ function useRefusedMethods(refusedKey: string, ask: AskRefused): Record<string, 
 
 type MethodTilesProps = { method: string; thumbs: Record<string, string>; refused: Record<string, string>; setBg: SetBg };
 
-// A method that cannot key this frame is greyed, the reason in its hover; its name stays its name.
+// Each tile's hover card (TODO canvas 2026-11-24, 2A) says what its method is for, in its guide
+// section's words, with the link to it; a method that cannot key this frame is greyed and its card
+// says why, as a warning. Its name stays its name.
 function MethodTiles({ method, thumbs, refused, setBg }: MethodTilesProps): JSX.Element {
   const tiles = Object.keys(METHODS).map((name) => ({
     value: name,
     name,
-    title: refused[name] || name,
     disabled: !!refused[name],
+    wrap: (button: JSX.Element) => <HoverTip title={name} guide={METHODS[name]} note={refused[name]} warn>{button}</HoverTip>,
     label: <><span class="seg-tile-thumb">{thumbs[name] ? <img src={thumbs[name]} alt="" draggable={false} /> : ""}</span>
       <span class="seg-tile-name">{name}</span></>,
   }));

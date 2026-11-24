@@ -154,8 +154,12 @@ frame that is the picture as it was is refused (`picture.nothing_changes`).
     keyed that way, small; fetched while the tab shows, once the frame and the knobs have stood
     still for a moment, never while busy, and only for a frame with no see-through pixel; checker is never
     fetched, a frame not on a painted checkerboard is refused, so its tile is the checkerboard);
-    a method that cannot key the frame is greyed (`Segmented` option `disabled`, still named by
-    its name), its hover the reason in the person's words: `GET /build/edit/methods/{i}` (color,
+    each tile has a hover card (TODO canvas 2026-11-24, 2A: a `HoverTip` as the option's `wrap`,
+    opened by 400 ms of hover or a keyboard focus, no `title` on the tile): the method's name, its
+    section's help line and *read more in the guide →* to that section;
+    a method that cannot key the frame is greyed (`Segmented` option `disabled`, `aria-disabled`
+    so it can still be hovered and focused, a press doing nothing; still named by its name), its
+    card's warning note the reason in the person's words: `GET /build/edit/methods/{i}` (color,
     border) samples each method's key off the frame as it came and answers the refusals it would
     get, `edit.not_a_checkerboard` for checker, `edit.edge_clear` for a colour sampled off an edge
     already see-through (smooth, pixel, halo with key auto on a frame cut before; outline and a

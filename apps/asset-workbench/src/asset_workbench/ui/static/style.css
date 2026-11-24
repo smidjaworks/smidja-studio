@@ -2085,6 +2085,12 @@ button.log-tokens:hover { background: var(--bg-panel-hover); color: var(--text-p
 .help-pop-title { color: var(--text-primary); font-size: 13px; font-weight: 600; }
 .help-pop p { margin: 0; }
 .help-pop-note { color: var(--text-secondary); font-size: 12px; }
+/* A HoverTip's note on why its control is off here: the warn icon before it, in --accent-warn. */
+.help-pop-note.warn { display: flex; align-items: flex-start; gap: 6px; color: var(--accent-warn); }
+.help-pop-note.warn svg { flex: none; margin-top: 2px; }
+/* HoverTip (ui/hover_tip.tsx): a wrapper with no box of its own, so the control keeps its place in
+   its row or grid; its card is a .help-pop above. */
+.hover-tip { display: contents; }
 .help-pop-guide { display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; padding: 0; font: inherit; font-size: 12px;
   color: var(--accent-info); background: none; border: none; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
 .help-pop-guide:hover { color: var(--text-primary); }
@@ -2593,8 +2599,9 @@ video.lbx-img { background: #000; }
 .fseg button { display: inline-flex; align-items: center; gap: 4px; padding: 2px 12px; border: none; border-radius: 5px;
   background: none; color: var(--text-secondary); font: inherit; font-size: 12px; cursor: pointer; }
 .fseg button.on { background: var(--bg-panel-hover); color: var(--text-primary); }
-/* An option that cannot be had here: faded as a disabled .btn is, its title saying why. */
-.fseg button:disabled { opacity: .4; cursor: default; }
+/* An option that cannot be had here: faded as a disabled .btn is. One in a HoverTip stays focusable
+   (aria-disabled), its card saying why. */
+.fseg button:disabled, .fseg button[aria-disabled="true"] { opacity: .4; cursor: default; }
 /* A label that may be long (a set's name): cut with an ellipsis, the whole of it in the option's title. */
 .fseg .seg-clip { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fseg button:focus-visible, .fchip:focus-visible { outline: 2px solid var(--accent-info); outline-offset: 1px; }

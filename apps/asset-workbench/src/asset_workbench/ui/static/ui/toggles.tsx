@@ -60,10 +60,27 @@ export function Check({ label, title, checked, onChange, ariaLabel, disabled = f
 // Two to four views of the same thing, one on at a time: the `.fseg` group. `options` are
 // [value, label] pairs, or {value, label, disabled, title, name, className} when an option needs
 // more; a label may be a node (a count beside the words). An option that is not a string is
-// named by its `title`, or by `name` when the title says more (why it is disabled).
-// `onChange(value)` gets the option's own value, so numbers stay numbers. `label` is the
-// group's accessible name.
+// named by its `title`, or by `name`. `wrap` draws the option's button inside something, a
+// HoverTip (ui/hover_tip.tsx) whose card says what the option does and why it is off; a wrapped
+// option that is disabled is `aria-disabled` rather than `disabled`, so it is still hovered and
+// focused for its card, and pressing it does nothing. `onChange(value)` gets the option's own
+// value, so numbers stay numbers. `label` is the group's accessible name.
 type SegmentOption = Exclude<Segment, readonly unknown[]>;
+
+type SegmentButtonProps = { option: SegmentOption; on: boolean; disabled: boolean; onChoose: () => void };
+
+// One option's button, its `wrap` around it when it has one.
+function SegmentButton({ option, on, disabled, onChoose }: SegmentButtonProps): JSX.Element {
+  const isOff = !!option.disabled;
+  const isSoftOff = isOff && !!option.wrap && !disabled;
+  const button = (
+    <button type="button" class={(on ? "on " : "") + (option.className || "")}
+      aria-pressed={on} disabled={disabled || (isOff && !isSoftOff)} aria-disabled={isSoftOff || undefined} title={option.title}
+      aria-label={option.name ?? (typeof option.label === "string" ? undefined : option.title)}
+      onClick={isSoftOff ? undefined : onChoose}>{option.label}</button>
+  );
+  return option.wrap ? option.wrap(button) : button;
+}
 
 type SegmentedProps<T> = {
   label: string;
@@ -82,13 +99,8 @@ export function Segmented<T>({
     <div class={"fseg" + (wide ? " wide" : "") + (className ? " " + className : "")} role="group" aria-label={label}>
       {options.map((o) => {
         const option: SegmentOption = Array.isArray(o) ? { value: o[0], label: o[1] } : o;
-        const on = option.value === value;
-        return (
-          <button type="button" key={String(option.value)} class={(on ? "on " : "") + (option.className || "")}
-            aria-pressed={on} disabled={disabled || option.disabled} title={option.title}
-            aria-label={option.name ?? (typeof option.label === "string" ? undefined : option.title)}
-            onClick={() => onChange(option.value)}>{option.label}</button>
-        );
+        return <SegmentButton key={String(option.value)} option={option} on={option.value === value} disabled={disabled}
+          onChoose={() => onChange(option.value)} />;
       })}
     </div>
   );

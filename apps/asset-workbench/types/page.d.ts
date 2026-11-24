@@ -18,8 +18,12 @@ type Choice =
   | [any, Children?, string?]
   | { value: any; label?: Children; desc?: string; detail?: string; search?: string; group?: string; action?: boolean; partial?: boolean; disabled?: boolean; title?: string; className?: string; thumb?: string; icon?: Children; remove?: { label: string; onRemove: () => void } };
 // A Segmented option: [value, label] or { value, label, disabled, title, className }.
-// `name` is the option's accessible name when its `title` says more than its name (why it is disabled).
-type Segment = [any, Children] | { value: any; label: Children; disabled?: boolean; title?: string; name?: string; className?: string };
+// `name` is the option's accessible name when its label is not words. `wrap` draws the option's
+// button inside something (a HoverTip: its card); a wrapped option that is disabled stays focusable.
+type Segment =
+  | [any, Children]
+  | { value: any; label: Children; disabled?: boolean; title?: string; name?: string; className?: string;
+      wrap?: (button: import("../src/asset_workbench/ui/static/vendor/preact.module.js").JSX.Element) => import("../src/asset_workbench/ui/static/vendor/preact.module.js").JSX.Element };
 // A MenuButton or ContextMenu row: an action, or "divider". `group` heads the rows that share it
 // (a `.dd-group` line over the first of them).
 type MenuItem =
