@@ -73,7 +73,7 @@ frame that is the picture as it was is refused (`picture.nothing_changes`).
   The tools' shortcuts are the `edit.tools` scope, one action per tool (`tool.pencil`…, the
   tool's `key` its default); a tool's own keys while it is in hand (the pencil's `[ ]`, the
   arrows nudging, the anchors' Enter, Backspace, Delete, ctrl+D) are listed there as fixed.
-  Edit's knobs (settings › behaviour, the `edit` scope of `knobs.js`): the zoom step of + and
+  Edit's knobs (settings › behaviour, the `edit` scope of `lib/knobs.ts`): the zoom step of + and
   -, the brush size step of `[ ]` (a percent), how far shift nudges a selection or a mark. The filmstrip marks the tiles where the picked layer has
   pixels; a hidden picked layer puts "… is hidden; strokes won't show · show it" on the picture.
 - **Pixel tools**: the pencil lays down whole pixels, 1 to 4 wide (options bar: size, colour,

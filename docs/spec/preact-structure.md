@@ -48,7 +48,7 @@ vendor → lib → ui → state → shared → stages, panels → app.tsx, app/
 
 | layer     | holds                                                               | may import        |
 | --------- | ------------------------------------------------------------------- | ----------------- |
-| `lib/`    | the `html` binding, generic hooks, the server client                | `vendor/`         |
+| `lib/`    | generic hooks, the server client, words and formatters              | `vendor/`         |
 | `ui/`     | widgets that know nothing about renders, prompts or projects        | `lib/`, `vendor/` |
 | `state/`  | a provider + hook for something there is exactly one of             | `lib/`, `ui/`     |
 | `shared/` | domain widgets two or more stages need (lightbox, marks, job panel) | the layers above  |
@@ -76,19 +76,17 @@ first one has, it moves down to `shared/`.
 
 ## Rules that keep it working without a build
 
-- **Import with relative paths and the `.js` extension**, `../ui/icons.js`, never
-  from the root. The browser resolves them as written.
-- **The import map is the only place a path is mapped.** If a module is shared with
-  another app through the map (`asset-workbench` shares `html.js`, `banner.js` and
-  `icons.js` with the build pages), moving it means updating the map, and `tests/ui/test_importmap.py`
-  fails until you do.
+- **Import with relative paths and the `.js` extension**, `../ui/icons.js` (the compiled
+  `icons.tsx`), never from the root. The browser resolves them as written.
+- **The import map maps the vendor only** (`preact`, `preact/jsx-runtime`, in `index.html`).
+  The build pages are asset-workbench's own and import the shared modules by relative path.
 - **Name a file for what it exports.** `lightbox.tsx` exports `Lightbox`; a file named
-  `utils.js` or `helpers.js` is a sign something has not found its home.
+  `utils.ts` or `helpers.ts` is a sign something has not found its home.
 - **One concern per module, and a comment block saying why** (as in
   `preact-conventions.md`). Components, their hooks and their small helpers may share
   a file while it stays under about 300 lines. The general controls are one family to
   a file (`ui/toggles.tsx`, `ui/select.tsx`, `ui/menus.tsx`, `ui/fields.tsx`, …), never one
-  `components.js` of everything.
+  `components.tsx` of everything.
 - **CSS stays in one `style.css`** for now, grouped by the same names as the folders
   (a `/* ---- shared/lightbox ---- */` banner per section), because the design tokens
   are shared and a build step to bundle per-folder files is what we are avoiding.

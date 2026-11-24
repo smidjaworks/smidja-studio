@@ -43,9 +43,9 @@ the theme, the clipping fix and the tests the shared one already has.
 | several values from a list (a filter's pipelines)   | `SelectBox multiple` (with `variant="chip"` in a filter bar)          | a `Chip` per value, which runs off the bar    |
 | a value a picture says best (a set's version)       | `SelectBox` with a `thumb` on each option (`VersionSelect`)           | cards or a `Segmented` per value              |
 | free text with suggestions                          | `Combo` / `ComboBox`                                                  | `<input list>` with a `<datalist>`            |
-| a number                                            | `NumberField` (`stepper=${false}` for ids)                            | `<input type="number">`                       |
+| a number                                            | `NumberField` (`stepper={false}` for ids)                             | `<input type="number">`                       |
 | a short line of text                                | `TextField`                                                           | a bare `<input>` styled in place              |
-| a name renamed where it stands (a title, a tag)     | `InlineName` (`ui/fields.js`)                                         | a button swapped for a `TextField` by hand    |
+| a name renamed where it stands (a title, a tag)     | `InlineName` (`ui/inline_name.tsx`)                                   | a button swapped for a `TextField` by hand    |
 | lines of text (a prompt, an instruction, a note)    | `TextArea` (`ui/fields.tsx`)                                          | a bare `<textarea>`, a `label.field` per form |
 | on / off                                            | `Switch`                                                              | `<input type="checkbox">`                     |
 | tick rows in a list                                 | `Check`                                                               | a bare checkbox                               |
@@ -247,10 +247,9 @@ keeps its own until then; when the second arrives, the change that adds the comp
 
 1. **Check it is general**: describable without the words render, prompt, image,
    project or job. If not, it is a shared component and goes in `shared/`.
-2. **Put it in its own `ui/<name>.js`**, named for what it exports, or beside its
+2. **Put it in its own `ui/<name>.tsx`**, named for what it exports, or beside its
    family (`ui/select.tsx`, `ui/menus.tsx`, `ui/fields.tsx`) while that stays under the
-   300 lines `preact-structure.md` asks for. A control sprite-workbench shares gets a
-   same-named copy there and a line in `tests/ui/test_copies.py`.
+   300 lines `preact-structure.md` asks for.
 3. **Keep the contract above**: the props shape, the change event, `label`, tokens
    only, the keyboard, the roles, fixed popovers.
 4. **Convert every hand-rolled copy in the same change.** Search for the native

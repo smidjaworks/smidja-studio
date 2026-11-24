@@ -14,16 +14,17 @@ component to use for a control, and the contract a reusable one keeps, is
 ## The stack: vendored Preact, TypeScript compiled one file at a time
 
 Preact, vendored, run as native ES modules, with **nothing fetched at run time** — the page
-serves itself to a browser on the local machine and loads only its own files. The modules are
-moving from `.js` with htm templates to `.ts` / `.tsx` (decided 2026-11-02; `docs/design/decisions.md`),
-one at a time, so the tree is mixed and both kinds work side by side.
+serves itself to a browser on the local machine and loads only its own files. The modules moved
+from `.js` with htm templates to `.ts` / `.tsx` (decided 2026-11-02; `docs/design/decisions.md`),
+one at a time; every module that draws or does anything is TypeScript now. The `.js` left is
+data: the Czech words under `lib/locales/`.
 
 | file                           | what                                    | version |
 | ------------------------------ | --------------------------------------- | ------- |
 | `vendor/preact.module.js`      | the component runtime                   | 11.2.0  |
 | `vendor/hooks.module.js`       | `useState` and friends                  | 11.2.0  |
 | `vendor/jsx-runtime.module.js` | what compiled TSX calls (`jsx`, `jsxs`) | 11.2.0  |
-| `vendor/htm.module.js`         | the `html` templates of the `.js` left  | 3.1.1   |
+| `vendor/htm.module.js`         | kept vendored; no module uses it        | 3.1.1   |
 
 The vendored files are the only run-time dependencies. `hooks.module.js` and
 `jsx-runtime.module.js` import the bare specifier `preact`, and the compiled TSX imports
@@ -34,7 +35,7 @@ the file over the one in `vendor/` and keep `vendor/README.md`'s version table i
 and `.tsx` under `static/` into one `.js` under `src/asset_workbench/ui/compiled/` (untracked)
 at the same relative path: no bundle, no import followed, so every module keeps importing the
 others by the `.js` URL it always did (`import { Switch } from "../ui/toggles.js"` reaches
-`toggles.tsx`'s output), and an untouched `.js` keeps working beside a converted one. The
+`toggles.tsx`'s output), and a `.js` module (the locales) is served as it is. The
 static route serves a source `.js` first and the compiled one where there is none; a module is
 one kind or the other (`tests/ui/test_pagebuild.py`). `compiled/manifest.json` keeps each
 source's SHA-256: the server compiles on start when one changed (through node's `npx`, or an
@@ -55,7 +56,7 @@ stylesheet paints (so there is no flash of the wrong theme), declares the import
 map, and loads `app.js` (`app.tsx`, compiled) as a module. A `<noscript>` says the page needs
 JavaScript.
 
-## Types: TypeScript, strict; the `.js` left on JSDoc
+## Types: TypeScript, strict; the locales on JSDoc
 
 tsc only checks (`noEmit`), in two passes over one tree, both run by `tests/ui/test_types.py`
 (skipped without `npx`), each counting only its own kind's errors:
@@ -79,11 +80,10 @@ tsc only checks (`noEmit`), in two passes over one tree, both run by `tests/ui/t
   returns `JSX.Element | null`. TSX checks the props where a component is used,
   `<Switch chekced={on} />` fails, and an element's attributes against Preact's own JSX types
   (`vendor/jsx.d.ts`); the class attribute stays `class`, as in `style.css`'s names.
-- **`.js`: JSDoc, as before** (`tsconfig.js.json`, strict off but `strictNullChecks`). A
-  module is checked once its first line is `// @ts-check`; a component's props are one
-  `@param {{ ... }} props`. Nothing inside an `html` template is checked.
+- **`.js`: JSDoc** (`tsconfig.js.json`, strict off but `strictNullChecks`), for the locales
+  left: a module is checked once its first line is `// @ts-check`.
 - **Short global names** (`Children`, `AnyRef`, `StateSetter<T>`, the controls' `Choice`,
-  `InputHandler`, `Segment`, `MenuItem`) live in `types/page.d.ts`, so neither kind needs an
+  `InputHandler`, `Segment`, `MenuItem`) live in `types/page.d.ts`, so no module needs an
   import for them.
 - **API answers come from the schema.** `types/api.d.ts` is generated from
   `schemas/workbench-api` (`sh schemas/workbench-api/generate-types.sh`, untracked; the test
@@ -96,16 +96,12 @@ tsc only checks (`noEmit`), in two passes over one tree, both run by `tests/ui/t
   the types.
 - **The vendored files** are declared by hand beside them (`vendor/*.d.ts`), which tsc reads
   instead of the minified `.js`. A state or ref started as `null` or `[]` is `any` unless it
-  is told: in `.ts`, `useState<Answer<"getEditors"> | null>(null)`,
-  `useRef<HTMLInputElement | null>(null)`; in `.js`, a cast. Since Preact 11 `JSX` holds
+  is told: `useState<Answer<"getEditors"> | null>(null)`,
+  `useRef<HTMLInputElement | null>(null)`. Since Preact 11 `JSX` holds
   only the element types: an event, style or ARIA type is imported from `preact`
   (`import type { TargetedEvent, CSSProperties, AriaRole } from "preact"`), and an
   element's `role` is checked against the roles HTML allows it. A style writes its unit
   (`` `${x}px` ``): a bare number gets no `px` outside `preact/compat`.
-- **A `.js` module a `.ts` one imports** is read for its types without being checked: what
-  its JSDoc says, else what tsc infers. A prop defaulted to `null` there is inferred as only
-  `null`, so the `.ts` caller cannot pass anything: give the `.js` function a JSDoc
-  `@param` (as `useAction`, `useFolder` and `FolderField` have) or convert it first.
 - **No `any`**, but where props are spread onto an element of any kind, and there with a
   comment saying so. What the wire carries is `Answer<>`, `BodyOf<>` or `Schema<>`; a value
   whose shape is not known yet is `unknown`, narrowed where it is read. `lib/api.ts` types
@@ -113,8 +109,8 @@ tsc only checks (`noEmit`), in two passes over one tree, both run by `tests/ui/t
 
 ## Shape: one job per function, short, named for what it holds
 
-The rules a converted module keeps; `tests/ui/test_shape.py` holds the length line for every
-`.ts` and `.tsx` module (the `.js` left meet it when they convert).
+The rules every module keeps; `tests/ui/test_shape.py` holds the length line for every
+`.ts` and `.tsx` module.
 
 - **One job per function.** A component renders. Its state, effects and server calls go in a
   `use…` hook beside it (`useAnimateRun` for `AnimateStage`), and pure logic (what a sheet
@@ -134,95 +130,71 @@ The rules a converted module keeps; `tests/ui/test_shape.py` holds the length li
   - Props are `type NameProps`; a hook's options `type UseNameOptions` when it has several.
   - No abbreviation the page does not already use (`anim`, `prefs`, `knobs` and `ref` stay).
 
-## Converting a module
+## A module never goes back to `.js`
 
-Leaves first: a module whose imports are already typed (`.ts`, or `.js` with JSDoc) converts
-without casts. One module per step, its behaviour unchanged:
-
-1. `git mv x.js x.tsx` (`.ts` when it draws nothing). Drop `"use strict"` (a module is strict)
-   and `// @ts-check`; keep the prose comment block. Imports keep their `.js` names, the
-   vendor ones too; `html` and `lib/html.ts` go.
-2. Each JSDoc `@param {{ … }} props` becomes `type NameProps = { … }` above the component,
-   and the signature `function Name({ … }: NameProps): JSX.Element` (`import type { JSX }
-   from "preact"`). A helper's `@param` / `@returns` become annotations; `@template T`
-   becomes `<T>`.
-3. Each `` html`…` `` becomes JSX: `<${Thing} a=${x} />` → `<Thing a={x} />`, `<//>` →
-   `</Thing>`, `${cond && html`<p/>`}` → `{cond && <p />}`, several roots → `<>…</>`. A
-   `/** @type {T} */ (x)` cast becomes `x as T`; an event's target is
-   `e.currentTarget as HTMLInputElement`.
-4. The module takes the Shape above: a function or component over about 80 lines is split
-   into small named, typed parts in the same module (a row, a menu's items, a `Where` line),
-   state and effects move into a `use…` hook, and names that do not say what they hold are
-   renamed, all with no behaviour change. `tests/ui/test_shape.py` checks the length.
-5. Rename the path where the docs and tests name it (`component-catalog.md`,
-   `components.md`, a section's spec, `tests/ui/test_no_hand_rolled.py`'s allow lists);
-   a test that reads `html` templates by pattern does not see TSX yet, so look by eye.
-6. `task workbench:types`, then the module's e2e tests in Docker.
+A new module is `.ts` (nothing drawn) or `.tsx`. Imports keep naming `.js`, the URL the
+compile serves. When a module is changed much it is also brought to the Shape above
+(`tests/ui/test_shape.py`).
 
 ## Modules: one concern each
 
-Each module is one concern (a `.js` one opens with `"use strict"`; `.ts` and `.tsx` are strict
-already), and carries a prose comment block saying what the module is for and why — not what
+Each module is one concern, and carries a prose comment block saying what the module is for and why — not what
 each line does.
-The shared modules and their jobs, as asset-workbench and sprite-workbench's
-stage pages have them (asset-workbench keeps them in folders; see
+The shared modules and their jobs (kept in folders; see
 [`preact-structure.md`](preact-structure.md)):
 
 | module          | owns                                                                                                               |
 | --------------- | ------------------------------------------------------------------------------------------------------------------ |
 | `app.tsx`       | mounts everything else; its `app/` holds what is open and which step is current (the host's)                       |
-| `html.ts`       | `htm.bind(h)`, exported as `html` for the `.js` left — bound once, shared everywhere                               |
 | `api.ts`        | the wire: every route the server answers, named by surface, each typed by its operation                            |
 | `hooks.ts`      | shared hooks (`useDebounced`, `useAnswer`, `useFileDrop`; the host's `useTheme`)                                   |
-| `banner.js`     | the one snackbar, via a context provider and `useBanner()`                                                         |
+| `banner.tsx`    | the one snackbar, via a context provider and `useBanner()`                                                         |
 | `progress.tsx`  | the one progress bar, via a context provider and `useProgress()` (the host's)                                      |
 | `chrome.tsx`    | `StageHead`, the heading row every stage opens with; the title bar, tabs and stepper are the host's                |
-| `zoom_box.tsx`, … | the build pages' own pieces, one file each (`zoom_box.tsx`, `height_bars.tsx`, `frame_lightbox.tsx`) |
+| `zoom_box.tsx`, …  | the build pages' own pieces, one file each (`zoom_box.tsx`, `height_bars.tsx`, `frame_lightbox.tsx`)            |
 | `format.ts`     | small pure formatters (path tail; the host's byte count and date)                                                  |
-| `icons.js`      | inline Lucide SVGs, each drawn in `currentColor`                                                                   |
-| `stages/*.js`   | one module per step; a step that grows past one file becomes a folder                                              |
+| `icons.tsx`     | inline Lucide SVGs, each drawn in `currentColor`                                                                   |
+| `stages/*`      | one module per step; a step that grows past one file becomes a folder                                              |
 
 Once a front-end has more than a dozen modules it stops being flat: see
 [`preact-structure.md`](preact-structure.md) for the folders (`lib/`, `ui/`, `state/`,
 `shared/`, `stages/`, `panels/`) and the one-way import rule. The module names above
 are unchanged; only where they live differs.
 
-Import order in every module: the vendor runtime/hooks first, then `html.js`,
-then `api.js` / `format.js`, then local modules. Keep it consistent so a diff
+Import order in every module: the vendor runtime/hooks first, then `api.js` /
+`format.js`, then local modules. Keep it consistent so a diff
 never churns the import block.
 
-## Markup: TSX, and the `html` tagged template in the `.js` left
+## Markup: TSX
 
-A `.tsx` component writes its markup as JSX, which esbuild compiles to Preact's automatic
-runtime (`import { jsx } from "preact/jsx-runtime"`, written by the compile, never by hand).
-A `.js` one writes it with the `html` tagged template from `html.js`. Neither calls
-`h(...)` by hand. The rules below are the `html` ones; in TSX the same thing is
-`<Component prop={value} />`, `{cond && <p />}` and `class={"cell" + (on ? " selected" : "")}`.
+A component writes its markup as JSX, which esbuild compiles to Preact's automatic runtime
+(`import { jsx } from "preact/jsx-runtime"`, written by the compile, never by hand). Nothing
+calls `h(...)` by hand.
 
-```js
-import { html } from "./html.js";
+```tsx
+import type { JSX } from "preact";
 
-export function StageHead({ title, count, actions }) {
-  return html`<div class="stage-head">
-    <span class="stage-title">${title}</span>
-    ${count != null && html`<span class="count">${count}</span>`}
-    ${actions && html`<span class="grow"></span><div class="actions">${actions}</div>`}
-  </div>`;
+type StageHeadProps = { title: string; count?: number; actions?: Children };
+
+export function StageHead({ title, count, actions }: StageHeadProps): JSX.Element {
+  return <div class="stage-head">
+    <span class="stage-title">{title}</span>
+    {count != null && <span class="count">{count}</span>}
+    {actions && <><span class="grow"></span><div class="actions">{actions}</div></>}
+  </div>;
 }
 ```
 
-- A child component is `<${Component} prop=${value} />`, and its closing tag is
-  the bare `<//>`.
-- Conditionals are `cond && html\`...\`` or a ternary; a falsy branch renders
-  nothing. Return `null` for "draw nothing at all".
-- Lists are `array.map(...)` with a stable `key=${...}` on each item.
-- A dynamic class is a string expression: `class=${"cell" + (on ? " selected" : "")}`.
+- Conditionals are `{cond && <p />}` or a ternary; a falsy branch renders nothing. Return
+  `null` for "draw nothing at all".
+- Lists are `array.map(...)` with a stable `key={...}` on each item.
+- A dynamic class is a string expression: `class={"cell" + (on ? " selected" : "")}`.
   Class names are the real ones from `style.css` — see [`../design/components.md`](../design/components.md).
 
 ## Components
 
 A component is a function named in `PascalCase` that takes **one props object,
-destructured in the signature**, and returns one `html` tree. Content is passed
+destructured in the signature**, and returns one JSX tree. Content is passed
 as the `children` prop.
 
 - **Presentational by default.** `chrome.tsx` and `ui/slider.tsx` hold no state;
@@ -339,7 +311,7 @@ a comment rather than swallowing silently.
 
 ## Icons
 
-Icons are hand-copied from Lucide (ISC) and inlined in `icons.js`, the same
+Icons are hand-copied from Lucide (ISC) and inlined in `ui/icons.tsx`, the same
 "copy just what's used" approach as `vendor/`. Each is a small function taking a
 `size` prop, rendering an `<svg stroke="currentColor" aria-hidden="true">`. Add
 an icon by copying its paths in; do not add an icon package. The size is a name from
