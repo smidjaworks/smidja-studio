@@ -25,7 +25,7 @@ title seen from far off. A size outside it is drift: take the nearest step.
 | 13px   | body, value, tab, dialog title | 400 / 600 | body text, `.tab`, `.dialog-header`, `.title` in the bar   |
 | 12.5px | control text                   | 400       | inside `.dd-box`, an input, a list row; `.facts`           |
 | 12px   | label, hint, button            | 500 / 600 | `.knob`, `.hint`, `.count`, `.btn`                         |
-| 11px   | caption, small button          | 400 / 600 | `.btn.small`, `.keep`, `.bd-count`, upper-case heads       |
+| 11px   | caption, small button          | 400 / 600 | `.btn.small`, `.keep`, upper-case heads                    |
 | 10.5px | micro                          | 400 / 600 | `.chip` (mono), `.place-label`, a fact's term, a timestamp |
 
 ## Weights

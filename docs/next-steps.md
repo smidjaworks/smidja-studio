@@ -365,13 +365,137 @@ behaviour unless said; the copies meant to stay are in CONTRIBUTING.md, *Copies 
 
 ### The UI review of 2026-11-24
 
-[docs/design/review-2026-11-24.md](design/review-2026-11-24.md) holds what is left, place by place.
+What is left of it, place by place, below (the review file is gone; marks: **real** seen in the app,
+**design** the atlas only, **not reproduced** that game's data was in another state).
 The eight open choices, with crops of the page: [Eight open design choices](https://claude.ai/artifact/C5ZKAt4qXiKozFZn2fZEb7).
 Owed next: a design canvas for the choices it names (selected in orange or blue, one filled button
 per view, captions above in dialogs, empty states, the frame places' heads, export and zoom and
 "+ add", a connection's state, one word per thing), then the wording and layout items that follow
 from the picks. Not reproduced in the app and worth a second look with a game that has a saved sheet:
 H4 (the viewer's history tabs), H8 (sheet's animate column), layers' "0 layers".
+
+#### Broken, still open
+
+| #   | where                                   | what                                                                                                  | state               |
+| --- | --------------------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------- |
+| H4  | assets viewer, history / made from tabs | contents look swapped (history shows "made from this", made from says "no history yet")               | not reproduced      |
+| H7  | edit › selection tab                    | the top dock is short: "select on this frame" and "do to it" are below its fold, no scroll cue        | real (it scrolls)   |
+| H8  | sheet › animate                         | the left column starts mid-sentence (`.anim-hint`, `.note-warn` cut at the top)                       | not reproduced      |
+| H10 | board, chat pinned                      | the dock floats mid-canvas over things                                                                | design (dock rises) |
+
+#### Across places
+
+The wording batch is on main. Left of it: the catalog's kind names (data a user can rename,
+so they need new defaults and a migration), about 160 more capitalised one-sentence hints.
+
+1. **Selected and current in brand orange** where the README says blue: the board's `.bd-item.on`,
+   edit's selected layer row, catalog and story list rows, sheet's playing frame card, relation
+   chips, the catalog's play button. The catalog relations map, story map and step use blue. *Needs a choice.*
+2. **More than one filled button in a view**: catalog character (choose a portrait + save; sounds' own
+   save), assets clip viewer (review + build sprites), edit colours tab, assets compare (a keep per
+   column), empty states whose filled action repeats the head's filled "+".
+3. **Captions beside the field in dialogs** (D1): tab rename, save as a palette, new quest, move to,
+   prompts' how many, make moves' width/height, match size's resample, normalise's flag past and
+   resample, rename set, import frames' start and max frames, generate's character row.
+4. **Upper-case micro heads as titles or field captions**: HISTORY and JOBS drawer titles; recipes'
+   section titles; TAGS, LOOKS, CLOSED GAMES inside dialogs and forms; table heads in line-up, sounds
+   and budget while coverage, gaps and steps are lowercase.
+5. **Case**: one-sentence hints capitalised (jobs, prompts, assets, edit, layers, change view); catalog
+   tabs in Title Case; OptionCard titles ("Pick frames", "Download a zip"); the kind list ("Sprite",
+   "Prop" next to "character"); prune's option labels; level findings ("No idle").
+6. **One thing, several names**: a picture (seed 0 / prompt-000_0 / image 2 of 18 / a sprite variation 1 /
+   prompt 02 · seed 1); pipeline and workflow; relation, tie and relates; test, check now and check
+   again; guide and Docs; game and project (the palette's foot); everywhere and GLOBAL; normalise and
+   character size; licence and license; "browse…" where voice.md says choose.
+7. **Keys written three ways**: "ctrl Z" (menus), "^Z" (edit's panel buttons), ⇧ / ⌥ (combine), "Esc",
+   "Ctrl+Enter"; viewers' `.lbx-hint` prose line next to the KeyHints bar.
+8. **Empty states built differently**: a "+" glyph instead of the place's icon (catalog); edit, sheet
+   and layers share edit's film empty state with two filled actions; no action at all (assets,
+   game › licences, viewer › made from, settings › palettes); eight actions on the empty board; the
+   sound picker shows a picture's empty state and chrome; the "needs a saved sheet" pages use a warning icon.
+9. **Menus**: the tile's ⋯ menu and the viewer's make menu differ in entries, heads and order; "drop"
+   under KEEP; tick rows with a trailing ✓, not a box; "show…" opens a menu; one-row menus (sheet's
+   + add, assets' saved ▾); edit… uses duplicate's icon.
+10. **One state, several colours**: missing is red in the catalog and warn yellow in levels; in
+    progress is blue there and yellow in levels; kept and rendered are both mono green in generate.
+11. **One job, several shapes**: export (text, tonal menu, filled, tonal), zoom (− % + fit; fit 1× 2× 4×;
+    fit only; a minimap), "+ add" (sizes, variants, verbs), a connection's state (in the field, a pill,
+    a line, a dot), counts (plain, pill, parentheses), dates (Nov 23, 2026-11-21, 04:31 PM, 2m).
+12. **The frame places' heads**: edit a set bar and version, sheet a SHEET bar and a title row, layers
+    its set bar out of view and "0 layers" while a base layer is listed.
+13. **Dashed buttons** beyond the two hand-offs: `.cat-sheet-more`, `.lv-plane`, the landing's new-game card.
+14. **Clipped placeholders** in narrow inputs (generate rewrite and refine, a recipe's step); sizes
+    written "WxH" / "768x768" instead of ×.
+
+#### By place
+
+**Shell.** The status popover: "check again" and "check now" side by side, a dangling "·", the LLM
+line in italics. History: "open pick →" (pick is no place). The palette: rows repeat their own place
+as the hint; its foot says "projects". The landing: "start a new game" opens "open a game"; the one
+card sits left under a centred hero.
+
+**Settings.** Updates: a raw "[Errno 111] Connection refused" floats between groups. Features: "added
+in 1.0.0" on every row (switches aligned: fixed). Gallery: the hint's rule stops halfway; the two
+tables' columns differ. Programs: the footnote sits 300px under its table. Models: external links
+underlined, in-app ones not. Model prompts: an id sans in the list, mono in the detail. Keys: an
+action named "a note"; "Escape, Enter" vs the keycaps' "esc". ComfyUI: "describe render here"; the
+logo in full colour among `currentColor` icons. Interval and test controls use tonal and text
+buttons for the same job.
+
+**Game.** Disk: "remove older versions…" pushed the size out of its column (fixed: under it now),
+the numeric heads were mono (fixed), two prune buttons (filled prune… and tonal prune N…), orange
+figures. Empty game: prune… still enabled. Licences: tells you to export first but has no action.
+Pipelines: "copy into this game" on one row, "add to this game" on the rest. Prune: "the library".
+
+**Prompts.** Empty: the detail says "Pick a saved prompt" when there is none. "1 of 12" beside
+TAGS unexplained (also the catalog's form and the viewer).
+
+**Generate.** One pipeline named three ways on one screen (tab, stepper, card). Refine: one sentence
+in a 780×600 panel. Pipeline: the title still says "choose a pipeline" once one is chosen; "change
+pipeline" carries a +. Saved prompts drawer 380px (patterns.md: 440). "replace" disabled with no reason.
+
+**Recipes.** The recipe's name as a blue pill button in the head; 270px of dead space under the step.
+
+**Assets.** "all 18" in the segment next to "all 16" in the chip; "keep shown (16)". Frame sets:
+a second toolbar, KeyHints inline, a status segment of zeros. Two run chips both "Nov 23, 04:31 PM 8".
+Build sprites: frames named from frame_000; "build and open pick". Compare: "remove" vs "drop it
+from the comparison". The ⋯ menu runs past the window's foot. The viewer's ‹ sits over the rail; its
+title bar is cut off at the right ("open in Clip Studio Paint"). The editor's "back to two docks".
+
+**Edit.** "save & continue to sheet →" wraps; remove older versions' rows wrap and misalign;
+normalise's subtitle is developer text and its foot has a ⋯; import frames lists dot-folders;
+pick's tile size is a slider, not S·M·L; "runs: t 5 · vs last · no cuts ▾".
+
+**Layers.** Hints drawn as bordered boxes; the setbar out of view; "0 layers" with a base layer.
+
+**Sheet.** The cell select cut to "736×736 · the f"; "snap to the art's grid" wraps; the save button
+was left-aligned (fixed); "+ add ▾" holds one row; "SHEET PREVIEW" on the data tab.
+
+**Board.** The relation popup and the band's suggestion chips under the dock; the dock's stray
+divider and the flask over its button; change view says sides and directions; add to catalog says
+"image"; the character card's empty portrait beside a thumbnail; the sound picker (see 8); save as
+palette's title vs its menu row; a folded list leaves a tiny ›.
+
+**Catalog.** Setup has no PageHead and starts 18px further in; gaps "7 must" vs "7 to do"; the
+line-up's lone blue "idle" pill and "nothing off"; gallery's KeyHints as a box mid-page; "single
+direction· no sheet"; "anim type" vs "animation types"; the cell drawer's "plays its animation
+anim"; the game export dialog's subtitle, twice-said folder rule and missing "+ to review" control;
+variation copy assumes the character's gender ("her picture").
+
+**Levels.** Play: capitalised finding titles, one sentence four times, the sprite drawn twice under
+"spawn". The add menu has icons on every row, the board's has keys. Export says the folder rule
+three times; "live link" has no control. Three yes words for picking a picture.
+
+**Story.** Unlabelled status and owed pills; the owed pill stretched in the steps table; the kind as
+radio chips, the state as a Segmented; "drag is not here yet"; "act 1 act 1"; the dialog view's
+underlined breadcrumb; ♪ ▣ and 🔊 as icons.
+
+#### The atlas itself
+
+- recipes-empty is generate-empty: recipes is off in a new game, so `#/recipes` falls through to
+  generate, which opens the pipeline dialog. Neither empty state is captured.
+- board-colours holds no swatch drawer; board-colour-picker has its popover closed.
+- assets-review freezes a native `<video controls>` (the "one play control" decision): check the app.
 
 ### Server and libs
 
