@@ -679,6 +679,8 @@ DeriveBody:
       description: >-
         A new set's name (`into: set`); `<set>-<suffix>` (`-nobg`, `-64`, `-h64`, `-2` on when
         taken) when left out. A taken name is 409 `frameset.exists`.
+    replace:
+      $ref: './stages.yaml#/ReplaceCurrent'
   required:
     - op
 
@@ -696,6 +698,13 @@ DerivedSet:
           oneOf:
             - type: 'null'
             - $ref: './stages.yaml#/SetVersion'
+        replaced:
+          description: >-
+            What `replace` came to (the version current before, gone or kept and why); null when
+            it was not asked, and for a new set.
+          oneOf:
+            - type: 'null'
+            - $ref: './stages.yaml#/VersionReplaced'
         resize:
           description: What the resize did; null for the other ways.
           type: [object, 'null']
@@ -706,6 +715,7 @@ DerivedSet:
           additionalProperties: true
       required:
         - version
+        - replaced
         - resize
         - normalise
 

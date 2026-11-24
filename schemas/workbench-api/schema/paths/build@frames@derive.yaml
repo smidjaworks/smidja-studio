@@ -10,7 +10,8 @@ post:
     named `name` or after the set (`<set>-nobg`, `<set>-64`, `<set>-h64`, `-2` and on when
     taken), recorded as made from it at its current version and opened. `recolour` moves the
     set's colour groups by a look, always into a new set `<set>-<look>` (a variation; several
-    sets at once: `/build/recolour/sets`).
+    sets at once: `/build/recolour/sets`). A version with `replace` forgets the one current
+    before it, unless something keeps it (`replaced`, 3A).
   operationId: deriveFrameSet
   requestBody:
     required: true

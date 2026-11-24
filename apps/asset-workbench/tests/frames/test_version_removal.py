@@ -160,3 +160,28 @@ def test_the_plan_carries_the_knob_and_what_each_set_loses(bare_workbench, tmp_p
     assert status == 200 and answer["freed"] == item["bytes"]
     assert not (folder / "out" / "versions" / "walk" / "2").exists()
     assert (folder / "out" / "versions" / "walk" / "4").is_dir()
+
+
+def test_a_take_that_replaces_forgets_the_current_unless_a_sheet_holds_it(bare_workbench, tmp_path):
+    # TODO canvas 2026-11-24, 3A: replace = the next version, then the one current before forgotten.
+    folder = tmp_path / "forest"
+    out = versioned(folder)  # v1 .. v5, v5 the current
+    sheet_from(out, "walk", 5)
+    opened(bare_workbench.base, folder)
+    post_json(bare_workbench.base, "/build/frames/open", {"name": "walk"})
+    take = {"op": "resize", "size": {"width": 4, "height": 4, "resample": "nearest"}}
+
+    status, held = post_json(bare_workbench.base, "/build/frames/derive", {**take, "replace": True})
+    assert status == 200, held
+    assert held["version"]["n"] == 6
+    assert held["replaced"] == {"n": 5, "kept": {"why": "sheet", "name": "walk"}}
+
+    status, gone = post_json(bare_workbench.base, "/build/frames/derive", {**take, "replace": True})
+    assert status == 200, gone
+    assert gone["replaced"] == {"n": 6, "kept": None} and gone["version"]["replaced"] == 6
+    assert not (out / "versions" / "walk" / "6").exists()
+
+    status, plain = post_json(bare_workbench.base, "/build/frames/derive", take)
+    versions = get_json(bare_workbench.base, "/build/versions.json")
+    assert plain["version"]["n"] == 8 and plain["replaced"] is None
+    assert [v["n"] for v in versions["versions"]] == [8, 7, 5, 4, 3, 2, 1]

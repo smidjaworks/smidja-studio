@@ -43,6 +43,7 @@ import { EditDialogs } from "./dialogs.js";
 import { SizeStrip } from "./sizestrip.js";
 import { Filmstrip } from "./filmstrip.js";
 import { SingleBar, SingleFoot, useSingleSteps } from "./single.js";
+import { SaveChoiceProvider } from "./save_choice.js";
 
 export type { EditStageProps };
 
@@ -100,19 +101,22 @@ export function EditStage(props: EditStageProps): JSX.Element {
   const turn = useTurnPreview(e, tool.id);
   const { single = null } = props;
   const steps = useSingleSteps(e);
+  // Every "…" beside a save reads what the save makes of the current version (save_choice.ts).
   return (
-    <div class={"edit-page" + (single ? " single" : "")}>
-      <EditOptions editor={e} tool={tool} turn={turn} />
-      {single && <SingleBar editor={e} single={single} steps={steps} />}
-      <div class="edit-body">
-        <ToolRail current={tool.id} onPick={(id) => e.setSettings({ tool: id })} />
-        <EditLayers editor={e} />
-        <EditCentre editor={e} tool={tool} turn={turn} />
-        <EditPanel layout={e.docks} onLayout={e.setDocks} dots={panelDots(e)} parts={panelParts(e)} foot={panelFoot(e)}
-          own={single && <SingleFoot editor={e} single={single} steps={steps} />} />
+    <SaveChoiceProvider value={e.saveChoice}>
+      <div class={"edit-page" + (single ? " single" : "")}>
+        <EditOptions editor={e} tool={tool} turn={turn} />
+        {single && <SingleBar editor={e} single={single} steps={steps} />}
+        <div class="edit-body">
+          <ToolRail current={tool.id} onPick={(id) => e.setSettings({ tool: id })} />
+          <EditLayers editor={e} />
+          <EditCentre editor={e} tool={tool} turn={turn} />
+          <EditPanel layout={e.docks} onLayout={e.setDocks} dots={panelDots(e)} parts={panelParts(e)} foot={panelFoot(e)}
+            own={single && <SingleFoot editor={e} single={single} steps={steps} />} />
+        </div>
+        {!single && <EditStrips editor={e} />}
+        <EditDialogs editor={e} />
       </div>
-      {!single && <EditStrips editor={e} />}
-      <EditDialogs editor={e} />
-    </div>
+    </SaveChoiceProvider>
   );
 }

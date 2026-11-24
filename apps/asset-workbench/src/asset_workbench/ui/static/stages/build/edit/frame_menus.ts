@@ -25,6 +25,7 @@ import type { Toaster } from "../../../ui/banner.js";
 import type { Live, Survey } from "./live.js";
 import type { Frame, Point, Size } from "./model/types.js";
 import { t } from "../../../lib/i18n.js";
+import { replacedText, trimVersions, trimmedText } from "../version_keep.js";
 
 // The right-click menu up: where, and what it is on.
 export type MenuAsk =
@@ -160,6 +161,14 @@ function savedText(data: Answer<"saveCutouts">): string {
   return text + (resize && resize.note ? `. ${resize.note}` : "");
 }
 
+// The toast after a save: what was written (or the version made), what its `replace` came to, and
+// how many older versions the keep-the-newest switch removed (version_keep.ts).
+function savedLine(data: Answer<"saveCutouts">, made: Made | null, trimmed: number): string {
+  const head = made ? t("background removed, saved as v{n}", { n: data.version.n })
+    : data.replaced ? t("saved v{n}", { n: data.version.n }) : savedText(data);
+  return [head, data.replaced ? replacedText(data.replaced) : "", trimmedText(trimmed)].filter(Boolean).join(" · ");
+}
+
 async function save(env: MenusEnv, made: Made | null = null): Promise<boolean> {
   const { live, store, held } = env;
   env.setBusy(true);
@@ -168,9 +177,12 @@ async function save(env: MenusEnv, made: Made | null = null): Promise<boolean> {
     const size = env.onDerive ? null : resizeKnobs(live.current.settings.resize);
     const withMarks = !marks.isEmpty(held) || store.anchored;
     const anchorBody = withMarks ? marks.toServer(held, env.survey, live.current.settings.anchors.follow) : null;
-    const data: Answer<"saveCutouts"> = await routes.save(exportStore(store), size, env.stage.revision, anchorBody, made);
+    // A host that keeps versions: the save replaces the current when the "…" says so (3A).
+    const replace = !!env.onDerive && live.current.replace;
+    const data: Answer<"saveCutouts"> = await routes.save(exportStore(store), size, env.stage.revision, anchorBody, made, replace);
     store.anchored = !marks.isEmpty(held);
-    env.showBanner.done(made ? t("background removed, saved as v{n}", { n: data.version.n }) : savedText(data));
+    const trimmed = env.onDerive ? await trimVersions() : 0;
+    env.showBanner.done(savedLine(data, made, trimmed));
     store.saved = true;
     env.setSaved(true);
     if (env.onSaved) env.onSaved();

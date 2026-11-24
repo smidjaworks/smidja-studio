@@ -141,3 +141,27 @@ Why: "we should also have option to prune versions, as it may take quite a lot o
 (2026-11-23). The server could forget a version, but the page offered it nowhere, and the prune
 cleared versions only of sets that had a sheet. A version a sheet or a link names was not
 protected, so a prune could leave a sheet whose frames were gone or a link pointing at nothing.
+
+## Amendment (2026-11-24): replacing the current is a save, then a forget
+
+A save of the set (edit's save, and a take: remove background, resize, normalise, `into: version`)
+can be asked to **replace** the current version (`replace: true` on `POST /build/edit/save` and
+`POST /build/frames/derive`; TODO canvas 2026-11-24, 3A,
+https://claude.ai/artifact/FnC4qLxPQhir4APUMTxx7M). It still makes the next version exactly as
+before, then, in the same request, forgets the version that was current before it
+(`Versions.replace`), unless something keeps it: the set's first version, edit's base, the current
+pick's base, or what the host says holds it (a sheet, a catalog link, the library;
+`versions.every_kept`). The answer's `replaced` says which way it went (`{n, kept}`, `kept` null
+when it went), and the new row records `replaced: <n>`.
+
+So nothing is written over and point 1 holds: a version is never written again. The number of the
+one forgotten is never made again (`last`, as for any removed version). A replace that something
+holds is no refusal: the save stands, and the page says why the old version stayed.
+
+Edit's page also offers *after each save keep the newest N* (a page pref, off by default): after a
+save it removes, through the same all-or-none forget, the versions past the newest N that nothing
+holds. The server does nothing of it on its own.
+
+Why: a person cleaning a set saves many times, and every save left a version behind. Writing the
+current over in place would break the promise that a version a sheet or a link names never
+changes; saving and then forgetting keeps that promise and keeps the list short.

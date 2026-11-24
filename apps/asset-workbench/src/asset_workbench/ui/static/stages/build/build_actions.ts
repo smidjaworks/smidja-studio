@@ -9,6 +9,7 @@ import { assignSavedSheet, duplicateSet, frameSubject, openFrameEdit } from "../
 import { runMake } from "../../shared/make_list.js";
 import { belongsLabel } from "../../shared/belongs_to.js";
 import { t } from "../../lib/i18n.js";
+import { replacedText, trimVersions, trimmedText } from "./version_keep.js";
 
 // What a derive made, said in the banner: its new size, or its height and how many were rescaled.
 // (The answer's resize and normalise are open objects in the schema; these are their fields.)
@@ -51,9 +52,12 @@ export function setActions(build: BuildBase) {
   // Edit's "remove background", "resize" and "normalise": the open set's next version (A1), the
   // versions before it the way back; or, from "save as a new set…", a new set made from the open one
   // and opened in its place, the open one unchanged.
-  const derive = (body: BodyOf<"deriveFrameSet">) => api.build.derive(body).then((built) => {
-    const notes = built.notes && built.notes.length ? ` · ${built.notes.join("; ")}` : "";
-    showBanner.done(derivedLine(built) + notes);
+  // A version that replaces says what came of the current (3A); the keep-the-newest switch trims after it (3B).
+  const derive = (body: BodyOf<"deriveFrameSet">) => api.build.derive(body).then(async (built) => {
+    const trimmed = built.version ? await trimVersions() : 0;
+    const notes = built.notes && built.notes.length ? [built.notes.join("; ")] : [];
+    const replaced = built.replaced ? [replacedText(built.replaced)] : [];
+    showBanner.done([derivedLine(built), ...replaced, trimmedText(trimmed), ...notes].filter(Boolean).join(" · "));
     reread();
     return built;
   });
@@ -86,7 +90,7 @@ export function setActions(build: BuildBase) {
   const open = (setName: string) => api.build.open(setName).then(reread).catch(failed);
   // The set bar's version select: the current switched to the chosen version (none is made),
   // every place reads it.
-  const makeCurrent = (n: number) => api.build.makeCurrent(n)
+  const makeCurrent = (n: number): Promise<unknown> => api.build.makeCurrent(n)
     .then((answer) => { showBanner.done(t("v{n} is the current", { n: answer.made.n })); reread(); }).catch(failed);
   return { addNewer, derive, recolour, importFrom, thisSet, open, makeCurrent, removeVersion };
 }

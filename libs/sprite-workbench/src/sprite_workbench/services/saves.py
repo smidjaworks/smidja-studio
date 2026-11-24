@@ -76,17 +76,24 @@ class SaveFlow:
         *,
         overwrite: bool = False,
         made: Mapping[str, object] | None = None,
+        replace: bool = False,
     ) -> dict:
         """Edit's save: the cutouts written, then the set's next version. ``made`` names the
         operation the page laid on the frames for this save (``{"op", "knobs"}``: edit's background
-        removal saved as a version), which the version says it was made by; checked first."""
+        removal saved as a version), which the version says it was made by; checked first. With
+        ``replace`` the version current before the save is forgotten after it, unless something
+        keeps it (``replaced`` says which way it went; null when not asked)."""
         what = operations.made_line(made) if made is not None else None
         mark = operations.made_mark(made) if made is not None else None
+        previous = workbench.versions.current
         summary = workbench.edit.save(
             frames, force=True if overwrite else None, size=size, anchors=anchors
         )
         # The cutouts are the set's next version: pack, animate and compose read it.
         version = workbench.note_saved_edit(summary, what=what, mark=mark)
+        replaced = workbench.replace_version(previous, version) if replace else None
+        if replaced is not None and replaced["kept"] is None:
+            version = workbench.versions.get(version.n)  # its row now says what it replaced
         self._log(workbench, Cutout(count=summary["images"]))
         return {
             "output": str(workbench.edit.output),
@@ -97,6 +104,7 @@ class SaveFlow:
             "resize": summary["resize"],
             "anchors": summary["anchors"],
             "version": version.as_dict(),
+            "replaced": replaced,
         }
 
     def pack(

@@ -32,7 +32,7 @@ from .edit import EditStage
 from .outputs import images_in
 from .pack import PackStage
 from .pick import PickStage
-from .versions import Holds, MadeCurrent, Version, Versions, VersionSpace, space
+from .versions import Holds, MadeCurrent, Replaced, Version, Versions, VersionSpace, space
 
 Progress = Callable[[int, int], None]
 
@@ -282,6 +282,11 @@ class Workbench:
         """These versions and their frames gone, all or none: not one the set keeps, nor one the
         host says holds it (``version_holds``; ``Versions.forget_all``)."""
         self.versions.forget_all(list(numbers), self.version_holds())
+
+    def replace_version(self, previous: int, made: Version) -> Replaced:
+        """A save asked to replace: ``previous`` (the current before it made ``made``) forgotten,
+        unless the set keeps it or the host says something holds it (``Versions.replace``)."""
+        return self.versions.replace(previous, made.n, self.version_holds())
 
     def version_space(self) -> VersionSpace:
         """What each version takes on disk and why it stays, when it does (``versions.space``)."""

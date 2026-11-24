@@ -127,8 +127,9 @@ type SetBarSheets = {
   assigning: Schema<"LibraryEntry">;
   // *Belongs to…*: the set whose character is asked.
   belonging: string;
-  // Removing the open set's versions: all that can go, or one (a version row's ×).
-  versioning: { only: number | null };
+  // Removing the open set's versions: all that can go, one (a version row's ×), or the ones edit's
+  // versions tab ticked (`ticked`).
+  versioning: { only: number | null; ticked?: number[] | null };
 };
 
 // The sheets the set bar opens, and what it asks of edit.
@@ -227,12 +228,12 @@ function Asked({ question, onAnswer }: { question: Question; onAnswer: (yes: boo
 
 type StageFolder = { input: string; count: number; revision?: unknown };
 
-// The open set and the number its next version takes, for edit's background removal saved as one;
-// null for a set that keeps no versions.
-function nextVersion(state: BuildState): { set: string; next: number } | null {
+// The open set, its current version and the number its next takes, for edit's takes and save (a
+// version, or one replacing the current, 3A); null for a set that keeps no versions.
+function nextVersion(state: BuildState): { set: string; current: number; next: number } | null {
   const held = state.versions;
   if (!held || !state.active || !held.versions.length) return null;
-  return { set: state.active, next: held.next ?? Math.max(...held.versions.map((each) => each.n)) + 1 };
+  return { set: state.active, current: held.current, next: held.next ?? Math.max(...held.versions.map((each) => each.n)) + 1 };
 }
 
 // Whether "this set" offers "assign to catalog…" on this step: a page that offers it after a save
@@ -269,6 +270,9 @@ function StepPage({ build, state }: { build: Build; state: BuildState }): JSX.El
     MenuButton={name === "edit" ? HostMenuButton : undefined}
     sizeAsk={name === "edit" ? sheets.sizeAsk : undefined}
     version={name === "edit" ? nextVersion(state) : undefined}
+    versions={name === "edit" ? state.versions : undefined}
+    onVersion={name === "edit" ? actions.makeCurrent : undefined}
+    onRemoveVersions={name === "edit" ? (numbers: number[]) => sheets.open("versioning", { only: null, ticked: numbers }) : undefined}
     onRecolour={name === "edit" ? actions.recolour : undefined}
     recolourAsk={name === "edit" ? sheets.recolourAsk : undefined}
     Gallery={name === "compose" ? HostGallery : undefined}

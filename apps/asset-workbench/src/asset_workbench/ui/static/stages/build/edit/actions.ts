@@ -98,7 +98,9 @@ async function derive(env: ActionsEnv, body: DeriveAsk, throws = false): Promise
   env.setBusy(true);
   try {
     await env.keepWork();
-    await env.onDerive!({ ...body, frames: exportStore(env.store), revision: env.stage.revision }); // derive runs only with a host's onDerive
+    // A take that is the set's next version replaces the current when the "…" says so (3A).
+    const replace = body.into !== "set" && env.live.current.replace;
+    await env.onDerive!({ ...body, frames: exportStore(env.store), revision: env.stage.revision, ...(replace ? { replace } : {}) }); // derive runs only with a host's onDerive
   } catch (error) {
     env.setBusy(false);
     if (throws) throw error;

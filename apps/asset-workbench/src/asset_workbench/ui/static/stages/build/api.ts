@@ -145,10 +145,12 @@ export const edit = {
   methodsRefused: (index: number, color: string, border: number, revision: Revision = null) =>
     look(revision, () => getJson<Answer<"getEditMethodsRefused">>(`${BUILD}/edit/methods/${index}${query({ color, border })}`)),
   // `revision` is the stage's, so a write on frames that have changed since is refused.
-  // `made` names what the page laid on the frames for this save ({op, knobs}), which the version says.
+  // `made` names what the page laid on the frames for this save ({op, knobs}), which the version says;
+  // `replace` forgets the version current before the save, unless something keeps it (3A).
   save: (frames: EditFrames, size: BodyOf<"saveCutouts">["size"] = null, revision: Revision = null,
-    anchors: BodyOf<"saveCutouts">["anchors"] = null, made: BodyOf<"saveCutouts">["made"] = null) =>
-    postJson<Answer<"saveCutouts">>(BUILD + "/edit/save", made ? { frames, size, anchors, revision, made } : { frames, size, anchors, revision }),
+    anchors: BodyOf<"saveCutouts">["anchors"] = null, made: BodyOf<"saveCutouts">["made"] = null, replace = false) =>
+    postJson<Answer<"saveCutouts">>(BUILD + "/edit/save",
+      { frames, size, anchors, revision, ...(made ? { made } : {}), ...(replace ? { replace } : {}) }),
   // The hand work kept for the set (work.py), and keeping it: frames that changed since, null for
   // one that has none any more.
   work: () => getJson<Answer<"getEditWork">>(BUILD + "/edit/work.json"),

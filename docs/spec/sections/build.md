@@ -173,6 +173,16 @@ whichever is open.
   Edit's background removal in a host is keyed on the page and saved as an edit save, the version
   reading *background removed · <method>* and marked `nobg` ([edit](edit.md)). Nothing is edited in
   place: the versions before it are the way back.
+- **A save can replace the current** (TODO canvas 2026-11-24, 3A; ADR 0004, amended 2026-11-24).
+  Edit's save and a take as a version take `replace: true`: the next version is made as always,
+  then the version that was current before it is forgotten in the same request
+  (`Versions.replace`, `Workbench.replace_version`), unless something keeps it (`every_kept`: the
+  first, edit's base, the current pick's base, or a sheet, a catalog link or the library through
+  `services/version_holds.py`). The answer's `replaced` is `{n, kept}` (`kept` null: it went; else
+  why it stayed), null when not asked or for a new set; the new row records `replaced: <n>`. The
+  number is never used again. A held version is no refusal: the save stands and the toast says
+  *saved v6 · v5 kept: sheet fox uses it* (else *saved v6 · replaced v5*). Where the page chooses it,
+  and *after each save keep the newest N*, is [edit](edit.md).
 - **A new set** is still made by mirror, duplicate, recolour, layers → set, a split, and a derive
   asked for as one (`into: set`, an optional `name`: edit's *save as a new set…*). Each opens the
   new set and leaves the source as it was; the row records `made_from_set` and `made_from_version`

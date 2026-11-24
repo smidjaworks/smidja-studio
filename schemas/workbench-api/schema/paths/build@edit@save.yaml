@@ -5,7 +5,8 @@ post:
   description: >-
     Every frame into the cutouts folder: keyed where the page or the kept work has a key for
     it, its mask and paint applied, and a frame without hand work copied as it is. The frames
-    sent are kept as work, and the cutouts become the set's next version.
+    sent are kept as work, and the cutouts become the set's next version. With `replace` the
+    version current before is forgotten after, unless something keeps it (`replaced`).
   operationId: saveCutouts
   parameters:
   - $ref: ../components/parameters/parameters.yaml#/Overwrite

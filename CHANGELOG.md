@@ -24,6 +24,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   and beside it the pick's place, frame, run, sharpness, height, size and file. Only a view: *find
   it in the grid* closes it on that frame. The viewer's play bar (`FramesBar`) and its preloading
   (`usePreloaded`) moved into `shared/viewer_shell.tsx`, which the frame set viewer uses too.
+- **A save says what it makes, and edit has a versions tab** (TODO canvas 2026-11-24, 3A and 3B;
+  ADR 0004 amended 2026-11-24). The "…" beside edit's save (now on the save foot too) and beside
+  every take offers *save as v<n+1>* (the default) or *replace v<n>*, and *remember for <set>*.
+  Replace still makes the next version, then forgets the one current before it unless something
+  keeps it; the toast says *replaced v5* or why v5 stayed, and the number is never used again.
+  `replace` on `POST /build/edit/save` and `POST /build/frames/derive`, answered as `replaced`;
+  a version row records `replaced`. Edit's new **versions** tab lists the set's versions with their
+  sizes and why the ones that stay do, makes an older one current, removes the ticked ones through
+  the remove dialog, and has *after each save keep the newest N* (off by default).
 - **The design atlas**: the page as it is, a Claude Design canvas ("Smidja Studio as is") whose
   235 boards are the page's own markup frozen: every place empty and filled, its steps, tabs,
   dialogs, drawers and menus, every settings section, light and dark. `tests/atlas` captures it (`docker_tests.py --out`), `scripts/design-atlas.py`

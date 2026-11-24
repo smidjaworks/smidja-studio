@@ -55,13 +55,15 @@ function ticksOf(space: Space, held: Versions): VersionTick[] {
   return [...rows.filter((row) => !row.kept), ...rows.filter((row) => row.kept)];
 }
 
-// The set's versions and which are ticked: every one that can go, or only `only`.
-function useVersionTicks(set: VersionedSetRef, only: number | null, onFail: (error: Error) => void) {
+// The set's versions and which are ticked: every one that can go, only `only`, or those of `picked`
+// that can (edit's versions tab, TODO canvas 2026-11-24, 3B).
+function useVersionTicks(set: VersionedSetRef, only: number | null, picked: number[] | null, onFail: (error: Error) => void) {
   const [found] = useAnswer(() => Promise.all([versionSpaceOf(set), versionsOf(set)]), [set.project, set.name], { onError: onFail });
   const [ticked, setTicked] = useState<Set<number>>(() => new Set());
   const rows = found ? ticksOf(found[0], found[1]) : null;
   useEffect(() => {
-    if (rows) setTicked(new Set(rows.filter((row) => !row.kept && (only === null || row.n === only)).map((row) => row.n)));
+    const wanted = (n: number) => (picked ? picked.includes(n) : only === null || n === only);
+    if (rows) setTicked(new Set(rows.filter((row) => !row.kept && wanted(row.n)).map((row) => row.n)));
   }, [found]);
   return { rows, ticked, toggle: (n: number) => setTicked((before) => toggled(before, n)) };
 }
@@ -82,12 +84,15 @@ function TickList({ rows, ticked, onToggle }: TickListProps): JSX.Element {
   );
 }
 
-type RemoveVersionsProps = { set: VersionedSetRef; only?: number | null; onClose: () => void; onDone: (versions: Versions) => void };
+type RemoveVersionsProps = {
+  set: VersionedSetRef; only?: number | null; ticked?: number[] | null; onClose: () => void; onDone: (versions: Versions) => void;
+};
 
-// "remove older versions…" (or a version row's ×, `only`): asks, then removes the ticked ones.
-export function RemoveVersionsDialog({ set, only = null, onClose, onDone }: RemoveVersionsProps): JSX.Element {
+// "remove older versions…" (or a version row's ×, `only`; or edit's versions tab, `ticked`): asks,
+// then removes the ticked ones.
+export function RemoveVersionsDialog({ set, only = null, ticked: picked = null, onClose, onDone }: RemoveVersionsProps): JSX.Element {
   const showBanner = useBanner();
-  const { rows, ticked, toggle } = useVersionTicks(set, only, (error) => { showBanner.error(error); onClose(); });
+  const { rows, ticked, toggle } = useVersionTicks(set, only, picked, (error) => { showBanner.error(error); onClose(); });
   const chosen = (rows || []).filter((row) => !row.kept && ticked.has(row.n));
   const size = bytesText(chosen.reduce((sum, row) => sum + row.bytes, 0));
   const title = only !== null ? t("remove v{n} of {set}?", { n: only, set: set.name })

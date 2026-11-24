@@ -141,6 +141,9 @@ class DeriveBody(BaseModel):
     into: str | None = None
     # A new set's name; <set>-<suffix> when absent.
     name: str | None = None
+    # A version that replaces the current: the one current before it is forgotten after, unless
+    # something keeps it (the answer's `replaced`).
+    replace: bool = False
 
 
 class FoldBody(BaseModel):
@@ -313,6 +316,7 @@ def derive(body: DeriveBody, studio: Studio = Depends(get_studio)) -> dict:
         revision=body.revision,
         into=body.into,
         name=body.name,
+        replace=body.replace,
     )
 
 
