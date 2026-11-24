@@ -22,6 +22,15 @@ def foot(page):
     return page.locator(".edit-panel .panel-foot")
 
 
+def erase_a_stroke(page):
+    """Hand work: a drag of the eraser (the tool edit opens with) across the frame, so there is a save to make."""
+    box = page.locator("canvas.pixels").bounding_box()
+    page.mouse.move(box["x"] + box["width"] * 0.3, box["y"] + box["height"] * 0.5)
+    page.mouse.down()
+    page.mouse.move(box["x"] + box["width"] * 0.7, box["y"] + box["height"] * 0.5, steps=8)
+    page.mouse.up()
+
+
 def test_replace_saves_the_next_version_and_forgets_the_current_unless_kept(
     workbench, page, tmp_path
 ):
@@ -43,6 +52,9 @@ def test_replace_saves_the_next_version_and_forgets_the_current_unless_kept(
 
     # Remembered for the set: the page made again still replaces, and v4 (an edit save) goes.
     open_stage(page, workbench, "edit")
+    erase_a_stroke(page)
+    # The cutouts are there from the first save: say once that a save may write over them.
+    page.get_by_text("replace without asking").click()
     foot(page).get_by_role("button", name=re.compile("^replace v4 · continue to sheet")).click()
     expect(page.locator(".toast", has_text="replaced v4")).to_be_visible()
     assert numbers(workbench) == [5, 3, 2, 1]
@@ -110,7 +122,7 @@ def test_keep_the_newest_removes_the_older_unheld_versions_after_a_save(workbenc
     open_stage(page, workbench, "edit")
     tab = versions_tab(page)
     tab.get_by_label("versions kept").fill("1")
-    tab.get_by_role("checkbox", name="after each save keep the newest").check()
+    tab.locator("label.switch", has_text="after each save keep the newest").click()
 
     foot(page).get_by_role("button", name="save & continue to sheet →").click()
 
@@ -118,4 +130,4 @@ def test_keep_the_newest_removes_the_older_unheld_versions_after_a_save(workbenc
     expect(page.locator(".toast", has_text="removed 2 older versions")).to_be_visible()
     assert numbers(workbench) == [5, 4, 1]
     tab = versions_tab(page)
-    tab.get_by_role("checkbox", name="after each save keep the newest").uncheck()
+    tab.locator("label.switch", has_text="after each save keep the newest").click()
