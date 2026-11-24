@@ -248,8 +248,8 @@ Every canvas installs the "Smidja Studio" Design System artifact
 real stylesheet and markup: `ui/static/style.css`, `build.css` under
 `.build-scope`, and the classes the components render (`.btn`, `.fchip`,
 `.fseg`, `.dd-list.ctx-menu`, `.layer-row`, ...). Never a look-alike stylesheet
-or invented classes. What the artifact lacks, add to it later rather than
-drawing around it.
+or invented classes. What the artifact lacks, add to it rather than drawing
+around it.
 
 The page as it is lives on the "Smidja Studio as is" canvas
 (`https://claude.ai/artifact/NeFQHZQLSWEuguv96CoUcY`): every place, its empty and filled states,
@@ -264,6 +264,12 @@ in the same commit: rows in `components.md` and `component-catalog.md`, any new
 token in every theme with `tokens.json` regenerated, and a line in
 [decisions](docs/design/decisions.md) when the choice is not obvious. A part drawn once on a
 canvas and then hand-rolled in one panel is drift, not a component.
+
+A change a user would see is not done, or merged to `main`, until both artifacts show it. The
+"as is" canvas is captured again and published (a new screen, dialog, menu or tab gets its line in
+`tests/atlas/states.py` first). The design system is resynced: its tokens and `bundle.css` from
+`python scripts/design-system-artifact.py`, a card for each new part and an updated card for each
+changed one ([docs/design](docs/design/README.md)). Say which boards and cards changed.
 
 ## Git
 

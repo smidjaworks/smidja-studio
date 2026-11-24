@@ -620,7 +620,12 @@ canvas.pixels {
 .panel-foot .take-row { flex: 1; min-width: 0; }
 /* Edit's versions tab (3B): the dialog's version rows, narrower, the current lit. */
 .edit-panel .version-ticks { max-height: none; }
-.edit-panel .version-tick { grid-template-columns: minmax(0, 1fr) 56px auto; border-radius: var(--radius-sm); padding: 2px 4px; }
+/* The panel is narrow: the version and what made it take the row, its size over what it does or why
+   it stays at the right. */
+.edit-panel .version-tick { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; column-gap: 8px; row-gap: 0;
+  border-radius: var(--radius-sm); padding: 2px 4px; }
+.edit-panel .version-tick > :first-child { grid-row: 1 / span 2; }
+.edit-panel .version-tick > .version-size, .edit-panel .version-tick > .version-kept { grid-column: 2; }
 .edit-panel .version-tick.on { background: var(--bg-panel-hover); }
 
 /* Edit's panel as docks of tabs (PanelTabs). The panel keeps its width; folded, it is a column of icons. */
