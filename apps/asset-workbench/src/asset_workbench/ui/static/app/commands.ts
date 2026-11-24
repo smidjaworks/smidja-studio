@@ -33,7 +33,7 @@ function placeCommands(core: ShellCore, actions: ShellActions): Command[] {
     run: () => actions.goPlace(item.id),
   }));
   return places.concat(TABS.map(([id, name]) => ({
-    id: "catalog:" + id, feature: "catalog", label: t("catalog › {tab}", { tab: tw(name).toLowerCase() }), detail: t("catalog"),
+    id: "catalog:" + id, feature: "catalog", label: t("catalog › {tab}", { tab: tw(name) }), detail: t("catalog"),
     run: () => { core.catalog.setTab(id); core.place.setPlace("catalog"); },
   })));
 }

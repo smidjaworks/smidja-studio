@@ -6,6 +6,7 @@ import { useEffect, useState } from "../../vendor/hooks.module.js";
 import { useBanner } from "../../ui/banner.js";
 import * as api from "../../lib/api.js";
 import { pref, setPref } from "../../lib/prefs.js";
+import { w } from "../../lib/i18n.js";
 
 // What the catalog holds (GET /catalog.json) and its matrix (GET /catalog/coverage.json).
 export type CatalogData = Answer<"getCatalog">;
@@ -63,14 +64,14 @@ export const wholeField = (value: number | string | null | undefined): number =>
 const TAB_PREF = "catalog.tab";
 
 export const TABS: ReadonlyArray<readonly [id: string, name: string]> = [
-  ["coverage", "Coverage"],
-  ["characters", "Characters"],
-  ["lineup", "Line-up"],
-  ["relations", "Relations"],
-  ["backgrounds", "Backgrounds"],
-  ["assets", "Assets"],
-  ["gaps", "Gaps"],
-  ["setup", "Setup"],
+  ["coverage", w("coverage")],
+  ["characters", w("characters")],
+  ["lineup", w("line-up")],
+  ["relations", w("relations")],
+  ["backgrounds", w("backgrounds")],
+  ["assets", w("assets")],
+  ["gaps", w("gaps")],
+  ["setup", w("setup")],
 ];
 
 const stored = (): string => pref(TAB_PREF, "coverage", (value) => TABS.some(([id]) => id === value));

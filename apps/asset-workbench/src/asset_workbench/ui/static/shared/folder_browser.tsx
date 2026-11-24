@@ -1,5 +1,6 @@
 // Choosing a folder or a file on disk, everywhere one is asked for (UI consistency canvas
-// 2026-10-26, board 2 A): the path to type or paste (Enter goes there), browse… to open the list
+// 2026-10-26, board 2 A): the path to type or paste (Enter goes there), choose… (choose files… where
+// it picks a file) to open the list
 // under it, whose first row goes up one folder. The open dialog and the sources pick a folder,
 // the pipelines a workflow, the frame import a folder of images or a video, the exports a folder
 // to write into; `pick` says which, and the server lists only what fits (/browse). What is done
@@ -22,6 +23,7 @@ export type BrowsePick = NonNullable<Parameters<typeof api.browse>[1]>;
 export type BoundPath = { value: string; onChange: (path: string) => void };
 
 export type Folder = {
+  pick: BrowsePick;
   path: string;
   setPath: (text: string) => void;
   touch: () => void;
@@ -75,7 +77,7 @@ export function useFolder(pick: BrowsePick, bound: BoundPath | null = null): Fol
     if (latestAsk.current === 0) void browse();
   };
   const started = () => latestAsk.current > 0;
-  return { path, setPath, touch, parent, entries, browse, start, started, listed: () => hasListed.current };
+  return { pick, path, setPath, touch, parent, entries, browse, start, started, listed: () => hasListed.current };
 }
 
 type IconComponent = (props: IconProps) => JSX.Element;
@@ -148,9 +150,10 @@ export function FolderField({
   const bar = (
     <div class="browse-bar">
       <TextField bare label={label || name || t("path")} title={t("type or paste a path, then press Enter")}
-        value={path} placeholder={t("paste a path, or browse")}
+        value={path} placeholder={t("paste a path, or choose one")}
         onFocus={touch} onInput={(event) => setPath(event.currentTarget.value)} onEnter={(event) => goTo((event.currentTarget as HTMLInputElement).value)} />
-      <button type="button" class="btn tonal" aria-expanded={isOpen} onClick={handleToggle}>{t("browse…")}</button>
+      <button type="button" class="btn tonal" aria-expanded={isOpen} onClick={handleToggle}>
+        {folder.pick === "folder" ? t("choose…") : t("choose files…")}</button>
     </div>
   );
   return (

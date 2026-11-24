@@ -18,10 +18,10 @@ import { t, tn } from "../lib/i18n.js";
 type WayId = "zip" | "folder" | "contact" | "build";
 
 const WAYS: { id: WayId; title: string; body: string }[] = [
-  { id: "zip", title: t("Download a zip"), body: t("The images and a manifest.json with prompt, seed, star and tags.") },
-  { id: "folder", title: t("Copy to a folder"), body: t("The same files and manifest, written to a folder on this computer.") },
-  { id: "contact", title: t("Contact sheet (PNG)"), body: t("One image with them in a grid, each with its prompt and seed under it.") },
-  { id: "build", title: t("Send to the build half"), body: t("Makes a frame set and opens pick, like “build sprites”.") },
+  { id: "zip", title: t("download a zip"), body: t("the images and a manifest.json with prompt, seed, star and tags") },
+  { id: "folder", title: t("copy to a folder"), body: t("the same files and manifest, written to a folder on this computer") },
+  { id: "contact", title: t("contact sheet (PNG)"), body: t("one image with them in a grid, each with its prompt and seed under it") },
+  { id: "build", title: t("build sprites"), body: t("makes a frame set and opens pick") },
 ];
 
 const captions = (): Segment[] => [["prompt", t("prompt + seed")], ["seed", t("seed only")], ["none", t("nothing")]];

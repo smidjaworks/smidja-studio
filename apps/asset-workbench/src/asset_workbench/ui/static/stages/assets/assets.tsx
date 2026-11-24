@@ -154,7 +154,7 @@ function AssetsBody({ parts, grid, tile, tabNames }: AssetsBodyProps): JSX.Eleme
   const totalAll = counts.states.to_review + counts.states.kept + counts.states.dropped;
   if (list.facets === null || address.state === null) return <Loading>{t("reading the assets…")}</Loading>;
   if (totalAll === 0 && narrowing === "") {
-    return <EmptyState icon={IconGrid} title={t("nothing made yet")}>{t("Render in generate; what it makes waits here for review, and what you keep is saved.")}</EmptyState>;
+    return <EmptyState icon={IconGrid} title={t("nothing made yet")}>{t("render in generate; what it makes waits here for review, and what you keep is saved")}</EmptyState>;
   }
   const bulkBar = <AssetsBulk parts={parts} />;
   const clearAll = () => { address.setQuery(""); address.setKind("all"); marked.setFilter(NO_FILTER); };

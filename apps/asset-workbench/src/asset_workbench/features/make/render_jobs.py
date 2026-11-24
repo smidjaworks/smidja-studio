@@ -219,9 +219,9 @@ def parse_size(value: str | None) -> tuple[int, int] | None:
     if not value:
         return None
     try:
-        width, height = (int(part) for part in value.lower().split("x", 1))
+        width, height = (int(part) for part in value.lower().replace("×", "x").split("x", 1))
     except ValueError:
-        raise Invalid("render.size_malformed", "size must look like 768x768") from None
+        raise Invalid("render.size_malformed", "size must look like 768×768") from None
     if width < 1 or height < 1:
         raise Invalid("render.size_too_small", "size must be at least 1x1")
     return width, height

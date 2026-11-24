@@ -235,7 +235,7 @@ Change view has not yet been tried on a real ComfyUI.
 
 **keep these as the game's moves setup** makes the next character's dialog start the same way, canvas included.
 
-**Step 2, the moves.** **next: the moves →** opens the list of moves, under one line that sums the picture up, with **← change** to go back. Each move is a row: a tick, whether it loops, its length, and **how it moves** in a few plain words. Four ticks add to every move: the camera does not move, the character stays in place, the whole body is in frame, and the background is plain white.
+**Step 2, the moves.** **next: the moves…** opens the list of moves, under one line that sums the picture up, with **← change** to go back. Each move is a row: a tick, whether it loops, its length, and **how it moves** in a few plain words. Four ticks add to every move: the camera does not move, the character stays in place, the whole body is in frame, and the background is plain white.
 
 A move's row unfolds, by its chevron or with **show what is sent for each**, to **what is sent**: the whole text its clip is asked with, put together from the character's words, how it moves and the four ticks. Change it and it is yours for that move, and the parts stop rewriting it. **back to the parts** returns it. When the pipeline has a negative prompt, **not wanted** says what this one move's clip should not show.
 

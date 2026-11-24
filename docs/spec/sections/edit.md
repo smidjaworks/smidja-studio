@@ -28,8 +28,8 @@ frame that is the picture as it was is refused (`picture.nothing_changes`).
 
 ## What the person sees
 - **Options bar** (top) follows the tool in hand: brush size, hardness, opacity, pen pressure,
-  colour; magic wand tolerance and contiguous, and for the wand and the lasso `new | add ⇧ |
-  take ⌥`; for anchors, the shape row, *apply to* (this
+  colour; magic wand tolerance and contiguous, and for the wand and the lasso `new | add shift |
+  take alt`; for anchors, the shape row, *apply to* (this
   frame / checked / all frames), follow-the-feet for the pivot; for the transform, the flips and
   quarter turns, the angle, *edges* (grow canvas / crop), *pixels* (nearest / smooth) and *apply to*
   (this frame and the checked / selection / every frame). Undo and redo sit here.
@@ -189,7 +189,7 @@ frame that is the picture as it was is refused (`picture.nothing_changes`).
     comparing. The preview changes nothing: the canvas under it takes strokes as ever. Before
     2026-11-22 *preview* showed the cut mask, which the layer strip's alt+click on its eye still does.
   - *selection*: the count (`N px`, where), *pick by* the rule (see [Selection](#selection)), width,
-    tolerance for mismatch, *combine* new / add ⇧ / take ⌥ (the wand's and lasso's `selectHow`,
+    tolerance for mismatch, *combine* new / add shift / take alt (the wand's and lasso's `selectHow`,
     which *select on …* also lays its pick on by; shift and alt on the button still add and take),
     keep outline colour with its swatch, then *do to it*: erase (Del), fill, recolour, darker,
     lighter, invert (ctrl+shift+i), none (Esc), with the shared colour and the step.

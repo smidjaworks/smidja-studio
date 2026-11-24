@@ -18,8 +18,11 @@ export type RenderField = Schema<"RenderField">;
 // Values patched into the graph, {node: {widget: value}}.
 export type Overrides = Record<string, Record<string, unknown>>;
 
-// Suggestions only: the size box accepts any WxH.
-export const SIZES = ["512x512", "768x768", "1024x1024", "768x1152", "1152x768"];
+// Suggestions only: the size box accepts any W×H, typed with × or x.
+export const SIZES = ["512×512", "768×768", "1024×1024", "768×1152", "1152×768"];
+
+// A size as typed (768×768, 768x768, "768 x 768") as the server takes it, 768x768; "" for none.
+export const sizeBody = (typed: string): string => typed.trim().replace(/\s*[x×]\s*/i, "x");
 export const STRATEGIES: Choice[] = [
   ["increment", t("increment"), t("seed + 1 per image")],
   ["fixed", t("fixed"), t("same seed every image")],

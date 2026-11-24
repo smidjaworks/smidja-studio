@@ -46,13 +46,13 @@ def test_a_size_typed_on_generate_wins_over_the_last_render_and_is_shared(workbe
     rendered(workbench)
     choose_pipeline(workbench)
     open_stage(page, workbench, "generate")
-    size = page.get_by_label("size (optional, WxH)")
+    size = page.get_by_label("size (optional, W×H)")
     size.fill("640x640")
     size.blur()
     assert _remembered(workbench, "generate.size.image", both=True) == ("640x640", "640x640")
 
     page.reload()
-    expect(page.get_by_label("size (optional, WxH)")).to_have_value("640x640")
+    expect(page.get_by_label("size (optional, W×H)")).to_have_value("640x640")
 
 
 def test_a_project_that_never_chose_a_size_starts_on_the_last_one_chosen_anywhere(workbench, page):
@@ -63,7 +63,7 @@ def test_a_project_that_never_chose_a_size_starts_on_the_last_one_chosen_anywher
         {"values": {"generate.size.image": "512x768"}, "scope": "global"},
     )
     open_stage(page, workbench, "generate")
-    expect(page.get_by_label("size (optional, WxH)")).to_have_value("512x768")
+    expect(page.get_by_label("size (optional, W×H)")).to_have_value("512x768")
 
 
 def test_the_pack_knobs_are_where_they_were_left_after_a_reload(workbench, page):

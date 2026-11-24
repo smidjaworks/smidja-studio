@@ -519,7 +519,7 @@ step and the library place of before are this one place.
     default: feet on the bottom edge), and *fill*: white, *its corner colour* (the picture's
     top-left pixel), or transparent (kept as alpha; its title says most clip pipelines see it as
     black). Anchor and fill show only when a canvas is chosen. Under them what every move shares
-    (below). The foot: *next: what each move does*, *cancel*, *next: the moves →*.
+    (below). The foot: *next: what each move does*, *cancel*, *next: the moves…*.
     **2 / 2 · the moves** (`moves_ask.tsx`): the moves form full width, led by the first step in
     one line: the canvas small, *every move starts from <name>*, and a hint, *clip 200 × 100 · in
     the bottom left corner · its corner colour · faces right · the character not said · 4 sprite

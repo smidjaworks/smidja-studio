@@ -151,7 +151,7 @@ def test_a_level_is_exported_into_a_godot_game_and_its_live_link_turned_on(
     page.get_by_role("button", name="export…").click()
     dialog = page.get_by_role("dialog", name="export level")
     expect(dialog.get_by_text("needs the game's folder")).to_be_visible()
-    dialog.get_by_placeholder("paste a path, or browse").fill(str(game))
+    dialog.get_by_placeholder("paste a path, or choose one").fill(str(game))
     rows = dialog.get_by_role("table", name="files to write").locator("tbody tr")
     expect(rows.first).to_contain_text("levels/moss_cave/moss_cave.tscn")
     expect(rows.first).to_contain_text("new")
@@ -190,7 +190,7 @@ def test_a_level_is_exported_as_a_tiled_map_into_any_folder_and_keeps_its_engine
     expect(tiled).to_contain_text("a .tmx map, which most engines import")
     expect(dialog.locator(".dialog-header > span")).to_have_text("export level")
     tiled.click()
-    dialog.get_by_placeholder("paste a path, or browse").fill(str(folder))
+    dialog.get_by_placeholder("paste a path, or choose one").fill(str(folder))
     rows = dialog.get_by_role("table", name="files to write").locator("tbody tr")
     expect(rows.first).to_contain_text("levels/moss_cave/moss_cave.tmx")
     dialog.get_by_role("button", name="export 1 file").click()
@@ -229,7 +229,7 @@ def test_play_mode_drops_the_character_on_solid_tiles_runs_it_and_says_what_it_f
     status = page.locator(".lv-inspect [role=status]")
     # It falls from the spawn onto the solid row, 8 tiles down.
     expect(status).to_have_text("idle · 100, 256")
-    expect(page.locator(".lv-finding").filter(has_text="No run")).to_be_visible()
+    expect(page.locator(".lv-finding").filter(has_text="no run")).to_be_visible()
 
     # A switch just clicked keeps the game's keys.
     page.get_by_text("boxes").click()

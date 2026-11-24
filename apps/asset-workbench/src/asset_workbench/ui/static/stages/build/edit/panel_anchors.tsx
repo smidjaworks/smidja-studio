@@ -15,6 +15,7 @@ import type { AnchorActs } from "./placing_acts.js";
 import type { AnchorSettings } from "./settings.js";
 import type { Size } from "./model/types.js";
 import { t, tn } from "../../../lib/i18n.js";
+import { firstKeyOf } from "../../../lib/keymap.js";
 
 // The host's MenuButton (ui/menus), handed in through the stage.
 export type MenuButtonType = ComponentType<{
@@ -118,7 +119,7 @@ function AnchorsHead({ entry, held, active, size, anchors, act, setAnchors, onNa
       <span class="mark-tools">
         {MenuButton && <MenuButton label={t("+ add")} caret title={t("place a pivot, a box or a named point")} items={addItems(entry, size)} onPick={addPick} />}
         <button type="button" class="btn tonal small" disabled={active < 1 || !carried}
-          title={t("copy the previous frame's marks onto this one (ctrl+d)")} onClick={act.copyPrevious}>{t("copy previous")} <kbd class="sel-key">^D</kbd></button>
+          title={t("copy the previous frame's marks onto this one (ctrl+d)")} onClick={act.copyPrevious}>{t("copy previous")} <kbd class="sel-key">{firstKeyOf("edit.tools", "anchorCopy")}</kbd></button>
       </span>
       {MenuButton && carried > 0 &&
         <MenuButton label={t("clear")} caret title={t("take marks off this frame or the whole set")} items={clearItems(held, active, entry, anchors)} onPick={(id) => clearPicked(act, id)} />}

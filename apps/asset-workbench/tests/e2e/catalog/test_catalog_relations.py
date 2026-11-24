@@ -26,7 +26,7 @@ def ties(workbench):
 
 def test_relate_in_a_character_then_change_and_remove_on_the_map(workbench, page):
     characters(workbench)
-    open_catalog(workbench, page, "Characters")
+    open_catalog(workbench, page, "characters")
     page.locator(".cat-item").filter(has_text="Fire Mage").click()
     page.locator(".cat-views").get_by_role("button", name=re.compile(r"^relations")).click()
 
@@ -49,7 +49,7 @@ def test_relate_in_a_character_then_change_and_remove_on_the_map(workbench, page
     # Her small map draws the tie too.
     expect(page.locator(".rel-ego .rel-chip")).to_have_text("rival since the frost festival ⇄")
 
-    page.get_by_role("tab", name=re.compile(r"^Relations")).click()
+    page.get_by_role("tab", name=re.compile(r"^relations")).click()
     chip = page.locator(".rel-page .rel-chip").filter(has_text="rival since the frost festival")
     expect(chip).to_be_visible()
     chip.click()

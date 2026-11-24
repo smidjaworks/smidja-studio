@@ -99,7 +99,7 @@ function VariantFields({ data, draft, set }: DraftFieldsProps): JSX.Element {
             options={[{ value: "", label: t("not a variant") }, ...originals.map((c) => ({ value: c.id, label: c.name }))]}
             onChange={(e) => set({ variant_of: e.currentTarget.value })} /></Field>}
       <TextField label={t("artist")} value={draft.artist} onInput={(e) => set({ artist: e.currentTarget.value })} />
-      <TextField label={t("license")} value={draft.license} onInput={(e) => set({ license: e.currentTarget.value })} />
+      <TextField label={t("licence")} value={draft.license} onInput={(e) => set({ license: e.currentTarget.value })} />
     </div>
   );
 }

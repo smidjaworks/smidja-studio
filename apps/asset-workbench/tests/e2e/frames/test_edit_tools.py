@@ -57,7 +57,7 @@ def test_the_rail_keeps_its_order_and_separators_and_each_tool_brings_its_option
     pick(page, "w", "magic wand")
     expect(options.get_by_text("contiguous")).to_be_visible()
     pick(page, "l", "lasso")
-    expect(options.get_by_role("button", name="add ⇧")).to_be_visible()
+    expect(options.get_by_role("button", name="add shift")).to_be_visible()
     pick(page, "a", "anchors")
     expect(options.get_by_text("apply to")).to_be_visible()
     pick(page, "h", "hand")

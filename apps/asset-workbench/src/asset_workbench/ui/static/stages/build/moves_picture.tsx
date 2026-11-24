@@ -37,7 +37,7 @@ export function PictureFoot({ moves }: { moves: Moves }): JSX.Element {
     <>
       <span class="hint grow">{t("next: what each move does")}</span>
       <button type="button" class="btn text" onClick={moves.onClose}>{t("cancel")}</button>
-      <button type="button" class="btn filled" onClick={() => moves.setAskStep(2)}>{t("next: the moves →")}</button>
+      <button type="button" class="btn filled" onClick={() => moves.setAskStep(2)}>{t("next: the moves…")}</button>
     </>
   );
 }

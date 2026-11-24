@@ -91,15 +91,15 @@
 </ul>
 <p>You set a status by hand. Building a sheet does not move it, because only you know when something is good enough. Each thing also has a <strong>priority</strong>, <strong>must</strong> or nice to have, which only decides what comes first in the list of gaps.</p>
 <p>A character's animations are counted per direction. A character that faces four ways needs its walk four times, and the catalog calls each of those a slot: one animation, in one direction, for one character. What a character needs comes from its <strong>template</strong>, a named set of animations such as <em>Basic Enemy</em>, which you can then adjust for that character.</p>
-<p>The row of tabs at the top goes through the catalog's parts: <strong>Coverage</strong>, <strong>Characters</strong>, <strong>Line-up</strong>, <strong>Relations</strong>, <strong>Backgrounds</strong>, <strong>Assets</strong>, <strong>Gaps</strong> and <strong>Setup</strong>. The <strong>to do</strong> chip beside them counts what is not approved and opens the gaps.</p>
+<p>The row of tabs at the top goes through the catalog's parts: <strong>coverage</strong>, <strong>characters</strong>, <strong>line-up</strong>, <strong>relations</strong>, <strong>backgrounds</strong>, <strong>assets</strong>, <strong>gaps</strong> and <strong>setup</strong>. The <strong>to do</strong> chip beside them counts what is not approved and opens the gaps.</p>
 <h2 id="coverage">Coverage</h2>
-<p><strong>Coverage</strong> is the overview: characters down the side, animations across the top. Each cell is one animation of one character. It shows a small square for each direction, and its colour is the lowest status among them, so a walk with three directions approved and one missing still reads as missing. When a cell is linked to a frame set (the frames a sheet is built from), five marks show how far that set has got through the frame places: frames, picked, cutout, sheet and animation. Each row ends in a ring that says how much of the character is approved.</p>
+<p><strong>coverage</strong> is the overview: characters down the side, animations across the top. Each cell is one animation of one character. It shows a small square for each direction, and its colour is the lowest status among them, so a walk with three directions approved and one missing still reads as missing. When a cell is linked to a frame set (the frames a sheet is built from), five marks show how far that set has got through the frame places: frames, picked, cutout, sheet and animation. Each row ends in a ring that says how much of the character is approved.</p>
 <p>Above the table you can show one role only, show <strong>must only</strong>, and <strong>hide complete</strong> rows.</p>
 <p>Click a cell to open it. The drawer that slides in edits that animation for the directions you pick on its compass: its status and priority, the frame set it is made from, its sheet and animation files, the number of frames, the speed and notes. What you type applies to the directions picked, and nothing is written until <strong>save</strong>. The drawer shows the stages of the linked frame set and a button to open the set in the next place it needs (pick, edit or the sheet). Once every stage is reached, it offers <strong>mark approved</strong>. It also keeps the history of the status.</p>
 <p>When you save a sheet or an animation from a frame set, the animations linked to that set get the new file by themselves, where they had none. A link you set by hand stays, and the status is not moved.</p>
 <p>The <strong>export</strong> menu on this tab holds the two ways to hand the catalog on: <strong>hand-off markdown…</strong> (see <a href="#gaps">Gaps</a>) and <strong>game assets…</strong> (see <a href="#game-export">Game export</a>).</p>
 <h2 id="characters">Characters</h2>
-<p><strong>Characters</strong> lists every character on the left and shows the one you pick on the right. <strong>+ character</strong> adds one.</p>
+<p><strong>characters</strong> lists every character on the left and shows the one you pick on the right. <strong>+ character</strong> adds one.</p>
 <h3 id="details">Details</h3>
 <p>A character has a name, a description, a role (player, npc, enemy, boss or other), the number of <strong>directions</strong> it faces (1, 2, 4 or 8; the ones that fit how the game is seen are offered, see <a href="app-game.html">Game</a>), a template, a standing height, a portrait, references and tags, and room for the artist, the licence and notes.</p>
 <p><img src="../assets/docs/place-catalog.png" alt="a character open in the catalog: the catalog&#x27;s tabs along the top, the list of characters on the left, and Sii&#x27;s details, with her portrait, name, role, directions and standing height, under the row of her views from details to relations"></p>
@@ -161,7 +161,7 @@
 <p>A character's sounds each belong to one of its animations, starting on a frame of it or as it starts, or to a voice line of its own. Several sounds on the same action and frame are takes, and the game picks between them.</p>
 <p>To put sounds on an animation, open its cell and add them under the frames. Type the frame a sound starts on, and a tick marks it on the strip. In the <strong>sounds</strong> view, <strong>add…</strong> on a row takes sound files from disk (<strong>choose files…</strong>), tracks you already keep (<strong>choose from assets…</strong>), or <strong>generate…</strong>. That last one opens a tab in <a href="app-generate.html">Generate</a> with a prompt written from the character's description and the action; you pick an audio pipeline there and link what you keep afterwards. <strong>a voice line</strong> names a new line with its first sound.</p>
 <h2 id="line-up">Line-up</h2>
-<p><strong>Line-up</strong> puts every character side by side so you can check two things: does each stand as tall as it should, and do they move at the same pace.</p>
+<p><strong>line-up</strong> puts every character side by side so you can check two things: does each stand as tall as it should, and do they move at the same pace.</p>
 <ul>
 <li><strong>one animation</strong> shows one animation of every character on one floor, with a height ruler, and a table beside it: how tall each stands in its file, the standing height you set, its speed and frames. <strong>true scale</strong> draws every file at one zoom, and <strong>same height</strong> scales each to the tallest. <strong>set from file</strong> saves the measured height as the character's standing height.</li>
 <li><strong>every animation</strong> shows a floor for each animation, with the whole cast across it.</li>
@@ -177,13 +177,13 @@
 <li>a <strong>note</strong>, in markdown, for whoever writes the story with the two of them.</li>
 </ul>
 <p>Two characters have one tie each way, and a tie both ways is their only one. A character cannot be tied to itself. Removing a character removes its ties.</p>
-<p>There are two places to work on ties. A character's <strong>relations</strong> view lists that character's ties and has <strong>relate to…</strong>. The <strong>Relations</strong> tab shows the characters on one map, and you work it much as you work a board.</p>
+<p>There are two places to work on ties. A character's <strong>relations</strong> view lists that character's ties and has <strong>relate to…</strong>. The <strong>relations</strong> tab shows the characters on one map, and you work it much as you work a board.</p>
 <h3 id="an-example-a-family-and-a-rival">An example: a family and a rival</h3>
 <ol>
-<li>Open the catalog, <strong>Characters</strong>, and pick <em>Ember Matron</em>. Choose <strong>relations</strong> in its row of views.</li>
+<li>Open the catalog, <strong>characters</strong>, and pick <em>Ember Matron</em>. Choose <strong>relations</strong> in its row of views.</li>
 <li>Choose <strong>relate to…</strong> and pick <em>Fire Mage</em>. Under <em>Ember Matron is their</em>, pick <strong>family</strong>. Type the label <em>mother</em> and choose <strong>one way</strong>. Then press <strong>relate</strong>. The row reads <em>Ember Matron is Fire Mage's mother</em>. If you made it the wrong way round, <strong>reverse</strong> in the row's <strong>⋯</strong> menu turns it.</li>
 <li>Pick <em>Fire Mage</em> and choose <strong>relate to…</strong> again: <em>Snow Fox Noble</em>, <strong>rival</strong>, the label <em>rival since the frost festival</em>, <strong>both ways</strong>. Fire Mage's list now has <em>Ember Matron</em> under <em>family</em> and <em>Snow Fox Noble</em> under <em>rivals and enemies</em>, and her small map shows both ties.</li>
-<li>Open the <strong>Relations</strong> tab. The three of them are on the map. Click the dashed <em>rival ⇄</em> chip. The panel at the side changes its kind, its label, whether it holds both ways, and its note. It can also turn the tie round with <strong>reverse</strong>, or remove it. Each change is saved as you make it.</li>
+<li>Open the <strong>relations</strong> tab. The three of them are on the map. Click the dashed <em>rival ⇄</em> chip. The panel at the side changes its kind, its label, whether it holds both ways, and its note. It can also turn the tie round with <strong>reverse</strong>, or remove it. Each change is saved as you make it.</li>
 </ol>
 <p>On the map, drag a card to move it, and it stays where you put it; <strong>tidy</strong> lays the cards out again. The wheel zooms and dragging the background pans. The chips at the top show only the kinds you pick. A click on a card opens that character.</p>
 <h3 id="ties-drawn-on-the-map">Ties drawn on the map</h3>
@@ -223,28 +223,28 @@
 <li><strong>needed again</strong> brings it back.</li>
 </ul>
 <p><strong>the family</strong>, beside <em>play</em> and <em>sheet</em>, shows the whole family against every animation, its picture, gallery, sounds and scenes at once.</p>
-<p>In <strong>Coverage</strong>, turn <strong>variations</strong> to <em>shown</em>, or click the arrow by a base's name, to fold a base's variations out under it. A cell the variation follows is the base's, faded and marked, and is counted nowhere. One it does not need says so. Its own cells are counted in its own ring. <strong>Gaps</strong> lists a variation's own animations as a group of their own.</p>
+<p>In <strong>coverage</strong>, turn <strong>variations</strong> to <em>shown</em>, or click the arrow by a base's name, to fold a base's variations out under it. A cell the variation follows is the base's, faded and marked, and is counted nowhere. One it does not need says so. Its own cells are counted in its own ring. <strong>gaps</strong> lists a variation's own animations as a group of their own.</p>
 <h3 id="items">Items</h3>
-<p>An item is something a character holds or wears. It is an asset of the catalog, filed under <strong>Item › Weapon</strong>, <strong>Accessory</strong> or <strong>Outfit</strong>. Open it in the catalog's <strong>Assets</strong> tab, and in its drawer:</p>
+<p>An item is something a character holds or wears. It is an asset of the catalog, filed under <strong>Item › Weapon</strong>, <strong>Accessory</strong> or <strong>Outfit</strong>. Open it in the catalog's <strong>assets</strong> tab, and in its drawer:</p>
 <ul>
 <li>drag the <strong>grip</strong> to where a hand holds it on the picture;</li>
 <li>choose the slot it is <strong>held in / worn on</strong>;</li>
 <li>say whether it is <strong>usually</strong> attached (its picture rides a point of every animation) or drawn in (it is drawn into the character's frames), and its layer, in front or behind. An outfit is always drawn in.</li>
 </ul>
 <p><strong>who holds it</strong> lists the characters and variations that hold it, and <strong>give it to…</strong> gives it to another.</p>
-<p>Every character has an <strong>items</strong> section in its details, with a row for each slot: the item in it, and whether it is attached or drawn in. The slots (main hand, off hand, head, shoulders, back, waist, outfit) are the game's own list, which you change in <strong>Setup</strong>.</p>
+<p>Every character has an <strong>items</strong> section in its details, with a row for each slot: the item in it, and whether it is attached or drawn in. The slots (main hand, off hand, head, shoulders, back, waist, outfit) are the game's own list, which you change in <strong>setup</strong>.</p>
 <h2 id="backgrounds">Backgrounds</h2>
-<p><strong>Backgrounds</strong> says what each area needs, layer by layer. An area is a level, a biome or a screen of the game. Areas go down the side and layers across the top, and each cell is the status of that layer in that area.</p>
+<p><strong>backgrounds</strong> says what each area needs, layer by layer. An area is a level, a biome or a screen of the game. Areas go down the side and layers across the top, and each cell is the status of that layer in that area.</p>
 <p>Add an area, then apply a layer preset to it. A preset, such as <em>Parallax forest</em>, makes one background to draw for each of its layers, all starting as missing. Layers the area already has are left alone, and you can add layers one by one as well. A variant of a background, such as <em>night</em> or <em>rain</em>, gets a row of its own. Click a cell to set its status, link its picture and write notes.</p>
 <p>An area's backgrounds are the layers of its level: see <a href="app-level.html">Levels</a>.</p>
 <h2 id="assets">Assets</h2>
-<p>The <strong>Assets</strong> tab holds everything that is not a character or a background: props, items, pickups, projectiles, effects and parts of the interface. They are filed in a tree of types that you edit yourself, such as Sprite › Prop › Furniture. Each type has the status a new asset of that type starts with. Pick a type to list only what is filed under it, or search by name. Click an asset to open its drawer.</p>
+<p>The <strong>assets</strong> tab holds everything that is not a character or a background: props, items, pickups, projectiles, effects and parts of the interface. They are filed in a tree of types that you edit yourself, such as Sprite › Prop › Furniture. Each type has the status a new asset of that type starts with. Pick a type to list only what is filed under it, or search by name. Click an asset to open its drawer.</p>
 <p>Do not confuse this tab with the <a href="app-assets.html">Assets</a> place in the rail. That place holds the pictures and files themselves. This tab lists the things the game needs, each of which can link to one of those files.</p>
 <h2 id="gaps">Gaps</h2>
-<p><strong>Gaps</strong> lists everything that is not approved yet, grouped by who it is for, with what blocks you first. Directions of one animation that share a status fold into one line, and a line whose frame set is under way says what its next step is.</p>
+<p><strong>gaps</strong> lists everything that is not approved yet, grouped by who it is for, with what blocks you first. Directions of one animation that share a status fold into one line, and a line whose frame set is under way says what its next step is.</p>
 <p>The same list is the hand-off for an artist. <strong>export hand-off…</strong> writes it as Markdown, a page to read with a table for each group, or as CSV, a row for each missing thing for a spreadsheet. You choose how it is grouped, whether it holds the gaps only or everything, and how much of the catalog it covers.</p>
 <h2 id="setup">Setup</h2>
-<p><strong>Setup</strong> holds the lists the rest of the catalog is built from:</p>
+<p><strong>setup</strong> holds the lists the rest of the catalog is built from:</p>
 <ul>
 <li><strong>animation types</strong>: the master list every character draws from, and whether each loops or plays once.</li>
 <li><strong>requirement templates</strong>: named sets of animations to apply to a character. A template is live: changing it here changes every character that uses it.</li>
@@ -254,7 +254,7 @@
 <li><strong>backup</strong>: <strong>download a backup</strong> saves the whole catalog as one file. <strong>restore from a backup…</strong> replaces everything in this catalog with the file, so what is here now is lost.</li>
 </ul>
 <h2 id="game-export">Game export</h2>
-<p><strong>game assets…</strong>, in the <strong>export</strong> menu on <strong>Coverage</strong>, writes the catalog's finished animations into your game's folder as sprite sheets.</p>
+<p><strong>game assets…</strong>, in the <strong>export</strong> menu on <strong>coverage</strong>, writes the catalog's finished animations into your game's folder as sprite sheets.</p>
 <p>On the left you choose:</p>
 <ul>
 <li>the <strong>engine</strong>: Godot, Unity or plain files. Each card says what it writes. Every engine gets each sheet's picture and its atlas. Godot gets a SpriteFrames resource for each sheet as well, Unity the <code>.png.meta</code> file it cuts the sheet into sprites by, and plain files nothing more, for any other engine.</li>

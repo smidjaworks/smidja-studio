@@ -87,7 +87,7 @@ type ChooseProgramProps = {
   onCancel: () => void;
 };
 
-// Choosing a program by hand: the path, browse… for the folders and programs under it.
+// Choosing a program by hand: the path, choose files… for the folders and programs under it.
 function ChooseProgram({ row, busy, onUse, onCancel }: ChooseProgramProps): JSX.Element {
   const [path, setPath] = useState(row.set_path || "");
   const folder = useFolder("program", { value: path, onChange: setPath });

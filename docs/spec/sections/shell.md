@@ -184,7 +184,7 @@ another branch.
   OpenAI-style one). What a model can do (tools, pictures, temperature, thinking, window) is
   `model_catalog.json`'s, under the provider's listing and settings.json's `llm_models`; a model
   that refuses sampling settings is sent no temperature. Folders (workflow, library) are picked as
-  every folder is, a `FolderField` (type or paste, *browse…*, up) with *cancel* and *use this
+  every folder is, a `FolderField` (type or paste, *choose…* or *choose files…*, up) with *cancel* and *use this
   folder* under it. Programs (`panels/editors.tsx`) are one table: the mark, name (its title lists
   the file types it opens, `opens`), path or "not
   found", a switch to offer it in the open-in menus, and a ⋯ menu (*detect again*, *choose its
@@ -445,7 +445,7 @@ another branch.
   goes to a place (*view*, a reopen, *open the run →*) closes the bar first when it is a drawer. *Open
   the run →* asks the recipes place for that run (`shared/recipe_run_ask.ts`), which opens its tab
   once its line has it. With nothing in it the bar says *nothing is running* (`EmptyState`) and
-  *What has ended is in history.*, with *open history →*; its foot says the same. Strips are no
+  *what has ended is in history*, with *open history →*; its foot says the same. Strips are no
   longer drawn anywhere else: the toasts for finished sessions and tasks stay.
 - **Two rails, one edge** (`app/activity.ts`, `useEdgeRails`): history and jobs each open as a drawer
   from their title-bar button, and only one is open as a drawer at a time. Only one is pinned beside

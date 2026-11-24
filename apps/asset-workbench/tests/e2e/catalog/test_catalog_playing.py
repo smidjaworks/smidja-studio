@@ -108,7 +108,7 @@ def cast(workbench, tmp_path):
 
 
 def open_reel(workbench, page):
-    open_catalog(workbench, page, "Characters")
+    open_catalog(workbench, page, "characters")
     page.locator(".cat-item").filter(has_text="Fox Girl").click()
     page.locator(".cat-views").get_by_role("button", name=re.compile("reel")).click()
 
@@ -279,7 +279,7 @@ def test_the_line_up_stands_every_character_on_one_floor_and_checks_heights_and_
     workbench, page, tmp_path
 ):
     made, _ = cast(workbench, tmp_path)
-    open_catalog(workbench, page, "Line-up")
+    open_catalog(workbench, page, "line-up")
 
     actors = page.locator(".anim-actor:not(.none)")
     expect(actors).to_have_count(3)
@@ -348,7 +348,7 @@ def test_every_animation_is_a_floor_per_anim_type_with_the_missing_ones_dashed(
     workbench, page, tmp_path
 ):
     cast(workbench, tmp_path)
-    open_catalog(workbench, page, "Line-up")
+    open_catalog(workbench, page, "line-up")
     page.get_by_role("group", name="view").get_by_role("button", name="every animation").click()
     expect(page.get_by_role("group", name="animation")).to_have_count(0)
 
@@ -411,7 +411,7 @@ def test_the_sides_lay_a_character_out_as_the_game_is_seen(workbench, page, tmp_
     assert get_json(workbench.base, "/catalog.json")["game"] == {"view": "isometric"}
 
     # An isometric game's 8-direction character stands round a diamond.
-    open_catalog(workbench, page, "Characters")
+    open_catalog(workbench, page, "characters")
     page.locator(".cat-item").filter(has_text="Moss Knight").click()
     page.locator(".cat-views").get_by_role("button", name=re.compile("sides")).click()
     expect(page.locator(".sides-compass.diamond")).to_be_visible()

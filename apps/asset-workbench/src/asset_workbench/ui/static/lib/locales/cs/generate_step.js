@@ -139,7 +139,7 @@ export default {
   "set by the aspect ratio and megapixels above ({source})": "určuje ji poměr stran a megapixely výše ({source})",
   "set the ComfyUI host in settings first": "nejdřív nastav hostitele ComfyUI v nastavení",
   "show what is in the way": "ukázat, co brání",
-  "size (optional, WxH)": "velikost (nepovinné, ŠxV)",
+  "size (optional, W×H)": "velikost (nepovinné, Š×V)",
   "snap the results to the palette": "přichytit výsledky k paletě",
   "snapped": "přichyceno",
   "sound has no frames to build from": "zvuk nemá snímky, ze kterých stavět",

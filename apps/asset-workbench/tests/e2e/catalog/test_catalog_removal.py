@@ -41,7 +41,7 @@ def test_removing_a_character_says_its_scenes_go_and_the_story_is_left_without_i
         workbench.base, "/catalog/scenes/save", {"character_id": tinker["id"], "name": "hammering"}
     )
     _step(workbench, who=[tinker["id"]])
-    open_catalog(workbench, page, "Characters")
+    open_catalog(workbench, page, "characters")
     page.locator(".cat-item").filter(has_text="Old Tinker").click()
 
     page.get_by_role("button", name="remove…").click()
@@ -77,7 +77,7 @@ def test_an_area_is_asked_about_with_the_same_table_in_the_catalog_and_the_level
         rows = question.get_by_role("row")
         return [" ".join(text.split()) for text in rows.all_inner_texts()]
 
-    open_catalog(workbench, page, "Backgrounds")
+    open_catalog(workbench, page, "backgrounds")
     page.get_by_role("button", name="edit Whispering Woods").click()
     page.get_by_role("button", name="remove…").click()
     question = page.get_by_role("alertdialog", name="remove Whispering Woods?")

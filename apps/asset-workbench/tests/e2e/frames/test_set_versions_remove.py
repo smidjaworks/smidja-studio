@@ -87,7 +87,7 @@ def test_the_disk_prune_keeps_each_sets_newest_few_as_the_knob_says(workbench, p
     page.goto(f"{workbench.base}/#/game")
     page.get_by_role("button", name="prune…").click()
     dialog = page.get_by_role("dialog", name="prune intermediates")
-    rule = dialog.locator(".prune-rule", has_text="Older versions of every set")
+    rule = dialog.locator(".prune-rule", has_text="older versions of every set")
     keep = rule.get_by_label("keep newest")
     expect(keep).to_have_value("2")
     expect(rule.locator(".prune-sets")).to_contain_text("1 of 5")

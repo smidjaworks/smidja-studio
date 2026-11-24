@@ -60,7 +60,7 @@ function SideRows({ rotate }: SidesProps): JSX.Element {
   return (
     <div class="field rot-rows">
       <span>{t("what to ask for, side by side · left empty, the side's own words are sent")}</span>
-      {!rows.length && !hasOtherRow(session) && <p class="hint">{t("Choose the sides to render on the pad; each one chosen gets a row here.")}</p>}
+      {!rows.length && !hasOtherRow(session) && <p class="hint">{t("choose the sides to render on the pad; each one chosen gets a row here")}</p>}
       {rows.map((id) => <SideRow key={id} rotate={rotate} id={id} />)}
       {hasOtherRow(session) ? <OtherRow rotate={rotate} />
         : <button type="button" class="btn text rot-more" onClick={() => update({ hasOther: true })}><IconPlus size="sm" />{t("another direction…")}</button>}

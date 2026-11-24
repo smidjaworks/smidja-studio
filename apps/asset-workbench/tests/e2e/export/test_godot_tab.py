@@ -86,7 +86,7 @@ def test_about_moves_a_game_into_a_godot_project_and_opens_it_again(bare_workben
 
     page.get_by_role("button", name="move into a Godot project…").click()
     dialog = page.get_by_role("dialog", name="move into a Godot project")
-    dialog.get_by_placeholder("paste a path, or browse").fill(str(folder))
+    dialog.get_by_placeholder("paste a path, or choose one").fill(str(folder))
     expect(dialog.get_by_role("table", name="what moves")).to_contain_text("renders/")
     dialog.get_by_role("button", name="move", exact=True).click()
 

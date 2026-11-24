@@ -68,7 +68,7 @@ def test_the_sounds_view_adds_a_library_track_and_a_voice_line(workbench, page):
         "/library/sounds",
         {"files": [{"name": "growl.wav", "data": base64.b64encode(WAV).decode()}]},
     )
-    open_catalog(workbench, page, tab="Characters")
+    open_catalog(workbench, page, tab="characters")
     page.get_by_role("button", name=re.compile("^sounds")).click()
     rows = page.locator(".snd-tr:not(.head)")
     expect(rows).to_have_count(2)  # idle and attack, from the template
@@ -103,7 +103,7 @@ def test_the_sounds_view_adds_a_library_track_and_a_voice_line(workbench, page):
 
 def test_generate_opens_a_generate_tab_holding_the_sounds_prompt(workbench, page):
     enemy(workbench, directions=1)
-    open_catalog(workbench, page, tab="Characters")
+    open_catalog(workbench, page, tab="characters")
     page.get_by_role("button", name=re.compile("^sounds")).click()
     page.locator(".snd-tr", has_text="attack").get_by_role("button", name="add…").click()
     page.get_by_role("menuitem", name=re.compile("^generate…")).click()

@@ -16,7 +16,7 @@
 
 import type { JSX, RefObject } from "preact";
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
-import { placeOfUrl, takeTo } from "../lib/guide_link.js";
+import { GUIDE_HOME, placeOfUrl, takeTo } from "../lib/guide_link.js";
 import { t } from "../lib/i18n.js";
 
 // The guide's tokens (docs/guide/style.css) the app has too, by the same names: the frame takes the
@@ -61,6 +61,11 @@ function dressTheme(doc: Document): void {
 // Where a frame's page is: its path and section, as guideUrl writes them.
 export const frameUrl = (win: Window): string => win.location.pathname + win.location.hash;
 
+// What a frame's page is called: its title, but the start page is the guide, as the rail says
+// (the site calls it its docs).
+const pageName = (win: Window): string =>
+  (placeOfUrl(frameUrl(win))?.page === GUIDE_HOME.page ? t("guide") : win.document.title.replace(TITLE_TAIL, ""));
+
 // Links out of the docs open a tab of their own.
 function dressLinks(doc: Document): void {
   for (const link of Array.from(doc.querySelectorAll<HTMLAnchorElement>("a[href]"))) {
@@ -102,7 +107,7 @@ function useDressedFrame(frameRef: RefObject<HTMLIFrameElement | null>, hearing:
     if (!win?.document.head) return;
     dressTheme(win.document);
     dressLinks(win.document);
-    const tell = () => latest.current.onShown({ url: frameUrl(win), name: win.document.title.replace(TITLE_TAIL, "") });
+    const tell = () => latest.current.onShown({ url: frameUrl(win), name: pageName(win) });
     listenOnce(win, () => latest.current.onEscape?.(), tell);
     tell();
   };

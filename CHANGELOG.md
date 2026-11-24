@@ -192,6 +192,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- **Words as voice.md says them.** A folder field's button is *choose…* (*choose files…* where it
+  picks a file), not *browse…*; generate's size is `W×H` (768×768; typed with × or x, the page
+  sends `768x768`, and the server takes either); key caps are lowercase and spelled as the menus
+  spell them (*ctrl Z*, *esc*, *add shift*, *take alt*), read from the keymap; one-line hints and
+  empty states, the disk place's prune rules, level play's findings, the catalog's tabs (now
+  translated), the export dialog's ways and build sprites' cards are lowercase; the export
+  dialog's *send to the build half* is *build sprites*; make moves' *next: the moves…* ends in …;
+  catalog's *license* is *licence*; the guide place's head names its start page *guide*.
 - **Removing the background, resizing and normalising make the set's next version, not a new set**
   ([ADR 0004](docs/adr/0004-frame-set-versions.md), amended 2026-11-23 b; sets and characters
   canvas 2026-11-22, A1). Fox's background removed is Fox v7, marked `nobg`, no longer a set

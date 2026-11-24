@@ -24,7 +24,7 @@ export type KnobValues = { aspect: string; megapixels: string; duration: string;
 export type ClipLength = { frames: number | null; seconds: number | null };
 
 // Sizes shaped for video, for a graph that types its size into its latent node.
-export const VIDEO_SIZES = ["832x480", "480x832", "1280x720", "720x1280", "512x512"];
+export const VIDEO_SIZES = ["832×480", "480×832", "1280×720", "720×1280", "512×512"];
 
 // The pipeline's knobs, or null for a picture pipeline or one whose graph has none. A music
 // pipeline's are its track's alone: its steps and cfg stay in the optional parameters.

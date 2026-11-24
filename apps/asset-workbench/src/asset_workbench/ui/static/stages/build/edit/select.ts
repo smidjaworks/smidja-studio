@@ -161,7 +161,7 @@ export const howOf = (event: { shiftKey?: boolean; altKey?: boolean }, set: How 
   event.shiftKey ? "add" : event.altKey ? "take" : set;
 
 // The options bar's choice, as the wand and the lasso offer it.
-export const HOWS: [How, string][] = [["replace", "new"], ["add", "add ⇧"], ["take", "take ⌥"]];
+export const HOWS: [How, string][] = [["replace", "new"], ["add", "add shift"], ["take", "take alt"]];
 
 // `selection` (or null) becomes the frame's, with its count and the ants' path.
 export function hold(frame: Frame, selection: Uint8Array | null): void {

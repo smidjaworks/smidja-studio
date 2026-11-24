@@ -22,7 +22,7 @@ def test_the_selection_downloads_as_one_contact_sheet_with_its_manifest_inside_a
     page.get_by_role("button", name="export 3…").click()
 
     dialog = page.get_by_role("dialog", name="export 3 images")
-    dialog.get_by_role("radio", name="Contact sheet (PNG)").click()
+    dialog.get_by_role("radio", name="contact sheet (PNG)").click()
     dialog.get_by_label("columns").fill("3")
     dialog.get_by_role("group", name="under each").get_by_role("button", name="seed only").click()
     with page.expect_download() as download:
@@ -43,6 +43,6 @@ def test_the_selection_downloads_as_one_contact_sheet_with_its_manifest_inside_a
     # Columns out of range cannot be downloaded.
     page.get_by_role("button", name="export 3…").click()
     dialog = page.get_by_role("dialog", name="export 3 images")
-    dialog.get_by_role("radio", name="Contact sheet (PNG)").click()
+    dialog.get_by_role("radio", name="contact sheet (PNG)").click()
     dialog.get_by_label("columns").fill("40")
     expect(dialog.get_by_role("button", name="download contact sheet")).to_be_disabled()

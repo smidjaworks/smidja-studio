@@ -63,7 +63,7 @@ def open_fold(page, name):
 def open_characters(workbench, page):
     open_assets(page, workbench)
     page.locator(".place-catalog").click()
-    page.get_by_role("tab", name=re.compile("^Characters")).click()
+    page.get_by_role("tab", name=re.compile("^characters")).click()
 
 
 def test_a_linked_portrait_shows_as_a_picture_with_its_star_and_the_list_shows_the_face(

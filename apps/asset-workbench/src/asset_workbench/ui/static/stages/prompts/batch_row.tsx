@@ -168,7 +168,7 @@ function RowEditor({ row, at, isMusic, knownTags, acts }: RowProps): JSX.Element
       <span class="mono">{t("{n} chars", { n: row.prompt.length })}</span>
       {row.old && <><span class="hint">· {t("an earlier version")}</span>
         <button type="button" class="btn text small" onClick={() => acts.keepOld(at)}>{t("keep old")}</button></>}
-      <span class="hint">· <kbd>Enter</kbd> {t("saves")} · <kbd>Shift Enter</kbd> {t("a new line")} · <kbd>Esc</kbd> {t("leaves it as it was")}</span>
+      <span class="hint">· <kbd>enter</kbd> {t("saves")} · <kbd>shift enter</kbd> {t("a new line")} · <kbd>esc</kbd> {t("leaves it as it was")}</span>
       <span class="grow"></span>
       <button type="button" class="btn text small" onClick={() => acts.leaveEdit(at, false)}>{t("cancel")}</button>
       <button type="button" class="btn tonal small" onClick={() => acts.leaveEdit(at, true)}>{t("done")}</button>

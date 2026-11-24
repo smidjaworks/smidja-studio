@@ -147,7 +147,7 @@ export function StepForm(props: StepFormProps): JSX.Element {
       <StepFirstColumn {...props} />
       <StepSecondColumn step={props.step} flags={props.flags} save={props.save} />
       <div class="story-unfold-foot">
-        <span class="hint">{t("saved when a field is left · ↑ ↓ unfold the step above or below · Esc folds")}</span>
+        <span class="hint">{t("saved when a field is left · ↑ ↓ unfold the step above or below · esc folds")}</span>
         <span class="grow"></span>
         <button type="button" class="btn text remove" onClick={props.onRemove}>{t("remove step…")}</button>
       </div>

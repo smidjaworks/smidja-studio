@@ -13,7 +13,7 @@ from playwright.sync_api import expect
 from e2e.conftest import open_assets, open_stage
 
 
-def open_catalog(workbench, page, tab="Coverage"):
+def open_catalog(workbench, page, tab="coverage"):
     open_assets(page, workbench)
     page.locator(".place-catalog").click()
     page.get_by_role("tab", name=re.compile(rf"^{tab}")).click()
@@ -124,7 +124,7 @@ def test_a_character_added_in_the_page_shows_in_the_matrix_and_editing_a_cell_mo
         "/catalog/templates/save",
         {"name": "Basic Enemy", "anim_type_ids": [kinds["idle"], kinds["attack"]]},
     )
-    open_catalog(workbench, page, "Characters")
+    open_catalog(workbench, page, "characters")
 
     page.get_by_label("name", exact=True).fill("Moss Imp")
     pick(page, "role", "enemy")
@@ -134,7 +134,7 @@ def test_a_character_added_in_the_page_shows_in_the_matrix_and_editing_a_cell_mo
     expect(page.locator(".toast", has_text="added Moss Imp")).to_be_visible()
     expect(page.get_by_role("heading", name="Moss Imp")).to_be_visible()
 
-    page.get_by_role("tab", name=re.compile(r"^Coverage")).click()
+    page.get_by_role("tab", name=re.compile(r"^coverage")).click()
     row = page.locator(".cat-r[role=row]").filter(has_text="Moss Imp")
     expect(row.locator(".cat-pct")).to_contain_text("0 / 4")
     expect(
@@ -187,10 +187,10 @@ def test_removing_a_requirement_in_the_page_keeps_it_visible_as_extra_when_work_
         "/catalog/animations/save",
         {"character_id": goblin, "anim_type_id": kinds["attack"], "status": "approved"},
     )
-    open_catalog(workbench, page, "Characters")
+    open_catalog(workbench, page, "characters")
 
     page.get_by_role("button", name="stop requiring attack").click()
-    page.get_by_role("tab", name=re.compile(r"^Coverage")).click()
+    page.get_by_role("tab", name=re.compile(r"^coverage")).click()
 
     cell = page.get_by_role("button", name=re.compile("Moss Imp attack"))
     expect(cell).to_be_visible()
@@ -209,7 +209,7 @@ def test_the_gap_list_is_ordered_narrowed_and_opens_the_cell_it_names(workbench,
             "priority": "nice",
         },
     )
-    open_catalog(workbench, page, "Gaps")
+    open_catalog(workbench, page, "gaps")
 
     rows = page.locator(".cat-gi:not(.head)")
     expect(rows).to_have_count(2)
@@ -226,7 +226,7 @@ def test_the_gap_list_is_ordered_narrowed_and_opens_the_cell_it_names(workbench,
 
 def test_the_hand_off_previews_the_markdown_and_downloads_it(workbench, page):
     enemy(workbench, directions=2)
-    open_catalog(workbench, page, "Gaps")
+    open_catalog(workbench, page, "gaps")
 
     page.get_by_role("button", name="export hand-off").click()
     dialog = page.get_by_role("dialog", name="hand-off for the artist")
@@ -248,7 +248,7 @@ def test_a_layer_preset_applied_to_an_area_fills_the_backgrounds_grid_and_a_cell
     workbench, page
 ):
     post_json(workbench.base, "/catalog/areas/save", {"name": "Whispering Woods", "kind": "biome"})
-    open_catalog(workbench, page, "Backgrounds")
+    open_catalog(workbench, page, "backgrounds")
 
     page.get_by_role("button", name="edit Whispering Woods").click()
     pick(page, "apply a preset to Whispering Woods", "Parallax forest")
@@ -269,7 +269,7 @@ def test_a_layer_preset_applied_to_an_area_fills_the_backgrounds_grid_and_a_cell
 
 
 def test_an_asset_is_added_under_a_type_and_given_an_animation(workbench, page):
-    open_catalog(workbench, page, "Assets")
+    open_catalog(workbench, page, "assets")
 
     page.get_by_role("button", name="Prop", exact=False).first.click()
     page.get_by_role("button", name=re.compile(r"^\+?\s*asset$")).click()
@@ -294,7 +294,7 @@ def test_an_asset_is_added_under_a_type_and_given_an_animation(workbench, page):
 
 
 def test_setup_adds_an_animation_type_and_a_template_the_characters_tab_can_use(workbench, page):
-    open_catalog(workbench, page, "Setup")
+    open_catalog(workbench, page, "setup")
 
     page.get_by_role("button", name="animation type").click()
     page.get_by_label("name", exact=True).fill("block")
@@ -319,7 +319,7 @@ def test_an_auto_tag_rule_is_added_in_setup_and_run_on_what_the_library_already_
 
     images = render(workbench, count=2)
     post_json(workbench.base, "/assets/state", {"ids": [images[0]["id"]], "state": "kept"})
-    open_catalog(workbench, page, "Setup")
+    open_catalog(workbench, page, "setup")
 
     page.get_by_role("button", name="rule", exact=True).click()
     page.get_by_label("rule value").fill("sprite")

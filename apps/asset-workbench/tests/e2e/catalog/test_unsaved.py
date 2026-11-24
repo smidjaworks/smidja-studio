@@ -23,7 +23,7 @@ def _characters(workbench, page):
         )
     open_assets(page, workbench)
     page.locator(".place-catalog").click()
-    page.get_by_role("tab", name=re.compile(r"^Characters")).click()
+    page.get_by_role("tab", name=re.compile(r"^characters")).click()
 
 
 def _reload_asks(page) -> list[str]:
@@ -55,8 +55,8 @@ def test_a_character_form_typed_into_says_so_and_keeps_it_until_saved_or_reverte
     page.locator(".cat-item", has_text="Old Tinker").click()
     expect(form.get_by_role("status")).to_have_count(0)
     expect(imp.get_by_label("unsaved changes")).to_be_visible()
-    page.get_by_role("tab", name=re.compile(r"^Coverage")).click()
-    page.get_by_role("tab", name=re.compile(r"^Characters")).click()
+    page.get_by_role("tab", name=re.compile(r"^coverage")).click()
+    page.get_by_role("tab", name=re.compile(r"^characters")).click()
     page.locator(".cat-item", has_text="Moss Imp").click()
     expect(name).to_have_value("Moss Imp the Elder")
 
@@ -82,7 +82,7 @@ def test_a_reload_asks_while_a_form_holds_something_unsaved_and_not_otherwise(wo
     assert _reload_asks(page) == []
 
     page.locator(".place-catalog").click()
-    page.get_by_role("tab", name=re.compile(r"^Characters")).click()
+    page.get_by_role("tab", name=re.compile(r"^characters")).click()
     page.locator(".cat-item", has_text="Moss Imp").click()
     page.locator(".cat-form").get_by_label("name", exact=True).fill("Moss Imp the Elder")
     expect(page.locator(".cat-form").get_by_role("status")).to_have_text("not saved")

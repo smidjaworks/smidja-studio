@@ -52,7 +52,7 @@ export function JobsBar({ rows, pinned, open = true, onPin, onClose, onHistory }
       {rows.length === 0
         ? <EmptyState inline className="rail-empty" icon={EmptyRing} title={t("nothing is running")}
           action={<button type="button" class="rl-open" onClick={onHistory}>{t("open history →")}</button>}>
-          {t("What has ended is in history.")}</EmptyState>
+          {t("what has ended is in history")}</EmptyState>
         : <div class="rail-list jobs-list">
           {GROUPS.map((group) => <Group key={group} group={group} rows={rows.filter((row) => row.group === group)} />)}
         </div>}

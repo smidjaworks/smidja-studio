@@ -1028,7 +1028,7 @@ def test_the_assets_narrow_by_pipeline_run_and_kept_and_copy_a_selection_to_a_fo
     for expected in (["manifest.json"], ["manifest-2.json"]):
         page.get_by_role("button", name="export 2…").click()
         dialog = page.get_by_role("dialog")
-        dialog.get_by_role("radio", name=re.compile("Copy to a folder")).click()
+        dialog.get_by_role("radio", name=re.compile("copy to a folder")).click()
         dialog.get_by_label("folder").fill(str(target))
         dialog.get_by_role("button", name="copy to folder").click()
         expect(dialog).to_have_count(0)
