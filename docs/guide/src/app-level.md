@@ -66,7 +66,7 @@ Characters are drawn at the size the game wants: a character's standing height f
 
 ## Tiles
 
-Tiles need a tileset: a picture cut into tiles. Add one in the catalog's **Backgrounds** tab as a background of type tileset in the level's area, and link its picture.
+Tiles need a tileset: a picture cut into tiles. Add one in the catalog's **backgrounds** tab as a background of type tileset in the level's area, and link its picture.
 
 Add a tile layer, select it, and choose its tileset on the right. The tileset shows as a palette: click a tile to paint with it, or drag across several to paint them as a block. Then paint on the level with one of four tools:
 

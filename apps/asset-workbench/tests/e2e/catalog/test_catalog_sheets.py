@@ -52,7 +52,7 @@ def slots(workbench, goblin, kind_id):
 
 
 def open_view(workbench, page, view):
-    open_catalog(workbench, page, "Characters")
+    open_catalog(workbench, page, "characters")
     page.locator(".cat-item").filter(has_text="Moss Imp").click()
     page.locator(".cat-views").get_by_role("button", name=re.compile(rf"^\W*{view}")).click()
 

@@ -93,7 +93,7 @@ type WriterState = ReturnType<typeof useStepsWriter>;
 
 function WrittenList({ writer }: { writer: WriterState }): JSX.Element {
   if (!writer.wrote) {
-    return <span class="hint">{t("The writer breaks it into steps, each with where, who, and the flags it needs and gives, listed here first: tick what should land. Ctrl+Enter writes.")}</span>;
+    return <span class="hint">{t("The writer breaks it into steps, each with where, who, and the flags it needs and gives, listed here first: tick what should land. Write with ctrl enter.")}</span>;
   }
   return (
     <div class="handoff-field"><span class="field-cap">{t("what lands in the quest")}</span>

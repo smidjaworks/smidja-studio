@@ -51,7 +51,7 @@ export function Status({ test, ok, testing, err, pill = false, idle = "", answer
 
 type FolderSettingProps = { name: string; value: string; kept: string; onChange: (value: string) => void; onKeep: () => void };
 
-// A folder setting, chosen the way every folder is (FolderField: a path to type, browse… for
+// A folder setting, chosen the way every folder is (FolderField: a path to type, choose… for
 // the list under it), kept with "use this folder". `kept` is the value in settings.
 function FolderSetting({ name, value, kept, onChange, onKeep }: FolderSettingProps): JSX.Element {
   const folder = useFolder("folder", { value, onChange });

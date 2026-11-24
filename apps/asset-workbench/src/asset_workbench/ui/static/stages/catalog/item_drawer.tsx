@@ -96,7 +96,7 @@ function ProvenanceFields({ draft, set }: ProvenanceFieldsProps): JSX.Element {
       <LinkField label={t("source")} value={draft.source} onChange={(source) => set({ source })} />
       <div class="cat-grid2">
         <TextField label={t("artist")} value={draft.artist} onInput={(e) => set({ artist: e.currentTarget.value })} />
-        <TextField label={t("license")} value={draft.license} onInput={(e) => set({ license: e.currentTarget.value })} />
+        <TextField label={t("licence")} value={draft.license} onInput={(e) => set({ license: e.currentTarget.value })} />
       </div>
       <TagsField tags={draft.tags} onChange={(tags) => set({ tags })} />
       <NotesField value={draft.notes} onChange={(notes) => set({ notes })} />

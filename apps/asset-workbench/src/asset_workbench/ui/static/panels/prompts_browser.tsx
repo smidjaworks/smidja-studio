@@ -63,7 +63,7 @@ export function PromptsBrowser({ revision, onChanged }: PromptsBrowserProps): JS
       {picked
         ? <PromptDetail key={picked.id} entry={picked} facets={search.facets} revision={revision + search.tick}
           onChanged={handleChanged} onPick={setPickedId} />
-        : <div class="pdetail pdetail-empty"><EmptyState icon={IconBookmark} title={t("no prompt picked")}>{t("Pick a saved prompt to see its text, versions and variations.")}</EmptyState></div>}
+        : <div class="pdetail pdetail-empty"><EmptyState icon={IconBookmark} title={t("no prompt picked")}>{t("pick a saved prompt to see its text, versions and variations")}</EmptyState></div>}
     </div>
   );
 }

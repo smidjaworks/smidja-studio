@@ -56,7 +56,7 @@ export default {
   "the character {size}, as drawn": "postava {size}, jak je nakreslená",
   "nothing round it": "nic kolem",
   "next: what each move does": "dál: co který pohyb dělá",
-  "next: the moves →": "dál: pohyby →",
+  "next: the moves…": "dál: pohyby…",
   "every move starts from {name}": "každý pohyb začíná z {name}",
   "clip {size}": "klip {size}",
   "faces {way}": "dívá se {way}",

@@ -162,7 +162,7 @@ def _stage_folder(target: Target, kind: str) -> list[Candidate]:
 
 @rule(
     "compose-cache",
-    "Redrawn compose frames",
+    "redrawn compose frames",
     "Drawn again the next time compose needs them.",
     "safe",
 )
@@ -187,7 +187,7 @@ def compose_cache(target: Target) -> list[Candidate]:
 
 @rule(
     "thumbnails",
-    "Thumbnails",
+    "thumbnails",
     "Made again from each picture the next time it is shown.",
     "safe",
 )
@@ -205,7 +205,7 @@ VERSIONS_RULE = "built-versions"
 
 @rule(
     VERSIONS_RULE,
-    "Older versions of every set",
+    "older versions of every set",
     "Each set keeps its newest few, and every version in use: the first, the current, edit's, "
     "and any a sheet, a link or the library names. Going back to a cleared one is no longer "
     "possible.",
@@ -251,7 +251,7 @@ def _older_versions(target: Target, name: str, keep: int) -> Candidate | None:
 
 @rule(
     "built-cutouts",
-    "Cutouts of sets that were built",
+    "cutouts of sets that were built",
     "Costs a background-removal run to redo.",
     "costly",
 )
@@ -261,7 +261,7 @@ def built_cutouts(target: Target) -> list[Candidate]:
 
 @rule(
     "source-sets",
-    "Sets other sets were made from",
+    "sets other sets were made from",
     "The way back to the original frames: nothing else holds them.",
     "way-back",
 )
@@ -289,7 +289,7 @@ def source_sets(target: Target) -> list[Candidate]:
 
 @rule(
     "board-pictures",
-    "Pictures taken off the board",
+    "pictures taken off the board",
     "Dropped or pasted on a board, then removed from it: no board, removed or not, holds them.",
     "way-back",
 )
@@ -302,7 +302,7 @@ def board_pictures(target: Target) -> list[Candidate]:
 
 @rule(
     "board-vectors",
-    "Drawings taken off the board",
+    "drawings taken off the board",
     "Drawn on a board, then rubbed out, changed or removed: no board, removed or not, names them.",
     "way-back",
 )

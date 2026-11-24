@@ -26,7 +26,7 @@ export default {
   "sides to render": "strany k vykreslení",
   "{n} chosen": { one: "{n} vybraná", few: "{n} vybrané", other: "{n} vybraných" },
   "what to ask for, side by side · left empty, the side's own words are sent": "o co požádat, strana po straně · když necháš prázdné, pošlou se vlastní slova strany",
-  "Choose the sides to render on the pad; each one chosen gets a row here.": "V mřížce vyber strany k vykreslení; každá vybraná tu dostane svůj řádek.",
+  "choose the sides to render on the pad; each one chosen gets a row here": "v mřížce vyber strany k vykreslení; každá vybraná tu dostane svůj řádek",
   "{side} · what to ask for": "{side} · o co požádat",
   "the {side} view of the same character": "stejná postava {side}",
   "leave {side} out": "vynechat směr {side}",

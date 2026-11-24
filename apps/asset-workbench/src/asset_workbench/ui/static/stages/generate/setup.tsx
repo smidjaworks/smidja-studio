@@ -75,8 +75,8 @@ function KnobFields({ settings, unit }: KnobFieldsProps): JSX.Element {
     {isAudio ? null : settings.isAspectSized && knobs?.size
       ? <Knob label={t("size")}>
           <span class="hint">{t("set by the aspect ratio and megapixels above ({source})", { source: knobs.size.source })}</span></Knob>
-      : <Combo label={t("size (optional, WxH)")} value={settings.size}
-          placeholder={knobs && knobs.size && knobs.size.mode === "wh" ? `${knobs.size.width}x${knobs.size.height}` : kind === "video" ? "832x480" : "768x768"}
+      : <Combo label={t("size (optional, W×H)")} value={settings.size}
+          placeholder={knobs && knobs.size && knobs.size.mode === "wh" ? `${knobs.size.width}×${knobs.size.height}` : kind === "video" ? "832×480" : "768×768"}
           options={kind === "video" ? VIDEO_SIZES : SIZES} onInput={(event) => settings.chooseSize(event.currentTarget.value)} />}
     <NumberField label={t("seed")} min="0" stepper={false} value={settings.seed}
       title={t("the seed the first image starts from; the dice picks a random one")}

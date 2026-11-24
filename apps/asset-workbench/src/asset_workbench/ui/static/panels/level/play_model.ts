@@ -19,7 +19,6 @@ export const ATTACK_MS = 400;
 const STATUS_WORDS: Record<string, string> = { approved: w("approved"), needs_review: w("to review"), in_progress: w("in progress"), planned: w("planned"), missing: w("missing") };
 // A state's name, as a finding says it.
 const STATE_WORDS: Record<PlayState, string> = { idle: w("idle"), run: w("run"), jump: w("jump"), attack: w("attack") };
-const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 
 export type Body = { x: number; y: number; vx: number; vy: number; isGrounded: boolean; facing: Facing; attack: number; state: PlayState; since: number };
 // What a step shows: the body, how long it has been in its state, the camera and the box.
@@ -144,11 +143,11 @@ function stateFindings(slots: Slot[], owner: string): Finding[] {
     const right = slotFor(slots, state, "right");
     if (right.missing) {
       const said = tw(STATE_WORDS[state]);
-      out.push({ tone: "warn", title: t("No {state}", { state: said }), text: right.slot
+      out.push({ tone: "warn", title: t("no {state}", { state: said }), text: right.slot
         ? t("{name} has no {state} slot with a sheet; idle is shown.", { name: owner, state: said })
         : t("{name} has no {state} slot with a sheet; nothing is shown.", { name: owner, state: said }) });
     } else if (right.slot && right.slot.status !== "approved") {
-      out.push({ tone: "warn", title: capital(t("{state} is {status}", { state: tw(STATE_WORDS[state]), status: tw(STATUS_WORDS[right.slot.status] || right.slot.status) })),
+      out.push({ tone: "warn", title: t("{state} is {status}", { state: tw(STATE_WORDS[state]), status: tw(STATUS_WORDS[right.slot.status] || right.slot.status) }),
         text: t("{name} › {animation} is played here, but only approved slots go to the game.", { name: owner, animation: right.slot.animation }) });
     }
   }
@@ -160,10 +159,10 @@ export function findings(level: Level, slots: Slot[], owner: string, jump: numbe
   if (!slots.length) return [];
   const out = stateFindings(slots, owner);
   const run = slotFor(slots, "run", "left");
-  if (run.slot && run.mirrored) out.push({ tone: "", title: t("Walking left is mirrored"), text: t("{name} has no left-facing {animation}; left plays it flipped, as the export will.", { name: owner, animation: run.slot.animation }) });
+  if (run.slot && run.mirrored) out.push({ tone: "", title: t("walking left is mirrored"), text: t("{name} has no left-facing {animation}; left plays it flipped, as the export will.", { name: owner, animation: run.slot.animation }) });
   const standing = slots.find((slot) => slot.standing)?.standing;
-  if (!standing) out.push({ tone: "", title: t("No standing height"), text: t("{name} has no standing height in catalog › characters, so the frame's height is drawn {n} px tall.", { name: owner, n: level.actor_h }) });
-  out.push({ tone: "ok", title: tn(jump, "Jump: {n} tile", "Jump: {n} tiles"),
+  if (!standing) out.push({ tone: "", title: t("no standing height"), text: t("{name} has no standing height in catalog › characters, so the frame's height is drawn {n} px tall.", { name: owner, n: level.actor_h }) });
+  out.push({ tone: "ok", title: tn(jump, "jump: {n} tile", "jump: {n} tiles"),
     text: tn(Math.floor(jump), "The jump lifts the feet {px} px; a ledge {n} tile up can be reached.", "The jump lifts the feet {px} px; a ledge {n} tiles up can be reached.", { px: jump * level.tile }) });
   return out;
 }

@@ -53,7 +53,7 @@ export default {
   "cleaned: the frame has a key or hand work · the filmstrip below moves between frames": "vyčištěno: snímek má klíčování nebo ruční práci · filmový pás dole přepíná mezi snímky",
   "clear on the {n} checked frames": { one: "vyčistit na {n} označeném snímku", few: "vyčistit na {n} označených snímcích", other: "vyčistit na {n} označených snímcích" },
   "clear on this frame": "vyčistit na tomto snímku",
-  "clear the selected pixels (Del)": "vymazat vybrané pixely (Del)",
+  "clear the selected pixels (del)": "vymazat vybrané pixely (del)",
   "clear {name} from this frame": "odstranit {name} z tohoto snímku",
   "clears the pale rim of background colour left on kept edge pixels": "odstraní světlý lem barvy pozadí, který zůstal na ponechaných okrajových pixelech",
   "click a colour region to select it · shift adds · alt takes away · del erases · ctrl+d deselects": "klikni na barevnou oblast a vybereš ji · shift přidá · alt ubere · del maže · ctrl+d zruší výběr",

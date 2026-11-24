@@ -374,7 +374,7 @@ type InspectorCardProps = { editor: Editor; data: ComposeData; sheet: string };
 // The selected layer's inspector, or what selecting one does.
 function InspectorCard({ editor, data, sheet }: InspectorCardProps): JSX.Element {
   const { layer, row, view, playback, placing, sources } = editor;
-  if (!layer) return <p class="note">{t("Select a layer to set where it is held and how it moves.")}</p>;
+  if (!layer) return <p class="note">{t("select a layer to set where it is held and how it moves")}</p>;
   const { position } = playback;
   const at = layer.pin[String(position)];
   const count = framesOf(layer, data.sets.find((s) => s.name === layer.set) || { count: 1 });

@@ -69,7 +69,7 @@ def drag_dot(page, start, end):
 
 
 def open_relations(workbench, page):
-    open_catalog(workbench, page, "Relations")
+    open_catalog(workbench, page, "relations")
     expect(page.locator(".rel-page")).to_be_visible()
 
 
@@ -235,6 +235,6 @@ def test_the_cast_chooses_who_is_on_the_map(workbench, page):
     expect(page.locator(".rel-page .rel-chip")).to_have_count(0)
 
     page.reload()
-    page.get_by_role("tab", name=re.compile(r"^Relations")).click()
+    page.get_by_role("tab", name=re.compile(r"^relations")).click()
     expect(page.locator(".rel-page .rel-node")).to_have_count(1)
     expect(card(page, "Fire Mage")).to_be_visible()

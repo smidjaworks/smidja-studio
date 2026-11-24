@@ -50,7 +50,7 @@ function KeysPage({ state, section }: PageProps): JSX.Element {
   return (
     <>
       <SectionHead section={section} tools={<button type="button" class="btn small text" onClick={() => state.setResetting("keys")}>{t("reset all…")}</button>} />
-      <p class="set-quiet">{t("Escape, Enter, the arrows and a held key stay as they are")}</p>
+      <p class="set-quiet">{t("esc, enter, the arrows and a held key stay as they are")}</p>
       {scopes.map((scope) => <SettingGroup key={scope.id} label={tw(scope.name)} title={tw(scope.name)}>
         {Object.entries(scope.actions).map(([id, binding]) => <KeyRow key={scope.id + "." + id} scope={scope} scopes={scopes} id={id} binding={binding} />)}
       </SettingGroup>)}
@@ -102,7 +102,7 @@ export function SearchResults({ state, found }: { state: SettingsState; found: F
     <>
       <div class="set-found-head">
         <h3>{found.length ? t("settings matching “{query}”", { query }) : t("nothing matches “{query}”", { query })}</h3>
-        {found.length > 0 && <span>{t("Enter goes to the first · Esc clears")}</span>}
+        {found.length > 0 && <span>{t("enter goes to the first · esc clears")}</span>}
       </div>
       {found.length > 0 && <SettingGroup label={t("search results")}>
         {found.map((row) => <FoundLine key={row.id} state={state} row={row} />)}

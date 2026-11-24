@@ -189,7 +189,6 @@ export default {
   "layer {n} type": "typ vrstvy {n}",
   "layers added to {name}": "vrstvy přidány do {name}",
   "left as it is": "ponecháno, jak je",
-  "license": "licence",
   "link a board": "propojit nástěnku",
   "link a board…": "propojit nástěnku…",
   "link this": "propojit tohle",

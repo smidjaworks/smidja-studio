@@ -49,7 +49,7 @@ def test_the_export_menu_plans_the_sheets_holds_back_the_drifting_one_and_writes
     game = tmp_path / "knight-quest"
     game.mkdir()
 
-    open_catalog(workbench, page, "Coverage")
+    open_catalog(workbench, page, "coverage")
     page.get_by_role("button", name="export").click()
     page.get_by_role("menuitem", name=re.compile("^game assets")).click()
     dialog = page.get_by_role("dialog", name="export game assets")
@@ -76,7 +76,7 @@ def test_the_export_menu_plans_the_sheets_holds_back_the_drifting_one_and_writes
 
     go = dialog.get_by_role("button", name=re.compile(r"^export \d+ sheets?$"))
     expect(go).to_be_disabled()  # no folder yet
-    dialog.get_by_placeholder("paste a path, or browse").fill(str(game))
+    dialog.get_by_placeholder("paste a path, or choose one").fill(str(game))
     expect(go).to_have_text("export 1 sheet")
 
     # Ticking the held row writes it anyway, and the manifest follows the ticks.
@@ -115,11 +115,11 @@ def test_a_sheet_changed_in_the_game_says_so_and_is_kept_unless_replace_is_chose
     tres = game / "moss_imp" / "idle.tres"
     tres.write_text(tres.read_text(encoding="utf-8") + "\n; tuned in Godot\n", encoding="utf-8")
 
-    open_catalog(workbench, page, "Coverage")
+    open_catalog(workbench, page, "coverage")
     page.get_by_role("button", name="export").click()
     page.get_by_role("menuitem", name=re.compile("^game assets")).click()
     dialog = page.get_by_role("dialog", name="export game assets")
-    dialog.get_by_placeholder("paste a path, or browse").fill(str(game))
+    dialog.get_by_placeholder("paste a path, or choose one").fill(str(game))
 
     row = dialog.locator(".game-table tbody tr").first
     expect(row.locator(".badge")).to_have_text("changed in game")
@@ -161,7 +161,7 @@ def test_an_empty_plan_names_its_cause_by_which_sheets_were_asked_for(workbench,
     character, kinds = enemy(workbench, directions=1)
     link(workbench, character, kinds["idle"], "idle-set", status="in_progress")
 
-    open_catalog(workbench, page, "Coverage")
+    open_catalog(workbench, page, "coverage")
     page.get_by_role("button", name="export").click()
     page.get_by_role("menuitem", name=re.compile("^game assets")).click()
     dialog = page.get_by_role("dialog", name="export game assets")

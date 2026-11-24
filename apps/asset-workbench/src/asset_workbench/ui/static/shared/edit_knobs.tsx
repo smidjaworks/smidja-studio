@@ -11,7 +11,7 @@ import { Combo, Select } from "../ui/select.js";
 import { Loading } from "../ui/empty.js";
 import { usePref } from "../lib/prefs.js";
 import { t, tn } from "../lib/i18n.js";
-import { ParamInputs, SIZES, SavedValuesNotice,STRATEGIES, paramKey, paramOverrides, useRenderParams } from "./render_params.js";
+import { ParamInputs, SIZES, SavedValuesNotice, STRATEGIES, paramKey, paramOverrides, sizeBody, useRenderParams } from "./render_params.js";
 import type { Overrides, RenderField, RenderParams } from "./render_params.js";
 
 // An edit's seeds all start the pictures alike, so "the same seed every image" would make one
@@ -57,7 +57,7 @@ export function knobsSummary({ size, strategy, params }: EditKnobs): string[] {
 export function knobsBody({ size, strategy, params }: EditKnobs): KnobsBody {
   const overrides = paramOverrides(params.changed, params.values);
   return {
-    size: size.trim() || SOURCE_SIZE,
+    size: sizeBody(size) || SOURCE_SIZE,
     ...(strategy !== "increment" ? { seed_strategy: strategy } : {}),
     ...(Object.keys(overrides).length ? { overrides } : {}),
   };

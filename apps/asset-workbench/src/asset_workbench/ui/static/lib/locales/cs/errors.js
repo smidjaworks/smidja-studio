@@ -755,7 +755,7 @@ export default {
   "render.prompt_not_listed": "prompt {number} v seznamu není",
   "render.prompt_without_start": "{pipeline} začíná z obrázku a prompt {numbers} vlastní nemá; vyber jeho počáteční snímek v kroku Generate a renderuj odtamtud",
   "render.seed_too_high": "seed je na {count} {things} příliš vysoký; nejvyšší je {highest}",
-  "render.size_malformed": "size musí vypadat jako 768x768",
+  "render.size_malformed": "velikost musí vypadat jako 768×768",
   "render.slot_needed": "{label} je obrázek, se kterým workflow pracuje; nemůže zůstat prázdný",
   "render.size_too_small": "size musí být aspoň 1x1",
   "render.canvas_smaller": "plátno klipu {canvas} je menší než obrázek, {picture}; ten se nikdy nezmenšuje ani neořezává",

@@ -22,9 +22,9 @@ export const ORDERS: { id: OrderId; label: string; hint: string }[] = [
   { id: "given", label: w("as selected"), hint: w("the order they are in assets") },
 ];
 export const THEN = [
-  { id: "pick", step: w("pick"), title: w("Pick frames"), body: w("Every frame, ready to thin out near-duplicates. For a walk cycle.") },
-  { id: "edit", step: w("edit"), title: w("Cut out"), body: w("Straight to edit, to key out the background. For a single character or item.") },
-  { id: "pack", step: w("pack"), title: w("Pack as a set"), body: w("Skips pick and edit. For tiles and icons already on a flat background.") },
+  { id: "pick", step: w("pick"), title: w("pick frames"), body: w("Every frame, ready to thin out near-duplicates. For a walk cycle.") },
+  { id: "edit", step: w("edit"), title: w("cut out"), body: w("Straight to edit, to key out the background. For a single character or item.") },
+  { id: "pack", step: w("pack"), title: w("pack as a set"), body: w("Skips pick and edit. For tiles and icons already on a flat background.") },
 ];
 
 // The frames in the order the set will hold them, as the server will order them.

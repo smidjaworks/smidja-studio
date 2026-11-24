@@ -106,6 +106,14 @@ def test_the_palette_opens_the_guide(workbench, page):
     expect(drawer).to_have_count(0)
 
 
+def test_the_guide_places_start_page_is_called_the_guide_as_the_rail_says(workbench, page):
+    page.goto(workbench.base + "/#/guide")
+    expect(
+        page.frame_locator("iframe.guide-frame").get_by_role("heading", name="Docs")
+    ).to_be_visible()
+    expect(page.locator(".guide-place .stage-title")).to_have_text("guide")
+
+
 def test_the_guide_place_follows_the_sites_own_list_and_searches_from_its_head(workbench, page):
     page.goto(workbench.base + "/#/guide?page=app-shell")
     place = page.locator(".guide-place")

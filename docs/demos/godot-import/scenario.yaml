@@ -51,7 +51,7 @@ scenes:
 
   - caption: "The game folder is the Godot project"
     actions:
-      - fill: {css: "input[placeholder='paste a path, or browse']", within: {role: dialog, name: "export game assets"}, text: "J:/smidja-demo/godot-sample"}
+      - fill: {css: "input[placeholder='paste a path, or choose one']", within: {role: dialog, name: "export game assets"}, text: "J:/smidja-demo/godot-sample"}
       - wait_for: {css: ".game-table tbody tr", has_text: "sii/walk", timeout: 30}
       - pause: 1
       - hover: {css: ".game-table tbody tr", has_text: "sii/walk"}
@@ -110,7 +110,7 @@ scenes:
       - pause: 1
       - click: {role: radio, name_re: "^Godot", within: {role: radiogroup, name: engine}}
       - pause: 0.8
-      - fill: {css: "input[placeholder='paste a path, or browse']", within: {role: dialog, name: "export level"}, text: "J:/smidja-demo/godot-sample"}
+      - fill: {css: "input[placeholder='paste a path, or choose one']", within: {role: dialog, name: "export level"}, text: "J:/smidja-demo/godot-sample"}
       - wait_for: {css: "tbody tr", has_text: "levels/meadow/meadow.tscn", within: {role: table, name: "files to write"}, timeout: 30}
       - pause: 2.5
     hold: 2

@@ -197,6 +197,13 @@ export const keysText = (keys: ReadonlyArray<string> | null | undefined): string
 // An action's keys as the hints write them, as bound now.
 export const keyOf = (scope: string, id: string): string => keysText(bindingsOf(scope)[id]?.keys || []);
 
+// An action's first key alone, as bound now ("" for none): a button's keycap, where the others
+// would crowd it (redo's ctrl shift Z, not ctrl Y too).
+export const firstKeyOf = (scope: string, id: string): string => {
+  const keys = bindingsOf(scope)[id]?.keys || [];
+  return keys.length ? chordText(keys[0]) : "";
+};
+
 // [[keys, what], …] for KeyHints: the scope's actions with a key, in their order, or `only` (ids).
 export function hintsFor(scope: string, only: ReadonlyArray<string> | null = null): [string, string][] {
   const bindings = bindingsOf(scope);

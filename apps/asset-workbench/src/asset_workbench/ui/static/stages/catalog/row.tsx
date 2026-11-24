@@ -5,7 +5,7 @@ import type { JSX } from "preact";
 import { TABS } from "./state.js";
 import type { CatalogData, CatalogState } from "./state.js";
 import { Tabs } from "../../ui/tabs.js";
-import { t } from "../../lib/i18n.js";
+import { t, tw } from "../../lib/i18n.js";
 
 type CatalogTabsProps = { catalog: CatalogState };
 
@@ -20,7 +20,7 @@ export function CatalogTabs({ catalog }: CatalogTabsProps): JSX.Element {
   return (
     <>
       <Tabs className="cat-tabs" label={t("catalog")} value={tab} onChange={setTab}
-        tabs={TABS.map(([id, name]) => [id, <>{name}{counts[id] != null && <span class="n mono">{counts[id]}</span>}</>] as const)} />
+        tabs={TABS.map(([id, name]) => [id, <>{tw(name)}{counts[id] != null && <span class="n mono">{counts[id]}</span>}</>] as const)} />
       <span class="grow"></span>
       {data && <ToDo data={data} onGaps={() => setTab("gaps")} />}
     </>

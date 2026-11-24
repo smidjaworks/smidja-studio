@@ -97,7 +97,7 @@ export default {
   "untick one to leave it out": "odškrtnutím prompt vynecháš",
   "{n} prompts is too many": "{n} promptů je příliš mnoho",
   "At most {max} at once: take a choice out.": "Nejvýše {max} naráz: jednu volbu odeber.",
-  "Type a prompt above, or paste a list.": "Napiš prompt nahoru, nebo vlož seznam.",
+  "type a prompt above, or paste a list": "napiš prompt nahoru, nebo vlož seznam",
   "add prompt {n}": "přidat prompt {n}",
   "no label": "bez popisku",
   "repeated above": "opakuje se výše",

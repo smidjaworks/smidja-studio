@@ -177,7 +177,7 @@ def test_the_catalog_keeps_a_standing_height_read_against_the_sets_it_links(
     character = link_set_to_character(workbench)
     open_stage(page, workbench, "generate")
     page.locator(".place-catalog").click()
-    page.get_by_role("tab", name=re.compile(r"^Characters")).click()
+    page.get_by_role("tab", name=re.compile(r"^characters")).click()
 
     field = page.locator(".cat-sprite-size")
     # The set measures 44-74 px, median 64; nothing is typed yet, so use median fills it in.

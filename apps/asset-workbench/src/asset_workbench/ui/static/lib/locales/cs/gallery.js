@@ -47,7 +47,7 @@ export default {
   "Nothing here fits.": "Nic tu neodpovídá.",
   "Nothing waits for review here.": "Nic tu nečeká na posouzení.",
   "Only its name goes: what it finds stays, and it can be typed again.": "Zmizí jen jméno: co najde, zůstává, a dá se napsat znovu.",
-  "Render in generate; what it makes waits here for review, and what you keep is saved.": "Renderuj v generování; co vznikne, tu čeká na posouzení, a co ponecháš, se uloží.",
+  "render in generate; what it makes waits here for review, and what you keep is saved": "renderuj v generování; co vznikne, tu čeká na posouzení, a co ponecháš, se uloží",
   "a character's name": "jméno postavy",
   "a frame set is made of pictures; choose a clip on its own to extract its frames": "sada snímků se skládá z obrázků; vyber klip samotný, aby se z něj vytáhly snímky",
   "a generate tab": "záložka generování",

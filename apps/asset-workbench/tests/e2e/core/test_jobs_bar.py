@@ -45,7 +45,7 @@ def test_the_pill_reads_jobs_and_the_bar_says_nothing_is_running(workbench, page
     bar = open_jobs(page)
     expect(pill).to_have_attribute("aria-pressed", "true")
     expect(bar).to_contain_text("nothing is running")
-    expect(bar).to_contain_text("What has ended is in history.")
+    expect(bar).to_contain_text("what has ended is in history")
     expect(bar.locator(".jstrip")).to_have_count(0)
 
     # Its way to what has ended: history takes the edge, and jobs gives it up.

@@ -111,7 +111,7 @@ def test_a_characters_sets_line_in_the_catalog_lists_its_sets(workbench, page, t
     fawn_with_deer(workbench, tmp_path)
     open_assets(page, workbench)
     page.locator(".place-catalog").click()
-    page.get_by_role("tab", name=re.compile("^Characters")).click()
+    page.get_by_role("tab", name=re.compile("^characters")).click()
     page.locator(".cat-item", has_text="Fawn").click()
 
     section = page.get_by_role("region", name="frame sets", exact=True)

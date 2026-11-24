@@ -25,7 +25,7 @@ export function StartBuild({ build }: { build: BuildBase }): JSX.Element {
           <button class="btn filled" onClick={() => sheets.open("importing", "folder")}>{t("from a folder of images")}</button>
           <button class="btn filled" onClick={() => sheets.open("importing", "video")}>{t("from a video")}</button>
           <button class="btn tonal" onClick={props.onNewSet}>{t("from your renders")}</button>
-        </div>}>{t("Import a folder of images or a video, or build a set from the renders you kept.")}</EmptyState>
+        </div>}>{t("import a folder of images or a video, or build a set from the renders you kept")}</EmptyState>
       <ImportFor build={build} />
     </>
   );

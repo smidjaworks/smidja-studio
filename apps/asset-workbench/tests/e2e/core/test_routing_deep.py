@@ -68,12 +68,12 @@ def test_an_address_without_a_known_project_opens_the_step_it_names_or_where_the
 def test_the_catalog_tab_comes_back_after_a_reload(workbench, page):
     open_assets(page, workbench)
     page.locator(".place-catalog").click()
-    page.get_by_role("tab", name=re.compile(r"^Gaps")).click()
+    page.get_by_role("tab", name=re.compile(r"^gaps")).click()
     page.wait_for_url(re.compile(r"#/catalog/gaps$"))
 
     page.reload()
 
-    expect(page.get_by_role("tab", name=re.compile(r"^Gaps"))).to_have_attribute(
+    expect(page.get_by_role("tab", name=re.compile(r"^gaps"))).to_have_attribute(
         "aria-selected", "true"
     )
 
@@ -143,7 +143,7 @@ def test_an_old_link_to_a_projects_catalog_opens_the_catalog_place_on_its_tab(wo
     page.goto(f"{workbench.base}/#/projects/deadbeef/catalog/gaps")
 
     expect(page.locator(".place-catalog")).to_have_attribute("aria-current", "page")
-    expect(page.get_by_role("tab", name=re.compile(r"^Gaps"))).to_have_attribute(
+    expect(page.get_by_role("tab", name=re.compile(r"^gaps"))).to_have_attribute(
         "aria-selected", "true"
     )
     page.wait_for_url(re.compile(r"#/catalog/gaps$"))

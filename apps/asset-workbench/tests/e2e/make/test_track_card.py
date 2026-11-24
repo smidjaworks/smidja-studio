@@ -34,7 +34,7 @@ def test_the_music_card_shows_length_and_tiled_decode_and_no_size_palette_or_sco
     track = page.get_by_role("group", name="the track")
     expect(track.get_by_role("button", name="1 min")).to_have_attribute("aria-pressed", "true")
     expect(track.get_by_label("tiled decode")).to_be_checked()
-    expect(page.get_by_label("size (optional, WxH)")).to_have_count(0)
+    expect(page.get_by_label("size (optional, W×H)")).to_have_count(0)
     expect(page.get_by_role("combobox", name="seed scope")).to_have_count(0)
     expect(page.get_by_role("group", name="the clip")).to_have_count(0)
 

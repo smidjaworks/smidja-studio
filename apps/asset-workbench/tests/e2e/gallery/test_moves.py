@@ -50,7 +50,7 @@ PICK = {
 def _to_moves(dialog):
     """From the picture (the first step) on to the moves."""
     expect(dialog.locator(".dsc-step")).to_have_text("1 / 2 · the picture")
-    dialog.get_by_role("button", name="next: the moves →").click()
+    dialog.get_by_role("button", name="next: the moves…").click()
     expect(dialog.locator(".dsc-step")).to_have_text("2 / 2 · the moves")
 
 
@@ -153,7 +153,7 @@ def test_the_catalog_portrait_makes_the_moves_its_character_owes(workbench, page
         workbench.base, "/catalog/characters/from-images", {"name": "Mira", "render_ids": ids[:1]}
     )
     page.set_viewport_size({"width": 1400, "height": 900})
-    open_catalog(workbench, page, tab="Characters")
+    open_catalog(workbench, page, tab="characters")
     page.get_by_role("button", name=re.compile("^Mira")).first.click()
     page.get_by_role("button", name="make", exact=True).click()
     expect(page.get_by_role("menuitem")).to_have_text(
@@ -352,7 +352,7 @@ def test_the_picture_comes_first_and_its_canvas_goes_with_every_move(workbench, 
     assert placed == ["0%", "36%", "48%", "64%"], placed
 
     # On to the moves: the picture in one line, and back to change it.
-    dialog.get_by_role("button", name="next: the moves →").click()
+    dialog.get_by_role("button", name="next: the moves…").click()
     summary = dialog.locator(".moves-summary")
     expect(summary).to_contain_text("every move starts from")
     expect(summary).to_contain_text(
@@ -555,7 +555,7 @@ def test_the_catalogs_description_is_said_and_long_texts_outlive_a_reload(
     )
     assert status == 200, saved
     page.set_viewport_size({"width": 1400, "height": 900})
-    open_catalog(workbench, page, tab="Characters")
+    open_catalog(workbench, page, tab="characters")
     page.get_by_role("button", name=re.compile("^Mira")).first.click()
     page.get_by_role("button", name="make", exact=True).click()
     page.get_by_role("menuitem", name=re.compile("^make moves…")).click()

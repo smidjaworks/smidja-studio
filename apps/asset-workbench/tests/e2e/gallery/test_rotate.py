@@ -106,7 +106,7 @@ def test_a_characters_portrait_rotated_adds_the_picks_to_its_references(workbenc
         workbench.base, "/catalog/characters/from-images", {"name": "Mira", "render_ids": ids[:1]}
     )
     page.set_viewport_size({"width": 1400, "height": 900})
-    open_catalog(workbench, page, tab="Characters")
+    open_catalog(workbench, page, tab="characters")
     page.get_by_role("button", name=re.compile("^Mira")).first.click()
     open_fold(page, "references")
     expect(page.locator(".cat-ref")).to_have_count(1)

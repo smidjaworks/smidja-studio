@@ -14,6 +14,7 @@ import type { Scope } from "./panel_parts.js";
 import type { OnSample } from "./tools/index.js";
 import type { SelectionAct } from "./selecting.js";
 import { t, tw } from "../../../lib/i18n.js";
+import { firstKeyOf } from "../../../lib/keymap.js";
 
 type ActButtonProps = { kind: SelectionAct; label: string; keyName: string; title: string; isDanger?: boolean; isNone: boolean; onAct: (kind: SelectionAct) => void };
 
@@ -33,15 +34,15 @@ function SelectionActs({ shade, isNone, hasFrame, onAct, onInvert, onNone }: Sel
   const act = { isNone, onAct };
   return (
     <div class="selection-acts" role="group" aria-label={t("on the selection")}>
-      <ActButton kind="erase" label={t("erase")} keyName="Del" title={t("clear the selected pixels (Del)")} isDanger {...act} />
+      <ActButton kind="erase" label={t("erase")} keyName={firstKeyOf("edit", "erase")} title={t("clear the selected pixels (del)")} isDanger {...act} />
       <ActButton kind="fill" label={t("fill")} keyName="" title={t("paint the selected pixels the colour, whole")} {...act} />
       <ActButton kind="recolour" label={t("recolour")} keyName="" title={t("the colour's hue on the selected pixels, their lightness kept")} {...act} />
       <ActButton kind="darker" label={t("darker")} keyName="" title={t("{n}% of the way to black", { n: shade })} {...act} />
       <ActButton kind="lighter" label={t("lighter")} keyName="" title={t("{n}% of the way to white", { n: shade })} {...act} />
       <button type="button" class="btn tonal small sel-act" disabled={!hasFrame} title={t("select what is not selected (ctrl+shift+i)")}
-        onClick={onInvert}><kbd class="sel-key">^⇧I</kbd><span>{t("invert")}</span></button>
+        onClick={onInvert}><kbd class="sel-key">{firstKeyOf("edit", "invert")}</kbd><span>{t("invert")}</span></button>
       <button type="button" class="btn tonal small sel-act" disabled={isNone} title={t("deselect (ctrl+d, esc)")}
-        onClick={onNone}><kbd class="sel-key">Esc</kbd><span>{t("deselect")}</span></button>
+        onClick={onNone}><kbd class="sel-key">{firstKeyOf("edit", "cancel")}</kbd><span>{t("deselect")}</span></button>
     </div>
   );
 }

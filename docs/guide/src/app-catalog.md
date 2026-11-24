@@ -18,11 +18,11 @@ You set a status by hand. Building a sheet does not move it, because only you kn
 
 A character's animations are counted per direction. A character that faces four ways needs its walk four times, and the catalog calls each of those a slot: one animation, in one direction, for one character. What a character needs comes from its **template**, a named set of animations such as *Basic Enemy*, which you can then adjust for that character.
 
-The row of tabs at the top goes through the catalog's parts: **Coverage**, **Characters**, **Line-up**, **Relations**, **Backgrounds**, **Assets**, **Gaps** and **Setup**. The **to do** chip beside them counts what is not approved and opens the gaps.
+The row of tabs at the top goes through the catalog's parts: **coverage**, **characters**, **line-up**, **relations**, **backgrounds**, **assets**, **gaps** and **setup**. The **to do** chip beside them counts what is not approved and opens the gaps.
 
 ## Coverage
 
-**Coverage** is the overview: characters down the side, animations across the top. Each cell is one animation of one character. It shows a small square for each direction, and its colour is the lowest status among them, so a walk with three directions approved and one missing still reads as missing. When a cell is linked to a frame set (the frames a sheet is built from), five marks show how far that set has got through the frame places: frames, picked, cutout, sheet and animation. Each row ends in a ring that says how much of the character is approved.
+**coverage** is the overview: characters down the side, animations across the top. Each cell is one animation of one character. It shows a small square for each direction, and its colour is the lowest status among them, so a walk with three directions approved and one missing still reads as missing. When a cell is linked to a frame set (the frames a sheet is built from), five marks show how far that set has got through the frame places: frames, picked, cutout, sheet and animation. Each row ends in a ring that says how much of the character is approved.
 
 Above the table you can show one role only, show **must only**, and **hide complete** rows.
 
@@ -34,7 +34,7 @@ The **export** menu on this tab holds the two ways to hand the catalog on: **han
 
 ## Characters
 
-**Characters** lists every character on the left and shows the one you pick on the right. **+ character** adds one.
+**characters** lists every character on the left and shows the one you pick on the right. **+ character** adds one.
 
 ### Details
 
@@ -125,7 +125,7 @@ To put sounds on an animation, open its cell and add them under the frames. Type
 
 ## Line-up
 
-**Line-up** puts every character side by side so you can check two things: does each stand as tall as it should, and do they move at the same pace.
+**line-up** puts every character side by side so you can check two things: does each stand as tall as it should, and do they move at the same pace.
 
 - **one animation** shows one animation of every character on one floor, with a height ruler, and a table beside it: how tall each stands in its file, the standing height you set, its speed and frames. **true scale** draws every file at one zoom, and **same height** scales each to the tallest. **set from file** saves the measured height as the character's standing height.
 - **every animation** shows a floor for each animation, with the whole cast across it.
@@ -145,14 +145,14 @@ A tie goes from one character to another and reads "from is to's label": *Ember 
 
 Two characters have one tie each way, and a tie both ways is their only one. A character cannot be tied to itself. Removing a character removes its ties.
 
-There are two places to work on ties. A character's **relations** view lists that character's ties and has **relate to…**. The **Relations** tab shows the characters on one map, and you work it much as you work a board.
+There are two places to work on ties. A character's **relations** view lists that character's ties and has **relate to…**. The **relations** tab shows the characters on one map, and you work it much as you work a board.
 
 ### An example: a family and a rival
 
-1. Open the catalog, **Characters**, and pick *Ember Matron*. Choose **relations** in its row of views.
+1. Open the catalog, **characters**, and pick *Ember Matron*. Choose **relations** in its row of views.
 2. Choose **relate to…** and pick *Fire Mage*. Under *Ember Matron is their*, pick **family**. Type the label *mother* and choose **one way**. Then press **relate**. The row reads *Ember Matron is Fire Mage's mother*. If you made it the wrong way round, **reverse** in the row's **⋯** menu turns it.
 3. Pick *Fire Mage* and choose **relate to…** again: *Snow Fox Noble*, **rival**, the label *rival since the frost festival*, **both ways**. Fire Mage's list now has *Ember Matron* under *family* and *Snow Fox Noble* under *rivals and enemies*, and her small map shows both ties.
-4. Open the **Relations** tab. The three of them are on the map. Click the dashed *rival ⇄* chip. The panel at the side changes its kind, its label, whether it holds both ways, and its note. It can also turn the tie round with **reverse**, or remove it. Each change is saved as you make it.
+4. Open the **relations** tab. The three of them are on the map. Click the dashed *rival ⇄* chip. The panel at the side changes its kind, its label, whether it holds both ways, and its note. It can also turn the tie round with **reverse**, or remove it. Each change is saved as you make it.
 
 On the map, drag a card to move it, and it stays where you put it; **tidy** lays the cards out again. The wheel zooms and dragging the background pans. The chips at the top show only the kinds you pick. A click on a card opens that character.
 
@@ -211,11 +211,11 @@ For each animation the base needs, a variation either has its own, follows the b
 
 **the family**, beside *play* and *sheet*, shows the whole family against every animation, its picture, gallery, sounds and scenes at once.
 
-In **Coverage**, turn **variations** to *shown*, or click the arrow by a base's name, to fold a base's variations out under it. A cell the variation follows is the base's, faded and marked, and is counted nowhere. One it does not need says so. Its own cells are counted in its own ring. **Gaps** lists a variation's own animations as a group of their own.
+In **coverage**, turn **variations** to *shown*, or click the arrow by a base's name, to fold a base's variations out under it. A cell the variation follows is the base's, faded and marked, and is counted nowhere. One it does not need says so. Its own cells are counted in its own ring. **gaps** lists a variation's own animations as a group of their own.
 
 ### Items
 
-An item is something a character holds or wears. It is an asset of the catalog, filed under **Item › Weapon**, **Accessory** or **Outfit**. Open it in the catalog's **Assets** tab, and in its drawer:
+An item is something a character holds or wears. It is an asset of the catalog, filed under **Item › Weapon**, **Accessory** or **Outfit**. Open it in the catalog's **assets** tab, and in its drawer:
 
 - drag the **grip** to where a hand holds it on the picture;
 - choose the slot it is **held in / worn on**;
@@ -223,11 +223,11 @@ An item is something a character holds or wears. It is an asset of the catalog, 
 
 **who holds it** lists the characters and variations that hold it, and **give it to…** gives it to another.
 
-Every character has an **items** section in its details, with a row for each slot: the item in it, and whether it is attached or drawn in. The slots (main hand, off hand, head, shoulders, back, waist, outfit) are the game's own list, which you change in **Setup**.
+Every character has an **items** section in its details, with a row for each slot: the item in it, and whether it is attached or drawn in. The slots (main hand, off hand, head, shoulders, back, waist, outfit) are the game's own list, which you change in **setup**.
 
 ## Backgrounds
 
-**Backgrounds** says what each area needs, layer by layer. An area is a level, a biome or a screen of the game. Areas go down the side and layers across the top, and each cell is the status of that layer in that area.
+**backgrounds** says what each area needs, layer by layer. An area is a level, a biome or a screen of the game. Areas go down the side and layers across the top, and each cell is the status of that layer in that area.
 
 Add an area, then apply a layer preset to it. A preset, such as *Parallax forest*, makes one background to draw for each of its layers, all starting as missing. Layers the area already has are left alone, and you can add layers one by one as well. A variant of a background, such as *night* or *rain*, gets a row of its own. Click a cell to set its status, link its picture and write notes.
 
@@ -235,19 +235,19 @@ An area's backgrounds are the layers of its level: see [Levels](app-level.md).
 
 ## Assets
 
-The **Assets** tab holds everything that is not a character or a background: props, items, pickups, projectiles, effects and parts of the interface. They are filed in a tree of types that you edit yourself, such as Sprite › Prop › Furniture. Each type has the status a new asset of that type starts with. Pick a type to list only what is filed under it, or search by name. Click an asset to open its drawer.
+The **assets** tab holds everything that is not a character or a background: props, items, pickups, projectiles, effects and parts of the interface. They are filed in a tree of types that you edit yourself, such as Sprite › Prop › Furniture. Each type has the status a new asset of that type starts with. Pick a type to list only what is filed under it, or search by name. Click an asset to open its drawer.
 
 Do not confuse this tab with the [Assets](app-assets.md) place in the rail. That place holds the pictures and files themselves. This tab lists the things the game needs, each of which can link to one of those files.
 
 ## Gaps
 
-**Gaps** lists everything that is not approved yet, grouped by who it is for, with what blocks you first. Directions of one animation that share a status fold into one line, and a line whose frame set is under way says what its next step is.
+**gaps** lists everything that is not approved yet, grouped by who it is for, with what blocks you first. Directions of one animation that share a status fold into one line, and a line whose frame set is under way says what its next step is.
 
 The same list is the hand-off for an artist. **export hand-off…** writes it as Markdown, a page to read with a table for each group, or as CSV, a row for each missing thing for a spreadsheet. You choose how it is grouped, whether it holds the gaps only or everything, and how much of the catalog it covers.
 
 ## Setup
 
-**Setup** holds the lists the rest of the catalog is built from:
+**setup** holds the lists the rest of the catalog is built from:
 
 - **animation types**: the master list every character draws from, and whether each loops or plays once.
 - **requirement templates**: named sets of animations to apply to a character. A template is live: changing it here changes every character that uses it.
@@ -258,7 +258,7 @@ The same list is the hand-off for an artist. **export hand-off…** writes it as
 
 ## Game export
 
-**game assets…**, in the **export** menu on **Coverage**, writes the catalog's finished animations into your game's folder as sprite sheets.
+**game assets…**, in the **export** menu on **coverage**, writes the catalog's finished animations into your game's folder as sprite sheets.
 
 On the left you choose:
 

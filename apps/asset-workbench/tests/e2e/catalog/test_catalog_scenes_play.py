@@ -41,7 +41,7 @@ def composed_scene(workbench, tmp_path):
 
 
 def open_scenes(workbench, page):
-    open_catalog(workbench, page, "Characters")
+    open_catalog(workbench, page, "characters")
     page.locator(".cat-item").filter(has_text="Fox Girl").click()
     page.locator(".cat-views").get_by_role("button", name=re.compile(r"^\W*scenes")).click()
 

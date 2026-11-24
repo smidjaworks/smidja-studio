@@ -77,7 +77,7 @@ function Adds({ read, chosen, off, sure, onFlip, onSure }: AddsProps): JSX.Eleme
     {isTooMany
       ? <EmptyState inline needs title={t("{n} prompts is too many", { n: read.count })}>{t("At most {max} at once: take a choice out.", { max: MATRIX_MAX })}</EmptyState>
       : read.made.length === 0
-      ? <EmptyState inline icon={IconText} title={t("nothing yet")}>{t("Type a prompt above, or paste a list.")}</EmptyState>
+      ? <EmptyState inline icon={IconText} title={t("nothing yet")}>{t("type a prompt above, or paste a list")}</EmptyState>
       : <MadeList made={read.made} off={off} onFlip={onFlip} />}
     {read.count > MATRIX_ASK && !isTooMany && <Check
       label={t("yes, all {n}: each is rendered as many times as generate says", { n: read.count })}
@@ -173,7 +173,7 @@ export function OwnPromptsDialog({ rows, knownTags = [], onAdd, onClose }: OwnPr
       {isHelperShown && <Helper onTry={own.tryText} onHide={() => setHelperShown(false)} />}
     </div>
     <div class="dialog-footer">
-      <span class="hint grow"><kbd>Ctrl Enter</kbd> {t("adds")} · <kbd>Esc</kbd> {t("closes")}</span>
+      <span class="hint grow"><kbd>ctrl enter</kbd> {t("adds")} · <kbd>esc</kbd> {t("closes")}</span>
       <button type="button" class="btn text" onClick={onClose}>{t("cancel")}</button>
       <button type="button" class="btn filled" disabled={own.isBlocked}
         title={own.isTooMany ? t("at most {max} prompts at once", { max: MATRIX_MAX }) : own.isUnsure ? t("tick that you want all of them first") : ""}

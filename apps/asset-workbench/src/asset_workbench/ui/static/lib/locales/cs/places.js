@@ -77,7 +77,7 @@ export default {
   "no prompt picked": "není vybraný žádný prompt",
   "no variations": "žádné obměny",
   "One text so far. Editing keeps the old one here.": "Zatím jediný text. Úprava tu ponechá ten starý.",
-  "Pick a saved prompt to see its text, versions and variations.": "Vyber uložený prompt a uvidíš jeho text, verze a obměny.",
+  "pick a saved prompt to see its text, versions and variations": "vyber uložený prompt a uvidíš jeho text, verze a obměny",
   "saved in this game": "uloženo v této hře",
   "saved in {game}": "uloženo v {game}",
   "saved prompt {name}": "uložený prompt {name}",

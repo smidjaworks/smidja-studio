@@ -82,5 +82,5 @@ def test_a_picture_pipeline_s_card_has_no_clip_knobs(workbench, page):
     choose_pipeline(workbench)
     open_stage(page, workbench, "generate")
 
-    expect(page.get_by_label("size (optional, WxH)")).to_be_visible()
+    expect(page.get_by_label("size (optional, W×H)")).to_be_visible()
     expect(page.get_by_role("group", name="the clip")).to_have_count(0)

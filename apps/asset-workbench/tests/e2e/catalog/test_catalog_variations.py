@@ -32,14 +32,14 @@ def character(workbench, character_id):
 
 
 def open_sheets(workbench, page, name):
-    open_catalog(workbench, page, "Characters")
+    open_catalog(workbench, page, "characters")
     page.locator(".cat-item").filter(has_text=name).first.click()
     page.locator(".cat-views").get_by_role("button", name=re.compile(r"^\W*sheets")).click()
 
 
 def test_a_variation_stands_in_its_bases_strip_and_under_it_in_the_list(workbench, page):
     a_variation(workbench)
-    open_catalog(workbench, page, "Characters")
+    open_catalog(workbench, page, "characters")
 
     variation = page.locator(".cat-item.variant")
     expect(variation).to_have_count(1)
@@ -111,7 +111,7 @@ def test_the_family_shows_every_one_against_every_slot(workbench, page):
 
 def test_coverage_folds_a_bases_variations_out_under_it(workbench, page):
     a_variation(workbench)
-    open_catalog(workbench, page, "Coverage")
+    open_catalog(workbench, page, "coverage")
 
     expect(page.locator(".cat-r.variant")).to_have_count(0)
     page.get_by_role("group", name="variations", exact=True).get_by_role(

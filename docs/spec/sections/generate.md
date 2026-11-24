@@ -83,7 +83,7 @@ per setup, shown on every generate step.
   not its default wears `--accent-info`. Each has a pin; a pinned fold stays open (its head does
   not fold it). Which are open and pinned is the person's, for every project (the global pref
   `generate.folds`, as edit keeps `edit.docks`).
-- **Knobs**: size (`WxH`), seed and seed strategy (`increment`, ...), seed scope, images per
+- **Knobs**: size (`W×H`, typed with × or x), seed and seed strategy (`increment`, ...), seed scope, images per
   prompt (max 64), and the workflow's optional parameters (`/generate/params`, read once their
   fold is first opened and kept while it is folded again; only those changed from the workflow's
   saved value are sent, as `overrides` per node and widget). Each parameter kind
