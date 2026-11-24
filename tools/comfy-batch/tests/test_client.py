@@ -1,3 +1,5 @@
+import socket
+
 import pytest
 from conftest import PNG_1x1
 from test_workflow import txt2img
@@ -309,3 +311,25 @@ def test_windows_out_of_sockets_is_said_as_that(monkeypatch):
         client.history("job-1")
     with pytest.raises(ComfyError, match="run out of sockets"):
         client.system_stats()
+
+
+@pytest.mark.parametrize(
+    ("reason", "words"),
+    [
+        (ConnectionRefusedError(10061, "No connection could be made"), "nothing answers there"),
+        (socket.gaierror(11001, "getaddrinfo failed"), "the host name is not known"),
+        (TimeoutError("timed out"), "did not answer in time"),
+    ],
+)
+def test_a_failed_connection_is_said_in_words_not_the_os_error(monkeypatch, reason, words):
+    import urllib.error
+
+    client = ComfyClient("http://127.0.0.1:1")
+
+    def fail(request, timeout):
+        raise urllib.error.URLError(reason)
+
+    monkeypatch.setattr(client._opener, "open", fail)
+    with pytest.raises(ComfyError) as raised:
+        client.system_stats(timeout=2)
+    assert words in str(raised.value) and "10061" not in str(raised.value)

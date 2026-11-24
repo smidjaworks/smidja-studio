@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import http.client
 import json
+import socket
 import time
 import urllib.error
 import urllib.parse
@@ -91,6 +92,12 @@ def _why(exc: BaseException) -> str:
             "this machine has run out of sockets (WinError 10055): something on it opens "
             "connections faster than Windows frees them; stop that, or wait a minute"
         )
+    if isinstance(reason, ConnectionRefusedError):
+        return "nothing answers there: is ComfyUI running, and on that port?"
+    if isinstance(reason, socket.gaierror):
+        return "the host name is not known: check its spelling"
+    if isinstance(reason, TimeoutError):
+        return "it did not answer in time"
     return str(reason)
 
 

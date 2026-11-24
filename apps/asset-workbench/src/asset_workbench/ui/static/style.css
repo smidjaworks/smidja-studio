@@ -609,6 +609,15 @@ label.field > span, div.field > span, .field-cap { display: block; color: var(--
 .place-head span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* The last flow place points at nothing below it. */
 .place.flow-last::after { content: none; }
+/* A short window (a laptop's 860px) packs the places tighter, so the foot's game and guide stay in
+   view rather than scrolled off a rail that shows no scrollbar (UI review 2026-11-24, H1). */
+@media (max-height: 940px) {
+  .places { padding: 4px 0; }
+  .place { height: 46px; gap: 2px; }
+  .place-run + .place-run { margin-top: 6px; }
+  .place-badge { top: 1px; }
+  .place-mark { top: 2px; }
+}
 
 /* The build steps: a bar of frame sets above sprite-workbench's own page (which
    is scoped under .build-scope, see web/scopecss.py). */
@@ -1272,6 +1281,11 @@ button.render-blocker:focus-visible { outline: 2px solid var(--accent-info); out
 .set-row-hint { color: var(--text-tertiary); font-size: 12px; }
 .set-row-control { display: flex; align-items: center; justify-content: flex-end; gap: 6px; min-width: 0; }
 .set-row-control > .dd, .set-row-control > input { flex: 1; min-width: 0; }
+/* A connection's row holds its state, how often it is checked, check now and set up: the control
+   column takes what they need, and the interval keeps its width however long the state reads
+   (UI review 2026-11-24, H2: "answered just now 40 ms" squeezed it to nothing). */
+.set-row:has(> .set-row-control > .dd.conn-every) { grid-template-columns: minmax(0, 1fr) auto; }
+.set-row-control > .dd.conn-every { flex: none; width: 132px; }
 .set-row.wide .set-row-control { flex-direction: column; align-items: stretch; }
 .set-chips { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 /* A row's name may lead with the icon of what it is (a place, in settings › features) and end
@@ -1279,6 +1293,9 @@ button.render-blocker:focus-visible { outline: 2px solid var(--accent-info); out
 .set-row-name .set-row-icon { vertical-align: -5px; margin-right: 8px; color: var(--text-secondary); }
 .set-row-name .badge { margin-left: 8px; }
 .set-added { font: 11px var(--font-mono); color: var(--text-tertiary); white-space: nowrap; margin-right: 8px; }
+/* A feature's switch: the locked ones say "always on" after theirs, so every row keeps that room and
+   the switches stand in one column (UI review 2026-11-24). */
+.set-row-control:has(> .set-added) > .switch .switch-label { min-width: 88px; }
 .set-row-error { grid-column: 1 / -1; margin: 6px 0 0; color: var(--accent-danger); font-size: 12px; }
 /* A field with its connection's state at its end (the ComfyUI host, board 2B). */
 .set-input-end { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding-right: 10px;
@@ -2062,7 +2079,9 @@ button.log-tokens:hover { background: var(--bg-panel-hover); color: var(--text-p
 .icon-btn.help-tip-btn[aria-expanded="true"] { color: var(--accent-info); background: var(--accent-info-bg); }
 .check-help { display: inline-flex; align-items: center; gap: 2px; }
 .help-pop { width: 320px; padding: 12px 14px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
-  white-space: normal; color: var(--text-body); font-size: 12.5px; line-height: 1.5; }
+  white-space: normal; color: var(--text-body); font-size: 12.5px; line-height: 1.5;
+  /* A tip opened from an upper-case micro head (edit's METHOD) reads as prose, not as the head. */
+  text-transform: none; letter-spacing: normal; font-weight: 400; }
 .help-pop-title { color: var(--text-primary); font-size: 13px; font-weight: 600; }
 .help-pop p { margin: 0; }
 .help-pop-note { color: var(--text-secondary); font-size: 12px; }
@@ -3165,6 +3184,10 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .prune-sets li { display: grid; grid-template-columns: 1fr 64px 72px; gap: 8px; }
 .prune-sets li > :not(:first-child) { text-align: right; }
 .disk-versions { margin-left: 6px; }
+/* The size stays in its column, the action under it (UI review 2026-11-24: beside it, it pushed the
+   size out of line with the rows above); a head is a head, sans like the rest, numbers or not. */
+.disk-table td.num > .disk-versions { display: block; margin: 2px 0 0 auto; }
+.disk-table thead th.num { font-family: inherit; }
 /* The red yes that removes (canvas 2026-10-23 audit, 2A): solid, in a dialog's or a sheet's foot, cancel as text before it.
    What only asks (a menu line, a foot, a bulk bar) is red text with "…". */
 .btn.danger, .btn.filled.danger { background: var(--accent-danger); color: #fff; padding: 8px 18px; font-weight: 600; box-shadow: none; }
@@ -5106,7 +5129,10 @@ body:has(.panel-grip.dragging) { cursor: col-resize; user-select: none; }
    darker well under it, a layer of toned-down marks behind a textarea that draws only the caret.
    Centred like the swatch's sheet, by its margins, and as wide as a page reads well. */
 .cat-drawer.bottom.bd-page-drawer { right: 0; margin-inline: auto; width: min(820px, calc(100% - 32px));
-  border-inline: 1px solid var(--border-strong); }
+  border-inline: 1px solid var(--border-strong);
+  /* A short board (the chat's band pinned under it) leaves 68% too little to write in: then the
+     sheet takes nearly all of it (UI review 2026-11-24, H9). */
+  height: max(min(68%, 760px), min(calc(100% - 24px), 440px)); }
 .bd-page-drawer .cat-drawer-head { padding: 14px 14px 12px 20px; border-bottom: 0; }
 .bd-page-drawer .cat-drawer-body { padding: 0; gap: 0; overflow: hidden; }
 .bd-page-drawer .drawer-title h2 { overflow: visible; }
