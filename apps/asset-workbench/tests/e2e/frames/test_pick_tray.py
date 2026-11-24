@@ -129,7 +129,7 @@ def test_view_shows_the_picks_large_steps_through_them_and_space_plays_without_p
     expect(viewer).to_contain_text("pick 2 / 2")
     expect(cells.nth(1)).to_have_attribute("aria-selected", "true")
     expect(viewer.locator(".fsv-facts")).to_contain_text("4 of 6")
-    expect(viewer.locator(".fsv-facts")).to_contain_text("f_3.png")
+    expect(viewer.locator(".fsv-facts")).to_contain_text("frame_003.png")
     page.keyboard.press("ArrowLeft")
     expect(viewer).to_contain_text("pick 1 / 2")
 
