@@ -213,6 +213,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- **docs/spec trimmed.** preact-conventions.md describes the page as it is, TypeScript
+  throughout (the `.js` left is the locales): the mixed-tree and converting sections and the
+  `html` template rules are gone, and the examples in it, component-catalog.md, ui-components.md
+  and i18n.md are TSX. agent-tools.md loses its 2026-11-05 plan; preact-structure.md, edit.md,
+  level.md and story.md stop naming files that moved or went (the import map test, the old
+  migrations, sprite-workbench's copies).
 - **docs/design trimmed.** decisions.md loses the entries later ones overturned (settings in
   tabs and as a page, the catalog per project and then global, the offline mark for a failing
   check, the gear's update dot) and names no class the page no longer has, nor do components.md

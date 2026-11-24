@@ -161,7 +161,7 @@ quests with every step, its dialogs with its own lines, the counts); `acts`, `qu
   `shared/catalog_status.tsx`;
   `IconStory`, `IconFlag`, `IconQuote`; `lib/api.ts` (`story`); `lib/locales/cs/story.js`; the
   `story-`, `owed-`, `script-` classes of `style.css`.
-- `catalog/db/story.py`, migrations `0019_story.py` and `0020_dialogs.py`,
+- `catalog/db/story.py`, in the catalog's migration `0001_schema.py`,
   `catalog/repository/story.py` (a mixin of `CatalogRepository`: `story_rows`, `dialog_rows`,
   the saves, removes and reorders), `features/catalog/story.py` (`step_owed`, `line_owed`,
   `quest_status`, `overview`, `quest_view`, `map_view`, `dialog_view`, `flags`),

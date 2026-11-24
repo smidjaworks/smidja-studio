@@ -244,7 +244,7 @@ Contract: `schemas/workbench-api/schema/` (`levels.yaml`, the `Levels` tag).
   `keep`, `folder_for`, `cover`), and in
   export-godot `level.py` (`render_level`) over `scene.py` (`level_scene`, `tileset`, `tile_map_data`), the
   neutral level in export-model (`Level`, `schema/level.schema.json`), `catalog/repository/
-  catalog.py` (`level`, `save_level`, `_level_props`, `_level_tiles`), `catalog/db/level.py`, migration `0016_levels.py`
+  catalog.py` (`level`, `save_level`, `_level_props`, `_level_tiles`), `catalog/db/level.py`, in the catalog's migration `0001_schema.py`
 - Tests: `tests/catalog/test_levels.py` (routes, defaults, lists kept and replaced, removed slot and
   area, tile layers and their refusals, refusals, drawing from an atlas),
   `tests/export/test_level_export.py` (plan, write, the scene's nodes, changed files kept or
