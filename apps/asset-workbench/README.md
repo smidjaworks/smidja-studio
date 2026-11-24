@@ -14,8 +14,8 @@ command-line tools do, driven by eye.
 It also turns those renders, a video or a folder of frames into a sprite sheet
 and an animation: its build half runs `sprite-workbench`'s pick, edit, pack and
 animate pages, which were an app of their own until this one took over. It is a
-FastAPI app bound to `127.0.0.1` with a vendored Preact front end (htm templates,
-moving to TSX that esbuild compiles one file at a time), and it is the one app here that consumes sibling tools as
+FastAPI app bound to `127.0.0.1` with a vendored Preact front end (TSX that esbuild
+compiles one file at a time), and it is the one app here that consumes sibling tools as
 libraries (`sprite-workbench`, the library of its build stages, is the other
 project that does).
 
@@ -780,12 +780,9 @@ lists videos for it), `/build/frames/open`
 switches, `GET /build/state.json` is what the pages are mounted with, and
 sprite-workbench's own routers answer under `/build/pick/*`, `/build/edit/*`,
 `/build/pack/*`, `/build/animate/*`, `/build/compose/*` and the set's versions
-(`/build/versions.json`, `/build/versions/{n}/current`). Its page code is served from its own package
-under `/build-ui/`; the few modules that must be one instance with this page's
-(Preact, htm, the banner) are mapped onto this page's copies by the import map in
-`index.html`, and its stylesheet is served scoped to the build pages
-(`.build-scope`, see `web/scopecss.py`). `tests/ui/test_importmap.py` fails if the
-two copies of a mapped file ever differ.
+(`/build/versions.json`, `/build/versions/{n}/current`). Its pages are this page's own modules, under
+`ui/static/stages/build/`; their stylesheet is served scoped to them at `/build-ui/style.css`
+(`.build-scope`, see `web/scopecss.py`).
 
 Every route, with its body, its answer and its failures, is described in
 [`workbench-api`](../../schemas/workbench-api/README.md), whose tests fail when
@@ -1096,12 +1093,12 @@ the tests run the whole stack with no backend.
 
 ## The page's source
 
-`src/asset_workbench/ui/static/` is Preact, its modules `.js` with htm templates or, as
-they are converted, `.ts`/`.tsx`. esbuild compiles each `.ts`/`.tsx` alone into
+`src/asset_workbench/ui/static/` is Preact, its modules `.ts`/`.tsx` (the Czech words under
+`lib/locales/` are `.js` data). esbuild compiles each `.ts`/`.tsx` alone into
 `ui/compiled/` (untracked; `ui/pagebuild.py`), which the server serves at the `.js` path the
 imports name; the server compiles on start when a source changed (it needs node then), and
 `task workbench:page:watch` compiles on every save. Its modules sit in
-layers that import one way, `lib/` (html, hooks, the server client), `ui/` (generic widgets,
+layers that import one way, `lib/` (hooks, the server client), `ui/` (generic widgets,
 icons, the banner), `state/` (the job provider), `shared/` (lightbox, marks, job panel and
 the build hand-off, used by more than one stage), `stages/` (one per step; `stages/build/`
 holds the build pages' shell, `stages/catalog/` the catalog's tabs) and `panels/` (activity, settings, the log, ctrl+K, and the

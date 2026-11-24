@@ -7,14 +7,13 @@ from __future__ import annotations
 from playwright.sync_api import expect
 
 MOUNT = """async () => {
-  const { render } = await import("/vendor/preact.module.js");
-  const { html } = await import("/lib/html.js");
+  const { render, h } = await import("/vendor/preact.module.js");
   const { BannerProvider, useBanner } = await import("/ui/banner.js");
   const box = document.createElement("div");
   box.id = "toast-probe";
   document.body.append(box);
   function Probe() { window.toaster = useBanner(); return null; }
-  render(html`<${BannerProvider}><${Probe} /><//>`, box);
+  render(h(BannerProvider, null, h(Probe, null)), box);
   window.closers = [];
 }"""
 
