@@ -7,6 +7,7 @@ import { useLayoutEffect, useRef, useState } from "../../vendor/hooks.module.js"
 import { usePlayer } from "../../lib/player.js";
 import { clamp } from "../../lib/format.js";
 import { Facts } from "../../ui/facts.js";
+import { Thumb } from "../../shared/thumb.js";
 import { closeOnSelf, FramesBar, FrameStrip, StageNav, usePreloaded, useViewerKeys, ViewerShell } from "../../shared/viewer_shell.js";
 import * as api from "./api.js";
 import { fmt } from "./pick_model.js";
@@ -71,7 +72,7 @@ function PickViewerStage({ picks, play, revision, onSize, onClose }: PickViewerS
         counter={t("pick {n} / {count}", { n: at + 1, count: picks.length })} fps={play.fps} onFps={play.setFps} />
       <FrameStrip count={picks.length} index={at} onPick={go} label={t("your picks")}
         cellLabel={(k) => t("pick {n}, frame {frame}", { n: k + 1, frame: picks[k] + 1 })}
-        cell={(k) => <img loading="lazy" src={api.pick.thumbUrl(picks[k], STRIP, revision)} alt="" />} />
+        cell={(k) => <Thumb src={api.pick.thumbUrl(picks[k], STRIP, revision)} />} />
       <div class="fsv-hint">{t("left / right step · space plays · esc closes")}</div>
     </div>
   );
