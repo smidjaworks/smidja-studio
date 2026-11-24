@@ -106,6 +106,7 @@ export default {
   "Waiting for the model": "Čekání na model",
   "What can be made again from the frame sets. The sets, the renders and everything kept in assets stay.": "Co jde ze sad snímků vytvořit znovu. Sady, rendery a vše uložené v podkladech zůstane.",
   "Write something in “rules for the writer” first.": "Nejdřív něco napiš do „pravidel pro pisatele“.",
+  "A style is saved in generate's prompts step: the rules for the writer, under a name.": "Styl se ukládá ve tvorbě, v kroku prompty: pravidla pro pisatele pod jménem.",
   "Write the rules for the writer (the part of every prompt that stays the same), name it below, and it is kept here for the game.": "Napiš pravidla pro pisatele (část každého promptu, která zůstává stejná), níže je pojmenuj a uloží se tu pro tuto hru.",
   "Writing": "Psaní",
   "Writing prompts": "Píšou se prompty",

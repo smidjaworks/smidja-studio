@@ -68,7 +68,7 @@ function CheckControls({ check, name }: { check: CheckState; name: string }): JS
   const { intervals, asking, runNow, setEvery } = useChecks();
   return (
     <>
-      <SelectBox label={t("how often {what} is checked", { what: name })} value={String(check.every)}
+      <SelectBox className="conn-every" label={t("how often {what} is checked", { what: name })} value={String(check.every)}
         options={intervals.map((minutes) => [String(minutes), everyName(minutes)])}
         onChange={(e) => setEvery(check.id, Number(e.currentTarget.value)).catch((error) => showBanner.error(error))} />
       <button type="button" class="btn small text" disabled={asking.has(check.id)} aria-label={t("check {what} now", { what: name })}

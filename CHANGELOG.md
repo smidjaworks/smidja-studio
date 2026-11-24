@@ -309,6 +309,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- **What the UI review of 2026-11-24 found broken** ([docs/design/review-2026-11-24.md](docs/design/review-2026-11-24.md)).
+  The rail packs its places tighter on a window under 940px tall, so game and guide stay in view;
+  settings › connections keeps the check interval's select its width however long the state reads;
+  the prompts place's empty styles say where a style is saved, with a way to generate; a help tip
+  opened from an upper-case head reads in sentence case; edit's "character N px" chip is legible in
+  the light theme; the page editor takes nearly all of a board shortened by the pinned chat; the
+  feature switches stand in one column; the disk table's "remove older versions…" sits under its
+  size; the sheet's save button is centred. comfy-batch says a refused connection, an unknown host
+  and a timeout in words ("nothing answers there: is ComfyUI running, and on that port?"), not
+  Windows' error text.
 - **Choosing another version, set or game in edit no longer has a look refused.** The size
   survey or a keyed frame asked a moment before the switch could reach the server after it, on
   the old revision or with no folder open, and was refused (409). A switch now waits for the

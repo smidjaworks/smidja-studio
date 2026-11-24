@@ -1198,7 +1198,11 @@ canvas.pixels {
 .size-chip.ok { border-color: transparent; background: var(--accent-ok-bg); color: var(--accent-ok); }
 button.size-chip { cursor: pointer; font-family: inherit; }
 button.size-chip:hover { color: var(--text-primary); }
-.hud-chip.size-chip { pointer-events: auto; cursor: pointer; height: auto; border-radius: 4px; padding: 2px 6px; font-size: 10px; background: var(--on-media-bg); }
+/* On the canvas it is a HUD chip: the on-media pair in every theme, never .size-chip's panel text
+   (the light theme's dark text on the dark chip, UI review 2026-11-24, H6). */
+.hud-chip.size-chip { pointer-events: auto; cursor: pointer; height: auto; border-radius: 4px; padding: 2px 6px; font-size: 10px;
+  background: var(--on-media-bg); color: var(--on-media-text); }
+.hud-chip.size-chip:hover { color: var(--on-media-text); border-color: var(--accent-info); }
 .hud-chip.size-chip.warn { color: var(--accent-warn); border-color: var(--accent-warn); }
 
 .height-bars { display: block; overflow: visible; }
@@ -1606,7 +1610,7 @@ button.size-chip:hover { color: var(--text-primary); }
 .pack-cards > .card { min-height: 0; }
 .pack-settings-body { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px;
   margin: -4px -12px 0 -16px; padding: 4px 12px 4px 16px; }
-.pack-settings > .btn.filled { flex: none; }
+.pack-settings > .btn.filled { flex: none; justify-content: center; } /* the card's width, its words centred */
 .pack-view { --pack-fit-h: 100cqh; flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
 .pack-view > .checker { min-height: 0; container-type: size; }
 .pack-view > .empty-slot.stage-slot { min-height: 0; }

@@ -363,6 +363,15 @@ behaviour unless said; the copies meant to stay are in CONTRIBUTING.md, *Copies 
 `APP` = `apps/asset-workbench/src/asset_workbench/`, `PAGE` = its `ui/static/`, `SW` =
 `libs/sprite-workbench/src/sprite_workbench/`.
 
+### The UI review of 2026-11-24
+
+[docs/design/review-2026-11-24.md](design/review-2026-11-24.md) holds what is left, place by place.
+Owed next: a design canvas for the choices it names (selected in orange or blue, one filled button
+per view, captions above in dialogs, empty states, the frame places' heads, export and zoom and
+"+ add", a connection's state, one word per thing), then the wording and layout items that follow
+from the picks. Not reproduced in the app and worth a second look with a game that has a saved sheet:
+H4 (the viewer's history tabs), H8 (sheet's animate column), layers' "0 layers".
+
 ### Server and libs
 
 | Id             | Where                                                                                                                    | What is left                                                                                                                                                                                                                  |

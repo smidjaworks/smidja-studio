@@ -13,7 +13,7 @@ import { TextField } from "../ui/fields.js";
 import { IconArrowUp, IconChevronDown, IconChevronRight, IconLink, IconPencil, IconText, IconTrash } from "../ui/icons.js";
 import { PromptSearch, PromptText, SearchEmpty, ShowMore, savedOn, usePromptSearch } from "./prompt_parts.js";
 import type { LibraryPrompt } from "./prompt_parts.js";
-import { EmptyState } from "../ui/empty.js";
+import { EmptyState, GoTo } from "../ui/empty.js";
 import { PromptRow } from "./prompt_row.js";
 import { ItemMenu } from "./item_menu.js";
 import { RemoveDialog } from "./remove_dialog.js";
@@ -198,7 +198,11 @@ export function StylesPane({ styles, rules, hasPrompts, onSave, onAddToRules, on
       stays={t("It goes from the styles of every game; prompts it was added to keep their text.")}
       onConfirm={() => onRemove(removing)} onClose={() => setRemoving(null)} />}
     <div class="plib-list">
-      {styles.length === 0 && <EmptyState inline icon={IconText} title={t("no styles yet")}>{t("Write the rules for the writer (the part of every prompt that stays the same), name it below, and it is kept here for the game.")}</EmptyState>}
+      {styles.length === 0 && (onSave
+        ? <EmptyState inline icon={IconText} title={t("no styles yet")}>{t("Write the rules for the writer (the part of every prompt that stays the same), name it below, and it is kept here for the game.")}</EmptyState>
+        // The prompts place only reads them: a style is saved from generate's prompts step (UI review 2026-11-24, H3).
+        : <EmptyState inline icon={IconText} title={t("no styles yet")} action={<GoTo href="#/projects/generate">{t("generate")}</GoTo>}>
+          {t("A style is saved in generate's prompts step: the rules for the writer, under a name.")}</EmptyState>)}
       {styles.map((style) => <StyleCard key={style.id} style={style} hasPrompts={hasPrompts} onAddToRules={onAddToRules}
         onAppendToAll={onAppendToAll} onAskRemove={setRemoving} />)}
     </div>
