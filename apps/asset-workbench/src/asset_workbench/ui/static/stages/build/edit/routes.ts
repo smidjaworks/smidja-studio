@@ -16,7 +16,8 @@ type EditRoutes = {
   // `revision` is the stage's the frames are read at: a look (lib/looks.ts) the page moved past is dropped.
   keyed: (index: number, knobs?: Knobs, revision?: string) => Promise<Blob>;
   methodsRefused: (index: number, color: string, border: number, revision?: string) => Promise<Answer<"getEditMethodsRefused">>;
-  save: (frames: Record<number, FrameWork>, size: ResizeKnobs | null, revision: string, anchors: AnchorsBody | null, made?: Made | null) => Promise<Answer<"saveCutouts">>;
+  save: (frames: Record<number, FrameWork>, size: ResizeKnobs | null, revision: string, anchors: AnchorsBody | null, made?: Made | null,
+    replace?: boolean) => Promise<Answer<"saveCutouts">>;
   work: () => Promise<Answer<"getEditWork">>;
   keep: (frames: Record<number, FrameWork | null>, revision: string, layout: Schema<"EditLayout"> | null) => Promise<Answer<"keepEditWork">>;
   resized: (index: number, frames: Record<number, FrameWork>, size: ResizeKnobs | null, revision: string, signal?: AbortSignal) => Promise<Answer<"previewResize">>;

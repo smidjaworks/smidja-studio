@@ -83,8 +83,11 @@ class _Overwriting:
         size: dict | None = None,
         anchors: dict | None = None,
         made: Mapping[str, object] | None = None,
+        replace: bool = False,
     ) -> dict:
-        return self._flow.edit(workbench, frames, size, anchors, overwrite=True, made=made)
+        return self._flow.edit(
+            workbench, frames, size, anchors, overwrite=True, made=made, replace=replace
+        )
 
     def pack(self, workbench: Workbench, knobs: dict, *, layers=None) -> dict:
         return self._flow.pack(workbench, knobs, overwrite=True, layers=layers)
@@ -134,9 +137,12 @@ class BuildFlow(SaveFlow):
         *,
         overwrite: bool = False,
         made: Mapping[str, object] | None = None,
+        replace: bool = False,
     ) -> dict:
         with _say_overwrite():
-            return super().edit(workbench, frames, size, anchors, overwrite=overwrite, made=made)
+            return super().edit(
+                workbench, frames, size, anchors, overwrite=overwrite, made=made, replace=replace
+            )
 
     def pack(
         self, workbench: Workbench, knobs: dict, *, overwrite: bool = False, layers=None

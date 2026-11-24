@@ -176,6 +176,16 @@ A tile for every frame, with a count of how many are **cleaned**, meaning they h
 
 The steps you took on this frame, with their times. Click a step to go back to it. The later steps fade and are dropped when you draw again. Switch to **the set** to see the steps of every frame in order. Undo and redo are at the foot of the tab and in the options bar (**Ctrl+Z**, **Ctrl+Shift+Z**).
 
+### Versions
+
+Every version of the set, newest first: its number, a short tag for what made it (**pick**, **edit**, **nobg**, **32**…), the words that go with it, and how much room it takes on disk. The current version is lit. The tab's title tells you where you are, such as **v5 of 5**.
+
+On an older version, **make current** switches the set back to it, the same as choosing it in the bar above. Your hand work is kept first, so nothing is lost.
+
+Some versions cannot be removed, and say why: the current one, the set's own frames, the one you are editing on, and any version a sheet, a catalog link or something in assets was made from. Tick the others and press **remove N versions…**. You are asked once more, with what the removal frees, before anything goes. A removed version's number is never used again.
+
+If you save often and only care about the last few, turn on **after each save keep the newest** and set how many. After every save or take, the older versions beyond that number are removed, except the ones that must stay, and the message after the save says how many went. It is off until you turn it on, and the choice holds for every set.
+
 ## Colours
 
 The **colours** tab changes a set's colours as groups: a robe from red to blue, a skin tone, an outline. It takes the whole panel while it is shown, and **back to two docks** brings the other tabs back as they were. **this set ▾ › recolour…** in the bar above opens it too.
@@ -210,6 +220,12 @@ If keeping fails, for example because the disk is full, the same line turns red 
 When you open a set again, the kept work is laid back on its frames. Work on a frame that has changed since, or that is no longer in the set, is not put back, and a message names the frames it belonged to.
 
 The button at the foot of the panel is **save & continue to sheet →**. The first press writes the cutouts, as the set's next version (see [Build](app-build.md)). The button then reads **continue to sheet →**, and the second press takes you to the sheet. Because every save is a version, a save you regret is undone by choosing the earlier version in the bar above.
+
+The **…** beside the save button, and beside the buttons of removing the background, resizing and normalising, says what a save does to the version you are on:
+
+- **save as v6** adds the new version on top and leaves v5 to go back to. This is what every save does unless you choose otherwise.
+- **replace v5** still saves v6, then removes v5, so the list does not fill with near copies. The button then reads **replace v5 · continue to sheet →**. If something still needs v5 (a sheet was packed from it, a link points at it, or you are editing on top of it), it stays, and the message after the save tells you why. Either way the number 5 is never used again.
+- **remember for <set>** keeps your choice for this set. Without it, each time you come back the save starts again on **save as** a new version.
 
 If you pick the set's frames again later, edit works on the new picks and your hand work is kept. Work on a frame you still pick is laid on it again, and work on a frame you dropped comes back if you pick that frame again. Only removing or replacing the whole set takes hand work away, and both ask first.
 

@@ -616,6 +616,12 @@ canvas.pixels {
 .panel-foot .keep-note.failed { color: var(--accent-danger); }
 .panel-foot .btn { justify-content: center; }
 .panel-foot .btn.filled { flex: 1; min-width: 0; }
+/* The save and its "…" (TODO canvas 2026-11-24, 3A) take the row the save had. */
+.panel-foot .take-row { flex: 1; min-width: 0; }
+/* Edit's versions tab (3B): the dialog's version rows, narrower, the current lit. */
+.edit-panel .version-ticks { max-height: none; }
+.edit-panel .version-tick { grid-template-columns: minmax(0, 1fr) 56px auto; border-radius: var(--radius-sm); padding: 2px 4px; }
+.edit-panel .version-tick.on { background: var(--bg-panel-hover); }
 
 /* Edit's panel as docks of tabs (PanelTabs). The panel keeps its width; folded, it is a column of icons. */
 .edit-panel.folded { width: 44px; }

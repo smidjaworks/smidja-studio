@@ -80,6 +80,7 @@ export function SetSheets({ build, state }: { build: BuildBase; state: BuildStat
       {assigning && <AssignDialog entry={assigning} onClose={() => sheets.close("assigning")}
         onDone={(slots) => { sheets.close("assigning"); showBanner.done(assignedLine(slots)); }} />}
       {sheets.is.versioning && <RemoveVersionsDialog set={{ name: active }} only={sheets.is.versioning.only}
+        ticked={sheets.is.versioning.ticked}
         onClose={() => sheets.close("versioning")} onDone={() => { sheets.close("versioning"); reread(); }} />}
       {mirroring && <MirrorSheet set={active} taken={taken}
         onClose={() => sheets.close("mirroring")}

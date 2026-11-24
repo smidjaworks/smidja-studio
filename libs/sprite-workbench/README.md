@@ -60,7 +60,11 @@ uv run asset-workbench
   says something else holds (`holds`, a `Kept` per version: a sheet, a link; `versions.in_use`),
   and a number is never made again. A host hands its holds to `Workbench.version_holds`, which
   `forget_versions` and the routes ask. `space` says each version's bytes and why it stays, and
-  `older(held, holds, keep=N)` which ones a clear-out keeping the newest N removes. `reset`
+  `older(held, holds, keep=N)` which ones a clear-out keeping the newest N removes. A save asked
+  to replace (`SaveFlow.edit(replace=True)`, edit's `replace` body field; a host's derive through
+  `Workbench.replace_version`) makes the next version as ever, then `Versions.replace` forgets
+  the one current before it unless the set keeps it or a hold names it, answering `{n, kept}`
+  (ADR 0004, amended 2026-11-24); the new row says `replaced`. `reset`
   forgets every version but v1, for a host whose set's own frames were replaced (frames added
   to it leave the versions be: each is a snapshot of its own). A set
   from before versions is read into them once (`adopt`: its `picked/<set>` as v2, picked from

@@ -144,6 +144,11 @@ SetVersion:
         The short kind the version select shows: `import`, `pick`, `edit`, `back`, or what a
         derive or a fold made (`nobg`, `64x48`, `h64`).
       examples: [nobg]
+    replaced:
+      type: integer
+      description: >-
+        The version this one replaced, forgotten as it was made (a save with `replace`); absent
+        when it replaced none.
   required: [n, what, detail, at, count, by, base, mark]
 
 SetVersions:
@@ -551,8 +556,35 @@ EditSaveBody:
               type: object
               additionalProperties: true
               description: Its knobs, as the page laid it on (the key's, for a background removal).
+    replace:
+      $ref: '#/ReplaceCurrent'
     revision:
       $ref: '#/StageRevisionAsked'
+
+ReplaceCurrent:
+  type: boolean
+  default: false
+  description: >
+    Replace the current version (TODO canvas 2026-11-24, 3A; ADR 0004, amended 2026-11-24): the
+    save is still the set's next version, and the version current before it is forgotten after,
+    in the same request, unless something keeps it (the set's first, edit's base, the current
+    pick's base, a sheet, a catalog link, the library). Nothing is written over and the number is
+    never used again. The answer's `replaced` says which way it went.
+
+VersionReplaced:
+  type: object
+  description: >-
+    What a save asked to replace came to: `n`, the version current before it, gone (`kept` null)
+    or kept, with why.
+  properties:
+    n:
+      type: integer
+      minimum: 1
+    kept:
+      oneOf:
+        - $ref: '#/VersionKept'
+        - type: 'null'
+  required: [n, kept]
 
 StageRevisionAsked:
   type: [string, 'null']
@@ -827,6 +859,11 @@ EditSaved:
       description: The cutouts folder edit writes; the save is copied in as the next version.
     version:
       $ref: '#/SetVersion'
+    replaced:
+      description: What the save's `replace` came to; null when it was not asked.
+      oneOf:
+        - type: 'null'
+        - $ref: '#/VersionReplaced'
     written:
       type: integer
     keyed:
@@ -852,6 +889,7 @@ EditSaved:
   required:
     - output
     - version
+    - replaced
     - written
     - keyed
     - edited

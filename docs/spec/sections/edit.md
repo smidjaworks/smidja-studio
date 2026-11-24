@@ -122,7 +122,7 @@ frame that is the picture as it was is refused (`picture.nothing_changes`).
   2026-11-23 it was blown up to the largest whole zoom), smaller only when it would not fit; its
   chip says the size and the scale (`32×32 · 100%`).
 - **Panel** (right), docks of tabs (`ui/panel_tabs.tsx` `PanelTabs`, canvas 2026-10-31 9B): the
-  tabs **background**, **selection**, **size**, **anchors**, **frames**, **history** sit in docks
+  tabs **background**, **selection**, **size**, **anchors**, **frames**, **history**, **versions** sit in docks
   stacked down the panel, each dock showing its one active tab, so two are on screen at once
   (**colours** is a *solo* tab, make from canvas 2026-11-15 5B: picked, or shown by *this set ›
   recolour…*, it takes the whole column, the other docks waiting untouched behind *back to two
@@ -130,7 +130,8 @@ frame that is the picture as it was is refused (`picture.nothing_changes`).
   menu's *take the whole column* gives it the column again. Another tab of its dock picked, its
   dock folded, or a tab of a waiting dock asked for (the HUD's chips) ends it. It is kept with
   the layout, `solo` in `edit.docks`). They
-  start as background, selection over size, anchors, frames, history. A tab drags to another
+  start as background, selection over size, anchors, frames, history, versions (a layout kept from
+  before versions gains it at the end of its last dock). A tab drags to another
   dock's strip (a line shows where) or onto the bar between two docks (or above the first, below
   the last, while dragging) to make a dock of its own; a dock left empty goes. A tab's menu
   (right-click, the menu key or shift+F10 on it) moves it to the dock above or below or to a new
@@ -143,6 +144,29 @@ frame that is the picture as it was is refused (`picture.nothing_changes`).
   selection while this frame holds selected pixels, amber on anchors while this frame has no mark.
   Each tab body scrolls on its own; the save foot is under every dock, always. The first save
   press writes, the second continues to the next step.
+  - **What a save makes** (TODO canvas 2026-11-24, 3A; `save_choice.ts`, ADR 0004 amended
+    2026-11-24). In a host whose set keeps versions the save foot's filled button has a "…" beside
+    it (`NewSetMenu`, in a `.take-row`), the same one the takes have: *save as v<n+1>* (*a new
+    version on top; v<n> stays to go back to*, the default), *replace v<n>* (*the work goes into
+    v<n+1> and v<n> is removed; kept if a sheet or a link uses it*), both radio rows ticking the
+    chosen; *save as a new set…* where the take offers it (not on the foot); and a tick row
+    *remember for <set>*, which keeps the choice for that set in the pref `edit.save.how` (a choice
+    per set, the project's). Not remembered, the page starts on a new version every time (it is
+    made again after every save). The choice is the page's (`SaveChoiceProvider`), so the foot's,
+    the background tab's, the size tab's and the normalise dialog's "…" say and change the same
+    one, and every save and take of the page sends `replace` with it (a take *as a new set* never
+    does). On *replace* the filled button reads *replace v<n> · continue to sheet →* over the
+    small line *v<n> goes, its number is not used again* (`.btn.stacked`); the takes' buttons keep
+    their *save v<n+1>*, which they still make. The toast says what came of it: *saved v6 ·
+    replaced v5*, or *saved v6 · v5 kept: edit works on it* (`keptText`), the server's `replaced`
+    ([build](build.md)).
+  - **Keep the newest N** (3B; `stages/build/version_keep.ts`): with the versions tab's switch on,
+    after an edit save or a take (the set's next version) the page reads `GET
+    /build/versions/space.json` and removes, in one `POST /build/versions/forget`, the versions
+    past the newest N (newest first, every version counted) that nothing holds, so the all-or-none
+    forget is never refused for a held one; the toast adds *removed N older versions*. A trim
+    refused meanwhile leaves every version and the save stands. Global pref `edit.versions.keep`
+    (`{on, n}`, off, 3).
   - A **scope row** (`ScopeRow`) heads a tab that acts on frames. Background and selection: *on
     this frame / checked N / all N*, which is the batch itself (the filmstrip's checks): "this
     frame" unchecks, "all" checks every frame, "checked" puts back the last partial batch.
@@ -173,7 +197,8 @@ frame that is the picture as it was is refused (`picture.nothing_changes`).
     *compare methods…* and *preview*, then the one filled button, *remove background · save v<n>*
     in a host whose set keeps versions (*remove background* without a host), and beside it a "…"
     (`NewSetMenu`, `stages/build/edit/new_set_menu.tsx`: the host's `MenuButton` with `IconMore`, in
-    a `.take-row`) holding *save as a new set…* (sets and characters canvas 2026-11-22, A1; the
+    a `.take-row`) holding what the save makes (*save as v<n+1>* / *replace v<n>*, *remember for
+    <set>*, above) and *save as a new set…* (sets and characters canvas 2026-11-22, A1; the
     *save as* row of canvas RpGRbqPZ, B2, and its pref `edit.background.save_as`, are gone). *save
     as a new set…* asks a name in a `NameDialog` (*<set>-nobg* offered; a name taken is said there)
     and derives with `into: set`. *Compare methods* swaps the canvas for the frame keyed
@@ -213,6 +238,18 @@ frame that is the picture as it was is refused (`picture.nothing_changes`).
     faded, a click jumps there; *the set* lists every frame held's steps and the layers' changes,
     oldest first, a click on a frame's step opens that frame at it; a step taken on several frames
     at once (a transform's `group`) is one row, and a click takes every one of them there. Undo and redo at the foot.
+  - *versions* (TODO canvas 2026-11-24, 3B; `panel_versions.tsx`, title *v<current> of <count>*):
+    a head line *<set> · N versions · <bytes>*, then the set's versions newest first in the remove
+    dialog's rows (`.version-ticks` / `.version-tick`): a `Check` (disabled on one that stays), *v<n>*,
+    its mark (`.chip.mark`), what made it, its size (`GET /build/versions/space.json`), and at the
+    end why it stays (`keptText`: *kept: the current*, *kept: the set's own frames*, *kept: sheet
+    <name> uses it*, …) or, on an older one, *make current*, the set bar's switch (`POST
+    /build/versions/{n}/current`, the hand work kept first). The current row is lit, the others that
+    stay dim. *remove N versions…* asks with the host's `RemoveVersionsDialog` with the ticked ones
+    ticked (`ticked`). The hint *tick older versions to remove them; the current, the set's own
+    frames and what a sheet uses stay*, and the switch *after each save keep the newest* with its
+    number (*versions kept*, a `NumberField`). On a picture's own edit page the tab says it keeps
+    no versions. No thumbnails: the canvas drew none. The set bar's version select stays as it is.
 - **Colours tab** (recolour, canvas 2026-11-13 F1; in the top dock after selection). Before the
   first find it offers *find the colours*: the server reads every frame with the kept hand work
   laid on and gathers the colours into groups by hue (at most 12; blacks, greys and whites
@@ -461,7 +498,8 @@ when the page moves past it (a new set, other knobs) is aborted, so its stale 40
   what is drawn over it, compare, the saved size), `hud.tsx` (the corner chips), `dialogs.tsx`,
   `toolbars.tsx`, `panel.tsx` (`EditPanel`) with a file per tab (`panel_background.tsx`,
   `panel_selection.tsx`, `panel_size.tsx`, `panel_anchors.tsx`, `panel_marks.tsx`, `panel_frames.tsx`,
-  shared rows `panel_parts.tsx`), `filmstrip.tsx` (its play: `film_play.ts`, `film_play_bar.tsx`), `sizestrip.tsx`, `resized.tsx`, `compare.tsx`,
+  `panel_versions.tsx`, shared rows `panel_parts.tsx`; the save's "…" `new_set_menu.tsx` with its
+  choice `save_choice.ts`, and `../version_keep.ts` for what follows a save), `filmstrip.tsx` (its play: `film_play.ts`, `film_play_bar.tsx`), `sizestrip.tsx`, `resized.tsx`, `compare.tsx`,
   `overlays.tsx` (freehand popover, size guides, transform box), `bg_preview_layer.tsx` (the
   background preview over the frame; its pictures `bg_preview.ts`), `anchor_layer.tsx` (the marks over
   the frame), `select_ants.tsx` (the ants), `pills.tsx` (a captioned `Segmented`), `layers_strip.tsx`

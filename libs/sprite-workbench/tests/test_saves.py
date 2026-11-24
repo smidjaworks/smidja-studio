@@ -135,6 +135,36 @@ def test_without_a_log_saves_still_work(workbench, tmp_path):
     assert flow.pick(workbench, [0])["written"] == 1
 
 
+def test_a_save_that_replaces_forgets_the_version_current_before_it_unless_kept(
+    workbench, tmp_path
+):
+    # TODO canvas 2026-11-24, 3A; ADR 0004, amended 2026-11-24: replace = save, then forget.
+    flow = make_flow(tmp_path)
+    flow.pick(workbench, [0, 1])  # v2, what edit works on
+
+    first = flow.edit(workbench, None, replace=True)
+    second = flow.edit(workbench, None, overwrite=True, replace=True)
+
+    # v2 is edit's base, so it stays and the answer says why.
+    assert first["version"]["n"] == 3 and first["replaced"] == {"n": 2, "kept": {"why": "edit"}}
+    # v3, an edit save nothing holds, goes; v4 says it replaced it.
+    assert second["replaced"] == {"n": 3, "kept": None}
+    assert second["version"]["n"] == 4 and second["version"]["replaced"] == 3
+    assert [v.n for v in workbench.versions.all()] == [4, 2, 1]
+    assert not (workbench.versions.root / "3").exists()
+
+    # What a host says holds a version stays too; a number is never used again.
+    workbench.version_holds = lambda: {4: {"why": "sheet", "name": "capture"}}
+    third = flow.edit(workbench, None, overwrite=True, replace=True)
+    plain = flow.edit(workbench, None, overwrite=True)
+
+    assert third["version"]["n"] == 5
+    assert third["replaced"] == {"n": 4, "kept": {"why": "sheet", "name": "capture"}}
+    assert "replaced" not in third["version"]
+    assert plain["version"]["n"] == 6 and plain["replaced"] is None
+    assert workbench.versions.as_dict()["next"] == 7
+
+
 def test_a_pack_save_reports_its_exports_and_writes_them_again_beside_the_library_copy(
     workbench, tmp_path
 ):

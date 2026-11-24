@@ -14,6 +14,7 @@ import type { BackgroundTabProps } from "./panel_background.js";
 import type { SelectionTabProps } from "./panel_selection.js";
 import type { AnchorsTabProps } from "./panel_anchors.js";
 import type { FramesTabProps } from "./panel_frames.js";
+import type { VersionsTabProps } from "./panel_versions.js";
 import { t, tw } from "../../../lib/i18n.js";
 import { folderName } from "../../../lib/format.js";
 
@@ -89,6 +90,17 @@ function framesPart(e: Editor): FramesTabProps {
   };
 }
 
+// The versions tab: the host's versions, its switch (the hand work kept first, as the set bar's does)
+// and its remove dialog (3B).
+function versionsPart(e: Editor): VersionsTabProps {
+  const { onVersion, onRemoveVersions } = e;
+  return {
+    held: e.versions || null, set: e.version ? e.version.set : null, busy: e.busy,
+    onMakeCurrent: onVersion ? (n) => { e.kept.keepWork().then(() => onVersion(n)).catch(e.showBanner.error); } : null,
+    onRemove: onRemoveVersions || null,
+  };
+}
+
 export function panelParts(e: Editor): PanelParts {
   const { settings, frames, busy } = e;
   const { selecting, actions, menus } = e.work;
@@ -108,6 +120,7 @@ export function panelParts(e: Editor): PanelParts {
     },
     anchors: anchorsPart(e),
     frames: framesPart(e),
+    versions: versionsPart(e),
     history: {
       frame: e.frame, onJump: menus.jumpHistory, steps: setSteps(e.store), onJumpAt: (targets) => jumpAt(e, targets),
       onUndo: selecting.undo, onRedo: selecting.redo, canUndo: canStep(e, -1), canRedo: canStep(e, 1),
@@ -127,6 +140,6 @@ export function panelDots(e: Editor): PanelDots {
 export function panelFoot(e: Editor): PanelFoot {
   return {
     canReset: touched(e.frame), onReset: e.work.selecting.reset, busy: e.busy, saved: e.saved, keep: e.kept.keep,
-    onSaveAndContinue: e.work.menus.saveAndContinue,
+    onSaveAndContinue: e.work.menus.saveAndContinue, choice: e.saveChoice, MenuButton: e.MenuButton || null,
   };
 }

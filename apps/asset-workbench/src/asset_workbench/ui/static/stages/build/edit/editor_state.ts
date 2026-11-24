@@ -16,6 +16,8 @@ import type { OnRecolour } from "./colour_acts.js";
 import type { MenuAsk, TurnAsk } from "./frame_menus.js";
 import type { MenuButtonType } from "./panel_anchors.js";
 import type { SinglePicture } from "./single.js";
+import { useSaveChoice } from "./save_choice.js";
+import type { SaveChoice, SetVersionNumbers } from "./save_choice.js";
 import type { ToolCtx } from "./tools/index.js";
 import type { FrameEntry, Live, LiveState, Survey } from "./live.js";
 import type { FrameWork, Point } from "./model/types.js";
@@ -43,9 +45,11 @@ export type NormaliseProps = {
 // `onRecolour(body)` lays a look on sets as new sets (the colours tab's "recolour · new set…");
 // `recolourAsk` is a count the host raises to show the colours tab (the set bar's "recolour…").
 // `standing` ({name, height}) is the catalog height of the character the set belongs to, offered as a target.
-// `version` is the open set and the number its next version will have, from a host that keeps
-// versions: a removal, a resize or a normalise is saved as that version (A1), and "…" beside its
-// button offers a new set instead.
+// `version` is the open set, its current version and the number its next will have, from a host that
+// keeps versions: a removal, a resize or a normalise is saved as that version (A1), and "…" beside
+// its button says whether it replaces the current (3A) or offers a new set instead. `versions` are
+// the set's versions for the versions tab (3B), `onVersion(n)` makes one the current (the set bar's
+// switch) and `onRemoveVersions(numbers)` asks to remove those (the host's RemoveVersionsDialog).
 export type EditStageProps = {
   stage: { input: string; revision: string };
   onSaved?: (() => void) | null;
@@ -57,7 +61,10 @@ export type EditStageProps = {
   standing?: { name: string; height: number } | null;
   MenuButton?: MenuButtonType | null;
   sizeAsk?: number;
-  version?: { set: string; next: number } | null;
+  version?: SetVersionNumbers | null;
+  versions?: Answer<"getVersions"> | null;
+  onVersion?: ((n: number) => Promise<unknown>) | null;
+  onRemoveVersions?: ((numbers: number[]) => void) | null;
   // The edit page of one picture (single.tsx): the set is that picture alone, kept back into the assets.
   single?: SinglePicture | null;
 };
@@ -130,6 +137,8 @@ export type EditorState = EditStageProps & ViewState & SetState & SettingsState 
   measure: boolean;
   setMeasure: (on: boolean) => void;
   live: Live;
+  // What a save makes of the current version (3A), null for a host that keeps none.
+  saveChoice: SaveChoice | null;
   ctxRef: RefObject<ToolCtx | null>;
   surveyRef: { current: Survey | null };
 };
@@ -153,6 +162,7 @@ export function useEditorState(props: EditStageProps): EditorState {
     ...useCanvasRefs(),
     showBanner: useBanner(),
     live,
+    saveChoice: useSaveChoice(props.version),
     ctxRef: useRef<ToolCtx | null>(null),
     surveyRef,
   };

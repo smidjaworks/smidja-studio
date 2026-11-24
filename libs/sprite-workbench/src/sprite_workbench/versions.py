@@ -27,6 +27,11 @@ only looks: a listing, a thumbnail, a prune. ``protected`` says which versions m
 ``kept_why`` why; a host adds what it knows holds a version (a sheet packed from it, a link naming
 it) as ``holds``, which ``forget_all`` refuses too. ``space`` says what each version takes on disk
 and ``older`` which ones a clear-out keeping the newest few removes.
+
+A save asked to *replace* the current (``replace``) still makes the next version, then forgets
+the one that was current before it, unless something keeps it (``every_kept``): nothing is
+written over, and the number is never made again (ADR 0004, amended 2026-11-24). The new row
+says which it replaced (``replaced``).
 """
 
 from __future__ import annotations
@@ -72,6 +77,8 @@ class VersionRow(TypedDict):
     # The short kind the version select shows (``mark_of``); kept since 2026-11-23, worked out
     # from ``by`` for a row from before.
     mark: NotRequired[str]
+    # The version this one replaced, forgotten as it was made (``Versions.replace``).
+    replaced: NotRequired[int]
 
 
 class StoredVersions(TypedDict):
@@ -115,6 +122,14 @@ class VersionSpace(TypedDict):
 
     versions: list[VersionSize]
     removable: int
+
+
+class Replaced(TypedDict):
+    """What a save asked to replace (``n``, the version current before it) came to: gone (``kept``
+    None), or kept, with why."""
+
+    n: int
+    kept: Kept | None
 
 
 class MadeCurrent(StoredVersions):
@@ -258,9 +273,10 @@ class Version:
     by: By
     base: int | None
     mark: str | None = None
+    replaced: int | None = None
 
     def as_dict(self) -> VersionRow:
-        return {
+        row: VersionRow = {
             "n": self.n,
             "what": self.what,
             "detail": self.detail,
@@ -270,6 +286,9 @@ class Version:
             "base": self.base,
             "mark": mark_of(self.by, self.what, self.mark),
         }
+        if self.replaced is not None:
+            row["replaced"] = self.replaced
+        return row
 
 
 class Versions:
@@ -552,6 +571,25 @@ class Versions:
                 shutil.rmtree(self.root / str(n), ignore_errors=True)
             self._write(data)
 
+    def replace(self, previous: int, made: int, holds: Holds | None = None) -> Replaced:
+        """Version ``previous`` (the current before the save that made ``made``) forgotten, as a
+        save asked to replace it: kept, with why, when the set keeps it or ``holds`` names it
+        (``every_kept``), else its frames and row gone and ``made``'s row saying it replaced it.
+        The number is never made again (``last``)."""
+        with _LOCK:
+            data = self._data()
+            kept = every_kept(self.as_dict(), holds).get(previous)
+            if kept is not None or not any(int(v["n"]) == previous for v in data["versions"]):
+                return {"n": previous, "kept": kept}
+            data["last"] = self._next(data) - 1
+            data["versions"] = [v for v in data["versions"] if int(v["n"]) != previous]
+            for row in data["versions"]:
+                if int(row["n"]) == made:
+                    row["replaced"] = previous
+            shutil.rmtree(self.root / str(previous), ignore_errors=True)
+            self._write(data)
+            return {"n": previous, "kept": None}
+
     def reset(self) -> None:
         """Forget every version after the first: the set's own frames were replaced."""
         with _LOCK:
@@ -644,6 +682,7 @@ def _version(raw: VersionRow) -> Version:
         by=raw.get("by") or "import",
         base=int(base) if base else None,
         mark=mark or None,
+        replaced=raw.get("replaced"),
     )
 
 

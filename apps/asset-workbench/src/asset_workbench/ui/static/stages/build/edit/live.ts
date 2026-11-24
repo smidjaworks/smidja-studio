@@ -28,6 +28,8 @@ export type LiveState = {
   // Whether a background removal is keyed here and saved as edit saves, the set's next version (a
   // host that keeps versions), rather than made by the host's derive.
   keysHere: boolean;
+  // Whether a save made now replaces the current version, as the "…" beside it says (save_choice.ts).
+  replace: boolean;
 };
 
 export type Live = RefObject<LiveState>;

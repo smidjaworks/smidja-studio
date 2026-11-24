@@ -38,6 +38,7 @@ import type { ResizeKnobs } from "./settings.js";
 import { effectiveTool, makeToolCtx } from "./editor_ctx.js";
 import { useCanvasDraw, useFramesLoad, useKeepCentre, useNormaliseAsk, useResizePreview, useSetLoad, useSizeSurvey } from "./editor_effects.js";
 import { useEditorState } from "./editor_state.js";
+import { replacesNow } from "./save_choice.js";
 import { useBgPreview } from "./bg_preview.js";
 import type { BgPreview } from "./bg_preview.js";
 import type { EditStageProps, EditorState } from "./editor_state.js";
@@ -79,6 +80,7 @@ function writeLive(s: EditorState): void {
     settings: s.settings, zoom: s.zoom, pan: s.pan, active: s.active, checked: s.checked, bgPreview: s.bgPreview,
     comparing: s.comparing, spaceHeld: s.spaceHeld, altHeld: s.altHeld, frames: s.frames, corners: s.corners, loop: s.loop,
     solo: s.solo, turnText: s.turnText, marksShown: s.shown.includes("anchors"), keysHere: keysHereOf(s),
+    replace: replacesNow(s.saveChoice),
   };
   s.surveyRef.current = s.survey;
 }

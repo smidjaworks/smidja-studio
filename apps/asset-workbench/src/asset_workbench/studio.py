@@ -622,10 +622,13 @@ class Studio:
         opens: bool = True,
         into: str | None = None,
         name: str | None = None,
+        replace: bool = False,
     ) -> dict:
         """The open set's frames (``source``'s when named), keyed, resized or normalised, as the
         set's next version, or (``into`` ``set``) as a new set made from it, opened (unless
-        ``opens`` is False).
+        ``opens`` is False). With ``replace`` a version forgets the one current before it, unless
+        something keeps it (``replaced`` in the answer: which, and why it stayed; null when not
+        asked or for a new set).
 
         ``frames`` is the edit page's hand work, baked in; ``key`` with ``indices`` is "remove
         background" on those frames (every one when None), ``size`` is a resize of the whole
@@ -667,7 +670,12 @@ class Studio:
         if into == "version" and op not in NEW_SET_OPS:
             what, mark = operations.version_words(op, cast("dict[str, object]", knobs), info)
             held = cast("Workbench", bench)
+            previous = held.versions.current
             version = held.note_derived(named, what=what, mark=mark)
+            # Replace: the version current before forgotten, unless something keeps it.
+            replaced = held.replace_version(previous, version) if replace else None
+            if replaced is not None and replaced["kept"] is None:
+                version = held.versions.get(version.n)
             self.events.record(Built(set=source, count=version.count, mode="version", source=op))
             if opens:
                 self.active_set = source
@@ -677,6 +685,7 @@ class Studio:
                 **built,
                 "id": self.set_rows.id_of(source),
                 "version": version.as_dict(),
+                "replaced": replaced,
                 **answer,
             }
         suffix, detail = operation.suffix(knobs, info), operation.detail(knobs, info)
@@ -703,7 +712,12 @@ class Studio:
             op=op,
             detail=next(iter(detail.values())),
         )
-        return {**self._opened(built, "new", op, opens=opens), "version": None, **answer}
+        return {
+            **self._opened(built, "new", op, opens=opens),
+            "version": None,
+            "replaced": None,
+            **answer,
+        }
 
     def duplicate(
         self, name: str, *, source: str | None = None, mode: str = "new", current: bool = False
