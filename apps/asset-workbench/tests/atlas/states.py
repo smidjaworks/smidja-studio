@@ -204,7 +204,7 @@ ASSETS = [
     s("assets-sheets", "assets", "sheets", f"{ASSETS_ALL}&kind=sheet"),
     s("assets-animations", "assets", "animations", f"{ASSETS_ALL}&kind=animation"),
     s("assets-viewer", "assets", "image details", VIEWER),
-    s("assets-viewer-history", "assets", "image details › history", VIEWER, section("history")),
+    s("assets-viewer-history", "assets", "image details › history", VIEWER, tab("history")),
     s("assets-viewer-made-from", "assets", "image details › made from", VIEWER, tab("made from")),
     s("assets-viewer-more", "assets", "image details › more like this", VIEWER, tab("more like this")),
     s("assets-make-from", "assets", "make from it", VIEWER, MAKE_FROM),
@@ -260,6 +260,7 @@ THIS_SET = button("this set")
 EDIT = "#/projects/edit/edit"
 EDIT_STATES = [
     s("edit-pick", "edit", "pick", "#/projects/edit/pick"),
+    s("edit-pick-viewer", "edit", "view the picks", "#/projects/edit/pick", button("view…", within=".picks-tray")),
     s("edit-pick-frame-menu", "edit", "a frame's menu (pick)", "#/projects/edit/pick", rclick(".grid > div", nth=1)),
     s("edit-this-set", "edit", "this set menu", EDIT, THIS_SET),
     s("edit-import-menu", "edit", "import menu", EDIT, button("+ import…")),
@@ -275,6 +276,11 @@ EDIT_STATES = [
     s("edit-anchors-tab", "edit", "panel › anchors", EDIT, section("anchors")),
     s("edit-frames-tab", "edit", "panel › frames", EDIT, section("frames")),
     s("edit-history-tab", "edit", "panel › history", EDIT, section("history")),
+    s("edit-versions-tab", "edit", "panel › versions", EDIT, section("versions")),
+    s("edit-save-choices", "edit", "save choices", EDIT, button("more save choices", within=".edit-panel .panel-foot")),
+    s("edit-method-hover", "edit", "a method tile's hover card", EDIT,
+      chain(section("background"), lambda page: page.locator(".edit-panel").get_by_role("group", name="method")
+            .get_by_role("button", name="pixel", exact=True).hover())),
     s("edit-canvas-menu", "edit", "the frame's menu", EDIT, rclick_at("canvas.pixels", 120, 120)),
     s("edit-film-menu", "edit", "a film tile's menu", EDIT, rclick(".film-tile", nth=1)),
     s("edit-transform", "edit", "transform", EDIT,
