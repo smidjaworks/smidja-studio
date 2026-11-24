@@ -81,14 +81,13 @@ def _settings() -> list[State]:
 
 
 TOASTS = """async () => {
-  const { render } = await import("/vendor/preact.module.js");
-  const { html } = await import("/lib/html.js");
+  const { render, h } = await import("/vendor/preact.module.js");
   const { BannerProvider, useBanner } = await import("/ui/banner.js");
   const box = document.createElement("div");
   document.body.append(box);
   let toaster;
   function Probe() { toaster = useBanner(); return null; }
-  render(html`<${BannerProvider}><${Probe} /><//>`, box);
+  render(h(BannerProvider, null, h(Probe, null)), box);
   await new Promise((done) => setTimeout(done, 50));
   toaster.done("copied 3 renders");
   toaster.warn("ComfyUI is slow to answer");

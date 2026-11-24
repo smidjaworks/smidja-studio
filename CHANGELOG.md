@@ -213,6 +213,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- **htm is gone.** No page module wrote `html` templates any more, so `vendor/htm.module.js`,
+  its declarations and `lib/html.ts` are removed (and htm from THIRD_PARTY_NOTICES.md); the
+  toast probes in the tests and the atlas render with Preact's `h`. The app's README no longer
+  describes the build pages' old `/build-ui/` import map or a page half in `.js`.
 - **docs/spec trimmed.** preact-conventions.md describes the page as it is, TypeScript
   throughout (the `.js` left is the locales): the mixed-tree and converting sections and the
   `html` template rules are gone, and the examples in it, component-catalog.md, ui-components.md

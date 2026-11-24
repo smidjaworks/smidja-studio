@@ -58,14 +58,13 @@ def test_a_refusal_is_said_in_czech_by_its_code_and_params(workbench, page):
 def test_a_toast_shows_a_refusal_in_czech(workbench, page):
     in_czech(workbench, page)
     page.evaluate("""async () => {
-      const { render } = await import("/vendor/preact.module.js");
-      const { html } = await import("/lib/html.js");
+      const { render, h } = await import("/vendor/preact.module.js");
       const { BannerProvider, useBanner } = await import("/ui/banner.js");
       const box = document.createElement("div");
       box.id = "toast-probe";
       document.body.append(box);
       function Probe() { window.toaster = useBanner(); return null; }
-      render(html`<${BannerProvider}><${Probe} /><//>`, box);
+      render(h(BannerProvider, null, h(Probe, null)), box);
     }""")
     page.wait_for_function("() => !!window.toaster")
     page.evaluate("""async () => {

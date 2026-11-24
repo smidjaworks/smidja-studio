@@ -24,7 +24,6 @@ data: the Czech words under `lib/locales/`.
 | `vendor/preact.module.js`      | the component runtime                   | 11.2.0  |
 | `vendor/hooks.module.js`       | `useState` and friends                  | 11.2.0  |
 | `vendor/jsx-runtime.module.js` | what compiled TSX calls (`jsx`, `jsxs`) | 11.2.0  |
-| `vendor/htm.module.js`         | kept vendored; no module uses it        | 3.1.1   |
 
 The vendored files are the only run-time dependencies. `hooks.module.js` and
 `jsx-runtime.module.js` import the bare specifier `preact`, and the compiled TSX imports

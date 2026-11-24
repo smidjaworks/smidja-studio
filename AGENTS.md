@@ -219,7 +219,7 @@ Around the code:
 - Examples must be real: rerun `examples/run.ps1`/`run.sh`, never edit quoted output.
 - Never hand-roll a control that has a shared component
   ([component-catalog](docs/spec/component-catalog.md)).
-- New page modules are `.ts`/`.tsx`; a module you change much is converted
+- Page modules are `.ts`/`.tsx`, never `.js` (the locales are data)
   ([preact-conventions](docs/spec/preact-conventions.md)). Imports keep naming `.js`. Components and
   hooks stay near 50 lines, plain functions near 30 (`tests/ui/test_shape.py`
   fails past 80); names say what a value is.

@@ -1,7 +1,7 @@
 # vendor
 
-The page runs on two small MIT-licensed libraries (their notices: `LICENSE-preact` here and
-htm's header; the root `THIRD_PARTY_NOTICES.md` lists them), vendored so the workbench
+The page runs on one small MIT-licensed library, Preact (its notice: `LICENSE-preact` here;
+the root `THIRD_PARTY_NOTICES.md` lists it), vendored so the workbench
 never fetches anything at run time:
 
 | file                  | what                                            | version | fetched from                                                               |
@@ -9,7 +9,6 @@ never fetches anything at run time:
 | preact.module.js      | the component runtime                           | 11.2.0  | https://unpkg.com/preact@11.2.0/dist/preact.mjs                            |
 | hooks.module.js       | useState and friends                            | 11.2.0  | https://unpkg.com/preact@11.2.0/hooks/dist/hooks.mjs                       |
 | jsx-runtime.module.js | what compiled TSX calls (`jsx`, `jsxs`)         | 11.2.0  | https://unpkg.com/preact@11.2.0/jsx-runtime/dist/jsxRuntime.mjs            |
-| htm.module.js         | the `html` templates                            | 3.1.1   | https://unpkg.com/htm@3.1.1/dist/htm.module.js                             |
 | jsx.d.ts              | Preact's JSX namespace, for the type check      | 11.2.0  | https://unpkg.com/preact@11.2.0/src/jsx.d.ts (its one import repointed)    |
 | dom.d.ts              | each element's attributes, for the type check   | 11.2.0  | https://unpkg.com/preact@11.2.0/src/dom.d.ts (its one import repointed)    |
 

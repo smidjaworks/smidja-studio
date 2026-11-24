@@ -31,7 +31,7 @@ static/
   index.html  style.css  app.tsx    the page, its styles, and the entry that mounts the shell
   app/                              the shell: the App, its state as hooks, its title bar and views
   vendor/                           third-party code, untouched (see vendor/README.md)
-  lib/                              no UI: html.ts, hooks.ts, api.ts, view.ts, pointer.ts
+  lib/                              no UI: hooks.ts, api.ts, view.ts, pointer.ts
   ui/                               generic, domain-free UI: form controls, icons, banner
   state/                            app-wide state behind a provider and a hook (jobs)
   shared/                           domain-aware pieces used by more than one stage
