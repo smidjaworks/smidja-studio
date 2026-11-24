@@ -98,7 +98,7 @@ def test_the_disk_prune_keeps_each_sets_newest_few_as_the_knob_says(workbench, p
     # Only this rule: the others the sheet ticked are let be.
     for other in dialog.locator(".prune-rule").all():
         box = other.get_by_role("checkbox").first
-        if "Older versions" not in other.inner_text() and box.is_checked():
+        if "older versions" not in other.inner_text() and box.is_checked():
             box.uncheck()
     dialog.get_by_role("button", name=re.compile("^remove ")).click()
 
