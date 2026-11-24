@@ -366,6 +366,7 @@ behaviour unless said; the copies meant to stay are in CONTRIBUTING.md, *Copies 
 ### The UI review of 2026-11-24
 
 [docs/design/review-2026-11-24.md](design/review-2026-11-24.md) holds what is left, place by place.
+The eight open choices, with crops of the page: [Eight open design choices](https://claude.ai/artifact/C5ZKAt4qXiKozFZn2fZEb7).
 Owed next: a design canvas for the choices it names (selected in orange or blue, one filled button
 per view, captions above in dialogs, empty states, the frame places' heads, export and zoom and
 "+ add", a connection's state, one word per thing), then the wording and layout items that follow
