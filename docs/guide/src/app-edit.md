@@ -111,7 +111,9 @@ This tab removes the background. First choose a **method**. The five methods are
 
 Under the pictures a line says what the chosen method is for and when to try another, and **read more in the guide →** opens that method's part of the background-remover page. The **?** by *method* says how the methods differ.
 
-A method that cannot work on this frame is greyed out; point at it to see why. **checker** is greyed when the frame is not on a painted checkerboard. On a frame whose background is already gone, there is no colour left around the edge to take, so **smooth**, **pixel** and **halo** are greyed until you pick a **colour key**; **outline** still works.
+To learn about a method before you choose it, rest the pointer on its picture for a moment, or move to it with Tab. A small card opens under it with what the method is for and **read more in the guide →**; move the pointer down into the card to click the link.
+
+A method that cannot work on this frame is greyed out, and its card says why. **checker** is greyed when the frame is not on a painted checkerboard. On a frame whose background is already gone, there is no colour left around the edge to take, so **smooth**, **pixel** and **halo** are greyed until you pick a **colour key**; **outline** still works.
 
 **compare methods…** shows the frame with every method side by side and large, with zoom and pan linked, and **use this** takes the one you like.
 

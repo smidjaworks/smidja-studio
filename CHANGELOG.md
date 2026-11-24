@@ -12,6 +12,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **A method tile's hover card** (TODO canvas 2026-11-24, 2A). In edit's background tab, resting
+  the pointer on a method tile, or reaching it with the keyboard, opens a card under it with the
+  method's name, its line from the guide and *read more in the guide →*; a greyed tile's card says
+  why it cannot key this frame, as a warning. It replaces the browser's tooltip, and a greyed tile
+  can now be focused for it. The card is a new shared part, `HoverTip` (`ui/hover_tip.tsx`), the
+  same popover as a setting's ? (`HelpTip`'s `HelpPop`); `Segmented` options take a `wrap` for it.
 - **The design atlas**: the page as it is, a Claude Design canvas ("Smidja Studio as is") whose
   235 boards are the page's own markup frozen: every place empty and filled, its steps, tabs,
   dialogs, drawers and menus, every settings section, light and dark. `tests/atlas` captures it (`docker_tests.py --out`), `scripts/design-atlas.py`

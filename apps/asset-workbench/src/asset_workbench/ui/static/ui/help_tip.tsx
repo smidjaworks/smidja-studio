@@ -14,7 +14,8 @@
 // The popover is the lists' surface (`.dd-list`, fixed to the window by useAnchoredList, so a
 // scrolling dialog cannot clip it), a `role=dialog` named by the setting. It takes the focus as it
 // opens, so a screen reader reads it and Tab reaches the guide link; Escape, a press elsewhere or
-// the focus leaving closes it, Escape giving the focus back to the "?".
+// the focus leaving closes it, Escape giving the focus back to the "?". HoverTip (ui/hover_tip.tsx)
+// opens the same popover, HelpPop, from a control hovered or focused, so help has one look.
 
 import type { ComponentChildren, JSX, RefObject } from "preact";
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
@@ -25,24 +26,31 @@ import type { GuideSection } from "../lib/guide_link.js";
 import { useHelpLine } from "../lib/guide_help.js";
 import { nextId, useAnchoredList } from "./anchored_list.js";
 import type { ListStyle } from "./anchored_list.js";
-import { IconHelp, IconLibrary } from "./icons.js";
+import { IconHelp, IconLibrary, IconWarn } from "./icons.js";
 
-type HelpTipProps = {
+export type HelpTipProps = {
   title: string;
   guide: GuideSection;
   note?: ComponentChildren;
 };
 
-type HelpPopProps = HelpTipProps & { id: string; popRef: RefObject<HTMLDivElement | null>; style: ListStyle; onGuide: () => void };
+// `tooltip` is HoverTip's (ui/hover_tip.tsx): the popover takes no focus of its own, and the
+// control it tells of names it in aria-describedby. `warn` draws the note as a warning, with the
+// warn icon in --accent-warn: why the control is off here.
+export type HelpPopProps = HelpTipProps & {
+  id: string; popRef: RefObject<HTMLDivElement | null>; style: ListStyle; onGuide: () => void;
+  tooltip?: boolean; warn?: boolean;
+};
 
 // The open popover: the setting's name, what it does, what is wrong here, and the guide link.
-function HelpPop({ id, popRef, style, title, note, guide, onGuide }: HelpPopProps): JSX.Element {
+export function HelpPop({ id, popRef, style, title, note, guide, onGuide, tooltip = false, warn = false }: HelpPopProps): JSX.Element {
   const line = useHelpLine(guide);
   return (
-    <div class="dd-list help-pop" ref={popRef} id={id} style={style} tabindex={-1} role="dialog" aria-label={title}>
+    <div class="dd-list help-pop" ref={popRef} id={id} style={style} role={tooltip ? "tooltip" : "dialog"}
+      aria-label={tooltip ? undefined : title} tabindex={tooltip ? undefined : -1}>
       <strong class="help-pop-title">{title}</strong>
       <p class="help-pop-text">{tw(line)}</p>
-      {note && <p class="help-pop-note">{note}</p>}
+      {note && <p class={"help-pop-note" + (warn ? " warn" : "")}>{warn && <IconWarn size="sm" />}{note}</p>}
       <button type="button" class="help-pop-guide" onClick={onGuide}>
         <IconLibrary size="sm" />{t("read more in the guide →")}
       </button>
