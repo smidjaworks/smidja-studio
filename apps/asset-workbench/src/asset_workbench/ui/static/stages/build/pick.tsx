@@ -17,6 +17,7 @@ import "./stage_keys.js";
 import { DEFAULT_FLAG, percent } from "./sizes.js";
 import { PicksTray } from "./pick_tray.js";
 import { toggled } from "../../lib/collections.js";
+import { setOfFolder } from "../../lib/format.js";
 import { FrameLightbox } from "./frame_lightbox.js";
 import { EMPTY_KNOBS, heldSelection, sameSet, sizeLineOf, suggestedOf } from "./pick_model.js";
 import type { PickFrame, PickKnobs, Standing } from "./pick_model.js";
@@ -228,7 +229,8 @@ export function PickStage(props: PickStageProps): JSX.Element {
       <PickGrid pick={pick} revision={stage.revision} marks={props.marks || null} CellAction={props.CellAction || null} onMenu={frameMenu.open} />
       {props.setName && <FrameMenu set={props.setName} menu={frameMenu} />}
       {frames.length > 0 && <PicksTray picks={[...selected].sort((a, b) => a - b)} frames={frames} revision={stage.revision}
-        onFind={grid.find} onUnpick={(i) => pick.choose((set) => toggled(set, i, false))}
+        setName={props.setName || setOfFolder(stage.input).name} heights={size.heights}
+        viewAt={grid.viewing} onView={grid.setViewing} onFind={grid.find} onUnpick={(i) => pick.choose((set) => toggled(set, i, false))}
         onSave={save} saveLabel={(count ? tn(count, "save {n} pick", "save {n} picks") : t("save picks")) + (onContinue ? " →" : "")}
         saveTitle={onContinue ? t("save the picks and go on to edit") : t("save the picks")}
         // an off-size index is in the size line's scope, so it has a drift

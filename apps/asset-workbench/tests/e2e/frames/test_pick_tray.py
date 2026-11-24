@@ -108,6 +108,67 @@ def test_the_tray_shows_the_picks_in_order_finds_one_in_the_grid_and_unpicks_wit
     expect(tray.get_by_role("button", name=re.compile(r"^save"))).to_be_disabled()
 
 
+def picks_viewer(page):
+    return page.get_by_role("dialog", name=re.compile(r"^your picks · "))
+
+
+def test_view_shows_the_picks_large_steps_through_them_and_space_plays_without_picking(
+    workbench, page, tmp_path
+):
+    open_pick(workbench, page, tmp_path)
+    tray = page.get_by_role("region", name="your picks")
+    tray.get_by_role("button", name="view…").click()
+    viewer = picks_viewer(page)
+    expect(viewer).to_be_visible()
+    cells = viewer.get_by_role("listbox", name="your picks").get_by_role("option")
+    expect(cells).to_have_count(2)
+    expect(viewer).to_contain_text("pick 1 / 2")
+    expect(cells.nth(0)).to_have_attribute("aria-selected", "true")
+
+    page.keyboard.press("ArrowRight")
+    expect(viewer).to_contain_text("pick 2 / 2")
+    expect(cells.nth(1)).to_have_attribute("aria-selected", "true")
+    expect(viewer.locator(".fsv-facts")).to_contain_text("4 of 6")
+    expect(viewer.locator(".fsv-facts")).to_contain_text("f_3.png")
+    page.keyboard.press("ArrowLeft")
+    expect(viewer).to_contain_text("pick 1 / 2")
+
+    # Space plays and pauses the picks; the grid under the viewer hears nothing of it.
+    page.keyboard.press(" ")
+    expect(viewer.get_by_role("button", name="pause", exact=True)).to_be_visible()
+    page.keyboard.press(" ")
+    expect(viewer.get_by_role("button", name="play", exact=True)).to_be_visible()
+    expect(picked(page)).to_have_count(2)
+    # Nothing in it picks or unpicks.
+    expect(viewer.get_by_role("button", name=re.compile(r"unpick|^save"))).to_have_count(0)
+
+    page.keyboard.press("Escape")
+    expect(viewer).to_have_count(0)
+    expect(picked(page)).to_have_count(2)
+
+    tray.get_by_role("button", name="unpick frame 1").click()
+    tray.get_by_role("button", name="unpick frame 4").click()
+    expect(tray.get_by_role("button", name="view…")).to_be_disabled()
+
+
+def test_a_pick_double_clicked_opens_the_viewer_on_it_and_find_moves_the_grid_cursor(
+    workbench, page, tmp_path
+):
+    open_pick(workbench, page, tmp_path)
+    tray = page.get_by_role("region", name="your picks")
+    tray.get_by_role("button", name="find frame 4").dblclick()
+    viewer = picks_viewer(page)
+    expect(viewer).to_contain_text("pick 2 / 2")
+    page.locator(".grid .cell").nth(0).focus()  # behind the viewer: still no key reaches it
+    page.keyboard.press(" ")
+    expect(viewer).to_be_visible()
+
+    viewer.get_by_role("button", name="find it in the grid").click()
+    expect(viewer).to_have_count(0)
+    expect(page.locator(".grid .cell").nth(3)).to_be_focused()
+    expect(picked(page)).to_have_count(2)
+
+
 def test_the_tray_stays_at_the_foot_of_the_window_while_the_grid_scrolls(workbench, page, tmp_path):
     open_pick(workbench, page, tmp_path)
     page.set_viewport_size({"width": 1100, "height": 560})

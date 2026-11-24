@@ -18,6 +18,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   why it cannot key this frame, as a warning. It replaces the browser's tooltip, and a greyed tile
   can now be focused for it. The card is a new shared part, `HoverTip` (`ui/hover_tip.tsx`), the
   same popover as a setting's ? (`HelpTip`'s `HelpPop`); `Segmented` options take a `wrap` for it.
+- **Pick: the picks looked at large.** *view…* in the picks tray's head (or a pick
+  double-clicked) opens the frame set viewer on the picks alone, in play order: the frame large, a
+  strip of the picks, ←/→ to step, space to play at the tray's 8 fps (an fps field), Esc to close,
+  and beside it the pick's place, frame, run, sharpness, height, size and file. Only a view: *find
+  it in the grid* closes it on that frame. The viewer's play bar (`FramesBar`) and its preloading
+  (`usePreloaded`) moved into `shared/viewer_shell.tsx`, which the frame set viewer uses too.
 - **The design atlas**: the page as it is, a Claude Design canvas ("Smidja Studio as is") whose
   235 boards are the page's own markup frozen: every place empty and filled, its steps, tabs,
   dialogs, drawers and menus, every settings section, light and dark. `tests/atlas` captures it (`docker_tests.py --out`), `scripts/design-atlas.py`
