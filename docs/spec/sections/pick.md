@@ -36,6 +36,17 @@ next version ([build](build.md), *Versions*), which every frame place reads from
 - **Picks tray** along the foot (`pick_tray.tsx`): picks in frame order (the play order), played
   as a loop at 8 fps, past a cap the rest are counted. Click a pick to find it in the grid, x
   unpicks. The save button is here.
+- **Picks viewer** (`pick_viewer.tsx`): *view…* (zoom-in icon) in the tray's head, or a pick
+  double-clicked (opening at that pick); *view…* is disabled with no picks. The frame set viewer's
+  shell (`ViewerShell`, `StageNav`, `FramesBar`, `FrameStrip`, `useViewerKeys`, `usePreloaded`)
+  over the picks alone: the pick large (`/pick/frame/{i}`), a strip of the picks in play order
+  (`/pick/thumb/{i}`), a play bar at the tray's 8 fps with an fps field. Titled `your picks ·
+  <set>`; its facts: pick `n / N`, frame `n of M` in the source, run (`group ×group_size`, as the
+  tile says it), sharpness, height (once the size check has measured), size (w×h, once the frame
+  has loaded) and the file. A pure view: nothing is picked or unpicked, no versions, no history.
+  Its foot: *find it in the grid* (closes, and the grid's cursor lands on that frame as a tray
+  click does) and *close*. Keys: ←/→ step, Home/End, space plays, Esc closes; it is a modal key
+  layer and takes the focus while open, so the grid hears no key (space never changes the picks).
 - **Size advisory**: how tall the character is in each frame, measured after the grid is up
   (`/pick/sizes.json`). Picks off the set's height are flagged; the line says which are taller or
   shorter and the spread, against the median or, with `standing`, the catalog character's
@@ -72,10 +83,11 @@ differs. 3 to 32 frames at a time. Each has "it is fine" and "unpick it". Watcha
 
 ## Code map
 - `static/stages/build/pick.tsx` (with `pick_parts.tsx`, `pick_model.ts`), `pick_tray.tsx`, `sizes.ts`; `static/lib/gridnav.ts`
+- `static/stages/build/pick_viewer.tsx` (the picks viewer), on `static/shared/viewer_shell.tsx`
 - `libs/sprite-workbench/src/sprite_workbench/pick.py` (drives `frame_picker`), `size.py`
 - `static/stages/build/likeness.tsx`, `features/gallery/likeness_service.py`
-- Tests: `libs/sprite-workbench/tests/test_pick.py`, `tests/e2e/frames/test_pick_tray.py`,
-  `tests/e2e/frames/test_pick_help.py`.
+- Tests: `libs/sprite-workbench/tests/test_pick.py`, `tests/e2e/frames/test_pick_tray.py` (the tray and the picks
+  viewer), `tests/e2e/frames/test_pick_help.py`.
 
 ## Decisions and open
 - Declutter redesign: option C (leaner view plus the picks tray) was picked and merged.
@@ -83,3 +95,5 @@ differs. 3 to 32 frames at a time. Each has "it is fine" and "unpick it". Watcha
 - 2026-10-26, UI consistency canvas (https://claude.ai/artifact/CuWEhZbkfKfDPbBHTzbjJc), board 3
   (I2, S2, N2, L2): a folder with no frames is the shared `EmptyState` (film icon, what pick reads,
   how to fill it); the picks tray's loop box before any pick is a dashed slot with the play icon.
+- 2026-11-24, TODO canvas (https://claude.ai/artifact/FnC4qLxPQhir4APUMTxx7M), board p1b-viewer:
+  1B, *view picks…*: the frame set viewer on the picks, a pure view.

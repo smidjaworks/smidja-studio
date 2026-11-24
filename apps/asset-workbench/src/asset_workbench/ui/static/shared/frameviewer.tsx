@@ -4,18 +4,16 @@
 // from the set's thumbnail route by index, so any known project's set can be shown, open or not.
 
 import type { JSX } from "preact";
-import { useEffect, useState } from "../vendor/hooks.module.js";
+import { useState } from "../vendor/hooks.module.js";
 import { usePlayer } from "../lib/player.js";
-import { Transport } from "./anim_play.js";
 import { defineKeys, handle } from "../lib/keymap.js";
 import { bytesText, clamp } from "../lib/format.js";
-import { NumberField } from "../ui/fields.js";
 import { IconChecklist } from "../ui/icons.js";
 import { EmptyState } from "../ui/empty.js";
 import { History } from "./history.js";
 import { SetVersions, useSetVersions } from "./frameset_versions.js";
 import type { SetVersionsState } from "./frameset_versions.js";
-import { closeOnSelf, FrameStrip, StageNav, useViewerKeys, ViewerShell } from "./viewer_shell.js";
+import { closeOnSelf, FramesBar, FrameStrip, StageNav, usePreloaded, useViewerKeys, ViewerShell } from "./viewer_shell.js";
 import { Facts } from "../ui/facts.js";
 import { t } from "../lib/i18n.js";
 
@@ -32,19 +30,6 @@ const STRIP = 96;
 export type FrameSet = Schema<"SizedFrameSet"> & { sourceLabel: string; project_path: string };
 
 type FrameUrl = (at: number, width: number) => string;
-
-// Every frame is fetched once up front, so playing does not wait on each one.
-function usePreloadedFrames(set: FrameSet, count: number, frameUrl: FrameUrl, version: number | null) {
-  useEffect(() => {
-    const held: HTMLImageElement[] = [];
-    for (let at = 0; at < count; at++) {
-      const image = new Image();
-      image.src = frameUrl(at, BIG);
-      held.push(image);
-    }
-    return () => held.forEach((image) => { image.src = ""; });
-  }, [set.project_path, set.name, count, version]);
-}
 
 type FrameSetStageProps = {
   set: FrameSet;
@@ -67,13 +52,8 @@ function FrameSetStage({ set, count, index, playing, fps, frameUrl, hasSetSteps,
         <img class="lbx-img fsv-img" src={frameUrl(index, BIG)} alt={t("{name}, frame {n}", { name: set.name, n: index + 1 })} />
         <StageNav index={index} last={count - 1} onGo={onGo} noun="frame" />
       </div>
-      <div class="fsv-bar">
-        <Transport playing={playing} onToggle={onToggle} onStep={(by) => onGo(index + by)} keys>
-          <span class="mono fsv-at">{t("frame {n} / {count}", { n: index + 1, count })}</span></Transport>
-        <span class="grow"></span>
-        <div class="fsv-fps"><NumberField label={t("fps")} value={fps} min={1} max={60} step={1}
-          onInput={(event) => onFps(event.currentTarget.value)} /></div>
-      </div>
+      <FramesBar playing={playing} onToggle={onToggle} onStep={(by) => onGo(index + by)}
+        counter={t("frame {n} / {count}", { n: index + 1, count })} fps={fps} onFps={onFps} />
       <FrameStrip count={count} index={index} onPick={onGo}
         cell={(at) => <img loading="lazy" src={frameUrl(at, STRIP)} alt="" />} />
       <div class="fsv-hint">{hasSetSteps ? t("left / right step · space plays · [ ] previous / next set · esc closes")
@@ -122,7 +102,7 @@ export function FrameSetViewer({ set, onClose, onOpen, onRemove, onStep }: Frame
   const count = Math.max(1, versions.count || 0);
   const rate = clamp(Number(fps) || 12, 1, 60);
   const { at: index, setAt: setIndex, playing, setPlaying, toggle } = usePlayer(count, () => 1000 / rate, { playing: false });
-  usePreloadedFrames(set, count, frameUrl, versions.on);
+  usePreloaded(Array.from({ length: count }, (_, at) => frameUrl(at, BIG)));
 
   const go = (at: number) => { setPlaying(false); setIndex(clamp(at, 0, count - 1)); };
   useViewerKeys({

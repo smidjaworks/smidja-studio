@@ -29,7 +29,8 @@ type GridAsk = {
   choose: (next: Selection | ((now: Selection) => Selection), follow?: boolean) => void; toggle: (i: number) => void;
 };
 
-// Where the cursor is in the grid, the frame enlarged, and the clicks and keys that move and pick.
+// Where the cursor is in the grid, the frame enlarged, the picks viewed, and the clicks and keys
+// that move and pick.
 export function usePickGrid({ frames, shown, choose, toggle }: GridAsk) {
   const [focus, setFocus] = useState(0);
   const [isEnlarged, setEnlarged] = useState(false);
@@ -48,16 +49,23 @@ export function usePickGrid({ frames, shown, choose, toggle }: GridAsk) {
     pick.click(i, event, frames.map((_, at) => at));
     setFocus(i);
   };
-  // A pick clicked in the tray: the grid scrolls to it and the cursor lands on it.
+  // A pick clicked in the tray (or found from the picks viewer): the grid scrolls to it and the
+  // cursor lands on it, focused even when it was there already.
   const find = (i: number) => {
-    const cell = grid.current && grid.current.children[i];
-    if (cell) cell.scrollIntoView({ block: "center", behavior: "smooth" });
+    const cell = grid.current && (grid.current.children[i] as HTMLElement | undefined); // the grid's children are its tiles
+    if (cell) {
+      cell.scrollIntoView({ block: "center", behavior: "smooth" });
+      cell.focus({ preventScroll: true });
+    }
     setFocus(i);
   };
   // Every frame drawn picked, beside the picks there are: with no filter on, every frame.
   const pickAll = () => choose((set) => new Set([...set, ...drawnOf(frames, shown)]));
-  const onGridKey = (event: KeyboardEvent) => gridKey(event, { frames, shown, toggle, pickAll, focus, setFocus, isEnlarged, setEnlarged, grid });
-  return { focus, setFocus, isEnlarged, setEnlarged, grid, onClick, find, pickAll, onGridKey };
+  // The pick the picks viewer is open at (an index into the picks), or null while it is shut.
+  const [viewing, setViewing] = useState<number | null>(null);
+  const isCovered = isEnlarged || viewing !== null;
+  const onGridKey = (event: KeyboardEvent) => gridKey(event, { frames, shown, toggle, pickAll, focus, setFocus, isCovered, setEnlarged, grid });
+  return { focus, setFocus, isEnlarged, setEnlarged, viewing, setViewing, grid, onClick, find, pickAll, onGridKey };
 }
 
 // The frames the grid draws, by index: all of them, or those a filter shows.
@@ -66,12 +74,12 @@ export const drawnOf = (frames: PickFrame[], shown: number[] | null): number[] =
 type GridKeyAsk = Pick<GridAsk, "frames" | "shown" | "toggle"> & {
   pickAll: () => void;
   focus: number; setFocus: (at: number | ((now: number) => number)) => void;
-  isEnlarged: boolean; setEnlarged: (on: boolean) => void; grid: { current: HTMLDivElement | null };
+  isCovered: boolean; setEnlarged: (on: boolean) => void; grid: { current: HTMLDivElement | null };
 };
 
 // Arrows move through the frames drawn, space or Enter picks, the enlarge key enlarges.
-function gridKey(event: KeyboardEvent, { frames, shown, toggle, pickAll, focus, setFocus, isEnlarged, setEnlarged, grid }: GridKeyAsk) {
-  if (isEnlarged) return; // the lightbox has the keys
+function gridKey(event: KeyboardEvent, { frames, shown, toggle, pickAll, focus, setFocus, isCovered, setEnlarged, grid }: GridKeyAsk) {
+  if (isCovered) return; // the lightbox or the picks viewer has the keys
   // A frame the filter hides is not drawn, so the keys step over it.
   const isDrawn = (i: number) => !shown || shown.includes(i);
   if (event.key === "ArrowLeft" || event.key === "ArrowRight") {

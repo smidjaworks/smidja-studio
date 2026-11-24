@@ -2,13 +2,16 @@
 // a frame set's frames, an animation's frames. A scrim, the stage column the caller fills, and a
 // panel beside it: a head with the title, the caller's tools and close, a body, and a foot.
 // The pieces the stage column repeats are here too: the previous / next arrows over the stage,
-// the strip of frames under it, and the one key layer that steps, plays and closes.
+// the strip of frames under it, the play bar between them, the frames fetched up front, and the
+// one key layer that steps, plays and closes.
 
 import type { JSX } from "preact";
 import { useEffect, useRef } from "../vendor/hooks.module.js";
 import { useKeys } from "../lib/keys.js";
 import { defineKeys } from "../lib/keymap.js";
 import { IconChevronLeft, IconChevronRight, IconX } from "../ui/icons.js";
+import { NumberField } from "../ui/fields.js";
+import { Transport } from "./anim_play.js";
 import { t } from "../lib/i18n.js";
 
 // A click on the element itself, not on what it holds, closes: the scrim, the stage's margin.
@@ -135,4 +138,40 @@ export function FrameStrip({ count, index, onPick, cell, cellLabel = (at) => t("
       ))}
     </div>
   );
+}
+
+type FramesBarProps = {
+  playing: boolean;
+  onToggle: () => void;
+  onStep: (by: number) => void;
+  counter: Children;
+  fps: string;
+  onFps: (fps: string) => void;
+};
+
+// The bar between a frames viewer's stage and its strip: a frame back, play and a frame on with
+// the `counter` ("frame 3 / 12"), and the frames a second (1 to 60) as typed.
+export function FramesBar({ playing, onToggle, onStep, counter, fps, onFps }: FramesBarProps): JSX.Element {
+  return (
+    <div class="fsv-bar">
+      <Transport playing={playing} onToggle={onToggle} onStep={onStep} keys>
+        <span class="mono fsv-at">{counter}</span></Transport>
+      <span class="grow"></span>
+      <div class="fsv-fps"><NumberField label={t("fps")} value={fps} min={1} max={60} step={1}
+        onInput={(event) => onFps(event.currentTarget.value)} /></div>
+    </div>
+  );
+}
+
+// Every frame a viewer may show, fetched once up front so playing does not wait on each one;
+// let go as the viewer closes or the list changes.
+export function usePreloaded(srcs: string[]): void {
+  useEffect(() => {
+    const held = srcs.map((src) => {
+      const image = new Image();
+      image.src = src;
+      return image;
+    });
+    return () => held.forEach((image) => { image.src = ""; });
+  }, [srcs.join("\n")]);
 }

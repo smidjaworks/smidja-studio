@@ -68,6 +68,8 @@ Frames 18, 19, 40 and 41 each score 0.07 to 0.09 above the crispest held pose be
 
 A tray along the bottom of the page shows your picks in order and plays them as a loop, so you see the animation they would make while you choose. Click a pick in the tray to find it in the grid. The **x** on a pick unpicks it.
 
+To look at the picks large, on their own, click **view…** in the tray's top corner, or double-click a pick to start at that one. The viewer shows one pick big with all the picks as a strip under it, in the order they play. The arrow keys step from pick to pick, **space** plays them, and you can set how many frames a second it plays. Beside the picture it says which frame of the set this is, its run, how sharp it is, how tall the character stands (once the size check has measured) and the file's name. The viewer is only for looking: nothing you press there picks or unpicks a frame. **find it in the grid** closes it with the grid's cursor on the pick you were looking at, and **Esc** or **close** just closes it.
+
 ## Checking the picks
 
 Two checks help you catch frames that would look wrong in an animation.
@@ -107,5 +109,14 @@ Your hand work in edit survives a new pick too. Work on a frame you still pick i
 | **l** or double-click | show the frame large          |
 | **Ctrl+Z**            | undo the last change of picks |
 | **Esc**               | close the large view          |
+
+
+In the viewer of your picks:
+
+| Key        | What it does                 |
+| ---------- | ---------------------------- |
+| arrows     | step to the previous or next |
+| **space**  | play or pause the picks      |
+| **Esc**    | close the viewer             |
 
 Most of these keys can be changed in settings › **keys** (see [Shell](app-shell.md#keys)).
