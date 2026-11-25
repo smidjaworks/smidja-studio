@@ -9,17 +9,15 @@ import { NewSetMenu } from "./new_set_menu.js";
 import { Check, checkedOf, Segmented, Switch } from "../../../ui/toggles.js";
 import { ColorBox } from "../../../ui/color_box.js";
 import { Pills } from "./pills.js";
-import { Body, Cap, Range } from "./panel_parts.js";
+import { Body, Cap, GuideLine, Range } from "./panel_parts.js";
 import type { Scope } from "./panel_parts.js";
 import type { BgSettings } from "./settings.js";
 import type { OnSample } from "./tools/index.js";
 import type { MenuButtonType } from "./panel_anchors.js";
 import { HelpTip } from "../../../ui/help_tip.js";
 import { HoverTip } from "../../../ui/hover_tip.js";
-import { useHelpLine } from "../../../lib/guide_help.js";
-import { openGuide } from "../../../lib/guide_link.js";
 import type { GuideSection } from "../../../lib/guide_link.js";
-import { errorText, t, tw } from "../../../lib/i18n.js";
+import { errorText, t } from "../../../lib/i18n.js";
 
 // background-remover's methods, each with its section of the guide: the line under the tiles is that
 // section's help line (what it is for, when to try another), and its link opens the section
@@ -31,18 +29,6 @@ const METHODS: Record<string, GuideSection> = {
   outline: { page: "tool-background-remover", anchor: "outline" },
   halo: { page: "tool-background-remover", anchor: "halo" },
 };
-
-// The chosen method's line from the guide, and a link to the rest of its section.
-function MethodLine({ method }: { method: string }): JSX.Element {
-  const section = METHODS[method] || METHODS.smooth;
-  const line = tw(useHelpLine(section));
-  return (
-    <div>
-      <p class="panel-hint">{line}</p>
-      <button type="button" class="btn text small" onClick={() => openGuide(section)}>{t("read more in the guide →")}</button>
-    </div>
-  );
-}
 
 type SetBg = (patch: Partial<BgSettings>) => void;
 // The open set and the number its next version takes.
@@ -281,7 +267,7 @@ export function BackgroundTab(props: BackgroundTabProps): JSX.Element {
     <Body scope={scope} className="bg-tab">
       <Cap>{t("method")}<HelpTip title={t("method")} guide={{ page: "tool-background-remover", anchor: "pixel-art-and-other-methods" }} /></Cap>
       <MethodTiles method={bg.method} thumbs={thumbs} refused={refused} setBg={setBg} />
-      <MethodLine method={bg.method} />
+      <GuideLine section={METHODS[bg.method] || METHODS.smooth} />
       {isKeyedMethod && <KeyRow bg={bg} setBg={setBg} palette={palette} sample={sample} />}
       <MethodKnobs bg={bg} setBg={setBg} />
       <MoreKnobs bg={bg} setBg={setBg} more={props.more} onToggleMore={props.onToggleMore} />

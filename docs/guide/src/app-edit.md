@@ -131,13 +131,31 @@ When you want both side by side instead, open the **…** beside the button and 
 
 ### Selection
 
-The wand and the lasso select by hand. This tab selects by rule, which is the quick way to clean an edge. **pick by** has three rules:
+> help: Selects pixels by a rule instead of by hand: band takes the sprite's edge, mismatch the fringe a background removal left on it, outside the empty ring around it.
 
-- **band**: the sprite's edge, as many pixels deep as **width** says.
-- **mismatch**: edge pixels that look unlike the pixels just inside them. This finds the fringe or halo a background removal leaves. **keep outline colour** stops it from taking a drawn dark outline for a fringe.
-- **outside**: the see-through pixels around the sprite, so you can fill them to draw a new outline.
+The wand and the lasso select by hand. This tab selects by rule, which is the quick way to clean an edge. **pick by** shows its three rules as small pictures, a sprite with the pixels each rule takes lit up. Under the pictures a line says what the chosen rule is for, and **read more in the guide →** opens its part of this page. To learn about a rule before you choose it, rest the pointer on its picture for a moment, or move to it with Tab: a small card opens under it, as on the background tab's methods.
+
+**width** says how many pixels deep the rule reaches, and **combine** whether the pick replaces the selection, adds to it or takes from it. The filled button, such as **select by band**, makes the selection on this frame or the checked ones. Hold **shift** as you click it to add, **alt** to take away.
 
 Under **do to it** you then erase the selected pixels, fill them with a colour, recolour them, make them darker or lighter, invert the selection or drop it. Each action is one undo step.
+
+#### Band
+
+> help: Band takes the sprite's edge: every visible pixel up to width steps from the see-through ones. Use it to erase, darken or recolour the whole outline at once.
+
+A width of 1 is the outermost ring of the sprite's own pixels; raise it to reach further in. The edge of the frame counts as see-through, so a sprite cut off by the frame's border has an edge there too.
+
+#### Mismatch
+
+> help: Mismatch takes the edge pixels that look unlike the pixels just inside them: the pale fringe or halo a background removal leaves. Erase them and the edge is clean.
+
+**tolerance** says how unlike a pixel must be to count: raise it when too much is taken, lower it when a fringe stays. A drawn dark outline is unlike the fill too, so **keep outline colour** leaves the edge's commonest colour alone and shows which colour that is.
+
+#### Outside
+
+> help: Outside takes the see-through pixels around the sprite, up to width steps away. Fill them with a colour to draw a new outline.
+
+It is the ring just past the sprite's edge, so **fill** paints a fresh outline **width** pixels thick in the **colour** set under **do to it**. The edge of the frame stops the ring: nothing outside the frame is taken.
 
 ### Size
 

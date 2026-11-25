@@ -166,13 +166,19 @@
 <p>The filled button does it, and says the version it saves, such as <strong>remove background · save v4</strong>. It removes the background from the frame in view, or the checked frames, right here, saves your other work along with it, and keeps the set open: it is now at v4, which says <em>background removed</em> and the method, tagged <strong>nobg</strong> in the version list, and v3 is one choice away in the set's versions if you want it back.</p>
 <p>When you want both side by side instead, open the <strong>…</strong> beside the button and choose <strong>save as a new set…</strong>. It asks for a name, offering the set's own with <code>-nobg</code>, then keeps the set as it is and makes a new one beside it, in which those frames have their background removed and the rest are copied as they are, with your painting kept. The new set opens.</p>
 <h3 id="selection">Selection</h3>
-<p>The wand and the lasso select by hand. This tab selects by rule, which is the quick way to clean an edge. <strong>pick by</strong> has three rules:</p>
-<ul>
-<li><strong>band</strong>: the sprite's edge, as many pixels deep as <strong>width</strong> says.</li>
-<li><strong>mismatch</strong>: edge pixels that look unlike the pixels just inside them. This finds the fringe or halo a background removal leaves. <strong>keep outline colour</strong> stops it from taking a drawn dark outline for a fringe.</li>
-<li><strong>outside</strong>: the see-through pixels around the sprite, so you can fill them to draw a new outline.</li>
-</ul>
+<p>Selects pixels by a rule instead of by hand: band takes the sprite's edge, mismatch the fringe a background removal left on it, outside the empty ring around it.</p>
+<p>The wand and the lasso select by hand. This tab selects by rule, which is the quick way to clean an edge. <strong>pick by</strong> shows its three rules as small pictures, a sprite with the pixels each rule takes lit up. Under the pictures a line says what the chosen rule is for, and <strong>read more in the guide →</strong> opens its part of this page. To learn about a rule before you choose it, rest the pointer on its picture for a moment, or move to it with Tab: a small card opens under it, as on the background tab's methods.</p>
+<p><strong>width</strong> says how many pixels deep the rule reaches, and <strong>combine</strong> whether the pick replaces the selection, adds to it or takes from it. The filled button, such as <strong>select by band</strong>, makes the selection on this frame or the checked ones. Hold <strong>shift</strong> as you click it to add, <strong>alt</strong> to take away.</p>
 <p>Under <strong>do to it</strong> you then erase the selected pixels, fill them with a colour, recolour them, make them darker or lighter, invert the selection or drop it. Each action is one undo step.</p>
+<h4 id="band">Band</h4>
+<p>Band takes the sprite's edge: every visible pixel up to width steps from the see-through ones. Use it to erase, darken or recolour the whole outline at once.</p>
+<p>A width of 1 is the outermost ring of the sprite's own pixels; raise it to reach further in. The edge of the frame counts as see-through, so a sprite cut off by the frame's border has an edge there too.</p>
+<h4 id="mismatch">Mismatch</h4>
+<p>Mismatch takes the edge pixels that look unlike the pixels just inside them: the pale fringe or halo a background removal leaves. Erase them and the edge is clean.</p>
+<p><strong>tolerance</strong> says how unlike a pixel must be to count: raise it when too much is taken, lower it when a fringe stays. A drawn dark outline is unlike the fill too, so <strong>keep outline colour</strong> leaves the edge's commonest colour alone and shows which colour that is.</p>
+<h4 id="outside">Outside</h4>
+<p>Outside takes the see-through pixels around the sprite, up to width steps away. Fill them with a colour to draw a new outline.</p>
+<p>It is the ring just past the sprite's edge, so <strong>fill</strong> paints a fresh outline <strong>width</strong> pixels thick in the <strong>colour</strong> set under <strong>do to it</strong>. The edge of the frame stops the ring: nothing outside the frame is taken.</p>
 <h3 id="size">Size</h3>
 <p>This tab brings every frame of the set to one size. Choose a <strong>preset</strong>: <strong>source</strong> keeps the frames as they are, <strong>art</strong> is the size the art was painted at (for pixel art that was scaled up), <strong>side</strong> is a square from 256 down to 16 pixels, and <strong>custom</strong> takes a width and height.</p>
 <p><strong>fit</strong> says what happens when the shape differs: <strong>pad</strong> adds see-through space, <strong>crop</strong> cuts, <strong>stretch</strong> distorts. The <strong>anchor</strong> says which part of the picture stays put: the centre, or the feet, which keeps a walk from bobbing.</p>

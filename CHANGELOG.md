@@ -12,6 +12,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **Edit's selection rules look like the background methods.** *pick by* in the selection tab
+  shows band, mismatch and outside as tiles, each a small sprite with the pixels the rule takes
+  lit, with the same hover card as a method tile (the rule's line from the guide and *read more in
+  the guide →*), the chosen rule's line and link under the tiles, a ? on the caption, and a filled
+  *select by <rule> · applies to <target>* button. The guide's edit page has a section for each
+  rule. The rules' browser tooltips are gone.
 - **A method tile's hover card** (TODO canvas 2026-11-24, 2A). In edit's background tab, resting
   the pointer on a method tile, or reaching it with the keyboard, opens a card under it with the
   method's name, its line from the guide and *read more in the guide →*; a greyed tile's card says

@@ -23,6 +23,7 @@ import { antsPath, combine, countOf, rectOf, shift } from "./model/mask.js";
 import type { How } from "./model/mask.js";
 import type { Frame, Pixels } from "./model/types.js";
 import { w } from "../../../lib/i18n.js";
+import type { GuideSection } from "../../../lib/guide_link.js";
 
 export { antsPath, combine, countOf, rectOf, shift };
 export type { How };
@@ -32,11 +33,12 @@ export { eraseSelected, fillSelected, recolourSelected, shadeSelected } from "./
 export type SelectRule = { mode: string; width: number; tolerance: number; keepOutline: boolean; shade: number; invert?: boolean };
 export type Picked = { selection: Uint8Array; count: number; outline: string | null };
 
-// The rules, as the selection section's pills offer them.
-export const MODES = [
-  { value: "band", label: w("band"), title: w("the sprite's edge: opaque pixels this many steps from see-through") },
-  { value: "mismatch", label: w("mismatch"), title: w("edge pixels unlike the pixel further in: a fringe or halo the key left") },
-  { value: "outside", label: w("outside"), title: w("see-through pixels around the sprite, to draw an outline in") },
+// The rules, as the selection tab's tiles offer them, each with its section of the guide: what a
+// rule takes is that section's help line (the tile's hover card and the line under the tiles).
+export const MODES: { value: string; label: string; guide: GuideSection }[] = [
+  { value: "band", label: w("band"), guide: { page: "app-edit", anchor: "band" } },
+  { value: "mismatch", label: w("mismatch"), guide: { page: "app-edit", anchor: "mismatch" } },
+  { value: "outside", label: w("outside"), guide: { page: "app-edit", anchor: "outside" } },
 ];
 
 // The frame's pixels as they show, RGBA.
