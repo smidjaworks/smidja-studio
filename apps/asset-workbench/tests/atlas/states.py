@@ -276,8 +276,10 @@ EDIT_STATES = [
             .get_by_role("button", name="mismatch", exact=True).hover())),
     s("edit-selection-rule", "edit", "panel › selection, tiles showing the rule", EDIT,
       chain(evaluate('import("/lib/selection_tiles.js").then((m) => m.setSelectionTiles("rule"))'),
-            section("selection"))),  # the pref stays "rule": only the selection tab reads it, and its states come first
-    s("edit-colours-tab", "edit", "panel › colours", EDIT, section("colours")),
+            section("selection"))),
+    # back to "your frame", the default, for settings › appearance further on
+    s("edit-colours-tab", "edit", "panel › colours", EDIT,
+      chain(evaluate('import("/lib/selection_tiles.js").then((m) => m.setSelectionTiles("frame"))'), section("colours"))),
     s("edit-anchors-tab", "edit", "panel › anchors", EDIT, section("anchors")),
     s("edit-frames-tab", "edit", "panel › frames", EDIT, section("frames")),
     s("edit-history-tab", "edit", "panel › history", EDIT, section("history")),
