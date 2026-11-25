@@ -1,8 +1,9 @@
 // The panel's selection tab: a rule picks pixels on this frame or the checked ones, laid on as
 // `combine` says (shift on select adds, alt takes away), then one action works on them all; the
-// tools paint inside them while they are held. The rules are tiles as background's methods are,
-// each a picture of what it takes, with a hover card and the line under them from the guide's
-// section of the rule (select.ts has the arithmetic, rule_glyph.tsx the pictures).
+// tools paint inside them while they are held. The rules are tiles as background's methods are:
+// this frame with what each would take lit (rule_thumbs.ts; or the rule's own sprite,
+// rule_glyph.tsx), a hover card and the line under them from the guide's section of the rule
+// (select.ts has the arithmetic).
 
 import type { JSX } from "preact";
 import { Check, checkedOf, Segmented } from "../../../ui/toggles.js";
@@ -12,12 +13,17 @@ import { HOWS, MODES } from "./select.js";
 import type { How, SelectRule } from "./select.js";
 import { Body, Cap, GuideLine, Range } from "./panel_parts.js";
 import { RuleGlyph } from "./rule_glyph.js";
+import { useRuleThumbs } from "./rule_thumbs.js";
+import type { RulePicture, RuleThumbs } from "./rule_thumbs.js";
+import type { Frame } from "./model/types.js";
 import { HelpTip } from "../../../ui/help_tip.js";
 import { HoverTip } from "../../../ui/hover_tip.js";
 import type { Scope } from "./panel_parts.js";
 import type { OnSample } from "./tools/index.js";
 import type { SelectionAct } from "./selecting.js";
 import { t, tw } from "../../../lib/i18n.js";
+import { useSelectionTiles } from "../../../lib/selection_tiles.js";
+import type { RuleTilePicture } from "../../../lib/selection_tiles.js";
 import { firstKeyOf } from "../../../lib/keymap.js";
 
 type ActButtonProps = { kind: SelectionAct; label: string; keyName: string; title: string; isDanger?: boolean; isNone: boolean; onAct: (kind: SelectionAct) => void };
@@ -51,15 +57,35 @@ function SelectionActs({ shade, isNone, hasFrame, onAct, onInvert, onNone }: Sel
   );
 }
 
-type RuleTilesProps = { mode: string; setSelect: (patch: Partial<SelectRule>) => void };
+// What a rule tile's picture shows: this frame with the rule's take lit (canvas
+// Av9UErvhCUZhjEPSGzscG4, B, rule_thumbs.ts), or the rule's own small sprite (A, rule_glyph.tsx);
+// settings › appearance chooses (S2, lib/selection_tiles.ts), and `ruleTilePicture` overrides it.
+export type { RuleTilePicture };
 
-// The rules as tiles, each its picture over its name, with a hover card of what it takes.
-function RuleTiles({ mode, setSelect }: RuleTilesProps): JSX.Element {
+// One tile's picture: the frame dimmed under its take (the accent through the take's mask), the
+// rule's sprite, or nothing while the frame's is not drawn.
+function RuleThumb({ mode, picture, shows }: { mode: string; picture: RulePicture | undefined; shows: RuleTilePicture }): JSX.Element {
+  if (shows === "rule") return <span class="seg-tile-thumb"><RuleGlyph mode={mode} /></span>;
+  return (
+    <span class="seg-tile-thumb rule-thumb">
+      {picture && <><img src={picture.frame} alt="" draggable={false} />
+        <i class="rule-take" style={{ maskImage: `url(${picture.take})`, WebkitMaskImage: `url(${picture.take})` }}></i></>}
+    </span>
+  );
+}
+
+type RuleTilesProps = { mode: string; setSelect: (patch: Partial<SelectRule>) => void; thumbs: RuleThumbs; shows: RuleTilePicture };
+
+// The rules as tiles, each its picture over its name, with a hover card of what it takes; on a
+// frame with no see-through pixel every tile is greyed and its card says why.
+function RuleTiles({ mode, setSelect, thumbs, shows }: RuleTilesProps): JSX.Element {
+  const bare = thumbs.bare ? t("this frame has no see-through pixels, so no rule has an edge to take: remove its background first") : undefined;
   const tiles = MODES.map((rule) => ({
     value: rule.value,
     name: tw(rule.label),
-    wrap: (button: JSX.Element) => <HoverTip title={tw(rule.label)} guide={rule.guide}>{button}</HoverTip>,
-    label: <><span class="seg-tile-thumb"><RuleGlyph mode={rule.value} /></span><span class="seg-tile-name">{tw(rule.label)}</span></>,
+    disabled: thumbs.bare,
+    wrap: (button: JSX.Element) => <HoverTip title={tw(rule.label)} guide={rule.guide} note={bare} warn>{button}</HoverTip>,
+    label: <><RuleThumb mode={rule.value} picture={thumbs.pictures[rule.value]} shows={shows} /><span class="seg-tile-name">{tw(rule.label)}</span></>,
   }));
   return (
     <div class="tiles-wrap">
@@ -88,13 +114,18 @@ export type SelectionTabProps = {
   count: number; outline: string | null; target: string; active: number; hasFrame: boolean;
   colour: string; setColour: (colour: string) => void; palette: () => string[]; sample: OnSample | null;
   onSelect: (event?: MouseEvent) => void; onInvert: () => void; onNone: () => void; onAct: (kind: SelectionAct) => void; scope: Scope;
+  // The frame in view, for the rule tiles' pictures, and what says it changed (its index, version).
+  frame: Frame | null; frameKey: string; ruleTilePicture?: RuleTilePicture;
 };
 
 export function SelectionTab({
   select, setSelect, how, setHow, count, outline, target, active, hasFrame, colour, setColour, palette, sample,
-  onSelect, onInvert, onNone, onAct, scope,
+  onSelect, onInvert, onNone, onAct, scope, frame, frameKey, ruleTilePicture,
 }: SelectionTabProps): JSX.Element {
   const isMismatch = select.mode === "mismatch";
+  const chosen = useSelectionTiles();
+  const shows = ruleTilePicture ?? chosen;
+  const thumbs = useRuleThumbs(frame, frameKey, select, shows === "frame");
   const rule = MODES.find((mode) => mode.value === select.mode) || MODES[0];
   return (
     <Body scope={scope} className="selection-section">
@@ -103,7 +134,7 @@ export function SelectionTab({
         <span class="panel-hint">{count ? t("selected on frame {n} · ants on the picture", { n: active + 1 }) : t("nothing selected on this frame")}</span>
       </div>
       <Cap>{t("pick by")}<HelpTip title={t("pick by")} guide={{ page: "app-edit", anchor: "selection" }} /></Cap>
-      <RuleTiles mode={select.mode} setSelect={setSelect} />
+      <RuleTiles mode={select.mode} setSelect={setSelect} thumbs={thumbs} shows={shows} />
       <GuideLine section={rule.guide} />
       <Range label={t("width")} unit="px" min="1" max="8" value={select.width} onInput={(width) => setSelect({ width })} />
       {isMismatch &&

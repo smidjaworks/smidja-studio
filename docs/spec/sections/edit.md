@@ -218,9 +218,19 @@ frame that is the picture as it was is refused (`picture.nothing_changes`).
     comparing. The preview changes nothing: the canvas under it takes strokes as ever. Before
     2026-11-22 *preview* showed the cut mask, which the layer strip's alt+click on its eye still does.
   - *selection*: the count (`N px`, where), *pick by* the rule (see [Selection](#selection)) as
-    tiles drawn as background's methods are (`Segmented` `.tiles`, 2026-11-25): each a picture of
-    what the rule takes on a small pixel sprite (`rule_glyph.tsx`, select.ts's own `distances` at
-    width 1) over its name, a `HoverTip` on each with the rule's guide section (`app-edit#band`,
+    tiles drawn as background's methods are (`Segmented` `.tiles`, 2026-11-25, canvas
+    Av9UErvhCUZhjEPSGzscG4 B): each this frame, dimmed, with the pixels the rule would take lit in
+    `--accent-info` (`rule_thumbs.ts`: the take as a mask the tile paints, so a theme recolours it).
+    The take is worked out here by select.ts's `selectOn`, on the frame made small first
+    (nearest-neighbour, its longer side 32 px) at the width scaled down and never under 1, as a thin
+    take worked out at full size would vanish at tile size: at least one tile pixel of it shows, and
+    so the width hardly shows in the picture. Drawn 250 ms after the frame (index, version) or
+    width, tolerance or keep outline stop changing; the last pictures stay up meanwhile. A frame with
+    no see-through pixel greys every tile (aria-disabled), its card's warning saying to remove the
+    background first. Settings › appearance's *selection tiles show* (S2, [shell](shell.md)) can
+    draw instead each rule on a small pixel sprite (`rule_glyph.tsx`, select.ts's own `distances`
+    at width 1, option A); `SelectionTabProps.ruleTilePicture` overrides the setting. Over its
+    name, a `HoverTip` on each with the rule's guide section (`app-edit#band`,
     `#mismatch`, `#outside`; `MODES` names them), under the tiles that section's help line and
     *read more in the guide →* (`GuideLine`, shared with background), and a `HelpTip` on the caption
     (`app-edit#selection`); then width, tolerance for mismatch, *combine* new / add shift / take alt

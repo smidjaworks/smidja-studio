@@ -404,6 +404,12 @@ canvas.pixels {
 .hud-chip.selected button:hover { color: var(--text-primary); }
 .hud-chip.selected .deselect { display: inline-flex; align-items: center; border-left: 1px solid color-mix(in srgb, var(--accent-info) 40%, transparent); }
 .selection-swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; border: 1px solid var(--border-strong); vertical-align: -1px; margin-right: 4px; }
+/* A selection rule's tile picture from the frame (rule_thumbs.ts): the frame dimmed, and over it the
+   rule's take, the accent through the take's mask, so a theme recolours it without a redraw. */
+.rule-thumb { position: relative; }
+.rule-thumb img { opacity: .35; }
+.rule-thumb .rule-take { position: absolute; inset: 0; background: var(--accent-info); image-rendering: pixelated;
+  mask-size: contain; mask-position: center; mask-repeat: no-repeat; -webkit-mask-size: contain; -webkit-mask-position: center; -webkit-mask-repeat: no-repeat; }
 /* A selection rule's tile picture (rule_glyph.tsx): the sprite, its pale fringe, and what the rule takes. */
 .rule-glyph { width: 100%; height: 100%; }
 .rule-glyph .rg-sprite { fill: var(--text-tertiary); }

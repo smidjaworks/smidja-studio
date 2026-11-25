@@ -9,7 +9,9 @@
 import { timeText } from "../../lib/format.js";
 import type { JSX } from "preact";
 import { useBanner } from "../../ui/banner.js";
-import { Switch } from "../../ui/toggles.js";
+import { Segmented, Switch } from "../../ui/toggles.js";
+import { HelpTip } from "../../ui/help_tip.js";
+import { setSelectionTiles, useSelectionTiles } from "../../lib/selection_tiles.js";
 import { SelectBox } from "../../ui/select.js";
 import { ChipGroup } from "../../ui/chip.js";
 import { TextField } from "../../ui/fields.js";
@@ -262,6 +264,21 @@ function ThemeChoice({ state }: { state: SettingsState }): JSX.Element {
   );
 }
 
+// What edit's selection rule tiles show (lib/selection_tiles.ts): kept on the click, in the page's
+// own prefs, as the theme is.
+function SelectionTilesChoice(): JSX.Element {
+  const shows = useSelectionTiles();
+  return <Segmented label={t("selection tiles show")} value={shows} onChange={setSelectionTiles}
+    options={[["frame", t("your frame")], ["rule", t("the rule")]]} />;
+}
+
+// A row's "?" (ui/help_tip.tsx) where its hint needs the guide's words; each names its section as a
+// literal, as every "?" does.
+function RowHelp({ id, label }: { id: string; label: string }): JSX.Element | null {
+  if (id === "selection_tiles") return <HelpTip title={label} guide={{ page: "app-shell", anchor: "selection-tiles" }} />;
+  return null;
+}
+
 // "check now": when the feed was last asked, and asking it again.
 function CheckNow({ state }: { state: SettingsState }): JSX.Element {
   const showBanner = useBanner();
@@ -303,6 +320,7 @@ function OwnControl({ state, row }: ControlProps): JSX.Element | null {
       return <SelectBox label={t("language")} value={language} options={LANGUAGES.map((each) => [each.id, each.name])}
         onChange={(e) => setLanguage(e.currentTarget.value as Language)} />; // the options are the languages
     case "check_now": return <CheckNow state={state} />;
+    case "selection_tiles": return <SelectionTilesChoice />;
     default: return <KindControl state={state} row={row} />;
   }
 }
@@ -315,7 +333,7 @@ export function SettingLine({ state, id, crumb = null }: SettingLineProps): JSX.
   const { isSaved, refused } = state.formState;
   const error = id === "comfy_host" && state.comfyTest.status === "err" ? state.comfyTest.error : searchError(state, id) ?? refused(id);
   return (
-    <SettingRow label={<>{tw(row.label)}<ExperimentalMark item={row} /></>} hint={row.hint && tw(row.hint)} warn={searchWarn(state, id)}
+    <SettingRow label={<>{tw(row.label)}<ExperimentalMark item={row} /><RowHelp id={id} label={tw(row.label)} /></>} hint={row.hint && tw(row.hint)} warn={searchWarn(state, id)}
       crumb={crumb} saved={isSaved(id)} error={error} wide={!!row.wide}><OwnControl state={state} row={row} /></SettingRow>
   );
 }
