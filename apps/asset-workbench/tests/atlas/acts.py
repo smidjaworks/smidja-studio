@@ -98,3 +98,13 @@ def select_tiles(selector: str, count: int) -> Act:
 
 def evaluate(script: str) -> Act:
     return lambda page: page.evaluate(script)
+
+
+def frame_set(name: str) -> Act:
+    """Make the frame set `name` the current one, through the set bar's picker."""
+    return chain(
+        lambda page: page.get_by_role("combobox", name="frame set").click(),
+        lambda page: page.get_by_role(
+            "option", name=re.compile(f"^{re.escape(name)} ·")
+        ).first.click(),
+    )

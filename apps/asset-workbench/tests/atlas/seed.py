@@ -7,6 +7,7 @@ from __future__ import annotations
 import io
 import itertools
 import re
+import tempfile
 from pathlib import Path
 
 from conftest import (
@@ -21,7 +22,7 @@ from conftest import (
 )
 from e2e.catalog.test_catalog_sheets import built
 from e2e.core.test_features import turn
-from PIL import Image
+from PIL import Image, ImageDraw
 from playwright.sync_api import Page, expect
 
 FOX = sorted(
@@ -52,6 +53,7 @@ def fill(workbench, page: Page) -> dict[str, str]:
     and Old Tinker tied in the catalog, two boards, a quest, a level, two clips; recipes on.
     Answers the ids the states' routes name: {area}, {quest}, {item}."""
     workbench.fakes.comfy = FoxComfy
+    _cut_set(workbench.base)  # first: building deer-walk then makes that the current set
     built(workbench)
     turn(workbench, recipes=True)
     for picked in ([0, 1], [0, 1, 2], [0, 2], [0, 1, 2]):  # versions, the newest whole
@@ -65,6 +67,26 @@ def fill(workbench, page: Page) -> dict[str, str]:
     _quest(workbench, page)
     _clips(workbench)
     return ids(workbench.base)
+
+
+def _cut_set(base: str) -> None:
+    """fox-cut: three of the fox girl's frames with the white around her see-through, for edit's
+    selection tiles, which picture a frame's edges (on deer-walk, still on white, they are greyed)."""
+    folder = Path(tempfile.mkdtemp(prefix="fox-cut-"))
+    for n, path in enumerate(FOX[:3]):
+        with Image.open(io.BytesIO(_picture(path))) as opened:
+            cut = opened.convert("RGBA")
+        for corner in (
+            (0, 0),
+            (cut.width - 1, 0),
+            (0, cut.height - 1),
+            (cut.width - 1, cut.height - 1),
+        ):
+            ImageDraw.floodfill(cut, corner, (0, 0, 0, 0), thresh=40)
+        cut.save(folder / f"cut_{n}.png")
+    post_json(
+        base, "/build/frames/import", {"source": "folder", "path": str(folder), "name": "fox-cut"}
+    )
 
 
 LIBRARY = [
