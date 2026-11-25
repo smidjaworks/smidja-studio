@@ -271,6 +271,12 @@ EDIT_STATES = [
     s("edit-versions", "edit", "versions", EDIT,
       lambda page: page.locator(".setbar").get_by_role("combobox", name="version").click()),
     s("edit-selection-tab", "edit", "panel › selection", EDIT, section("selection")),
+    s("edit-selection-hover", "edit", "a selection rule's hover card", EDIT,
+      chain(section("selection"), lambda page: page.locator(".edit-panel").get_by_role("group", name="pick by")
+            .get_by_role("button", name="mismatch", exact=True).hover())),
+    s("edit-selection-rule", "edit", "panel › selection, tiles showing the rule", EDIT,
+      chain(evaluate('import("/lib/selection_tiles.js").then((m) => m.setSelectionTiles("rule"))'),
+            section("selection"))),  # the pref stays "rule": only the selection tab reads it, and its states come first
     s("edit-colours-tab", "edit", "panel › colours", EDIT, section("colours")),
     s("edit-anchors-tab", "edit", "panel › anchors", EDIT, section("anchors")),
     s("edit-frames-tab", "edit", "panel › frames", EDIT, section("frames")),
