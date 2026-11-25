@@ -83,6 +83,7 @@ const PAGE_ROWS: SettingRowDef[] = [
   { id: "programs", section: "programs", after: "library_path", label: w("programs images open in"), hint: w("Aseprite, Clip Studio Paint, Photoshop, GIMP, Krita, and what editors.yaml adds") },
   { id: "theme", section: "appearance", after: "programs", label: w("theme"), hint: w("plum dusk or light; dark mode lies over either"), wide: true },
   { id: "language", section: "appearance", after: "theme", label: w("language"), hint: w("changing it reloads the page") },
+  { id: "selection_tiles", section: "appearance", after: "language", label: w("selection tiles show"), hint: w("edit › selection: the frame with what a rule takes lit, or the rule on a little sprite") },
   { id: "forges", section: "llm", after: "target_model", label: w("forges"), hint: w("the rules prompts are written by, one forge per target model; import your own as a .md file"), wide: true },
   { id: "check_now", section: "updates", after: "update_check", label: w("check now"), hint: w("asks the release feed at once") },
 ];

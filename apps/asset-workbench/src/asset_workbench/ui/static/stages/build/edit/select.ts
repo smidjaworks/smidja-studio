@@ -142,8 +142,12 @@ function mismatchOf(px: Pixels, d: Uint16Array, selection: Uint8Array, rule: Sel
 // The pixels `rule` picks on `frame`: { selection, count, outline } where `outline` is the hex
 // of the colour mismatch kept out (or null).
 export function selectBy(frame: Frame, rule: SelectRule): Picked {
-  const { width, height } = frame;
-  const px = shown(frame);
+  return selectOn(shown(frame), frame.width, frame.height, rule);
+}
+
+// The pixels `rule` picks on RGBA pixels `px` of `width` × `height` (selectBy's arithmetic; the
+// selection tab's tiles run it on the frame made small, rule_thumbs.ts).
+export function selectOn(px: Pixels, width: number, height: number, rule: SelectRule): Picked {
   const opaque = new Uint8Array(width * height);
   for (let i = 0; i < opaque.length; i++) opaque[i] = px[i * 4 + 3] > 0 ? 1 : 0;
   const w = Math.max(1, Math.round(rule.width));

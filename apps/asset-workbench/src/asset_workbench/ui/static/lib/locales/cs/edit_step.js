@@ -290,6 +290,7 @@ export default {
   "the target, the anchor and a new set with every frame at one height": "cíl, kotva a nová sada s každým snímkem v jedné výšce",
   "this frame carries anchors": "tento snímek má kotvy",
   "this frame has no anchors": "tento snímek nemá kotvy",
+  "this frame has no see-through pixels, so no rule has an edge to take: remove its background first": "tento snímek nemá žádné průhledné pixely, takže žádné pravidlo nemá jaký okraj vzít: nejdřív odstraň jeho pozadí",
   "this frame · {n} marks": { one: "tento snímek · {n} značka", few: "tento snímek · {n} značky", other: "tento snímek · {n} značek" },
   "this set holds an item, not a character; nothing is measured while it is off": "tahle sada drží předmět, ne postavu; dokud je to vypnuté, nic se neměří",
   "those corners enclose no area or cross each other; click them in order round the outline": "ty rohy neuzavírají žádnou plochu nebo se kříží; klikej na ně popořadě kolem obrysu",

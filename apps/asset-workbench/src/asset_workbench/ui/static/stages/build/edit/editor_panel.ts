@@ -63,6 +63,7 @@ function selectionPart(e: Editor): SelectionTabProps {
     outline: e.store.outline || null, target: batchOf(e).target, hasFrame: !!frame, scope: frameScope(e),
     colour: settings.colour, setColour: (colour) => setSettings({ colour }), palette: pointer.framePalette, sample: e.sample,
     onSelect: selecting.selectNow, onInvert: selecting.invertSelection, onNone: selecting.dropSelection, onAct: selecting.onSelection,
+    frame: frame || null, frameKey: frame ? `${e.active}:${frame.version}` : "",
   };
 }
 

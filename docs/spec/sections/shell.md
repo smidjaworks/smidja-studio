@@ -191,7 +191,12 @@ another branch.
   program…* through `FolderField` with `/browse?pick=program`, *use the one found*); *detect the
   missing* in the head. Appearance: the everyday theme as swatch cards (plum dusk, the default,
   or light) and a *dark mode* switch beside them; the language (English or čeština; picking one
-  reloads the page in it, see `docs/spec/i18n.md`); *where your studio is* (`studio_region`, *in
+  reloads the page in it, see `docs/spec/i18n.md`); *selection tiles show* (a page row,
+  `selection_tiles`, canvas Av9UErvhCUZhjEPSGzscG4 S2): a `Segmented` *your frame* (the default) /
+  *the rule*, what edit's selection rule tiles draw ([edit](edit.md)), a global pref
+  `edit.selection_tiles` (`lib/selection_tiles.ts`, which tells the open tab at once), its ? the
+  guide's `app-shell#selection-tiles` (`RowHelp` in `controls.tsx`: the only settings row with a ?);
+  *where your studio is* (`studio_region`, *in
   the EU* or *elsewhere*), which game › licences reads ([game](game.md)). Palettes (`panels/palettes_section.tsx`,
   canvas 2026-11-16, LA): the saved palettes kept for every game (the home's `palettes.json`,
   `/palettes*`), one `SettingRow` each (its colours as dots, its name, how many and what it was

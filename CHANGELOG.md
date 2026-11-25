@@ -12,12 +12,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
-- **Edit's selection rules look like the background methods.** *pick by* in the selection tab
-  shows band, mismatch and outside as tiles, each a small sprite with the pixels the rule takes
-  lit, with the same hover card as a method tile (the rule's line from the guide and *read more in
-  the guide →*), the chosen rule's line and link under the tiles, a ? on the caption, and a filled
-  *select by <rule> · applies to <target>* button. The guide's edit page has a section for each
-  rule. The rules' browser tooltips are gone.
+- **Edit's selection rules look like the background methods** (canvas Av9UErvhCUZhjEPSGzscG4, B
+  and S2). *pick by* in the selection tab shows band, mismatch and outside as tiles of the frame
+  you are on, dimmed, with the pixels each rule would take lit (worked out on the frame made small,
+  so even a 1 px edge shows), redrawn as the frame or the knobs change. Each has the same hover
+  card as a method tile (the rule's line from the guide and *read more in the guide →*); the
+  chosen rule's line and link stand under the tiles, the caption has a ?, and the button is a
+  filled *select by <rule> · applies to <target>*. A frame with no see-through pixels greys the
+  tiles and their card says to remove the background first. Settings › appearance's new *selection
+  tiles show* (*your frame* / *the rule*, with a ?) draws each rule on a little sprite instead. The
+  guide's edit page has a section for each rule, and its shell page one for the setting.
 - **A method tile's hover card** (TODO canvas 2026-11-24, 2A). In edit's background tab, resting
   the pointer on a method tile, or reaching it with the keyboard, opens a card under it with the
   method's name, its line from the guide and *read more in the guide →*; a greyed tile's card says
