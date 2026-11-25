@@ -50,11 +50,13 @@ def shown(page):
 
 
 def select(panel, mode, width=1, keep=None):
-    panel.get_by_role("group", name="select").get_by_role("button", name=mode, exact=True).click()
+    panel.get_by_role("group", name="pick by").get_by_role("button", name=mode, exact=True).click()
     panel.get_by_label("width").fill(str(width))
     if keep is not None:
         panel.get_by_label("keep outline colour").set_checked(keep)
-    panel.get_by_role("button", name="select on this frame").click()
+    button = panel.get_by_role("button", name=f"select by {mode}")
+    expect(button).to_contain_text("applies to this frame")
+    button.click()
 
 
 def chip(page):
@@ -258,10 +260,12 @@ def test_alt_with_the_colour_brush_picks_a_colour(workbench, page, tmp_path):
 def test_a_selection_is_made_and_used_on_every_checked_frame(workbench, page, tmp_path):
     panel = open_selection(workbench, page, tmp_path, count=2)
     page.keyboard.press("Control+a")
-    panel.get_by_role("group", name="select").get_by_role(
+    panel.get_by_role("group", name="pick by").get_by_role(
         "button", name="mismatch", exact=True
     ).click()
-    panel.get_by_role("button", name="select on 2 frames").click()
+    button = panel.get_by_role("button", name="select by mismatch")
+    expect(button).to_contain_text("applies to 2 frames")
+    button.click()
     expect(chip(page)).to_have_text("6 px selected")
     page.keyboard.press("Delete")
     page.keyboard.press("ArrowRight")

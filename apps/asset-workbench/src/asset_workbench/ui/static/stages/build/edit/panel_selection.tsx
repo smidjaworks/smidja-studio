@@ -1,7 +1,8 @@
 // The panel's selection tab: a rule picks pixels on this frame or the checked ones, laid on as
 // `combine` says (shift on select adds, alt takes away), then one action works on them all; the
-// tools paint inside them while they are held. What each rule takes is its button's title
-// (select.ts has the arithmetic).
+// tools paint inside them while they are held. The rules are tiles as background's methods are,
+// each a picture of what it takes, with a hover card and the line under them from the guide's
+// section of the rule (select.ts has the arithmetic, rule_glyph.tsx the pictures).
 
 import type { JSX } from "preact";
 import { Check, checkedOf, Segmented } from "../../../ui/toggles.js";
@@ -9,7 +10,10 @@ import { ColorBox } from "../../../ui/color_box.js";
 import { Pills } from "./pills.js";
 import { HOWS, MODES } from "./select.js";
 import type { How, SelectRule } from "./select.js";
-import { Body, Cap, Range } from "./panel_parts.js";
+import { Body, Cap, GuideLine, Range } from "./panel_parts.js";
+import { RuleGlyph } from "./rule_glyph.js";
+import { HelpTip } from "../../../ui/help_tip.js";
+import { HoverTip } from "../../../ui/hover_tip.js";
 import type { Scope } from "./panel_parts.js";
 import type { OnSample } from "./tools/index.js";
 import type { SelectionAct } from "./selecting.js";
@@ -47,6 +51,23 @@ function SelectionActs({ shade, isNone, hasFrame, onAct, onInvert, onNone }: Sel
   );
 }
 
+type RuleTilesProps = { mode: string; setSelect: (patch: Partial<SelectRule>) => void };
+
+// The rules as tiles, each its picture over its name, with a hover card of what it takes.
+function RuleTiles({ mode, setSelect }: RuleTilesProps): JSX.Element {
+  const tiles = MODES.map((rule) => ({
+    value: rule.value,
+    name: tw(rule.label),
+    wrap: (button: JSX.Element) => <HoverTip title={tw(rule.label)} guide={rule.guide}>{button}</HoverTip>,
+    label: <><span class="seg-tile-thumb"><RuleGlyph mode={rule.value} /></span><span class="seg-tile-name">{tw(rule.label)}</span></>,
+  }));
+  return (
+    <div class="tiles-wrap">
+      <Segmented className="tiles" label={t("pick by")} value={mode} options={tiles} onChange={(value: string) => setSelect({ mode: value })} />
+    </div>
+  );
+}
+
 type KeepOutlineProps = { select: SelectRule; outline: string | null; setSelect: (patch: Partial<SelectRule>) => void };
 
 // The mismatch rule's "keep outline colour", and the colour it kept out.
@@ -74,21 +95,26 @@ export function SelectionTab({
   onSelect, onInvert, onNone, onAct, scope,
 }: SelectionTabProps): JSX.Element {
   const isMismatch = select.mode === "mismatch";
+  const rule = MODES.find((mode) => mode.value === select.mode) || MODES[0];
   return (
     <Body scope={scope} className="selection-section">
       <div class="tab-count">
-        <b class="tab-big">{count ? `${count} px` : "none"}</b>
+        <b class="tab-big">{count ? `${count} px` : t("none")}</b>
         <span class="panel-hint">{count ? t("selected on frame {n} · ants on the picture", { n: active + 1 }) : t("nothing selected on this frame")}</span>
       </div>
-      <Cap>{t("pick by")}</Cap>
-      <Segmented className="pills" label={t("select")} value={select.mode} options={MODES.map((mode) => ({ ...mode, label: tw(mode.label), title: tw(mode.title) }))} onChange={(mode: string) => setSelect({ mode })} />
+      <Cap>{t("pick by")}<HelpTip title={t("pick by")} guide={{ page: "app-edit", anchor: "selection" }} /></Cap>
+      <RuleTiles mode={select.mode} setSelect={setSelect} />
+      <GuideLine section={rule.guide} />
       <Range label={t("width")} unit="px" min="1" max="8" value={select.width} onInput={(width) => setSelect({ width })} />
       {isMismatch &&
         <Range label={t("tolerance")} title={t("how unlike the pixel further in an edge pixel must be (a Lab distance)")}
           min="1" max="100" value={select.tolerance} onInput={(tolerance) => setSelect({ tolerance })} />}
       <Pills label={t("combine")} value={how} options={HOWS} onPick={setHow} />
-      <button class="btn filled small" disabled={!hasFrame} title={t("shift adds to the selection, alt takes from it")}
-        onClick={onSelect}>{t("select on {target}", { target })}</button>
+      <button type="button" class="btn filled stacked" disabled={!hasFrame} title={t("shift adds to the selection, alt takes from it")}
+        onClick={onSelect}>
+        <span>{t("select by {rule}", { rule: tw(rule.label) })}</span>
+        <small>{t("applies to {target}", { target })}</small>
+      </button>
       {isMismatch && <KeepOutline select={select} outline={outline} setSelect={setSelect} />}
       <Cap>{t("do to it")}</Cap>
       <SelectionActs shade={select.shade} isNone={!count} hasFrame={hasFrame} onAct={onAct} onInvert={onInvert} onNone={onNone} />

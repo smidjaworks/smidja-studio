@@ -217,9 +217,15 @@ frame that is the picture as it was is refused (`picture.nothing_changes`).
     in the right one. Nothing is shown for a turned frame (the key is of the original) or while
     comparing. The preview changes nothing: the canvas under it takes strokes as ever. Before
     2026-11-22 *preview* showed the cut mask, which the layer strip's alt+click on its eye still does.
-  - *selection*: the count (`N px`, where), *pick by* the rule (see [Selection](#selection)), width,
-    tolerance for mismatch, *combine* new / add shift / take alt (the wand's and lasso's `selectHow`,
-    which *select on …* also lays its pick on by; shift and alt on the button still add and take),
+  - *selection*: the count (`N px`, where), *pick by* the rule (see [Selection](#selection)) as
+    tiles drawn as background's methods are (`Segmented` `.tiles`, 2026-11-25): each a picture of
+    what the rule takes on a small pixel sprite (`rule_glyph.tsx`, select.ts's own `distances` at
+    width 1) over its name, a `HoverTip` on each with the rule's guide section (`app-edit#band`,
+    `#mismatch`, `#outside`; `MODES` names them), under the tiles that section's help line and
+    *read more in the guide →* (`GuideLine`, shared with background), and a `HelpTip` on the caption
+    (`app-edit#selection`); then width, tolerance for mismatch, *combine* new / add shift / take alt
+    (the wand's and lasso's `selectHow`, which the filled *select by <rule> · applies to <target>*
+    also lays its pick on by; shift and alt on the button still add and take),
     keep outline colour with its swatch, then *do to it*: erase (Del), fill, recolour, darker,
     lighter, invert (ctrl+shift+i), none (Esc), with the shared colour and the step.
   - *size*: preset *source / art / side / custom* (a side is 256…16 in a list, 64 first; custom is

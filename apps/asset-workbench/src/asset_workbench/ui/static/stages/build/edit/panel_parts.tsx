@@ -1,10 +1,14 @@
 // What the panel's tabs (panel.tsx and its panel_*.tsx tabs) share: a slider row, a tab's body
-// under its scope row, a caption, and a time as a clock says it.
+// under its scope row, a caption, the guide's line for a chosen option, and a time as a clock says it.
 
 import type { ComponentChildren, JSX } from "preact";
 import { ScopeRow } from "../../../ui/panel_tabs.js";
 import { Slider } from "./slider.js";
 import { numberOf } from "./inputs.js";
+import { useHelpLine } from "../../../lib/guide_help.js";
+import { openGuide } from "../../../lib/guide_link.js";
+import type { GuideSection } from "../../../lib/guide_link.js";
+import { t, tw } from "../../../lib/i18n.js";
 
 // The head of a tab that acts on frames (ui/panel_tabs ScopeRow): what it acts on.
 export type Scope = {
@@ -39,6 +43,18 @@ export function Body({ scope = null, className = "", children }: BodyProps): JSX
       {scope && <ScopeRow {...scope} />}
       <div class={"panel-body" + (className ? " " + className : "")}>{children}</div>
     </>
+  );
+}
+
+// The chosen option's line from the guide, under its tiles, and a link to the rest of its section
+// (background's method, selection's rule): the words are the guide's, never the code's.
+export function GuideLine({ section }: { section: GuideSection }): JSX.Element {
+  const line = tw(useHelpLine(section));
+  return (
+    <div>
+      <p class="panel-hint">{line}</p>
+      <button type="button" class="btn text small" onClick={() => openGuide(section)}>{t("read more in the guide →")}</button>
+    </div>
   );
 }
 
