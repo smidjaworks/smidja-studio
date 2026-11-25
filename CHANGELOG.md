@@ -363,6 +363,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- **Edit's filmstrip ends on a long set.** The batch box and the play controls now sit flush with
+  the strip's edges: the first tile is no longer half under the batch box, and the tiles no longer
+  show through a gap to the right of the play controls as they scroll. With measuring off, *off
+  for this set* sits on the line beside its box.
 - **What the UI review of 2026-11-24 found broken** ([docs/next-steps.md](docs/next-steps.md), *The UI review of 2026-11-24*).
   The rail packs its places tighter on a window under 940px tall, so game and guide stay in view;
   settings › connections keeps the check interval's select its width however long the state reads;
