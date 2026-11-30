@@ -3474,6 +3474,8 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .fedit-form textarea { width: 100%; box-sizing: border-box; }
 .fedit-big { width: 100%; aspect-ratio: 1; object-fit: contain; border-radius: var(--radius-md);
   background: var(--bg-panel); border: 1px solid var(--border-subtle); }
+/* The big picture holds its on-media chip (`.bd.kind`): what it is sent at, when smaller (R2). */
+.fedit-pic { position: relative; display: flex; }
 .fedit-strip { display: flex; flex-wrap: wrap; gap: 4px; max-height: 120px; overflow-y: auto; }
 .fedit-frame { width: 44px; height: 44px; padding: 0; border-radius: var(--radius-sm); cursor: pointer;
   border: 1px solid var(--border-subtle); background: var(--bg-panel); }
@@ -3529,7 +3531,7 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .rot-in { flex: 0 1 440px; min-width: 260px; display: flex; flex-direction: column; gap: 14px; }
 .rot-in > .field, .rot-in > .knob { margin: 0; }
 .rot-in > .knob { flex-direction: column; align-items: stretch; gap: 6px; }
-.rot-picture { margin: 0; aspect-ratio: 1 / 1; display: flex; align-items: center; justify-content: center; overflow: hidden;
+.rot-picture { position: relative; margin: 0; aspect-ratio: 1 / 1; display: flex; align-items: center; justify-content: center; overflow: hidden;
   border-radius: var(--radius-md); background: var(--bg-panel-raised); }
 .rot-picture img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .rot-sides { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; }

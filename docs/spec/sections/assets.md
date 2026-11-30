@@ -331,16 +331,31 @@ step and the library place of before are this one place.
   canvas 2026-11-16, TA; their tooltips became it) leading to its section of the guide's assets
   page, *Render options*. Edit… (a variant and an edit
   are one dialog), and change view, also carry generate's knobs (variant canvas VA,
-  `shared/edit_knobs.tsx`, one hook `useEditKnobs` for both), drawn under the seeds in one grid: **size** (a `Combo` of generate's
-  sizes, empty is *as the source*: the first picture's own size, sent as `size: "source"`),
+  `shared/edit_knobs.tsx`, one hook `useEditKnobs` for both), drawn under the seeds in one grid:
+  **longest side sent** (canvas R2, `shared/send_side.tsx`: a `Select` of *as it is*, *768 px*,
+  *1024 px*, *1536 px*, each row saying the size it gives the first picture, *1024 px ·
+  796×1024* for a 1792×2304 one, read from the picture at its own size; kept per pipeline,
+  `send_side.<ref>`, 1024 to start with for a pipeline whose loader names a Qwen-Image model and
+  *as it is* for any other; sent as `max_side`), **size back** (a `Combo` of generate's
+  sizes, empty is *as the source*, or *as sent* with a side: the first picture's own size as it
+  is sent, sent as `size: "source"`),
   **seed strategy** (*increment* or *random*, `picture_edit.strategy`, change view's
   `rotate.strategy`; *fixed* would render one
   picture several times) and the pipeline's **optional parameters** (steps, cfg, sampler,
   scheduler, denoise, negative: generate's own fields, `shared/render_params.tsx`, read from the
   workflow with `GET /generate/params` once a pipeline is chosen, shown only when it exposes
   them). Only a changed parameter is sent, as `overrides`. The bar then reads *2 seeds · from its
-  seed · 768 × 768 · 20 steps · snap off*: the size (or *as the source*), *random seeds* when so,
-  and each changed parameter. Make moves and a frame set's edit do not have them.
+  seed · sent at 1024 px · 768 × 768 · 20 steps · snap off*: the side sent, the size (or *as the
+  source* when nothing is sent smaller), *random seeds* when so, and each changed parameter. A
+  hint under them says the side is kept for this pipeline, that a Qwen edit keeps the character
+  best with 1024 px or less going in, and that what comes back is the size sent unless size back
+  says another. When the picture is sent smaller, the picture under *what goes in* carries an
+  on-media chip (`.bd.kind`), *1792×2304 → sent at 796×1024*. A frame set's edit has the longest
+  side sent alone (its rows say no sizes: a frame has no address at its own size; no chip);
+  make moves has none of them (its canvas decides the size, and `max_side` is ignored with one).
+  The server makes the smaller copy only for the upload (`features/make/sent_size.py`, Lanczos,
+  aspect kept, never larger, rounded half up as the page rounds), named `-<side>.png` so ComfyUI's
+  file of the picture at its own size is never taken for it; the held picture is untouched.
 - **Edit…, rewrite its prompt: a variant** (make from canvas 2026-11-15, 2A + 2B; one entry with
   edit since TODO canvas 2026-11-18, E1; `shared/edit_pictures.tsx` in its variant
   mode, `shared/edit_modes.ts`, `shared/variant_prompt.tsx`, `shared/edit_words.tsx`): one picture goes in as the source of
@@ -976,6 +991,16 @@ the edit page of one picture, see [edit](edit.md); `assets/picture/measure`, `ma
   `viewer.make_last` of `variant` are read as before. Results, tags, lineage and the API are
   unchanged. The viewer's make block now has *edit…* twice when the place has the edit page
   of one picture (the filled button, and the split button's face before another entry is used).
+- 2026-11-30, feature canvas R2 (*longest side sent*): a big picture goes to an edit pipeline
+  smaller, since Qwen-Image edits drift with large ones. A per-pipeline side rather than a
+  per-dialog one: the side belongs to what the model copes with. The app resizes the upload
+  itself (Pillow, as `services/picture_size.py` shrinks its measuring copy) rather than through
+  frame-sizer: nothing is kept, it is one aspect-kept resize of what is sent. The design's rows
+  said 797×1024 for 1792×2304 at 1024; 1792 × 1024 / 2304 is 796.4, so both sides round it to
+  796. The bundled Qwen-Image 2.1 edit starter renders at the size of the picture it is sent (its
+  latent comes from the encoder through a `ComfySwitchNode`; comfy-batch finds no width and height
+  to set), so for it *size back* changes nothing and the side sent is the size that comes back.
+  Untried on a real ComfyUI.
 - 2026-11-18, TODO canvas 2026-11-18-b, S1 + S2 + S4: match size. The target is a height in pixels
   the page reads from the reference (a picture measured, or the catalog character's standing
   height), so the server keeps one rule for both; the picture keeps its canvas rather than

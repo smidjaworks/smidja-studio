@@ -135,7 +135,7 @@ function RenderAsk(props: PartProps & { her: EditPicture }): JSX.Element {
   return (
     <>
       <div class="dialog-body fedit-body">
-        <EditInput pictures={pictures} one={pictures.length === 1 ? her : null} />
+        <EditInput pictures={pictures} one={pictures.length === 1 ? her : null} send={form.knobs.send} />
         <div class="fedit-form">
           <PipelineField form={form} />
           <VariationFields base={base} data={data} choices={choices} />

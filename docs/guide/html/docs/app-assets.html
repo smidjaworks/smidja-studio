@@ -203,7 +203,7 @@
 </ul>
 <p>The way you chose last is remembered, and switching back and forth keeps what you wrote in each.</p>
 <p>Under <strong>pictures</strong> you see what the pipeline is given. The picture it works on is the render. If the pipeline also takes a reference picture, you choose what goes there: <strong>nothing</strong> (it is left out), <strong>the render</strong> again, or <strong>another picture…</strong> from the assets or disk.</p>
-<p><strong>render options</strong> holds how many results to make of each picture and generate's settings: the size (<em>as the source</em> unless you type one), the seed strategy, and the pipeline's steps, cfg, sampler, scheduler, denoise and negative prompt when it has them. Folded, its line says what is set. See <a href="#render-options">Render options</a>.</p>
+<p><strong>render options</strong> holds how many results to make of each picture and generate's settings: the longest side the picture is sent at, the size that comes back (<em>as the source</em> unless you type one), the seed strategy, and the pipeline's steps, cfg, sampler, scheduler, denoise and negative prompt when it has them. Folded, its line says what is set. See <a href="#render-options">Render options</a>.</p>
 <p>The dialog shows no results of its own. They wait here, <strong>to review</strong>, as <em>name · variant</em>, or <em>name · edited</em> for an instruction, and each is linked to the picture it came from. The picture itself is never changed.</p>
 <p><strong>open in generate →</strong> takes another road: it makes the picture and the prompt a row of generate's prompts, in a tab whose pipeline takes a picture, for you to change and render there.</p>
 <h3 id="an-edit-s-results">An edit's results</h3>
@@ -239,6 +239,10 @@
 <h3 id="render-options">Render options</h3>
 <p>Edit… (either way), change view, make moves and a frame set's edit share one fold of render options under their own fields: how many seeds, and the ticks below where the maker has them. Folded, its line says what is set. A <strong>?</strong> after a tick says what it does and opens this section.</p>
 <p>A seed is the number a render starts from: the same seed with the same words gives the same picture. Asking for 1, 2, 4 or 8 seeds gives you that many results to choose from.</p>
+<h4 id="longest-side-sent">Longest side sent</h4>
+<p>A big picture is sent to the pipeline smaller, its longest side this long. A Qwen edit keeps the character best with 1024 px or less going in; your picture stays as it is.</p>
+<p>Edit…, change view and a frame set's edit can send a big picture smaller. Each choice says the size it gives your picture, such as <em>1024 px · 796×1024</em> for a 1792×2304 one, and <strong>as it is</strong> sends it unchanged; a picture already small enough is never made larger. The choice is remembered for each pipeline, and a Qwen-Image pipeline starts at 1024 px. Folded, the line says <em>sent at 1024 px</em>, and the picture under <strong>what goes in</strong> carries a small label, such as <em>1792×2304 → sent at 796×1024</em>.</p>
+<p>What comes back is the size sent, unless you type a size in <strong>size back</strong>. A Qwen-Image 2.1 edit always answers at the size it was sent, so for it the longest side is the size of the results.</p>
 <h4 id="start-from-its-seed">Start from its seed</h4>
 <p>The first result starts from the seed the picture was made with, and the others follow it, so the results stay closest to the picture.</p>
 <p>The tick is offered only when the picture has a seed. It is off, and says why, for a picture whose seed is too high to count on from.</p>
