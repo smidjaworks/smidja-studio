@@ -291,8 +291,18 @@ FrameEditBody:
     size:
       type: [string, 'null']
       description: >
-        Like `768x768`, or `source` for the first frame's (or picture's) own size; the workflow's
-        own when left out.
+        Like `768x768`, or `source` for the first frame's (or picture's) own size, as it is sent
+        (see `max_side`); the workflow's own when left out.
+    max_side:
+      type: [integer, 'null']
+      minimum: 64
+      maximum: 8192
+      description: >
+        The longest side every picture is sent to ComfyUI at: one longer is made smaller first
+        (Lanczos, its aspect kept, never made larger) and uploaded under a name of its own
+        (`-<side>`), so a Qwen edit is not handed a picture too big for it. The held pictures stay
+        as they are. Left out, they are sent as they are; ignored with `canvas`, which decides
+        the size itself.
     slots:
       type: [object, 'null']
       maxProperties: 16

@@ -9,6 +9,7 @@ import { EmptyState, GoTo } from "../ui/empty.js";
 import { Select } from "../ui/select.js";
 import { SEED_LIMIT, canEdit, editPipelineChoices, startEdit } from "./edit_render.js";
 import { knobsBody, knobsOption } from "./edit_knobs.js";
+import { SentChip } from "./send_side.js";
 import { Thumb } from "./thumb.js";
 import { SIDES } from "./views.js";
 import * as api from "../lib/api.js";
@@ -43,14 +44,16 @@ type AskPartProps = { rotate: Rotate; ask: Ask };
 const pictureOf = (source: RotateSource): string =>
   source.render ? api.generate.imageUrl(source.render) : source.library ? api.library.imageUrl(source.library) : source.thumb;
 
-// What goes in: the picture, large, and the way it faces, which is then not a side to ask for.
+// What goes in: the picture, large (with what it is sent at, when smaller), and the way it faces,
+// which is then not a side to ask for.
 function SourceColumn({ rotate }: StepProps): JSX.Element {
-  const { session, source, update } = rotate;
+  const { session, source, update, knobs } = rotate;
   return (
     <div class="rot-in">
       <div class="field">
         <span>{t("what goes in")}</span>
-        <figure class="rot-picture"><Thumb src={pictureOf(source)} alt={t("the picture to see from another side")} lazy={false} /></figure>
+        <figure class="rot-picture"><Thumb src={pictureOf(source)} alt={t("the picture to see from another side")} lazy={false} />
+          <SentChip send={knobs.editKnobs.send} /></figure>
       </div>
       <Select label={t("this picture faces")} value={session.faces}
         options={SIDES.map((side) => ({ value: side.id, label: side.text }))}

@@ -55,6 +55,8 @@ import { usePref } from "../lib/prefs.js";
 import * as api from "../lib/api.js";
 import { RenderOptions, isSeedChoice } from "./render_options.js";
 import { knobsBody, knobsOption, useEditKnobs } from "./edit_knobs.js";
+import { SentChip, fullPictureUrl } from "./send_side.js";
+import type { SendSide } from "./send_side.js";
 import { PictureSlotRows, lookSlotsBody, slotsBody, usePictureSlots } from "./edit_slots.js";
 import { t, tn, tw } from "../lib/i18n.js";
 
@@ -132,7 +134,8 @@ export function useEditForm(pictures: EditPicture[], mode: EditMode, text: strin
   // The pipeline a frame set's edit uses too: one choice for "edit with a pipeline" everywhere.
   const { workflows: edits, workflow, setWorkflow, slots: shown } = useEditPipeline("frame_edit.workflow", canEdit);
   const pictureSlots = usePictureSlots(shown, workflow);
-  const knobs = useEditKnobs(workflow);
+  // The first picture is what "as the source" and the longest side sent are said of.
+  const knobs = useEditKnobs(workflow, "picture_edit", { pipelines: edits, src: pictures.length ? fullPictureUrl(pictures[0]) : null });
   const { instruction, setInstruction, own } = useBoxText(pictures, mode, text, isSwitched);
   const [seeds, setSeeds] = usePref<number>("picture_edit.seeds", 4, { valid: isSeedChoice });
   const [sameSeed, setSameSeed] = usePref("picture_edit.same_seed", true);
@@ -155,13 +158,16 @@ export function useEditForm(pictures: EditPicture[], mode: EditMode, text: strin
 
 export type EditForm = ReturnType<typeof useEditForm>;
 
-// What goes in: the one render big, or a strip of them.
-export function EditInput({ pictures, one }: { pictures: EditPicture[]; one: EditPicture | null }): JSX.Element {
+type EditInputProps = { pictures: EditPicture[]; one: EditPicture | null; send?: SendSide | null };
+
+// What goes in: the one render big (with what it is sent at, when smaller: `send`), or a strip of them.
+export function EditInput({ pictures, one, send = null }: EditInputProps): JSX.Element {
   return (
     <div class="fedit-in">
       <span class="field-cap">{t("what goes in")}</span>
       {one
-        ? <Thumb className="fedit-big" src={one.thumb} alt={one.label || t("the render")} lazy={false} />
+        ? <div class="fedit-pic"><Thumb className="fedit-big" src={one.thumb} alt={one.label || t("the render")} lazy={false} />
+          {send && <SentChip send={send} />}</div>
         : <div class="fedit-strip">
           {pictures.slice(0, SHOWN).map((picture) => <span class="fedit-frame" key={picture.key} title={picture.label || ""}>
             <Thumb src={picture.thumb} alt={picture.label || ""} /></span>)}
@@ -364,7 +370,7 @@ function EditPicturesAsk(props: EditPicturesAskProps): JSX.Element {
     <Dialog label={title} size="large" className="fedit" locked={action.busy} onClose={onClose}>
       <DialogHeader title={title} step={stepOf(form)} onClose={onClose} />
       <div class="dialog-body fedit-body">
-        <EditInput pictures={pictures} one={form.one} />
+        <EditInput pictures={pictures} one={form.one} send={form.knobs.send} />
         <div class="fedit-form">
           <PipelineField form={form} />
           {words && <EditWords state={words} />}

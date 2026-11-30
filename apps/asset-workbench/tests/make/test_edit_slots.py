@@ -1,11 +1,15 @@
 """What each picture slot of an edit gets (the variant dialog, canvas VA): the picture itself,
 nothing (a reference taken out of the graph, as generate leaves an unfilled one out) or another
 picture; and generate's knobs (the size, the seed strategy, the optional parameters) reach the
-graph of a variant or an edit of pictures."""
+graph of a variant or an edit of pictures, and a picture is sent smaller than it is held when the
+edit asks for a longest side (canvas R2)."""
+
+import io
 
 from conftest import capture_comfy, get_json, post_json, render
 from PIL import Image
 
+from asset_workbench.features.make.sent_size import fit_side
 from make.test_frame_edit import _edit
 from make.test_source_images import _edit_pipeline
 
@@ -139,6 +143,60 @@ def test_the_size_of_the_source_and_the_changed_parameters_reach_the_graph(workb
     assert (typed["5"]["inputs"]["width"], typed["5"]["inputs"]["height"]) == (640, 320)
     status, data = _ask(workbench, workflow=ref, images=[first["id"]], instruction="x", size="big")
     assert status == 400 and data["code"] == "render.size_malformed"
+
+
+def test_a_longest_side_sends_the_picture_smaller_and_the_source_size_is_the_sent_one(
+    workbench, tmp_path
+):
+    first = render(workbench)[0]
+    Image.new("RGB", (1792, 2304), (200, 10, 10)).save(first["file"])
+    ref = _edit_pipeline(workbench, tmp_path)
+    clients = capture_comfy(workbench)
+
+    done = _edit(
+        workbench, workflow=ref, images=[first["id"]], instruction="x", size="source", max_side=1024
+    )
+
+    assert done["state"] == "done", done
+    client = clients[-1]
+    name, data = client.uploads[0]
+    # 1792 * 1024 / 2304 = 796.4: the short side rounded, the page's rows the same.
+    assert name == f"asset-workbench-{first['id']}-1024.png"
+    with Image.open(io.BytesIO(data)) as sent:
+        assert sent.size == (796, 1024)
+    graph = client.graphs[-1]
+    assert graph["20"]["inputs"]["image"] == name
+    assert (graph["5"]["inputs"]["width"], graph["5"]["inputs"]["height"]) == (796, 1024)
+    with Image.open(first["file"]) as kept:
+        assert kept.size == (1792, 2304)
+
+
+def test_the_sizes_a_longest_side_gives_are_the_page_rows():
+    assert [fit_side(1792, 2304, side) for side in (None, 768, 1024, 1536, 4096)] == [
+        (1792, 2304),
+        (597, 768),
+        (796, 1024),
+        (1195, 1536),
+        (1792, 2304),
+    ]
+
+
+def test_a_picture_that_fits_the_longest_side_is_sent_as_it_is(workbench, tmp_path):
+    first = render(workbench)[0]
+    Image.new("RGB", (600, 400), (200, 10, 10)).save(first["file"])
+    ref = _edit_pipeline(workbench, tmp_path)
+    clients = capture_comfy(workbench)
+
+    _edit(
+        workbench, workflow=ref, images=[first["id"]], instruction="x", size="source", max_side=768
+    )
+
+    name, _ = clients[-1].uploads[0]
+    assert name == f"asset-workbench-{first['id']}.png"
+    graph = clients[-1].graphs[-1]
+    assert (graph["5"]["inputs"]["width"], graph["5"]["inputs"]["height"]) == (600, 400)
+    status, data = _ask(workbench, workflow=ref, images=[first["id"]], instruction="x", max_side=8)
+    assert status == 400 and data["code"] == "render.field_invalid", data
 
 
 def test_random_seeds_are_each_their_own_after_the_first(workbench, tmp_path):

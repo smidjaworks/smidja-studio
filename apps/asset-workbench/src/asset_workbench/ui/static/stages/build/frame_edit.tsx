@@ -39,6 +39,8 @@ import * as api from "../../lib/api.js";
 import { useEditPipeline } from "../../shared/edit_workflows.js";
 import type { EditPipeline } from "../../shared/edit_workflows.js";
 import { RenderOptions } from "../../shared/render_options.js";
+import { sendBody, sendOption, useSendSide } from "../../shared/send_side.js";
+import type { SendSide } from "../../shared/send_side.js";
 import { t, tn, tw } from "../../lib/i18n.js";
 import { ComfyNotice } from "../../shared/comfy_status.js";
 import { useComfyDown } from "../../state/comfy.js";
@@ -98,6 +100,8 @@ function EditAsk({ set, count, first, onClose, onAsk }: EditAskProps): JSX.Eleme
   const pictureSlots = usePictureSlots(pipelines.slots, pipelines.workflow);
   const ask = useEditAsk(first);
   const { workflows, workflow } = pipelines;
+  // A frame has no address at its own size, so the sides' rows say no sizes; what is sent is the same.
+  const sendSide = useSendSide(workflow, workflows, null);
   const { mode, frame, instruction } = ask;
   const frames = mode === "one" ? [frame] : [...Array(count).keys()];
   const perFrame = mode === "one" ? ask.seeds : 1;
@@ -108,7 +112,7 @@ function EditAsk({ set, count, first, onClose, onAsk }: EditAskProps): JSX.Eleme
   const send = () => onAsk({
     body: { workflow, set, frames, instruction: instruction.trim(), seeds: perFrame,
       ...(pictureSlots.slots.length ? { slots: slotsBody(pictureSlots.slots, pictureSlots.chosen) } : {}),
-      ...(ask.snap ? { snap: SNAP_COLOURS } : {}), ...(isEnhanced && ask.skipEnhancer ? { skip_enhancer: true } : {}) },
+      ...(ask.snap ? { snap: SNAP_COLOURS } : {}), ...(isEnhanced && ask.skipEnhancer ? { skip_enhancer: true } : {}), ...sendBody(sendSide) },
     one: mode === "one", name: `${set}-${ask.suffix}`, total,
   });
   return (
@@ -119,7 +123,7 @@ function EditAsk({ set, count, first, onClose, onAsk }: EditAskProps): JSX.Eleme
         <FrameIn set={set} count={count} ask={ask} />
         <div class="fedit-form">
           <PipelineFields pipelines={pipelines} pictureSlots={pictureSlots} />
-          <AskFields ask={ask} count={count} isEnhanced={isEnhanced} />
+          <AskFields ask={ask} count={count} isEnhanced={isEnhanced} sendSide={sendSide} />
         </div>
       </div>
       <div class="dialog-footer">
@@ -165,8 +169,9 @@ function PipelineFields({ pipelines, pictureSlots }: { pipelines: EditPipeline; 
   );
 }
 
-// The instruction and its presets, one frame or all, the seeds, and the options.
-function AskFields({ ask, count, isEnhanced }: { ask: Ask; count: number; isEnhanced: boolean }): JSX.Element {
+// The instruction and its presets, one frame or all, the seeds, and the options (the longest side
+// sent among them).
+function AskFields({ ask, count, isEnhanced, sendSide }: { ask: Ask; count: number; isEnhanced: boolean; sendSide: SendSide }): JSX.Element {
   const { instruction, setInstruction, mode, setMode, seeds, setSeeds, snap, setSnap, skipEnhancer, setSkipEnhancer, choose } = ask;
   return (
     <>
@@ -185,7 +190,7 @@ function AskFields({ ask, count, isEnhanced }: { ask: Ask; count: number; isEnha
         : t("every frame: one seed for all, so they stay alike; the set is made from them in order")}</span>
       <RenderOptions seeds={seeds} onSeeds={setSeeds} oneSeed={mode === "all"}
         snap={{ checked: snap, onChange: setSnap, label: t("snap to the set's colours ({n}, from the frame sent first)", { n: SNAP_COLOURS }) }}
-        enhancer={isEnhanced ? { checked: skipEnhancer, onChange: setSkipEnhancer } : null} />
+        enhancer={isEnhanced ? { checked: skipEnhancer, onChange: setSkipEnhancer } : null} knobs={sendOption(sendSide)} />
     </>
   );
 }

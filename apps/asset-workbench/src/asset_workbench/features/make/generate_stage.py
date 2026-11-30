@@ -44,6 +44,7 @@ from ...services.file_facts import file_facts
 from ...services.library_keeper import write_whole
 from ...services.references import origin_of, resolve_reference
 from ...sources import norm_file
+from .sent_size import shrunk_png
 from .tabs import MAIN
 
 _log = logging.getLogger(__name__)
@@ -273,7 +274,14 @@ class GenerateStage:
         return find_source_images(load_workflow(workflow_path))
 
     def use_sources(
-        self, client, workflow_path: Path, chosen: dict | None, count: int, *, exact: bool = True
+        self,
+        client: ComfyClient,
+        workflow_path: Path,
+        chosen: Mapping[str, str | Sequence[str]] | None,
+        count: int,
+        *,
+        exact: bool = True,
+        max_side: int | None = None,
     ) -> list[dict] | None:
         """Upload the chosen gallery images and say which node each prompt feeds.
 
@@ -286,7 +294,9 @@ class GenerateStage:
         to cover ``count`` prompts (``exact``) or at least that many (a retry, whose
         prompts are some of the list). Returns one ``{node: {"image": name}}`` per
         prompt, or None when the workflow takes no source image. An image used by
-        several prompts is uploaded once.
+        several prompts is uploaded once. ``max_side`` sends each one longer than that made
+        smaller first (an edit's ``max_side``), under a name of its own (``-<side>``), so
+        ComfyUI's file of the picture at its own size is never taken for it.
         """
         wanted = self.sources(workflow_path)
         chosen = chosen or {}
@@ -314,8 +324,12 @@ class GenerateStage:
         def upload(image_id: str) -> str:
             if image_id not in uploaded:
                 file = self.source_file(image_id)
-                uploaded[image_id] = client.upload_image(
-                    file.read_bytes(), f"asset-workbench-{image_id.replace(':', '-')}{file.suffix}"
+                name = f"asset-workbench-{image_id.replace(':', '-')}"
+                shrunk = shrunk_png(file, max_side)
+                uploaded[image_id] = (
+                    client.upload_image(file.read_bytes(), f"{name}{file.suffix}")
+                    if shrunk is None
+                    else client.upload_image(shrunk, f"{name}-{max_side}.png")
                 )
             return uploaded[image_id]
 
