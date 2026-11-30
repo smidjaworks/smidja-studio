@@ -1,0 +1,29 @@
+post:
+  tags:
+  - Edit
+  summary: The box a crop of the set would take
+  description: >-
+    The whole set composed as a save would (each frame's key, mask and paint), and in each frame
+    the box of its character (what edit's size chip measures, a frame with no transparency keyed
+    with the default cut first) or of everything that shows, grown by `room` and held inside the
+    frame, with the union of them: the crop dialog's found box. Each frame's character is
+    measured once per state of its hand work. Nothing is written. A set where nothing shows is
+    `crop.nothing_found`.
+  operationId: findCropBox
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/stages.yaml#/CropFindBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/stages.yaml#/CropFound
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '409':
+      $ref: ../components/responses/errors.yaml#/StageConflict

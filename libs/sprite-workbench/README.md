@@ -108,7 +108,7 @@ uv run asset-workbench
   `pixels` layer is laid over); the first wire format (`key`, `mask`,
   `paint`) a page sends is read as the stack it stands for, but a kept work
   file is read only at its current version (2): an older one is set aside. What a set can be made by
-  (remove background, resize, normalise, recolour) is a registry (`operations.py`)
+  (remove background, resize, normalise, recolour, crop) is a registry (`operations.py`)
   a host's derive reads. The set's layer layout (which layers every frame
   has, in order, shown or hidden) is kept beside the work and lays each
   frame's stack out when cutouts are made (`layers.conform`).
@@ -127,6 +127,12 @@ uv run asset-workbench
   holding every frame's sprite, and the fit (pad, crop or stretch) at the centre or the feet, with a
   `note` when the scale is not a whole step. The work is frame-sizer's (`frame_sizer.resize`, what
   `size-frames --to` runs); this module re-exports it and says a knob out of range as an `Invalid`.
+- `crop.py` is edit's *crop…*: `find` answers every frame's box (the character as `size.py`
+  measures it, or every pixel that shows) grown by the room, with their union and the cell, for
+  `POST edit/crop/find`; the `crop` operation cuts the composed frames to one box and moves the
+  set's anchors with them (`sprite_packer.anchors.moved`), which a version made of the frames
+  carries. The pixels are frame-sizer's (`frame_sizer.crop`, `size-frames --crop`); its
+  `SizeError` is said as an `Invalid` with the same code.
 - `size.py` measures the character in a frame (its alpha's box) and plans a normalise: every frame
   brought to one height with the feet on one line. The work is frame-sizer's (`frame_sizer.size`,
   `size-frames --normalise`); this module hands it a `silhouette` that keys a frame not yet cut with

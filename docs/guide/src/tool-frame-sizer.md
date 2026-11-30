@@ -1,6 +1,6 @@
 # frame-sizer
 
-frame-sizer keeps a character the same size from frame to frame. Frames cut from a video, or painted one by one by an image model, seldom hold the character at one height: the camera zooms a little, or the model draws one frame a head taller. Played back, the sprite seems to shrink for a moment. frame-sizer measures the character in every frame, tells you which frames are off, and brings them back to the set's height with the feet on one line. It can also bring a whole set to one size, such as 32 by 32, and put pixel art back on the grid it was painted on.
+frame-sizer keeps a character the same size from frame to frame. Frames cut from a video, or painted one by one by an image model, seldom hold the character at one height: the camera zooms a little, or the model draws one frame a head taller. Played back, the sprite seems to shrink for a moment. frame-sizer measures the character in every frame, tells you which frames are off, and brings them back to the set's height with the feet on one line. It can also bring a whole set to one size, such as 32 by 32, put pixel art back on the grid it was painted on, and cut every frame down to the box around the character.
 
 It works on *cutouts*: frames with the background already taken out, as [`background-remover`](tool-background-remover.md) writes them, because the character is whatever the background removal kept. Run it after background-remover and before [`sprite-packer`](tool-sprite-packer.md) or [`animation-builder`](tool-animation-builder.md).
 
@@ -61,28 +61,43 @@ The set is handled as one, so a walk stays steady:
 
 When the scale does not divide evenly, some pixels come out wider than others. The tool says so in a note and names a size that keeps them even.
 
+## Cutting the frames to the character
+
+`--crop` cuts every frame to one box:
+
+```
+uv run size-frames cutouts/fox-girl --crop character
+```
+
+`character` finds the box that holds the character in every frame, so the frames still line up, and keeps 4 pixels of room around it. `--room 0` cuts tight; a larger number keeps more. `everything` takes every pixel that is not see-through, stray specks too. You can also give the box yourself, as x, y, width and height: `--crop 20,4,88,120`.
+
+The frames come out the size of the box. `--after fit` scales the cut back up to the frames' own size instead, and `--after centre` keeps its pixels and puts it in the middle of a frame of the old size, which keeps a sheet's cells the same.
+
 ## Options
 
-| Option         | Default                       | Meaning                                            |
-| -------------- | ----------------------------- | -------------------------------------------------- |
-| `input`        |                               | a folder of cutouts                                |
-| `-o, --output` | `sized/<folder>`              | where the frames are written                       |
-| `--normalise`  | off                           | bring the frames to one height                     |
-| `--to`         |                               | bring the set to one size: `64x64`, `32`, or `art` |
-| `--anchor`     | `feet`; `centre` with `--to`  | the line that stays put: `feet`, `centre`, `top`   |
-| `--resample`   | `nearest`; `snap` with `--to` | `nearest` or `smooth`; `--to` also `snap`          |
-| `--flag`       | 10                            | how many percent off counts as off                 |
-| `--target`     | the median                    | the height to bring frames to, in pixels           |
-| `--reference`  |                               | use this frame's height as the target              |
-| `--keep`       |                               | frames to leave alone, like `4,9`                  |
-| `--rescale`    |                               | frames to rescale even though inside the band      |
-| `--grow`       | off                           | let the frames grow to hold the largest            |
-| `--fit`        | `pad`                         | with `--to`: `pad`, `crop` or `stretch`            |
-| `--no-trim`    | off                           | with `--to`: keep the whole frame                  |
-| `--sort`       | `natural`                     | frame order: `natural`, `name`, `mtime`, `none`    |
-| `--dry-run`    | off                           | say what would change, write nothing               |
-| `--force`      | off                           | write into a folder that already has files         |
-| `-q, --quiet`  | off                           | no summary; errors still print                     |
+| Option         | Default                       | Meaning                                             |
+| -------------- | ----------------------------- | --------------------------------------------------- |
+| `input`        |                               | a folder of cutouts                                 |
+| `-o, --output` | `sized/<folder>`              | where the frames are written                        |
+| `--normalise`  | off                           | bring the frames to one height                      |
+| `--to`         |                               | bring the set to one size: `64x64`, `32`, or `art`  |
+| `--crop`       |                               | cut to one box: `character`, `everything`, or yours |
+| `--after`      | `keep`                        | with `--crop`: `keep`, `fit` or `centre`            |
+| `--room`       | 4                             | with `--crop`: pixels kept around the character     |
+| `--anchor`     | `feet`; `centre` with `--to`  | the line that stays put: `feet`, `centre`, `top`    |
+| `--resample`   | `nearest`; `snap` with `--to` | `nearest` or `smooth`; `--to` also `snap`           |
+| `--flag`       | 10                            | how many percent off counts as off                  |
+| `--target`     | the median                    | the height to bring frames to, in pixels            |
+| `--reference`  |                               | use this frame's height as the target               |
+| `--keep`       |                               | frames to leave alone, like `4,9`                   |
+| `--rescale`    |                               | frames to rescale even though inside the band       |
+| `--grow`       | off                           | let the frames grow to hold the largest             |
+| `--fit`        | `pad`                         | with `--to`: `pad`, `crop` or `stretch`             |
+| `--no-trim`    | off                           | with `--to`: keep the whole frame                   |
+| `--sort`       | `natural`                     | frame order: `natural`, `name`, `mtime`, `none`     |
+| `--dry-run`    | off                           | say what would change, write nothing                |
+| `--force`      | off                           | write into a folder that already has files          |
+| `-q, --quiet`  | off                           | no summary; errors still print                      |
 
 ## What it writes
 

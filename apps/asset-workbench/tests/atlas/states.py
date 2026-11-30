@@ -30,6 +30,7 @@ from atlas.acts import (
     segment,
     select_tiles,
     tab,
+    wait,
 )
 
 
@@ -296,6 +297,8 @@ EDIT_STATES = [
     s("edit-transform", "edit", "transform", EDIT,
       chain(rclick_at("canvas.pixels", 120, 120), lambda page: page.get_by_role("menuitem", name="transform").hover())),
     s("edit-normalise", "edit", "normalise character size", EDIT, button("normalise…")),
+    s("edit-crop", "edit", "crop the set", EDIT,
+      chain(rclick(".film-tile"), item(re.compile("^crop…")), wait(".crop-veil.held .crop-box"))),
     s("edit-method-help", "edit", "a method's help", EDIT,
       chain(section("background"), button("about method", within=".edit-panel"))),
 ]  # fmt: skip

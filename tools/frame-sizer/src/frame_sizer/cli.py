@@ -7,6 +7,7 @@ import sys
 import time
 from pathlib import Path
 
+from .crop import DEFAULT_ROOM, CropSettings, crop_settings
 from .folder import ANCHORS_FILE, size_folder, survey_folder
 from .images import SORTS
 from .resize import ResizeSettings, resize_settings
@@ -16,7 +17,7 @@ PROGRESS_INTERVAL_S = 0.25
 
 _EPILOG = """\
 what it does
-  With neither --normalise nor --to it only looks: each frame's character
+  With none of --normalise, --to and --crop it only looks: each frame's character
   height (the box of its alpha), how far it sits off the set's median, and
   which frames pass --flag percent. Nothing is written.
 
@@ -36,6 +37,14 @@ resize
   at the centre or the feet. --to art stops after the snap and the crop: the
   art at its own size.
 
+crop
+  --crop X,Y,W,H cuts every frame to one box, in the frames' own pixels;
+  --crop character finds it: the box holding every frame's character, with
+  --room PX around it (default 4); --crop everything holds any pixel that is
+  not clear, specks too. --after keep (the default) leaves the frames at the
+  box's size, fit scales the box back to each frame's size, centre puts it
+  unscaled in the middle of each frame's size.
+
 cutouts
   The character is what the alpha keeps, so run remove-background first. A
   frame with no transparency measures as the whole frame; the command says so.
@@ -47,6 +56,8 @@ examples
   size-frames cutouts/run --normalise --reference 1
   size-frames cutouts/slime --to 32x32 --anchor feet
   size-frames cutouts/slime --to art
+  size-frames cutouts/run --crop character --room 8
+  size-frames cutouts/run --crop 20,4,88,120 --after fit --resample smooth
 """
 
 
@@ -65,6 +76,7 @@ def build_parser() -> argparse.ArgumentParser:
     _add_mode_arguments(parser)
     _add_normalise_arguments(parser)
     _add_resize_arguments(parser)
+    _add_crop_arguments(parser)
     _add_shared_flags(parser)
     return parser
 
@@ -82,6 +94,9 @@ def _add_mode_arguments(parser: argparse.ArgumentParser) -> None:
         "--normalise", action="store_true", help="bring the frames to the set's one height"
     )
     mode.add_argument("--to", metavar="SIZE", help="bring the set to one size: WxH, or art")
+    mode.add_argument(
+        "--crop", metavar="BOX", help="cut every frame to one box: X,Y,W,H, character or everything"
+    )
     parser.add_argument(
         "--anchor",
         help="the line frames keep: feet (default), centre or top; for --to: centre "
@@ -89,7 +104,8 @@ def _add_mode_arguments(parser: argparse.ArgumentParser) -> None:
     )
     parser.add_argument(
         "--resample",
-        help="nearest (normalise's default) or smooth; for --to also snap (its default)",
+        help="nearest (normalise's and --crop's default) or smooth; for --to also snap "
+        "(its default)",
     )
 
 
@@ -124,6 +140,21 @@ def _add_resize_arguments(parser: argparse.ArgumentParser) -> None:
         dest="trim",
         action="store_false",
         help="keep the canvas instead of cropping to the sprite",
+    )
+
+
+def _add_crop_arguments(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--after",
+        choices=("keep", "fit", "centre"),
+        help="what --crop's frames become: the box's size (keep, the default), the box scaled "
+        "back to the frame's size (fit), or centred in it (centre)",
+    )
+    parser.add_argument(
+        "--room",
+        type=int,
+        metavar="PX",
+        help=f"margin around the box --crop finds (default: {DEFAULT_ROOM})",
     )
 
 
@@ -164,6 +195,19 @@ def parse_size(value: str) -> dict:
     return {"width": int(width), "height": int(height or width)}
 
 
+def parse_box(value: str) -> dict:
+    """``--crop``: ``X,Y,W,H`` as a box, or ``character`` / ``everything`` to find one."""
+    word = value.strip().lower()
+    if word in ("character", "everything"):
+        return {"box": None, "find": word}
+    parts = [part.strip() for part in word.split(",")]
+    if len(parts) != 4 or not all(part.isdigit() for part in parts):
+        raise UsageError(
+            f"--crop takes a box like 20,4,88,120, or character or everything, not {value!r}"
+        )
+    return {"box": [int(part) for part in parts]}
+
+
 def _make_progress(quiet: bool):
     """A throttled one-line progress reporter on stderr."""
     if quiet or not sys.stderr.isatty():
@@ -186,9 +230,9 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
 
     try:
-        normalise, resize = _prepare(args)
+        normalise, resize, crop = _prepare(args)
         output = args.output or Path("sized") / args.input.resolve().name
-        if normalise or resize:
+        if normalise or resize or crop:
             _refuse_dirty_dir(output, dry_run=args.dry_run, force=args.force)
     except ValueError as exc:  # UsageError and the settings' SizeError are both one
         print(f"error: {exc}", file=sys.stderr)
@@ -196,7 +240,7 @@ def main(argv: list[str] | None = None) -> int:
 
     progress = _make_progress(args.quiet)
     try:
-        if not (normalise or resize):
+        if not (normalise or resize or crop):
             found = survey_folder(
                 args.input, flag=args.flag, target=args.target, sort=args.sort, on_progress=progress
             )
@@ -207,6 +251,7 @@ def main(argv: list[str] | None = None) -> int:
             output,
             normalise=normalise,
             resize=resize,
+            crop=crop,
             sort=args.sort,
             dry_run=args.dry_run,
             on_progress=progress,
@@ -223,13 +268,22 @@ def main(argv: list[str] | None = None) -> int:
     return 0
 
 
-def _prepare(args: argparse.Namespace) -> tuple[NormaliseSettings | None, ResizeSettings | None]:
-    """The checked settings for the mode asked for: (None, None) is a survey."""
+Prepared = tuple[NormaliseSettings | None, ResizeSettings | None, CropSettings | None]
+
+
+def _prepare(args: argparse.Namespace) -> Prepared:
+    """The checked settings for the mode asked for: (None, None, None) is a survey."""
     _require_directory(args.input, "folder")
+    if args.crop is None:
+        for flag, given in (("--after", args.after), ("--room", args.room)):
+            if given is not None:
+                raise UsageError(f"{flag} is for --crop")
     if args.normalise:
-        return _normalise_of(args), None
+        return _normalise_of(args), None, None
     if args.to:
-        return None, _resize_of(args)
+        return None, _resize_of(args), None
+    if args.crop is not None:
+        return None, None, _crop_of(args)
     for flag, given in (
         ("--keep", args.keep is not None),
         ("--rescale", args.rescale is not None),
@@ -242,7 +296,7 @@ def _prepare(args: argparse.Namespace) -> tuple[NormaliseSettings | None, Resize
     ):
         if given:
             raise UsageError(f"{flag} needs --normalise or --to")
-    return None, None
+    return None, None, None
 
 
 def _normalise_of(args: argparse.Namespace) -> NormaliseSettings:
@@ -284,6 +338,30 @@ def _resize_of(args: argparse.Namespace) -> ResizeSettings:
         "trim": args.trim,
     }
     settings = resize_settings(knobs)
+    assert settings is not None
+    return settings
+
+
+def _crop_of(args: argparse.Namespace) -> CropSettings:
+    for flag, given in (
+        ("--target", args.target is not None),
+        ("--reference", args.reference is not None),
+        ("--keep", args.keep is not None),
+        ("--rescale", args.rescale is not None),
+        ("--anchor", args.anchor is not None),
+        ("--grow", args.grow),
+        ("--fit", args.fit is not None),
+        ("--no-trim", not args.trim),
+    ):
+        if given:
+            raise UsageError(f"{flag} is not for --crop")
+    knobs = parse_box(args.crop)
+    if knobs["box"] is not None and args.room is not None:
+        raise UsageError("--room is for a box --crop finds, not one it is given")
+    room = DEFAULT_ROOM if args.room is None else args.room
+    settings = crop_settings(
+        {**knobs, "after": args.after, "resample": args.resample, "room": room}
+    )
     assert settings is not None
     return settings
 
@@ -331,6 +409,16 @@ def _summarize(manifest: dict, output: Path, *, dry_run: bool) -> None:
         print(
             f"\r{changed} of {count} frames rescaled to {info['median']}px tall, "
             f"on a {size} cell ({info['anchor']} line)",
+            file=sys.stderr,
+        )
+    elif "crop" in manifest:
+        info = manifest["crop"]
+        x, y, w, h = info["box"]
+        to = "x".join(map(str, info["to"]))
+        after = {"keep": "", "fit": f", scaled back to {to}", "centre": f", centred in {to}"}
+        print(
+            f"\r{info['cropped']} of {count} frames cropped to {w}x{h} at {x},{y}"
+            + after[info["after"]],
             file=sys.stderr,
         )
     else:

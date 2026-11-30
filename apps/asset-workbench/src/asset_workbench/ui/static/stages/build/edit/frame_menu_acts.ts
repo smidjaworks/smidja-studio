@@ -76,6 +76,7 @@ export function tileActs(env: MenusEnv): TileActs {
     flipChecked: () => late().transforming.apply(SPECS.flipX, "frame", [...live.current.checked]),
     flipOn: (index) => late().transforming.apply(SPECS.flipX, "frame", [index]),
     turnBy: (indices, checkedOnes = false) => late().askTurn({ indices: checkedOnes ? [...live.current.checked] : indices }),
+    cropFrom: env.onDerive ? (index) => late().askCrop({ frame: index }) : null,
     copyPng: (index) => copyPng(env, index),
   };
 }

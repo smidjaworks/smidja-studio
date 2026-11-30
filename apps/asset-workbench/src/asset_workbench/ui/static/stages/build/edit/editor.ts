@@ -107,7 +107,7 @@ function makeWork(s: EditorState, view: View, kept: KeptWork, frame: Frame | nul
     ...s, ...placing, ...selecting, actualSize: view.actualSize, fit: view.fit, anchorActs: placing.anchorActs, checkAll: pointer.checkAll,
     colourAt: pointer.colourAt, ctx, effectiveTool: () => effectiveTool(s), finishOps, frame, held, keepWork: kept.keepWork,
     removeBackground: actions.removeBackground,
-    late: () => ({ chosenTool: toolOf(s), toggleChecked, transforming, askTurn: s.setTurnAsk }),
+    late: () => ({ chosenTool: toolOf(s), toggleChecked, transforming, askTurn: s.setTurnAsk, askCrop: s.setCropAsk }),
   });
   return { pointer, layering, placing, ctx, transforming, actions, selecting, menus, applyTurn, toggleChecked };
 }

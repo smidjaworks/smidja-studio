@@ -1,6 +1,7 @@
 # frame-sizer
 
-Measure a folder of frames, and bring them to one character height or one pixel-art size.
+Measure a folder of frames, and bring them to one character height or one pixel-art size, or cut
+them to one box round the character.
 
 Frames cut from a video or painted by a model seldom hold the character at one size: a camera
 zooms, a model draws one frame a head taller, and the animation shows it as the sprite shrinking
@@ -41,6 +42,12 @@ uv run size-frames cutouts/slime --to 32x32 --anchor feet
 
 # Pixel art at the size it was painted at
 uv run size-frames cutouts/slime --to art
+
+# Every frame cut to the box that holds the character on all of them, 4 px of room around it
+uv run size-frames cutouts/run --crop character
+
+# A box of your own (x, y, width, height), scaled back up to the frames' size
+uv run size-frames cutouts/run --crop 20,4,88,120 --after fit
 ```
 
 ## Examples
@@ -78,6 +85,14 @@ for art that is not pixel art.
 3. **Fit**: `pad` scales to fit inside the size and pads with transparency, `crop` scales to cover
    and cuts the overflow, `stretch` ignores the aspect. `--anchor centre` (the default) or `feet`.
 
+**Crop** cuts every frame to one box. `--crop character` finds it as the survey measures the
+character (alpha over 8), `--crop everything` takes every pixel that is not see-through, stray
+specks too, and `--crop X,Y,W,H` is a box of your own. A found box is the union of every frame's,
+so a run stays registered, grown by `--room` pixels (4) as far as the frame allows. `--after keep`
+(the default) leaves the frames at the box's size; `fit` scales the cut back to the frames' own
+size, as large as fits, centred; `centre` pastes it unscaled in the middle of a frame of that size.
+`--resample` (`nearest`, `smooth`) is for `fit`. A box outside the frames is refused.
+
 `--to art` stops after the snap and the trim. When a nearest-neighbour step is not whole, so that
 some pixels come out wider than others, a `note:` names a size that keeps them even.
 
@@ -92,8 +107,11 @@ moved, so its numbers would not fit them. The command says so.
 | `-o, --output` | `sized/<folder>`           | output folder                                              |
 | `--normalise`  | off                        | bring the frames to the set's one height                   |
 | `--to`         | —                          | bring the set to one size: `WxH`, one side, or `art`       |
+| `--crop`       | —                          | cut to one box: `character`, `everything` or `X,Y,W,H`     |
+| `--after`      | `keep`                     | with `--crop`: `keep`, `fit` or `centre`                   |
+| `--room`       | `4`                        | pixels kept around a box `--crop` finds                    |
 | `--anchor`     | `feet`; `centre` (`--to`)  | `feet`, `centre`, `top`; `--to` takes `centre`, `feet`     |
-| `--resample`   | `nearest`; `snap` (`--to`) | `nearest`, `smooth`; `--to` also `snap`                    |
+| `--resample`   | `nearest`; `snap` (`--to`) | `nearest`, `smooth`; `--to` also `snap`; `--crop` for fit  |
 | `--flag`       | `10`                       | percent off the target that counts as off                  |
 | `--target`     | the median                 | the height, in pixels, to bring frames to                  |
 | `--reference`  | —                          | this frame's height is the target (from 1)                 |
@@ -107,9 +125,9 @@ moved, so its numbers would not fit them. The command says so.
 | `--force`      | off                        | write into a non-empty folder                              |
 | `-q, --quiet`  | off                        | no progress or summary output                              |
 
-Without `--normalise` or `--to` the command only surveys; `--flag` and `--target` still apply, and
-the flags only a normalise or a resize uses are refused. Two frames that share a name (`a.png`,
-`a.webp`) are refused, since each is written as its name's PNG.
+Without `--normalise`, `--to` or `--crop` the command only surveys; `--flag` and `--target` still
+apply, and the flags only a normalise, a resize or a crop uses are refused. Two frames that share a
+name (`a.png`, `a.webp`) are refused, since each is written as its name's PNG.
 
 ## Output
 
@@ -122,21 +140,24 @@ sized/
 ```
 
 Every frame is written as a PNG under its own name. `manifest.json` records the folder read (as a
-path from the manifest's own folder), what was done (`normalise` or `resize`: the survey, the
-settings, the cell or the size, the `note`), the frames with no transparency, whether an
-`anchors.json` was left behind, and per frame its `source`, `file`, `from` and `to` sizes and, for
-a normalise, the `scale` it got (`null`: its pixels were kept).
+path from the manifest's own folder), what was done (`normalise`, `resize` or `crop`: the survey,
+the settings, the cell or the size, the `note`), the frames with no transparency, whether an
+`anchors.json` was left behind, and per frame its `source`, `file`, `from` and `to` sizes and, for a
+normalise, the `scale` it got (`null`: its pixels were kept).
 
 ## As a library
 
 ```python
 from PIL import Image
 
-from frame_sizer import measure, normalise_set, normalise_settings, resize_set, resize_settings
+from frame_sizer import crop_set, crop_settings, find_boxes, measure, normalise_set
+from frame_sizer import normalise_settings, resize_set, resize_settings
 
 frames = [Image.open(f"cutouts/run/run_{i}.png") for i in range(8)]
 even, info = normalise_set(frames, normalise_settings({"anchor": "feet", "keep": [4]}))
 small, info = resize_set(frames, resize_settings({"width": 32, "height": 32}))
+cut, info = crop_set(frames, crop_settings({"box": None, "find": "character", "after": "fit"}))
+print(find_boxes(frames, find="character", room=4)["union"], info["moves"][0])
 print(measure(frames[0]).height, info["note"])
 ```
 
@@ -145,6 +166,9 @@ print(measure(frames[0]).height, info["note"])
 background-remover, so a frame it has not cut is measured as a cut would leave it.
 `survey(measures)` flags the frames off the median; `plan` says the scale each frame would get;
 `match_height(image, 60)` brings one picture's character to a height on its own canvas.
+`find_boxes` answers each frame's box and their union; `crop_set` cuts the frames (all, or the
+`indices` given; `boxes` hands in boxes measured elsewhere) and says for each its move,
+`[sx, sy, dx, dy]` (a point at x lands at x·sx + dx), which a caller moves its marks by.
 `survey_folder` and `size_folder` are the command's two halves.
 
 A setting or a set it cannot work with raises a `SizeError`: a `ValueError` that also carries a
