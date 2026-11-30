@@ -183,6 +183,14 @@ whichever is open.
   on the first, so the current still carries the hand work. `replace` forgets the version current
   before as a save's does. Logged as `built` (`mode: version`, `source: remove`). Refused for no
   frame, one the set has not and every frame: a set keeps at least one ([edit](edit.md#removing-frames)).
+  Compose's layers made of the set's frames follow them in the same request; the saved sheet is
+  not touched, and packed again carries its animations by file name, so nothing shifts by one.
+- **A sheet packed again carries its animations by file name** (F1). When every file a set has now
+  was on the sheet before (the same, some removed from the set, or some left off the sheet), each
+  animation frame moves with its picture and one whose file is gone drops out; the knobs' `frames`,
+  `runs`, `holds`, `repeats` and `durations` follow the positions kept (a range shrinks to its frames
+  kept, one with none goes). An animation with no frame left goes, named in `animations_changed`.
+  Otherwise a set's n-th frame is its n-th while it has that many (`pack.carried_animations`).
 - **A save can replace the current** (TODO canvas 2026-11-24, 3A; ADR 0004, amended 2026-11-24).
   Edit's save and a take as a version take `replace: true`: the next version is made as always,
   then the version that was current before it is forgotten in the same request

@@ -11,6 +11,7 @@ from fastapi.testclient import TestClient
 from PIL import Image
 from test_edit import FRAMES, SIZE, data_url, drawn
 
+from sprite_packer import set_animations
 from sprite_workbench import SaveFlow, Workbench, anchors, create_app
 from sprite_workbench.outputs import images_in
 from sprite_workbench.refusals import Invalid
@@ -184,3 +185,108 @@ def test_the_route_removes_and_refuses_with_codes(workbench):
     assert stale.status_code == 409
     assert done.status_code == 200 and done.json()["version"]["n"] == 2
     assert done.json()["count"] == 3
+
+
+def a_layer(**fields) -> dict:
+    return {"id": "sword", "set": "walk", "to": "hand", "mode": "pin", **fields}
+
+
+def keep_compose(workbench: Workbench, base: str, layers: list[dict]) -> Path:
+    path = workbench.output_root / "compose" / f"{base}.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"version": 1, "layers": layers}), encoding="utf-8")
+    return path
+
+
+def layers_of(path: Path) -> list[dict]:
+    return json.loads(path.read_text(encoding="utf-8"))["layers"]
+
+
+def test_a_compose_layer_of_the_sets_frames_follows_them_and_a_pin_on_one_gone_hides_it(
+    workbench,
+):
+    # hero's layers play walk's frames: the whole set, 2-4 and 2 alone; frame 2 (index 1) goes.
+    hero = keep_compose(
+        workbench,
+        "hero",
+        [
+            a_layer(start=2, pin={"0": 1, "1": 3, "2": None}),
+            a_layer(id="shield", use=[1, 3], start=1, pin={"0": 0, "1": 2}),
+            a_layer(id="spark", use=[1, 1]),
+            a_layer(id="other", set="deer", use=[1, 2], start=1),
+        ],
+    )
+
+    removed = remove_frames(workbench, [1])
+
+    assert removed["compose"] == ["hero"]
+    sword, shield, spark, other = layers_of(hero)
+    # The whole set stays the whole set; frame 3 is now frame 2, frame 4 frame 3.
+    assert "use" not in sword and sword["start"] == 1
+    assert sword["pin"] == {"0": None, "1": 2, "2": None}
+    # The window 2-4 loses its first frame: 3-4, now 2-3; its own counts follow.
+    assert shield["use"] == [1, 2] and shield["start"] == 0
+    assert shield["pin"] == {"0": None, "1": 1}
+    # A window of the removed frame alone has nothing left: the layer stays, hidden.
+    assert spark["visible"] is False and "use" not in spark
+    # Another set's layer is not touched.
+    assert other["use"] == [1, 2] and other["start"] == 1
+
+
+def test_the_sets_own_compose_document_loses_the_keys_of_the_frames_gone(workbench):
+    walk = keep_compose(
+        workbench,
+        "walk",
+        [a_layer(set="sword-swing", frames={"frame_000001": {"dx": 3}, "frame_000002": {"dx": 4}})],
+    )
+
+    removed = remove_frames(workbench, [1])
+
+    assert removed["compose"] == ["walk"]
+    assert layers_of(walk)[0]["frames"] == {"frame_000002": {"dx": 4}}
+
+
+def test_the_sheet_packed_again_keeps_each_animation_on_its_own_frames(workbench):
+    sheet = workbench.sheet_output()
+    workbench.pack.save({}, sheet)
+    knobs = {
+        "frames": [0, 1, 2, 3],
+        "runs": [{"start": 1, "end": 2, "times": 2}],
+        "holds": ["2=500", "0-1=250", "last=90"],
+        "repeats": ["1=3"],
+        "durations": "100,200,300,400",
+    }
+    set_animations(
+        sheet.with_suffix(".json"),
+        [
+            {"name": "walk", "frames": [0, 1, 2, 3], "durations": [100, 200, 300, 400],
+             "loop": 0, "knobs": knobs},
+            {"name": "tail", "frames": [3], "durations": [400], "loop": 1},
+            {"name": "two", "frames": [1], "durations": [200], "loop": 1},
+        ],
+    )  # fmt: skip
+
+    remove_frames(workbench, [1])
+    atlas = workbench.pack.save({}, sheet, force=True)
+
+    walk, tail = atlas["animations"]
+    # Frames 3 and 4 play as frames 2 and 3: nothing shifted by one, the removed one is out.
+    assert (walk["frames"], walk["durations"]) == ([0, 1, 2], [100, 300, 400])
+    assert walk["knobs"] == {
+        "frames": [0, 1, 2],
+        "runs": [{"start": 1, "end": 1, "times": 2}],
+        "holds": ["1=500", "0=250", "last=90"],
+        "repeats": [],
+        "durations": "100,300,400",
+    }
+    assert (tail["name"], tail["frames"]) == ("tail", [2])
+    # An animation of the removed frame alone has none left and goes, said by the save.
+    assert atlas["animations_changed"] == ["walk", "two"]
+
+
+def test_no_compose_document_is_written_when_none_uses_the_set(workbench):
+    hero = keep_compose(workbench, "hero", [a_layer(set="deer")])
+    before = hero.read_bytes()
+
+    assert remove_frames(workbench, [1])["compose"] == []
+    assert hero.read_bytes() == before

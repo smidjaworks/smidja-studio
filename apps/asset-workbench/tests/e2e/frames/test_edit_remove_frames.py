@@ -82,11 +82,11 @@ def test_del_on_the_filmstrip_asks_and_replace_forgets_the_current(workbench, pa
     page.keyboard.press("Delete")
 
     dialog = page.get_by_role("alertdialog", name="remove frame 3 from deer?")
-    dialog.get_by_role("group", name="how the version is saved").get_by_role(
-        "button", name="replace v7"
-    ).click()
+    # The red button is edit's save, its caret the same choice as every other save's.
+    dialog.get_by_role("button", name="more save choices").click()
+    page.get_by_role("menuitem", name=re.compile("^replace v7")).click()
     expect(dialog).to_contain_text("v7 goes, its number is not used again")
-    dialog.get_by_role("button", name="remove frame 3 · save v8").click()
+    dialog.get_by_role("button", name="remove frame 3 · replace v7").click()
 
     expect(page.locator(".toast", has_text="replaced v7")).to_be_visible()
     assert [v["n"] for v in versions(workbench)["versions"]] == [8, 6, 5, 4, 3, 2, 1]

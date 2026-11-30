@@ -950,7 +950,15 @@ FramesRemoved:
       oneOf:
         - type: 'null'
         - $ref: '#/VersionReplaced'
-  required: [version, made, removed, count, replaced]
+    compose:
+      type: array
+      description: >
+        The compose documents (named by their base set) written again because a layer of them is
+        made of this set's frames: its window, start and pin follow the frames kept. The set's
+        saved sheet is not touched; packed again, its animations carry their frames by name.
+      items:
+        type: string
+  required: [version, made, removed, count, replaced, compose]
 
 PackKnobs:
   type: object

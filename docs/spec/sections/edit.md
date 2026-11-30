@@ -338,10 +338,12 @@ F1. A frame leaves the set from its filmstrip tile's menu or Del on the strip, n
 again. The ask is the one remove dialog (`RemoveDialog`, `remove_frames_dialog.tsx`): titled
 *remove frame 2 from <set>?* (*remove 3 frames from <set>?*), the set's frames as small tiles with
 the ones going dimmed in a danger border (`.remove-frames`, `.remove-frame.gone`), *frame 2 goes;
-the frames after it move up one. Its hand work and anchors go with it.*, the save choice edit's
-other saves make (`save_choice.ts`, a `Segmented` *save as v<n>* / *replace v<n>*, the same choice:
-changed here, the foot's "…" says it too) and its line under it, then cancel and a red *remove
-frame 2 · save v8*. The red button is held when every frame would go.
+the frames after it move up one. Its hand work and anchors go with it.*, the line of what the save
+does to the current, then cancel and a red *remove frame 2 · save v8*: edit's own save button
+(`SaveSplitButton` with `danger`, in `RemoveDialog`'s `confirm`), whose caret is the save choice
+every save of edit reads (`save_choice.ts`: *save as v8* / *replace v7*, *remember for <set>*),
+so the button reads *remove frame 2 · replace v7* when that is chosen. The red button is held when
+every frame would go.
 
 The page keeps the work not kept yet, then sends the indices, its anchors (as a save sends them),
 the stage revision and `replace` (`remove_frames.ts`, `POST edit/remove`); the toast says *removed
@@ -358,6 +360,22 @@ first) and the current, so the sheet keeps the hand work: the page names that nu
 (`removalNumber`). Refused, nothing written: no frame named (`frameset.nothing_to_remove`), a frame
 the set has not (`frameset.no_such_frame`, counted from 1) and every frame
 (`frameset.last_frame`).
+
+What counts the set's frames by position follows them, so nothing after a removed frame shifts by
+one. In the same request, compose's layers made of the set's frames, in every compose document
+of the output root (`compose.frames_removed`), follow: a window (`use`) shrinks to its frames kept,
+`start` and `pin` (counted in the window) move with their frames, a `pin` on a frame gone hides the
+layer at that position (`null`), and a layer whose window has no frame left stays, on the whole set
+and hidden (`visible` false), for the person to choose again; the set's own document loses the
+keys of the frames gone. The answer's `compose` names the documents written. The set's saved sheet
+is left as it is: it still holds every frame as packed, and its animations play them (the sheet is
+*behind*). Packed again, the sheet carries its animations' frames by file name (build, *a sheet
+packed again*): the removed frames drop out of every animation, its parts (`_start`, `_loop`,
+`_end`) and flips, the knobs' `frames`, `runs`, `holds`, `repeats` and `durations` follow, and an
+animation left with no frame goes, named in the save's `animations_changed` (as for frames left off
+the sheet); none is kept empty, since an engine cannot play one. A layer playing a sheet animation
+(`anim:`) and compose's `holds` count the composed positions, which change only when the sheet is
+packed again, and are not moved.
 
 ## Selection
 `select.ts`, pure functions over the frame as it shows (base, mask and paint composited); a pixel

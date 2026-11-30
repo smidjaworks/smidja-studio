@@ -177,6 +177,14 @@ a removed one keep theirs; the removed frames' go. When the current is an edit s
 as a second version, an edit save on the first, so the current never loses the hand work to a
 removal. `replace` works as a save's does. A set keeps at least one frame.
 
+Nothing that counts the set's frames by position shifts by one. Compose's layers made of the set's
+frames follow them in the same request (window, start, pin; a pin on a frame gone hides the layer
+there, a window with none left hides the layer). The saved sheet is a version's frames as packed
+and is not written: its animations still play them. Packed again, a sheet carries each
+animation's frames by file name when the set's files are all among the sheet's, so a removed
+frame drops out and the rest keep theirs, the knobs' positions following; an animation left with
+no frame goes, said in `animations_changed`, never kept empty.
+
 Why: "pick again…" was the only way to drop a frame, and it starts from the frames picked from, so
 a set that was edited lost its place. A removal is a version like any save, so it is undone by
 going back.

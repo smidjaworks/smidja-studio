@@ -251,7 +251,9 @@ If you pick the set's frames again later, edit works on the new picks and your h
 
 To take a frame out of the set, right-click its tile in the filmstrip and choose **remove this frame…**, or click the tile and press **Del**. With two or more frames checked, the menu also offers **remove the 3 checked frames…**, and **Del** on the filmstrip takes the checked ones.
 
-You are asked first. The question shows every frame of the set, with the ones going dimmed and outlined in red, and says what happens: the frames after them move up, and the hand work and anchors of the removed frames go with them. The other frames keep theirs. Below that you choose how the version is saved, the same choice as the **…** beside the save button: **save as v8** keeps v7 to go back to, **replace v7** removes it. The red button says it all, such as **remove frame 2 · save v8**.
+You are asked first. The question shows every frame of the set, with the ones going dimmed and outlined in red, and says what happens: the frames after them move up, and the hand work and anchors of the removed frames go with them. The other frames keep theirs. The red button says it all, such as **remove frame 2 · save v8**. The arrow beside it is the same choice as beside the save button: **save as v8** keeps v7 to go back to, **replace v7** removes it, and the button then reads **remove frame 2 · replace v7**.
+
+Your animations keep playing the right frames. Layers that use this set's frames follow them straight away. The sheet still has the old frames until you save it again; when you do, every animation drops the removed frames and keeps the rest, nothing moved by one. An animation that only played removed frames is taken off the sheet, and the message after the save names it.
 
 Removing is a save: the frames that stay become the set's next version, and the earlier version still has every frame if you change your mind. A set always keeps at least one frame, so the last one cannot be removed.
 
