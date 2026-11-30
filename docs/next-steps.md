@@ -292,6 +292,26 @@ export played once through as one; exporting its parts to the game folder, chain
   → skipping ahead; the exact report was not reproduced); the history rail's empty state after
   its alignment fix (only the jobs bar's was looked at).
 
+- From the TODO of 2026-11-29 (canvas Fn4GGNfo), on main with their e2e tests only:
+  - *longest side sent* has not been run against a real ComfyUI with a Qwen-Image edit; a frame
+    set's edit with a pipeline sends it but its rows do not say the sizes;
+  - a second real ComfyUI host and a second LLM connection have not been switched to live; the
+    comfy key's *experimental* mark shows only on the search row, not in the host dialog, and a
+    host keeps its name when its address changes (*this PC* pointed at the LAN stays *this PC*);
+  - crop…: a new set made from a crop does not carry the moved anchors (a version does), a
+    compose's layer offsets are not moved, and the frame-sizer CLI does not move a folder's
+    `anchors.json`;
+  - removing frames renumbers layers at once and a sheet's animations at its next pack; layers
+    playing a sheet animation (`anim:`), compose's holds and the catalog's sound `frame`s are not
+    moved;
+  - the jobs page shows another tab's prompts as *prompt N*, and *ended* holds only what the
+    line keeps;
+  - the viewer's before / after chips sit at the stage's corners on a wide stage, not on the
+    picture;
+  - the guide's run 1 (settings and the LLM) needs re-recording for the hosts and connections.
+  - Still to plan: queued generate runs showing their rows (TODO 6, canvas row Q) and browsing
+    the assets place (TODO 8, row G).
+
 - Agents on PydanticAI (docs/adr/0001): phases 0-2 and 4-8 are on main (every call to a
   model runs on PydanticAI with its `use`, OpenAI-compatible providers and Anthropic; the log dock's tabs
   trail · sessions · usage show the agent sessions and token use from `audit.sqlite3`; the
