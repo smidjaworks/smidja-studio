@@ -1,6 +1,8 @@
 // A job's strip, the one row the jobs bar draws for whatever runs or waits (rows.ts): a dot in its
 // state's colour and what it is, how long it has run, a bar while it runs, where it is at, and its
 // buttons. A tracked job's count, time left and "nothing new" are progress_model.ts's words.
+// On the jobs page (page.tsx) a strip is picked to be shown in full: `onPick` makes its title a
+// button over the whole strip (its own buttons stay above it), `isPicked` lights its border.
 
 import type { JSX } from "preact";
 import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
@@ -41,15 +43,26 @@ function StripButton({ button }: { button: RowButton }): JSX.Element {
   );
 }
 
-export function JobStrip({ row }: { row: JobRow }): JSX.Element {
+type StripTitleProps = { title: string; isPicked: boolean; onPick?: (() => void) | null };
+
+// Its title: on the jobs page, the button that picks it.
+function StripTitle({ title, isPicked, onPick }: StripTitleProps): JSX.Element {
+  if (!onPick) return <span class="jstrip-title">{title}</span>;
+  return <button type="button" class="jstrip-title jstrip-pick" aria-pressed={isPicked} onClick={onPick}>{title}</button>;
+}
+
+type JobStripProps = { row: JobRow; isPicked?: boolean; onPick?: (() => void) | null };
+
+export function JobStrip({ row, isPicked = false, onPick = null }: JobStripProps): JSX.Element {
   const told = stripDetail(row.job, useIdleMs(row.job?.done ?? 0));
   const detail = [row.line, told.detail].filter(Boolean).join(" · ");
   const ran = useSecondsSince(row.since) ?? row.clockMs;
+  const classes = "jstrip " + row.tone + (told.slow ? " slow" : "") + (onPick ? " pickable" : "") + (isPicked ? " picked" : "");
   return (
-    <div class={"jstrip " + row.tone + (told.slow ? " slow" : "")} role="status">
+    <div class={classes} role="status">
       <div class="jstrip-row">
         <span class="jdot"></span>
-        <span class="jstrip-title">{row.title}</span>
+        <StripTitle title={row.title} isPicked={isPicked} onPick={onPick} />
         <span class="grow"></span>
         {ran !== null && <span class="jstrip-time mono">{clock(ran)}</span>}
       </div>

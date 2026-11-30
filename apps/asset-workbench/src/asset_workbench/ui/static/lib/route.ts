@@ -3,11 +3,13 @@
 //
 //   #/projects[/<id>]/generate[/<step>]      #/projects[/<id>]/compose[/<step>]
 //   #/board   #/catalog[/<tab>]   #/assets   #/prompts   #/game[?tab=<tab>]   #/levels[?level=<area id>]
-//   #/settings[/<section>]
+//   #/settings[/<section>]   #/jobs
 //
 // Settings is the app's own dialog, not a place of the rail (it is no item of nav.json): it opens
 // with a game or none, over the place shown, and cannot be turned off. Its section is named by
 // its id, as the settings list has it (#/settings/web_search, #/settings/model_prompts).
+// The jobs page (#/jobs, panels/jobs/page.tsx) is no item of nav.json either: a place the router
+// knows that the rail does not list, opened from the jobs bar, the palette and Shift+J.
 //
 // Generate and compose are the two halves of a project's steps; a step is named as the stepper
 // names it (the generate step is "render", the compose step "scene"). Older links still open:
@@ -41,6 +43,8 @@ const PARAMS_EVENT = "routeparams";
 
 // What a route to the settings dialog calls its place; its `tab` is the section.
 export const SETTINGS_PLACE = "settings";
+// The jobs page's place: off the rail, but a place like the others (its address, Back, a reload).
+export const JOBS_PLACE = "jobs";
 
 function splitHash(hash: unknown): { path: string; query: URLSearchParams } {
   const body = String(hash || "").replace(/^#/, "");
@@ -112,7 +116,7 @@ function withRunHeadings(shown: ReadonlySet<NavItem>): NavItem[] {
 
 // Whether `place` is one the router can open now ("projects" is the App's name for the halves).
 export function isPlace(place: string): boolean {
-  return place === "projects" || navItems().some((item) => item.id === place);
+  return place === "projects" || place === JOBS_PLACE || navItems().some((item) => item.id === place);
 }
 
 const segmentOf = (path: string): string => path.replace(/^#\/?/, "").split("/").pop() ?? "";
@@ -141,6 +145,7 @@ const STEP_OF_SEGMENT: Record<string, string> = { render: "generate", scene: "co
 export function formatRoute({ place, projectId = null, stage, tab = null, half = null }: RouteTarget): string {
   const paths = pathOf();
   if (place === SETTINGS_PLACE) return tab ? `#/${SETTINGS_PLACE}/${tab}` : `#/${SETTINGS_PLACE}`;
+  if (place === JOBS_PLACE) return `#/${JOBS_PLACE}`;
   if (place === "catalog" && tab && paths.catalog) return `${paths.catalog}/${tab}`;
   if (place !== "projects" && paths[place]) return paths[place];
   const base = projectId ? `#/projects/${encodeURIComponent(projectId)}` : "#/projects";
@@ -188,6 +193,7 @@ export function parseRoute(hash: unknown, stepNames: ReadonlyArray<string>, tabN
     !isPlace("catalog") || (tab && !tabNames.includes(tab)) ? null : route({ place: "catalog", tab: tab || null });
   // Whichever section it names: the dialog shows the one it has, or the one it was last on.
   if (parts[0] === SETTINGS_PLACE && parts.length <= 2) return route({ place: SETTINGS_PLACE, tab: parts[1] || null });
+  if (parts[0] === JOBS_PLACE && parts.length === 1) return route({ place: JOBS_PLACE });
   const plain = plainPlaceOf(parts[0]);
   if (plain === "catalog" && parts.length <= 2) return catalog(parts[1]);
   if (plain && parts.length === 1) return route({ place: plain });

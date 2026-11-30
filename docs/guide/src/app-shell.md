@@ -105,6 +105,14 @@ When nothing is running the bar says so and points you to history, where finishe
 
 Use the pin in the bar's head to keep it beside the page. Jobs and history share the right edge, so pinning one unpins the other; the other still opens over the page when you ask for it.
 
+### Jobs as a page
+
+When the bar is too narrow, click **open as a page** in its head, or press **Shift+J** from anywhere. You can also type *jobs* in the Ctrl+K box. The page shows the same rows on the left and the one you click in full on the right. A render shows every picture as it arrives, the same view as on the render step, with **open in generate →** to go to its tab.
+
+**show** at the top switches between what runs **now**, what **ended today**, and **all** of it. Only the last few renders that ended are listed; history keeps the rest. **pause the line** holds the render line: nothing new starts, and the render going stops after its picture. Click **resume the line** to carry on.
+
+The jobs button in the title bar stays lit while the page is open. To go back where you were, click the button at the top left, which names that place (**← assets**), press **Escape** or **Shift+J**, or click the jobs button. The page has an address of its own, so reloading keeps you on it.
+
 ### Dialogs that render
 
 Several dialogs start renders: editing a picture with a pipeline, changing a character's view, making moves, and filling in a catalog character's missing directions. Such a dialog closes as soon as its renders start, so the window is yours while they run.
@@ -187,11 +195,12 @@ If you are new, [the guide](guide.md) walks through making a character from star
 
 ## Keys
 
-| Key        | What it does                                                 |
-| ---------- | ------------------------------------------------------------ |
-| **Ctrl+K** | opens the command box                                        |
-| **F1**     | opens the docs at the page about the place you are in        |
-| **Escape** | closes the open dialog, panel, or the history or jobs drawer |
+| Key         | What it does                                                 |
+| ----------- | ------------------------------------------------------------ |
+| **Ctrl+K**  | opens the command box                                        |
+| **F1**      | opens the docs at the page about the place you are in        |
+| **Shift+J** | opens the jobs page, or goes back from it                    |
+| **Escape**  | closes the open dialog, panel, or the history or jobs drawer |
 
 **Ctrl+K** is the quickest way around. It opens a box near the top of the window, from any place. Type to find a game, a frame set, a saved prompt, a kept picture or an action, then move with the arrow keys and press Enter to open it. Tab lists what can be done with the highlighted result, and a leading `>` lists only actions. With nothing typed, the box shows what you opened from it last.
 

@@ -704,6 +704,22 @@ export default {
   "the writer has a new prompt": "pisatel má nový prompt",
   "{percent}% · about {left} left": "{percent} % · zbývá asi {left}",
 
+  // ---- the jobs page (panels/jobs/page.tsx, app/jobs_page.ts) ----
+  "jobs page": "stránka úloh",
+  "the jobs page, or back from it": "stránka úloh, nebo zpět z ní",
+  "back where you were": "zpět, kde jsi byl",
+  "back where you were ({key})": "zpět, kde jsi byl ({key})",
+  "← {place}": "← {place}",
+  "open as a page": "otevřít jako stránku",
+  "every job, full width": "všechny úlohy na celou šířku",
+  "every job, full width ({key})": "všechny úlohy na celou šířku ({key})",
+  "what runs on this game's lines": "co běží ve frontách této hry",
+  "ended today": "skončené dnes",
+  "nothing has ended today": "dnes nic neskončilo",
+  "pause the line": "pozastavit frontu",
+  "resume the line": "pokračovat ve frontě",
+  "nothing new starts; the render going holds after its image": "nic nového nezačne; běžící render se zastaví po svém obrázku",
+
   // ---- small words across the page ----
   "check all": "zaškrtnout vše",
   "click to write": "klikni a piš",

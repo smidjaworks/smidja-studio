@@ -11,15 +11,16 @@ import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { GUIDE_HOME, GUIDE_RUNS, OPEN_GUIDE_EVENT, OPEN_GUIDE_HERE_EVENT, openGuideHere } from "../lib/guide_link.js";
 import type { GuidePlace } from "../lib/guide_link.js";
 import { useKeymap } from "../lib/keymap.js";
-import { placeItem } from "../lib/route.js";
+import { JOBS_PLACE, placeItem } from "../lib/route.js";
 import type { RailState } from "./activity.js";
 import { STEPS, halfOf, placeOfHalf } from "./steps.js";
 
 // Where the guide tells of what is shown: with no game open, its runs (the first sets the app up);
 // in a project's steps the step's section (animate, asked for, is the sheet's animations); else
-// the page nav.json names for the place.
+// the page nav.json names for the place; the jobs page, no place of the rail, the shell's *Jobs as a page*.
 export function guideHere(place: string, stage: string | null, hasGame: boolean): GuidePlace {
   if (!hasGame) return GUIDE_RUNS;
+  if (place === JOBS_PLACE) return { page: "app-shell", anchor: "jobs-as-a-page" };
   if (place === "projects") {
     if (stage === "animate") return { page: "app-animate" };
     const step = STEPS.find((each) => each.id === stage);

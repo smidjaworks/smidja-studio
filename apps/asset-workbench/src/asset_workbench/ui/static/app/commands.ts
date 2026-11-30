@@ -7,6 +7,7 @@ import type { Command } from "../lib/commands.js";
 import { folderName } from "../lib/format.js";
 import { t, tw, w } from "../lib/i18n.js";
 import { isPlace, navItems } from "../lib/route.js";
+import { openJobsPage } from "./jobs_page.js";
 import { GUIDE_HOME, openGuide } from "../lib/guide_link.js";
 import { TABS } from "../stages/catalog/state.js";
 import { askImport } from "../stages/assets/import_ask.js";
@@ -38,8 +39,9 @@ function placeCommands(core: ShellCore, actions: ShellActions): Command[] {
   })));
 }
 
-// The open project's steps, and its two rails: history and jobs.
-function projectCommands(core: ShellCore, blocked: ReadonlySet<string>): Command[] {
+// The open project's steps, its two rails (history and jobs), and the jobs page: no place of the
+// rail, but opened from here as one.
+function projectCommands(core: ShellCore, actions: ShellActions, blocked: ReadonlySet<string>): Command[] {
   return STEPS.map((step): Command => ({
     id: step.id, feature: placeOfHalf(step.half), label: t("go to {step}", { step: tw(step.name) }),
     detail: t("{place} step", { place: tw(placeOfHalf(step.half)) }),
@@ -51,6 +53,8 @@ function projectCommands(core: ShellCore, blocked: ReadonlySet<string>): Command
   }, {
     id: "jobs", label: core.jobsRail.isShown ? t("close jobs") : t("show jobs"), detail: t("title bar"),
     run: core.jobsRail.toggle,
+  }, {
+    id: "jobs-page", label: t("jobs"), detail: t("every job, full width"), key: "shell.jobsPage", run: () => openJobsPage(core, actions),
   }]);
 }
 
@@ -68,7 +72,7 @@ export function useShellCommands({ core, actions, isDark, toggleDark, logDock, s
   const { studio, hasFolder } = core.projects;
   useCommands("places", placeCommands(core, actions));
   useCommands(studio ? t("in {folder}", { folder: folderName(studio.folder) }) : t("game"),
-    hasFolder === true ? projectCommands(core, blocked) : []);
+    hasFolder === true ? projectCommands(core, actions, blocked) : []);
   useCommands(t("app"), [
     { id: "open", label: t("open a folder…"), detail: t("a folder becomes a game"), run: () => actions.addProject("idea") },
     { id: "frames", label: t("start from frames or video…"), detail: t("skip the make steps"), run: () => actions.addProject("frames") },

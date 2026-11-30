@@ -3,23 +3,18 @@
 // or pinned beside it), and only one of the two is pinned at a time (app/activity.ts). Its rows
 // are use_jobs.ts's, in four groups: what runs on a line or in another place, what this page is
 // doing, what waits its turn on a line, and what waits for the person. What has ended is history's.
+// Its head's *open as a page* opens the jobs page (page.tsx, #/jobs): the same rows, full width.
 
 import type { JSX } from "preact";
 import { t } from "../../lib/i18n.js";
+import { firstKeyOf } from "../../lib/keymap.js";
 import { EmptyState } from "../../ui/empty.js";
-import { IconClock, IconRing } from "../../ui/icons.js";
+import { IconClock, IconExpand, IconRing } from "../../ui/icons.js";
 import type { IconSize } from "../../ui/icons.js";
 import { Rail } from "../../ui/rail.js";
-import { GROUPS } from "./rows.js";
+import { GROUPS, GROUP_WORDS } from "./rows.js";
 import type { JobRow, RowGroup } from "./rows.js";
 import { JobStrip } from "./strip.js";
-
-const GROUP_WORDS: Record<RowGroup, () => string> = {
-  running: () => t("running"),
-  here: () => t("here, on this page"),
-  waiting: () => t("waiting on the line"),
-  you: () => t("waits for you"),
-};
 
 type JobsBarProps = {
   rows: JobRow[];
@@ -28,6 +23,7 @@ type JobsBarProps = {
   onPin: () => void;
   onClose: () => void;
   onHistory: () => void;
+  onAsPage: () => void;
 };
 
 function Group({ group, rows }: { group: RowGroup; rows: JobRow[] }): JSX.Element | null {
@@ -44,10 +40,20 @@ function Group({ group, rows }: { group: RowGroup; rows: JobRow[] }): JSX.Elemen
 // The pill's ring, empty: `IconRing`'s own class is the catalog's `.ring`, a filled disc.
 const EmptyRing = ({ size }: { size?: IconSize }) => <IconRing className="jobs-ring" size={size} />;
 
-export function JobsBar({ rows, pinned, open = true, onPin, onClose, onHistory }: JobsBarProps): JSX.Element | null {
+// The head's way to the jobs page; its tooltip names the key as bound now.
+function AsPageButton({ onAsPage }: { onAsPage: () => void }): JSX.Element {
+  const key = firstKeyOf("shell", "jobsPage");
+  return (
+    <button type="button" class="btn text small" title={key ? t("every job, full width ({key})", { key }) : t("every job, full width")}
+      onClick={onAsPage}><IconExpand size="sm" /> {t("open as a page")}</button>
+  );
+}
+
+export function JobsBar({ rows, pinned, open = true, onPin, onClose, onHistory, onAsPage }: JobsBarProps): JSX.Element | null {
   const words = { title: t("jobs"), label: t("running jobs"), close: t("close jobs"), pin: t("pin jobs beside the page"), unpin: t("unpin jobs") };
   return (
     <Rail words={words} pinned={pinned} open={open} className="jobs-bar" onPin={onPin} onClose={onClose}
+      actions={<AsPageButton onAsPage={onAsPage} />}
       count={rows.length > 0 && <span class="rail-count mono">{rows.length}</span>}>
       {rows.length === 0
         ? <EmptyState inline className="rail-empty" icon={EmptyRing} title={t("nothing is running")}

@@ -31,6 +31,7 @@ import { reviewOf } from "../shared/run_review.js";
 import { useGenerateTabs } from "./generate_tabs.js";
 import { useReview } from "./review.js";
 import { useShellCommands } from "./commands.js";
+import { useJobsPage } from "./jobs_page.js";
 import { usePipelineKind, useLastStep } from "./stage_follow.js";
 import { blockedSteps } from "./stepper_model.js";
 import { CLI_ID } from "./steps.js";
@@ -149,9 +150,10 @@ export function useShell(start: Start) {
   const review = useReview(core, liveJob, actions.visitAssets);
   const jobs = useJobs(core, actions, review.assetsTick);
   useHistoryOpens(actions.openHistoryNode);
+  const jobsPage = useJobsPage(core, actions);
   const blocked = blockedSteps(core.projects.studio, core.pipelines.activePipeline);
   useShellCommands({ core, actions, isDark: theme.dark, toggleDark: theme.toggleDark, logDock, settingsDialog, blocked });
-  return { ...open, theme, settingsDialog, logDock, liveJob, jobs, unseen, pipelineKind, generateTabs, review, blocked, guide };
+  return { ...open, theme, settingsDialog, logDock, liveJob, jobs, jobsPage, unseen, pipelineKind, generateTabs, review, blocked, guide };
 }
 
 export type Shell = ReturnType<typeof useShell>;

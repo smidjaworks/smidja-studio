@@ -104,6 +104,8 @@ SHELL = [
     s("shell-guide-drawer", "shell", "the guide drawer", "#/board", key("F1")),
     s("shell-status", "shell", "status", "#/board", button(re.compile("^status"), within=".title-bar")),
     s("shell-jobs", "shell", "jobs drawer", "#/projects/generate", open_jobs),
+    s("shell-jobs-page", "shell", "jobs page", "#/projects/generate",
+      chain(open_jobs, button("open as a page"))),
     s("shell-recent-history", "shell", "recent history", "#/projects/generate",
       chain(open_jobs, button("open history →"))),
     s("shell-history", "shell", "history bar", "#/projects/generate", open_activity),
