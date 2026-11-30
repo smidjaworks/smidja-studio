@@ -1497,6 +1497,29 @@ button.render-blocker:focus-visible { outline: 2px solid var(--accent-info); out
 @keyframes jshimmer { 0% { background-position: -300px 0; } 100% { background-position: 300px 0; } }
 @keyframes jstripe { to { background-position: 28px 0; } }
 
+/* The jobs page (panels/jobs/page.tsx, #/jobs): the strips on the left, 360px, the picked one lit
+   in the info accent; its title is the button that picks it, stretched over the strip, under the
+   strip's own buttons. The picked job in full on the right: a render as generate shows it, else
+   its strip again, larger. One column on a narrow window. */
+.jobs-page-body { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 16px; align-items: start; }
+.jobs-page-list { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.jobs-page-list .jobs-group { padding: 0; }
+.jobs-page-list .field-cap { margin-bottom: 0; }
+.jstrip.pickable { position: relative; }
+.jstrip.picked { border-color: var(--accent-info); }
+.jstrip-pick { padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.jstrip-pick::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.jstrip-pick:focus-visible { outline: none; }
+.jstrip-pick:focus-visible::after { outline: 2px solid var(--accent-info); outline-offset: 2px; }
+.jstrip.pickable .jstrip-acts { position: relative; z-index: 1; }
+.jobs-detail { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.jobs-detail-strip .jstrip { gap: 10px; padding: 16px 18px; }
+.jobs-detail-strip .jstrip-row { font-size: 15px; }
+.jobs-detail-strip .jstrip-time { font-size: 12px; }
+.jobs-detail-strip .jstrip-detail { font-size: 12.5px; }
+.jobs-detail-acts { display: flex; justify-content: flex-end; }
+@media (max-width: 760px) { .jobs-page-body { grid-template-columns: minmax(0, 1fr); } }
+
 .job {
   background: var(--bg-panel); border: 1px solid var(--border-subtle); border-radius: var(--radius-md);
   padding: 16px 20px; display: flex; flex-direction: column; gap: 14px; margin-bottom: 12px;

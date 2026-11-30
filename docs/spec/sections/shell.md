@@ -394,11 +394,13 @@ another branch.
   running · 2 wait for you* (*N waiting* only while nothing runs), just *jobs*, quiet, with nothing in
   it. A ring shows the first running row's progress; it is amber while something waits for you or
   is held (a paused render), red while a job that failed waits to be looked at (*needs a look* in its
-  label), and pressed (`aria-pressed`) while the bar shows. A click opens and closes the bar; pinned,
-  it un-docks it. A row hidden while it runs is not counted. It has no popover any more.
+  label), and pressed (`aria-pressed`) while the bar or the jobs page shows. A click opens and closes
+  the bar; pinned, it un-docks it; on the jobs page it goes back as the page's *←* does. A row hidden
+  while it runs is not counted. It has no popover any more.
 - **The jobs bar** (`panels/jobs/`; `JobsBar` in `jobs.tsx`): a rail of its own on the window's right
   edge, titled *jobs*, built as history is (`ui/rail.tsx`, `Rail`: the shared `Drawer` unpinned, a
-  column `.rail.docked` pinned, `PinButton` in its head). It lists everything that runs or waits, one
+  column `.rail.docked` pinned, `PinButton` in its head, and before the pin a text button *open as a
+  page* with the expand icon, *every job, full width (shift J)*, the `Rail`'s `actions`). It lists everything that runs or waits, one
   strip each (`JobStrip`, `.jstrip`: a dot in its state's colour and what it is, how long it has run, a
   bar while it runs, a mono line of where it is at, then its buttons), in four groups, each headed
   with its count:
@@ -459,6 +461,37 @@ another branch.
   be found on, history keeps the edge). Escape closes the open drawer (the shell keymap's one
   `closeActivity`, *close history or jobs*); a pinned rail stays. The palette has *show history* /
   *close history* and *show jobs* / *close jobs*.
+- **The jobs page** (canvas Fn4GGNfo, J1; `panels/jobs/page.tsx`, `page_detail.tsx`,
+  `ended_rows.ts`; held by `app/jobs_page.ts`): the jobs bar's rows the full width of the window,
+  at `#/jobs`. It is not a place of the rail: nav.json does not list it and no rail item is lit on
+  it, but the router knows it (`JOBS_PLACE` in `lib/route.ts`: `isPlace`, `formatRoute`,
+  `parseRoute`), so its address, Back and a reload keep it, as any place's. It needs a game open.
+  The ways in: the bar's *open as a page* (the drawer closes as it opens; a pinned bar stays pinned
+  and is out of sight while the page shows), **Shift+J** from anywhere outside a field (the shell
+  keymap's `jobsPage`, *the jobs page, or back from it*, which settings › keys can rebind), and the
+  palette's *jobs* (*every job, full width*, with its key), under the game's commands. A strip's own
+  buttons go where they went. While it shows the pill is lit.
+  Its head (`PageHead`, with `back`): a text button *← generate* (the rail's name of the place it
+  was opened from; *← back* after a reload of `#/jobs`, which came from nowhere this window can step
+  back to), *jobs*, what the rows count (*1 running · 2 waiting · 1 waits for you*, or *nothing is
+  running*), *what runs on this game's lines*; then *show* (`Segmented`: *now* · *ended today* ·
+  *all*) and the render line's tonal *pause the line* (`POST /renders/pause`; *resume the line*
+  while it is held). *Now* lists the rows the bar lists; *ended today* the renders the line still
+  holds after they ended (its last few, `RenderLine.entries` done, failed or stopped) that ended
+  today; *all* both, with every ended one the line holds. What ended before that is history's.
+  Under the head two columns: on the left (360px) the strips (`JobStrip` with `onPick`: its title
+  is a button stretched over the strip, under its own buttons), under the bar's group headings and
+  *ended*, one picked (`aria-pressed`, its border in the info accent; the first until another is
+  picked). On the right the picked one in full: a render running on the line is `RenderJob`, the
+  render generate shows (`shared/job_render.tsx`: its images by prompt, the active tab's prompt
+  words when it is that tab's, else *prompt N*; the line's controls), with *open in generate →* in
+  its head (`aside`), which opens the tab it was asked in on its render step; anything else is its
+  strip again, larger, with its buttons, and a render's *open in generate →* under it. Nothing in
+  it: *nothing is running* (*nothing has ended today*), *what has ended is in history*.
+  The way back: the head's *←*, **Escape** (the `jobs` scope's fixed `back`, set aside while a
+  drawer is open over the page, which Escape closes first), Shift+J again and the pill. Opened from
+  a place in this window it is one step back in the history, to the address it was opened from,
+  query and all; after a reload, the game's steps. F1 on it opens the guide at the shell's *Jobs as a page*.
 - **The guide in the app** (design canvas 2026-11-16, TA + TC; `app/guide.ts`,
   `panels/guide_drawer.tsx`, `lib/guide_link.ts`): the guide's pages (`docs/guide/`, the one
   source the project site shows too; [its README](../../guide/README.md)), served by the
@@ -628,8 +661,9 @@ another branch.
   with that one open (the address is written before the place is drawn again). What was opened
   from here is kept (`command.recent`, shared) and shown first with nothing typed. A command that
   names a keymap action (`key: "board.fit"`) shows that key at its right, as bound now. The shell's
-  own keys are the `shell` scope of the keymap: ctrl+K, F1 (help for the place shown), and Escape closing the history rail or the jobs bar
-  (fixed); no place may reuse a shell key.
+  own keys are the `shell` scope of the keymap: ctrl+K, F1 (help for the place shown), Shift+J (the
+  jobs page, or back from it) and Escape closing the history rail or the jobs bar (fixed); no place
+  may reuse a shell key. The jobs page's Escape is its own scope's, `jobs`.
 - **Starting and quitting**: from a checkout, `asset-workbench` serves from a console (Ctrl+C or
   the page's quit stops it). Installed, *Smidja Studio* starts `desktop.py` with no console: a tray
   icon (the logo) with *Open Smidja Studio* (also its double-click), *Open data folder* and *Quit*;
@@ -795,7 +829,8 @@ the package. Nothing imports from `docs/guide/`: the files are read, never run.
   `services/feature_service.py`, `libs/workbench-flags`
 - `static/state/progress.tsx` (job tracking; its parts `progress_{model,store,line,track,controls,context}.ts`
   and `jobs_pill.tsx`; `page_work.ts`, the page's own work), `static/panels/jobs/` (the jobs bar: `jobs.tsx`,
-  `strip.tsx`, `use_jobs.ts`, `rows.ts`, `dialog_rows.ts`, `line_rows.ts`, `recipe_line.ts`), `static/ui/rail.tsx`,
+  `strip.tsx`, `use_jobs.ts`, `rows.ts`, `dialog_rows.ts`, `line_rows.ts`, `recipe_line.ts`; the jobs page:
+  `page.tsx`, `page_detail.tsx`, `ended_rows.ts`, held by `app/jobs_page.ts`), `static/ui/rail.tsx`,
   `static/state/{comfy,checks,server,updates,refine}.tsx` and `status_sources.ts` (the status panel's registry;
   `app/status_panel.tsx` and `app/status_feeds.ts` the title bar's status icon, panel and built-in rows) (with `refine_model.ts`, `refine_loops.ts`), `static/ui/*` (dialog, banner, icons, components, nav_rail, tab_strip,
   page_head)

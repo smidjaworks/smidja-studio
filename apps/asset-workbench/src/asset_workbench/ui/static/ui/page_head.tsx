@@ -5,7 +5,8 @@
 // lib/route.ts hands it: an experimental one has the badge after the title, a button that says
 // what it means (experimental tag canvas 2026-11-04, 2C). After the title a "?" (PlaceHelp) opens
 // the guide at the place's page (canvas 2026-11-17, T2); `help={false}` leaves it off a head that
-// is not a place's (a saved prompt's, in the prompts browser).
+// is not a place's (a saved prompt's, in the prompts browser). `back` goes before the title: the
+// jobs page's way back to where it was opened from (*← generate*).
 
 import type { ComponentChildren, JSX } from "preact";
 import { ExperimentalMark, type Marked } from "./experimental_mark.js";
@@ -16,6 +17,7 @@ import { PlaceHelp } from "./place_help.js";
 // aside  a word at the right of the title line
 // place  the place this heads, with its marks (`experimental`, `added_in`)
 // help   the "?" for the place (on unless false)
+// back   a text button before the title, back where the page was opened from
 type PageHeadProps = {
   title: ComponentChildren;
   count?: ComponentChildren;
@@ -24,13 +26,15 @@ type PageHeadProps = {
   className?: string;
   place?: Marked;
   help?: boolean;
+  back?: ComponentChildren;
   children?: ComponentChildren;
 };
 
-export function PageHead({ title, count, hint, aside = null, className = "", place, help = true, children }: PageHeadProps): JSX.Element {
+export function PageHead({ title, count, hint, aside = null, className = "", place, help = true, back = null, children }: PageHeadProps): JSX.Element {
   return (
     <div class={"page-head" + (className ? " " + className : "")}>
       <div class="page-head-top">
+        {back}
         <h2 class="stage-title">{title}</h2>
         {help && <PlaceHelp />}
         {place && <ExperimentalMark item={place} explains />}

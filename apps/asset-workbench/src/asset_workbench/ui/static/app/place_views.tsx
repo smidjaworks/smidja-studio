@@ -1,5 +1,6 @@
 // What each place of the rail (panels/places.js) draws; "projects" is the open project's steps
-// (app/step_views.tsx). A new place is an item in lib/nav.json and a view here.
+// (app/step_views.tsx). A new place is an item in lib/nav.json and a view here; the jobs page is a
+// view here that nav.json does not list (lib/route.ts, JOBS_PLACE).
 
 import type { JSX } from "preact";
 import * as api from "../lib/api.js";
@@ -13,6 +14,7 @@ import { LevelsPlace } from "../panels/level/levels.js";
 import { StoryPlace } from "../panels/story/story.js";
 import { BoardPlace, showOnBoard } from "../panels/board/board.js";
 import { RecipesPlace } from "../panels/recipes/recipes.js";
+import { JobsPage } from "../panels/jobs/page.js";
 import { GuideView } from "../panels/guide_place.js";
 import { ProjectsView } from "./step_views.js";
 import type { GenerateTabsAnswer } from "./generate_tabs.js";
@@ -75,6 +77,17 @@ function CatalogPlaceView({ shell }: PlaceViewProps): JSX.Element {
   );
 }
 
+// The jobs page (#/jobs, no place of the rail): its render's *open in generate →* opens the tab
+// it was asked in, on its render step.
+function JobsView({ shell }: PlaceViewProps): JSX.Element {
+  const { core, generateTabs: tabs, jobsPage } = shell;
+  const openGenerate = (tab: string): void => {
+    api.generate.openTab(tab).then((answer) => { core.place.setPlace("projects"); tabs.takeTabs(answer, "generate"); }).catch(tabs.handleError);
+  };
+  return <JobsPage rows={shell.jobs.rows} counts={shell.jobs.counts} backLabel={jobsPage.backLabel} activeTab={tabs.tabs?.active ?? null}
+    onBack={jobsPage.back} onOpenGenerate={openGenerate} />;
+}
+
 const PLACE_VIEWS: Record<string, PlaceViewDraw> = {
   board: BoardView,
   assets: AssetsPlaceView,
@@ -90,6 +103,7 @@ const PLACE_VIEWS: Record<string, PlaceViewDraw> = {
     onOpenCharacter={(id) => shell.actions.openInCatalog("character", id)} />,
   catalog: CatalogPlaceView,
   guide: ({ shell }) => <GuideView key={"guide:" + shell.core.asks.visit} />,
+  jobs: JobsView,
   projects: ProjectsView,
 };
 

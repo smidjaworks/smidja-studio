@@ -16,6 +16,14 @@ import type { PillCounts } from "../../state/jobs_pill.js";
 export type RowGroup = "running" | "here" | "waiting" | "you";
 export const GROUPS: RowGroup[] = ["running", "here", "waiting", "you"];
 
+// Each group's heading, in the bar and on the jobs page.
+export const GROUP_WORDS: Record<RowGroup, () => string> = {
+  running: () => t("running"),
+  here: () => t("here, on this page"),
+  waiting: () => t("waiting on the line"),
+  you: () => t("waits for you"),
+};
+
 // What a row's dot and bar say, one colour each (docs/design/foundations/colour.md): running,
 // waiting its turn, done, held or waiting for the person, failed.
 export type RowTone = "running" | "waiting" | "ready" | "held" | "bad";
