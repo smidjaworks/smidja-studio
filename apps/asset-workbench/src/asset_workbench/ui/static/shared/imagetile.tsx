@@ -183,6 +183,8 @@ function RetryImg({ src, alt }: { src: string; alt?: string }): JSX.Element {
 //   onOpen               click or Enter enlarges (done only); onStar draws the star (done only)
 //   onPick, picked       draws the pick tick in the corner (done only), on when `picked`; space picks
 //   enlarge              with onOpen: an enlarge button in the other corner, for the same thing
+//   onLook, lookLabel    a click (Enter) on the square looks at it instead (edit with a pipeline's
+//                        before / after); the enlarge button still enlarges
 // What a compact tile reads of its render: the media badge, and the running bar's node and steps.
 export type CompactItem = MediaCarrier & { node?: string | null; step?: number; steps?: number | null; starred?: boolean | null };
 
@@ -202,6 +204,8 @@ export type CompactProps = {
   onPick?: (() => void) | null;
   picked?: boolean;
   enlarge?: boolean;
+  onLook?: (() => void) | null;
+  lookLabel?: string;
 };
 
 type CompactBodyProps = Pick<CompactProps, "item" | "src" | "playSrc" | "alt" | "skipping" | "error" | "onRetry" | "retryLabel"> & { status: string; item: CompactItem };
@@ -254,7 +258,7 @@ const compactKeys = (onOpen: CompactProps["onOpen"], onPick: CompactProps["onPic
   action();
 };
 
-function Compact({ status = "done", item = {}, src, playSrc, alt, caption, skipping = false, error, onRetry, retryLabel, onOpen, onStar, onPick, picked, enlarge }: CompactProps): JSX.Element {
+function Compact({ status = "done", item = {}, src, playSrc, alt, caption, skipping = false, error, onRetry, retryLabel, onOpen, onStar, onPick, picked, enlarge, onLook, lookLabel }: CompactProps): JSX.Element {
   const classes = "rbox " + ((status === "queued" && skipping) || status === "skipped" ? "skip" : status);
   const isShown = status === "done" && !!src;
   const clip = useClipHover(isShown && mediaOf(item) === "video" ? playSrc : null, alt);
@@ -262,9 +266,9 @@ function Compact({ status = "done", item = {}, src, playSrc, alt, caption, skipp
     error={error} onRetry={onRetry} retryLabel={retryLabel} />{clip.layer}</>;
   // The whole tile is pointed at: reaching for a corner mark does not stop the clip.
   return <div class="rtile" {...clip.on}>
-    {isShown && onOpen
-      ? <div class={classes + " lbx-open"} role="button" tabindex={0} aria-label={t("enlarge image")}
-          onClick={onOpen} onKeyDown={compactKeys(onOpen, onPick)}>{body}</div>
+    {isShown && (onLook || onOpen)
+      ? <div class={classes + (onLook ? "" : " lbx-open")} role="button" tabindex={0} aria-label={onLook ? lookLabel : t("enlarge image")}
+          onClick={onLook || onOpen || undefined} onKeyDown={compactKeys(onLook || onOpen, onPick)}>{body}</div>
       : <div class={classes}>{body}</div>}
     {isShown && <CompactMarks item={item} onOpen={onOpen} onStar={onStar} onPick={onPick} picked={picked} enlarge={enlarge} />}
     <div class="rcap">{caption}</div>

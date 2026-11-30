@@ -110,10 +110,12 @@ function Changed({ turn, target }: { turn: Turn; target: TurnTarget }): JSX.Elem
   );
 }
 
-export function TurnStrip({ turn, target }: { turn: Turn; target: TurnTarget }): JSX.Element {
+// `extra` (the viewer's before / after switch) stands after the turn row.
+export function TurnStrip({ turn, target, extra = null }: { turn: Turn; target: TurnTarget; extra?: Children }): JSX.Element {
   return (
     <div class="turn-strip" onClick={(event) => event.stopPropagation()}>
       <TurnRow onTurn={turn.turn} onCrop={() => turn.setCropping(!turn.cropping)} cropOn={turn.cropping} disabled={turn.busy} />
+      {extra}
       {turn.steps.length > 0
         ? <Changed turn={turn} target={target} />
         : target.onEditor && <button type="button" class="btn text small" onClick={target.onEditor}>{t("open in the editor →")}</button>}
