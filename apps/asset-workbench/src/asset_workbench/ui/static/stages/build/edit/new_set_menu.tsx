@@ -47,19 +47,20 @@ const pickOf = (choice: SaveChoice | null, onNewSet: (() => void) | null) => (id
 };
 
 // `label` says what the save makes, given the choice (*resize · save v3*, *resize · replace v2*);
-// `MenuButton` null (or nothing to choose) leaves the filled button alone.
+// `MenuButton` null (or nothing to choose) leaves the filled button alone; `danger` makes it red (a
+// removal saved as a version: *remove frame 2 · save v8*).
 type SaveSplitButtonProps = {
   label: (choice: SaveChoice | null) => ComponentChildren; onClick: () => void; MenuButton: MenuButtonType | null;
-  onNewSet?: (() => void) | null; disabled?: boolean; stacked?: boolean; title?: string;
+  onNewSet?: (() => void) | null; disabled?: boolean; stacked?: boolean; title?: string; danger?: boolean;
 };
 
-export function SaveSplitButton({ label, onClick, MenuButton, onNewSet = null, disabled = false, stacked = false, title }: SaveSplitButtonProps): JSX.Element {
+export function SaveSplitButton({ label, onClick, MenuButton, onNewSet = null, disabled = false, stacked = false, title, danger = false }: SaveSplitButtonProps): JSX.Element {
   const choice = useSaveChoiceHere();
   const items = saveMenuItems(choice, !!onNewSet);
   const words = label(choice);
   if (!MenuButton || !items.length) {
-    return <button type="button" class={"btn filled" + (stacked ? " stacked" : "")} disabled={disabled} title={title} onClick={onClick}>{words}</button>;
+    return <button type="button" class={"btn filled" + (danger ? " danger" : "") + (stacked ? " stacked" : "")} disabled={disabled} title={title} onClick={onClick}>{words}</button>;
   }
-  return <SplitButton filled stacked={stacked} className="save-split" label={words} onClick={onClick} disabled={disabled} title={title}
+  return <SplitButton filled danger={danger} stacked={stacked} className="save-split" label={words} onClick={onClick} disabled={disabled} title={title}
     menuLabel={t("more save choices")} menuDisabled={disabled} items={items} onPick={pickOf(choice, onNewSet)} Menu={MenuButton} />;
 }

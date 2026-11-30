@@ -305,6 +305,8 @@ EDIT_STATES = [
             .get_by_role("button", name="pixel", exact=True).hover())),
     s("edit-canvas-menu", "edit", "the frame's menu", EDIT, rclick_at("canvas.pixels", 120, 120)),
     s("edit-film-menu", "edit", "a film tile's menu", EDIT, rclick(".film-tile", nth=1)),
+    s("edit-remove-frame", "edit", "remove a frame", EDIT,
+      chain(rclick(".film-tile", nth=1), item("remove this frame…"))),
     s("edit-transform", "edit", "transform", EDIT,
       chain(rclick_at("canvas.pixels", 120, 120), lambda page: page.get_by_role("menuitem", name="transform").hover())),
     s("edit-normalise", "edit", "normalise character size", EDIT, button("normalise…")),

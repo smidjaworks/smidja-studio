@@ -39,6 +39,7 @@ from typing import TYPE_CHECKING, Literal
 
 from PIL import Image
 
+from animation_builder import parse_durations
 from sprite_packer import (
     ENGINES,
     Source,
@@ -767,11 +768,14 @@ def carried_animations(atlas_file: Path, spans: list[dict]) -> tuple[list[dict],
     """The animations a sheet packed again over ``atlas_file`` keeps, now that its sets sit at
     ``spans``, and the names of those that lost frames (or went, having none left).
 
-    A frame moves with its set. When the set has the same files as before (``spans``' ``files``),
-    a frame moves with its picture, wherever ``frame_order`` put it; otherwise a set's n-th frame
-    is its n-th on the new sheet while it has that many. The frames an animation was made of
-    (its knobs' ``frames``) move with them, so it opens again as it plays. A sheet saved before
-    sets could join it (no ``sets``) is the open set's alone."""
+    A frame moves with its set. When every file the set has now was on the sheet before
+    (``spans``' ``files``: the same files, or some taken out of the set or left off the sheet), a
+    frame moves with its picture, wherever ``frame_order`` put it, and a frame whose file is gone
+    drops out, so nothing after it shifts by one; otherwise a set's n-th frame is its n-th on the
+    new sheet while it has that many. The frames an animation was made of (its knobs' ``frames``)
+    move with them, and the positions its knobs count in them (``runs``, ``holds``, ``repeats``,
+    ``durations``) follow, so it opens again as it plays. A sheet saved before sets could join it
+    (no ``sets``) is the open set's alone."""
     try:
         atlas = json.loads(atlas_file.read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -816,9 +820,11 @@ def _moves(old_spans: list[dict], frames: list[dict], spans: list[dict]) -> dict
         at = range(span["first"], span["first"] + span["count"])
         was = [frames[i].get("file") if i < len(frames) else None for i in at]
         files = new.get("files")
-        if files and sorted(was, key=str) == sorted(files):
+        if files and None not in was and set(files) <= set(was):
             place = {name: k for k, name in enumerate(files)}
-            moved.update({i: new["first"] + place[name] for i, name in zip(at, was)})
+            moved.update(
+                {i: new["first"] + place[name] for i, name in zip(at, was) if name in place}
+            )
             continue
         for k in range(min(span["count"], new["count"])):
             moved[span["first"] + k] = new["first"] + k
@@ -827,12 +833,91 @@ def _moves(old_spans: list[dict], frames: list[dict], spans: list[dict]) -> dict
 
 def _moved_knobs(animation: dict, moved: dict[int, int], count: int) -> dict:
     """The knobs an animation was made with, their ``frames`` moved with the sheet's frames; none
-    to change when it has no knobs, or plays the whole sheet in a sheet that did not move."""
+    to change when it has no knobs, or plays the whole sheet in a sheet that did not move. When
+    frames went, the positions the knobs count in ``frames`` follow the ones kept."""
     knobs = animation.get("knobs")
     if not isinstance(knobs, dict):
         return {}
     base = knobs.get("frames") or list(range(count))
-    frames = [moved[i] for i in base if isinstance(i, int) and i in moved]
+    kept = [p for p, i in enumerate(base) if isinstance(i, int) and i in moved]
+    frames = [moved[base[p]] for p in kept]
     if frames == base:
         return {}
-    return {"knobs": {**knobs, "frames": frames}}
+    knobs = {**knobs, "frames": frames}
+    if len(kept) < len(base):
+        knobs.update(moved_positions(knobs, kept, len(base)))
+    return {"knobs": knobs}
+
+
+# One hold or repeat as the page keeps it: ``3=200`` or ``4-7=200`` (``first=``, ``last=`` stay).
+_AT = re.compile(r"^\s*(\d+)(?:\s*-\s*(\d+))?\s*=\s*(\d+)\s*$")
+
+
+def _span_kept(start: int, end: int, place: dict[int, int]) -> tuple[int, int] | None:
+    """Where the positions ``start`` to ``end`` are once some went: the first and last of them
+    kept, or None when none was."""
+    now = [place[p] for p in range(start, end + 1) if p in place]
+    return (now[0], now[-1]) if now else None
+
+
+def _moved_texts(texts: list[object], place: dict[int, int]) -> list[object]:
+    """Holds or repeats (``3=200``, ``4-7=2``) at the positions kept; one on none kept goes."""
+    out: list[object] = []
+    for text in texts:
+        match = _AT.match(str(text))
+        if not match:
+            out.append(text)
+            continue
+        start = int(match.group(1))
+        end = int(match.group(2) or start)
+        span = _span_kept(start, end, place)
+        if span is not None:
+            at = str(span[0]) if span[0] == span[1] else f"{span[0]}-{span[1]}"
+            out.append(f"{at}={match.group(3)}")
+    return out
+
+
+def _moved_runs(runs: list[object], place: dict[int, int]) -> list[object]:
+    """Runs over the positions kept; a run none of whose frames is kept goes."""
+    out: list[object] = []
+    for run in runs:
+        if not isinstance(run, dict) or not all(
+            isinstance(run.get(k), int) for k in ("start", "end")
+        ):
+            out.append(run)
+            continue
+        span = _span_kept(run["start"], run["end"], place)
+        if span is not None:
+            out.append({**run, "start": span[0], "end": span[1]})
+    return out
+
+
+def _moved_durations(durations: object, kept: list[int], count: int) -> object:
+    """A milliseconds for each frame, the kept frames' only; left as it is when it is not one
+    for each."""
+    try:
+        each = parse_durations(str(durations))
+    except ValueError:
+        return durations
+    if len(each) != count:
+        return durations
+    return ",".join(str(each[p]) for p in kept)
+
+
+def moved_positions(knobs: Mapping[str, object], kept: list[int], count: int) -> dict[str, object]:
+    """The knobs that count positions in an animation's ``count`` frames (``runs``, ``holds``,
+    ``repeats``, ``durations``), once only the positions ``kept`` (in order) are left: each moves
+    to where its frames are now, a range shrinks to the frames of it kept, and one with none kept
+    goes. Knobs it does not have stay out."""
+    place = {old: new for new, old in enumerate(kept)}
+    out: dict[str, object] = {}
+    runs = knobs.get("runs")
+    if isinstance(runs, list):
+        out["runs"] = _moved_runs(runs, place)
+    for key in ("holds", "repeats"):
+        texts = knobs.get(key)
+        if isinstance(texts, list):
+            out[key] = _moved_texts(texts, place)
+    if knobs.get("durations") not in (None, ""):
+        out["durations"] = _moved_durations(knobs["durations"], kept, count)
+    return out

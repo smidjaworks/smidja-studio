@@ -32,6 +32,7 @@ const FIRST = new Set(["undo", "redo", "checkAll", "cancel", "pan", "layerBelow"
 
 export type KeysEnv = {
   actualSize: (frame: Size | null | undefined) => void;
+  askRemove: () => void;
   checkAll: () => void;
   ctxRef: RefObject<ToolCtx | null>;
   dropSelection: () => void;
@@ -61,6 +62,9 @@ export type KeysEnv = {
 export type EditKeys = { selectionHere: () => boolean; tookKey: (event: KeyboardEvent, key: string) => boolean };
 
 const taking = (fn: () => void): ActionHandler => (event) => { event.preventDefault(); fn(); };
+
+// Whether the key is pressed with the focus on the filmstrip (a tile clicked, or tabbed to).
+const onFilmstrip = (event: KeyboardEvent): boolean => event.target instanceof Element && !!event.target.closest(".filmstrip");
 
 // The pencil's and the brushes' size a step bigger (sign 1) or smaller (-1).
 function sizeBy(env: KeysEnv, sign: number): void {
@@ -151,11 +155,14 @@ export function useEditKeys(env: KeysEnv): EditKeys {
   };
   const own = handle("edit", editHandlers(env, keys));
   const tools = handle("edit.tools", Object.fromEntries(TOOLS.map((tool) => [`tool.${tool.id}`, () => env.setSettings({ tool: tool.id })])));
+  const strip = handle("edit.filmstrip", { removeFrames: taking(env.askRemove) });
 
   // The page's keys are one layer (keys.ts): a dialog over the page, or the viewer, takes them
-  // first; a key typed into a field is the field's.
+  // first; a key typed into a field is the field's. The filmstrip's go first while it has the focus
+  // (Del there removes a frame; on the canvas it erases the selection).
   useKeys((event, key) => {
     if (key === "alt") { event.preventDefault(); env.setAltHeld(true); return true; }
+    if (onFilmstrip(event) && strip(event, key)) return true;
     if (FIRST.has(actionOf("edit", chordOf(event)) ?? "")) return own(event, key);
     if (keys.tookKey(event, key)) return true;
     return own(event, key) || tools(event, key);

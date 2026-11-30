@@ -49,6 +49,7 @@ export const SCOPES: ReadonlyArray<KeyScope> = [
   scope("pick", w("pick")),
   scope("edit", w("edit")),
   scope("edit.tools", w("edit tools")),
+  scope("edit.filmstrip", w("edit: the filmstrip")),
   scope("compose", w("scene")),
   scope("animate", w("animate")),
   scope("settings", w("settings")),

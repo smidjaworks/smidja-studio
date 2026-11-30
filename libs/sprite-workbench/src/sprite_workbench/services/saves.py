@@ -20,10 +20,11 @@ from collections.abc import Callable, Mapping
 from pathlib import Path
 
 from sprite_packer import export_path, write_exports
-from workbench_events import Animated, BuildEvent, Cutout, EventSink, Packed, Picked
+from workbench_events import Animated, BuildEvent, Built, Cutout, EventSink, Packed, Picked
 
 from .. import atomic, operations
 from ..chain import Workbench
+from ..remove import FramesRemoved, remove_frames
 
 # Nothing a label can contain that a filename cannot, cross-platform.
 _UNSAFE_IN_NAMES = re.compile(r'[<>:"/\\|?*]')
@@ -106,6 +107,20 @@ class SaveFlow:
             "version": version.as_dict(),
             "replaced": replaced,
         }
+
+    def remove_frames(
+        self,
+        workbench: Workbench,
+        indices: list[int],
+        anchors: Mapping[str, object] | None = None,
+        *,
+        replace: bool = False,
+    ) -> FramesRemoved:
+        """Frames taken out of the set as its next version (``remove.remove_frames``): never
+        refused for what it would replace, since it writes a version, like a pick."""
+        removed = remove_frames(workbench, indices, anchors=anchors, replace=replace)
+        self._log(workbench, Built(count=removed["count"], mode="version", source="remove"))
+        return removed
 
     def pack(
         self, workbench: Workbench, knobs: dict, *, overwrite: bool = False, layers=None

@@ -102,11 +102,13 @@ function useViewState() {
   const [recolouring, setRecolouring] = useState(false);
   // "crop…" is up (crop_dialog.tsx), on the frame it shows first.
   const [cropAsk, setCropAsk] = useState<CropAsk | null>(null);
+  // The frames "remove this frame…" (a tile's menu, Del on the filmstrip) asks about.
+  const [removeAsk, setRemoveAsk] = useState<number[] | null>(null);
   return {
     zoom, setZoom, pan, setPan, bgPreview, setBgPreview, split, setSplit, solo, setSolo, nameAsk, setNameAsk, comparing, setComparing,
     sizeView, setSizeView, spaceHeld, setSpaceHeld, altHeld, setAltHeld, hovering, setHovering, hover, setHover,
     selLoop, setSelLoop, menu, setMenu, turnText, setTurnText, turnAsk, setTurnAsk, normalising, setNormalising,
-    recolouring, setRecolouring, cropAsk, setCropAsk,
+    recolouring, setRecolouring, cropAsk, setCropAsk, removeAsk, setRemoveAsk,
   };
 }
 

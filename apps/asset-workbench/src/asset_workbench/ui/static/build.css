@@ -711,6 +711,9 @@ canvas.pixels {
   background: var(--bg-bar);
   border-top: 1px solid var(--border-subtle);
 }
+/* It takes the focus so Del there removes a frame: a click shows no ring, a Tab to it does. */
+.filmstrip:focus { outline: none; }
+.filmstrip:focus-visible { outline: 2px solid var(--accent-info); outline-offset: -2px; }
 /* Leads the strip and stays put while the tiles scroll under it. The strip has no side padding: a
    sticky end keeps to the padding's inner edge, so padding would leave a gap the tiles show through. */
 .film-batch {

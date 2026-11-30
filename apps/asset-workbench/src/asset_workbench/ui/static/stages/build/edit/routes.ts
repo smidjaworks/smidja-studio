@@ -18,6 +18,7 @@ type EditRoutes = {
   methodsRefused: (index: number, color: string, border: number, revision?: string) => Promise<Answer<"getEditMethodsRefused">>;
   save: (frames: Record<number, FrameWork>, size: ResizeKnobs | null, revision: string, anchors: AnchorsBody | null, made?: Made | null,
     replace?: boolean) => Promise<Answer<"saveCutouts">>;
+  remove: (indices: number[], anchors: AnchorsBody | null, revision: string, replace: boolean) => Promise<Answer<"removeFrames">>;
   work: () => Promise<Answer<"getEditWork">>;
   keep: (frames: Record<number, FrameWork | null>, revision: string, layout: Schema<"EditLayout"> | null) => Promise<Answer<"keepEditWork">>;
   resized: (index: number, frames: Record<number, FrameWork>, size: ResizeKnobs | null, revision: string, signal?: AbortSignal) => Promise<Answer<"previewResize">>;

@@ -132,17 +132,19 @@ SetVersion:
       type: string
       description: >-
         What made it: `derive` a background removed, a resize or a normalise of the set (A1),
-        `fold` a set made that way before folded in; `revert` only on a copy going back made
-        before 2026-11-22.
-      enum: [import, pick, edit, revert, derive, fold]
+        `fold` a set made that way before folded in, `remove` frames taken out in edit (edit's
+        frames without them); `revert` only on a copy going back made before 2026-11-22.
+      enum: [import, pick, edit, revert, derive, fold, remove]
     base:
       type: [integer, 'null']
-      description: The version an edit save or a derive was made on (or the one gone back to was).
+      description: >-
+        The version an edit save, a derive or a removal was made on (or the one gone back to
+        was).
     mark:
       type: string
       description: >-
-        The short kind the version select shows: `import`, `pick`, `edit`, `back`, or what a
-        derive or a fold made (`nobg`, `64x48`, `h64`).
+        The short kind the version select shows: `import`, `pick`, `edit`, `back`, `remove`, or
+        what a derive or a fold made (`nobg`, `64x48`, `h64`).
       examples: [nobg]
     replaced:
       type: integer
@@ -984,6 +986,67 @@ EditSaved:
     - cleared
     - resize
     - anchors
+
+RemoveFramesBody:
+  type: object
+  properties:
+    indices:
+      type: array
+      minItems: 1
+      description: >
+        The frames to take out, by edit's index (from 0). Refused, nothing written, for a frame the
+        set has not (`frameset.no_such_frame`, its number counted from 1) and for every frame: a
+        set keeps at least one (`frameset.last_frame`).
+      items:
+        type: integer
+    anchors:
+      # The page's anchors as `/build/edit/save` takes them (`frames` by index), so marks not
+      # saved yet go along; null for what an earlier save left.
+      $ref: '#/EditSaveBody/properties/anchors'
+    revision:
+      $ref: '#/StageRevisionAsked'
+    replace:
+      $ref: '#/ReplaceCurrent'
+  required: [indices]
+
+FramesRemoved:
+  type: object
+  description: >
+    What a removal made. The frames kept are the set's next version (`by` `remove`), edit then
+    working on it with the hand work of every frame kept, by its name. When the current version
+    was an edit save on edit's frames, the frames kept are cut out again at once, a second
+    version on the first (an edit save, the current), so the sheet still reads them with their
+    hand work.
+  properties:
+    version:
+      $ref: '#/SetVersion'
+    made:
+      type: array
+      description: Every version the removal made, oldest first; the last is `version`.
+      items:
+        $ref: '#/SetVersion'
+    removed:
+      type: integer
+      minimum: 1
+      description: How many frames went.
+    count:
+      type: integer
+      minimum: 1
+      description: How many frames the set has now.
+    replaced:
+      description: What the removal's `replace` came to; null when it was not asked.
+      oneOf:
+        - type: 'null'
+        - $ref: '#/VersionReplaced'
+    compose:
+      type: array
+      description: >
+        The compose documents (named by their base set) written again because a layer of them is
+        made of this set's frames: its window, start and pin follow the frames kept. The set's
+        saved sheet is not touched; packed again, its animations carry their frames by name.
+      items:
+        type: string
+  required: [version, made, removed, count, replaced, compose]
 
 PackKnobs:
   type: object

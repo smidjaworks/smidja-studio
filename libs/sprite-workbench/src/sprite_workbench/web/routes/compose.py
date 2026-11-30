@@ -17,7 +17,7 @@ from PIL import Image
 from pydantic import BaseModel
 
 from ...chain import Workbench
-from ...compose import ComposeStage, Layers
+from ...compose import STORE, ComposeStage, Layers, store_of
 from ...positions import at
 from ...refusals import Missing, Refusal
 from ...thumbs import BROWSER_TYPES, thumbnail
@@ -40,10 +40,10 @@ def get_compose(
     workbench: Workbench = Depends(get_workbench), layers: Layers = Depends(get_layers)
 ) -> ComposeStage:
     name = workbench.name
-    root = workbench.output_root / "compose"
+    root = workbench.output_root / STORE
     return ComposeStage(
         workbench.pack.folder,
-        root / f"{name}.json",
+        store_of(workbench.output_root, name),
         root / f"{name}-drawn",
         layers,
         sheet=workbench.sheet_output() if workbench.animate is not None else None,
