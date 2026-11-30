@@ -26,3 +26,9 @@ uv run size-frames examples/input --to 64x64 --anchor feet --resample smooth -o 
 
 step "6  the art's own size"
 uv run size-frames examples/input --to art -o examples/out/art --force
+
+step "7  cut to the character"
+uv run size-frames examples/input --crop character --room 0 -o examples/out/crop --force
+
+step "8  a box of your own, centred in the frame"
+uv run size-frames examples/input --crop 8,0,112,128 --after centre -o examples/out/framed --force

@@ -763,6 +763,94 @@ SizeSurveyBody:
     revision:
       $ref: '#/StageRevisionAsked'
 
+CropBox:
+  type: array
+  description: A box in the frames' own pixels, `[x, y, w, h]`.
+  items:
+    type: integer
+  minItems: 4
+  maxItems: 4
+
+CropFindBody:
+  type: object
+  properties:
+    frames:
+      $ref: '#/EditSaveBody/properties/frames'
+    find:
+      type: string
+      enum: [character, everything]
+      default: character
+      description: >-
+        `character`: the box of what survives the background cut (a frame with no transparency
+        keyed with the default cut first), as edit's size chip measures it; `everything`: the box
+        of any pixel that is not fully clear, specks too.
+    room:
+      type: integer
+      minimum: 0
+      maximum: 512
+      default: 4
+      description: Pixels of margin each box keeps around what was found, held inside the frame.
+    revision:
+      $ref: '#/StageRevisionAsked'
+
+CropFound:
+  type: object
+  description: Each frame's box, grown by the room, and the union of them.
+  properties:
+    boxes:
+      type: array
+      description: One per frame, by position; null for a frame where nothing shows.
+      items:
+        oneOf:
+          - type: 'null'
+          - $ref: '#/CropBox'
+    union:
+      $ref: '#/CropBox'
+    find:
+      type: string
+      enum: [character, everything]
+    room:
+      type: integer
+    cell:
+      type: [array, 'null']
+      description: The frames' size, `[width, height]`, as the page left them.
+      items:
+        type: integer
+  required: [boxes, union, find, room, cell]
+
+CropKnobs:
+  type: object
+  description: >
+    One crop of the set: the frames named (`indices` of the derive; every frame when left out)
+    cut to one box, then kept at the box's size (`keep`, every frame only: `crop.keep_some`),
+    scaled back to fit the frame's own size (`fit`) or centred in it unscaled (`centre`). The
+    set's anchors move with the pixels. A bad value is a 400 naming it.
+  properties:
+    box:
+      description: >-
+        The box; null or left out finds it, as `/build/edit/crop/find` does, the union of the
+        cropped frames' boxes. A box past a frame's edge is `crop.box_outside`.
+      oneOf:
+        - type: 'null'
+        - $ref: '#/CropBox'
+    after:
+      type: string
+      enum: [keep, fit, centre]
+      default: keep
+    resample:
+      type: string
+      enum: [nearest, smooth]
+      default: nearest
+    find:
+      type: string
+      enum: [character, everything]
+      default: character
+    room:
+      type: integer
+      minimum: 0
+      maximum: 512
+      default: 4
+
 SizeFrame:
   type: object
   description: The character's box in one frame, in the frame's own pixels. Zero or null when the frame holds no character.

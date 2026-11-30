@@ -169,6 +169,18 @@ A before and after shows the result. **resize · save v4** saves every frame at 
 
 The **saved size / source** switch on the picture shows the frame as a save would write it, at the size it will have: a frame saved at 32 pixels shows 32 pixels across, so you see how small it really is. Only a frame too big for the window is shown smaller.
 
+#### Crop
+
+**crop…** under the resize, or in the menu you get by right-clicking a frame in the filmstrip, cuts the frames down to one box, say to the character with a little room around it. The dialog finds the box for you. With **find the character**, the default, it measures the character on each frame the way the size chip does, so it works even before you remove the background. **everything that shows** takes every pixel that is not see-through, stray specks too. **your own box** is any box you drag or type yourself.
+
+The frame is shown large with the box over it. Drag the box to move it, drag a corner or an edge to resize it, or drag outside it to draw a new one. Its size is on the chip under it. The dashed boxes show where the character stands on the other frames, and the strip below shows the box on every frame. Click a frame in the strip to see it large.
+
+Under **crop**, choose **this frame**, the frames you checked, or **every frame**. One frame gets its own box. Several frames get one box that holds each of them, so they still line up. **room around it** is how many pixels to keep around the character, and **box** shows the box as width × height at x, y. You can type a box there too.
+
+**after the crop** decides the frames' size. **scale back to** the set's size, the default, enlarges the cut so the character fills the frame. **centre in** keeps the pixels as they are and puts the cut in the middle of a frame of the set's size. **the set takes the box size** makes the frames as big as the box. It is only offered when every frame is cropped, because the frames of a set all have one size.
+
+**crop 3 frames · save v8** saves the cropped frames as the set's next version, and the version before stays as it was. Your hand work is cut with the frames, and the anchors move with them. The **…** beside the button has the same choices as the other saves, among them **save as a new set…**.
+
 ### Anchors
 
 Anchors are marks on a frame that your game reads. There are four kinds:

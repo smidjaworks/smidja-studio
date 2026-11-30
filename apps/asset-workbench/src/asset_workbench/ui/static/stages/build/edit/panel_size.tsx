@@ -144,6 +144,8 @@ export type SizeTabProps = {
   resize: ResizeSettings; setResize: SetResize; info: ResizeInfo | null; frameCount: number;
   derives: boolean; ready: boolean; busy: boolean; onResize: () => void; thumb: string;
   next: number | null; onNewSet: (() => void) | null; MenuButton: MenuButtonType | null;
+  // "crop…": the set cut to one box (crop_dialog.tsx), for a host that keeps versions.
+  onCrop?: (() => void) | null;
 };
 
 // What the resize button says: the version it saves, or the one it replaces (3A).
@@ -152,7 +154,7 @@ function resizeLabel(next: number | null, choice: SaveChoice | null): string {
   return next ? t("resize · save v{n}", { n: next }) : t("resize · save a version");
 }
 
-export function SizeTab({ resize, setResize, info, frameCount, derives, ready, busy, onResize, thumb, next, onNewSet, MenuButton }: SizeTabProps): JSX.Element {
+export function SizeTab({ resize, setResize, info, frameCount, derives, ready, busy, onResize, thumb, next, onNewSet, MenuButton, onCrop = null }: SizeTabProps): JSX.Element {
   const isArt = resize.preset === "art";
   const isResizing = resize.preset !== "source";
   return (
@@ -169,6 +171,8 @@ export function SizeTab({ resize, setResize, info, frameCount, derives, ready, b
             title={t("all {n} frames at this size, as the set's next version; the versions before it stay", { n: frameCount })}
             MenuButton={onNewSet ? MenuButton : null} onNewSet={onNewSet} />
         </div>}
+      {onCrop && <button type="button" class="btn tonal small" disabled={busy} onClick={onCrop}
+        title={t("cut the frames to one box, found around the character")}>{t("crop…")}</button>}
     </Body>
   );
 }

@@ -1,4 +1,4 @@
-"""A folder of frames surveyed, normalised or resized, and the folder written.
+"""A folder of frames surveyed, normalised, resized or cropped, and the folder written.
 
 What the command does, as functions: :func:`survey_folder` measures and writes nothing;
 :func:`size_folder` writes every frame (same name, PNG) into the output folder with a
@@ -14,6 +14,7 @@ from pathlib import Path
 
 from PIL import Image
 
+from .crop import CropSettings, crop_set
 from .images import find_images
 from .resize import ResizeSettings, resize_set
 from .size import DEFAULT_FLAG, NormaliseSettings, is_cut, measure, normalise_set, survey
@@ -86,25 +87,32 @@ def size_folder(
     *,
     normalise: NormaliseSettings | None = None,
     resize: ResizeSettings | None = None,
+    crop: CropSettings | None = None,
     sort: str = "natural",
     dry_run: bool = False,
     on_progress: Callable[[int, int], None] | None = None,
 ) -> dict:
-    """Normalise or resize the folder's frames into ``output``, and answer the manifest.
+    """Normalise, resize or crop the folder's frames into ``output``, and answer the manifest.
 
-    Exactly one of ``normalise`` and ``resize``. A dry run does the work and writes nothing.
+    Exactly one of ``normalise``, ``resize`` and ``crop``. A dry run does the work and writes
+    nothing.
     """
-    if (normalise is None) == (resize is None):
-        raise ValueError("size_folder takes a normalise or a resize, one of them")
+    if sum(how is not None for how in (normalise, resize, crop)) != 1:
+        raise ValueError("size_folder takes a normalise, a resize or a crop, one of them")
     folder, output = Path(folder), Path(output)
     paths, images = load_frames(folder, sort=sort, on_progress=on_progress)
+    info: dict
     if normalise is not None:
         frames, info = normalise_set(images, normalise)
         how = "normalise"
-    else:
-        assert resize is not None
+    elif resize is not None:
         frames, info = resize_set(images, resize)
         how = "resize"
+    else:
+        assert crop is not None
+        frames, cropped = crop_set(images, crop)
+        info = dict(cropped)
+        how = "crop"
     manifest = {
         "source": {"dir": _seen_from(folder, output), "count": len(paths)},
         how: info,

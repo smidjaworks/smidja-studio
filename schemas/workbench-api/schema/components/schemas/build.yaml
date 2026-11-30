@@ -252,7 +252,7 @@ FrameSet:
       properties:
         kind:
           type: string
-          enum: [folder, video, mirror, copy, remove-background, resize, normalise, recolour]
+          enum: [folder, video, mirror, copy, remove-background, resize, normalise, crop, recolour]
         path:
           type: string
         set:
@@ -621,7 +621,7 @@ DeriveBody:
   properties:
     op:
       type: string
-      enum: [remove-background, resize, normalise, recolour]
+      enum: [remove-background, resize, normalise, recolour, crop]
     frames:
       type: [object, 'null']
       description: The edit page's hand work per frame, baked in, as `/build/edit/save` takes it.
@@ -633,7 +633,7 @@ DeriveBody:
       additionalProperties: true
     indices:
       type: [array, 'null']
-      description: The frames remove-background keys; every frame when left out.
+      description: The frames remove-background keys, or a crop cuts; every frame when left out.
       items:
         type: integer
     size:
@@ -647,6 +647,13 @@ DeriveBody:
       oneOf:
         - type: 'null'
         - $ref: './stages.yaml#/NormaliseKnobs'
+    crop:
+      description: >-
+        crop's box and what the frames become, the set's anchors moved with them. The version's
+        mark is `crop`, a new set `<set>-crop`, recorded as cropped from the open one.
+      oneOf:
+        - type: 'null'
+        - $ref: './stages.yaml#/CropKnobs'
     recolour:
       description: >-
         recolour's look. The set is named `<set>-<look>` and recorded as recoloured from the

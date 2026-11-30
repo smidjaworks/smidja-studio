@@ -346,3 +346,77 @@ def frame_data(document: dict, frames: list[tuple[str, tuple[int, int]]]) -> dic
         carried.setdefault("pivot", [width // 2, height])
         data[stem] = carried
     return data
+
+
+# A frame's pixels moved: a point at (x, y) lands at (x * sx + dx, y * sy + dy).
+Move = tuple[float, float, float, float]
+
+
+def _moved_point(at: list[int], move: Move) -> tuple[int, int]:
+    sx, sy, dx, dy = move
+    return round(at[0] * sx + dx), round(at[1] * sy + dy)
+
+
+def _moved_box(box: list[int], move: Move, size: tuple[int, int]) -> list[int] | None:
+    """A rectangle moved and cut to the frame; None when nothing of it is left."""
+    left, top = _moved_point([box[0], box[1]], move)
+    right, bottom = _moved_point([box[0] + box[2], box[1] + box[3]], move)
+    left, top = max(0, left), max(0, top)
+    right, bottom = min(size[0], right), min(size[1], bottom)
+    if right - left < 1 or bottom - top < 1:
+        return None
+    return [left, top, right - left, bottom - top]
+
+
+def _moved_shape(
+    shape: list[int] | dict, move: Move, size: tuple[int, int]
+) -> list[int] | dict | None:
+    """A hurtbox or hitbox moved; None when it no longer fits the frame as a shape."""
+    if isinstance(shape, list):
+        return _moved_box(shape, move, size)
+    if shape.get("shape") == "polygon":
+        corners = [
+            [min(max(x, 0), size[0]), min(max(y, 0), size[1])]
+            for x, y in (_moved_point(c, move) for c in shape["points"])
+        ]
+        try:
+            return {"shape": "polygon", "points": _polygon(corners, "polygon", size)}
+        except AnchorError:
+            return None
+    box = _moved_box(shape["box"], move, size)
+    return None if box is None else {"shape": shape["shape"], "box": box}
+
+
+def _moved_marks(entry: dict, move: Move, size: tuple[int, int]) -> dict:
+    """One frame's marks moved: the pivot held inside the frame, a box cut to it, a point that
+    left it dropped."""
+    kept: dict = {}
+    if entry.get("pivot") is not None:
+        x, y = _moved_point(entry["pivot"], move)
+        kept["pivot"] = [min(max(x, 0), size[0]), min(max(y, 0), size[1])]
+    for kind in BOXES:
+        if entry.get(kind) is not None and (shape := _moved_shape(entry[kind], move, size)):
+            kept[kind] = shape
+    points = {}
+    for name, at in (entry.get("points") or {}).items():
+        x, y = _moved_point(at, move)
+        if 0 <= x <= size[0] and 0 <= y <= size[1]:
+            points[name] = [x, y]
+    if points:
+        kept["points"] = points
+    return kept
+
+
+def moved(document: dict, moves: dict[str, Move], sizes: dict[str, tuple[int, int]]) -> dict:
+    """The anchors with each frame's marks moved as its pixels were (``moves``: stem -> move,
+    a frame cropped, scaled, centred), checked against the frames' new ``sizes``. A frame with
+    no move keeps its marks; a frame left with none, or not among ``sizes``, is dropped."""
+    frames: dict[str, dict] = {}
+    for stem, entry in (document.get("frames") or {}).items():
+        if stem not in sizes:
+            continue
+        move = moves.get(stem)
+        kept = entry if move is None else _moved_marks(entry, move, sizes[stem])
+        if kept:
+            frames[stem] = kept
+    return clean({"points": document.get("points") or [], "frames": frames}, sizes)

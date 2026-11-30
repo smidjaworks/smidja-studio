@@ -12,6 +12,8 @@ import { defineKeys, useKeymap } from "../lib/keymap.js";
 import { dragOnWindow } from "../lib/pointer.js";
 import { IconCrop, IconFlipAcross, IconFlipDown, IconTurnLeft, IconTurnRight, IconUndo } from "../ui/icons.js";
 import { ConfirmDialog } from "./confirm.js";
+import { HANDLES, boxStyle, dragged } from "./crop_drag.js";
+import type { Grip } from "./crop_drag.js";
 import { stepsText } from "./turn_model.js";
 import type { CropBox, TurnOp } from "./turn_model.js";
 import type { Turn, TurnTarget } from "./use_turn.js";
@@ -47,30 +49,52 @@ export function TurnRow({ onTurn, onCrop = null, cropOn = false, disabled = fals
 
 const clamp01 = (value: number): number => Math.min(1, Math.max(0, value));
 
-// A box dragged on the picture, as fractions of it; Enter or *crop* keeps it, Esc gives up.
-export function CropVeil({ onCrop, onCancel }: { onCrop: (box: CropBox) => void; onCancel: () => void }): JSX.Element {
-  const veil = useRef<HTMLDivElement | null>(null);
-  const [box, setBox] = useState<CropBox | null>(null);
-  useKeymap("viewer.crop", {
-    cropCancel: () => { onCancel(); return true; },
-    cropKeep: () => (box ? (onCrop(box), true) : false),
-  });
-  const handleDown = (event: PointerEvent) => {
-    const rect = veil.current!.getBoundingClientRect();
-    const at = (e: PointerEvent) => ({ x: clamp01((e.clientX - rect.left) / rect.width), y: clamp01((e.clientY - rect.top) / rect.height) });
-    const start = at(event);
+type Grab = (event: PointerEvent, grip: Grip) => void;
+
+// A press on the veil, the box or a handle, followed until it is let go: the box as it goes.
+function useBoxGrab(veil: { current: HTMLDivElement | null }, box: CropBox | null, onBox: (box: CropBox) => void): Grab {
+  return (event, grip) => {
+    event.stopPropagation();
     event.preventDefault();
-    dragOnWindow((move) => {
-      const now = at(move);
-      setBox({ x: Math.min(start.x, now.x), y: Math.min(start.y, now.y), w: Math.abs(now.x - start.x), h: Math.abs(now.y - start.y) });
-    });
+    const rect = veil.current!.getBoundingClientRect(); // the veil is drawn by the time it is pressed
+    const at = (e: PointerEvent) => ({ x: clamp01((e.clientX - rect.left) / rect.width), y: clamp01((e.clientY - rect.top) / rect.height) });
+    const from = at(event);
+    const start = box && grip !== "draw" ? box : { x: from.x, y: from.y, w: 0, h: 0 };
+    dragOnWindow((move) => onBox(dragged(start, grip, from, at(move))));
   };
-  const pct = (value: number) => `${value * 100}%`;
+}
+
+// The eight handles of a held box, each resizing the sides its compass point names.
+function CropHandles({ onGrab }: { onGrab: Grab }): JSX.Element {
+  return <>{HANDLES.map((handle) => <span key={handle} class="crop-handle" data-at={handle} aria-hidden="true"
+    onPointerDown={(event) => onGrab(event, handle)}></span>)}</>;
+}
+
+// `box`/`onBox` hold the box (the crop dialog's): it has handles, moves when dragged, shows `chip`
+// (its size) under it and the dashed `ghosts` beside it. Without them the box is the veil's own and
+// *crop* or Enter hands it to `onCrop`, Esc to `onCancel`.
+type CropVeilProps = {
+  onCrop?: (box: CropBox) => void; onCancel?: () => void;
+  box?: CropBox | null; onBox?: (box: CropBox) => void; ghosts?: ReadonlyArray<CropBox>; chip?: string;
+};
+
+// A box dragged on the picture, as fractions of it.
+export function CropVeil({ onCrop, onCancel, box: held = null, onBox, ghosts = [], chip }: CropVeilProps): JSX.Element {
+  const veil = useRef<HTMLDivElement | null>(null);
+  const [drawn, setDrawn] = useState<CropBox | null>(null);
+  const box = onBox ? held : drawn;
+  useKeymap("viewer.crop", {
+    cropCancel: () => (onCancel ? (onCancel(), true) : false),
+    cropKeep: () => (box && onCrop ? (onCrop(box), true) : false),
+  });
+  const grab = useBoxGrab(veil, box, onBox || setDrawn);
   return (
-    <div class="crop-veil" ref={veil} onPointerDown={handleDown} onClick={(event) => event.stopPropagation()}>
-      {box && <div class="crop-box" style={{ left: pct(box.x), top: pct(box.y), width: pct(box.w), height: pct(box.h) }}>
-        <button type="button" class="btn filled small" onPointerDown={(event) => event.stopPropagation()}
-          onClick={() => onCrop(box)}>{t("crop")}</button>
+    <div class={"crop-veil" + (onBox ? " held" : "")} ref={veil} onPointerDown={(event) => grab(event, "draw")} onClick={(event) => event.stopPropagation()}>
+      {ghosts.map((ghost, at) => <span key={at} class="crop-ghost" style={boxStyle(ghost)} aria-hidden="true"></span>)}
+      {box && <div class="crop-box" style={boxStyle(box)} onPointerDown={onBox ? (event) => grab(event, "move") : undefined}>
+        {onBox ? <CropHandles onGrab={grab} /> : <button type="button" class="btn filled small" onPointerDown={(event) => event.stopPropagation()}
+          onClick={() => onCrop && onCrop(box)}>{t("crop")}</button>}
+        {chip && <span class="crop-chip">{chip}</span>}
       </div>}
     </div>
   );

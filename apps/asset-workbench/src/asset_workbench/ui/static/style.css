@@ -2439,6 +2439,32 @@ video.lbx-img { background: #000; }
 .crop-veil { position: absolute; inset: 0; cursor: crosshair; background: var(--on-media-veil); touch-action: none; }
 .crop-box { position: absolute; border: 1px dashed var(--accent-brand); background: rgb(255 255 255 / .08);
   display: flex; align-items: flex-end; justify-content: flex-end; padding: 4px; min-width: 2px; min-height: 2px; }
+/* A held box (the crop dialog's, edit/crop_dialog.tsx): the scrim outside it, its eight handles,
+   the size chip under it, and the other frames' boxes dashed beside it. */
+.crop-veil.held { background: none; overflow: hidden; cursor: crosshair; }
+.crop-veil.held .crop-box { border: 1px solid var(--accent-info); background: none; padding: 0; cursor: move;
+  box-shadow: 0 0 0 100vmax var(--scrim); box-sizing: border-box; }
+.crop-handle { position: absolute; width: 8px; height: 8px; margin: -4px 0 0 -4px; box-sizing: border-box;
+  background: var(--bg-panel); border: 1px solid var(--accent-info); }
+.crop-handle[data-at="nw"] { left: 0; top: 0; cursor: nwse-resize; }
+.crop-handle[data-at="n"] { left: 50%; top: 0; cursor: ns-resize; }
+.crop-handle[data-at="ne"] { left: 100%; top: 0; cursor: nesw-resize; }
+.crop-handle[data-at="e"] { left: 100%; top: 50%; cursor: ew-resize; }
+.crop-handle[data-at="se"] { left: 100%; top: 100%; cursor: nwse-resize; }
+.crop-handle[data-at="s"] { left: 50%; top: 100%; cursor: ns-resize; }
+.crop-handle[data-at="sw"] { left: 0; top: 100%; cursor: nesw-resize; }
+.crop-handle[data-at="w"] { left: 0; top: 50%; cursor: ew-resize; }
+.crop-ghost { position: absolute; border: 1px dashed var(--text-tertiary); pointer-events: none; box-sizing: border-box; }
+/* The crop dialog's frame and strip cells, at the frames' own aspect so the box sits on them. */
+.crop-pic { position: relative; align-self: center; width: 100%; max-width: 400px; aspect-ratio: 1;
+  background: var(--bg-app); border-radius: var(--radius-sm); }
+.crop-pic > img { display: block; width: 100%; height: 100%; }
+.crop-cell { position: relative; display: block; height: 100%; max-width: 100%; margin: 0 auto; aspect-ratio: 1; }
+.fsv-cell .crop-cell img { object-fit: fill; }
+.crop-mark { position: absolute; border: 1px solid var(--accent-info); pointer-events: none; box-sizing: border-box; }
+.crop-chip { position: absolute; left: 0; bottom: 4px; padding: 2px 6px; border-radius: var(--radius-sm);
+  font-size: 11px; font-variant-numeric: tabular-nums; background: var(--on-media-bg); color: var(--on-media-text);
+  pointer-events: none; white-space: nowrap; }
 .lbx-panel .tabstrip { padding: 0 8px; }
 .lbx-gone { margin: auto; padding: 16px 20px; background: var(--bg-panel); border: 1px solid var(--border-strong); border-radius: var(--radius-md); color: var(--text-body); }
 .lbx-open { cursor: zoom-in; }

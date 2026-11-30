@@ -8,18 +8,21 @@ host's derive find operations here instead of knowing them, so a new one is a fu
 a ``register`` call.
 
     frame scope   the operation lands on frames one by one (``indices``, every one when None)
-    set scope     the whole set at once (a resize, a normalise)
+    set scope     the whole set at once (a resize, a normalise, a crop: which may name its frames)
+
+An operation that moves the frames' pixels (a crop) answers the set's anchors moved with them
+in its info's ``anchors`` (``anchors_of``), so the version made carries them.
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 from PIL import Image
 
-from . import colours
+from . import colours, crop
 from .refusals import Invalid
 
 if TYPE_CHECKING:  # the stage imports this module
@@ -84,6 +87,13 @@ def run(
     if knobs is None:
         raise Invalid("edit.op_needs", operation.needs)
     return operation.run(stage, frames, knobs, indices)
+
+
+def anchors_of(info: Mapping[str, object] | None) -> dict[str, object] | None:
+    """The set's anchors as an operation that moved the frames' pixels answered them (a crop's
+    info), for the version made of those frames; None when it says none."""
+    anchors = (info or {}).get("anchors")
+    return cast("dict[str, object]", anchors) if isinstance(anchors, dict) else None
 
 
 def made_line(made: Mapping[str, object]) -> str:
@@ -188,5 +198,19 @@ register(
         needs="a recolour needs a look: its name and what happens to which colour group",
         field="recolour",
         done="recoloured",
+    )
+)
+
+register(
+    Operation(
+        name="crop",
+        scope="set",
+        run=crop.run,
+        suffix=crop.suffix,
+        detail=crop.detail,
+        role="cropped from",
+        needs="a crop needs a box",
+        field="crop",
+        done="cropped",
     )
 )

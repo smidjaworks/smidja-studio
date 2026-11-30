@@ -66,7 +66,7 @@
 <li><a href="tool-frame-extractor.html">frame-extractor</a></li>
 <li><a href="tool-frame-picker.html">frame-picker</a></li>
 <li><a href="tool-background-remover.html">background-remover</a></li>
-<li><a href="tool-frame-sizer.html" aria-current="page">frame-sizer</a><ul class="toc"><li class="lvl2"><a href="#setting-it-up">Setting it up</a></li><li class="lvl2"><a href="#which-frames-are-off">Which frames are off?</a></li><li class="lvl2"><a href="#bringing-them-to-one-height">Bringing them to one height</a></li><li class="lvl2"><a href="#bringing-a-set-to-one-size">Bringing a set to one size</a></li><li class="lvl2"><a href="#options">Options</a></li><li class="lvl2"><a href="#what-it-writes">What it writes</a></li></ul></li>
+<li><a href="tool-frame-sizer.html" aria-current="page">frame-sizer</a><ul class="toc"><li class="lvl2"><a href="#setting-it-up">Setting it up</a></li><li class="lvl2"><a href="#which-frames-are-off">Which frames are off?</a></li><li class="lvl2"><a href="#bringing-them-to-one-height">Bringing them to one height</a></li><li class="lvl2"><a href="#bringing-a-set-to-one-size">Bringing a set to one size</a></li><li class="lvl2"><a href="#cutting-the-frames-to-the-character">Cutting the frames to the character</a></li><li class="lvl2"><a href="#options">Options</a></li><li class="lvl2"><a href="#what-it-writes">What it writes</a></li></ul></li>
 <li><a href="tool-sprite-packer.html">sprite-packer</a></li>
 <li><a href="tool-animation-builder.html">animation-builder</a></li>
 <li><a href="tool-palette-extractor.html">palette-extractor</a></li>
@@ -79,7 +79,7 @@
   <main class="doc">
 <h1 id="frame-sizer">frame-sizer</h1>
 <p class="note">Command: <code>size-frames</code></p>
-<p>frame-sizer keeps a character the same size from frame to frame. Frames cut from a video, or painted one by one by an image model, seldom hold the character at one height: the camera zooms a little, or the model draws one frame a head taller. Played back, the sprite seems to shrink for a moment. frame-sizer measures the character in every frame, tells you which frames are off, and brings them back to the set's height with the feet on one line. It can also bring a whole set to one size, such as 32 by 32, and put pixel art back on the grid it was painted on.</p>
+<p>frame-sizer keeps a character the same size from frame to frame. Frames cut from a video, or painted one by one by an image model, seldom hold the character at one height: the camera zooms a little, or the model draws one frame a head taller. Played back, the sprite seems to shrink for a moment. frame-sizer measures the character in every frame, tells you which frames are off, and brings them back to the set's height with the feet on one line. It can also bring a whole set to one size, such as 32 by 32, put pixel art back on the grid it was painted on, and cut every frame down to the box around the character.</p>
 <p>It works on <em>cutouts</em>: frames with the background already taken out, as <a href="tool-background-remover.html"><code>background-remover</code></a> writes them, because the character is whatever the background removal kept. Run it after background-remover and before <a href="tool-sprite-packer.html"><code>sprite-packer</code></a> or <a href="tool-animation-builder.html"><code>animation-builder</code></a>.</p>
 <h2 id="setting-it-up">Setting it up</h2>
 <p>The tools run from the project's repository. You need it cloned to your disk (the <a href="index.html#install">overview</a> shows how) and <a href="https://docs.astral.sh/uv/">uv</a>, which runs them. Each tool is a project of its own, so install it once from its folder:</p>
@@ -109,6 +109,11 @@ uv sync</code></pre>
 </ol>
 <p><code>--to art</code> stops after the first two steps and gives you the art at the size it was painted at. For a render that is not pixel art, add <code>--resample smooth</code>, which blends pixels instead of keeping them hard.</p>
 <p>When the scale does not divide evenly, some pixels come out wider than others. The tool says so in a note and names a size that keeps them even.</p>
+<h2 id="cutting-the-frames-to-the-character">Cutting the frames to the character</h2>
+<p><code>--crop</code> cuts every frame to one box:</p>
+<pre><code>uv run size-frames cutouts/fox-girl --crop character</code></pre>
+<p><code>character</code> finds the box that holds the character in every frame, so the frames still line up, and keeps 4 pixels of room around it. <code>--room 0</code> cuts tight; a larger number keeps more. <code>everything</code> takes every pixel that is not see-through, stray specks too. You can also give the box yourself, as x, y, width and height: <code>--crop 20,4,88,120</code>.</p>
+<p>The frames come out the size of the box. <code>--after fit</code> scales the cut back up to the frames' own size instead, and <code>--after centre</code> keeps its pixels and puts it in the middle of a frame of the old size, which keeps a sheet's cells the same.</p>
 <h2 id="options">Options</h2>
 <div class="table-box"><table>
 <thead><tr><th>Option</th><th>Default</th><th>Meaning</th></tr></thead>
@@ -117,6 +122,9 @@ uv sync</code></pre>
 <tr><td><code>-o, --output</code></td><td><code>sized/&lt;folder&gt;</code></td><td>where the frames are written</td></tr>
 <tr><td><code>--normalise</code></td><td>off</td><td>bring the frames to one height</td></tr>
 <tr><td><code>--to</code></td><td></td><td>bring the set to one size: <code>64x64</code>, <code>32</code>, or <code>art</code></td></tr>
+<tr><td><code>--crop</code></td><td></td><td>cut to one box: <code>character</code>, <code>everything</code>, or yours</td></tr>
+<tr><td><code>--after</code></td><td><code>keep</code></td><td>with <code>--crop</code>: <code>keep</code>, <code>fit</code> or <code>centre</code></td></tr>
+<tr><td><code>--room</code></td><td>4</td><td>with <code>--crop</code>: pixels kept around the character</td></tr>
 <tr><td><code>--anchor</code></td><td><code>feet</code>; <code>centre</code> with <code>--to</code></td><td>the line that stays put: <code>feet</code>, <code>centre</code>, <code>top</code></td></tr>
 <tr><td><code>--resample</code></td><td><code>nearest</code>; <code>snap</code> with <code>--to</code></td><td><code>nearest</code> or <code>smooth</code>; <code>--to</code> also <code>snap</code></td></tr>
 <tr><td><code>--flag</code></td><td>10</td><td>how many percent off counts as off</td></tr>

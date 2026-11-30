@@ -485,6 +485,16 @@ written to examples\out\small</code></pre>
 note: no pixel grid found, so the frames keep their own size
 written to examples\out\art</code></pre>
 <p><code>art</code> snaps pixel art back to the grid it was painted on. This render has no grid, so the command says so and only crops: 120x124 is the box the seven frames share.</p>
+<h3 id="7-cut-to-the-character">7. Cut to the character</h3>
+<pre><code class="language-powershell">uv run size-frames examples/input --crop character --room 0 -o examples/out/crop</code></pre>
+<pre><code>7 of 7 frames cropped to 120x124 at 3,2
+written to examples\out\crop</code></pre>
+<p><code>--crop character</code> finds the box that holds the character on every frame, the same 120x124 the art size found, and cuts each frame to it, so the run stays registered. With the default <code>--room 4</code> the box would keep four pixels around the character, as far as the frame allows.</p>
+<h3 id="8-a-box-of-your-own-centred-in-the-frame">8. A box of your own, centred in the frame</h3>
+<pre><code class="language-powershell">uv run size-frames examples/input --crop 8,0,112,128 --after centre -o examples/out/framed</code></pre>
+<pre><code>7 of 7 frames cropped to 112x128 at 8,0, centred in 128x128
+written to examples\out\framed</code></pre>
+<p>A box given as <code>X,Y,W,H</code> is cut as it is. <code>--after centre</code> puts the cut back in the middle of a frame of the set's size, so a sheet's cells stay 128x128; <code>--after fit</code> would scale it up to fill the frame instead.</p>
 </section>
 <section class="example">
 <h2 id="ex-sprite-packer">sprite-packer</h2>
