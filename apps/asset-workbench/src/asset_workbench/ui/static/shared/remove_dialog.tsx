@@ -103,7 +103,7 @@ export function RemoveDialog({
         <p class="hint">{undone}</p>
         <DialogError error={problem} />
       </div>
-      <div class="dialog-footer">
+      <div class={"dialog-footer" + (confirm ? " wide-yes" : "")}>
         <span class="hint grow remove-keys"><kbd>enter</kbd> {t("remove")} · <kbd>esc</kbd> {t("keep")}</span>
         <button type="button" class="btn text" onClick={onClose}>{t("cancel")}</button>
         {confirm ? confirm({ onClick: handleYes, disabled: busy || isCounting, busy })

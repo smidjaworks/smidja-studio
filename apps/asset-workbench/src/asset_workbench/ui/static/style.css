@@ -3236,6 +3236,9 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .rename-moves ul { margin: 0; padding-left: 18px; font-size: 12.5px; color: var(--text-secondary); line-height: 1.6; }
 .remove-body .remove-used-lead { color: var(--accent-warn); }
 .remove-used { border-color: color-mix(in srgb, var(--accent-warn) 55%, transparent); }
+/* A yes of its own (a save split button) is too wide to share a row with the keys: they take the row above. */
+.remove-dialog .dialog-footer.wide-yes { flex-wrap: wrap; justify-content: flex-end; }
+.remove-dialog .dialog-footer.wide-yes > .remove-keys { flex-basis: 100%; white-space: nowrap; }
 .remove-keys kbd { font-family: var(--font-mono); font-size: 11px; padding: 0 4px; border: 1px solid var(--border-input); border-radius: 4px; }
 /* The game place (panels/game.tsx): a tab's own row of tools over its body. */
 .game-tab { display: flex; flex-direction: column; gap: 12px; }
