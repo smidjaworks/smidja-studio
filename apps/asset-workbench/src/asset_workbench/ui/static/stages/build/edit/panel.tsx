@@ -26,7 +26,7 @@ import { FramesTab, HistoryTab } from "./panel_frames.js";
 import type { FramesTabProps, HistoryTabProps } from "./panel_frames.js";
 import { VersionsTab, versionsSummary } from "./panel_versions.js";
 import type { VersionsTabProps } from "./panel_versions.js";
-import { NewSetMenu } from "./new_set_menu.js";
+import { SaveSplitButton } from "./new_set_menu.js";
 import { replacesNow } from "./save_choice.js";
 import type { SaveChoice } from "./save_choice.js";
 import type { MenuButtonType } from "./panel_anchors.js";
@@ -131,18 +131,13 @@ function saveLabel(foot: PanelFoot): string {
 
 type SaveButtonProps = { foot: PanelFoot; label: string };
 
-// The filled save, and beside it the "…" saying what it makes of the current version (new_set_menu.tsx).
+// The filled save, and joined to it the caret saying what it makes of the current version (new_set_menu.tsx).
 function SaveButton({ foot, label }: SaveButtonProps): JSX.Element {
-  const { choice, MenuButton } = foot;
+  const { choice } = foot;
   const replacing = !foot.saved && !!choice && replacesNow(choice);
-  return (
-    <div class="take-row">
-      <button class={"btn filled" + (replacing ? " stacked" : "")} disabled={foot.busy} onClick={foot.onSaveAndContinue}>
-        {replacing ? <><span>{label}</span><small>{t("v{n} goes, its number is not used again", { n: choice!.current })}</small></> : label}
-      </button>
-      {choice && MenuButton && !foot.saved && <NewSetMenu MenuButton={MenuButton} disabled={foot.busy} />}
-    </div>
-  );
+  return <SaveSplitButton stacked={replacing} disabled={foot.busy} onClick={foot.onSaveAndContinue}
+    MenuButton={choice && !foot.saved ? foot.MenuButton : null}
+    label={() => (replacing ? <><span>{label}</span><small>{t("v{n} goes, its number is not used again", { n: choice!.current })}</small></> : label)} />;
 }
 
 // `own`, the edit page of one picture's foot (single.tsx), takes the save's place.

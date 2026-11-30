@@ -85,7 +85,7 @@ Replacing is the one to be careful with. A set that already has versions, cutout
 
 A folder of your own that the app reads as it is (a footage folder, for example) can be mirrored, but not duplicated, renamed or removed here. It is your folder, and it keeps its name.
 
-Removing the background, resizing and evening out the character's height are versions of the set, not sets of their own: Fox with its background removed is Fox's next version, not a set called *Fox-nobg* beside it. A new set is made by a copy, a mirrored copy, recolouring into a new set, and **save as a new set…** in the **…** beside each of those buttons in edit. The new set opens when it is ready, the original is left alone, and **↩ from <set>** takes you back to it.
+Removing the background, resizing and evening out the character's height are versions of the set, not sets of their own: Fox with its background removed is Fox's next version, not a set called *Fox-nobg* beside it. A new set is made by a copy, a mirrored copy, recolouring into a new set, and **save as a new set…** in the arrow at the end of each of those buttons in edit. The new set opens when it is ready, the original is left alone, and **↩ from <set>** takes you back to it.
 
 ### Sets made the old way
 

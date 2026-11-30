@@ -625,8 +625,8 @@ canvas.pixels {
 .panel-foot .keep-note.failed { color: var(--accent-danger); }
 .panel-foot .btn { justify-content: center; }
 .panel-foot .btn.filled { flex: 1; min-width: 0; }
-/* The save and its "…" (TODO canvas 2026-11-24, 3A) take the row the save had. */
-.panel-foot .take-row { flex: 1; min-width: 0; }
+/* The save and its caret (TODO canvas 2026-11-24, 3A; SaveSplitButton) take the row the save had. */
+.panel-foot .save-split { flex: 1; min-width: 0; }
 /* Edit's versions tab (3B): the dialog's version rows, narrower, the current lit. */
 .edit-panel .version-ticks { max-height: none; }
 /* The panel is narrow: the version and what made it take the row, its size over what it does or why

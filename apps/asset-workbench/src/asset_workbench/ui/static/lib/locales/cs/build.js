@@ -498,6 +498,7 @@ export default {
   "keep it as a set": "nechat jako sadu",
   "normalise {n} frames · save v{v}": { one: "normalizovat {n} snímek · uložit v{v}", few: "normalizovat {n} snímky · uložit v{v}", other: "normalizovat {n} snímků · uložit v{v}" },
   "normalise {n} frames · save a version": { one: "normalizovat {n} snímek · uložit verzi", few: "normalizovat {n} snímky · uložit verzi", other: "normalizovat {n} snímků · uložit verzi" },
+  "normalise {n} frames · replace v{v}": { one: "normalizovat {n} snímek · nahradit v{v}", few: "normalizovat {n} snímky · nahradit v{v}", other: "normalizovat {n} snímků · nahradit v{v}" },
   // ---- after a save: what replace came to, and the newest kept (TODO canvas 2026-11-24, 3A, 3B) ----
   "replaced v{n}": "nahrazena v{n}",
   "v{n} {kept}": "v{n} {kept}",

@@ -2,7 +2,7 @@
 // a menu of other ways) and ContextMenu (at the pointer, in ui/menus_context.tsx). This module is
 // the one the page imports.
 
-import type { ComponentChildren, JSX, RefObject } from "preact";
+import type { ComponentChildren, ComponentType, JSX, RefObject } from "preact";
 import { useRef, useState } from "../vendor/hooks.module.js";
 import { IconCheck, IconChevronDown } from "./icons.js";
 import { nextId, useAnchoredList, useScrollToHighlight } from "./anchored_list.js";
@@ -165,6 +165,9 @@ export function MenuButton({ label, title, name, items, onPick, disabled = false
 // words and `onClick` its action; `menuLabel` names the caret, `items` and `onPick` are
 // MenuButton's (the item `on` is the way chosen now). `filled` makes the main button the view's
 // one filled button (`danger` red for a way that throws work away); otherwise both are tonal.
+// `stacked` sets the main button's words over a small line (edit's saves). `Menu` draws the caret
+// in place of this MenuButton: a sprite-workbench page hands the host's, in its island
+// (stages/build/build_host.tsx), so the page's scoped stylesheet leaves the menu as it is elsewhere.
 type SplitButtonProps = {
   label: Children;
   onClick: () => void;
@@ -175,19 +178,22 @@ type SplitButtonProps = {
   menuDisabled?: boolean;
   filled?: boolean;
   danger?: boolean;
+  stacked?: boolean;
   title?: string;
   className?: string;
+  Menu?: ComponentType<Pick<MenuButtonProps, "items" | "onPick" | "disabled" | "icon"> & { label: string }>;
 };
 
 export function SplitButton({
-  label, onClick, menuLabel, items, onPick, disabled = false, menuDisabled = false, filled = false, danger = false, title, className = "",
+  label, onClick, menuLabel, items, onPick, disabled = false, menuDisabled = false, filled = false, danger = false, stacked = false,
+  title, className = "", Menu = MenuButton,
 }: SplitButtonProps): JSX.Element {
   const look = filled ? "filled" : "tonal";
   return (
     <span class={"split split-btn " + look + (danger ? " danger" : "") + (className ? " " + className : "")}>
-      <button type="button" class={"btn " + look + (danger ? " danger" : "")} disabled={disabled} title={title}
+      <button type="button" class={"btn " + look + (danger ? " danger" : "") + (stacked ? " stacked" : "")} disabled={disabled} title={title}
         onClick={onClick}>{label}</button>
-      <MenuButton label={menuLabel} icon={<IconChevronDown size="md" />} disabled={menuDisabled}
+      <Menu label={menuLabel} icon={<IconChevronDown size="md" />} disabled={menuDisabled}
         items={items} onPick={onPick} />
     </span>
   );

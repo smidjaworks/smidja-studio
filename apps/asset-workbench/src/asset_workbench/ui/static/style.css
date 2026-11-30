@@ -2434,8 +2434,13 @@ video.lbx-img { background: #000; }
 .split-btn.filled.danger .menu-btn .icon-btn { background: var(--accent-danger); color: #fff; }
 .split-btn.filled .menu-btn .icon-btn:hover:not(:disabled) { filter: brightness(1.08); }
 .split-btn .menu-btn .icon-btn:disabled { opacity: .5; }
-.split-btn > .menu-btn { display: flex; }
-.split-btn > .menu-btn > .icon-btn { align-items: center; height: auto; }
+/* The caret's MenuButton, a child or (a host's handed to a sprite-workbench page) in a `.host-ui` island. */
+.split-btn .menu-btn { display: flex; }
+.split-btn .menu-btn > .icon-btn { align-items: center; height: auto; }
+/* Edit's saves (stages/build/edit/new_set_menu.tsx SaveSplitButton): the save fills the row, its
+   words wrap rather than run past a narrow panel, and the caret beside it holds the save choices. */
+.save-split { display: flex; }
+.save-split > .btn { flex: 1; min-width: 0; white-space: normal; }
 .split-btn.filled .menu-btn .icon-btn.open { background: var(--accent-brand); color: var(--accent-brand-text); filter: brightness(1.08); }
 .split-btn.filled.danger .menu-btn .icon-btn.open { background: var(--accent-danger); color: #fff; }
 .own-fields input { width: 100%; }
@@ -3305,11 +3310,6 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 /* FoldBand (stages/build/fold_band.tsx, A1): the same band, offering once to fold a set made the old
    way into its source as the next version. */
 .fold-band .btn.tonal { white-space: nowrap; }
-/* A take's button and its "…" (stages/build/edit/new_set_menu.tsx, A1): the button fills the row,
-   the menu of "save as a new set…" beside it. */
-.take-row { display: flex; align-items: stretch; gap: 4px; }
-.take-row > .btn.filled { flex: 1; min-width: 0; }
-.take-row > .take-more { flex: none; align-self: center; }
 
 /* ---- describe an image (prompts step) ---------------------------------- */
 .dsc-form { display: block; }
@@ -4204,16 +4204,18 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
 .status-pop-foot > .btn, .status-row > .btn { flex: none; white-space: nowrap; }
 
 /* ServiceNotice (ui/service_notice.tsx): a service that does not answer, said where its work starts,
-   one look in every state (down, key, untested, paused, saved). It spans its container's row or
-   grid; `.compact` is the one-line form. Where it sits, its container says through the margins below. */
-.service-notice { display: flex; align-items: center; gap: 10px; flex-basis: 100%; grid-column: 1 / -1; box-sizing: border-box;
+   one look in every state (down, key, untested, paused, saved). Its own height in a column and a
+   grid's whole row; only in a wrapping row (the render bar) is it given a line of its own.
+   `.compact` is the one-line form. Where it sits, its container says through the margins below. */
+.service-notice { display: flex; align-items: center; gap: 10px; flex: none; grid-column: 1 / -1; box-sizing: border-box;
   padding: 8px 12px; font-size: 12.5px; color: var(--text-primary); background: var(--accent-warn-bg);
   border: 1px solid var(--accent-warn); border-radius: var(--radius-sm); }
 .service-notice > svg { color: var(--accent-warn); flex: none; }
 .service-notice b { font-weight: 600; }
 .service-notice .mono { font-family: var(--font-mono); }
 .service-notice.compact { gap: 8px; padding: 4px 10px; font-size: 12px; }
-.service-notice.held { flex: none; margin: 8px 16px 0; } /* in the shell's column: its own height, not the column's */
+.service-notice.held { margin: 8px 16px 0; } /* in the shell's column */
+.render-bar > .service-notice { flex-basis: 100%; }
 .rf-body > .service-notice, .writer > .service-notice { margin: 12px 16px 0; width: auto; }
 .dsc-form > .service-notice, .stage-body > .service-notice, .rot .dialog-body > .service-notice { margin: 0 0 12px; }
 

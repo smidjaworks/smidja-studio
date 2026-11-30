@@ -363,6 +363,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- **A kept or dropped asset leaves *to review* at once.** Keeping or dropping in the assets place
+  (k, d, the tile's button, the viewer, *keep shown*, the selection bar) takes the tiles that no
+  longer fit the state shown out of the grid straight away, without reading the list again, so
+  the scroll stays; the counts move with them, and an open viewer goes on to the next one.
+- **The ComfyUI notice no longer fills the prompts table.** A service notice takes its own height
+  in a column; only the render bar, a wrapping row, gives it a line of its own.
+- **Edit's saves are one split button.** The size tab's *resize · save v<n>* no longer drops its
+  "…" under it: the edit foot's save, the background tab's, the size tab's and the normalise
+  dialog's are the shared split button (`SaveSplitButton`), whose caret holds the save choices,
+  and the button says *replace v<n>* when replacing is chosen.
 - **Edit's filmstrip ends on a long set.** The batch box and the play controls now sit flush with
   the strip's edges: the first tile is no longer half under the batch box, and the tiles no longer
   show through a gap to the right of the play controls as they scroll. With measuring off, *off
