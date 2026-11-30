@@ -38,6 +38,7 @@ from ...services.references import store_reference
 from .clip_canvas import ClipCanvas, canvas_png, check_fits, nearest_aspect
 from .generate_stage import source_ids
 from .palette_use import extract, snap_file
+from .sent_size import sent_size
 from .variant_service import own_prompt
 
 # Far above any images-per-prompt, so a new tile never shares an (prompt, image) slot
@@ -161,8 +162,13 @@ class EditBody(BaseModel):
     seed: int | None = Field(None, ge=0, lt=SEED_LIMIT)
     # "increment": each seed after the first takes the next; "random": each its own.
     seed_strategy: Literal["increment", "random"] = "increment"
-    # Like 768x768, or "source" for the first picture's own size; the workflow's when left out.
+    # Like 768x768, or "source" for the first picture's own size (as sent, with ``max_side``);
+    # the workflow's when left out.
     size: str | None = None
+    # The longest side every picture is sent at: one longer is made smaller first (its aspect
+    # kept, never larger), so a Qwen edit is not handed a picture too big for it. The held
+    # pictures stay as they are. Left out, they are sent as they are; ignored with ``canvas``.
+    max_side: int | None = Field(None, ge=64, le=8192)
     # What each Load Image node gets, by node: "picture" (the picture being edited), "none"
     # (a reference taken out of the graph) or another picture (a held render or a kept `ref:`).
     # Sent, a reference it leaves out gets nothing and any other node the picture; left out,
@@ -718,7 +724,7 @@ class RenderJobs:
             "frames": len(frames),
             "plan": {
                 "workflow": body.workflow,
-                "size": _edit_size(body.size, files[frames[0]]),
+                "size": _edit_size(body.size, files[frames[0]], body.max_side),
                 "sources": _slot_sources(body.slots, wanted, refs),
             },
         }
@@ -814,7 +820,11 @@ class RenderJobs:
             "plan": {
                 "workflow": body.workflow,
                 # On a canvas, the picture is sent placed on it and rendered at its size.
-                "size": f"{canvas.w}x{canvas.h}" if canvas else _edit_size(body.size, first),
+                "size": (
+                    f"{canvas.w}x{canvas.h}"
+                    if canvas
+                    else _edit_size(body.size, first, body.max_side)
+                ),
                 "sources": (
                     _slot_sources(body.slots, wanted, self._on_canvas(images, canvas))
                     if canvas
@@ -870,7 +880,12 @@ class RenderJobs:
         workflow_path = comfy.resolve_workflow(plan["workflow"], studio.folder)
         client = comfy.client()
         prompt_overrides = studio.generate.use_sources(
-            client, workflow_path, plan["sources"], prepared["frames"]
+            client,
+            workflow_path,
+            plan["sources"],
+            prepared["frames"],
+            # A picture on a canvas is sent at its own size: the canvas decides the render's.
+            max_side=None if body.canvas else body.max_side,
         )
         overrides = _merged(
             _edit_overrides(body, workflow_path), self._canvas_aspect(body, workflow_path)
@@ -1186,12 +1201,13 @@ def _check_size(size: str | None) -> None:
         parse_size(size)
 
 
-def _edit_size(size: str | None, first: Path) -> str | None:
-    """The size an edit renders at: the first picture's own for ``"source"``."""
+def _edit_size(size: str | None, first: Path, max_side: int | None = None) -> str | None:
+    """The size an edit renders at: for ``"source"`` the first picture's own, as it is sent
+    (its longest side ``max_side`` at most)."""
     if size != SOURCE_SIZE:
         return size
-    with Image.open(first) as picture:
-        return f"{picture.width}x{picture.height}"
+    width, height = sent_size(first, max_side)
+    return f"{width}x{height}"
 
 
 def _slot_sources(

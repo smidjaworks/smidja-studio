@@ -28,6 +28,7 @@ import { isSeedChoice } from "./render_options.js";
 import { t } from "../lib/i18n.js";
 import { useWorkflowPref, useWorkflows } from "./edit_workflows.js";
 import { useEditKnobs } from "./edit_knobs.js";
+import { fullPictureUrl } from "./send_side.js";
 import { ROTATE, canClip, newSession } from "./rotate_model.js";
 import type { RotateCharacter, RotateSession, RotateSource } from "./rotate_model.js";
 import { AskBody, AskFoot } from "./rotate_ask.js";
@@ -35,8 +36,8 @@ import { ClipsBody, ClipsFoot, LandingBody, LandingFoot, PickBody, PickFoot } fr
 
 
 // The pipelines and the remembered knobs: how many seeds, from the picture's own, the enhancer,
-// snap, generate's knobs.
-function useRotateKnobs() {
+// snap, generate's knobs (the longest side sent said of `source`).
+function useRotateKnobs(source: RotateSource) {
   const workflows = useWorkflows();
   const [workflow, setWorkflow] = useWorkflowPref("rotate.workflow", workflows, canEdit);
   const [seeds, setSeeds] = usePref("rotate.seeds", 4, { valid: isSeedChoice });
@@ -48,7 +49,7 @@ function useRotateKnobs() {
   const [skipEnhancer, setSkipEnhancer] = usePref("rotate.skip_enhancer", true);
   // Generate's knobs, as a variant has them: the size, the seed strategy (`rotate.strategy`) and
   // the pipeline's optional parameters.
-  const editKnobs = useEditKnobs(workflow, "rotate");
+  const editKnobs = useEditKnobs(workflow, "rotate", { pipelines: workflows, src: fullPictureUrl(source) });
   const [clipWorkflow, setClipWorkflow] = useWorkflowPref("rotate.clip_workflow", workflows, canClip);
   return {
     workflows, workflow, setWorkflow, seeds, setSeeds, snap, setSnap, sameSeed, setSameSeed, skipEnhancer, setSkipEnhancer,
@@ -74,7 +75,7 @@ function useRotate({ source, character = null, onClose, onAdded = null }: Rotate
     source, character, onClose, onAdded, session, update, runKey, finish, launch: useLaunch(id),
     // How the game is seen goes into every view's words (the camera), unless one was written by hand.
     camera: cameraOf(useGameView()) as string,
-    track: useProgress(), showBanner: useBanner(), knobs: useRotateKnobs(), action: useAction({ inline: true }), drafting: useState<string | null>(null),
+    track: useProgress(), showBanner: useBanner(), knobs: useRotateKnobs(source), action: useAction({ inline: true }), drafting: useState<string | null>(null),
   };
 }
 
