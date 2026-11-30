@@ -30,7 +30,7 @@ Nothing forces an order, but this one works for most sets:
 5. Place anchors in the **anchors** tab.
 6. Save.
 
-Removing the background, resizing and normalising save the open set's next version. Nothing is written over: the versions before it stay, and choosing one in the bar above takes you back (see [Build](app-build.md)). Each of their buttons has a **…** beside it with **save as a new set…**, for when you want the result as a set of its own instead. Place anchors after resizing, because anchors are positions in the frame as it is.
+Removing the background, resizing and normalising save the open set's next version. Nothing is written over: the versions before it stay, and choosing one in the bar above takes you back (see [Build](app-build.md)). Each of their buttons has an arrow at its end with **save as a new set…**, for when you want the result as a set of its own instead. Place anchors after resizing, because anchors are positions in the frame as it is.
 
 ## Tools
 
@@ -127,7 +127,7 @@ Normally only background that touches the frame's edge is removed, so white eyes
 
 The filled button does it, and says the version it saves, such as **remove background · save v4**. It removes the background from the frame in view, or the checked frames, right here, saves your other work along with it, and keeps the set open: it is now at v4, which says *background removed* and the method, tagged **nobg** in the version list, and v3 is one choice away in the set's versions if you want it back.
 
-When you want both side by side instead, open the **…** beside the button and choose **save as a new set…**. It asks for a name, offering the set's own with `-nobg`, then keeps the set as it is and makes a new one beside it, in which those frames have their background removed and the rest are copied as they are, with your painting kept. The new set opens.
+When you want both side by side instead, open the arrow at the end of the button and choose **save as a new set…**. It asks for a name, offering the set's own with `-nobg`, then keeps the set as it is and makes a new one beside it, in which those frames have their background removed and the rest are copied as they are, with your painting kept. The new set opens.
 
 ### Selection
 
@@ -165,7 +165,7 @@ This tab brings every frame of the set to one size. Choose a **preset**: **sourc
 
 **resample** says how the pixels are scaled. **snap**, the default, is for pixel art: it reads one colour for each painted block and then brings the frame to the size with hard pixels. **nearest** takes hard pixels straight from the frame as it is, soft edges and all. **smooth** blends, for art that is not pixel art. With **trim to the sprite first** on, the empty space around the character is cut away before the frames are fitted, so the character fills the new size. The same box is cut from every frame, so the frames still line up.
 
-A before and after shows the result. **resize · save v4** saves every frame at that size as the set's next version, tagged with the size, such as **32** or **art**. The **…** beside it has **save as a new set…**, which makes a new set at that size instead, under a name you choose, and leaves this one alone.
+A before and after shows the result. **resize · save v4** saves every frame at that size as the set's next version, tagged with the size, such as **32** or **art**. The arrow at its end has **save as a new set…**, which makes a new set at that size instead, under a name you choose, and leaves this one alone.
 
 The **saved size / source** switch on the picture shows the frame as a save would write it, at the size it will have: a frame saved at 32 pixels shows 32 pixels across, so you see how small it really is. Only a frame too big for the window is shown smaller.
 
@@ -225,7 +225,7 @@ A set of changes you name with **keep as a look** is kept with the game and offe
 
 The strip over the filmstrip shows a bar for every frame: how tall the character is in that frame, against the median of the set. It tells you at a glance whether the character grows or shrinks during the animation, which happens when a camera zooms or a model drifts. **guides** draws the median, the foot line and the character's box on the picture, and **report…** copies the heights as a table.
 
-**normalise…** fixes it. It saves the set's next version with the character at one height in every frame, tagged with the height, such as **h64**; the **…** beside its button saves it as a new set instead. In its dialog you choose the target height: the set's median, a height you type, the character's standing height from the catalog when the set belongs to a catalog character, or **a frame**, which takes one frame's own height. For that last one, click a frame's number in the table to make it the reference, and the frames where the camera zoomed in go back to its size. You also choose what stays put (the feet, the centre or the top) and how far off a frame must be before it is rescaled. Frames inside that band keep their pixels untouched. Tick or untick a frame to force it either way, which is how a crouch stays short.
+**normalise…** fixes it. It saves the set's next version with the character at one height in every frame, tagged with the height, such as **h64**; the arrow at the end of its button saves it as a new set instead. In its dialog you choose the target height: the set's median, a height you type, the character's standing height from the catalog when the set belongs to a catalog character, or **a frame**, which takes one frame's own height. For that last one, click a frame's number in the table to make it the reference, and the frames where the camera zoomed in go back to its size. You also choose what stays put (the feet, the centre or the top) and how far off a frame must be before it is rescaled. Frames inside that band keep their pixels untouched. Tick or untick a frame to force it either way, which is how a crouch stays short.
 
 A set that holds an item or a tile has no character to measure. Turn **measure** off for it and the strip folds away.
 
@@ -239,10 +239,10 @@ When you open a set again, the kept work is laid back on its frames. Work on a f
 
 The button at the foot of the panel is **save & continue to sheet →**. The first press writes the cutouts, as the set's next version (see [Build](app-build.md)). The button then reads **continue to sheet →**, and the second press takes you to the sheet. Because every save is a version, a save you regret is undone by choosing the earlier version in the bar above.
 
-The **…** beside the save button, and beside the buttons of removing the background, resizing and normalising, says what a save does to the version you are on:
+The arrow at the end of the save button, and of the buttons that remove the background, resize and normalise, says what a save does to the version you are on:
 
 - **save as v6** adds the new version on top and leaves v5 to go back to. This is what every save does unless you choose otherwise.
-- **replace v5** still saves v6, then removes v5, so the list does not fill with near copies. The button then reads **replace v5 · continue to sheet →**. If something still needs v5 (a sheet was packed from it, a link points at it, or you are editing on top of it), it stays, and the message after the save tells you why. Either way the number 5 is never used again.
+- **replace v5** still saves v6, then removes v5, so the list does not fill with near copies. The button then reads **replace v5 · continue to sheet →**, and the others say so too, such as **resize · replace v5**. If something still needs v5 (a sheet was packed from it, a link points at it, or you are editing on top of it), it stays, and the message after the save tells you why. Either way the number 5 is never used again.
 - **remember for <set>** keeps your choice for this set. Without it, each time you come back the save starts again on **save as** a new version.
 
 If you pick the set's frames again later, edit works on the new picks and your hand work is kept. Work on a frame you still pick is laid on it again, and work on a frame you dropped comes back if you pick that frame again. Only removing or replacing the whole set takes hand work away, and both ask first.

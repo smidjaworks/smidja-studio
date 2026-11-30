@@ -5,7 +5,9 @@
 import type { JSX } from "preact";
 import { useEffect, useState } from "../../../vendor/hooks.module.js";
 import { IconChevronRight, IconContrast, IconGrid } from "../../../ui/icons.js";
-import { NewSetMenu } from "./new_set_menu.js";
+import { SaveSplitButton } from "./new_set_menu.js";
+import { replacesNow } from "./save_choice.js";
+import type { SaveChoice } from "./save_choice.js";
 import { Check, checkedOf, Segmented, Switch } from "../../../ui/toggles.js";
 import { ColorBox } from "../../../ui/color_box.js";
 import { Pills } from "./pills.js";
@@ -213,8 +215,9 @@ function MoreKnobs({ bg, setBg, more, onToggleMore }: MoreKnobsProps): JSX.Eleme
 
 // What the filled button says it does: key here, or save the set's next version (A1: a take of the
 // set is a version of it; a new set is the "…" menu's).
-function removeLabel(derives: boolean, version: NextVersion | null): string {
+function removeLabel(derives: boolean, version: NextVersion | null, choice: SaveChoice | null): string {
   if (!derives) return t("remove background");
+  if (choice && replacesNow(choice)) return t("remove background · replace v{n}", { n: choice.current });
   return version ? t("remove background · save v{n}", { n: version.next }) : t("remove background · save a version");
 }
 
@@ -236,13 +239,9 @@ function BgFoot({ busy, hasFrame, target, bgPreview, onTogglePreview, comparing,
           <IconContrast size="sm" /> {bgPreview ? t("preview on") : t("preview")}
         </button>
       </div>
-      <div class="take-row">
-        <button type="button" class="btn filled stacked" disabled={busy || !hasFrame} onClick={onRemove}>
-          <span>{removeLabel(derives, version)}</span>
-          <small>{derives ? t("from {target}", { target }) : t("applies to {target}", { target })}</small>
-        </button>
-        {onNewSet && MenuButton && <NewSetMenu MenuButton={MenuButton} disabled={busy || !hasFrame} onNewSet={onNewSet} />}
-      </div>
+      <SaveSplitButton stacked disabled={busy || !hasFrame} onClick={onRemove} MenuButton={onNewSet ? MenuButton : null} onNewSet={onNewSet}
+        label={(choice) => <><span>{removeLabel(derives, version, choice)}</span>
+          <small>{derives ? t("from {target}", { target }) : t("applies to {target}", { target })}</small></>} />
     </div>
   );
 }

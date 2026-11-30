@@ -145,19 +145,21 @@ frame that is the picture as it was is refused (`picture.nothing_changes`).
   Each tab body scrolls on its own; the save foot is under every dock, always. The first save
   press writes, the second continues to the next step.
   - **What a save makes** (TODO canvas 2026-11-24, 3A; `save_choice.ts`, ADR 0004 amended
-    2026-11-24). In a host whose set keeps versions the save foot's filled button has a "…" beside
-    it (`NewSetMenu`, in a `.take-row`), the same one the takes have: *save as v<n+1>* (*a new
+    2026-11-24). In a host whose set keeps versions the save foot's filled button is a
+    `SplitButton` with its caret (*more save choices*; `SaveSplitButton`, `new_set_menu.tsx`), the
+    same one the takes have: *save as v<n+1>* (*a new
     version on top; v<n> stays to go back to*, the default), *replace v<n>* (*the work goes into
     v<n+1> and v<n> is removed; kept if a sheet or a link uses it*), both radio rows ticking the
     chosen; *save as a new set…* where the take offers it (not on the foot); and a tick row
     *remember for <set>*, which keeps the choice for that set in the pref `edit.save.how` (a choice
     per set, the project's). Not remembered, the page starts on a new version every time (it is
     made again after every save). The choice is the page's (`SaveChoiceProvider`), so the foot's,
-    the background tab's, the size tab's and the normalise dialog's "…" say and change the same
+    the background tab's, the size tab's and the normalise dialog's caret say and change the same
     one, and every save and take of the page sends `replace` with it (a take *as a new set* never
     does). On *replace* the filled button reads *replace v<n> · continue to sheet →* over the
-    small line *v<n> goes, its number is not used again* (`.btn.stacked`); the takes' buttons keep
-    their *save v<n+1>*, which they still make. The toast says what came of it: *saved v6 ·
+    small line *v<n> goes, its number is not used again* (`.btn.stacked`); the takes' buttons say
+    it too, *resize · replace v<n>*, *remove background · replace v<n>*, *normalise N frames ·
+    replace v<n>* (they are saved as v<n+1> all the same). The toast says what came of it: *saved v6 ·
     replaced v5*, or *saved v6 · v5 kept: edit works on it* (`keptText`), the server's `replaced`
     ([build](build.md)).
   - **Keep the newest N** (3B; `stages/build/version_keep.ts`): with the versions tab's switch on,
@@ -195,9 +197,9 @@ frame that is the picture as it was is refused (`picture.nothing_changes`).
     defringe, despill as a switch, the method's own knobs (halo width / tolerance, outline
     darkness / gap), and behind *more*: sample depth, everywhere, pixel grid / cell. At the foot
     *compare methods…* and *preview*, then the one filled button, *remove background · save v<n>*
-    in a host whose set keeps versions (*remove background* without a host), and beside it a "…"
-    (`NewSetMenu`, `stages/build/edit/new_set_menu.tsx`: the host's `MenuButton` with `IconMore`, in
-    a `.take-row`) holding what the save makes (*save as v<n+1>* / *replace v<n>*, *remember for
+    in a host whose set keeps versions (*remove background* without a host), a `SplitButton` whose
+    caret (`SaveSplitButton`, `stages/build/edit/new_set_menu.tsx`: drawn with the host's
+    `MenuButton`, in its island) holds what the save makes (*save as v<n+1>* / *replace v<n>*, *remember for
     <set>*, above) and *save as a new set…* (sets and characters canvas 2026-11-22, A1; the
     *save as* row of canvas RpGRbqPZ, B2, and its pref `edit.background.save_as`, are gone). *save
     as a new set…* asks a name in a `NameDialog` (*<set>-nobg* offered; a name taken is said there)
@@ -242,7 +244,8 @@ frame that is the picture as it was is refused (`picture.nothing_changes`).
     width × height), fit (`pad`, `crop`, `stretch`), anchor as an **anchor grid** (3×3; only
     centre and feet are offered, what `resize.py` knows) with a caption, resample (`snap` by
     default, `nearest`, `smooth`), trim, a before → after at one scale and the readout; the foot
-    *resize · save v<n>* (the set's next version) with the same "…" beside it, *save as a new set…*
+    *resize · save v<n>* (the set's next version; *resize · replace v<n>* on *replace*), the same
+    `SaveSplitButton` with its caret on one row, *save as a new set…*
     (*<set>-art*, *<set>-32*, *<set>-32x48* offered).
   - *anchors*: `+ add ▾`, *copy previous* (ctrl+d), `clear ▾`; a list of marks in their colours
     with one inspector for the selected one (shape, x · y, w · h); named points (hand, head,
@@ -317,7 +320,7 @@ frame that is the picture as it was is refused (`picture.nothing_changes`).
   `smooth`), grow the cell (as far as every frame and rescaled character reaches; frames of mixed
   sizes are refused without it, `size.mixed_sizes`), a before/after strip with feet aligned, and
   a tick per frame to force or keep it (a crouch stays short by being unticked). Its button is
-  *normalise N frames · save v<n>*, the set's next version, with the "…" beside it (*save as a new
+  *normalise N frames · save v<n>*, the set's next version, the same `SaveSplitButton` (*save as a new
   set…*, *<set>-h<height>* offered; the dialog closes and the name is asked).
   Reached from the size strip
   or the set bar's *character size…*, and opened once after a pick saved with *normalise on save*.
@@ -514,7 +517,7 @@ when the page moves past it (a new set, other knobs) is aborted, so its stale 40
   what is drawn over it, compare, the saved size), `hud.tsx` (the corner chips), `dialogs.tsx`,
   `toolbars.tsx`, `panel.tsx` (`EditPanel`) with a file per tab (`panel_background.tsx`,
   `panel_selection.tsx`, `panel_size.tsx`, `panel_anchors.tsx`, `panel_marks.tsx`, `panel_frames.tsx`,
-  `panel_versions.tsx`, shared rows `panel_parts.tsx`; the save's "…" `new_set_menu.tsx` with its
+  `panel_versions.tsx`, shared rows `panel_parts.tsx`; the save's split button `new_set_menu.tsx` with its
   choice `save_choice.ts`, and `../version_keep.ts` for what follows a save), `filmstrip.tsx` (its play: `film_play.ts`, `film_play_bar.tsx`), `sizestrip.tsx`, `resized.tsx`, `compare.tsx`,
   `overlays.tsx` (freehand popover, size guides, transform box), `bg_preview_layer.tsx` (the
   background preview over the frame; its pictures `bg_preview.ts`), `anchor_layer.tsx` (the marks over

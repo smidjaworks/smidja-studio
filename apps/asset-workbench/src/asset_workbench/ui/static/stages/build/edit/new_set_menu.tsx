@@ -1,14 +1,15 @@
-// The "…" beside a save (sets and characters canvas 2026-11-22, A1; TODO canvas 2026-11-24, 3A): a
-// save of the set is its next version, and this menu says what that version does to the current
-// one (save_choice.ts: *save as v<n+1>*, the default, or *replace v<n>*, and *remember for <set>*)
-// and holds the rare other way, "save as a new set…", which asks a name (NewSetNaming in
-// dialogs.tsx). Shared by the save foot, the background tab, the size tab and the normalise dialog;
-// drawn with the MenuButton it is handed (the host's, in an island, on the edit page). The choice is
-// read from the page's SaveChoiceProvider; without one (a host keeping no versions) only the new set.
+// A save of the set and its caret (sets and characters canvas 2026-11-22, A1; TODO canvas
+// 2026-11-24, 3A): the shared SplitButton (ui/menus.tsx). A save of the set is its next version,
+// and the caret's menu says what that version does to the current one (save_choice.ts: *save as
+// v<n+1>*, the default, or *replace v<n>*, and *remember for <set>*) and holds the rare other way,
+// "save as a new set…", which asks a name (NewSetNaming in dialogs.tsx). Shared by the save foot,
+// the background tab, the size tab and the normalise dialog; the caret is drawn with the MenuButton
+// it is handed (the host's, in an island, on the edit page). The choice is read from the page's
+// SaveChoiceProvider; without one (a host keeping no versions) only the new set.
 
-import type { JSX } from "preact";
-import { IconMore } from "../../../ui/icons.js";
+import type { ComponentChildren, JSX } from "preact";
 import { t } from "../../../lib/i18n.js";
+import { SplitButton } from "../../../ui/menus.js";
 import { useSaveChoiceHere } from "./save_choice.js";
 import type { SaveChoice } from "./save_choice.js";
 import type { MenuButtonType } from "./panel_anchors.js";
@@ -38,17 +39,27 @@ export function saveMenuItems(choice: SaveChoice | null, newSet: boolean): MenuI
   return items;
 }
 
-type NewSetMenuProps = { MenuButton: MenuButtonType; disabled?: boolean; onNewSet?: (() => void) | null };
+// What picking a row does.
+const pickOf = (choice: SaveChoice | null, onNewSet: (() => void) | null) => (id: string) => {
+  if (id === "new-set" && onNewSet) onNewSet();
+  else if (id === "remember" && choice) choice.toggleRemember();
+  else if ((id === "version" || id === "replace") && choice) choice.choose(id);
+};
 
-export function NewSetMenu({ MenuButton, disabled = false, onNewSet = null }: NewSetMenuProps): JSX.Element | null {
+// `label` says what the save makes, given the choice (*resize · save v3*, *resize · replace v2*);
+// `MenuButton` null (or nothing to choose) leaves the filled button alone.
+type SaveSplitButtonProps = {
+  label: (choice: SaveChoice | null) => ComponentChildren; onClick: () => void; MenuButton: MenuButtonType | null;
+  onNewSet?: (() => void) | null; disabled?: boolean; stacked?: boolean; title?: string;
+};
+
+export function SaveSplitButton({ label, onClick, MenuButton, onNewSet = null, disabled = false, stacked = false, title }: SaveSplitButtonProps): JSX.Element {
   const choice = useSaveChoiceHere();
   const items = saveMenuItems(choice, !!onNewSet);
-  if (!items.length) return null;
-  const pick = (id: string) => {
-    if (id === "new-set" && onNewSet) onNewSet();
-    else if (id === "remember" && choice) choice.toggleRemember();
-    else if ((id === "version" || id === "replace") && choice) choice.choose(id);
-  };
-  return <MenuButton icon={<IconMore size="md" />} label={t("more save choices")} title={t("more save choices")} disabled={disabled}
-    className="take-more" items={items} onPick={pick} />;
+  const words = label(choice);
+  if (!MenuButton || !items.length) {
+    return <button type="button" class={"btn filled" + (stacked ? " stacked" : "")} disabled={disabled} title={title} onClick={onClick}>{words}</button>;
+  }
+  return <SplitButton filled stacked={stacked} className="save-split" label={words} onClick={onClick} disabled={disabled} title={title}
+    menuLabel={t("more save choices")} menuDisabled={disabled} items={items} onPick={pickOf(choice, onNewSet)} Menu={MenuButton} />;
 }

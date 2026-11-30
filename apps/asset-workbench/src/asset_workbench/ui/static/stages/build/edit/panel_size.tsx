@@ -8,7 +8,9 @@ import { checkedOf, Switch } from "../../../ui/toggles.js";
 import { NumberField } from "../../../ui/fields.js";
 import { Select } from "../../../ui/select.js";
 import { Pills } from "./pills.js";
-import { NewSetMenu } from "./new_set_menu.js";
+import { SaveSplitButton } from "./new_set_menu.js";
+import { replacesNow } from "./save_choice.js";
+import type { SaveChoice } from "./save_choice.js";
 import { Body, Cap } from "./panel_parts.js";
 import type { ResizeSettings } from "./settings.js";
 import type { MenuButtonType } from "./panel_anchors.js";
@@ -144,8 +146,11 @@ export type SizeTabProps = {
   next: number | null; onNewSet: (() => void) | null; MenuButton: MenuButtonType | null;
 };
 
-// What the resize button says: the version it saves.
-const resizeLabel = (next: number | null): string => (next ? t("resize · save v{n}", { n: next }) : t("resize · save a version"));
+// What the resize button says: the version it saves, or the one it replaces (3A).
+function resizeLabel(next: number | null, choice: SaveChoice | null): string {
+  if (choice && replacesNow(choice)) return t("resize · replace v{n}", { n: choice.current });
+  return next ? t("resize · save v{n}", { n: next }) : t("resize · save a version");
+}
 
 export function SizeTab({ resize, setResize, info, frameCount, derives, ready, busy, onResize, thumb, next, onNewSet, MenuButton }: SizeTabProps): JSX.Element {
   const isArt = resize.preset === "art";
@@ -159,10 +164,10 @@ export function SizeTab({ resize, setResize, info, frameCount, derives, ready, b
       {isResizing && info && <ResizeReadout info={info} thumb={thumb} />}
       {!isResizing && <p class="panel-hint">{derives ? t("pick a size to resize to.") : t("frames are saved at their own size.")}</p>}
       {derives &&
-        <div class="tab-foot take-row">
-          <button class="btn filled" disabled={busy || !ready} onClick={onResize}
-            title={t("all {n} frames at this size, as the set's next version; the versions before it stay", { n: frameCount })}>{resizeLabel(next)}</button>
-          {onNewSet && MenuButton && <NewSetMenu MenuButton={MenuButton} disabled={busy || !ready} onNewSet={onNewSet} />}
+        <div class="tab-foot">
+          <SaveSplitButton label={(choice) => resizeLabel(next, choice)} onClick={onResize} disabled={busy || !ready}
+            title={t("all {n} frames at this size, as the set's next version; the versions before it stay", { n: frameCount })}
+            MenuButton={onNewSet ? MenuButton : null} onNewSet={onNewSet} />
         </div>}
     </Body>
   );

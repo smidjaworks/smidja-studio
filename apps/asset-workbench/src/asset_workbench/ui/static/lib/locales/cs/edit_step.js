@@ -349,6 +349,8 @@ export default {
   "remove background · save a version": "odstranit pozadí · uložit verzi",
   "resize · save v{n}": "změnit velikost · uložit v{n}",
   "resize · save a version": "změnit velikost · uložit verzi",
+  "resize · replace v{n}": "změnit velikost · nahradit v{n}",
+  "remove background · replace v{n}": "odstranit pozadí · nahradit v{n}",
   "all {n} frames at this size, as the set's next version; the versions before it stay": "všech {n} snímků v této velikosti jako další verze sady; předchozí verze zůstanou",
   "more save choices": "další možnosti uložení",
   "save as a new set…": "uložit jako novou sadu…",

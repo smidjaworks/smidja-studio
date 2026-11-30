@@ -23,7 +23,9 @@ import { pad } from "../../lib/format.js";
 import { useAnswer } from "../../lib/hooks.js";
 import { toggled } from "../../lib/collections.js";
 import { percent } from "./sizes.js";
-import { NewSetMenu } from "./edit/new_set_menu.js";
+import { SaveSplitButton } from "./edit/new_set_menu.js";
+import { replacesNow } from "./edit/save_choice.js";
+import type { SaveChoice } from "./edit/save_choice.js";
 import { MenuButton } from "../../ui/menus.js";
 import { t, tn } from "../../lib/i18n.js";
 
@@ -152,7 +154,10 @@ type NormaliseDialogProps = {
 };
 
 // What the footer's button says: the frames changed, and the version they are saved as.
-function normaliseLabel(changing: number, next: number | null | undefined): string {
+function normaliseLabel(changing: number, next: number | null | undefined, choice: SaveChoice | null): string {
+  if (choice && replacesNow(choice)) {
+    return tn(changing, "normalise {n} frame · replace v{v}", "normalise {n} frames · replace v{v}", { v: choice.current });
+  }
   return next
     ? tn(changing, "normalise {n} frame · save v{v}", "normalise {n} frames · save v{v}", { v: next })
     : tn(changing, "normalise {n} frame · save a version", "normalise {n} frames · save a version");
@@ -200,12 +205,9 @@ export function NormaliseDialog(props: NormaliseDialogProps): JSX.Element {
           ? t("saves the set's next version at frame {n}'s {goal} px; the versions before it stay.", { n: pad(state.knobs.reference + 1, 3), goal })
           : t("saves the set's next version at {goal} px; the versions before it stay, as with resize and remove background.", { goal })}</span>
         <button type="button" class="btn text" onClick={onClose}>{t("cancel")}</button>
-        <span class="take-row">
-          <button type="button" class="btn filled" disabled={busy || !survey || !changing}
-            onClick={() => action.run(() => onNormalise(state.sent))}>{busy ? t("normalising…") : normaliseLabel(changing, props.next)}</button>
-          {props.onNewSet && <NewSetMenu MenuButton={MenuButton} disabled={busy || !survey || !changing}
-            onNewSet={() => props.onNewSet!(state.sent, goal)} />}
-        </span>
+        <SaveSplitButton disabled={busy || !survey || !changing} onClick={() => action.run(() => onNormalise(state.sent))}
+          label={(choice) => (busy ? t("normalising…") : normaliseLabel(changing, props.next, choice))}
+          MenuButton={props.onNewSet ? MenuButton : null} onNewSet={props.onNewSet ? () => props.onNewSet!(state.sent, goal) : null} />
       </div>
     </Dialog>
   );
