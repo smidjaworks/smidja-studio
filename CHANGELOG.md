@@ -19,7 +19,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   (*save as v8* or *replace v7*). The frames kept are the set's next version (`by: remove`), the
   other frames' hand work and anchors carried over by name; over an edit save they are cut out
   again at once, so the sheet keeps the hand work. A set keeps at least one frame
-  (`frameset.last_frame`). `POST /build/edit/remove`.
+  (`frameset.last_frame`). `POST /build/edit/remove`. The red button is edit's own save with its
+  caret (*remove frame 2 · replace v7*). Nothing that counts frames shifts by one: compose's layers
+  made of the set follow at once, and the sheet packed again carries every animation's frames
+  (parts, flips, runs, holds, repeats) by file name, an animation left with none going.
 - **Edit's selection rules look like the background methods** (canvas Av9UErvhCUZhjEPSGzscG4, B
   and S2). *pick by* in the selection tab shows band, mismatch and outside as tiles of the frame
   you are on, dimmed, with the pixels each rule would take lit (worked out on the frame made small,

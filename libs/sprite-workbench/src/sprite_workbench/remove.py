@@ -12,6 +12,16 @@ When the current version is an edit save laid on edit's frames (the hand work ba
 pack reads), the frames without the removed ones are cut out again at once, so pack still reads
 them with the hand work: that is a second version, an edit save on the first, and the current.
 A ``replace`` forgets the version current before, unless something keeps it, as edit's saves do.
+
+What counts the set's frames by position follows them, so nothing after a removed frame shifts
+by one. Compose's layers made of the set's frames, in every compose document under the output
+root, are written again here (``compose.frames_removed``): their window, ``start`` and ``pin``
+follow the frames kept, a pin on a frame gone hides the layer there, and a window with no frame
+left hides the layer; the set's own document loses the keys of the frames gone. The set's saved
+sheet is not touched: it still holds the frames as packed, and its animations play them. Packed
+again, the sheet carries each animation's frames by file name (``pack.carried_animations``): the
+removed frames drop out of its frames, parts and flips, the knobs' runs, holds and repeats follow,
+and an animation left with no frame goes, named in the save's ``animations_changed``.
 """
 
 from __future__ import annotations
@@ -20,6 +30,7 @@ from collections.abc import Collection, Mapping
 from typing import TYPE_CHECKING, TypedDict, cast
 
 from . import anchors as anchor_marks
+from . import compose as composing
 from . import work as kept_work
 from .outputs import images_in
 from .refusals import Invalid
@@ -42,6 +53,8 @@ class FramesRemoved(TypedDict):
     removed: int
     count: int
     replaced: Replaced | None
+    # The compose documents (by their base set) whose layers followed the frames.
+    compose: list[str]
 
 
 def chosen(indices: Collection[int], count: int) -> list[int]:
@@ -92,6 +105,25 @@ def _drop_kept(workbench: Workbench, stems: set[str], anchors: Marks, *, compose
         anchor_marks.write(output, anchors)
 
 
+def _compose_followed(
+    workbench: Workbench, wanted: list[int], count: int, gone: set[str]
+) -> list[str]:
+    """Every compose document's layers made of this set's frames moved with the frames kept
+    (``compose.frames_removed``); the names of the documents written again."""
+    left = [index for index in range(count) if index not in set(wanted)]
+    place = {old: new for new, old in enumerate(left)}
+    changed = []
+    for path in composing.documents(workbench.output_root):
+        document = composing.read(path)
+        moved = composing.frames_removed(
+            document, workbench.name, place, count, gone, own=path.stem == workbench.name
+        )
+        if moved is not None:
+            composing.write(path, moved)
+            changed.append(path.stem)
+    return changed
+
+
 def remove_frames(
     workbench: Workbench,
     indices: Collection[int],
@@ -120,6 +152,7 @@ def remove_frames(
         # Cut out again on the frames kept: the hand work laid on, as the current was.
         summary = workbench.edit.save(None, force=True)
         made.append(workbench.note_saved_edit(summary, what=what))
+    followed = _compose_followed(workbench, wanted, edit.count, gone)
     replaced = workbench.replace_version(previous, made[-1]) if replace else None
     return {
         "version": workbench.versions.get(made[-1].n).as_dict(),
@@ -127,4 +160,5 @@ def remove_frames(
         "removed": len(wanted),
         "count": len(kept),
         "replaced": replaced,
+        "compose": followed,
     }

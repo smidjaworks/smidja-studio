@@ -85,7 +85,9 @@ uv run asset-workbench
   save (the current is not edit's base) the frames kept are cut out again at once, a second
   version on the first, so the current keeps the hand work. Refused, nothing written, for no
   frame (`frameset.nothing_to_remove`), one the set has not (`frameset.no_such_frame`) and every
-  frame (`frameset.last_frame`).
+  frame (`frameset.last_frame`). Compose's layers made of the set's frames follow them at once
+  (`compose.frames_removed`); the saved sheet, packed again, carries its animations by file name
+  (`pack.carried_animations`), so nothing shifts by one.
 - `chain.py` holds the `Workbench`: which folder each stage reads, where it writes, and the
   re-aiming that follows a save (`versions_of` reads a set's versions, adopting an old set
   first). Pick, pack, animate and compose read the current version; edit reads `edit_base`

@@ -387,8 +387,9 @@ export default {
   "frames {list} go; the frames after them move up. Their hand work and anchors go with them.": "snímky {list} zmizí; snímky za nimi se posunou dopředu. Jejich ruční práce a kotvy zmizí s nimi.",
   "remove frame {n} · save v{v}": "odstranit snímek {n} · uložit v{v}",
   "remove {n} frames · save v{v}": { one: "odstranit {n} snímek · uložit v{v}", few: "odstranit {n} snímky · uložit v{v}", other: "odstranit {n} snímků · uložit v{v}" },
+  "remove frame {n} · replace v{v}": "odstranit snímek {n} · nahradit v{v}",
+  "remove {n} frames · replace v{v}": { one: "odstranit {n} snímek · nahradit v{v}", few: "odstranit {n} snímky · nahradit v{v}", other: "odstranit {n} snímků · nahradit v{v}" },
   "the set's frames": "snímky sady",
   "frame {n} goes": "snímek {n} zmizí",
-  "how the version is saved": "jak se verze uloží",
   "filmstrip": "filmový pás",
 };

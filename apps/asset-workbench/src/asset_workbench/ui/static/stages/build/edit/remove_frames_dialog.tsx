@@ -1,15 +1,19 @@
 // "remove frame 2 from <set>?" (F1): the ask before frames are taken out of the set, in the one
 // remove dialog (RemoveDialog). The set's frames with the ones going dimmed in a danger border, what
-// goes with them, the save choice edit's other saves make (save_choice.ts: a new version, or one
-// replacing the current), and a red "remove frame 2 · save v8". A set keeps at least one frame.
+// goes with them, and for the red button edit's own save (SaveSplitButton, new_set_menu.tsx): its
+// caret says what the version does to the current one (save_choice.ts), so "remove frame 2 ·
+// save v8" or "remove frame 2 · replace v7". A set keeps at least one frame.
 
 import type { JSX } from "preact";
 import { RemoveDialog } from "../../../shared/remove_dialog.js";
+import type { ConfirmSlot } from "../../../shared/remove_dialog.js";
 import { Thumb } from "../../../shared/thumb.js";
-import { Segmented } from "../../../ui/toggles.js";
+import { MenuButton } from "../../../ui/menus.js";
 import { routes } from "./routes.js";
 import { framesList } from "./remove_frames.js";
-import type { SaveChoice, SaveHow } from "./save_choice.js";
+import { SaveSplitButton } from "./new_set_menu.js";
+import { replacesNow } from "./save_choice.js";
+import type { SaveChoice } from "./save_choice.js";
 import type { FrameEntry } from "./live.js";
 import { t, tn } from "../../../lib/i18n.js";
 
@@ -32,9 +36,16 @@ const goesOf = (indices: number[]): string => (indices.length === 1
   ? t("frame {n} goes; the frames after it move up one. Its hand work and anchors go with it.", { n: indices[0] + 1 })
   : t("frames {list} go; the frames after them move up. Their hand work and anchors go with them.", { list: framesList(indices) }));
 
-const actionOf = (indices: number[], saves: number): string => (indices.length === 1
-  ? t("remove frame {n} · save v{v}", { n: indices[0] + 1, v: saves })
-  : tn(indices.length, "remove {n} frame · save v{v}", "remove {n} frames · save v{v}", { v: saves }));
+// The red button's words, given the save choice.
+function actionOf(indices: number[], saves: number, choice: SaveChoice | null): string {
+  const one = indices.length === 1;
+  if (choice && replacesNow(choice)) {
+    return one ? t("remove frame {n} · replace v{v}", { n: indices[0] + 1, v: choice.current })
+      : tn(indices.length, "remove {n} frame · replace v{v}", "remove {n} frames · replace v{v}", { v: choice.current });
+  }
+  return one ? t("remove frame {n} · save v{v}", { n: indices[0] + 1, v: saves })
+    : tn(indices.length, "remove {n} frame · save v{v}", "remove {n} frames · save v{v}", { v: saves });
+}
 
 // The set's frames, the ones going dimmed in a danger border.
 function FramesGoing({ frames, indices, revision }: Pick<RemoveFramesDialogProps, "frames" | "indices" | "revision">): JSX.Element {
@@ -52,17 +63,17 @@ function FramesGoing({ frames, indices, revision }: Pick<RemoveFramesDialogProps
 }
 
 export function RemoveFramesDialog({ frames, indices, revision, saves, choice, onRemove, onClose }: RemoveFramesDialogProps): JSX.Element {
-  const { current } = choice;
-  const isReplacing = choice.how === "replace";
-  const undone = isReplacing ? t("v{n} goes, its number is not used again", { n: current })
-    : t("a new version on top; v{n} stays to go back to", { n: current });
+  const undone = replacesNow(choice) ? t("v{n} goes, its number is not used again", { n: choice.current })
+    : t("a new version on top; v{n} stays to go back to", { n: choice.current });
+  const confirm = (yes: ConfirmSlot) => (
+    <SaveSplitButton danger disabled={yes.disabled} onClick={yes.onClick} MenuButton={MenuButton}
+      label={(now) => (yes.busy ? t("removing…") : actionOf(indices, saves, now))} />
+  );
   return (
-    <RemoveDialog title={titleOf(choice.set, indices)} action={actionOf(indices, saves)} undone={undone}
+    <RemoveDialog title={titleOf(choice.set, indices)} undone={undone} confirm={confirm}
       disabled={indices.length >= frames.length} onConfirm={onRemove} onClose={onClose}>
       <FramesGoing frames={frames} indices={indices} revision={revision} />
       <p>{goesOf(indices)}</p>
-      <Segmented label={t("how the version is saved")} value={choice.how} onChange={(how: SaveHow) => choice.choose(how)}
-        options={[["version", t("save as v{n}", { n: saves })], ["replace", t("replace v{n}", { n: current })]]} />
     </RemoveDialog>
   );
 }

@@ -69,7 +69,7 @@ import logging
 import math
 import re
 import shutil
-from collections.abc import Sequence
+from collections.abc import Collection, Mapping, Sequence
 from io import BytesIO
 from itertools import accumulate
 from pathlib import Path
@@ -90,6 +90,8 @@ from .pack import decoded_picture, marked
 from .refusals import Invalid
 
 FILE = "compose.json"
+# Where the documents are kept under an output root: one per base set, `<set>.json`.
+STORE = "compose"
 IMAGE = "image:"
 ANIM = "anim:"
 # A drawn shadow under the base: no frames of its own.
@@ -446,6 +448,100 @@ def read(path: str | Path) -> dict:
     if holds:
         document["holds"] = holds
     return document
+
+
+def store_of(output_root: str | Path, name: str) -> Path:
+    """Where set ``name``'s compose document is kept: ``<output root>/compose/<name>.json``."""
+    return Path(output_root) / STORE / f"{name}.json"
+
+
+def documents(output_root: str | Path) -> list[Path]:
+    """Every compose document kept under ``output_root``, one per base set."""
+    folder = Path(output_root) / STORE
+    return sorted(folder.glob("*.json")) if folder.is_dir() else []
+
+
+def _moved_start(start: object, first: int, last: int, place: Mapping[int, int], now: int) -> int:
+    """A layer's ``start`` (counted in its window, from ``first``) once frames went: the frame it
+    started on where that is now, else the next kept one, else the window's last."""
+    at = first + (start if isinstance(start, int) and not isinstance(start, bool) else 0)
+    later = [place[i] for i in range(at, last + 1) if i in place]
+    return (
+        later[0] if later else max(place[i] for i in range(first, last + 1) if i in place)
+    ) - now
+
+
+def _moved_pin(pin: object, first: int, place: Mapping[int, int], now: int) -> dict[str, object]:
+    """A layer's ``pin`` once frames went: each position shows its frame where that is now, and
+    one that showed a frame gone hides the layer there (``null``)."""
+    if not isinstance(pin, dict):
+        return {}
+    out: dict[str, object] = {}
+    for position, shown in pin.items():
+        if isinstance(shown, int) and not isinstance(shown, bool):
+            out[str(position)] = place[first + shown] - now if first + shown in place else None
+        else:
+            out[str(position)] = shown
+    return out
+
+
+def _window_of(use: object, count: int) -> tuple[int, int]:
+    """A layer's window ``use`` as [first, last] of the set's ``count`` frames; all of them
+    when it has none."""
+    if isinstance(use, list) and len(cast("list[object]", use)) == 2:
+        first, last = cast("list[object]", use)
+        if isinstance(first, int) and isinstance(last, int):
+            return first, min(last, count - 1)
+    return 0, count - 1
+
+
+def layer_without(layer: Record, place: Mapping[int, int], count: int) -> Record:
+    """A layer made of a set's frames once some of them went: ``place`` is where each frame kept
+    is now (old index to new) of the ``count`` it had. Its window (``use``) shrinks to the frames
+    of it kept; ``start`` and ``pin``, counted in the window, follow them. A window none of whose
+    frames is kept leaves the layer on the whole set, hidden (``visible`` false), for the person
+    to choose again."""
+    use = layer.get("use")
+    first, last = _window_of(use, count)
+    window = [place[i] for i in range(first, last + 1) if i in place]
+    out: Record = {key: value for key, value in layer.items() if key != "use"}
+    if not window:
+        return {**out, "visible": False, "start": 0, "pin": {}}
+    if isinstance(use, list):
+        out["use"] = [window[0], window[-1]]
+    now = window[0] if isinstance(use, list) else 0
+    if "start" in layer:
+        out["start"] = _moved_start(layer["start"], first, last, place, now)
+    if "pin" in layer:
+        out["pin"] = _moved_pin(layer["pin"], first, place, now)
+    return out
+
+
+def frames_removed(
+    document: Record,
+    name: str,
+    place: Mapping[int, int],
+    count: int,
+    gone: Collection[str],
+    *,
+    own: bool,
+) -> Record | None:
+    """``document`` once set ``name`` lost frames (``place``: where each kept frame is now, of
+    ``count``; ``gone``: the stems that went), or None when nothing in it changes. Its layers made
+    of the set's frames follow them (``layer_without``); in the set's own document (``own``) the
+    keys of the frames gone go too (keys are by the base frame's stem). A layer playing one of the
+    set's sheet animations (``anim:``) counts that animation's positions, which follow when the
+    sheet is packed again."""
+    layers: list[Record] = []
+    for layer in cast("list[Record]", document.get("layers") or []):
+        moved = layer_without(layer, place, count) if layer.get("set") == name else dict(layer)
+        keys = moved.get("frames")
+        if own and isinstance(keys, dict):
+            kept = cast("dict[str, object]", keys)
+            moved["frames"] = {stem: key for stem, key in kept.items() if stem not in gone}
+        layers.append(moved)
+    changed: Record = {**document, "layers": layers}
+    return None if changed == document else changed
 
 
 def write(path: str | Path, document: dict) -> None:
