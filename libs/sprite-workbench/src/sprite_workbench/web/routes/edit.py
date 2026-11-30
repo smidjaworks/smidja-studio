@@ -12,9 +12,10 @@ from __future__ import annotations
 import base64
 
 from fastapi import APIRouter, Depends, Query, Response
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from ...chain import Workbench
+from ...remove import FramesRemoved
 from ...services.saves import SaveFlow
 from ..deps import get_save_flow, get_workbench
 
@@ -199,3 +200,26 @@ def save(
     return flow.edit(
         workbench, body.edits(), body.size, body.anchors, made=body.made, replace=body.replace
     )
+
+
+class RemoveFramesBody(BaseModel):
+    """Edit's frames to take out of the set, by index; the page's anchors (by index, as a save
+    sends them; none for what an earlier save left), its revision, and whether the version made
+    replaces the current."""
+
+    indices: list[int] = Field(min_length=1)
+    anchors: dict[str, object] | None = None
+    revision: str | None = None
+    replace: bool = False
+
+
+@router.post("/edit/remove", response_model=None)
+def remove_frames(
+    body: RemoveFramesBody,
+    workbench: Workbench = Depends(get_workbench),
+    flow: SaveFlow = Depends(get_save_flow),
+) -> FramesRemoved:
+    """The set's next version without those frames; the hand work and anchors of the rest go
+    along, by name. Refused for a frame the set has not and for every frame."""
+    workbench.require_revision("edit", body.revision)
+    return flow.remove_frames(workbench, body.indices, body.anchors, replace=body.replace)

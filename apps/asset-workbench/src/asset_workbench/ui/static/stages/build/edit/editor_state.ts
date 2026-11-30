@@ -99,11 +99,13 @@ function useViewState() {
   const [normalising, setNormalising] = useState(false);
   // "recolour · new set…" is up (recolour_dialog.tsx).
   const [recolouring, setRecolouring] = useState(false);
+  // The frames "remove this frame…" (a tile's menu, Del on the filmstrip) asks about.
+  const [removeAsk, setRemoveAsk] = useState<number[] | null>(null);
   return {
     zoom, setZoom, pan, setPan, bgPreview, setBgPreview, split, setSplit, solo, setSolo, nameAsk, setNameAsk, comparing, setComparing,
     sizeView, setSizeView, spaceHeld, setSpaceHeld, altHeld, setAltHeld, hovering, setHovering, hover, setHover,
     selLoop, setSelLoop, menu, setMenu, turnText, setTurnText, turnAsk, setTurnAsk, normalising, setNormalising,
-    recolouring, setRecolouring,
+    recolouring, setRecolouring, removeAsk, setRemoveAsk,
   };
 }
 

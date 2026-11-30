@@ -26,6 +26,8 @@ import type { Live, Survey } from "./live.js";
 import type { Frame, Point, Size } from "./model/types.js";
 import { t } from "../../../lib/i18n.js";
 import { replacedText, trimVersions, trimmedText } from "../version_keep.js";
+import { removalNumber, removalOf, removeFrames } from "./remove_frames.js";
+import type { SetVersionNumbers } from "./save_choice.js";
 
 // The right-click menu up: where, and what it is on.
 export type MenuAsk =
@@ -82,7 +84,13 @@ export type MenusEnv = {
   surveyed: (index: number) => Measured | null;
   undo: () => void;
   // Made after this, reached at call time.
-  late: () => { chosenTool: Tool; toggleChecked: (index: number) => void; transforming: Transforming; askTurn: (ask: TurnAsk) => void };
+  late: () => {
+    chosenTool: Tool; toggleChecked: (index: number) => void; transforming: Transforming; askTurn: (ask: TurnAsk) => void;
+    askRemove: (indices: number[]) => void;
+  };
+  // The open set's version numbers and versions, from a host that keeps versions (a removal saves one).
+  version?: SetVersionNumbers | null;
+  versions?: Answer<"getVersions"> | null;
 };
 
 export type MenuActs = CanvasActs & TileActs & MarkActs;
@@ -97,6 +105,8 @@ export type Menus = {
   // `made`: what the page laid on the frames for this save, which the version says (the background tab).
   save: (made?: Made | null) => Promise<boolean>;
   saveAndContinue: () => Promise<void>;
+  // Frames taken out of the set as its next version (remove_frames.ts); a refusal is thrown.
+  removeFrames: (indices: number[]) => Promise<void>;
 };
 
 const pct = (share: number): string => `${Math.round(share * 100)}%`;
@@ -127,6 +137,10 @@ function canvasMenuOf(env: MenusEnv, px: PixelColour | null, acts: MenuActs): Ed
   }, acts);
 }
 
+// The version a removal saves, or null where the host keeps none (a frame is not removed there).
+const removalSaves = (env: MenusEnv): number | null =>
+  (env.onDerive && env.version ? removalNumber(env.versions, env.version.next) : null);
+
 function menuProps(env: MenusEnv, menu: MenuAsk, acts: MenuActs): EditMenu {
   const active = env.live.current.active;
   const { checked } = env;
@@ -136,6 +150,7 @@ function menuProps(env: MenusEnv, menu: MenuAsk, acts: MenuActs): EditMenu {
       index: menu.index, count: env.frames.length, checked: checked.has(menu.index),
       carries: !!held.frames[menu.index], hasPrevious: !!held.frames[menu.index - 1],
       touched: touched(env.store.frames.get(menu.index)), busy: env.busy, checkedCount: checked.size,
+      checkedFrames: removalOf(menu.index, checked), saves: removalSaves(env),
     }, acts);
   }
   if (menu.on === "mark") {
@@ -214,6 +229,7 @@ export function makeMenus(env: MenusEnv): Menus {
       env.setActive((a) => (a + delta + n) % n);
     },
     save: (made) => save(env, made),
+    removeFrames: (indices) => removeFrames(env, indices),
     // One button, two presses: the first saves and says what was written,
     // the second moves on -- a re-save would only be refused anyway.
     saveAndContinue: async () => {

@@ -1,6 +1,6 @@
 // What the edit stage opens over itself: the host's normalise dialog, recolour's "new set…", the name a
 // take saved as a new set is given ("save as a new set…"), a right-click menu (the frame's, a tile's, a
-// mark's or a layer's) and the "turn by…" dialog.
+// mark's or a layer's), the "turn by…" dialog and the ask before frames are removed.
 
 import type { JSX } from "preact";
 import { ContextMenu, findItem } from "../../../ui/menus.js";
@@ -8,6 +8,8 @@ import { slotOf } from "./model/layout.js";
 import { exportStore } from "./store.js";
 import { layerMenu } from "./layer_menu.js";
 import { TurnDialog } from "./transform_dialog.js";
+import { RemoveFramesDialog } from "./remove_frames_dialog.js";
+import { removalNumber } from "./remove_frames.js";
 import { RecolourDialog } from "./recolour_dialog.js";
 import { recolourSets } from "./colour_acts.js";
 import { batchOf } from "./editor_derived.js";
@@ -102,6 +104,15 @@ function Turning({ editor: e }: EditorProps): JSX.Element | null {
     }} />;
 }
 
+// "remove frame 2 from <set>?": a tile's menu or Del on the filmstrip asked (remove_frames.ts).
+function RemovingFrames({ editor: e }: EditorProps): JSX.Element | null {
+  const { removeAsk, saveChoice } = e;
+  if (!removeAsk || !saveChoice) return null;
+  return <RemoveFramesDialog frames={e.frames} indices={removeAsk} revision={e.stage.revision} choice={saveChoice}
+    saves={removalNumber(e.versions, saveChoice.next)} onRemove={() => e.work.menus.removeFrames(removeAsk)}
+    onClose={() => e.setRemoveAsk(null)} />;
+}
+
 export function EditDialogs({ editor: e }: EditorProps): JSX.Element {
   return (
     <>
@@ -110,6 +121,7 @@ export function EditDialogs({ editor: e }: EditorProps): JSX.Element {
       <NewSetNaming editor={e} />
       {e.menu && <EditContextMenu editor={e} menu={e.menu} />}
       <Turning editor={e} />
+      <RemovingFrames editor={e} />
     </>
   );
 }

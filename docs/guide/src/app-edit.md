@@ -247,6 +247,16 @@ The arrow at the end of the save button, and of the buttons that remove the back
 
 If you pick the set's frames again later, edit works on the new picks and your hand work is kept. Work on a frame you still pick is laid on it again, and work on a frame you dropped comes back if you pick that frame again. Only removing or replacing the whole set takes hand work away, and both ask first.
 
+## Removing frames
+
+To take a frame out of the set, right-click its tile in the filmstrip and choose **remove this frame…**, or click the tile and press **Del**. With two or more frames checked, the menu also offers **remove the 3 checked frames…**, and **Del** on the filmstrip takes the checked ones.
+
+You are asked first. The question shows every frame of the set, with the ones going dimmed and outlined in red, and says what happens: the frames after them move up, and the hand work and anchors of the removed frames go with them. The other frames keep theirs. Below that you choose how the version is saved, the same choice as the **…** beside the save button: **save as v8** keeps v7 to go back to, **replace v7** removes it. The red button says it all, such as **remove frame 2 · save v8**.
+
+Removing is a save: the frames that stay become the set's next version, and the earlier version still has every frame if you change your mind. A set always keeps at least one frame, so the last one cannot be removed.
+
+If you had saved hand work on the version you were on, the frames that stay are cut out again with it straight away, so the sheet keeps your work. That saves two versions, and the red button names the second, such as **save v9**.
+
 ## Editing one picture
 
 Edit also opens on a single picture: **edit…** in an asset's viewer (see [Assets](app-assets.md)). Everything above works the same, but there is no filmstrip and no size strip, since there is only one frame.
@@ -261,7 +271,7 @@ Right-click gives quick ways to what the tools and tabs do:
 
 - On the frame: use the colour under the pointer, remove it as the background (**key this colour out**), select its area or that colour everywhere, select the whole sprite or its edge, and a **transform** submenu with **turn by…** for any angle and **on every frame…**.
 - On an anchor: copy it to the next frame, the checked frames or every frame, snap a pivot to the foot line, change a box's shape, or delete it.
-- On a filmstrip tile: check or uncheck it, check from it to the end, copy the previous frame's anchors, remove the background on that frame alone, reset its hand work, copy it as a PNG, or flip and turn it.
+- On a filmstrip tile: check or uncheck it, check from it to the end, copy the previous frame's anchors, remove the background on that frame alone, reset its hand work, copy it as a PNG, flip and turn it, or remove it from the set (see Removing frames above).
 
 The picture zooms from 0.25× to 32×. From 8× up, a pixel grid can be drawn over it.
 
@@ -279,7 +289,7 @@ The tool keys are in the table under Tools. The rest:
 | **[** and **]**                  | brush smaller and larger                                                               |
 | **Ctrl+Z**, **Ctrl+Shift+Z**     | undo, redo                                                                             |
 | **Ctrl+A**                       | check every frame                                                                      |
-| **Del**                          | erase the selected pixels                                                              |
+| **Del**                          | erase the selected pixels; on the filmstrip, remove the frame or the checked frames    |
 | **Esc**                          | drop the selection, or cancel a turn                                                   |
 | **Ctrl+Shift+I**                 | invert the selection                                                                   |
 | **Shift+H**, **Shift+V**         | flip across, flip down                                                                 |

@@ -173,6 +173,16 @@ whichever is open.
   Edit's background removal in a host is keyed on the page and saved as an edit save, the version
   reading *background removed · <method>* and marked `nobg` ([edit](edit.md)). Nothing is edited in
   place: the versions before it are the way back.
+- **Frames taken out are the next version** (F1). Edit's *remove this frame…* (`POST
+  /build/edit/remove {indices, anchors, revision, replace}`, `remove.remove_frames`) copies edit's
+  frames but those into the next version through `versions.removed`, `by: remove`, mark `remove`,
+  `what` *removed frame 2* (*removed 3 frames*, `detail` *frames 2, 4, 5*), made on edit's base, and
+  edit works on it. Nothing kept by frame is re-keyed by hand: the hand work and the anchors are
+  kept by the frames' names, so the frames after a removed one keep theirs. Over an edit save (the
+  current is not edit's base) the frames kept are cut out again as a second version, an edit save
+  on the first, so the current still carries the hand work. `replace` forgets the version current
+  before as a save's does. Logged as `built` (`mode: version`, `source: remove`). Refused for no
+  frame, one the set has not and every frame: a set keeps at least one ([edit](edit.md#removing-frames)).
 - **A save can replace the current** (TODO canvas 2026-11-24, 3A; ADR 0004, amended 2026-11-24).
   Edit's save and a take as a version take `replace: true`: the next version is made as always,
   then the version that was current before it is forgotten in the same request

@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import cast
 
 from sprite_workbench import SaveFlow, Workbench, packed_here
+from sprite_workbench.remove import FramesRemoved
 from sprite_workbench.web.errors import Conflict
 from workbench_core.jsonstore import read_json
 from workbench_events import BuildEvent
@@ -91,6 +92,17 @@ class _Overwriting:
 
     def pack(self, workbench: Workbench, knobs: dict, *, layers=None) -> dict:
         return self._flow.pack(workbench, knobs, overwrite=True, layers=layers)
+
+    # Frames taken out make the set's next version, which is never refused either.
+    def remove_frames(
+        self,
+        workbench: Workbench,
+        indices: list[int],
+        anchors: Mapping[str, object] | None = None,
+        *,
+        replace: bool = False,
+    ) -> FramesRemoved:
+        return self._flow.remove_frames(workbench, indices, anchors, replace=replace)
 
     # Storing or removing an animation edits the sheet's atlas, which is always allowed.
     def animate(
