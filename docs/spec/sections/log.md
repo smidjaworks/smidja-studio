@@ -106,7 +106,8 @@ The marks live in `libs/workbench-audit`. The store is asset-workbench's (`audit
   folder `/catalog/export/game/licences`, the palette read off a picture
   `/generate/palette/extract`, a check run `/checks/{check_id}/run`, a forge file read for its
   preview `/forges/check`, `/settings/test`,
-  `/settings/test-search`, describe's tag suggestions `/tags/suggest`). Each entry has:
+  `/settings/test-search`, a saved ComfyUI host asked `/settings/comfy-hosts/{host_id}/test`,
+  describe's tag suggestions `/tags/suggest`). Each entry has:
   - the route template as its action (`POST /items/{id}`) and the status
   - a body summary (up to 400 characters, with secrets blanked)
   - the error's `message` and `code` on a 4xx or 5xx (`docs/spec/errors.md`)

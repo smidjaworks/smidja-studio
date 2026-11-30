@@ -758,10 +758,16 @@ def test_the_side_list_and_the_column_stay_put_in_every_section(workbench, page)
     assert len(set(places)) == 1, places
 
 
+# The first connection is named after its provider, as providers.json labels it.
+LOCAL = "Local (Ollama / LM Studio / vLLM)"
+
+
 def saved_row(dialog, group, name):
     """A saved host's or connection's row on settings › ComfyUI or › LLM."""
     rows = dialog.get_by_role("group", name=group).locator(".set-row")
-    return rows.filter(has=dialog.page.locator(".set-row-name", has_text=re.compile(f"^{name}$")))
+    return rows.filter(
+        has=dialog.page.locator(".set-row-name", has_text=re.compile(f"^{re.escape(name)}$"))
+    )
 
 
 def more(row, name, item):
@@ -777,10 +783,10 @@ def test_the_connection_test_asks_the_connection_in_use_and_says_it_connected(wo
 
     expect(dialog.locator(".set-head .conn.ok")).to_contain_text("connected")
     expect(dialog.locator(".set-head .conn.ok")).to_contain_text("stub-model")
-    local = saved_row(dialog, "LLM connections", "Local")
+    local = saved_row(dialog, "LLM connections", LOCAL)
     expect(local.locator(".chip.info")).to_have_text("in use")
     # The provider's card in the connection's dialog remembers that its test passed.
-    more(local, "Local", "edit…")
+    more(local, LOCAL, "edit…")
     editing = page.get_by_role("dialog", name="edit Local")
     expect(editing.locator(".set-providers")).to_contain_text("works")
 
@@ -977,7 +983,7 @@ def connection(dialog, name):
     """A service's row on settings › connections."""
     group = dialog.get_by_role("group", name="connections")
     return group.locator(".set-row").filter(
-        has=dialog.page.locator(".set-row-name", has_text=re.compile(f"^{name}$"))
+        has=dialog.page.locator(".set-row-name", has_text=re.compile(f"^{re.escape(name)}$"))
     )
 
 
@@ -1077,7 +1083,7 @@ def test_the_llm_section_lists_the_connections_then_the_prompts_rows(workbench, 
     expect(dialog.locator(".set-head-words")).to_contain_text(
         "writes and rewrites prompts, and answers in the board chat"
     )
-    local = saved_row(dialog, "LLM connections", "Local")
+    local = saved_row(dialog, "LLM connections", LOCAL)
     expect(local.locator(".set-row-hint")).to_have_text("local · stub-model")
     expect(local.locator(".chip.info")).to_have_text("in use")
     expect(local.locator(".conn")).to_contain_text("tested")  # the fixture's test is remembered

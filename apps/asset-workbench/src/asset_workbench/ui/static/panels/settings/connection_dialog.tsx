@@ -122,7 +122,7 @@ export function ConnectionDialog({ state, connection }: ConnectionDialogProps): 
         <TextField label={t("base URL")} value={draft.base_url} onInput={(e) => set("base_url", e.currentTarget.value)} onEnter={save} />
         <TextField label={t("model")} value={draft.model} onInput={(e) => set("model", e.currentTarget.value)} onEnter={save} />
         <ProviderKey state={state} provider={drafted.providers.find((each) => each.id === draft.provider)} keyField={keyField} />
-        <DialogError error={problem ?? (tried.test.status === "err" ? [tried.test.error, tried.test.hint].filter(Boolean).join(" ") : null)} />
+        <DialogError error={problem || (tried.test.status === "err" ? [tried.test.error, tried.test.hint].filter(Boolean).join(" ") : null)} />
       </div>
       <div class="dialog-footer">
         <Status pill test={tried.test} ok={[tried.test.model, tried.test.ms != null ? `${tried.test.ms} ms` : ""].filter(Boolean).join(" · ")} testing={t("testing…")} err={t("failed")} />
