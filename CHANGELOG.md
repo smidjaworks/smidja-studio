@@ -20,6 +20,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   frame sent against the result looked at (a click on a result, ← →), as before / after, side by
   side or a flicker, with *use result N for frame M* for one frame's seeds. The new shared
   `BeforeAfter` (`ui/before_after.tsx`) draws both.
+- **Jobs as a page** (canvas Fn4GGNfoWTG1PxqTtR5M6Q, J1). The jobs bar's head has *open as a
+  page*, and Shift+J or the palette's *jobs* open it too: the same strips the full width of the
+  window, at `#/jobs` (no place of the rail; a reload keeps it), one picked on the left and shown in
+  full on the right (a running render as generate shows it, with *open in generate →*). Its head
+  counts what runs and waits, has *show: now · ended today · all* (the renders the line still holds
+  after they ended) and *pause the line*. The pill is lit while it shows; *← <the place you came
+  from>*, Escape, Shift+J and the pill go back.
 - **Edit's selection rules look like the background methods** (canvas Av9UErvhCUZhjEPSGzscG4, B
   and S2). *pick by* in the selection tab shows band, mismatch and outside as tiles of the frame
   you are on, dimmed, with the pixels each rule would take lit (worked out on the frame made small,

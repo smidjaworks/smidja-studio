@@ -54,7 +54,7 @@ export function App({ start }: AppProps): JSX.Element {
               <PlaceView shell={shell} gameLabel={gameLabel ?? null} />
             </div>
             {isProjectShown && core.activity.isPinned && <ShellActivityRail shell={shell} />}
-            {isProjectShown && core.jobsRail.isPinned && <ShellJobsBar shell={shell} />}
+            {isProjectShown && core.jobsRail.isPinned && !shell.jobsPage.isShown && <ShellJobsBar shell={shell} />}
           </main>
           {shell.logDock.isShown && <LogDock open={shell.logDock.isOpen} project={core.projects.studio?.folder ?? null}
             onClose={() => shell.logDock.setOpen(false)}
@@ -120,11 +120,13 @@ function ShellActivityRail({ shell }: ShellPartProps): JSX.Element {
   );
 }
 
-// The jobs bar, on the same edge: docked when it is the one pinned, else a drawer over the page.
+// The jobs bar, on the same edge: docked when it is the one pinned (out of sight while the jobs
+// page shows the same rows), else a drawer over the page; its *open as a page* opens that page.
 function ShellJobsBar({ shell }: ShellPartProps): JSX.Element {
   const { jobsRail, activity } = shell.core;
   return (
     <JobsBar rows={shell.jobs.rows} pinned={jobsRail.isPinned} open={jobsRail.isPinned ? undefined : jobsRail.isOpen}
-      onPin={jobsRail.flipPin} onClose={jobsRail.close} onHistory={() => { if (!activity.isShown) activity.show(); }} />
+      onPin={jobsRail.flipPin} onClose={jobsRail.close} onHistory={() => { if (!activity.isShown) activity.show(); }}
+      onAsPage={shell.jobsPage.open} />
   );
 }

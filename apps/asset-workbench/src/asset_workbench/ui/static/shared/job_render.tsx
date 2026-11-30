@@ -3,7 +3,7 @@
 // line's controls: pause and resume, stop now or after this image, and pause, resume or stop
 // one prompt. What it says is job_model.ts's.
 
-import type { JSX } from "preact";
+import type { ComponentChildren, JSX } from "preact";
 import { useState } from "../vendor/hooks.module.js";
 import { RenderLightbox } from "./lightbox.js";
 import { clock } from "../state/progress.js";
@@ -91,10 +91,13 @@ function Legend({ counts }: { counts: RenderCounts }): JSX.Element {
   </div>;
 }
 
-type JobHeadProps = { job: Job; counts: RenderCounts; controls?: RenderControls | null; waiting: number; onStop?: (() => void) | null };
+type JobHeadProps = {
+  job: Job; counts: RenderCounts; controls?: RenderControls | null; waiting: number; onStop?: (() => void) | null; aside?: ComponentChildren;
+};
 
-// The head: a spinner (a pause mark while paused), the title, and the controls.
-function JobHead({ job, counts, controls, waiting, onStop }: JobHeadProps): JSX.Element {
+// The head: a spinner (a pause mark while paused), the title, `aside` (the jobs page's *open in
+// generate →*) and the controls.
+function JobHead({ job, counts, controls, waiting, onStop, aside }: JobHeadProps): JSX.Element {
   const { isPaused, isPausing } = counts;
   const stop = (how: string) => {
     if (how === "after") onStop?.();
@@ -106,6 +109,7 @@ function JobHead({ job, counts, controls, waiting, onStop }: JobHeadProps): JSX.
     <span class="job-title">{renderTitle(job, counts)}</span>
     {isPaused && !isPausing && <span class="rchip hold">{t("paused")}</span>}
     <span class="grow"></span>
+    {aside}
     {controls && <HeadControls job={job} isPaused={isPaused} controls={controls} waiting={waiting} onStop={stop} />}
     {!controls && onStop && <button class="btn tonal" disabled={job.cancelling} onClick={onStop}>{t("stop after this image")}</button>}
   </div>;
@@ -149,10 +153,13 @@ function PromptRow({ job, prompt, promptIndex, tiles, controls, onOpen }: Prompt
   </div>;
 }
 
-type RenderJobProps = { job: Job; prompts: JobPrompt[]; onStop?: (() => void) | null; controls?: RenderControls | null; waiting?: number };
+type RenderJobProps = {
+  job: Job; prompts: JobPrompt[]; onStop?: (() => void) | null; controls?: RenderControls | null; waiting?: number; aside?: ComponentChildren;
+};
 
 // `controls` are the render line's (useJob's `renders`); without them the panel only shows.
-export function RenderJob({ job, prompts, onStop, controls, waiting = 0 }: RenderJobProps): JSX.Element {
+// `aside` goes in its head before the controls.
+export function RenderJob({ job, prompts, onStop, controls, waiting = 0, aside = null }: RenderJobProps): JSX.Element {
   const [openId, setOpenId] = useState<string | null>(null);
   const items = job.items;
   const counts = renderCounts(job);
@@ -162,7 +169,7 @@ export function RenderJob({ job, prompts, onStop, controls, waiting = 0 }: Rende
   const byPrompt = prompts.map((prompt, promptIndex) => ({ prompt, promptIndex, tiles: items.filter((item) => item.prompt_index === promptIndex) }))
     .filter((row) => row.tiles.length);
   return <><div class={"job" + (counts.isPaused ? " paused" : "")}>
-    <JobHead job={job} counts={counts} controls={controls} waiting={waiting} onStop={onStop} />
+    <JobHead job={job} counts={counts} controls={controls} waiting={waiting} onStop={onStop} aside={aside} />
     <Stats job={job} counts={counts} promptCount={prompts.length} />
     <Segments states={items.map((item) => SEGMENT[statusOf(item)])} label={t("images processed")} now={counts.finished} max={items.length} />
     <Legend counts={counts} />

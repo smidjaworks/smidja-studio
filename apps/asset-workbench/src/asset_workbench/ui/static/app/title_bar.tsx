@@ -24,7 +24,8 @@ export function TitleBar({ shell }: TitleBarProps): JSX.Element {
       <span class="title">smidja studio</span>
       {isProjectShown && studio && <span class="subtitle" title={studio.folder}>{folderName(studio.folder)}</span>}
       <span class="grow"></span>
-      {isProjectShown && <JobsPill counts={shell.jobs.counts} isOpen={core.jobsRail.isShown} isPinned={core.jobsRail.isPinned} onToggle={core.jobsRail.toggle} />}
+      {isProjectShown && <JobsPill counts={shell.jobs.counts} isOpen={core.jobsRail.isShown || shell.jobsPage.isShown} isPinned={core.jobsRail.isPinned}
+        onToggle={shell.jobsPage.isShown ? shell.jobsPage.back : core.jobsRail.toggle} />}
       {isProjectShown && <ActivityButton shell={shell} />}
       {shell.logDock.isShown && <LogButton shell={shell} />}
       <StatusButton />

@@ -1167,6 +1167,17 @@ pane instead of enlarging it: the comparison is what the step is for, and the en
 the tile's corner still opens the viewer. The looked-at result is bordered in `--accent-info`; the
 ticked one keeps the full ring, so the two can differ.
 
+## Jobs as a page: off the rail, picked by its title (2026-11-30)
+
+The jobs bar is 340px, too narrow to show a render in full. The jobs page (J1) shows the same
+strips the full width, at `#/jobs`, but is no place of the rail: it is a view of what the pill
+counts, reached from the bar, Shift+J and the palette, and left the way it came (*← generate*,
+Escape, the pill), so the rail does not grow a place that is only ever a detour. A strip is
+picked by its title, a button stretched over the strip under the strip's own buttons, so the
+strip stays one `JobStrip` with its buttons working, not a `ListRow` or a second card; the
+picked one takes the info accent on its border, the colour a selection has elsewhere. On the
+right a running render is `RenderJob`, the panel generate shows, never a third drawing of it.
+
 ## Where the mockups live
 
 The progress and form-control designs were drawn as Claude Design canvases (private
