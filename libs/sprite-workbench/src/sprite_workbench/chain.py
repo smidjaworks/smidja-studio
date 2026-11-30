@@ -26,6 +26,7 @@ from PIL import Image
 from animation_builder.sheet import is_sheet
 from frame_picker.images import find_images
 
+from . import anchors as anchor_marks
 from . import work as kept_work
 from .animate import SUFFIX, SheetStage
 from .edit import EditStage
@@ -256,6 +257,22 @@ class Workbench:
         for name, image in images:
             image.save(scratch / Path(name).with_suffix(".png").name)
         version = self.versions.derived(scratch, what=what, mark=mark)
+        self._aim(edit=True)
+        return version
+
+    def note_removed(
+        self, frames: Iterable[Path], marks: dict[str, object], *, what: str, detail: str | None
+    ) -> Version:
+        """Edit's frames but the ones taken out (``frames``, the ones kept, copied as they are,
+        with the anchors ``marks`` beside them) as the next version, edit working on it with its
+        hand work (``Versions.removed``)."""
+        scratch = self.versions.derive_scratch()
+        shutil.rmtree(scratch, ignore_errors=True)
+        scratch.mkdir(parents=True)
+        for path in frames:
+            shutil.copy2(path, scratch / path.name)
+        anchor_marks.write(scratch, marks)
+        version = self.versions.removed(scratch, what=what, detail=detail)
         self._aim(edit=True)
         return version
 

@@ -66,15 +66,24 @@ function FilmTile({ frame: f, held, revision, active, checked, sizes = null, mar
   );
 }
 
+// The focus taken off the filmstrip, when it has it.
+export function leaveFilmstrip(): void {
+  const focused = document.activeElement;
+  if (focused instanceof HTMLElement && focused.closest(".filmstrip")) focused.blur();
+}
+
 // `held` is the store's map of loaded frames, read for thumbs and key marks.
 // `sizes` is the size survey's frames ([{height, off}] by index) or null while it is measured.
 // `painted` is the layer painted on ({ name, frames }: the indices held that have something on it),
 // marked under each such tile.
 // `film` is the set played in place (film_play.ts), its controls at the strip's end.
+// The strip takes the focus (a tile clicked, or tabbed to), so its keys (Del removes a frame) are
+// heard there and not on the canvas: a press on the canvas leaves it (`leaveFilmstrip`), since the
+// canvas keeps the pointer from moving the focus.
 export function Filmstrip({ frames, checked, onCheckAll, onClearChecked, film = null, ...tile }: FilmstripProps): JSX.Element {
   const isAll = frames.length > 0 && frames.every((f) => checked.has(f.index));
   return (
-    <div class="filmstrip">
+    <div class="filmstrip" tabIndex={0} aria-label={t("filmstrip")}>
       <div class="film-batch" role="group" aria-label={t("batch")}>
         <span class="film-count">{t("{n}/{count} checked", { n: checked.size, count: frames.length })}</span>
         <button type="button" class="btn tonal small" title={t("check every frame (ctrl+A)")}

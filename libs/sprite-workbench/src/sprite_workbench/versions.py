@@ -20,7 +20,9 @@ Anything else that changes a set's frames but leaves it the same set (a backgrou
 resize, a normalise) is a version too (``derived``, ``by`` ``derive``), and so is a set made that
 way before (a ``-nobg`` set) folded back into the set it was made from (``by`` ``fold``). Each row
 carries a short ``mark`` the version select shows (``import``, ``pick``, ``edit``, ``nobg``,
-``h64`` ...; ``mark_of``).
+``h64`` ...; ``mark_of``). Frames taken out of the set are a version too (``removed``, ``by``
+``remove``): edit's frames without them, edit then working on it with its hand work carried over,
+since that work is kept by the frames' names (``remove.py``).
 
 ``stored`` reads ``versions.json`` as it is kept and writes nothing (no adopting), for a host that
 only looks: a listing, a thumbnail, a prune. ``protected`` says which versions must stay and
@@ -55,7 +57,7 @@ PICK_SCRATCH = ".pick"
 UNSAVED = ".unsaved"  # in edit's cutouts: hand work a switch set aside, unsaved, by when
 ANCHORS = "anchors.json"  # sprite-packer's, beside edit's cutouts when a save placed them
 DERIVE_SCRATCH = ".derive"
-By = Literal["import", "pick", "edit", "revert", "derive", "fold"]
+By = Literal["import", "pick", "edit", "revert", "derive", "fold", "remove"]
 # The mark a row from before marks were kept shows: what made it, in one short word.
 _MARKS: dict[str, str] = {"import": "import", "pick": "pick", "edit": "edit", "revert": "back"}
 # An edit save that removed the background said so in its words before marks were kept.
@@ -510,6 +512,27 @@ class Versions:
             data["edit_base"] = version.n
             self._write(data)
             self._edit_as(version.n, with_work=False, saved=_work_kept(self, data))
+            return version
+
+    def removed(self, source: Path, *, what: str, detail: str | None = None) -> Version:
+        """The frames in ``source`` (a scratch holding edit's frames but the ones taken out, moved
+        in) as the next version, made on what edit works on, and edit then working on it. Edit's
+        hand work stays where it is: it is kept by the frames' names, which have not changed."""
+        with _LOCK:
+            data = self._data()
+            base = _edit_base(data)
+            version = self._add(
+                data,
+                source,
+                what=what,
+                detail=detail,
+                by="remove",
+                base=base,
+                move=True,
+                mark="remove",
+            )
+            data["edit_base"] = version.n
+            self._write(data)
             return version
 
     def make_current(self, n: int) -> MadeCurrent:

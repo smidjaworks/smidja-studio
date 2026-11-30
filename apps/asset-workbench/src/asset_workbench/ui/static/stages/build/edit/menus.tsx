@@ -154,12 +154,31 @@ export type TileActs = {
   flipOn: (index: number) => void;
   turnBy: (indices: number[] | null, checkedOnes?: boolean) => void;
   copyPng: (index: number) => void;
+  askRemove: (indices: number[]) => void;
 };
 
+// `saves` is the version a removal would save (remove_frames.ts), null where the host keeps no
+// versions: then a frame is not removed here.
 type TileMenuAbout = {
   index: number; count: number; checked: boolean; carries: boolean; hasPrevious: boolean;
-  touched: boolean; busy: boolean; checkedCount?: number;
+  touched: boolean; busy: boolean; checkedCount?: number; checkedFrames?: number[]; saves?: number | null;
 };
+
+// "remove this frame…" and, with two or more checked, "remove the N checked frames…": the ask is
+// remove_frames_dialog.tsx. A set keeps at least one frame.
+function tileRemoveItems({ index, count, busy, checkedFrames = [], saves = null }: TileMenuAbout, acts: TileActs): Maybe[] {
+  if (saves === null) return [];
+  const isLast = count <= 1;
+  return [
+    "divider",
+    { id: "remove-frame", label: t("remove this frame…"), key: keyOf("edit.filmstrip", "removeFrames"), danger: true,
+      disabled: busy || isLast, desc: isLast ? t("a set keeps at least one frame") : undefined, run: () => acts.askRemove([index]) },
+    checkedFrames.length >= 2 && {
+      id: "remove-checked", label: tn(checkedFrames.length, "remove the {n} checked frame…", "remove the {n} checked frames…"), danger: true,
+      disabled: busy || checkedFrames.length >= count, desc: t("saves v{n} without them", { n: saves }), run: () => acts.askRemove(checkedFrames),
+    },
+  ];
+}
 
 // The flip and the turn of a tile's menu: on the checked frames when some are, else on this one.
 function tileTransformItems(index: number, busy: boolean, checkedCount: number, acts: TileActs): MenuRow[] {
@@ -175,7 +194,8 @@ function tileTransformItems(index: number, busy: boolean, checkedCount: number, 
 
 // On a filmstrip tile: the batch checks, then that frame's own actions.
 // `checkedCount` frames checked: the flip and the turn land on them, else on this tile's frame.
-export function tileMenu({ index, count, checked, carries, hasPrevious, touched, busy, checkedCount = 0 }: TileMenuAbout, acts: TileActs): EditMenu {
+export function tileMenu(about: TileMenuAbout, acts: TileActs): EditMenu {
+  const { index, count, checked, carries, hasPrevious, touched, busy, checkedCount = 0 } = about;
   return {
     label: t("frame {n} menu", { n: index + 1 }),
     head: <span>{t("frame {n} of {count}", { n: index + 1, count })}</span>,
@@ -194,6 +214,7 @@ export function tileMenu({ index, count, checked, carries, hasPrevious, touched,
       ...tileTransformItems(index, busy, checkedCount, acts),
       "divider",
       { id: "png", label: t("copy as PNG"), run: () => acts.copyPng(index) },
+      ...tileRemoveItems(about, acts),
     ]),
   };
 }

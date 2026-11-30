@@ -503,4 +503,6 @@ export default {
   "replaced v{n}": "nahrazena v{n}",
   "v{n} {kept}": "v{n} {kept}",
   "removed {n} older versions": { one: "odstraněna {n} starší verze", few: "odstraněny {n} starší verze", other: "odstraněno {n} starších verzí" },
+  "remove the frame, or the checked frames…": "odstranit snímek, nebo označené snímky…",
+  "the filmstrip has the focus": "filmový pás má fokus",
 };

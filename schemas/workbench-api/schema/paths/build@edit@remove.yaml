@@ -1,0 +1,29 @@
+post:
+  tags:
+  - Edit
+  summary: Remove frames from the set
+  description: >-
+    The set's next version without the frames named: edit's frames but those, copied as they are,
+    edit then working on it. The hand work and the anchors of the frames kept go along by their
+    names, so the frames after a removed one move up with theirs; the removed frames' go. Over an
+    edit save, the frames kept are cut out again as a second version, the current. With `replace`
+    the version current before is forgotten after, unless something keeps it (`replaced`). Never
+    refused for what it would replace: it writes a version.
+  operationId: removeFrames
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/stages.yaml#/RemoveFramesBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/stages.yaml#/FramesRemoved
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '409':
+      $ref: ../components/responses/errors.yaml#/StageConflict

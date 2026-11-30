@@ -12,6 +12,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **Remove frames from a set in edit** (F1). A filmstrip tile's menu has *remove this frame…*
+  and, with two or more checked, *remove the N checked frames…*; Del on the filmstrip asks the
+  same. The ask shows the set's frames with the ones going dimmed, says that the frames after
+  them move up and that their hand work and anchors go with them, and offers edit's save choice
+  (*save as v8* or *replace v7*). The frames kept are the set's next version (`by: remove`), the
+  other frames' hand work and anchors carried over by name; over an edit save they are cut out
+  again at once, so the sheet keeps the hand work. A set keeps at least one frame
+  (`frameset.last_frame`). `POST /build/edit/remove`.
 - **Edit's selection rules look like the background methods** (canvas Av9UErvhCUZhjEPSGzscG4, B
   and S2). *pick by* in the selection tab shows band, mismatch and outside as tiles of the frame
   you are on, dimmed, with the pixels each rule would take lit (worked out on the frame made small,

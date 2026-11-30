@@ -77,6 +77,15 @@ uv run asset-workbench
   for a version select: the one stored (an operation's suffix, `nobg`, `32`, `art`, `h64`), else
   `nobg` for an edit save that removed the background, else its `by` (`import`, `pick`, `edit`,
   `back`).
+- `remove.py` takes frames out of a set (`remove_frames(workbench, indices, anchors=, replace=)`,
+  `SaveFlow.remove_frames`, `POST /edit/remove`): edit's frames but those are copied into the next
+  version (`Versions.removed`, `by` `remove`, mark `remove`), and edit works on it. The hand work
+  and the anchors are kept by the frames' names, so they carry over as they are and the frames
+  after a removed one keep theirs; the removed frames' work, cutouts and marks go. Over an edit
+  save (the current is not edit's base) the frames kept are cut out again at once, a second
+  version on the first, so the current keeps the hand work. Refused, nothing written, for no
+  frame (`frameset.nothing_to_remove`), one the set has not (`frameset.no_such_frame`) and every
+  frame (`frameset.last_frame`).
 - `chain.py` holds the `Workbench`: which folder each stage reads, where it writes, and the
   re-aiming that follows a save (`versions_of` reads a set's versions, adopting an old set
   first). Pick, pack, animate and compose read the current version; edit reads `edit_base`

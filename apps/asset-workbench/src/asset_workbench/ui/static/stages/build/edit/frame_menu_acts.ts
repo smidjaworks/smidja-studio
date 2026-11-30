@@ -77,6 +77,7 @@ export function tileActs(env: MenusEnv): TileActs {
     flipOn: (index) => late().transforming.apply(SPECS.flipX, "frame", [index]),
     turnBy: (indices, checkedOnes = false) => late().askTurn({ indices: checkedOnes ? [...live.current.checked] : indices }),
     copyPng: (index) => copyPng(env, index),
+    askRemove: (indices) => late().askRemove(indices),
   };
 }
 

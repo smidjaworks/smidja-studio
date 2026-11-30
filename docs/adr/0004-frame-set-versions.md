@@ -1,6 +1,6 @@
 # ADR 0004: a frame set's frames have versions; the picks and cutouts chain goes
 
-- **Status:** accepted (2026-11-17), amended (2026-11-22: going back switches the current; 2026-11-23: an edit save keeps its hand work, a take is a version, versions can be removed)
+- **Status:** accepted (2026-11-17), amended (2026-11-22: going back switches the current; 2026-11-23: an edit save keeps its hand work, a take is a version, versions can be removed; 2026-11-24: replace; 2026-11-30: frames taken out are a version)
 - **Deciders:** ppincak
 - **Touches:** `libs/sprite-workbench` (`versions.py` new, `chain.py`, `services/saves.py`,
   `web/routes/versions.py`), `apps/asset-workbench` (`studio.py`, `services/set_admin.py`,
@@ -165,3 +165,18 @@ holds. The server does nothing of it on its own.
 Why: a person cleaning a set saves many times, and every save left a version behind. Writing the
 current over in place would break the promise that a version a sheet or a link names never
 changes; saving and then forgetting keeps that promise and keeps the list short.
+
+## Amendment (2026-11-30): frames taken out are a version too
+
+Edit removes frames from a set (F1, `POST /build/edit/remove`, `remove.remove_frames`): the frames
+edit works on but those are copied as they are into the next version, `by: remove` (mark
+`remove`), made on edit's base, and edit then works on it. Nothing is re-keyed by position: edit's
+hand work and the anchors are kept by the frames' names, so they carry over and the frames after
+a removed one keep theirs; the removed frames' go. When the current is an edit save on edit's base
+(its frames are the hand work baked in, what pack reads), the frames kept are cut out again at once
+as a second version, an edit save on the first, so the current never loses the hand work to a
+removal. `replace` works as a save's does. A set keeps at least one frame.
+
+Why: "pick again…" was the only way to drop a frame, and it starts from the frames picked from, so
+a set that was edited lost its place. A removal is a version like any save, so it is undone by
+going back.

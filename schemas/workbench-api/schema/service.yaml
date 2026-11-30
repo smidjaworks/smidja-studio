@@ -811,6 +811,8 @@ paths:
     $ref: ./paths/build@edit@work.yaml
   /build/edit/save:
     $ref: ./paths/build@edit@save.yaml
+  /build/edit/remove:
+    $ref: ./paths/build@edit@remove.yaml
   /build/versions.json:
     $ref: ./paths/build@versions.json.yaml
   /build/versions/{n}/current:
@@ -1473,6 +1475,10 @@ components:
       $ref: './components/schemas/stages.yaml#/EditSaveBody'
     EditSaved:
       $ref: './components/schemas/stages.yaml#/EditSaved'
+    RemoveFramesBody:
+      $ref: './components/schemas/stages.yaml#/RemoveFramesBody'
+    FramesRemoved:
+      $ref: './components/schemas/stages.yaml#/FramesRemoved'
     PackKnobs:
       $ref: './components/schemas/stages.yaml#/PackKnobs'
     Sheet:

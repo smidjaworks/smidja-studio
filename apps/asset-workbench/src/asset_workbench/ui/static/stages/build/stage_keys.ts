@@ -77,6 +77,11 @@ defineKeys("edit.tools", {
   anchorCopy: { keys: ["ctrl+d"], label: w("anchors: copy the previous frame's marks"), fixed: true, hint: false },
 });
 
+// Heard while the filmstrip has the focus, before the editor's own (where Delete erases).
+defineKeys("edit.filmstrip", {
+  removeFrames: { keys: ["delete"], label: w("remove the frame, or the checked frames…"), when: w("the filmstrip has the focus") },
+});
+
 defineKeys("compose", {
   hold: { keys: ["h"], label: w("hold the frame twice as long") },
   release: { keys: ["shift+h"], label: w("let the frame play as the base does") },

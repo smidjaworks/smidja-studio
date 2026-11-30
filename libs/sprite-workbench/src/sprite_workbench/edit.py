@@ -30,7 +30,7 @@ import hashlib
 import json
 import re
 import threading
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 from io import BytesIO
 from pathlib import Path
@@ -466,6 +466,15 @@ class EditStage:
             for index, path in enumerate(self.paths)
         }
         return anchor_marks.clean({"points": raw.get("points"), "frames": by_stem}, held)
+
+    def marks_for(self, raw: Mapping[str, object] | None) -> dict[str, object]:
+        """The set's anchors as they would be saved now, by frame stem: the page's (``frames`` keyed
+        by index, checked against the frames as the kept work leaves them), else what an earlier
+        save left (``anchors``). Never writes."""
+        if raw is None:
+            return self.anchors()
+        edits = self.decode_edits(self._with_work(None))
+        return self.decode_anchors(dict(raw), self._sizes(edits))
 
     def _original(self, index: int) -> Image.Image:
         path = at(self.paths, index)  # IndexError reaches the page as a 404
