@@ -83,15 +83,12 @@ function SettingsSearch({ state }: { state: SettingsState }): JSX.Element {
   );
 }
 
-// What the dialog asks before it acts, over it: removing the stored key, resetting every key or knob.
+// What the dialog asks before it acts, over it: removing a stored key, resetting every key or knob
+// (removing a saved host or connection, or its provider's key, is asked by its list).
 function SettingsAsks({ state }: { state: SettingsState }): JSX.Element {
-  const { llm, resetting, setResetting } = state;
-  const provider = llm.label;
+  const { resetting, setResetting } = state;
   return (
     <>
-      {llm.isForgetting && <RemoveDialog what={t("the stored {provider} key", { provider })} kind={t("key")}
-        stays={t("It is deleted from the system keyring; to use {provider} again, paste the key in once more.", { provider })}
-        onConfirm={llm.clearKey} onClose={() => llm.setForgetting(false)} />}
       {state.comfyKey.isForgetting && <RemoveDialog what={t("the stored ComfyUI key")} kind={t("key")}
         stays={t("It is deleted from the system keyring; to render on a hosted ComfyUI again, paste the key in once more.")}
         onConfirm={state.comfyKey.clearKey} onClose={() => state.comfyKey.setForgetting(false)} />}

@@ -1,0 +1,29 @@
+post:
+  tags:
+  - Settings
+  summary: Save a ComfyUI host
+  description: >-
+    Adds a host to `Settings.comfy_hosts`, not in use until `POST
+    /settings/comfy-hosts/{host_id}/use`. A key sent (a hosted ComfyUI's, Comfy Cloud's) goes to the
+    OS keyring for its address, as `POST /settings` keeps `comfy_api_key`. Refused with
+    `settings.host_exists` when a host at that address is saved already, `settings.name_empty`
+    for a blank name, and `settings.url_empty` or `settings.url_scheme` for an address that is
+    not one.
+  operationId: addComfyHost
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/settings.yaml#/ComfyHostBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/settings.yaml#/Settings
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '409':
+      $ref: ../components/responses/errors.yaml#/SavedConflict

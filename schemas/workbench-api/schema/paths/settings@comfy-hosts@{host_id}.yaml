@@ -1,0 +1,63 @@
+put:
+  tags:
+  - Settings
+  summary: Change a saved ComfyUI host
+  description: >-
+    Renames or moves a saved host; a field left out stays. The host in use moved is where
+    renders go from now on (`Settings.comfy_host` follows), and what was asked of it before (its
+    health, its node info, its check's answers) is dropped. A key sent is kept for the address
+    the host has after the change; one kept for its old address stays there. Refused as adding
+    one is, and with `settings.host_unknown` for an id not saved.
+  operationId: editComfyHost
+  parameters:
+  - name: host_id
+    in: path
+    required: true
+    description: The host, as `ComfyHost.id` names it.
+    schema:
+      type: string
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/settings.yaml#/ComfyHostChange
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/settings.yaml#/Settings
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/SavedConflict
+delete:
+  tags:
+  - Settings
+  summary: Remove a saved ComfyUI host
+  description: >-
+    Removes a host not in use, and the key kept for its address. The one in use is refused
+    with `settings.host_in_use`: put another one in use first.
+  operationId: removeComfyHost
+  parameters:
+  - name: host_id
+    in: path
+    required: true
+    description: The host, as `ComfyHost.id` names it.
+    schema:
+      type: string
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/settings.yaml#/Settings
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/SavedConflict

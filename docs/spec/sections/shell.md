@@ -156,30 +156,60 @@ another branch.
   `rowsFrom` into the rows that also feed the **search** above the list: it matches names and
   hints without accents or case, counts the hits per section in the list and shows the matching
   settings themselves, live, under a crumb ("library ›"); Enter goes to the first hit's section,
-  Esc clears, `/` focuses it. ComfyUI: the host with its status at the field's end (`.conn`: ok with
-  the version, not reachable, testing) and *test* (a host typed and not yet kept is kept, then asked,
-  `/comfy/health?force=true`); while the experimental `comfy-cloud` feature is on (off by
-  default; *Feature flags* below), the *API key* a hosted ComfyUI asks for (`comfy_api_key`,
-  marked *experimental*; Comfy Cloud at `https://cloud.comfy.org`, which the host's hint names
-  then and only then, `Setting.hint_with`; one of your own takes none),
-  the LLM key's own row (`StoredKey` / `KeyField`: *stored* with *replace…* and *remove…*, or a
-  password field and *store key*), kept in the keyring once per host (`comfy:<host>`: stored
-  with the host in the form, and sent as `X-API-Key` to that host only, so a host changed or
-  mistyped is never sent it) and never answered (`comfy_key_set` says whether the host kept now
-  has one); ComfyUI is asked again as it is stored or removed. A host that will not take the key
-  is not *not reachable*: the status reads *key refused* (`comfy.key_refused`) or *needs a key*
-  (`comfy.key_needed`), here and on connections. While `comfy-cloud` is off there is no such row,
-  the host's hint is only *the address ComfyUI serves on*, and none of this is said. Then the workflow folder. LLM (`service_pages.tsx`; settings canvas
-  2026-11-14, 2A): three groups. The provider as cards in a wide row *provider* (each says no
-  key needed, key stored or needs a key, and whether its last test passed: works, test failed,
-  not tested); then a group titled with the chosen provider's name holding *base URL*, *model*
-  and *API key* (a "stored" pill with *replace…* and *remove…*
-  once kept; a provider with no key says so), so no row repeats "LLM"; then *writes prompts for*
-  in a group of its own. The head holds the
-  connection status and *test* (the form's live values; a test that reached the model is
-  remembered per provider, `llm_tested`: ok, when, model, base URL, shown in the head as
-  *works · tested <day>* or *failed* until a fresh one, and read by the board chat's picker;
-  removing a key forgets it). A provider speaks OpenAI's API or Anthropic's (`providers.json`'s
+  Esc clears, `/` focuses it. ComfyUI and the LLM keep several of each and use one at a time (canvas
+  Fn4GGNfo, H1; `saved_connections.py`, `host_list.tsx`, `connection_list.tsx`): there is no
+  choice per render. **ComfyUI** (`ComfyPage`): a group *ComfyUI hosts*, a `SettingRow` per saved
+  host (`comfy_hosts: [{id, name, url}]`, the one in use `comfy_host_id`): its name, its address in
+  mono, its `Status` (the one in use from its health: ok with the version, not reachable, *key
+  refused*; another from its last *test* here, *responds* or *not reachable*, else *not tested*),
+  the `chip info` *in use* or a tonal *use this*, and a ⋯ `MenuButton` (*more for <name>*: *edit…*,
+  *test*, *remove…*, which is off for the one in use, *use another host first*). A test of the one
+  in use is `/comfy/health?force=true` (the title bar follows); of another,
+  `POST /settings/comfy-hosts/{id}/test`, asked now and kept nowhere. The group's last row says
+  *renders go to the host in use; switch here or from the title bar's status* with *add a host…*,
+  which opens a small dialog (*add a ComfyUI host* / *edit <name>*): *name*, *address* (the
+  `comfy_host` row's hint under it) and, while the experimental `comfy-cloud` feature is on (off by
+  default; *Feature flags* below), the *API key* a hosted ComfyUI asks for (Comfy Cloud at
+  `https://cloud.comfy.org`, which the address's hint names then and only then,
+  `Setting.hint_with`; one of your own takes none; editing, a blank one keeps the stored key). A
+  host's key is kept in the keyring once per address (`comfy:<url>`, sent as `X-API-Key` to that
+  host only, so a host moved or mistyped is never sent it; removing a host forgets its key) and
+  never answered (`comfy_key_set` says whether the host in use has one). A host that will not
+  take the key is not *not reachable*: the status reads *key refused* (`comfy.key_refused`) or
+  *needs a key* (`comfy.key_needed`), here and on connections. Then the group *pipelines*, the
+  workflow folder. A search still finds *ComfyUI host* (a `SelectBox` of the saved hosts, which
+  puts the one picked in use) and the key (`useComfyKey`, for the host in use).
+  **LLM** (`LlmPage`): the head holds the connection in use's `Status` pill and *test*; a group
+  *LLM connections*, a row per saved connection (`llm_connections: [{id, name, provider, base_url,
+  model}]`, the one in use `llm_connection_id`): its name, *provider · model* in mono (and the base
+  URL when it is not the provider's own), its last test (*tested*, *test failed*, *not tested*),
+  *in use* or *use this*, and ⋯ (*edit…*, *test*, *remove…*, off for the one in use); the last row
+  says *a connection is a provider, its address, a model and its key; the one in use writes every
+  prompt* with *add a connection…*. Its dialog (`connection_dialog.tsx`; *add an LLM connection* /
+  *edit <name>*): *name*, the providers as cards (*LLM provider*; each says no key needed, key
+  stored or needs a key, and whether a test of a connection of it passed: works, test failed, not
+  tested; picking one fills its base URL and default model, and its name while the name is still
+  the last provider's), *base URL*, *model*, and the provider's *API key* (a "stored" pill with
+  *replace…* and *remove…* once kept; a provider with no key says so); its foot *test* (the values
+  typed, before they are kept), *cancel* and *add the connection* / *save*. A key is the
+  provider's (`llm:<provider>`), shared by its connections; a second account of one provider is a
+  `custom` connection at its address. Then *writes prompts for* and *forges* in a group *prompts*.
+  A test that reached the model is remembered per connection (`llm_tested[<connection id>]`: ok,
+  when, model, base URL; a connection seeded from an older file has its provider's id, so an old
+  record is still its own), shown as *works · tested <day>* or *failed* until a fresh one and read
+  by the board chat's picker; values typed for no saved connection are tested and kept nowhere;
+  removing a key forgets its provider's tests. The flat `comfy_host`, `llm_provider`,
+  `llm_base_url` and `llm_model` stay what everything reads: putting one in use writes them, and a
+  flat value posted (`POST /settings`) moves the one in use to the saved entry it matches, else
+  into the one in use. A settings.json from before the lists is read as one host (*this PC* on this
+  computer) and one connection per provider it kept a test of, the one in use first. Routes:
+  `POST /settings/comfy-hosts`, `PUT|DELETE /settings/comfy-hosts/{id}`,
+  `POST /settings/comfy-hosts/{id}/use|test`, `POST /settings/llm-connections`,
+  `PUT|DELETE /settings/llm-connections/{id}`, `POST /settings/llm-connections/{id}/use`; each
+  answers the settings. Refusals: `settings.name_empty`, `settings.host_unknown`,
+  `settings.host_exists`, `settings.host_in_use`, `settings.connection_unknown`,
+  `settings.connection_in_use`. Putting another one in use drops what was asked of the one before
+  (ComfyUI's health and node info, the connection check's answer). A provider speaks OpenAI's API or Anthropic's (`providers.json`'s
   `api`; Anthropic's base URL has no `/v1`, and a failure's hint names `/v1` only for an
   OpenAI-style one). What a model can do (tools, pictures, temperature, thinking, window) is
   `model_catalog.json`'s, under the provider's listing and settings.json's `llm_models`; a model
@@ -267,8 +297,9 @@ another branch.
   section, and the one settings opens on the first time (afterwards the section last shown). One
   `SettingGroup`, a `SettingRow` per thing the workbench talks to, in the side list's order:
   ComfyUI, LLM, and web search while its feature is on. A row is the section's icon and name, a
-  hint saying what it is for and where it points now (*renders pictures, clips and music ·
-  http://127.0.0.1:8188*; *writes and rewrites prompts, answers in the board chat · <provider>*;
+  hint saying what it is for and where it points now: the host or connection in use (*renders
+  pictures, clips and music · this PC · http://127.0.0.1:8188*; *writes and rewrites prompts,
+  answers in the board chat · <connection> · <provider>*, the provider only when it is not the name;
   *the board chat's web line · <provider>*), the shared `Status` (never the pill; *not tested*
   while nothing is known, from the same tests the sections show: ComfyUI's health, `llm_tested`,
   `search_tested`) and *set up →*, which goes to that section. Each row also says how often its
@@ -328,8 +359,11 @@ another branch.
   rows: **ComfyUI** from its health (*running at 127.0.0.1:8188 · 0.3.99 · 40 ms*, *no answer:
   <why>*, *checking 127.0.0.1:8188…*), *check again*, and *change host…* in its line, which opens
   settings › ComfyUI; **each other connection check** (*Tavily · 210 ms · every 15 min*, *no
-  answer: <why> · checked 2 minutes ago*, *not asked yet*), *check now*, which asks it and keeps
-  the panel open on the answer; **updates** while a newer version is out (*9.0.0 is out; this is
+  answer: <why> · checked 2 minutes ago*, *not asked yet*; the LLM's named *LLM · <provider> ·
+  <connection>*), *check now*, which asks it and keeps the panel open on the answer. While more
+  than one host (or LLM connection) is saved, its row has a small `SelectBox` under its line
+  (*ComfyUI host in use*, *LLM connection in use*) naming the one in use; picking another puts it
+  in use at once and asks it again (`state/saved_services.ts`); **updates** while a newer version is out (*9.0.0 is out; this is
   1.0.0*), *see what's new →* to settings › updates. Its foot: *checked on their own, each on its
   interval* and *settings › connections →*. A row is a registered feed (`registerStatusFeed`, a
   hook answering `StatusSource[]`), so another source adds one feed and no mark of its own. The

@@ -2,7 +2,8 @@
 // every action that asks the settings' model (the story's writer, the prompt writer, likeness,
 // looks, tags) can say so before it is tried (shared/model_status.tsx). Nothing is asked of the
 // model for it: it is read off the settings the server answers (GET /settings.json), which hold
-// the provider, whether its key is stored, and what its last connection test showed
+// the provider, whether its key is stored, and what the last connection test of the saved
+// connection in use showed
 // (settings › LLM's *test*). The shell hands its settings in as it reads or changes them
 // (`takeModelSettings`); the shell reads them again when the settings dialog closes
 // (app/settings_dialog.ts), since a test there is remembered by the server only.
@@ -27,7 +28,7 @@ export function modelReadyOf(settings: Settings | null): ModelReady {
   const preset = (settings.providers ?? []).find((each) => each.id === settings.llm_provider);
   const said = { provider: preset?.label ?? settings.llm_provider, model: settings.llm_model || preset?.default_model || "" };
   if (preset?.needs_key && !settings.keys_set?.[settings.llm_provider]) return { ...said, ok: false, why: "no_key" };
-  const tested = settings.llm_tested?.[settings.llm_provider];
+  const tested = settings.llm_tested?.[settings.llm_connection_id]; // the connection in use's test
   if (!tested || !sameUrl(tested.base_url, settings.llm_base_url)) return { ...said, ok: null, why: "untested" };
   return tested.ok ? { ...said, ok: true, why: "" } : { ...said, ok: false, why: "failed" };
 }
