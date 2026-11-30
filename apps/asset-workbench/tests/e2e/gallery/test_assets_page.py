@@ -156,7 +156,7 @@ def test_drop_puts_one_aside_and_restore_brings_it_back(workbench, page):
     page.keyboard.press("ArrowRight")
     page.keyboard.press("d")
 
-    expect(tiles).to_have_count(8)  # still shown until the view is read again
+    expect(tiles).to_have_count(7)  # it no longer waits, so it leaves at once
     expect(_segment(page, "dropped")).to_contain_text("1")
     _segment(page, "dropped").click()
     expect(tiles).to_have_count(1)
@@ -164,6 +164,23 @@ def test_drop_puts_one_aside_and_restore_brings_it_back(workbench, page):
     tiles.nth(0).locator(".item-menu button").click()
     page.get_by_role("menuitem", name="restore").click()
     expect(_segment(page, "to review")).to_contain_text("8")
+
+
+def test_k_under_to_review_takes_the_tile_out_and_moves_the_counts(workbench, page):
+    rendered(workbench)
+    page.goto(f"{workbench.base}/#/assets?state=to_review")
+    tiles = page.locator(".gallery-tile")
+    expect(tiles).to_have_count(8)
+    page.locator(".stage-title").click()
+    page.keyboard.press("ArrowRight")
+    second = page.locator(".gallery-tile.cursor img").first.get_attribute("src")
+    page.keyboard.press("k")
+
+    expect(tiles).to_have_count(7)
+    expect(page.locator(f'.gallery-tile img[src="{second}"]')).to_have_count(0)
+    expect(_segment(page, "to review")).to_contain_text("7")
+    expect(_segment(page, "kept")).to_contain_text("1")
+    expect(_segment(page, "to review")).to_have_attribute("aria-pressed", "true")
 
 
 def test_the_old_addresses_open_the_assets(workbench, page):

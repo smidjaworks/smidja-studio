@@ -15,6 +15,7 @@ export type Pages = {
   hasMore: boolean;
   more: () => void;
   setEntries: (change: EntriesChange) => void;
+  forget: (ids: Iterable<string>) => void;
   reload: () => void;
 };
 
@@ -55,11 +56,18 @@ export function usePages(q: string | null, sort: string, showBanner: Toaster): P
   };
   const setEntries = (change: EntriesChange) =>
     setPage((now) => ({ ...now, entries: typeof change === "function" ? change(now.entries || []) : change }));
+  // Rows that no longer fit the search (kept under to review, say) leave the loaded page, and the
+  // total with them, so the next page's offset still lines up with the server's.
+  const forget = (ids: Iterable<string>) => setPage((now) => {
+    const gone = new Set(ids);
+    const entries = (now.entries || []).filter((e) => !gone.has(e.id));
+    return { ...now, entries, total: Math.max(0, now.total - ((now.entries || []).length - entries.length)) };
+  });
   return {
     entries: page.key === null || page.key !== key && page.entries === null ? null : page.entries,
     total: page.total,
     hasMore: !!page.entries && page.entries.length < page.total,
-    more, setEntries,
+    more, setEntries, forget,
     reload: () => setTick((n) => n + 1),
   };
 }

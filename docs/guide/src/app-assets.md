@@ -13,7 +13,7 @@ A few words the place uses:
 
 **Assets** in the rail carries a count of what waits for review. The place opens on that, grouped by run with the newest first, or on what is kept when nothing waits.
 
-On any tile, **keep** keeps it and the **⋯** menu drops it. To decide in bulk, a run's head has **keep these N**, which keeps that run, and **keep shown (N)** in the head of the place keeps everything the search shows.
+On any tile, **keep** keeps it and the **⋯** menu drops it. To decide in bulk, a run's head has **keep these N**, which keeps that run, and **keep shown (N)** in the head of the place keeps everything the search shows. Under **to review**, what you keep or drop leaves the grid at once and the counts move, so what is left is what still waits.
 
 ### One picture at a time
 

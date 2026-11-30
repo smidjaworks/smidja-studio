@@ -53,6 +53,15 @@ step and the library place of before are this one place.
 - **Keys** (the `assets` scope of the keymap, `lib/keymaps.ts`, rebound in settings › keys; the
   hints read it): arrows move, `k` / space keep, `d` drop, `s` star, `x` select, `p` plays a track,
   Del removes, click / shift-click select, Enter details, Esc clears, `-` / `=` tile size.
+- **A row that leaves the state shown** (`use_states.ts`, `useLeave`): kept, dropped or sent back to
+  review by any way (a key, the tile, the viewer, *keep shown*, a group's head, the selection bar),
+  the rows that no longer fit the state shown (*all* keeps them) go from the loaded page and the
+  selection at once, and the page's total with them (`usePages`' `forget`, so the next page's
+  offset still lines up); nothing is read again, so the scroll stays. The counts are asked again.
+  An open viewer moves on to the row that took the first one's place, and closes when none is left.
+  A group some of whose rows were kept away (`keptGroups`, by `groupKeyOf`) still offers an
+  edit's band its *drop the rest* for what waits beside them.
+  A remove goes the same way, then reads the page again.
 - **Review stage** (`stages/assets_review.tsx`, `ReviewStage`; canvas U2): what waits within the
   search, one picture at a time. A `Dialog` that fills the window (`.review-shell`): the picture
   on the checker, its prompt and facts at the right with *drop* / star / *skip* / *keep* (filled),

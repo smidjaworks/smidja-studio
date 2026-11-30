@@ -7,7 +7,8 @@ import { t, tn } from "../../lib/i18n.js";
 import { assetWhat } from "../../shared/asset_tile.js";
 import { countText } from "../../shared/assets_search.js";
 import { useProgress } from "../../state/progress.js";
-import type { Entry, NextState } from "./assets_model.js";
+import { groupKeyOf } from "./assets_model.js";
+import type { Entry, NextState, StateId } from "./assets_model.js";
 import type { AssetsList } from "./use_assets_list.js";
 import type { Viewer } from "./use_viewer.js";
 
@@ -18,10 +19,41 @@ export const removeWhat = (chosen: Entry[]): string => (chosen.every((item) => i
   ? (chosen.length === 1 ? t("this render") : tn(chosen.length, "{n} renders", "{n} renders"))
   : chosen.length === 1 ? assetWhat(chosen[0]) : countText(chosen.length));
 
-// The rows set to a state. `quiet` says nothing on the way (the review stage keeps its own count).
-function useSetState({ showBanner, fail, pages, changed }: AssetsList) {
+// Whether a row in `state` still fits the state the place shows (all fits every state).
+const fits = (shown: StateId | null, state: string): boolean => shown === null || shown === "all" || shown === state;
+
+// Rows that left what is shown (removed, or kept under to review): they go from the loaded page and
+// the selection, and an open viewer moves on to the one that took the first one's place.
+function useLeave({ pages, marked, laid }: AssetsList, viewer: Viewer) {
+  return (ids: string[]) => {
+    if (!ids.length) return;
+    const gone = new Set(ids);
+    marked.deselect(ids);
+    pages.forget(ids);
+    if (viewer.open === null) return;
+    const rest = laid.ordered.filter((item) => !gone.has(item.id));
+    if (!rest.length) { viewer.setOpen(null); return; }
+    const next = Math.min(viewer.open, rest.length - 1);
+    viewer.setOpenState(next);
+    setHashParams({ item: rest[next].id });
+  };
+}
+
+// The rows set to a state. Those that no longer fit the state shown leave the grid where they
+// stand, with nothing read again, so the scroll stays. `quiet` says nothing on the way (the review
+// stage keeps its own count).
+// `keptGroups` holds the groups (groupKeyOf) some of whose rows were kept and left the grid, so an
+// edit's band still offers *drop the rest* for what waits beside them.
+function useSetState(list: AssetsList, viewer: Viewer) {
+  const { showBanner, fail, pages, changed, address } = list;
   const track = useProgress();
-  return (chosen: Entry[], next: NextState, { quiet = false }: { quiet?: boolean } = {}): Promise<boolean> => {
+  const leave = useLeave(list, viewer);
+  const [keptGroups, setKeptGroups] = useState<ReadonlySet<string>>(() => new Set());
+  const leaveKept = (chosen: Entry[], moved: Set<string>) => {
+    const keys = chosen.filter((item) => moved.has(item.id)).map(groupKeyOf);
+    setKeptGroups((now) => new Set([...now, ...keys]));
+  };
+  const setStateOf = (chosen: Entry[], next: NextState, { quiet = false }: { quiet?: boolean } = {}): Promise<boolean> => {
     const ids = chosen.map((item) => item.id);
     if (!ids.length) return Promise.resolve(false);
     const call: Promise<StateChange> = next === "kept" && ids.length > 1
@@ -31,6 +63,10 @@ function useSetState({ showBanner, fail, pages, changed }: AssetsList) {
       if (r && r.cancelled) return false;
       const moved = new Set(r.changed);
       pages.setEntries((now) => now.map((item) => (moved.has(item.id) ? { ...item, state: next } : item)));
+      if (!fits(address.state, next)) {
+        if (next === "kept") leaveKept(chosen, moved);
+        leave([...moved]);
+      }
       const notes = (r.notes || []).join("; ");
       if (quiet) { if (notes) showBanner(notes); }
       else if (next === "kept") showBanner.done(tn(moved.size, "kept {n}", "kept {n}") + (notes ? ` · ${notes}` : ""));
@@ -40,25 +76,19 @@ function useSetState({ showBanner, fail, pages, changed }: AssetsList) {
       return true;
     }).catch((e) => { fail(e); return false; });
   };
+  return { setStateOf, keptGroups };
 }
 
 // Removed for good: a render's file goes; a kept file is only forgotten. The viewer moves on to
 // the one that took the removed one's place.
 function useRemove(list: AssetsList, viewer: Viewer) {
-  const { showBanner, fail, pages, changed, marked, laid } = list;
+  const { showBanner, fail, pages, changed } = list;
+  const leave = useLeave(list, viewer);
   const [removing, setRemoving] = useState<Entry[] | null>(null);
   const remove = (chosen: Entry[]) => {
     const ids = chosen.map((item) => item.id);
     return api.assets.remove(ids).then((r) => {
-      marked.deselect(ids);
-      pages.setEntries((now) => now.filter((item) => !ids.includes(item.id)));
-      const rest = laid.ordered.filter((item) => !ids.includes(item.id));
-      if (viewer.open !== null && !rest.length) viewer.setOpen(null);
-      else if (viewer.open !== null) {
-        const next = Math.min(viewer.open, rest.length - 1);
-        viewer.setOpenState(next);
-        setHashParams({ item: rest[next].id });
-      }
+      leave(ids);
       const stuck = r.left || [];
       showBanner(tn(r.removed.length, "removed {n} for good", "removed {n} for good") +
         (stuck.length ? " · " + t("could not delete {files}", { files: stuck.join(", ") }) : ""),
@@ -72,11 +102,11 @@ function useRemove(list: AssetsList, viewer: Viewer) {
 }
 
 export function useStates(list: AssetsList, viewer: Viewer) {
-  const setStateOf = useSetState(list);
+  const { setStateOf, keptGroups } = useSetState(list, viewer);
   const toggleKeep = (item: Entry) => setStateOf([item], item.state === "kept" ? "to_review" : "kept");
   const toggleDrop = (item: Entry) => setStateOf([item], item.state === "dropped" ? "to_review" : "dropped");
   const keepAll = (items: Entry[]) => setStateOf(items.filter((i) => i.state !== "kept"), "kept");
-  return { setStateOf, toggleKeep, toggleDrop, keepAll, ...useRemove(list, viewer) };
+  return { setStateOf, keptGroups, toggleKeep, toggleDrop, keepAll, ...useRemove(list, viewer) };
 }
 
 export type States = ReturnType<typeof useStates>;

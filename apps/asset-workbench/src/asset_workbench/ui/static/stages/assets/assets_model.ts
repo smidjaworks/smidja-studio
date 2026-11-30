@@ -84,12 +84,17 @@ function sourceOf(items: Entry[]): GroupSource | null {
 // The tiles under the run that made them, newest run first; what no run made comes last. One
 // edit's results are a group of their own, by the words asked: each of its renders is a run of
 // its own on the line, and the group stands where the first of them met does.
+// The group a row falls in when laid out by run: its edit's (by the words asked), else its run's.
+export function groupKeyOf(item: Entry): string {
+  const edit = editOf(item);
+  return edit ? `\n${edit.variant ? "variant" : "edit"}\n${edit.instruction || ""}` : item.run || "";
+}
+
 export function groupByRun(items: Entry[]): RunGroup[] {
   const groups = new Map<string, RunGroup>();
   for (const item of items) {
-    const edit = editOf(item);
     const id = item.run || "";
-    const key = edit ? `\n${edit.variant ? "variant" : "edit"}\n${edit.instruction || ""}` : id;
+    const key = groupKeyOf(item);
     const group = groups.get(key) || { key, id, tab: item.tab || null, items: [], source: null };
     groups.set(key, group);
     group.items.push(item);
