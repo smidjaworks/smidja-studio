@@ -379,7 +379,9 @@ in the atlas, under that frame's `data`: pivots, hit boxes, anything an engine l
 `write_sheet(..., anchors=True)` fills it from the folder's `anchors.json`. `sprite_packer.anchors`
 is the file itself: `read` (forgiving: an unreadable file is no anchors), `write`, `clean` (checks a
 document against the frames' sizes and raises an `AnchorError`, a `ValueError` with a `code`,
-`template` and `params`), `load` (the file read and `clean`ed, as packing reads it) and `frame_data`.
+`template` and `params`), `load` (the file read and `clean`ed, as packing reads it), `frame_data` and `moved` (the marks
+following frames that were cut and scaled: per stem a move `(sx, sy, dx, dy)`, a point at x landing
+at x·sx + dx; a mark the new frame cuts off goes, a pivot is kept inside).
 
 `find_groups(images)` answers a set's colour groups (a `GroupTable`), `recolour(images, table,
 look)` the frames with the look's groups moved and `recolour_image` one of them; `assign(colours,

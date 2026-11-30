@@ -246,7 +246,33 @@ frame that is the picture as it was is refused (`picture.nothing_changes`).
     default, `nearest`, `smooth`), trim, a before → after at one scale and the readout; the foot
     *resize · save v<n>* (the set's next version; *resize · replace v<n>* on *replace*), the same
     `SaveSplitButton` with its caret on one row, *save as a new set…*
-    (*<set>-art*, *<set>-32*, *<set>-32x48* offered).
+    (*<set>-art*, *<set>-32*, *<set>-32x48* offered); under it *crop…* (below).
+  - *crop…* (frame sets TODO canvas, C2; `crop_dialog.tsx`, `crop_model.ts`), from the size tab
+    and a filmstrip tile's menu (*crop… · one box, found around the character*), for a host that
+    keeps versions: a large dialog laid out as *edit with a pipeline*. Left, *frame N of M · the box
+    every frame takes*, the frame at its own aspect with the box over it (`CropVeil` held: the scrim
+    outside, an accent-info border, eight handles; drag the box to move it, a handle to resize it,
+    outside it to draw one), its size on a chip, the other cropped frames' boxes dashed, a hint, and
+    the strip of frames (`FrameStrip`), each with the box drawn when the crop takes it; a click
+    shows that frame large. Right, *find the box* (`OptionCards`): *find the character* (the
+    default; the box edit's size chip measures, `size.measure`, so it works before the background
+    is removed), *everything that shows* (every pixel not see-through, specks too), *your own box*
+    (a box dragged or typed is this from then on); *crop*: *this frame* · *N checked* (only when
+    some are) · *every frame (N)*, the checked when some are, else every frame (one frame: its own
+    box; several: the union of theirs); *room around it* (px, 4, 0-512; not for one's own box) and
+    *box* (`W×H at X, Y`, typed, read on Enter or blur); *after the crop*: *the set takes the box
+    size* (only when every frame is cropped, a set keeping one size; disabled with the reason
+    otherwise), *scale back to <cell>* (the default, by the character resample), *centre in
+    <cell>*. The foot: *N frames · a new version, vK stays as it is* (or *vK goes…* when the save
+    choice replaces), *cancel*, and the `SaveSplitButton` *crop N frames · save v<n>* (*· replace
+    v<n>* on *replace*) with its caret, as edit's other saves (*save as a new set…* offers
+    *<set>-crop*). The boxes come from
+    `POST edit/crop/find` (every frame's box with the page's hand work, grown by the room, their
+    union and the cell), asked again only when the way of finding or the room changes; the union of
+    the frames in scope is worked out on the page. The crop is the host's derive, `op: "crop"`,
+    always with the box in pixels: the hand work is baked in first, so it moves with the crop, and
+    the set's anchors are moved with the frames (`sprite_packer.anchors.moved`: a mark the box cuts
+    off goes, the pivot stays inside) and written beside the version.
   - *anchors*: `+ add ▾`, *copy previous* (ctrl+d), `clear ▾`; a list of marks in their colours
     with one inspector for the selected one (shape, x · y, w · h); named points (hand, head,
     muzzle); a line on how many frames carry anchors.
@@ -484,8 +510,9 @@ and named **points** (up to 16, `[a-z][a-z0-9_-]{0,23}`).
 ## Routes
 `libs/sprite-workbench/.../web/routes/edit.py` (under `/build` in the host): `edit/frames.json`,
 `edit/source/{i}`, `edit/frame/{i}` (a keyed preview; the knobs ride in the query), `edit/resize`
-(preview, POST because the set's hand work rides along), `edit/size` (the survey), `edit/work.json`
-and `edit/work` (the kept work), `edit/save`.
+(preview, POST because the set's hand work rides along), `edit/size` (the survey), `edit/crop/find`
+(each frame's box for crop…, POST for the same reason), `edit/work.json` and `edit/work` (the kept
+work), `edit/save`.
 Host: `/build/frames/derive`, and recolour's `features/frames/routes/recolour.py` under
 `/build/recolour`: `groups.json`, `groups/find` (watchable), `PUT groups`, `looks.json`, `looks`,
 `DELETE looks/{look}`, `plan.json` (the sets of the family, the looks, the catalog character) and
@@ -689,8 +716,15 @@ also in `edit.py` `SOURCE_OPS`; one op type more in the history is an entry in `
   set of one frame rather than a second editor or a picture mode in the routes: every tool, the
   history and the save work as they do on a set. The set is dropped as the page leaves; a page
   closed with the window leaves it behind (`picture-<id>`, removable like any set, made again
-  over the next time). The crop is a box laid on as the picture is kept, since the stage has no
-  crop of a frame of its own (a set keeps one size).
+  over the next time). The crop is a box laid on as the picture is kept, since a set keeps one size
+  and the stage crops only the set (crop…, below).
 - 2026-11-18, TODO canvas 2026-11-18-b, S1 + S3: the edit page of one picture gained *match size
   to…*, laid on at keep like the crop (the server measures the saved frame again, so turns made
   after choosing it are fine); the normalise dialog gained the target *a frame*.
+- 2026-11-30, frame sets TODO canvas, C2: *crop…* cuts the set to one box as a derive (`op:
+  "crop"`, the operations registry), so it is the set's next version (ADR 0004) or a new set like a
+  resize. The pixels are frame-sizer's (`frame_sizer.crop`, `size-frames --crop`); the box of
+  several frames is their union, so a run keeps one cell. Hand work is baked in before the cut and
+  the anchors are moved with it; a compose's layer offsets are not. Only every frame cropped may
+  take the box's size; some frames are scaled back or centred in the set's. Open: a new set made
+  from a crop does not carry the moved anchors (a version does).

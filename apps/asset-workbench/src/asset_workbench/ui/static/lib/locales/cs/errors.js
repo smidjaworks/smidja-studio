@@ -286,6 +286,19 @@ export default {
   "compose.window_malformed": "{field} musí být [první, poslední]",
   "compose.window_reversed": "{field}: první je za posledním",
 
+  // ---- crop ---------------------------------------------------------------------
+  "crop.box_empty": "rámeček musí mít aspoň 1×1, ne {w}×{h}",
+  "crop.box_malformed": "rámeček musí být [x, y, w, h]",
+  "crop.box_outside": "rámeček {x}, {y}, {w}×{h} je mimo snímek {width}×{height}",
+  "crop.keep_some": "sada má jednu velikost: velikost rámečku vezmou snímky, jen když se ořízne každý; zmenši je zpět nebo je vystřeď",
+  "crop.no_frame": "snímek {frame} k oříznutí není, sada jich má {count}",
+  "crop.no_frames": "není co oříznout: žádné snímky",
+  "crop.not_object": "crop musí být objekt",
+  "crop.not_one_of": "{field} musí být jedno z: {allowed}, ne „{value}“",
+  "crop.not_whole": "{field} musí být celý počet pixelů",
+  "crop.nothing_found": "ve snímcích není nic vidět, není k čemu ořezávat",
+  "crop.room_range": "okraj musí být 0 až {max}, ne {value}",
+
   // ---- coverage, describe -----------------------------------------------------
   "coverage.priority_unknown": "priority musí být jedno z: {allowed}",
   "coverage.scope_unknown": "scope je project, character:<id>, area:<id> nebo assets",

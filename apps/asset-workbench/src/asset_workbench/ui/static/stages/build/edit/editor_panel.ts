@@ -117,6 +117,7 @@ export function panelParts(e: Editor): PanelParts {
       derives: !!e.onDerive, ready: e.isResizeReady, busy, onResize: actions.resizeSet, thumb: thumbOf(e.store, e.active),
       next: e.version ? e.version.next : null,
       onNewSet: e.onDerive ? () => e.setNewSetAsk({ body: actions.resizeAsked(), name: newSetName(e, sizeSuffix(e)) }) : null,
+      onCrop: e.onDerive ? () => e.setCropAsk({ frame: e.active }) : null,
       MenuButton: e.MenuButton || null,
     },
     anchors: anchorsPart(e),

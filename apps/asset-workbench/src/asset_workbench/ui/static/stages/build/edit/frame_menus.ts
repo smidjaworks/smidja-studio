@@ -20,6 +20,7 @@ import type { PixelColour, Tool, ToolCtx } from "./tools/index.js";
 import type { AnchorSettings, BgSettings, SettingsPatch } from "./settings.js";
 import type { SelectionAct } from "./selecting.js";
 import type { Transforming } from "./transforming.js";
+import type { CropAsk } from "./crop_model.js";
 import type { RightPress } from "./pointer.js";
 import type { Toaster } from "../../../ui/banner.js";
 import type { Live, Survey } from "./live.js";
@@ -82,7 +83,10 @@ export type MenusEnv = {
   surveyed: (index: number) => Measured | null;
   undo: () => void;
   // Made after this, reached at call time.
-  late: () => { chosenTool: Tool; toggleChecked: (index: number) => void; transforming: Transforming; askTurn: (ask: TurnAsk) => void };
+  late: () => {
+    chosenTool: Tool; toggleChecked: (index: number) => void; transforming: Transforming; askTurn: (ask: TurnAsk) => void;
+    askCrop: (ask: CropAsk) => void;
+  };
 };
 
 export type MenuActs = CanvasActs & TileActs & MarkActs;

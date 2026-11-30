@@ -14,6 +14,7 @@ import type { CharacterSettings, NormaliseKnobs } from "./settings.js";
 import type { OnDerive } from "./actions.js";
 import type { OnRecolour } from "./colour_acts.js";
 import type { MenuAsk, TurnAsk } from "./frame_menus.js";
+import type { CropAsk } from "./crop_model.js";
 import type { MenuButtonType } from "./panel_anchors.js";
 import type { SinglePicture } from "./single.js";
 import { useSaveChoice } from "./save_choice.js";
@@ -99,11 +100,13 @@ function useViewState() {
   const [normalising, setNormalising] = useState(false);
   // "recolour · new set…" is up (recolour_dialog.tsx).
   const [recolouring, setRecolouring] = useState(false);
+  // "crop…" is up (crop_dialog.tsx), on the frame it shows first.
+  const [cropAsk, setCropAsk] = useState<CropAsk | null>(null);
   return {
     zoom, setZoom, pan, setPan, bgPreview, setBgPreview, split, setSplit, solo, setSolo, nameAsk, setNameAsk, comparing, setComparing,
     sizeView, setSizeView, spaceHeld, setSpaceHeld, altHeld, setAltHeld, hovering, setHovering, hover, setHover,
     selLoop, setSelLoop, menu, setMenu, turnText, setTurnText, turnAsk, setTurnAsk, normalising, setNormalising,
-    recolouring, setRecolouring,
+    recolouring, setRecolouring, cropAsk, setCropAsk,
   };
 }
 

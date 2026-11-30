@@ -667,6 +667,8 @@ export const build = {
   derive: (body: BodyOf<"deriveFrameSet">): Promise<Answer<"deriveFrameSet">> => changing(() => postJson("/build/frames/derive", body)),
   // The character's height in each frame of the open set, and a normalise's scales (sprite_workbench.size).
   editSize: (body: BodyOf<"surveySize">): Promise<Answer<"surveySize">> => look(body.revision, () => postJson("/build/edit/size", body)),
+  // Each frame's box and their union, for edit's crop dialog (sprite_workbench.crop).
+  cropFind: (body: BodyOf<"findCropBox">): Promise<Answer<"findCropBox">> => look(body.revision, () => postJson("/build/edit/crop/find", body)),
   duplicate: (body: BodyOf<"duplicateFrameSet">): Promise<Answer<"duplicateFrameSet">> => postJson("/build/frames/duplicate", body),
   // What removing a set would delete, and the removal itself.
   footprint: (name: string): Promise<Answer<"frameSetFootprint">> => getJson(`/build/frames/footprint${query({ name })}`),

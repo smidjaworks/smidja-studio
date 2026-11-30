@@ -613,6 +613,21 @@ class EditStage:
             out.append(held)
         return out
 
+    def measures(
+        self, frames: dict[int | str, object] | None, images: list[Image.Image] | None = None
+    ) -> list[Measure]:
+        """Each frame's character box as a save would write the frame, with the page's hand work:
+        what edit's size chip and the crop's "find the character" measure. ``images`` are the
+        frames already composed, if they are. Never writes."""
+        return self._measured(frames, self.decode_edits(frames), images)
+
+    def cell(self, frames: dict[int | str, object] | None) -> list[int] | None:
+        """The frames' size as the page left them (the first frame's: a set keeps one size)."""
+        if not self.paths:
+            return None
+        first = (frames or {}).get(0, (frames or {}).get("0"))
+        return list(self._size_of(0, self.decode_edits({0: first}).get(0) if first else None))
+
     def size_survey(self, frames: dict | None, knobs: dict | None = None) -> dict:
         """The character's height in every frame, as the save would see them. Never writes.
 

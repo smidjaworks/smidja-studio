@@ -302,3 +302,34 @@ def test_a_folder_without_anchors_packs_as_before(frames, tmp_path):
     assert run_cli(frames, "-o", out).returncode == 0
     atlas = json.loads(out.with_suffix(".json").read_text(encoding="utf-8"))
     assert all("data" not in f for f in atlas["frames"])
+
+
+def test_moved_marks_follow_a_crop_and_a_scale_and_what_leaves_the_frame_goes():
+    document = {
+        "points": ["hand", "head"],
+        "frames": {
+            "walk_0": {
+                "pivot": [16, 44],
+                "hurtbox": [8, 10, 16, 34],
+                "hitbox": {"shape": "ellipse", "box": [0, 0, 6, 6]},
+                "points": {"hand": [20, 20], "head": [2, 2]},
+            },
+            "walk_1": {"pivot": [16, 44]},
+        },
+    }
+    # walk_0 cut to the box at 8, 8 and kept at 16×40; walk_1 untouched.
+    sizes = {"walk_0": (16, 40), "walk_1": SIZE}
+    moved = anchors.moved(document, {"walk_0": (1.0, 1.0, -8.0, -8.0)}, sizes)
+
+    assert moved["frames"]["walk_0"] == {
+        "pivot": [8, 36],
+        "hurtbox": [0, 2, 16, 34],
+        "points": {"hand": [12, 12]},
+    }
+    assert moved["frames"]["walk_1"] == {"pivot": [16, 44]}
+
+
+def test_moved_marks_scale_with_the_frame():
+    document = {"points": [], "frames": {"walk_0": {"pivot": [16, 44], "hurtbox": [8, 10, 16, 34]}}}
+    moved = anchors.moved(document, {"walk_0": (2.0, 2.0, -16.0, -20.0)}, {"walk_0": (64, 96)})
+    assert moved["frames"]["walk_0"] == {"pivot": [16, 68], "hurtbox": [0, 0, 32, 68]}

@@ -26,6 +26,7 @@ from PIL import Image
 from animation_builder.sheet import is_sheet
 from frame_picker.images import find_images
 
+from . import anchors as anchor_marks
 from . import work as kept_work
 from .animate import SUFFIX, SheetStage
 from .edit import EditStage
@@ -245,16 +246,24 @@ class Workbench:
         return version
 
     def note_derived(
-        self, images: Iterable[tuple[str, Image.Image]], *, what: str, mark: str
+        self,
+        images: Iterable[tuple[str, Image.Image]],
+        *,
+        what: str,
+        mark: str,
+        anchors: Mapping[str, object] | None = None,
     ) -> Version:
         """Frames an operation made of edit's (``operations.run``: a background removed, a
-        resize, a normalise, the hand work baked in) as the next version, each under the name
-        of the frame it was made from, as a PNG. Every stage reads it; edit works on it."""
+        resize, a normalise, a crop, the hand work baked in) as the next version, each under the
+        name of the frame it was made from, as a PNG. Every stage reads it; edit works on it.
+        ``anchors`` are the set's marks moved with the frames (a crop's), written beside them."""
         scratch = self.versions.derive_scratch()
         shutil.rmtree(scratch, ignore_errors=True)
         scratch.mkdir(parents=True)
         for name, image in images:
             image.save(scratch / Path(name).with_suffix(".png").name)
+        if anchors is not None:
+            anchor_marks.write(scratch, dict(anchors))
         version = self.versions.derived(scratch, what=what, mark=mark)
         self._aim(edit=True)
         return version

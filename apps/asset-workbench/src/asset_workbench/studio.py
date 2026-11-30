@@ -616,6 +616,7 @@ class Studio:
         indices: list[int] | None = None,
         size: dict | None = None,
         normalise: dict | None = None,
+        crop: dict[str, object] | None = None,
         recolour: dict | None = None,
         revision: str | None = None,
         source: str | None = None,
@@ -633,7 +634,8 @@ class Studio:
         ``frames`` is the edit page's hand work, baked in; ``key`` with ``indices`` is "remove
         background" on those frames (every one when None), ``size`` is a resize of the whole
         set, ``normalise`` brings the character in every frame to one height (see
-        ``sprite_workbench.size``), ``recolour`` moves its colour groups by a look (see
+        ``sprite_workbench.size``), ``crop`` cuts the frames in ``indices`` to one box, the
+        set's anchors moved with them (see ``sprite_workbench.crop``), ``recolour`` moves its colour groups by a look (see
         ``sprite_workbench.colours``). A take of the same set is a version of it (sets and
         characters canvas 2026-11-22, A1): ``into`` is ``version`` unless said, except for a
         recolour, a variation, which is always a new set. A new set is called ``name``, else
@@ -657,9 +659,13 @@ class Studio:
                 "frameset.source_empty", "{name} has no frames to make a set from", name=source
             )
         operation = operations.get(op)
-        knobs = {"key": key, "size": size, "normalise": normalise, "recolour": recolour}[
-            operation.field
-        ]
+        knobs = {
+            "key": key,
+            "size": size,
+            "normalise": normalise,
+            "crop": crop,
+            "recolour": recolour,
+        }[operation.field]
         images, info = operations.run(stage, op, frames, knobs, indices)
         named = list(zip((path.name for path in stage.paths), images))
         answer: dict[str, object] = {
@@ -671,7 +677,9 @@ class Studio:
             what, mark = operations.version_words(op, cast("dict[str, object]", knobs), info)
             held = cast("Workbench", bench)
             previous = held.versions.current
-            version = held.note_derived(named, what=what, mark=mark)
+            version = held.note_derived(
+                named, what=what, mark=mark, anchors=operations.anchors_of(info)
+            )
             # Replace: the version current before forgotten, unless something keeps it.
             replaced = held.replace_version(previous, version) if replace else None
             if replaced is not None and replaced["kept"] is None:
