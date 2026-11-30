@@ -46,25 +46,31 @@ export function resultCaption(item: Pick<EditItem, "index" | "seed">, seconds: n
   return parts.length ? parts.join(" · ") : t("image {n}", { n: item.index + 1 });
 }
 
-type ResultTileProps = { item: EditItem; isChosen: boolean; onChoose?: ((imageId: string) => void) | null; onOpen: (imageId: string) => void };
+type ResultTileProps = {
+  item: EditItem; isChosen: boolean; isLooked: boolean;
+  onChoose?: ((imageId: string) => void) | null; onOpen: (imageId: string) => void; onLook?: ((imageId: string) => void) | null;
+};
 
-// One image of a run: queued, running, failed, or there to play, enlarge and pick.
-function ResultTile({ item, isChosen, onChoose, onOpen }: ResultTileProps): JSX.Element {
+// One image of a run: queued, running, failed, or there to play, enlarge, pick and look at.
+function ResultTile({ item, isChosen, isLooked, onChoose, onOpen, onLook }: ResultTileProps): JSX.Element {
   const readyId = item.status === "done" && item.image_id ? item.image_id : null;
   const seconds = useClipLength(readyId && item.media === "video" ? readyId : null);
-  return <div class={"fedit-result" + (isChosen ? " on" : "")}>
+  return <div class={"fedit-result" + (isChosen ? " on" : "") + (isLooked ? " looked" : "")}>
     <ImageTile compact enlarge status={item.status} item={item} error={item.error}
       src={readyId ? api.generate.thumbUrl(readyId, 520) : undefined}
       playSrc={readyId ? api.generate.imageUrl(readyId) : undefined}
       caption={resultCaption(item, seconds)} picked={isChosen}
       onOpen={readyId ? () => onOpen(readyId) : undefined}
-      onPick={onChoose && readyId ? () => onChoose(readyId) : undefined} /></div>;
+      onPick={onChoose && readyId ? () => onChoose(readyId) : undefined}
+      onLook={onLook && readyId ? () => onLook(readyId) : undefined} lookLabel={t("compare it with what went in")} /></div>;
 }
 
 type EditTilesProps = {
   run: Pick<EditRun, "items" | "total">;
   chosen?: string | null;
   onChoose?: ((imageId: string) => void) | null;
+  looked?: string | null;
+  onLook?: ((imageId: string) => void) | null;
   className?: string;
 };
 
@@ -92,15 +98,17 @@ function useRunItems(run: EditTilesProps["run"]): EditItem[] {
 
 /**
  * A run's images as tiles, queued ones too. A finished one is clicked to enlarge it; with
- * `onChoose`, the tick in its corner chooses it (one of them: `chosen`).
+ * `onChoose`, the tick in its corner chooses it (one of them: `chosen`). With `onLook`, a click
+ * looks at it instead (ringed while it is `looked`), and its enlarge button enlarges it.
  */
-export function EditTiles({ run, chosen, onChoose, className = "" }: EditTilesProps): JSX.Element {
+export function EditTiles({ run, chosen, onChoose, looked = null, onLook = null, className = "" }: EditTilesProps): JSX.Element {
   const [openId, setOpenId] = useState<string | null>(null);
   const shown = useRunItems(run);
   const doneIds = shown.filter(isDone).map((item) => item.image_id as string);
   return <div class={"fedit-results" + (className ? " " + className : "")}>
-    {shown.map((item) => <ResultTile key={item.index} item={item} onChoose={onChoose} onOpen={setOpenId}
-      isChosen={!!onChoose && !!item.image_id && chosen === item.image_id} />)}
+    {shown.map((item) => <ResultTile key={item.index} item={item} onChoose={onChoose} onOpen={setOpenId} onLook={onLook}
+      isChosen={!!onChoose && !!item.image_id && chosen === item.image_id}
+      isLooked={!!onLook && !!item.image_id && looked === item.image_id} />)}
     {openId && <RenderLightbox ids={doneIds} id={openId} onClose={() => setOpenId(null)} />}
   </div>;
 }

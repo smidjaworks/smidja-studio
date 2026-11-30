@@ -90,10 +90,18 @@ whichever is open.
   enhancer, *skip the prompt enhancer (faster)* (pref `frame_edit.skip_enhancer`, on), which
   sends `skip_enhancer`. `render N` puts one `edit`
   render on the project's render line (so it pauses, stops and shows in the jobs bar), and the
-  sheet turns into its results as they land. One frame: tick the result to keep (result tiles,
-  `shared/edit_tiles.tsx`: a click enlarges it, *compare N…* lays the seeds side by side; see
-  [assets](assets.md)). Every frame:
-  all of them, in order. `make <name>` builds a new set from them (`frames/build` with
+  sheet turns into its results as they land. Beside the result tiles a large pane
+  (`frame_edit_compare.tsx`, canvas Fn4GGNfo S2; *frame N · against result R*) shows the frame sent
+  (`catalog/frameset/thumb` at 640, that frame) against the result looked at, through the shared
+  `BeforeAfter` (`ui/before_after.tsx`): *before / after* (the frame left of a `SplitHandle`, the
+  result right), *side by side* (scaled the same) or *flicker* (twice a second), pref
+  `frame_edit.compare` (*before / after* first). The first result to land is looked at; a click on
+  a tile looks at another (its square bordered in `--accent-info`; its enlarge button still opens it
+  in the viewer), and ← → (keymap scope `frame_edit`, fixed) step through them; with every frame
+  sent each result is set against the frame in its place. One frame: tick the result to keep, or
+  *use result R for frame N* in the pane (filled) for the one looked at (result tiles,
+  `shared/edit_tiles.tsx`; *compare N…* lays the seeds side by side as before; see
+  [assets](assets.md)). Every frame: all of them, in order. `make <name>` builds a new set from them (`frames/build` with
   `from_set`), so it shows `↩ from <set>`; the source set is never touched, and every result
   stays in assets as a render labelled `<set> · frame N · edited`. Closing the sheet leaves
   the render running.

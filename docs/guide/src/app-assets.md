@@ -170,6 +170,16 @@ Then choose how to keep it:
 - **save as a new asset** keeps a new picture made from it (*name · edited*). The original is untouched.
 - **replace this one…**, for a kept picture only, asks first and then puts the change in its place. Its star, its tags and whatever uses it stay. The old picture waits in *dropped* as *name · before*, so you can restore it if you want it back.
 
+### Before and after
+
+When a picture was made from another one, say an edit, a variant or a new view of a character, the strip at the foot of the picture also has **show**:
+
+- **this** shows the picture alone.
+- **before / after** lays the picture it was made from under it, with a line across. Left of the line you see the picture before, right of it after; drag the handle on the line, or use the arrow keys on it, to slide between the two.
+- **side by side** shows the two next to each other at the same scale.
+
+Press **c** to turn **before / after** on and off. Your choice stays as you step to the next picture. A picture made from nothing but its prompt has no **show**, since there is nothing to compare it with.
+
 ### The editor, for one picture
 
 **open in the editor →** in the viewer opens the picture alone in the [frame editor](app-edit.md), with every tool and its undo. A row over the picture turns and flips it, and **crop** draws a box that is cut as the picture is kept. **save as a new asset** and **replace this one…** keep it as the strip does and bring you back to the viewer. **back to the assets** leaves without keeping.

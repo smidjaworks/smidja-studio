@@ -28,6 +28,7 @@ import { Captioned, TextArea } from "../../ui/fields.js";
 import { Chip } from "../../ui/chip.js";
 import type { EditPreset } from "../../shared/edit_render.js";
 import { EditTiles, RunCompare } from "../../shared/edit_tiles.js";
+import { ResultPane, useResultLook } from "./frame_edit_compare.js";
 import { PictureSlotRows, slotsBody, usePictureSlots } from "../../shared/edit_slots.js";
 import type { PictureSlots } from "../../shared/edit_slots.js";
 import { FrameStrip } from "../../shared/viewer_shell.js";
@@ -46,7 +47,7 @@ import { ComfyNotice } from "../../shared/comfy_status.js";
 import { useComfyDown } from "../../state/comfy.js";
 
 // The render once asked: what it was asked with, whether one frame, the name suggested, how many.
-type Asked = { body: { instruction: string } & Record<string, unknown>; one: boolean; name: string; total: number };
+type Asked = { body: { instruction: string; frames: number[] } & Record<string, unknown>; one: boolean; name: string; total: number };
 type Made = Answer<"buildFrameSet">;
 
 // A frame of the set, whichever set is open in compose.
@@ -208,6 +209,7 @@ function useEditResults(id: string, asked: Asked): EditRunState {
 function EditResults({ id, set, asked, taken, onClose, onMade }: EditResultsProps): JSX.Element {
   const run = useEditResults(id, asked);
   const [chosen, setChosen] = useState<string | null>(null);
+  const look = useResultLook(run.items, asked.body.frames || [], asked.one);
   const setName = useSetName({ given: taken, suggest: asked.name });
   const name = setName.clean;
   const { busy, problem, run: act } = useAction({ inline: true });
@@ -218,13 +220,17 @@ function EditResults({ id, set, asked, taken, onClose, onMade }: EditResultsProp
   const make = () => act(() => api.build.make({ render_ids: use, name, from_set: set,
     mode: setName.sent } as BodyOf<"buildFrameSet">), { onDone: onMade });
   return (
-    <Dialog label={t("edit with a pipeline")} size="large" className="fedit" locked={busy} onClose={onClose}>
+    <Dialog label={t("edit with a pipeline")} size="large" className="fedit" locked={busy} onClose={onClose} onKey={look.keys}>
       <DialogHeader title={asked.one ? t("edit with a pipeline · pick one") : t("edit with a pipeline")} step={set} onClose={onClose} />
       <div class="dialog-body fedit-picking">
         <ResultsLine set={set} asked={asked} run={run} />
-        <EditTiles run={run} chosen={chosen} onChoose={asked.one ? setChosen : undefined} />
+        <div class="fedit-look">
+          <ResultPane set={set} look={look} chosen={chosen} onChoose={asked.one ? setChosen : null} />
+          <EditTiles run={run} chosen={chosen} onChoose={asked.one ? setChosen : undefined}
+            looked={look.looked?.id} onLook={look.setLooked} />
+        </div>
         {/* a done run has its list of what it made */}
-        {asked.one && done && run.made!.length > 0 && !chosen && <p class="hint">{t("tick the one to keep; a click enlarges it")}</p>}
+        {asked.one && done && run.made!.length > 0 && !chosen && <p class="hint">{t("tick the one to keep; a click compares it with the frame")}</p>}
         <RunCompare run={run} />
         <div class="fedit-make">
           <SetNameField set={setName} label={t("new frame set")} />

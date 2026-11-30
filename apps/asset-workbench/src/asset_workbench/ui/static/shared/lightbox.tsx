@@ -11,7 +11,7 @@
 
 import type { JSX } from "preact";
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
-import { t } from "../lib/i18n.js";
+import { t, w } from "../lib/i18n.js";
 import { ROWS, useShown } from "../lib/show_parts.js";
 import { Tabs } from "../ui/tabs.js";
 import { useBanner } from "../ui/banner.js";
@@ -36,6 +36,8 @@ import type { LightboxItem, MarkChange, SuggestTarget } from "./lightbox_details
 import type { ClipBuildRange } from "./clip_player.js";
 import type { MakeOffer } from "./make_block.js";
 import { TurnStage } from "./lightbox_turn.js";
+import { CompareStage, CompareSwitch, useViewerCompare } from "./lightbox_compare.js";
+import type { CompareTarget, ViewerCompare } from "./lightbox_compare.js";
 import type { TurnTarget } from "./use_turn.js";
 
 export type { LightboxItem, MarkChange } from "./lightbox_details.js";
@@ -48,6 +50,7 @@ defineKeys("viewer", {
   star: { keys: ["s"], label: t("star") },
   more: { keys: ["m"], label: t("more like this") },
   tags: { keys: ["t"], label: t("tags") },
+  compare: { keys: ["c"], label: w("before / after"), when: w("a picture made from another") },
 });
 
 // Every section, for a viewer no place named (the job panel's).
@@ -69,6 +72,7 @@ type LightboxProps = {
   onMore?: ((item: LightboxItem) => void) | null;
   onDelete?: ((item: LightboxItem) => void) | null;
   historyOf?: ((item: LightboxItem) => HistoryTarget) | null;
+  madeFromOf?: ((item: LightboxItem) => CompareTarget | null) | null;
   editorOf?: ((item: LightboxItem) => EditorTarget | null) | null;
   alsoOf?: ((item: LightboxItem) => MenuAction[]) | null;
   makeOf?: ((item: LightboxItem) => MakeOffer | null) | null;
@@ -115,7 +119,7 @@ const isOn = (event: KeyboardEvent, tags: RegExp): boolean =>
 
 // A modal layer: a dialog under the viewer (a picker) hears nothing, Escape included. Typing
 // a tag does not step images or toggle the star; Escape still closes.
-function useLightboxKeys(props: LightboxProps, item: LightboxItem | undefined, go: (delta: number) => void, focus: TabFocus) {
+function useLightboxKeys(props: LightboxProps, item: LightboxItem | undefined, go: (delta: number) => void, focus: TabFocus, compare: ViewerCompare) {
   const { onClose, onUse, onKeep, onDelete, onMark, onMore } = props;
   const own = handle("viewer", {
     // Enter on a focused button already presses it.
@@ -125,6 +129,7 @@ function useLightboxKeys(props: LightboxProps, item: LightboxItem | undefined, g
     star: () => (onMark && item ? onMark(item, { starred: !item.starred }) : false),
     more: (event: KeyboardEvent) => { if (!onMore) return false; event.preventDefault(); focus.showMore(); },
     tags: (event: KeyboardEvent) => { if (!onMark) return false; event.preventDefault(); focus.showTags(); },
+    compare: () => compare.toggle(),
   });
   useViewerKeys({ onClose, step: go, active: !!item, keys: (event, key) => {
     // The player on the stage first: space plays; a clip's , . [ ] step and set its range.
@@ -142,9 +147,10 @@ function tabsOf({ historyOf, onMore }: LightboxProps, shown: Set<string>): [stri
 }
 
 // The keys the stage answers, said under it.
-function stageHint(item: LightboxItem, { onKeep, onMark, onMore, onDelete, onUse, useLabel = t("use this") }: LightboxProps): string {
+function stageHint(item: LightboxItem, { onKeep, onMark, onMore, onDelete, onUse, useLabel = t("use this") }: LightboxProps, hasSource: boolean): string {
   const media = mediaOf(item);
   return [
+    hasSource ? t("c compares with what it was made from") : "",
     t("left / right step"),
     media === "video" ? t("space plays · , . a frame · [ ] the range") : media === "audio" ? t("space plays") : "",
     onKeep ? t("k keeps") : "", onMark ? t("s stars · t adds a tag") : "", onMore ? t("m more like this") : "",
@@ -152,20 +158,36 @@ function stageHint(item: LightboxItem, { onKeep, onMark, onMore, onDelete, onUse
   ].filter(Boolean).join(" · ");
 }
 
-function LightboxStage({ item, props }: { item: LightboxItem; props: LightboxProps }): JSX.Element {
+// The switch for a picture made from another, on the strip under it.
+const switchOf = (compare: ViewerCompare) => (compare.source ? <CompareSwitch compare={compare} /> : null);
+
+type LightboxStageProps = { item: LightboxItem; props: LightboxProps; compare: ViewerCompare };
+
+function LightboxStage({ item, props, compare }: LightboxStageProps): JSX.Element {
   const { items, index, onIndex, onClose, onBuildClip, onImportClip, onFrameSaved } = props;
   const showBanner = useBanner();
   const turning = props.turnOf ? props.turnOf(item) : null;
+  const src = item.fullSrc || item.src;
+  const compared = <CompareStage src={src} compare={compare} />;
   return (
     <div class="lbx-stage" onClick={closeOnSelf(onClose)}>
-      {turning ? <TurnStage key={item.id} item={item} target={turning} /> : <Media item={item} src={item.fullSrc || item.src} className="lbx-img" song={true}
+      {turning ? <TurnStage key={item.id} item={item} target={turning} compared={compare.shown !== "this" ? compared : null} extra={switchOf(compare)} />
+        : compare.shown !== "this" ? compared : <Media item={item} src={src} className="lbx-img" song={true}
         clip={{ onBuild: onBuildClip && ((_clip, range) => onBuildClip(item, range)),
           onImport: onImportClip && ((_clip, range) => onImportClip(item, range)), onSaved: onFrameSaved,
           onError: (error) => showBanner.error(error) }} />}
+      {!turning && compare.source && <div class="turn-strip" onClick={(event) => event.stopPropagation()}>{switchOf(compare)}</div>}
       <StageNav index={index} last={items.length - 1} onGo={(at) => onIndex(at)} />
-      <div class="lbx-hint">{stageHint(item, props)}</div>
+      <div class="lbx-hint">{stageHint(item, props, !!compare.source)}</div>
     </div>
   );
+}
+
+// What the still on the stage was made from is asked of: the item its history names, or the
+// caller's own way when it has no history tab (a render's viewer); a clip or a track has none.
+function compareTarget(item: LightboxItem | undefined, { historyOf, madeFromOf }: LightboxProps): CompareTarget | null {
+  if (!item || mediaOf(item) !== "image") return null;
+  return historyOf ? historyOf(item) : madeFromOf ? madeFromOf(item) : null;
 }
 
 // items: [{src, fullSrc, prompt, seed, params, starred, tags}], index into it.
@@ -181,6 +203,8 @@ function LightboxStage({ item, props }: { item: LightboxItem; props: LightboxPro
 // makeOf(item) says what the item can become ({subjects, context, onCatalog, onEdit},
 // shared/make_list.tsx): the "change it · make from it" block at the top of the details tab
 // (make_block.tsx); one picked closes the viewer first.
+// madeFromOf(item) names a still for its before / after when there is no historyOf; with either, a
+// still made from another picture gets the switch on its stage (lightbox_compare.tsx).
 // turnOf(item) names a still picture for the quick turn on the stage ({id, label, replaceWhy,
 // onKept, onEditor}, use_turn.ts), or null; without it the picture has no turn strip.
 // onDelete(item) adds a delete button and the Delete key; the caller asks first and does the work.
@@ -195,14 +219,15 @@ export function Lightbox(props: LightboxProps): JSX.Element | null {
   const shownHere = useShown("viewer", place || "assets");
   const shown: Set<string> = place ? shownHere.on : EVERY;
   const focus = useTabFocus();
-  useLightboxKeys(props, item, (delta) => onIndex(clamp(index + delta, 0, items.length - 1)), focus);
+  const compare = useViewerCompare(compareTarget(item, props));
+  useLightboxKeys(props, item, (delta) => onIndex(clamp(index + delta, 0, items.length - 1)), focus, compare);
   if (!item) return null;
   const tabs = tabsOf(props, shown);
   const shownTab = tabs.some(([id]) => id === focus.tab) ? focus.tab : "details";
   const menu = place && <ShowSectionsMenu shown={shown} shownHere={shownHere} />;
   const make = props.makeOf ? props.makeOf(item) : null;
   return (
-    <ViewerShell label={t("image details")} main={<LightboxStage item={item} props={props} />} onClose={onClose}
+    <ViewerShell label={t("image details")} main={<LightboxStage item={item} props={props} compare={compare} />} onClose={onClose}
       tools={<LightboxTools item={item} menu={menu} onMark={onMark} editorOf={props.editorOf} alsoOf={props.alsoOf} onDelete={props.onDelete} />}
       foot={(onUse || (onKeep && !onMark)) && <LightboxFoot item={item} useLabel={useLabel} isKept={!!kept} onUse={onUse} onKeep={onMark ? null : onKeep} />}
       title={`${heading || unitOf(mediaOf(item), 1)} ${heading ? "· " : ""}${t("{n} of {count}", { n: index + 1, count: items.length })}`}
@@ -235,6 +260,7 @@ export function RenderLightbox({ ids, id, onClose }: RenderLightboxProps): JSX.E
     <Lightbox items={items} index={Math.min(index, items.length - 1)}
       onIndex={setIndex} onClose={onClose}
       onMark={(item, change) => marked.apply([item.id], change)}
+      madeFromOf={(item) => ({ kind: "render", id: item.id })}
       knownTags={[...new Set(all.flatMap(tagsOf))] as string[]} />
   );
 }
