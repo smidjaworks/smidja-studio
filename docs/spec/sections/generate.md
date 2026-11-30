@@ -133,6 +133,12 @@ per setup, shown on every generate step.
   picture to edit, references or not; only a graph needing several pictures says the prompts'
   pictures are not filled in. A prompt's own picture is not only a clip's: a variant opened in
   generate and *more like this* add a row with one (assets.md, *Edit…, rewrite its prompt: a variant*). Not yet sent to a real ComfyUI (see next-steps §3).
+  An edit (the render line's `edit`, not generate's queue) may send its pictures smaller:
+  `max_side` uploads each one longer than that as a Lanczos copy named `-<side>.png`
+  (`GenerateStage.use_sources`), and its `size: "source"` is then that copy's size (assets.md,
+  *Render options*). The bundled Qwen-Image 2.1 edit starter takes no size: its latent comes from
+  the encoder through a `ComfySwitchNode`, so comfy-batch's latent trace finds no width and height
+  and the render is the size of the picture sent.
 - **Generate with a character** (`generate_character.tsx`): a catalog character's description goes
   before every prompt (`prompt_prefix`), and for a picture-starting pipeline its references become the
   source pictures (a picture chosen by hand wins). They fill the pictures a render needs (the

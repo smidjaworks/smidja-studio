@@ -189,7 +189,7 @@ The way you chose last is remembered, and switching back and forth keeps what yo
 
 Under **pictures** you see what the pipeline is given. The picture it works on is the render. If the pipeline also takes a reference picture, you choose what goes there: **nothing** (it is left out), **the render** again, or **another picture…** from the assets or disk.
 
-**render options** holds how many results to make of each picture and generate's settings: the size (*as the source* unless you type one), the seed strategy, and the pipeline's steps, cfg, sampler, scheduler, denoise and negative prompt when it has them. Folded, its line says what is set. See [Render options](#render-options).
+**render options** holds how many results to make of each picture and generate's settings: the longest side the picture is sent at, the size that comes back (*as the source* unless you type one), the seed strategy, and the pipeline's steps, cfg, sampler, scheduler, denoise and negative prompt when it has them. Folded, its line says what is set. See [Render options](#render-options).
 
 The dialog shows no results of its own. They wait here, **to review**, as *name · variant*, or *name · edited* for an instruction, and each is linked to the picture it came from. The picture itself is never changed.
 
@@ -248,6 +248,14 @@ A move's row unfolds, by its chevron or with **show what is sent for each**, to 
 Edit… (either way), change view, make moves and a frame set's edit share one fold of render options under their own fields: how many seeds, and the ticks below where the maker has them. Folded, its line says what is set. A **?** after a tick says what it does and opens this section.
 
 A seed is the number a render starts from: the same seed with the same words gives the same picture. Asking for 1, 2, 4 or 8 seeds gives you that many results to choose from.
+
+#### Longest side sent
+
+> help: A big picture is sent to the pipeline smaller, its longest side this long. A Qwen edit keeps the character best with 1024 px or less going in; your picture stays as it is.
+
+Edit…, change view and a frame set's edit can send a big picture smaller. Each choice says the size it gives your picture, such as *1024 px · 796×1024* for a 1792×2304 one, and **as it is** sends it unchanged; a picture already small enough is never made larger. The choice is remembered for each pipeline, and a Qwen-Image pipeline starts at 1024 px. Folded, the line says *sent at 1024 px*, and the picture under **what goes in** carries a small label, such as *1792×2304 → sent at 796×1024*.
+
+What comes back is the size sent, unless you type a size in **size back**. A Qwen-Image 2.1 edit always answers at the size it was sent, so for it the longest side is the size of the results.
 
 #### Start from its seed
 

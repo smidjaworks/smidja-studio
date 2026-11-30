@@ -12,6 +12,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **An edit sends a big picture smaller (*longest side sent*).** Edit…, change view and a frame
+  set's edit with a pipeline have a render option for the longest side the picture is sent at
+  (as it is, 768, 1024 or 1536 px), each row saying the size it gives; kept per pipeline, 1024 px
+  to start with for a Qwen-Image one. The server uploads a Lanczos copy (`max_side` on the
+  render line's `edit`, named `-<side>.png`), `size: "source"` answers that copy's size, and the
+  held picture is untouched. The size field reads *size back*; folded, the options say *sent at
+  1024 px*, and the picture going in says *1792×2304 → sent at 796×1024*.
 - **`pack-sprites` carries a folder's anchors.** A folder with `anchors.json` (the pivots,
   hurt/hitboxes and points edit places) packs with them in the atlas under each frame's `data`,
   as the workbench's pack already did; `--no-anchors` leaves them out. The file and its checks

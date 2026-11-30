@@ -54,6 +54,16 @@ export default {
   "left empty, the results are the size of the picture that goes in": "prázdné: výsledky mají velikost obrázku, který jde dovnitř",
   "random seeds": "náhodné seedy",
   "{what} changed": "změněno: {what}",
+  // ---- the longest side sent (canvas R2) -----------------------------------------
+  "longest side sent": "nejdelší strana při odeslání",
+  "{n} px": "{n} px",
+  "kept for this pipeline": "pamatuje se pro tuto pipeline",
+  "kept for this pipeline · a Qwen edit keeps the character best with 1024 px or less going in; what comes back is the size sent unless size back says another": "pamatuje se pro tuto pipeline · úprava Qwen drží postavu nejlépe, když dovnitř jde 1024 px nebo méně; zpět přijde odeslaná velikost, pokud velikost zpět neříká jinou",
+  "kept for this pipeline · a Qwen edit keeps the character best with 1024 px or less going in": "pamatuje se pro tuto pipeline · úprava Qwen drží postavu nejlépe, když dovnitř jde 1024 px nebo méně",
+  "sent at {n} px": "odesláno v {n} px",
+  "{from} → sent at {to}": "{from} → odesláno v {to}",
+  "size back": "velikost zpět",
+  "as sent": "jako odeslaný",
   // ---- a variant as a row of generate ----------------------------------------------
   "no pipeline takes a picture; import one in the game's pipelines": "žádná pipeline nebere obrázek; importuj nějakou v pipelinách hry",
   "a variant is row {row}: its picture as the source, its prompt as the words. Change them, then render.": "Varianta je řádek {row}: její obrázek jako zdroj, její prompt jako slova. Změň je a pak vykresli.",

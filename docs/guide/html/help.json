@@ -1,4 +1,5 @@
 {
+  "app-assets#longest-side-sent": "A big picture is sent to the pipeline smaller, its longest side this long. A Qwen edit keeps the character best with 1024 px or less going in; your picture stays as it is.",
   "app-assets#skip-the-prompt-enhancer": "A pipeline such as a Qwen-Image 2.1 edit has a model rewrite the instruction before every picture. Skipped, your words go as they are, and it is faster.",
   "app-assets#snap-to-its-colours": "Every result is moved to the source picture's colours, so it keeps them exactly, at the cost of smooth shading.",
   "app-assets#start-from-its-seed": "The first result starts from the seed the picture was made with, and the others follow it, so the results stay closest to the picture.",
