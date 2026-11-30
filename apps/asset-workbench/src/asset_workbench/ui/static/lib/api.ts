@@ -604,6 +604,26 @@ export const settings = {
   testSearch: (body: BodyOf<"testWebSearch">): Promise<Answer<"testWebSearch">> => postJson("/settings/test-search", body),
 };
 
+// The ComfyUI hosts and LLM connections kept (settings › ComfyUI, › LLM, the title bar's status),
+// one of each in use; each change answers the settings. A host's `test` asks it whether it answers.
+const hostPath = (id: string, more = ""): string => `/settings/comfy-hosts/${encodeURIComponent(id)}${more}`;
+const connectionPath = (id: string, more = ""): string => `/settings/llm-connections/${encodeURIComponent(id)}${more}`;
+
+export const comfyHosts = {
+  add: (body: BodyOf<"addComfyHost">): Promise<Answer<"addComfyHost">> => postJson("/settings/comfy-hosts", body),
+  edit: (id: string, body: BodyOf<"editComfyHost">): Promise<Answer<"editComfyHost">> => sendJson("PUT", hostPath(id), body),
+  remove: (id: string): Promise<Answer<"removeComfyHost">> => sendJson("DELETE", hostPath(id)),
+  use: (id: string): Promise<Answer<"useComfyHost">> => postJson(hostPath(id, "/use"), {}),
+  test: (id: string): Promise<Answer<"testComfyHost">> => postJson(hostPath(id, "/test"), {}),
+};
+
+export const llmConnections = {
+  add: (body: BodyOf<"addLlmConnection">): Promise<Answer<"addLlmConnection">> => postJson("/settings/llm-connections", body),
+  edit: (id: string, body: BodyOf<"editLlmConnection">): Promise<Answer<"editLlmConnection">> => sendJson("PUT", connectionPath(id), body),
+  remove: (id: string): Promise<Answer<"removeLlmConnection">> => sendJson("DELETE", connectionPath(id)),
+  use: (id: string): Promise<Answer<"useLlmConnection">> => postJson(connectionPath(id, "/use"), {}),
+};
+
 // Which features the page shows (settings › features); state/flags.tsx reads them once.
 export const features = {
   read: (): Promise<Answer<"getFeatures">> => getJson("/features.json"),

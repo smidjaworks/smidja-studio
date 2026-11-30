@@ -17,6 +17,10 @@ export type StatusTone = "ok" | "danger" | "warn" | "info" | "unknown";
 // so its answer is seen.
 export type StatusAction = { label: string; run: () => void; isBusy?: boolean; leaves?: boolean };
 
+// Which of several saved ones is in use (ComfyUI's hosts, the LLM's connections), as a small select
+// under the row's line: its name says which, picking one puts it in use.
+export type StatusChoice = { label: string; value: string; options: [string, string][]; onPick: (value: string) => void };
+
 export type StatusSource = {
   id: string;
   group: StatusGroup;
@@ -26,6 +30,7 @@ export type StatusSource = {
   line: string;
   action?: StatusAction;
   more?: StatusAction;
+  choice?: StatusChoice;
   // first being asked: the icon stays quiet rather than say all answers
   isChecking?: boolean;
   // news already looked at (an update once settings › updates was opened): the row stays, the

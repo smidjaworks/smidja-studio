@@ -1286,6 +1286,13 @@ button.render-blocker:focus-visible { outline: 2px solid var(--accent-info); out
    (UI review 2026-11-24, H2: "answered just now 40 ms" squeezed it to nothing). */
 .set-row:has(> .set-row-control > .dd.conn-every) { grid-template-columns: minmax(0, 1fr) auto; }
 .set-row-control > .dd.conn-every { flex: none; width: 132px; }
+/* A saved host's or connection's row (settings › ComfyUI, › LLM; canvas Fn4GGNfo, H1): its address
+   in mono under its name, and its state, in use or use this, and ⋯ at the end, each its own width. */
+.set-row-hint .mono { font-family: var(--font-mono); font-size: 11.5px; overflow-wrap: anywhere; }
+.set-row:has(> .set-row-control > .dd.menu-btn) { grid-template-columns: minmax(0, 1fr) auto; }
+.set-row-control > .dd.menu-btn { flex: none; }
+.set-saved-form { display: flex; flex-direction: column; gap: 12px; }
+.set-key-stored { display: flex; align-items: center; gap: 6px; }
 .set-row.wide .set-row-control { flex-direction: column; align-items: stretch; }
 .set-chips { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 /* A row's name may lead with the icon of what it is (a place, in settings › features) and end
@@ -4196,6 +4203,8 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
 .status-row.info .status-dot { background: var(--accent-info); }
 .status-row-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .status-row-name { color: var(--text-primary); font-size: 13px; }
+/* The saved host or connection in use, switched under the row's line (canvas Fn4GGNfo, H1). */
+.status-row-text > .dd.status-row-choice { align-self: flex-start; max-width: 100%; margin-top: 4px; }
 .status-row-line { color: var(--text-tertiary); font-size: 11.5px; line-height: 1.45; overflow-wrap: anywhere; }
 .status-row.unknown .status-row-line { font-style: italic; }
 .btn.text.small.status-row-more { padding: 0 2px; font-size: 11.5px; color: var(--accent-info); vertical-align: baseline; }

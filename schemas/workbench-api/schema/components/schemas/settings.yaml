@@ -18,6 +18,30 @@ Settings:
       description: >-
         Whether the keyring holds a key for the `comfy_host` kept now (a hosted ComfyUI's,
         Comfy Cloud's); a key is kept per host.
+    comfy_hosts:
+      type: array
+      description: >-
+        The ComfyUI hosts kept (settings › ComfyUI), in the order they were added; exactly one is
+        in use, `comfy_host_id`, and `comfy_host` is its address. A file written before the list
+        is given one, the host it named. Changed only through `/settings/comfy-hosts`.
+      items:
+        $ref: '#/ComfyHost'
+    comfy_host_id:
+      type: string
+      description: The saved host in use, as `ComfyHost.id` names it.
+    llm_connections:
+      type: array
+      description: >-
+        The LLM connections kept (settings › LLM), in the order they were added; exactly one is in
+        use, `llm_connection_id`, and `llm_provider`, `llm_base_url` and `llm_model` are its. A file
+        written before the list is given the connection it used and one for each other provider
+        it had tested, each named by its provider. Changed only through
+        `/settings/llm-connections`.
+      items:
+        $ref: '#/LlmConnection'
+    llm_connection_id:
+      type: string
+      description: The saved connection in use, as `LlmConnection.id` names it.
     llm_provider:
       type: string
       description: Which provider the prompt writer uses; one of `providers[].id`.
@@ -42,10 +66,13 @@ Settings:
     llm_tested:
       type: object
       description: >
-        Each provider's last connection test (settings › LLM's *test*), `{provider: ProviderTest}`:
+        Each saved connection's last connection test (settings › LLM's *test*), `{connection id:
+        ProviderTest}` (a connection seeded from an older file is named by its provider, so that
+        file's records stay its own; a provider with no saved connection keeps its own id):
         whether it answered, when, which model, at which base URL. The board chat offers only
-        providers whose test passed at the URL they are asked at now (`GET /llm/models`);
-        removing a provider's key forgets its test. The settings form does not take it.
+        providers whose connection's test passed at the URL they are asked at now (`GET
+        /llm/models`); removing a provider's key forgets its connections' tests. The settings
+        form does not take it.
       additionalProperties:
         $ref: '#/ProviderTest'
     search_tested:
@@ -183,6 +210,10 @@ Settings:
   required:
     - comfy_host
     - comfy_key_set
+    - comfy_hosts
+    - comfy_host_id
+    - llm_connections
+    - llm_connection_id
     - llm_provider
     - llm_base_url
     - llm_model
@@ -434,6 +465,13 @@ TestBody:
     field left out, and a blank key, falls back to what is saved.
   additionalProperties: false
   properties:
+    llm_connection:
+      type: [string, 'null']
+      description: >-
+        A saved connection to try (its row's *test*, or the one being edited): its provider, base
+        URL and model under the fields sent beside it, and what the test shows is kept as its
+        own (`llm_tested`). Without one, a test is kept only for the provider's connection at
+        that base URL.
     llm_provider:
       type: [string, 'null']
     llm_base_url:
@@ -466,6 +504,84 @@ ConnectionTest:
       description: What is likely to fix it, when there is a likely fix.
   required:
     - ok
+
+ComfyHost:
+  type: object
+  description: A ComfyUI kept in settings › ComfyUI.
+  properties:
+    id: {type: string, description: 'Its id; one kept from before the list is `comfy-1`.'}
+    name: {type: string, description: 'What the person calls it (*this PC*, *the 4090 box*).'}
+    url: {type: string, description: Where it serves.}
+  required: [id, name, url]
+
+ComfyHostBody:
+  type: object
+  description: A ComfyUI to keep.
+  additionalProperties: false
+  properties:
+    name: {type: string}
+    url: {type: string}
+    key:
+      type: [string, 'null']
+      writeOnly: true
+      description: The key a hosted ComfyUI (Comfy Cloud) asks for, kept in the OS keyring for its address.
+  required: [name, url]
+
+ComfyHostChange:
+  type: object
+  description: What changes of a saved host; a field left out stays.
+  additionalProperties: false
+  properties:
+    name: {type: [string, 'null']}
+    url: {type: [string, 'null']}
+    key:
+      type: [string, 'null']
+      writeOnly: true
+      description: A key kept for the address the host has after the change; blank keeps the stored one.
+
+LlmConnection:
+  type: object
+  description: >-
+    An LLM connection kept in settings › LLM: a provider, its address and a model. Its key is
+    the provider's (`keys_set`), shared by every connection of that provider.
+  properties:
+    id:
+      type: string
+      description: Its id; one seeded from a file written before the list is its provider's id.
+    name: {type: string}
+    provider: {type: string, description: 'One of `providers[].id`.'}
+    base_url: {type: string}
+    model: {type: string}
+  required: [id, name, provider, base_url, model]
+
+LlmConnectionBody:
+  type: object
+  description: An LLM connection to keep.
+  additionalProperties: false
+  properties:
+    name: {type: string}
+    provider: {type: string}
+    base_url: {type: string}
+    model: {type: string, default: ''}
+    key:
+      type: [string, 'null']
+      writeOnly: true
+      description: The provider's key, kept in the OS keyring for the provider; blank keeps the stored one.
+  required: [name, provider, base_url]
+
+LlmConnectionChange:
+  type: object
+  description: What changes of a saved connection; a field left out stays.
+  additionalProperties: false
+  properties:
+    name: {type: [string, 'null']}
+    provider: {type: [string, 'null']}
+    base_url: {type: [string, 'null']}
+    model: {type: [string, 'null']}
+    key:
+      type: [string, 'null']
+      writeOnly: true
+      description: The key of the provider the connection has after the change; blank keeps the stored one.
 
 ProviderTest:
   type: object

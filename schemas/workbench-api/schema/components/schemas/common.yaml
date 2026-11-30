@@ -862,6 +862,12 @@ ErrorCode:
     - level.split_not_on_disk
     - level.area_missing
     - settings.key_provider_unknown
+    - settings.name_empty
+    - settings.host_unknown
+    - settings.host_exists
+    - settings.host_in_use
+    - settings.connection_unknown
+    - settings.connection_in_use
     - character.missing
     - tab.missing
     - refine.session_missing

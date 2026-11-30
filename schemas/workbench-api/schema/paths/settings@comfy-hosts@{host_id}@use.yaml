@@ -1,0 +1,25 @@
+post:
+  tags:
+  - Settings
+  summary: Put a saved ComfyUI host in use
+  description: >-
+    Renders, describes and every other call to ComfyUI go to this host from now on: its address
+    is written to `Settings.comfy_host`, and what was asked of the one before (its health, its
+    node info, its check's answers) is dropped. One host is in use at a time.
+  operationId: useComfyHost
+  parameters:
+  - name: host_id
+    in: path
+    required: true
+    description: The host, as `ComfyHost.id` names it.
+    schema:
+      type: string
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/settings.yaml#/Settings
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound

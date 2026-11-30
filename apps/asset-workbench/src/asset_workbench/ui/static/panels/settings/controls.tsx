@@ -1,7 +1,7 @@
 // One setting's row and its control (settings.tsx): a section draws them in order, a search the
 // ones it found. By kind, for a setting the registry describes: a text field kept when left, a
 // folder kept with "use this folder" (as every folder field: FolderField), a choice or a switch
-// kept when made. By id, the rows drawn their own way: a host with its test, a key (a secret
+// kept when made. By id, the rows drawn their own way: the saved host in use, a key (a secret
 // has no kind control: it is written only on "store key"), a choice named from the list the
 // prompts stage shares, and the page's own rows. A row of an experimental feature (the server
 // marks it: Comfy Cloud's API key, web search's) carries the experimental badge after its name.
@@ -29,7 +29,7 @@ import { setLanguage } from "../../lib/language.js";
 import { downWord } from "../../state/comfy.js";
 import { ForgesControl } from "./forges.js";
 import { searchKeyHeld } from "./services.js";
-import type { ComfyKeyState, LlmState, SearchKeyState, SearchState, Test } from "./services.js";
+import type { ComfyKeyState, SearchKeyState, SearchState, Test } from "./services.js";
 import type { SettingRowDef } from "./sections.js";
 import type { SettingsState } from "./state.js";
 
@@ -128,41 +128,21 @@ function KindControl({ state, row }: ControlProps): JSX.Element | null {
   return null;
 }
 
-// ComfyUI's host, with where it stands and its test.
-function ComfyHost({ state }: { state: SettingsState }): JSX.Element {
-  const { comfy, comfyTest, runComfyTest } = state;
-  const okWords = comfy.version ? `${comfy.version}${comfy.ms != null ? ` · ${comfy.ms} ms` : ""}` : comfy.ms != null ? `${comfy.ms} ms` : "";
+// ComfyUI's host in use, where a search finds it: the saved hosts to choose from, with where
+// the one in use stands (settings › ComfyUI lists them, host_list.tsx).
+function HostPicker({ state, row }: ControlProps): JSX.Element {
+  const { comfy, hosts } = state;
   return (
-    <>
-      <div class="set-input-end">
-        <TextSetting state={state} row={state.rowById.comfy_host} />
-        <Status test={comfy} ok={okWords} testing={t("asking…")} err={downWord(comfy.code, t("not reachable"))} />
-      </div>
-      <button type="button" class="btn tonal" aria-label={t("test connection")} title={t("asks this host for its version")}
-        disabled={comfyTest.status === "testing"} onClick={runComfyTest}>{comfyTest.status === "testing" ? t("testing…") : t("test")}</button>
-    </>
+    <div class="set-input-end">
+      <SelectBox label={tw(row.label)} value={hosts.inUse} options={hosts.hosts.map((host) => [host.id, host.name])}
+        onChange={(e) => hosts.use(e.currentTarget.value)} />
+      <Status test={comfy} ok={comfy.version ?? ""} testing={t("asking…")} err={downWord(comfy.code, t("not reachable"))} />
+    </div>
   );
 }
 
-// What a provider's last connection test says on its card (settings.llm_tested).
-const testWord = (record: Schema<"ProviderTest"> | undefined): string =>
-  !record ? t("not tested") : record.ok ? t("works") : t("test failed");
-
-// The provider cards, each saying whether it needs a key and whether one is stored, and whether
-// its last test passed (the board chat offers only a provider that works).
-function ProviderCards({ state }: { state: SettingsState }): JSX.Element {
-  const { llm, settings } = state;
-  const keyWord = (provider: { id: string; needs_key: boolean }): string =>
-    !provider.needs_key ? t("no key needed") : settings?.keys_set?.[provider.id] ? t("key stored") : t("needs a key");
-  return <OptionCards label={t("LLM provider")} columns={3} className="set-providers" value={llm.provider}
-    options={llm.providers.map((provider) => ({
-      id: provider.id, title: provider.label,
-      body: `${keyWord(provider)} · ${testWord(settings?.llm_tested?.[provider.id])}`,
-    }))} onChange={llm.pickProvider} />;
-}
-
 // A key kept in the keyring: "stored", and replace or remove it.
-function StoredKey({ keyState }: { keyState: SearchKeyState | ComfyKeyState | LlmState }): JSX.Element {
+function StoredKey({ keyState }: { keyState: SearchKeyState | ComfyKeyState }): JSX.Element {
   return (
     <>
       <span class="set-stored">{t("stored")}</span>
@@ -173,7 +153,7 @@ function StoredKey({ keyState }: { keyState: SearchKeyState | ComfyKeyState | Ll
   );
 }
 
-type KeyFieldProps = { state: SettingsState; keyState: SearchKeyState | ComfyKeyState | LlmState; id: string; label: string; placeholder: string };
+type KeyFieldProps = { state: SettingsState; keyState: SearchKeyState | ComfyKeyState; id: string; label: string; placeholder: string };
 
 // A key to paste, kept on "store key" (or Enter); replacing one, cancel too.
 function KeyField({ state, keyState, id, label, placeholder }: KeyFieldProps): JSX.Element {
@@ -188,15 +168,6 @@ function KeyField({ state, keyState, id, label, placeholder }: KeyFieldProps): J
       <button type="button" class="btn small tonal" disabled={!key} onClick={keyState.storeKey}>{t("store key")}</button>
     </>
   );
-}
-
-// The LLM key: none needed, stored (replace or remove), or a field and "store key".
-function ApiKey({ state, row }: ControlProps): JSX.Element {
-  const { llm } = state;
-  const provider = llm.label;
-  if (!llm.needsKey) return <span class="set-quiet">{t("{provider} needs no key", { provider })}</span>;
-  if (llm.hasStoredKey && !llm.isReplacing) return <StoredKey keyState={llm} />;
-  return <KeyField state={state} keyState={llm} id="llm_api_key" label={tw(row.label)} placeholder={t("paste a {provider} key", { provider })} />;
 }
 
 // The key a hosted ComfyUI asks for: stored, or a field and "store key".
@@ -305,10 +276,8 @@ function TargetModel({ state, row }: ControlProps): JSX.Element {
 function OwnControl({ state, row }: ControlProps): JSX.Element | null {
   const { pick } = state.formState;
   switch (row.id) {
-    case "comfy_host": return <ComfyHost state={state} />;
+    case "comfy_host": return <HostPicker state={state} row={row} />;
     case "comfy_api_key": return <ComfyKey state={state} row={row} />;
-    case "llm_provider": return <ProviderCards state={state} />;
-    case "llm_api_key": return <ApiKey state={state} row={row} />;
     case "search_provider": return <SearchProviderCards state={state} />;
     case "search_api_key": return <SearchKey state={state} row={row} keyState={state.tavilyKey} />;
     case "search_service_key": return <SearchKey state={state} row={row} keyState={state.serviceKey} />;
@@ -331,7 +300,7 @@ type SettingLineProps = { state: SettingsState; id: string; crumb?: string | nul
 export function SettingLine({ state, id, crumb = null }: SettingLineProps): JSX.Element {
   const row = state.rowById[id];
   const { isSaved, refused } = state.formState;
-  const error = id === "comfy_host" && state.comfyTest.status === "err" ? state.comfyTest.error : searchError(state, id) ?? refused(id);
+  const error = searchError(state, id) ?? refused(id);
   return (
     <SettingRow label={<>{tw(row.label)}<ExperimentalMark item={row} /><RowHelp id={id} label={tw(row.label)} /></>} hint={row.hint && tw(row.hint)} warn={searchWarn(state, id)}
       crumb={crumb} saved={isSaved(id)} error={error} wide={!!row.wide}><OwnControl state={state} row={row} /></SettingRow>

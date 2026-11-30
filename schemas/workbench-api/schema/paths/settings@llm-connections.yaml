@@ -1,0 +1,26 @@
+post:
+  tags:
+  - Settings
+  summary: Save an LLM connection
+  description: >-
+    Adds a connection to `Settings.llm_connections`, not in use until `POST
+    /settings/llm-connections/{connection_id}/use`. A key sent goes to the OS keyring for its
+    provider, as `POST /settings` keeps `llm_api_key`: connections of one provider share its
+    key. Refused with `settings.name_empty` for a blank name, `settings.provider_unknown`, and
+    `settings.url_empty` or `settings.url_scheme` for a base URL that is not one.
+  operationId: addLlmConnection
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/settings.yaml#/LlmConnectionBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/settings.yaml#/Settings
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest

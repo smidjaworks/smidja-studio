@@ -130,3 +130,13 @@ NameTaken:
     application/json:
       schema:
         $ref: '../schemas/common.yaml#/Error'
+
+SavedConflict:
+  description: >
+    The saved host or connection is the one in use (`settings.host_in_use`,
+    `settings.connection_in_use`): put another one in use first; or a host at that address is
+    saved already (`settings.host_exists`). Nothing was changed.
+  content:
+    application/json:
+      schema:
+        $ref: '../schemas/common.yaml#/Error'

@@ -22,7 +22,7 @@ from datetime import UTC, datetime
 
 from sprite_workbench.web.errors import Invalid, error_body
 
-from .. import providers
+from .. import providers, saved_connections
 from .llm_models import TEMPERATURE, USES, AuditedModel, Builder, Completer, built
 from .model_service import ModelService
 from .settings_service import SettingsService
@@ -226,12 +226,17 @@ class LlmService:
 
     def _resolved(self, provider: str | None, model: str | None) -> dict:
         """The settings with ``provider`` and ``model`` in place, and that provider's key.
-        Another provider than the settings' is reached at its own base URL, never the saved
-        one, so its key goes only where it belongs."""
+        Another provider than the settings' is reached at its saved connection's base URL, else
+        at its own, never the one in use, so its key goes only where it belongs."""
         current = dict(self._settings.get())
         if provider and provider != current["llm_provider"]:
+            saved = saved_connections.connection_of(current, provider)
             current["llm_provider"] = provider
-            current["llm_base_url"] = providers.base_url_of(provider)
+            current["llm_base_url"] = (saved["base_url"] if saved else "") or (
+                providers.base_url_of(provider)
+            )
+            if saved and saved["model"] and not model:
+                current["llm_model"] = saved["model"]
             if not current["llm_base_url"]:
                 raise Invalid(
                     "llm.no_base_url",
@@ -286,8 +291,15 @@ class LlmService:
         one, else the keyring key for the provider, matching the save rule that a
         blank key keeps the stored one.
         """
-        overrides = overrides or {}
+        overrides = dict(overrides or {})
         current = dict(self._settings.get())
+        # A saved connection named (its row's *test*): its fields, under what the form sent.
+        connection_id = overrides.pop("llm_connection", None)
+        if connection_id:
+            saved = saved_connections.connection(current, connection_id)
+            current["llm_provider"] = saved["provider"]
+            current["llm_base_url"] = saved["base_url"]
+            current["llm_model"] = saved["model"]
         for key, value in overrides.items():
             if key != "llm_api_key" and value is not None:
                 current[key] = value
@@ -339,7 +351,7 @@ class LlmService:
             )
             completer.complete([{"role": "user", "content": "ping"}])
         except Exception as exc:  # noqa: BLE001 -- any failure is the test's result
-            self._remember_test(provider, current, ok=False)
+            self._remember_test(provider, current, connection_id, ok=False)
             error, hint = describe_failure(
                 exc,
                 provider=provider,
@@ -355,26 +367,43 @@ class LlmService:
             if hint:
                 result["hint"] = hint
             return result
-        self._remember_test(provider, current, ok=True)
+        self._remember_test(provider, current, connection_id, ok=True)
         return {"ok": True, "model": current["llm_model"], "ms": _elapsed_ms(started)}
 
-    def _remember_test(self, provider: str, current: dict, *, ok: bool) -> None:
-        """What an attempt showed of ``provider``, kept in ``llm_tested`` for the board chat's
-        picker: whether it answered, when, which model, and at which URL (the form's). Only an
-        attempt is kept; a refusal before one (no model, no key) leaves the record alone."""
+    def _remember_test(
+        self, provider: str, current: dict[str, object], connection: str | None, *, ok: bool
+    ) -> None:
+        """What an attempt showed of ``connection`` (else of ``provider``'s), kept in
+        ``llm_tested`` for the board chat's picker and the connection's row: whether it answered,
+        when, which model, and at which URL (the form's). Only an attempt is kept; a refusal
+        before one (no model, no key) leaves the record alone."""
+        base_url = str(current.get("llm_base_url") or "")
+        if connection is None and not self._is_its_connection(provider, base_url):
+            return  # values typed for a connection not saved yet: nobody's record
         record = {
             "ok": ok,
             "at": datetime.now(UTC).isoformat(timespec="seconds"),
             "model": current["llm_model"],
-            "base_url": current.get("llm_base_url") or "",
+            "base_url": base_url,
         }
-        ModelService(self._settings).remember_test(provider, record)
+        ModelService(self._settings).remember_test(provider, record, connection)
+
+    def _is_its_connection(self, provider: str, base_url: str) -> bool:
+        """Whether a test of ``provider`` at ``base_url`` belongs to the connection it is kept
+        under (``saved_connections.tested_key``): one at that URL, or none of it is saved."""
+        saved = saved_connections.connection_of(self._settings.get(), provider)
+        return saved is None or saved["base_url"].rstrip("/") == base_url.rstrip("/")
 
     def _trusts(self, provider: str, base_url: str) -> bool:
+        """Whether a stored key may go to ``base_url``: the provider's own, or one a saved
+        connection of it is at (saving it there trusted it with the key)."""
         saved = self._settings.get()
         known = {providers.base_url_of(provider)}
         if saved["llm_provider"] == provider:
             known.add(saved["llm_base_url"])
+        known |= {
+            c["base_url"] for c in saved_connections.connections(saved) if c["provider"] == provider
+        }
         return base_url.rstrip("/") in {u.rstrip("/") for u in known if u}
 
     def defaults(self) -> dict:

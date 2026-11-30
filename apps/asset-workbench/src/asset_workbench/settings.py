@@ -15,11 +15,20 @@ from typing import cast
 
 from workbench_core.jsonstore import JsonFile
 
+from . import saved_connections
 from .settings_registry import IN_FILE
 
-# The settings kept in settings.json and what each starts as (settings_registry.py
-# describes them; the LLM key is not here -- it lives in the OS keyring).
-DEFAULTS = {s.key: s.default for s in IN_FILE}
+
+def _defaults() -> dict[str, object]:
+    """The settings kept in settings.json and what each starts as (settings_registry.py
+    describes them; the LLM key is not here -- it lives in the OS keyring), with the one ComfyUI
+    host and the one LLM connection they start with (saved_connections.py)."""
+    defaults = {s.key: copy.deepcopy(s.default) for s in IN_FILE}
+    saved_connections.settle(defaults, {})
+    return defaults
+
+
+DEFAULTS = _defaults()
 
 
 def home() -> Path:
@@ -38,7 +47,9 @@ def load(path: Path) -> dict:
     """The settings, known keys over defaults; defaults if there isn't a file.
 
     Unknown keys are dropped rather than carried, so a setting renamed away
-    cannot linger invisibly and confuse a later default.
+    cannot linger invisibly and confuse a later default. The saved ComfyUI hosts and LLM
+    connections are settled against the flat settings in use (``saved_connections.settle``): a
+    file written before the lists is given one of each.
     """
     try:
         data = JsonFile(path).read()
@@ -49,6 +60,7 @@ def load(path: Path) -> dict:
         if key in data and _fits(data[key], default):
             settings[key] = data[key]
     _switch_on_new_rows(settings, data.get("grid_rows"))
+    saved_connections.settle(settings, data)
     return settings
 
 

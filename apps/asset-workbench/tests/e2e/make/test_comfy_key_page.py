@@ -1,5 +1,5 @@
-"""A hosted ComfyUI's key on the page: stored under the host in settings › ComfyUI as the LLM's
-key is, and a host that will not take it said as that, in settings and in the title bar's status
+"""A hosted ComfyUI's key on the page: typed in its host's dialog on settings › ComfyUI and stored
+for that host, and a host that will not take it said as that, in settings and in the title bar's status
 panel, not as ComfyUI being offline. ComfyUI here is the suite's fake: nothing asks the real
 cloud. Comfy Cloud is experimental and off until turned on (settings › features): off, the row is
 not there."""
@@ -13,7 +13,7 @@ from playwright.sync_api import expect
 
 from comfy_batch import Refused
 from e2e.conftest import open_stage
-from e2e.core.test_shell import open_settings
+from e2e.core.test_shell import more, open_settings, saved_row
 
 KEY = "the-stand-in-s-key"
 CLOUD = "https://cloud.comfy.org"
@@ -24,38 +24,42 @@ class RefusedKey(FakeComfyClient):
         raise Refused("Comfy Cloud refused the API key", keyed=True)
 
 
-def test_a_key_is_stored_for_the_host_typed_and_a_refused_one_is_said(workbench, page):
+def _add_cloud(dialog, key=KEY):
+    dialog.get_by_role("button", name="add a host…").click()
+    adding = dialog.page.get_by_role("dialog", name="add a ComfyUI host")
+    adding.get_by_label("name", exact=True).fill("Comfy Cloud")
+    adding.get_by_label("address", exact=True).fill(CLOUD)
+    adding.get_by_label("API key", exact=True).fill(key)
+    adding.get_by_role("button", name="add the host").click()
+    expect(adding).to_have_count(0)
+
+
+def test_a_key_is_stored_for_the_host_added_and_a_refused_one_is_said(workbench, page):
     features_on(workbench.base, "comfy-cloud")
     open_stage(page, workbench, "prompts")
     dialog = open_settings(page, "ComfyUI")
 
-    dialog.get_by_label("ComfyUI host").fill(CLOUD)
-    dialog.get_by_label("API key", exact=True).fill(KEY)
-    dialog.get_by_label("API key", exact=True).press("Tab")
-    assert workbench.key_store.get(f"comfy:{CLOUD}") is None  # a key waits for "store key"
-    dialog.get_by_role("button", name="store key").click()
-
-    expect(page.locator(".toast", has_text="key stored")).to_be_visible()
-    expect(dialog.get_by_label("API key", exact=True)).to_have_count(0)
-    expect(dialog.locator(".set-stored")).to_have_text("stored")
+    _add_cloud(dialog)
     assert workbench.key_store.get(f"comfy:{CLOUD}") == KEY
+    cloud = saved_row(dialog, "ComfyUI hosts", "Comfy Cloud")
+    cloud.get_by_role("button", name="use this").click()
+    expect(cloud.locator(".chip.info")).to_have_text("in use")
     shown = get_json(workbench.base, "/settings.json")
     assert shown["comfy_host"] == CLOUD and shown["comfy_key_set"] is True
     assert KEY not in str(shown)
 
     workbench.fakes.comfy = RefusedKey
-    dialog.get_by_role("button", name="test connection").click()
-    status = dialog.locator(".set-input-end .conn")
-    expect(status).to_contain_text("key refused")
-    expect(dialog.locator(".set-row-error")).to_contain_text("ComfyUI refused the API key")
+    more(cloud, "Comfy Cloud", "test")
+    expect(cloud.locator(".conn")).to_contain_text("key refused")
+    expect(cloud.locator(".set-row-error")).to_contain_text("ComfyUI refused the API key")
 
-    # Removed, the row offers the field again and the keyring has let go of it.
-    dialog.get_by_role("button", name="remove…").click()
-    page.get_by_role("alertdialog", name="remove the stored ComfyUI key?").get_by_role(
+    # Removed (another host in use first), the keyring has let go of its key.
+    saved_row(dialog, "ComfyUI hosts", "this PC").get_by_role("button", name="use this").click()
+    more(cloud, "Comfy Cloud", "remove…")
+    page.get_by_role("alertdialog", name=re.compile("^remove Comfy Cloud")).get_by_role(
         "button", name="remove"
     ).click()
-    expect(page.locator(".toast", has_text="key removed")).to_be_visible()
-    expect(dialog.get_by_label("API key", exact=True)).to_be_visible()
+    expect(cloud).to_have_count(0)
     assert workbench.key_store.get(f"comfy:{CLOUD}") is None
 
 
@@ -80,23 +84,21 @@ def test_the_status_panel_says_the_key_was_refused_not_that_comfyui_is_offline(w
     )
 
 
-def test_the_key_row_is_there_only_while_comfy_cloud_is_on_and_says_it_is_experimental(
-    workbench, page
-):
+def test_a_hosts_key_is_asked_for_only_while_comfy_cloud_is_on(workbench, page):
     open_stage(page, workbench, "prompts")
     dialog = open_settings(page, "ComfyUI")
-    host = dialog.locator(".set-row", has=page.get_by_label("ComfyUI host", exact=True))
-    expect(host.locator(".set-row-hint")).to_have_text("the address ComfyUI serves on")
-    expect(dialog.get_by_label("API key", exact=True)).to_have_count(0)
-    expect(dialog.locator(".set-row-name", has_text="API key")).to_have_count(0)
+    dialog.get_by_role("button", name="add a host…").click()
+    adding = page.get_by_role("dialog", name="add a ComfyUI host")
+    expect(adding).to_contain_text("the address ComfyUI serves on")
+    expect(adding.get_by_label("API key", exact=True)).to_have_count(0)
+    page.keyboard.press("Escape")
+    expect(adding).to_have_count(0)
     page.keyboard.press("Escape")
 
     features_on(workbench.base, "comfy-cloud")
     page.reload()
     dialog = open_settings(page, "ComfyUI")
-
-    expect(host.locator(".set-row-hint")).to_contain_text("https://cloud.comfy.org")
-    expect(dialog.get_by_label("API key", exact=True)).to_be_visible()
-    name = dialog.locator(".set-row-name", has_text="API key")
-    expect(name.locator(".badge.warn")).to_have_text("experimental")
-    expect(host.locator(".badge")).to_have_count(0)
+    dialog.get_by_role("button", name="add a host…").click()
+    adding = page.get_by_role("dialog", name="add a ComfyUI host")
+    expect(adding).to_contain_text("https://cloud.comfy.org")
+    expect(adding.get_by_label("API key", exact=True)).to_be_visible()
