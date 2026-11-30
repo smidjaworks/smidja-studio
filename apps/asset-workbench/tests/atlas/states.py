@@ -76,9 +76,18 @@ def _places() -> list[State]:
 
 def _settings() -> list[State]:
     return [
-        s(f"settings-{name}", "settings", f"settings › {name}", f"#/settings/{name}")
-        for name in SETTINGS
-    ]
+        *(
+            s(f"settings-{name}", "settings", f"settings › {name}", f"#/settings/{name}")
+            for name in SETTINGS
+        ),
+        # The saved hosts' and connections' menu and dialogs (canvas Fn4GGNfo, H1).
+        s("settings-comfyui-host-menu", "settings", "settings › comfyui › a host's ⋯",
+          "#/settings/comfyui", button(re.compile("^more for"))),
+        s("settings-comfyui-add-host", "settings", "settings › comfyui › add a host",
+          "#/settings/comfyui", button("add a host…")),
+        s("settings-llm-add-connection", "settings", "settings › llm › add a connection",
+          "#/settings/llm", button("add a connection…")),
+    ]  # fmt: skip
 
 
 TOASTS = """async () => {

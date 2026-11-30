@@ -1,0 +1,25 @@
+post:
+  tags:
+  - Settings
+  summary: Put a saved LLM connection in use
+  description: >-
+    Every prompt, tag, story and board chat turn is written with this connection from now on:
+    its provider, base URL and model are written to `llm_provider`, `llm_base_url` and
+    `llm_model`, and the LLM check's answers are dropped. One connection is in use at a time.
+  operationId: useLlmConnection
+  parameters:
+  - name: connection_id
+    in: path
+    required: true
+    description: The connection, as `LlmConnection.id` names it.
+    schema:
+      type: string
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/settings.yaml#/Settings
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound

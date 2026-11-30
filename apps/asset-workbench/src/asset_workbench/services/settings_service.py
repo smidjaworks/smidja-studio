@@ -93,7 +93,9 @@ class SettingsService:
             except Exception:
                 settings.save(previous, self.path)
                 raise
-            return updated
+            # Read back: a flat setting changed is the saved host or connection in use changed
+            # with it (saved_connections.settle).
+            return self.get()
 
     def put(self, key: str, change: Callable[[object], object]) -> dict:
         """Write one file setting a service of its own keeps (``features``), as ``change``
@@ -109,6 +111,24 @@ class SettingsService:
             updated[key] = change(updated[key])
             settings.save(updated, self.path)
             return updated
+
+    def rewrite(self, change: Callable[[dict[str, object]], object]) -> dict[str, object]:
+        """Change several file settings at once (a saved host and the flat ``comfy_host`` it
+        puts in use), as ``change`` does to a copy of the settings kept now, under the same lock
+        as ``update``; what it raises leaves the file as it was. Answers the settings as written.
+        Not checked here: ``change`` checks what it writes (saved_connections.py)."""
+        with self._lock:
+            updated = self.get()
+            change(updated)
+            settings.save(updated, self.path)
+            return self.get()
+
+    def keep_secret(self, key: str, scope_value: str, value: str) -> None:
+        """Store one secret for one value of its scope (a saved host's key, ``comfy:<url>``),
+        checked as ``POST /settings`` checks it; a blank one leaves the stored one alone."""
+        setting = BY_KEY[key]
+        if value and setting.check is not None:
+            self.key_store.set(setting.entry(scope_value), str(setting.check(setting, value)))
 
     def forget(self, key: str, scope_value: str | None = None) -> None:
         """Remove one secret for one value of its scope; a blank field can only keep or replace."""

@@ -345,27 +345,21 @@ SETTINGS: tuple[Setting, ...] = (
         kind="folder",
         wide=True,
     ),
-    # Which LLM provider and endpoint the writer reaches, which model it serves, and its key.
-    Setting(
-        "llm_provider",
-        providers.DEFAULT_PROVIDER,
-        provider,
-        choices=providers.PROVIDERS.ids,
-        section="llm",
-        label="provider",
-        hint="picking one fills the URL and a model",
-        kind="choice",
-        wide=True,
-    ),
-    Setting(
-        "llm_base_url",
-        "http://127.0.0.1:11434/v1",
-        url,
-        section="llm",
-        label="base URL",
-        kind="text",
-    ),
-    Setting("llm_model", "", text, section="llm", label="model", kind="text"),
+    # The ComfyUI hosts and LLM connections kept, each list with the one in use
+    # (saved_connections.py; settings › ComfyUI and › LLM list them). Not on the form: changed
+    # through /settings/comfy-hosts and /settings/llm-connections (features/core/routes/
+    # saved_connections.py), and the flat settings beside them (comfy_host, llm_*) are written
+    # from the entry in use, so whatever renders or asks a model reads those alone.
+    Setting("comfy_hosts", []),
+    Setting("comfy_host_id", ""),
+    Setting("llm_connections", []),
+    Setting("llm_connection_id", ""),
+    # Which LLM provider and endpoint the writer reaches, which model it serves, and its key: the
+    # connection in use's. Not rows of their own: settings › LLM edits a connection in a dialog.
+    Setting("llm_provider", providers.DEFAULT_PROVIDER, provider, choices=providers.PROVIDERS.ids),
+    Setting("llm_base_url", "http://127.0.0.1:11434/v1", url),
+    Setting("llm_model", "", text),
+    # Kept once per provider (``llm:<provider>``): connections of one provider share it.
     Setting(
         "llm_api_key",
         check=text,
@@ -373,10 +367,6 @@ SETTINGS: tuple[Setting, ...] = (
         scope="llm_provider",
         entry_prefix="llm",
         held_as="keys_set",
-        section="llm",
-        label="API key",
-        hint="kept in the OS keyring, one per provider, never shown back",
-        kind="secret",
     ),
     # Who answers the board chat's web search (workbench_websearch.PROVIDERS): Tavily, or a
     # smidja-search service at search_address with its own key. A section of their own (settings
@@ -438,10 +428,11 @@ SETTINGS: tuple[Setting, ...] = (
     # tools?}}}): written when a model refuses tools (services/model_service.py), so the board
     # chat has it write its calls at once; edit settings.json to correct one or add a model.
     Setting("llm_models", {}),
-    # Each provider's last connection test ({provider: {ok, at, model, base_url}}), written by
-    # settings › LLM's *test* (services/llm_service.py). The board chat offers only providers
-    # whose test passed at the URL they are asked at (services/model_service.py); removing a
-    # provider's key forgets its test.
+    # Each LLM connection's last connection test ({connection id: {ok, at, model, base_url}};
+    # a connection seeded from an older file is named by its provider, so that file's records
+    # stay its own), written by settings › LLM's *test* (services/llm_service.py). The board
+    # chat offers only providers whose connection's test passed at the URL they are asked at
+    # (services/model_service.py); removing a provider's key forgets its connections' tests.
     Setting("llm_tested", {}),
     # Each web search provider's last test ({provider: {ok, at, reads, address, detail}}), written
     # by settings › web search's *test* (routes/settings.py), so the page says whether it works

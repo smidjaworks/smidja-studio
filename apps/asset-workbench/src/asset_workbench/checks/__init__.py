@@ -201,6 +201,11 @@ class Scheduler:
         kept = self._answers.get(check_id)
         return kept[-1] if kept else None
 
+    def forget(self, check_id: str) -> None:
+        """Drop a check's answers: what it asks changed (another saved host or connection put
+        in use), and what the last one said is not this one's."""
+        self._answers.pop(check_id, None)
+
     def is_running(self, check_id: str) -> bool:
         return check_id in self._running or check_id in self._stuck
 

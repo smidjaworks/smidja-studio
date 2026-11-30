@@ -11,6 +11,7 @@ import { setPref } from "../../lib/prefs.js";
 import { useFeatureSearchRows } from "../features_section.js";
 import { useSettingsForm } from "./form.js";
 import { shownForProvider, useComfyKey, useComfyTest, useLlm, useSearch, useSearchKey } from "./services.js";
+import { useConnectionList, useHostList } from "./saved_lists.js";
 import { TABS, keySearchRows, knobSearchRows, matches, rowsFrom, sectionsShown } from "./sections.js";
 import type { FoundRow, Section, SettingsAnswer } from "./sections.js";
 
@@ -47,9 +48,11 @@ export function useSettingsState({ settings, tab: wanted, onChanged, onSection }
   const rows = rowsFrom(settings?.described);
   const rowById = Object.fromEntries(rows.map((row) => [row.id, row]));
   const formState = useSettingsForm({ settings, rows, onChanged });
-  const { comfy, comfyTest, runComfyTest } = useComfyTest(settings, formState.keepField);
+  const { comfy, comfyTest, runComfyTest } = useComfyTest(settings);
   const comfyKey = useComfyKey({ settings, formState, onChanged });
-  const llm = useLlm({ settings, formState, onChanged });
+  const hosts = useHostList({ settings, onChanged });
+  const connections = useConnectionList({ settings, onChanged });
+  const llm = useLlm(settings, connections);
   const tavilyKey = useSearchKey({ settings, formState, onChanged }, "search_api_key");
   const serviceKey = useSearchKey({ settings, formState, onChanged }, "search_service_key");
   const search = useSearch({ settings, formState, onChanged });
@@ -79,7 +82,7 @@ export function useSettingsState({ settings, tab: wanted, onChanged, onSection }
   const tab = pages.some((section) => section.id === tabState.tab) ? tabState.tab : pages[0].id;
   useEffect(() => { onSection?.(tab); }, [tab]);
   return {
-    settings, rows, rowById, formState, comfy, comfyTest, runComfyTest, comfyKey, llm, search, tavilyKey, serviceKey, look, updates, isAsking, setAsking,
+    settings, rows, rowById, formState, comfy, comfyTest, runComfyTest, comfyKey, hosts, connections, llm, search, tavilyKey, serviceKey, look, updates, isAsking, setAsking,
     ...tabState, tab, scopes, knobScopes, resetting, setResetting, found, searchRef, sections, pages,
   };
 }

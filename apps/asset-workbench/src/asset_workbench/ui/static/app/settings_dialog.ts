@@ -9,6 +9,7 @@ import * as api from "../lib/api.js";
 import { SETTINGS_PLACE } from "../lib/route.js";
 import { setShowDefaults } from "../lib/show_parts.js";
 import { takeModelSettings } from "../state/llm.js";
+import { takeSavedServices } from "../state/saved_services.js";
 import { useBanner } from "../ui/banner.js";
 import { onCheckAnswered } from "../state/checks.js";
 import { OPEN_SETTINGS_EVENT } from "../shared/show_menu.js";
@@ -61,6 +62,8 @@ export function useSettingsDialog(start: Start) {
   // Whether a model is ready, for every action that asks one (state/llm.tsx): from the settings as
   // held here, read again when the dialog closes (a test there is remembered by the server only).
   useEffect(() => { takeModelSettings(settings); }, [settings]);
+  // The saved hosts and connections, for the title bar's status to switch between (state/saved_services.ts).
+  useEffect(() => { takeSavedServices(settings, setSettings); }, [settings]);
   const wasOpen = useRef(false);
   // A reread that fails keeps the settings held; the next one (opening settings) reads them again.
   useEffect(() => { if (wasOpen.current && !shown.isOpen) reread().catch(() => {}); wasOpen.current = shown.isOpen; }, [shown.isOpen]);

@@ -82,6 +82,8 @@ BASE = [
     # What was made from each saved prompt, recorded beside the render (as lineage is).
     "prompt_outputs",
     "providers",
+    # The saved ComfyUI hosts and LLM connections, one of each in use: settings settles them.
+    "saved_connections",
     "settings",
     "settings_registry",
     # A game's frame sets as catalog rows: made, listed, renamed and removed with their folders.
@@ -128,6 +130,8 @@ BASE = [
     "services/progress",
     "services/registry",
     "services/settings_service",
+    # The settings as the page sees them, answered by every route that changes them.
+    "services/settings_answer",
     "services/thumbs_cache",
     # The update check: the desktop program asks it whether a setup waits for the launcher.
     "services/updates",

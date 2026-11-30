@@ -3,7 +3,9 @@
 // answer, something behind), blue while there is news (a newer version); faint while ComfyUI is
 // first asked. A press opens the status panel under it: a row per registered source
 // (state/status_sources.ts, the built-in ones in app/status_feeds.ts), grouped *connections*,
-// *this game*, *the app*, each with a dot, its name, a state line and one action.
+// *this game*, *the app*, each with a dot, its name, a state line and one action; a service kept
+// several times (ComfyUI's hosts, the LLM's connections) has a select of them under its line,
+// naming the one in use and switching it.
 //
 // The panel is the lists' surface (`.dd-list`, fixed to the window by useAnchoredList), a
 // `role=dialog` named *status*, as HelpTip's popover is: it takes the focus as it opens, Tab
@@ -17,6 +19,7 @@ import { openSettings } from "../lib/settings_link.js";
 import { nextId, useAnchoredList } from "../ui/anchored_list.js";
 import type { ListStyle } from "../ui/anchored_list.js";
 import { IconActivity } from "../ui/icons.js";
+import { SelectBox } from "../ui/select.js";
 import { STATUS_GROUPS, statusSum, useStatusSources } from "../state/status_sources.js";
 import type { StatusAction, StatusGroup, StatusSource, StatusSum } from "../state/status_sources.js";
 import "./status_feeds.js";
@@ -38,13 +41,15 @@ function ActionButton({ action, onLeave, className = "" }: ActionButtonProps): J
 type StatusRowProps = { source: StatusSource; onLeave: () => void };
 
 function StatusRow({ source, onLeave }: StatusRowProps): JSX.Element {
-  const { name, tone, line, action, more } = source;
+  const { name, tone, line, action, more, choice } = source;
   return (
     <div class={"status-row " + tone} role="group" aria-label={name}>
       <span class="status-dot" aria-hidden="true"></span>
       <span class="status-row-text">
         <span class="status-row-name">{name}</span>
         <span class="status-row-line">{line}{more && <> · <ActionButton action={more} onLeave={onLeave} className="status-row-more" /></>}</span>
+        {choice && <SelectBox className="status-row-choice" label={choice.label} value={choice.value} options={choice.options}
+          onChange={(event) => choice.onPick(event.currentTarget.value)} />}
       </span>
       {action && <ActionButton action={action} onLeave={onLeave} />}
     </div>

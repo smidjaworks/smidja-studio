@@ -1,22 +1,27 @@
 // The status panel's built-in rows (state/status_sources.ts; canvas 2026-11-21, S3): ComfyUI,
 // from the health the page asks every few seconds (state/comfy.tsx), each other connection check
 // (state/checks.tsx), and a newer version of the app (state/updates.tsx). Each says its state in
-// one line and offers one action; ComfyUI's line also offers to change the host.
+// one line and offers one action; ComfyUI's line also offers to change the host. While more than
+// one host (or LLM connection) is kept, its row has a select of them naming the one in use, and
+// picking another puts it in use at once (state/saved_services.ts).
 
 import { agoText, msText } from "../lib/format.js";
 import { t } from "../lib/i18n.js";
 import { pref } from "../lib/prefs.js";
 import { openSettings } from "../lib/settings_link.js";
 import { useBanner } from "../ui/banner.js";
+import type { Toaster } from "../ui/banner.js";
 import { checkName, checkReason, everyName, useChecks } from "../state/checks.js";
 import type { CheckState } from "../state/checks.js";
 import { downWord, isKeyTrouble, useComfyHealth } from "../state/comfy.js";
 import type { ComfyHealth } from "../state/comfy.js";
 import { offered, UPDATE_SEEN_PREF, useUpdates } from "../state/updates.js";
 import { registerStatusFeed } from "../state/status_sources.js";
+import { switchConnection, switchHost, useSavedServices } from "../state/saved_services.js";
+import type { SavedServices } from "../state/saved_services.js";
 // A game inside its Godot project adds its own row (shared/godot_status.ts).
 import "../shared/godot_status.js";
-import type { StatusSource } from "../state/status_sources.js";
+import type { StatusChoice, StatusSource } from "../state/status_sources.js";
 
 const joined = (parts: ReadonlyArray<string | null | undefined>): string => parts.filter(Boolean).join(" · ");
 
@@ -30,8 +35,20 @@ function comfyLine(health: ComfyHealth): string {
   return t("no answer: {reason}", { reason: error || t("not reachable at {host}", { host }) });
 }
 
+// Which saved host is in use, and switching to another; ComfyUI is asked again at once. None while
+// only one is kept.
+function hostChoice(saved: SavedServices, recheck: () => void, showBanner: Toaster): StatusChoice | undefined {
+  if (saved.hosts.length < 2) return undefined;
+  return {
+    label: t("ComfyUI host in use"), value: saved.hostId, options: saved.hosts.map((host) => [host.id, host.name]),
+    onPick: (id) => { switchHost(id).then(recheck).catch((error) => showBanner.error(error)); },
+  };
+}
+
 function useComfyFeed(): StatusSource[] {
+  const showBanner = useBanner();
   const health = useComfyHealth();
+  const saved = useSavedServices();
   const { ok, code, checking, recheck } = health;
   const more = isKeyTrouble(code) ? t("ComfyUI settings…") : t("change host…");
   return [{
@@ -39,7 +56,17 @@ function useComfyFeed(): StatusSource[] {
     tone: ok === null ? "unknown" : ok ? "ok" : "danger", isChecking: ok === null,
     action: { label: checking ? t("checking…") : t("check again"), run: recheck, isBusy: checking },
     more: { label: more, run: () => openSettings("comfyui"), leaves: true },
+    choice: hostChoice(saved, recheck, showBanner),
   }];
+}
+
+// Which saved LLM connection is in use, and switching to another; its check is asked again at once.
+function connectionChoice(saved: SavedServices, ask: () => void, showBanner: Toaster): StatusChoice | undefined {
+  if (saved.connections.length < 2) return undefined;
+  return {
+    label: t("LLM connection in use"), value: saved.connectionId, options: saved.connections.map((each) => [each.id, each.name]),
+    onPick: (id) => { switchConnection(id).then(ask).catch((error) => showBanner.error(error)); },
+  };
 }
 
 // A check's provider, the part of its label after its name (`LLM · DeepSeek`).
@@ -62,11 +89,14 @@ function checkTone(check: CheckState): StatusSource["tone"] {
 function useChecksFeed(): StatusSource[] {
   const showBanner = useBanner();
   const { checks, asking, runNow } = useChecks();
+  const saved = useSavedServices();
   return checks.filter((check) => check.kind !== "comfy").map((check) => {
     const isAsking = asking.has(check.id);
+    const ask = (): void => { runNow(check.id).catch((error) => showBanner.error(error)); };
     return {
       id: `check:${check.id}`, group: "connections", name: checkName(check), tone: checkTone(check), line: checkLine(check, isAsking),
-      action: { label: t("check now"), isBusy: isAsking, run: () => { runNow(check.id).catch((error) => showBanner.error(error)); } },
+      action: { label: t("check now"), isBusy: isAsking, run: ask },
+      choice: check.kind === "llm" ? connectionChoice(saved, ask, showBanner) : undefined,
     };
   });
 }

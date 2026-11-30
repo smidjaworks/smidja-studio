@@ -13,6 +13,7 @@ import { downWord } from "../../state/comfy.js";
 import type { CheckState } from "../../state/checks.js";
 import { t, tw } from "../../lib/i18n.js";
 import type { Test } from "./services.js";
+import { nameOf } from "./saved_lists.js";
 import { Status } from "./controls.js";
 import { SectionHead } from "./section_parts.js";
 import type { PageProps } from "./section_parts.js";
@@ -25,7 +26,7 @@ type Connection = { section: Section; what: string; where: string; test: Test; o
 
 function comfyConnection(state: SettingsState, section: Section): Connection {
   return {
-    section, what: t("renders pictures, clips and music"), where: String(state.settings?.comfy_host ?? ""),
+    section, what: t("renders pictures, clips and music"), where: [nameOf(state.hosts.hosts, state.hosts.inUse), state.settings?.comfy_host].filter(Boolean).join(" · "),
     test: state.comfy, ok: state.comfy.version ?? "", err: downWord(state.comfy.code, t("not reachable")), run: state.runComfyTest,
   };
 }
@@ -33,7 +34,7 @@ function comfyConnection(state: SettingsState, section: Section): Connection {
 function llmConnection(state: SettingsState, section: Section): Connection {
   const { llm } = state;
   return {
-    section, what: t("writes and rewrites prompts, answers in the board chat"), where: llm.label,
+    section, what: t("writes and rewrites prompts, answers in the board chat"), where: [llm.label, llm.providerLabel !== llm.label ? llm.providerLabel : ""].filter(Boolean).join(" · "),
     test: llm.test, ok: llm.test.model ?? "", err: t("failed"), run: llm.runTest,
   };
 }

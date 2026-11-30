@@ -18,12 +18,12 @@ from sprite_workbench.web.errors import Invalid
 from workbench_websearch import PROVIDERS as SEARCH_PROVIDERS
 
 from .... import model_licences, providers
-from ....feature_registry import FEATURES
 from ....services.llm_service import LlmService
 from ....services.model_service import ModelService
 from ....services.search_check import SEARCH_TESTED, ask_search, without
+from ....services.settings_answer import settings_answer
 from ....services.settings_service import SettingsService
-from ....settings_registry import BY_KEY, SEARCH_KEYS, SETTINGS, described, search_provider
+from ....settings_registry import BY_KEY, SEARCH_KEYS, SETTINGS, search_provider
 from ....web.deps import get_llm, get_models, get_settings
 
 router = APIRouter()
@@ -49,6 +49,9 @@ class TestBody(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
+    # A saved connection to test (its row's *test*, or the one edited): its fields, under any
+    # sent beside it, and what it shows kept as its own.
+    llm_connection: str | None = None
     llm_provider: str | None = None
     llm_base_url: str | None = None
     llm_model: str | None = None
@@ -77,18 +80,8 @@ class ClearKeyBody(BaseModel):
     provider: str = ""
 
 
-def _payload(settings: SettingsService, shown: dict | None = None) -> dict:
-    """The settings as the page sees them: no secret, plus providers, which keys are held, and
-    how the page draws each setting's row."""
-    shown = shown or settings.get()
-    return {
-        **shown,
-        "providers": providers.public_list(),
-        "search_providers": SEARCH_PROVIDERS.described(),
-        **settings.held(),
-        # A row of a feature that is off is not sent (feature_registry.py).
-        "described": described(FEATURES.state(shown["features"])),
-    }
+# The settings as the page sees them (services/settings_answer.py).
+_payload = settings_answer
 
 
 @router.get("/settings.json")

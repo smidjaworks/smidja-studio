@@ -1,5 +1,6 @@
-// The pages of the services the workbench talks to (pages.tsx): the LLM and the board chat's web
-// search. Each has its test in the head, its providers as cards in a row, and then the chosen
+// The pages of the services the workbench talks to (pages.tsx): ComfyUI, the LLM and the board
+// chat's web search. ComfyUI and the LLM list what is kept, one in use (canvas Fn4GGNfo, H1); the
+// web search has its test in the head, its providers as cards in a row, and then the chosen
 // provider's own settings in a group under its name (settings canvas 2026-11-14, 2A).
 
 import type { JSX } from "preact";
@@ -9,6 +10,8 @@ import { shownForProvider } from "./services.js";
 import type { Test } from "./services.js";
 import { Status } from "./controls.js";
 import { RowGroup, SectionHead, rowsOf } from "./section_parts.js";
+import { HostList } from "./host_list.js";
+import { ConnectionList } from "./connection_list.js";
 import type { PageProps } from "./section_parts.js";
 import type { SettingsState } from "./state.js";
 
@@ -16,11 +19,11 @@ import type { SettingsState } from "./state.js";
 const testedWords = (test: Test, also: string | undefined): string =>
   [test.at ? t("tested {day}", { day: dayText(test.at) }) : "", also].filter(Boolean).join(" · ");
 
-// The LLM's test, in the head: where it stands (a fresh result, or the server's record of the
-// last test of this provider) and the button.
+// The LLM's test, in the head: where the connection in use stands (a fresh result, or the
+// server's record of its last test) and the button.
 function LlmTest({ state }: { state: SettingsState }): JSX.Element {
   const { test, isTesting, runTest } = state.llm;
-  const model = (state.formState.form.llm_model as string | undefined) || t("the model"); // the form holds what the settings sent
+  const model = state.llm.model || t("the model");
   const okWords = test.remembered ? testedWords(test, test.model) : test.ms != null ? t("replied in {ms} ms", { ms: test.ms }) + (test.model ? ` · ${test.model}` : "") : "";
   return (
     <>
@@ -32,19 +35,32 @@ function LlmTest({ state }: { state: SettingsState }): JSX.Element {
   );
 }
 
-// The rows the chosen LLM provider's group holds; the rest of the section follows in its own.
-const PROVIDER_OWN = ["llm_base_url", "llm_model", "llm_api_key"];
-
+// Settings › LLM (canvas Fn4GGNfo, H1-llm): the connection in use's test in the head, every
+// connection kept (connection_list.tsx), then the prompts' own rows.
 export function LlmPage({ state, section }: PageProps): JSX.Element {
-  const { test, label } = state.llm;
-  const rows = rowsOf(state, section.id);
+  const { test } = state.llm;
   return (
     <>
       <SectionHead section={section} tools={<LlmTest state={state} />} />
-      {test.status === "err" && test.error && <p class="set-problem" role="alert">{test.error}{test.hint && <span>{test.hint}</span>}</p>}
-      <RowGroup state={state} label={t("LLM provider")} rows={rows.filter((row) => row.id === "llm_provider")} />
-      <RowGroup titled state={state} label={label} rows={rows.filter((row) => PROVIDER_OWN.includes(row.id))} />
-      <RowGroup state={state} label={t("prompts")} rows={rows.filter((row) => row.id !== "llm_provider" && !PROVIDER_OWN.includes(row.id))} />
+      {test.status === "err" && !test.remembered && test.error && <p class="set-problem" role="alert">{test.error}{test.hint && <span>{test.hint}</span>}</p>}
+      <ConnectionList state={state} />
+      <RowGroup state={state} label={t("prompts")} rows={rowsOf(state, section.id)} />
+    </>
+  );
+}
+
+// The rows settings › ComfyUI draws as a list of its own: the host in use is a saved host, and a
+// hosted one's key goes in its host's dialog (both rows are still found by a search).
+const HOST_ROWS = ["comfy_host", "comfy_api_key"];
+
+// Settings › ComfyUI (canvas Fn4GGNfo, H1-hosts): every host kept (host_list.tsx), then the
+// pipelines' folder.
+export function ComfyPage({ state, section }: PageProps): JSX.Element {
+  return (
+    <>
+      <SectionHead section={section} />
+      <HostList state={state} />
+      <RowGroup state={state} label={t("pipelines")} rows={rowsOf(state, section.id).filter((row) => !HOST_ROWS.includes(row.id))} />
     </>
   );
 }

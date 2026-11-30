@@ -495,7 +495,8 @@ it into characters, prompts and palettes).
   `tools: "no"`, so its next turn writes its calls at once, without a refused request; a person
   may set `"yes"` or `"no"` by hand, and a call never overwrites it.
 - **Which providers work** (`services/model_service.py`, `is_working`): settings.json's
-  `llm_tested` (`{provider: {ok, at, model, base_url}}`), written by settings › LLM's *test*
+  `llm_tested` (`{connection id: {ok, at, model, base_url}}`, a provider's record its saved
+  connection's: the one in use when it is that provider's, else the first), written by settings › LLM's *test*
   after an attempt (`services/llm_service.py`); a provider is offered to the chat when it is
   configured and its last test passed at the URL it is asked at now. Removing its key forgets it.
 - **The chat's pin** (pref `board.chat.pinned`, every game): whether the chat is a band under
