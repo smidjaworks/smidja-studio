@@ -147,11 +147,18 @@
 <p><strong>edit with a pipeline…</strong> sends frames of the set through a pipeline that takes a picture and an instruction (an image-edit pipeline such as Qwen-Image edit) and builds a new set from what comes back. You use it for changes that are easier to describe than to paint: "seen from behind", "change the colour of the cloak", "remove the hat". If no pipeline that takes a picture is set up, the dialog says so and points you to the pipelines.</p>
 <p>In the dialog you choose the pipeline, pick the frame to send from a strip, and write the instruction. The preset chips under it fill in common ones (seen from behind, from the front, a 3/4 view, change what it holds, change a colour, remove something, fix hands) and suggest a name for the new set. Then you decide how much to change:</p>
 <ul>
-<li><strong>this frame</strong>: one frame, with 1, 2, 4 or 8 seeds. A seed is the number a render starts from, so each seed gives a different attempt at the same instruction. You look at the results and tick the one to keep. A click enlarges a result, and <strong>compare N…</strong> lays them side by side.</li>
+<li><strong>this frame</strong>: one frame, with 1, 2, 4 or 8 seeds. A seed is the number a render starts from, so each seed gives a different attempt at the same instruction. You look at the results and tick the one to keep, or press <strong>use result N for frame M</strong> under the large picture. <strong>compare N…</strong> lays the results side by side.</li>
 <li><strong>every frame</strong>: all of the set's frames with one seed for all of them, so they stay alike. The new set is made from them in order.</li>
 </ul>
 <p><strong>snap to the set's colours</strong> keeps the results on the colours the set already uses, which helps an edited frame sit beside the unedited ones.</p>
-<p>The dialog closes when the renders start, and the work shows among the jobs like any other render. When it is done, <strong>make the set…</strong> on the job opens the dialog again on the results. <strong>make &lt;name&gt;</strong> builds the new set from them. The original set is not changed, and every result also stays in your assets as a render. If none of the results is what you wanted, <strong>let it go</strong> makes no set and leaves the results in the assets.</p>
+<p>The dialog closes when the renders start, and the work shows among the jobs like any other render. When it is done, <strong>make the set…</strong> on the job opens the dialog again on the results.</p>
+<p>Beside the results, a large picture sets the frame you sent against one result, so you can see what the edit changed. It starts on the first result; click another to look at that one instead (it is outlined), and use <strong>←</strong> and <strong>→</strong> to step through them. When you sent every frame, each result is set against its own frame. Under the picture, choose how to look:</p>
+<ul>
+<li><strong>before / after</strong>: the frame on the left of a line, the result on the right. Drag the handle on the line to slide between them.</li>
+<li><strong>side by side</strong>: the two next to each other at the same scale.</li>
+<li><strong>flicker</strong>: the two swap twice a second, which shows small changes best.</li>
+</ul>
+<p>The button in a result's corner still opens it full size. <strong>make &lt;name&gt;</strong> builds the new set from them. The original set is not changed, and every result also stays in your assets as a render. If none of the results is what you wanted, <strong>let it go</strong> makes no set and leaves the results in the assets.</p>
 <p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/guide/src/app-build.md"><code>docs/guide/src/app-build.md</code></a>.</p>
   </main>
 </div>

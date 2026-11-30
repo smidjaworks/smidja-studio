@@ -796,4 +796,10 @@ export default {
   "by set, largest first": "podle sady, největší první",
   "{n} of {of}": "{n} z {of}",
   "and {n} more sets": { one: "a {n} další sada", few: "a {n} další sady", other: "a {n} dalších sad" },
+  "before and after": "před a po",
+  "this": "tento",
+  "before / after": "před / po",
+  "a picture made from another": "obrázek udělaný z jiného",
+  "c compares with what it was made from": "c porovná s tím, z čeho vznikl",
+  "compare it with what went in": "porovnat s tím, co šlo dovnitř",
 };

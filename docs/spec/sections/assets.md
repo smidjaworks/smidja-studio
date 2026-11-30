@@ -113,6 +113,21 @@ step and the library place of before are this one place.
   as what the entry was made from (role *before the edit*). Steps that leave the picture as it was
   are refused (`picture.nothing_changes`), a crop outside it too (`picture.crop_outside`); a sheet,
   clip or track is not offered the strip (`picture.not_a_picture`).
+- **Before / after** (`shared/lightbox_compare.tsx` over the shared `BeforeAfter`,
+  `ui/before_after.tsx`; canvas Fn4GGNfo, S1): a still made from another picture (an edit, a
+  variant, a change of view, a turn kept as new) gets *show: this · before / after · side by
+  side* (a Segmented) on its stage's strip, after the turn row (a viewer with no quick turn, the
+  job panel's, gets the strip with the switch alone). The source is what the item's history
+  (`GET /lineage.json` for what `historyOf` names, or a render by id where the viewer has no
+  history tab) gives as its first parent that is a picture: a frame set and a *more like* are
+  left out; held here it is shown from its own address, else from `/lineage/file`, and one gone
+  has none. *Before / after* lays the source under the picture, cut at a `SplitHandle` (before on
+  the left, after on the right, each named by a small chip on the `--on-media-*` wash); *side by
+  side* shows the two scaled the same. The choice is a pref (`viewer.compare`, *this* first) that
+  holds from picture to picture; `c` (viewer scope, *before / after*) turns before / after on and
+  off, and the stage's hint opens with *c compares with what it was made from*. With no source
+  the switch is not shown and `c` does nothing. A step of the quick turn shows the turned picture
+  as before.
 - **Tiles** (`shared/asset_tile.tsx`, `AssetTile` over `shared/imagetile.tsx`'s card; one tile for
   every state): a square picture on the checker (contain), then one caption row (the words,
   cut short where the column is narrow, then keep and the ⋯ menu at its end), then the tags.
