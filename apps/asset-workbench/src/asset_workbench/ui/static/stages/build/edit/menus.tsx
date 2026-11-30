@@ -153,6 +153,8 @@ export type TileActs = {
   flipChecked: () => void;
   flipOn: (index: number) => void;
   turnBy: (indices: number[] | null, checkedOnes?: boolean) => void;
+  // "crop…" on the set, from this frame; null where the host keeps no versions.
+  cropFrom: ((index: number) => void) | null;
   copyPng: (index: number) => void;
 };
 
@@ -192,6 +194,7 @@ export function tileMenu({ index, count, checked, carries, hasPrevious, touched,
       { id: "reset", label: t("reset its hand work"), disabled: !touched, run: () => acts.resetOn(index) },
       "divider",
       ...tileTransformItems(index, busy, checkedCount, acts),
+      acts.cropFrom && { id: "crop", label: t("crop…"), desc: t("one box, found around the character"), disabled: busy, run: () => acts.cropFrom!(index) },
       "divider",
       { id: "png", label: t("copy as PNG"), run: () => acts.copyPng(index) },
     ]),

@@ -137,3 +137,43 @@ def test_uncut_frames_and_anchors_left_behind_are_said(frames, tmp_path):
     assert "1 frame(s) have no transparency" in result.stderr
     assert "anchors.json was left behind" in result.stderr
     assert not (tmp_path / "out" / "anchors.json").exists()
+
+
+def test_crop_character_cuts_every_frame_to_the_union_of_the_characters(frames, tmp_path):
+    out = tmp_path / "cut"
+    result = run_cli(frames, "--crop", "character", "--room", "0", "-o", out)
+
+    assert result.returncode == 0, result.stderr
+    # The tallest figure is 74 px, standing on row 90; every figure is 20 wide at x 38.
+    assert "6 of 6 frames cropped to 20x74 at 38,16" in result.stderr
+    assert {Image.open(p).size for p in out.glob("run_*.png")} == {(20, 74)}
+    manifest = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
+    assert manifest["crop"]["box"] == [38, 16, 20, 74]
+    assert manifest["crop"]["moves"][0] == [1.0, 1.0, -38.0, -16.0]
+
+
+def test_crop_a_given_box_scaled_back_to_the_frames_size(frames, tmp_path):
+    out = tmp_path / "fit"
+    result = run_cli(frames, "--crop", "28,16,40,80", "--after", "fit", "-o", out)
+
+    assert result.returncode == 0, result.stderr
+    assert "cropped to 40x80 at 28,16, scaled back to 96x96" in result.stderr
+    assert {Image.open(p).size for p in out.glob("run_*.png")} == {(96, 96)}
+
+
+@pytest.mark.parametrize(
+    ("args", "complaint"),
+    [
+        (["--crop", "1,2,3"], "--crop takes a box like 20,4,88,120"),
+        (["--crop", "0,0,0,5"], "the box must be at least 1×1"),
+        (["--crop", "90,0,20,20"], "is outside the 96×96 frame"),
+        (["--crop", "1,2,3,4", "--room", "2"], "--room is for a box --crop finds"),
+        (["--crop", "character", "--fit", "pad"], "--fit is not for --crop"),
+        (["--after", "fit"], "--after is for --crop"),
+        (["--crop", "character", "--after", "squash"], "invalid choice"),
+    ],
+)
+def test_bad_crops_are_refused(frames, tmp_path, args, complaint):
+    result = run_cli(frames, *args, "-o", tmp_path / "x")
+    assert result.returncode == 2
+    assert complaint in result.stderr

@@ -1,6 +1,6 @@
-// What the edit stage opens over itself: the host's normalise dialog, recolour's "new set…", the name a
-// take saved as a new set is given ("save as a new set…"), a right-click menu (the frame's, a tile's, a
-// mark's or a layer's) and the "turn by…" dialog.
+// What the edit stage opens over itself: the host's normalise dialog, recolour's "new set…", "crop…", the
+// name a take saved as a new set is given ("save as a new set…"), a right-click menu (the frame's, a
+// tile's, a mark's or a layer's) and the "turn by…" dialog.
 
 import type { JSX } from "preact";
 import { ContextMenu, findItem } from "../../../ui/menus.js";
@@ -9,6 +9,7 @@ import { exportStore } from "./store.js";
 import { layerMenu } from "./layer_menu.js";
 import { TurnDialog } from "./transform_dialog.js";
 import { RecolourDialog } from "./recolour_dialog.js";
+import { CropDialog } from "./crop_dialog.js";
 import { recolourSets } from "./colour_acts.js";
 import { batchOf } from "./editor_derived.js";
 import { newSetName } from "./editor_panel.js";
@@ -88,6 +89,22 @@ function Recolouring({ editor: e }: EditorProps): JSX.Element | null {
     onMake={(name, sets, options) => recolourSets(e, name, sets, options)} />;
 }
 
+// "crop…": the set cut to one box, as its next version through the host's derive (or a new set, named).
+function Cropping({ editor: e }: EditorProps): JSX.Element | null {
+  const ask = e.cropAsk;
+  if (!ask || !e.onDerive) return null;
+  return <CropDialog ask={ask} set={e.version ? e.version.set : null} resample={e.settings.character.resample === "smooth" ? "smooth" : "nearest"} count={e.frames.length} checked={[...e.checked]}
+    revision={e.stage.revision} hands={() => exportStore(e.store)} busy={e.busy} onClose={() => e.setCropAsk(null)}
+    onCrop={async (body) => {
+      await e.work.actions.derive(body, true);
+      e.setCropAsk(null);
+    }}
+    onNewSet={(body) => {
+      e.setCropAsk(null);
+      e.setNewSetAsk({ body, name: newSetName(e, "crop") });
+    }} />;
+}
+
 function Turning({ editor: e }: EditorProps): JSX.Element | null {
   const { turnAsk, frame, settings } = e;
   if (!turnAsk) return null;
@@ -107,6 +124,7 @@ export function EditDialogs({ editor: e }: EditorProps): JSX.Element {
     <>
       <Normalising editor={e} />
       <Recolouring editor={e} />
+      <Cropping editor={e} />
       <NewSetNaming editor={e} />
       {e.menu && <EditContextMenu editor={e} menu={e.menu} />}
       <Turning editor={e} />

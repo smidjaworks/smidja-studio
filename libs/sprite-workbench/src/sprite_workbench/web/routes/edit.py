@@ -14,6 +14,7 @@ import base64
 from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel, ConfigDict
 
+from ... import crop as cropping
 from ...chain import Workbench
 from ...services.saves import SaveFlow
 from ..deps import get_save_flow, get_workbench
@@ -162,6 +163,30 @@ def size_survey(body: SizeSurveyBody, workbench: Workbench = Depends(get_workben
     a normalise with these knobs would give each. The hand work rides along, as resize's does."""
     workbench.require_revision("edit", body.revision)
     return workbench.edit.size_survey(body.edits(), body.normalise)
+
+
+class CropFindBody(BaseModel):
+    """The hand work, and how the crop's box is found: ``find`` (character or everything) and
+    the ``room`` kept around it."""
+
+    frames: dict[int, FrameEditsBody] | None = None
+    find: str = "character"
+    room: int = cropping.DEFAULT_ROOM
+    revision: str | None = None
+
+    def edits(self) -> dict[int | str, object]:
+        return {index: body.spec() for index, body in (self.frames or {}).items()}
+
+
+@router.post("/edit/crop/find")
+def crop_find(
+    body: CropFindBody, workbench: Workbench = Depends(get_workbench)
+) -> dict[str, object]:
+    """Each frame's box (the character's, or everything that shows), grown by the room, and
+    their union: what the crop dialog draws. The hand work rides along, as the size survey's."""
+    workbench.require_revision("edit", body.revision)
+    found = cropping.find(workbench.edit, body.edits(), {"find": body.find, "room": body.room})
+    return dict(found)
 
 
 class KeepWorkBody(BaseModel):

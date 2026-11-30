@@ -126,3 +126,33 @@ written to examples\out\art
 
 `art` snaps pixel art back to the grid it was painted on. This render has no grid, so the command
 says so and only crops: 120x124 is the box the seven frames share.
+
+## 7. Cut to the character
+
+```powershell
+uv run size-frames examples/input --crop character --room 0 -o examples/out/crop
+```
+
+```
+7 of 7 frames cropped to 120x124 at 3,2
+written to examples\out\crop
+```
+
+`--crop character` finds the box that holds the character on every frame, the same 120x124 the
+art size found, and cuts each frame to it, so the run stays registered. With the default `--room
+4` the box would keep four pixels around the character, as far as the frame allows.
+
+## 8. A box of your own, centred in the frame
+
+```powershell
+uv run size-frames examples/input --crop 8,0,112,128 --after centre -o examples/out/framed
+```
+
+```
+7 of 7 frames cropped to 112x128 at 8,0, centred in 128x128
+written to examples\out\framed
+```
+
+A box given as `X,Y,W,H` is cut as it is. `--after centre` puts the cut back in the middle of a
+frame of the set's size, so a sheet's cells stay 128x128; `--after fit` would scale it up to fill
+the frame instead.

@@ -12,6 +12,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **Crop a frame set to the character** (frame sets TODO canvas, C2). *crop…*, in edit's size tab
+  and a filmstrip frame's menu, opens a dialog that finds the box round the character on every
+  frame (even before the background is removed), or every pixel that shows, or takes a box you
+  drag or type. The frame is shown large with the box over it: a scrim outside, eight handles, its
+  size on a chip, the other frames' boxes dashed, and the strip below shows the box on each frame.
+  It crops this frame, the checked ones or every frame (several share one box, the union), with
+  room around the character, and the frames then take the box's size (every frame only), are
+  scaled back to the set's size (the default) or centred in it. The crop is the set's next
+  version, or a new set, with the hand work cut along and the anchors moved with it.
+  `size-frames --crop character|everything|X,Y,W,H` with `--after keep|fit|centre` and `--room`
+  does the same from the command line; `sprite_packer.anchors.moved` moves the marks;
+  `POST /build/edit/crop/find` and the derive's `op: "crop"` are in the API schema, with eleven
+  `crop.*` refusals. `CropVeil` gained a held mode (`box`, `onBox`, `ghosts`, `chip`).
 - **Edit's selection rules look like the background methods** (canvas Av9UErvhCUZhjEPSGzscG4, B
   and S2). *pick by* in the selection tab shows band, mismatch and outside as tiles of the frame
   you are on, dimmed, with the pixels each rule would take lit (worked out on the frame made small,

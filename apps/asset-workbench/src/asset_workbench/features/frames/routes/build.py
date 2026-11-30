@@ -120,11 +120,11 @@ class DuplicateBody(BaseModel):
 
 
 class DeriveBody(BaseModel):
-    # "remove-background", "resize", "normalise" or "recolour"; the studio checks it.
+    # "remove-background", "resize", "normalise", "crop" or "recolour"; the studio checks it.
     op: str
     # The edit page's hand work per frame, as /build/edit/save takes it.
     frames: dict[int, dict] | None = None
-    # remove-background: the key's knobs, and the frames it keys (all when absent).
+    # remove-background: the key's knobs, and the frames it keys, or a crop cuts (all when absent).
     knobs: dict | None = None
     indices: list[int] | None = None
     # resize: the size, as /build/edit/save takes it.
@@ -132,6 +132,8 @@ class DeriveBody(BaseModel):
     # normalise: the character height and how to place it (target, anchor, flag, resample,
     # grow, force, keep), as /build/edit/size takes it.
     normalise: dict | None = None
+    # crop: the box and what the frames become (box, after, resample, find, room).
+    crop: dict[str, object] | None = None
     # recolour: a look, as {name, groups, table} (see /build/recolour/looks).
     recolour: dict | None = None
     # The edit stage's revision the page opened with; other frames are refused (409).
@@ -303,8 +305,8 @@ def rename_set(
 
 @router.post("/frames/derive")
 def derive(body: DeriveBody, studio: Studio = Depends(get_studio)) -> dict:
-    """The open set with its background removed, resized or normalised, as its next version (or
-    a new set made from it, opened)."""
+    """The open set with its background removed, resized, normalised or cropped, as its next
+    version (or a new set made from it, opened)."""
     return studio.derive(
         body.op,
         frames=body.frames,
@@ -312,6 +314,7 @@ def derive(body: DeriveBody, studio: Studio = Depends(get_studio)) -> dict:
         indices=body.indices,
         size=body.size,
         normalise=body.normalise,
+        crop=body.crop,
         recolour=body.recolour,
         revision=body.revision,
         into=body.into,
