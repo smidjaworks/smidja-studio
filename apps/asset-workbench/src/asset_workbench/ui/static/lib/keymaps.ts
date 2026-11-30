@@ -28,6 +28,7 @@ const scope = (id: string, name: string, feature?: string): KeyScope => ({ id, n
 
 export const SCOPES: ReadonlyArray<KeyScope> = [
   scope("shell", w("shell")),
+  scope("jobs", w("jobs page")),
   scope("board", w("board")),
   scope("board.page", w("board page")),
   scope("prompts", w("prompts")),
