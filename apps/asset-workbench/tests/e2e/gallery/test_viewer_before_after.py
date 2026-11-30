@@ -45,10 +45,10 @@ def test_an_edit_is_shown_against_the_picture_it_was_made_from(workbench, page, 
 
     show.get_by_role("button", name="before / after").click()
     pair = viewer.get_by_role("group", name="before and after")
-    expect(pair.locator("img.ba-img")).to_have_count(2)
+    expect(pair.locator("img.before-after-img")).to_have_count(2)
     expect(pair.get_by_role("img", name="before")).to_have_attribute("src", re.compile(first))
     expect(pair.get_by_role("img", name="after")).to_have_attribute("src", re.compile(edit))
-    expect(pair.locator(".ba-chip")).to_have_text(["before", "after"])
+    expect(pair.locator(".before-after-chip")).to_have_text(["before", "after"])
     grip = pair.get_by_role("slider", name="move the split between before and after")
     expect(grip).to_have_attribute("aria-valuenow", "50")
     grip.focus()
@@ -60,18 +60,18 @@ def test_an_edit_is_shown_against_the_picture_it_was_made_from(workbench, page, 
     expect(pair).to_have_count(0)
     expect(show.get_by_role("button", name="this")).to_have_attribute("aria-pressed", "true")
     page.keyboard.press("c")
-    expect(pair.locator("img.ba-img")).to_have_count(2)
+    expect(pair.locator("img.before-after-img")).to_have_count(2)
 
     show.get_by_role("button", name="side by side").click()
-    expect(pair.locator(".ba-cell")).to_have_count(2)
-    expect(pair.locator(".ba-cell .ba-chip")).to_have_text(["before", "after"])
+    expect(pair.locator(".before-after-cell")).to_have_count(2)
+    expect(pair.locator(".before-after-cell .before-after-chip")).to_have_text(["before", "after"])
 
     # The choice is remembered: the viewer opened again shows the two side by side.
     page.keyboard.press("Escape")
     expect(viewer).to_have_count(0)
     viewer = _viewer_on(page, workbench, edit)
     pair = viewer.get_by_role("group", name="before and after")
-    expect(pair.locator(".ba-cell")).to_have_count(2)
+    expect(pair.locator(".before-after-cell")).to_have_count(2)
 
 
 def test_a_render_made_from_its_prompt_alone_has_no_switch(workbench, page, tmp_path):
@@ -81,4 +81,4 @@ def test_a_render_made_from_its_prompt_alone_has_no_switch(workbench, page, tmp_
     expect(viewer.get_by_role("group", name="show")).to_have_count(0)
     expect(viewer.locator(".lbx-hint")).not_to_contain_text("c compares")
     page.keyboard.press("c")
-    expect(viewer.locator(".ba")).to_have_count(0)
+    expect(viewer.locator(".before-after")).to_have_count(0)

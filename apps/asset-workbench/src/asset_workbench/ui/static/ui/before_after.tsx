@@ -58,22 +58,22 @@ type LayerProps = { src: string; side: Side; box: string; clip?: string; onLoad:
 // One picture on a layer over the whole box: the split cuts the layer, so the cut stands where
 // the handle does whatever the picture's own size.
 function Layer({ src, side, box, clip = "", onLoad, isHidden = false }: LayerProps): JSX.Element {
-  return <div class={"ba-layer " + side + (isHidden ? " off" : "")} style={clip}>
-    <img class="ba-img" src={src} alt={sideWord(side)} draggable={false} style={box} onLoad={onLoad} />
+  return <div class={"before-after-layer " + side + (isHidden ? " off" : "")} style={clip}>
+    <img class="before-after-img" src={src} alt={sideWord(side)} draggable={false} style={box} onLoad={onLoad} />
   </div>;
 }
 
-const Chip = ({ side }: { side: Side }): JSX.Element => <span class={"ba-chip " + side}>{sideWord(side)}</span>;
+const Chip = ({ side }: { side: Side }): JSX.Element => <span class={"before-after-chip " + side}>{sideWord(side)}</span>;
 
 export function BeforeAfter({ before, after, view, className = "" }: BeforeAfterProps): JSX.Element {
   const [at, setAt] = useState(0.5);
   const { box, loaded } = useSizes(before, after);
   const isBefore = useFlicker(view === "flicker");
-  const classes = "ba " + view + (className ? " " + className : "");
+  const classes = "before-after " + view + (className ? " " + className : "");
   const srcOf = (side: Side) => (side === "before" ? before : after);
   if (view === "side") {
     return <div class={classes} role="group" aria-label={t("before and after")}>
-      {(["before", "after"] as const).map((side) => <div key={side} class="ba-cell">
+      {(["before", "after"] as const).map((side) => <div key={side} class="before-after-cell">
         <Layer src={srcOf(side)} side={side} box={box(side)} onLoad={loaded(side)} /><Chip side={side} /></div>)}
     </div>;
   }

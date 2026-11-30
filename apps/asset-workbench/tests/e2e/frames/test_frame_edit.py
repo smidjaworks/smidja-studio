@@ -39,7 +39,7 @@ def _look_at_the_results(page, sheet):
     pane = sheet.get_by_role("region", name="the frame against a result")
     expect(pane).to_contain_text("frame 2 · against result 1")
     pair = pane.get_by_role("group", name="before and after")
-    expect(pair.locator("img.ba-img")).to_have_count(2)
+    expect(pair.locator("img.before-after-img")).to_have_count(2)
     expect(pair.get_by_role("img", name="before")).to_have_attribute(
         "src", re.compile(r"name=deer&.*index=1")
     )
@@ -54,9 +54,9 @@ def _look_at_the_results(page, sheet):
     expect(pane).to_contain_text("frame 2 · against result 1")
     show = pane.get_by_role("group", name="show")
     show.get_by_role("button", name="side by side").click()
-    expect(pair.locator(".ba-cell")).to_have_count(2)
+    expect(pair.locator(".before-after-cell")).to_have_count(2)
     show.get_by_role("button", name="flicker").click()
-    expect(pair.locator(".ba-chip")).to_have_count(1)
+    expect(pair.locator(".before-after-chip")).to_have_count(1)
     return pane
 
 
