@@ -97,9 +97,17 @@ Sets made before this, such as a *Fox-nobg* made by removing Fox's background, a
 
 In the dialog you choose the pipeline, pick the frame to send from a strip, and write the instruction. The preset chips under it fill in common ones (seen from behind, from the front, a 3/4 view, change what it holds, change a colour, remove something, fix hands) and suggest a name for the new set. Then you decide how much to change:
 
-- **this frame**: one frame, with 1, 2, 4 or 8 seeds. A seed is the number a render starts from, so each seed gives a different attempt at the same instruction. You look at the results and tick the one to keep. A click enlarges a result, and **compare N…** lays them side by side.
+- **this frame**: one frame, with 1, 2, 4 or 8 seeds. A seed is the number a render starts from, so each seed gives a different attempt at the same instruction. You look at the results and tick the one to keep, or press **use result N for frame M** under the large picture. **compare N…** lays the results side by side.
 - **every frame**: all of the set's frames with one seed for all of them, so they stay alike. The new set is made from them in order.
 
 **snap to the set's colours** keeps the results on the colours the set already uses, which helps an edited frame sit beside the unedited ones.
 
-The dialog closes when the renders start, and the work shows among the jobs like any other render. When it is done, **make the set…** on the job opens the dialog again on the results. **make <name>** builds the new set from them. The original set is not changed, and every result also stays in your assets as a render. If none of the results is what you wanted, **let it go** makes no set and leaves the results in the assets.
+The dialog closes when the renders start, and the work shows among the jobs like any other render. When it is done, **make the set…** on the job opens the dialog again on the results.
+
+Beside the results, a large picture sets the frame you sent against one result, so you can see what the edit changed. It starts on the first result; click another to look at that one instead (it is outlined), and use **←** and **→** to step through them. When you sent every frame, each result is set against its own frame. Under the picture, choose how to look:
+
+- **before / after**: the frame on the left of a line, the result on the right. Drag the handle on the line to slide between them.
+- **side by side**: the two next to each other at the same scale.
+- **flicker**: the two swap twice a second, which shows small changes best.
+
+The button in a result's corner still opens it full size. **make <name>** builds the new set from them. The original set is not changed, and every result also stays in your assets as a render. If none of the results is what you wanted, **let it go** makes no set and leaves the results in the assets.

@@ -1153,6 +1153,20 @@ colour, since it is news about what was just made, not a question (`.replace-ask
 service (`ServiceNotice`); its ways back are the clip's player (to change the range) and the
 assets (to remove the set). The name is a free one; renaming is the set bar's.
 
+## Before / after is one part, and a result's click looks (2026-11-30)
+
+Canvas Fn4GGNfo, S1 and S2. Edit's background preview had the only split over a picture; the
+viewer and edit with a pipeline's results now need the same, so the two pictures, their chips and
+the `SplitHandle` became one part, `BeforeAfter` (`ui/before_after.tsx`), with *side by side* and
+*flicker* beside the split (compare's overlay keeps its own, older, slider). Laid over each other
+both pictures fill the box, so a source at another size still lines up; side by side they keep one
+scale, so a small source looks small. The chips use the `--on-media-*` wash the background
+preview's labels do. In the viewer the switch joins the quick turn's strip rather than the panel,
+since it changes what the stage shows. In the results step a click on a result looks at it in the
+pane instead of enlarging it: the comparison is what the step is for, and the enlarge button in
+the tile's corner still opens the viewer. The looked-at result is bordered in `--accent-info`; the
+ticked one keeps the full ring, so the two can differ.
+
 ## Where the mockups live
 
 The progress and form-control designs were drawn as Claude Design canvases (private

@@ -2075,6 +2075,20 @@ button.log-tokens:hover { background: var(--bg-panel-hover); color: var(--text-p
   background: var(--bg-panel); color: var(--text-primary); cursor: ew-resize; pointer-events: auto; touch-action: none;
   user-select: none; font-size: 13px; }
 .split-grip:focus-visible { outline: 2px solid var(--accent-info); outline-offset: 2px; }
+/* BeforeAfter (ui/before_after.tsx): a picture against its source, filling the box its owner
+   sizes. Each picture on a layer over the box (the split cuts the layer); side by side two cells.
+   The chips say which is which on the --on-media-* wash. */
+.ba { position: relative; width: 100%; height: 100%; min-width: 0; min-height: 0; }
+.ba.side { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.ba-cell { position: relative; min-width: 0; min-height: 0; }
+.ba-layer { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+.ba-layer.off { visibility: hidden; }
+.ba-img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: var(--radius-sm); }
+.ba-chip { position: absolute; top: 8px; z-index: 1; padding: 1px 6px; border-radius: var(--radius-sm); pointer-events: none;
+  background: var(--on-media-bg); color: var(--on-media-text); font: 11px var(--font-mono); white-space: nowrap; }
+.ba-chip.before, .ba.flicker .ba-chip { left: 8px; }
+.ba-chip.after { right: 8px; }
+.ba.flicker .ba-chip.after { right: auto; }
 .icon-btn.help-tip-btn { padding: 2px; margin-left: 4px; border-radius: 50%; }
 .icon-btn.help-tip-btn[aria-expanded="true"] { color: var(--accent-info); background: var(--accent-info-bg); }
 .check-help { display: inline-flex; align-items: center; gap: 2px; }
@@ -2381,6 +2395,8 @@ video.lbx-img { background: #000; }
 .turn-strip .turn-row { padding-right: 8px; border-right: 1px solid var(--border-subtle); }
 .turn-strip .turn-row:last-child { padding-right: 0; border-right: 0; }
 .turn-said { font-size: 12px; color: var(--text-body); }
+/* The viewer's before / after (shared/lightbox_compare.tsx): the stage's whole room, the strip over it. */
+.lbx-stage > .ba.lbx-ba { flex: 1 1 auto; align-self: stretch; }
 /* The picture as the steps leave it, and the crop box dragged on it. */
 .turn-picture { position: relative; display: inline-flex; max-width: 100%; max-height: 100%; }
 /* The edit page of one picture (stages/assets/picture_editor.tsx): a head with the way back, then
@@ -3498,6 +3514,17 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .fedit-results { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 10px 0 16px; }
 /* The chosen one is ringed as a picker's tile is (.ptile.on): the square, not its cell and caption. */
 .fedit-result.on .rbox { border-color: var(--accent-info); outline: 2px solid var(--accent-info); outline-offset: -2px; }
+/* The one the before / after shows (stages/build/frame_edit_compare.tsx): its square's border in
+   --accent-info, the pick's ring left to the one ticked. */
+.fedit-result.looked .rbox { border-color: var(--accent-info); }
+/* The results step: the before / after pane beside the results; the results alone when none has landed. */
+.fedit-look { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+.fedit-look > :only-child { grid-column: 1 / -1; }
+.fedit-look .fedit-results { margin: 0; }
+.fedit-compare { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.fedit-ba { height: auto; aspect-ratio: 1; border-radius: var(--radius-md); background: var(--bg-panel); border: 1px solid var(--border-subtle); }
+.fedit-compare-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+@media (max-width: 760px) { .fedit-look { grid-template-columns: 1fr; } }
 @media (max-width: 760px) { .fedit-body { grid-template-columns: 1fr; } }
 
 /* Make the missing directions (stages/catalog/directions.js). */

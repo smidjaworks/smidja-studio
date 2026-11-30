@@ -1,10 +1,12 @@
 """Edit with a pipeline, from the set bar's "this set" menu: frames through an edit pipeline on the
 render line, a result picked (one frame) or all of them taken (every frame), made into a new set
-linked to the one it was made from."""
+linked to the one it was made from. The results step shows the frame sent against the result
+looked at (canvas Fn4GGNfo, S2): a click looks, ← → step, the enlarge button enlarges."""
 
 from __future__ import annotations
 
 import json
+import re
 
 from conftest import get_json
 from make.test_source_images import _img2img
@@ -29,6 +31,33 @@ def open_edit(page):
     page.get_by_role("button", name="this set").click()
     page.get_by_role("menuitem", name="edit with a pipeline").click()
     return page.get_by_role("dialog", name="edit with a pipeline")
+
+
+def _look_at_the_results(page, sheet):
+    """Frame 2 sent with two seeds: the frame, large, against the first result; a click on the
+    other looks at that one (ringed) and picks nothing, ← → step, and the three ways to look."""
+    pane = sheet.get_by_role("region", name="the frame against a result")
+    expect(pane).to_contain_text("frame 2 · against result 1")
+    pair = pane.get_by_role("group", name="before and after")
+    expect(pair.locator("img.ba-img")).to_have_count(2)
+    expect(pair.get_by_role("img", name="before")).to_have_attribute(
+        "src", re.compile(r"name=deer&.*index=1")
+    )
+    expect(
+        pair.get_by_role("slider", name="move the split between before and after")
+    ).to_be_visible()
+    sheet.locator(".fedit-result .rbox").nth(1).click()
+    expect(pane).to_contain_text("frame 2 · against result 2")
+    expect(sheet.locator(".fedit-result.looked")).to_have_count(1)
+    expect(sheet.locator(".fedit-result").nth(1)).to_have_class(re.compile("looked"))
+    page.keyboard.press("ArrowLeft")
+    expect(pane).to_contain_text("frame 2 · against result 1")
+    show = pane.get_by_role("group", name="show")
+    show.get_by_role("button", name="side by side").click()
+    expect(pair.locator(".ba-cell")).to_have_count(2)
+    show.get_by_role("button", name="flicker").click()
+    expect(pair.locator(".ba-chip")).to_have_count(1)
+    return pane
 
 
 def test_one_frame_is_rendered_with_its_seeds_and_the_one_picked_becomes_a_linked_set(
@@ -61,16 +90,24 @@ def test_one_frame_is_rendered_with_its_seeds_and_the_one_picked_becomes_a_linke
     expect(sheet.get_by_text("2 results")).to_be_visible(timeout=15000)
     make = sheet.get_by_role("button", name="make deer-back")
     expect(make).to_be_disabled()
-    # A click on a result enlarges it and picks nothing; its tick is what picks it.
-    sheet.locator(".fedit-result .rbox").first.click()
+    pane = _look_at_the_results(page, sheet)
+    expect(make).to_be_disabled()
+
+    # The enlarge button enlarges a result and picks nothing.
+    sheet.locator(".fedit-result").first.get_by_role("button", name="enlarge").click()
     viewer = page.get_by_role("dialog", name="image details")
     expect(viewer.locator("img.lbx-img")).to_be_visible()
     page.keyboard.press("Escape")
     expect(viewer).to_have_count(0)
     expect(make).to_be_disabled()
     expect(sheet.get_by_role("button", name="compare 2…")).to_be_visible()
-    sheet.locator(".fedit-result").first.get_by_role("button", name="pick this one").click()
+
+    # "use result 1 for frame 2" picks the one looked at, as its tick would.
+    pane.get_by_role("button", name="use result 1 for frame 2").click()
     expect(sheet.locator(".fedit-result.on")).to_have_count(1)
+    expect(
+        sheet.locator(".fedit-result").first.get_by_role("button", name="picked")
+    ).to_be_visible()
     make.click()
 
     expect(sheet).to_have_count(0)
@@ -99,6 +136,15 @@ def test_every_frame_is_edited_with_one_seed_and_made_into_a_set_in_order(
     reopen(page, "make the set…")
     make = sheet.get_by_role("button", name="make deer-edit")
     expect(make).to_be_enabled(timeout=15000)
+    # Every frame sent: each result is looked at against the frame it was made from.
+    pane = sheet.get_by_role("region", name="the frame against a result")
+    expect(pane).to_contain_text("frame 1 · against result 1")
+    sheet.locator(".fedit-result .rbox").first.click()  # the keys go to the results, not the name
+    page.keyboard.press("ArrowRight")
+    expect(pane).to_contain_text("frame 2 · against result 2")
+    sheet.locator(".fedit-result .rbox").nth(2).click()
+    expect(pane).to_contain_text("frame 3 · against result 3")
+    expect(pane.get_by_role("button", name=re.compile("^use result"))).to_have_count(0)
     make.click()
 
     expect(sheet).to_have_count(0)

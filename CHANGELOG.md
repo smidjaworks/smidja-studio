@@ -12,6 +12,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **Before / after on pipeline results** (canvas Fn4GGNfoWTG1PxqTtR5M6Q, S1 and S2). In the viewer, a picture
+  made from another (an edit, a variant, a change of view) gets *show: this · before / after · side
+  by side* on its strip: the picture it was made from under it, cut at the shared split handle, or
+  the two side by side at one scale, each named by a small chip; `c` turns before / after on and
+  off, and the choice holds from picture to picture. Edit with a pipeline's results step sets the
+  frame sent against the result looked at (a click on a result, ← →), as before / after, side by
+  side or a flicker, with *use result N for frame M* for one frame's seeds. The new shared
+  `BeforeAfter` (`ui/before_after.tsx`) draws both.
 - **Edit's selection rules look like the background methods** (canvas Av9UErvhCUZhjEPSGzscG4, B
   and S2). *pick by* in the selection tab shows band, mismatch and outside as tiles of the frame
   you are on, dimmed, with the pixels each rule would take lit (worked out on the frame made small,
