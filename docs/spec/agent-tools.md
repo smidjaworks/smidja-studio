@@ -154,16 +154,25 @@ flowchart LR
 - **Tags.** `tag` (2026-11-20) puts tags on things of the game and takes them off: each of
   `owners` is its `kind` (`character`, `background`, `asset`, `prompt`, `library`) and its `id`
   or `name` (any case; a prompt's and a library entry's label; a character named as below). It
-  goes through `TagService.tag` with `remove`, then `add`, source `hand` (the agent acts for the
-  person): never `set`, so nothing else a thing carries changes. A thing the game has not is
+  goes through `TagService.tag` with `set` (2026-11-30, when given: replaces what it carries),
+  then `remove`, then `add`, source `hand` (the agent acts for the person); without `set` nothing
+  else a thing carries changes, and a call naming none of the three is `tags.nothing`. A thing the game has not is
   `tags.owner_missing` (params `kind`, `name`) and one named by neither is `tags.owner_unnamed`;
   either changes nothing, nor does a tag too long or too many (`tag.too_long`, `tag.too_many`).
   `list_tags` (reads) answers the game's vocabulary (`TagService.vocabulary`): each tag, how many
   things carry it, its old spellings, the most used first, so a model reuses a tag.
-- **Catalog writes are never proposed.** `create_character`, `add_variation` and `tag` write at
+  `find_tagged` (reads, 2026-11-30) answers the things carrying `tags`, every one (`match: all`)
+  or any, among `kinds` (all five when left out), by kind then name (`TagService.carrying`; an
+  old spelling read as its tag). `tidy_tags` (destructive, 2026-11-30) changes the vocabulary as
+  the tags tab does (`TagService.rename` / `merge` / `remove`): `rename` and `remove` take one
+  tag (`tags.tidy_one` otherwise), `rename` and `merge` a `to` (`tags.tidy_to`); the service's
+  own refusals (`tags.missing`, `tags.name_taken`, `tags.same_name`, `tags.merge_nothing`) pass
+  through.
+- **Catalog writes are never proposed.** `create_character`, `add_variation`, `tag` and `tidy_tags` write at
   once, as `relate_characters` and `give_item` do: a proposed turn (ask first, a web line) is
   not offered them, and a call on the scratch copy is refused (`character.ask_first`,
-  `variation.ask_first`, `tags.ask_first`). `list_tags` only reads, so a proposed turn lists too.
+  `variation.ask_first`, `tags.ask_first`). `list_tags` and `find_tagged` only read, so a proposed
+  turn calls them too.
 - **The catalog's characters.** `list_characters` (2026-11-13) names the open game's
   catalog characters (`board_characters.listed`): each one's id, name, role and the first
   160 characters of its description, with the pictures it is drawn from: its `portrait`,

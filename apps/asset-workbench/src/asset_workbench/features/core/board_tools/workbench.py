@@ -22,9 +22,20 @@ from ....board import as_board, clean, sync_refusal, synced
 from ....board_shapes import BoardDoc, Source
 from ....services.catalog_database import for_project
 from ....services.gallery_service import GalleryService
+from ....services.tag_service import Done, OwnerKind
 from ....studio import Studio
 from .. import board_catalog, board_characters, board_pictures
-from ..board_catalog import CharacterSent, Made, OwnerSaid, TagCount, Tagged, VariationMade
+from ..board_catalog import (
+    Carrier,
+    CharacterSent,
+    Made,
+    OwnerSaid,
+    TagChange,
+    TagCount,
+    Tagged,
+    TidySent,
+    VariationMade,
+)
 from ..board_characters import Related
 
 # Each client's batches are numbered in the order sent: the store takes a (client, seq) it has
@@ -138,17 +149,29 @@ class Live:
         with for_project(self.studio.folder).writing() as session:
             return board_catalog.made_variation(session, base_id, name, own)
 
-    def tag(
-        self, owners: Sequence[OwnerSaid], add: Sequence[str], remove: Sequence[str]
-    ) -> list[Tagged]:
+    def tag(self, owners: Sequence[OwnerSaid], change: TagChange) -> list[Tagged]:
         """Tags put on things of the game and taken off, kept at once."""
         with for_project(self.studio.folder).writing() as session:
-            return board_catalog.tagged(session, owners, add, remove)
+            return board_catalog.tagged(session, owners, change)
 
     def tags(self) -> list[TagCount]:
         """The game's tags, the most used first."""
         with for_project(self.studio.folder).reading() as session:
             return board_catalog.tag_counts(session, self.studio.folder)
+
+    def tagged(self, tags: Sequence[str], kinds: Sequence[OwnerKind], every: bool) -> list[Carrier]:
+        """The things of the game carrying ``tags`` (every one, or any)."""
+        with for_project(self.studio.folder).reading() as session:
+            return (
+                []
+                if session is None
+                else board_catalog.found_tagged(session, tags, kinds, every=every)
+            )
+
+    def tidy_tags(self, sent: TidySent) -> Done:
+        """The game's tags renamed, merged or removed in every store, kept at once."""
+        with for_project(self.studio.folder).writing() as session:
+            return board_catalog.tidied(session, self.studio.folder, sent)
 
 
 _SHAPE = Shape(("items", "edges"), synced)
@@ -244,14 +267,22 @@ class Scratch:
             "ask for it in a line without the web, with ask first off",
         )
 
-    def tag(
-        self, owners: Sequence[OwnerSaid], add: Sequence[str], remove: Sequence[str]
-    ) -> list[Tagged]:
-        raise Invalid(
-            "tags.ask_first",
-            "tags are kept at once, and this turn only proposes; "
-            "ask for them in a line without the web, with ask first off",
-        )
+    def tag(self, owners: Sequence[OwnerSaid], change: TagChange) -> list[Tagged]:
+        raise _tags_ask_first()
 
     def tags(self) -> list[TagCount]:
         return self.live.tags()
+
+    def tagged(self, tags: Sequence[str], kinds: Sequence[OwnerKind], every: bool) -> list[Carrier]:
+        return self.live.tagged(tags, kinds, every)
+
+    def tidy_tags(self, sent: TidySent) -> Done:
+        raise _tags_ask_first()
+
+
+def _tags_ask_first() -> Invalid:
+    return Invalid(
+        "tags.ask_first",
+        "tags are kept at once, and this turn only proposes; "
+        "ask for them in a line without the web, with ask first off",
+    )

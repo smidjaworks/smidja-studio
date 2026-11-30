@@ -31,7 +31,9 @@ The spec is `docs/spec/mcp.md`.
 | `create_character` | a new character in the catalog (a name it has is refused)      |
 | `add_variation`   | a variation of a catalog character, kept in the catalog         |
 | `list_tags`       | the game's tags, the most used first                            |
-| `tag`             | tags put on and taken off catalog items, prompts and library entries |
+| `find_tagged`     | the things carrying some tags (every one, or any)               |
+| `tag`             | tags set, put on and taken off catalog items, prompts and library entries |
+| `tidy_tags`       | a tag renamed, tags merged, or a tag removed from everything    |
 | `add_drawing`     | a drawing of strokes, in any coordinates                        |
 | `add_group`       | a named group round things where they are, or an empty one      |
 | `edit_note`       | a note's or page's whole text                                   |
