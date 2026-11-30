@@ -112,7 +112,10 @@ frame that is the picture as it was is refused (`picture.nothing_changes`).
   - *on a filmstrip tile*: check or uncheck it, check from it to the end, check every frame; copy
     anchors from the frame before, take its anchors off, remove the background on that frame alone,
     reset its hand work; copy it as a PNG; *flip the N checked frames* and *turn the N checked
-    frames…* (*flip this frame*, *turn this frame…* with none checked).
+    frames…* (*flip this frame*, *turn this frame…* with none checked); then, after a line and only
+    in a host that keeps versions, *remove this frame…* (key hint *del*; off, *a set keeps at least
+    one frame*, on a set of one) and, with two or more checked, *remove the N checked frames…*
+    (*saves v<n> without them*): both ask the remove dialog of [removing frames](#removing-frames).
 - **Canvas**: the frame at its own pixels on a checkerboard; zoom 0.25x-32x (`+ - 0 1`, wheel; from
   1x up in whole steps), `1:1` in the zoom box for the real size, and a pixel grid switch (`#`,
   drawn from 8x). HUD chips for frame number, size, the saved size, batch size, the character's
@@ -336,7 +339,11 @@ frame that is the picture as it was is refused (`picture.nothing_changes`).
   active one, so the canvas plays the set in place with every layer and no onion skin (edit has
   none); frames are loaded as play starts. **K** plays and pauses (`playFrames`; space pans). A
   pointer down on the canvas (any tool's click or stroke), another tool, a tile picked or a key's
-  frame step stops it on the frame shown.
+  frame step stops it on the frame shown. The strip takes the focus (a tile clicked, or Tab; a ring
+  only for the keyboard), and its keys are heard before the editor's while it has it: **Del**
+  removes the checked frames when two or more are, else the frame on show (the keymap's
+  `edit.filmstrip` scope, `removeFrames`; on the canvas Del still erases the selection, and a press
+  on the canvas takes the focus off the strip, `leaveFilmstrip`).
 - **Normalise dialog** (host): target height (the median, a typed height, the catalog
   character's `standing`, or *a frame*: one frame's own height, TODO canvas 2026-11-18-b, S3;
   frame 001 first, a click on a frame's number in the table makes it the reference, its row
@@ -350,6 +357,51 @@ frame that is the picture as it was is refused (`picture.nothing_changes`).
   set…*, *<set>-h<height>* offered; the dialog closes and the name is asked).
   Reached from the size strip
   or the set bar's *character size…*, and opened once after a pick saved with *normalise on save*.
+
+## Removing frames
+
+F1. A frame leaves the set from its filmstrip tile's menu or Del on the strip, never by picking
+again. The ask is the one remove dialog (`RemoveDialog`, `remove_frames_dialog.tsx`): titled
+*remove frame 2 from <set>?* (*remove 3 frames from <set>?*), the set's frames as small tiles with
+the ones going dimmed in a danger border (`.remove-frames`, `.remove-frame.gone`), *frame 2 goes;
+the frames after it move up one. Its hand work and anchors go with it.*, the line of what the save
+does to the current, then cancel and a red *remove frame 2 · save v8*: edit's own save button
+(`SaveSplitButton` with `danger`, in `RemoveDialog`'s `confirm`), whose caret is the save choice
+every save of edit reads (`save_choice.ts`: *save as v8* / *replace v7*, *remember for <set>*),
+so the button reads *remove frame 2 · replace v7* when that is chosen. The red button is held when
+every frame would go.
+
+The page keeps the work not kept yet, then sends the indices, its anchors (as a save sends them),
+the stage revision and `replace` (`remove_frames.ts`, `POST edit/remove`); the toast says *removed
+1 frame, saved v8*, what the replace came to and the older versions trimmed (as a save), and the
+page is made again on the new version. On the server (`remove.py`, `remove_frames`) the frames
+kept are copied as they are into the set's next version (`by` `remove`, mark `remove`, made on
+edit's base; [build](build.md#versions)), and edit works on it. The hand work (`.edit/<stem>.json`)
+and the anchors (`anchors.json`) are kept by the frame's name, so they carry over as they are and
+the frames after a removed one move up with theirs; the removed frames' work, cutouts and marks go.
+The page's own state by position (the checked frames, the frame on show) starts again on the new
+version. When the current version is an edit save on edit's base (the hand work baked in, what
+pack reads), the frames kept are cut out again at once, a second version (an edit save on the
+first) and the current, so the sheet keeps the hand work: the page names that number
+(`removalNumber`). Refused, nothing written: no frame named (`frameset.nothing_to_remove`), a frame
+the set has not (`frameset.no_such_frame`, counted from 1) and every frame
+(`frameset.last_frame`).
+
+What counts the set's frames by position follows them, so nothing after a removed frame shifts by
+one. In the same request, compose's layers made of the set's frames, in every compose document
+of the output root (`compose.frames_removed`), follow: a window (`use`) shrinks to its frames kept,
+`start` and `pin` (counted in the window) move with their frames, a `pin` on a frame gone hides the
+layer at that position (`null`), and a layer whose window has no frame left stays, on the whole set
+and hidden (`visible` false), for the person to choose again; the set's own document loses the
+keys of the frames gone. The answer's `compose` names the documents written. The set's saved sheet
+is left as it is: it still holds every frame as packed, and its animations play them (the sheet is
+*behind*). Packed again, the sheet carries its animations' frames by file name (build, *a sheet
+packed again*): the removed frames drop out of every animation, its parts (`_start`, `_loop`,
+`_end`) and flips, the knobs' `frames`, `runs`, `holds`, `repeats` and `durations` follow, and an
+animation left with no frame goes, named in the save's `animations_changed` (as for frames left off
+the sheet); none is kept empty, since an engine cannot play one. A layer playing a sheet animation
+(`anim:`) and compose's `holds` count the composed positions, which change only when the sheet is
+packed again, and are not moved.
 
 ## Selection
 `select.ts`, pure functions over the frame as it shows (base, mask and paint composited); a pixel
@@ -512,7 +564,7 @@ and named **points** (up to 16, `[a-z][a-z0-9_-]{0,23}`).
 `edit/source/{i}`, `edit/frame/{i}` (a keyed preview; the knobs ride in the query), `edit/resize`
 (preview, POST because the set's hand work rides along), `edit/size` (the survey), `edit/crop/find`
 (each frame's box for crop…, POST for the same reason), `edit/work.json` and `edit/work` (the kept
-work), `edit/save`.
+work), `edit/save`, `edit/remove` (frames taken out as the next version).
 Host: `/build/frames/derive`, and recolour's `features/frames/routes/recolour.py` under
 `/build/recolour`: `groups.json`, `groups/find` (watchable), `PUT groups`, `looks.json`, `looks`,
 `DELETE looks/{look}`, `plan.json` (the sets of the family, the looks, the catalog character) and
@@ -549,7 +601,8 @@ when the page moves past it (a new set, other knobs) is aborted, so its stale 40
   `overlays.tsx` (freehand popover, size guides, transform box), `bg_preview_layer.tsx` (the
   background preview over the frame; its pictures `bg_preview.ts`), `anchor_layer.tsx` (the marks over
   the frame), `select_ants.tsx` (the ants), `pills.tsx` (a captioned `Segmented`), `layers_strip.tsx`
-  (edit's rows for the shared `../layers_strip.tsx`), `transform_dialog.tsx` (`TurnDialog`); the
+  (edit's rows for the shared `../layers_strip.tsx`), `transform_dialog.tsx` (`TurnDialog`),
+  `remove_frames_dialog.tsx` (`RemoveFramesDialog`; what it sends and says `remove_frames.ts`); the
   menus' items `menus.tsx` (frame, tile), `mark_menu.tsx`, `layer_menu.tsx`. Also `store.ts` (frame
   store, loading, kept-work bookkeeping), `settings.ts` (`SETTINGS`, the knobs), `live.ts` (the
   `live` ref's shape), `routes.ts` (`api.edit`, typed), `pixels.ts` (raw RGBA, rects, colours),

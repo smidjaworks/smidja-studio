@@ -39,6 +39,7 @@ import { effectiveTool, makeToolCtx } from "./editor_ctx.js";
 import { useCanvasDraw, useFramesLoad, useKeepCentre, useNormaliseAsk, useResizePreview, useSetLoad, useSizeSurvey } from "./editor_effects.js";
 import { useEditorState } from "./editor_state.js";
 import { replacesNow } from "./save_choice.js";
+import { removalOf } from "./remove_frames.js";
 import { useBgPreview } from "./bg_preview.js";
 import type { BgPreview } from "./bg_preview.js";
 import type { EditStageProps, EditorState } from "./editor_state.js";
@@ -107,7 +108,7 @@ function makeWork(s: EditorState, view: View, kept: KeptWork, frame: Frame | nul
     ...s, ...placing, ...selecting, actualSize: view.actualSize, fit: view.fit, anchorActs: placing.anchorActs, checkAll: pointer.checkAll,
     colourAt: pointer.colourAt, ctx, effectiveTool: () => effectiveTool(s), finishOps, frame, held, keepWork: kept.keepWork,
     removeBackground: actions.removeBackground,
-    late: () => ({ chosenTool: toolOf(s), toggleChecked, transforming, askTurn: s.setTurnAsk, askCrop: s.setCropAsk }),
+    late: () => ({ chosenTool: toolOf(s), toggleChecked, transforming, askTurn: s.setTurnAsk, askCrop: s.setCropAsk, askRemove: s.setRemoveAsk }),
   });
   return { pointer, layering, placing, ctx, transforming, actions, selecting, menus, applyTurn, toggleChecked };
 }
@@ -118,6 +119,8 @@ function useWorkKeys(s: EditorState, view: View, work: Work, colours: Colours, f
     ...s, ...selecting, actualSize: view.actualSize, fit: view.fit, zoomBy: view.zoomBy, checkAll: pointer.checkAll,
     layering, transforming: work.transforming, stepFrame: work.menus.stepFrame, setBefore: colours.setBefore, togglePlay: film.toggle,
     renameActive: () => s.setNameAsk({ id: s.store.layout.active!, n: Date.now() }), // the layout always has an active layer
+    // Del on the filmstrip: the checked frames, else the one on show; only where versions are kept.
+    askRemove: () => { if (keysHereOf(s) && s.frames.length > 1) s.setRemoveAsk(removalOf(s.active, s.checked)); },
   });
 }
 

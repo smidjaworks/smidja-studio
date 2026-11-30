@@ -151,6 +151,10 @@ export const edit = {
     anchors: BodyOf<"saveCutouts">["anchors"] = null, made: BodyOf<"saveCutouts">["made"] = null, replace = false) =>
     postJson<Answer<"saveCutouts">>(BUILD + "/edit/save",
       { frames, size, anchors, revision, ...(made ? { made } : {}), ...(replace ? { replace } : {}) }),
+  // Frames taken out of the set (remove.py), by index: its next version without them. `anchors`
+  // are the page's, as a save sends them; `replace` forgets the version current before (3A).
+  remove: (indices: number[], anchors: BodyOf<"removeFrames">["anchors"] = null, revision: Revision = null, replace = false) =>
+    postJson<Answer<"removeFrames">>(BUILD + "/edit/remove", { indices, anchors, revision, replace }),
   // The hand work kept for the set (work.py), and keeping it: frames that changed since, null for
   // one that has none any more.
   work: () => getJson<Answer<"getEditWork">>(BUILD + "/edit/work.json"),

@@ -400,6 +400,7 @@ export default {
   "level": "úroveň",
   "level play": "hraní levelu",
   "edit tools": "nástroje úpravy",
+  "edit: the filmstrip": "úpravy: filmový pás",
   "board page": "stránka nástěnky",
   "animate": "animace",
   "open the palette": "otevřít paletu",

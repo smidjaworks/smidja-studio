@@ -109,6 +109,9 @@ ErrorCode:
     - versions.no_version
     - versions.keep_this_one
     - versions.in_use
+    - frameset.nothing_to_remove
+    - frameset.no_such_frame
+    - frameset.last_frame
     - edit.anchors_before_resize
     - edit.name_clash
     - compose.picture_bad_name

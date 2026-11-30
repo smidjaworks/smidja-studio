@@ -17,6 +17,8 @@
 //   children  what to remove, when the person chooses among them (a set's versions, each ticked or
 //             locked with why), after the lead and the table
 //   disabled  holds the red button (nothing chosen)
+//   confirm   draws the red button itself, given what pressing it does, whether it is held and
+//             whether it is busy: a removal saved as a version puts edit's SaveSplitButton there
 //   onConfirm may return a promise; the dialog closes once it settles to anything but false
 
 import type { ComponentChildren, JSX } from "preact";
@@ -44,9 +46,13 @@ type RemoveDialogProps = {
   undone?: ComponentChildren;
   children?: ComponentChildren;
   disabled?: boolean;
+  confirm?: (yes: ConfirmSlot) => ComponentChildren;
   onConfirm: () => unknown;
   onClose: () => void;
 };
+
+// What a drawn red button is handed.
+export type ConfirmSlot = { onClick: () => void; disabled: boolean; busy: boolean };
 
 // The table of what goes with it; "counting…" while `goes` is null.
 function GoesTable({ goes }: { goes: ReadonlyArray<GoesRow> | null }): JSX.Element {
@@ -77,7 +83,7 @@ function UsedTable({ used, lead }: { used: ReadonlyArray<UsedRow>; lead: Compone
 
 export function RemoveDialog({
   what, kind, action, title, goes, lead = t("Goes with it:"), used, usedLead = t("Still used, and left without it:"), stays, undone = t("It cannot be undone."),
-  children, disabled = false, onConfirm, onClose,
+  children, disabled = false, confirm, onConfirm, onClose,
 }: RemoveDialogProps): JSX.Element {
   const { busy, problem, run } = useAction({ inline: true });
   const isCounting = goes === null || used === null || disabled;
@@ -100,8 +106,9 @@ export function RemoveDialog({
       <div class="dialog-footer">
         <span class="hint grow remove-keys"><kbd>enter</kbd> {t("remove")} · <kbd>esc</kbd> {t("keep")}</span>
         <button type="button" class="btn text" onClick={onClose}>{t("cancel")}</button>
-        <button type="button" class="btn filled danger" ref={yesRef} disabled={busy || isCounting} onClick={handleYes}>
-          {busy ? t("removing…") : action || t("remove {kind}", { kind })}</button>
+        {confirm ? confirm({ onClick: handleYes, disabled: busy || isCounting, busy })
+          : <button type="button" class="btn filled danger" ref={yesRef} disabled={busy || isCounting} onClick={handleYes}>
+            {busy ? t("removing…") : action || t("remove {kind}", { kind })}</button>}
       </div>
     </Dialog>
   );
