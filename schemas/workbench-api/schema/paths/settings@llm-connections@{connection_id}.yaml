@@ -1,0 +1,62 @@
+put:
+  tags:
+  - Settings
+  summary: Change a saved LLM connection
+  description: >-
+    Changes a saved connection's name, provider, base URL or model; a field left out stays. The
+    connection in use changed is what every prompt is written with from now on (`llm_provider`,
+    `llm_base_url` and `llm_model` follow) and its check's answers are dropped. A key sent is kept
+    for the provider the connection has after the change. Refused as adding one is, and with
+    `settings.connection_unknown` for an id not saved.
+  operationId: editLlmConnection
+  parameters:
+  - name: connection_id
+    in: path
+    required: true
+    description: The connection, as `LlmConnection.id` names it.
+    schema:
+      type: string
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/settings.yaml#/LlmConnectionChange
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/settings.yaml#/Settings
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+delete:
+  tags:
+  - Settings
+  summary: Remove a saved LLM connection
+  description: >-
+    Removes a connection not in use, and its test (`Settings.llm_tested`); its provider's key
+    stays, since another connection may share it. The one in use is refused with
+    `settings.connection_in_use`: put another one in use first.
+  operationId: removeLlmConnection
+  parameters:
+  - name: connection_id
+    in: path
+    required: true
+    description: The connection, as `LlmConnection.id` names it.
+    schema:
+      type: string
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/settings.yaml#/Settings
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/SavedConflict

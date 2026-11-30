@@ -855,13 +855,15 @@ describe different schemas. [`spec/catalog.md`](../../docs/spec/catalog.md) is t
 
 | Setting             | Meaning                                                                                                        |
 | ------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `comfy_host`        | ComfyUI address (default `http://127.0.0.1:8188`); `https://cloud.comfy.org` renders on Comfy Cloud, with a key, while that feature is on |
-| `llm_provider`      | which preset the picker is on: `local`, `openai`, `anthropic`, `deepseek`, `glm`, `togetherai`, `custom`       |
+| `comfy_host`        | the address of the ComfyUI host in use (default `http://127.0.0.1:8188`); `https://cloud.comfy.org` renders on Comfy Cloud, with a key, while that feature is on |
+| `comfy_hosts`       | the saved ComfyUI hosts (`[{id, name, url}]`), settings › ComfyUI; one is in use, `comfy_host_id`, and putting it in use writes `comfy_host` |
+| `llm_connections`   | the saved LLM connections (`[{id, name, provider, base_url, model}]`), settings › LLM; one is in use, `llm_connection_id`, and putting it in use writes `llm_provider`, `llm_base_url` and `llm_model` |
+| `llm_provider`      | the provider of the connection in use: `local`, `openai`, `anthropic`, `deepseek`, `glm`, `togetherai`, `custom`       |
 | `llm_base_url`      | the provider's endpoint (filled from the provider, editable; Anthropic's has no `/v1`)                         |
 | `llm_model`         | the model the endpoint serves                                                                                  |
 | `llm_timeout`       | seconds one request to the writer may take before it counts as unreachable (default 120; edit `settings.json`) |
 | `llm_models`        | what a model can do, as you say it (`{provider: {model: {tools?, sees?, temperature?, thinking?, context?, max_output?}}}`), over `model_catalog.json` and the provider's listing; a refusal of tools is written here |
-| `llm_tested`        | each provider's last connection test (`{ok, at, model, base_url}`), written by settings › LLM's *test*; the board chat offers only providers whose test passed |
+| `llm_tested`        | each saved connection's last test (`{connection id: {ok, at, model, base_url}}`; a connection seeded from an older file has its provider's id), written by settings › LLM's *test*; the board chat offers only providers whose test passed |
 | `search_tested`     | each web search provider's last test (`{ok, at, reads, address, detail}`), written by settings › web search's *test*                                           |
 | `check_every`       | how often each connection is asked whether it answers (`{check id: minutes}`, 0 never), only where it differs from the default; settings › connections (docs/spec/checks.md) |
 | `target_model`      | default formatting rules: `qwen` or `h3`                                                                       |

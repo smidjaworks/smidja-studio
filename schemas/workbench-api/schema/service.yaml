@@ -229,6 +229,20 @@ paths:
     $ref: ./paths/settings.yaml
   /settings/clear-key:
     $ref: ./paths/settings@clear-key.yaml
+  /settings/comfy-hosts:
+    $ref: ./paths/settings@comfy-hosts.yaml
+  /settings/comfy-hosts/{host_id}:
+    $ref: ./paths/settings@comfy-hosts@{host_id}.yaml
+  /settings/comfy-hosts/{host_id}/use:
+    $ref: ./paths/settings@comfy-hosts@{host_id}@use.yaml
+  /settings/comfy-hosts/{host_id}/test:
+    $ref: ./paths/settings@comfy-hosts@{host_id}@test.yaml
+  /settings/llm-connections:
+    $ref: ./paths/settings@llm-connections.yaml
+  /settings/llm-connections/{connection_id}:
+    $ref: ./paths/settings@llm-connections@{connection_id}.yaml
+  /settings/llm-connections/{connection_id}/use:
+    $ref: ./paths/settings@llm-connections@{connection_id}@use.yaml
   /settings/models:
     $ref: ./paths/settings@models.yaml
   /llm/models:
@@ -1407,6 +1421,18 @@ components:
       $ref: './components/schemas/settings.yaml#/TestBody'
     ConnectionTest:
       $ref: './components/schemas/settings.yaml#/ConnectionTest'
+    ComfyHost:
+      $ref: './components/schemas/settings.yaml#/ComfyHost'
+    ComfyHostBody:
+      $ref: './components/schemas/settings.yaml#/ComfyHostBody'
+    ComfyHostChange:
+      $ref: './components/schemas/settings.yaml#/ComfyHostChange'
+    LlmConnection:
+      $ref: './components/schemas/settings.yaml#/LlmConnection'
+    LlmConnectionBody:
+      $ref: './components/schemas/settings.yaml#/LlmConnectionBody'
+    LlmConnectionChange:
+      $ref: './components/schemas/settings.yaml#/LlmConnectionChange'
     Features:
       $ref: './components/schemas/features.yaml#/Features'
     Feature:

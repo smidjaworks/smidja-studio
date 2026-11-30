@@ -38,6 +38,7 @@ from ..features.core.routes import (
     progress,
     projects,
     quit,
+    saved_connections,
     search,
     settings,
     sources,
@@ -94,6 +95,7 @@ ROUTERS = (
     sources.router,
     state.router,
     settings.router,
+    saved_connections.router,
     features.router,
     checks.router,
     health.router,
@@ -172,6 +174,8 @@ NOT_CHANGES = (
     "/levels/export/plan",
     "/settings/test",
     "/settings/test-search",
+    # Asking a saved ComfyUI host whether it answers; nothing is kept.
+    "/settings/comfy-hosts/{host_id}/test",
     # Describe looks at a picture and the tags come back as suggestions; nothing is tagged.
     "/tags/suggest",
 )

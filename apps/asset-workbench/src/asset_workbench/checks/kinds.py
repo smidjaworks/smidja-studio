@@ -25,7 +25,7 @@ from sprite_workbench.web.errors import error_body
 from workbench_websearch import PROVIDERS as SEARCH_PROVIDERS
 from workbench_websearch import UnknownProvider
 
-from .. import providers
+from .. import providers, saved_connections
 from ..services.comfy_service import ComfyService
 from ..services.feature_service import FeatureService
 from ..services.llm_service import LlmService
@@ -76,8 +76,14 @@ def _comfy(comfy: ComfyService) -> Iterator[Check]:
 
 
 def _llm(settings: SettingsService, llm: LlmService) -> Iterator[Check]:
-    provider = settings.get()["llm_provider"]
+    """The saved connection in use, named by its provider and its name when that says more."""
+    current = settings.get()
+    provider = current["llm_provider"]
     paid = providers.needs_key(provider)
+    label = providers.label_of(provider) or provider
+    in_use = saved_connections.connection(current, current[saved_connections.CONNECTION_IN_USE])
+    if in_use["name"] and in_use["name"] != label:
+        label = f"{label} · {in_use['name']}"
 
     def run() -> Outcome:
         answer = llm.test()
@@ -91,7 +97,7 @@ def _llm(settings: SettingsService, llm: LlmService) -> Iterator[Check]:
     yield Check(
         "llm",
         "llm",
-        f"LLM · {providers.label_of(provider) or provider}",
+        f"LLM · {label}",
         run,
         every=0 if paid else LOCAL_LLM_EVERY,
         what="asks the model for one short word",

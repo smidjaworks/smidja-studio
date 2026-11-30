@@ -12,6 +12,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **Several ComfyUI hosts and LLM connections, one in use** (canvas Fn4GGNfo, H1). Settings ›
+  ComfyUI lists every saved host (name, address, whether it answers, *in use* or *use this*, ⋯
+  edit/test/remove) with *add a host…*, whose dialog takes a hosted one's key; settings › LLM lists
+  every saved connection (provider, model, its last test) with *add a connection…*, whose dialog
+  holds the provider cards, base URL, model and key. The title bar's status switches either from
+  a small select while more than one is saved. The one in use is still written to `comfy_host` and
+  `llm_*`, an older settings.json is read as its one host and one connection per provider it
+  tested, and `llm_tested` is kept per connection. Routes under `/settings/comfy-hosts` and
+  `/settings/llm-connections`.
 - **Edit's selection rules look like the background methods** (canvas Av9UErvhCUZhjEPSGzscG4, B
   and S2). *pick by* in the selection tab shows band, mismatch and outside as tiles of the frame
   you are on, dimmed, with the pixels each rule would take lit (worked out on the frame made small,

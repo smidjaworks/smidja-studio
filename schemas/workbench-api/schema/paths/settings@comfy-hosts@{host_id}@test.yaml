@@ -1,0 +1,25 @@
+post:
+  tags:
+  - Settings
+  summary: Ask a saved ComfyUI host whether it answers
+  description: >-
+    Asks the host's `/system_stats`, with the key kept for its address while Comfy Cloud is on,
+    and answers as `GET /comfy/health` does. The host in use is asked afresh through that health
+    (the title bar follows); another is asked now and nothing is kept. Changes nothing.
+  operationId: testComfyHost
+  parameters:
+  - name: host_id
+    in: path
+    required: true
+    description: The host, as `ComfyHost.id` names it.
+    schema:
+      type: string
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/workflows.yaml#/ComfyHealth
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound

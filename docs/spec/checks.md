@@ -43,7 +43,11 @@ and leaves the same record, so a check and a test never disagree:
 
 A hosted LLM (a provider that needs a key) is never asked by itself until the person chooses an
 interval, since each run is a request that may be billed (`paid` says so); Tavily is a hosted
-search on a key, so the same. The person's interval is kept in the settings' `check_every`
+search on a key, so the same. ComfyUI's and the LLM's checks ask the saved host and connection in
+use ([shell](sections/shell.md), settings › ComfyUI and › LLM): the LLM's keeps its record under
+that connection's id in `llm_tested` and is named after it (*LLM · <provider> · <connection>*),
+and putting another one in use drops the check's last answer (`Scheduler.forget`), so nothing
+the one before said stands for the new one. The person's interval is kept in the settings' `check_every`
 (`{check id: minutes}`), only where it differs from the default, and holds whatever provider is
 chosen later.
 

@@ -200,6 +200,24 @@ def _health_error(exc: BaseException, host: str) -> Failure:
     )
 
 
+class _Stats(Protocol):
+    def system_stats(self, timeout: float) -> object: ...
+
+
+def _asked(client: object, host: str) -> dict[str, object]:
+    """What ``host`` said asked for its version with a short timeout: ``{ok, host, version, ms}``
+    or ``{ok: False, host, error, ms}``; never raises."""
+    started = time.perf_counter()
+    try:
+        stats = cast("_Stats", client).system_stats(timeout=HEALTH_TIMEOUT_S)
+        system = stats.get("system") if isinstance(stats, dict) else None
+        answer = {"ok": True, "host": host, "version": (system or {}).get("comfyui_version")}
+    except Exception as exc:  # noqa: BLE001 -- any failure to answer means "not reachable"
+        answer = {"ok": False, "host": host, "error": _health_error(exc, host)}
+    answer["ms"] = round((time.perf_counter() - started) * 1000)
+    return answer
+
+
 def _graph(path: Path) -> dict[str, object]:
     """A workflow file's graph; empty when it is unreadable or not an object."""
     try:
@@ -604,12 +622,14 @@ class ComfyService:
         self._info_count = 0  # asks finished, so a waiting caller sees one finished meanwhile
         self._info_asking: str | None = None  # the host being asked for its node info
 
-    def _told(self) -> dict[str, object]:
-        """The settings a client is made from: with the key stored for the host in force while
-        Comfy Cloud is on, and none (``""``) while it is off."""
+    def _told(self, host: str | None = None) -> dict[str, object]:
+        """The settings a client is made from: with the key stored for the host in force (or
+        ``host``, another saved one) while Comfy Cloud is on, and none (``""``) while it is off."""
         told = self._settings.get()
         cloud = self._features.state().is_enabled(COMFY_CLOUD)
         told[CLOUD_TOLD] = cloud
+        if host is not None:
+            told["comfy_host"] = host
         host = str(told["comfy_host"])
         told[KEY_SETTING] = self._settings.secret(KEY_SETTING, host) if cloud else ""
         return told
@@ -665,20 +685,24 @@ class ComfyService:
                 and now - self._health[0] < HEALTH_TTL_S
             ):
                 return self._health[1]
-            started = time.perf_counter()
-            try:
-                stats = self.client().system_stats(timeout=HEALTH_TIMEOUT_S)
-                system = stats.get("system") if isinstance(stats, dict) else None
-                answer = {
-                    "ok": True,
-                    "host": host,
-                    "version": (system or {}).get("comfyui_version"),
-                }
-            except Exception as exc:  # noqa: BLE001 -- any failure to answer means "not reachable"
-                answer = {"ok": False, "host": host, "error": _health_error(exc, host)}
-            answer["ms"] = round((time.perf_counter() - started) * 1000)
+            answer = _asked(self.client(), host)
             self._health = (time.monotonic(), answer)
             return answer
+
+    def forget(self) -> None:
+        """Drop what was asked of the host in force (its health, its node info): another saved
+        host was put in use, and nothing the last one said is this one's."""
+        with self._health_lock:
+            self._health, self._health_key = None, ""
+        with self._info_lock:
+            self._info = None
+
+    def probe(self, host: str) -> dict[str, object]:
+        """Whether a saved host, in use or not, answers, as :meth:`health` says it, asked now
+        with the key stored for it and kept nowhere: its row's *test* in settings › ComfyUI."""
+        told = self._told(host)
+        client = self._factory(told)
+        return _asked(client if told[CLOUD_TOLD] else _keyless(client), host)
 
     def require_reachable(self) -> None:
         """Raise ``ComfyError`` (a 502 to the page) when ComfyUI does not answer, before
