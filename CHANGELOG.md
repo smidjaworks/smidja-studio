@@ -12,6 +12,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **Finding and tidying tags from the board's chat and MCP.** `find_tagged` answers the things
+  of the game carrying some tags (every one or any, among characters, backgrounds, assets, saved
+  prompts and library entries); `tidy_tags` renames a tag, merges tags into one or removes one
+  from everything, as the tags tab does, and is never proposed; `tag` takes `set`, which replaces
+  what each thing carries.
 - **Before / after on pipeline results** (canvas Fn4GGNfoWTG1PxqTtR5M6Q, S1 and S2). In the viewer, a picture
   made from another (an edit, a variant, a change of view) gets *show: this · before / after · side
   by side* on its strip: the picture it was made from under it, cut at the shared split handle, or

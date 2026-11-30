@@ -111,6 +111,14 @@
   reads: true
   says:
     - say: list the tags
+- name: find_tagged
+  input: FindTaggedInput
+  output: TaggedFound
+  reads: true
+  says:
+    - say: find what carries {tags}
+  fills:
+    tags: {arg: tags, as: names}
 - name: tag
   input: TagInput
   output: Tagged
@@ -119,6 +127,16 @@
       say: change the tags of {n} things
   fills:
     n: {arg: owners, as: count}
+- name: tidy_tags
+  destructive: true
+  input: TidyTagsInput
+  output: TagsTidied
+  says:
+    - when: to
+      say: change {tags} to {to} everywhere
+    - say: remove the tag {tags} from everything
+  fills:
+    tags: {arg: tags, as: names}
 - name: add_drawing
   input: AddDrawingInput
   output: Added

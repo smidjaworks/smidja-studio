@@ -583,6 +583,9 @@ ErrorCode:
     - tags.ask_first
     - tags.owner_missing
     - tags.owner_unnamed
+    - tags.nothing
+    - tags.tidy_to
+    - tags.tidy_one
     - recipe.no_group
     - recipe.unknown_knob
     - recipe.nothing_made

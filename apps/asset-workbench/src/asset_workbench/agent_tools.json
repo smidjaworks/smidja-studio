@@ -1342,8 +1342,123 @@
       }
     },
     {
+      "name": "find_tagged",
+      "description": "Find the things of the open game that carry some tags: catalog characters, backgrounds and assets, saved prompts, and library entries (kept pictures, sounds and clips). With `match: all` (the default) a thing must carry every one of `tags`, with `any` one of them; `kinds` narrows where to look. An old spelling is read as the tag it became. Answers each thing's kind, id, name and all its tags; a library entry's id is the `library_id` add_picture takes. Read list_tags first to spell the tags as the game does. It changes nothing.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "tags": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 12,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 24
+            },
+            "description": "The tags to look for; an old spelling is read as the tag kept for it."
+          },
+          "match": {
+            "type": "string",
+            "enum": [
+              "all",
+              "any"
+            ],
+            "default": "all",
+            "description": "Whether a thing must carry every one of `tags` (`all`) or one of them (`any`)."
+          },
+          "kinds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "character",
+                "background",
+                "asset",
+                "prompt",
+                "library"
+              ],
+              "description": "What it is: a catalog `character`, `background` or `asset`, a saved `prompt`, or a `library` entry (a kept picture, sound or clip)."
+            },
+            "description": "The kinds of things to look among; every kind when left out."
+          }
+        },
+        "required": [
+          "tags"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "description": "The things carrying the tags, by kind then name.",
+        "properties": {
+          "found": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "character",
+                    "background",
+                    "asset",
+                    "prompt",
+                    "library"
+                  ],
+                  "description": "What it is: a catalog `character`, `background` or `asset`, a saved `prompt`, or a `library` entry (a kept picture, sound or clip)."
+                },
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "tags": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Every tag it carries, in order."
+                }
+              },
+              "required": [
+                "kind",
+                "id",
+                "name",
+                "tags"
+              ]
+            }
+          }
+        },
+        "required": [
+          "found"
+        ]
+      },
+      "annotations": {
+        "title": "Find tagged",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
+      "says": {
+        "lines": [
+          {
+            "say": "find what carries {tags}"
+          }
+        ],
+        "fills": {
+          "tags": {
+            "arg": "tags",
+            "as": "names"
+          }
+        }
+      }
+    },
+    {
       "name": "tag",
-      "description": "Put tags on things of the open game, or take them off: catalog characters, backgrounds and assets, saved prompts, and library entries (kept pictures, sounds and clips). Each of `owners` is its `kind` and its `id` or `name` (a character as list_characters names it, a library entry by the `library_id` list_pictures gives). `remove` is taken off each first, then `add` is put on after what it carries: nothing else it carries changes. Read list_tags first and reuse the game's own tags (`knight`, not `knights`); a tag is at most 24 characters, and a thing carries at most 12. This writes the game's catalog for real, so a turn that only proposes cannot call it. Answers what each carries now.",
+      "description": "Put tags on things of the open game, or take them off: catalog characters, backgrounds and assets, saved prompts, and library entries (kept pictures, sounds and clips). Each of `owners` is its `kind` and its `id` or `name` (a character as list_characters names it, a library entry by the `library_id` list_pictures gives). `set` (when given) replaces what each carries, then `remove` is taken off, then `add` is put on after what it carries; without `set` nothing else it carries changes. To find what carries a tag, call find_tagged. Read list_tags first and reuse the game's own tags (`knight`, not `knights`); a tag is at most 24 characters, and a thing carries at most 12. This writes the game's catalog for real, so a turn that only proposes cannot call it. Answers what each carries now.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -1405,6 +1520,16 @@
               "maxLength": 24
             },
             "description": "Tags to take off each, before any are put on."
+          },
+          "set": {
+            "type": "array",
+            "maxItems": 12,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 24
+            },
+            "description": "Tags each carries instead of what it carries now (empty takes every tag off); `remove` and `add` then apply after it."
           }
         },
         "required": [
@@ -1476,6 +1601,90 @@
           "n": {
             "arg": "owners",
             "as": "count"
+          }
+        }
+      }
+    },
+    {
+      "name": "tidy_tags",
+      "description": "Tidy the open game's tag vocabulary, everywhere a tag is kept (catalog, assets, saved prompts, renders). `rename` gives one tag a new name `to`, which must not be a tag already (merge instead); `merge` folds each of `tags` into `to`, both already tags of the game; `remove` takes one tag off everything that carries it, with its old spellings and the auto-tag rules that add it. A renamed or merged tag is kept as an old spelling, so typed later it saves as the new one. Read list_tags first. This rewrites the game for real and cannot be taken back by the chat, so a turn that only proposes cannot call it; ask before removing or merging what the person did not name. Answers the tag it ends on and how many things changed.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "rename",
+              "merge",
+              "remove"
+            ],
+            "description": "`rename` one tag to `to`; `merge` each of `tags` into `to`; `remove` one tag from everything that carries it."
+          },
+          "tags": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 50,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 24
+            },
+            "description": "The tag to rename or remove (one), or the tags to merge."
+          },
+          "to": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 24,
+            "description": "The tag a rename or merge ends on."
+          }
+        },
+        "required": [
+          "action",
+          "tags"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "description": "The tag the change ends on, and how many things of each store changed.",
+        "properties": {
+          "tag": {
+            "type": "string"
+          },
+          "changed": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "required": [
+          "tag",
+          "changed"
+        ]
+      },
+      "annotations": {
+        "title": "Tidy tags",
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "says": {
+        "lines": [
+          {
+            "when": "to",
+            "say": "change {tags} to {to} everywhere"
+          },
+          {
+            "say": "remove the tag {tags} from everything"
+          }
+        ],
+        "fills": {
+          "tags": {
+            "arg": "tags",
+            "as": "names"
           }
         }
       }

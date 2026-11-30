@@ -58,7 +58,9 @@ The architecture is drawn in `docs/spec/agent-tools.md`.
 | `create_character` | a new character in the catalog: `name`, `role`, `description`, `tags`, `variant_of`; a name it has is refused | (catalog write, no batch) |
 | `add_variation`   | a variation of a catalog character, its own `name`, and the animation types it `own`s | (catalog write, no batch) |
 | `list_tags`       | the game's tags, the most used first, with how many carry each and its old spellings | (read) |
-| `tag`             | tags put on and taken off characters, backgrounds, assets, saved prompts and library entries; nothing else changes | (catalog write, no batch) |
+| `find_tagged`     | the things carrying `tags` (every one, or any), among `kinds`, with all their tags | (read) |
+| `tag`             | tags `set`, put on and taken off characters, backgrounds, assets, saved prompts and library entries; without `set` nothing else changes | (catalog write, no batch) |
+| `tidy_tags`       | a tag renamed, tags merged into one, or a tag removed from everything | (catalog write, no batch; destructive) |
 | `add_drawing`     | a drawing of the strokes given (`pen`, `colour`, `size`, `points` as x, y pairs) | `put` (the server stores the strokes as a vector) |
 | `add_group`       | a named group round `holding` where they are, or empty below        | `put` + `set group`s   |
 | `edit_note`       | a note's or page's whole text                                       | `set text`             |
@@ -187,6 +189,10 @@ All of these are the tool's error text, which a model can act on.
   catalog, not a board, like `relate_characters`; a proposed turn of the chat is not offered
   the three that write. `add_character`'s words now say it makes no character. They came
   through the relay unchanged.
+- 2026-11-30. `find_tagged` and `tidy_tags` joined the list, and `tag` takes `set`: an agent finds
+  what carries a tag and tidies the vocabulary as the tags tab does. `tidy_tags` is destructive
+  (a merge or a removal rewrites every store) and never proposed. They came through the relay
+  unchanged.
 - **Left out:**
   - generating pictures (an agent has its own ways);
   - make…;

@@ -69,7 +69,7 @@ from ...model_prompts import Render
 from ...projectdir import state_dir
 from ...services.progress import Job
 from .board_tools import TOOLS, WEB, Live, Scratch, Searcher, caller_on
-from .board_tools.catalog_writes import CREATES, TAGS, VARIES
+from .board_tools.catalog_writes import CREATES, TAGS, TIDIES, VARIES
 from .board_tools.characters import TIES
 from .board_tools.fence import digest, fence
 from .board_tools.items import GIVES
@@ -564,7 +564,7 @@ def _skipped(scratch: Scratch | None, searcher: Searcher | None, sees: bool) -> 
     if not sees:
         skip.add(VIEWS)
     if scratch is not None:
-        skip.update((RUNS, TIES, GIVES, CREATES, VARIES, TAGS))
+        skip.update((RUNS, TIES, GIVES, CREATES, VARIES, TAGS, TIDIES))
     if searcher is not None and not searcher.engine.capabilities.reads:
         skip.add(READS)
     if searcher is not None and not searcher.fetches:

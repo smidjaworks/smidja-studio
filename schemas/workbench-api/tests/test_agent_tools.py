@@ -85,6 +85,7 @@ def test_a_tool_that_only_reads_says_so():
         "list_pictures",
         "list_characters",
         "list_tags",
+        "find_tagged",
         "view_picture",
         "read_palette",
         "web_search",
@@ -112,7 +113,7 @@ def test_asset_workbench_has_the_tools_as_the_schema_says():
 
 def test_mcp_hints_say_what_may_be_undone_and_what_reaches_the_web():
     tools = {t["name"]: t["annotations"] for t in agent_tools.tools()}
-    assert {n for n, a in tools.items() if a["destructiveHint"]} == {"remove"}
+    assert {n for n, a in tools.items() if a["destructiveHint"]} == {"remove", "tidy_tags"}
     assert {n for n, a in tools.items() if a["openWorldHint"]} == {
         "web_search",
         "web_read",

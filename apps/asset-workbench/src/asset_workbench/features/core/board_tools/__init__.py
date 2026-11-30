@@ -63,7 +63,9 @@ for _handler in (
     catalog_writes.create_character,
     catalog_writes.add_variation,
     catalog_writes.list_tags,
+    catalog_writes.find_tagged,
     catalog_writes.tag,
+    catalog_writes.tidy_tags,
 ):
     TOOLS.register(_handler.__name__, _handler, needs=(PART,))
 TOOLS.register(web.web_search.__name__, web.web_search, needs=(WEB,))

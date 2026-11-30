@@ -224,6 +224,21 @@ class TagService:
                 found[Owner(kind, owner_id)] = names
         return found
 
+    def carrying(
+        self, names: Iterable[str], kinds: Iterable[OwnerKind], *, every: bool = True
+    ) -> dict[Owner, list[str]]:
+        """``{owner: its tags}`` of the owners of ``kinds`` that carry every one of ``names``
+        (any one, ``every=False``); an old spelling is read as the tag kept for it."""
+        wanted = set(self._repo.clean(names, strict=False))
+        if not wanted:
+            return {}
+        found: dict[Owner, list[str]] = {}
+        for kind in dict.fromkeys(kinds):
+            for owner_id, tags in self._repo.tags_of(kind).items():
+                if wanted.issubset(tags) if every else wanted.intersection(tags):
+                    found[Owner(kind, owner_id)] = tags
+        return found
+
     # ---- the catalog's auto-tag rules ----------------------------------------------------
 
     def apply_rules(
