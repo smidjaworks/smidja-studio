@@ -9,7 +9,7 @@ before.
 To `%LOCALAPPDATA%\Programs\Smidja Studio\` (the user can pick another folder):
 
 ```
-Smidja Studio.exe        the launcher (launcher/launcher.c), what the shortcuts start
+Smidja Studio.exe        the window (apps/desktop-shell, Go + Wails v3), what the shortcuts start
 icon.ico                 the icon, branding/smidja-studio/smidja-studio.ico
 runtime\                 python.org's embeddable Python 3.11, signed by the PSF
 runtime\python311._pth   its whole sys.path: the stdlib zip, itself, Lib\site-packages
@@ -17,17 +17,23 @@ runtime\Lib\site-packages\   asset-workbench, the tools and libs it uses, their 
 runtime\Lib\site-packages\asset_workbench\guide\   the project site's docs, for the guide drawer
 ```
 
-The launcher runs `runtime\pythonw.exe -m asset_workbench.desktop` inside a job object, so the
-server never outlives it. `desktop.py` serves in a thread, opens the browser and shows a tray icon
-(*Open Smidja Studio*, *Open data folder*, *Quit*). A second start opens the browser on the
-running one (`desktop.lock` in the home holds its port). With no console, its output goes to
-`~/.asset-workbench/logs/desktop.log`.
+The window runs `runtime\pythonw.exe -m asset_workbench.desktop --shell --port N` inside a job
+object, so the server never outlives it, and shows the page in a WebView2 window once the server
+answers. It keeps the tray icon (*Open Smidja Studio*, *Open in browser*, *Open data folder*,
+*Quit*) and one running copy: a second start shows the first one's window. Closing the window
+quits, asking first when something would be lost. See `apps/desktop-shell/README.md` and
+ADR 0008. The server's output goes to `~/.asset-workbench/logs/desktop.log`; WebView2 keeps its
+data in `~/.asset-workbench/webview/`.
+
+The window needs the Microsoft Edge WebView2 Runtime. Windows 11 has it and Windows 10 gets it
+with its updates; where it is missing, setup says so, offers its download page and stops.
 
 The packages are installed, not frozen, so the code finds its data (`ui/static`, the catalog and
 audit migrations, the starters, sprite-workbench's pages) by `Path(__file__)` exactly as from a
 checkout, and keyring finds its Windows backend.
 
-Setup offers a desktop shortcut and, unticked, starting at sign-in (with `--no-browser`).
+Setup offers a desktop shortcut and, unticked, starting at sign-in (with `--no-browser`, which
+starts the window hidden in the tray).
 Upgrading replaces `runtime\` whole. An install from when it was called Asset Workbench
 upgrades in place (same AppId, same folder); its old exe and shortcuts are removed.
 Uninstalling removes the install folder only: the home (`~/.asset-workbench`: settings,
@@ -35,8 +41,7 @@ library, catalog, audit trail) and the game folders stay.
 
 ## Build
 
-Needs [gitleaks](https://github.com/gitleaks/gitleaks) (see `CONTRIBUTING.md`, Secrets), [uv](https://docs.astral.sh/uv/), [zig](https://ziglang.org/) (compiles the launcher and its
-resources; no MSVC), node (npx fetches the pinned esbuild that compiles the page's `.ts`/`.tsx`;
+Needs [gitleaks](https://github.com/gitleaks/gitleaks) (see `CONTRIBUTING.md`, Secrets), [uv](https://docs.astral.sh/uv/), [Go](https://go.dev/) (builds the window, `apps/desktop-shell`; any host Go, it builds for amd64; no MSVC), node (npx fetches the pinned esbuild that compiles the page's `.ts`/`.tsx`;
 the install itself carries the compiled `.js` and never needs node) and, for the setup exe,
 [Inno Setup 6](https://jrsoftware.org/isinfo.php) (`winget install JRSoftware.InnoSetup`).
 
@@ -62,20 +67,23 @@ It runs, into `build\` (gitignored):
    `help.json`) into the package as `asset_workbench\guide\`, which the app serves under `/guide/`
    (the guide drawer and the "?" help; a checkout serves `docs/guide/html/` itself). Static files
    only, about 20 MB, most of it the guide's clips. Then byte-compiles everything, so the read-only install never writes `__pycache__`.
-4. Draws `icon.ico` from the logo, writes `version.h` from `pyproject.toml`, and builds the
-   launcher with `zig rc` and `zig cc`.
+4. Builds the window, `apps/desktop-shell`: `go run ./cmd/winres` writes its icon, version (from
+   `pyproject.toml`) and manifest into a `.syso`, then `go build -tags production` makes
+   `Smidja Studio.exe` (64-bit, no console, DevTools off). Copies the icon beside it.
 5. Smoke test, from outside the checkout with a throwaway home: imports every local package,
    checks keyring's backend is `keyring.backends.Windows` and that the compiled page matches its
    sources, then serves with a game open and asks for the page, `/settings.json`,
    sprite-workbench's stylesheet, `/catalog.json` (the bundled migrations), `/ui/toggles.js` (a
-   compiled module), `/guide/docs/index.html` and `/guide/help.json` (the guide came along), and stops it with `POST /quit`.
-6. Signs the launcher, compiles `asset-workbench.iss`, signs the setup exe.
+   compiled module), `/guide/docs/index.html` and `/guide/help.json` (the guide came along), and stops it with `POST /quit`. Then starts the window itself hidden
+   (`--no-browser`), finds its server's port in `desktop.lock`, asks `/busy`, and quits it through
+   `POST /quit`: the window has to go with its server.
+6. Signs the window's exe, compiles `asset-workbench.iss`, signs the setup exe.
 
 The stage is about 220 MB, most of it PyAV's FFmpeg (63 MB), numpy and openai.
 
 ### Version
 
-The one in `apps/asset-workbench/pyproject.toml`. It goes into the launcher's version info, the
+The one in `apps/asset-workbench/pyproject.toml`. It goes into the window's version info, the
 setup's name and *Apps & features*. Raise it before a release; Inno Setup's `AppId` in
 `asset-workbench.iss` must never change, or upgrades install beside the old copy.
 
@@ -89,7 +97,7 @@ on 3.11.9. Moving to 3.12+ means changing `.python-version`, `runtime.lock` and 
 
 Unsigned, Windows SmartScreen warns "Windows protected your PC" on the setup exe. Set
 `AW_SIGN_COMMAND` to a signing line with `{file}` where the file goes, and the build signs the
-launcher and the setup exe:
+window's exe and the setup exe:
 
 ```powershell
 $env:AW_SIGN_COMMAND = 'signtool sign /fd sha256 /tr http://timestamp.digicert.com /td sha256 /a "{file}"'
@@ -112,19 +120,20 @@ without a `.sha256` that matches.
 
 Settings › updates downloads the setup into `<home>\updates\`, checks it, backs up the home's
 databases, writes the setup's name into `updates\pending.txt` and stops the server; `desktop.main`
-exits with 75. The launcher, seeing 75, starts that setup (only a plain `SmidjaStudio-Setup-*.exe`
+exits with 75. The window, seeing 75, starts that setup (only a plain `SmidjaStudio-Setup-*.exe`
 name in `updates\`) with `/SILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /relaunch=yes
-/LOG=...` and leaves; the setup's `[Run]` entry checked by `Relaunching` starts the app again. The
-setup is started by the launcher, not the server, because the server runs inside the launcher's
-kill-on-close job and a setup started from there would die with it. A server started without the
-launcher (`SMIDJA_LAUNCHER` unset) refuses to install, and so does one while another copy runs from the install folder: Restart
+/LOG=...` once it has gone (`internal/update`); the setup's `[Run]` entry checked by `Relaunching`
+starts the app again. The setup is started by the window, not the server, because the server runs
+inside the window's kill-on-close job and a setup started from there would die with it. A server
+started without the window (`SMIDJA_LAUNCHER` unset) refuses to install, and so does one while another copy runs from the install folder: Restart
 Manager cannot close a windowless pythonw, and a silent setup then aborts. If the setup gives up
 anyway, it rolls back and starts the version still there (`DeinitializeSetup`), which says the
 setup did not finish.
 
 ## Not covered
 
-- macOS and Linux. The same shape (a standalone Python, the packages installed into it, a
-  launcher) would carry over, with python-build-standalone in place of the embeddable zip.
+- macOS and Linux. The same shape (a standalone Python, the packages installed into it, the
+  window, which Wails also builds there) would carry over, with python-build-standalone in place
+  of the embeddable zip.
 - Opening a folder on a running copy: `Smidja Studio.exe <folder>` opens the folder only when it
-  starts the server; with one running it only opens the browser.
+  starts the server; with one running it only shows the window.
