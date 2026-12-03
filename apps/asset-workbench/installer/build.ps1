@@ -1,11 +1,11 @@
 <#
 .SYNOPSIS
-Build the Windows installer: a bundled Python with the workbench in it, a launcher, a setup exe.
+Build the Windows installer: a bundled Python with the workbench in it, its window, a setup exe.
 
 .DESCRIPTION
 Stages build\stage\ (what gets installed), smoke-tests it, then compiles
-asset-workbench.iss into build\SmidjaStudio-Setup-<version>.exe. Needs uv, zig and, for the
-last step, Inno Setup 6. Signs the launcher and the setup exe when AW_SIGN_COMMAND is set.
+asset-workbench.iss into build\SmidjaStudio-Setup-<version>.exe. Needs uv, Go and, for the
+last step, Inno Setup 6. Signs the window's exe and the setup exe when AW_SIGN_COMMAND is set.
 See README.md.
 
 .PARAMETER StageOnly
@@ -61,7 +61,7 @@ Native gitleaks git $repo --no-banner --redact --pre-commit
 
 Step "fresh stage"
 if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
-New-Item -ItemType Directory -Force $runtime, (Join-Path $build "cache"), (Join-Path $build "launcher") | Out-Null
+New-Item -ItemType Directory -Force $runtime, (Join-Path $build "cache") | Out-Null
 
 Step "Python $($lock.version) (embeddable)"
 $zip = Join-Path $build "cache\$(Split-Path $lock.url -Leaf)"
@@ -93,7 +93,7 @@ try {
 } finally { Pop-Location }
 $links = @(Get-ChildItem $packages -Filter "*.pth" | Where-Object { $_.Name -match "editable" })
 if ($links) { throw "editable installs point back into the checkout: $($links.Name -join ', ')" }
-# --target puts console scripts in bin\; the launcher is the only way in.
+# --target puts console scripts in bin\; the window (Smidja Studio.exe) is the only way in.
 Remove-Item -Recurse -Force (Join-Path $packages "bin") -ErrorAction SilentlyContinue
 # The built guide, docs/guide/html/, served by the app as the guide drawer and the "?" help
 # (features/core/routes/guide.py looks for asset_workbench\guide\ first). Static files only: the
@@ -104,19 +104,22 @@ New-Item -ItemType Directory -Force $guide | Out-Null
 Copy-Item -Recurse (Join-Path $builtGuide "*") $guide
 Native $python -m compileall -q -j 0 $packages
 
-Step "launcher"
-$launcherBuild = Join-Path $build "launcher"
-Copy-Item (Join-Path $app "branding\smidja-studio\smidja-studio.ico") (Join-Path $launcherBuild "icon.ico")
-Set-Content -Encoding ascii (Join-Path $launcherBuild "version.h") @(
-    "#define AW_VERSION `"$version`"",
-    "#define AW_VERSION_COMMA $($numbers[0..3] -join ',')"
-)
-$res = Join-Path $launcherBuild "launcher.res"
-Native zig rc /i $launcherBuild /fo $res -- (Join-Path $here "launcher\launcher.rc")
+Step "the window (apps/desktop-shell, Go + Wails)"
+# Smidja Studio.exe: starts the bundled Python as its server and shows the page in a WebView2
+# window. Its icon, version and manifest go in through a .syso that cmd/winres writes.
+$shell = Join-Path (Split-Path $app -Parent) "desktop-shell"
+$icon = Join-Path $app "branding\smidja-studio\smidja-studio.ico"
 $exe = Join-Path $stage "Smidja Studio.exe"
-Native zig cc -target x86_64-windows-gnu -O2 -s -municode "-Wl,--subsystem,windows" -o $exe (Join-Path $here "launcher\launcher.c") $res
-Remove-Item (Join-Path $stage "*.pdb") -ErrorAction SilentlyContinue
-Copy-Item (Join-Path $launcherBuild "icon.ico") $stage
+Push-Location $shell
+$env:GOARCH = "amd64"; $env:CGO_ENABLED = "0"
+try {
+    Native go run ./cmd/winres -icon $icon -version $version
+    Native go build -tags production -trimpath -ldflags "-H windowsgui -s -w" -o $exe .
+} finally {
+    Remove-Item Env:GOARCH, Env:CGO_ENABLED
+    Pop-Location
+}
+Copy-Item $icon (Join-Path $stage "icon.ico")
 
 Step "smoke test"
 $smoke = Join-Path $build "smoke"
@@ -129,6 +132,7 @@ $env:ASSET_WORKBENCH_HOME = Join-Path $smoke "home"
 # From elsewhere, so nothing in this checkout can stand in for what was installed.
 Push-Location $smoke
 $server = $null
+$window = $null
 try {
     $modules = "asset_workbench.desktop, sprite_workbench, frame_extractor, frame_picker, background_remover, frame_sizer, sprite_packer, animation_builder, prompt_forge, comfy_batch, contact_sheet, palette_extractor, workbench_core, workbench_events, workbench_audit, av, numpy, pystray, keyring"
     Native $python -c "import $modules; b = keyring.get_keyring(); print('   keyring:', type(b).__module__); assert type(b).__module__ == 'keyring.backends.Windows', b"
@@ -153,8 +157,21 @@ try {
     Invoke-WebRequest -UseBasicParsing -Method Post "$base/quit" | Out-Null
     if (-not $server.WaitForExit(10000)) { throw "the staged workbench did not stop on /quit" }
     Write-Host "   served and quit on port $port"
+    # The window: started as the start-at-sign-in shortcut does (hidden, in the tray), it starts the
+    # bundled server, which names its port in desktop.lock; the server's quit ends the window too.
+    $window = Start-Process -FilePath $exe -ArgumentList "--no-browser" -PassThru
+    $lock = Join-Path $env:ASSET_WORKBENCH_HOME "desktop.lock"
+    $answered = $false
+    for ($i = 0; $i -lt 300 -and -not $answered; $i++) {
+        try { $answered = (Invoke-WebRequest -UseBasicParsing "http://127.0.0.1:$((Get-Content $lock -ErrorAction Stop).Trim())/busy").StatusCode -eq 200 } catch { Start-Sleep -Milliseconds 200 }
+    }
+    if (-not $answered) { throw "the window's server did not answer (desktop.lock in $env:ASSET_WORKBENCH_HOME)" }
+    Invoke-WebRequest -UseBasicParsing -Method Post "http://127.0.0.1:$((Get-Content $lock).Trim())/quit" | Out-Null
+    if (-not $window.WaitForExit(15000)) { throw "the window did not quit with its server" }
+    Write-Host "   the window started its server and quit with it"
 } finally {
     if ($server -and -not $server.HasExited) { Stop-Process -Id $server.Id -Force }
+    if ($window -and -not $window.HasExited) { Stop-Process -Id $window.Id -Force }
     Remove-Item Env:ASSET_WORKBENCH_HOME
     Pop-Location
     Remove-Item -Recurse -Force $smoke -ErrorAction SilentlyContinue

@@ -8,9 +8,9 @@ and its assets carry the setup exe and a ``<setup>.sha256`` beside it. What was 
 Installing is for a copy the Windows setup installed. The setup is downloaded into
 ``updates/`` in the home and checked against its checksum, the home's databases are copied
 aside, the setup's name is written to ``updates/pending.txt`` and the server stops; the desktop
-program then exits with ``EXIT_UPDATE`` and the launcher (``Smidja Studio.exe``) starts the setup,
-quiet and told to start the app again. The launcher does it, not the server: a child of the
-server dies with it, inside the launcher's job or any job above it. A source checkout is told
+program then exits with ``EXIT_UPDATE`` and its window (``Smidja Studio.exe``) starts the setup,
+quiet and told to start the app again. The window does it, not the server: a child of the
+server dies with it, inside the window's job or any job above it. A source checkout is told
 what to type instead.
 """
 
@@ -47,8 +47,8 @@ DAY = 24 * 60 * 60
 TIMEOUT = 8
 SETUP = re.compile(r"^SmidjaStudio-Setup-[\w.+-]+\.exe$")
 VERSION = re.compile(r"(\d+)\.(\d+)\.(\d+)(.*)")
-# The exit code that asks the launcher to start the pending setup (installer/launcher/launcher.c),
-# the file naming it, and how the launcher says it started the server.
+# The exit code that asks the window to start the pending setup (apps/desktop-shell,
+# internal/update), the file naming it, and how the window says it started the server.
 EXIT_UPDATE = 75
 PENDING = "pending.txt"
 LAUNCHER_ENV = "SMIDJA_LAUNCHER"

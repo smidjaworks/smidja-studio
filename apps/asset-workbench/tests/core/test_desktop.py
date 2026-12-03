@@ -1,7 +1,11 @@
+import json
+import socket
 import sys
+import threading
 import urllib.request
 
 import pytest
+from conftest import until
 
 from asset_workbench import desktop
 from asset_workbench.keystore import InMemoryKeyStore
@@ -96,3 +100,67 @@ def test_main_exits_with_the_update_code_when_a_setup_waits_for_the_launcher(
 
     monkeypatch.setattr(desktop, "tray", tray)
     assert desktop.main(["--no-browser"]) == (updates.EXIT_UPDATE if named else 0)
+
+
+def test_busy_says_nothing_runs_while_nothing_does(running):
+    with urllib.request.urlopen(running.url + "busy", timeout=5) as answer:
+        assert json.load(answer) == {"busy": None}
+
+
+def test_for_the_window_it_serves_on_the_port_asked_with_no_tray_until_quit(tmp_path, monkeypatch):
+    monkeypatch.setenv("ASSET_WORKBENCH_HOME", str(tmp_path))
+    monkeypatch.setenv("ASSET_WORKBENCH_RELEASES", "http://127.0.0.1:9/latest")
+    monkeypatch.setattr(
+        desktop, "tray", lambda running, home: pytest.fail("the window owns the tray")
+    )
+    monkeypatch.setattr(
+        desktop.webbrowser, "open", lambda url: pytest.fail("the window shows the page")
+    )
+    port = free_port()
+    exit_code: list[int] = []
+    serving = threading.Thread(
+        target=lambda: exit_code.append(desktop.main(["--shell", "--port", str(port)]))
+    )
+    serving.start()
+
+    url = f"http://127.0.0.1:{port}/"
+    until(lambda: desktop.running_url(tmp_path / desktop.LOCK_FILENAME) == url, seconds=20)
+    urllib.request.urlopen(
+        urllib.request.Request(url + "quit", data=b"", method="POST"), timeout=5
+    ).close()
+    serving.join(10)
+
+    assert exit_code == [0]
+    assert not (tmp_path / desktop.LOCK_FILENAME).exists()
+
+
+def test_for_the_window_a_running_copy_is_not_handed_the_start(running, tmp_path, monkeypatch):
+    # The window keeps one copy itself; a lock another start left never turns this into a no-op.
+    monkeypatch.setenv("ASSET_WORKBENCH_HOME", str(tmp_path))
+    monkeypatch.setenv("ASSET_WORKBENCH_RELEASES", "http://127.0.0.1:9/latest")
+    lock = tmp_path / desktop.LOCK_FILENAME
+    desktop.claim(lock, running.port)
+    monkeypatch.setattr(
+        desktop.webbrowser, "open", lambda url: pytest.fail("handed to the running copy")
+    )
+    port = free_port()
+    serving = threading.Thread(target=desktop.main, args=(["--shell", "--port", str(port)],))
+    serving.start()
+
+    url = until(
+        lambda: (
+            desktop.running_url(lock) if lock.read_text(encoding="utf-8") == str(port) else None
+        ),
+        seconds=20,
+    )
+    urllib.request.urlopen(
+        urllib.request.Request(url + "quit", data=b"", method="POST"), timeout=5
+    ).close()
+    serving.join(10)
+    assert not serving.is_alive()
+
+
+def free_port() -> int:
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        return probe.getsockname()[1]

@@ -75,6 +75,40 @@ begin
   Result := ExpandConstant('{param:relaunch|no}') = 'yes';
 end;
 
+const
+  WebView2Client = '\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}';
+  WebView2Download = 'https://developer.microsoft.com/microsoft-edge/webview2/#download';
+
+function WebView2Version(Root: Integer; Key: String): String;
+begin
+  if not RegQueryStringValue(Root, Key, 'pv', Result) then Result := '';
+  if Result = '0.0.0.0' then Result := '';
+end;
+
+{ The window draws the page with Microsoft Edge WebView2: Windows 11 has it, and Windows 10 gets
+  it with its updates. Where it is missing, say where to get it rather than install a window that
+  cannot show anything. }
+function WebView2Installed: Boolean;
+begin
+  Result := (WebView2Version(HKLM, 'SOFTWARE\WOW6432Node' + WebView2Client) <> '') or
+            (WebView2Version(HKLM, 'SOFTWARE' + WebView2Client) <> '') or
+            (WebView2Version(HKCU, 'Software' + WebView2Client) <> '');
+end;
+
+function InitializeSetup: Boolean;
+var
+  Code: Integer;
+begin
+  Result := WebView2Installed;
+  if not Result then
+  begin
+    if SuppressibleMsgBox('Smidja Studio needs the Microsoft Edge WebView2 Runtime, which this computer does not have yet.' +
+        #13#10#13#10 + 'Open its download page now? Install the "Evergreen Bootstrapper", then run this setup again.',
+        mbConfirmation, MB_YESNO, IDNO) = IDYES then
+      ShellExec('open', WebView2Download, '', '', SW_SHOWNORMAL, ewNoWait, Code);
+  end;
+end;
+
 var
   Installed: Boolean;
 

@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Smidja Studio</title>
+<style>
+  html, body { height: 100%; margin: 0; }
+  body {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+    background: #2a2128; color: #e8dfe4; font: 15px/1.4 "Segoe UI", system-ui, sans-serif;
+  }
+  .name { font-size: 22px; font-weight: 600; letter-spacing: .01em; }
+  .note { color: #a8999f; }
+  .dots::after { content: ""; animation: dots 1.2s steps(4) infinite; }
+  @keyframes dots { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } }
+</style>
+</head>
+<body>
+  <div class="name">smidja studio</div>
+  <div class="note">starting<span class="dots"></span></div>
+</body>
+</html>

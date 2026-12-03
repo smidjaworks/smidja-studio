@@ -21,6 +21,7 @@ import { UpdatesProvider } from "./state/updates.js";
 import { ServerHealthProvider } from "./state/server.js";
 import { App } from "./app/app_shell.js";
 import { readStart } from "./app/start.js";
+import { startDesktopWindow } from "./lib/shell.js";
 
 // The words the page builds what a model reads from (lib/model_prompts.ts), and which features
 // are on (settings › features), before anything reads the places or the address: the router, the
@@ -38,6 +39,9 @@ defineKeys("shell", {
 defineKnobs("shell", {
   hints: { default: true, label: w("key hints under the views"), hint: w("the strip at the foot of a grid or a canvas"), kind: "switch" },
 });
+
+// Inside the desktop window only: new-window links go to the browser, unsaved work is reported.
+startDesktopWindow();
 
 const start = readStart();
 
