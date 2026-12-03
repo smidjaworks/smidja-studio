@@ -276,6 +276,14 @@ export played once through as one; exporting its parts to the game folder, chain
 
 ## 3 · Owed checks
 
+- The desktop window (ADR 0008, 2026-12-03), checked only by the installer's smoke test and by
+  hand from a stage: owed are the quit question with unsaved work and with a render running, a
+  real update through the window (exit 75, the setup relaunching the app), a setup on a machine
+  without WebView2 (and a silent update there, which stops before `{app}` is known and so starts
+  nothing again), a dark strip about 9 px wide seen at the window's left edge, and how Avast takes
+  the new unsigned exe. Not built: native folder pickers in place of typed paths, reveal in
+  Explorer, the window's size and place kept between starts, macOS and Linux.
+
 - Comfy Cloud as the ComfyUI host (2026-11-19): written from its published API reference and
   tried against a stand-in only (`tools/comfy-batch/tests/test_cloud.py`). Owed with a real
   account: the key on `/api/user`, a render (`POST /api/prompt`, the wait on `/api/jobs/{id}` and
