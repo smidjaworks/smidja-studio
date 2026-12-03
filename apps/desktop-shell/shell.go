@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/launch"
+	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/look"
 	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/page"
 	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/sidecar"
 	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/update"
@@ -28,6 +29,7 @@ type shell struct {
 	app           *application.App
 	window        *application.WebviewWindow
 	page          page.Page
+	theme         atomic.Pointer[look.Theme] // what the title bar is painted in now
 
 	address  atomic.Value // string: the server's page, once it answers
 	server   *exec.Cmd    // nil when attached to a server already running
@@ -99,14 +101,29 @@ func (s *shell) serverAddress() string {
 	return address
 }
 
-// heard is what the page posts (lib/shell.ts): a link for the browser, or whether it holds work.
+// heard is what the page posts (lib/shell.ts): a link for the browser, whether it holds work,
+// or the theme it paints, which the title bar follows and the next start begins in.
 func (s *shell) heard(_ application.Window, message string, origin *application.OriginInfo) {
 	if origin == nil {
 		return
 	}
-	if target := s.page.Heard(message, origin.TopOrigin); target != "" {
-		_ = s.app.Browser.OpenURL(target)
+	reply := s.page.Heard(message, origin.TopOrigin)
+	if reply.Open != "" {
+		_ = s.app.Browser.OpenURL(reply.Open)
 	}
+	if reply.Theme != nil {
+		s.paint(*reply.Theme)
+		_ = look.Remember(s.home, *reply.Theme)
+	}
+}
+
+// paint gives the window's title bar the theme's colours.
+func (s *shell) paint(theme look.Theme) {
+	s.theme.Store(&theme)
+	application.InvokeSync(func() {
+		theme.Paint(uintptr(s.window.NativeWindow()))
+		s.window.SetBackgroundColour(application.NewRGB(theme.App.R, theme.App.G, theme.App.B))
+	})
 }
 
 // closing holds the window's close until the user has been asked, when closing would lose work.

@@ -708,7 +708,10 @@ another branch.
   *Keep working*). The server's own quit ends the window too. One runs at a time: a second start
   shows the first one's window. Started at sign-in (`--no-browser`) it waits hidden in the tray.
   In the window a link meant for a new window (`target="_blank"`, `window.open`) opens in the
-  user's browser (`lib/shell.ts`); downloads save to Downloads with WebView2's own bubble.
+  user's browser (`lib/shell.ts`); downloads save to Downloads with WebView2's own bubble. The
+  window's title bar wears the theme painted (`--bg-bar`, `--text-primary`, `--border-strong`),
+  told by `lib/shell.ts` at start and on each change of `<html data-theme>`, and the next start's
+  splash begins in the last one.
 - **Toasts** (`ui/banner.tsx`, `useBanner()`): messages drop from under the title bar, top centre,
   over the page. Info and done leave after 6 s, warn after 10 s, an error stays until its × (hover
   holds them all). One may carry an action (*undo*, *show*). The same message again counts up

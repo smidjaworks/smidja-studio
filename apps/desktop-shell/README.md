@@ -20,8 +20,12 @@ It depends on no project's code, and nothing imports it. The installer
    A server that stops first, or never answers, is said in an error box naming
    `logs\desktop.log` in the home.
 4. Hears the page (`lib/shell.ts`, `chrome.webview.postMessage`, from the server's own origin
-   only): `open:<url>` opens an http(s) address in the user's browser, and `unsaved:1` /
-   `unsaved:0` say whether the page holds work only it has.
+   only): `open:<url>` opens an http(s) address in the user's browser, `unsaved:1` /
+   `unsaved:0` say whether the page holds work only it has, and
+   `theme:<dark|light>:<--bg-app>:<--bg-bar>:<--text-primary>:<--border-strong>` is the theme
+   painted. The title bar takes the bar's colour, the text and the border (DWM; Windows 10 shows
+   only dark or light), and the theme is kept in the home's `window-theme.json`, so the next
+   start's splash and frame begin in it (plum dusk before any).
 5. Closing the window or the tray's *Quit* quits. When the page holds unsaved work, or
    `GET /busy` names something running, it asks first (*Quit* or *Keep working*). It then posts
    `/quit` and waits up to 10 s for the server.
@@ -46,6 +50,7 @@ WebView2 keeps its data in the home's `webview\`, which an uninstall leaves.
 | `internal/launch`  | the command line                                                      |
 | `internal/sidecar` | the server's command line, the job object, `/health`, `/busy`, `/quit` |
 | `internal/page`    | what the page posts, and from which origin it is heard                |
+| `internal/look`    | the theme: read from the page, kept in the home, painted on the frame |
 | `internal/update`  | the pending setup: which names it starts, and how                     |
 | `internal/home`    | the home folder, as the server's `settings.home()` finds it           |
 | `cmd/winres`       | writes the `.syso`: icon, version, manifest                           |

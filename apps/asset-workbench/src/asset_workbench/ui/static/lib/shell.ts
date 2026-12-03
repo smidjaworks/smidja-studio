@@ -1,9 +1,11 @@
 // The page inside the desktop window (apps/desktop-shell, a WebView2 that loads this server's
 // address). There a link meant for a new window (`target="_blank"`, `window.open`) goes to the
-// user's own browser, and the window is told whether closing it now would throw away work only
-// this page holds (lib/unsaved.ts), so it can ask first. In a browser none of this runs: only
-// WebView2 gives the page `chrome.webview`. The messages are plain strings, read in the shell's
-// `internal/page` package: `open:<url>`, `unsaved:1`, `unsaved:0`.
+// user's own browser, the window is told whether closing it now would throw away work only this
+// page holds (lib/unsaved.ts), so it can ask first, and it is told the theme painted, so its title
+// bar wears the same colours. In a browser none of this runs: only WebView2 gives the page
+// `chrome.webview`. The messages are plain strings, read in the shell's `internal/page` and
+// `internal/look` packages: `open:<url>`, `unsaved:1`, `unsaved:0`,
+// `theme:<dark|light>:<--bg-app>:<--bg-bar>:<--text-primary>:<--border-strong>`.
 
 import { holdsUnsaved } from "./unsaved.js";
 
@@ -64,8 +66,33 @@ function reportUnsaved(): void {
   tell();
 }
 
+// The colours the window's frame takes from the theme painted (style.css's tokens).
+const THEME_TOKENS = ["--bg-app", "--bg-bar", "--text-primary", "--border-strong"];
+
+function themeMessage(): string | null {
+  const style = getComputedStyle(document.documentElement);
+  const colours = THEME_TOKENS.map((token) => style.getPropertyValue(token).trim().toLowerCase());
+  if (!colours.every((colour) => /^#[0-9a-f]{6}$/.test(colour))) return null;
+  const mode = document.documentElement.dataset.theme === "light" ? "light" : "dark";
+  return `theme:${[mode, ...colours].join(":")}`;
+}
+
+// Told now and on every change of <html data-theme> (lib/hooks.ts paints it).
+function reportTheme(): void {
+  let told: string | null = null;
+  const tell = () => {
+    const message = themeMessage();
+    if (!message || message === told || !host) return;
+    told = message;
+    host.postMessage(message);
+  };
+  new MutationObserver(tell).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  tell();
+}
+
 export function startDesktopWindow(): void {
   if (!host) return;
   sendNewWindowLinksOut();
   reportUnsaved();
+  reportTheme();
 }
