@@ -14,6 +14,9 @@ includes:
   mcp:
     taskfile: apps/workbench-mcp/Taskfile.yml
     dir: apps/workbench-mcp
+  shell:
+    taskfile: apps/desktop-shell/Taskfile.yml
+    dir: apps/desktop-shell
 
 vars:
   RUFF: uvx ruff@0.17.5

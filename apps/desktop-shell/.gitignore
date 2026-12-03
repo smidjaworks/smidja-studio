@@ -1,0 +1,4 @@
+# Written by `go run ./cmd/winres` (task shell:build, installer/build.ps1), never tracked
+*.syso
+# Built
+*.exe

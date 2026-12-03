@@ -1,0 +1,31 @@
+# desktop-shell, Smidja Studio's window (Go, Wails v3); run from the root as `task shell:<name>`.
+# The scripts need sh, on Windows the one Git brings (found beside `git --exec-path`).
+
+version: "3"
+
+vars:
+  SH:
+    sh: '{{if eq OS "windows"}}echo "$(git --exec-path)/../../../bin/sh.exe"{{else}}echo sh{{end}}'
+  VERSION:
+    sh: '"{{.SH}}" -c "sed -n \"s/^version = \\\"\(.*\)\\\"/\1/p\" ../asset-workbench/pyproject.toml"'
+
+tasks:
+  build:
+    desc: Build "Smidja Studio.exe" (64-bit, its icon, version and manifest) into this folder
+    env:
+      GOARCH: amd64
+      CGO_ENABLED: "0"
+    cmds:
+      - go run ./cmd/winres -icon ../asset-workbench/branding/smidja-studio/smidja-studio.ico -version {{.VERSION}}
+      - go build -tags production -trimpath -ldflags "-H windowsgui -s -w" -o "Smidja Studio.exe" .
+
+  attach:
+    desc: 'Build, then show a server already running from a checkout: task shell:attach -- http://127.0.0.1:8765'
+    deps: [build]
+    cmds:
+      - '"./Smidja Studio.exe" --attach {{.CLI_ARGS}}'
+
+  test:
+    desc: Run the tests of internal/ (everything but the window itself)
+    cmds:
+      - '"{{.SH}}" ./test.sh {{.CLI_ARGS}}'

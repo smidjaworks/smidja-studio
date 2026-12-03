@@ -1,7 +1,10 @@
 """The workbench as a desktop program: the server in a thread, a tray icon to open and quit it.
 
-What the installed app starts (``pythonw -m asset_workbench.desktop``), with no console. One
-runs at a time: ``desktop.lock`` in the home holds the running one's port, and a second start
+What the installed app's window (``apps/desktop-shell``) starts as ``pythonw -m
+asset_workbench.desktop --shell --port N``, with no console: the window owns the tray, the one
+running copy and the browser then, and this only serves until ``POST /quit``. Started without
+``--shell`` (a checkout's ``asset-workbench-desktop``) it shows its own tray and opens the browser;
+one runs at a time: ``desktop.lock`` in the home holds the running one's port, and a second start
 only opens the browser on it. Output that would go to a console goes to ``logs/desktop.log``.
 """
 
@@ -126,7 +129,26 @@ def build_parser() -> argparse.ArgumentParser:
         help="a workspace folder to open as a project (ignored when the workbench already runs)",
     )
     parser.add_argument("--no-browser", action="store_true", help="do not open a browser at start")
+    parser.add_argument(
+        "--shell",
+        action="store_true",
+        help="serve for the desktop window, which owns the tray and the browser: no tray, no browser",
+    )
+    parser.add_argument(
+        "--port", type=int, default=0, help="the port to serve on (default: a free one)"
+    )
     return parser
+
+
+def opened_studio(folder: Path | None) -> Studio | None:
+    """The workspace ``folder`` opened as a project, or None when there is none or it fails."""
+    if folder is None or not folder.is_dir():
+        return None
+    try:
+        return Studio.opened_on(folder.resolve())
+    except (OSError, ValueError, TypeError, AttributeError) as exc:
+        print(f"error: could not open {folder}: {exc}", file=sys.stderr)
+        return None
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -135,29 +157,25 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
 
     lock = lock_path()
-    url = running_url(lock)
-    if url is not None:
+    if not args.shell and (url := running_url(lock)) is not None:
         webbrowser.open(url)
         return 0
 
-    studio = None
-    if args.input is not None and args.input.is_dir():
-        try:
-            studio = Studio.opened_on(args.input.resolve())
-        except (OSError, ValueError, TypeError, AttributeError) as exc:
-            print(f"error: could not open {args.input}: {exc}", file=sys.stderr)
-    desktop = Desktop(studio)
+    desktop = Desktop(opened_studio(args.input), port=args.port)
     claim(lock, desktop.port)
     try:
         desktop.start()
         print(f"serving at {desktop.url}", file=sys.stderr)
-        if not args.no_browser and settings.load(settings.default_path())["open_browser"]:
-            webbrowser.open(desktop.url)
-        tray(desktop, home)
+        if args.shell:
+            desktop.stopped.wait()
+        else:
+            if not args.no_browser and settings.load(settings.default_path())["open_browser"]:
+                webbrowser.open(desktop.url)
+            tray(desktop, home)
     finally:
         desktop.stop()
         release(lock, desktop.port)
-    # Settings › updates asked to install: the launcher starts the setup once this has exited.
+    # Settings › updates asked to install: the window starts the setup once this has exited.
     return updates.EXIT_UPDATE if updates.pending(home) else 0
 
 

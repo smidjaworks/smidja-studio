@@ -1,0 +1,59 @@
+package page
+
+import "testing"
+
+const served = "http://127.0.0.1:8765/"
+
+func serving() *Page {
+	p := &Page{}
+	p.Serve(served)
+	return p
+}
+
+func TestALinkFromThePageIsOpenedInTheBrowser(t *testing.T) {
+	p := serving()
+	for message, want := range map[string]string{
+		"open:http://127.0.0.1:8765/guide/docs/index.html": "http://127.0.0.1:8765/guide/docs/index.html",
+		"open:https://huggingface.co/some/model":           "https://huggingface.co/some/model",
+		"open:javascript:alert(1)":                         "",
+		"open:file:///C:/Windows/system32/calc.exe":        "",
+		"open:/relative":                                   "",
+		"open:":                                            "",
+	} {
+		if got := p.Heard(message, served); got != want {
+			t.Errorf("%q: got %q, want %q", message, got, want)
+		}
+	}
+}
+
+func TestOnlyTheServersOwnPageIsHeard(t *testing.T) {
+	p := serving()
+	for _, origin := range []string{"https://example.com/", "http://127.0.0.1:9999/", "", "not a url"} {
+		if got := p.Heard("open:https://example.com/", origin); got != "" {
+			t.Errorf("from %q: opened %q", origin, got)
+		}
+		p.Heard("unsaved:1", origin)
+		if p.Unsaved() {
+			t.Errorf("from %q: unsaved was set", origin)
+		}
+	}
+}
+
+func TestNothingIsHeardBeforeTheServerAnswers(t *testing.T) {
+	p := &Page{}
+	if got := p.Heard("open:https://example.com/", served); got != "" {
+		t.Fatalf("opened %q", got)
+	}
+}
+
+func TestUnsavedFollowsWhatThePageLastSaid(t *testing.T) {
+	p := serving()
+	p.Heard("unsaved:1", served)
+	if !p.Unsaved() {
+		t.Fatal("unsaved:1 not kept")
+	}
+	p.Heard("unsaved:0", "http://127.0.0.1:8765/some/where")
+	if p.Unsaved() {
+		t.Fatal("unsaved:0 not kept")
+	}
+}

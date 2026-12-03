@@ -1,0 +1,196 @@
+//go:build windows
+
+package main
+
+import (
+	"context"
+	"errors"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"time"
+
+	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/launch"
+	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/page"
+	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/sidecar"
+	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/update"
+	"github.com/wailsapp/wails/v3/pkg/application"
+)
+
+// startLimit is how long the server may take to answer before the window gives up on it.
+const startLimit = 90 * time.Second
+
+// shell is the window and the server behind it.
+type shell struct {
+	install, home string
+	app           *application.App
+	window        *application.WebviewWindow
+	page          page.Page
+
+	address  atomic.Value // string: the server's page, once it answers
+	server   *exec.Cmd    // nil when attached to a server already running
+	exited   chan struct{}
+	exitCode atomic.Int32
+	failed   atomic.Bool
+
+	leaving  atomic.Bool // the window may close now: asked, or the server is gone
+	quitOnce sync.Once
+}
+
+func newShell(install, home string) *shell {
+	return &shell{install: install, home: home, exited: make(chan struct{})}
+}
+
+// serve starts the server (or takes the one to attach to) and shows its page once it answers.
+func (s *shell) serve(options launch.Options) {
+	if options.Attach != "" {
+		s.ready(options.Attach)
+		return
+	}
+	address, err := s.startServer(options.Server)
+	if err == nil {
+		ctx, cancel := context.WithTimeout(context.Background(), startLimit)
+		defer cancel()
+		err = sidecar.WaitReady(ctx, address, s.exited)
+	}
+	if err != nil {
+		s.fail(err)
+		return
+	}
+	s.ready(address)
+}
+
+func (s *shell) startServer(extra []string) (string, error) {
+	python := sidecar.Python(s.install)
+	port, err := sidecar.FreePort()
+	if err != nil {
+		return "", err
+	}
+	s.server = sidecar.Command(python, port, extra)
+	if err := sidecar.StartInJob(s.server); err != nil {
+		return "", errors.New("could not start the bundled Python (" + python + "): " + err.Error())
+	}
+	go s.watchServer()
+	return sidecar.Address(port), nil
+}
+
+// watchServer waits for the server to end. Ended by itself (the page's quit, an update asking
+// for its setup, a crash) the window goes with it.
+func (s *shell) watchServer() {
+	_ = s.server.Wait()
+	s.exitCode.Store(int32(s.server.ProcessState.ExitCode()))
+	close(s.exited)
+	s.quit()
+}
+
+func (s *shell) ready(address string) {
+	s.address.Store(address)
+	s.page.Serve(address)
+	s.window.SetURL(address)
+}
+
+func (s *shell) serverAddress() string {
+	address, _ := s.address.Load().(string)
+	return address
+}
+
+// heard is what the page posts (lib/shell.ts): a link for the browser, or whether it holds work.
+func (s *shell) heard(_ application.Window, message string, origin *application.OriginInfo) {
+	if origin == nil {
+		return
+	}
+	if target := s.page.Heard(message, origin.TopOrigin); target != "" {
+		_ = s.app.Browser.OpenURL(target)
+	}
+}
+
+// closing holds the window's close until the user has been asked, when closing would lose work.
+func (s *shell) closing(event *application.WindowEvent) {
+	if s.leaving.Load() {
+		return
+	}
+	event.Cancel()
+	go s.askThenQuit()
+}
+
+func (s *shell) askThenQuit() {
+	if lost := s.whatWouldBeLost(); lost != "" && !s.confirmQuit(lost) {
+		return
+	}
+	s.stopServer()
+	s.quit()
+}
+
+// whatWouldBeLost names what quitting now would end, or "" when nothing.
+func (s *shell) whatWouldBeLost() string {
+	var lost []string
+	if s.page.Unsaved() {
+		lost = append(lost, "changes this window has not saved")
+	}
+	if address := s.serverAddress(); address != "" && s.server != nil {
+		if busy := sidecar.Busy(address); busy != "" {
+			lost = append(lost, busy)
+		}
+	}
+	return strings.Join(lost, ", and ")
+}
+
+func (s *shell) confirmQuit(lost string) bool {
+	quitting := false
+	dialog := s.app.Dialog.Question().
+		SetTitle("Quit Smidja Studio?").
+		SetMessage("Quitting now ends what is not done: " + lost + ".")
+	dialog.AddButton("Quit").OnClick(func() { quitting = true })
+	stay := dialog.AddButton("Keep working")
+	dialog.SetDefaultButton(stay).SetCancelButton(stay).AttachToWindow(s.window).Show()
+	return quitting
+}
+
+// stopServer asks the server to stop and waits a little for it; the job ends it regardless.
+func (s *shell) stopServer() {
+	address := s.serverAddress()
+	if s.server == nil || address == "" {
+		return
+	}
+	sidecar.Quit(address)
+	select {
+	case <-s.exited:
+	case <-time.After(10 * time.Second):
+	}
+}
+
+func (s *shell) quit() {
+	s.quitOnce.Do(func() {
+		s.leaving.Store(true)
+		s.app.Quit()
+	})
+}
+
+// fail says the server could not start, where its log is, and quits.
+func (s *shell) fail(err error) {
+	s.failed.Store(true)
+	log := filepath.Join(s.home, "logs", "desktop.log")
+	s.app.Dialog.Error().
+		SetTitle("Smidja Studio could not start").
+		SetMessage(err.Error() + "\n\nIts log: " + log + "\n\nReinstalling Smidja Studio should fix this.").
+		Show()
+	s.quit()
+}
+
+// afterQuit is the exit code, and starts the setup the server left for the window to start.
+func (s *shell) afterQuit() int {
+	code := int(s.exitCode.Load())
+	if code == update.ExitCode {
+		if err := update.Start(s.home); err != nil {
+			s.app.Dialog.Error().SetTitle("Smidja Studio").SetMessage("The update could not start: " + err.Error()).Show()
+			return 1
+		}
+		return 0
+	}
+	if s.failed.Load() {
+		return 1
+	}
+	return code
+}

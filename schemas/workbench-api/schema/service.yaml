@@ -413,6 +413,8 @@ paths:
     $ref: ./paths/generate@compat.yaml
   /health:
     $ref: ./paths/health.yaml
+  /busy:
+    $ref: ./paths/busy.yaml
   /model-prompts:
     $ref: ./paths/model-prompts.yaml
   /comfy/health:
