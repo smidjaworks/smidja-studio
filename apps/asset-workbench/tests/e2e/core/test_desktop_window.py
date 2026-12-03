@@ -41,7 +41,8 @@ def test_new_window_links_go_to_the_browser_and_the_page_stays(workbench, page):
             link.href = '/guide/docs/index.html'; link.target = '_blank'; link.textContent = 'out';
             document.body.appendChild(link); }"""
     )
-    page.get_by_text("out", exact=True).click()
+    # A click event, not a pointer: the start page may hold a dialog over the link.
+    page.get_by_text("out", exact=True).dispatch_event("click")
     page.evaluate("window.open('/logo.svg', '_blank', 'noopener')")
     page.evaluate("window.open('javascript:alert(1)')")
 
