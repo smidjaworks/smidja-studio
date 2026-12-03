@@ -43,6 +43,26 @@ func FreePort() (int, error) {
 	return listener.Addr().(*net.TCPAddr).Port, nil
 }
 
+// LogLimit is the size past which the server's log is started afresh at the next start, rather
+// than rotated, as the server's own desktop.log_to_file does.
+const LogLimit = 1_000_000
+
+// OpenLog is <home>\logs\desktop.log, opened for the server's output: a child is never without
+// stdout and stderr (they are the null device when not given), so the server cannot find its log
+// by itself having none.
+func OpenLog(home string) (*os.File, error) {
+	folder := filepath.Join(home, "logs")
+	if err := os.MkdirAll(folder, 0o755); err != nil {
+		return nil, err
+	}
+	path := filepath.Join(folder, "desktop.log")
+	flags := os.O_CREATE | os.O_WRONLY | os.O_APPEND
+	if info, err := os.Stat(path); err == nil && info.Size() > LogLimit {
+		flags = os.O_CREATE | os.O_WRONLY | os.O_TRUNC
+	}
+	return os.OpenFile(path, flags, 0o644)
+}
+
 // Address is the server's page on port.
 func Address(port int) string { return fmt.Sprintf("http://127.0.0.1:%d/", port) }
 

@@ -5,8 +5,10 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 )
@@ -103,5 +105,30 @@ func TestQuitPostsQuit(t *testing.T) {
 	case <-quit:
 	default:
 		t.Fatal("POST /quit was not sent")
+	}
+}
+
+func TestTheLogIsAddedToUntilItIsTooBig(t *testing.T) {
+	home := t.TempDir()
+	write := func(text string) {
+		log, err := OpenLog(home)
+		if err != nil {
+			t.Fatal(err)
+		}
+		log.WriteString(text)
+		log.Close()
+	}
+	path := filepath.Join(home, "logs", "desktop.log")
+
+	write("first\n")
+	write("second\n")
+	if got, _ := os.ReadFile(path); string(got) != "first\nsecond\n" {
+		t.Fatalf("got %q", got)
+	}
+
+	write(strings.Repeat("x", LogLimit+1))
+	write("afresh\n")
+	if got, _ := os.ReadFile(path); string(got) != "afresh\n" {
+		t.Fatalf("got %d bytes, want it started afresh", len(got))
 	}
 }

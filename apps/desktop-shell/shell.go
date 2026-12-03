@@ -69,6 +69,9 @@ func (s *shell) startServer(extra []string) (string, error) {
 		return "", err
 	}
 	s.server = sidecar.Command(python, port, extra)
+	if log, err := sidecar.OpenLog(s.home); err == nil {
+		s.server.Stdout, s.server.Stderr = log, log
+	}
 	if err := sidecar.StartInJob(s.server); err != nil {
 		return "", errors.New("could not start the bundled Python (" + python + "): " + err.Error())
 	}
