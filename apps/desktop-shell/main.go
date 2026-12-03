@@ -16,6 +16,7 @@ import (
 
 	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/home"
 	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/launch"
+	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/look"
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
 )
@@ -46,10 +47,14 @@ func run(options launch.Options) int {
 		},
 		RawMessageHandler: s.heard,
 	})
-	s.window = s.app.Window.NewWithOptions(windowOptions(options.Hidden))
+	theme := look.Remembered(s.home)
+	s.window = s.app.Window.NewWithOptions(windowOptions(options.Hidden, theme))
 	s.window.RegisterHook(events.Common.WindowClosing, s.closing)
+	s.theme.Store(&theme)
+	s.window.OnWindowEvent(events.Common.WindowShow, func(*application.WindowEvent) { s.paint(*s.theme.Load()) })
 	s.tray(icon)
 	s.app.Event.OnApplicationEvent(events.Common.ApplicationStarted, func(*application.ApplicationEvent) {
+		s.paint(theme)
 		go s.serve(options)
 	})
 	if err := s.app.Run(); err != nil {
@@ -58,7 +63,12 @@ func run(options launch.Options) int {
 	return s.afterQuit()
 }
 
-func windowOptions(hidden bool) application.WebviewWindowOptions {
+// windowOptions paints the window in the theme the page last said, until it says one again.
+func windowOptions(hidden bool, theme look.Theme) application.WebviewWindowOptions {
+	mode := application.Light
+	if theme.Dark {
+		mode = application.Dark
+	}
 	return application.WebviewWindowOptions{
 		Name:             "main",
 		Title:            "Smidja Studio",
@@ -67,8 +77,9 @@ func windowOptions(hidden bool) application.WebviewWindowOptions {
 		MinWidth:         960,
 		MinHeight:        600,
 		Hidden:           hidden,
-		HTML:             splash,
-		BackgroundColour: application.NewRGB(0x2a, 0x21, 0x28),
+		HTML:             theme.Splash(splash),
+		BackgroundColour: application.NewRGB(theme.App.R, theme.App.G, theme.App.B),
+		Windows:          application.WindowsWindow{Theme: mode},
 	}
 }
 

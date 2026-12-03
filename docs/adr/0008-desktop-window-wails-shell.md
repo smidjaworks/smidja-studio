@@ -34,7 +34,11 @@ window, with the Python server as its sidecar:
   events never are. No Go bindings either: Wails injects its runtime into its own pages only.
 - The page talks to the window with `chrome.webview.postMessage` (`lib/shell.ts`), plain strings
   that Wails hands to `RawMessageHandler`, from the server's own origin only: `open:<url>` for a
-  link meant for a new window (it opens in the user's browser), and `unsaved:1` / `unsaved:0`.
+  link meant for a new window (it opens in the user's browser), `unsaved:1` / `unsaved:0`, and
+  `theme:<dark|light>:<app>:<bar>:<text>:<border>`, the theme painted: the title bar takes its
+  colours through DWM (caption, text and border colours need Windows 11; Windows 10 gets only dark
+  or light), and the last one is kept in the home's `window-theme.json` so the splash and the
+  frame start in it.
 - Closing the window quits the app. When the page says it holds unsaved work, or `GET /busy` says
   a render, job or refine loop runs, the window asks first (a native question, *Quit* or
   *Keep working*). It then posts `/quit` and waits for the server.

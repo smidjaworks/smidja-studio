@@ -1,6 +1,7 @@
 """The page inside the desktop window (lib/shell.ts): WebView2's `chrome.webview` is faked, and what
 the page would post to the window is kept. New-window links go out as `open:<url>`, and the window
-hears whether closing now would lose work only the page holds. In a browser nothing is posted."""
+hears whether closing now would lose work only the page holds, and the theme painted, for its title
+bar. In a browser nothing is posted."""
 
 from __future__ import annotations
 
@@ -19,6 +20,10 @@ window.chrome = Object.assign(window.chrome || {}, {
 
 def posted(page) -> list[str]:
     return page.evaluate("window.__posted")
+
+
+def last_unsaved(page) -> str:
+    return [m for m in posted(page) if m.startswith("unsaved:")][-1]
 
 
 def open_in_window(page, workbench) -> None:
@@ -59,10 +64,22 @@ def test_the_window_hears_when_work_only_the_page_holds_comes_and_goes(workbench
             window.__held = true; guardUnload(() => window.__held); })"""
     )
     page.mouse.click(5, 5)
-    page_until(page, lambda: posted(page)[-1] == "unsaved:1")
+    page_until(page, lambda: last_unsaved(page) == "unsaved:1")
 
     page.evaluate("window.__held = false")
-    page_until(page, lambda: posted(page)[-1] == "unsaved:0", seconds=5)
+    page_until(page, lambda: last_unsaved(page) == "unsaved:0", seconds=5)
+
+
+def test_the_window_is_told_the_theme_painted_and_each_change_of_it(workbench, page):
+    open_in_window(page, workbench)
+    page_until(page, lambda: any(m.startswith("theme:") for m in posted(page)))
+    assert (
+        next(m for m in posted(page) if m.startswith("theme:"))
+        == "theme:dark:#2a2226:#2f262a:#f2e6df:#4a3c40"
+    )
+
+    page.evaluate("document.documentElement.dataset.theme = 'light'")
+    page_until(page, lambda: posted(page)[-1] == "theme:light:#f4f4f2:#ffffff:#1c1d1f:#d4d5d2")
 
 
 def test_in_a_browser_nothing_is_posted_and_links_open_as_ever(workbench, page):

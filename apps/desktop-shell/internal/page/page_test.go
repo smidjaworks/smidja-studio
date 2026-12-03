@@ -1,6 +1,10 @@
 package page
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/look"
+)
 
 const served = "http://127.0.0.1:8765/"
 
@@ -20,7 +24,7 @@ func TestALinkFromThePageIsOpenedInTheBrowser(t *testing.T) {
 		"open:/relative":                                   "",
 		"open:":                                            "",
 	} {
-		if got := p.Heard(message, served); got != want {
+		if got := p.Heard(message, served).Open; got != want {
 			t.Errorf("%q: got %q, want %q", message, got, want)
 		}
 	}
@@ -29,10 +33,13 @@ func TestALinkFromThePageIsOpenedInTheBrowser(t *testing.T) {
 func TestOnlyTheServersOwnPageIsHeard(t *testing.T) {
 	p := serving()
 	for _, origin := range []string{"https://example.com/", "http://127.0.0.1:9999/", "", "not a url"} {
-		if got := p.Heard("open:https://example.com/", origin); got != "" {
-			t.Errorf("from %q: opened %q", origin, got)
+		if got := p.Heard("open:https://example.com/", origin); got != (Reply{}) {
+			t.Errorf("from %q: answered %+v", origin, got)
 		}
 		p.Heard("unsaved:1", origin)
+		if got := p.Heard("theme:"+look.Dusk.String(), origin); got.Theme != nil {
+			t.Errorf("from %q: painted %+v", origin, got.Theme)
+		}
 		if p.Unsaved() {
 			t.Errorf("from %q: unsaved was set", origin)
 		}
@@ -41,8 +48,8 @@ func TestOnlyTheServersOwnPageIsHeard(t *testing.T) {
 
 func TestNothingIsHeardBeforeTheServerAnswers(t *testing.T) {
 	p := &Page{}
-	if got := p.Heard("open:https://example.com/", served); got != "" {
-		t.Fatalf("opened %q", got)
+	if got := p.Heard("open:https://example.com/", served); got != (Reply{}) {
+		t.Fatalf("answered %+v", got)
 	}
 }
 
@@ -55,5 +62,18 @@ func TestUnsavedFollowsWhatThePageLastSaid(t *testing.T) {
 	p.Heard("unsaved:0", "http://127.0.0.1:8765/some/where")
 	if p.Unsaved() {
 		t.Fatal("unsaved:0 not kept")
+	}
+}
+
+func TestTheThemeThePageSaysIsPainted(t *testing.T) {
+	p := serving()
+
+	got := p.Heard("theme:"+look.Dusk.String(), served)
+
+	if got.Theme == nil || *got.Theme != look.Dusk {
+		t.Fatalf("got %+v", got.Theme)
+	}
+	if got := p.Heard("theme:dark:nonsense", served); got.Theme != nil {
+		t.Fatalf("nonsense painted %+v", got.Theme)
 	}
 }

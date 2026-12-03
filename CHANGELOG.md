@@ -18,7 +18,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   window quits the app, and it asks first when the page holds unsaved work or a render, job or
   refine loop still runs (`GET /busy`, new). The tray keeps *Open Smidja Studio*, *Open in
   browser*, *Open data folder* and *Quit*. Links meant for a new window open in the user's
-  browser (`lib/shell.ts`). `desktop.py` takes `--shell` and `--port`. The installer builds the
+  browser (`lib/shell.ts`), and the title bar wears the page's theme. `desktop.py` takes `--shell` and `--port`. The installer builds the
   window with Go in place of the zig launcher, which is gone, and its setup checks for the
   WebView2 Runtime. The tag `before-wails` marks the last commit with the browser and the
   launcher.

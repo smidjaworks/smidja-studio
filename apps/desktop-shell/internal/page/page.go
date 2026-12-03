@@ -1,13 +1,23 @@
 // Package page reads what the page in the window posts (lib/shell.ts): `open:<url>` for a link
-// meant for a new window, `unsaved:1` / `unsaved:0` for work only the page holds. Only the
-// server's own page is heard; anything else in the window (a page a link led to) is ignored.
+// meant for a new window, `unsaved:1` / `unsaved:0` for work only the page holds, and
+// `theme:...` for the colours it paints (internal/look). Only the server's own page is heard;
+// anything else in the window (a page a link led to) is ignored.
 package page
 
 import (
 	"net/url"
 	"strings"
 	"sync/atomic"
+
+	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/look"
 )
+
+// Reply is what the window has to do about a message: open an address in the user's browser,
+// or paint a theme. Most messages ask neither.
+type Reply struct {
+	Open  string
+	Theme *look.Theme
+}
 
 // Page is what the window knows of the page it shows.
 type Page struct {
@@ -25,11 +35,10 @@ func (p *Page) Serve(address string) {
 // Unsaved says whether the page last said it holds work only it has.
 func (p *Page) Unsaved() bool { return p.unsaved.Load() }
 
-// Heard handles one message from the page at origin, and answers a URL to open in the user's
-// browser when the message asks for one ("" otherwise).
-func (p *Page) Heard(message, origin string) string {
+// Heard handles one message from the page at origin, and answers what the window has to do.
+func (p *Page) Heard(message, origin string) Reply {
 	if !p.fromServer(origin) {
-		return ""
+		return Reply{}
 	}
 	switch {
 	case message == "unsaved:1":
@@ -37,9 +46,13 @@ func (p *Page) Heard(message, origin string) string {
 	case message == "unsaved:0":
 		p.unsaved.Store(false)
 	case strings.HasPrefix(message, "open:"):
-		return browserAddress(strings.TrimPrefix(message, "open:"))
+		return Reply{Open: browserAddress(strings.TrimPrefix(message, "open:"))}
+	case strings.HasPrefix(message, "theme:"):
+		if theme, ok := look.Parse(strings.TrimPrefix(message, "theme:")); ok {
+			return Reply{Theme: &theme}
+		}
 	}
-	return ""
+	return Reply{}
 }
 
 func (p *Page) fromServer(origin string) bool {
