@@ -14,6 +14,6 @@ class BusyAnswer(TypedDict):
     busy: str | None
 
 
-@router.get("/busy")
+@router.get("/busy", response_model=None)
 def busy(request: Request) -> BusyAnswer:
     return {"busy": request.app.state.registry.busy()}
