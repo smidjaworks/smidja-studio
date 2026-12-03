@@ -8,6 +8,7 @@ environment and no shared package.
 apps/
   asset-workbench/        browser app that drives everything below (FastAPI + Preact)
   workbench-mcp/          MCP server for the boards (Go): relays the running app's agent tools
+  desktop-shell/          the installed app's window (Go, Wails v3): starts the server, shows its page
 tools/                    command-line tools, each importable and runnable
   frame-extractor -> frame-picker -> background-remover -> cutouts/ -> frame-sizer -> sized/
                                                                                     |-> sprite-packer
@@ -86,7 +87,9 @@ Libs marked stdlib-only in their README stay that way. No lib knows the app.
 - A document with more than one writer (the board) is written only by the server
   through `workbench_sync`; the page sends operations ([sync](docs/spec/sync.md)).
 - workbench-mcp depends on no project's code; its tests run through `test.sh`
-  ([mcp](docs/spec/mcp.md)).
+  ([mcp](docs/spec/mcp.md)). So does desktop-shell, the installed app's window: the page stays
+  served by Python, and the page speaks to the window only through `lib/shell.ts`
+  ([ADR 0008](docs/adr/0008-desktop-window-wails-shell.md)).
 - Agent tools are described once in workbench-api (`schema/agent-tools/`, never
   words in code); `schemas/workbench-api/scripts/agent_tools.py` regenerates the app's
   `agent_tools.json` (a test fails while it is stale). Handlers live in
@@ -182,7 +185,8 @@ Around the code:
 - a decision that changes how the projects fit together: an ADR, [docs/adr/](docs/adr/README.md)
 - what is left to build: [next-steps](docs/next-steps.md); take a built item out of it
 - what changed: [CHANGELOG.md](CHANGELOG.md), under Unreleased
-- a release or the installer: [installer](apps/asset-workbench/installer/README.md)
+- a release or the installer: [installer](apps/asset-workbench/installer/README.md); the window
+  it installs: [desktop-shell](apps/desktop-shell/README.md)
 - the user docs and the guide, the ?'s words, its runs' videos: [docs/guide](docs/guide/README.md)
 - the site's own page: [site/README.md](site/README.md)
 - factoring out a duplicate: [copies that stay](CONTRIBUTING.md#copies-that-stay) says which

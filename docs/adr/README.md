@@ -13,3 +13,4 @@ rejected, and is not edited afterwards except to mark it *superseded* by a later
 | [0005](0005-tags-one-store-one-facade.md)         | A tag is a row; one store per kind of tag, one cap of 12, one way in (`TagService`), held by a test | accepted |
 | [0006](0006-a-game-inside-its-godot-project.md)    | A game opened on a Godot project keeps its work in `smidja/` (Godot skips it); sync writes the art   | accepted |
 | [0007](0007-frame-sets-are-catalog-rows.md)        | A frame set is a catalog row with an id; every link names the id; remove is soft, rename one column | accepted |
+| [0008](0008-desktop-window-wails-shell.md)         | Installed, the app is a window: a Wails v3 shell over the Python server, which it starts and quits   | accepted |

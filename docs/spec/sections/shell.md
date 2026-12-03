@@ -699,9 +699,16 @@ another branch.
   jobs page, or back from it) and Escape closing the history rail or the jobs bar (fixed); no place
   may reuse a shell key. The jobs page's Escape is its own scope's, `jobs`.
 - **Starting and quitting**: from a checkout, `asset-workbench` serves from a console (Ctrl+C or
-  the page's quit stops it). Installed, *Smidja Studio* starts `desktop.py` with no console: a tray
-  icon (the logo) with *Open Smidja Studio* (also its double-click), *Open data folder* and *Quit*;
-  the page's quit ends it too. One runs at a time: a second start opens the browser on the first.
+  the page's quit stops it) and opens the browser. Installed, *Smidja Studio* is a window of its own
+  (`apps/desktop-shell`, Wails v3 over WebView2, [ADR 0008](../../adr/0008-desktop-window-wails-shell.md)):
+  it starts `desktop.py --shell` with no console, shows *starting…* until the server answers, then
+  the page. A tray icon (the logo) has *Open Smidja Studio* (also its click), *Open in browser*,
+  *Open data folder* and *Quit*. Closing the window quits the app: when the page holds work only
+  it has (`lib/unsaved.ts`) or `GET /busy` names something running, it asks first (*Quit* or
+  *Keep working*). The server's own quit ends the window too. One runs at a time: a second start
+  shows the first one's window. Started at sign-in (`--no-browser`) it waits hidden in the tray.
+  In the window a link meant for a new window (`target="_blank"`, `window.open`) opens in the
+  user's browser (`lib/shell.ts`); downloads save to Downloads with WebView2's own bubble.
 - **Toasts** (`ui/banner.tsx`, `useBanner()`): messages drop from under the title bar, top centre,
   over the page. Info and done leave after 6 s, warn after 10 s, an error stays until its × (hover
   holds them all). One may carry an action (*undo*, *show*). The same message again counts up
@@ -871,8 +878,9 @@ the package. Nothing imports from `docs/guide/`: the files are read, never run.
 - `projects.py`, `projectdir.py`, `events.py`, `activity_days.py`, `keystore.py`, `settings.py`,
   `settings_registry.py` (every setting: default, check, file or keyring), `preferences.py`, `services/{registry,settings_service,progress,fsbrowse,editors,updates,search_test}.py`,
   `checks/` (the connection checks: `__init__.py` the generic registry and scheduler, `kinds.py` the workbench's)
-- `desktop.py` (the installed app's tray entry), `installer/` (the bundled Python, launcher and
-  setup exe; see its README)
+- `desktop.py` (the server for the window, `--shell`; or a checkout's tray entry), `lib/shell.ts` (the
+  page in the window), `features/core/routes/busy.py`, `apps/desktop-shell/` (the window: Go,
+  Wails v3), `installer/` (the bundled Python, the window and the setup exe; see its README)
 - Tests: `tests/core/`, `tests/e2e/core/`, `tests/ui/test_nav.py` (nav.json's items and icons),
   `tests/core/test_checks.py` and `tests/e2e/core/test_checks.py` (the connection checks),
   `tests/core/test_features.py`, `tests/e2e/core/test_features.py`, `tests/ui/test_flags_boundary.py`,

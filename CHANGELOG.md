@@ -12,6 +12,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **The installed app is a window** ([ADR 0008](docs/adr/0008-desktop-window-wails-shell.md)).
+  `Smidja Studio.exe` is now `apps/desktop-shell`, a Go program on Wails v3. It starts the bundled
+  server and shows the page in a WebView2 window of its own, not a browser tab. Closing the
+  window quits the app, and it asks first when the page holds unsaved work or a render, job or
+  refine loop still runs (`GET /busy`, new). The tray keeps *Open Smidja Studio*, *Open in
+  browser*, *Open data folder* and *Quit*. Links meant for a new window open in the user's
+  browser (`lib/shell.ts`). `desktop.py` takes `--shell` and `--port`. The installer builds the
+  window with Go in place of the zig launcher, which is gone, and its setup checks for the
+  WebView2 Runtime. The tag `before-wails` marks the last commit with the browser and the
+  launcher.
 - **Finding and tidying tags from the board's chat and MCP.** `find_tagged` answers the things
   of the game carrying some tags (every one or any, among characters, backgrounds, assets, saved
   prompts and library entries); `tidy_tags` renames a tag, merges tags into one or removes one
