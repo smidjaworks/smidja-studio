@@ -63,9 +63,10 @@ def test_while_comfyui_is_down_the_page_warns_and_the_render_button_is_off(workb
     expect(warning).to_have_attribute("role", "alert")
     expect(warning.get_by_role("button", name="ComfyUI settings…")).to_be_visible()
 
-    # the bar's state says so, never "ready", and the button waits until ComfyUI answers
+    # the notice is the one thing in the bar that says so: no state pill (never "ready"), and the
+    # button waits until ComfyUI answers
     bar = page.locator(".render-bar")
-    expect(bar.locator(".render-state")).to_contain_text("ComfyUI offline")
+    expect(bar.locator(".render-state")).to_have_count(0)
     expect(bar.get_by_role("button", name=RENDER)).to_be_disabled()
 
     workbench.fakes.comfy = FakeComfyClient
