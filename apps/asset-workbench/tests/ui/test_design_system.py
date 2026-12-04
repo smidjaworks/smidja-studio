@@ -113,20 +113,17 @@ def test_odd_spacings_do_not_grow():
     assert grown == []
 
 
-# A dialog's box takes one of Dialog's three sizes, and `wide` (docs/design/patterns.md, A dialog).
+# A dialog's box takes one of Dialog's sizes, and `wide` (docs/design/patterns.md, A dialog).
 # The few that set a width or a height of their own, each with why; the list only shrinks.
 DIALOG_OWN_SIZES = {
     "confirm-dialog": "a question (ConfirmDialog, RemoveDialog): narrower than small",
     "cmdk": "the ctrl+K palette: a search field over a list, near the top of the window",
     "pipe-dialog": "the pipeline chooser: one field and a list under it",
-    "bd-make-dialog": "the board's make dialogs: one field and a list under it",
-    "bd-export": "the board's export: the make dialogs' width",
     "bd-cast-dialog": "the board's character dialog: three character tiles to a row, no taller",
-    "import-dialog": "import into assets: the make dialogs' width",
     "review-shell": "the review takes the whole window, as a place does",
     "cmp-shell": "compare takes the whole window, as a place does",
 }
-_SIZES = {"small", "medium", "large", "page", "wide"}
+_SIZES = {"small", "form", "medium", "large", "page", "wide"}
 _SIZING = re.compile(r"(?:^|;)\s*(?:min-|max-)?(?:width|height)\s*:")
 
 

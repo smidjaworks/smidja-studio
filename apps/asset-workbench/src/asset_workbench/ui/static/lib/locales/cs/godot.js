@@ -54,7 +54,6 @@ export default {
   // ---- the open dialog ------------------------------------------------------------------
   "The game's work goes in smidja/ inside it, which Godot skips. Sync writes the art to res://art/.": "Práce na hře půjde do smidja/ v něm, kterou Godot přeskočí. Synchronizace zapíše grafiku do res://art/.",
   "keep renders and frames out of git (.gitignore)": "nedávat rendery a snímky do gitu (.gitignore)",
-  "renders/ and frames/ live under smidja/ in the project; the workbench keeps its own state, prompts included, in smidja/.asset-workbench/": "renders/ a frames/ jsou ve smidja/ v projektu; aplikace si svůj stav, včetně promptů, drží v smidja/.asset-workbench/",
   // ---- the status panel's row (shared/godot_status.ts) ----------------------------------
   "{n} files to sync": { one: "{n} soubor k synchronizaci", few: "{n} soubory k synchronizaci", other: "{n} souborů k synchronizaci" },
   "in sync": "synchronizováno",

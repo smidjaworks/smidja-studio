@@ -5,6 +5,9 @@
 // the gallery's build sprites), the sheet decodes that clip: there is nothing to
 // browse, and the set is named after its prompt; "then on to a sheet" runs the clip lane
 // (clip_lane.tsx) on what it extracted, and the sheet opens the build step it stopped at.
+// One column, as big as its fields (desktop look canvas 2026-12-04, G): from, the path (its list
+// shut until asked), the name, a video's range in one row; what a taken name does under *more*,
+// held open while the name is taken.
 
 import type { JSX } from "preact";
 import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
@@ -26,14 +29,17 @@ import { Captioned, NumberField } from "../../ui/fields.js";
 import { Check } from "../../ui/toggles.js";
 import { t, tw, w } from "../../lib/i18n.js";
 import { IfTaken, SetNameField, takenLine, useSetName } from "../../shared/replace_set.js";
+import type { SetNameState } from "../../shared/replace_set.js";
+import { MoreFold } from "../../ui/fold_section.js";
 import { ClipLane } from "./clip_lane.js";
 
 type Source = "folder" | "video";
 
 const SOURCES: { id: Source; label: string; pick: Source; hint: string }[] = [
-  { id: "folder", label: w("a folder of images"), pick: "folder", hint: w("every image in it, in natural order (frame_2 before frame_10)") },
   { id: "video", label: w("a video"), pick: "video", hint: w("decoded into frames; set a range or a cap to keep it small") },
+  { id: "folder", label: w("a folder of images"), pick: "folder", hint: w("every image in it, in natural order (frame_2 before frame_10)") },
 ];
+const VIDEO_HINT = SOURCES[0].hint;
 
 // A rendered clip to extract: its id, prompt and seed, and the range its player handed over.
 export type ImportRender = {
@@ -147,14 +153,12 @@ export function ImportSheet(props: ImportSheetProps): JSX.Element {
   const isBlocked = busy || !target || !clean || setName.needsChoice;
   const isRunning = !!(job && job.running);
   return (
-    <><Dialog size="medium" label={t("import frames")} locked={busy} onClose={onClose}>
+    <><Dialog size="form" label={t("import frames")} locked={busy} onClose={onClose}>
       <DialogHeader title={render ? t("extract frames from the clip") : t("import frames")} onClose={onClose} />
-      <div class="dialog-body handoff">
-        <div class="handoff-main">
-          {render ? <ClipFrom render={render} /> : <SourceFrom state={state} />}
-          <DialogError error={state.problem} />
-        </div>
-        <ImportSide state={state} render={render} />
+      <div class="dialog-body form-col">
+        {render ? <ClipFrom render={render} /> : <SourceFrom state={state} />}
+        <ImportFields state={state} render={render} />
+        <DialogError error={state.problem} />
       </div>
       {isRunning && job && <ImportJob job={job} />}
       <div class="dialog-footer">
@@ -183,15 +187,17 @@ function ClipFrom({ render }: { render: ImportRender }): JSX.Element {
           {render.seed != null && <span class="mono hint">{t("seed {seed}", { seed: render.seed })}</span>}
         </div>
       </div>
-      <span class="hint">{tw(SOURCES[1].hint)}</span>
+      <span class="hint">{tw(VIDEO_HINT)}</span>
     </Captioned>
   );
 }
 
-// Importing files: a folder or a video, browsed.
+// Importing files: a folder or a video, browsed; the list opens on *choose…*, and a video is
+// clicked in it, so the one chosen is said under the path.
 function SourceFrom({ state }: { state: ImportState }): JSX.Element {
   const { source, setSource, folder, chosen, setChosen } = state;
   const kind = SOURCES.find((entry) => entry.id === source)!; // every Source is in SOURCES
+  const isVideo = source === "video";
   return (
     <>
       <Captioned label={t("from")}>
@@ -199,21 +205,21 @@ function SourceFrom({ state }: { state: ImportState }): JSX.Element {
           options={SOURCES.map((entry) => [entry.id, tw(entry.label)])} />
         <span class="hint">{tw(kind.hint)}</span>
       </Captioned>
-      <FolderField folder={folder} open className="import-list" chosen={chosen} onFile={setChosen}
-        empty={source === "video" ? t("no videos or subfolders here") : t("no subfolders here")} />
+      <FolderField folder={folder} label={t("path")} className="import-list" chosen={chosen} onFile={setChosen}
+        hint={isVideo ? <span title={chosen}>{chosen ? folderName(chosen) : t("choose a video")}</span> : null}
+        empty={isVideo ? t("no videos or subfolders here") : t("no subfolders here")} />
     </>
   );
 }
 
-type ImportSideProps = { state: ImportState; render: ImportRender | null };
+type ImportFieldsProps = { state: ImportState; render: ImportRender | null };
 
-// The side: the set's name, what a taken name does, the video's range, the lane, the path.
-function ImportSide({ state, render }: ImportSideProps): JSX.Element {
-  const { fields, setName, source, target } = state;
+// Under the source: the set's name, the video's range, the lane, and what a taken name does.
+function ImportFields({ state, render }: ImportFieldsProps): JSX.Element {
+  const { fields, setName, source } = state;
   return (
-    <div class="handoff-side">
+    <>
       <SetNameField set={setName} label={t("frame set name")} />
-      <IfTaken name={setName.clean} isTaken={setName.isTaken} mode={setName.mode} onMode={setName.setMode} />
       {source === "video" && <RangeFields fields={fields} />}
       {render && <Captioned label={t("then")}>
         <Check label={t("on to a sheet: pick, remove background, pack")} checked={fields.lane}
@@ -221,15 +227,25 @@ function ImportSide({ state, render }: ImportSideProps): JSX.Element {
           // Check's change event comes from its checkbox input
           onChange={(e) => fields.setLane((e.currentTarget as HTMLInputElement).checked)} />
       </Captioned>}
-      {!render && <div class="path" title={target}>{target || (source === "video" ? t("choose a video") : t("open the folder to use"))}</div>}
-    </div>
+      <TakenFold setName={setName} />
+    </>
+  );
+}
+
+// What a taken name does, under *more*: held open while the name is taken, so it is answered.
+function TakenFold({ setName }: { setName: SetNameState }): JSX.Element {
+  const words: Record<string, string> = { add: t("add to it"), replace: t("replace it"), new: t("new name") };
+  return (
+    <MoreFold summary={t("if the name is taken: {what}", { what: words[setName.mode] ?? setName.mode })} open={setName.isTaken}>
+      <IfTaken name={setName.clean} isTaken={setName.isTaken} mode={setName.mode} onMode={setName.setMode} />
+    </MoreFold>
   );
 }
 
 // A video's range, and the cap on its frames.
 function RangeFields({ fields }: { fields: Fields }): JSX.Element {
   return (
-    <Captioned label={t("range (optional)")}>
+    <Captioned label={t("range")}>
       <div class="handoff-choices handoff-range">
         <NumberField label={t("start")} unit="s" min={0} step={0.1} stepper={false} placeholder="0"
           value={fields.start} onInput={(e) => fields.setStart(e.currentTarget.value)} />

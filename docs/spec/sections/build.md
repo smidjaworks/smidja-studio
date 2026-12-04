@@ -72,8 +72,11 @@ whichever is open.
   (`shared/clip_pick.ts`, in memory, not across a reload), shows only while that set is open on
   pick, and goes once the picks are saved or it is dismissed. The host's `onBack` (the shell's
   `visitPlace`) is the way back.
-- Sheets: `framesource.tsx` (import: folder or video, with a range and a frame cap, new / add /
-  replace), `shared/mirror_sheet.tsx` (flip left-right or upside down, into a set of its own),
+- Sheets: `framesource.tsx` (import: a `form` dialog, one column (desktop look canvas
+  2026-12-04, G): *from* a video or a folder of images as chips with one hint, the path with its
+  list shut until *choose…* (a video is clicked there and named under the path), the set's name,
+  a video's start, end and max frames in one row, and new / add / replace under *more*, held open
+  while the name is taken), `shared/mirror_sheet.tsx` (flip left-right or upside down, into a set of its own),
   `frame_edit.tsx` (edit with a pipeline…, below),
   `shared/removeset.tsx` (says what goes, from the footprint routes, before a red delete; the
   frame sets chip uses it too), `normalise.tsx` (see

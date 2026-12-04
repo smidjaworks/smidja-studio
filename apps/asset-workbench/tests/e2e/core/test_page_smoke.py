@@ -360,7 +360,7 @@ def test_a_video_imports_from_the_page(workbench, page, tmp_path):
 
     open_stage(page, workbench, "pick")
     page.get_by_role("button", name="from a video").click()
-    sheet = page.locator(".dialog.medium")
+    sheet = page.get_by_role("dialog", name="import frames")
     sheet.get_by_label("path").fill(str(tmp_path))
     sheet.get_by_label("path").press("Enter")
     sheet.locator(".import-list button", has_text="clip.mp4").click()

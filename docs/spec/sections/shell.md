@@ -83,12 +83,13 @@ another branch.
   or a pipeline and prompts exist, prompts if a pipeline is chosen, else pipeline;
   build-only projects open on pick.
 - **Open**: a `+ open` menu on the tabs (in every place) leads to the open dialog
-  (`stages/open.tsx`): a `FolderField` on the left, its list open; on the right *open it*, two
-  `OptionCards` (*as a game*, *on frames or video*, straight onto the build steps), then *closed
+  (`stages/open.tsx`, a medium dialog at the ceiling's height, its browser being its whole job): a
+  `FolderField` on the left, its list open; on the right *open it*, two chips (*as a game*, *on
+  frames or video*, straight onto the build steps) with one hint, the chosen way's, then *closed
   games*; the foot has one filled yes that says the way chosen (*open game*, *open on frames or
   video*; dialog consistency canvas 2026-11-18, 6B). The way starts on what the folder holds: a
-  game when its listing has `.asset-workbench/` (said in a hint under the cards), else the door's
-  (the footage door: frames; else a game); a card the person chose wins. The listing names no
+  game when its listing has `.asset-workbench/` (said in the hint under the chips instead), else the door's
+  (the footage door: frames; else a game); a chip the person chose wins. The listing names no
   pictures or videos (`pick=folder` lists folders only), so a folder of footage is told from a
   new game by the door, not by its files. Closing a tab keeps the game in a
   closed list that the dialog can reopen. Cancel leaves no half-made tab. The list starts on the
@@ -186,12 +187,14 @@ another branch.
   *in use* or *use this*, and ⋯ (*edit…*, *test*, *remove…*, off for the one in use); the last row
   says *a connection is a provider, its address, a model and its key; the one in use writes every
   prompt* with *add a connection…*. Its dialog (`connection_dialog.tsx`; *add an LLM connection* /
-  *edit <name>*): *name*, the providers as cards (*LLM provider*; each says no key needed, key
-  stored or needs a key, and whether a test of a connection of it passed: works, test failed, not
-  tested; picking one fills its base URL and default model, and its name while the name is still
-  the last provider's), *base URL*, *model*, and the provider's *API key* (a "stored" pill with
-  *replace…* and *remove…* once kept; a provider with no key says so); its foot *test* (the values
-  typed, before they are kept), *cancel* and *add the connection* / *save*. A key is the
+  *edit <name>*), a `form` dialog in one column (desktop look canvas 2026-12-04, G): *name*, the
+  provider as a select (*LLM provider*, one line each) with one hint for the chosen one (no key
+  needed, key stored or needs a key, and whether a test of a connection of it passed: works, test
+  failed, not tested; picking one fills its base URL and default model, and its name while the
+  name is still the last provider's), *base URL*, *model*, the provider's *API key* only when it
+  needs one (a "stored" pill with *replace…* and *remove…* once kept), and a small *test* (the
+  values typed, before they are kept) with its answer beside it; its foot *cancel* and *add the
+  connection* / *save*. A key is the
   provider's (`llm:<provider>`), shared by its connections; a second account of one provider is a
   `custom` connection at its address. Then *writes prompts for* and *forges* in a group *prompts*.
   A test that reached the model is remembered per connection (`llm_tested[<connection id>]`: ok,

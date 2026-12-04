@@ -8,19 +8,27 @@
 //
 // Focus moves into the box when it opens (unless a field inside already took it) and goes back
 // to what had it, the button that opened it, when it closes.
+//
+// Enter presses the foot's filled button (its yes), once, for every dialog: not while the focus is
+// on a button, a link, a select or in a textarea (they take Enter themselves), nor when a field
+// already took it (a path that browses, a suggestion picked: they preventDefault), nor while that
+// button is disabled. A dialog's own `onKey` is asked first.
 
 import type { ComponentChildren, JSX } from "preact";
 import { createContext } from "../vendor/preact.module.js";
 import { useContext, useEffect, useRef } from "../vendor/hooks.module.js";
-import { useKeys } from "../lib/keys.js";
+import { isTyping, useKeys } from "../lib/keys.js";
 import { IconX } from "./icons.js";
 import { t } from "../lib/i18n.js";
 
 // label        the accessible name (and what tests find the dialog by)
-// size         "small" 480 wide, as tall as it needs (a question, a short form); "medium" 880 and
-//              "large" 1120 wide, each one height whatever its tab or step shows, the body scrolling
-//              inside (canvas 2026-10-23, 5A). The height follows the window up to a ceiling: 86% of
-//              it, at most 820 (medium) or 1000 (large); "page" a dialog that is a set of pages of
+// size         as big as its fields (desktop look canvas 2026-12-04, G): "small" 480 wide (a question,
+//              a name), "form" 560 (a form of a few fields: an export, an import, a connection),
+//              "medium" 880 (a table or a list beside its fields), each as tall as it needs up to
+//              86% of the window, at most 820, the body scrolling past that; a medium dialog with
+//              tabs keeps that height on every tab, so nothing jumps. "large" 1120 wide and one
+//              height, 86% of the window at most 1000, for a picker, a canvas, a grid or a
+//              preview (canvas 2026-10-23, 5A); "page" a dialog that is a set of pages of
 //              its own (settings), nearly the window: 96% of its width, at most 1440, and 92% of
 //              its height (TODO 2026-11-18: settings had grown small as a large dialog)
 // wide         a medium or large dialog whose body is a grid of pictures or clips: its width follows
@@ -32,7 +40,7 @@ import { t } from "../lib/i18n.js";
 type DialogProps = {
   label: string;
   onClose: () => void;
-  size?: "" | "small" | "medium" | "large" | "page";
+  size?: "" | "small" | "form" | "medium" | "large" | "page";
   wide?: boolean;
   className?: string;
   scrimClass?: string;
@@ -59,17 +67,40 @@ function useFocusInside(): { current: HTMLDivElement | null } {
   return boxRef;
 }
 
-export function Dialog({ label, onClose, size = "", wide = false, className = "", scrimClass = "", locked = false, role = "dialog", onKey = null, children }: DialogProps): JSX.Element {
+// Where Enter is the focused thing's own: a button, a link, a select's box or list, a textarea.
+const TAKES_ENTER = "button, a[href], select, textarea, [role=combobox], [role=option], [role=listbox], [contenteditable]";
+
+// Enter pressed the yes: the last filled button in the box's own foot, while it can be pressed.
+function pressYes(box: HTMLElement | null, event: KeyboardEvent): boolean {
+  const target = event.target as HTMLElement | null; // a key event's target is an element
+  if (!box || event.defaultPrevented || event.isComposing || event.shiftKey || event.ctrlKey || event.altKey || event.metaKey) return false;
+  if (target && target !== box && target.closest(TAKES_ENTER)) return false;
+  const yes = [...box.querySelectorAll<HTMLButtonElement>(":scope > .dialog-footer .btn.filled")].pop();
+  if (!yes || yes.disabled) return false;
+  event.preventDefault();
+  yes.click();
+  return true;
+}
+
+// The dialog's keys: its own first (none while typing, but Escape), then Escape closes and Enter says yes.
+function useDialogKeys(boxRef: { current: HTMLDivElement | null }, { onClose, locked, role, onKey }: Pick<DialogProps, "onClose" | "locked" | "role" | "onKey">): void {
   useKeys((event: KeyboardEvent, key: string) => {
-    if (onKey && onKey(event, key)) return true;
+    const isInField = isTyping(event);
+    if (isInField && key !== "escape" && key !== "enter") return false;
+    if (onKey && (!isInField || key === "escape") && onKey(event, key)) return true;
+    if (key === "enter") return pressYes(boxRef.current, event);
     if (key !== "escape") return false;
     if (!locked) {
       if (role === "alertdialog") event.preventDefault();
       onClose();
     }
     return true;
-  }, { modal: true, typing: "escape" });
+  }, { modal: true, typing: true });
+}
+
+export function Dialog({ label, onClose, size = "", wide = false, className = "", scrimClass = "", locked = false, role = "dialog", onKey = null, children }: DialogProps): JSX.Element {
   const boxRef = useFocusInside();
+  useDialogKeys(boxRef, { onClose, locked, role, onKey });
   return (
     <div class={"dialog-scrim" + (scrimClass ? " " + scrimClass : "")}
       onClick={(event) => event.target === event.currentTarget && !locked && onClose()}>
