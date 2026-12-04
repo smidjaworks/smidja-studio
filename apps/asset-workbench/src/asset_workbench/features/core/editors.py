@@ -46,11 +46,20 @@ import uuid
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from pathlib import Path
+from typing import TypedDict
 
 import yaml
 
 from sprite_workbench.web.errors import Invalid
 from workbench_core import JsonFile
+
+
+class Revealed(TypedDict):
+    """What `EditorService.reveal` showed: the file's name and the folder it is in."""
+
+    file: str
+    folder: str
+
 
 # Copies kept in the home before the oldest are deleted.
 KEEP_COPIES = 50
@@ -656,7 +665,7 @@ class EditorService:
         self._prune()
         return {"editor": spec.name, "file": copy.name, "folder": str(self.copies)}
 
-    def reveal(self, source: Path) -> dict:
+    def reveal(self, source: Path) -> Revealed:
         """Show ``source`` in the system's file manager, selected where it can be (Explorer)."""
         source = Path(source)
         if not source.is_file():
