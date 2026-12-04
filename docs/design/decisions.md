@@ -21,6 +21,26 @@ now, so the list of dialogs that size themselves shrank by three. Enter says a d
 `Dialog` itself, once, rather than in each dialog that remembered to; it leaves a key a field or
 a button took alone, so a path field still browses on Enter.
 
+## 2026-12-04 · One table component, and a details pane beside the list
+
+Desktop look canvas 2026-12-04, row L: the assets gain a details view (rows, not tiles) and a
+details pane. The table is `DataTable`, a general component, not the assets' own markup, because
+the page already draws five tables by hand (the prompts table, the disk's, the game's, a model's
+uses, the pipelines') and each would grow its own sorting, keys and selection the next time it
+needs them; one component keeps one sort model (`lib/table_sort.ts`), one heading look and one
+row look. Its look is the prompts table's (`.ptable`'s rules take `.dtable`), the table the
+page had made best, rather than a second look; and its keys are the grid's own cursor, because
+a row carries `data-at` as a tile does, so a person moving between tiles and rows keeps every
+key and the one selection. The prompts table stays on its own markup for now (a `tbody` a
+prompt, its editor opening under it, which `DataTable` does not draw): drift.md says it moves.
+
+The pane is not only the viewer because the viewer covers the list: to read what a thing is,
+then the next, the person opened it, read, closed it and lost their place. The pane stands
+beside the list (the list narrows; nothing is covered), follows the cursor, and folds away with
+one key; the viewer stays where a picture is looked at whole, compared, edited or turned (details
+↵ opens it). With several selected the pane says what they share rather than offering actions:
+the selection bar already acts on them, and two places that act would differ.
+
 ## 2026-11-24 · A choice's hover card is the ? popover
 
 TODO canvas 2026-11-24, 2A: edit's method tiles said what they were, and why a greyed one was

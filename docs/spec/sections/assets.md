@@ -52,7 +52,45 @@ step and the library place of before are this one place.
   followed.
 - **Keys** (the `assets` scope of the keymap, `lib/keymaps.ts`, rebound in settings › keys; the
   hints read it): arrows move, `k` / space keep, `d` drop, `s` star, `x` select, `p` plays a track,
-  Del removes, click / shift-click select, Enter details, Esc clears, `-` / `=` tile size.
+  Del removes, click / shift-click select, Enter details, Esc clears, `-` / `=` tile size (in the
+  details view, row height), `i` folds the details pane, ctrl+1 / ctrl+2 tiles / details (not in
+  the hints). The same keys in both views.
+- **View** (desktop look canvas 2026-12-04, L2; `Segmented` *view* after the tile size, a grid
+  and a list icon; `assets.view`, remembered for every game): *tiles* or *details*, a table of the
+  same rows (`stages/assets/assets_table.tsx` over `ui/data_table.tsx` `DataTable`, the prompts
+  table's look). Its columns (`assets_columns.tsx`, L4): the picture (a `.dt-pic` at the row height,
+  S/M/L 22/32/64 px; a clip plays over it while pointed at, as on a tile; a track is its
+  waveform; the review dot on what waits), then what *show…* ticks, in its order: title, seed,
+  kind, *made* (the date), size, file size, pipeline, tab, and *kept and star* as a state column
+  and a star; kind also while more than one kind is shown, and size while a track is (L9-L11: its
+  play and length stand there, `TrackLine`, so `p` plays it). Size says what fits each kind: a
+  picture's pixels, a sheet's frames and pixels, an animation's frames. Each row's keep, drop
+  (restore) and ⋯ menu show while it is hovered or under the cursor; the check column and its
+  heading's tick select. The layout's groups are heading rows with the tiles' own heads (L5-L8):
+  by run a run's or an edit's head with *keep these N*, by prompt the prompt row's with *more like
+  this* and its earlier take, by look the looks bar above the table and each look's head (renamed
+  where it stands) and a *look* column, by sweep a sweep's head and each setting swept a column,
+  the rows in the sweep's own order (row by row, cell by cell: `sweepGroups`' `items`, which the
+  tiles walk too). The cursor, the selection (click, shift-click, `x`), Enter (the viewer) and the
+  selection bar are the tiles': the rows carry `data-at`, so `useGridCursor` walks them.
+- **Sorting by a heading** (`lib/table_sort.ts`): *made* turns newest and oldest first about and
+  the star is starred first, the sort menu's own, which the server sorts; any other column sorts
+  the rows read so far (a page at a time: the next page is sorted into them as it comes), a second
+  click turns it around, values of none last. While a column sorts, the sort menu says *by
+  <column>* and the headings light it (`aria-sort`); picking one of the menu's own hands the sort
+  back to the server. The column sort is not remembered. A look's rows keep the look's order.
+- **Details pane** (L1, L3; `assets_pane.tsx` over `ui/details_pane.tsx` `DetailsPane`): a 300 px
+  pane at the right under the filter bar, beside the tiles or the table (the list narrows; nothing
+  is covered), sticky as the place scrolls. One asset in focus (the cursor's, else the one selected):
+  its picture, title, prompt (clamped), star and keep (`StarButton`, `KeepButton`), facts (`Facts`:
+  kind, size, seed, pipeline, run, state, file), its tags as the viewer edits them (`TagEditor`,
+  with *suggest tags* for a picture), *details ↵* (the viewer), *open in…* (`OpenIn`) and, only in
+  the desktop window (`lib/shell.ts` `inDesktopWindow`), *show in Explorer* (`POST
+  /editors/reveal`). Several selected: a strip of the first three, *N selected*, each fact once,
+  *(all)* when they share it, else each value with how many; the tags on all and on some (dashed,
+  with how many); *act on them in the bar below*: the selection bar acts, the pane does not. With
+  none, a line says how to pick one. `i` folds it to its chevron and back (`assets.pane`,
+  remembered).
 - **A row that leaves the state shown** (`use_states.ts`, `useLeave`): kept, dropped or sent back to
   review by any way (a key, the tile, the viewer, *keep shown*, a group's head, the selection bar),
   the rows that no longer fit the state shown (*all* keeps them) go from the loaded page and the
@@ -833,12 +871,13 @@ order sent; the check keeps nothing and is not in the audit trail), `gallery.py`
 `library/{facets,mark,remove,export,export-folder,thumb,image}`), `picture.py`
 (`POST assets/picture/turn`, the quick turn; `assets/picture/edit`, `edit/keep`, `edit/close`,
 the edit page of one picture, see [edit](edit.md); `assets/picture/measure`, `match`, match size), `looks.py` (`generate/likeness`,
-`gallery/looks`, `merge`, `rename`, `edit`), `lineage.py`, `tags.py`. `web/routes/`: `prompt_library.py`
+`gallery/looks`, `merge`, `rename`, `edit`), `lineage.py`, `tags.py`. `features/core/routes/editors.py`: `editors/reveal` (`{kind, id}` in, the
+file shown in the file manager: the pane's *show in Explorer*). `web/routes/`: `prompt_library.py`
 (`library-collections*`), `generate.py` (`images.json`, `mark`, `delete`, `export*`,
 `backgrounds.json`, `prompts`).
 
 ## Code map
-- `static/stages/assets/assets.tsx` (the place; its parts beside it: `assets_model.ts`, `use_address.ts`, `use_pages.ts`, `use_assets_list.ts`, `use_viewer.ts`, `use_states.ts`, `use_handoffs.tsx`, `use_grid.ts`, `use_import.ts` (with `import_model.ts`, `import_ask.ts`, `import_parts.tsx`, `import_dialog.tsx`), `assets_facets.tsx`, `assets_groups.tsx`, `assets_dialogs.tsx`, `remove_assets.tsx`, `assets_viewer.tsx`), `assets_review.tsx` (the review stage), `lib/show_parts.ts` and `shared/show_menu.tsx` (what a place shows), `gallery_looks.tsx` (with `gallery_look_tags.tsx`, a look's tags in its head), `gallery_sweeps.tsx`
+- `static/stages/assets/assets.tsx` (the place; its parts beside it: `assets_model.ts`, `use_address.ts`, `use_pages.ts`, `use_assets_list.ts`, `use_viewer.ts`, `use_states.ts`, `use_handoffs.tsx`, `use_grid.ts`, `use_import.ts` (with `import_model.ts`, `import_ask.ts`, `import_parts.tsx`, `import_dialog.tsx`), `assets_facets.tsx`, `assets_groups.tsx`, `assets_table.tsx` and `assets_columns.tsx` (the details view), `assets_pane.tsx` (the details pane), `assets_dialogs.tsx`, `remove_assets.tsx`, `assets_viewer.tsx`), `assets_review.tsx` (the review stage), `lib/show_parts.ts` and `shared/show_menu.tsx` (what a place shows), `gallery_looks.tsx` (with `gallery_look_tags.tsx`, a look's tags in its head), `gallery_sweeps.tsx`
 - `static/shared/`: `assets_search.tsx` (the search box, filters, saved; its grammar `assets_search_model.ts`), `asset_tile.tsx`, `marks.tsx` (with `bulk_bar.tsx`, `star_button.tsx`, `tag_editor.tsx`, `filter_bar.tsx`, `selection_bar.tsx`), `tag_vocab.ts`, `lightbox.tsx` (with `lightbox_details.tsx`, `lightbox_tools.tsx`), `history.tsx` (with `history_model.ts`), `open_in.tsx`, `handoff.tsx` (with `handoff_match.tsx`, `handoff_model.ts`),
   `exportdialog.tsx`, `make_dialog.tsx` (with `make_parts.tsx`, `make_model.ts`), `edit_pictures.tsx` (with `edit_workflows.ts`), `edit_render.tsx` (with `edit_tiles.tsx`, the result tiles, and `clip_hover.tsx`), `compare_view.tsx`, `rotate_dialog.tsx` (with `rotate_ask.tsx`, `rotate_pick.tsx`, `rotate_model.ts`), `views.ts`, `gallery_scope.tsx` (with `gallery_scope_model.ts`), `describe_pick.tsx`, `track_player.tsx` (with `track_audio.ts`), `clip_player.tsx` (with `clip_controls.tsx`); `static/stages/build/moves.tsx` (with `moves_picture.tsx`, `moves_canvas.ts`, `moves_canvas_view.tsx`, `moves_ask.tsx`, `moves_pick.tsx`, `moves_sheet.tsx`, `moves_assign.tsx`, `moves_model.ts`, `moves_row.tsx`, `moves_shared.tsx`, `moves_said.ts`) and `moves_seam.ts` (make moves)
 - Match size: `static/shared/match_size.tsx` (the dialog, `useMatch`), `match_size_side.tsx` (the
@@ -854,7 +893,7 @@ the edit page of one picture, see [edit](edit.md); `assets/picture/measure`, `ma
   `catalog/repository/library.py`, `services/{gallery_service,file_facts,backgrounds}.py`,
   `exports/bundle.py` (the zip, the folder copy
   and the contact sheet; packing is workbench-export's `bundle`)
-- Tests: `tests/gallery/` (`test_assets.py`, `test_assets_import.py`, `test_tags.py`, `test_picture_turn.py`), `tests/e2e/gallery/` (`test_quick_turn.py`, `test_make_from.py`, `test_tags_tab.py`, `test_assets_page.py`, `test_assets_import.py`, `test_assets_review.py`, `test_assets_show.py`, `test_edit_renders.py`, `test_moves.py`), `tests/make/test_frame_edit.py`; the zip and folder export's are `tests/export/test_bundle.py`.
+- Tests: `tests/gallery/` (`test_assets.py`, `test_assets_import.py`, `test_tags.py`, `test_picture_turn.py`), `tests/e2e/gallery/` (`test_quick_turn.py`, `test_make_from.py`, `test_tags_tab.py`, `test_assets_page.py`, `test_assets_import.py`, `test_assets_review.py`, `test_assets_show.py`, `test_assets_details.py`, `test_edit_renders.py`, `test_moves.py`), `tests/make/test_frame_edit.py`; the zip and folder export's are `tests/export/test_bundle.py`.
 
 ## Decisions and open
 - 2026-11-15, [ADR 0002](../../adr/0002-uploads-checked-by-workbench-files.md): import's own

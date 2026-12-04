@@ -61,6 +61,26 @@ A long list draws only the pictures near what you see. The rest fill in as you s
 
 Click a tile to select it and shift-click to select a range. A bar comes up over the grid that can keep, star, tag, export and remove what is chosen, send it to **build sprites →**, and under **more** edit it, compare it, match sizes or add it to the catalog.
 
+### Seeing them as a list
+
+Next to the tile size are two buttons, a grid and a list. The list shows the same assets as rows of a table, one asset a row, which is handy when you want to compare seeds, sizes or pipelines at a glance. Ctrl+1 goes back to tiles and Ctrl+2 to the list, and the place remembers which you used.
+
+Everything you do with the tiles works the same here. The arrows move up and down the rows, **x** or a click selects, shift-click selects a range, Enter opens the viewer and the bar comes up over the rows as it does over the tiles. Pointing at a row shows its **keep**, **drop** and **⋯** at its end.
+
+The columns are what **show…** ticks, in the same order, so ticking **date** adds a **made** column and unticking **seed** takes the seed away. **kept and star** is the state of each row and its star. When the list holds more than one kind, the kind gets a column of its own, and a track plays from its size column, as **p** plays it on a tile. **S**, **M** and **L** set how tall a row is.
+
+Click a column's heading to sort by it, and click again to turn it around. **made** and the star are the sort menu's own newest, oldest and starred first; any other column sorts the rows shown so far, and the sort menu then says **by** that column. Picking newest, oldest or starred in the menu goes back to the usual order.
+
+The layout groups the rows as it groups the tiles. Each run, prompt, look or sweep starts with a heading row that has the same buttons as on the tiles, such as **keep these N** or renaming a look. **by sweep** gives every setting the sweep changed a column of its own.
+
+### The details pane
+
+At the right of the place is a pane that tells you about the asset you are on: its picture, its prompt, its kind, size, seed, pipeline, run, state and file, its star and **keep**, and its tags, which you can add to or take away from as in the viewer. **details ↵** opens the viewer, and **open in** opens a copy in another program. When Smidja Studio runs in its own window rather than in a browser, you also get **show in Explorer**, which opens the folder with the file selected.
+
+Move with the arrows or click an asset and the pane follows. Select several and it tells you what they share instead: a strip of the first three, each fact once with **(all)** when they all have it or how many have each, and the tags that are on all of them and on only some. To act on them, use the bar at the foot.
+
+Press **i** to fold the pane away for more room, and **i** again to bring it back. The place remembers whether it is folded.
+
 ## Search
 
 There is one search box. Type a word to find it in prompts, tags and labels. Or type a term, a key and a value with a colon between: `tag:idle`, `project:fox`, `pipeline:flux`, `seed:40..60`, `date:week`, `busy:yes`. A finished term becomes a chip, and a minus in front takes away: `-tag:old` hides everything tagged *old*.

@@ -26,6 +26,7 @@ import { CouldNotLoad, EmptyState, Loading, NoMatch } from "../../ui/empty.js";
 import { gridActions } from "../../lib/gridcursor.js";
 import { defineKeys } from "../../lib/keymap.js";
 import { TILE_SIZE_ACTIONS, tileClass } from "../../shared/tilesize.js";
+import { PANE_ACTIONS } from "../../ui/details_pane.js";
 import { CopyFromGame } from "../../shared/copy_from_game.js";
 import { NO_FILTER } from "../../shared/filter_bar.js";
 import { MarksBulk } from "../../shared/marks.js";
@@ -46,6 +47,8 @@ import { AssetsFacets, AssetsHead } from "./assets_facets.js";
 import { LaidTiles, tileOf } from "./assets_groups.js";
 import type { TileContext } from "./assets_groups.js";
 import { AssetsDialogs } from "./assets_dialogs.js";
+import { AssetsTable } from "./assets_table.js";
+import { AssetsPane } from "./assets_pane.js";
 import { RunAskBand } from "../../shared/run_ask.js";
 import { AssetsViewer } from "./assets_viewer.js";
 import { PictureEditor } from "./picture_editor.js";
@@ -65,6 +68,9 @@ defineKeys("assets", gridActions({
   remove: { keys: ["delete", "backspace"], label: w("remove") },
   details: { keys: ["enter"], label: w("details"), fixed: true },
   ...TILE_SIZE_ACTIONS,
+  ...PANE_ACTIONS,
+  tilesView: { keys: ["ctrl+1"], label: w("tiles view"), hint: false },
+  detailsView: { keys: ["ctrl+2"], label: w("details view"), hint: false },
 }));
 
 type AssetsViewProps = AssetsWays & {
@@ -115,7 +121,7 @@ function AssetsPlace({ game, folder, tabNames = {}, workflows = [], onChanged, o
       <div class="stage-body">
         {list.address.kind === FRAME_SETS
           ? <><AssetsFacets kindsOnly list={list} tabNames={tabNames} /><SetsInAssets game={game ?? null} onOpenSet={onOpenSet} onChanged={onChanged} /></>
-          : <AssetsBody parts={parts} grid={grid} tile={tile} tabNames={tabNames} />}
+          : <AssetsBody parts={parts} grid={grid} tile={tile} tabNames={tabNames} workflows={workflows} />}
       </div>
       <AssetsDialogs list={list} states={states} handoffs={handoffs} ways={ways} />
       {viewer.open !== null && viewer.items.length > 0 && <AssetsViewer list={list} viewer={viewer} states={states} handoffs={handoffs} />}
@@ -145,10 +151,29 @@ function Review({ list, states, srcOf }: ReviewProps): JSX.Element | null {
     onClose={closeReview} onError={list.fail} />;
 }
 
-type AssetsBodyProps = { parts: Parts; grid: ReturnType<typeof useAssetsGrid>; tile: ReturnType<typeof tileOf>; tabNames: Record<string, string> };
+type AssetsBodyProps = { parts: Parts; grid: ReturnType<typeof useAssetsGrid>; tile: ReturnType<typeof tileOf>; tabNames: Record<string, string>; workflows: TileContext["workflows"] };
 
-// Reading, nothing made yet, or the filters and what fits them.
-function AssetsBody({ parts, grid, tile, tabNames }: AssetsBodyProps): JSX.Element {
+// The rows as tiles or as the details view's table, and the next page's button.
+function AssetsShown({ parts, grid, tile, tabNames, workflows }: AssetsBodyProps): JSX.Element {
+  const { list, states, handoffs, viewer, ways } = parts;
+  const { pages } = list;
+  const more = pages.hasMore && <div class="lib-more" ref={grid.sentinelRef}>
+    <span class="hint">{t("showing {n} of {total}", { n: list.all.length, total: pages.total })}</span>
+    <button class="btn tonal" onClick={pages.more}>{t("show {n} more", { n: Math.min(PAGE, pages.total - list.all.length) })}</button>
+  </div>;
+  if (list.seeing.view === "details") {
+    return <div class="assets-list">
+      <AssetsTable list={list} states={states} handoffs={handoffs} grid={grid} tabNames={tabNames} workflows={workflows}
+        canBuild={!!ways.onBuilt} canCatalog={!!ways.onCatalog} onOpen={viewer.setOpen} />{more}</div>;
+  }
+  return <div ref={grid.gridRef} class={"assets-list " + tileClass(list.tiles)}>
+    <LaidTiles list={list} states={states} handoffs={handoffs} tile={tile} tabNames={tabNames}
+      canBuild={!!ways.onBuilt} canCatalog={!!ways.onCatalog} />{more}</div>;
+}
+
+// Reading, nothing made yet, or the filters and what fits them, with the details pane beside.
+function AssetsBody(props: AssetsBodyProps): JSX.Element {
+  const { parts, grid, tabNames, workflows } = props;
   const { list } = parts;
   const { counts, address, narrowing, pages, marked } = list;
   const totalAll = counts.states.to_review + counts.states.kept + counts.states.dropped;
@@ -167,13 +192,10 @@ function AssetsBody({ parts, grid, tile, tabNames }: AssetsBodyProps): JSX.Eleme
         : marked.shown.length === 0
         ? <>{bulkBar}<NoMatch onClear={clearAll}>{address.state === "to_review"
             ? t("Nothing waits for review here.") : t("Nothing here fits.")}</NoMatch></>
-        : <><div ref={grid.gridRef} class={tileClass(list.tiles)}>
-            <LaidTiles list={list} states={parts.states} handoffs={parts.handoffs} tile={tile} tabNames={tabNames}
-              canBuild={!!parts.ways.onBuilt} canCatalog={!!parts.ways.onCatalog} />
-            {pages.hasMore && <div class="lib-more" ref={grid.sentinelRef}>
-              <span class="hint">{t("showing {n} of {total}", { n: list.all.length, total: pages.total })}</span>
-              <button class="btn tonal" onClick={pages.more}>{t("show {n} more", { n: Math.min(PAGE, pages.total - list.all.length) })}</button>
-            </div>}
+        : <><div class={"assets-split" + (list.seeing.isPaneOpen ? "" : " pane-folded")}>
+            <AssetsShown {...props} />
+            <AssetsPane list={list} tabNames={tabNames} workflows={workflows} cursor={grid.cursor} states={parts.states}
+              onDetails={parts.viewer.setOpen} />
           </div>
           <KeyHints scope="assets" keys={GESTURES} dock={bulkBar} /></>}
     </>

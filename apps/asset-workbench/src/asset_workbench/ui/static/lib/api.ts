@@ -548,6 +548,7 @@ export const editors = {
   setPath: (id: string, path: string | null): Promise<Answer<"setEditorPath">> => postJson(`/editors/${id}/path`, { path }),
   setShown: (id: string, shown: boolean): Promise<Answer<"setEditorShown">> => postJson(`/editors/${id}/shown`, { shown }),
   open: (body: BodyOf<"openInEditor">): Promise<Answer<"openInEditor">> => postJson("/editors/open", body),
+  reveal: (body: BodyOf<"revealInFolder">): Promise<Answer<"revealInFolder">> => postJson("/editors/reveal", body),
 };
 
 // Whether this server answers at all (state/server.tsx).

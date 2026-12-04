@@ -30,6 +30,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   window with Go in place of the zig launcher, which is gone, and its setup checks for the
   WebView2 Runtime. The tag `before-wails` marks the last commit with the browser and the
   launcher.
+- **The assets as a list, and a details pane** (canvas *Desktop look 2026-12-04*, row L). A
+  *view* switch beside the tile size (ctrl+1 / ctrl+2, remembered) shows the assets as a table:
+  the columns are what *show…* ticks, the layout's runs, prompts, looks and sweeps are heading
+  rows with their own buttons, a heading sorts (the sort menu then says *by* it), and the keys,
+  the selection and its bar are the tiles'. A details pane at the place's right says what the
+  asset in focus is (picture, prompt, facts, star, keep, tags, details, open in, and *show in
+  Explorer* in the desktop window: `POST /editors/reveal`, new), or what several selected share;
+  `i` folds it. Two general components came with it: `DataTable` (the prompts table's look; any
+  place's rows, one sort model in `lib/table_sort.ts`, the grid's cursor and selection) and
+  `DetailsPane`.
 - **The desktop window says a failed start in its own look, and the tray says what runs**
   (canvas *Desktop look 2026-12-04*, A1 and A3). A server that stops before it answers, or never
   answers, no longer gives a plain Windows message box: the window shows *Smidja Studio could not

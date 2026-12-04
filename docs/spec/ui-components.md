@@ -196,6 +196,31 @@ Tests find controls by role and name, so the roles are part of the API:
 | a hover card       | `role=tooltip` (`HoverTip`), named in its control's `aria-describedby` while it shows                           |
 | a group of toggles | `role=group` with an `aria-label`                                                                               |
 | `CouldNotLoad`     | `role=alert` holding its title and why, with a `button` *try again*; `EmptyState needs` is a `note`             |
+| `DataTable`        | a `table` with an `aria-label`; a sortable heading a `button` in a `th` with `aria-sort`; a row `aria-selected` |
+| `DetailsPane`      | an `aside` with an `aria-label`; its fold a `button` with `aria-expanded`                                       |
+
+### Tables and the details pane
+
+`DataTable` (`ui/data_table.tsx`) and `DetailsPane` (`ui/details_pane.tsx`) are general: they
+know rows and slots, never assets. What they leave to the place is part of their contract.
+
+- **A table's columns are data** (`{id, label, cell(row)}`), and so are its groups (`{key, head,
+  rows}`): the place draws a group's head (a run's title and *keep these N*) and a cell's
+  content; the table draws the `table`, its headings, the heading rows and the rows.
+- **The sort is the caller's state.** A sortable heading calls `onSort(id)`; `lib/table_sort.ts`
+  says what a click makes of the sort (`nextSort`: by it, then turned around), the heading's
+  `aria-sort`, and the rows in that order (`sortedRows`: values of none last, ties in their
+  order). A place may map a heading to a sort of its own (the assets' *made* is the server's
+  newest and oldest).
+- **One selection model with the tiles.** A row carries `data-at`, its place in the order the
+  cursor walks, so the grid's `useGridCursor` (on the table's `boxRef`) moves along the rows as
+  along tiles, and a click goes to `onRowClick`, where the place picks with `useRangePick` as a
+  tile's click does. The table holds no selection of its own: `isSelected` and `cursor` are read.
+  A click on a control in a row (a star, a menu, the check) is that control's alone.
+- **The pane stands beside the list, never over it**; the place lays them out side by side. It
+  takes slots (`pictures`, `title`, `hint`, `facts`, `marks`, `tags`, `actions`, `note`) and
+  draws nothing of its own but its head and fold. Its key is declared in the place's keymap
+  scope (`...PANE_ACTIONS`), whose handler calls the toggle `useDetailsPane(key)` answers.
 
 ## Escape and layers
 

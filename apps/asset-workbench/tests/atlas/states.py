@@ -250,6 +250,12 @@ ASSETS = [
       segment("layout", "by character")),
     s("assets-clip-viewer", "assets", "a clip", f"{ASSETS_ALL}&kind=clip",
       click(".gallery-tile .thumb img")),
+    # The details pane and the details view (desktop look canvas 2026-12-04, row L). The view is
+    # remembered, so these come last: what follows opens the picture editor, which has no view.
+    s("assets-pane", "assets", "the details pane", ASSETS_ALL, chain(click(".stage-title"), key("ArrowRight"))),
+    s("assets-details", "assets", "details view", ASSETS_ALL, segment("view", "details")),
+    s("assets-details-selected", "assets", "details view, three selected", ASSETS_ALL,
+      chain(segment("view", "details"), select_tiles(".dt-row td.dt-col-seed", 3))),
 ]  # fmt: skip
 
 # The picture editor, which leaves a one-picture set current behind it.

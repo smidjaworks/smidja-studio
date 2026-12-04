@@ -7,7 +7,13 @@ from pathlib import Path
 
 import pytest
 
-from asset_workbench.features.core.editors import BY_ID, KEEP_COPIES, EditorService, find
+from asset_workbench.features.core.editors import (
+    BY_ID,
+    KEEP_COPIES,
+    EditorService,
+    find,
+    reveal_command,
+)
 
 
 def _exe(path: Path) -> Path:
@@ -310,3 +316,27 @@ def test_opening_a_file_the_editor_does_not_open_is_refused_and_starts_nothing(t
     assert refused.value.code == "editor.cannot_open"
     assert refused.value.params == {"name": "Clip Studio Paint", "file": name}
     assert launched == [] and not service.copies.exists()
+
+
+def test_revealing_shows_the_file_itself_in_the_file_manager(tmp_path):
+    service, launched = _service(tmp_path)
+    image = tmp_path / "render.png"
+    image.write_bytes(b"pixels")
+    answer = service.reveal(image)
+    assert launched == [reveal_command(image)]
+    assert answer == {"file": "render.png", "folder": str(tmp_path)}
+    assert not service.copies.exists()  # no copy: it is the file itself that is shown
+
+
+def test_the_file_manager_selects_the_file_where_it_can():
+    path = Path("C:/a b/c.png")
+    assert reveal_command(path, "win32") == ["explorer", "/select,", str(path)]
+    assert reveal_command(path, "darwin") == ["open", "-R", str(path)]
+    assert reveal_command(path, "linux") == ["xdg-open", str(path.parent)]
+
+
+def test_revealing_a_file_that_has_gone_starts_nothing(tmp_path):
+    service, launched = _service(tmp_path)
+    with pytest.raises(FileNotFoundError):
+        service.reveal(tmp_path / "gone.png")
+    assert launched == []
