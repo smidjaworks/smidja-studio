@@ -102,9 +102,10 @@ def reveal(
     request: Request,
     editors: EditorService = Depends(get_editors),
     gallery: GalleryService = Depends(get_gallery),
-) -> dict:
+) -> dict[str, str]:
     """Shows the image's own file in the file manager (the desktop window's *show in Explorer*)."""
-    return editors.reveal(_file(body, request, gallery))
+    shown = editors.reveal(_file(body, request, gallery))
+    return {"file": shown["file"], "folder": shown["folder"]}
 
 
 def _file(body: ImageBody, request: Request, gallery: GalleryService) -> Path:

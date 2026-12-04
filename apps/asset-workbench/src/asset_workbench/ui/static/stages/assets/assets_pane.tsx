@@ -54,7 +54,7 @@ function sharedValue(items: ReadonlyArray<Entry>, said: Said): string | null {
   if (counts.size === 0) return null;
   const [first] = counts.keys();
   if (counts.size === 1 && counts.get(first) === items.length) return t("{value} (all)", { value: first });
-  return [...counts].map(([value, count]) => `${value} ${count}`).join(" · ");
+  return [...counts].map((pair) => pair.join(" ")).join(" · ");
 }
 
 // Asks the server to show the file in Explorer (the desktop window only).
@@ -90,7 +90,7 @@ function SharedTags({ items }: { items: ReadonlyArray<Entry> }): JSX.Element | n
   for (const tag of items.flatMap(tagsOf)) counts.set(tag, (counts.get(tag) || 0) + 1);
   if (counts.size === 0) return null;
   const tags = [...counts].sort((a, b) => b[1] - a[1]);
-  const onAll = tags.filter(([, count]) => count === items.length), onSome = tags.filter(([, count]) => count < items.length);
+  const onAll = tags.filter(([, count]) => count === items.length), onSome = tags.filter(([, count]) => items.length > count);
   return <>
     {onAll.length > 0 && <div class="dpane-tag-row"><span class="hint">{t("on all")}</span>{onAll.map(([tag]) => <span key={tag} class="tag-chip">{tag}</span>)}</div>}
     {onSome.length > 0 && <div class="dpane-tag-row"><span class="hint">{t("on some")}</span>{onSome.map(([tag, count]) => <span key={tag} class="tag-chip dpane-some">{tag} {count}</span>)}</div>}

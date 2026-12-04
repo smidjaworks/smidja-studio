@@ -112,7 +112,9 @@ function Row<R>({ props, row }: { props: DataTableProps<R>; row: R }): JSX.Eleme
   </tr>;
 }
 
-const spanOf = <R,>(props: DataTableProps<R>): number => props.columns.length + (props.check ? 1 : 0) + (props.actions ? 1 : 0);
+function spanOf<R>(props: DataTableProps<R>): number {
+  return props.columns.length + (props.check ? 1 : 0) + (props.actions ? 1 : 0);
+}
 
 export function DataTable<R>(props: DataTableProps<R>): JSX.Element {
   const { label, groups, keyOf, size = "m", boxRef, empty = null, className = "" } = props;
