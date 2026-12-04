@@ -475,6 +475,9 @@ it into characters, prompts and palettes).
   provider), as it is without smidja-search's address (`board.chat.no_search_address`); a search
   or read that fails is a red row the model reads (`web.search_*`, `web.read_failed`,
   `web.page_not_read`).
+- **Could not read**: when the game's boards, or the board opened, cannot be read, the place is a
+  `CouldNotLoad` (*the boards could not be read* / *the board could not be read*, the reason and
+  *try again*, which asks again) (desktop look canvas 2026-12-04, A4).
 
 ## State
 - `boards.json` (`projectdir.STATE["boards"]`, `board.Boards`): `boards` (`{id, name}` in order),

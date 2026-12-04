@@ -170,12 +170,21 @@ Under **workbench**:
 - **behaviour**: sizes, steps and delays the places use, such as how far one zoom step goes.
 - **log**: whether the title bar shows the log button.
 - **updates**: the version you have, and how often the app looks for a newer one: once a day, each time it starts, or never. **check now** asks at once. The check asks GitHub for the latest release and sends nothing about you or your games. A new version is announced once in a message, and the status icon in the title bar stays blue until you open this section. Here you can read what changed or choose **skip this version**. To update, the section shows the commands to type: stop the app, then `git pull` and `uv sync` in its folder, and start it again.
+- **about the app**: everything a bug report needs, on one page: the version (and, when you run from a git checkout, the branch and commit), the Python it runs on, whether you are in the Smidja Studio window or a browser, the operating system, the data folder, the server's address and how long it has run, the ComfyUI and language model in use, the catalog file and the log folder with their sizes. See [About and bug reports](#about-and-bug-reports) below.
 
 ### Selection tiles
 
 > help: What the pictures on edit's selection rules show: your frame with what each rule would take lit, or each rule on a little sample sprite that never changes.
 
 In edit's **selection** tab, the rules under **pick by** are small pictures, like the background methods. With **your frame**, the default, each picture is the frame you are on, dimmed, with the pixels that rule would take lit up, so you see the take before you select. The picture is small, so a thin edge is drawn at least one dot wide however thin it really is. With **the rule**, each picture is the same little sprite with the rule's pixels lit, which explains the rule rather than your frame and stays put as you move between frames.
+
+### About and bug reports
+
+> help: What this copy runs on and where it keeps things, read from your computer and sent nowhere; copy details puts it all on the clipboard for a bug report.
+
+Something went wrong and you want to tell someone? Open settings › **about the app** and press **copy details** at the top: every line of the page lands on your clipboard as plain text, ready to paste into a message or an issue. Nothing on this page is sent anywhere; it is read from your own computer each time you open it.
+
+The **ComfyUI** line says which host is in use and whether it answers right now, just as the status icon in the title bar does. **open the log folder** shows the folder where the app writes what it did, the file a helper will most likely ask for; **open the data folder** shows the folder that holds your settings and everything the app keeps for every game. Both open in your system's file browser. **model licences…** takes you to settings › **models**.
 
 ## Help and the guide
 

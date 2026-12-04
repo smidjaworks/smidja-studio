@@ -1,0 +1,23 @@
+post:
+  tags:
+  - Server
+  summary: Show the data or the log folder
+  description: >-
+    Opens the folder in the system's file browser (made first when it is not there yet). The
+    folder is named, never given as a path. Not in the audit trail: nothing is written.
+  operationId: openAboutFolder
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/about.yaml#/AboutOpenBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/common.yaml#/Ok
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest

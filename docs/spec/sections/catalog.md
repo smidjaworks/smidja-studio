@@ -444,6 +444,9 @@ type (each with its status), the directions. The button says *assign run*. An an
 in by a library tile is still assigned as the slot's animation file. A direction already pointing
 at another file, or another animation of the sheet, is named, and the button becomes *replace and
 assign*. *make another on this sheet →* (drawn on E2) is not built.
+- **Could not read**: when the catalog cannot be read as the place opens, the page is a
+  `CouldNotLoad` (*the catalog could not be read*, the reason, *try again*); a failed read after a
+  change, with the catalog shown, stays a toast (desktop look canvas 2026-12-04, A4).
 
 ## Game export (`game_export.tsx`)
 Packs the catalog's approved animations into the game's folder. A `form` dialog, one column (desktop

@@ -82,6 +82,8 @@ export type CatalogState = {
   tab: string;
   setTab: (name: string) => void;
   reload: () => Promise<void>;
+  // Why the catalog could not be read when the place opened; null once it is.
+  failed: unknown;
   act: Act;
 };
 
@@ -92,17 +94,22 @@ export function useCatalog(enabled: boolean): CatalogState {
   const [data, setData] = useState<CatalogData | null>(null);
   const [matrix, setMatrix] = useState<CoverageMatrix | null>(null);
   const [tab, setTabState] = useState(stored);
+  const [failed, setFailed] = useState<unknown>(null);
 
+  // A read that fails with the catalog shown is a toast; with nothing shown yet, the place says it.
   const reload = (): Promise<void> =>
     api.catalog.withCoverage()
-      .then((read) => { setData(read.data); setMatrix(read.matrix); })
-      .catch((error) => { showBanner.error(error); });
+      .then((read) => { setFailed(null); setData(read.data); setMatrix(read.matrix); })
+      .catch((error) => { if (data === null) setFailed(error); else showBanner.error(error); });
 
   useEffect(() => {
     if (!enabled) return;
     setData(null);
     setMatrix(null);
-    reload();
+    setFailed(null);
+    api.catalog.withCoverage()
+      .then((read) => { setData(read.data); setMatrix(read.matrix); })
+      .catch(setFailed);
   }, [enabled]);
 
   const act: Act = (promise, message) =>
@@ -115,5 +122,5 @@ export function useCatalog(enabled: boolean): CatalogState {
     setPref(TAB_PREF, name, { scope: "global" });
   };
 
-  return { data, matrix, tab, setTab, reload, act };
+  return { data, matrix, tab, setTab, reload, failed, act };
 }

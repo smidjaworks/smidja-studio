@@ -13,7 +13,7 @@ import { Facts } from "../ui/facts.js";
 import { TextField } from "../ui/fields.js";
 import { SettingGroup, SettingRow } from "../ui/setting_row.js";
 import { Segmented } from "../ui/toggles.js";
-import { EmptyState, Loading } from "../ui/empty.js";
+import { CouldNotLoad, Loading } from "../ui/empty.js";
 import { changing, godotPlanChanged, stateBadge, syncedLine, syncedSaid, whatWord, writes } from "./godot_model.js";
 import type { GodotGame, SyncPlan, SyncRow } from "./godot_model.js";
 
@@ -108,7 +108,7 @@ export function GodotTab(): JSX.Element {
   const { game, plan, problem, reload } = useGodotSync();
   const [shown, setShown] = useState<Shown>("changing");
   const { busy, sync } = useSyncRun(game, reload);
-  if (problem) return <EmptyState inline title={t("could not read the Godot project")}>{errorText(problem)}</EmptyState>;
+  if (problem) return <CouldNotLoad inline title={t("could not read the Godot project")} error={problem} onRetry={reload} />;
   if (!game) return <Loading inline>{t("reading the Godot project…")}</Loading>;
   return (
     <div class="game-tab">

@@ -240,6 +240,7 @@ export default {
   "the flow runs through it, so it stays on": "postup práce tudy vede, proto zůstává zapnuto",
   "a change reloads the page": "změna znovu načte stránku",
   "the features could not be read": "funkce se nepodařilo načíst",
+  "reload the page": "načíst stránku znovu",
   "model prompts": "prompty modelu",
   "what the workbench says to a model, in its own words; edit one to change what every later call sends": "co workbench říká modelu, jeho vlastními slovy; úprava změní, co pošle každé další volání",
   "reading the model prompts…": "čtu prompty modelu…",

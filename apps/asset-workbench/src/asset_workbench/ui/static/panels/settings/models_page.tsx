@@ -8,10 +8,10 @@ import { useState } from "../../vendor/hooks.module.js";
 import { useAnswer } from "../../lib/hooks.js";
 import * as api from "../../lib/api.js";
 import { Segmented } from "../../ui/toggles.js";
-import { EmptyState, Loading } from "../../ui/empty.js";
+import { CouldNotLoad, Loading } from "../../ui/empty.js";
 import { LOOK } from "../../shared/licences_model.js";
 import { ModelLinks, ModelVerdict } from "../../shared/model_links.js";
-import { errorText, t, tn } from "../../lib/i18n.js";
+import { t, tn } from "../../lib/i18n.js";
 import { SectionHead } from "./section_parts.js";
 import type { Section } from "./sections.js";
 
@@ -61,7 +61,7 @@ export function ModelsPage({ section }: { section: Section }): JSX.Element {
   const tools = where && <span class="hint">{where} · <a href="#/settings/appearance">{t("change")}</a></span>;
   return <>
     <SectionHead section={section} tools={tools} />
-    {asked.error ? <EmptyState inline needs title={t("could not read the models")}>{errorText(asked.error)}</EmptyState>
+    {asked.error ? <CouldNotLoad inline title={t("could not read the models")} error={asked.error} onRetry={asked.reload} />
       : asked.answer ? <ModelsBody answer={asked.answer} /> : <Loading>{t("reading the models…")}</Loading>}
   </>;
 }

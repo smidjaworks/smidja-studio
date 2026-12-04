@@ -7,6 +7,7 @@ import { useBanner } from "../../ui/banner.js";
 import { SettingGroup } from "../../ui/setting_row.js";
 import { resetAllShown } from "../../lib/show_parts.js";
 import { UpdatesSection } from "../updates.js";
+import { AboutSection } from "../about_section.js";
 import { FeatureRow, FeaturesSection } from "../features_section.js";
 import { ModelPromptsSection } from "../model_prompts_section.js";
 import { PalettesSection } from "../palettes_section.js";
@@ -73,6 +74,7 @@ function BehaviourPage({ state, section }: PageProps): JSX.Element {
 export function SectionPage({ state, section }: PageProps): JSX.Element {
   switch (section.id) {
     case "updates": return <><SectionHead section={section} /><UpdatesSection /><SectionRows state={state} section={section} /></>;
+    case "about": return <AboutSection head={(tools) => <SectionHead section={section} tools={tools} />} onLicences={() => state.setTab("models")} />;
     case "programs": return <><SectionHead section={section} tools={<DetectAll />} /><ProgramsSection /></>;
     case "gallery": return <GalleryPage state={state} section={section} />;
     case "features": return <><SectionHead section={section} /><FeaturesSection /></>;

@@ -654,6 +654,9 @@ step and the library place of before are this one place.
 - Keeping is saving: `POST /assets/state` (`kept`) writes the render to the library and records
   `kept` in the activity at once, followed (`X-Progress-Id`) when there are many. There is no
   *save kept* any more.
+- **Could not read**: when the counts cannot be read as the place opens, it is a `CouldNotLoad`
+  (*the assets could not be read*, the reason, *try again*); a failed read once they are shown
+  is a toast (desktop look canvas 2026-12-04, A4).
 
 ## Match size
 

@@ -28,7 +28,9 @@ function useAssetsQuery(address: Address, revision: number, fail: (error: unknow
   const { state, kind, query, sort } = address;
   // What every pick narrows by apart from the state (its counts are the segments'), then the state.
   const narrowing = [query.trim(), kind !== "all" && `kind:${kind}`].filter(Boolean).join(" ");
-  const [facets] = useAnswer(() => api.assets.facets(narrowing), [narrowing, revision], { delay: SEARCH_DELAY, onError: fail });
+  // Before anything is shown a failure is the place's to say (assets.tsx); after, a toast.
+  const asked = useAnswer(() => api.assets.facets(narrowing), [narrowing, revision], { delay: SEARCH_DELAY, onErrorShown: fail });
+  const facets = asked.answer;
   useOpeningState(address, facets && fullFacets(facets));
   const searched = state === null ? null : [narrowing, STATE_TERM[state]].filter(Boolean).join(" ");
   const pages = usePages(searched, sort, showBanner);
@@ -39,7 +41,7 @@ function useAssetsQuery(address: Address, revision: number, fail: (error: unknow
   const [stateFacets] = useAnswer(() => (inState === null ? Promise.resolve(null) : api.assets.facets(inState)),
     [inState, revision], { delay: SEARCH_DELAY, onError: fail });
   return {
-    narrowing, facets, counts: fullFacets(facets), inCounts: fullFacets(stateFacets || facets),
+    narrowing, facets, failed: facets === null ? asked.error : null, reread: asked.reload, counts: fullFacets(facets), inCounts: fullFacets(stateFacets || facets),
     pages, collections: held ? held.collections : [],
   };
 }

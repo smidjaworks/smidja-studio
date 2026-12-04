@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import threading
+import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -20,6 +21,7 @@ from ..checks.kinds import app_checks, every_of
 from ..features.catalog.routes import catalog, godot, levels, story
 from ..features.core.editors import EditorService
 from ..features.core.routes import (
+    about,
     agent,
     audit,
     board,
@@ -101,6 +103,7 @@ ROUTERS = (
     checks.router,
     health.router,
     busy.router,
+    about.router,
     model_prompts.router,
     comfy.router,
     tabs.router,
@@ -152,6 +155,8 @@ ROUTERS = (
 # rides along. The knob-driven ones fire on every knob change, so they would flood the log.
 # Edit's kept work does change a file, but it is sent after every stroke; its save is logged.
 NOT_CHANGES = (
+    # Settings › about showing a folder in the file browser; nothing is written.
+    "/about/open",
     "/assets/import/check",
     # Match size's dialog measuring how tall the character stands; nothing is written.
     "/assets/picture/measure",
@@ -239,6 +244,8 @@ def _home_stores(app: FastAPI, home: Path) -> None:
     colours), and the forges imported for the writer (settings › LLM), one file each, which the
     target-model choices read through ``forges.use_store``."""
     app.state.saved_palettes = SavedPalettes(home / "palettes.json")
+    # When this server started: settings › about says how long it has run.
+    app.state.started_at = time.time()
     app.state.forges = ForgeStore(home / "forges")
     use_store(app.state.forges)
 

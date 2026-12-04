@@ -276,6 +276,13 @@ export played once through as one; exporting its parts to the game folder, chain
 
 ## 3 · Owed checks
 
+- Settings › about the app and `CouldNotLoad` (desktop look canvas 2026-12-04, A2 and A4): not
+  looked at by hand. Owed: the *window* row and *open the log folder* inside the desktop window
+  (WebView2's user agent, `os.startfile` from the window's server), the atlas board
+  `settings-about` captured, and a card for `CouldNotLoad` in the design system artifact. The
+  reads that still fail as a toast are listed in `docs/design/drift.md` (*Reads that fail as a
+  toast*).
+
 - The desktop window (ADR 0008, 2026-12-03), checked only by the installer's smoke test and by
   hand from a stage: owed are the quit question with unsaved work and with a render running, a
   real update through the window (exit 75, the setup relaunching the app), a setup on a machine

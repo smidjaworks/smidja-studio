@@ -1,0 +1,97 @@
+About:
+  type: object
+  description: >
+    Everything a bug report needs, read from this computer and sent nowhere (settings › about):
+    the version, the Python and the OS it runs on, the folders it keeps things in and their sizes,
+    and what it talks to. Whether ComfyUI answers is `/comfy/health`'s to say.
+  properties:
+    version:
+      type: string
+      description: This copy's version.
+    install:
+      type: string
+      enum: [setup, source, package]
+      description: How this copy was installed, as `/updates` says it.
+    git:
+      type: [string, 'null']
+      description: >
+        The checkout's branch and short commit (`main 1a2b3c4d`; the commit alone when detached)
+        when it runs from a git checkout, else null.
+    python:
+      type: object
+      properties:
+        version:
+          type: string
+          description: The Python version (`3.12.7`).
+        embedded:
+          type: boolean
+          description: Whether it is the Windows setup's own Python, not one installed on the computer.
+        executable:
+          type: string
+          description: The Python program's path.
+      required: [version, embedded, executable]
+    platform:
+      type: string
+      description: The operating system, as Python names it (`Windows-11-10.0.26100-SP0`).
+    home:
+      type: string
+      description: The data folder every game shares (settings, the home's catalog, logs).
+    server:
+      type: object
+      properties:
+        address:
+          type: string
+          description: The address this server answers at.
+        started_at:
+          type: number
+          description: When it started, in seconds since the epoch.
+        uptime_seconds:
+          type: integer
+          description: How long it has run.
+      required: [address, started_at, uptime_seconds]
+    comfy:
+      type: object
+      description: The ComfyUI host in use.
+      properties:
+        name:
+          type: string
+        url:
+          type: string
+      required: [name, url]
+    llm:
+      type: object
+      description: The LLM connection in use.
+      properties:
+        name:
+          type: string
+        provider:
+          type: string
+        model:
+          type: string
+      required: [name, provider, model]
+    catalog:
+      $ref: '#/AboutFile'
+    logs:
+      $ref: '#/AboutFile'
+  required: [version, install, git, python, platform, home, server, comfy, llm, catalog, logs]
+
+AboutFile:
+  type: object
+  description: A file or folder and its size.
+  properties:
+    path:
+      type: string
+    bytes:
+      type: [integer, 'null']
+      description: Its size, a folder's files added up; null while it is not there yet.
+  required: [path, bytes]
+
+AboutOpenBody:
+  type: object
+  additionalProperties: false
+  properties:
+    folder:
+      type: string
+      enum: [home, logs]
+      description: The data folder, or the log folder inside it.
+  required: [folder]

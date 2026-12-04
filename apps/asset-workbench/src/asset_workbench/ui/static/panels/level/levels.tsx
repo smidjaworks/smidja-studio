@@ -16,7 +16,7 @@ import { useAction } from "../../ui/action.js";
 import { IconArrowRight, IconLevel, IconPlus } from "../../ui/icons.js";
 import * as api from "../../lib/api.js";
 import { useAnswer } from "../../lib/hooks.js";
-import { EmptySlot, EmptyState, Loading } from "../../ui/empty.js";
+import { CouldNotLoad, EmptySlot, EmptyState, Loading } from "../../ui/empty.js";
 import { PageHead } from "../../ui/page_head.js";
 import { ItemMenu } from "../../shared/item_menu.js";
 import { CatalogRemoveDialog } from "../../shared/catalog_removal.js";
@@ -136,7 +136,8 @@ export function LevelsPlace({ version, onChanged }: LevelsPlaceProps): JSX.Eleme
   const open = useHashParam("level");
   const [isMaking, setMaking] = useState(false);
   const [removing, setRemoving] = useState<Card | null>(null);
-  const [data, , load] = useAnswer(() => (open ? null : api.levels.overview()), [version, open], { onError: (e) => showBanner.error(e) });
+  const overview = useAnswer(() => (open ? null : api.levels.overview()), [version, open], { onErrorShown: showBanner.error });
+  const { answer: data, reload: load } = overview;
   const go = (areaId: string): void => setHashParams({ level: areaId }, { push: true });
   if (open) return <LevelEditor key={open} areaId={open} version={version} onBack={() => setHashParams({ level: null })} />;
   const remove = (card: Card) => api.catalog.areas.remove(card.area.id)
@@ -148,7 +149,9 @@ export function LevelsPlace({ version, onChanged }: LevelsPlaceProps): JSX.Eleme
         hint={t("every area of the catalog, drawn as a level: its parallax, who stands where")}>
         <button type="button" class="btn filled small" disabled={data === null} onClick={() => setMaking(true)}><IconPlus size="md" /> {t("level")}</button>
       </PageHead>
-      <div class="stage-body"><LevelsBody cards={data ? data.levels : null} onMake={() => setMaking(true)} onOpen={go} onRemove={setRemoving} /></div>
+      <div class="stage-body">{overview.error && data === null
+        ? <CouldNotLoad title={t("the levels could not be read")} error={overview.error} onRetry={load} />
+        : <LevelsBody cards={data ? data.levels : null} onMake={() => setMaking(true)} onOpen={go} onRemove={setRemoving} />}</div>
       {removing && <CatalogRemoveDialog kind="area" id={removing.area.id} name={removing.area.name} noun={t("level")}
         onConfirm={() => remove(removing)} onClose={() => setRemoving(null)} />}
       {isMaking && data && <NewLevel presets={data.presets} onClose={() => setMaking(false)}
