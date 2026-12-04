@@ -40,7 +40,7 @@ type BoardExportDialogProps = {
 export function BoardExportDialog({ name, leaves, onExport, onClose }: BoardExportDialogProps): JSX.Element {
   const [format, setFormat] = useState(FORMATS[0].id);
   return (
-    <Dialog className="bd-export" label={t("export the board")} onClose={onClose}>
+    <Dialog size="form" className="bd-export" label={t("export the board")} onClose={onClose}>
       <DialogHeader title={t("export the board")} onClose={onClose} />
       <div class="dialog-body bd-export-body">
         <p class="bd-export-what"><b>{name}</b> <span class="hint">{leaves}</span></p>

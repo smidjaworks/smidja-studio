@@ -92,20 +92,19 @@ picks, save the sheet). Everything else is tonal or text.
   them). A footer's buttons are words: no icon, except a direction arrow that is part of the
   words (*open in generate →*). `tests/ui/test_design_system.py` holds it, in every foot.
 
-- Sizes: small (480, as tall as it needs, at most 80vh), medium (880) or large
-  (1120). Medium and large keep one height on every tab and step, and the body
-  scrolls, so nothing jumps; that height follows the window up to a ceiling,
-  min(820px, 86vh) for medium and min(1000px, 86vh) for large, so a big screen
-  shows more of a list and a small one still holds the box. Their width does not
-  follow the window: a form or a table gains nothing from a longer line.
+- Sizes: a dialog is as big as its fields. Small (480: a question, a name), form (560: a
+  few fields, an export, an import, a connection) and medium (880: a table or a list beside
+  its fields) are as tall as they need, up to min(820px, 86vh), and the body scrolls past
+  it; a medium one with tabs keeps that height on every tab, so nothing jumps. Large (1120)
+  is for a picker, a canvas, a grid or a preview, and keeps one height, min(1000px, 86vh),
+  on every tab and step. Their width does not follow the window: a form or a table gains
+  nothing from a longer line.
 - A dialog whose body is a grid of pictures or clips is `wide` (a `Dialog` prop,
   on a medium or large one): its width follows the window too, min(1600px, 94vw).
   The pickers (`PickerDialog`, a picture for the board, a level, the sheet, refine),
   make moves, change view, missing directions and normalise are.
-- A dialog with one field and a list under it may take its own width between small
-  and medium through `className`: the board's make dialogs, its export and import
-  into assets are min(560px, 92vw) (`.bd-make-dialog`, `.bd-export`,
-  `.import-dialog`), the ctrl+K palette 620px, the pipeline dialog 600px, the
+- A dialog with one field and a list under it may take its own width through
+  `className`: the ctrl+K palette 620px, the pipeline dialog 600px, the
   board's character dialog 720px (three tiles to a row). A question (`ConfirmDialog`,
   `RemoveDialog`: `.confirm-dialog`) is narrower than small, min(400px, 90vw).
   Review and compare take the whole window. Nothing else sets a width or a height:

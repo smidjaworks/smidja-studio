@@ -212,12 +212,18 @@ one layer, the innermost.
   chip (a collection, a saved search) asks the same. On a thing it is the last, red line of its ⋯ `ItemMenu`; `OpenIn` only opens.
   A selection bar ends with a red "remove N…". A drawer or viewer has red-text "remove…" at the
   start of its foot. It is never a trash icon on a tile and never in another menu.
-- **A dialog's size** is one of `Dialog`'s four (5A): `small`, `medium`, `large`, and `page` for a
+- **A dialog's size** is one of `Dialog`'s five (5A, desktop look G): `small` (480), `form`
+  (560, a few fields), `medium` (880, a table or list beside its fields), `large`, and `page` for a
   dialog that is a set of pages of its own (settings only: 96% of the window's width, at most
-  1440px, and 92% of its height). Medium and large
-  keep one height on every tab and step, which follows the window up to a ceiling (820 and 1000px,
-  86% of the window); one whose body is a grid of pictures or clips is also `wide`. No dialog sets
-  its own width or height (`tests/ui/test_design_system.py` lists the few that do).
+  1440px, and 92% of its height). Small, form and medium are as tall as their fields, up to
+  min(820px, 86vh), the body scrolling past it; a medium one with tabs keeps that height on every
+  tab. Large keeps one height on every tab and step, which follows the window up to a ceiling
+  (1000px, 86% of the window); one whose body is a grid of pictures or clips is also `wide`. No
+  dialog sets its own width or height (`tests/ui/test_design_system.py` lists the few that do).
+- **Enter** in a dialog presses the filled button in its foot, its yes, once (`Dialog` does it
+  for all of them): not while the focus is on a button, a link, a select or in a textarea, not
+  when a field already took the key (it calls `preventDefault`: a path that browses, a
+  suggestion picked), and not while the yes is disabled. A dialog's own `onKey` is asked first.
 - **A dialog** is a `Dialog` (`ui/dialog.tsx`), which owns Escape. Dialogs register in the
   order they open and only the innermost answers, so a picker opened from a dialog closes
   first. The lightbox (`.lbx-scrim`) handles Escape itself and is left to close before any
