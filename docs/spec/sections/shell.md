@@ -756,7 +756,9 @@ another branch.
   browser*, *Open data folder* and *Quit*. The icon wears a dot: green while something runs,
   amber while the render line is paused with renders left, a prompt is held or ComfyUI is away,
   red when a render failed since the window was last opened or focused, or the server could not
-  start; none when nothing runs. The tray asks `GET /busy` and `GET /renders` every 3 s while the
+  start; none when nothing runs. A server that stops answering `GET /health` for about a minute
+  while it still runs (hung) turns the dot red, *the server does not answer*, with *Restart the
+  server* where the window started it (the splash, then a new server). The tray asks `GET /busy` and `GET /renders` every 3 s while the
   server is up. Closing the window hides it into the tray once the page shows (the server and
   its renders go on; the icon's click brings it back); on the splash or a failed start it quits.
   The tray's *Quit* quits: when the page holds work only it has (`lib/unsaved.ts`) or `GET /busy`
@@ -883,7 +885,8 @@ another branch.
   line, refine loops) for that reason.
 - The server binds loopback only (`workbench-core`).
 - **The installed app** keeps `desktop.lock` (the running one's port) and `logs/desktop.log` (what a
-  console would have shown) in the home. A lock whose port no longer answers is taken over.
+  console would have shown; past 1 MB a start begins it afresh and keeps the last as
+  `desktop.log.1`) in the home, and the window's own crashes in `logs/desktop-shell-crash.log`. A lock whose port no longer answers is taken over.
 
 ## Events
 The activity log's events are the typed models of `libs/workbench-events`: one class per kind

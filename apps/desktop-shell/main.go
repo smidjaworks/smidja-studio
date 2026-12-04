@@ -13,6 +13,7 @@ import (
 	_ "embed"
 	"os"
 	"path/filepath"
+	"runtime/debug"
 	"sync"
 	"time"
 
@@ -35,6 +36,7 @@ func main() {
 
 func run(options launch.Options) int {
 	s := newShell(installFolder(), home.Folder(os.Getenv), options)
+	keepCrashes(s.home)
 	icon, _ := os.ReadFile(filepath.Join(s.install, "icon.ico"))
 	s.icon = icon
 	s.app = application.New(application.Options{
@@ -92,6 +94,20 @@ func windowOptions(theme look.Theme) application.WebviewWindowOptions {
 		BackgroundColour: application.NewRGB(theme.App.R, theme.App.G, theme.App.B),
 		Frameless:        true,
 		Windows:          application.WindowsWindow{Theme: mode},
+	}
+}
+
+// keepCrashes writes what the window says when it crashes (a panic in any goroutine, a fatal
+// error) to <home>\logs\desktop-shell-crash.log: a windowsgui exe has no console to say it on.
+func keepCrashes(home string) {
+	folder := filepath.Join(home, "logs")
+	if os.MkdirAll(folder, 0o755) != nil {
+		return
+	}
+	crash, err := os.OpenFile(filepath.Join(folder, "desktop-shell-crash.log"), os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644)
+	if err == nil {
+		_ = debug.SetCrashOutput(crash, debug.CrashOptions{})
+		crash.Close() // SetCrashOutput keeps its own copy
 	}
 }
 

@@ -12,6 +12,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **The desktop window copes when things go wrong.** A server that stops answering for about a
+  minute turns the tray red, *the server does not answer*, with *Restart the server*; the
+  previous run's log is kept as `desktop.log.1` instead of being wiped; the window's own crashes
+  are written to `logs/desktop-shell-crash.log`; and the page's live updates open again when the
+  browser gives up on them.
 - **The desktop window opens where it last was.** Its size, place and whether it was maximised
   are kept between starts; a place on a monitor no longer there is not used, and the window opens
   centred instead.

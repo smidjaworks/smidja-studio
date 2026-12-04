@@ -74,6 +74,18 @@ func TestNotReadyWhenTheServerExitsFirst(t *testing.T) {
 	}
 }
 
+func TestTheServerAnswersOnlyWhenHealthSaysOK(t *testing.T) {
+	up := server(t, map[string]http.HandlerFunc{"GET /health": func(w http.ResponseWriter, _ *http.Request) {
+		w.Write([]byte(`{"ok": true}`))
+	}})
+	down := server(t, map[string]http.HandlerFunc{"GET /health": func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusServiceUnavailable)
+	}})
+	if !Answers(up) || Answers(down) || Answers("http://127.0.0.1:1/") {
+		t.Fatal("Answers should be true only for a 200 from /health")
+	}
+}
+
 func TestBusySaysWhatRunsOrNothing(t *testing.T) {
 	for body, want := range map[string]string{
 		`{"busy": "a render is running"}`: "a render is running",
@@ -130,6 +142,9 @@ func TestTheLogIsAddedToUntilItIsTooBig(t *testing.T) {
 	write("afresh\n")
 	if got, _ := os.ReadFile(path); string(got) != "afresh\n" {
 		t.Fatalf("got %d bytes, want it started afresh", len(got))
+	}
+	if kept, _ := os.Stat(path + ".1"); kept == nil || kept.Size() != int64(len("first\nsecond\n")+LogLimit+1) {
+		t.Fatal("the log it replaced is not kept as desktop.log.1")
 	}
 }
 
