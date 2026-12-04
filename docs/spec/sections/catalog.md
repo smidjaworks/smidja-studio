@@ -359,9 +359,9 @@ chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in th
   status folded into one line (`left, right`, `all 8`); a line with linked slots says `next: cutout`.
   A variation's own slots are a group of their own ("Fox · Fire"), in its base's scope too.
   The same list is the **hand-off for an artist**: Markdown or CSV (`GET /catalog/export?format=,
-  group=, include=, scope=`), chosen as two `OptionCards` captioned *format*, each with a line on
+  group=, include=, scope=`), chosen as two chips captioned *format*, the chosen one's hint on
   what the file is (a page with a table per group; a row per missing thing, for a spreadsheet),
-  above group by, include and scope (dialog consistency canvas 2026-11-18, 4A).
+  above group by, include and scope (desktop look canvas 2026-12-04, G).
 - **Setup** (`setup.tsx`): the lists the rest is built from (animation types, requirement
   templates, layer presets, item slots in `setup_slots.tsx`), auto-tag rules (`tag_rules.tsx`), and a backup of the whole catalog
   (dump / restore).

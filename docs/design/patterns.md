@@ -88,6 +88,24 @@ picks, save the sheet). Everything else is tonal or text.
 
 `Dialog` + `DialogHeader` + `.dialog-body` + `.dialog-footer`.
 
+Concise (desktop look canvas 2026-12-04, G):
+
+- A dialog is as big as its fields (the sizes below); a form is one column (`.form-col`).
+- Two to four short choices are chips (`ChipGroup`, or `Segmented` for views) with one hint
+  line for the chosen one, never `OptionCards` with a sentence each. Cards stay where a card
+  carries a picture (a theme), or where more than a sentence is truly needed
+  ([drift](drift.md#dialogs) names the few left).
+- A long list of choices (providers, kinds) is a `SelectBox`, not cards or a wall of chips.
+- One caption per field and at most one hint line under it. A footnote, an aside, a *what this
+  means* paragraph goes to the guide, through the dialog's `?` where it has one, or is cut.
+- Rarely changed settings fold under one *more* line (`MoreFold`), held open while a choice in
+  it must be made now.
+- A file or folder is the shared `FolderField` (its list shut until *choose…*) and the picker's
+  drop box, as they are.
+- The foot: cancel and one filled verb that says what happens, with the count where there is
+  one (*export 12 sheets*, *import*, *add the connection*). Enter presses it, Esc cancels
+  (`Dialog` does both).
+
 - The header's only icon is its close (and icon `actions` beside it, where a dialog has
   them). A footer's buttons are words: no icon, except a direction arrow that is part of the
   words (*open in generate →*). `tests/ui/test_design_system.py` holds it, in every foot.
@@ -135,9 +153,10 @@ picks, save the sheet). Everything else is tonal or text.
   a field that changes what the yes does is the body's. `tests/ui/test_design_system.py` holds
   both, its `FOOT_CONTROLS_KEPT` the few feet not moved yet.
 - An export dialog (a level, game assets, the board, images, the gaps hand-off) chooses its
-  engine or format in the body, first, as `OptionCards` under a caption (*engine*, *format*,
-  *how to export*), each card with a line on what it writes; never a select in the header, and
-  the title stays plain (*export level*). Where it writes into a game's folder, a file changed
+  engine or format in the body, first, as chips under a caption (*engine*, *format*, *how to
+  export*), with one hint for the chosen one on what it writes; never a select in the header,
+  and the title stays plain (*export level*). What it will write folds under *what will be
+  written*, its line the counts. Where it writes into a game's folder, a file changed
   there since is asked under one caption, *files changed since the workbench wrote them*
   (`ConflictChoice`, `shared/exportdialog.tsx`). Dialog consistency canvas 2026-11-18, 4A.
 - A frame set made under a name (build sprites, import frames, a mirrored copy, an edit's

@@ -9,8 +9,7 @@ import { useAction } from "../../ui/action.js";
 import { useBanner } from "../../ui/banner.js";
 import { Segmented } from "../../ui/toggles.js";
 import { SelectBox } from "../../ui/select.js";
-import { OptionCards } from "../../ui/options.js";
-import type { OptionCard } from "../../ui/options.js";
+import { ChipGroup } from "../../ui/chip.js";
 import { copyText, saveBlob } from "../../lib/download.js";
 import * as api from "../../lib/api.js";
 import { useAnswer } from "../../lib/hooks.js";
@@ -29,12 +28,11 @@ export function scopeOptions(data: CatalogData): Choice[] {
   ];
 }
 
-// The two formats as cards, each with a line on what its file is (dialog consistency canvas
-// 2026-11-18, 4A). The names are proper names.
-const formatCards = (): OptionCard[] => [
-  { id: "md", title: "Markdown", body: t("a page to read, a table for each group") },
-  { id: "csv", title: "CSV", body: t("a row for each missing thing, for a spreadsheet") },
-];
+// The two formats as chips, the chosen one's hint saying what its file is (desktop look canvas
+// 2026-12-04, G). The names are proper names.
+const FORMATS: [string, string][] = [["md", "Markdown"], ["csv", "CSV"]];
+const formatHint = (format: string): string =>
+  (format === "csv" ? t("a row for each missing thing, for a spreadsheet") : t("a page to read, a table for each group"));
 
 type ChoiceFieldProps = { label: string; value: string; options: Segment[]; onChange: (value: string) => void };
 
@@ -66,7 +64,8 @@ export function ExportCatalog({ data, scope: start = "project", onClose }: Expor
       <DialogHeader title={t("hand-off for the artist")} onClose={onClose} />
       <div class="dialog-body cat-export">
         <Captioned label={t("format")}>
-          <OptionCards label={t("format")} columns={2} options={formatCards()} value={format} onChange={setFormat} /></Captioned>
+          <ChipGroup className="handoff-choices" label={t("format")} options={FORMATS} value={format} onChange={setFormat} />
+          <span class="hint">{formatHint(format)}</span></Captioned>
         <div class="cat-grid2">
           <ChoiceField label={t("group by")} value={group} options={[["character", t("character")], ["area", t("area")], ["none", t("none")]]} onChange={setGroup} />
           <ChoiceField label={t("include")} value={include} options={[["gaps", t("gaps only")], ["all", t("everything")]]} onChange={setInclude} />

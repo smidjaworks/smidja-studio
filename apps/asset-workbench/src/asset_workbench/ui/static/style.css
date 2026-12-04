@@ -4429,12 +4429,6 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
 .badge.ok { background: var(--accent-ok-bg); color: var(--accent-ok); border-color: transparent; }
 
 /* Export game assets: where and how on the left, what will be written on the right. */
-.game-body { display: grid; grid-template-columns: 292px minmax(0, 1fr); gap: 24px; overflow: auto; min-height: 0; }
-.game-side, .game-main { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-.game-side .knob { display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
-.game-side .select.text { width: 100%; }
-.game-side .check-row, .game-side .switch { align-self: flex-start; justify-content: flex-start; text-align: left; }
-.game-head { display: flex; align-items: center; justify-content: space-between; }
 .game-table-wrap { overflow: auto; max-height: 280px; border: 1px solid var(--border-subtle); border-radius: 6px; }
 .game-table { width: 100%; border-collapse: collapse; font-size: 12px; }
 .game-table th { position: sticky; top: 0; background: var(--bg-panel); text-align: left; font-weight: 500; font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--text-tertiary); padding: 6px 10px; border-bottom: 1px solid var(--border-subtle); }
