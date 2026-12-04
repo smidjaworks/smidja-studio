@@ -1343,9 +1343,7 @@ button.render-blocker:focus-visible { outline: 2px solid var(--accent-info); out
   border-radius: 12px; color: var(--accent-ok); background: var(--accent-ok-bg); font-size: 12px; }
 .set-folder-foot { display: flex; justify-content: flex-end; gap: 8px; }
 .folder-field .browse-list.set-browse { max-height: 200px; }
-/* The LLM's providers, three to a row (OptionCards columns). */
 .opt-cards.grid { display: grid; gap: 6px; }
-.set-providers .opt-card { min-height: 0; padding: 6px 10px; }
 /* The themes as cards with a small window each (4B), and dark mode beside them as a switch. */
 .set-themes { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 10px; }
 .opt-card.art { flex-wrap: wrap; }

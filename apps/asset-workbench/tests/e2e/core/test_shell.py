@@ -6,7 +6,14 @@ from __future__ import annotations
 import re
 
 import pytest
-from conftest import FakeComfyClient, get_json, post_json, problems_beyond_no_project, seed_prompts
+from conftest import (
+    FakeComfyClient,
+    choose,
+    get_json,
+    post_json,
+    problems_beyond_no_project,
+    seed_prompts,
+)
 from playwright.sync_api import expect
 
 from e2e.conftest import open_stage, page_until
@@ -785,7 +792,7 @@ def test_the_connection_test_asks_the_connection_in_use_and_says_it_connected(wo
     expect(dialog.locator(".set-head .conn.ok")).to_contain_text("stub-model")
     local = saved_row(dialog, "LLM connections", LOCAL)
     expect(local.locator(".chip.info")).to_have_text("in use")
-    # The provider's card in the connection's dialog remembers that its test passed.
+    # The provider's hint in the connection's dialog remembers that its test passed.
     more(local, LOCAL, "edit…")
     editing = page.get_by_role("dialog", name="edit Local")
     expect(editing.locator(".set-providers")).to_contain_text("works")
@@ -881,8 +888,8 @@ def test_an_api_key_is_kept_in_the_keyring_never_shown_back_and_can_be_removed(w
     dialog.get_by_role("button", name="add a connection…").click()
     adding = page.get_by_role("dialog", name="add an LLM connection")
 
-    adding.get_by_role("radio", name=re.compile("^OpenAI")).click()
-    expect(adding.get_by_role("radio", name=re.compile("^OpenAI"))).to_contain_text("needs a key")
+    choose(adding, "LLM provider", "OpenAI")
+    expect(adding.locator(".set-providers")).to_contain_text("needs a key")
     expect(adding.get_by_label("name", exact=True)).to_have_value("OpenAI")
     adding.get_by_role("button", name="test connection").click()
     expect(adding.locator(".dialog-error")).to_contain_text(
@@ -1087,7 +1094,7 @@ def test_the_llm_section_lists_the_connections_then_the_prompts_rows(workbench, 
     expect(local.locator(".set-row-hint")).to_have_text("local · stub-model")
     expect(local.locator(".chip.info")).to_have_text("in use")
     expect(local.locator(".conn")).to_contain_text("tested")  # the fixture's test is remembered
-    expect(dialog.get_by_role("radiogroup", name="LLM provider")).to_have_count(0)  # in its dialog
+    expect(dialog.get_by_role("combobox", name="LLM provider")).to_have_count(0)  # in its dialog
     expect(dialog.get_by_role("group", name="prompts").locator(".set-row-name")).to_have_text(
         ["writes prompts for", "forges"]
     )
