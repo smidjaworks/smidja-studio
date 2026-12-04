@@ -257,7 +257,7 @@ frame that is the picture as it was is refused (`picture.nothing_changes`).
     outside, an accent-info border, eight handles; drag the box to move it, a handle to resize it,
     outside it to draw one), its size on a chip, the other cropped frames' boxes dashed, a hint, and
     the strip of frames (`FrameStrip`), each with the box drawn when the crop takes it; a click
-    shows that frame large. Right, *find the box* (`OptionCards`): *find the character* (the
+    shows that frame large. Right, *find the box* (chips, one hint for the chosen): *find the character* (the
     default; the box edit's size chip measures, `size.measure`, so it works before the background
     is removed), *everything that shows* (every pixel not see-through, specks too), *your own box*
     (a box dragged or typed is this from then on); *crop*: *this frame* · *N checked* (only when
