@@ -35,23 +35,26 @@ class ShownBody(BaseModel):
     shown: bool
 
 
-class OpenBody(BaseModel):
+class ImageBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    editor: str
     kind: Literal["render", "library", "pick"]
     # A render's or library entry's id; a pick frame is addressed by its position.
     id: str | None = None
     index: int | None = None
 
     @model_validator(mode="after")
-    def _says_which_image(self) -> OpenBody:
+    def _says_which_image(self) -> ImageBody:
         if self.kind == "pick":
             if self.index is None:
                 raise ValueError("a pick frame needs its index")
         elif not self.id:
             raise ValueError(f"a {self.kind} needs its id")
         return self
+
+
+class OpenBody(ImageBody):
+    editor: str
 
 
 def _payload(editors: EditorService) -> dict:
@@ -93,7 +96,18 @@ def open_in(
     return editors.open(body.editor, _file(body, request, gallery))
 
 
-def _file(body: OpenBody, request: Request, gallery: GalleryService) -> Path:
+@router.post("/editors/reveal")
+def reveal(
+    body: ImageBody,
+    request: Request,
+    editors: EditorService = Depends(get_editors),
+    gallery: GalleryService = Depends(get_gallery),
+) -> dict:
+    """Shows the image's own file in the file manager (the desktop window's *show in Explorer*)."""
+    return editors.reveal(_file(body, request, gallery))
+
+
+def _file(body: ImageBody, request: Request, gallery: GalleryService) -> Path:
     """The file the page means. A missing one is a 404, as it is for the image routes.
 
     The project and frame set are asked for only when the image lives in one, so a library
