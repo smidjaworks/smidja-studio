@@ -68,6 +68,19 @@ comes back (a value let back in is a row here, `| 3px | aw N | why |`).
 - The same `jspin` turn runs at .8s on a job's spinner (`.jspin`, aw 1421) and
   1.1s on the jobs ring and the loading ring (aw 1353, 2371): one speed.
 
+## Dialogs
+
+What the concise-dialog rules ([patterns](patterns.md#a-dialog), desktop look canvas 2026-12-04,
+G) still find, after the sweep of 2026-12-04. Each needs more than a layout change.
+
+| dialog                                                                                        | rule it breaks                         | do                                                                                                                                                          |
+| --------------------------------------------------------------------------------------------- | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| add to the catalog (`shared/make_dialog.tsx`)                                                 | a long list of choices is a select     | its kinds are a settings-like side list with a search, groups, nesting and describe's mark: a `SelectBox` with groups, and the form one column, drawn first |
+| build sprites (`shared/handoff.tsx`)                                                          | chips with one hint, not `OptionCards` | its own redesign (desktop look, row B) waits for a pick                                                                                                     |
+| settings › appearance, the themes (`panels/settings/controls.tsx`)                            | none: kept                             | `OptionCards` stay, each card carries a small window of its theme                                                                                           |
+| normalise, missing directions, edit with a pipeline, split into layers, describe, own prompts | at most one hint line under a field    | a paragraph on what a knob or a step means beside each; each moves to the guide or goes, with a look at the step                                            |
+| story's steps from a sentence, make moves' sheet, prompts from the board                      | at most one hint line under a field    | two hint lines (what it does, how to write it); one goes to the guide                                                                                       |
+
 ## Elsewhere
 
 - **The build steps' stylesheet.** `build.css` holds only the edit workspace's six stage
