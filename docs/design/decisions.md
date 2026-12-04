@@ -75,9 +75,10 @@ the old `.comfy-offline` look, a warn-tinted band, with a state (*down*, *key*, 
 form without buttons for a dialog that only needs to know. ComfyUI's (`ComfyNotice`), the model's
 (`ModelNotice`), the held lines' and the saved-values line are all it, so the per-container boxes
 and the hint line are gone. While ComfyUI is down every action that would render is off (the
-render bar's state says *ComfyUI offline*), since the server refuses it at once anyway. The words
-are one: *not reachable* in a sentence, *offline* only as the short state (the title bar's mark,
-the render bar). No new token: it is the warn pair the box already wore.
+render bar's button is off; its notice above is the one thing there that says so, with no state
+pill beside the button: 2026-12-04, three marks in one corner read as a bug), since the server
+refuses it at once anyway. The words are one: *not reachable* in a sentence, *offline* only as a
+short state (the status mark). No new token: it is the warn pair the box already wore.
 
 ## 2026-11-18 · The rail's runs are cards
 

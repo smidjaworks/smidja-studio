@@ -307,7 +307,8 @@ another branch.
   checks* below): after the status a `SelectBox`, *never*, *every minute*, *every 5 min*, *every
   15 min*, *every hour* (`PUT /checks/{id}`, kept as it is chosen), and *check now*
   (`POST /checks/{id}/run`). Once its check has answered, the status says that answer instead of the
-  test's: *answered 2 minutes ago* with the time it took in mono, or *no answer: <why>*; *asking…*
+  test's: *answered 2 minutes ago* with the time it took in mono, or *no answer* with the why on
+  its own line under the row (`SettingRow`'s error line, never squeezed beside the controls); *asking…*
   while one runs. *test all* in the head asks each connection through its check (each row then
   says the answer), or runs a section's own test where there is no check. Under the group: *Each
   one is asked again on its own interval while the workbench runs; one that stops answering is
@@ -383,8 +384,8 @@ another branch.
   is stored.*, settings only), drawn by the render bar, describe, refine and the level split, and
   in its `compact` one-line form (no buttons) by edit with a pipeline, change view, make moves,
   make's describe, likeness on pick and the prompts list. Every action there that would render is
-  off while ComfyUI is down (`useComfyDown`), and the render bar's state says *ComfyUI offline*
-  (or *ComfyUI key refused*) in place of *ready*. The fields over a pipeline's optional
+  off while ComfyUI is down (`useComfyDown`), and the render bar shows no state pill (no *ready*):
+  the notice over it is what says so. The fields over a pipeline's optional
   parameters say *ComfyUI is not reachable, so these are the saved values …* (`saved`, compact),
   and the held lines' notes are its *paused* state. The word is *not reachable* in a sentence,
   *offline* only as a short state.

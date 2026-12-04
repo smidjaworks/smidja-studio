@@ -84,8 +84,9 @@ def test_an_llm_that_stops_answering_is_marked_and_said_and_its_answer_clears_bo
     llm = _row(dialog, "LLM")
     workbench.fakes.llm = _Down
     llm.get_by_role("button", name="check LLM now").click()
-    expect(llm.locator(".conn.err")).to_contain_text("no answer: ")
-    expect(llm.locator(".conn.err")).to_contain_text("the model is not there")
+    expect(llm.locator(".conn.err")).to_have_text("no answer")  # short beside the controls
+    # why, on its own line under the row
+    expect(llm.locator(".set-row-error")).to_contain_text("the model is not there")
     status = _status(page)
     expect(status).to_have_accessible_name("status: 1 needs a look")
     expect(status.locator(".status-count")).to_have_text("1")
