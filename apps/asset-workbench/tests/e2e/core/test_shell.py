@@ -910,7 +910,7 @@ def test_an_api_key_is_kept_in_the_keyring_never_shown_back_and_can_be_removed(w
     more(saved_row(dialog, "LLM connections", "OpenAI"), "OpenAI", "edit…")
     editing = page.get_by_role("dialog", name="edit OpenAI")
     expect(editing.locator(".set-stored")).to_have_text("stored")
-    expect(editing.get_by_role("radio", name=re.compile("^OpenAI"))).to_contain_text("key stored")
+    expect(editing.locator(".set-providers")).to_contain_text("key stored")
     editing.get_by_role("button", name="remove…").click()
     page.get_by_role(
         "alertdialog", name=re.compile("^remove the stored openai key", re.I)

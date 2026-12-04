@@ -87,7 +87,7 @@ function EngineChips({ engine, choices, onEngine }: EngineProps): JSX.Element {
   return (
     <Captioned label={t("engine")}>
       {/* a chip's value is one of the engines the server listed */}
-      <ChipGroup className="handoff-choices" label={t("engine")} options={choices} value={engine} onChange={(id) => onEngine(id as Engine)} />
+      <ChipGroup className="handoff-choices" label={t("engine")} options={choices.map(([id, label]): [Engine, string] => [id as Engine, label])} value={engine} onChange={(id) => onEngine(id as Engine)} />
       <span class="hint">{WORDS[engine].what}</span>
     </Captioned>
   );
