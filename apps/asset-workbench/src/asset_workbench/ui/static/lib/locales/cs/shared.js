@@ -23,7 +23,6 @@ export default {
   "copy to a folder": "kopírovat do složky",
   "cut out": "vyříznout",
   "download a zip": "stáhnout zip",
-  "Drawn by the contact-sheet tool. Clips and tracks are left out; the manifest (prompt, seed, star, tags of each) rides inside the PNG.": "Kreslí ho nástroj kontaktních archů. Klipy a stopy se vynechají; manifest (prompt, seed, hvězdička a štítky každého) je uložen uvnitř PNG.",
   "Elapsed": "Uplynulo",
   "Every frame, ready to thin out near-duplicates. For a walk cycle.": "Každý snímek, připravený k probrání téměř stejných. Pro cyklus chůze.",
   "Everything else": "Všechno ostatní",

@@ -151,7 +151,7 @@ Starting a track, or a clip with its sound on, pauses whatever was playing befor
 - **build sprites →** copies the chosen renders into a frame set, the frames a sprite sheet is built from, and opens it in pick, edit or the sheet, as you choose. You give the set a name and an order, and say whether it is a new set, adds to one or replaces one. **check they match** asks the describe pipeline whether the pictures all show the same character, so you can leave an odd one out. A frame set is made of pictures, so clips chosen among pictures are left out, and a message says so. One clip chosen by itself opens the pick dialog on its frames instead (see [Pick](app-pick.md)).
 - **add to the catalog…** makes a character, an asset or a background from the pictures (see [Catalog](app-catalog.md)). A character takes every picture: one is the portrait and the rest are its references. An asset or a background takes one. **Describe from the portrait** fills in the description for you. The catalog then opens on what was made.
 - **assign to catalog…**, on a kept sheet or animation, puts it on a catalog character's animation.
-- **export** offers four ways out: a zip with the files and a list of each one's prompt, seed, star and tags; a copy to a folder on this computer; a contact sheet, which is one picture with all of them in a grid; or on to the build half as a frame set.
+- **export** offers four ways out: a zip with the files and a list of each one's prompt, seed, star and tags; a copy to a folder on this computer; a contact sheet, which is one picture with all of them in a grid (clips and tracks are left out, and the list of prompts and seeds is kept inside the picture); or on to the build half as a frame set.
 
 ## Changing a picture and making from it
 
