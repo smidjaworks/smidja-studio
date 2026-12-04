@@ -118,7 +118,7 @@ function CropForm({ crop, count, checked }: FormProps): JSX.Element {
   return (
     <>
       <Captioned label={t("find the box")}>
-        <ChipGroup className="handoff-choices" label={t("find the box")} options={findOptions().map((one) => [one.id, one.title])}
+        <ChipGroup className="handoff-choices" label={t("find the box")} options={findOptions().map((one): [CropFind, string] => [one.id as CropFind, one.title])}
           value={crop.find} onChange={(id) => crop.setFind(id as CropFind)} />
         <span class="hint">{findOptions().find((one) => one.id === crop.find)?.body}</span>
       </Captioned>

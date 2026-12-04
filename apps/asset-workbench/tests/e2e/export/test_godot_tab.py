@@ -28,7 +28,7 @@ def test_the_open_dialog_says_it_is_a_godot_project_and_keeps_renders_out_of_git
     expect(card).to_contain_text("Knight Quest")
     expect(card).to_contain_text("Godot 4.3")
     expect(card.get_by_label("keep renders and frames out of git (.gitignore)")).to_be_checked()
-    expect(dialog).to_contain_text("live under smidja/ in the project")
+    expect(card).to_contain_text("The game's work goes in smidja/ inside it")
     dialog.get_by_role("button", name="open game").click()
 
     expect(dialog).to_have_count(0)
