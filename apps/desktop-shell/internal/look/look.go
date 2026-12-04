@@ -126,8 +126,22 @@ func Remember(home string, theme Theme) error {
 
 // Splash is the splash page with the theme's colours in place of its placeholders.
 func (t Theme) Splash(page string) string {
-	muted := RGB{mix(t.Text.R, t.App.R), mix(t.Text.G, t.App.G), mix(t.Text.B, t.App.B)}
-	return strings.NewReplacer("__APP__", t.App.Hex(), "__TEXT__", t.Text.Hex(), "__MUTED__", muted.Hex()).Replace(page)
+	return strings.NewReplacer("__APP__", t.App.Hex(), "__TEXT__", t.Text.Hex(), "__MUTED__", t.Muted().Hex()).Replace(page)
+}
+
+// Muted is the text's quieter colour: halfway between the text and the app's background.
+func (t Theme) Muted() RGB {
+	return RGB{mix(t.Text.R, t.App.R), mix(t.Text.G, t.App.G), mix(t.Text.B, t.App.B)}
+}
+
+// Brand is the theme's --accent-brand and the --accent-brand-text written on it (style.css): plum
+// dusk's own, or the one light and dark share. The page does not say it, so it is known by the
+// background: dusk's is the only one with dusk's --bg-app.
+func (t Theme) Brand() (fill, text RGB) {
+	if t.App == Dusk.App {
+		return RGB{0xf0, 0x8a, 0x4b}, RGB{0x1f, 0x12, 0x08}
+	}
+	return RGB{0xe2, 0x79, 0x3f}, RGB{0x1a, 0x12, 0x00}
 }
 
 // mix is halfway between a and b.
