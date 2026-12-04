@@ -3131,7 +3131,6 @@ span.fchip > button:focus-visible { outline: 2px solid var(--accent-info); outli
 .hist-skeleton span { display: block; height: 52px; border-radius: var(--radius-md); background: var(--bg-panel-raised); }
 
 /* Export dialog, and the review stage's kept / pipeline / run bar. */
-.export-body { display: flex; flex-direction: column; gap: 12px; }
 /* OptionCards (ui/options.js): one of a few ways, each with a line on what it is for. Chosen is
    selection blue, as every other choice is. */
 .opt-cards { display: flex; flex-direction: column; gap: 8px; }
@@ -3773,7 +3772,6 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 
 /* The export dialog's contact-sheet settings. */
 .export-contact { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px; }
-.export-contact .hint:last-child { flex-basis: 100%; }
 
 /* The catalog (stages/catalog/): what the game needs and which of it exists. Its switch and tabs live in
    the project's steps row (a .stepper), so it never adds a second row of tabs. One row height (68px) and
@@ -5095,14 +5093,10 @@ body:has(.panel-grip.dragging) { cursor: col-resize; user-select: none; }
 .bd-send .bd-target { justify-content: flex-start; gap: 8px; width: 100%; text-align: left; }
 .bd-send .bd-target-new { display: flex; align-items: flex-end; gap: 8px; margin-bottom: 10px; }
 .bd-send .bd-target-new > :first-child { flex: 1; }
-/* "export the board" (export_dialog.tsx): what leaves, the formats as OptionCards with each
-   file's extension at the end of its title, and the file's name at the footer's left. */
-.bd-export-body { display: flex; flex-direction: column; gap: 10px; }
+/* "export the board" (export_dialog.tsx): what leaves, the formats as chips, and the file's name
+   at the footer's left. */
 .bd-export-what { margin: 0; }
 .bd-export-what b { color: var(--text-primary); margin-right: 6px; }
-.bd-export .opt-text { flex: 1; }
-.bd-export .opt-text b { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
-.bd-export-ext { font-weight: 400; }
 .bd-export-file { margin-right: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bd-saved.failed { color: var(--accent-danger); }
 .bd-saved.offline { color: var(--accent-warn); }

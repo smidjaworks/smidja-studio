@@ -1,10 +1,10 @@
 // "Export": where a chosen set of images goes. A zip to download, a copy into a
 // folder on this computer, a contact sheet (when the caller can make one), or on to
-// the build half. It
+// the build half, as chips with one hint for the way chosen (desktop look canvas 2026-12-04, G). It
 // chooses and reports; the caller does the work and says what happened.
 
 import type { JSX } from "preact";
-import { OptionCards } from "../ui/options.js";
+import { ChipGroup } from "../ui/chip.js";
 import { useState } from "../vendor/hooks.module.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { DialogError } from "../ui/dialog_error.js";
@@ -48,7 +48,6 @@ function ContactFields({ knobs, onChange }: ContactFieldsProps): JSX.Element {
       <Captioned label={t("under each")}>
         <Segmented label={t("under each")} value={knobs.caption} options={captions()}
           onChange={(caption: string) => onChange({ ...knobs, caption })} /></Captioned>
-      <span class="hint">{t("Drawn by the contact-sheet tool. Clips and tracks are left out; the manifest (prompt, seed, star, tags of each) rides inside the PNG.")}</span>
     </div>
   );
 }
@@ -89,6 +88,7 @@ export function ExportDialog({ count, onClose, onZip, onFolder, onBuild, onConta
   const ways = WAYS.filter((way) => (way.id !== "build" || onBuild) && (way.id !== "contact" || onContact));
   // A way remembered from where it was offered may not be offered here.
   const way: WayId = ways.some((offered) => offered.id === chosenWay) ? (chosenWay as WayId) : "zip";
+  const chosen = ways.find((offered) => offered.id === way)!; // `way` is one of `ways`
 
   // Each way closes the dialog itself on success (or the caller does, for build);
   // on failure it stays open and says why, so the folder typed is not lost.
@@ -98,11 +98,13 @@ export function ExportDialog({ count, onClose, onZip, onFolder, onBuild, onConta
       : onBuild!()), { onDone: (answer) => answer !== false && onClose() });
 
   return (
-    <Dialog size="medium" label={tn(count, "export {n} image", "export {n} images")} locked={busy} onClose={onClose}>
+    <Dialog size="form" label={tn(count, "export {n} image", "export {n} images")} locked={busy} onClose={onClose}>
       <DialogHeader title={tn(count, "export {n} image", "export {n} images")} onClose={onClose} />
-      <div class="dialog-body export-body">
+      <div class="dialog-body form-col">
         <Captioned label={t("how to export")}>
-          <OptionCards label={t("how to export")} options={ways} value={way} onChange={setWay} /></Captioned>
+          <ChipGroup className="handoff-choices" label={t("how to export")} value={way} onChange={setWay}
+            options={ways.map((offered) => [offered.id, offered.title])} />
+          <span class="hint">{chosen.body}</span></Captioned>
         {way === "folder" && <FolderField folder={where} label={t("folder")}
           hint={t("A folder that does not exist is made. A file already there keeps its name and the new one gets a number, so exporting twice loses nothing.")} />}
         {way === "contact" && <ContactFields knobs={contact} onChange={setContact} />}
