@@ -295,8 +295,8 @@ export played once through as one; exporting its parts to the game folder, chain
   render and gone once the window is opened). The tray reads only the open game's render line:
   another open game's renders are said only in `/busy`'s words, with no count. Not built: native folder pickers in place of typed paths, reveal in
   Explorer anywhere but the assets' details pane (row L, `POST /editors/reveal`: owed, that it
-  selects a file whose path has a space in the real window), the window's size and place kept
-  between starts, macOS and Linux.
+  selects a file whose path has a space in the real window), macOS and Linux. The window's place kept
+  between starts (2026-12-04): owed by hand, a monitor unplugged or rescaled between starts.
 - **One title bar, the frameless window and the status bar** (*Desktop look 2026-12-04*, T5,
   branch `da-bars`): no e2e or atlas run yet (written, not run); the atlas boards and the design
   system cards (`StatusBar`, `CommandSearch`, `WindowControls`, the two tokens) not refreshed. By

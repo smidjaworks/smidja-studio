@@ -136,6 +136,10 @@ func (s *shell) seen() {
 }
 
 func (s *shell) show() {
+	s.putOnce()
+	if s.maximiseOnShow.Swap(false) {
+		s.window.Maximise()
+	}
 	s.window.Show()
 	if s.window.IsMinimised() {
 		s.window.UnMinimise()

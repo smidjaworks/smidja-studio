@@ -762,6 +762,8 @@ another branch.
   The tray's *Quit* quits: when the page holds work only it has (`lib/unsaved.ts`) or `GET /busy`
   names something running, the window comes back and asks first (*Quit* or *Keep working*). The server's own quit ends the window too. One runs at a time: a second start
   shows the first one's window. Started at sign-in (`--no-browser`) it waits hidden in the tray.
+  The window opens where it last was, maximised if it was (kept in the home's
+  `window-place.json` when it hides or quits); a place no screen shows any more is not used.
   In the window a link meant for a new window (`target="_blank"`, `window.open`), or a plain link
   to another site, opens in the user's browser (`lib/shell.ts`); WebView2's own right-click menu
   shows only on text being edited or selected, and a file dropped where no drop well takes it is

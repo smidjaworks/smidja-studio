@@ -37,7 +37,7 @@ It depends on no project's code, and nothing imports it. The installer
 5. The window is frameless (`Frameless: true`): Windows keeps its border, shadow, rounded corners,
    Aero snap and Win+arrows, and the page's title bar is the caption. The page posts
    `window:minimise`, `window:maximise` (which restores a maximised window), `window:close` (the
-   window's own close, so 5's question still comes), `window:drag` once a press on the caption
+   window's own close, which hides it, 6), `window:drag` once a press on the caption
    moves, and `window:resize:<n|ne|e|se|s|sw|w|nw>` from its rim (`lib/window_frame.ts`), heard from
    the server's origin only, as 4's. A drag or resize lets go of the view's pointer capture and
    posts `WM_NCLBUTTONDOWN` with the caption's or edge's hit-test code at the cursor
@@ -53,7 +53,14 @@ It depends on no project's code, and nothing imports it. The installer
    work, or `GET /busy` names something running, the window comes back and asks first (*Quit* or
    *Keep working*). It then posts
    `/quit` and waits up to 10 s for the server.
-7. The server stopping by itself (the page's quit, a crash) ends the window too. Exit code 75 is
+7. The window opens where it last was: its normal rectangle and whether it was maximised are kept
+   in the home's `window-place.json` when it is hidden into the tray or quits (Windows'
+   `GetWindowPlacement`, physical pixels). It is created hidden, put there once the splash has
+   loaded (3 s at most), then shown, maximised if it was; started hidden at sign-in, its first show
+   does that. A place whose title bar's top (inset 48 px from the corners) is on no screen now, as
+   on an unplugged monitor, is not used: Windows centres the window as on a first start
+   (`internal/placement`, `place.go`).
+8. The server stopping by itself (the page's quit, a crash) ends the window too. Exit code 75 is
    the server asking for an update: once the window has gone, the setup `updates\pending.txt`
    names is started, quiet and told to start the app again (`internal/update`).
 
@@ -82,6 +89,7 @@ Its right-click menu and stray file drops are the page's to refuse (`lib/window_
 | `main.go`            | the app and its window (Windows only)                                                       |
 | `shell.go`           | starting, watching and stopping the server; closing                                         |
 | `failed.go`          | a start that failed: its page, its buttons, trying again                                    |
+| `place.go`           | putting the window where it last was, keeping where it is                                   |
 | `tray.go`            | the tray icon, its menu, and asking the server what runs                                    |
 | `splash.html`        | what the window shows until the server answers                                              |
 | `failed.html`        | what the window shows when the server could not start                                       |
@@ -89,6 +97,7 @@ Its right-click menu and stray file drops are the page's to refuse (`lib/window_
 | `internal/sidecar`   | the server's command line, the job object, its log, `/health`, `/busy`, `/renders`, `/quit` |
 | `internal/page`      | what the page posts, and from which origin it is heard                                      |
 | `internal/frame`     | the caption's asks (`window:*`) and starting Windows' own move or size loop                 |
+| `internal/placement` | the window's place: kept in the home, read back, and whether it is on a screen now          |
 | `internal/look`      | the theme: read from the page, kept in the home, painted on the frame                       |
 | `internal/failure`   | the failed start's report: the log's tail, its details, its page                            |
 | `internal/traystate` | what the tray says: `/busy` and the render line read as tone and words                      |
