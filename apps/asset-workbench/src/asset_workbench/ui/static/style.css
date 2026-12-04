@@ -667,15 +667,16 @@ label.field > span, div.field > span, .field-cap { display: block; color: var(--
 /* The batch as a table (stages/batch_row.js, prompts canvas 2026-10-31, P1B2): a `tbody.prow` per
    prompt in the `.plist` panel, its main row one line (select box, number, label, the text cut at
    one line, takes, state, actions) and what opens under it in `.prow-more`. The head is
-   `.game-table`'s; the actions show on the hovered row and the keyboard's (`.cursor`). */
-.ptable { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 13px; }
-.ptable th { text-align: left; font-weight: 500; font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase;
+   `.game-table`'s; the actions show on the hovered row and the keyboard's (`.cursor`). The same look
+   is any place's table: `.dtable` (ui/data_table.tsx, DataTable) shares these rules, a row a `tr`. */
+.ptable, .dtable { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 13px; }
+.ptable th, .dtable thead th { text-align: left; font-weight: 500; font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase;
   color: var(--text-tertiary); padding: 8px 10px; border-bottom: 1px solid var(--border-subtle); background: var(--bg-panel); }
-.ptable td { padding: 6px 10px; vertical-align: middle; }
+.ptable td, .dtable td { padding: 6px 10px; vertical-align: middle; }
 .ptable tbody.prow { display: table-row-group; padding: 0; border: 0; }
 .ptable tbody.prow + tbody.prow > tr:first-child > td { border-top: 1px solid var(--border-subtle); }
-.ptable .pt-sel { width: 36px; padding-right: 0; }
-.ptable .pt-sel .check-row { margin: 0; }
+.ptable .pt-sel, .dtable .dt-check { width: 36px; padding-right: 0; }
+.ptable .pt-sel .check-row, .dtable .dt-check .check-row { margin: 0; }
 .ptable .pidx { width: 34px; padding-top: 6px; text-align: left; }
 .ptable .plabel { width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ptable .pt-takes { width: 104px; }
@@ -687,10 +688,10 @@ label.field > span, div.field > span, .field-cap { display: block; color: var(--
   .ptable tbody.prow:focus-within td.rowacts > * { opacity: 1; }
 @media (hover: none) { .ptable td.rowacts > * { opacity: 1; } }
 .ptable .ptext { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: text; }
-.ptable tbody.prow:hover > .prow-main > td { background: var(--bg-panel-hover); }
-.ptable tbody.prow.cursor > .prow-main > td { background: var(--bg-panel-raised); }
-.ptable tbody.prow.cursor > .prow-main > td:first-child { box-shadow: inset 2px 0 0 var(--accent-info); }
-.ptable tbody.prow.selected > tr > td { background: var(--accent-info-bg); }
+.ptable tbody.prow:hover > .prow-main > td, .dtable .dt-row:hover > td { background: var(--bg-panel-hover); }
+.ptable tbody.prow.cursor > .prow-main > td, .dtable .dt-row.cursor > td { background: var(--bg-panel-raised); }
+.ptable tbody.prow.cursor > .prow-main > td:first-child, .dtable .dt-row.cursor > td:first-child { box-shadow: inset 2px 0 0 var(--accent-info); }
+.ptable tbody.prow.selected > tr > td, .dtable .dt-row.selected > td { background: var(--accent-info-bg); }
 .ptable tbody.prow.fresh > .prow-main > .pidx { color: var(--accent-info); }
 .ptable tbody.prow.culled { opacity: .5; }
 .ptable tbody.prow.culled .plabel, .ptable tbody.prow.culled .ptext { text-decoration: line-through; color: var(--text-tertiary); }
@@ -708,6 +709,63 @@ label.field > span, div.field > span, .field-cap { display: block; color: var(--
 .row-takes.compact img, .row-takes.compact .thumb-none { width: 28px; height: 28px; }
 .row-takes.compact:hover img { border-color: var(--border-input); }
 .ptable-head .ptable-filter { width: 200px; }
+
+/* ---- ui/data_table (DataTable; desktop look canvas 2026-12-04, L2) ----
+   What `.ptable` above does not say: a heading that sorts (`.dt-sort`, its direction an icon), a
+   group's heading row across the table (`.dt-head-row`, the place's own head in it), a hairline
+   between rows, the row's actions shown on hover or under the cursor, and the row's height by the
+   picture's size (`.dt-s` 22, `.dt-m` 32, `.dt-l` 64 px, `--dt-pic`). */
+.dtable-box { min-width: 0; }
+.dt-s { --dt-pic: 22px; }
+.dt-m { --dt-pic: 32px; }
+.dt-l { --dt-pic: 64px; }
+.dtable.dt-s td { padding-top: 2px; padding-bottom: 2px; }
+.dtable .dt-sort { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; cursor: pointer;
+  font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; }
+.dtable .dt-sort:hover, .dtable .dt-sort.on { color: var(--text-primary); }
+.dtable .dt-sort:focus-visible { outline: 2px solid var(--accent-info); outline-offset: 2px; }
+.dtable .dt-head-row > th { padding: 16px 10px 4px; border-bottom: 1px solid var(--border-subtle); background: none;
+  font-size: 13px; font-weight: 400; letter-spacing: normal; text-transform: none; color: var(--text-body); }
+.dtable .dt-head-row .group-head, .dtable .dt-head-row .look-head { margin: 0; }
+.dtable .dt-row + .dt-row > td { border-top: 1px solid var(--border-subtle); }
+.dtable .dt-text { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dtable .dt-acts { width: 200px; text-align: right; white-space: nowrap; }
+.dtable td.dt-acts .rowacts { justify-content: flex-end; opacity: 0; transition: opacity .12s ease; }
+.dtable .dt-row:hover .rowacts, .dtable .dt-row.cursor .rowacts, .dtable .dt-row:focus-within .rowacts { opacity: 1; }
+@media (hover: none) { .dtable td.dt-acts .rowacts { opacity: 1; } }
+.dtable .dt-pic-col { width: calc(var(--dt-pic) + 20px); }
+.dt-pic { position: relative; display: flex; align-items: center; justify-content: center; width: var(--dt-pic); height: var(--dt-pic);
+  overflow: hidden; border-radius: var(--radius-sm); background: var(--bg-panel-raised); }
+.dt-pic img, .dt-pic .thumb-wave { width: 100%; height: 100%; object-fit: contain; }
+.dt-pic .review-dot { right: 2px; top: 2px; width: 7px; height: 7px; }
+.dtable .dt-row.asset-dropped .dt-pic, .dtable .dt-row.asset-dropped .dt-text { opacity: .45; }
+.dtable .track-line { max-width: 100%; }
+
+/* ---- ui/details_pane (DetailsPane; desktop look canvas 2026-12-04, L1 + L3) ----
+   A pane beside a place's list, never over it: the list narrows. Sticky as the place scrolls;
+   folded, only its button is left. */
+.dpane { position: sticky; top: 0; align-self: flex-start; flex: 0 0 300px; width: 300px; max-height: calc(100vh - 120px);
+  overflow: auto; box-sizing: border-box; background: var(--bg-panel); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); }
+.dpane.folded { flex-basis: auto; width: auto; }
+.dpane-head { display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 12px; border-bottom: 1px solid var(--border-subtle); }
+.dpane.folded .dpane-head { padding: 6px; border-bottom: 0; }
+.dpane-label { flex: 1; font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--text-tertiary); }
+.dpane-body { display: flex; flex-direction: column; gap: 12px; padding: 12px; }
+.dpane-picture, .dpane-strip-cell { display: flex; align-items: center; justify-content: center; overflow: hidden;
+  aspect-ratio: 1; border-radius: var(--radius-sm); background: var(--bg-panel-raised); }
+.dpane-picture img, .dpane-strip-cell img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.dpane-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.dpane-title { font-size: 14px; font-weight: 600; color: var(--text-primary); overflow-wrap: anywhere; }
+.dpane-hint { font-size: 12px; color: var(--text-secondary); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; }
+.dpane-marks, .dpane-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.dpane-tag-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.dpane-tag-row + .dpane-tag-row { margin-top: 6px; }
+.tag-chip.dpane-some { opacity: .7; border-style: dashed; }
+.dpane-note { font-size: 12px; }
+
+/* ---- stages/assets: the tiles or the table beside the details pane ---- */
+.assets-split { display: flex; align-items: flex-start; gap: 16px; }
+.assets-split > .assets-list { flex: 1; min-width: 0; }
 
 /* Editing a row in place, under it. */
 .peditor { padding: 10px 12px; background: var(--bg-panel-raised); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); }

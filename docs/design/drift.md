@@ -79,6 +79,13 @@ comes back (a value let back in is a row here, `| 3px | aw N | why |`).
   `6px 10px` elsewhere, `.hint` is 11.5px under a 10px 24px padding, `.card-label` 12px,
   `.fields` a 110px grid with 11px knobs. Each is a change of look in edit, pick and pack,
   made with a look at those pages.
+- **Tables not on `DataTable`.** `DataTable` (`ui/data_table.tsx`, 2026-12-04) is the page's
+  one table, `.ptable`'s look. Still written by hand: the prompts table (`stages/prompts/table.tsx`,
+  `.ptable`: a `tbody` a prompt with its editor under it, which `DataTable` would need a row's
+  fold for), the disk's (`panels/disk.tsx`, `.disk-table`), the game's export, lineup and a level's
+  budget (`.game-table`), a model's uses (`.use-table`, settings › models and the licences tab), the
+  pipelines' and the tags' tables. Each moves onto `DataTable` when it next needs a sort, keys or
+  a selection, and takes its look then.
 - **Glyphs.** The rail's flow arrow (`.place.flow::after`, "▾", aw 585) is a text
   glyph, which [`foundations/icons.md`](foundations/icons.md) rules out.
 - **The guide and the project site** (`docs/guide/style.css`) are a hand copy of plum dusk, not checked
