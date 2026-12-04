@@ -702,8 +702,22 @@ another branch.
   the page's quit stops it) and opens the browser. Installed, *Smidja Studio* is a window of its own
   (`apps/desktop-shell`, Wails v3 over WebView2, [ADR 0008](../../adr/0008-desktop-window-wails-shell.md)):
   it starts `desktop.py --shell` with no console, shows *starting…* until the server answers, then
-  the page. A tray icon (the logo) has *Open Smidja Studio* (also its click), *Open in browser*,
-  *Open data folder* and *Quit*. Closing the window quits the app: when the page holds work only
+  the page. A server that stops before it answers, or does not answer in 90 s, is said in the
+  window, in the kept theme (the shell's own `failed.html`, not a message box): *Smidja Studio
+  could not start*, what went wrong and the last 16 lines of `logs\desktop.log` (the error alone
+  without a log), the log's path, and *open the log* (selected in Explorer), *copy details* (the
+  error, the app's, Windows' and WebView2's versions, the log's tail), *quit* and *try again*
+  (filled: the splash, and the server started afresh). Its buttons are heard only from that page
+  (`about:blank` as sender and top document) and only while it shows. A tray icon (the logo) has
+  *Open Smidja Studio* (also its click), then what runs in words, a line never clicked
+  (*rendering 3 of 12 · fox girl run*, *render line paused · 2 renders left*, `/busy`'s words for
+  other work, *nothing running*), *Pause the render line* / *Resume the render line* while the
+  open game's line has renders left (`POST /renders/pause`, `/renders/resume`), *Open in
+  browser*, *Open data folder* and *Quit*. The icon wears a dot: green while something runs,
+  amber while the render line is paused with renders left, a prompt is held or ComfyUI is away,
+  red when a render failed since the window was last opened or focused, or the server could not
+  start; none when nothing runs. The tray asks `GET /busy` and `GET /renders` every 3 s while the
+  server is up. Closing the window quits the app: when the page holds work only
   it has (`lib/unsaved.ts`) or `GET /busy` names something running, it asks first (*Quit* or
   *Keep working*). The server's own quit ends the window too. One runs at a time: a second start
   shows the first one's window. Started at sign-in (`--no-browser`) it waits hidden in the tray.

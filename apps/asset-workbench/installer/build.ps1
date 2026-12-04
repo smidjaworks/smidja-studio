@@ -114,7 +114,7 @@ Push-Location $shell
 $env:GOARCH = "amd64"; $env:CGO_ENABLED = "0"
 try {
     Native go run ./cmd/winres -icon $icon -version $version
-    Native go build -tags production -trimpath -ldflags "-H windowsgui -s -w" -o $exe .
+    Native go build -tags production -trimpath -ldflags "-H windowsgui -s -w -X main.version=$version" -o $exe .
 } finally {
     Remove-Item Env:GOARCH, Env:CGO_ENABLED
     Pop-Location

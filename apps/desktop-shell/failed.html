@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Smidja Studio</title>
+<style>
+  html, body { height: 100%; margin: 0; }
+  body {
+    display: flex; align-items: center; justify-content: center;
+    background: __APP__; color: __TEXT__; font: 14px/1.45 "Segoe UI", system-ui, sans-serif;
+  }
+  .failed { width: min(720px, calc(100% - 48px)); display: flex; flex-direction: column; gap: 14px; }
+  .head { display: flex; align-items: center; gap: 12px; }
+  .mark { width: 40px; height: 40px; image-rendering: pixelated; }
+  h1 { margin: 0; font-size: 20px; font-weight: 600; }
+  p { margin: 0; }
+  .muted { color: __MUTED__; }
+  pre {
+    margin: 0; padding: 10px 12px; max-height: 50vh; overflow: auto; white-space: pre-wrap;
+    word-break: break-word; background: __BAR__; border: 1px solid __BORDER__; border-radius: 6px;
+    font: 12px/1.5 "Cascadia Mono", Consolas, ui-monospace, monospace; user-select: text;
+  }
+  .path { font-family: "Cascadia Mono", Consolas, ui-monospace, monospace; font-size: 12px; user-select: text; }
+  .actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px; }
+  .actions .lead { margin-right: auto; }
+  button {
+    font: inherit; padding: 6px 14px; border-radius: 6px; cursor: pointer;
+    background: transparent; color: __TEXT__; border: 1px solid __BORDER__;
+  }
+  button:hover { background: __BAR__; }
+  button:focus-visible { outline: 2px solid __BRAND__; outline-offset: 2px; }
+  button.primary { background: __BRAND__; color: __ON_BRAND__; border-color: __BRAND__; font-weight: 600; }
+  button.primary:hover { filter: brightness(1.08); }
+</style>
+</head>
+<body>
+  <main class="failed" role="alert">
+    <div class="head">__MARK__<h1>Smidja Studio could not start</h1></div>
+    <p>__LEAD__</p>
+    <pre>__SHOWN__</pre>
+    <p class="muted">The whole log: <span class="path">__LOG__</span></p>
+    <div class="actions">
+      <button type="button" class="lead" onclick="chrome.webview.postMessage('failed:log')">open the log</button>
+      <button type="button" onclick="this.textContent = 'copied'; chrome.webview.postMessage('failed:copy')">copy details</button>
+      <button type="button" onclick="chrome.webview.postMessage('failed:quit')">quit</button>
+      <button type="button" class="primary" autofocus onclick="chrome.webview.postMessage('failed:retry')">try again</button>
+    </div>
+  </main>
+</body>
+</html>
