@@ -132,3 +132,44 @@ func TestTheLogIsAddedToUntilItIsTooBig(t *testing.T) {
 		t.Fatalf("got %d bytes, want it started afresh", len(got))
 	}
 }
+
+func TestTheRenderLineIsRead(t *testing.T) {
+	address := server(t, map[string]http.HandlerFunc{"GET /renders": func(w http.ResponseWriter, _ *http.Request) {
+		w.Write([]byte(`{"paused": false, "reason": null, "running": "r1",
+			"entries": [{"id": "r1", "label": "fox girl run", "state": "running", "body": {}}],
+			"progress": {"done": 3, "total": 12, "held": [], "waiting_for_comfy": false}}`))
+	}})
+	line := RenderLine(address)
+	if line == nil || len(line.Entries) != 1 || line.Entries[0].Label != "fox girl run" || line.Progress.Done != 3 || *line.Progress.Total != 12 {
+		t.Fatalf("got %+v", line)
+	}
+}
+
+func TestNoGameOpenIsNoLine(t *testing.T) {
+	address := server(t, map[string]http.HandlerFunc{"GET /renders": func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusConflict)
+		w.Write([]byte(`{"code": "project.none_open"}`))
+	}})
+	if line := RenderLine(address); line != nil {
+		t.Errorf("got %+v", line)
+	}
+	if line := RenderLine("http://127.0.0.1:1/"); line != nil {
+		t.Errorf("no server: got %+v", line)
+	}
+}
+
+func TestTheLineIsPausedAndResumed(t *testing.T) {
+	asked := make(chan string, 2)
+	answer := func(w http.ResponseWriter, r *http.Request) {
+		asked <- r.URL.Path
+		w.Write([]byte(`{}`))
+	}
+	address := server(t, map[string]http.HandlerFunc{"POST /renders/pause": answer, "POST /renders/resume": answer})
+
+	HoldLine(address, true)
+	HoldLine(address, false)
+
+	if first, second := <-asked, <-asked; first != "/renders/pause" || second != "/renders/resume" {
+		t.Errorf("asked %s, then %s", first, second)
+	}
+}

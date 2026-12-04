@@ -1,6 +1,6 @@
 // Package sidecar runs the workbench's server for the window: the bundled Python on
 // `asset_workbench.desktop --shell --port N`, inside a job that ends it with the window, and the
-// few calls the window makes to it (is it up, what still runs, stop).
+// few calls the window makes to it (is it up, what still runs, the render line, stop).
 package sidecar
 
 import (
@@ -14,6 +14,8 @@ import (
 	"os/exec"
 	"path/filepath"
 	"time"
+
+	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/traystate"
 )
 
 // LauncherEnv tells the server an installed copy's launcher started it, so the update's
@@ -51,17 +53,19 @@ const LogLimit = 1_000_000
 // stdout and stderr (they are the null device when not given), so the server cannot find its log
 // by itself having none.
 func OpenLog(home string) (*os.File, error) {
-	folder := filepath.Join(home, "logs")
-	if err := os.MkdirAll(folder, 0o755); err != nil {
+	path := LogPath(home)
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return nil, err
 	}
-	path := filepath.Join(folder, "desktop.log")
 	flags := os.O_CREATE | os.O_WRONLY | os.O_APPEND
 	if info, err := os.Stat(path); err == nil && info.Size() > LogLimit {
 		flags = os.O_CREATE | os.O_WRONLY | os.O_TRUNC
 	}
 	return os.OpenFile(path, flags, 0o644)
 }
+
+// LogPath is <home>\logs\desktop.log, where the server's output goes.
+func LogPath(home string) string { return filepath.Join(home, "logs", "desktop.log") }
 
 // Address is the server's page on port.
 func Address(port int) string { return fmt.Sprintf("http://127.0.0.1:%d/", port) }
@@ -107,6 +111,35 @@ func Busy(address string) string {
 		return ""
 	}
 	return *said.Busy
+}
+
+// RenderLine is the open game's render line (`GET /renders`), or nil when no game is open or the
+// server does not answer.
+func RenderLine(address string) *traystate.Line {
+	client := http.Client{Timeout: 3 * time.Second}
+	answer, err := client.Get(address + "renders")
+	if err != nil {
+		return nil
+	}
+	defer answer.Body.Close()
+	var line traystate.Line
+	if answer.StatusCode != http.StatusOK || json.NewDecoder(answer.Body).Decode(&line) != nil {
+		return nil
+	}
+	return &line
+}
+
+// HoldLine pauses the open game's render line (`POST /renders/pause`) when hold, else resumes it
+// (`POST /renders/resume`), as the page's render controls do.
+func HoldLine(address string, hold bool) {
+	route := "renders/resume"
+	if hold {
+		route = "renders/pause"
+	}
+	client := http.Client{Timeout: 3 * time.Second}
+	if answer, err := client.Post(address+route, "application/json", nil); err == nil {
+		answer.Body.Close()
+	}
 }
 
 // Quit asks the server to stop; it does once its answer is out.
