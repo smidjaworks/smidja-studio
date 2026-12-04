@@ -22,7 +22,7 @@ import * as api from "../../lib/api.js";
 import { useBanner } from "../../ui/banner.js";
 import { PageHead } from "../../ui/page_head.js";
 import { Segmented } from "../../ui/toggles.js";
-import { EmptyState, Loading } from "../../ui/empty.js";
+import { CouldNotLoad, EmptyState, Loading } from "../../ui/empty.js";
 import { IconLink, IconList, IconPlus, IconStory } from "../../ui/icons.js";
 import { OwedChip } from "../../shared/owed.js";
 import { NameDialog } from "../../shared/name_dialog.js";
@@ -135,12 +135,13 @@ function DialogOpen({ dialogId, version, onChanged }: { dialogId: string; versio
 }
 
 export function StoryPlace({ version, onChanged, onOpenCharacter }: StoryPlaceProps): JSX.Element {
-  const showBanner = useBanner();
   useEffect(() => { setCharacterOpener(onOpenCharacter || null); return () => setCharacterOpener(null); }, [onOpenCharacter]);
   const view = useHashParam("view") === "map" ? "map" : "outline";
   const open = useHashParam("quest");
   const dialogOpen = useHashParam("dialog");
-  const [overview] = useAnswer(() => api.story.overview(), [version], { onError: (e) => showBanner.error(e) });
+  const showBanner = useBanner();
+  const asked = useAnswer(() => api.story.overview(), [version], { onErrorShown: showBanner.error });
+  const overview = asked.answer;
   const go = (id: string): void => setHashParams({ quest: id }, { push: true });
   const { naming, setNaming, named } = useNaming(onChanged, go);
   if (dialogOpen) return <DialogOpen dialogId={dialogOpen} version={version} onChanged={onChanged} />;
@@ -151,7 +152,9 @@ export function StoryPlace({ version, onChanged, onOpenCharacter }: StoryPlacePr
     <div class="stage story-place">
       <StoryHead overview={overview} view={view} onAddQuest={addQuest} onAddAct={() => setNaming({ kind: "act" })} />
       <div class="stage-body story-body">
-        {overview === null
+        {asked.error && overview === null
+          ? <CouldNotLoad title={t("the story could not be read")} error={asked.error} onRetry={asked.reload} />
+          : overview === null
           ? <Loading>{t("reading the story…")}</Loading>
           : view === "map"
             ? <StoryMap version={version} current={open} onOpen={(id) => { setHashParams({ view: null }); go(id); }} onChanged={onChanged} />

@@ -1191,6 +1191,19 @@ strip stays one `JobStrip` with its buttons working, not a `ListRow` or a second
 picked one takes the info accent on its border, the colour a selection has elsewhere. On the
 right a running render is `RenderJob`, the panel generate shows, never a third drawing of it.
 
+## Could not load is its own kind, tinted danger (2026-12-04)
+
+Desktop look canvas 2026-12-04, A4. A place whose first read failed used to say it four ways: a
+toast over a `Loading` that never ended (levels, story, catalog, frame sets), a grey hint line (the
+board, the log's sessions), a red `note-error` (settings › features) or a warn-tinted `EmptyState
+needs` (settings › models, game › licences), which the needs rule (*never a red error*) meant for
+something else. `CouldNotLoad` is the seventh kind of `ui/empty.tsx`: the same look as an empty
+state, page or inline, with the alert icon and the danger tint where needs has warn, because this
+is a failure, not a step the person still has to take. It sits where the answer would have been,
+says what could not be read and why, and offers *try again*, so a passing fault does not need a
+reload. A toast alone is wrong there: it leaves and the place stays blank. Once the place shows
+something, a failed read again is still a toast, so what is on the screen is not taken away.
+
 ## Where the mockups live
 
 The progress and form-control designs were drawn as Claude Design canvases (private

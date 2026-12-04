@@ -91,6 +91,9 @@ MCP did) and **usage** (the tokens every model used, and about what they cost).
     were* / *kept before uses were*. Under it, how many calls have no price (a local model, one
     the price list does not know, or one kept before costs were), and that cost is an estimate from the agent library's price
     list.
+- **Could not read**: the agent sessions (*the sessions could not be read*) and one session's
+  turns (*the session could not be read*, in its row and in the turns dialog) are a
+  `CouldNotLoad` with the reason and *try again* (desktop look canvas 2026-12-04, A4).
 
 ## What is recorded, and how
 The marks live in `libs/workbench-audit`. The store is asset-workbench's (`audit/`).

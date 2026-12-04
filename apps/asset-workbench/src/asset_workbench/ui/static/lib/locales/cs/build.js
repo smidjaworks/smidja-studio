@@ -331,6 +331,7 @@ export default {
   "preview · {format}": "náhled · {format}",
   "previous frame": "předchozí snímek",
   "reading the frame sets…": "čtu sady snímků…",
+  "the frame sets could not be read": "sady snímků nejde přečíst",
   "reading the set…": "čtu sadu…",
   "real size": "skutečná velikost",
   "remove set…": "odstranit sadu…",

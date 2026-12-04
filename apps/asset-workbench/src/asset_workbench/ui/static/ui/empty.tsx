@@ -1,5 +1,6 @@
-// What a page, a section or a slot shows when it has nothing, and while it is reading (UI
-// consistency canvas 2026-10-26, board 3). Six kinds, one look each:
+// What a page, a section or a slot shows when it has nothing, while it is reading, and when it
+// could not read it (UI consistency canvas 2026-10-26, board 3; desktop look canvas 2026-12-04,
+// A4). Seven kinds, one look each:
 //
 //   a page with nothing       EmptyState: the place's icon in a dashed square, a title, the line
 //                             saying how things get here, the one action; centred
@@ -12,11 +13,14 @@
 //   nothing matches           NoMatch: what hid it, and the way back
 //   loading                   Loading: a small ring and what it reads, on a page, inline or in a
 //                             slot, shown only after a moment so a quick read never flashes
+//   could not load            CouldNotLoad: what could not be read, the reason in the person's
+//                             words, and try again; tinted danger, in the place's content, never
+//                             only a toast
 
 import type { ComponentChildren, ComponentType, CSSProperties, JSX } from "preact";
 import { useEffect, useState } from "../vendor/hooks.module.js";
-import { t } from "../lib/i18n.js";
-import { IconImage, IconRing, IconSearch, IconWarn } from "./icons.js";
+import { errorText, t } from "../lib/i18n.js";
+import { IconAlert, IconImage, IconRing, IconSearch, IconWarn } from "./icons.js";
 import type { IconProps, IconSize } from "./icons.js";
 
 const join = (...names: Array<string | false | null | undefined>): string => names.filter(Boolean).join(" ");
@@ -40,15 +44,17 @@ type EmptyStateProps = {
   action?: ComponentChildren;
   inline?: boolean;
   needs?: boolean;
+  role?: "note" | "alert";
   className?: string;
   children?: ComponentChildren;
 };
 
-export function EmptyState({ icon, title, action, inline = false, needs = false, className = "", children }: EmptyStateProps): JSX.Element {
+export function EmptyState({ icon, title, action, inline = false, needs = false, role, className = "", children }: EmptyStateProps): JSX.Element {
   const Icon = icon || (needs ? IconWarn : null);
+  const said = role ?? (needs ? "note" : undefined);
   if (inline) {
     return (
-      <div class={join("empty-inline", needs && "needs", className)} role={needs ? "note" : undefined}>
+      <div class={join("empty-inline", needs && "needs", className)} role={said}>
         {Icon && <span class="empty-icon" aria-hidden="true"><Glyph icon={Icon} size="md" /></span>}
         <div class="empty-text">
           {title && <span class="empty-title">{title}</span>}
@@ -59,7 +65,7 @@ export function EmptyState({ icon, title, action, inline = false, needs = false,
     );
   }
   return (
-    <div class={join("empty-state", needs && "needs", className)} role={needs ? "note" : undefined}>
+    <div class={join("empty-state", needs && "needs", className)} role={said}>
       {Icon && <div class="empty-glyph" aria-hidden="true"><Glyph icon={Icon} size={20} /></div>}
       {title && <h2>{title}</h2>}
       {children && <p class="hint">{children}</p>}
@@ -134,5 +140,26 @@ export function Loading({ inline = false, slot = false, className = "", children
     <div class={join(kind, className)} role="status">
       {isShown && <><IconRing className="load-ring" spin={true} size="sm" /><span>{children}</span></>}
     </div>
+  );
+}
+
+type CouldNotLoadProps = {
+  title: ComponentChildren;
+  error?: unknown;
+  onRetry?: (() => void) | null;
+  retry?: string;
+  inline?: boolean;
+  className?: string;
+  children?: ComponentChildren;
+};
+
+// A read failed, so the place has nothing to show. `title` says what could not be read ("the
+// levels could not be read"), the line why (`errorText(error)`, or children), `onRetry` reads it
+// again (`retry` names it). In the place's content, where what it read would be; an `alert`.
+export function CouldNotLoad({ title, error, onRetry = null, retry = t("try again"), inline = false, className = "", children }: CouldNotLoadProps): JSX.Element {
+  const action = onRetry && <button type="button" class="btn tonal" onClick={onRetry}>{retry}</button>;
+  return (
+    <EmptyState className={join("could-not", className)} icon={IconAlert} inline={inline} role="alert"
+      title={title} action={action}>{children ?? (error ? errorText(error) : null)}</EmptyState>
   );
 }

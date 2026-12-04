@@ -74,7 +74,8 @@ chosen step's form below, the planner a band at the foot).
   *plan it* (its one filled button; the plan opens the place as its draft, the exchange then told
   in the band), start lines as `Chip`s that fill the box, and *or open a recipe*: a `ListRow` per
   recipe (its steps' labels, what it runs on, its steps and runs) that opens it; when the recipes
-  cannot be read, an inline `EmptyState` says why with *read them again*. *Start over* comes back
+  cannot be read, an inline `CouldNotLoad` says why with *try again* (desktop look canvas
+  2026-12-04, A4). *Start over* comes back
   here.
 - **The steps across the top** are the shared `Stepper`: each step's label, with what it gives
   (*gives notes*), *stops for you* or *running* under it; a done step ticked, the one waiting for you marked `!`. The

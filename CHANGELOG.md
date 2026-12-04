@@ -12,6 +12,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **Settings › about the app** (desktop look canvas 2026-12-04, A2). Everything a bug report
+  needs on one page, read from the computer and sent nowhere: the version (and a checkout's
+  branch and commit), the Python and whether it is the setup's own, the window or browser the
+  page runs in, the OS, the data folder, the server's address and uptime, the ComfyUI host in use
+  and whether it answers, the LLM connection in use, the catalog file and the log folder with
+  their sizes. *copy details* puts it all on the clipboard as text; *open the log folder* and
+  *open the data folder* show them in the system's file browser; *model licences…* goes to
+  settings › models. New routes `GET /about` and `POST /about/open`.
 - **The installed app is a window** ([ADR 0008](docs/adr/0008-desktop-window-wails-shell.md)).
   `Smidja Studio.exe` is now `apps/desktop-shell`, a Go program on Wails v3. It starts the bundled
   server and shows the page in a WebView2 window of its own, not a browser tab. Closing the
@@ -314,6 +322,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   in the body. Export images, export the board, the gaps hand-off, crop and open a game take
   chips for their cards too; the asides of a few dialogs went to the guide. What is left is
   listed in `docs/design/drift.md` (*Dialogs*).
+- **A place whose read fails says so where its content would be** (desktop look canvas
+  2026-12-04, A4). `CouldNotLoad` (`ui/empty.tsx`), the seventh kind of empty state: what could
+  not be read, why, and *try again*. The board, recipes, assets, frame sets, edit, sheet and
+  layers, the catalog, levels, the story and its map, game › disk, licences and Godot, the log's
+  sessions and settings › models and › features use it, where before they showed a toast over a
+  *reading…* that never ended, a grey line, or a warn note. A read that fails once the place shows
+  something is still a toast.
 - **htm is gone.** No page module wrote `html` templates any more, so `vendor/htm.module.js`,
   its declarations and `lib/html.ts` are removed (and htm from THIRD_PARTY_NOTICES.md); the
   toast probes in the tests and the atlas render with Preact's `h`. The app's README no longer

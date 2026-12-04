@@ -62,7 +62,7 @@ export function useBoardDoc(boardId: string, onStep: () => void) {
     change((was) => ({ ...was, edges: was.edges.map((e) => (e.id === id ? patchedEdge(e, patch) : e)) }), opts);
   useAlive(isAliveRef);
   return {
-    doc, setDoc, current, failed: sync.failed, saving: sync.saving, changed: sync.changed, flush: sync.flush,
+    doc, setDoc, current, failed: sync.failed, retry: sync.retry, saving: sync.saving, changed: sync.changed, flush: sync.flush,
     isAliveRef, remember: history.remember, change, patchItem, patchEdge, undo: history.undo, redo: history.redo,
   };
 }

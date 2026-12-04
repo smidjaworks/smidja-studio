@@ -195,6 +195,7 @@ Tests find controls by role and name, so the roles are part of the API:
 | a dialog           | `role=dialog` with an `aria-label`                                                                              |
 | a hover card       | `role=tooltip` (`HoverTip`), named in its control's `aria-describedby` while it shows                           |
 | a group of toggles | `role=group` with an `aria-label`                                                                               |
+| `CouldNotLoad`     | `role=alert` holding its title and why, with a `button` *try again*; `EmptyState needs` is a `note`             |
 
 ## Escape and layers
 

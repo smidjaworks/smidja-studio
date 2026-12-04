@@ -415,6 +415,10 @@ paths:
     $ref: ./paths/health.yaml
   /busy:
     $ref: ./paths/busy.yaml
+  /about:
+    $ref: ./paths/about.yaml
+  /about/open:
+    $ref: ./paths/about@open.yaml
   /model-prompts:
     $ref: ./paths/model-prompts.yaml
   /comfy/health:
@@ -1417,6 +1421,12 @@ components:
       $ref: './components/schemas/updates.yaml#/UpdateSkipBody'
     UpdateInstalling:
       $ref: './components/schemas/updates.yaml#/UpdateInstalling'
+    About:
+      $ref: './components/schemas/about.yaml#/About'
+    AboutFile:
+      $ref: './components/schemas/about.yaml#/AboutFile'
+    AboutOpenBody:
+      $ref: './components/schemas/about.yaml#/AboutOpenBody'
     Settings:
       $ref: './components/schemas/settings.yaml#/Settings'
     Provider:

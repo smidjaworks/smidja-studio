@@ -14,12 +14,12 @@ import { copyText } from "../lib/download.js";
 import { useBanner } from "../ui/banner.js";
 import { Segmented } from "../ui/toggles.js";
 import { Facts } from "../ui/facts.js";
-import { EmptyState, Loading } from "../ui/empty.js";
+import { CouldNotLoad, EmptyState, Loading } from "../ui/empty.js";
 import { IconChecklist } from "../ui/icons.js";
 import { chipOf, clearLine, creditsText, disclosureText, exportBody, modelsLine, needsLook, setHref } from "./licences_model.js";
 import type { LicenceFile, Licences } from "./licences_model.js";
 import { ModelLinks, ModelVerdict } from "./model_links.js";
-import { errorText, t, tn } from "../lib/i18n.js";
+import { t, tn } from "../lib/i18n.js";
 
 type FileRowProps = { file: LicenceFile; region: string };
 
@@ -138,7 +138,7 @@ export function LicencesTab(): JSX.Element {
   const body = exportBody();
   const asked = useAnswer<Licences>(() => (body ? api.catalog.gameLicences(body) : null), [JSON.stringify(body)]);
   if (!body) return <EmptyState icon={IconChecklist} title={t("nothing exported to the game yet")}>{t("This tab reads the game's folder the game export last wrote to. Export the catalog's sheets into the game first.")}</EmptyState>;
-  if (asked.error) return <EmptyState inline needs title={t("could not read the game's folder")}>{errorText(asked.error)}</EmptyState>;
+  if (asked.error) return <CouldNotLoad inline title={t("could not read the game's folder")} error={asked.error} onRetry={asked.reload} />;
   if (!asked.answer) return <Loading>{t("reading the game's folder…")}</Loading>;
   if (!asked.answer.files.length) return <EmptyState icon={IconChecklist} title={t("no sheets in the game's folder")}>{t("The game export has not written a sheet into {folder} yet.", { folder: body.folder ?? "" })}</EmptyState>;
   return <div class="game-tab"><LicencesBody licences={asked.answer} /></div>;

@@ -18,7 +18,7 @@ import { defineKeys, useKeymap } from "../../lib/keymap.js";
 import { useAnswer } from "../../lib/hooks.js";
 import * as api from "../../lib/api.js";
 import { useBanner } from "../../ui/banner.js";
-import { EmptyState, Loading } from "../../ui/empty.js";
+import { CouldNotLoad, EmptyState, Loading } from "../../ui/empty.js";
 import { IconStory } from "../../ui/icons.js";
 import { usePlane } from "../../shared/plane.js";
 import type { Place } from "../../shared/plane.js";
@@ -37,7 +37,8 @@ type StoryMapProps = { version: number; current: string | null; onOpen: (id: str
 // to another quest, and the plane the nodes sit on.
 function useStoryMap({ version, current, onChanged }: StoryMapProps) {
   const showBanner = useBanner();
-  const [map] = useAnswer(() => api.story.map(), [version], { onError: (e) => showBanner.error(e) });
+  const asked = useAnswer(() => api.story.map(), [version], { onErrorShown: showBanner.error });
+  const map = asked.answer;
   const [picked, setPicked] = useState<string | null>(current);
   const [isRelating, setRelating] = useState(false);
   const latest = useRef({ picked, isRelating });
@@ -65,7 +66,7 @@ function useStoryMap({ version, current, onChanged }: StoryMapProps) {
     onClear: () => { setPicked(null); setRelating(false); },
   });
   useKeymap("story.map", { close: () => { setRelating(false); setPicked(null); } }, { active: !!(isRelating || picked) });
-  return { map, nodes, picked, setPicked, isRelating, setRelating, plane };
+  return { map, failed: asked.error, reread: asked.reload, nodes, picked, setPicked, isRelating, setRelating, plane };
 }
 
 // The map's own bar: what the edges mean, *tidy* and *fit*.
@@ -117,6 +118,7 @@ export function StoryMap(props: StoryMapProps): JSX.Element {
     .map((quest) => api.story.quests.save({ id: quest.id, map_x: null, map_y: null })))
     .then(() => { props.onChanged(); showBanner.done(t("laid the lanes out again")); }).catch((e) => showBanner.error(e));
   const unrelate = (id: string) => api.story.relations.remove(id).then(() => props.onChanged()).catch((e) => showBanner.error(e));
+  if (map === null && state.failed) return <CouldNotLoad title={t("the map could not be read")} error={state.failed} onRetry={state.reread} />;
   if (map === null) return <Loading>{t("reading the map…")}</Loading>;
   if (nodes.length === 0) {
     return <EmptyState icon={IconStory} title={t("nothing to map yet")}>{t("Make a quest in the outline; once its steps need and give flags, the map draws the edges between the quests.")}</EmptyState>;

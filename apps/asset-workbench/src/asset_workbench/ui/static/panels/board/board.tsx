@@ -26,7 +26,7 @@ import type { JSX } from "preact";
 import { useEffect, useState } from "../../vendor/hooks.module.js";
 import * as api from "../../lib/api.js";
 import { useBanner } from "../../ui/banner.js";
-import { Loading } from "../../ui/empty.js";
+import { CouldNotLoad, Loading } from "../../ui/empty.js";
 import { errorText, t } from "../../lib/i18n.js";
 import type { BoardDoc } from "./model.js";
 import { BoardCanvas } from "./canvas.js";
@@ -68,16 +68,18 @@ export function BoardPlace(props: PlaceProps): JSX.Element {
   // What a board starts with: {select: ids} selects those things and frames them (a character's
   // *open on the board*).
   const [start, setStart] = useState<Start>(() => (wanted ? { select: wanted.ids } : null));
-  useEffect(() => {
+  const read = (): void => {
     const opening = wanted;
     wanted = null;
+    setFailed(null);
     (opening ? api.board.open(opening.boardId) : api.board.boards()).then(setList).catch((e) => setFailed(errorText(e)));
-  }, []);
+  };
+  useEffect(read, []);
   // A change to the list: its answer, once it comes; `then` is what a new board starts with.
   const onOwnList: OnList = (answer, then = null) => answer.then((next) => { setStart(then); setList(next); return next; })
     .catch((e) => { showBanner.error(e); return false as const; });
   const onList = useFollowedList({ list, setList, onList: onOwnList });
-  if (failed) return <div class="bd-place"><p class="hint">{t("the boards could not be read: {why}", { why: failed })}</p></div>;
+  if (failed) return <CouldNotLoad title={t("the boards could not be read")} onRetry={read}>{failed}</CouldNotLoad>;
   if (!list) return <Loading>{t("reading the boards…")}</Loading>;
   return <BoardEditor key={list.active} {...props} boardId={list.active} list={list} onList={onList}
     start={start} onStarted={() => setStart(null)} />;
@@ -88,7 +90,7 @@ function BoardEditor(props: BoardEditorProps): JSX.Element {
   const actions = useBoardActions(board);
   useBoardKeys(board, actions);
   const { doc, failed } = board.docs;
-  if (failed) return <div class="bd-place"><p class="hint">{t("the board could not be read: {why}", { why: failed })}</p></div>;
+  if (failed) return <CouldNotLoad title={t("the board could not be read")} onRetry={board.docs.retry}>{failed}</CouldNotLoad>;
   if (!doc) return <Loading>{t("reading the board…")}</Loading>;
   return (
     <LiveProvider value={board.live}><CastProvider value={board.cast}>

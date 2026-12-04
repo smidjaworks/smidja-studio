@@ -18,7 +18,7 @@ import { NormaliseDialog } from "./normalise.js";
 import { usePref } from "../../lib/prefs.js";
 import { ConfirmDialog } from "../../shared/confirm.js";
 import { RemoveDialog, type UsedRow } from "../../shared/remove_dialog.js";
-import { EmptyState, Loading } from "../../ui/empty.js";
+import { CouldNotLoad, EmptyState, Loading } from "../../ui/empty.js";
 import { IconFilm } from "../../ui/icons.js";
 import { useAnswer, useOpen } from "../../lib/hooks.js";
 import { HostGallery, HostLikenessBar, HostMenuButton, HostOpenIn, sendOverwrite, usePage } from "./build_host.js";
@@ -48,6 +48,8 @@ function useBuildState({ name, version, onSaved }: BuildStageProps) {
   const showBanner = useBanner();
   const track = useProgress();
   const [state, setState] = useState<BuildState | null>(null);
+  // Why the frame sets could not be read, while nothing read is shown.
+  const [failed, setFailed] = useState<unknown>(null);
   const [tick, setTick] = useState(0);
   const fresh = useRef(true);
   const saved = () => { setTick((count: number) => count + 1); if (onSaved) onSaved(); };
@@ -65,12 +67,14 @@ function useBuildState({ name, version, onSaved }: BuildStageProps) {
           api.build.open(data.sets[0].name).then(() => { fresh.current = true; setTick((count: number) => count + 1); }).catch((error) => showBanner.error(error));
           return;
         }
+        setFailed(null);
         setState(data);
       })
-      .catch((error: unknown) => { if (isCurrent) showBanner.error(error as Error); }); // what a read throws
+      // With the sets shown, a failed read is a toast; with nothing shown yet, the place says it.
+      .catch((error: unknown) => { if (isCurrent && state === null) setFailed(error); else if (isCurrent) showBanner.error(error as Error); });
     return () => { isCurrent = false; };
   }, [name, version, tick]);
-  return { showBanner, state, tick, reread, saved, fresh };
+  return { showBanner, state, failed, tick, reread, saved, fresh };
 }
 
 type Asking = { path: unknown; resolve: (yes: boolean) => void };
@@ -176,6 +180,7 @@ function useBuild(props: BuildStageProps) {
 export function BuildStage(props: BuildStageProps): JSX.Element {
   const build = useBuild(props);
   const { state, asks, actions } = build;
+  if (state === null && build.failed) return <CouldNotLoad title={t("the frame sets could not be read")} error={build.failed} onRetry={build.reread} />;
   if (state === null) return <Loading>{t("reading the frame sets…")}</Loading>;
   if (state.sets.length === 0) return <StartBuild build={build} />;
   return (

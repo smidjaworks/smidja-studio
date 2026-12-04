@@ -22,7 +22,7 @@ import * as api from "../../lib/api.js";
 import { t, w } from "../../lib/i18n.js";
 import { IconGrid } from "../../ui/icons.js";
 import { KeyHints } from "../../ui/key_hints.js";
-import { EmptyState, Loading, NoMatch } from "../../ui/empty.js";
+import { CouldNotLoad, EmptyState, Loading, NoMatch } from "../../ui/empty.js";
 import { gridActions } from "../../lib/gridcursor.js";
 import { defineKeys } from "../../lib/keymap.js";
 import { TILE_SIZE_ACTIONS, tileClass } from "../../shared/tilesize.js";
@@ -152,6 +152,7 @@ function AssetsBody({ parts, grid, tile, tabNames }: AssetsBodyProps): JSX.Eleme
   const { list } = parts;
   const { counts, address, narrowing, pages, marked } = list;
   const totalAll = counts.states.to_review + counts.states.kept + counts.states.dropped;
+  if (list.failed) return <CouldNotLoad title={t("the assets could not be read")} error={list.failed} onRetry={list.reread} />;
   if (list.facets === null || address.state === null) return <Loading>{t("reading the assets…")}</Loading>;
   if (totalAll === 0 && narrowing === "") {
     return <EmptyState icon={IconGrid} title={t("nothing made yet")}>{t("render in generate; what it makes waits here for review, and what you keep is saved")}</EmptyState>;

@@ -97,6 +97,7 @@ BASE = [
     "desktop",
     "server",
     "services/__init__",
+    "services/about",
     "services/catalog_database",
     "services/comfy_service",
     "services/describe_service",

@@ -61,6 +61,7 @@ PLACES = [(entry["id"], entry["path"]) for entry in NAV]
 SETTINGS = [
     "connections", "comfyui", "llm", "model_prompts", "models", "library", "gallery",
     "programs", "appearance", "palettes", "features", "keys", "behaviour", "log", "updates",
+    "about",
 ]  # fmt: skip
 
 

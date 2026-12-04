@@ -11,7 +11,6 @@ only opens the browser on it. Output that would go to a console goes to ``logs/d
 from __future__ import annotations
 
 import argparse
-import os
 import re
 import sys
 import threading
@@ -23,7 +22,7 @@ from PIL import Image
 
 from . import settings
 from .server import studio_server
-from .services import updates
+from .services import about, updates
 from .studio import Studio
 
 LOCK_FILENAME = "desktop.lock"
@@ -187,10 +186,7 @@ def tray(desktop: Desktop, home: Path) -> None:
         webbrowser.open(desktop.url)
 
     def open_home(icon=None, item=None) -> None:
-        if hasattr(os, "startfile"):  # Windows
-            os.startfile(home)
-        else:
-            webbrowser.open(home.as_uri())
+        about.open_folder(home)
 
     icon = pystray.Icon(
         "asset-workbench",

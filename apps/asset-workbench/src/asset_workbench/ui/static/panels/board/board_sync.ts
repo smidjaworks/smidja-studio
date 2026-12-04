@@ -99,6 +99,11 @@ export function useBoardSync(boardId: string, hooks: DocHooks, doc: BoardDoc | n
     sync.start().then(hooks.setDoc).catch((e) => setFailed(errorText(e)));
     return () => sync.close();
   }, []);
+  // The first read failed: asked again (the place shows why meanwhile).
+  const retry = (): void => {
+    setFailed(null);
+    syncRef.current?.start().then(hooks.setDoc).catch((e) => setFailed(errorText(e)));
+  };
   useEffect(() => {
     const sync = syncRef.current;
     if (!doc || !sync) return undefined;
@@ -109,7 +114,7 @@ export function useBoardSync(boardId: string, hooks: DocHooks, doc: BoardDoc | n
   const retryNow = () => syncRef.current?.retryNow();
   useOfflineToast(saving, retryNow);
   const flush = (): Promise<void> => syncRef.current?.flush() ?? Promise.resolve();
-  return { saving, failed, changed: outside.changed, flush };
+  return { saving, failed, retry, changed: outside.changed, flush };
 }
 
 type ListOptions = {

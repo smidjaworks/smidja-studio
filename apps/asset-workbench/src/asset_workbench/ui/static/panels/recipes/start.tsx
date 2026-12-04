@@ -5,13 +5,13 @@
 import type { JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
 import { PageHead } from "../../ui/page_head.js";
-import { EmptyState } from "../../ui/empty.js";
+import { CouldNotLoad, EmptyState } from "../../ui/empty.js";
 import { Chip } from "../../ui/chip.js";
-import { IconAlert, IconRepeat } from "../../ui/icons.js";
+import { IconRepeat } from "../../ui/icons.js";
 import { ListRow, ListRows } from "../../ui/list_row.js";
 import { AgentCompose } from "../../shared/agent_log.js";
 import { placeItem } from "../../lib/route.js";
-import { errorText, t, tn, tw, w } from "../../lib/i18n.js";
+import { t, tn, tw, w } from "../../lib/i18n.js";
 import { MadeOn } from "./head.js";
 import type { Group } from "./board_scope.js";
 import type { Planner } from "./planner.js";
@@ -49,8 +49,7 @@ export function RecipesStart({ recipes, runs, descs, groups, target, onTarget, p
         </EmptyState>
         <PlanLine groups={groups} target={target} onTarget={onTarget} planner={planner} />
         {failed
-          ? <EmptyState inline icon={IconAlert} title={t("the recipes could not be read")}
-            action={<button type="button" class="btn tonal small" onClick={onRetry}>{t("read them again")}</button>}>{errorText(failed)}</EmptyState>
+          ? <CouldNotLoad inline title={t("the recipes could not be read")} error={failed} onRetry={onRetry} />
           : <RecipeList recipes={recipes} runs={runs} descs={descs} onRecipe={onRecipe} />}
       </div>
     </>

@@ -108,6 +108,9 @@ whichever is open.
   `from_set`), so it shows `↩ from <set>`; the source set is never touched, and every result
   stays in assets as a render labelled `<set> · frame N · edited`. Closing the sheet leaves
   the render running.
+- **Could not read**: when edit, sheet or layers cannot read the frame sets as it opens, the
+  place is a `CouldNotLoad` (*the frame sets could not be read*, the reason, *try again*); with
+  the sets shown, a failed read again is a toast (desktop look canvas 2026-12-04, A4).
 
 ## Rules that are not obvious
 - A set is a **copy**; renders are never touched. Names are 1-64 of letters, digits, space,
