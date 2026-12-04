@@ -55,7 +55,7 @@ per setup, shown on every generate step.
 - `GET /generate/compat` says, by ref, which nodes (`missing`) and which choices (`values`, such
   as a model not in its folder) a workflow needs that the server lacks; the ComfyUI health check
   (`/comfy/health`) warns while it does not answer and renders are refused at once: the render
-  bar's `ComfyNotice` says so, its state reads *ComfyUI offline* and its button is off until
+  bar's `ComfyNotice` says so (the bar shows no state pill meanwhile) and its button is off until
   ComfyUI answers (every surface that renders, [shell](shell.md)). ComfyUI's
   node info (`/object_info`, behind compat, `/generate/params` and `/generate/knobs`) is asked
   through `ComfyService.object_info`, one ask at a time and shared by whoever waited for it;
