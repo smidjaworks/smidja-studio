@@ -46,11 +46,20 @@ import uuid
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from pathlib import Path
+from typing import TypedDict
 
 import yaml
 
 from sprite_workbench.web.errors import Invalid
 from workbench_core import JsonFile
+
+
+class Revealed(TypedDict):
+    """What `EditorService.reveal` showed: the file's name and the folder it is in."""
+
+    file: str
+    folder: str
+
 
 # Copies kept in the home before the oldest are deleted.
 KEEP_COPIES = 50
@@ -209,6 +218,16 @@ BY_ID = {spec.id: spec for spec in BUILTIN}
 
 Finder = Callable[[], "dict[str, Path]"]
 Launcher = Callable[[list[str]], None]
+
+
+def reveal_command(path: Path, platform: str = sys.platform) -> list[str]:
+    """What shows ``path`` in the file manager: selected in Explorer or the Finder, else its folder."""
+    if platform == "win32":
+        # explorer /select, "C:/a b/c.png": the path an argument of its own, quoted when it has a space.
+        return ["explorer", "/select,", str(path)]
+    if platform == "darwin":
+        return ["open", "-R", str(path)]
+    return ["xdg-open", str(path.parent)]
 
 
 def _slug(name: str) -> str:
@@ -645,6 +664,14 @@ class EditorService:
             raise OSError(f"could not start {spec.name}: {error}") from error
         self._prune()
         return {"editor": spec.name, "file": copy.name, "folder": str(self.copies)}
+
+    def reveal(self, source: Path) -> Revealed:
+        """Show ``source`` in the system's file manager, selected where it can be (Explorer)."""
+        source = Path(source)
+        if not source.is_file():
+            raise FileNotFoundError(str(source))
+        self._launcher(reveal_command(source))
+        return {"file": source.name, "folder": str(source.parent)}
 
     def _prune(self) -> None:
         """Keep the newest copies; one an editor still holds open is left for next time."""

@@ -57,13 +57,15 @@ export function sweepGroups(images: ReadonlyArray<Render>): SweepLayout {
     if (sweep) addToGroup(byId, sweep, image);
     else ungrouped.push(image);
   }
-  const groups = [...byId.values()].map((group) => ({
-    ...group,
-    rows: group.rows.sort((x, y) => x - y),
-    cols: group.cols.sort((x, y) => x - y),
-    cell: (row: number | null, col: number) => group.cells.get(`${row}|${col}`) || [],
-    items: [...group.cells.values()].flat(),
-  }));
+  const groups = [...byId.values()].map((group) => {
+    const rows = group.rows.sort((x, y) => x - y);
+    const cols = group.cols.sort((x, y) => x - y);
+    const cell = (row: number | null, col: number) => group.cells.get(`${row}|${col}`) || [];
+    // Its renders cell by cell, row by row: the order the table draws them in, which the
+    // cursor, the viewer and the details view's rows walk (sorted by the settings swept).
+    const items = (group.second ? rows : [null]).flatMap((row) => cols.flatMap((col) => cell(row, col)));
+    return { ...group, rows, cols, cell, items };
+  });
   return { groups, ungrouped };
 }
 
@@ -84,20 +86,26 @@ function SweepTable({ group, tile, ordered, isDrawn }: DrawProps & { group: Swee
   </div>;
 }
 
+// A sweep's head: the settings it swept and how many it made; with no group, the renders from none.
+export function SweepHead({ group }: { group: SweepGroup | null }): JSX.Element {
+  if (!group) return <div class="group-head"><span class="group-num">{t("not from a sweep")}</span></div>;
+  return <div class="group-head">
+    <span class="group-num">{t("sweep")}</span>
+    <span class="group-text">{group.axes.map((axis) => axis.label).join(" × ")}</span>
+    <span class="hint">{tn(group.items.length, "{n} render", "{n} renders")}</span>
+  </div>;
+}
+
 type SweepGroupsProps = DrawProps & { laid: SweepLayout };
 
 export function SweepGroups({ laid, tile, ordered, isDrawn }: SweepGroupsProps): JSX.Element {
   return <div class="sweep-groups">
     {laid.groups.map((group) => <section class="sweep-group" key={group.id} aria-label={t("sweep")}>
-      <div class="group-head">
-        <span class="group-num">{t("sweep")}</span>
-        <span class="group-text">{group.axes.map((axis) => axis.label).join(" × ")}</span>
-        <span class="hint">{tn(group.items.length, "{n} render", "{n} renders")}</span>
-      </div>
+      <SweepHead group={group} />
       <SweepTable group={group} tile={tile} ordered={ordered} isDrawn={isDrawn} />
     </section>)}
     {laid.ungrouped.some(isDrawn) && <section class="sweep-group">
-      <div class="group-head"><span class="group-num">{t("not from a sweep")}</span></div>
+      <SweepHead group={null} />
       <div class="gallery-grid">{laid.ungrouped.filter(isDrawn).map((image) => tile(image, ordered.indexOf(image)))}</div>
     </section>}
   </div>;

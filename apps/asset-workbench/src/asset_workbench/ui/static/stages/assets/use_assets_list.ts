@@ -1,7 +1,7 @@
 // What the assets place lists: the search the address holds, the counts, the rows a page at a time,
 // their marks, how they are laid out, and which of them are this project's renders.
 
-import { useContext, useEffect, useRef, useState } from "../../vendor/hooks.module.js";
+import { useContext, useEffect, useMemo, useRef, useState } from "../../vendor/hooks.module.js";
 import { useAnswer } from "../../lib/hooks.js";
 import { useBanner } from "../../ui/banner.js";
 import type { ToastWhat } from "../../ui/banner.js";
@@ -14,8 +14,11 @@ import { merged, useMarked } from "../../shared/marks.js";
 import type { MarkChange } from "../../shared/marks.js";
 import { useLooks } from "../gallery_looks.js";
 import { toggled } from "../../lib/collections.js";
-import { SEARCH_DELAY, STATE_TERM, fullFacets, isLayout, laidOut, norm } from "./assets_model.js";
-import type { Entry, Layout } from "./assets_model.js";
+import { sortedRows } from "../../lib/table_sort.js";
+import type { TableSort } from "../../lib/table_sort.js";
+import { useDetailsPane } from "../../ui/details_pane.js";
+import { SEARCH_DELAY, STATE_TERM, columnValue, fullFacets, isLayout, isView, laidOut, norm } from "./assets_model.js";
+import type { Entry, Layout, View } from "./assets_model.js";
 import { useAddress, useOpeningState } from "./use_address.js";
 import type { Address } from "./use_address.js";
 import { usePages } from "./use_pages.js";
@@ -82,6 +85,19 @@ function useLaid(shown: Entry[], layout: Layout, setEntries: (change: (now: Entr
   return { looks, unfolded, toggleEarlier, ...laidOut(shown, layout, looks.looks, unfolded) };
 }
 
+// How the rows are seen (desktop look canvas 2026-12-04): tiles or the details view's table
+// (`assets.view`), the details pane folded or not (`assets.pane`), and a column the table sorts by
+// apart from the server's sort (`byColumn`, null while the sort menu's own holds): the rows read
+// so far, sorted here, so every layout and the viewer walk them in that order.
+function useSeeing(shown: Entry[]) {
+  const [view, setView] = usePref<View>("assets.view", "tiles", { valid: isView, scope: "global" });
+  const [isPaneOpen, togglePane] = useDetailsPane("assets.pane");
+  const [byColumn, setByColumn] = useState<TableSort>(null);
+  const sorted = useMemo(() => (byColumn ? sortedRows(shown, (item) => columnValue(item, byColumn.column), byColumn.direction) : shown),
+    [shown, byColumn]);
+  return { view, setView, isPaneOpen, togglePane, byColumn, setByColumn, sorted };
+}
+
 // `folder` is the open project's (its renders are the ones build, compare and edit take); `onChanged`
 // hears that the counts moved (the rail's badge).
 export function useAssetsList(folder: string | null | undefined, onChanged?: (() => void) | null) {
@@ -102,8 +118,9 @@ export function useAssetsList(folder: string | null | undefined, onChanged?: (()
   const marked = useMarked(all, pages.setEntries, mark, showBanner, useState(NO_FILTER));
   const isHere = (item: Entry) => !!item.render_id && !!folder && norm(item.project_path) === norm(folder);
   const busyOf = useBackgrounds(all, isHere);
-  const laid = useLaid(marked.shown, layout, pages.setEntries);
-  return { showBanner, fail, address, layout, setLayout, tiles, setTiles, parts, changed, ...query, all, marked, isHere, busyOf, laid };
+  const seeing = useSeeing(marked.shown);
+  const laid = useLaid(seeing.sorted, layout, pages.setEntries);
+  return { showBanner, fail, address, layout, setLayout, tiles, setTiles, parts, changed, ...query, all, marked, isHere, busyOf, laid, seeing };
 }
 
 export type AssetsList = ReturnType<typeof useAssetsList>;

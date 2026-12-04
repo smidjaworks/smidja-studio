@@ -1,11 +1,14 @@
 // The assets' grid: the keyboard cursor and its keys (the "assets" scope), the batches it reads
-// on, and a click's selection (shift-click selects a range).
+// on, and a click's selection (shift-click selects a range). The details view's table is walked
+// the same way (its rows carry `data-at` as the tiles do), so one cursor and one selection serve
+// both views; `i` folds the details pane, ctrl+1 and ctrl+2 switch the view.
 
 import type { RefObject } from "preact";
 import { useRef } from "../../vendor/hooks.module.js";
 import { useNearEnd } from "../../lib/hooks.js";
 import { useRangePick } from "../../lib/range_pick.js";
 import { useGridCursor } from "../../lib/gridcursor.js";
+import { useKeymap } from "../../lib/keymap.js";
 import { toggleTrack } from "../../shared/track_player.js";
 import { tileSizeActions } from "../../shared/tilesize.js";
 import type { Entry } from "./assets_model.js";
@@ -49,6 +52,7 @@ function gridKeys(list: AssetsList, viewer: Viewer, states: States, selectedNow:
     star: onItem((item) => marked.apply([item.id], { starred: !item.starred })),
     select: onItem((item) => marked.toggleSelected(item.id)),
     play: onItem((item) => toggleTrack(item.id)),
+    pane: (event: KeyboardEvent) => { event.preventDefault(); list.seeing.togglePane(); },
     details: (event: KeyboardEvent, i: Index) => { if (!under(i) || isOnButton(event)) return false; viewer.setOpen(i); },
   };
 }
@@ -68,6 +72,9 @@ export function useAssetsGrid(list: AssetsList, viewer: Viewer, states: States, 
     count: ordered.length, active: !isDialogOpen, batches, onEscape: marked.bulk.onClear, scope: "assets",
     on: gridKeys(list, viewer, states, selectedNow),
   });
+  // Tiles or the details view's table, with ctrl held (which the cursor leaves to the page).
+  const view = (next: "tiles" | "details") => (event: KeyboardEvent) => { event.preventDefault(); list.seeing.setView(next); };
+  useKeymap("assets", { tilesView: view("tiles"), detailsView: view("details") }, { active: !isDialogOpen });
   const pick = useRangePick((entry: Entry) => entry.id, {
     plain: "toggle",
     onRange: (range) => marked.selectMany(range.map((entry) => entry.id)),

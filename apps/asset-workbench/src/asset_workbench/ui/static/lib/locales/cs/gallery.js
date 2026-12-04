@@ -338,4 +338,17 @@ export default {
   "choose the frames worth keeping; they become a frame set": "vyber snímky, které stojí za to; stanou se sadou snímků",
   "every frame as a set…": "každý snímek jako sada…",
   "the clip's frames as they are, no picking": "snímky klipu tak, jak jsou, bez vybírání",
+  // ---- the details view and the details pane (desktop look canvas 2026-12-04) -----------
+  "assets view|tiles": "dlaždice",
+  "tiles view": "pohled dlaždic",
+  "details view": "pohled podrobností",
+  "by {column}": "podle: {column}",
+  "column|made": "vytvořeno",
+  "select every asset shown": "vybrat všechny zobrazené podklady",
+  "show in Explorer": "ukázat v Průzkumníkovi",
+  "{value} (all)": "{value} (všechny)",
+  "on all": "na všech",
+  "on some": "na některých",
+  "act on them in the bar below": "co s nimi, najdeš v liště dole",
+  "Click one, or move to it with the arrows, to see what it is here.": "Klikni na jeden nebo na něj přejdi šipkami a uvidíš tu, co je zač.",
 };

@@ -297,6 +297,8 @@ def test_more_than_32_ticked_are_all_grouped(workbench, page):
     looks = page.get_by_role("region", name="by look")
     tiles = looks.locator(".gallery-tile")
     tiles.nth(0).locator(".thumb img").click()
+    # The details pane narrows the grid, so the 36th is drawn only once it is near the view.
+    tiles.nth(35).scroll_into_view_if_needed()
     tiles.nth(35).locator(".thumb img").click(modifiers=["Shift"])
     expect(looks).to_contain_text("40 shown, 36 ticked")
 
