@@ -166,7 +166,7 @@ func (s *shell) heard(_ application.Window, message string, origin *application.
 }
 
 // frame does what the page's caption asked: the window has none of its own. Close goes through
-// the window's close, so quitting asks first as it always does.
+// the window's close, which hides the window into the tray (closing).
 func (s *shell) frame(ask frame.Ask) {
 	switch ask.Kind {
 	case frame.Minimise:
@@ -189,18 +189,29 @@ func (s *shell) paint(theme look.Theme) {
 	})
 }
 
-// closing holds the window's close until the user has been asked, when closing would lose work.
+// closing hides the window into the tray once the server's page shows: the server goes on (a
+// render keeps running) and the tray's Quit quits. Before that (the splash, a failed start) the
+// close quits, asking first when that would lose work.
 func (s *shell) closing(event *application.WindowEvent) {
 	if s.leaving.Load() {
 		return
 	}
 	event.Cancel()
+	if s.serverAddress() != "" && s.failed.Load() == nil {
+		go s.window.Hide()
+		return
+	}
 	go s.askThenQuit()
 }
 
+// askThenQuit quits, asking first when that would lose work; the window comes back from the tray
+// to ask, since the question is its dialog.
 func (s *shell) askThenQuit() {
-	if lost := s.whatWouldBeLost(); lost != "" && !s.confirmQuit(lost) {
-		return
+	if lost := s.whatWouldBeLost(); lost != "" {
+		s.show()
+		if !s.confirmQuit(lost) {
+			return
+		}
 	}
 	s.stopServer()
 	s.quit()

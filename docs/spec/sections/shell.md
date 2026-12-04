@@ -21,7 +21,7 @@ another branch.
   rim resizes (`window:resize:<edge>`, not while maximised), and its right end holds minimise,
   maximise (restore) and close (`ui/window_controls.tsx`, 46px, close `--window-close` on hover)
   above a dialog's scrim. Each posts `window:<ask>` through `lib/shell.ts`; the shell checks the
-  origin as for every message. Close is the window's close, so it asks before quitting as ever.
+  origin as for every message. Close is the window's close, which hides the window into the tray.
   Windows 11's snap layouts on hovering maximise are not offered (see `apps/desktop-shell`'s
   README); Aero snap by dragging and Win+arrows are Windows' own. In a browser there are no window
   buttons and nothing drags.
@@ -757,9 +757,10 @@ another branch.
   amber while the render line is paused with renders left, a prompt is held or ComfyUI is away,
   red when a render failed since the window was last opened or focused, or the server could not
   start; none when nothing runs. The tray asks `GET /busy` and `GET /renders` every 3 s while the
-  server is up. Closing the window quits the app: when the page holds work only
-  it has (`lib/unsaved.ts`) or `GET /busy` names something running, it asks first (*Quit* or
-  *Keep working*). The server's own quit ends the window too. One runs at a time: a second start
+  server is up. Closing the window hides it into the tray once the page shows (the server and
+  its renders go on; the icon's click brings it back); on the splash or a failed start it quits.
+  The tray's *Quit* quits: when the page holds work only it has (`lib/unsaved.ts`) or `GET /busy`
+  names something running, the window comes back and asks first (*Quit* or *Keep working*). The server's own quit ends the window too. One runs at a time: a second start
   shows the first one's window. Started at sign-in (`--no-browser`) it waits hidden in the tray.
   In the window a link meant for a new window (`target="_blank"`, `window.open`) opens in the
   user's browser (`lib/shell.ts`); downloads save to Downloads with WebView2's own bubble. The

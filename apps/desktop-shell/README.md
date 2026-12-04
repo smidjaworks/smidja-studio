@@ -46,8 +46,11 @@ It depends on no project's code, and nothing imports it. The installer
    not offered: Windows shows them only for a non-client `HTMAXBUTTON`, which Wails reaches only
    with `WebView2CompositionHosting`, and its composition path in 3.1.0 does not forward OS file
    drops, which the board, layers and import into assets take.
-6. Closing the window or the tray's *Quit* quits. When the page holds unsaved work, or
-   `GET /busy` names something running, it asks first (*Quit* or *Keep working*). It then posts
+6. Closing the window hides it into the tray once the page shows (no taskbar button; the server
+   and its renders go on; a click on the icon or *Open Smidja Studio* brings it back). On the
+   splash or a failed start closing quits. The tray's *Quit* quits: when the page holds unsaved
+   work, or `GET /busy` names something running, the window comes back and asks first (*Quit* or
+   *Keep working*). It then posts
    `/quit` and waits up to 10 s for the server.
 7. The server stopping by itself (the page's quit, a crash) ends the window too. Exit code 75 is
    the server asking for an update: once the window has gone, the setup `updates\pending.txt`

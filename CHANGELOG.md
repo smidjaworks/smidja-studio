@@ -319,6 +319,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- **Closing the desktop window hides it into the tray.** × (and Alt+F4) hides the window once the
+  page shows: no taskbar button, the server and its renders go on, and a click on the tray icon
+  brings it back. The tray's *Quit* quits, bringing the window back to ask first when work would
+  be lost.
 - **One title bar, and a status bar at the foot** (desktop look canvas 2026-12-04, T5). The
   desktop window is frameless: the app's title bar is its caption (drag it, double-click to
   maximise, the edges resize) and ends in the window's own minimise, maximise and close. The
