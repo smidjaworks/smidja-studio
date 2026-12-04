@@ -13,6 +13,8 @@ import (
 	_ "embed"
 	"os"
 	"path/filepath"
+	"sync"
+	"time"
 
 	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/home"
 	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/launch"
@@ -49,14 +51,18 @@ func run(options launch.Options) int {
 		RawMessageHandler: s.heard,
 	})
 	theme := look.Remembered(s.home)
-	s.window = s.app.Window.NewWithOptions(windowOptions(options.Hidden, theme))
+	s.window = s.app.Window.NewWithOptions(windowOptions(theme))
 	s.window.RegisterHook(events.Common.WindowClosing, s.closing)
 	s.theme.Store(&theme)
 	s.window.OnWindowEvent(events.Common.WindowShow, func(*application.WindowEvent) { s.paint(*s.theme.Load()) })
 	s.window.OnWindowEvent(events.Common.WindowFocus, func(*application.WindowEvent) { s.seen() })
+	var shown sync.Once
+	firstPage := func() { shown.Do(s.placed) }
+	s.window.OnWindowEvent(events.Windows.WebViewNavigationCompleted, func(*application.WindowEvent) { go firstPage() })
 	s.tray(icon)
 	s.app.Event.OnApplicationEvent(events.Common.ApplicationStarted, func(*application.ApplicationEvent) {
 		s.paint(theme)
+		time.AfterFunc(placeWait, firstPage)
 		go s.serve()
 	})
 	if err := s.app.Run(); err != nil {
@@ -69,7 +75,7 @@ func run(options launch.Options) int {
 // is frameless: the page's title bar is its caption (and the splash's and the failed start's
 // pages draw a strip of their own), which asks for the drag, the resize at the edges and the
 // buttons (internal/frame). Windows still draws its border, shadow and rounded corners.
-func windowOptions(hidden bool, theme look.Theme) application.WebviewWindowOptions {
+func windowOptions(theme look.Theme) application.WebviewWindowOptions {
 	mode := application.Light
 	if theme.Dark {
 		mode = application.Dark
@@ -81,7 +87,7 @@ func windowOptions(hidden bool, theme look.Theme) application.WebviewWindowOptio
 		Height:           900,
 		MinWidth:         960,
 		MinHeight:        600,
-		Hidden:           hidden,
+		Hidden:           true, // shown once put where it last was (place.go)
 		HTML:             theme.Splash(splash),
 		BackgroundColour: application.NewRGB(theme.App.R, theme.App.G, theme.App.B),
 		Frameless:        true,

@@ -46,6 +46,9 @@ type shell struct {
 
 	leaving  atomic.Bool // the window may close now: asked, or the server is gone
 	quitOnce sync.Once
+
+	putPlace       sync.Once   // the window put where it last was (place.go)
+	maximiseOnShow atomic.Bool // it was maximised there: its first show maximises it
 }
 
 // serverRun is one start of the server.
@@ -198,7 +201,10 @@ func (s *shell) closing(event *application.WindowEvent) {
 	}
 	event.Cancel()
 	if s.serverAddress() != "" && s.failed.Load() == nil {
-		go s.window.Hide()
+		go func() {
+			s.keepPlace()
+			s.window.Hide()
+		}()
 		return
 	}
 	go s.askThenQuit()
@@ -257,6 +263,7 @@ func (s *shell) stopServer() {
 
 func (s *shell) quit() {
 	s.quitOnce.Do(func() {
+		s.keepPlace()
 		s.leaving.Store(true)
 		s.app.Quit()
 	})

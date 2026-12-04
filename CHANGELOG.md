@@ -12,6 +12,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **The desktop window opens where it last was.** Its size, place and whether it was maximised
+  are kept between starts; a place on a monitor no longer there is not used, and the window opens
+  centred instead.
 - **Settings › about the app** (desktop look canvas 2026-12-04, A2). Everything a bug report
   needs on one page, read from the computer and sent nowhere: the version (and a checkout's
   branch and commit), the Python and whether it is the setup's own, the window or browser the
