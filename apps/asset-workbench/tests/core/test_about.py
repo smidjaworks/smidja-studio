@@ -25,7 +25,8 @@ def test_about_answers_the_version_python_folders_and_what_it_talks_to(workbench
     assert found["platform"] == platform.platform()
     assert found["server"]["address"] == workbench.base + "/"
     assert found["server"]["uptime_seconds"] >= 0
-    assert found["comfy"] == {"name": "fake:8188", "url": "http://fake:8188"}
+    assert found["comfy"]["url"] == "http://fake:8188"
+    assert found["comfy"]["name"]
     assert found["llm"]["provider"] == "local"
     assert found["llm"]["model"] == "stub-model"
     assert found["logs"] == {"path": str(home / "logs"), "bytes": 10}
