@@ -54,13 +54,19 @@ const connectionsOf = (state: SettingsState): Connection[] =>
   state.pages.filter((section) => section.id in CONNECTIONS).map((section) => CONNECTIONS[section.id](state, section));
 
 // Where the connection stands: its check's last answer (HB, "answered 2 min ago · 340 ms", "no
-// answer: why") once it has one, else what the section's own test knows.
+// answer") once it has one, else what the section's own test knows. Why there was no answer is a
+// sentence, said on its own line under the row (noAnswerWhy), not squeezed beside the controls.
 function ConnectionStatus({ connection, check, isAsking }: { connection: Connection; check?: CheckState; isAsking: boolean }): JSX.Element {
   if (isAsking || connection.test.status === "testing") return <Status test={{ status: "testing" }} ok="" testing={t("asking…")} err="" />;
   if (!check?.last) return <Status test={connection.test} ok={connection.ok} testing={t("asking…")} err={connection.err} idle={t("not tested")} />;
   const { last } = check;
   return <Status test={{ status: last.ok ? "ok" : "err" }} ok={msText(last.latency_ms)} testing=""
-    answered={t("answered {ago}", { ago: agoText(last.at) })} err={t("no answer: {reason}", { reason: checkReason(check) })} />;
+    answered={t("answered {ago}", { ago: agoText(last.at) })} err={t("no answer")} />;
+}
+
+// Why the check's last ask found no answer, for the line under the row; null while it answers.
+function noAnswerWhy(check: CheckState | undefined, isAsking: boolean): string | null {
+  return !isAsking && check?.last && !check.last.ok ? checkReason(check) : null;
 }
 
 // How often the check is asked, and asking it now.
@@ -83,9 +89,11 @@ function ConnectionRow({ state, connection }: { state: SettingsState; connection
   const name = tw(section.name);
   const { checks, asking } = useChecks();
   const check = checks.find((each) => each.id === section.id);
+  const isAsking = !!check && asking.has(check.id);
   return (
-    <SettingRow label={<><section.icon size={20} className="set-row-icon" />{name}</>} hint={`${connection.what} · ${connection.where}`}>
-      <ConnectionStatus connection={connection} check={check} isAsking={!!check && asking.has(check.id)} />
+    <SettingRow label={<><section.icon size={20} className="set-row-icon" />{name}</>} hint={`${connection.what} · ${connection.where}`}
+      error={noAnswerWhy(check, isAsking)}>
+      <ConnectionStatus connection={connection} check={check} isAsking={isAsking} />
       {check && <CheckControls check={check} name={name} />}
       <button type="button" class="btn small text" aria-label={t("set up {what}", { what: name })}
         onClick={() => state.setTab(section.id)}>{t("set up →")}</button>

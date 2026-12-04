@@ -489,6 +489,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- **ComfyUI down said once by the render bar.** Its notice already says it, with ComfyUI settings…
+  and check again; the *ComfyUI offline* pill beside the render button is gone (the button stays
+  off).
+- **Settings › connections no longer squeezes a row.** A check that found no answer says *no
+  answer* beside the controls and why on its own line under the row, so the name and what it is for
+  stop wrapping a word a line.
 - **A kept or dropped asset leaves *to review* at once.** Keeping or dropping in the assets place
   (k, d, the tile's button, the viewer, *keep shown*, the selection bar) takes the tiles that no
   longer fit the state shown out of the grid straight away, without reading the list again, so
