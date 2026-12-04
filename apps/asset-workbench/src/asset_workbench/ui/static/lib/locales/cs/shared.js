@@ -818,4 +818,8 @@ export default {
   "a picture made from another": "obrázek udělaný z jiného",
   "c compares with what it was made from": "c porovná s tím, z čeho vznikl",
   "compare it with what went in": "porovnat s tím, co šlo dovnitř",
+  // ---- the details pane (ui/details_pane.tsx) ---------------------------------------------
+  "details pane": "panel podrobností",
+  "fold the details pane": "složit panel podrobností",
+  "show the details pane": "ukázat panel podrobností",
 };
