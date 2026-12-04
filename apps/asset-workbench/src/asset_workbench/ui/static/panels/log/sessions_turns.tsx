@@ -4,6 +4,7 @@
 import type { JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
+import { CouldNotLoad } from "../../ui/empty.js";
 import { Facts } from "../../ui/facts.js";
 import type { Fact } from "../../ui/facts.js";
 import { costText, countText, msText, timeText, whenText } from "../../lib/format.js";
@@ -77,11 +78,11 @@ type SessionTurnsProps = { session: AgentSession; actions: SessionActions };
 
 // A session unfolded under its row: a line per turn, then what can be done with it.
 export function SessionTurns({ session, actions }: SessionTurnsProps): JSX.Element {
-  const { turns, failed } = useSession(session.id);
+  const { turns, failed, reload } = useSession(session.id);
   const isHere = session.kind === "chat" && !!session.board && session.project === actions.project;
   return (
     <div class="ag-detail">
-      {failed && <p class="hint">{t("the session could not be read: {why}", { why: failed })}</p>}
+      {failed && <CouldNotLoad inline title={t("the session could not be read")} onRetry={reload}>{failed}</CouldNotLoad>}
       {turns?.map((turn) => <TurnLine key={turn.id} turn={turn} tools={actions.tools} onTrail={actions.onTrail} />)}
       <div class="ag-actions">
         <button type="button" class="btn tonal small" onClick={() => actions.onTurns(session)}>{t("each turn's calls and transcript…")}</button>
@@ -140,13 +141,13 @@ function TurnSection({ turn, tools }: { turn: AgentTurn; tools: AgentTools }): J
 type TurnsDialogProps = { session: AgentSession; tools: AgentTools; onClose: () => void };
 
 export function TurnsDialog({ session, tools, onClose }: TurnsDialogProps): JSX.Element {
-  const { turns, failed } = useSession(session.id);
+  const { turns, failed, reload } = useSession(session.id);
   const title = t("{title}: each turn", { title: session.title });
   return (
     <Dialog label={title} size="large" onClose={onClose}>
       <DialogHeader title={title} onClose={onClose} />
       <div class="dialog-body ag-turns">
-        {failed && <p class="hint">{t("the session could not be read: {why}", { why: failed })}</p>}
+        {failed && <CouldNotLoad inline title={t("the session could not be read")} onRetry={reload}>{failed}</CouldNotLoad>}
         {turns?.map((turn) => <TurnSection key={turn.id} turn={turn} tools={tools} />)}
       </div>
       <div class="dialog-footer"><button type="button" class="btn text" onClick={onClose}>{t("close")}</button></div>

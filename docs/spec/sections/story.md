@@ -127,6 +127,9 @@ one with no picture, a jump to a dialog that is not there.
   the same plane). The block of the row being edited, or clicked in the flow, is lit in both: the
   script's rows get a left rule, the flow's node its outline; a click on a block scrolls the
   script to its first row.
+- **Could not read**: when the story's overview or its map cannot be read, the body is a
+  `CouldNotLoad` (*the story could not be read*, *the map could not be read*: the reason, *try
+  again*), not a toast (desktop look canvas 2026-12-04, A4). A quest's or a dialog's card still toasts (`docs/design/drift.md`).
 
 ## State
 - Everything is in the catalog (`catalog.sqlite3`; `docs/spec/catalog.md`,

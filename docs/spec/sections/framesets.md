@@ -109,6 +109,8 @@ on one open set ([build](build.md)); this is the overview beside them.
   waits to make are refused with what to do.
 - A folder of frames opened as it is (an *external* set) is listed but cannot be removed or
   renamed here: it is your own folder and keeps its name.
+- **Could not read**: when the frame sets' overview cannot be read, the page is a
+  `CouldNotLoad` (*the frame sets could not be read*, the reason, *try again*) (desktop look canvas 2026-12-04, A4).
 
 ## State
 Nothing of its own. Sets are `<project>/frames/<name>/` ([build](build.md)), each a row of its

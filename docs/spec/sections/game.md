@@ -154,6 +154,9 @@ programs, the look, the log) stays in the title bar's settings.
     The move is refused while a job runs (`Busy`), outside a Godot project
     (`export.not_engine_project`), when `smidja/` already holds a game (`godot.work_taken`), or
     for a game already in one (`godot.already_in_project`).
+- **Could not read**: the licences tab (*could not read the game's folder*) and the Godot tab
+  (*could not read the Godot project*) say a failed read with an inline `CouldNotLoad`, the reason
+  and *try again*; before, a warn-tinted `needs` note (desktop look canvas 2026-12-04, A4).
 
 ## State
 Nothing of its own but the view, which is the catalog's: the tab is the address's. Pipelines are `GET /generate/workflows`; copying is
