@@ -32,8 +32,9 @@ func main() {
 }
 
 func run(options launch.Options) int {
-	s := newShell(installFolder(), home.Folder(os.Getenv))
+	s := newShell(installFolder(), home.Folder(os.Getenv), options)
 	icon, _ := os.ReadFile(filepath.Join(s.install, "icon.ico"))
+	s.icon = icon
 	s.app = application.New(application.Options{
 		Name:        "Smidja Studio",
 		Description: "Sprite and asset workbench for games",
@@ -52,10 +53,11 @@ func run(options launch.Options) int {
 	s.window.RegisterHook(events.Common.WindowClosing, s.closing)
 	s.theme.Store(&theme)
 	s.window.OnWindowEvent(events.Common.WindowShow, func(*application.WindowEvent) { s.paint(*s.theme.Load()) })
+	s.window.OnWindowEvent(events.Common.WindowFocus, func(*application.WindowEvent) { s.seen() })
 	s.tray(icon)
 	s.app.Event.OnApplicationEvent(events.Common.ApplicationStarted, func(*application.ApplicationEvent) {
 		s.paint(theme)
-		go s.serve(options)
+		go s.serve()
 	})
 	if err := s.app.Run(); err != nil {
 		return 1

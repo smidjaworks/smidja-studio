@@ -22,6 +22,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   window with Go in place of the zig launcher, which is gone, and its setup checks for the
   WebView2 Runtime. The tag `before-wails` marks the last commit with the browser and the
   launcher.
+- **The desktop window says a failed start in its own look, and the tray says what runs**
+  (canvas *Desktop look 2026-12-04*, A1 and A3). A server that stops before it answers, or never
+  answers, no longer gives a plain Windows message box: the window shows *Smidja Studio could not
+  start* with the log's last lines, its path, and *open the log*, *copy details*, *quit* and *try
+  again*. The tray's icon wears a dot (green working, amber paused or waiting for you, red
+  failed), the menu's second line says what runs (*rendering 3 of 12 · fox girl run*), and
+  *Pause the render line* / *Resume the render line* are there while the open game's line has
+  renders left. Read from `GET /busy` and `GET /renders`; nothing new on the server.
 - **Finding and tidying tags from the board's chat and MCP.** `find_tagged` answers the things
   of the game carrying some tags (every one or any, among characters, backgrounds, assets, saved
   prompts and library entries); `tidy_tags` renames a tag, merges tags into one or removes one

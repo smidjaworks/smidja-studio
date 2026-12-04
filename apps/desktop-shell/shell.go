@@ -5,8 +5,8 @@ package main
 import (
 	"context"
 	"errors"
+	"os"
 	"os/exec"
-	"path/filepath"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -16,6 +16,7 @@ import (
 	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/look"
 	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/page"
 	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/sidecar"
+	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/traystate"
 	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/update"
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
@@ -23,77 +24,114 @@ import (
 // startLimit is how long the server may take to answer before the window gives up on it.
 const startLimit = 90 * time.Second
 
+// errNoAnswer says the server ran but never answered within startLimit.
+var errNoAnswer = errors.New("the server did not answer within 90 seconds")
+
 // shell is the window and the server behind it.
 type shell struct {
 	install, home string
+	options       launch.Options
+	icon          []byte // icon.ico from the install folder, nil when there is none
 	app           *application.App
 	window        *application.WebviewWindow
 	page          page.Page
 	theme         atomic.Pointer[look.Theme] // what the title bar is painted in now
+	trayView      *trayView
+	watch         traystate.Watch
 
-	address  atomic.Value // string: the server's page, once it answers
-	server   *exec.Cmd    // nil when attached to a server already running
-	exited   chan struct{}
-	exitCode atomic.Int32
-	failed   atomic.Bool
+	address atomic.Value              // string: the server's page, once it answers
+	run     atomic.Pointer[serverRun] // the server started last; nil when attached to one
+	failed  atomic.Pointer[failedStart]
 
 	leaving  atomic.Bool // the window may close now: asked, or the server is gone
 	quitOnce sync.Once
 }
 
-func newShell(install, home string) *shell {
-	return &shell{install: install, home: home, exited: make(chan struct{})}
+// serverRun is one start of the server.
+type serverRun struct {
+	command *exec.Cmd
+	log     *os.File // its output, closed once it has ended
+	exited  chan struct{}
+	code    atomic.Int32
+}
+
+func newShell(install, home string, options launch.Options) *shell {
+	return &shell{install: install, home: home, options: options}
 }
 
 // serve starts the server (or takes the one to attach to) and shows its page once it answers.
-func (s *shell) serve(options launch.Options) {
-	if options.Attach != "" {
-		s.ready(options.Attach)
+func (s *shell) serve() {
+	if s.options.Attach != "" {
+		s.ready(s.options.Attach, nil)
 		return
 	}
-	address, err := s.startServer(options.Server)
+	run, address, err := s.startServer(s.options.Server)
 	if err == nil {
 		ctx, cancel := context.WithTimeout(context.Background(), startLimit)
 		defer cancel()
-		err = sidecar.WaitReady(ctx, address, s.exited)
+		err = sidecar.WaitReady(ctx, address, run.exited)
+		if errors.Is(err, context.DeadlineExceeded) {
+			err = errNoAnswer
+		}
 	}
 	if err != nil {
-		s.fail(err)
+		s.fail(err, run)
 		return
 	}
-	s.ready(address)
+	s.ready(address, run)
 }
 
-func (s *shell) startServer(extra []string) (string, error) {
+func (s *shell) startServer(extra []string) (*serverRun, string, error) {
 	python := sidecar.Python(s.install)
 	port, err := sidecar.FreePort()
 	if err != nil {
-		return "", err
+		return nil, "", err
 	}
-	s.server = sidecar.Command(python, port, extra)
+	run := &serverRun{command: sidecar.Command(python, port, extra), exited: make(chan struct{})}
 	if log, err := sidecar.OpenLog(s.home); err == nil {
-		s.server.Stdout, s.server.Stderr = log, log
+		run.log = log
+		run.command.Stdout, run.command.Stderr = log, log
 	}
-	if err := sidecar.StartInJob(s.server); err != nil {
-		return "", errors.New("could not start the bundled Python (" + python + "): " + err.Error())
+	if err := sidecar.StartInJob(run.command); err != nil {
+		if run.log != nil {
+			run.log.Close()
+		}
+		return nil, "", errors.New("could not start the bundled Python (" + python + "): " + err.Error())
 	}
-	go s.watchServer()
-	return sidecar.Address(port), nil
+	s.run.Store(run)
+	go s.watchServer(run)
+	return run, sidecar.Address(port), nil
 }
 
-// watchServer waits for the server to end. Ended by itself (the page's quit, an update asking
-// for its setup, a crash) the window goes with it.
-func (s *shell) watchServer() {
-	_ = s.server.Wait()
-	s.exitCode.Store(int32(s.server.ProcessState.ExitCode()))
-	close(s.exited)
-	s.quit()
+// watchServer waits for the server to end. Ended by itself once it had answered (the page's
+// quit, an update asking for its setup, a crash) the window goes with it; ended before, the start
+// failed, which serve says.
+func (s *shell) watchServer(run *serverRun) {
+	_ = run.command.Wait()
+	if run.log != nil {
+		run.log.Close()
+	}
+	run.code.Store(int32(run.command.ProcessState.ExitCode()))
+	close(run.exited)
+	if s.serverAddress() != "" {
+		s.quit()
+	}
 }
 
-func (s *shell) ready(address string) {
+// ready shows the server's page, and the tray starts following what runs in it.
+func (s *shell) ready(address string, run *serverRun) {
 	s.address.Store(address)
+	if run != nil {
+		select {
+		case <-run.exited: // it ended between answering and now
+			s.quit()
+			return
+		default:
+		}
+	}
 	s.page.Serve(address)
 	s.window.SetURL(address)
+	go s.watchTray(address)
 }
 
 func (s *shell) serverAddress() string {
@@ -102,9 +140,14 @@ func (s *shell) serverAddress() string {
 }
 
 // heard is what the page posts (lib/shell.ts): a link for the browser, whether it holds work,
-// or the theme it paints, which the title bar follows and the next start begins in.
+// or the theme it paints, which the title bar follows and the next start begins in. While the
+// window shows a failed start, only that page's own asks are heard.
 func (s *shell) heard(_ application.Window, message string, origin *application.OriginInfo) {
 	if origin == nil {
+		return
+	}
+	if failed := s.failed.Load(); failed != nil {
+		s.asked(failed, page.Own(message, origin.Origin, origin.TopOrigin))
 		return
 	}
 	reply := s.page.Heard(message, origin.TopOrigin)
@@ -149,7 +192,7 @@ func (s *shell) whatWouldBeLost() string {
 	if s.page.Unsaved() {
 		lost = append(lost, "changes this window has not saved")
 	}
-	if address := s.serverAddress(); address != "" && s.server != nil {
+	if address := s.serverAddress(); address != "" && s.run.Load() != nil {
 		if busy := sidecar.Busy(address); busy != "" {
 			lost = append(lost, busy)
 		}
@@ -170,13 +213,13 @@ func (s *shell) confirmQuit(lost string) bool {
 
 // stopServer asks the server to stop and waits a little for it; the job ends it regardless.
 func (s *shell) stopServer() {
-	address := s.serverAddress()
-	if s.server == nil || address == "" {
+	address, run := s.serverAddress(), s.run.Load()
+	if run == nil || address == "" {
 		return
 	}
 	sidecar.Quit(address)
 	select {
-	case <-s.exited:
+	case <-run.exited:
 	case <-time.After(10 * time.Second):
 	}
 }
@@ -188,20 +231,12 @@ func (s *shell) quit() {
 	})
 }
 
-// fail says the server could not start, where its log is, and quits.
-func (s *shell) fail(err error) {
-	s.failed.Store(true)
-	log := filepath.Join(s.home, "logs", "desktop.log")
-	s.app.Dialog.Error().
-		SetTitle("Smidja Studio could not start").
-		SetMessage(err.Error() + "\n\nIts log: " + log + "\n\nReinstalling Smidja Studio should fix this.").
-		Show()
-	s.quit()
-}
-
 // afterQuit is the exit code, and starts the setup the server left for the window to start.
 func (s *shell) afterQuit() int {
-	code := int(s.exitCode.Load())
+	code := 0
+	if run := s.run.Load(); run != nil {
+		code = int(run.code.Load())
+	}
 	if code == update.ExitCode {
 		if err := update.Start(s.home); err != nil {
 			s.app.Dialog.Error().SetTitle("Smidja Studio").SetMessage("The update could not start: " + err.Error()).Show()
@@ -209,7 +244,7 @@ func (s *shell) afterQuit() int {
 		}
 		return 0
 	}
-	if s.failed.Load() {
+	if s.failed.Load() != nil {
 		return 1
 	}
 	return code

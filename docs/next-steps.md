@@ -281,7 +281,12 @@ export played once through as one; exporting its parts to the game folder, chain
   real update through the window (exit 75, the setup relaunching the app), a setup on a machine
   without WebView2 (and a silent update there, which stops before `{app}` is known and so starts
   nothing again), a dark strip about 9 px wide seen at the window's left edge, and how Avast takes
-  the new unsigned exe. Not built: native folder pickers in place of typed paths, reveal in
+  the new unsigned exe. From 2026-12-04 (A1, A3 of *Desktop look*): the failed start's page in the
+  real window (that its buttons are heard, so that WebView2 names its source `about:blank`; *try
+  again* after a real failure; the log selected in Explorer), and the tray's dots and words over a
+  real render (the menu's line changing while it is open, pause and resume, red after a failed
+  render and gone once the window is opened). The tray reads only the open game's render line:
+  another open game's renders are said only in `/busy`'s words, with no count. Not built: native folder pickers in place of typed paths, reveal in
   Explorer, the window's size and place kept between starts, macOS and Linux.
 
 - Comfy Cloud as the ComfyUI host (2026-11-19): written from its published API reference and

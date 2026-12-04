@@ -3,27 +3,136 @@
 package main
 
 import (
+	"image/color"
 	"os/exec"
+	"strings"
+	"sync"
+	"time"
 
+	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/sidecar"
+	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/trayicon"
+	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/traystate"
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
-// tray is the icon by the clock: the window, the page in the browser, the data folder, quit.
-func (s *shell) tray(icon []byte) {
-	menu := application.NewMenu()
-	menu.Add("Open Smidja Studio").OnClick(func(*application.Context) { s.show() })
-	menu.Add("Open in browser").OnClick(func(*application.Context) { s.openInBrowser() })
-	menu.Add("Open data folder").OnClick(func(*application.Context) { s.openHome() })
-	menu.AddSeparator()
-	menu.Add("Quit").OnClick(func(*application.Context) { go s.askThenQuit() })
+// trayEvery is how often the tray asks the server what runs.
+const trayEvery = 3 * time.Second
 
-	tray := s.app.SystemTray.New()
+// trayView is the tray icon and the menu items that change with the server's state.
+type trayView struct {
+	tray  *application.SystemTray
+	menu  *application.Menu
+	words *application.MenuItem // the state, in words; never clicked
+	line  *application.MenuItem // pause or resume the render line, hidden when there is none
+	icons map[traystate.Tone][]byte
+
+	mu   sync.Mutex
+	last traystate.State
+}
+
+// tray is the icon by the clock: the window, what runs, the page in the browser, the data
+// folder, quit. The icon wears a dot for what runs (traystate).
+func (s *shell) tray(icon []byte) {
+	view := &trayView{menu: application.NewMenu(), icons: trayIcons(icon), last: traystate.Starting}
+	view.menu.Add("Open Smidja Studio").OnClick(func(*application.Context) { s.show() })
+	view.words = view.menu.Add(traystate.Starting.Words).SetEnabled(false)
+	view.line = view.menu.Add("Pause the render line").SetHidden(true)
+	view.line.OnClick(func(*application.Context) { go s.holdLine() })
+	view.menu.AddSeparator()
+	view.menu.Add("Open in browser").OnClick(func(*application.Context) { s.openInBrowser() })
+	view.menu.Add("Open data folder").OnClick(func(*application.Context) { s.openHome() })
+	view.menu.AddSeparator()
+	view.menu.Add("Quit").OnClick(func(*application.Context) { go s.askThenQuit() })
+
+	view.tray = s.app.SystemTray.New()
 	if icon != nil {
-		tray.SetIcon(icon)
+		view.tray.SetIcon(icon)
 	}
-	tray.SetTooltip("Smidja Studio")
-	tray.SetMenu(menu)
-	tray.OnClick(s.show)
+	view.tray.SetTooltip("Smidja Studio")
+	view.tray.SetMenu(view.menu)
+	view.tray.OnClick(s.show)
+	s.trayView = view
+}
+
+// trayIcons is the icon for each tone: the plain one for quiet, a dotted one for the others (the
+// plain one again when it cannot be drawn).
+func trayIcons(icon []byte) map[traystate.Tone][]byte {
+	icons := map[traystate.Tone][]byte{traystate.Quiet: icon}
+	for tone, colour := range map[traystate.Tone]color.NRGBA{
+		traystate.Working: trayicon.Ok, traystate.Waiting: trayicon.Warn, traystate.Failed: trayicon.Danger,
+	} {
+		icons[tone] = icon
+		if dotted, err := trayicon.Dotted(icon, colour); err == nil {
+			icons[tone] = dotted
+		}
+	}
+	return icons
+}
+
+// show is a state in the tray; nothing changes when it is the one shown.
+func (v *trayView) show(state traystate.State) {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	if state == v.last {
+		return
+	}
+	previous := v.last
+	v.last = state
+	application.InvokeSync(func() {
+		if icon := v.icons[state.Tone]; state.Tone != previous.Tone && icon != nil {
+			v.tray.SetIcon(icon)
+		}
+		v.words.SetLabel(menuText(state.Words))
+		v.line.SetLabel(map[traystate.Control]string{
+			traystate.Pause: "Pause the render line", traystate.Resume: "Resume the render line",
+		}[state.Line])
+		v.line.SetHidden(state.Line == traystate.NoControl)
+		v.menu.Update()
+	})
+	v.tray.SetTooltip("Smidja Studio · " + state.Words)
+}
+
+// control is what the render line item does now.
+func (v *trayView) control() traystate.Control {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	return v.last.Line
+}
+
+// menuText keeps an & a plain & (Windows reads one as the next letter's shortcut).
+func menuText(words string) string { return strings.ReplaceAll(words, "&", "&&") }
+
+// watchTray asks the server what runs every few seconds, for as long as it is the one shown.
+func (s *shell) watchTray(address string) {
+	for !s.leaving.Load() && s.serverAddress() == address {
+		s.readTray(address)
+		time.Sleep(trayEvery)
+	}
+}
+
+func (s *shell) readTray(address string) {
+	s.trayView.show(s.watch.Read(sidecar.Busy(address), sidecar.RenderLine(address)))
+}
+
+// holdLine pauses or resumes the render line, as the menu offers, then says the line's state.
+func (s *shell) holdLine() {
+	address := s.serverAddress()
+	control := s.trayView.control()
+	if address == "" || control == traystate.NoControl {
+		return
+	}
+	sidecar.HoldLine(address, control == traystate.Pause)
+	s.readTray(address)
+}
+
+// seen says the person looked at the window: a failed render is no longer news.
+func (s *shell) seen() {
+	if !s.watch.Seen() {
+		return
+	}
+	if address := s.serverAddress(); address != "" {
+		go s.readTray(address)
+	}
 }
 
 func (s *shell) show() {
@@ -32,6 +141,7 @@ func (s *shell) show() {
 		s.window.UnMinimise()
 	}
 	s.window.Focus()
+	s.seen()
 }
 
 func (s *shell) openInBrowser() {

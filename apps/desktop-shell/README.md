@@ -17,8 +17,15 @@ It depends on no project's code, and nothing imports it. The installer
    --shell --port N` from the folder it sits in, on a free port, with `SMIDJA_LAUNCHER=1`, inside a
    job object that kills the server with the window.
 3. Asks `/health` until the server answers (90 s at most), then loads `http://127.0.0.1:N/`.
-   A server that stops first, or never answers, is said in an error box naming
-   `logs\desktop.log` in the home.
+   A server that stops first, or never answers, is said in the window itself (`failed.html`, in
+   the kept theme like the splash): *Smidja Studio could not start*, what went wrong, the last
+   16 lines of `logs\desktop.log` in the home (the error alone when there is none), the log's
+   path, and *open the log* (selected in Explorer), *copy details* (the error, the versions of
+   the app, Windows and WebView2, and the log's tail), *quit* and *try again* (the splash, and
+   the server started afresh). Its buttons post `failed:log`, `failed:copy`, `failed:quit` and
+   `failed:retry`, heard only while that page shows and only from it: both the sender and the
+   window's top document have to be `about:blank`, which WebView2 names a page shown from a
+   string, never the server's page or a frame in it.
 4. Hears the page (`lib/shell.ts`, `chrome.webview.postMessage`, from the server's own origin
    only): `open:<url>` opens an http(s) address in the user's browser, `unsaved:1` /
    `unsaved:0` say whether the page holds work only it has, and
@@ -33,34 +40,48 @@ It depends on no project's code, and nothing imports it. The installer
    the server asking for an update: once the window has gone, the setup `updates\pending.txt`
    names is started, quiet and told to start the app again (`internal/update`).
 
-The tray: *Open Smidja Studio* (also a click on the icon), *Open in browser*, *Open data folder*,
-*Quit*. `--no-browser`, which the start-at-sign-in shortcut passes, starts the window hidden in
+The tray: *Open Smidja Studio* (also a click on the icon), then what runs in words (a line never
+clicked: *rendering 3 of 12 · fox girl run*, *render line paused · 2 renders left*, *a refine loop
+is running*, *nothing running*), *Pause the render line* or *Resume the render line* while the
+open game's line has renders left, *Open in browser*, *Open data folder*, *Quit*. The icon wears
+a dot in its corner: green while something runs, amber while the render line is paused with
+renders left, a prompt is held or ComfyUI is not answering, red when a render failed since the
+window was last looked at (opening or focusing it clears it) or the server could not start; no
+dot when nothing runs. The tray asks `GET /busy` and `GET /renders` every 3 s while the server
+is up (`internal/traystate` reads them, `internal/trayicon` draws the dots from `icon.ico`);
+pause and resume are the page's own `POST /renders/pause` and `/renders/resume`. The render
+line is the open game's; other games' work is said only in `/busy`'s words. `--no-browser`, which the start-at-sign-in shortcut passes, starts the window hidden in
 the tray. Anything else on the command line (a workspace folder) goes on to the server.
 
 WebView2 keeps its data in the home's `webview\`, which an uninstall leaves.
 
 ## Layout
 
-| path               | holds                                                                 |
-|--------------------|-----------------------------------------------------------------------|
-| `main.go`          | the app and its window (Windows only)                                 |
-| `shell.go`         | starting, watching and stopping the server; closing; the start error  |
-| `tray.go`          | the tray icon and its menu                                            |
-| `splash.html`      | what the window shows until the server answers                        |
-| `internal/launch`  | the command line                                                      |
-| `internal/sidecar` | the server's command line, the job object, `/health`, `/busy`, `/quit` |
-| `internal/page`    | what the page posts, and from which origin it is heard                |
-| `internal/look`    | the theme: read from the page, kept in the home, painted on the frame |
-| `internal/update`  | the pending setup: which names it starts, and how                     |
-| `internal/home`    | the home folder, as the server's `settings.home()` finds it           |
-| `cmd/winres`       | writes the `.syso`: icon, version, manifest                           |
+| path                 | holds                                                                                       |
+|----------------------|---------------------------------------------------------------------------------------------|
+| `main.go`            | the app and its window (Windows only)                                                       |
+| `shell.go`           | starting, watching and stopping the server; closing                                         |
+| `failed.go`          | a start that failed: its page, its buttons, trying again                                    |
+| `tray.go`            | the tray icon, its menu, and asking the server what runs                                    |
+| `splash.html`        | what the window shows until the server answers                                              |
+| `failed.html`        | what the window shows when the server could not start                                       |
+| `internal/launch`    | the command line                                                                            |
+| `internal/sidecar`   | the server's command line, the job object, its log, `/health`, `/busy`, `/renders`, `/quit` |
+| `internal/page`      | what the page posts, and from which origin it is heard                                      |
+| `internal/look`      | the theme: read from the page, kept in the home, painted on the frame                       |
+| `internal/failure`   | the failed start's report: the log's tail, its details, its page                            |
+| `internal/traystate` | what the tray says: `/busy` and the render line read as tone and words                      |
+| `internal/trayicon`  | the tray icon with a coloured dot, drawn from the app's `.ico`                              |
+| `internal/update`    | the pending setup: which names it starts, and how                                           |
+| `internal/home`      | the home folder, as the server's `settings.home()` finds it                                 |
+| `cmd/winres`         | writes the `.syso`: icon, version, manifest                                                 |
 
 ## Build and test
 
 Needs Go (any host Go: the build is `GOARCH=amd64`, `CGO_ENABLED=0`).
 
 ```powershell
-task shell:build                                  # Smidja Studio.exe here, version from the app's pyproject
+task shell:build                                  # Smidja Studio.exe here, version from the app's pyproject (also -X main.version)
 task shell:attach -- http://127.0.0.1:8765        # the window on a server running from a checkout
 task shell:test                                   # go test ./internal/...
 ```

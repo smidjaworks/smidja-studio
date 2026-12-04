@@ -17,7 +17,7 @@ tasks:
       CGO_ENABLED: "0"
     cmds:
       - go run ./cmd/winres -icon ../asset-workbench/branding/smidja-studio/smidja-studio.ico -version {{.VERSION}}
-      - go build -tags production -trimpath -ldflags "-H windowsgui -s -w" -o "Smidja Studio.exe" .
+      - go build -tags production -trimpath -ldflags "-H windowsgui -s -w -X main.version={{.VERSION}}" -o "Smidja Studio.exe" .
 
   attach:
     desc: 'Build, then show a server already running from a checkout: task shell:attach -- http://127.0.0.1:8765'
