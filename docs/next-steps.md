@@ -287,7 +287,18 @@ export played once through as one; exporting its parts to the game folder, chain
   real render (the menu's line changing while it is open, pause and resume, red after a failed
   render and gone once the window is opened). The tray reads only the open game's render line:
   another open game's renders are said only in `/busy`'s words, with no count. Not built: native folder pickers in place of typed paths, reveal in
-  Explorer, the window's size and place kept between starts, macOS and Linux.
+  Explorer anywhere but the assets' details pane (row L, `POST /editors/reveal`: owed, that it
+  selects a file whose path has a space in the real window), the window's size and place kept
+  between starts, macOS and Linux.
+- **The assets' details view and details pane** (*Desktop look 2026-12-04*, row L, branch `da-list`):
+  not looked at by eye in the real window, nor in the light and dark themes; the pane on a narrow
+  window (it takes 300 px beside the list and does not give way); a row's actions at row height S.
+  Not filled: a clip's length, fps and frames (L9: the list endpoint does not send them, the
+  viewer reads them from the file; a field on `LibraryEntry` would fill them), and a sheet's grid
+  (columns × rows) in its size. A column sort covers only the rows read so far (a page at a time),
+  and a look's rows keep the look's order under it. Space in a row keeps, as on a tile (the tiles
+  play a clip only while pointed at, so a row does too). The prompts, disk, game, uses, pipelines
+  and tags tables move onto `DataTable` (drift.md).
 
 - Comfy Cloud as the ComfyUI host (2026-11-19): written from its published API reference and
   tried against a stand-in only (`tools/comfy-batch/tests/test_cloud.py`). Owed with a real
