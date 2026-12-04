@@ -369,6 +369,14 @@ label.field, div.field { display: block; margin: 10px 0; }
    own, Captioned's (ui/fields.tsx) over a control with none, .field-cap over a group in a dialog. */
 label.field > span, div.field > span, .field-cap { display: block; color: var(--text-secondary); font-size: 12px; margin-bottom: 4px; }
 .field-col { display: flex; flex-direction: column; min-width: 0; }
+/* A dialog's body as one column of fields (desktop look canvas 2026-12-04, G): each field its
+   caption, its control and at most one hint line, 12px between fields. */
+.dialog-body.form-col { display: flex; flex-direction: column; gap: 12px; }
+.form-col label.field, .form-col div.field, .form-col .folder-field label.field { margin: 0; }
+.form-col .field-col > .hint, .form-col .folder-field > .hint { margin-top: 4px; }
+.form-col > .check-row { align-self: flex-start; }
+.form-col > .field-cap + .check-row { margin-top: -10px; }
+.form-col > .check-row + .check-row { margin-top: -6px; }
 /* "saved ✓" by a settings field for a moment after it was kept. */
 .field-saved { display: inline-flex; align-items: center; gap: 2px; margin-left: 6px; color: var(--accent-ok); font-size: 11px; }
 /* A small heading that separates settings into functional groups (ComfyUI / LLM / library). */
@@ -3659,6 +3667,10 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .rot-form .fseg { align-self: flex-start; }
 /* Render options (shared/render_options.tsx): one fold in every maker, its knobs in a column. */
 .ropt > .fold-body { display: flex; flex-direction: column; gap: 10px; padding-top: 8px; }
+/* MoreFold (ui/fold_section.tsx): a dialog's rarely changed settings under one *more* line, flush
+   with the fields above it. */
+.more-fold > .fold-bar > .fold-head { padding: 6px 0; }
+.more-fold > .fold-body { display: flex; flex-direction: column; gap: 10px; padding: 4px 0 2px; }
 .ropt-seeds { display: flex; align-items: center; gap: 12px; }
 .ropt-cap { font-size: 12px; color: var(--text-secondary); }
 .ropt-tick { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }

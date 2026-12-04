@@ -1,7 +1,7 @@
 // Export game assets: the catalog's finished animations, packed and written into the game's folder.
-// The left column says where and how (engine, folder, the id the game loads a sheet by, which
-// sheets, what else); the right shows exactly what would be written, a row per sheet and the
-// assets.json it keeps. A sheet whose frames' height drifts is held back -- unticked, and says so --
+// One column, as big as its fields (desktop look canvas 2026-12-04, G): the engine and which sheets
+// as chips, the folder, what else goes; the id the game loads a sheet by and the variations under
+// *more*, and under *what will be written* a row per sheet and the assets.json it keeps. A sheet whose frames' height drifts is held back -- unticked, and says so --
 // and any row can be ticked to export it anyway. With a folder chosen, each row also says what its
 // files are there: new, an update of what was written last, or changed in the game since (or never
 // written by the workbench); a changed file is kept unless the user says replace, and what is the
@@ -20,7 +20,7 @@ import { DialogError } from "../../ui/dialog_error.js";
 import { useBanner } from "../../ui/banner.js";
 import { Check, checkedOf, Segmented } from "../../ui/toggles.js";
 import { Captioned, TextField } from "../../ui/fields.js";
-import { OptionCards } from "../../ui/options.js";
+import { MoreFold } from "../../ui/fold_section.js";
 import { ConflictChoice } from "../../shared/exportdialog.js";
 import { FolderField, useFolder } from "../../shared/folder_browser.js";
 import type { Folder } from "../../shared/folder_browser.js";
@@ -32,7 +32,7 @@ import { startFolder } from "../../shared/godot_model.js";
 import { EmptyState, Loading } from "../../ui/empty.js";
 import { IconChecklist } from "../../ui/icons.js";
 import { Avatar } from "../../shared/catalog_status.js";
-import { engineCards, useEngines } from "../../shared/engines.js";
+import { useEngines } from "../../shared/engines.js";
 import { t, tc, tn, tw, w } from "../../lib/i18n.js";
 
 type Plan = Answer<"planGameExport">;
@@ -58,16 +58,16 @@ const EMPTY: Record<string, string> = {
   review: w("No animation made from a frame set is approved or to review. Set its status in the coverage matrix, or choose “all”."),
   all: w("No animation is linked to a frame set yet. Link one in the coverage matrix."),
 };
-// What each engine writes beside a sheet's png and atlas, for its card (dialog consistency canvas
-// 2026-11-18, 4A); an engine not named here shows its name alone.
+// What each engine writes beside a sheet's png and atlas, the hint under its chip; an engine not
+// named here has none.
 const SHEET_WRITES: Record<string, string> = {
   godot: w("each sheet as a SpriteFrames resource"),
   unity: w("each sheet with the .png.meta Unity slices it by"),
   aseprite: w("each sheet with Aseprite's JSON export beside it"),
   plain: w("the sheets and their atlas JSON, for any engine"),
 };
-// What an engine writes, for its card.
-const sheetWrites = (id: string): string | undefined => (SHEET_WRITES[id] ? tw(SHEET_WRITES[id]) : undefined);
+// What an engine writes, for the hint under the chips.
+const sheetWrites = (id: string): string => (SHEET_WRITES[id] ? tw(SHEET_WRITES[id]) : "");
 // A list's choices with their words in the page's language.
 const inWords = (list: Choice[]): Segment[] => list.map(([id, label]) => [id, tw(label)]);
 const DEFAULTS: Options = {
@@ -145,11 +145,10 @@ export function GameExport({ onClose }: GameExportProps): JSX.Element {
       { new: counts.new, update: counts.update, changed: counts.changed })
     : t("nothing outside the game's folder is written");
   return (
-    <Dialog size="large" label={t("export game assets")} locked={busy} onClose={onClose} className="game-export">
-      <DialogHeader onClose={onClose}
-        title={<>{t("export game assets")} <span class="hint">{t("approved sheets of the catalog, written into the game's folder")}</span></>} />
-      <div class="dialog-body game-body">
-        <GameSide options={exporting.options} where={exporting.where} set={exporting.set} />
+    <Dialog size="form" label={t("export game assets")} locked={busy} onClose={onClose}>
+      <DialogHeader onClose={onClose} title={t("export game assets")} />
+      <div class="dialog-body form-col">
+        <GameSide options={exporting.options} where={exporting.where} set={exporting.set} plan={plan} />
         <GameMain exporting={exporting} />
       </div>
       <div class="dialog-footer">
@@ -162,24 +161,27 @@ export function GameExport({ onClose }: GameExportProps): JSX.Element {
   );
 }
 
-type GameSideProps = { options: Options; where: Folder; set: (patch: Partial<Options>) => void };
+type GameSideProps = { options: Options; where: Folder; set: (patch: Partial<Options>) => void; plan: Plan | null };
 
-// Where and how: the engine, the folder, the id pattern, which sheets, and what else goes.
-function GameSide({ options, where, set }: GameSideProps): JSX.Element {
+// How many sheets the plan has ready and holds back, under the chips that choose them.
+const readyLine = (plan: Plan | null): string => (plan
+  ? t("{ready} ready · {held} held back", { ready: plan.rows.filter((r) => r.on).length, held: plan.rows.filter((r) => !r.on).length }) : "");
+
+// Where and how: the engine, the folder, which sheets, and what else goes.
+function GameSide({ options, where, set, plan }: GameSideProps): JSX.Element {
   const engines = useEngines("sheet", { first: FIRST_ENGINES, after: [PLAIN] });
   return (
-    <div class="game-side">
-      {/* a card's id is one of the engines the server listed */}
+    <>
       <Captioned label={t("engine")}>
-        <OptionCards label={t("engine")} options={engineCards(engines, sheetWrites)} value={options.engine} onChange={(engine) => set({ engine: engine as Options["engine"] })} /></Captioned>
-      <FolderField folder={where} label={t("game folder")}
-        hint={t("The game's folder, already there. Nothing outside it is written.")} />
-      <TextField label={t("id pattern")} value={options.pattern} placeholder="{character}/{variation}/{animation}_{direction}"
-        onInput={(e) => set({ pattern: e.currentTarget.value })} />
-      <span class="hint">{"{character} {variation} {animation} {direction} · " + t("the id the game loads a sheet by")}</span>
-      <VariationsField options={options} set={set} />
-      <span class="field-cap">{t("which")}</span>
-      <Segmented wide label={t("which sheets")} value={options.which} options={inWords(WHICH)} onChange={(which) => set({ which })} />
+        {/* a chip's value is one of the engines the server listed */}
+        <Segmented wide label={t("engine")} value={options.engine} options={inWords(engines)} onChange={(engine) => set({ engine: engine as Options["engine"] })} />
+        <span class="hint">{sheetWrites(options.engine)}</span>
+      </Captioned>
+      <FolderField folder={where} label={t("game folder")} />
+      <Captioned label={t("which")}>
+        <Segmented wide label={t("which sheets")} value={options.which} options={inWords(WHICH)} onChange={(which) => set({ which })} />
+        <span class="hint">{readyLine(plan)}</span>
+      </Captioned>
       <span class="field-cap">{t("also")}</span>
       <Check label={t("frame data: pivots, boxes, points")} checked={options.frame_data}
         onChange={(e) => set({ frame_data: checkedOf(e) })} />
@@ -187,12 +189,18 @@ function GameSide({ options, where, set }: GameSideProps): JSX.Element {
         onChange={(e) => set({ manifest: checkedOf(e) })} />
       <Check label={t("hold back sets whose height drifts")} checked={options.hold_drift}
         onChange={(e) => set({ hold_drift: checkedOf(e) })} />
-    </div>
+      <MoreFold summary={options.pattern}>
+        <TextField label={t("id pattern")} value={options.pattern} placeholder="{character}/{variation}/{animation}_{direction}"
+          onInput={(e) => set({ pattern: e.currentTarget.value })} />
+        <span class="hint">{"{character} {variation} {animation} {direction} · " + t("the id the game loads a sheet by")}</span>
+        <VariationsField options={options} set={set} />
+      </MoreFold>
+    </>
   );
 }
 
 // Each variation in a folder of its own, or the bases alone; and whether what one follows is copied.
-function VariationsField({ options, set }: Omit<GameSideProps, "where">): JSX.Element {
+function VariationsField({ options, set }: Pick<GameSideProps, "options" | "set">): JSX.Element {
   return (
     <>
       <span class="field-cap">{tc("catalog", "variations")}</span>
@@ -208,30 +216,37 @@ function VariationsField({ options, set }: Omit<GameSideProps, "where">): JSX.El
 
 type GameMainProps = { exporting: ReturnType<typeof useGameExport> };
 
-// What will be written: a row per sheet, what is held back, the files changed in the game, the manifest.
+// The files changed in the game, and what to do with them; then what will be written, folded: a row
+// per sheet, what is held back, the manifest. With nothing to export, the empty state says why.
 function GameMain({ exporting }: GameMainProps): JSX.Element {
-  const { plan, ticks, conflicts } = exporting;
-  const held = plan ? plan.rows.filter((r) => !r.on && r.exportable && !(r.animation_id in ticks)) : [];
-  const summary = plan ? t("{ready} ready · {held} held back", { ready: plan.rows.filter((r) => r.on).length, held: plan.rows.filter((r) => !r.on).length }) : "";
+  const { plan, conflicts } = exporting;
   const changed = plan?.counts ? plan.counts.changed : 0;
   return (
-    <div class="game-main">
-      <div class="game-head"><span class="field-cap">{t("what will be written")}</span><span class="hint">{summary}</span></div>
+    <>
+      {changed > 0 && <><p class="hint warn">{tn(changed, "{n} file in the game's folder changed since the workbench wrote it, or was never written by it.",
+          "{n} files in the game's folder changed since the workbench wrote them, or were never written by it.")}</p>
+        <ConflictChoice keep={t("keep the game's")} value={conflicts} onChange={exporting.setConflicts} /></>}
       {plan === null
         ? <Loading inline>{t("reading the catalog…")}</Loading>
         : plan.rows.length === 0
         ? <EmptyState inline icon={IconChecklist} title={exporting.options.which === "all" ? t("nothing to export yet") : t("nothing at this status")}>{tw(EMPTY[exporting.options.which] || EMPTY.all)}</EmptyState>
-        : <PlanTable rows={plan.rows} isTicked={exporting.isTicked} onTick={exporting.tick} />}
+        : <MoreFold title={t("what will be written")} summary={readyLine(plan)}><PlanRows exporting={exporting} plan={plan} /></MoreFold>}
+      <DialogError error={exporting.problem} />
+    </>
+  );
+}
+
+// A row per sheet, the first one held back and how to export it anyway, and the assets.json kept.
+function PlanRows({ exporting, plan }: GameMainProps & { plan: Plan }): JSX.Element {
+  const held = plan.rows.filter((r) => !r.on && r.exportable && !(r.animation_id in exporting.ticks));
+  return (
+    <>
+      <PlanTable rows={plan.rows} isTicked={exporting.isTicked} onTick={exporting.tick} />
       {held.length > 0 && <p class="hint">{held[0].note
         ? t("{id} is held back: {why}.", { id: held[0].id, why: held[0].note }) : t("{id} is held back.", { id: held[0].id })}{" "}
         {held.length > 1 ? t("Tick it to export it anyway ({n} more held back).", { n: held.length - 1 }) : t("Tick it to export it anyway.")}</p>}
-      {changed > 0 && <><p class="hint warn">{tn(changed, "{n} file in the game's folder changed since the workbench wrote it, or was never written by it.",
-          "{n} files in the game's folder changed since the workbench wrote them, or were never written by it.")}</p>
-        <ConflictChoice keep={t("keep the game's")} value={conflicts} onChange={exporting.setConflicts} /></>}
-      <span class="field-cap">{t("assets.json")}</span>
-      <pre class="cat-preview" aria-label={t("assets.json")}>{plan ? plan.manifest : "…"}</pre>
-      <DialogError error={exporting.problem} />
-    </div>
+      <pre class="cat-preview" aria-label={t("assets.json")}>{plan.manifest}</pre>
+    </>
   );
 }
 

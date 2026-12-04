@@ -446,14 +446,17 @@ at another file, or another animation of the sheet, is named, and the button bec
 assign*. *make another on this sheet →* (drawn on E2) is not built.
 
 ## Game export (`game_export.tsx`)
-Packs the catalog's approved animations into the game's folder. Left column: engine (those that write
-sheets, from `GET /levels/engines.json?writes=sheet`: Godot, Unity; then plain), as `OptionCards`
-captioned *engine*, each card with a line on what it writes (*each sheet as a SpriteFrames
-resource*; dialog consistency canvas 2026-11-18, 4A), game folder, an id pattern (`{character}/{variation}/{animation}_{direction}`; `{variation}` is
-empty for a character with no variations, so its ids are as before), *which sheets* (approved,
-+ to review, all), frame
+Packs the catalog's approved animations into the game's folder. A `form` dialog, one column (desktop
+look canvas 2026-12-04, G): engine (those that write sheets, from
+`GET /levels/engines.json?writes=sheet`: Godot, Unity; then plain), as chips captioned *engine*, the
+chosen one's hint saying what it writes (*each sheet as a SpriteFrames resource*), game folder,
+*which sheets* (approved, + to review, all) as chips with *N ready · M held back* under them, frame
 data (pivots, boxes, points), an `assets.json` manifest and *hold back sets whose height drifts*.
-Right: exactly what would be written, a row per sheet with a state badge, and the manifest. A
+Under *more* (`MoreFold`, its line the pattern): the id pattern
+(`{character}/{variation}/{animation}_{direction}`; `{variation}` is empty for a character with no
+variations, so its ids are as before) and the variations. Under *what will be written* (folded,
+its line the same count): exactly what would be written, a row per sheet with a state badge, and
+the manifest. A
 variation's own sheets go under its folder (`snow_fox/fire/walk_down`); a type it follows is named
 in the manifest under it, pointing at the base's sheet, or written again under its folder with
 `write_followed`; one it does not need is never written. Under the pattern (its hint names
