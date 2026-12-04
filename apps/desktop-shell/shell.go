@@ -269,6 +269,24 @@ func (s *shell) quit() {
 	})
 }
 
+// restartServer ends a server that stopped answering and starts it afresh, the splash meanwhile.
+// Its end is not the window's (watchServer quits only while the address is the one shown).
+func (s *shell) restartServer() {
+	run := s.run.Load()
+	if run == nil || s.leaving.Load() {
+		return
+	}
+	s.address.Store("")
+	_ = run.command.Process.Kill()
+	select {
+	case <-run.exited:
+	case <-time.After(5 * time.Second):
+	}
+	s.trayView.show(traystate.Starting)
+	s.window.SetHTML(s.theme.Load().Splash(splash))
+	s.serve()
+}
+
 // afterQuit is the exit code, and starts the setup the server left for the window to start.
 func (s *shell) afterQuit() int {
 	code := 0

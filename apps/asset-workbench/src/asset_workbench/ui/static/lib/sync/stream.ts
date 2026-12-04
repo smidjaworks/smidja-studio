@@ -1,6 +1,6 @@
 // What changed on the server, live (docs/spec/sync.md): one EventSource on /sync/stream for the
 // whole page, opened while anything listens. The browser reconnects by itself and sends the last
-// event's id back; when the server cannot go on from there (it restarted, too much was missed) it
+// event's id back (and when it gives up, the page opens it again); when the server cannot go on from there (it restarted, too much was missed) it
 // says `reset` and every listener rereads what it shows.
 //
 //   const stop = listen((event) => { if (event.kind === "doc" && event.doc === "board/2") … });
@@ -33,10 +33,25 @@ function tell(kind: string, message: MessageEvent): void {
   for (const listener of [...listeners]) listener(event);
 }
 
+// How long after the stream gave up the page opens it again.
+const REOPEN_MS = 5000;
+
 function open(): void {
   if (source || typeof EventSource === "undefined") return;
-  source = new EventSource("/sync/stream");
-  for (const kind of KINDS) source.addEventListener(kind, (message) => tell(kind, message as MessageEvent));
+  const opened = new EventSource("/sync/stream");
+  source = opened;
+  for (const kind of KINDS) opened.addEventListener(kind, (message) => tell(kind, message as MessageEvent));
+  opened.addEventListener("error", () => reopenIfGivenUp(opened));
+}
+
+// The browser reconnects by itself after a dropped connection (a sleep, a network blip); only an
+// answer it cannot read (an error status while the server restarts) makes it give up for good.
+// Then the page opens a new one a little later, while anything still listens; `hello` then tells
+// each listener to reread.
+function reopenIfGivenUp(opened: EventSource): void {
+  if (opened.readyState !== EventSource.CLOSED || source !== opened) return;
+  source = null;
+  setTimeout(() => { if (listeners.size) open(); }, REOPEN_MS);
 }
 
 function closeIfQuiet(): void {

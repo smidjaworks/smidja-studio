@@ -45,8 +45,8 @@ func FreePort() (int, error) {
 	return listener.Addr().(*net.TCPAddr).Port, nil
 }
 
-// LogLimit is the size past which the server's log is started afresh at the next start, rather
-// than rotated, as the server's own desktop.log_to_file does.
+// LogLimit is the size past which the server's log is started afresh at the next start; the one
+// it replaces is kept as desktop.log.1, so a failure's log outlives one more start.
 const LogLimit = 1_000_000
 
 // OpenLog is <home>\logs\desktop.log, opened for the server's output: a child is never without
@@ -57,11 +57,10 @@ func OpenLog(home string) (*os.File, error) {
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return nil, err
 	}
-	flags := os.O_CREATE | os.O_WRONLY | os.O_APPEND
 	if info, err := os.Stat(path); err == nil && info.Size() > LogLimit {
-		flags = os.O_CREATE | os.O_WRONLY | os.O_TRUNC
+		_ = os.Rename(path, path+".1") // on Windows it replaces the older one
 	}
-	return os.OpenFile(path, flags, 0o644)
+	return os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644)
 }
 
 // LogPath is <home>\logs\desktop.log, where the server's output goes.
@@ -97,6 +96,17 @@ func WaitReady(ctx context.Context, address string, exited <-chan struct{}) erro
 
 // Busy is what still runs in the server, in a few words, or "" when nothing does (or it cannot
 // say: a server that does not answer has nothing left to lose).
+// Answers says whether the server answers `GET /health` within a few seconds: alive and not hung.
+func Answers(address string) bool {
+	client := http.Client{Timeout: 3 * time.Second}
+	answer, err := client.Get(address + "health")
+	if err != nil {
+		return false
+	}
+	answer.Body.Close()
+	return answer.StatusCode == http.StatusOK
+}
+
 func Busy(address string) string {
 	client := http.Client{Timeout: 3 * time.Second}
 	answer, err := client.Get(address + "busy")

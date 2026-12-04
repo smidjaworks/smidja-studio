@@ -58,11 +58,12 @@ const (
 	Resume
 )
 
-// State is what the tray shows.
+// State is what the tray shows. Restart offers *Restart the server* (NotAnswering).
 type State struct {
-	Tone  Tone
-	Words string
-	Line  Control
+	Tone    Tone
+	Words   string
+	Line    Control
+	Restart bool
 }
 
 // Starting and CouldNotStart are the tray before the server answers, and when it never did.

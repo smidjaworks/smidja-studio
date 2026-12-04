@@ -63,7 +63,8 @@ asset-workbench's `docsync.py` (one store and one bus for the process), `feature
   - It starts with `hello`, or with `reset` when the `Last-Event-ID` sent back cannot be resumed
     from.
   - Then it sends events as they happen, with a ping after 15 s of quiet.
-  - The browser reconnects by itself.
+  - The browser reconnects by itself; when it gives up for good (an answer it cannot read, as
+    while the server restarts) the page opens it again 5 s later (`lib/sync/stream.ts`).
 
 ## The page
 

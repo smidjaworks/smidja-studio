@@ -71,11 +71,19 @@ open game's line has renders left, *Open in browser*, *Open data folder*, *Quit*
 a dot in its corner: green while something runs, amber while the render line is paused with
 renders left, a prompt is held or ComfyUI is not answering, red when a render failed since the
 window was last looked at (opening or focusing it clears it) or the server could not start; no
-dot when nothing runs. The tray asks `GET /busy` and `GET /renders` every 3 s while the server
+dot when nothing runs. A server that leaves `GET /health` unanswered 10 times in a row (about a
+minute) though it runs, hung, is said in red, *the server does not answer*, with *Restart the
+server* where the window started it: the server is killed, the splash shows, and a new one starts
+on a new port (`traystate.Silence`). The tray asks `GET /busy` and `GET /renders` every 3 s while the server
 is up (`internal/traystate` reads them, `internal/trayicon` draws the dots from `icon.ico`);
 pause and resume are the page's own `POST /renders/pause` and `/renders/resume`. The render
 line is the open game's; other games' work is said only in `/busy`'s words. `--no-browser`, which the start-at-sign-in shortcut passes, starts the window hidden in
 the tray. Anything else on the command line (a workspace folder) goes on to the server.
+
+The server's output goes to the home's `logs\desktop.log`; past 1 MB a start begins it afresh
+and keeps the last one as `desktop.log.1`. The window's own crash (a panic in any goroutine) is
+written to `logs\desktop-shell-crash.log` (`debug.SetCrashOutput`): a windowsgui exe has no
+console.
 
 WebView2 keeps its data in the home's `webview\`, which an uninstall leaves. Its browser keys
 (F5, Ctrl+R, Ctrl+P, Ctrl+F, zoom, back), its status bar and swipes are off (Wails 3.1 sets them),
@@ -100,7 +108,7 @@ Its right-click menu and stray file drops are the page's to refuse (`lib/window_
 | `internal/placement` | the window's place: kept in the home, read back, and whether it is on a screen now          |
 | `internal/look`      | the theme: read from the page, kept in the home, painted on the frame                       |
 | `internal/failure`   | the failed start's report: the log's tail, its details, its page                            |
-| `internal/traystate` | what the tray says: `/busy` and the render line read as tone and words                      |
+| `internal/traystate` | what the tray says: `/busy`, the render line and a silent server read as tone and words    |
 | `internal/trayicon`  | the tray icon with a coloured dot, drawn from the app's `.ico`                              |
 | `internal/update`    | the pending setup: which names it starts, and how                                           |
 | `internal/home`      | the home folder, as the server's `settings.home()` finds it                                 |

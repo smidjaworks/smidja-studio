@@ -24,6 +24,7 @@ type trayView struct {
 	menu  *application.Menu
 	words *application.MenuItem // the state, in words; never clicked
 	line  *application.MenuItem // pause or resume the render line, hidden when there is none
+	again *application.MenuItem // restart a server that stopped answering, hidden otherwise
 	icons map[traystate.Tone][]byte
 
 	mu   sync.Mutex
@@ -38,6 +39,8 @@ func (s *shell) tray(icon []byte) {
 	view.words = view.menu.Add(traystate.Starting.Words).SetEnabled(false)
 	view.line = view.menu.Add("Pause the render line").SetHidden(true)
 	view.line.OnClick(func(*application.Context) { go s.holdLine() })
+	view.again = view.menu.Add("Restart the server").SetHidden(true)
+	view.again.OnClick(func(*application.Context) { go s.restartServer() })
 	view.menu.AddSeparator()
 	view.menu.Add("Open in browser").OnClick(func(*application.Context) { s.openInBrowser() })
 	view.menu.Add("Open data folder").OnClick(func(*application.Context) { s.openHome() })
@@ -87,6 +90,7 @@ func (v *trayView) show(state traystate.State) {
 			traystate.Pause: "Pause the render line", traystate.Resume: "Resume the render line",
 		}[state.Line])
 		v.line.SetHidden(state.Line == traystate.NoControl)
+		v.again.SetHidden(!state.Restart)
 		v.menu.Update()
 	})
 	v.tray.SetTooltip("Smidja Studio · " + state.Words)
@@ -102,10 +106,17 @@ func (v *trayView) control() traystate.Control {
 // menuText keeps an & a plain & (Windows reads one as the next letter's shortcut).
 func menuText(words string) string { return strings.ReplaceAll(words, "&", "&&") }
 
-// watchTray asks the server what runs every few seconds, for as long as it is the one shown.
+// watchTray asks the server what runs every few seconds, for as long as it is the one shown; one
+// that stops answering for a minute or so (hung, though it runs) is said in red, with a restart
+// where the window started it.
 func (s *shell) watchTray(address string) {
+	var silence traystate.Silence
 	for !s.leaving.Load() && s.serverAddress() == address {
-		s.readTray(address)
+		if silence.Heard(sidecar.Answers(address)) {
+			s.trayView.show(traystate.NotAnswering(s.run.Load() != nil))
+		} else {
+			s.readTray(address)
+		}
 		time.Sleep(trayEvery)
 	}
 }
