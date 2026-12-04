@@ -7,6 +7,8 @@ from pathlib import Path
 import pytest
 from conftest import get_json, make_folder, post_json, raw_status
 
+from asset_workbench.features.core.editors import reveal_command
+
 
 def _render(workbench) -> str:
     post_json(workbench.base, "/prompts/generate", {"anchor": "a fox girl", "count": 1})
@@ -236,3 +238,20 @@ def test_detecting_one_editor_reports_it_and_leaves_the_others_as_they_were(work
 def test_detecting_an_editor_that_is_not_one_of_the_three_is_a_400(workbench):
     status, _ = post_json(workbench.base, "/editors/nonesuch/scan", {})
     assert status == 400
+
+
+def test_revealing_a_render_shows_its_own_file_in_the_file_manager(workbench):
+    image = _render(workbench)
+    status, answer = post_json(workbench.base, "/editors/reveal", {"kind": "render", "id": image})
+    assert status == 200, answer
+    shown = Path(answer["folder"]) / answer["file"]
+    assert shown.is_file()
+    assert workbench.editors.launched == [reveal_command(shown)]
+
+
+def test_revealing_a_library_image_that_does_not_exist_is_a_404(bare_workbench):
+    status, answer = post_json(
+        bare_workbench.base, "/editors/reveal", {"kind": "library", "id": "nope"}
+    )
+    assert status == 404, answer
+    assert bare_workbench.editors.launched == []

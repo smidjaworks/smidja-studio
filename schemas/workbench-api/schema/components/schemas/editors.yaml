@@ -162,3 +162,41 @@ EditorOpened:
     folder:
       type: string
       description: Where copies are kept, in the workbench home. The newest 50 are kept.
+EditorRevealBody:
+  type: object
+  description: >
+    Which image, named as for opening it in a program: a render or library entry by its `id`, a
+    pick frame by its `index` in the open frame set.
+  additionalProperties: false
+  required:
+    - kind
+  properties:
+    kind:
+      type: string
+      enum:
+        - render
+        - library
+        - pick
+    id:
+      description: The render's or library entry's id. Required for `render` and `library`.
+      type:
+        - string
+        - 'null'
+    index:
+      description: The frame's position in the open frame set's pick grid. Required for `pick`.
+      type:
+        - integer
+        - 'null'
+EditorRevealed:
+  type: object
+  description: The file shown, and the folder it is in.
+  required:
+    - file
+    - folder
+  properties:
+    file:
+      type: string
+      description: The file's name.
+    folder:
+      type: string
+      description: The folder the file manager opened on.

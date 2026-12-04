@@ -279,6 +279,8 @@ paths:
     $ref: ./paths/editors.json.yaml
   /editors/open:
     $ref: ./paths/editors@open.yaml
+  /editors/reveal:
+    $ref: ./paths/editors@reveal.yaml
   /editors/{editor_id}/scan:
     $ref: ./paths/editors@{editor_id}@scan.yaml
   /editors/{editor_id}/path:
@@ -1487,6 +1489,10 @@ components:
       $ref: './components/schemas/editors.yaml#/EditorOpenBody'
     EditorOpened:
       $ref: './components/schemas/editors.yaml#/EditorOpened'
+    EditorRevealBody:
+      $ref: './components/schemas/editors.yaml#/EditorRevealBody'
+    EditorRevealed:
+      $ref: './components/schemas/editors.yaml#/EditorRevealed'
     ClearKeyBody:
       $ref: './components/schemas/settings.yaml#/ClearKeyBody'
     PickKnobs:
