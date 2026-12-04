@@ -5,6 +5,8 @@
 // there since the workbench wrote it. A changed file stops the write until the user says keep the
 // game's or replace. What the level holds that does not go (a sprite whose slot is not approved, a
 // layer without a picture) is listed under it. The server plans and writes (features/catalog/exports/level.py).
+// One column, as big as its fields (desktop look canvas 2026-12-04, G): the engine as chips with
+// one hint, the folder, the live link; the files folded under *what will be written*.
 
 import type { JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
@@ -15,14 +17,15 @@ import { startFolder } from "../../shared/godot_model.js";
 import * as api from "../../lib/api.js";
 import { useAction } from "../../ui/action.js";
 import { checkedOf, Switch } from "../../ui/toggles.js";
-import { OptionCards } from "../../ui/options.js";
+import { ChipGroup } from "../../ui/chip.js";
+import { MoreFold } from "../../ui/fold_section.js";
 import { Captioned } from "../../ui/fields.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { DialogError } from "../../ui/dialog_error.js";
 import { EmptyState, Loading } from "../../ui/empty.js";
 import { FolderField, useFolder } from "../../shared/folder_browser.js";
 import { ConflictChoice } from "../../shared/exportdialog.js";
-import { engineCards, useEngines } from "../../shared/engines.js";
+import { useEngines } from "../../shared/engines.js";
 import type { EngineChoice } from "../../shared/engines.js";
 import { errorText, t, tn } from "../../lib/i18n.js";
 import type { Level } from "./model.js";
@@ -66,8 +69,6 @@ export const exportFolder = (level: Level): string =>
 // Godot alone until the server's list of engines is read.
 const FIRST_ENGINES: EngineChoice[] = [["godot", "Godot"]];
 
-// What an engine writes, for its card.
-const levelWrites = (id: string): string | undefined => (id in WORDS ? WORDS[id as Engine].what : undefined);
 
 // What a write to `folder` with `engine` would do, asked again a moment after either changes
 // (at once the first time); with no folder, what to choose.
@@ -81,26 +82,32 @@ function useExportPlan(areaId: string, folder: string, engine: Engine) {
 
 type EngineProps = { engine: Engine; choices: EngineChoice[]; onEngine: (engine: Engine) => void };
 
-// The engine, a card each with a line on what it writes (dialog consistency canvas 2026-11-18, 4A).
-function EngineCards({ engine, choices, onEngine }: EngineProps): JSX.Element {
-  return <Captioned label={t("engine")}><OptionCards label={t("engine")} options={engineCards(choices, levelWrites)} value={engine} onChange={(id) => onEngine(id as Engine)} /></Captioned>;
+// The engine as chips, the chosen one's hint saying what it writes.
+function EngineChips({ engine, choices, onEngine }: EngineProps): JSX.Element {
+  return (
+    <Captioned label={t("engine")}>
+      {/* a chip's value is one of the engines the server listed */}
+      <ChipGroup className="handoff-choices" label={t("engine")} options={choices} value={engine} onChange={(id) => onEngine(id as Engine)} />
+      <span class="hint">{WORDS[engine].what}</span>
+    </Captioned>
+  );
 }
 
 type SideProps = EngineProps & { folder: ReturnType<typeof useFolder>; words: EngineWords; plan: Plan | null; problem: string; isLive: boolean; onLive: (isOn: boolean) => void };
 
-// The engine, the game's folder, the file the level becomes, and the live link.
+// The engine, the game's folder (its hint the file the level becomes, once there is a plan), and
+// the live link, which waits for a folder.
 function ExportSide({ folder, words, plan, problem, isLive, onLive, ...engine }: SideProps): JSX.Element {
+  const hint = plan ? <>{words.primary}: <span class="mono">{plan.scene}</span></> : null;
   return (
-    <div class="game-side">
-      <EngineCards {...engine} />
-      <FolderField folder={folder} label={t("game folder")} hint={words.folder} />
-      {problem ? <p class="hint warn">{problem}</p> : plan && <p class="hint">{words.primary}: <span class="mono">{plan.scene}</span></p>}
-      <span class="field-cap">{t("live link")}</span>
-      {plan || isLive
-        ? <Switch label={t("write every save into the game")} checked={isLive} onChange={(e) => onLive(checkedOf(e))} />
-        : <p class="hint">{t("Choose the game's folder first.")}</p>}
-      <p class="hint">{t("With the link on, each save of this level is written straight into the game as {engine} reads it. A file changed there since it was written is never written over.", { engine: words.label })}</p>
-    </div>
+    <>
+      <EngineChips {...engine} />
+      <FolderField folder={folder} label={t("game folder")} hint={hint} />
+      {problem && plan === null && folder.path.trim() && <p class="hint warn">{problem}</p>}
+      <Captioned label={t("live link")}>
+        <Switch label={t("write every save into the game")} checked={isLive} disabled={!plan && !isLive} onChange={(e) => onLive(checkedOf(e))} />
+      </Captioned>
+    </>
   );
 }
 
@@ -121,25 +128,26 @@ type FilesProps = {
   plan: Plan | null; problem: string; words: EngineWords; conflicts: Conflicts; onConflicts: (conflicts: Conflicts) => void; refused: string;
 };
 
-// Every file the write would touch, what changed in the game, what does not go, and a refused write.
+// What a plan touches, in one line: its files, new, to update, unchanged and changed.
+const planLine = (plan: Plan, words: EngineWords): string => `${tn(plan.rows.length, "{n} file", "{n} files")} · ` +
+  t("{new} new · {update} to update · {unchanged} unchanged", { new: plan.counts.new, update: plan.counts.update, unchanged: plan.counts.unchanged }) +
+  ` · ${plan.counts.changed} ${words.changed}`;
+
+// Every file the write would touch (folded), what changed in the game, what does not go, and a refused write.
 function ExportFiles({ plan, problem, words, conflicts, onConflicts, refused }: FilesProps): JSX.Element {
   const changed = plan ? plan.counts.changed : 0;
   return (
-    <div class="game-main">
-      <div class="game-head"><span class="field-cap">{t("what will be written")}</span>
-        <span class="hint">{plan ? `${tn(plan.rows.length, "{n} file", "{n} files")} · ` +
-          t("{new} new · {update} to update · {unchanged} unchanged", { new: plan.counts.new, update: plan.counts.update, unchanged: plan.counts.unchanged }) +
-          ` · ${changed} ${words.changed}` : ""}</span></div>
+    <>
       {plan === null
         ? (problem ? <EmptyState inline needs title={t("needs the game's folder")}>{words.folder}</EmptyState> : <Loading inline>{t("reading the level…")}</Loading>)
-        : <FileTable plan={plan} words={words} />}
+        : <MoreFold title={t("what will be written")} summary={planLine(plan, words)}><FileTable plan={plan} words={words} /></MoreFold>}
       {changed > 0 && <><p class="hint warn">{tn(changed, "{n} file changed since the workbench wrote it: writing replaces what was added there.",
           "{n} files changed since the workbench wrote them: writing replaces what was added there.")}</p>
         <ConflictChoice keep={words.keep} value={conflicts} onChange={onConflicts} /></>}
       {plan && plan.held.length > 0 && <div class="lv-held"><span class="field-cap">{t("not going")}</span>
         {plan.held.map((held, i) => <span key={i} class="hint"><b>{held.name}</b>: {held.why}</span>)}</div>}
       <DialogError error={refused} />
-    </div>
+    </>
   );
 }
 
@@ -165,9 +173,9 @@ export function LevelExportDialog({ areaId, level, onExport, onClose }: LevelExp
     onDone: (saved) => onExport(saved.export),
   });
   return (
-    <Dialog size="large" label={t("export level")} locked={isBusy} onClose={onClose} className="game-export">
+    <Dialog size="form" label={t("export level")} locked={isBusy} onClose={onClose}>
       <DialogHeader title={t("export level")} onClose={onClose} />
-      <div class="dialog-body game-body">
+      <div class="dialog-body form-col">
         <ExportSide engine={engine} choices={choices} onEngine={setEngine} folder={where} words={words} plan={plan} problem={problem} isLive={isLive} onLive={setLive} />
         <ExportFiles plan={plan} problem={problem} words={words} conflicts={conflicts} onConflicts={setConflicts} refused={refused} />
       </div>

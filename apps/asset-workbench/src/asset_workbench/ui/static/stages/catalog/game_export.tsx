@@ -21,6 +21,7 @@ import { useBanner } from "../../ui/banner.js";
 import { Check, checkedOf, Segmented } from "../../ui/toggles.js";
 import { Captioned, TextField } from "../../ui/fields.js";
 import { MoreFold } from "../../ui/fold_section.js";
+import { ChipGroup } from "../../ui/chip.js";
 import { ConflictChoice } from "../../shared/exportdialog.js";
 import { FolderField, useFolder } from "../../shared/folder_browser.js";
 import type { Folder } from "../../shared/folder_browser.js";
@@ -174,7 +175,7 @@ function GameSide({ options, where, set, plan }: GameSideProps): JSX.Element {
     <>
       <Captioned label={t("engine")}>
         {/* a chip's value is one of the engines the server listed */}
-        <Segmented wide label={t("engine")} value={options.engine} options={inWords(engines)} onChange={(engine) => set({ engine: engine as Options["engine"] })} />
+        <ChipGroup className="handoff-choices" label={t("engine")} value={options.engine} options={inWords(engines)} onChange={(engine) => set({ engine: engine as Options["engine"] })} />
         <span class="hint">{sheetWrites(options.engine)}</span>
       </Captioned>
       <FolderField folder={where} label={t("game folder")} />

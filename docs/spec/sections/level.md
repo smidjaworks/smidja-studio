@@ -103,14 +103,14 @@ catalog's Scene (sprites + sound cues, a sword swing); a level is never called a
   a step across the edge much bigger than the steps just inside either tile is a seam, outlined amber
   on the selected layer (on every layer when none is) and counted in the inspector. A tileset whose
   pixels cannot be read is painted without the check.
-- **Export level** (`panels/level/export.tsx`, a medium `Dialog` in the catalog game export's
-  layout): its head is the plain title *export level*; the side's first field, *engine*, is
-  `OptionCards`, a card per engine (Godot, Tiled, JSON, from `/levels/engines.json`; the level's
-  remembered one chosen) with a line on what it writes (dialog consistency canvas 2026-11-18, 4A,
-  as every export dialog chooses its engine or format); the game folder (`FolderField`; the level's own, else the catalog game export's; Godot's holds
-  project.godot, the others take any folder), the file it makes (the scene, the map, the level file),
-  the **live link** (`Switch`, shown once the folder is taken), and *what will be
-  written*: a row per file (path, size, *new*, *update*, *unchanged*, *changed in Godot* / *changed
+- **Export level** (`panels/level/export.tsx`, a `form` dialog in one column, as the catalog game
+  export (desktop look canvas 2026-12-04, G)): its head is the plain title *export level*; the first
+  field, *engine*, is chips (Godot, Tiled, JSON, from `/levels/engines.json`; the level's
+  remembered one chosen) with one hint on what the chosen one writes; the game folder
+  (`FolderField`; the level's own, else the catalog game export's; Godot's holds project.godot,
+  the others take any folder), its hint the file it makes (the scene, the map, the level file) once
+  planned; the **live link** (`Switch`, off until the folder is taken); with no folder, *needs the
+  game's folder*; and, folded, *what will be written* (its line the counts): a row per file (path, size, *new*, *update*, *unchanged*, *changed in Godot* / *changed
   since written*), that file first. Changed files are said so with a `Segmented` *keep Godot's* (*keep
   the game's*) / *replace* captioned *files changed since the workbench wrote them*
   (`ConflictChoice`, `shared/exportdialog.tsx`, the game export's too); the foot names what the engine needs (Godot 4.3, Tiled 1.10); *not going*

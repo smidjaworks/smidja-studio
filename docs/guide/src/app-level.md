@@ -108,13 +108,13 @@ You can close the dialog while the split runs. It goes on in the jobs bar, a mes
 
 ## Export
 
-**export…** in the head writes the level into your game. Pick the engine from the cards at the top of the dialog, each saying what it writes:
+**export…** in the head writes the level into your game. Pick the engine at the top of the dialog; the line under it says what the one chosen writes:
 
 - **Godot** writes a scene into your Godot project (Godot 4.3 or newer). The game folder must be the one holding `project.godot`.
 - **Tiled** writes a `.tmx` map, which most engines import. Any folder takes it.
 - **JSON** writes the level itself, for a game that reads it. Any folder takes it.
 
-Before anything is written, every file is listed with what will happen to it: new, update or unchanged. A file you changed in the game since the app wrote it is kept, unless you choose **replace**. **not going** lists what stays behind and why. Only approved animations go to the game, for example, and a prop whose picture is gone is held back.
+Before anything is written, **what will be written** counts the files, and opened lists each with what will happen to it: new, update or unchanged. A file you changed in the game since the app wrote it is kept, unless you choose **replace**. **not going** lists what stays behind and why. Only approved animations go to the game, for example, and a prop whose picture is gone is held back.
 
 The level remembers its engine and folder. With the **live link** on, every save of the level is written into the game again, never over a file changed there. The export button then reads **live** with the engine's name.
 

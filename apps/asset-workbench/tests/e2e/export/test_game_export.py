@@ -59,9 +59,9 @@ def test_the_export_menu_plans_the_sheets_holds_back_the_drifting_one_and_writes
     page.get_by_role("menuitem", name=re.compile("^game assets")).click()
     dialog = page.get_by_role("dialog", name="export game assets")
     # The engine is a chip each, the chosen one's hint saying what it writes (desktop look, G).
-    engines = dialog.get_by_role("group", name="engine")
-    expect(engines.get_by_role("button", name="Godot")).to_have_attribute("aria-pressed", "true")
-    expect(engines.get_by_role("button", name="plain")).to_be_visible()
+    engines = dialog.get_by_role("radiogroup", name="engine")
+    expect(engines.get_by_role("radio", name="Godot")).to_have_attribute("aria-checked", "true")
+    expect(engines.get_by_role("radio", name="plain")).to_be_visible()
     expect(dialog.get_by_text("each sheet as a SpriteFrames resource")).to_be_visible()
     expect(dialog.get_by_text("1 ready · 1 held back")).to_have_count(2)  # the hint and the fold
 
