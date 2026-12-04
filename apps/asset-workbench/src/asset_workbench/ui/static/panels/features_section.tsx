@@ -18,6 +18,7 @@ import { iconOf } from "../ui/nav_rail.js";
 import { ExperimentalMark } from "../ui/experimental_mark.js";
 import { SettingGroup, SettingRow } from "../ui/setting_row.js";
 import { Switch } from "../ui/toggles.js";
+import { CouldNotLoad } from "../ui/empty.js";
 import { errorText, t, tw } from "../lib/i18n.js";
 
 type Feature = Schema<"Feature">;
@@ -111,7 +112,7 @@ export function FeatureRow({ feature, crumb = null }: FeatureRowProps): JSX.Elem
 // The section's body under its head: every place, then every part of one.
 export function FeaturesSection(): JSX.Element {
   const { answer } = useFlags();
-  if (!answer) return <div class="note-error" role="alert">{t("the features could not be read")}</div>;
+  if (!answer) return <CouldNotLoad inline title={t("the features could not be read")} retry={t("reload the page")} onRetry={() => location.reload()} />;
   return (
     <>
       <p class="set-quiet">{t("a change reloads the page")}</p>

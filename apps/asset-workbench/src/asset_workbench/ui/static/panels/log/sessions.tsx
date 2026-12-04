@@ -11,7 +11,7 @@ import { usePref } from "../../lib/prefs.js";
 import * as api from "../../lib/api.js";
 import { Segmented } from "../../ui/toggles.js";
 import { TextField } from "../../ui/fields.js";
-import { EmptyState, NoMatch } from "../../ui/empty.js";
+import { CouldNotLoad, EmptyState, NoMatch } from "../../ui/empty.js";
 import { IconChat, IconHistory, IconPlug } from "../../ui/icons.js";
 import { RemoveDialog } from "../../shared/remove_dialog.js";
 import { agentTools, NO_TOOLS } from "../../lib/agent_tools.js";
@@ -122,7 +122,7 @@ export function Sessions({ filters, project, bar, onTrail, onOpenBoard }: Sessio
     <>
       {bar(<SessionControls filters={filters} project={project} kind={kind} onKind={setKind} typed={typed} onTyped={setTyped} />)}
       <div class="ag-sessions">
-        <SessionList sessions={sessions} failed={failed} isNarrowed={!!q || kind !== "all"} boards={boards}
+        <SessionList sessions={sessions} failed={failed} onRetry={reload} isNarrowed={!!q || kind !== "all"} boards={boards}
           openId={openId} onOpen={setOpenId} onClear={() => { setTyped(""); setKind("all"); }} actions={actions} />
       </div>
       {turnsOf && <TurnsDialog session={turnsOf} tools={tools} onClose={() => setTurnsOf(null)} />}
@@ -146,6 +146,7 @@ export type SessionActions = {
 type ListProps = {
   sessions: AgentSession[] | null;
   failed: string | null;
+  onRetry: () => void;
   isNarrowed: boolean;
   boards: Record<string, string>;
   openId: string | null;
@@ -155,8 +156,8 @@ type ListProps = {
 };
 
 // The rows, one unfolded at a time, or why there are none.
-function SessionList({ sessions, failed, isNarrowed, boards, openId, onOpen, onClear, actions }: ListProps): JSX.Element | null {
-  if (failed) return <p class="hint ag-failed">{t("the sessions could not be read: {why}", { why: failed })}</p>;
+function SessionList({ sessions, failed, onRetry, isNarrowed, boards, openId, onOpen, onClear, actions }: ListProps): JSX.Element | null {
+  if (failed) return <CouldNotLoad className="log-empty" title={t("the sessions could not be read")} onRetry={onRetry}>{failed}</CouldNotLoad>;
   if (!sessions) return null;
   if (!sessions.length && isNarrowed) return <NoMatch className="log-empty" title={t("no session matches")} onClear={onClear} clear={t("clear the filters")} />;
   if (!sessions.length) {

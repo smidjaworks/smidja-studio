@@ -20,7 +20,7 @@ import type { RenamedSet } from "../../shared/renameset.js";
 import * as api from "../../lib/api.js";
 import { TILE_SIZE_ACTIONS, tileClass, tileSizeActions, useTileSize } from "../../shared/tilesize.js";
 import { useAnswer } from "../../lib/hooks.js";
-import { EmptyState, Loading, NoMatch } from "../../ui/empty.js";
+import { CouldNotLoad, EmptyState, Loading, NoMatch } from "../../ui/empty.js";
 import { PageHead } from "../../ui/page_head.js";
 import { toggled } from "../../lib/collections.js";
 import { RemoveSelected, SelectionBar } from "../../shared/selection_bar.js";
@@ -61,7 +61,6 @@ type FrameSetsPlaceProps = {
 // What the place holds: the overview, how it is narrowed, filtered, searched and ordered, and
 // which sets are in focus, selected, being removed or shown in the viewer (each by keyOf).
 function useFrameSets(version: number) {
-  const showBanner = useBanner();
   // The source the list is narrowed to (its id), kept in the address; none lists every source.
   const projectId = useHashParam("project");
   const [filter, setFilter] = useState("all");
@@ -82,14 +81,16 @@ function useFrameSets(version: number) {
   const [renaming, setRenaming] = useState<ListedSet | null>(null);
   // The set whose character is asked (*belongs to…*, the tree's rows).
   const [belonging, setBelonging] = useState<ListedSet | null>(null);
-  const [overview, , load] = useAnswer(() => api.framesets.overview(), [version], { onError: (e) => showBanner.error(e) });
+  const showBanner = useBanner();
+  const asked = useAnswer(() => api.framesets.overview(), [version], { onErrorShown: showBanner.error });
+  const { answer: overview, reload: load } = asked;
   const projects = overview ? overview.projects : [];
   const narrowed = projects.find((source) => source.id === projectId) || null;
   const all = listedSets(projects, narrowed, sort);
   const matched = matchingSets(all, query);
   const shown = matched.filter(filterTest(filter));
   return {
-    overview, load, projects, narrowed, all, matched, shown,
+    overview, failed: asked.error, load, projects, narrowed, all, matched, shown,
     filter, setFilter, query, setQuery, sort, setSort, tiles, setTiles, layout, setLayout,
     focus, setFocus, selected, setSelected, removing, setRemoving, viewing, setViewing, mirroring, setMirroring,
     assigning, setAssigning, renaming, setRenaming, belonging, setBelonging, characters: charactersOf(projects),
@@ -263,6 +264,7 @@ function SourceSection({ group, tiles, laid, onSheet }: SourceSectionProps): JSX
 
 // The page's body: reading, nothing yet, or the toolbar over the grid.
 function SetsBody({ game, state, actions, cursor, gridRef, bulkBar }: SetGridProps & { game: string | null }): JSX.Element {
+  if (state.overview === null && state.failed) return <CouldNotLoad title={t("the frame sets could not be read")} error={state.failed} onRetry={state.load} />;
   if (state.overview === null) return <Loading>{t("reading the frame sets…")}</Loading>;
   if (state.all.length === 0 && !state.narrowed) {
     return <EmptyState icon={IconFilm} title={t("no frame sets yet")}>{t("Build one from kept renders in assets, import a folder or a video, or add footage to the game from its tab.")}</EmptyState>;

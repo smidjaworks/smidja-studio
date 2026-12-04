@@ -51,6 +51,7 @@ export function useLatestAsk(): () => () => boolean {
 export type AnswerOptions<T> = {
   delay?: number | ((held: T | null) => number);
   onError?: ((error: Error) => void) | null;
+  onErrorShown?: ((error: Error) => void) | null;
   initial?: T | null;
   empty?: T | null;
 };
@@ -71,7 +72,7 @@ type Ask<T> = (held: T | null) => Promise<T> | null | undefined | false;
 // Asks once now, or after `delay` ms; the cleanup drops an answer to an ask a newer one replaced.
 function askAndListen<T>(ask: Ask<T>, options: AnswerOptions<T>, held: T | null,
   setAnswer: StateSetter<T | null>, setStatus: StateSetter<AskStatus>): () => void {
-  const { onError = null, empty } = options;
+  const { onError = null, onErrorShown = null, empty } = options;
   const delay = typeof options.delay === "function" ? options.delay(held) : options.delay ?? 0;
   let isCurrent = true;
   const clears = empty !== undefined;
@@ -88,6 +89,7 @@ function askAndListen<T>(ask: Ask<T>, options: AnswerOptions<T>, held: T | null,
       if (clears) setAnswer(empty);
       setStatus({ loading: false, error });
       if (onError) onError(error);
+      if (onErrorShown && held !== null) onErrorShown(error);
     });
   };
   const timer = delay ? setTimeout(run, delay) : undefined;
@@ -102,7 +104,9 @@ function askAndListen<T>(ask: Ask<T>, options: AnswerOptions<T>, held: T | null,
 // given (a search being typed), and an answer to an older ask is dropped, so a slow one never
 // overwrites a newer one. `ask` may return null to ask nothing this time (the answer stays).
 // Returns [answer, setAnswer, reload] (and see AnswerState); `initial` until the first answer;
-// `onError` hears a failure; `reload()` asks again now (after a change the page made itself).
+// `onError` hears a failure; `onErrorShown` only one over an answer already shown (a place says a
+// failed first read itself, `CouldNotLoad` in ui/empty.tsx, and toasts a later one); `reload()`
+// asks again now (after a change the page made itself).
 // `empty`, when given, is the answer while nothing is asked and after a failure, so nothing an
 // older input answered lingers. `ask` and a `delay` given as a function hear the answer held now,
 // for an ask that builds on it (a plan asked again with the rows it ticked; a pause only once

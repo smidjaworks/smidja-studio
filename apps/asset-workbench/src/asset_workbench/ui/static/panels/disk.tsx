@@ -12,7 +12,7 @@ import { RemoveVersionsDialog } from "../shared/version_remove.js";
 import type { VersionedSetRef } from "../shared/version_remove.js";
 import * as api from "../lib/api.js";
 import { useAnswer } from "../lib/hooks.js";
-import { EmptyState, Loading } from "../ui/empty.js";
+import { CouldNotLoad, EmptyState, Loading } from "../ui/empty.js";
 import { IconDisk } from "../ui/icons.js";
 import { t, tc, tn } from "../lib/i18n.js";
 
@@ -60,7 +60,8 @@ type DiskTabProps = { game: string | null; version: number; onChanged: () => voi
 // The overview, measured again after a prune, and which prune sheet is open ({project?}).
 function useDiskTab(version: number, onChanged: () => void) {
   const showBanner = useBanner();
-  const [overview, , load] = useAnswer(() => api.disk.overview(), [version], { onError: (e) => showBanner.error(e) });
+  const asked = useAnswer(() => api.disk.overview(), [version], { onErrorShown: showBanner.error });
+  const { answer: overview, reload: load } = asked;
   const [pruning, setPruning] = useState<{ project?: string } | null>(null);
   // A set row's "remove older versions…" (sets canvas 2026-11-23, D2): the set bar's question.
   const [versioning, setVersioning] = useState<VersionedSetRef | null>(null);
@@ -74,11 +75,11 @@ function useDiskTab(version: number, onChanged: () => void) {
     load();
     onChanged();
   };
-  return { overview, pruning, setPruning, done, versioning, setVersioning, versionsGone };
+  return { overview, failed: asked.error, load, pruning, setPruning, done, versioning, setVersioning, versionsGone };
 }
 
 export function DiskTab({ game, version, onChanged }: DiskTabProps): JSX.Element {
-  const { overview, pruning, setPruning, done, versioning, setVersioning, versionsGone } = useDiskTab(version, onChanged);
+  const { overview, failed, load, pruning, setPruning, done, versioning, setVersioning, versionsGone } = useDiskTab(version, onChanged);
   const sources = sizedSources(overview);
   const total = sum(sources, (source) => source.bytes);
   return (
@@ -90,7 +91,9 @@ export function DiskTab({ game, version, onChanged }: DiskTabProps): JSX.Element
         <button type="button" class="btn filled small" disabled={overview === null} onClick={() => setPruning({})}>{t("prune…")}</button>
       </div>
       <div>
-        {overview === null
+        {overview === null && failed
+          ? <CouldNotLoad title={t("the folders could not be measured")} error={failed} onRetry={load} />
+          : overview === null
           ? <Loading>{t("measuring the folders…")}</Loading>
           : sources.length === 0
             ? <EmptyState icon={IconDisk} title={t("nothing on disk yet")}>{t("The game's frames, versions, cutouts and sheets show here with the room they take.")}</EmptyState>

@@ -27,6 +27,8 @@ says where the room went.
   it, and the prune is sent with it. A rule whose items name what of a set goes (`parts`) lists
   them by set, largest first: the set, *· v2 v3 v5*, *3 of 6*, the size, then *and N more sets*.
   Nothing is pruned on its own.
+- **Could not read**: when the folders cannot be measured, the tab is a `CouldNotLoad` (*the
+  folders could not be measured*, the reason, *try again*), not a toast (desktop look canvas 2026-12-04, A4).
 
 ## Prune rules (the part meant to grow)
 A rule is one `@rule(id, label, hint, risk)` function in `features/core/prune.py`. It only *scans*: it

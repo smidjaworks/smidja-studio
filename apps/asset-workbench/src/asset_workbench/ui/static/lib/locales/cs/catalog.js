@@ -264,6 +264,7 @@ export default {
   "px (longer side)": "px (delší strana)",
   "px tall": "px na výšku",
   "reading the catalog…": "čtu katalog…",
+  "the catalog could not be read": "katalog nejde přečíst",
   "reading the gaps…": "čtu mezery…",
   "reading the picture…": "čtu obrázek…",
   "reading the preview…": "čtu náhled…",

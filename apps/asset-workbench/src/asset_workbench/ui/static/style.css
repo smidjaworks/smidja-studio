@@ -1879,7 +1879,6 @@ button.log-tokens:hover { background: var(--bg-panel-hover); color: var(--text-p
 .ag-turn .mono { font: 11.5px var(--font-mono); color: var(--text-tertiary); white-space: nowrap; }
 .ag-refused { color: var(--accent-danger); }
 .ag-actions { display: flex; gap: 8px; align-items: center; margin-top: 4px; }
-.ag-failed { padding: 12px; }
 /* Each turn's calls and transcript (the dialog). */
 .ag-turns { display: flex; flex-direction: column; gap: 18px; }
 .ag-turn-full { display: flex; flex-direction: column; gap: 8px; padding-bottom: 14px; border-bottom: 1px solid var(--border-subtle); }
@@ -2745,6 +2744,12 @@ span.fchip > button:focus-visible { outline: 2px solid var(--accent-info); outli
 .empty-inline.needs { padding: 10px 12px; border-radius: var(--radius-md); background: var(--accent-warn-bg);
   border: 1px solid color-mix(in srgb, var(--accent-warn) 45%, transparent); }
 .empty-inline.needs .empty-icon { color: var(--accent-warn); }
+/* Could not load: tinted danger, as needs is warn; what could not be read, why, and try again. */
+.empty-state.could-not .empty-glyph { color: var(--accent-danger); background: var(--accent-danger-bg);
+  border-color: color-mix(in srgb, var(--accent-danger) 45%, transparent); border-style: solid; }
+.empty-inline.could-not { padding: 10px 12px; border-radius: var(--radius-md); background: var(--accent-danger-bg);
+  border: 1px solid color-mix(in srgb, var(--accent-danger) 45%, transparent); }
+.empty-inline.could-not .empty-icon { color: var(--accent-danger); }
 .empty-go { text-decoration: none; }
 /* A slot keeps the size its picture will have (the caller's class sets it): dashed, the icon of
    what goes in, a word. */

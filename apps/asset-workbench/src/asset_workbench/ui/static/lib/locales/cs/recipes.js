@@ -93,7 +93,6 @@ export default {
   "improve the prompt": "vylepšit prompt",
   "finish the loop": "dokončit smyčku",
   "the recipes could not be read": "recepty nejde přečíst",
-  "read them again": "přečíst znovu",
   "the board could not be read, so what this step reads is not counted": "nástěnku nejde přečíst, takže to, co tento krok čte, není spočítané",
   "count": "počet",
   "rules": "pravidla",

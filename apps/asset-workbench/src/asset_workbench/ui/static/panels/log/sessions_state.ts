@@ -21,7 +21,7 @@ export function useSessions({ kind, project, q }: SessionQuery) {
 // One session with its turns, oldest first; null while it is read.
 export function useSession(id: string) {
   const turns = useAnswer(() => api.agent.session(id).then((answer) => answer.turn_list), [id]);
-  return { turns: turns.answer, failed: turns.error && errorText(turns.error) };
+  return { turns: turns.answer, failed: turns.error && errorText(turns.error), reload: turns.reload };
 }
 
 // The open project's boards by id, so a chat's row says which board it was on. A list that cannot

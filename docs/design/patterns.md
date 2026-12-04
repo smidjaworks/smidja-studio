@@ -349,7 +349,7 @@ on a 2px left edge in the state colour.
   bar's pill counts and opens: *running*, *here, on this page*, *waiting on the line*,
   *waits for you*. A job has one strip, in the bar; nothing else lists it. State
   colours as in [`foundations/interaction.md`](foundations/interaction.md#status-colours).
-- Nothing to show comes in six kinds, each one look from `ui/empty.tsx`:
+- Nothing to show comes in seven kinds, each one look from `ui/empty.tsx`:
   - a page: `EmptyState`, the place's icon in a dashed 56px square in brand, a title, one line,
     one action, centred;
   - a section: `EmptyState inline`, the section's icon (`--text-tertiary`) left of the title and
@@ -360,7 +360,11 @@ on a 2px left edge in the state colour.
     whose one action (`GoTo`) goes to the missing thing; never a red error;
   - nothing matches: `NoMatch`, what hid it and the way back (*clear filters, show all N*);
   - loading: `Loading`, a 12px ring in `--accent-info` and what it reads (*reading the sheet…*,
-    never a bare *loading…*), on a page, inline or in a slot, drawn after 250 ms.
+    never a bare *loading…*), on a page, inline or in a slot, drawn after 250 ms;
+  - could not load: `CouldNotLoad`, what could not be read (*the levels could not be read*), why
+    in the person's words (`errorText`) and *try again*, tinted `--accent-danger-bg`, where the
+    answer would have been; never only a toast while the place waits on `Loading`. A read that
+    fails once something is shown stays a toast.
   A title says what is missing, in lower case; the line says how it gets here.
 
 ## The hand-off

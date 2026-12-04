@@ -15,7 +15,7 @@ import { useWasOpen } from "../../ui/drawer.js";
 import { LineupTab } from "./lineup.js";
 import { RelationsTab } from "./relations.js";
 import { SetupTab } from "./setup.js";
-import { Loading } from "../../ui/empty.js";
+import { CouldNotLoad, Loading } from "../../ui/empty.js";
 import type { CatalogContext, CatalogDrawer, CatalogState, OpenBoard, OpenSet, OpenSoundTab, UseProject } from "./state.js";
 import { t } from "../../lib/i18n.js";
 
@@ -28,6 +28,7 @@ type CatalogViewProps = { catalog: CatalogState; onOpenSet?: OpenSet; onUseProje
 export function CatalogView({ catalog, onOpenSet, onUseProject, onOpenBoard, onSoundTab }: CatalogViewProps): JSX.Element {
   const [drawer, setDrawer] = useState<CatalogDrawer | null>(() => { const first = wanted; wanted = null; return first; });
   const { data, matrix, tab, setTab, act, reload } = catalog;
+  if (catalog.failed && (data === null || matrix === null)) return <CouldNotLoad title={t("the catalog could not be read")} error={catalog.failed} onRetry={reload} />;
   if (data === null || matrix === null) return <Loading>{t("reading the catalog…")}</Loading>;
 
   const go = (name: string) => { setTab(name); setDrawer(null); };

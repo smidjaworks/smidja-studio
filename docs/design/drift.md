@@ -79,6 +79,16 @@ comes back (a value let back in is a row here, `| 3px | aw N | why |`).
   `6px 10px` elsewhere, `.hint` is 11.5px under a 10px 24px padding, `.card-label` 12px,
   `.fields` a 110px grid with 11px knobs. Each is a change of look in edit, pick and pack,
   made with a look at those pages.
+- **Reads that fail as a toast.** Desktop look canvas 2026-12-04 (A4) moved the places' first
+  reads to `CouldNotLoad`: the board, recipes, assets, frame sets, edit/sheet/layers, the catalog,
+  levels, the story and its map, game › disk, licences and Godot, the log's sessions, settings ›
+  models and › features. Still a toast, with `Loading` left standing or the card closed: one
+  level's editor (`panels/level/editor_doc.ts`) and its seam, budget and split
+  (`inspectors.tsx`, `budget.tsx`, `split.tsx`), a quest's and a dialog's card in the story
+  (`quest.tsx`, `dialog.tsx`: a toast, and back to the outline on a 404), and the log's usage
+  tab (`usage_state.ts`). Parts inside a dialog keep their toast (copy from another game, the
+  make dialog's catalog, the engines, the workflow lists, a set's versions, the prompt browser's
+  versions): each is a change of a dialog's body, made with a look at it.
 - **Glyphs.** The rail's flow arrow (`.place.flow::after`, "▾", aw 585) is a text
   glyph, which [`foundations/icons.md`](foundations/icons.md) rules out.
 - **The guide and the project site** (`docs/guide/style.css`) are a hand copy of plum dusk, not checked

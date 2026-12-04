@@ -162,6 +162,9 @@ catalog's Scene (sprites + sound cues, a sword swing); a level is never called a
 - **Undo**: Ctrl+Z / Ctrl+Shift+Z (or Ctrl+Y) and the two buttons step through the level's changes,
   up to 100; typing in a field is one step, a drag or a stroke is one. A layer's scroll, repeat,
   depth, type and picture are its background's, saved at once, and not undone here.
+- **Could not read**: when the levels' overview cannot be read, the place's body is a
+  `CouldNotLoad` (*the levels could not be read*, the reason, *try again*), not a toast (desktop look canvas 2026-12-04, A4).
+  The editor of one level still toasts (listed in `docs/design/drift.md`).
 
 ## State
 - The level is a catalog row (`levels`, `catalog/db/level.py`): one per area

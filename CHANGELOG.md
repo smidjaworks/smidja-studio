@@ -293,6 +293,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- **A place whose read fails says so where its content would be** (desktop look canvas
+  2026-12-04, A4). `CouldNotLoad` (`ui/empty.tsx`), the seventh kind of empty state: what could
+  not be read, why, and *try again*. The board, recipes, assets, frame sets, edit, sheet and
+  layers, the catalog, levels, the story and its map, game › disk, licences and Godot, the log's
+  sessions and settings › models and › features use it, where before they showed a toast over a
+  *reading…* that never ended, a grey line, or a warn note. A read that fails once the place shows
+  something is still a toast.
 - **htm is gone.** No page module wrote `html` templates any more, so `vendor/htm.module.js`,
   its declarations and `lib/html.ts` are removed (and htm from THIRD_PARTY_NOTICES.md); the
   toast probes in the tests and the atlas render with Preact's `h`. The app's README no longer

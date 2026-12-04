@@ -241,7 +241,7 @@ another branch.
   *parts of a place*, each under its place's icon: the board's chat, its web search and Comfy Cloud
   (under generate's), all experimental. Turning one
   posts it (`useFlags().change`, `POST /features`) and reloads the page; a refusal is said under
-  the row. The search finds a place by its name and title, under *features ›*. Model prompts
+  the row. When the features could not be read, an inline `CouldNotLoad` offers *reload the page*. The search finds a place by its name and title, under *features ›*. Model prompts
   (`panels/model_prompts_section.tsx`, TODO canvas 2026-11-06, P1; `docs/spec/model-prompts.md`,
   Layers): a line saying how many are edited with *reset all N…* (a `ConfirmDialog`), then every
   prompt in a list by group (the id before its first dot; an edited one dotted, a reply contract

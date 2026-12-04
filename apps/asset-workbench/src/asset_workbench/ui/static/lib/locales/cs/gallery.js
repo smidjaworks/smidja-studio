@@ -131,6 +131,7 @@ export default {
   "one run": "jeden běh",
   "only this project's renders build a frame set": "sadu snímků sestaví jen rendery tohoto projektu",
   "reading the assets…": "načítám podklady…",
+  "the assets could not be read": "podklady nejde přečíst",
   "remove a saved search…": "odebrat uložené hledání…",
   "remove for good": "odebrat natrvalo",
   "remove {n} for good": "odebrat natrvalo {n}",
