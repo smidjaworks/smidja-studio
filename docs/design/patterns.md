@@ -253,7 +253,7 @@ foot says *each change is kept as you make it* and has one text button, *close*.
   two look alike and the search reads both.
 - **Updates** says the version, what the feed said, and, when a newer one is out,
   an info-washed panel with its notes and *get it*; until it is looked at, the
-  title bar's status icon is `--accent-info` (its panel has an *updates* row), and the
+  status bar has a `--accent-info` *something new* (its panel has an *updates* row), and the
   toast says so once.
 - Only what differs from a default is stored.
 

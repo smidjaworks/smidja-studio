@@ -8,6 +8,30 @@ first, so a later change can see what it is overturning.
 Scope: these decisions were made in asset-workbench. Where sprite-workbench is
 affected it is said so.
 
+## 2026-12-04 · The title bar is the window's caption, and status moved to the foot
+
+Desktop look canvas, row T (T5 = T3, picked). The desktop window showed Windows' caption (the
+icon and *Smidja Studio*) over the app's own title bar (the mark, *smidja studio*, the game):
+the name and the mark twice, and 32px of chrome that did nothing the bar under it did not. The
+window is frameless now and the app's bar is its caption, as Docker Desktop's is: it drags the
+window, a double-click maximises, the edges resize, and its right end holds the window's own
+minimise, maximise and close (`WindowControls`), Windows' 46px and its red close, so they read
+as the system's buttons in the app's colours. Windows keeps drawing the border (in the theme's
+colour), the shadow and the rounded corners; Windows 11's snap layouts on hovering maximise are
+lost, since the page's maximise is not a system button (see the shell spec). In a browser the bar
+is what it was, less the status icon.
+
+The status icon left the top for a status bar across the foot, in the window and in a browser:
+the top is where a person goes to act (search, jobs, history, settings), the foot where they
+glance at how things are. At the foot there is room to name what the icon only counted (ComfyUI
+and the host in use, the LLM and its connection, the version), each still opening the one status
+panel; what else needs a look (a game's engine behind, another check down, news) gets an item
+only while it does, so the S3 rule holds: a new source is a row in the panel and, if it earns
+one, a line in `app/status_bar_items.ts`, never a mark of its own. The bar's left says the place's
+count and selection, which a place says through `usePlaceStatus` without the bar knowing it. The
+middle of the title bar, free now, is the search: a way into the ctrl+K palette, not a second
+search, for people who never learn the key.
+
 ## 2026-12-04 · A dialog is as big as its fields
 
 Desktop look canvas, row G. A medium dialog was 880 by min(820px, 86vh) whatever it held, so a

@@ -426,6 +426,21 @@ export function IconMinus(props: IconProps): JSX.Element {
   return <Icon {...props}><path d="M5 12h14" /></Icon>;
 }
 
+// The desktop window's maximise and restore (WindowControls): Windows' square, and its two
+// squares, drawn thin as its own caption glyphs are.
+export function IconWindowMaximise(props: IconProps): JSX.Element {
+  return <Icon {...props}><rect width="16" height="16" x="4" y="4" rx="1" /></Icon>;
+}
+
+export function IconWindowRestore(props: IconProps): JSX.Element {
+  return (
+    <Icon {...props}>
+      <rect width="13" height="13" x="4" y="7" rx="1" />
+      <path d="M8 4h11a1 1 0 0 1 1 1v11" />
+    </Icon>
+  );
+}
+
 // Lucide "maximize-2".
 export function IconExpand(props: IconProps): JSX.Element {
   return (

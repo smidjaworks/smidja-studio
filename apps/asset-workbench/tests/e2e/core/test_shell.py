@@ -844,10 +844,11 @@ def test_a_second_host_is_added_put_in_use_and_switched_back_from_the_status(wor
     ).to_be_visible()
     assert get_json(workbench.base, "/settings.json")["comfy_host"] == "http://render-box:8188"
 
-    # The title bar's status names the host in use and switches it.
+    # The status bar's ComfyUI names the host in use, and its panel switches it.
     page.keyboard.press("Escape")
     expect(page.locator(".dialog.settings.page")).to_have_count(0)
-    page.locator(".title-bar").get_by_role("button", name=re.compile("^status")).click()
+    comfy_item = page.locator(".status-bar").get_by_role("button", name=re.compile("^ComfyUI"))
+    comfy_item.click()
     comfy = page.get_by_role("dialog", name="status").get_by_role("group", name="ComfyUI")
     choice = comfy.get_by_role("combobox", name="ComfyUI host in use")
     expect(choice).to_have_text("the 4090 box")
@@ -1169,13 +1170,14 @@ def test_a_dark_theme_saved_before_plum_dusk_comes_back_as_dark_mode_on(workbenc
     assert theme(page) == "dusk"
 
 
-def test_the_title_bar_groups_history_then_status_then_theme_and_settings(workbench, page):
+def test_the_title_bar_groups_history_then_theme_and_settings(workbench, page):
     open_stage(page, workbench, "prompts")
     bar = page.locator(".title-bar")
-    names = ["history", "status", "dark mode", "settings"]
+    names = ["search or run a command", "history", "dark mode", "settings"]
     xs = [
         bar.get_by_role("button", name=re.compile("^" + re.escape(n))).bounding_box()["x"]
         for n in names
     ]
     assert xs == sorted(xs)
-    expect(bar.locator(".bar-rule")).to_have_count(2)
+    # One rule between the game's (history) and the app's (dark mode, settings); the log adds its own.
+    expect(bar.locator(".bar-rule")).to_have_count(1)

@@ -58,6 +58,10 @@ the theme, the clipping fix and the tests the shared one already has.
 | two to four views of the same thing                 | `Segmented`                                                           | a hand-written `.fseg`, tabs, radio inputs    |
 | the parts of a dialog, each its own panel           | `Tabs` (`ui/tabs.tsx`)                                                | a `.fseg`, a row of `.btn`s                   |
 | the keyboard shortcuts of a grid or view            | `KeyHints` (`ui/key_hints.tsx`), with `useGridCursor` for the cursor  | a hand-written `.key-hints` div               |
+| a way into the ctrl+K palette from a bar            | `CommandSearch` (`ui/command_search.tsx`)                             | a field that searches on its own              |
+| a place's count and selection at the window's foot  | `usePlaceStatus` (`lib/place_status.ts`)                              | a footer of the place's own                   |
+| what is watched, at the window's foot               | an entry in `app/status_bar_items.ts` (`StatusBar`)                   | a title-bar mark per service                  |
+| the desktop window's minimise, maximise, close      | `WindowControls` (`ui/window_controls.tsx`)                           | a post to `chrome.webview` by hand            |
 | a filter that is on or off                          | `Chip` with `on` (`ui/chip.tsx`), a row of them `ChipGroup`           | a checkbox, a hand-written `.fchip`           |
 | an icon                                             | an export of `ui/icons.tsx`, sized `xs`–`xl`                          | an inline `<svg>`, a glyph (▾ ⋯ ✕), a font    |
 | telling the user anything                           | `useBanner()`                                                         | `alert()`, a stage-local message line         |
@@ -198,6 +202,9 @@ Tests find controls by role and name, so the roles are part of the API:
 | `CouldNotLoad`     | `role=alert` holding its title and why, with a `button` *try again*; `EmptyState needs` is a `note`             |
 | `DataTable`        | a `table` with an `aria-label`; a sortable heading a `button` in a `th` with `aria-sort`; a row `aria-selected` |
 | `DetailsPane`      | an `aside` with an `aria-label`; its fold a `button` with `aria-expanded`                                       |
+| `StatusBar`        | a `footer` named *status bar*; an item a `button`, with `aria-expanded` while it opens a panel                  |
+| `CommandSearch`    | a `button` named *search or run a command*, `aria-haspopup=dialog`; its `kbd` hidden                            |
+| `WindowControls`   | `role=group` named *window*; `button`s *minimise*, *maximise* or *restore*, *close*                             |
 
 ### Tables and the details pane
 

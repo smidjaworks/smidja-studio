@@ -16,6 +16,7 @@ import { useAction } from "../../ui/action.js";
 import { IconArrowRight, IconLevel, IconPlus } from "../../ui/icons.js";
 import * as api from "../../lib/api.js";
 import { useAnswer } from "../../lib/hooks.js";
+import { usePlaceStatus } from "../../lib/place_status.js";
 import { CouldNotLoad, EmptySlot, EmptyState, Loading } from "../../ui/empty.js";
 import { PageHead } from "../../ui/page_head.js";
 import { ItemMenu } from "../../shared/item_menu.js";
@@ -139,6 +140,7 @@ export function LevelsPlace({ version, onChanged }: LevelsPlaceProps): JSX.Eleme
   const overview = useAnswer(() => (open ? null : api.levels.overview()), [version, open], { onErrorShown: showBanner.error });
   const { answer: data, reload: load } = overview;
   const go = (areaId: string): void => setHashParams({ level: areaId }, { push: true });
+  usePlaceStatus([!open && data !== null && tn(data.levels.length, "{n} level", "{n} levels")]);
   if (open) return <LevelEditor key={open} areaId={open} version={version} onBack={() => setHashParams({ level: null })} />;
   const remove = (card: Card) => api.catalog.areas.remove(card.area.id)
     .then(() => { showBanner.done(t("removed {name}", { name: card.area.name })); load(); onChanged(); })

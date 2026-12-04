@@ -67,12 +67,13 @@ def _steps_dialog(workbench, page):
     return page.get_by_role("dialog", name="steps from writing")
 
 
-def _status(page):
-    return page.locator(".title-bar").get_by_role("button", name=re.compile("^status"))
+def _llm(page):
+    """The status bar's LLM item: a dot and the connection in use, or *not answering*."""
+    return page.locator(".status-bar").get_by_role("button", name=re.compile("^LLM"))
 
 
 def _status_row(page, name):
-    _status(page).click()
+    _llm(page).click()
     panel = page.get_by_role("dialog", name="status")
     expect(panel).to_be_visible()
     return panel.get_by_role("group", name=name, exact=True)
@@ -86,9 +87,9 @@ def test_an_llm_that_stops_answering_is_marked_and_said_and_its_answer_clears_bo
     llm.get_by_role("button", name="check LLM now").click()
     expect(llm.locator(".conn.err")).to_contain_text("no answer: ")
     expect(llm.locator(".conn.err")).to_contain_text("the model is not there")
-    status = _status(page)
-    expect(status).to_have_accessible_name("status: 1 needs a look")
-    expect(status.locator(".status-count")).to_have_text("1")
+    status = _llm(page)
+    expect(status).to_have_accessible_name("LLM · not answering")
+    expect(status).to_have_class(re.compile(r"\bdanger\b"))
     expect(page.locator(".toast", has_text="LLM does not answer")).to_have_count(1)
 
     # Kept as the settings' test is: where the model is asked, it is said not to be ready.
@@ -96,7 +97,7 @@ def test_an_llm_that_stops_answering_is_marked_and_said_and_its_answer_clears_bo
     line = steps.locator(".service-notice.model")
     expect(line).to_have_attribute("role", "alert")
     expect(line).to_contain_text("did not answer when it was last tested")
-    expect(status).to_have_accessible_name("status: 1 needs a look")
+    expect(status).to_have_accessible_name("LLM · not answering")
 
     # It answers again, asked by the server (as its interval would): the page, which reads the
     # checks every 10 s, follows without a reload, the dialog still open.
@@ -104,8 +105,8 @@ def test_an_llm_that_stops_answering_is_marked_and_said_and_its_answer_clears_bo
     answer, _ = post_json(workbench.base, "/checks/llm/run", {})
     assert answer == 200
     expect(steps.locator(".service-notice.model")).to_have_count(0, timeout=15000)
-    expect(status).to_have_accessible_name("status: all answering")
-    expect(status.locator(".status-count")).to_have_count(0)
+    expect(status).to_have_class(re.compile(r"\bok\b"))
+    expect(status).not_to_have_accessible_name("LLM · not answering")
     expect(page.locator(".toast", has_text="LLM answers again.")).to_have_count(1)
 
 
@@ -113,7 +114,7 @@ def test_the_status_panel_says_why_and_check_now_clears_it(workbench, page):
     workbench.fakes.llm = _Down
     post_json(workbench.base, "/checks/llm/run", {})
     open_stage(page, workbench, "prompts")
-    expect(_status(page)).to_have_accessible_name("status: 1 needs a look")
+    expect(_llm(page)).to_have_accessible_name("LLM · not answering")
     llm = _status_row(page, "LLM")
     expect(llm).to_contain_text("no answer: ")
     expect(llm).to_contain_text("the model is not there")
@@ -123,18 +124,18 @@ def test_the_status_panel_says_why_and_check_now_clears_it(workbench, page):
 
     workbench.fakes.llm = FakeCompleter
     llm.get_by_role("button", name="check now").click()
-    expect(_status(page)).to_have_accessible_name("status: all answering")
+    expect(_llm(page)).to_have_class(re.compile(r"\bok\b"))
     expect(llm).not_to_contain_text("no answer")
     expect(page.get_by_role("dialog", name="status")).to_be_visible()  # check now keeps it open
 
     page.keyboard.press("Escape")
     expect(page.get_by_role("dialog", name="status")).to_have_count(0)
-    expect(_status(page)).to_be_focused()
+    expect(_llm(page)).to_be_focused()
 
 
 def test_the_status_panel_leads_to_settings_connections(workbench, page):
     open_stage(page, workbench, "prompts")
-    _status(page).click()
+    _llm(page).click()
     panel = page.get_by_role("dialog", name="status")
     expect(panel).to_contain_text("checked on their own, each on its interval")
     panel.get_by_role("button", name="settings › connections →").click()

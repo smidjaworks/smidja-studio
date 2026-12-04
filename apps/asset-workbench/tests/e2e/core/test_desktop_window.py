@@ -8,7 +8,7 @@ from __future__ import annotations
 from conftest import post_json
 from playwright.sync_api import expect
 
-from e2e.conftest import page_until
+from e2e.conftest import choose_pipeline, page_until
 
 FAKE_WEBVIEW = """
 window.__posted = [];
@@ -89,3 +89,71 @@ def test_in_a_browser_nothing_is_posted_and_links_open_as_ever(workbench, page):
 
     assert page.evaluate("typeof window.__posted") == "undefined"
     assert page.evaluate("window.open.toString()").find("[native code]") >= 0
+
+
+# A headless page fills its screen, which reads as a maximised window: a larger screen makes it a
+# window that is not, so its edges resize and its button maximises.
+NOT_MAXIMISED = """
+Object.defineProperty(screen, "availWidth", { get: () => 4000 });
+Object.defineProperty(screen, "availHeight", { get: () => 3000 });
+"""
+
+
+def _open_framed(page, workbench) -> None:
+    choose_pipeline(workbench)  # no "choose a pipeline" dialog over the caption
+    page.add_init_script(NOT_MAXIMISED)
+    open_in_window(page, workbench)
+
+
+def test_the_title_bar_is_the_windows_caption_and_its_buttons_ask_the_window(workbench, page):
+    _open_framed(page, workbench)
+    bar = page.locator(".title-bar")
+    drag = "el => getComputedStyle(el).getPropertyValue('--wails-draggable').trim()"
+    assert bar.evaluate(drag) == "drag"
+    assert bar.locator(".title").evaluate(drag) == "drag"
+    search = bar.get_by_role("button", name="search or run a command")
+    assert search.evaluate(drag) == "no-drag"
+
+    controls = bar.get_by_role("group", name="window")
+    for name in ("minimise", "maximise", "close"):
+        expect(controls.get_by_role("button", name=name)).to_be_visible()
+    assert round(controls.get_by_role("button", name="close").bounding_box()["width"]) == 46
+
+    controls.get_by_role("button", name="minimise").click()
+    controls.get_by_role("button", name="maximise").click()
+    controls.get_by_role("button", name="close").click()
+    sent = [m for m in posted(page) if m.startswith("window:")]
+    assert sent == ["window:minimise", "window:maximise", "window:close"]
+
+    # A double-click on the caption maximises; one on a control is the control's.
+    bar.locator(".title").dblclick()
+    search.dblclick()
+    page.keyboard.press("Escape")
+    assert [m for m in posted(page) if m.startswith("window:")][3:] == ["window:maximise"]
+
+
+def test_a_press_that_moves_on_the_caption_drags_and_the_edge_resizes(workbench, page):
+    _open_framed(page, workbench)
+    title = page.locator(".title-bar .title").bounding_box()
+    page.mouse.move(title["x"] + 4, title["y"] + 4)
+    page.mouse.down()
+    page.mouse.move(title["x"] + 40, title["y"] + 8)
+    page.mouse.up()
+    assert [m for m in posted(page) if m.startswith("window:")] == ["window:drag"]
+
+    width = page.evaluate("innerWidth")
+    page.mouse.move(width - 2, 300)
+    assert page.evaluate("document.documentElement.style.cursor") == "ew-resize"
+    page.mouse.down()
+    page.mouse.up()
+    assert [m for m in posted(page) if m.startswith("window:")][-1] == "window:resize:e"
+
+
+def test_in_a_browser_the_title_bar_has_no_window_buttons_and_does_not_drag(workbench, page):
+    page.goto(f"{workbench.base}/")
+    bar = page.locator(".title-bar")
+    expect(bar.get_by_role("button", name="search or run a command")).to_be_visible()
+    expect(bar.get_by_role("group", name="window")).to_have_count(0)
+    drag = "el => getComputedStyle(el).getPropertyValue('--wails-draggable').trim()"
+    assert bar.evaluate(drag) == ""
+    assert page.evaluate("document.documentElement.classList.contains('in-window')") is False

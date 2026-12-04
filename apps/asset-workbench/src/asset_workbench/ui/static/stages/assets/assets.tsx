@@ -19,7 +19,8 @@ import { dropHashParam, setHashParams, useHashParam } from "../../lib/route.js";
 import { JOB_PARAM, jobTerm, jobsIn, useRunTitle } from "../../shared/run_review.js";
 import { usePlaceDrop } from "../../lib/hooks.js";
 import * as api from "../../lib/api.js";
-import { t, w } from "../../lib/i18n.js";
+import { t, tn, w } from "../../lib/i18n.js";
+import { usePlaceStatus } from "../../lib/place_status.js";
 import { IconGrid } from "../../ui/icons.js";
 import { KeyHints } from "../../ui/key_hints.js";
 import { CouldNotLoad, EmptyState, Loading, NoMatch } from "../../ui/empty.js";
@@ -108,6 +109,7 @@ function AssetsPlace({ game, folder, tabNames = {}, workflows = [], onChanged, o
   const [isCopying, setCopying] = useState(false);
   const importing = useImport(list, importWays);
   const [dragged, dropHandlers] = usePlaceDrop(importing.take);
+  useAssetsStatus(list);
   const parts: Parts = { list, viewer, states, handoffs, ways };
   const tile = tileOf({ list, states, handoffs, grid, tabNames, workflows, onOpen: viewer.setOpen });
   return (
@@ -127,6 +129,13 @@ function AssetsPlace({ game, folder, tabNames = {}, workflows = [], onChanged, o
       {viewer.open !== null && viewer.items.length > 0 && <AssetsViewer list={list} viewer={viewer} states={states} handoffs={handoffs} />}
     </div>
   );
+}
+
+// What the status bar says of the assets: how many wait to review, and how many are selected.
+function useAssetsStatus(list: AssetsList): void {
+  const waiting = list.counts.states.to_review;
+  const selected = list.marked.selected.size;
+  usePlaceStatus([tn(waiting, "{n} to review", "{n} to review"), selected > 0 && tn(selected, "{n} selected", "{n} selected")]);
 }
 
 type ReviewProps = { list: AssetsList; states: States; srcOf: Viewer["srcOf"] };

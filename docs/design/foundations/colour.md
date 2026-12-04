@@ -90,21 +90,23 @@ Assigned by index, so the same character keeps its colour. Plum dusk uses dark's
 
 ### Overlays and shadows
 
-| token               | what it is                                                     |
-| ------------------- | -------------------------------------------------------------- |
-| `--scrim`           | the wash behind a dialog or the viewer                         |
-| `--rail-scrim`      | the light wash behind the sliding history rail (still clicks) |
-| `--on-media-bg`     | the wash under a mark on a picture (a tile's tick box, star)   |
-| `--on-media-text`   | a mark's ring or icon on that wash; both the same every theme  |
-| `--on-media-veil`   | the dim over a picture outside a crop being drawn              |
-| `--checker-ground`  | the see-through squares behind a picture with no background    |
-| `--checker-panel`   | the same, smaller and lighter, for a swatch on a panel         |
-| `--mark-fill`       | a level's marker (a spawn, an exit) on the level's art         |
-| `--mark-ink`        | the marker's outline and label on that fill                    |
-| `--mark-box`        | play mode's box around the player; the three alike every theme |
-| `--shadow-panel`    | a panel's shadow; none in the dark themes                      |
-| `--shadow-snackbar` | the lift of what floats: a toast, a dialog, a menu, the log    |
-| `--shadow-thumb`    | a switch thumb's shadow; none in the dark themes               |
+| token                 | what it is                                                         |
+| --------------------- | ------------------------------------------------------------------ |
+| `--scrim`             | the wash behind a dialog or the viewer                             |
+| `--rail-scrim`        | the light wash behind the sliding history rail (still clicks)      |
+| `--on-media-bg`       | the wash under a mark on a picture (a tile's tick box, star)       |
+| `--on-media-text`     | a mark's ring or icon on that wash; both the same every theme      |
+| `--on-media-veil`     | the dim over a picture outside a crop being drawn                  |
+| `--checker-ground`    | the see-through squares behind a picture with no background        |
+| `--checker-panel`     | the same, smaller and lighter, for a swatch on a panel             |
+| `--mark-fill`         | a level's marker (a spawn, an exit) on the level's art             |
+| `--mark-ink`          | the marker's outline and label on that fill                        |
+| `--mark-box`          | play mode's box around the player; the three alike every theme     |
+| `--window-close`      | the desktop window's close on hover: Windows' own red, every theme |
+| `--window-close-text` | the close's glyph on that red                                      |
+| `--shadow-panel`      | a panel's shadow; none in the dark themes                          |
+| `--shadow-snackbar`   | the lift of what floats: a toast, a dialog, a menu, the log        |
+| `--shadow-thumb`      | a switch thumb's shadow; none in the dark themes                   |
 
 The see-through squares behind a picture with no background are two named gradients, sized
 where used (`background: var(--checker-ground) 0 0 / 12px 12px`): `--checker-ground` in
@@ -176,6 +178,8 @@ and pasted; the shapes and fonts are listed here too because they are tokens.
 | `--mark-fill`         | `#f6e27a`                      | `#f6e27a`                       | `#f6e27a`                        |
 | `--mark-ink`          | `#1d1a14`                      | `#1d1a14`                       | `#1d1a14`                        |
 | `--mark-box`          | `#4ad0e5`                      | `#4ad0e5`                       | `#4ad0e5`                        |
+| `--window-close`      | `#c42b1c`                      | `#c42b1c`                       | `#c42b1c`                        |
+| `--window-close-text` | `#ffffff`                      | `#ffffff`                       | `#ffffff`                        |
 | `--shadow-panel`      | `none`                         | `none`                          | `0 1px 2px rgba(0, 0, 0, .03)`   |
 | `--shadow-snackbar`   | `0 8px 20px rgba(0, 0, 0, .3)` | `0 8px 20px rgba(0, 0, 0, .25)` | `0 10px 24px rgba(0, 0, 0, .12)` |
 | `--shadow-thumb`      | `none`                         | `none`                          | `0 1px 2px rgba(0, 0, 0, .2)`    |

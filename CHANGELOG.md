@@ -319,6 +319,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- **One title bar, and a status bar at the foot** (desktop look canvas 2026-12-04, T5). The
+  desktop window is frameless: the app's title bar is its caption (drag it, double-click to
+  maximise, the edges resize) and ends in the window's own minimise, maximise and close. The
+  title bar's middle is *search or run a command*, which opens ctrl+K. The status icon moved to a
+  26 px status bar along the bottom, in the window and in a browser: the place's count and
+  selection on the left (assets, board, prompts, levels), and on the right ComfyUI and the LLM,
+  each with a dot and what is in use and each opening the status panel, an item for anything
+  else that needs a look or is new, and the version, which opens settings › about the app.
+  Windows 11's snap layouts flyout on maximise is not offered.
+
 - **Every dialog is as big as its fields** (desktop look canvas 2026-12-04, row G). A medium
   dialog no longer stands at one height whatever it holds: small, the new `form` (560) and medium
   grow with their fields up to the old ceiling, the body scrolling past it, and only a medium one

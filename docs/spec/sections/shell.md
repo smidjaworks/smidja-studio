@@ -13,8 +13,18 @@ another branch.
 ## What the person sees
 - **Title bar**: the open projects as tabs spanning the window under it, in every place;
   right-hand actions in scope groups (option A): history, the log (only when settings › log turns
-  it on; see [log](log.md)), the status icon (*Status* below), then dark mode (the moon) and
-  settings.
+  it on; see [log](log.md)), then dark mode (the moon) and settings. Between the game's name and
+  the actions, the search (`ui/command_search.tsx`): *search or run a command* and the palette's
+  key, a button that opens the ctrl+K palette. In the desktop window (desktop look T5) the bar is
+  the window's caption: the window is frameless, the bar drags it (`--wails-draggable: drag`, a
+  press that moves posts `window:drag`), a double-click on it maximises or restores, the window's
+  rim resizes (`window:resize:<edge>`, not while maximised), and its right end holds minimise,
+  maximise (restore) and close (`ui/window_controls.tsx`, 46px, close `--window-close` on hover)
+  above a dialog's scrim. Each posts `window:<ask>` through `lib/shell.ts`; the shell checks the
+  origin as for every message. Close is the window's close, so it asks before quitting as ever.
+  Windows 11's snap layouts on hovering maximise are not offered (see `apps/desktop-shell`'s
+  README); Aero snap by dragging and Win+arrows are Windows' own. In a browser there are no window
+  buttons and nothing drags.
   The open project's tab is lit in every place, and so is its history button; choosing another tab
   opens that project and keeps the place shown.
 - **Places rail** down the left edge (`panels/places.ts`), in three named runs. *make*: first the
@@ -276,7 +286,7 @@ another branch.
   it again*), and for the setup install *download*, its progress, *close and install*; a checkout
   gets the commands to type. The page reads `GET /updates?auto=true` at start and every 3 hours;
   a new version is told once by a toast (`updates.told`) and is an *updates* row of the title bar's
-  status panel (*Status* below) while it is out, turning the status icon blue until the section
+  status panel (*Status* below) while it is out, adding a blue *something new* to the status bar until the section
   is opened (`updates.seen`); the nav item shows the version. After an install the new app tells
   "updated to … from …" once (or why the setup failed). Installing refuses while a render,
   another job or another copy from the install folder runs (the setup cannot close a copy with
@@ -364,14 +374,24 @@ another branch.
   remembered like game export's replace.
 - **Log dock** (`panels/log/log.tsx`): the audit trail under the stage, live; see [log](log.md).
   The key is write-only; the server keeps it in the OS keyring and never sends it back.
+- **Status bar** (desktop look canvas 2026-12-04, T5; `ui/status_bar.tsx`,
+  `app/shell_status_bar.tsx`, the items `app/status_bar_items.ts`): 26px across the window's foot,
+  in every place, in the window and in a browser. Left: the place's line, its count and selection
+  joined by *·* (*16 to review · 3 selected*), which a place says through `usePlaceStatus`
+  (`lib/place_status.ts`) while it is drawn: assets (*n to review*, *n selected*), the board (*n
+  things*, *n selected*), prompts (*n saved*), levels (*n levels*, the list only); another place
+  leaves it empty. Right, a registry of items in order, each a hook answering the item or nothing:
+  **ComfyUI** (dot and the host in use, *checking…*, *not answering*), **LLM** (dot and the
+  connection in use, *not asked yet*, *not answering*; absent with no LLM check), **more** only while
+  another source needs a look (*1 more needs a look*, amber or red) or there is news (*something
+  new*, blue), and the **version**, which opens settings › about the app. The first three open the
+  status panel over themselves (a second press closes it, `aria-expanded` while open). The rails
+  and the guide drawer end above the bar; the key hints and the selection bar dock above it.
 - **Status** (canvas 2026-11-21, S3; `app/status_panel.tsx`, the rows from `state/status_sources.ts`):
-  one icon in the title bar (Lucide *activity*, no words) for all the workbench watches, before the
-  rule ahead of dark mode and settings. Grey while everything answers (*status: all answering*);
-  red with a count `badge` while some need a look, a row down or behind (*status: 2 need a
-  look*); blue while there is news no one has looked at (a newer version; *status: something
-  new*); faint while ComfyUI is first asked (*status: checking…*). A press opens the status panel
-  under it, a popover (`role=dialog`, *status*; focused as it opens, Escape gives the focus back
-  to the icon, a press elsewhere or the focus leaving closes it): rows under *connections*, *this
+  the status bar's items (above) for all the workbench watches; the title bar has no mark of its
+  own for it. An item is red while its source is down, amber while behind, blue for news. Grey while everything answers (*status: all answering*);
+  A press opens the status panel over it, a popover (`role=dialog`, *status*; focused as it
+  opens, Escape gives the focus back to the item, a press elsewhere or the focus leaving closes it): rows under *connections*, *this
   game* and *the app* (a group with no rows is not drawn), each a dot (green up, red down, amber
   behind or held, blue news, grey not known), its name, a state line and one small action. The
   rows: **ComfyUI** from its health (*running at 127.0.0.1:8188 · 0.3.99 · 40 ms*, *no answer:
@@ -412,7 +432,7 @@ another branch.
   a local LLM every 5 min, smidja-search every 15 min; a hosted LLM and Tavily never until an
   interval is chosen, since a run may be billed), while the server runs. The page reads
   `GET /checks` every 10 s (not while the tab is hidden). A check asked on an interval
-  whose last run found no answer is a red row of the status panel and counts on the status icon
+  whose last run found no answer is a red row of the status panel and is said in the status bar
   (*Status* above; ComfyUI's check feeds no row of its own, its health does), until it answers
   again. A watched check (one asked on an interval) that stops
   answering is said once in a warn toast, *LLM does not answer: <why>*, with *settings ›
@@ -697,7 +717,7 @@ another branch.
   the page loaded next undoes it for the game it was made in (`registerUndo`, `undoCut`), so
   the tab is closed then.
 - **ctrl+K** (`panels/command.tsx`, feature ideas canvas 2026-10-23, 13A): a box near the top that goes
-  anywhere and does anything, from any place, a field included (cmd+K too; a dialog open over the
+  anywhere and does anything, from any place (the title bar's search opens it too), a field included (cmd+K too; a dialog open over the
   page keeps its keys). What is typed is asked of the server (`GET /search.json`: projects, catalog
   characters and assets, every project's frame sets, the library, saved prompts, a few of each;
   a catalog hit carries `feature: "catalog"` and `searchHits` in `lib/commands.ts` leaves it out
@@ -718,8 +738,9 @@ another branch.
   may reuse a shell key. The jobs page's Escape is its own scope's, `jobs`.
 - **Starting and quitting**: from a checkout, `asset-workbench` serves from a console (Ctrl+C or
   the page's quit stops it) and opens the browser. Installed, *Smidja Studio* is a window of its own
-  (`apps/desktop-shell`, Wails v3 over WebView2, [ADR 0008](../../adr/0008-desktop-window-wails-shell.md)):
-  it starts `desktop.py --shell` with no console, shows *starting…* until the server answers, then
+  (`apps/desktop-shell`, Wails v3 over WebView2, [ADR 0008](../../adr/0008-desktop-window-wails-shell.md)),
+  frameless, the page's title bar its caption (*Title bar* above; the splash and *could not start*
+  have a caption strip of their own that drags, minimises and closes): it starts `desktop.py --shell` with no console, shows *starting…* until the server answers, then
   the page. A server that stops before it answers, or does not answer in 90 s, is said in the
   window, in the kept theme (the shell's own `failed.html`, not a message box): *Smidja Studio
   could not start*, what went wrong and the last 16 lines of `logs\desktop.log` (the error alone
@@ -909,7 +930,9 @@ the package. Nothing imports from `docs/guide/`: the files are read, never run.
   `strip.tsx`, `use_jobs.ts`, `rows.ts`, `dialog_rows.ts`, `line_rows.ts`, `recipe_line.ts`; the jobs page:
   `page.tsx`, `page_detail.tsx`, `ended_rows.ts`, held by `app/jobs_page.ts`), `static/ui/rail.tsx`,
   `static/state/{comfy,checks,server,updates,refine}.tsx` and `status_sources.ts` (the status panel's registry;
-  `app/status_panel.tsx` and `app/status_feeds.ts` the title bar's status icon, panel and built-in rows) (with `refine_model.ts`, `refine_loops.ts`), `static/ui/*` (dialog, banner, icons, components, nav_rail, tab_strip,
+  `app/status_panel.tsx` and `app/status_feeds.ts` the status panel and built-in rows;
+  `app/shell_status_bar.tsx` and `app/status_bar_items.ts` the status bar and its items;
+  `lib/place_status.ts` a place's line; `lib/window_frame.ts` the desktop window's caption) (with `refine_model.ts`, `refine_loops.ts`), `static/ui/*` (dialog, banner, icons, components, nav_rail, tab_strip,
   page_head)
 - `static/panels/about_section.tsx` (settings › about the app), `services/about.py`,
   `features/core/routes/about.py`; tests `tests/core/test_about.py`,
@@ -1113,3 +1136,9 @@ the package. Nothing imports from `docs/guide/`: the files are read, never run.
   status icon and a count, and the status panel). ComfyUI's always-shown mark, the mark per
   failing check (`CheckMarks`) and the gear's update dot (B2 of 2026-10-28) went; their states
   are rows of the panel. Not picked: S1 (a dot per service), S2 (a mark per service).
+- 2026-12-04, desktop look canvas, row T: picked T5 (= T3):
+  one top bar, the window frameless with the app bar as its caption and the window's buttons at
+  its end, the search in its middle; the status icon went to a status bar at the foot that names
+  ComfyUI, the LLM and the version (see [decisions](../../design/decisions.md)). Not offered:
+  Windows 11's snap layouts flyout (it needs WebView2 composition hosting, which in Wails 3.1.0
+  drops OS file drops).
