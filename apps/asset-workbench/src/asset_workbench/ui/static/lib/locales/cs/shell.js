@@ -314,7 +314,6 @@ export default {
   "needs a key": "chce klíč",
   "no key needed": "bez klíče",
   "key stored": "klíč uložen",
-  "{provider} needs no key": "{provider} klíč nepotřebuje",
   "stored": "uložen",
   "replace…": "nahradit…",
   "paste a {provider} key": "vlož klíč {provider}",
