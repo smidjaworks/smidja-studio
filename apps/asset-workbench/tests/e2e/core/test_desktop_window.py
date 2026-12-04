@@ -54,6 +54,48 @@ def test_new_window_links_go_to_the_browser_and_the_page_stays(workbench, page):
     assert len(page.context.pages) == pages_before
 
 
+def test_a_link_to_another_site_goes_to_the_browser_and_one_of_the_page_stays(workbench, page):
+    open_in_window(page, workbench)
+    page.evaluate(
+        """() => { for (const [href, text] of [['https://example.com/a', 'away'], ['#/settings', 'here']]) {
+            const link = document.createElement('a'); link.href = href; link.textContent = text;
+            document.body.appendChild(link); } }"""
+    )
+    page.get_by_text("away", exact=True).dispatch_event("click")
+    page.get_by_text("here", exact=True).dispatch_event("click")
+    assert [m for m in posted(page) if m.startswith("open:")] == ["open:https://example.com/a"]
+    assert page.url.startswith(workbench.base)
+
+
+# Whether a contextmenu, dragover or drop event dispatched on the element was cancelled (the
+# guards listen on the document, so the event bubbles to them).
+CANCELLED = """([kind, html, files]) => {
+    const holder = document.createElement('div'); holder.innerHTML = html; document.body.appendChild(holder);
+    const target = holder.firstElementChild;
+    let event;
+    if (kind === 'contextmenu') event = new MouseEvent(kind, { bubbles: true, cancelable: true });
+    else { const data = new DataTransfer(); if (files) data.items.add(new File(['x'], 'x.png'));
+           event = new DragEvent(kind, { bubbles: true, cancelable: true, dataTransfer: data }); }
+    target.dispatchEvent(event); holder.remove(); return event.defaultPrevented; }"""
+
+
+def test_the_browser_menu_shows_only_on_text_and_a_stray_file_drop_is_refused(workbench, page):
+    open_in_window(page, workbench)
+    assert page.evaluate(CANCELLED, ["contextmenu", "<div>plain</div>", False])
+    assert not page.evaluate(CANCELLED, ["contextmenu", "<input value='x'>", False])
+    assert not page.evaluate(CANCELLED, ["contextmenu", "<textarea></textarea>", False])
+    assert page.evaluate(CANCELLED, ["dragover", "<div>nowhere</div>", True])
+    assert page.evaluate(CANCELLED, ["drop", "<div>nowhere</div>", True])
+    assert not page.evaluate(CANCELLED, ["dragover", "<div>a row moved</div>", False])
+
+
+def test_in_a_browser_the_menu_and_drops_are_left_alone(workbench, page):
+    page.goto(f"{workbench.base}/")
+    page.wait_for_selector(".title-bar")
+    assert not page.evaluate(CANCELLED, ["contextmenu", "<div>plain</div>", False])
+    assert not page.evaluate(CANCELLED, ["drop", "<div>nowhere</div>", True])
+
+
 def test_the_window_hears_when_work_only_the_page_holds_comes_and_goes(workbench, page, tmp_path):
     game = tmp_path / "meadow"
     game.mkdir()
