@@ -319,6 +319,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- **The desktop window stops acting like a browser.** A plain link to another site opens in your
+  browser instead of taking the window away, WebView2's right-click menu (back, reload, save as,
+  print) shows only on text, and a file dropped outside a drop area is refused instead of opening
+  in place of the app.
 - **Closing the desktop window hides it into the tray.** × (and Alt+F4) hides the window once the
   page shows: no taskbar button, the server and its renders go on, and a click on the tray icon
   brings it back. The tray's *Quit* quits, bringing the window back to ask first when work would

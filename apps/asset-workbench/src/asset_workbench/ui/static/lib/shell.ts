@@ -1,6 +1,8 @@
 // The page inside the desktop window (apps/desktop-shell, a WebView2 that loads this server's
-// address). There a link meant for a new window (`target="_blank"`, `window.open`) goes to the
-// user's own browser, the window is told whether closing it now would throw away work only this
+// address). There a link meant for a new window (`target="_blank"`, `window.open`), or to another
+// site, goes to the user's own browser; WebView2's own right-click menu (back, reload, save as,
+// print) shows only where text is edited or selected, and a file dropped outside a drop well is
+// refused rather than opened in place of the page (lib/window_guards.ts). The window is told whether closing it now would throw away work only this
 // page holds (lib/unsaved.ts), so it can ask first, and it is told the theme painted, so its
 // frame wears the same colours. The window has no Windows caption: the page's title bar is its
 // caption, and what a caption does (minimise, maximise, close, drag, resize at the edges) the
@@ -11,6 +13,7 @@
 // `window:<minimise|maximise|close|drag>`, `window:resize:<edge>`.
 
 import { holdsUnsaved } from "./unsaved.js";
+import { guardWindow } from "./window_guards.js";
 import { startWindowFrame } from "./window_frame.js";
 import type { WindowAsk } from "./window_frame.js";
 
@@ -43,11 +46,19 @@ function openInBrowser(address: string): void {
   if (url && host) host.postMessage(`open:${url}`);
 }
 
-function sendNewWindowLinksOut(): void {
+// A link that would leave the page: one for a new window, or one to another site, which would
+// otherwise take the whole window away from the workbench.
+function leavingLink(target: EventTarget | null): HTMLAnchorElement | null {
+  const link = (target as Element | null)?.closest?.("a[href]");
+  if (!(link instanceof HTMLAnchorElement) || link.hasAttribute("download")) return null;
+  return link.target === "_blank" || new URL(link.href, location.href).origin !== location.origin ? link : null;
+}
+
+function sendLeavingLinksOut(): void {
   const pick = (event: MouseEvent) => {
     if (event.defaultPrevented || (event.type === "auxclick" && event.button !== 1)) return;
-    const link = (event.target as Element | null)?.closest?.("a[target=_blank][href]");
-    if (!(link instanceof HTMLAnchorElement) || link.hasAttribute("download")) return;
+    const link = leavingLink(event.target);
+    if (!link) return;
     event.preventDefault();
     openInBrowser(link.href);
   };
@@ -102,7 +113,8 @@ function reportTheme(): void {
 
 export function startDesktopWindow(): void {
   if (!host) return;
-  sendNewWindowLinksOut();
+  sendLeavingLinksOut();
+  guardWindow();
   reportUnsaved();
   reportTheme();
   startWindowFrame((message) => host?.postMessage(message));

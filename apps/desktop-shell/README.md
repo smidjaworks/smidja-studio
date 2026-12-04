@@ -27,7 +27,8 @@ It depends on no project's code, and nothing imports it. The installer
    window's top document have to be `about:blank`, which WebView2 names a page shown from a
    string, never the server's page or a frame in it.
 4. Hears the page (`lib/shell.ts`, `chrome.webview.postMessage`, from the server's own origin
-   only): `open:<url>` opens an http(s) address in the user's browser, `unsaved:1` /
+   only): `open:<url>` opens an http(s) address in the user's browser (a new-window link, or any
+   link to another site), `unsaved:1` /
    `unsaved:0` say whether the page holds work only it has, and
    `theme:<dark|light>:<--bg-app>:<--bg-bar>:<--text-primary>:<--border-strong>` is the theme
    painted. The window's border takes the theme's colour (DWM; Windows 10 shows only dark or
@@ -69,7 +70,10 @@ pause and resume are the page's own `POST /renders/pause` and `/renders/resume`.
 line is the open game's; other games' work is said only in `/busy`'s words. `--no-browser`, which the start-at-sign-in shortcut passes, starts the window hidden in
 the tray. Anything else on the command line (a workspace folder) goes on to the server.
 
-WebView2 keeps its data in the home's `webview\`, which an uninstall leaves.
+WebView2 keeps its data in the home's `webview\`, which an uninstall leaves. Its browser keys
+(F5, Ctrl+R, Ctrl+P, Ctrl+F, zoom, back), its status bar and swipes are off (Wails 3.1 sets them),
+and a crashed renderer or browser process is reloaded or rebuilt by Wails, a few tries at most.
+Its right-click menu and stray file drops are the page's to refuse (`lib/window_guards.ts`).
 
 ## Layout
 

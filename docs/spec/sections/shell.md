@@ -762,8 +762,11 @@ another branch.
   The tray's *Quit* quits: when the page holds work only it has (`lib/unsaved.ts`) or `GET /busy`
   names something running, the window comes back and asks first (*Quit* or *Keep working*). The server's own quit ends the window too. One runs at a time: a second start
   shows the first one's window. Started at sign-in (`--no-browser`) it waits hidden in the tray.
-  In the window a link meant for a new window (`target="_blank"`, `window.open`) opens in the
-  user's browser (`lib/shell.ts`); downloads save to Downloads with WebView2's own bubble. The
+  In the window a link meant for a new window (`target="_blank"`, `window.open`), or a plain link
+  to another site, opens in the user's browser (`lib/shell.ts`); WebView2's own right-click menu
+  shows only on text being edited or selected, and a file dropped where no drop well takes it is
+  refused instead of opening in place of the page (`lib/window_guards.ts`). WebView2's browser keys
+  (F5, Ctrl+R, Ctrl+P, Ctrl+F, zoom, back) and swipes are off (Wails' own settings); downloads save to Downloads with WebView2's own bubble. The
   window's title bar wears the theme painted (`--bg-bar`, `--text-primary`, `--border-strong`),
   told by `lib/shell.ts` at start and on each change of `<html data-theme>`, and the next start's
   splash begins in the last one.
