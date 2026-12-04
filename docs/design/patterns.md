@@ -113,7 +113,8 @@ Concise (desktop look canvas 2026-12-04, G):
 - Sizes: a dialog is as big as its fields. Small (480: a question, a name), form (560: a
   few fields, an export, an import, a connection) and medium (880: a table or a list beside
   its fields) are as tall as they need, up to min(820px, 86vh), and the body scrolls past
-  it; a medium one with tabs keeps that height on every tab, so nothing jumps. Large (1120)
+  it; a medium one with tabs keeps that height on every tab, so nothing jumps, and so does the
+  open dialog, whose folder list is its whole job. Large (1120)
   is for a picker, a canvas, a grid or a preview, and keeps one height, min(1000px, 86vh),
   on every tab and step. Their width does not follow the window: a form or a table gains
   nothing from a longer line.

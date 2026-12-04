@@ -172,7 +172,6 @@ export default {
   "the workbench has worked in this folder": "workbench v této složce už pracoval",
   "closed games": "zavřené hry",
   "a game closed from its tab shows here, to bring back": "hra zavřená ze své záložky se ukáže tady, aby šla vrátit",
-  "renders/ and frames/ live under the folder you open; the workbench keeps its own state, prompts included, in .asset-workbench/": "renders/ a frames/ jsou ve složce, kterou otevři; workbench si svůj stav, včetně promptů, drží v .asset-workbench/",
   "choose a folder": "vyber složku",
   "path": "cesta",
   "type or paste a path, then press Enter": "napiš nebo vlož cestu a stiskni Enter",

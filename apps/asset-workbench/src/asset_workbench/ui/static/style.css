@@ -1123,17 +1123,17 @@ button.render-blocker:focus-visible { outline: 2px solid var(--accent-info); out
    other dialog sets a width or a height (tests/ui/test_design_system.py holds the few that may). */
 /* Small, form and medium are as big as their fields (desktop look canvas 2026-12-04, G): as tall
    as they need up to the ceiling, the body scrolling past it; a medium one with tabs keeps the
-   ceiling on every tab. */
+   ceiling on every tab, and so does the open dialog, whose browser is its whole job. */
 .dialog.form { width: min(560px, 92vw); }
 .dialog.medium { width: min(880px, 94vw); }
 .dialog.form, .dialog.medium { max-height: min(820px, 86vh); overflow: hidden; }
-.dialog.medium:has(> .tabstrip) { height: min(820px, 86vh); }
+.dialog.medium:has(> .tabstrip), .dialog.medium:has(> .open-dialog) { height: min(820px, 86vh); }
 .dialog.form > .dialog-body, .dialog.medium > .dialog-body { min-height: 0; }
 .dialog.large { width: min(1120px, 94vw); height: min(1000px, 86vh); }
 .dialog.page { width: min(1440px, 96vw); height: 92vh; }
 .dialog.large, .dialog.page { max-height: none; overflow: hidden; }
 .dialog.wide { width: min(1600px, 94vw); }
-.dialog.medium:has(> .tabstrip) > .dialog-body, .dialog.large > .dialog-body, .dialog.page > .dialog-body { flex: 1; min-height: 0; }
+.dialog.medium:has(> .tabstrip) > .dialog-body, .dialog.medium > .open-dialog, .dialog.large > .dialog-body, .dialog.page > .dialog-body { flex: 1; min-height: 0; }
 /* Asked over the viewer too, so above its scrim. */
 .dialog-scrim.confirm { z-index: 35; }
 /* The ctrl+K palette (panels/command.tsx): a box near the top, the list under its search field. */
