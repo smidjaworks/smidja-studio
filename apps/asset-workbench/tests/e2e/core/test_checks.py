@@ -90,7 +90,7 @@ def test_an_llm_that_stops_answering_is_marked_and_said_and_its_answer_clears_bo
     expect(llm.locator(".set-row-error")).to_contain_text("the model is not there")
     status = _llm(page)
     expect(status).to_have_accessible_name("LLM · not answering")
-    expect(status).to_have_class(re.compile(r"danger"))
+    expect(status).to_have_class(re.compile(r"\bdanger\b"))
     expect(page.locator(".toast", has_text="LLM does not answer")).to_have_count(1)
 
     # Kept as the settings' test is: where the model is asked, it is said not to be ready.
