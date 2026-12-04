@@ -286,7 +286,6 @@ export default {
   "one frame: you pick from the seeds": "jeden snímek: vybereš si ze seedů",
   "onion skin": "cibulová slupka",
   "opacity %": "krytí %",
-  "open the folder to use": "otevři složku, kterou chceš použít",
   "open {set}, the set this one was made from; it was not changed": "otevřít {set}, sadu, ze které tahle vznikla; nezměnila se",
   "or drop them anywhere on this panel": "nebo je pusť kamkoli na tenhle panel",
   "own timing": "vlastní časování",
@@ -331,7 +330,6 @@ export default {
   "position {n}: moved": "pozice {n}: posunuto",
   "preview · {format}": "náhled · {format}",
   "previous frame": "předchozí snímek",
-  "range (optional)": "rozsah (volitelný)",
   "reading the frame sets…": "čtu sady snímků…",
   "reading the set…": "čtu sadu…",
   "real size": "skutečná velikost",
@@ -511,4 +509,5 @@ export default {
   "removed {n} older versions": { one: "odstraněna {n} starší verze", few: "odstraněny {n} starší verze", other: "odstraněno {n} starších verzí" },
   "remove the frame, or the checked frames…": "odstranit snímek, nebo označené snímky…",
   "the filmstrip has the focus": "filmový pás má fokus",
+  "if the name is taken: {what}": "když je jméno obsazené: {what}",
 };
