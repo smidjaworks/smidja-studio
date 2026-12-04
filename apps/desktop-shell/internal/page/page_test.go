@@ -3,6 +3,7 @@ package page
 import (
 	"testing"
 
+	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/frame"
 	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/look"
 )
 
@@ -98,5 +99,43 @@ func TestTheFailedStartsPageIsHeardFromItselfOnly(t *testing.T) {
 		if got := Own("failed:retry", from[0], from[1]); got != NoAsk {
 			t.Errorf("from %v: got %v", from, got)
 		}
+	}
+}
+
+func TestTheCaptionsAsksAreHeardFromTheServersPage(t *testing.T) {
+	p := serving()
+	if got := p.Frame("window:minimise", served, served); got.Kind != frame.Minimise {
+		t.Errorf("minimise: got %+v", got)
+	}
+	if got := p.Frame("window:resize:se", served+"guide/", served); got.Kind != frame.Resize || got.Edge != "se" {
+		t.Errorf("resize from a frame of the page: got %+v", got)
+	}
+	if got := p.Frame("unsaved:1", served, served); got.Kind != frame.None {
+		t.Errorf("not a frame message: got %+v", got)
+	}
+}
+
+func TestTheCaptionsAsksAreHeardFromTheShellsOwnPage(t *testing.T) {
+	p := &Page{} // the splash shows before the server answers
+	if got := p.Frame("window:drag", "about:blank", "about:blank"); got.Kind != frame.Drag {
+		t.Errorf("drag from the splash: got %+v", got)
+	}
+	if got := p.Frame("window:close", "about:blank", served); got.Kind != frame.None {
+		t.Errorf("an about:blank frame in the server's page before it answers: got %+v", got)
+	}
+}
+
+func TestTheCaptionsAsksFromAnywhereElseAreIgnored(t *testing.T) {
+	p := serving()
+	for _, top := range []string{"https://example.com/", "http://127.0.0.1:9999/", "", "about:blank"} {
+		if got := p.Frame("window:close", "about:blank", top); top != "about:blank" && got.Kind != frame.None {
+			t.Errorf("top %q: got %+v", top, got)
+		}
+		if got := p.Frame("window:close", top, top); top != "about:blank" && got.Kind != frame.None {
+			t.Errorf("from %q: got %+v", top, got)
+		}
+	}
+	if got := p.Frame("window:close", "https://example.com/", "about:blank"); got.Kind != frame.None {
+		t.Errorf("a stranger in the shell's own page: got %+v", got)
 	}
 }

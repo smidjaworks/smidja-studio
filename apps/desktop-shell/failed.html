@@ -31,9 +31,19 @@
   button:focus-visible { outline: 2px solid __BRAND__; outline-offset: 2px; }
   button.primary { background: __BRAND__; color: __ON_BRAND__; border-color: __BRAND__; font-weight: 600; }
   button.primary:hover { filter: brightness(1.08); }
+  /* The window has no Windows caption: this strip is it while this page shows (drag, minimise, close). */
+  .caption { position: fixed; top: 0; left: 0; right: 0; height: 32px; display: flex; justify-content: flex-end; }
+  .caption button { width: 46px; height: 32px; display: flex; align-items: center; justify-content: center;
+    padding: 0; margin: 0; border: 0; border-radius: 0; background: none; color: __MUTED__; cursor: default; }
+  .caption button:hover { background: color-mix(in srgb, __TEXT__ 12%, transparent); color: __TEXT__; filter: none; }
+  .caption button.close:hover { background: #c42b1c; color: #fff; }
 </style>
 </head>
 <body>
+  <div class="caption" onmousedown="if (event.button === 0 &amp;&amp; event.target === this) chrome.webview.postMessage('window:drag')">
+    <button type="button" aria-label="minimise" onclick="chrome.webview.postMessage('window:minimise')"><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M0 5h10" stroke="currentColor"/></svg></button>
+    <button type="button" class="close" aria-label="close" onclick="chrome.webview.postMessage('window:close')"><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M0 0l10 10M10 0L0 10" stroke="currentColor"/></svg></button>
+  </div>
   <main class="failed" role="alert">
     <div class="head">__MARK__<h1>Smidja Studio could not start</h1></div>
     <p>__LEAD__</p>
