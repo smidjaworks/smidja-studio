@@ -293,6 +293,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- **Every dialog is as big as its fields** (desktop look canvas 2026-12-04, row G). A medium
+  dialog no longer stands at one height whatever it holds: small, the new `form` (560) and medium
+  grow with their fields up to the old ceiling, the body scrolling past it, and only a medium one
+  with tabs (and the open dialog) keeps that height. Enter presses a dialog's filled yes,
+  everywhere, unless a field or a button took the key. Export game assets, export level, import
+  frames and add an LLM connection are one column: the engine, the source and the export way are
+  chips with one hint for the one chosen, where they were cards with a sentence each; rarely
+  changed settings (an id pattern, the variations, what a taken name does) fold under *more*
+  (`MoreFold`, new), and what an export will write under *what will be written*. The LLM
+  provider is a select, its key shown only when it needs one, and *test* sits beside its answer
+  in the body. Export images, export the board, the gaps hand-off, crop and open a game take
+  chips for their cards too; the asides of a few dialogs went to the guide. What is left is
+  listed in `docs/design/drift.md` (*Dialogs*).
 - **htm is gone.** No page module wrote `html` templates any more, so `vendor/htm.module.js`,
   its declarations and `lib/html.ts` are removed (and htm from THIRD_PARTY_NOTICES.md); the
   toast probes in the tests and the atlas render with Preact's `h`. The app's README no longer
