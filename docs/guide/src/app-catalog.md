@@ -260,16 +260,17 @@ The same list is the hand-off for an artist. **export hand-off…** writes it as
 
 **game assets…**, in the **export** menu on **coverage**, writes the catalog's finished animations into your game's folder as sprite sheets.
 
-On the left you choose:
+You choose:
 
-- the **engine**: Godot, Unity or plain files. Each card says what it writes. Every engine gets each sheet's picture and its atlas. Godot gets a SpriteFrames resource for each sheet as well, Unity the `.png.meta` file it cuts the sheet into sprites by, and plain files nothing more, for any other engine.
+- the **engine**: Godot, Unity or plain files. The line under it says what the one chosen writes. Every engine gets each sheet's picture and its atlas. Godot gets a SpriteFrames resource for each sheet as well, Unity the `.png.meta` file it cuts the sheet into sprites by, and plain files nothing more, for any other engine.
 - the **game folder**. Nothing outside it is written.
-- the **id pattern**: the name the game loads each sheet by, and the path it is written to. It is built from four placeholders, `{character}`, `{variation}`, `{animation}` and `{direction}`, and starts as `{character}/{variation}/{animation}_{direction}`, which gives *snow_fox/fire/walk_down*. `{variation}` is empty for a character that has none.
-- **which sheets**: the approved ones only, those to review as well (**+ to review**), or **all**.
+- **which sheets**: the approved ones only, those to review as well (**+ to review**), or **all**. The line under it counts how many are ready and how many are held back.
 - whether to write frame data (pivots, boxes and points) and an `assets.json` manifest, a file that lists everything exported.
 - whether to **hold back sets whose height drifts**.
 
-The right side shows exactly what will be written, a row for each sheet. A sheet is held back, unticked, with the reason beside it, when the height of its frames drifts from the character's or its frame set is gone. You can tick it to export it anyway. A file you changed in the game since it was exported is kept, unless you choose **replace**. A sheet that has not changed is not written again.
+Under **more** is the **id pattern**: the name the game loads each sheet by, and the path it is written to. It is built from four placeholders, `{character}`, `{variation}`, `{animation}` and `{direction}`, and starts as `{character}/{variation}/{animation}_{direction}`, which gives *snow_fox/fire/walk_down*. `{variation}` is empty for a character that has none. The variations are there too (see below).
+
+Open **what will be written** to see exactly what goes, a row for each sheet, and the `assets.json` it writes. A sheet is held back, unticked, with the reason beside it, when the height of its frames drifts from the character's or its frame set is gone. You can tick it to export it anyway. A file you changed in the game since it was exported is kept, unless you choose **replace**. A sheet that has not changed is not written again.
 
 If the list is empty, the usual reason is that no animation made from a frame set is approved yet. A status is set by hand, so approve the animations you want first, or widen **which sheets**.
 

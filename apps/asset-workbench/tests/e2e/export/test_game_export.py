@@ -37,6 +37,11 @@ def link(workbench, character, kind, ref, status="approved"):
     )
 
 
+def open_what_is_written(dialog):
+    """Opens the fold under which the dialog lists each sheet and the assets.json it keeps."""
+    dialog.get_by_role("button", name=re.compile("^what will be written")).click()
+
+
 def test_the_export_menu_plans_the_sheets_holds_back_the_drifting_one_and_writes_the_rest(
     workbench, page, tmp_path
 ):
@@ -53,16 +58,14 @@ def test_the_export_menu_plans_the_sheets_holds_back_the_drifting_one_and_writes
     page.get_by_role("button", name="export").click()
     page.get_by_role("menuitem", name=re.compile("^game assets")).click()
     dialog = page.get_by_role("dialog", name="export game assets")
-    # The engine is a card each, with what it writes (dialog consistency canvas 2026-11-18, 4A).
-    engines = dialog.get_by_role("radiogroup", name="engine")
-    expect(engines.get_by_role("radio", name=re.compile("^Godot"))).to_contain_text(
-        "each sheet as a SpriteFrames resource"
-    )
-    expect(engines.get_by_role("radio", name=re.compile("^Godot"))).to_have_attribute(
-        "aria-checked", "true"
-    )
-    expect(engines.get_by_role("radio", name=re.compile("^plain"))).to_be_visible()
+    # The engine is a chip each, the chosen one's hint saying what it writes (desktop look, G).
+    engines = dialog.get_by_role("group", name="engine")
+    expect(engines.get_by_role("button", name="Godot")).to_have_attribute("aria-pressed", "true")
+    expect(engines.get_by_role("button", name="plain")).to_be_visible()
+    expect(dialog.get_by_text("each sheet as a SpriteFrames resource")).to_be_visible()
+    expect(dialog.get_by_text("1 ready · 1 held back")).to_have_count(2)  # the hint and the fold
 
+    open_what_is_written(dialog)
     rows = dialog.locator(".game-table tbody tr")
     expect(rows).to_have_count(2)
     expect(rows.nth(0)).to_contain_text("moss_imp/attack")
@@ -121,6 +124,7 @@ def test_a_sheet_changed_in_the_game_says_so_and_is_kept_unless_replace_is_chose
     dialog = page.get_by_role("dialog", name="export game assets")
     dialog.get_by_placeholder("paste a path, or choose one").fill(str(game))
 
+    open_what_is_written(dialog)
     row = dialog.locator(".game-table tbody tr").first
     expect(row.locator(".badge")).to_have_text("changed in game")
     expect(
@@ -173,4 +177,5 @@ def test_an_empty_plan_names_its_cause_by_which_sheets_were_asked_for(workbench,
     which.get_by_role("button", name="+ to review").click()
     expect(dialog.get_by_text("is approved or to review.")).to_be_visible()
     which.get_by_role("button", name="all", exact=True).click()
+    open_what_is_written(dialog)
     expect(dialog.locator(".game-table tbody tr")).to_have_count(1)

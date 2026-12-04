@@ -138,7 +138,9 @@ def test_the_export_folders_each_variation_and_copies_what_one_follows_when_aske
     page.get_by_role("button", name="export").click()
     page.get_by_role("menuitem", name=re.compile("^game assets")).click()
     dialog = page.get_by_role("dialog", name="export game assets")
+    dialog.get_by_role("button", name=re.compile("^more")).click()  # the id pattern and variations
     expect(dialog.get_by_text("{character} {variation} {animation} {direction}")).to_be_visible()
+    dialog.get_by_role("button", name=re.compile("^what will be written")).click()
 
     # Each its own folder: the base's sheet names who follows it; the fire form's own shows its face.
     rows = dialog.locator(".game-table tbody tr")
