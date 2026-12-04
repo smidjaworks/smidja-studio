@@ -60,7 +60,6 @@ type Sources = ReturnType<typeof useSources>;
 function SourcesBody({ sources }: { sources: Sources }): JSX.Element {
   const { listing, isAdding, setAdding, removing, setRemoving, folder, isBusy, remove } = sources;
   return <div class="src-body">
-    <p class="hint">{t("The folders this game reads. The main folder keeps the game's prompts, renders, assets and catalog; footage folders only bring frame sets, and what is built from them goes to their own out/.")}</p>
     {listing && <ListRows>
       <SourceRow icon={IconFolder} label={listing.main.label} kind={t("main folder")} path={listing.main.path}
         what={tn(listing.main.sets, "{n} set", "{n} sets")} />

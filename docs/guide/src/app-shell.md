@@ -20,7 +20,7 @@ Each game you have opened is a tab. Click a tab to switch to that game; you stay
 
 **+ open** at the end of the tabs opens a game. Its menu offers **open a folder…**, **start from frames or video…**, and the games you closed, which come back with one click. The first two bring up a dialog where you choose a folder and how to open it: **as a game**, with its prompts, renders and catalog, or **on frames or video**, which skips the making steps and works on pictures or a video you already have. A folder the app has worked in before is recognised and opens as a game. Renders and frames go into the folder you open (into `smidja/` inside a Godot project), and the app keeps its own state, prompts included, in `.asset-workbench/` there.
 
-The open game's tab has a **this game** menu. **rename…** changes the name on the tab and in lists; the folder keeps its name. **sources…** lists the game's own folder and any *footage folders* it reads. A footage folder is a folder of frames elsewhere on your disk that the game uses without copying it.
+The open game's tab has a **this game** menu. **rename…** changes the name on the tab and in lists; the folder keeps its name. **sources…** lists the game's own folder and any *footage folders* it reads. A footage folder is a folder of frames elsewhere on your disk that the game uses without copying it. The main folder keeps the game's prompts, renders, assets and catalog; a footage folder only brings frame sets, and what is built from them goes into its own `out/` folder.
 
 The app has one game open at a time, and that holds across browser windows. If you open another game in a second window, the first window notices on its next change: it makes no change, says so, and shows the newly opened game.
 
