@@ -147,13 +147,13 @@
 <p><strong>budget</strong> shows how much memory the level's pictures take in the game, against a budget you set. It is 32 MB until you change it. A bar splits the total by kind (sprite sheets, backgrounds, tilesets and props) and says whether the level fits or by how much it is over. <strong>biggest costs</strong> lists each picture with its size, so you can see what to shrink first. A picture counts once however many times it is placed.</p>
 <p><strong>to save room</strong> lists the sheets that are drawn at under half the size they were packed at, with what each would take if it were packed smaller.</p>
 <h2 id="export">Export</h2>
-<p><strong>export…</strong> in the head writes the level into your game. Pick the engine from the cards at the top of the dialog, each saying what it writes:</p>
+<p><strong>export…</strong> in the head writes the level into your game. Pick the engine at the top of the dialog; the line under it says what the one chosen writes:</p>
 <ul>
 <li><strong>Godot</strong> writes a scene into your Godot project (Godot 4.3 or newer). The game folder must be the one holding <code>project.godot</code>.</li>
 <li><strong>Tiled</strong> writes a <code>.tmx</code> map, which most engines import. Any folder takes it.</li>
 <li><strong>JSON</strong> writes the level itself, for a game that reads it. Any folder takes it.</li>
 </ul>
-<p>Before anything is written, every file is listed with what will happen to it: new, update or unchanged. A file you changed in the game since the app wrote it is kept, unless you choose <strong>replace</strong>. <strong>not going</strong> lists what stays behind and why. Only approved animations go to the game, for example, and a prop whose picture is gone is held back.</p>
+<p>Before anything is written, <strong>what will be written</strong> counts the files, and opened lists each with what will happen to it: new, update or unchanged. A file you changed in the game since the app wrote it is kept, unless you choose <strong>replace</strong>. <strong>not going</strong> lists what stays behind and why. Only approved animations go to the game, for example, and a prop whose picture is gone is held back.</p>
 <p>The level remembers its engine and folder. With the <strong>live link</strong> on, every save of the level is written into the game again, never over a file changed there. The export button then reads <strong>live</strong> with the engine's name.</p>
 <h2 id="keys">Keys</h2>
 <p>In the editor: the arrows nudge (with <strong>Shift</strong>, a tile), <strong>[</strong> and <strong>]</strong> send back and bring forward, <strong>H</strong> flips, <strong>Ctrl+D</strong> duplicates, <strong>Del</strong> removes, <strong>Esc</strong> deselects, and <strong>B</strong>, <strong>R</strong>, <strong>F</strong>, <strong>E</strong> choose the paint tool. The editor's keys and play's can be changed in settings › keys.</p>
