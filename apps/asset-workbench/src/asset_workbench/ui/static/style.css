@@ -744,7 +744,7 @@ label.field > span, div.field > span, .field-cap { display: block; color: var(--
 /* ---- ui/details_pane (DetailsPane; desktop look canvas 2026-12-04, L1 + L3) ----
    A pane beside a place's list, never over it: the list narrows. Sticky as the place scrolls;
    folded, only its button is left. */
-.dpane { position: sticky; top: 0; align-self: flex-start; flex: 0 0 300px; width: 300px; max-height: calc(100vh - 120px);
+.dpane { position: sticky; top: 0; align-self: flex-start; flex: 0 0 300px; width: 300px; max-height: calc(100vh - 180px);
   overflow: auto; box-sizing: border-box; background: var(--bg-panel); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); }
 .dpane.folded { flex-basis: auto; width: auto; }
 .dpane-head { display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 12px; border-bottom: 1px solid var(--border-subtle); }
@@ -753,6 +753,7 @@ label.field > span, div.field > span, .field-cap { display: block; color: var(--
 .dpane-body { display: flex; flex-direction: column; gap: 12px; padding: 12px; }
 .dpane-picture, .dpane-strip-cell { display: flex; align-items: center; justify-content: center; overflow: hidden;
   aspect-ratio: 1; border-radius: var(--radius-sm); background: var(--bg-panel-raised); }
+.dpane-picture { aspect-ratio: auto; height: 180px; }
 .dpane-picture img, .dpane-strip-cell img { max-width: 100%; max-height: 100%; object-fit: contain; }
 .dpane-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .dpane-title { font-size: 14px; font-weight: 600; color: var(--text-primary); overflow-wrap: anywhere; }
@@ -764,7 +765,8 @@ label.field > span, div.field > span, .field-cap { display: block; color: var(--
 .dpane-note { font-size: 12px; }
 
 /* ---- stages/assets: the tiles or the table beside the details pane ---- */
-.assets-split { display: flex; align-items: flex-start; gap: 16px; }
+/* The foot's room lets the last row or tile scroll clear of the selection bar floating there. */
+.assets-split { display: flex; align-items: flex-start; gap: 16px; padding-bottom: 64px; }
 .assets-split > .assets-list { flex: 1; min-width: 0; }
 
 /* Editing a row in place, under it. */

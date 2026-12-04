@@ -81,6 +81,11 @@ def test_a_heading_sorts_and_the_sort_menu_follows(workbench, page):
     rendered(workbench)
     open_assets(page, workbench, "state=all")
     table = _details(page)
+    page.get_by_role("button", name="show…").click()
+    page.get_by_role("menu", name="what the tiles show here").get_by_role(
+        "menuitemcheckbox", name="date", exact=True
+    ).click()
+    page.keyboard.press("Escape")
     sort = page.get_by_role("combobox", name="sort")
     made = table.get_by_role("columnheader", name="made")
     seed = table.get_by_role("columnheader", name="seed")
@@ -121,17 +126,18 @@ def test_rows_are_walked_and_selected_with_the_tiles_keys_and_the_bar(workbench,
     bar = page.get_by_role("group", name="selected images")
     expect(bar).to_be_visible()
 
-    # A shift-click takes the range from the last one clicked, as on the tiles.
-    _rows(page).nth(3).locator("td.dt-col-seed").click()
-    _rows(page).nth(5).locator("td.dt-col-seed").click(modifiers=["Shift"])
+    # A click adds a row, and a shift-click the range from it, as on the tiles.
+    _rows(page).nth(2).locator("td.dt-col-seed").click()
+    expect(page.locator(".dt-row.selected")).to_have_count(3)
+    _rows(page).nth(4).locator("td.dt-col-seed").click(modifiers=["Shift"])
     expect(page.locator(".dt-row.selected")).to_have_count(5)
-    expect(page.locator(".dt-row.cursor")).to_have_attribute("data-at", "5")
+    expect(page.locator(".dt-row.cursor")).to_have_attribute("data-at", "4")
 
     # Enter opens the viewer on the row under the cursor; Escape clears the selection.
     page.keyboard.press("Enter")
-    expect(page.locator(".lightbox")).to_be_visible()
+    expect(page.get_by_role("dialog", name="image details")).to_be_visible()
     page.keyboard.press("Escape")
-    expect(page.locator(".lightbox")).to_have_count(0)
+    expect(page.get_by_role("dialog", name="image details")).to_have_count(0)
     page.keyboard.press("Escape")
     expect(bar).to_have_count(0)
     assert page.problems == []
@@ -194,7 +200,7 @@ def test_the_pane_says_what_is_in_focus_or_shared_and_folds_with_i(workbench, pa
 
     page.keyboard.press("ArrowRight")  # the tiles have the pane too
     expect(pane.locator(".dpane-title")).to_have_text(re.compile(r"^seed \d+$"))
-    expect(pane.get_by_role("button", name=re.compile("^details"))).to_be_visible()
+    expect(pane.get_by_role("button", name=re.compile("^details "))).to_be_visible()
     expect(pane.locator(".fact dt", has_text="state")).to_be_visible()
 
     # Several selected: what they share, the acting left to the bar.
@@ -225,12 +231,14 @@ def test_details_opens_the_viewer_from_the_pane(workbench, page):
     rendered(workbench)
     open_assets(page, workbench)
     _details(page)
-    _rows(page).nth(2).locator("td.dt-col-seed").click()
+    page.locator(".stage-title").click()
+    for _ in range(3):  # moved to, not selected: the selection bar stays away
+        page.keyboard.press("ArrowDown")
     pane = _pane(page)
     seed = _rows(page).nth(2).locator("td.dt-col-seed").inner_text()
     expect(pane.locator(".dpane-title")).to_have_text(f"seed {seed}")
     # Show in Explorer is the desktop window's alone.
     expect(pane.get_by_role("button", name="show in Explorer")).to_have_count(0)
-    pane.get_by_role("button", name=re.compile("^details")).click()
-    expect(page.locator(".lightbox")).to_be_visible()
+    pane.get_by_role("button", name=re.compile("^details ")).click()
+    expect(page.get_by_role("dialog", name="image details")).to_be_visible()
     assert page.problems == []
