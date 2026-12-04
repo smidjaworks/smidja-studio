@@ -44,8 +44,10 @@ window, with the Python server as its sidecar:
   other messages are; Go starts Windows' own move or size loop (`WM_NCLBUTTONDOWN` with the
   hit-test code). Wails' own drag (`--wails-draggable`) needs its runtime, which the served page
   does not have, and snap layouts would need composition hosting, which drops OS file drops.
-- Closing the window quits the app. When the page says it holds unsaved work, or `GET /busy` says
-  a render, job or refine loop runs, the window asks first (a native question, *Quit* or
+- Closing the window hides it into the tray (2026-12-04, as Docker Desktop does): the server and
+  its renders go on, a click on the tray icon brings the window back. Before the page shows (the
+  splash, a failed start) closing quits. The tray's *Quit* quits; when the page says it holds
+  unsaved work, or `GET /busy` says a render, job or refine loop runs, the window comes back and asks first (a native question, *Quit* or
   *Keep working*). It then posts `/quit` and waits for the server.
 - The tray keeps *Open Smidja Studio*, *Open in browser*, *Open data folder* and *Quit*. Wails'
   single-instance lock keeps one copy: a second start shows the first one's window.
