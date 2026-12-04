@@ -70,8 +70,8 @@ def test_the_status_panel_says_the_key_was_refused_not_that_comfyui_is_offline(w
 
     open_stage(page, workbench, "generate")
 
-    status = page.locator(".title-bar").get_by_role("button", name=re.compile("^status"))
-    expect(status).to_have_accessible_name("status: 1 needs a look")
+    status = page.locator(".status-bar").get_by_role("button", name=re.compile("^ComfyUI"))
+    expect(status).to_have_accessible_name("ComfyUI · not answering")
     status.click()
     row = page.get_by_role("dialog", name="status").get_by_role("group", name="ComfyUI")
     expect(row).to_contain_text("key refused")

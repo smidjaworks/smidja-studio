@@ -71,7 +71,7 @@ LLM's `upstream.llm` (or the test's own code), the web search's `web.search_down
 
 `state/checks.tsx` (`ChecksProvider`, `useChecks`) reads `GET /checks` every 10 s for the whole
 page (not while the tab is hidden), as `state/comfy.tsx` reads ComfyUI. What it does with an
-answer is in [shell](sections/shell.md): settings › connections' rows, a row of the title bar's
-status panel per check (`app/status_feeds.ts`; one that found no answer is red and counts on the
-status icon; ComfyUI's row follows its health instead), the toast, and the model's state, which
+answer is in [shell](sections/shell.md): settings › connections' rows, a row of the status
+panel per check (`app/status_feeds.ts`; one that found no answer is red and said in the status
+bar; ComfyUI's row follows its health instead), the toast, and the model's state, which
 follows `llm_tested`.

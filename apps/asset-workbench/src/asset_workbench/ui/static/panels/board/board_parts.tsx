@@ -7,6 +7,7 @@ import * as api from "../../lib/api.js";
 import { keyOf } from "../../lib/keymap.js";
 import { knob } from "../../lib/knobs.js";
 import { dragsFiles } from "../../lib/hooks.js";
+import { usePlaceStatus } from "../../lib/place_status.js";
 import { KeyHints } from "../../ui/key_hints.js";
 import { ContextMenu } from "../../ui/menus.js";
 import { EmptyState } from "../../ui/empty.js";
@@ -45,6 +46,8 @@ export function savingText(board: BoardState): string {
 export function BoardHead({ board, doc }: PartProps): JSX.Element {
   const { others, docs, props } = board;
   const groups = doc.items.filter(isContainer).length;
+  const selected = board.sel.selection.size;
+  usePlaceStatus([tn(doc.items.length - groups, "{n} thing", "{n} things"), selected > 0 && tn(selected, "{n} selected", "{n} selected")]);
   return (
     <>
       <BoardTabs list={props.list} onPick={others.pickBoard} onMenu={(id, at) => others.setTabMenu({ id, at })} />

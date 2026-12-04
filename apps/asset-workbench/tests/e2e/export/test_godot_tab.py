@@ -106,8 +106,10 @@ def test_the_status_panel_counts_a_godot_game_that_is_behind_until_it_is_synced(
     _approved_idle(bare_workbench, tmp_path, folder / "smidja")
     page.goto(f"{bare_workbench.base}/#/game?tab=about")
 
-    status = page.locator(".title-bar").get_by_role("button", name=re.compile("^status"))
-    expect(status).to_have_accessible_name("status: 1 needs a look")
+    # Not ComfyUI nor the LLM: the status bar's "more" item counts it while it is behind.
+    bar = page.locator(".status-bar")
+    status = bar.get_by_role("button", name="1 more needs a look")
+    expect(status).to_have_class(re.compile(r"\bwarn\b|\bdanger\b"))
     status.click()
     panel = page.get_by_role("dialog", name="status")
     row = panel.get_by_role("group", name="Godot", exact=True)
@@ -117,8 +119,8 @@ def test_the_status_panel_counts_a_godot_game_that_is_behind_until_it_is_synced(
     expect(page).to_have_url(re.compile(r"#/game\?tab=godot$"))
     page.get_by_role("button", name=re.compile(r"^sync \d+ files? to Godot$")).click()
     expect(page.get_by_text(re.compile(r"synced \d+ files? to Knight Quest"))).to_be_visible()
-    expect(status).to_have_accessible_name("status: all answering")
-    status.click()
+    expect(status).to_have_count(0)
+    bar.get_by_role("button", name=re.compile("^ComfyUI")).click()
     expect(panel.get_by_role("group", name="Godot", exact=True)).to_contain_text(
         "in sync · last synced"
     )
@@ -129,7 +131,7 @@ def test_a_game_outside_godot_has_no_godot_row(bare_workbench, page, tmp_path):
     game.mkdir()
     _open(bare_workbench, game)
     page.goto(f"{bare_workbench.base}/#/game?tab=about")
-    page.locator(".title-bar").get_by_role("button", name=re.compile("^status")).click()
+    page.locator(".status-bar").get_by_role("button", name=re.compile("^ComfyUI")).click()
     panel = page.get_by_role("dialog", name="status")
     expect(panel.get_by_role("group", name="ComfyUI", exact=True)).to_be_visible()
     expect(panel.get_by_role("group", name="Godot", exact=True)).to_have_count(0)

@@ -1,5 +1,5 @@
-// The root: a title bar, the open projects as tabs, the rail, the stepper, and one place at a
-// time. Project selection, stage navigation, the chosen pipeline and settings live in the
+// The root: a title bar, the open projects as tabs, the rail, the stepper, one place at a
+// time, and the status bar across the window's foot. Project selection, stage navigation, the chosen pipeline and settings live in the
 // shell's state (app/shell.ts); each stage fetches and owns its own data.
 
 import type { JSX } from "preact";
@@ -19,6 +19,7 @@ import type { Start } from "./start.js";
 import { halfOf, placeOfHalf } from "./steps.js";
 import { railBadges } from "./stepper_model.js";
 import { TitleBar } from "./title_bar.js";
+import { ShellStatusBar } from "./shell_status_bar.js";
 import { ProjectTabs, gameLabelOf, tabsOf } from "./project_tabs.js";
 import { EveryPipelineDialog, ShellDialogs } from "./dialogs.js";
 import { HeldNote } from "./held_note.js";
@@ -61,6 +62,7 @@ export function App({ start }: AppProps): JSX.Element {
             onOpenBoard={(boardId) => { showOnBoard(boardId, []); shell.actions.goPlace("board"); }} />}
         </div>
       </div>
+      <ShellStatusBar />
       {isProjectShown &&
         <div class="rail-layer">
           {!core.activity.isPinned && <ShellActivityRail shell={shell} />}

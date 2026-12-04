@@ -1,5 +1,5 @@
-"""ComfyUI's state on the page: the title bar's status icon counts it and its panel says so while
-it does not answer, the generate step warns (one ServiceNotice), its render bar says "ComfyUI
+"""ComfyUI's state on the page: the status bar's ComfyUI item says it (a dot and the host, or *not
+answering*) and the status panel it opens says why while it does not answer, the generate step warns (one ServiceNotice), its render bar says "ComfyUI
 offline" with the button off, and "check again" clears the warning once ComfyUI is back."""
 
 from __future__ import annotations
@@ -19,7 +19,8 @@ class Down(FakeComfyClient):
 
 
 def _status(page):
-    return page.locator(".title-bar").get_by_role("button", name=re.compile("^status"))
+    """The status bar's ComfyUI item."""
+    return page.locator(".status-bar").get_by_role("button", name=re.compile("^ComfyUI"))
 
 
 def _comfy_row(page):
@@ -30,7 +31,7 @@ def _comfy_row(page):
 def test_the_status_panel_says_comfyui_is_running(workbench, page):
     open_stage(page, workbench, "generate")
 
-    expect(_status(page)).to_have_accessible_name("status: all answering")
+    expect(_status(page)).to_have_class(re.compile(r"\bok\b"))
     expect(_comfy_row(page)).to_contain_text("running at")
     expect(page.locator(".service-notice.comfy")).to_have_count(0)
 
@@ -51,8 +52,8 @@ def test_while_comfyui_is_down_the_page_warns_and_the_render_button_is_off(workb
     get_json(workbench.base, "/comfy/health?force=true")  # past the answer the renders above left
 
     open_stage(page, workbench, "generate")
-    expect(_status(page)).to_have_accessible_name("status: 1 needs a look")
-    expect(page.locator(".title-bar")).not_to_contain_text("ComfyUI")  # in the panel, not the bar
+    expect(_status(page)).to_have_accessible_name("ComfyUI · not answering")
+    expect(page.locator(".title-bar")).not_to_contain_text("ComfyUI")  # at the foot, not the top
     row = _comfy_row(page)
     expect(row).to_contain_text("no answer: ")
     expect(row.locator(".status-dot")).to_be_visible()
@@ -69,7 +70,7 @@ def test_while_comfyui_is_down_the_page_warns_and_the_render_button_is_off(workb
 
     workbench.fakes.comfy = FakeComfyClient
     warning.get_by_role("button", name="check again").click()
-    expect(_status(page)).to_have_accessible_name("status: all answering")
+    expect(_status(page)).to_have_class(re.compile(r"\bok\b"))
     expect(page.locator(".service-notice.comfy")).to_have_count(0)
     expect(bar.locator(".render-state")).to_contain_text("ready")
     expect(bar.get_by_role("button", name=RENDER)).to_be_enabled()

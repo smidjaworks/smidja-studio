@@ -30,8 +30,14 @@ def _open(page, workbench):
     expect(chooser).to_have_count(0)
 
 
+def _news(page):
+    """The status bar's item for news not looked at yet: there only while there is some."""
+    return page.locator(".status-bar").get_by_role("button", name="something new")
+
+
 def _status(page):
-    return page.locator(".title-bar").get_by_role("button", name=re.compile("^status"))
+    """The status bar's ComfyUI item, which opens the status panel as every item does."""
+    return page.locator(".status-bar").get_by_role("button", name=re.compile("^ComfyUI"))
 
 
 def test_a_newer_version_is_told_once_and_the_status_icon_keeps_it_until_looked_at(
@@ -41,15 +47,14 @@ def test_a_newer_version_is_told_once_and_the_status_icon_keeps_it_until_looked_
     _open(page, workbench)
     toast = page.get_by_text("smidja studio 9.0.0 is out")
     expect(toast).to_be_visible()
-    expect(_status(page)).to_have_accessible_name("status: something new")
-    expect(_status(page)).to_have_class(re.compile(r"\binfo\b"))
+    expect(_news(page)).to_have_class(re.compile(r"\binfo\b"))
 
     page.get_by_role("button", name="see what's new…").click()
     dialog = page.locator(".dialog.settings.page")
     expect(dialog.get_by_role("heading", name="9.0.0 is out")).to_be_visible()
     expect(dialog.get_by_text("the sentence writer reads the board")).to_be_visible()
     dialog.locator(".dialog-footer .btn").click()
-    expect(_status(page)).not_to_have_class(re.compile(r"\binfo\b"))
+    expect(_news(page)).to_have_count(0)
 
     # The page has the version's news, and has drawn what it makes of it: no toast again.
     with page.expect_response(lambda r: "/updates" in r.url and r.request.method == "GET"):
@@ -59,7 +64,7 @@ def test_a_newer_version_is_told_once_and_the_status_icon_keeps_it_until_looked_
         "() => setTimeout(done, 0))))"
     )
     expect(toast).to_have_count(0)
-    expect(_status(page)).not_to_have_class(re.compile(r"\binfo\b"))
+    expect(_news(page)).to_have_count(0)
     # Its row stays in the status panel, and leads to settings › updates.
     _status(page).click()
     row = page.get_by_role("dialog", name="status").get_by_role("group", name="updates")

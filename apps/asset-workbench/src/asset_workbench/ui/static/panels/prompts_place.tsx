@@ -13,6 +13,7 @@ import { PromptsBrowser } from "./prompts_browser.js";
 import * as api from "../lib/api.js";
 import { PageHead } from "../ui/page_head.js";
 import { t } from "../lib/i18n.js";
+import { usePlaceStatus } from "../lib/place_status.js";
 
 type Style = Answer<"listStyles">["styles"][number];
 
@@ -44,6 +45,7 @@ export function PromptsPlace({ game }: PromptsPlaceProps): JSX.Element {
   const [tab, setTab] = useState("prompts");
   const [isCopying, setCopying] = useState(false);
   const { total, revision, styles, loadSaved, removeStyle } = usePromptLibrary();
+  usePlaceStatus([t("{n} saved", { n: total })]);
   return (
     <section class="plib-page" aria-label={t("saved prompts")}>
       <PageHead title={t("prompts")} count={t("{n} saved", { n: total })} hint={game ? t("saved in {game}", { game }) : t("saved in this game")}>

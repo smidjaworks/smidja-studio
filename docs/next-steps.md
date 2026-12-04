@@ -297,6 +297,17 @@ export played once through as one; exporting its parts to the game folder, chain
   Explorer anywhere but the assets' details pane (row L, `POST /editors/reveal`: owed, that it
   selects a file whose path has a space in the real window), the window's size and place kept
   between starts, macOS and Linux.
+- **One title bar, the frameless window and the status bar** (*Desktop look 2026-12-04*, T5,
+  branch `da-bars`): no e2e or atlas run yet (written, not run); the atlas boards and the design
+  system cards (`StatusBar`, `CommandSearch`, `WindowControls`, the two tokens) not refreshed. By
+  hand in the real window: dragging by the title bar, Aero snap by dragging to an edge or corner,
+  Win+arrows, resizing at every edge and corner, the double-click, close with unsaved work and with
+  a render running (the question), the border's theme colour, the splash's and the failed page's
+  caption strip, moving between monitors of different DPI, a dialog's scrim leaving the window
+  buttons pressable, and the jobs pill's and the game menu's popovers not dragging. Not built:
+  Windows 11's snap layouts on hovering maximise (needs WebView2 composition hosting, which in
+  Wails 3.1.0 drops OS file drops); places other than assets, board, prompts and levels say no
+  count yet (generate, edit, sheet, layers, catalog, story, recipes).
 - **The assets' details view and details pane** (*Desktop look 2026-12-04*, row L, branch `da-list`):
   not looked at by eye in the real window, nor in the light and dark themes; the pane on a narrow
   window (it takes 300 px beside the list and does not give way); a row's actions at row height S.

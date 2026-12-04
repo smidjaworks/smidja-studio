@@ -1,27 +1,25 @@
-// The title bar's status (canvas 2026-11-21, S3): one icon in place of a mark per service. Quiet
-// while everything answers; red with a count while some need a look (a connection that does not
-// answer, something behind), blue while there is news (a newer version); faint while ComfyUI is
-// first asked. A press opens the status panel under it: a row per registered source
-// (state/status_sources.ts, the built-in ones in app/status_feeds.ts), grouped *connections*,
-// *this game*, *the app*, each with a dot, its name, a state line and one action; a service kept
+// The status panel (canvas 2026-11-21, S3; opened from the status bar's items since the desktop
+// look canvas 2026-12-04, T5, which took the title bar's status icon to the window's foot): a
+// row per registered source (state/status_sources.ts, the built-in ones in app/status_feeds.ts),
+// grouped *connections*, *this game*, *the app*, each with a dot, its name, a state line and one action; a service kept
 // several times (ComfyUI's hosts, the LLM's connections) has a select of them under its line,
 // naming the one in use and switching it.
 //
-// The panel is the lists' surface (`.dd-list`, fixed to the window by useAnchoredList), a
-// `role=dialog` named *status*, as HelpTip's popover is: it takes the focus as it opens, Tab
-// reaches each row's button, and Escape (the focus back on the icon), a press elsewhere or the
-// focus leaving closes it. Not a menu: its rows hold buttons of their own.
+// The panel is the lists' surface (`.dd-list`, fixed to the window by useAnchoredList, so over
+// the item when there is no room under it), a `role=dialog` named *status*, as HelpTip's popover
+// is: it takes the focus as it opens, Tab reaches each row's button, and Escape (the focus back on
+// the item), a press elsewhere or the focus leaving closes it. Not a menu: its rows hold buttons
+// of their own.
 
 import type { JSX, RefObject } from "preact";
-import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
-import { t, tn } from "../lib/i18n.js";
+import { useEffect, useRef } from "../vendor/hooks.module.js";
+import { t } from "../lib/i18n.js";
 import { openSettings } from "../lib/settings_link.js";
-import { nextId, useAnchoredList } from "../ui/anchored_list.js";
+import { useAnchoredList } from "../ui/anchored_list.js";
 import type { ListStyle } from "../ui/anchored_list.js";
-import { IconActivity } from "../ui/icons.js";
 import { SelectBox } from "../ui/select.js";
-import { STATUS_GROUPS, statusSum, useStatusSources } from "../state/status_sources.js";
-import type { StatusAction, StatusGroup, StatusSource, StatusSum } from "../state/status_sources.js";
+import { STATUS_GROUPS, useStatusSources } from "../state/status_sources.js";
+import type { StatusAction, StatusGroup, StatusSource } from "../state/status_sources.js";
 import "./status_feeds.js";
 
 const GROUP_NAMES: Record<StatusGroup, () => string> = {
@@ -78,62 +76,46 @@ function StatusPop({ id, popRef, style, sources, onLeave }: StatusPopProps): JSX
   );
 }
 
-// What the icon is called: how many need a look, news, being asked, or all answering.
-function statusLabel({ count, tone }: StatusSum): string {
-  if (count) return tn(count, "status: {n} needs a look", "status: {n} need a look");
-  if (tone === "info") return t("status: something new");
-  return tone === "checking" ? t("status: checking…") : t("status: all answering");
-}
-
-// Open and close, and closing on a press anywhere outside the icon and its panel.
-function useStatusOpen(wrapRef: RefObject<HTMLElement | null>, popRef: RefObject<HTMLElement | null>) {
-  const [isOpen, setOpen] = useState(false);
+// Closing on a press anywhere outside the panel and the item that opened it.
+function useCloseOnPressAway(anchor: HTMLElement, popRef: RefObject<HTMLElement | null>, onClose: () => void): void {
   useEffect(() => {
-    if (!isOpen) return undefined;
     popRef.current?.focus({ preventScroll: true });
     const away = (event: PointerEvent) => {
-      if (!wrapRef.current?.contains(event.target as Node | null)) setOpen(false);
+      const target = event.target as Node | null;
+      if (!popRef.current?.contains(target) && !anchor.contains(target)) onClose();
     };
     window.addEventListener("pointerdown", away, true);
     return () => window.removeEventListener("pointerdown", away, true);
-  }, [isOpen]);
-  return { isOpen, setOpen };
+  }, [anchor]);
 }
 
-export function StatusButton(): JSX.Element {
-  const [id] = useState(() => nextId("status-pop"));
-  const wrapRef = useRef<HTMLSpanElement | null>(null);
-  const buttonRef = useRef<HTMLButtonElement | null>(null);
+type StatusPanelProps = { id: string; anchor: HTMLElement; onClose: () => void };
+
+// The panel, open under (or over) the status bar item `anchor` that opened it.
+export function StatusPanel({ id, anchor, onClose }: StatusPanelProps): JSX.Element {
+  const anchorRef = useRef<HTMLElement | null>(anchor);
+  anchorRef.current = anchor;
   const popRef = useRef<HTMLDivElement | null>(null);
-  const { isOpen, setOpen } = useStatusOpen(wrapRef, popRef);
-  const style = useAnchoredList(buttonRef, popRef, isOpen);
+  const style = useAnchoredList(anchorRef, popRef, true);
   const sources = useStatusSources();
-  const sum = statusSum(sources);
-  const label = statusLabel(sum);
+  useCloseOnPressAway(anchor, popRef, onClose);
   const handleKeyDown = (event: KeyboardEvent) => {
-    if (event.key !== "Escape" || !isOpen) return;
+    if (event.key !== "Escape") return;
     event.preventDefault();
     event.stopPropagation();
-    setOpen(false);
-    buttonRef.current?.focus();
+    onClose();
+    anchor.focus();
   };
   // A row's button turning disabled while it asks drops the focus to nothing: it goes back to the
   // panel, which stays open. Focus moved elsewhere closes it.
   const handleFocusOut = (event: FocusEvent) => {
     const next = event.relatedTarget as Node | null;
-    if (!isOpen) return;
     if (!next) popRef.current?.focus({ preventScroll: true });
-    else if (!wrapRef.current?.contains(next)) setOpen(false);
+    else if (!popRef.current?.contains(next) && !anchor.contains(next)) onClose();
   };
   return (
-    <span class="status-wrap" ref={wrapRef} onKeyDown={handleKeyDown} onFocusOut={handleFocusOut}>
-      <button type="button" ref={buttonRef} class={"icon-btn bar-icon status-btn " + sum.tone + (sum.count ? " counted" : "")}
-        aria-label={label} title={label} aria-haspopup="dialog" aria-expanded={isOpen} aria-controls={id}
-        onClick={() => setOpen(!isOpen)}>
-        <IconActivity size="md" />
-        {sum.count > 0 && <span class={"badge mini status-count " + (sum.tone === "warn" ? "warn" : "danger")} aria-hidden="true">{sum.count > 9 ? "9+" : sum.count}</span>}
-      </button>
-      {isOpen && <StatusPop id={id} popRef={popRef} style={style} sources={sources} onLeave={() => setOpen(false)} />}
-    </span>
+    <div class="status-panel" onKeyDown={handleKeyDown} onFocusOut={handleFocusOut}>
+      <StatusPop id={id} popRef={popRef} style={style} sources={sources} onLeave={onClose} />
+    </div>
   );
 }

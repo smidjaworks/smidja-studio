@@ -117,11 +117,16 @@ export default {
   "start from frames or video…": "začít ze snímků nebo videa…",
   "skip the make steps": "přeskočit kroky tvorby",
 
-  // ---- the title bar's status icon and panel (app/status_panel.tsx, app/status_feeds.ts) ----
-  "status: {n} need a look": { one: "stav: {n} potřebuje pozornost", few: "stav: {n} potřebují pozornost", other: "stav: {n} potřebuje pozornost" },
-  "status: something new": "stav: něco nového",
-  "status: checking…": "stav: kontroluji…",
-  "status: all answering": "stav: vše odpovídá",
+  // ---- the title bar's search and the window's buttons (ui/command_search.tsx, ui/window_controls.tsx)
+  "search or run a command": "hledat nebo spustit příkaz",
+  "minimise": "minimalizovat",
+  "maximise": "maximalizovat",
+  // ---- the status bar and the status panel (ui/status_bar.tsx, app/status_bar_items.ts, app/status_panel.tsx)
+  "status bar": "stavový řádek",
+  "not answering": "neodpovídá",
+  "{n} more need a look": { one: "{n} další potřebuje pozornost", few: "{n} další potřebují pozornost", other: "{n} dalších potřebuje pozornost" },
+  "something new": "něco nového",
+  "version {version} · about the app": "verze {version} · o aplikaci",
   "the app": "aplikace",
   "checked on their own, each on its interval": "kontrolují se samy, každé ve svém intervalu",
   "settings › connections →": "nastavení › spojení →",

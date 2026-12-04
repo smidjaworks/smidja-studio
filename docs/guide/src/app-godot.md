@@ -39,7 +39,7 @@ The **about** tab of a Godot game shows the project again and says how many file
 
 ## See when it is behind
 
-The status icon in the title bar keeps count. While files wait for a sync, it turns amber with a number, and its panel has a **Godot** row under *this game*, for example *5 files to sync · last synced 2 hours ago*. **sync…** on that row opens the Godot tab. Once you sync, the row says *in sync*.
+The status bar at the bottom of the window keeps count. While files wait for a sync, an amber item says how many more need a look, and the list it opens has a **Godot** row under *this game*, for example *5 files to sync · last synced 2 hours ago*. **sync…** on that row opens the Godot tab. Once you sync, the row says *in sync*.
 
 ## Move a game into a Godot project
 

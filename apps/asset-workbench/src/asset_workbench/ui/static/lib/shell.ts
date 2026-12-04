@@ -1,13 +1,18 @@
 // The page inside the desktop window (apps/desktop-shell, a WebView2 that loads this server's
 // address). There a link meant for a new window (`target="_blank"`, `window.open`) goes to the
 // user's own browser, the window is told whether closing it now would throw away work only this
-// page holds (lib/unsaved.ts), so it can ask first, and it is told the theme painted, so its title
-// bar wears the same colours. In a browser none of this runs: only WebView2 gives the page
-// `chrome.webview`. The messages are plain strings, read in the shell's `internal/page` and
-// `internal/look` packages: `open:<url>`, `unsaved:1`, `unsaved:0`,
-// `theme:<dark|light>:<--bg-app>:<--bg-bar>:<--text-primary>:<--border-strong>`.
+// page holds (lib/unsaved.ts), so it can ask first, and it is told the theme painted, so its
+// frame wears the same colours. The window has no Windows caption: the page's title bar is its
+// caption, and what a caption does (minimise, maximise, close, drag, resize at the edges) the
+// page asks of the window (lib/window_frame.ts). In a browser none of this runs: only WebView2
+// gives the page `chrome.webview`. The messages are plain strings, read in the shell's
+// `internal/page`, `internal/look` and `internal/frame` packages: `open:<url>`, `unsaved:1`,
+// `unsaved:0`, `theme:<dark|light>:<--bg-app>:<--bg-bar>:<--text-primary>:<--border-strong>`,
+// `window:<minimise|maximise|close|drag>`, `window:resize:<edge>`.
 
 import { holdsUnsaved } from "./unsaved.js";
+import { startWindowFrame } from "./window_frame.js";
+import type { WindowAsk } from "./window_frame.js";
 
 type WindowHost = { postMessage(message: string): void };
 
@@ -17,6 +22,11 @@ const host: WindowHost | null =
     : ((window as unknown as { chrome?: { webview?: WindowHost } }).chrome?.webview ?? null);
 
 export const inDesktopWindow = (): boolean => host !== null;
+
+// Asks the window for what its caption does (the title bar's window buttons); nothing in a browser.
+export function askWindow(ask: WindowAsk): void {
+  host?.postMessage(`window:${ask}`);
+}
 
 // An address for the user's browser: absolute, and only http(s).
 function browserAddress(address: string): string | null {
@@ -95,4 +105,5 @@ export function startDesktopWindow(): void {
   sendNewWindowLinksOut();
   reportUnsaved();
   reportTheme();
+  startWindowFrame((message) => host?.postMessage(message));
 }

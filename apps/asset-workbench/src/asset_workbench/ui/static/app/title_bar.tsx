@@ -1,15 +1,20 @@
-// The title bar: the mark and the open game's folder, then the actions grouped by scope, left to
-// right, with a rule between groups: the jobs pill (the jobs bar's button) and the project's history, the log (when
-// settings › log turns it on), the status icon (app/status_panel.tsx: the connections, the game and
-// the app, one icon and its panel), then the app (dark mode and settings). While settings is shown
-// (app/settings_dialog.ts) the gear is pressed.
+// The title bar: the mark and the open game's folder, the search in the middle (it opens the
+// ctrl+K palette), then the actions grouped by scope, left to right, with a rule between groups:
+// the jobs pill (the jobs bar's button) and the project's history, the log (when settings › log
+// turns it on), then the app (dark mode and settings). While settings is shown
+// (app/settings_dialog.ts) the gear is pressed. What the workbench watches is the status bar's,
+// at the window's foot (app/shell_status_bar.tsx). In the desktop window the bar is the window's
+// caption too (desktop look canvas 2026-12-04, T5): it drags the window, and the window's own
+// buttons end it (WindowControls).
 
 import type { JSX } from "preact";
 import { folderName } from "../lib/format.js";
 import { t, tn } from "../lib/i18n.js";
+import { firstKeyOf } from "../lib/keymap.js";
+import { CommandSearch } from "../ui/command_search.js";
 import { IconClock, IconGear, IconMoon, IconTerminal } from "../ui/icons.js";
+import { WindowControls } from "../ui/window_controls.js";
 import { JobsPill } from "../state/jobs_pill.js";
-import { StatusButton } from "./status_panel.js";
 import type { Shell } from "./shell.js";
 
 type TitleBarProps = { shell: Shell };
@@ -24,13 +29,14 @@ export function TitleBar({ shell }: TitleBarProps): JSX.Element {
       <span class="title">smidja studio</span>
       {isProjectShown && studio && <span class="subtitle" title={studio.folder}>{folderName(studio.folder)}</span>}
       <span class="grow"></span>
+      <CommandSearch keys={firstKeyOf("shell", "palette")} onOpen={() => core.asks.setPaletteOpen(true)} />
+      <span class="grow"></span>
       {isProjectShown && <JobsPill counts={shell.jobs.counts} isOpen={core.jobsRail.isShown || shell.jobsPage.isShown} isPinned={core.jobsRail.isPinned}
         onToggle={shell.jobsPage.isShown ? shell.jobsPage.back : core.jobsRail.toggle} />}
       {isProjectShown && <ActivityButton shell={shell} />}
       {shell.logDock.isShown && <LogButton shell={shell} />}
-      <StatusButton />
-      <span class="bar-rule" aria-hidden="true"></span>
       <AppButtons shell={shell} />
+      <WindowControls />
     </header>
   );
 }
@@ -74,7 +80,7 @@ function LogButton({ shell }: TitleBarProps): JSX.Element {
 }
 
 // Dark mode, and settings. The gear is pressed while settings is shown, and pressing it again goes
-// back to where it was opened from. A newer version is the status icon's to tell of.
+// back to where it was opened from. A newer version is the status bar's to tell of.
 function AppButtons({ shell }: TitleBarProps): JSX.Element {
   const { theme, settingsDialog } = shell;
   const handleSettings = (): void => {
