@@ -649,7 +649,8 @@ step and the library place of before are this one place.
     assigned to a character (`POST /catalog/animations/assign`, the library's newest sheet of that
     set, the direction the picture faces, or the one slot of a one-direction character; a taken
     slot turns the button to *replace and assign*). *open the sheet →* opens pack.
-  - *Export* (`shared/exportdialog.tsx`): a zip, a folder copy, a contact sheet, or on to build.
+  - *Export* (`shared/exportdialog.tsx`, a `form` dialog): *how to export* as chips, a zip, a folder copy, a
+    contact sheet, or on to build, with one hint for the way chosen.
 - Keeping is saving: `POST /assets/state` (`kept`) writes the render to the library and records
   `kept` in the activity at once, followed (`X-Progress-Id`) when there are many. There is no
   *save kept* any more.

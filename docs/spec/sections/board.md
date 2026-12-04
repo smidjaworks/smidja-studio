@@ -582,10 +582,10 @@ packed by `workbench_export.zip_files`), in one of the formats below, each a mod
 a tab's menu for that tab's board. It says what leaves before anything is written: the board's
 name and, for the board shown, how many things, groups, relations and pictures it holds
 (`leavesLine`, `board_model.ts`); of another tab's board the page knows only how many things.
-Under it the format is chosen in a radio list (the shared `OptionCards`, captioned *format* as
-every export dialog's engine or format is), a row each with its
-name, what the file holds and its extension: *a board file* (`.smidjaboard`, chosen at first),
-*a board zip* (`.zip`), *markdown* (`.zip`). The footer has the file's name at its left
+Under it the format is chosen as chips (`ChipGroup`, captioned *format* as every export dialog's
+engine or format is), with one hint for the chosen one on what the file holds (desktop look canvas
+2026-12-04, G): *a board file* (`.smidjaboard`, chosen at first), *a board zip* (`.zip`),
+*markdown* (`.zip`); the extension shows in the file's name in the foot. The footer has the file's name at its left
 (`exportFile`: the board's name with anything but letters, digits, `.`, `-` and `_` made `_`,
 then the format's ending), *cancel* and the filled *export*, which closes the dialog, keeps
 this board's unsent change first, downloads the file and says so in a toast (*exported ideas

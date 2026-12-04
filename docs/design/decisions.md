@@ -8,6 +8,19 @@ first, so a later change can see what it is overturning.
 Scope: these decisions were made in asset-workbench. Where sprite-workbench is
 affected it is said so.
 
+## 2026-12-04 · A dialog is as big as its fields
+
+Desktop look canvas, row G. A medium dialog was 880 by min(820px, 86vh) whatever it held, so a
+form of four fields stood in a box half empty, and an option card said a sentence for every
+choice. Small, the new `form` (560) and medium are now as tall as their fields up to that
+ceiling; only a medium dialog with tabs keeps it on every tab, since a box that jumps as the
+tabs change is worse than one that is a little empty. Large keeps its fixed height: it holds a
+picker, a canvas, a grid or a preview, which fill whatever they are given. The board's make and
+export dialogs and import into assets were 560 through a class of their own; they are `form`
+now, so the list of dialogs that size themselves shrank by three. Enter says a dialog's yes in
+`Dialog` itself, once, rather than in each dialog that remembered to; it leaves a key a field or
+a button took alone, so a path field still browses on Enter.
+
 ## 2026-11-24 · A choice's hover card is the ? popover
 
 TODO canvas 2026-11-24, 2A: edit's method tiles said what they were, and why a greyed one was

@@ -1,7 +1,8 @@
-// The dialog that adds an LLM connection or edits one (connection_list.tsx): its name, the
-// providers as cards (each saying whether it needs a key, whether one is stored and whether its
-// connection's last test passed), the base URL, the model, and the provider's key, then *test*
-// (the values typed, before they are kept) and *add the connection* or *save*. Picking a known
+// The dialog that adds an LLM connection or edits one (connection_list.tsx), one column as big as
+// its fields (desktop look canvas 2026-12-04, G): its name, the provider as a select with one hint
+// (whether it needs a key, whether one is stored and whether its connection's last test passed),
+// the base URL, the model, the provider's key when it needs one, and a small *test* (the values
+// typed, before they are kept) with its answer beside it; then *add the connection* or *save*. Picking a known
 // provider fills its base URL and default model, both still editable; *custom* leaves them. A key is
 // the provider's, shared by its connections: stored, it says so with replace… and remove….
 
@@ -10,8 +11,8 @@ import { useState } from "../../vendor/hooks.module.js";
 import * as api from "../../lib/api.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { DialogError } from "../../ui/dialog_error.js";
-import { TextField } from "../../ui/fields.js";
-import { OptionCards } from "../../ui/options.js";
+import { Captioned, TextField } from "../../ui/fields.js";
+import { SelectBox } from "../../ui/select.js";
 import { useAction } from "../../ui/action.js";
 import { useBanner } from "../../ui/banner.js";
 import { RemoveDialog } from "../../shared/remove_dialog.js";
@@ -45,8 +46,8 @@ function useDraft(state: SettingsState, connection: LlmConnection | null) {
 
 type DraftState = ReturnType<typeof useDraft>;
 
-// What a provider's card says: its key, and whether a connection of it was tested.
-function cardWords(state: SettingsState, provider: Schema<"Provider">): string {
+// What the hint under the provider says: its key, and whether a connection of it was tested.
+function providerWords(state: SettingsState, provider: Schema<"Provider">): string {
   const keyWord = !provider.needs_key ? t("no key needed") : state.settings?.keys_set?.[provider.id] ? t("key stored") : t("needs a key");
   const tested = (state.settings?.llm_connections ?? []).filter((each) => each.provider === provider.id)
     .map((each) => state.settings?.llm_tested?.[each.id]).filter(Boolean);
@@ -54,18 +55,25 @@ function cardWords(state: SettingsState, provider: Schema<"Provider">): string {
   return `${keyWord} · ${testWord}`;
 }
 
-function ProviderCards({ state, drafted }: { state: SettingsState; drafted: DraftState }): JSX.Element {
-  return <OptionCards label={t("LLM provider")} columns={3} className="set-providers" value={drafted.draft.provider}
-    options={drafted.providers.map((provider) => ({ id: provider.id, title: provider.label, body: cardWords(state, provider) }))}
-    onChange={drafted.pick} />;
+// The providers, one line each, and under them what the chosen one needs and how its test went.
+function ProviderSelect({ state, drafted }: { state: SettingsState; drafted: DraftState }): JSX.Element {
+  const chosen = drafted.providers.find((each) => each.id === drafted.draft.provider);
+  return (
+    <Captioned label={t("provider")} className="set-providers">
+      <SelectBox label={t("LLM provider")} value={drafted.draft.provider}
+        options={drafted.providers.map((provider) => ({ value: provider.id, label: provider.label }))}
+        onChange={(e) => drafted.pick(e.currentTarget.value)} />
+      {chosen && <span class="hint">{providerWords(state, chosen)}</span>}
+    </Captioned>
+  );
 }
 
 type KeyProps = { state: SettingsState; provider: Schema<"Provider"> | undefined; keyField: ReturnType<typeof useKeyField> };
 
-// The provider's key: none needed, stored (replace… or remove…), or a field sent with the save.
-function ProviderKey({ state, provider, keyField }: KeyProps): JSX.Element {
+// The provider's key when it needs one: stored (replace… or remove…), or a field sent with the save.
+function ProviderKey({ state, provider, keyField }: KeyProps): JSX.Element | null {
   const showBanner = useBanner();
-  if (!provider?.needs_key) return <span class="hint">{t("{provider} needs no key", { provider: provider?.label ?? "" })}</span>;
+  if (!provider?.needs_key) return null;
   const forget = (): Promise<void> => api.settings.clearKey(provider.id)
     .then((answer) => { showBanner.done(t("key removed")); state.connections.handBack(answer); });
   if (state.settings?.keys_set?.[provider.id] && !keyField.isReplacing) {
@@ -99,6 +107,20 @@ function useDraftTest(connection: LlmConnection | null, draft: Draft, key: strin
   return { test, run };
 }
 
+type TestRowProps = { tried: ReturnType<typeof useDraftTest> };
+
+// *test* small, its answer beside it: the model and how long it took, or that it failed.
+function TestRow({ tried }: TestRowProps): JSX.Element {
+  const { test } = tried;
+  return (
+    <div class="set-key-stored">
+      <button type="button" class="btn small tonal" aria-label={t("test connection")} title={t("sends one tiny completion to this endpoint")}
+        disabled={test.status === "testing"} onClick={tried.run}>{t("test")}</button>
+      <Status test={test} ok={[test.model, test.ms != null ? `${test.ms} ms` : ""].filter(Boolean).join(" · ")} testing={t("testing…")} err={t("failed")} />
+    </div>
+  );
+}
+
 type ConnectionDialogProps = { state: SettingsState; connection: LlmConnection | null };
 
 export function ConnectionDialog({ state, connection }: ConnectionDialogProps): JSX.Element {
@@ -114,21 +136,18 @@ export function ConnectionDialog({ state, connection }: ConnectionDialogProps): 
   };
   const title = connection ? t("edit {name}", { name: connection.name }) : t("add an LLM connection");
   return (
-    <Dialog label={title} size="medium" onClose={close} locked={busy}>
+    <Dialog label={title} size="form" onClose={close} locked={busy}>
       <DialogHeader title={title} onClose={close} />
       <div class="dialog-body set-saved-form">
         <TextField label={t("name")} value={draft.name} onInput={(e) => set("name", e.currentTarget.value)} onEnter={save} autoFocus />
-        <ProviderCards state={state} drafted={drafted} />
+        <ProviderSelect state={state} drafted={drafted} />
         <TextField label={t("base URL")} value={draft.base_url} onInput={(e) => set("base_url", e.currentTarget.value)} onEnter={save} />
         <TextField label={t("model")} value={draft.model} onInput={(e) => set("model", e.currentTarget.value)} onEnter={save} />
         <ProviderKey state={state} provider={drafted.providers.find((each) => each.id === draft.provider)} keyField={keyField} />
+        <TestRow tried={tried} />
         <DialogError error={problem || (tried.test.status === "err" ? [tried.test.error, tried.test.hint].filter(Boolean).join(" ") : null)} />
       </div>
       <div class="dialog-footer">
-        <Status pill test={tried.test} ok={[tried.test.model, tried.test.ms != null ? `${tried.test.ms} ms` : ""].filter(Boolean).join(" · ")} testing={t("testing…")} err={t("failed")} />
-        <span class="grow"></span>
-        <button type="button" class="btn tonal" aria-label={t("test connection")} title={t("sends one tiny completion to this endpoint")}
-          disabled={tried.test.status === "testing"} onClick={tried.run}>{t("test")}</button>
         <button type="button" class="btn text" disabled={busy} onClick={close}>{t("cancel")}</button>
         <button type="button" class="btn filled" disabled={!canSave} onClick={save}>{connection ? t("save") : t("add the connection")}</button>
       </div>

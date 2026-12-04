@@ -245,7 +245,7 @@ export function PromptsDialog(props: PromptsDialogProps): JSX.Element {
   const reads = readsOf(parts);
   const prompts = tn(howMany, "{n} prompt", "{n} prompts");
   return (
-    <Dialog label={t("prompts from the board")} className="bd-make-dialog" onClose={onClose}>
+    <Dialog label={t("prompts from the board")} size="form" className="bd-make-dialog" onClose={onClose}>
       <DialogHeader title={t("prompts from {what}", { what: name || tn(open.things, "{n} thing", "{n} things") })} onClose={onClose} />
       <div class="dialog-body bd-make">
         <ModelNotice what={t("writing prompts")} />

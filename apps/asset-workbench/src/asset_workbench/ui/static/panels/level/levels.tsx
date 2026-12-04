@@ -108,7 +108,6 @@ function NewLevel({ presets, onMade, onClose }: NewLevelProps): JSX.Element {
       <DialogHeader title={t("new level")} step={t("an area of the catalog, drawn as a level")} onClose={onClose} />
       <div class="dialog-body lv-form">
         <NewLevelFields draft={draft} presets={presets} onDraft={setDraft} onMake={make} />
-        <p class="hint">{t("Makes the area in the catalog, with one background to draw per layer of the preset (status missing).")}</p>
         <DialogError error={problem} />
       </div>
       <div class="dialog-footer">

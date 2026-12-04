@@ -32,7 +32,7 @@ def ask_to_replace(page, source) -> None:
     path = sheet.get_by_label("path")
     path.fill(str(source))
     path.press("Enter")
-    expect(sheet.locator(".handoff-side .path")).to_have_text(str(source))
+    expect(path).to_have_value(str(source))
     sheet.get_by_label("frame set name").fill("deer")
     sheet.get_by_role("radio", name="replace it").click()
     sheet.get_by_role("button", name="import", exact=True).click()

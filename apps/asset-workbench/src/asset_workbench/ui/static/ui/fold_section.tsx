@@ -5,6 +5,7 @@
 // person's own (global, like edit's docks), so a page comes back laid out as it was left.
 
 import type { ComponentChildren, JSX } from "preact";
+import { useState } from "../vendor/hooks.module.js";
 import { usePref } from "../lib/prefs.js";
 import { t } from "../lib/i18n.js";
 import { IconChevronRight, IconPin } from "./icons.js";
@@ -51,6 +52,20 @@ export function FoldSection({ title, summary, changed = false, open, pinned = fa
       </div>
       {isShown && <div class="fold-body">{children}</div>}
     </section>
+  );
+}
+
+type MoreFoldProps = { summary: string; changed?: boolean; open?: boolean; title?: string; children?: ComponentChildren };
+
+// A dialog's rarely changed settings, folded under one line, *more*, that says what they are set to
+// (desktop look canvas 2026-12-04, G). It starts folded each time; `open` holds it open while one of
+// its choices must be made now (a taken name).
+export function MoreFold({ summary, changed = false, open: isHeld = false, title = t("more"), children }: MoreFoldProps): JSX.Element {
+  const [isOpen, setOpen] = useState(false);
+  return (
+    <FoldSection title={title} summary={summary} changed={changed} open={isOpen || isHeld} onOpen={setOpen} className="more-fold">
+      {children}
+    </FoldSection>
   );
 }
 

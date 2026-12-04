@@ -73,7 +73,7 @@ export function ImportDialog({ files, kinds, onImport, onError, onClose }: Impor
   const fresh = files.filter((_, at) => checked?.[at]?.outcome === "new");
   const run = (): void => { setBusy(true); void onImport(fresh, tagsOf(tags)).finally(onClose); };
   return (
-    <Dialog label={t("import into assets")} onClose={onClose} locked={isBusy} className="import-dialog">
+    <Dialog label={t("import into assets")} onClose={onClose} locked={isBusy} size="form" className="import-dialog">
       <DialogHeader title={t("import into assets")} onClose={onClose} />
       <div class="dialog-body">
         <FileRows label={t("files to import")}>

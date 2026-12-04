@@ -11,7 +11,7 @@ import { useState } from "../../../vendor/hooks.module.js";
 import { Dialog, DialogHeader } from "../../../ui/dialog.js";
 import { DialogError } from "../../../ui/dialog_error.js";
 import { useAction } from "../../../ui/action.js";
-import { OptionCards } from "../../../ui/options.js";
+import { ChipGroup } from "../../../ui/chip.js";
 import { Segmented } from "../../../ui/toggles.js";
 import { Captioned, NumberField, TextField } from "../../../ui/fields.js";
 import { MenuButton } from "../../../ui/menus.js";
@@ -102,6 +102,7 @@ function CropCell({ at, crop, cell, revision }: CellProps): JSX.Element {
   );
 }
 
+// How the box is found: chips, the chosen one's hint saying how (desktop look canvas 2026-12-04, G).
 const findOptions = () => [
   { id: "character", title: t("find the character"), body: t("measured on each frame, as edit's character size is, even before the background is removed; one box holds them all") },
   { id: "everything", title: t("everything that shows"), body: t("the box of every pixel that is not see-through, stray specks too") },
@@ -117,7 +118,9 @@ function CropForm({ crop, count, checked }: FormProps): JSX.Element {
   return (
     <>
       <Captioned label={t("find the box")}>
-        <OptionCards label={t("find the box")} options={findOptions()} value={crop.find} onChange={(id) => crop.setFind(id as CropFind)} />
+        <ChipGroup className="handoff-choices" label={t("find the box")} options={findOptions().map((one): [CropFind, string] => [one.id as CropFind, one.title])}
+          value={crop.find} onChange={(id) => crop.setFind(id as CropFind)} />
+        <span class="hint">{findOptions().find((one) => one.id === crop.find)?.body}</span>
       </Captioned>
       <Captioned label={t("crop")}>
         <Segmented label={t("frames")} value={crop.scope} options={scopes} onChange={(scope: CropScope) => crop.setScope(scope)} />
