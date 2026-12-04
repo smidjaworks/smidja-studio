@@ -66,3 +66,16 @@ func TestTheSplashIsPaintedInTheTheme(t *testing.T) {
 		t.Fatalf("got %q", page)
 	}
 }
+
+func TestTheBrandFollowsTheTheme(t *testing.T) {
+	if fill, _ := Dusk.Brand(); fill.Hex() != "#f08a4b" {
+		t.Errorf("dusk: %s", fill.Hex())
+	}
+	light, _ := Parse("light:#f4f4f2:#ffffff:#1c1d1f:#d4d5d2")
+	if fill, text := light.Brand(); fill.Hex() != "#e2793f" || text.Hex() != "#1a1200" {
+		t.Errorf("light: %s on %s", text.Hex(), fill.Hex())
+	}
+	if muted := Dusk.Muted(); muted.Hex() != "#8e8482" {
+		t.Errorf("muted: %s", muted.Hex())
+	}
+}

@@ -77,3 +77,26 @@ func TestTheThemeThePageSaysIsPainted(t *testing.T) {
 		t.Fatalf("nonsense painted %+v", got.Theme)
 	}
 }
+
+func TestTheFailedStartsPageIsHeardFromItselfOnly(t *testing.T) {
+	for message, want := range map[string]Ask{
+		"failed:log": OpenLog, "failed:copy": Copy, "failed:quit": QuitApp, "failed:retry": TryAgain,
+		"failed:": NoAsk, "failed:retry ": NoAsk, "open:https://example.com/": NoAsk, "": NoAsk,
+	} {
+		if got := Own(message, "about:blank", "about:blank"); got != want {
+			t.Errorf("%q: got %v, want %v", message, got, want)
+		}
+	}
+	for _, from := range [][2]string{
+		{served, served},        // the server's page
+		{"about:blank", served}, // a blank frame in the server's page
+		{served, "about:blank"}, // cannot be, refused all the same
+		{"https://example.com/", "https://example.com/"},
+		{"", ""},
+		{"about:blank#x", "about:blank"},
+	} {
+		if got := Own("failed:retry", from[0], from[1]); got != NoAsk {
+			t.Errorf("from %v: got %v", from, got)
+		}
+	}
+}

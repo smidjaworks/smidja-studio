@@ -2,6 +2,10 @@
 // meant for a new window, `unsaved:1` / `unsaved:0` for work only the page holds, and
 // `theme:...` for the colours it paints (internal/look). Only the server's own page is heard;
 // anything else in the window (a page a link led to) is ignored.
+//
+// The shell's own pages (the splash, the failed start's page) are shown with NavigateToString, so
+// WebView2 names their source about:blank. From them only `failed:<ask>` is heard (Own), and only
+// while the window shows the failed start (the shell asks no more then).
 package page
 
 import (
@@ -68,4 +72,34 @@ func browserAddress(address string) string {
 		return ""
 	}
 	return u.String()
+}
+
+// Ask is what the failed start's page (failed.html) asks of the window.
+type Ask int
+
+const (
+	NoAsk    Ask = iota
+	OpenLog      // `failed:log`: the log, selected in Explorer
+	Copy         // `failed:copy`: the details, on the clipboard
+	QuitApp      // `failed:quit`
+	TryAgain     // `failed:retry`: start the server again
+)
+
+// ownSource is the source WebView2 names for a page shown with NavigateToString.
+const ownSource = "about:blank"
+
+var asks = map[string]Ask{
+	"failed:log":   OpenLog,
+	"failed:copy":  Copy,
+	"failed:quit":  QuitApp,
+	"failed:retry": TryAgain,
+}
+
+// Own reads a message from the shell's own page: both the frame that sent it and the window's top
+// document have to be that page, and the message one of its four asks. Anything else is NoAsk.
+func Own(message, origin, topOrigin string) Ask {
+	if origin != ownSource || topOrigin != ownSource {
+		return NoAsk
+	}
+	return asks[message]
 }
