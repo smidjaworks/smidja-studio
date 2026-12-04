@@ -12,6 +12,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **Settings › about the app** (desktop look canvas 2026-12-04, A2). Everything a bug report
+  needs on one page, read from the computer and sent nowhere: the version (and a checkout's
+  branch and commit), the Python and whether it is the setup's own, the window or browser the
+  page runs in, the OS, the data folder, the server's address and uptime, the ComfyUI host in use
+  and whether it answers, the LLM connection in use, the catalog file and the log folder with
+  their sizes. *copy details* puts it all on the clipboard as text; *open the log folder* and
+  *open the data folder* show them in the system's file browser; *model licences…* goes to
+  settings › models. New routes `GET /about` and `POST /about/open`.
 - **The installed app is a window** ([ADR 0008](docs/adr/0008-desktop-window-wails-shell.md)).
   `Smidja Studio.exe` is now `apps/desktop-shell`, a Go program on Wails v3. It starts the bundled
   server and shows the page in a WebView2 window of its own, not a browser tab. Closing the
