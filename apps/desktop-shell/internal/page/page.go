@@ -1,11 +1,13 @@
 // Package page reads what the page in the window posts (lib/shell.ts): `open:<url>` for a link
-// meant for a new window, `unsaved:1` / `unsaved:0` for work only the page holds, and
-// `theme:...` for the colours it paints (internal/look). Only the server's own page is heard;
-// anything else in the window (a page a link led to) is ignored.
+// meant for a new window, `unsaved:1` / `unsaved:0` for work only the page holds, `theme:...` for
+// the colours it paints (internal/look), and `window:...` for what its caption asks of the frame
+// (internal/frame). Only the server's own page is heard; anything else in the window (a page a
+// link led to) is ignored.
 //
 // The shell's own pages (the splash, the failed start's page) are shown with NavigateToString, so
 // WebView2 names their source about:blank. From them only `failed:<ask>` is heard (Own), and only
-// while the window shows the failed start (the shell asks no more then).
+// while the window shows the failed start (the shell asks no more then), and `window:...` (Frame),
+// since the window has no caption but theirs while they show.
 package page
 
 import (
@@ -13,6 +15,7 @@ import (
 	"strings"
 	"sync/atomic"
 
+	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/frame"
 	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/look"
 )
 
@@ -72,6 +75,15 @@ func browserAddress(address string) string {
 		return ""
 	}
 	return u.String()
+}
+
+// Frame reads a `window:...` message: heard from the server's page, or from the shell's own page
+// (both the sender and the top document about:blank), and from nothing else in the window.
+func (p *Page) Frame(message, origin, topOrigin string) frame.Ask {
+	if p.fromServer(topOrigin) || (origin == ownSource && topOrigin == ownSource) {
+		return frame.Parse(message)
+	}
+	return frame.Ask{}
 }
 
 // Ask is what the failed start's page (failed.html) asks of the window.

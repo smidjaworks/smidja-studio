@@ -39,6 +39,11 @@ window, with the Python server as its sidecar:
   colours through DWM (caption, text and border colours need Windows 11; Windows 10 gets only dark
   or light), and the last one is kept in the home's `window-theme.json` so the splash and the
   frame start in it.
+- The window is frameless since 2026-12-04 (desktop look, T5): the page's title bar is the
+  caption, and the page posts `window:minimise|maximise|close|drag|resize:<edge>`, heard as the
+  other messages are; Go starts Windows' own move or size loop (`WM_NCLBUTTONDOWN` with the
+  hit-test code). Wails' own drag (`--wails-draggable`) needs its runtime, which the served page
+  does not have, and snap layouts would need composition hosting, which drops OS file drops.
 - Closing the window quits the app. When the page says it holds unsaved work, or `GET /busy` says
   a render, job or refine loop runs, the window asks first (a native question, *Quit* or
   *Keep working*). It then posts `/quit` and waits for the server.

@@ -12,6 +12,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/frame"
 	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/launch"
 	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/look"
 	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/page"
@@ -140,10 +141,14 @@ func (s *shell) serverAddress() string {
 }
 
 // heard is what the page posts (lib/shell.ts): a link for the browser, whether it holds work,
-// or the theme it paints, which the title bar follows and the next start begins in. While the
-// window shows a failed start, only that page's own asks are heard.
+// the theme it paints, which the frame follows and the next start begins in, or what its caption
+// asks of the window. While the window shows a failed start, only that page's own asks are heard.
 func (s *shell) heard(_ application.Window, message string, origin *application.OriginInfo) {
 	if origin == nil {
+		return
+	}
+	if strings.HasPrefix(message, frame.Prefix) {
+		s.frame(s.page.Frame(message, origin.Origin, origin.TopOrigin))
 		return
 	}
 	if failed := s.failed.Load(); failed != nil {
@@ -160,7 +165,22 @@ func (s *shell) heard(_ application.Window, message string, origin *application.
 	}
 }
 
-// paint gives the window's title bar the theme's colours.
+// frame does what the page's caption asked: the window has none of its own. Close goes through
+// the window's close, so quitting asks first as it always does.
+func (s *shell) frame(ask frame.Ask) {
+	switch ask.Kind {
+	case frame.Minimise:
+		s.window.Minimise()
+	case frame.Maximise:
+		s.window.ToggleMaximise()
+	case frame.Close:
+		s.window.Close()
+	case frame.Drag, frame.Resize:
+		application.InvokeSync(func() { ask.Start(uintptr(s.window.NativeWindow())) })
+	}
+}
+
+// paint gives the window's frame the theme's colours.
 func (s *shell) paint(theme look.Theme) {
 	s.theme.Store(&theme)
 	application.InvokeSync(func() {

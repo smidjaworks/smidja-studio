@@ -65,7 +65,10 @@ func run(options launch.Options) int {
 	return s.afterQuit()
 }
 
-// windowOptions paints the window in the theme the page last said, until it says one again.
+// windowOptions paints the window in the theme the page last said, until it says one again. It
+// is frameless: the page's title bar is its caption (and the splash's and the failed start's
+// pages draw a strip of their own), which asks for the drag, the resize at the edges and the
+// buttons (internal/frame). Windows still draws its border, shadow and rounded corners.
 func windowOptions(hidden bool, theme look.Theme) application.WebviewWindowOptions {
 	mode := application.Light
 	if theme.Dark {
@@ -81,6 +84,7 @@ func windowOptions(hidden bool, theme look.Theme) application.WebviewWindowOptio
 		Hidden:           hidden,
 		HTML:             theme.Splash(splash),
 		BackgroundColour: application.NewRGB(theme.App.R, theme.App.G, theme.App.B),
+		Frameless:        true,
 		Windows:          application.WindowsWindow{Theme: mode},
 	}
 }

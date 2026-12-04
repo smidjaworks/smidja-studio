@@ -30,13 +30,26 @@ It depends on no project's code, and nothing imports it. The installer
    only): `open:<url>` opens an http(s) address in the user's browser, `unsaved:1` /
    `unsaved:0` say whether the page holds work only it has, and
    `theme:<dark|light>:<--bg-app>:<--bg-bar>:<--text-primary>:<--border-strong>` is the theme
-   painted. The title bar takes the bar's colour, the text and the border (DWM; Windows 10 shows
-   only dark or light), and the theme is kept in the home's `window-theme.json`, so the next
+   painted. The window's border takes the theme's colour (DWM; Windows 10 shows only dark or
+   light), and the theme is kept in the home's `window-theme.json`, so the next
    start's splash and frame begin in it (plum dusk before any).
-5. Closing the window or the tray's *Quit* quits. When the page holds unsaved work, or
+5. The window is frameless (`Frameless: true`): Windows keeps its border, shadow, rounded corners,
+   Aero snap and Win+arrows, and the page's title bar is the caption. The page posts
+   `window:minimise`, `window:maximise` (which restores a maximised window), `window:close` (the
+   window's own close, so 5's question still comes), `window:drag` once a press on the caption
+   moves, and `window:resize:<n|ne|e|se|s|sw|w|nw>` from its rim (`lib/window_frame.ts`), heard from
+   the server's origin only, as 4's. A drag or resize lets go of the view's pointer capture and
+   posts `WM_NCLBUTTONDOWN` with the caption's or edge's hit-test code at the cursor
+   (`internal/frame`), on the window's thread, so Windows runs its own move and size loop. The
+   splash and the failed page have a caption strip of their own (`window:drag`, `window:minimise`,
+   `window:close`, from `about:blank` there). Windows 11's snap layouts on hovering maximise are
+   not offered: Windows shows them only for a non-client `HTMAXBUTTON`, which Wails reaches only
+   with `WebView2CompositionHosting`, and its composition path in 3.1.0 does not forward OS file
+   drops, which the board, layers and import into assets take.
+6. Closing the window or the tray's *Quit* quits. When the page holds unsaved work, or
    `GET /busy` names something running, it asks first (*Quit* or *Keep working*). It then posts
    `/quit` and waits up to 10 s for the server.
-6. The server stopping by itself (the page's quit, a crash) ends the window too. Exit code 75 is
+7. The server stopping by itself (the page's quit, a crash) ends the window too. Exit code 75 is
    the server asking for an update: once the window has gone, the setup `updates\pending.txt`
    names is started, quiet and told to start the app again (`internal/update`).
 
@@ -68,6 +81,7 @@ WebView2 keeps its data in the home's `webview\`, which an uninstall leaves.
 | `internal/launch`    | the command line                                                                            |
 | `internal/sidecar`   | the server's command line, the job object, its log, `/health`, `/busy`, `/renders`, `/quit` |
 | `internal/page`      | what the page posts, and from which origin it is heard                                      |
+| `internal/frame`     | the caption's asks (`window:*`) and starting Windows' own move or size loop                 |
 | `internal/look`      | the theme: read from the page, kept in the home, painted on the frame                       |
 | `internal/failure`   | the failed start's report: the log's tail, its details, its page                            |
 | `internal/traystate` | what the tray says: `/busy` and the render line read as tone and words                      |
