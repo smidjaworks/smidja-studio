@@ -4,7 +4,7 @@
 
 import type { ComponentType } from "preact";
 import {
-  IconChat, IconChecklist, IconComfy, IconDownload, IconExternal, IconFlag, IconGlobe, IconGrid, IconKeyboard, IconLibrary, IconPalette, IconPipette, IconPlug, IconSliders, IconSparkles,
+  IconChat, IconChecklist, IconComfy, IconDownload, IconExternal, IconFlag, IconGlobe, IconGrid, IconInfo, IconKeyboard, IconLibrary, IconPalette, IconPipette, IconPlug, IconSliders, IconSparkles,
   IconTerminal,
 } from "../../ui/icons.js";
 import type { IconProps } from "../../ui/icons.js";
@@ -65,6 +65,7 @@ export const SECTIONS: (string | Section)[] = [
   { id: "behaviour", name: w("behaviour"), icon: IconSliders, about: w("how the places behave: sizes, steps and delays, for every game") },
   { id: "log", name: w("log"), icon: IconTerminal, about: w("a dock along the page's foot: what the workbench does, live") },
   { id: "updates", name: w("updates"), icon: IconDownload, about: w("which version this is, and whether a newer one is out") },
+  { id: "about", name: w("about the app"), icon: IconInfo, about: w("what this copy runs on and where it keeps things, for a bug report") },
 ];
 export const PAGES: Section[] = SECTIONS.filter((section): section is Section => typeof section !== "string");
 export const TABS = PAGES.map((section) => section.id);

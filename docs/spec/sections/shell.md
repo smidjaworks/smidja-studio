@@ -146,7 +146,7 @@ another branch.
   scroll on their own; the foot says *each change is kept as you make it*.
   A side list of sections under two heads, *services*
   (connections, ComfyUI, LLM, web search while its feature is on, model prompts, models) and *workbench* (assets, tiles
-  and viewer, programs, appearance, palettes, features, keys, behaviour, log, updates), `SECTIONS` in
+  and viewer, programs, appearance, palettes, features, keys, behaviour, log, updates, about the app), `SECTIONS` in
   `sections.ts`, drawn by `Tabs vertical`
   (arrow keys up and down), with the section's page beside it. A section tagged with a `feature`
   is in the list only while the server sends it a row (it sends none for a feature that is off),
@@ -278,7 +278,22 @@ another branch.
   "updated to … from …" once (or why the setup failed). Installing refuses while a render,
   another job or another copy from the install folder runs (the setup cannot close a copy with
   no window and gives up), backs up the home's `.sqlite3` files and hands the setup to the launcher (see
-  the installer's README, *Updating*). Every setting is kept as it is changed (audit canvas 2026-10-23, 6A): a text field when
+  the installer's README, *Updating*). About the app (`panels/about_section.tsx`, `GET /about`,
+  `services/about.py`; desktop look canvas 2026-12-04, A2; its id `about`): everything a bug report
+  needs, *nothing here is sent anywhere*. One `SettingGroup`, a `SettingRow` per fact, its value
+  under its name in mono (`.about-value`): *version* (and how it was installed; a checkout's branch
+  and commit, read from its `.git` files), *Python* (version, the setup's own or installed, its
+  path), *window* (the desktop window, `lib/shell.ts`'s `inDesktopWindow`, with WebView2's Edge
+  version, or a browser, both from the user agent), *system* (`platform.platform()`), *data folder*
+  (with *open the data folder*), *server* (address and uptime), *ComfyUI* (the host in use and
+  whether it answers: `useComfyHealth`, the title bar's own ask), *LLM* (the connection in use:
+  name, provider, model), *catalog* (the open game's file and its size, *not there yet* before its
+  first write), *logs* (the home's `logs/` and its size, with *open the log folder*), then
+  *licences* with *model licences…*, which goes to settings › models. *copy details* in the head puts
+  every row on the clipboard as `name: value` lines; its ? is the guide's
+  `app-shell#about-and-bug-reports`. A folder opens through `POST /about/open` (`{folder: "home" |
+  "logs"}`, named, never a path; outside the audit trail), `services/about.open_folder`, which the
+  checkout's tray uses too. A failed read is a `CouldNotLoad`. Every setting is kept as it is changed (audit canvas 2026-10-23, 6A): a text field when
   it is left, on Enter, or when the dialog closes from it; a choice when it is made; a folder on
   *use this folder*. No section has a save, the foot only *close*. A key (the LLM's, Tavily's,
   smidja-search's) waits for its own **store key** button, so a secret is never
@@ -841,7 +856,8 @@ until the API's `events.yaml` is regenerated from it.
 games), `sources.py` (the open game's footage folders), `games.py` (another game's library and
 prompts, to copy from), `state.py`, `events.py`, `progress.py`, `settings.py`, `checks.py`
 (`GET /checks`, `POST /checks/{id}/run`, `PUT /checks/{id}`: settings › connections' checks), `features.py`
-(`GET /features.json`, `POST /features`: settings › features), `preferences.py`, `editors.py`,
+(`GET /features.json`, `POST /features`: settings › features), `about.py` (`GET /about`, `POST
+/about/open`: settings › about the app), `preferences.py`, `editors.py`,
 `browse.py`, `health.py` (`GET /health`, liveness), `updates.py` (the update check), `quit.py`, `static.py`, `audit.py` ([log](log.md)), `search.py` (the
 palette's `/search.json`), `guide.py` (`GET /guide/<path>`: the built guide, read-only, outside the
 API schema like static's files). The built guide, `docs/guide/html/`, is served as it is laid
@@ -878,6 +894,9 @@ the package. Nothing imports from `docs/guide/`: the files are read, never run.
   `static/state/{comfy,checks,server,updates,refine}.tsx` and `status_sources.ts` (the status panel's registry;
   `app/status_panel.tsx` and `app/status_feeds.ts` the title bar's status icon, panel and built-in rows) (with `refine_model.ts`, `refine_loops.ts`), `static/ui/*` (dialog, banner, icons, components, nav_rail, tab_strip,
   page_head)
+- `static/panels/about_section.tsx` (settings › about the app), `services/about.py`,
+  `features/core/routes/about.py`; tests `tests/core/test_about.py`,
+  `tests/e2e/core/test_settings_about.py`
 - `projects.py`, `projectdir.py`, `events.py`, `activity_days.py`, `keystore.py`, `settings.py`,
   `settings_registry.py` (every setting: default, check, file or keyring), `preferences.py`, `services/{registry,settings_service,progress,fsbrowse,editors,updates,search_test}.py`,
   `checks/` (the connection checks: `__init__.py` the generic registry and scheduler, `kinds.py` the workbench's)

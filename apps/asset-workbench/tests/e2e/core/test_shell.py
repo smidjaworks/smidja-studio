@@ -664,6 +664,7 @@ SECTIONS = [
     "behaviour",
     "log",
     "updates",
+    "about the app",
 ]
 
 

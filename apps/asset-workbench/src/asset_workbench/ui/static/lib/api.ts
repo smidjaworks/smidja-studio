@@ -586,6 +586,13 @@ export const updates = {
   install: (): Promise<Answer<"installUpdate">> => postJson("/updates/install", {}),
 };
 
+// Settings › about (panels/about_section.tsx): what a bug report needs, and showing the data or
+// the log folder in the system's file browser.
+export const about = {
+  read: (): Promise<Answer<"readAbout">> => getJson("/about"),
+  open: (folder: BodyOf<"openAboutFolder">["folder"]): Promise<Answer<"openAboutFolder">> => postJson("/about/open", { folder }),
+};
+
 // Every model the app knows by licence, supported first, read for the studio's region.
 export const knownModels = (): Promise<Answer<"listKnownModels">> => getJson("/settings/models");
 // Every LLM provider's models (the board chat's model chip); `refresh` asks the providers again.

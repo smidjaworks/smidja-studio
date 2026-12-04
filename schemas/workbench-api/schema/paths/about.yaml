@@ -1,0 +1,17 @@
+get:
+  tags:
+  - Server
+  summary: What a bug report needs
+  description: >-
+    The version and how it was installed, the Python and the OS, the data and log folders and the
+    open game's catalog file with their sizes, the server's address and uptime, and the ComfyUI
+    host and LLM connection in use. Read from this computer; nothing is sent anywhere. Needs no
+    open project.
+  operationId: readAbout
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/about.yaml#/About
