@@ -83,7 +83,7 @@ function Grid({ items, ordered, tile }: GridProps): JSX.Element {
 type GroupHeadProps = { title: string; items: Entry[]; lead?: Children; extra?: Children; onKeepAll: (items: Entry[]) => void };
 
 // A group's title, how many, and keep these.
-function GroupHead({ title, items, lead = null, extra = null, onKeepAll }: GroupHeadProps): JSX.Element {
+export function GroupHead({ title, items, lead = null, extra = null, onKeepAll }: GroupHeadProps): JSX.Element {
   const notKept = items.filter((i) => i.state !== "kept").length;
   return (
     <div class="group-head">
@@ -114,7 +114,7 @@ const sourcePictures = (group: RunGroup, name: string): EditPicture[] => group.s
 
 // The band over an edit's or a variant's results (gaps canvas 6B): the picture they were made
 // from, the same asked again with its words to change, and the rest dropped once some are kept.
-function SourceHead({ group, states }: { group: RunGroup; states: States }): JSX.Element {
+export function SourceHead({ group, states }: { group: RunGroup; states: States }): JSX.Element {
   useDialogSessions(); // "again" waits while the renders are on the line
   const { source, items } = group as RunGroup & { source: NonNullable<RunGroup["source"]> };
   const name = sourceName(group);
@@ -134,23 +134,36 @@ function SourceHead({ group, states }: { group: RunGroup; states: States }): JSX
     </>} />;
 }
 
-type PromptSectionProps = { group: PromptGroup<Entry>; list: AssetsList; tile: Tile; onKeepAll: (items: Entry[]) => void; onMoreLike: (item: Entry) => void };
+type PromptHeadProps = { group: PromptGroup<Entry>; onKeepAll: (items: Entry[]) => void; onMoreLike: (item: Entry) => void };
+
+// A prompt row's head: its number, its words, how many, more like this, keep these.
+export function PromptHead({ group: g, onKeepAll, onMoreLike }: PromptHeadProps): JSX.Element {
+  return <GroupHead title={g.prompt || t("no prompt")} items={g.items} onKeepAll={onKeepAll}
+    lead={<span class="group-num">{g.index === null ? t("no prompt") : t("prompt {n}", { n: g.index + 1 })}</span>}
+    extra={g.index !== null && <button type="button" class="btn text small"
+      onClick={() => onMoreLike(g.items[g.items.length - 1])}>{t("more like this")}</button>} />;
+}
+
+// Unfolds a prompt row's earlier take, from before its prompt was edited.
+export function EarlierToggle({ group: g, list }: { group: PromptGroup<Entry>; list: AssetsList }): JSX.Element | null {
+  const { unfolded, toggleEarlier } = list.laid;
+  const isUnfolded = unfolded.has(g.index);
+  if (g.earlier.length === 0) return null;
+  return <button type="button" class="group-earlier" aria-expanded={isUnfolded} onClick={() => toggleEarlier(g.index)}>
+    {isUnfolded ? <IconChevronDown size="sm" /> : <IconChevronRight size="sm" />}
+    {t("earlier take, before the prompt was edited")} · {tn(g.earlier.length, "{n} image", "{n} images")}</button>;
+}
+
+type PromptSectionProps = PromptHeadProps & { list: AssetsList; tile: Tile };
 
 // The renders of one prompt row, and its earlier take, folded until asked for.
 function PromptSection({ group: g, list, tile, onKeepAll, onMoreLike }: PromptSectionProps): JSX.Element {
-  const { ordered, unfolded, toggleEarlier } = list.laid;
-  const isUnfolded = unfolded.has(g.index);
+  const { ordered, unfolded } = list.laid;
   return (
     <section class="prompt-group">
-      <GroupHead title={g.prompt || t("no prompt")} items={g.items} onKeepAll={onKeepAll}
-        lead={<span class="group-num">{g.index === null ? t("no prompt") : t("prompt {n}", { n: g.index + 1 })}</span>}
-        extra={g.index !== null && <button type="button" class="btn text small"
-          onClick={() => onMoreLike(g.items[g.items.length - 1])}>{t("more like this")}</button>} /><Grid items={g.items} ordered={ordered} tile={tile} />
-      {g.earlier.length > 0 && <button type="button" class="group-earlier"
-        aria-expanded={isUnfolded} onClick={() => toggleEarlier(g.index)}>
-        {isUnfolded ? <IconChevronDown size="sm" /> : <IconChevronRight size="sm" />}
-        {t("earlier take, before the prompt was edited")} · {tn(g.earlier.length, "{n} image", "{n} images")}</button>}
-      {isUnfolded && g.earlier.length > 0 && <Grid items={g.earlier} ordered={ordered} tile={tile} />}
+      <PromptHead group={g} onKeepAll={onKeepAll} onMoreLike={onMoreLike} /><Grid items={g.items} ordered={ordered} tile={tile} />
+      <EarlierToggle group={g} list={list} />
+      {unfolded.has(g.index) && g.earlier.length > 0 && <Grid items={g.earlier} ordered={ordered} tile={tile} />}
     </section>
   );
 }
@@ -177,5 +190,5 @@ export function LaidTiles({ list, states, handoffs, tile, tabNames, canBuild, ca
       selected={list.marked.selected} onClear={list.marked.bulk.onClear} onKeep={states.keepAll}
       onBuild={canBuild ? handoffs.toBuild : undefined} onCatalog={canCatalog ? handoffs.toCatalog : undefined} />;
   }
-  return <Grid items={list.marked.shown} ordered={ordered} tile={tile} />;
+  return <Grid items={ordered} ordered={ordered} tile={tile} />;
 }

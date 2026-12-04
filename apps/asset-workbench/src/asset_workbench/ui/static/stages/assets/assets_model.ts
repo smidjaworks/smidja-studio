@@ -13,6 +13,7 @@ import { lookGroups } from "../gallery_looks.js";
 import type { RotateSource } from "../../shared/rotate_model.js";
 import type { MakeSubject } from "../../shared/make_list.js";
 import { isPicture } from "../../shared/pipeline_kind.js";
+import type { SortValue } from "../../lib/table_sort.js";
 
 // An asset as the place lists it: a library row, a render's with its run, tab and state.
 export type Entry = Schema<"LibraryEntry">;
@@ -20,6 +21,8 @@ export type Facets = Answer<"assetsCounts">;
 export type StateId = "to_review" | "kept" | "dropped" | "all";
 export type NextState = BodyOf<"setAssetState">["state"];
 export type Layout = "grid" | "run" | "prompt" | "look" | "sweep";
+// Tiles, or the details view's table (desktop look canvas 2026-12-04, L2).
+export type View = "tiles" | "details";
 
 export const PAGE = 120;
 export const SEARCH_DELAY = 150; // ms of quiet after typing before the server is asked
@@ -47,6 +50,7 @@ export const KINDS = [
 ];
 export const LAYOUTS: [Layout, string][] = [["grid", w("grid")], ["run", w("by run")], ["prompt", w("by prompt")], ["look", w("by look")], ["sweep", w("by sweep")]];
 export const SORTS: [string, string][] = [["newest", w("newest first")], ["oldest", w("oldest first")], ["starred", w("starred first")]];
+export const VIEWS: View[] = ["tiles", "details"];
 
 // The review stage's decision as a state: it says kept, dropped or to_review.
 export const asNext = (next: string): NextState => next as NextState; // one of the review stage's three
@@ -54,6 +58,7 @@ export const asNext = (next: string): NextState => next as NextState; // one of 
 export const isState = (value: unknown): value is StateId => STATES.some(([id]) => id === value);
 export const isSort = (value: unknown): value is string => SORTS.some(([id]) => id === value);
 export const isLayout = (value: unknown): boolean => LAYOUTS.some(([id]) => id === value);
+export const isView = (value: unknown): boolean => VIEWS.includes(value as View);
 
 // The counts while the server has not answered, and the parts an older answer may leave out.
 export type FullFacets = Facets & { states: NonNullable<Facets["states"]>; pipelines: NonNullable<Facets["pipelines"]> };
@@ -144,4 +149,36 @@ export function pictureSource(item: Entry, isHere: boolean): RotateSource {
   }
   return { key: "library:" + item.id, name: item.label || assetWhat(item, { seed: false }), library: item.id,
     seed: item.seed ?? null, thumb: api.library.thumbUrl(item.id, 320), step: "" };
+}
+
+// A sweep's mark on a row: its settings and this cell's values (gallery_sweeps.tsx).
+type SweepMark = { axes: { label: string }[]; values: number[] };
+const sweepMarkOf = (item: Entry): SweepMark | null => ((item.params && item.params.sweep) as SweepMark | undefined) || null;
+
+// A row's value for one swept setting (`label`), or null when no sweep set it.
+export function sweptValue(item: Entry, label: string): number | null {
+  const mark = sweepMarkOf(item);
+  const at = mark ? mark.axes.findIndex((axis) => axis.label === label) : -1;
+  return mark && at >= 0 ? mark.values[at] ?? null : null;
+}
+
+// The settings the rows' sweeps swept, in the order first met: the details view's sweep columns.
+export const sweptLabels = (items: ReadonlyArray<Entry>): string[] =>
+  [...new Set(items.flatMap((item) => (sweepMarkOf(item)?.axes ?? []).map((axis) => axis.label)))];
+
+export const SWEPT = "swept:";
+
+// What a column of the details view sorts a row by (lib/table_sort.ts): its words or its number.
+export function columnValue(item: Entry, column: string): SortValue {
+  const params = item.params || {};
+  if (column.startsWith(SWEPT)) return sweptValue(item, column.slice(SWEPT.length));
+  if (column === "title") return item.label || item.prompt || null;
+  if (column === "seed") return item.seed ?? null;
+  if (column === "kind") return item.kind || "still";
+  if (column === "size") return (item.width || params.width || 0) * (item.height || params.height || 0) || item.count || null;
+  if (column === "file_size") return item.file_size ?? null;
+  if (column === "pipeline") return params.workflow || null;
+  if (column === "tab") return item.tab ? Number(item.tab) : null;
+  if (column === "state") return item.state || null;
+  return null;
 }

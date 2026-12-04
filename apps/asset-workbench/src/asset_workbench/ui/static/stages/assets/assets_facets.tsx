@@ -2,7 +2,7 @@
 // the search with its saved searches, the sort, what a tile shows, its size and the layout.
 
 import type { JSX } from "preact";
-import { t, tn, tw } from "../../lib/i18n.js";
+import { t, tc, tn, tw } from "../../lib/i18n.js";
 import * as api from "../../lib/api.js";
 import { setHashParams } from "../../lib/route.js";
 import { SelectBox } from "../../ui/select.js";
@@ -15,9 +15,11 @@ import { ShowMenu } from "../../shared/show_menu.js";
 import { AssetsSearch, valuesOf, withValues } from "../../shared/assets_search.js";
 import type { SavedSearch } from "../../shared/assets_search.js";
 import { hasSweeps } from "../gallery_sweeps.js";
+import { IconGrid, IconList } from "../../ui/icons.js";
 import { FRAME_SETS, KINDS, LAYOUTS, SORTS, STATES, asRenders } from "./assets_model.js";
 import { useSetCount } from "./sets_in_assets.js";
-import type { Layout } from "./assets_model.js";
+import { columnName } from "./assets_columns.js";
+import type { Layout, View } from "./assets_model.js";
 import type { AssetsList } from "./use_assets_list.js";
 
 type AssetsHeadProps = { game: string | null | undefined; list: AssetsList; onImport: () => void; onCopy: () => void; onKeepShown: () => void };
@@ -81,10 +83,24 @@ function FacetsPicks({ list }: FacetsProps): JSX.Element {
   );
 }
 
+const BY_COLUMN = "column";
+
+// The sort: the server's newest, oldest and starred first; or, while a heading of the details view
+// sorts the rows, *by* that column (picking one of the others hands the sort back to the server).
+function SortPick({ list }: { list: AssetsList }): JSX.Element {
+  const { address, seeing } = list;
+  const by = seeing.byColumn;
+  const options: [string, string][] = [...SORTS.map(([id, label]): [string, string] => [id, tw(label)]),
+    ...(by ? [[BY_COLUMN, t("by {column}", { column: columnName(by.column) })] as [string, string]] : [])];
+  const pick = (value: string) => { if (value === BY_COLUMN) return; seeing.setByColumn(null); address.setSort(value); };
+  return <div class="lib-pick"><span>{t("sort")}</span>
+    <SelectBox label={t("sort")} value={by ? BY_COLUMN : address.sort} onChange={(e) => pick(e.currentTarget.value)} options={options} /></div>;
+}
+
 // The second row: the search, the sort, what a tile shows, its size and the layout.
 function FacetsSearch({ list, tabNames }: FacetsProps): JSX.Element {
   const { address, inCounts, showBanner, fail, changed, layout } = list;
-  const { query, sort } = address;
+  const { query } = address;
   const saveCollection = (name: string) => api.library.saveCollection(name, query.trim())
     .then((r) => { showBanner(t("saved the search “{name}”", { name: r.collection.name })); changed(); return true; })
     .catch((e) => { fail(e); return false; });
@@ -94,11 +110,12 @@ function FacetsSearch({ list, tabNames }: FacetsProps): JSX.Element {
     <div class="fbar-row">
       <AssetsSearch value={query} onChange={address.setQuery} facets={inCounts} tabNames={tabNames}
         collections={list.collections} onSave={saveCollection} onRemove={dropCollection} />
-      <div class="lib-pick"><span>{t("sort")}</span>
-        <SelectBox label={t("sort")} value={sort} onChange={(e) => address.setSort(e.currentTarget.value)}
-          options={SORTS.map(([id, label]) => [id, tw(label)])} /></div>
+      <SortPick list={list} />
       <ShowMenu place="assets" />
       <TileSize value={list.tiles} onChange={list.setTiles} />
+      <Segmented<View> label={t("view")} value={list.seeing.view} onChange={list.seeing.setView} className="view-switch" options={[
+        { value: "tiles", label: <IconGrid size="sm" />, name: tc("assets view", "tiles"), title: tc("assets view", "tiles") + " (ctrl+1)" },
+        { value: "details", label: <IconList size="sm" />, name: t("details"), title: t("details") + " (ctrl+2)" }]} />
       <Segmented label={t("layout")} value={layout} onChange={(chosen: Layout) => list.setLayout(chosen)}
         options={layouts.map(([id, label]): Segment => [id, tw(label)])} />
     </div>
