@@ -180,12 +180,6 @@ func (s *shell) ready(address string, run *serverRun) {
 		default:
 		}
 	}
-	// Not before the splash has loaded: a navigation asked of a WebView2 still starting is lost,
-	// and the splash loads over it (an attached server answers at once).
-	select {
-	case <-s.firstLoad:
-	case <-time.After(ownPageWait):
-	}
 	s.page.Serve(address)
 	s.onServerPage.Store(true)
 	s.window.SetURL(address)
