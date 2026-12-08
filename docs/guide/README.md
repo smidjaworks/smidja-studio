@@ -183,22 +183,29 @@ copy it afresh before each take. Each run between carries on in the game the one
 runs after it open that folder in place, so back it up before a take (a take changes it). Open
 only that folder as the game: a backup opened as a game of its own lists its renders a second
 time under its own name. Record each with the `demo-record` skill, in this order, then copy it
-in; the script prints each step's start time for `src/guide.md`:
+in; the script prints each step's start time for `src/guide.md`. The runs are filmed in the
+Smidja Studio window (`--window`: `apps/desktop-shell/Smidja Studio.exe`, built by
+`task shell:build`, on the page this checkout serves), since the window is the way in the
+guide describes. The window must not be running already, the screen must stay unlocked and
+nothing may cover the window while it films: ffmpeg films that part of the screen.
 
 ```powershell
 $rec = "uv run --project apps/asset-workbench --with pyyaml python .claude/skills/demo-record/scripts/record_demo.py"
-iex "$rec -o J:/smidja-demo/setup docs/guide/runs/before-you-start/scenario.yaml"
-iex "$rec -o J:/smidja-demo/board docs/guide/runs/start-on-the-board/scenario.yaml"
+iex "$rec -o J:/smidja-demo/setup docs/guide/runs/before-you-start/scenario.yaml --window"
+iex "$rec -o J:/smidja-demo/window docs/guide/runs/the-window/scenario.yaml --window"
+iex "$rec -o J:/smidja-demo/board docs/guide/runs/start-on-the-board/scenario.yaml --window"
 cp -r J:/smidja-demo/board/run/project J:/smidja-demo/sii2-game
-iex "$rec -o J:/smidja-demo/character docs/guide/runs/make-the-character/scenario.yaml"
-iex "$rec -o J:/smidja-demo/board2 docs/guide/runs/more-of-the-board/scenario.yaml"
-iex "$rec -o J:/smidja-demo/walk docs/guide/runs/make-her-walk/scenario.yaml"
-iex "$rec -o J:/smidja-demo/sheet docs/guide/runs/sheet-and-animation/scenario.yaml"
-iex "$rec -o J:/smidja-demo/catalog docs/guide/runs/into-the-catalog/scenario.yaml"
-iex "$rec -o J:/smidja-demo/cast docs/guide/runs/a-board-for-a-cast/scenario.yaml"
-cp -r J:/smidja-demo/sii2-game J:/smidja-demo/sii2-game-edit
-iex "$rec -o J:/smidja-demo/on-the-edit-page docs/guide/runs/on-the-edit-page/scenario.yaml"
+iex "$rec -o J:/smidja-demo/character docs/guide/runs/make-the-character/scenario.yaml --window"
+iex "$rec -o J:/smidja-demo/board2 docs/guide/runs/more-of-the-board/scenario.yaml --window"
+iex "$rec -o J:/smidja-demo/walk docs/guide/runs/make-her-walk/scenario.yaml --window"
+iex "$rec -o J:/smidja-demo/sheet docs/guide/runs/sheet-and-animation/scenario.yaml --window"
+iex "$rec -o J:/smidja-demo/catalog docs/guide/runs/into-the-catalog/scenario.yaml --window"
+iex "$rec -o J:/smidja-demo/cast docs/guide/runs/a-board-for-a-cast/scenario.yaml --window"
+cp -r J:/smidja-demo/sii2-game J:/smidja-demo/sii2-game-edit-src   # as the sheet run left it
+cp -r J:/smidja-demo/sii2-game-edit-src J:/smidja-demo/sii2-game-edit
+iex "$rec -o J:/smidja-demo/on-the-edit-page docs/guide/runs/on-the-edit-page/scenario.yaml --window"
 python docs/guide/media.py J:/smidja-demo/setup before-you-start
+python docs/guide/media.py J:/smidja-demo/window the-window
 python docs/guide/media.py J:/smidja-demo/board start-on-the-board
 python docs/guide/media.py J:/smidja-demo/character make-the-character
 python docs/guide/media.py J:/smidja-demo/board2 more-of-the-board
@@ -210,25 +217,36 @@ python docs/guide/media.py J:/smidja-demo/on-the-edit-page on-the-edit-page
 python docs/guide/build.py
 ```
 
-The walk run names frames by number (the front pose and the turn it drops, `frame_000`,
-`014`, `016` and `018` of the runs at t 2 now) and saves the picks itself, as the set's second
+The walk run names frames by number (the front pose it drops, `frame_000` of the picks at
+t 2 now; t 2 leaves the turn out by itself) and saves the picks itself, as the set's second
 version; the sheet run starts from them on edit. The numbers follow the clip the walk run
 renders, and its prompt is written by the LLM anew each take, so the same seed does not give
 the same clip: look at the picks again after a new take. The walk on the page is joined from
 two recordings for that reason, the clip of one take (steps 1-3) and the pick steps (4-6)
-recorded again on its game; `media.py` reads the joined video's `manifest.json` like any other.
+recorded again on its game (a scenario of those scenes alone, starting at `/?stage=pick`,
+trimmed of the seconds pick takes to read the set); `media.py` reads the joined video's
+`manifest.json` like any other.
 
 The edit run and the edit clips (`edit-background`, `edit-select`, `edit-anchors`) click points
 on the canvas, measured at the scenario's viewport: measure them again from a screenshot when
-the editor's layout moves. Each takes a fresh copy of the game after the sheet run.
+the editor's layout moves, or the clip and with it her pose. Each takes a fresh copy of the game
+after the sheet run (`sii2-game-edit-src`), whose sii-walk is at v3: the cut from the sheet run.
+The edit run and `edit-background` go back to v2, the picks, and cut them again as v4.
 
-Run 0 shows settings' **workflow folder**, a path with the user's name in it. It is blurred in
-the take before `media.py` copies it in, for the frames that show it (measure them again after
-a new take):
+Run 0 shows settings' **workflow folder**, a path with the user's name in it, and the window
+run's **about the app** shows the checkout it was filmed from (its version and Python lines),
+which an installed copy never shows. Both are blurred in the take before `media.py` copies it in,
+for the frames that show them (measure them again after a new take; a box under 36 pixels tall
+takes a blur radius under 8):
 
 ```powershell
-ffmpeg -i before-you-start.unblurred.mp4 -filter_complex "[0:v]crop=782:36:326:280,boxblur=8:3[b];[0:v][b]overlay=326:280:enable='between(t,12.78,27.75)'" -c:v libx264 -crf 18 -an before-you-start.mp4
+ffmpeg -i before-you-start.unblurred.mp4 -filter_complex "[0:v]crop=770:32:333:355,boxblur=7:3[b];[0:v][b]overlay=333:355:enable='between(t,8.75,14.0)'" -c:v libx264 -crf 18 -an before-you-start.mp4
+ffmpeg -i the-window.unblurred.mp4 -filter_complex "[0:v]crop=320:24:326:242,boxblur=5:3[a];[0:v]crop=560:46:326:307,boxblur=8:3[b];[0:v][a]overlay=326:242:enable='gte(t,16.4)'[v1];[v1][b]overlay=326:307:enable='gte(t,16.4)'" -c:v libx264 -crf 18 -an the-window.mp4
 ```
+
+A run that starts on edit starts at `/?stage=edit`, never `/#/projects/edit`: in the window the
+page is already loaded, a hash alone does not load it again, and the app's own return to the
+place it was last in can win.
 
 Record into a short folder outside the repository (`-o`): the page's toasts show where files
 were written, and that path ends up in the video. A new file in `media/` needs `git add` before

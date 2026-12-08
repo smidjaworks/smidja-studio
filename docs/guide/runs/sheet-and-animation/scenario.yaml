@@ -7,9 +7,9 @@ needs_comfy: false
 # "make her walk" saved its picks as version 2 of sii-walk, and edit opens on them.
 # Each caption scene is one step on the guide page.
 project: "J:/smidja-demo/sii2-game"
-start: "/#/projects/edit"
+start: "/?stage=edit"
 scenes:
-  - caption: "On edit, halo on the pixel grid cuts every frame out, into a new set"
+  - caption: "On edit, halo on the pixel grid cuts every frame out, as the set's next version"
     speed: 2
     actions:
       - wait_for: {css: "canvas.pixels", timeout: 60}
@@ -24,7 +24,7 @@ scenes:
       - click: {role: button, name: auto, exact: true, within: {role: group, name: "pixel grid"}}
       - pause: 1.2
       - click: {role: button, name_re: "^remove background", within: {css: ".bg-tab"}}
-      - wait_for: {css: ".setbar-from", timeout: 600}
+      - wait_for: {role: combobox, name: "version", has_text: "nobg", timeout: 600}
       - pause: 2
     hold: 6
 

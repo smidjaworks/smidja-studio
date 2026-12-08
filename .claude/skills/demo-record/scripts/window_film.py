@@ -125,17 +125,14 @@ def wait_for_page(cdp: str, base: str, timeout: float = 60.0) -> None:
     raise WindowError(f"the window never showed {base}")
 
 
-def server_page(browser, base: str, timeout: float = 30.0):
-    """The window's page once it shows the server's (before that it shows the splash)."""
-    end = time.monotonic() + timeout
-    while time.monotonic() < end:
-        for context in browser.contexts:
-            for page in context.pages:
-                if page.url.startswith(base):
-                    return context, page
-        time.sleep(0.2)
-    seen = [page.url for context in browser.contexts for page in context.pages]
-    raise WindowError(f"the window never showed {base} (it shows {seen})")
+def server_page(browser, base: str):
+    """The window's page, on the server's address. Playwright's idea of its address can stay
+    about:blank (it attached while the splash showed), so the page is sent there again."""
+    for context in browser.contexts:
+        for page in context.pages:
+            page.goto(base + "/", wait_until="domcontentloaded", timeout=90000)
+            return context, page
+    raise WindowError("the window has no page")
 
 
 def main_window(pid: int) -> int:

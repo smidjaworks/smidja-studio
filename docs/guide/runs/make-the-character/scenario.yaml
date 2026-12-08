@@ -40,7 +40,7 @@ scenes:
     actions:
       - click: {css: ".step", has_text: "render"}
       - pause: 0.8
-      - fill: {label: "size (optional, WxH)", text: "768x768"}
+      - fill: {role: combobox, name: "size (optional, W×H)", text: "768x768"}
       - pause: 0.4
       - fill: {label: "seed", exact: true, text: "3307096032"}
       - pause: 0.6

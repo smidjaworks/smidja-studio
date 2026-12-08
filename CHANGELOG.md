@@ -327,6 +327,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- **The guide is filmed in the Smidja Studio window.** Every run and edit clip was recorded again in
+  the desktop window (`demo-record --window`, ffmpeg's desktop grab of the window's place), and a
+  new run, *the window*, shows its title bar, its buttons and where *about the app* says it runs.
+  The overview's *Install* leads with the Windows setup, the repository second (macOS, Linux and
+  changing the code); the shell page's *Starting and stopping* tells the window, the tray and
+  quitting. The runs follow set versions: the walk's picks, its cut and the edit page's saves are
+  the set's next version, not new sets.
+
 - **The desktop window stops acting like a browser.** A plain link to another site opens in your
   browser instead of taking the window away, WebView2's right-click menu (back, reload, save as,
   print) shows only on text, and a file dropped outside a drop area is refused instead of opening

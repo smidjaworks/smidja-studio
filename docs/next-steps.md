@@ -330,6 +330,13 @@ export played once through as one; exporting its parts to the game folder, chain
   takes a scrollbar flush with it; a dialog's scrim covers the caption, so the window cannot be
   dragged while one is open; a column sort reshuffles as the next page loads by itself; and the
   place status line's "last drawn wins" moves a speaker whose line empties and comes back.
+- **The server stopped answering `/health` for 8 s or more twice while the guide was filmed**
+  (2026-12-08, in the window): once through sheet-and-animation's halo cut of 14 frames (the scene
+  waited five minutes, the cut itself was saved), once on the board with nothing running. The page
+  then says *not answering*; a retake did not repeat it. `/health` is a sync route, so a full
+  threadpool or the GIL held by pixel work (`/frames/derive`) would both do it, as would the
+  WebView's six connections per host taken by the two event streams and slow requests. Not yet
+  measured.
 
 - Comfy Cloud as the ComfyUI host (2026-11-19): written from its published API reference and
   tried against a stand-in only (`tools/comfy-batch/tests/test_cloud.py`). Owed with a real

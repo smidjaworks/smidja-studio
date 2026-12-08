@@ -21,7 +21,7 @@ The window runs `runtime\pythonw.exe -m asset_workbench.desktop --shell --port N
 object, so the server never outlives it, and shows the page in a WebView2 window once the server
 answers. It keeps the tray icon (*Open Smidja Studio*, *Open in browser*, *Open data folder*,
 *Quit*) and one running copy: a second start shows the first one's window. Closing the window
-quits, asking first when something would be lost. See `apps/desktop-shell/README.md` and
+hides it into the tray; *Quit* quits, asking first when something would be lost. See `apps/desktop-shell/README.md` and
 ADR 0008. The server's output goes to `~/.asset-workbench/logs/desktop.log`; WebView2 keeps its
 data in `~/.asset-workbench/webview/`.
 

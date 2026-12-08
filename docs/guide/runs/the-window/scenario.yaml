@@ -1,0 +1,41 @@
+title: "Smidja Studio guide: the window"
+covers: the shell page, Starting and stopping (docs/guide/src/app-shell.md)
+viewport: {width: 1440, height: 860}
+theme: dusk
+needs_comfy: false
+# Only for the desktop window (demo-record --window): in a browser the title bar has no window
+# buttons and about the app names the browser. What the page draws of the window: the title bar
+# that is its caption, its three buttons, and about the app saying where the page runs. The tray,
+# its menu and the starting splash are the window's own, not the page's, so the recorder cannot
+# drive them; the shell page says them in words. A new, empty game; nothing is left behind.
+project: empty
+start: "/#/board"
+scenes:
+  - caption: "The title bar is the window's own: drag it, double-click it"
+    actions:
+      - wait_for: {css: ".bd-empty", timeout: 60}
+      - pause: 1.5
+      - hover: {css: ".titlebar, header", at: {x: 700, y: 20}}
+      - pause: 1.5
+    hold: 2
+
+  - caption: "Its right end: minimise, maximise, and close, which hides it into the tray"
+    actions:
+      - hover: {role: button, name: "minimise"}
+      - pause: 1.2
+      - hover: {role: button, name: "maximise"}
+      - pause: 1.2
+      - hover: {role: button, name: "close"}
+      - pause: 2
+    hold: 2
+
+  - caption: "About the app says the page runs in the Smidja Studio window"
+    actions:
+      - click: {role: button, name: "settings"}
+      - pause: 1
+      - click: {role: tab, name: "about the app"}
+      - wait_for: {text: "the Smidja Studio window", timeout: 30}
+      - pause: 1
+      - hover: {text: "the Smidja Studio window"}
+      - pause: 1.5
+    hold: 3

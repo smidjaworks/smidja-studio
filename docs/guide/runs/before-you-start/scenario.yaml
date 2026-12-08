@@ -6,11 +6,12 @@ needs_comfy: true
 # Settings as the recorder copies them in (docs/guide/README.md): ComfyUI on this machine, the LLM a
 # provider whose key is already in the keyring. Nothing is rendered; the tests send one short
 # request each. A new, empty game, so none of the runs after it is touched. Settings is a dialog
-# over the place shown; the first time it opens on connections. One scene per guide step.
+# over the place shown; the first time it opens on connections. Filmed in the desktop window
+# (demo-record --window). One scene per guide step.
 project: empty
 start: "/#/board"
 scenes:
-  - caption: "Settings opens on connections; then ComfyUI's address and its test"
+  - caption: "Settings opens on connections; ComfyUI says it answers"
     actions:
       - wait_for: {css: ".bd-empty", timeout: 60}
       - pause: 1.5
@@ -23,25 +24,31 @@ scenes:
       - wait_for: {role: status, has_text: "answered", within: {role: tabpanel, name: "connections"}, timeout: 60}
       - pause: 1.5
       - click: {role: tab, name: "ComfyUI"}
-      - wait_for: {role: tabpanel, name: "ComfyUI"}
-      - pause: 1
-      - click: {role: button, name: "test connection", within: {role: tabpanel, name: "ComfyUI"}}
-      - wait_for: {role: status, has_text: "connected", within: {role: tabpanel, name: "ComfyUI"}}
-      - pause: 1
+      - wait_for: {text: "connected", within: {role: tabpanel, name: "ComfyUI"}, timeout: 30}
+      - pause: 1.5
     hold: 3
 
-  - caption: "LLM: pick a provider, and its address and model fill in"
+  - caption: "LLM: add a connection, pick a provider, and its address fills in"
     actions:
       - click: {role: tab, name: "LLM"}
       - wait_for: {role: tabpanel, name: "LLM"}
       - pause: 1.2
-      - click: {role: radio, name_re: "^OpenAI"}
-      - pause: 2.5
-      - click: {role: radio, name_re: "^DeepSeek"}
-      - pause: 1.5
-    hold: 3
+      - click: {role: button, name_re: "^add a connection"}
+      - wait_for: {role: dialog, name: "add an LLM connection"}
+      - pause: 1
+      - click: {role: combobox, name: "LLM provider"}
+      - pause: 0.8
+      - click: {role: option, name: "OpenAI"}
+      - pause: 2
+      - click: {role: combobox, name: "LLM provider"}
+      - pause: 0.8
+      - click: {role: option, name: "DeepSeek"}
+      - pause: 2
+      - click: {role: button, name: "cancel", within: {role: dialog, name: "add an LLM connection"}}
+      - pause: 0.8
+    hold: 2
 
-  - caption: "Test sends the model one short request; close leaves settings"
+  - caption: "Test sends the model in use one short request; close leaves settings"
     actions:
       - click: {role: button, name: "test connection", within: {role: tabpanel, name: "LLM"}}
       - wait_for: {role: status, has_text: "replied", within: {role: tabpanel, name: "LLM"}, timeout: 120}
@@ -50,17 +57,18 @@ scenes:
       - wait_for: {css: ".bd-empty"}
     hold: 2
 
-  - caption: "The ComfyUI mark is green while it answers"
+  - caption: "ComfyUI in the status bar is green while it answers"
     actions:
       - pause: 0.8
-      - click: {text: "ComfyUI", exact: true, within: {css: "header"}}
-      - wait_for: {role: menu}
+      - click: {role: button, name_re: "^ComfyUI", within: {role: contentinfo, name: "status bar"}}
+      - wait_for: {role: dialog, name: "status"}
       - pause: 1
-      - hover: {role: menuitem, name_re: "^check again"}
+      - hover: {role: button, name: "check again", within: {role: dialog, name: "status"}}
     hold: 3
 
   - caption: "Generate lists every pipeline it can render with"
     actions:
+      - press: {key: Escape}
       - goto: "#/projects/generate"
       - wait_for: {role: dialog, name: "choose a pipeline", timeout: 30}
       - pause: 2
