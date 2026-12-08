@@ -110,6 +110,21 @@ def open_window(exe: Path, base: str, home: Path, run: Path) -> tuple[subprocess
     raise WindowError(f"the window's WebView2 opened no DevTools port ({cdp})")
 
 
+def wait_for_page(cdp: str, base: str, timeout: float = 60.0) -> None:
+    """Wait, over DevTools' own list, until the window shows the server's page: Playwright
+    attached while the splash shows keeps calling that page about:blank."""
+    end = time.monotonic() + timeout
+    while time.monotonic() < end:
+        try:
+            targets = json.loads(urllib.request.urlopen(cdp + "/json/list", timeout=2).read())
+        except (urllib.error.URLError, OSError, ValueError):
+            targets = []
+        if any(str(target.get("url", "")).startswith(base) for target in targets):
+            return
+        time.sleep(0.2)
+    raise WindowError(f"the window never showed {base}")
+
+
 def server_page(browser, base: str, timeout: float = 30.0):
     """The window's page once it shows the server's (before that it shows the splash)."""
     end = time.monotonic() + timeout
@@ -119,7 +134,8 @@ def server_page(browser, base: str, timeout: float = 30.0):
                 if page.url.startswith(base):
                     return context, page
         time.sleep(0.2)
-    raise WindowError(f"the window never showed {base}")
+    seen = [page.url for context in browser.contexts for page in context.pages]
+    raise WindowError(f"the window never showed {base} (it shows {seen})")
 
 
 def main_window(pid: int) -> int:
