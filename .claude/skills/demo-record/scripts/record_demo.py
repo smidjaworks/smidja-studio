@@ -170,6 +170,14 @@ def parse_args(argv):
     parser.add_argument(
         "--keep-webm", action="store_true", help="keep the raw webm Playwright recorded"
     )
+    parser.add_argument(
+        "--window",
+        nargs="?",
+        const="",
+        metavar="EXE",
+        help="film the desktop window (Smidja Studio.exe; default the one `task shell:build` "
+        "writes), not a browser: see window_film.py",
+    )
     return parser.parse_args(argv)
 
 
@@ -504,8 +512,11 @@ def write_subtitles(scenes: list[dict], vtt: Path, srt: Path) -> None:
     )
 
 
-def encode(webm: Path, mp4: Path, segments: list[tuple[float, float, float]]) -> None:
-    """Cut the recording into scenes, speed up the ones that ask for it, join them."""
+def encode(
+    webm: Path, mp4: Path, segments: list[tuple[float, float, float]], width: int | None = None
+) -> None:
+    """Cut the recording into scenes, speed up the ones that ask for it, join them; scaled to
+    width when given (the window is filmed in physical pixels)."""
     parts = []
     for n, (start, end, speed) in enumerate(segments):
         parts.append(
@@ -513,7 +524,11 @@ def encode(webm: Path, mp4: Path, segments: list[tuple[float, float, float]]) ->
         )
     joined = "".join(f"[v{n}]" for n in range(len(segments)))
     graph = ";".join(parts) + f";{joined}concat=n={len(segments)}:v=1:a=0,fps=30,format=yuv420p,"
-    graph += "scale=trunc(iw/2)*2:trunc(ih/2)*2[out]"
+    graph += (
+        f"scale={width}:-2:flags=lanczos[out]"
+        if width
+        else "scale=trunc(iw/2)*2:trunc(ih/2)*2[out]"
+    )
     command = [
         "ffmpeg",
         "-y",
@@ -581,50 +596,96 @@ def record(
         context.add_init_script(f'localStorage.setItem("asset-workbench:theme", "{theme}")')
         context.add_init_script(OVERLAY_JS)
         page = context.new_page()
-        page.on("pageerror", lambda error: problems.append(str(error)))
-        page.on(
-            "response",
-            lambda r: (
-                r.status >= 400
-                and not r.url.endswith("/favicon.ico")
-                and not (r.status == 409 and r.url.endswith("/state.json"))
-                and problems.append(f"{r.status} {r.url}")
-            ),
-        )
+        watch(page, problems)
         t0 = time.monotonic()
-
-        first = scenario["scenes"][0]
-        page.goto(base + scenario.get("start", "/"))
-        page.evaluate(
-            "s => window.__demo.set(s)",
-            {"caption": first.get("caption", ""), "card": first.get("card")},
-        )
-        page.wait_for_load_state("load")
-
-        for n, scene in enumerate(scenario["scenes"], 1):
-            scene = expand(scene, context_vars)
-            page.evaluate(
-                "s => window.__demo.set(s)",
-                {"caption": scene.get("caption", ""), "card": scene.get("card")},
-            )
-            start = time.monotonic() - t0
-            try:
-                for action in scene.get("actions") or []:
-                    run_action(page, base, action)
-                page.wait_for_timeout(float(scene.get("hold", 2.5)) * 1000)
-            except Exception as error:  # noqa: BLE001 - any Playwright failure ends the run the same way
-                shot = run.parent / f"failed-scene-{n}.png"
-                page.screenshot(path=str(shot))
-                failure = f"scene {n} ({scene.get('caption') or scene.get('card')!r}): {error}\nscreenshot: {shot}"
-                timings.append({"start": start, "end": time.monotonic() - t0, "scene": scene})
-                break
-            timings.append({"start": start, "end": time.monotonic() - t0, "scene": scene})
-
+        failure = drive(page, scenario, base, run, context_vars, timings, t0)
         video = page.video
         context.close()
         browser.close()
         webm = Path(video.path())
     return webm, timings, problems, failure
+
+
+def watch(page, problems: list[str]) -> None:
+    """What the page reports goes into problems: its errors and failed requests."""
+    page.on("pageerror", lambda error: problems.append(str(error)))
+    page.on(
+        "response",
+        lambda r: (
+            r.status >= 400
+            and not r.url.endswith("/favicon.ico")
+            and not (r.status == 409 and r.url.endswith("/state.json"))
+            and problems.append(f"{r.status} {r.url}")
+        ),
+    )
+
+
+def drive(page, scenario: dict, base: str, run: Path, context_vars: dict, timings: list, t0: float):
+    """Walk the page through the scenes, timing each from t0; answers the failure, or None."""
+    failure = None
+    first = scenario["scenes"][0]
+    page.goto(base + scenario.get("start", "/"))
+    page.evaluate(
+        "s => window.__demo.set(s)",
+        {"caption": first.get("caption", ""), "card": first.get("card")},
+    )
+    page.wait_for_load_state("load")
+    for n, scene in enumerate(scenario["scenes"], 1):
+        scene = expand(scene, context_vars)
+        page.evaluate(
+            "s => window.__demo.set(s)",
+            {"caption": scene.get("caption", ""), "card": scene.get("card")},
+        )
+        start = time.monotonic() - t0
+        try:
+            for action in scene.get("actions") or []:
+                run_action(page, base, action)
+            page.wait_for_timeout(float(scene.get("hold", 2.5)) * 1000)
+        except Exception as error:  # noqa: BLE001 - any Playwright failure ends the run the same way
+            shot = run.parent / f"failed-scene-{n}.png"
+            page.screenshot(path=str(shot))
+            failure = f"scene {n} ({scene.get('caption') or scene.get('card')!r}): {error}\nscreenshot: {shot}"
+            timings.append({"start": start, "end": time.monotonic() - t0, "scene": scene})
+            break
+        timings.append({"start": start, "end": time.monotonic() - t0, "scene": scene})
+    return failure
+
+
+def record_window(
+    scenario: dict, base: str, window_exe: str, setup_run: Path, home: Path, context_vars: dict
+):
+    """As record, in the desktop window filmed by ffmpeg (window_film.py)."""
+    import window_film
+    from playwright.sync_api import sync_playwright
+
+    size = scenario.get("viewport") or {"width": 1440, "height": 860}
+    theme = scenario.get("theme", "dark")
+    timings: list[dict] = []
+    problems: list[str] = []
+    exe = window_film.find_exe(window_exe or None)
+    # The window is frameless (its caption is the page's title bar, as in a browser's take): the
+    # size asked is the whole window.
+    window_film.place(home, size["width"], size["height"])
+    window, cdp = window_film.open_window(exe, base, home, setup_run)
+    film = window_film.Film(setup_run / "window.mkv", setup_run / "ffmpeg.log", window.pid)
+    try:
+        with sync_playwright() as p:
+            browser = p.chromium.connect_over_cdp(cdp)
+            context, page = window_film.server_page(browser, base)
+            context.add_init_script(f'localStorage.setItem("asset-workbench:theme", "{theme}")')
+            context.add_init_script(OVERLAY_JS)
+            watch(page, problems)
+            # The init scripts run from the next load: the page is already loaded in the window.
+            page.reload(wait_until="load")
+            page.bring_to_front()
+            t0 = film.start()
+            failure = drive(page, scenario, base, setup_run, context_vars, timings, t0)
+            film.stop()
+            browser.close()
+    finally:
+        film.stop()
+        window.kill()
+    return film.path, timings, problems, failure
 
 
 class Setup(NamedTuple):
@@ -734,7 +795,12 @@ def report(setup: Setup, scenes: list[dict], manifest: dict, problems: list) -> 
 def film(setup: Setup, args) -> tuple:
     """Start the app, drive the browser through the scenes, stop the app."""
     process, base = start_app(setup.project, setup.home, setup.run, setup.scenario.get("stage"))
+    context_vars = {"project": setup.project, "repo": REPO, "base": base}
     try:
+        if args.window is not None:
+            return record_window(
+                setup.scenario, base, args.window, setup.run, setup.home, context_vars
+            )
         return record(
             setup.scenario,
             base,
@@ -764,7 +830,8 @@ def main(argv: list[str] | None = None) -> int:
     # The video starts where the first scene does: before that is a blank page loading.
     segments, scenes, clock = timeline(timings)
     try:
-        encode(webm, setup.mp4, segments)
+        width = (setup.scenario.get("viewport") or {"width": 1440})["width"]
+        encode(webm, setup.mp4, segments, width if args.window is not None else None)
     except StepError as error:
         print(f"error: {error}", file=sys.stderr)
         return 1
