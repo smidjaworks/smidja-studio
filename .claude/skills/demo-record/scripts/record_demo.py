@@ -670,6 +670,7 @@ def record_window(
     film = window_film.Film(setup_run / "window.mkv", setup_run / "ffmpeg.log", window.pid)
     try:
         with sync_playwright() as p:
+            window_film.wait_for_page(cdp, base)
             browser = p.chromium.connect_over_cdp(cdp)
             context, page = window_film.server_page(browser, base)
             context.add_init_script(f'localStorage.setItem("asset-workbench:theme", "{theme}")')
