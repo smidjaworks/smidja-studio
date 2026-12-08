@@ -336,7 +336,9 @@ export played once through as one; exporting its parts to the game folder, chain
   then says *not answering*; a retake did not repeat it. `/health` is a sync route, so a full
   threadpool or the GIL held by pixel work (`/frames/derive`) would both do it, as would the
   WebView's six connections per host taken by the two event streams and slow requests. Not yet
-  measured.
+  measured. Not the window's own: the atlas capture in Docker's Chromium (2026-12-08) saw 15
+  states' `page.goto` miss its 8 s load in a row, on assets and the board, a blank page each;
+  they were captured on the second try.
 
 - Comfy Cloud as the ComfyUI host (2026-11-19): written from its published API reference and
   tried against a stand-in only (`tools/comfy-batch/tests/test_cloud.py`). Owed with a real
