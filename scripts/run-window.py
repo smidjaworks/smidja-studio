@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Run Smidja Studio from this checkout as the desktop app: the server, shown in the window.
 
-What `task run` does after syncing the workbench's .venv and building the window. Starts
-the checkout's server (`asset-workbench --port N --no-browser`, on a free port), waits for
-`/health`, then opens `Smidja Studio.exe --attach` on it. When the window quits, the server
+What `task run` does after syncing the workbench's .venv and building the window's development
+build (DevTools on F12, F5 and Ctrl+R reload). Starts the checkout's server (`asset-workbench
+--port N --no-browser`, on a free port), waits for `/health`, then opens `Smidja Studio (dev).exe
+--attach` on it. When the window quits, the server
 is asked to stop (`POST /quit`) and killed if it has not within 10 s. Arguments go to the
 server (a workspace folder, `--stage`). Standard library only.
 
@@ -22,7 +23,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 WORKBENCH = ROOT / "apps" / "asset-workbench"
-WINDOW = ROOT / "apps" / "desktop-shell" / "Smidja Studio.exe"
+WINDOW = ROOT / "apps" / "desktop-shell" / "Smidja Studio (dev).exe"
 VENV_BIN = "Scripts" if sys.platform == "win32" else "bin"
 SERVER = WORKBENCH / ".venv" / VENV_BIN / "asset-workbench"
 START_LIMIT = 90.0
@@ -70,7 +71,7 @@ def stop(server: subprocess.Popen[bytes], url: str) -> None:
 
 def main(argv: list[str]) -> int:
     if not WINDOW.is_file():
-        print(f"error: no window at {WINDOW}; run `task shell:build`", file=sys.stderr)
+        print(f"error: no window at {WINDOW}; run `task shell:build:dev`", file=sys.stderr)
         return 2
     port = free_port()
     url = f"http://127.0.0.1:{port}/"
@@ -81,7 +82,7 @@ def main(argv: list[str]) -> int:
         if not wait_for(server, url):
             print(f"error: the server did not answer at {url}", file=sys.stderr)
             return 1
-        print(f"serving {url} in the window; quit the window (tray > Quit) to stop")
+        print(f"serving {url} in the window; F12 DevTools, F5 reload; tray > Quit stops both")
         return subprocess.call([str(WINDOW), "--attach", url])
     except KeyboardInterrupt:
         return 130

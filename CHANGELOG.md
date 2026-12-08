@@ -14,7 +14,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - **`task run` starts the desktop app from a checkout.** It syncs the workbench's .venv, builds
   the window, serves the checkout on a free port and shows it in Smidja Studio's window; quitting
-  the window stops the server. `task run:dev` still serves it in the browser.
+  the window stops the server. `task run:dev` still serves it in the browser. The window it builds
+  is the development one (`task shell:build:dev`): F12 opens DevTools, F5 and Ctrl+R reload.
 - **The desktop window copes when things go wrong.** A server that stops answering for about a
   minute turns the tray red, *the server does not answer*, with *Restart the server*; the
   previous run's log is kept as `desktop.log.1` instead of being wiped; the window's own crashes
@@ -330,6 +331,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- **The tray-and-browser start is gone.** `asset-workbench-desktop` and `task workbench:desktop`,
+  which served a checkout with a tray icon of its own and opened the browser, are removed with
+  pystray: the installed app's window keeps the tray, `task run` shows a checkout in the window,
+  and `asset-workbench` still serves to the browser.
+- **The project site shows the window.** The browser bar with a localhost address drawn over its
+  pictures is gone, and *Insert coin* says to install the setup, the repository being for macOS,
+  Linux and changing the code, as the guide's overview does; the root README says the same.
 - **The guide is filmed in the Smidja Studio window.** Every run and edit clip was recorded again in
   the desktop window (`demo-record --window`, ffmpeg's desktop grab of the window's place), and a
   new run, *the window*, shows its title bar, its buttons and where *about the app* says it runs.
@@ -516,6 +524,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- **In the desktop window, a viewer's close no longer closes the window.** The viewer (opening a
+  file in assets), compare, review and the whole-page dialogs such as settings reached up under
+  the window's own buttons, so their close was the window's close. What they hold now starts
+  under the title bar.
 - **Quitting the desktop window leaves an editor open.** A picture opened in Krita, Aseprite or
   another program leaves the window's job, so quitting the app (or an update) no longer kills it
   with unsaved work. After *Restart the server* the splash and a failed start's page show on a

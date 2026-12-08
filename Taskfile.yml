@@ -110,7 +110,7 @@ tasks:
     desc: Run Smidja Studio from the checkout as the desktop app, the server in its window (arguments after -- go to the server)
     cmds:
       - task: run:sync
-      - task: shell:build
+      - task: shell:build:dev
       - python scripts/run-window.py {{.CLI_ARGS}}
 
   run:dev:

@@ -70,7 +70,8 @@ reports its unsaved work instead.
 
 - The server is the same program from a checkout and installed. `asset-workbench` and
   `asset-workbench-desktop` still serve to a browser, and `task shell:attach -- <address>` shows
-  a checkout's server in the window.
+  a checkout's server in the window. (2026-12-08: `asset-workbench-desktop`, the tray-and-browser
+  mode, is gone; `task run` serves a checkout in the window.)
 - `desktop-shell` depends on no project's code, like `workbench-mcp`. Its tests are the packages
   under `internal/`, run by the Docker runner on Linux through `test.sh`. The window itself
   (`main.go`, `shell.go`, `tray.go`) builds on Windows only and is checked by the installer's smoke

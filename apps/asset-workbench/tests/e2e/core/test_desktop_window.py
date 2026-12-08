@@ -8,7 +8,7 @@ from __future__ import annotations
 from conftest import post_json
 from playwright.sync_api import expect
 
-from e2e.conftest import choose_pipeline, page_until
+from e2e.conftest import choose_pipeline, open_assets, page_until, rendered
 
 FAKE_WEBVIEW = """
 window.__posted = [];
@@ -199,3 +199,32 @@ def test_in_a_browser_the_title_bar_has_no_window_buttons_and_does_not_drag(work
     drag = "el => getComputedStyle(el).getPropertyValue('--wails-draggable').trim()"
     assert bar.evaluate(drag) == ""
     assert page.evaluate("document.documentElement.classList.contains('in-window')") is False
+
+
+def overlap(one: dict, other: dict) -> bool:
+    across = one["x"] < other["x"] + other["width"] and other["x"] < one["x"] + one["width"]
+    down = one["y"] < other["y"] + other["height"] and other["y"] < one["y"] + one["height"]
+    return across and down
+
+
+def test_a_viewers_or_dialogs_close_is_never_under_the_windows_close(workbench, page):
+    # The window's buttons stay over every scrim; what covers the page starts under the title bar.
+    rendered(workbench)
+    choose_pipeline(workbench)
+    page.set_viewport_size({"width": 1280, "height": 764})
+    page.add_init_script(FAKE_WEBVIEW)
+    open_assets(page, workbench)
+    window_close = page.get_by_role("group", name="window").get_by_role("button", name="close")
+
+    page.locator(".gallery-tile").first.get_by_role(
+        "button", name="enlarge and show details"
+    ).click()
+    viewer_close = page.locator(".lbx-head").get_by_role("button", name="close")
+    assert not overlap(viewer_close.bounding_box(), window_close.bounding_box())
+    viewer_close.click()
+    expect(page.locator(".lbx-scrim")).to_have_count(0)
+
+    page.get_by_role("button", name="settings", exact=True).click()
+    dialog_close = page.locator(".dialog.page").get_by_role("button", name="close").first
+    assert not overlap(dialog_close.bounding_box(), window_close.bounding_box())
+    assert not [m for m in posted(page) if m == "window:close"]

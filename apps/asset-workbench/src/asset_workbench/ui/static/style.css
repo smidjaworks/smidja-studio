@@ -306,6 +306,12 @@ button.activity-cell:hover { outline: 1px solid var(--border-input); outline-off
 .window-btn:active { background: var(--bg-panel-raised); }
 .window-btn.close:hover, .window-btn.close:active { background: var(--window-close); color: var(--window-close-text); }
 .window-btn:focus-visible { outline: 2px solid var(--accent-info); outline-offset: -2px; }
+/* Those buttons stay over every scrim, so what covers the page keeps its own content under the
+   title bar's 44px: a viewer's, dialog's or compare's close is never under the window's close.
+   The scrim still covers the bar, so nothing under a dialog is clicked. */
+.in-window :is(.dialog-scrim:not(.cmdk-scrim), .lbx-scrim, .lightbox) { padding-top: 44px; }
+.in-window .dialog-scrim:is(.review-scrim, .cmp-scrim) { padding-top: 68px; }
+.in-window .dialog.page { height: min(92vh, calc(100vh - 60px)); }
 /* Buttons: filled for the one action that matters, tonal and text for the rest. */
 .btn {
   display: inline-flex; align-items: center; gap: 6px;

@@ -41,9 +41,17 @@ stand-in; a game that grows past its prototype deserves an artist.
 
 ## Get started
 
-You need [git](https://git-scm.com/), [uv](https://docs.astral.sh/uv/) (it brings the right Python),
-[Node.js](https://nodejs.org/) 18 or newer (its `npx` builds the page on first start, which needs the
-internet), a running [ComfyUI](https://github.com/comfyanonymous/ComfyUI), and an LLM: an OpenAI-compatible one (ollama, LM Studio, vLLM or a cloud endpoint) or Anthropic's API.
+Smidja Studio is a Windows app with a window of its own. Download **SmidjaStudio-Setup** from the
+[releases page](https://github.com/ppincak/smidja-studio/releases) and run it: it needs no admin
+rights and brings its own Python. It asks two programs you run: a
+[ComfyUI](https://github.com/comfyanonymous/ComfyUI), and an LLM: an OpenAI-compatible one
+(ollama, LM Studio, vLLM or a cloud endpoint) or Anthropic's API. Set the ComfyUI host and the LLM
+in settings, then open or start a game.
+
+On macOS and Linux, or to change the code, run it from the repository. You need
+[git](https://git-scm.com/), [uv](https://docs.astral.sh/uv/) (it brings the right Python) and
+[Node.js](https://nodejs.org/) 18 or newer (its `npx` builds the page on first start, which needs
+the internet):
 
 ```powershell
 git clone https://github.com/ppincak/smidja-studio
@@ -52,8 +60,9 @@ uv sync
 uv run asset-workbench
 ```
 
-The app picks a free port and opens the page in your browser. Set the ComfyUI host and the
-LLM in settings, then open or start a game. Which models and custom nodes the bundled ComfyUI
+It picks a free port and opens the page in your browser. On Windows, with
+[Go](https://go.dev/) and [Task](https://taskfile.dev) too, `task run` at the root shows it in
+the app's window instead ([CONTRIBUTING.md](CONTRIBUTING.md#task)). Which models and custom nodes the bundled ComfyUI
 pipelines need is in the guide, [setting up ComfyUI](docs/guide/src/app-generate.md#setting-up-comfyui). To update,
 stop the app, then `git pull` and `uv sync`.
 

@@ -19,6 +19,15 @@ tasks:
       - go run ./cmd/winres -icon ../asset-workbench/branding/smidja-studio/smidja-studio.ico -version {{.VERSION}}
       - go build -tags production -trimpath -ldflags "-H windowsgui -s -w -X main.version={{.VERSION}}" -o "Smidja Studio.exe" .
 
+  build:dev:
+    desc: 'Build "Smidja Studio (dev).exe": DevTools on F12, F5 and Ctrl+R reload; what `task run` shows'
+    env:
+      GOARCH: amd64
+      CGO_ENABLED: "0"
+    cmds:
+      - go run ./cmd/winres -icon ../asset-workbench/branding/smidja-studio/smidja-studio.ico -version {{.VERSION}}
+      - go build -trimpath -ldflags "-H windowsgui -X main.version={{.VERSION}}" -o "Smidja Studio (dev).exe" .
+
   attach:
     desc: 'Build, then show a server already running from a checkout: task shell:attach -- http://127.0.0.1:8765'
     deps: [build]
