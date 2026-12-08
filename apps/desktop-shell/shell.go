@@ -49,6 +49,49 @@ type shell struct {
 
 	putPlace       sync.Once   // the window put where it last was (place.go)
 	maximiseOnShow atomic.Bool // it was maximised there: its first show maximises it
+
+	hearing      sync.Mutex    // one page message at a time: Wails hands each its own goroutine
+	navigated    chan struct{} // a navigation completed (buffered, one kept)
+	firstLoad    chan struct{} // closed once the first page (the splash) has loaded
+	loadOnce     sync.Once
+	onServerPage atomic.Bool // the window was sent to the server's page
+}
+
+// ownPageWait is how long the window waits for a page to load before writing its own over it.
+const ownPageWait = 10 * time.Second
+
+// loaded is told of every completed navigation (main.go).
+func (s *shell) loaded() {
+	s.loadOnce.Do(func() { close(s.firstLoad) })
+	select {
+	case s.navigated <- struct{}{}:
+	default:
+	}
+}
+
+// showOwn shows one of the shell's own pages (the splash, the failed start). Wails' SetHTML only
+// writes it into the document there, so it waits for the splash to have loaded (written before,
+// the splash would load over it), and while the server's page shows the window goes to
+// about:blank first: that page's scripts stop, and the asks of the page written come from
+// about:blank, as page.Own wants.
+func (s *shell) showOwn(html string) {
+	s.page.Leave()
+	select {
+	case <-s.firstLoad:
+	case <-time.After(ownPageWait):
+	}
+	if s.onServerPage.Swap(false) {
+		select {
+		case <-s.navigated: // an old one, not this
+		default:
+		}
+		s.window.SetURL("about:blank")
+		select {
+		case <-s.navigated:
+		case <-time.After(ownPageWait):
+		}
+	}
+	s.window.SetHTML(html)
 }
 
 // serverRun is one start of the server.
@@ -60,7 +103,10 @@ type serverRun struct {
 }
 
 func newShell(install, home string, options launch.Options) *shell {
-	return &shell{install: install, home: home, options: options}
+	return &shell{
+		install: install, home: home, options: options,
+		navigated: make(chan struct{}, 1), firstLoad: make(chan struct{}),
+	}
 }
 
 // serve starts the server (or takes the one to attach to) and shows its page once it answers.
@@ -117,7 +163,8 @@ func (s *shell) watchServer(run *serverRun) {
 	}
 	run.code.Store(int32(run.command.ProcessState.ExitCode()))
 	close(run.exited)
-	if s.serverAddress() != "" {
+	// Only the run shown is the window's: one a restart replaced may end after the new one answers.
+	if s.serverAddress() != "" && s.run.Load() == run {
 		s.quit()
 	}
 }
@@ -134,6 +181,7 @@ func (s *shell) ready(address string, run *serverRun) {
 		}
 	}
 	s.page.Serve(address)
+	s.onServerPage.Store(true)
 	s.window.SetURL(address)
 	go s.watchTray(address)
 }
@@ -154,11 +202,14 @@ func (s *shell) heard(_ application.Window, message string, origin *application.
 		s.frame(s.page.Frame(message, origin.Origin, origin.TopOrigin))
 		return
 	}
+	// The rest one at a time (a drag, which holds the main thread, is not waited on).
+	s.hearing.Lock()
+	defer s.hearing.Unlock()
 	if failed := s.failed.Load(); failed != nil {
 		s.asked(failed, page.Own(message, origin.Origin, origin.TopOrigin))
 		return
 	}
-	reply := s.page.Heard(message, origin.TopOrigin)
+	reply := s.page.Heard(message, origin.Origin, origin.TopOrigin)
 	if reply.Open != "" {
 		_ = s.app.Browser.OpenURL(reply.Open)
 	}
@@ -283,7 +334,7 @@ func (s *shell) restartServer() {
 	case <-time.After(5 * time.Second):
 	}
 	s.trayView.show(traystate.Starting)
-	s.window.SetHTML(s.theme.Load().Splash(splash))
+	s.showOwn(s.theme.Load().Splash(splash))
 	s.serve()
 }
 

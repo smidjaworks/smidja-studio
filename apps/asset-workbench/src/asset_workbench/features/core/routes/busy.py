@@ -1,5 +1,5 @@
 """`GET /busy`: what is still running in any open project, in a few words, or null. The desktop
-window asks before it closes, since closing it stops the server and whatever runs in it."""
+window's *Quit* asks first, since quitting stops the server and whatever runs in it."""
 
 from __future__ import annotations
 

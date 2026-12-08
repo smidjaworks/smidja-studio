@@ -13,12 +13,13 @@ from __future__ import annotations
 
 import os
 import platform
+import subprocess
 import sys
 import time
-import webbrowser
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Literal, TypedDict
+from urllib.parse import urlsplit, urlunsplit
 
 from .. import providers, saved_connections
 from . import updates
@@ -121,7 +122,7 @@ def git_ref(checkout: Path | None) -> str | None:
         ref = head[len("ref: ") :]
         commit = _ref_commit(git_dir, ref)[:8]
         return " ".join(part for part in (ref.removeprefix("refs/heads/"), commit) if part)
-    except OSError:
+    except (OSError, UnicodeDecodeError):
         return None
 
 
@@ -137,8 +138,25 @@ def size_of(path: Path) -> int | None:
     return None
 
 
+def shareable_url(url: str) -> str:
+    """``url`` fit for a bug report pasted in public: no user, password, query or fragment."""
+    parts = urlsplit(url)
+    host = parts.netloc.rpartition("@")[2]
+    return urlunsplit((parts.scheme, host, parts.path, "", ""))
+
+
+def catalog_size(catalog: Path) -> int | None:
+    """The catalog with its write-ahead log: what was written since the last checkpoint is there."""
+    size = size_of(catalog)
+    if size is None:
+        return None
+    return size + sum(
+        size_of(catalog.with_name(catalog.name + end)) or 0 for end in ("-wal", "-shm")
+    )
+
+
 def _comfy(settings: Mapping[str, object]) -> AboutComfy:
-    url = str(settings["comfy_host"])
+    url = shareable_url(str(settings["comfy_host"]))
     chosen = settings.get(saved_connections.HOST_IN_USE)
     found = next((h for h in saved_connections.hosts(settings) if h["id"] == chosen), None)
     return {"name": found["name"] if found else saved_connections.host_name(url), "url": url}
@@ -181,7 +199,7 @@ def about(
         },
         "comfy": _comfy(settings),
         "llm": _llm(settings),
-        "catalog": {"path": str(catalog), "bytes": size_of(catalog)},
+        "catalog": {"path": str(catalog), "bytes": catalog_size(catalog)},
         "logs": {"path": str(logs), "bytes": size_of(logs)},
     }
 
@@ -192,5 +210,13 @@ def open_folder(folder: Path) -> None:
     folder.mkdir(parents=True, exist_ok=True)
     if hasattr(os, "startfile"):  # Windows
         os.startfile(folder)
-    else:
-        webbrowser.open(folder.as_uri())
+        return
+    # The file manager itself, not webbrowser: a console browser there would hold the request.
+    opener = "open" if sys.platform == "darwin" else "xdg-open"
+    subprocess.Popen(
+        [opener, str(folder)],
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        start_new_session=True,
+    )

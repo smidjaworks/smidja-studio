@@ -31,8 +31,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **The installed app is a window** ([ADR 0008](docs/adr/0008-desktop-window-wails-shell.md)).
   `Smidja Studio.exe` is now `apps/desktop-shell`, a Go program on Wails v3. It starts the bundled
   server and shows the page in a WebView2 window of its own, not a browser tab. Closing the
-  window quits the app, and it asks first when the page holds unsaved work or a render, job or
-  refine loop still runs (`GET /busy`, new). The tray keeps *Open Smidja Studio*, *Open in
+  window hides it into the tray; the tray's *Quit* quits, and asks first when the page holds
+  unsaved work or a render, job or refine loop still runs (`GET /busy`, new). The tray keeps *Open Smidja Studio*, *Open in
   browser*, *Open data folder* and *Quit*. Links meant for a new window open in the user's
   browser (`lib/shell.ts`), and the title bar wears the page's theme. `desktop.py` takes `--shell` and `--port`. The installer builds the
   window with Go in place of the zig launcher, which is gone, and its setup checks for the
@@ -505,6 +505,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- **Quitting the desktop window leaves an editor open.** A picture opened in Krita, Aseprite or
+  another program leaves the window's job, so quitting the app (or an update) no longer kills it
+  with unsaved work. After *Restart the server* the splash and a failed start's page show on a
+  page of their own, so the failed page's buttons answer and the old page stops. Show in Explorer
+  selects a file whose name has a comma, and says a missing file manager as an error, not as a
+  missing picture. Settings › about copies the ComfyUI address without a user, password or query,
+  and counts the catalog's write-ahead log in its size.
 - **ComfyUI down said once by the render bar.** Its notice already says it, with ComfyUI settings…
   and check again; the *ComfyUI offline* pill beside the render button is gone (the button stays
   off).

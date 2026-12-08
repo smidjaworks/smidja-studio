@@ -4,8 +4,9 @@
 // (internal/frame). Only the server's own page is heard; anything else in the window (a page a
 // link led to) is ignored.
 //
-// The shell's own pages (the splash, the failed start's page) are shown with NavigateToString, so
-// WebView2 names their source about:blank. From them only `failed:<ask>` is heard (Own), and only
+// The shell's own pages (the splash, the failed start's page) are about:blank documents (the first
+// one NavigateToString, later ones written into a blank page), so WebView2 names their source
+// about:blank. From them only `failed:<ask>` is heard (Own), and only
 // while the window shows the failed start (the shell asks no more then), and `window:...` (Frame),
 // since the window has no caption but theirs while they show.
 package page
@@ -42,9 +43,18 @@ func (p *Page) Serve(address string) {
 // Unsaved says whether the page last said it holds work only it has.
 func (p *Page) Unsaved() bool { return p.unsaved.Load() }
 
-// Heard handles one message from the page at origin, and answers what the window has to do.
-func (p *Page) Heard(message, origin string) Reply {
-	if !p.fromServer(origin) {
+// Leave forgets the server's page as the window leaves it (a restart, a failed start): what it
+// said it held is gone with it, and nothing it still posts is heard.
+func (p *Page) Leave() {
+	p.origin.Store("")
+	p.unsaved.Store(false)
+}
+
+// Heard handles one message from the page, sent by a frame at origin in a window whose top
+// document is at topOrigin, and answers what the window has to do. Both have to be the server's:
+// a frame of another origin inside its page is not heard.
+func (p *Page) Heard(message, origin, topOrigin string) Reply {
+	if !p.fromServer(origin) || !p.fromServer(topOrigin) {
 		return Reply{}
 	}
 	switch {
@@ -80,7 +90,7 @@ func browserAddress(address string) string {
 // Frame reads a `window:...` message: heard from the server's page, or from the shell's own page
 // (both the sender and the top document about:blank), and from nothing else in the window.
 func (p *Page) Frame(message, origin, topOrigin string) frame.Ask {
-	if p.fromServer(topOrigin) || (origin == ownSource && topOrigin == ownSource) {
+	if (p.fromServer(origin) && p.fromServer(topOrigin)) || (origin == ownSource && topOrigin == ownSource) {
 		return frame.Parse(message)
 	}
 	return frame.Ask{}

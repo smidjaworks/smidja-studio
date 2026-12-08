@@ -33,6 +33,25 @@ def test_about_answers_the_version_python_folders_and_what_it_talks_to(workbench
     assert found["catalog"]["path"].endswith("catalog.sqlite3")
 
 
+def test_the_comfy_url_in_a_bug_report_carries_no_credentials():
+    assert about.shareable_url("http://me:secret@box:8188/api?token=abc#x") == "http://box:8188/api"
+    assert about.shareable_url("http://127.0.0.1:8188") == "http://127.0.0.1:8188"
+
+
+def test_thecatalog_size_counts_its_write_ahead_log(tmp_path):
+    catalog = tmp_path / "catalog.sqlite3"
+    assert about.catalog_size(catalog) is None
+    catalog.write_bytes(b"1234")
+    (tmp_path / "catalog.sqlite3-wal").write_bytes(b"56")
+    assert about.catalog_size(catalog) == 6
+
+
+def test_a_git_file_that_is_not_text_reads_as_no_checkout(tmp_path):
+    (tmp_path / ".git").mkdir()
+    (tmp_path / ".git" / "HEAD").write_bytes(bytes([0xFF, 0xFE, 0x00]))
+    assert about.git_ref(tmp_path) is None
+
+
 def test_a_folder_not_there_has_no_size(tmp_path):
     assert about.size_of(tmp_path / "nothing") is None
     (tmp_path / "a").mkdir()

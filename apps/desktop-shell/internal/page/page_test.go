@@ -25,7 +25,7 @@ func TestALinkFromThePageIsOpenedInTheBrowser(t *testing.T) {
 		"open:/relative":                                   "",
 		"open:":                                            "",
 	} {
-		if got := p.Heard(message, served).Open; got != want {
+		if got := p.Heard(message, served, served).Open; got != want {
 			t.Errorf("%q: got %q, want %q", message, got, want)
 		}
 	}
@@ -34,11 +34,11 @@ func TestALinkFromThePageIsOpenedInTheBrowser(t *testing.T) {
 func TestOnlyTheServersOwnPageIsHeard(t *testing.T) {
 	p := serving()
 	for _, origin := range []string{"https://example.com/", "http://127.0.0.1:9999/", "", "not a url"} {
-		if got := p.Heard("open:https://example.com/", origin); got != (Reply{}) {
+		if got := p.Heard("open:https://example.com/", origin, origin); got != (Reply{}) {
 			t.Errorf("from %q: answered %+v", origin, got)
 		}
-		p.Heard("unsaved:1", origin)
-		if got := p.Heard("theme:"+look.Dusk.String(), origin); got.Theme != nil {
+		p.Heard("unsaved:1", origin, origin)
+		if got := p.Heard("theme:"+look.Dusk.String(), origin, origin); got.Theme != nil {
 			t.Errorf("from %q: painted %+v", origin, got.Theme)
 		}
 		if p.Unsaved() {
@@ -47,20 +47,47 @@ func TestOnlyTheServersOwnPageIsHeard(t *testing.T) {
 	}
 }
 
+func TestAFrameOfAnotherOriginInTheServersPageIsNotHeard(t *testing.T) {
+	p := serving()
+	if got := p.Heard("open:https://example.com/", "https://example.com/", served); got != (Reply{}) {
+		t.Errorf("answered %+v", got)
+	}
+	p.Heard("unsaved:1", served, served)
+	p.Heard("unsaved:0", "https://example.com/", served)
+	if !p.Unsaved() {
+		t.Error("a stranger frame cleared unsaved")
+	}
+	if got := p.Frame("window:close", "https://example.com/", served); got.Kind != frame.None {
+		t.Errorf("a stranger frame closed the window: %+v", got)
+	}
+}
+
+func TestLeavingThePageForgetsItAndWhatItHeld(t *testing.T) {
+	p := serving()
+	p.Heard("unsaved:1", served, served)
+	p.Leave()
+	if p.Unsaved() {
+		t.Error("unsaved outlived the page")
+	}
+	if got := p.Heard("theme:"+look.Dusk.String(), served, served); got.Theme != nil {
+		t.Errorf("the page left is still heard: %+v", got)
+	}
+}
+
 func TestNothingIsHeardBeforeTheServerAnswers(t *testing.T) {
 	p := &Page{}
-	if got := p.Heard("open:https://example.com/", served); got != (Reply{}) {
+	if got := p.Heard("open:https://example.com/", served, served); got != (Reply{}) {
 		t.Fatalf("answered %+v", got)
 	}
 }
 
 func TestUnsavedFollowsWhatThePageLastSaid(t *testing.T) {
 	p := serving()
-	p.Heard("unsaved:1", served)
+	p.Heard("unsaved:1", served, served)
 	if !p.Unsaved() {
 		t.Fatal("unsaved:1 not kept")
 	}
-	p.Heard("unsaved:0", "http://127.0.0.1:8765/some/where")
+	p.Heard("unsaved:0", "http://127.0.0.1:8765/some/where", "http://127.0.0.1:8765/some/where")
 	if p.Unsaved() {
 		t.Fatal("unsaved:0 not kept")
 	}
@@ -69,12 +96,12 @@ func TestUnsavedFollowsWhatThePageLastSaid(t *testing.T) {
 func TestTheThemeThePageSaysIsPainted(t *testing.T) {
 	p := serving()
 
-	got := p.Heard("theme:"+look.Dusk.String(), served)
+	got := p.Heard("theme:"+look.Dusk.String(), served, served)
 
 	if got.Theme == nil || *got.Theme != look.Dusk {
 		t.Fatalf("got %+v", got.Theme)
 	}
-	if got := p.Heard("theme:dark:nonsense", served); got.Theme != nil {
+	if got := p.Heard("theme:dark:nonsense", served, served); got.Theme != nil {
 		t.Fatalf("nonsense painted %+v", got.Theme)
 	}
 }

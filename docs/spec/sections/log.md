@@ -100,7 +100,7 @@ The marks live in `libs/workbench-audit`. The store is asset-workbench's (`audit
 - **Requests**: `AuditMiddleware` (plain ASGI) records every POST, PUT, PATCH and DELETE except
   `/quit`, `/preferences` (the page remembering its own choices) and the POSTs that only preview,
   plan, measure or test (`NOT_CHANGES` in `web/app.py`: settings › about the app showing a folder
-  `/about/open`, the import's check of the files handed in
+  `/about/open`, the desktop window's show in Explorer `/editors/reveal`, the import's check of the files handed in
   `/assets/import/check`, match size measuring a picture `/assets/picture/measure`, what still
   uses an asset `/assets/uses`, pack layout and previews (`/build/pack/layout`,
   `/build/pack/preview`, `/build/pack/snap-preview`), pick regroup `/build/pick/group`, animate

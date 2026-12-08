@@ -330,9 +330,24 @@ def test_revealing_shows_the_file_itself_in_the_file_manager(tmp_path):
 
 def test_the_file_manager_selects_the_file_where_it_can():
     path = Path("C:/a b/c.png")
-    assert reveal_command(path, "win32") == ["explorer", "/select,", str(path)]
+    # One command line, the path always quoted: Explorer splits on a comma as on a space.
+    assert reveal_command(path, "win32") == f'explorer /select,"{path}"'
+    comma = Path("C:/g/hero,idle.png")
+    assert reveal_command(comma, "win32") == f'explorer /select,"{comma}"'
     assert reveal_command(path, "darwin") == ["open", "-R", str(path)]
     assert reveal_command(path, "linux") == ["xdg-open", str(path.parent)]
+
+
+def test_a_missing_file_manager_is_not_said_as_a_missing_file(tmp_path):
+    def no_file_manager(argv: list[str] | str) -> None:
+        raise FileNotFoundError("xdg-open")
+
+    service = EditorService(tmp_path / "editors.json", finder=dict, launcher=no_file_manager)
+    image = tmp_path / "render.png"
+    image.write_bytes(b"pixels")
+    with pytest.raises(OSError, match=r"could not show render.png") as refused:
+        service.reveal(image)
+    assert not isinstance(refused.value, FileNotFoundError)  # a 500, not the image's 404
 
 
 def test_revealing_a_file_that_has_gone_starts_nothing(tmp_path):

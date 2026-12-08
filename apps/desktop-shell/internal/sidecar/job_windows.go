@@ -7,8 +7,9 @@ import (
 	"golang.org/x/sys/windows"
 )
 
-// StartInJob starts command inside a job object that kills it, and whatever it starts, when this
-// process goes: a window that is killed never leaves a server behind. The job's handle stays open
+// StartInJob starts command inside a job object that kills it, and whatever it starts (but the
+// editors it opens, which leave the job on purpose), when this process goes: a window that is
+// killed never leaves a server behind. The job's handle stays open
 // for as long as this process lives. The server is put in the job the moment it has started,
 // before it has imported enough to start anything of its own.
 func StartInJob(command *exec.Cmd) error {
@@ -35,7 +36,10 @@ func killOnCloseJob() (windows.Handle, error) {
 		return 0, err
 	}
 	limits := windows.JOBOBJECT_EXTENDED_LIMIT_INFORMATION{}
-	limits.BasicLimitInformation.LimitFlags = windows.JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+	// BREAKAWAY_OK: a program the server opens an image in (Krita, Aseprite) asks to leave the
+	// job, so quitting the app never kills an editor holding unsaved work. Nothing else asks.
+	limits.BasicLimitInformation.LimitFlags = windows.JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE |
+		windows.JOB_OBJECT_LIMIT_BREAKAWAY_OK
 	_, err = windows.SetInformationJobObject(job, windows.JobObjectExtendedLimitInformation,
 		uintptr(unsafe.Pointer(&limits)), uint32(unsafe.Sizeof(limits)))
 	if err != nil {
