@@ -158,6 +158,8 @@ NOT_CHANGES = (
     # Settings › about showing a folder in the file browser; nothing is written.
     "/about/open",
     "/assets/import/check",
+    # The desktop window's show in Explorer; nothing is written.
+    "/editors/reveal",
     # Match size's dialog measuring how tall the character stands; nothing is written.
     "/assets/picture/measure",
     "/assets/uses",

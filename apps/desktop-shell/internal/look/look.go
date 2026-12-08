@@ -121,7 +121,12 @@ func Remember(home string, theme Theme) error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(filepath.Join(home, file), raw, 0o644)
+	// Through a file of its own and a rename: a start never reads one half written.
+	kept := filepath.Join(home, file)
+	if err := os.WriteFile(kept+".tmp", raw, 0o644); err != nil {
+		return err
+	}
+	return os.Rename(kept+".tmp", kept)
 }
 
 // Splash is the splash page with the theme's colours in place of its placeholders.

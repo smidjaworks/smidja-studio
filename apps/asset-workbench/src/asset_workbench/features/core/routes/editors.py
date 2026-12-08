@@ -17,7 +17,7 @@ from sprite_workbench.web.errors import Missing
 
 from ....services.gallery_service import GalleryService
 from ....web.deps import get_bench, get_editors, get_gallery, get_studio
-from ..editors import EditorService
+from ..editors import EditorService, Revealed
 
 router = APIRouter()
 
@@ -102,10 +102,9 @@ def reveal(
     request: Request,
     editors: EditorService = Depends(get_editors),
     gallery: GalleryService = Depends(get_gallery),
-) -> dict[str, str]:
+) -> Revealed:
     """Shows the image's own file in the file manager (the desktop window's *show in Explorer*)."""
-    shown = editors.reveal(_file(body, request, gallery))
-    return {"file": shown["file"], "folder": shown["folder"]}
+    return editors.reveal(_file(body, request, gallery))
 
 
 def _file(body: ImageBody, request: Request, gallery: GalleryService) -> Path:

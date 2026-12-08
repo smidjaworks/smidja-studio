@@ -217,14 +217,16 @@ BUILTIN: tuple[EditorSpec, ...] = (
 BY_ID = {spec.id: spec for spec in BUILTIN}
 
 Finder = Callable[[], "dict[str, Path]"]
-Launcher = Callable[[list[str]], None]
+# A command as its words, or (Windows only) one command line said as it is.
+Launcher = Callable[[list[str] | str], None]
 
 
-def reveal_command(path: Path, platform: str = sys.platform) -> list[str]:
+def reveal_command(path: Path, platform: str = sys.platform) -> list[str] | str:
     """What shows ``path`` in the file manager: selected in Explorer or the Finder, else its folder."""
     if platform == "win32":
-        # explorer /select, "C:/a b/c.png": the path an argument of its own, quoted when it has a space.
-        return ["explorer", "/select,", str(path)]
+        # One command line said as it is: Explorer splits its own arguments on commas, so the path
+        # is always quoted (list2cmdline quotes only a space, and a,b.png would open Documents).
+        return f'explorer /select,"{path}"'
     if platform == "darwin":
         return ["open", "-R", str(path)]
     return ["xdg-open", str(path.parent)]
@@ -468,11 +470,24 @@ def find_all(specs=BUILTIN, extra_dirs=()) -> dict[str, Path]:
     return found
 
 
-def launch(argv: list[str]) -> None:
-    """Start a program and leave it running on its own, whatever happens to the workbench."""
-    flags = 0
-    if sys.platform == "win32":
-        flags = subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP
+def launch(argv: list[str] | str) -> None:
+    """Start a program and leave it running on its own, whatever happens to the workbench.
+
+    On Windows it leaves the desktop window's job too (CREATE_BREAKAWAY_FROM_JOB), so quitting the
+    app does not kill an editor with unsaved work; a job that forbids leaving refuses that flag,
+    and the program then starts inside it.
+    """
+    if sys.platform != "win32":
+        _start(argv, 0)
+        return
+    detached = subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP
+    try:
+        _start(argv, detached | subprocess.CREATE_BREAKAWAY_FROM_JOB)
+    except PermissionError:
+        _start(argv, detached)
+
+
+def _start(argv: list[str] | str, flags: int) -> None:
     subprocess.Popen(
         argv,
         stdin=subprocess.DEVNULL,
@@ -670,7 +685,12 @@ class EditorService:
         source = Path(source)
         if not source.is_file():
             raise FileNotFoundError(str(source))
-        self._launcher(reveal_command(source))
+        try:
+            self._launcher(reveal_command(source))
+        except OSError as error:
+            # Not a FileNotFoundError: that says the image is gone (404), and here the file
+            # manager is the one missing (no xdg-open).
+            raise OSError(f"could not show {source.name}: {error}") from error
         return {"file": source.name, "folder": str(source.parent)}
 
     def _prune(self) -> None:

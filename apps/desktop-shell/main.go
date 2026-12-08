@@ -60,7 +60,10 @@ func run(options launch.Options) int {
 	s.window.OnWindowEvent(events.Common.WindowFocus, func(*application.WindowEvent) { s.seen() })
 	var shown sync.Once
 	firstPage := func() { shown.Do(s.placed) }
-	s.window.OnWindowEvent(events.Windows.WebViewNavigationCompleted, func(*application.WindowEvent) { go firstPage() })
+	s.window.OnWindowEvent(events.Windows.WebViewNavigationCompleted, func(*application.WindowEvent) {
+		s.loaded()
+		go firstPage()
+	})
 	s.tray(icon)
 	s.app.Event.OnApplicationEvent(events.Common.ApplicationStarted, func(*application.ApplicationEvent) {
 		s.paint(theme)

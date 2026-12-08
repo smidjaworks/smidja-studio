@@ -159,6 +159,11 @@ try {
     Write-Host "   served and quit on port $port"
     # The window: started as the start-at-sign-in shortcut does (hidden, in the tray), it starts the
     # bundled server, which names its port in desktop.lock; the server's quit ends the window too.
+    # One window at a time: a Smidja Studio already running (the installed one) would take the
+    # staged exe's start as its own second launch, and no server would start here.
+    if (Get-Process -Name "Smidja Studio" -ErrorAction SilentlyContinue) {
+        throw "Smidja Studio is running: quit it from its tray, then build again (the window test starts one)"
+    }
     $window = Start-Process -FilePath $exe -ArgumentList "--no-browser" -PassThru
     $lock = Join-Path $env:ASSET_WORKBENCH_HOME "desktop.lock"
     $answered = $false

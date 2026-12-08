@@ -5,7 +5,9 @@ post:
   description: >-
     Opens the system's file manager on the image's own file (not a copy): Explorer with the file
     selected on Windows, the Finder on macOS, its folder elsewhere. The page offers it only inside
-    the desktop window, which runs on the same machine as the server. A render needs the open
+    the desktop window, which runs on the same machine as the server; the server does not check
+    that. Nothing is written, so it is not in the log. A file manager that cannot be started is a
+    500, not a 404. A render needs the open
     project, a pick frame the open frame set; a library image needs neither. A file that has gone
     is a 404, and nothing is started.
   operationId: revealInFolder

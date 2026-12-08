@@ -43,7 +43,7 @@ func (s *shell) fail(err error, run *serverRun) {
 	}
 	s.failed.Store(&failedStart{report: report})
 	s.trayView.show(traystate.CouldNotStart)
-	s.window.SetHTML(report.Page(failedPage, *s.theme.Load()))
+	s.showOwn(report.Page(failedPage, *s.theme.Load()))
 	s.show()
 }
 
@@ -73,7 +73,7 @@ func (s *shell) tryAgain(failed *failedStart) {
 		}
 	}
 	s.trayView.show(traystate.Starting)
-	s.window.SetHTML(s.theme.Load().Splash(splash))
+	s.showOwn(s.theme.Load().Splash(splash))
 	s.serve()
 }
 
