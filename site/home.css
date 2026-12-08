@@ -27,15 +27,6 @@
   background: var(--bg-panel);
   box-shadow: 8px 8px 0 var(--shadow-ink);
 }
-.window-bar {
-  height: 30px; display: flex; align-items: center; gap: 8px; padding: 0 12px;
-  background: var(--bg-bar); border-bottom: 1px solid var(--border-subtle);
-}
-.window-bar i { width: 8px; height: 8px; display: block; }
-.window-bar i:nth-child(1) { background: var(--accent-brand); }
-.window-bar i:nth-child(2) { background: var(--accent-info); }
-.window-bar i:nth-child(3) { background: var(--border-input); }
-.window-bar span { margin-left: 8px; font-family: var(--font-mono); font-size: 11px; color: var(--text-secondary); }
 .window video { display: block; width: 100%; aspect-ratio: 1440 / 860; object-fit: cover; background: var(--bg-app); }
 
 /* The first screen: a line of what it takes under the buttons, the window wider than the words */

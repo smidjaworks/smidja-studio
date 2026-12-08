@@ -48,7 +48,6 @@
       <div class="needs-line"><span><b>needs</b> a running ComfyUI</span><span>an OpenAI-compatible LLM, local or hosted</span><span><b>runs</b> on Windows, or from source</span></div>
     </div>
     <figure class="window">
-      <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>127.0.0.1 · smidja studio</span></div>
       <video id="hero" src="assets/hero.mp4" poster="assets/hero-poster.jpg" muted loop playsinline controls preload="none"
         aria-label="The workbench: notes on the board, a render, a walk clip, its frames cut out, a sprite sheet, the walk named, and the character in the catalog"></video>
     </figure>
@@ -72,7 +71,6 @@
     <div class="places">
       <article class="place" id="place-board" role="tabpanel" tabindex="0" aria-labelledby="tab-board">
         <figure class="window">
-          <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>127.0.0.1:31288/#/board</span></div>
           <img src="assets/places/board.jpg" alt="the board place" loading="lazy" width="1440" height="860">
         </figure>
         <div class="place-copy">
@@ -89,7 +87,6 @@
       </article>
       <article class="place" id="place-recipes" role="tabpanel" tabindex="0" aria-labelledby="tab-recipes">
         <figure class="window">
-          <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>127.0.0.1:31288/#/recipes</span></div>
           <img src="assets/places/recipes.jpg" alt="the recipes place" loading="lazy" width="1440" height="860">
         </figure>
         <div class="place-copy">
@@ -105,7 +102,6 @@
       </article>
       <article class="place" id="place-generate" role="tabpanel" tabindex="0" aria-labelledby="tab-generate">
         <figure class="window">
-          <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>127.0.0.1:31288/#/projects/generate</span></div>
           <img src="assets/places/generate.jpg" alt="the generate place" loading="lazy" width="1440" height="860">
         </figure>
         <div class="place-copy">
@@ -121,7 +117,6 @@
       </article>
       <article class="place" id="place-edit" role="tabpanel" tabindex="0" aria-labelledby="tab-edit">
         <figure class="window">
-          <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>127.0.0.1:31288/#/projects/edit</span></div>
           <img src="assets/places/edit.jpg" alt="the edit place" loading="lazy" width="1440" height="860">
         </figure>
         <div class="place-copy">
@@ -139,7 +134,6 @@
       </article>
       <article class="place" id="place-sheet" role="tabpanel" tabindex="0" aria-labelledby="tab-sheet">
         <figure class="window">
-          <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>127.0.0.1:31288/#/projects/sheet</span></div>
           <img src="assets/places/sheet.jpg" alt="the sheet place" loading="lazy" width="1440" height="860">
         </figure>
         <div class="place-copy">
@@ -156,7 +150,6 @@
       </article>
       <article class="place" id="place-layers" role="tabpanel" tabindex="0" aria-labelledby="tab-layers">
         <figure class="window">
-          <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>127.0.0.1:31288/#/projects/layers</span></div>
           <img src="assets/places/layers.jpg" alt="the layers place" loading="lazy" width="1440" height="860">
         </figure>
         <div class="place-copy">
@@ -172,7 +165,6 @@
       </article>
       <article class="place" id="place-assets" role="tabpanel" tabindex="0" aria-labelledby="tab-assets">
         <figure class="window">
-          <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>127.0.0.1:31288/#/assets</span></div>
           <img src="assets/places/assets.jpg" alt="the assets place" loading="lazy" width="1440" height="860">
         </figure>
         <div class="place-copy">
@@ -189,7 +181,6 @@
       </article>
       <article class="place" id="place-catalog" role="tabpanel" tabindex="0" aria-labelledby="tab-catalog">
         <figure class="window">
-          <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>127.0.0.1:31288/#/catalog</span></div>
           <img src="assets/places/catalog.jpg" alt="the catalog place" loading="lazy" width="1440" height="860">
         </figure>
         <div class="place-copy">
@@ -205,7 +196,6 @@
       </article>
       <article class="place" id="place-levels" role="tabpanel" tabindex="0" aria-labelledby="tab-levels">
         <figure class="window">
-          <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>127.0.0.1:31288/#/levels</span></div>
           <img src="assets/places/levels.jpg" alt="the levels place" loading="lazy" width="1440" height="860">
         </figure>
         <div class="place-copy">
@@ -221,7 +211,6 @@
       </article>
       <article class="place" id="place-story" role="tabpanel" tabindex="0" aria-labelledby="tab-story">
         <figure class="window">
-          <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>127.0.0.1:31288/#/story</span></div>
           <img src="assets/places/story.jpg" alt="the story place" loading="lazy" width="1440" height="860">
         </figure>
         <div class="place-copy">
@@ -386,8 +375,8 @@
   <section id="start" class="wrap section start">
     <div>
       <h2>Insert coin</h2>
-      <p>You need <a href="https://git-scm.com/">git</a>, <a href="https://docs.astral.sh/uv/">uv</a> and <a href="https://nodejs.org/">Node.js</a> 18 or newer (the page is built on its first start), besides what you bring above. The server binds to 127.0.0.1 and keeps keys in your OS keyring.</p>
-      <p>The app picks a free port and opens the page in your browser. Then set ComfyUI and the LLM up in settings; <a href="docs/guide.html#before-you-start">the guide's first run</a> shows how.</p>
+      <p>Smidja Studio is a Windows app with a window of its own. Download <strong>SmidjaStudio-Setup</strong> from the <a href="https://github.com/ppincak/smidja-studio/releases">releases page</a> and run it: no admin rights, and it brings its own Python. Then set ComfyUI and the LLM up in settings; <a href="docs/guide.html#before-you-start">the guide's first run</a> shows how. It serves only your own computer and keeps keys in your OS keyring.</p>
+      <p>On macOS and Linux, or to change the code, run it from the repository with <a href="https://git-scm.com/">git</a>, <a href="https://docs.astral.sh/uv/">uv</a> and <a href="https://nodejs.org/">Node.js</a> 18 or newer (the page is built on its first start). It then opens in your browser.</p>
     </div>
     <pre class="terminal"><span class="p">&gt;</span> git clone https://github.com/ppincak/smidja-studio
 <span class="p">&gt;</span> cd smidja-studio/apps/asset-workbench

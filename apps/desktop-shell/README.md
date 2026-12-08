@@ -96,6 +96,7 @@ Its right-click menu and stray file drops are the page's to refuse (`lib/window_
 |----------------------|---------------------------------------------------------------------------------------------|
 | `main.go`            | the app and its window (Windows only)                                                       |
 | `shell.go`           | starting, watching and stopping the server; closing                                         |
+| `build_dev.go`       | the dev build's keys and single-instance id; `build_production.go` the release's            |
 | `failed.go`          | a start that failed: its page, its buttons, trying again                                    |
 | `place.go`           | putting the window where it last was, keeping where it is                                   |
 | `tray.go`            | the tray icon, its menu, and asking the server what runs                                    |
@@ -120,14 +121,18 @@ Needs Go (any host Go: the build is `GOARCH=amd64`, `CGO_ENABLED=0`).
 
 ```powershell
 task shell:build                                  # Smidja Studio.exe here, version from the app's pyproject (also -X main.version)
-task run                                          # from the root: the checkout's server on a free port, in the window
+task run                                          # from the root: the checkout's server on a free port, in the dev window
+task shell:build:dev                              # "Smidja Studio (dev).exe": F12 opens DevTools, F5 and Ctrl+R reload
 task shell:attach -- http://127.0.0.1:8765        # the window on a server running from a checkout
 task shell:test                                   # go test ./internal/...
 ```
 
 `--attach <address>` shows a server that is already running (`uv run asset-workbench --port 8765`)
 instead of starting the bundled one, and leaves it running on quit: the way to work on the window
-from a checkout. The build passes `-tags production`, which turns WebView2's DevTools off.
+from a checkout. The build passes `-tags production`, which turns WebView2's DevTools off. The development build
+(`build:dev`, no tag) keeps them and binds F12 to them and F5 and Ctrl+R to a reload
+(`build_dev.go`), since Wails turns the browser's own keys off: the window to work on the page in.
+Its single-instance id is its own, so it runs beside an installed Smidja Studio.
 `SMIDJA_DEVTOOLS_PORT=<port>` in the window's environment opens WebView2's DevTools port all the
 same (`main.go` `devtools`): the guide's recorder (`demo-record`'s `--window`) drives the page over
 it. Nobody else sets it, so a person's window has none.

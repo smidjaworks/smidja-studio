@@ -28,8 +28,6 @@ import (
 //go:embed splash.html
 var splash string
 
-// uniqueID keeps one copy running per user; a second start shows the first one's window.
-const uniqueID = "studio.smidja.desktop"
 
 func main() {
 	os.Exit(run(launch.Parse(os.Args[1:])))
@@ -99,6 +97,7 @@ func windowOptions(theme look.Theme) application.WebviewWindowOptions {
 		BackgroundColour: application.NewRGB(theme.App.R, theme.App.G, theme.App.B),
 		Frameless:        true,
 		Windows:          application.WindowsWindow{Theme: mode},
+		KeyBindings:      devKeys(),
 	}
 }
 

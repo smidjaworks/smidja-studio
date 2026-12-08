@@ -31,8 +31,9 @@ compiles the page's TypeScript with esbuild through `npx` (`ui/pagebuild.py`), a
 a message saying so when it cannot. An installed copy has it compiled already.
 
 Or, with no Python or uv, install it with the Windows setup exe that
-[`installer/`](installer/README.md) builds: it starts with a tray icon and opens the page in
-the browser. From a checkout, `uv run asset-workbench-desktop` starts the same way.
+[`installer/`](installer/README.md) builds: it starts as a window of its own, Smidja Studio
+([`apps/desktop-shell`](../desktop-shell/README.md)), with a tray icon. From a checkout on
+Windows, `task run` at the root shows the checkout's server in that window.
 
 You provide the two backends it drives:
 

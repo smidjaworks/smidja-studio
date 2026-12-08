@@ -65,13 +65,10 @@ dependencies = [
     "alembic>=1.13",
     # editors.yaml, the programs the open-in menu can start, is edited by hand.
     "pyyaml>=6.0",
-    # The installed app's tray icon (asset-workbench-desktop); draws with Pillow, no toolkit.
-    "pystray>=0.19",
 ]
 
 [project.scripts]
 asset-workbench = "asset_workbench.cli:main"
-asset-workbench-desktop = "asset_workbench.desktop:main"
 # Compiles the page's .ts/.tsx modules (ui/pagebuild.py); --watch again on every save.
 asset-workbench-page = "asset_workbench.ui.pagebuild:main"
 

@@ -20,7 +20,8 @@ another branch.
   press that moves 4 px posts `window:drag`), a double-click on it maximises or restores, the window's
   rim resizes (`window:resize:<edge>`, not while maximised), and its right end holds minimise,
   maximise (restore) and close (`ui/window_controls.tsx`, 46px, close `--window-close` on hover)
-  above a dialog's scrim. Each posts `window:<ask>` through `lib/shell.ts`; the shell checks the
+  above a dialog's scrim; a scrim (a dialog's, the viewer's, compare's, review's) still covers the
+  bar, but what it holds starts under the bar's 44px, so its close is never under the window's. Each posts `window:<ask>` through `lib/shell.ts`; the shell checks the
   origin as for every message. Close is the window's close, which hides the window into the tray.
   Windows 11's snap layouts on hovering maximise are not offered (see `apps/desktop-shell`'s
   README); Aero snap by dragging and Win+arrows are Windows' own. In a browser there are no window
@@ -305,8 +306,7 @@ another branch.
   *licences* with *model licences…*, which goes to settings › models. *copy details* in the head puts
   every row on the clipboard as `name: value` lines; its ? is the guide's
   `app-shell#about-and-bug-reports`. A folder opens through `POST /about/open` (`{folder: "home" |
-  "logs"}`, named, never a path; outside the audit trail), `services/about.open_folder`, which the
-  checkout's tray uses too. A failed read is a `CouldNotLoad`. Every setting is kept as it is changed (audit canvas 2026-10-23, 6A): a text field when
+  "logs"}`, named, never a path; outside the audit trail), `services/about.open_folder`. A failed read is a `CouldNotLoad`. Every setting is kept as it is changed (audit canvas 2026-10-23, 6A): a text field when
   it is left, on Enter, or when the dialog closes from it; a choice when it is made; a folder on
   *use this folder*. No section has a save, the foot only *close*. A key (the LLM's, Tavily's,
   smidja-search's) waits for its own **store key** button, so a secret is never
@@ -738,7 +738,8 @@ another branch.
   jobs page, or back from it) and Escape closing the history rail or the jobs bar (fixed); no place
   may reuse a shell key. The jobs page's Escape is its own scope's, `jobs`.
 - **Starting and quitting**: from a checkout, `asset-workbench` serves from a console (Ctrl+C or
-  the page's quit stops it) and opens the browser. Installed, *Smidja Studio* is a window of its own
+  the page's quit stops it) and opens the browser; `task run` (Windows) serves it on a free port in
+  the window's development build instead (`scripts/run-window.py`), stopped when the window quits. Installed, *Smidja Studio* is a window of its own
   (`apps/desktop-shell`, Wails v3 over WebView2, [ADR 0008](../../adr/0008-desktop-window-wails-shell.md)),
   frameless, the page's title bar its caption (*Title bar* above; the splash and *could not start*
   have a caption strip of their own that drags, minimises and closes): it starts `desktop.py --shell` with no console, shows *starting…* until the server answers, then
@@ -951,7 +952,7 @@ the package. Nothing imports from `docs/guide/`: the files are read, never run.
 - `projects.py`, `projectdir.py`, `events.py`, `activity_days.py`, `keystore.py`, `settings.py`,
   `settings_registry.py` (every setting: default, check, file or keyring), `preferences.py`, `services/{registry,settings_service,progress,fsbrowse,editors,updates,search_test}.py`,
   `checks/` (the connection checks: `__init__.py` the generic registry and scheduler, `kinds.py` the workbench's)
-- `desktop.py` (the server for the window, `--shell`; or a checkout's tray entry), `lib/shell.ts` (the
+- `desktop.py` (the server for the window, `--shell`; `scripts/run-window.py` shows a checkout's in it, `task run`), `lib/shell.ts` (the
   page in the window), `features/core/routes/busy.py`, `apps/desktop-shell/` (the window: Go,
   Wails v3), `installer/` (the bundled Python, the window and the setup exe; see its README)
 - Tests: `tests/core/`, `tests/e2e/core/`, `tests/ui/test_nav.py` (nav.json's items and icons),
