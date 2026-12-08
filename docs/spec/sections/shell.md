@@ -17,7 +17,7 @@ another branch.
   the actions, the search (`ui/command_search.tsx`): *search or run a command* and the palette's
   key, a button that opens the ctrl+K palette. In the desktop window (desktop look T5) the bar is
   the window's caption: the window is frameless, the bar drags it (`--wails-draggable: drag`, a
-  press that moves posts `window:drag`), a double-click on it maximises or restores, the window's
+  press that moves 4 px posts `window:drag`), a double-click on it maximises or restores, the window's
   rim resizes (`window:resize:<edge>`, not while maximised), and its right end holds minimise,
   maximise (restore) and close (`ui/window_controls.tsx`, 46px, close `--window-close` on hover)
   above a dialog's scrim. Each posts `window:<ask>` through `lib/shell.ts`; the shell checks the
@@ -392,7 +392,7 @@ another branch.
   the status bar's items (above) for all the workbench watches; the title bar has no mark of its
   own for it. An item is red while its source is down, amber while behind, blue for news. Grey while everything answers (*status: all answering*);
   A press opens the status panel over it, a popover (`role=dialog`, *status*; focused as it
-  opens, Escape gives the focus back to the item, a press elsewhere or the focus leaving closes it): rows under *connections*, *this
+  opens, Escape gives the focus back to the item, a press elsewhere, the focus leaving or the item going closes it): rows under *connections*, *this
   game* and *the app* (a group with no rows is not drawn), each a dot (green up, red down, amber
   behind or held, blue news, grey not known), its name, a state line and one small action. The
   rows: **ComfyUI** from its health (*running at 127.0.0.1:8188 · 0.3.99 · 40 ms*, *no answer:
@@ -767,7 +767,8 @@ another branch.
   The window opens where it last was, maximised if it was (kept in the home's
   `window-place.json` when it hides or quits); a place no screen shows any more is not used.
   In the window a link meant for a new window (`target="_blank"`, `window.open`), or a plain link
-  to another site, opens in the user's browser (`lib/shell.ts`); WebView2's own right-click menu
+  to another site, opens in the user's browser (`lib/shell.ts`), and one of the page's own clicked
+  with Ctrl, Shift or the middle button opens in the window (WebView2's new window would be bare); WebView2's own right-click menu
   shows only on text being edited or selected, and a file dropped where no drop well takes it is
   refused instead of opening in place of the page (`lib/window_guards.ts`). WebView2's browser keys
   (F5, Ctrl+R, Ctrl+P, Ctrl+F, zoom, back) and swipes are off (Wails' own settings); downloads save to Downloads with WebView2's own bubble. The

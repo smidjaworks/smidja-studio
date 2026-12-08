@@ -18,6 +18,7 @@ import { sortedRows } from "../../lib/table_sort.js";
 import type { TableSort } from "../../lib/table_sort.js";
 import { useDetailsPane } from "../../ui/details_pane.js";
 import { SEARCH_DELAY, STATE_TERM, columnValue, fullFacets, isLayout, isView, laidOut, norm } from "./assets_model.js";
+import type { ColumnNames } from "./assets_model.js";
 import type { Entry, Layout, View } from "./assets_model.js";
 import { useAddress, useOpeningState } from "./use_address.js";
 import type { Address } from "./use_address.js";
@@ -89,18 +90,18 @@ function useLaid(shown: Entry[], layout: Layout, setEntries: (change: (now: Entr
 // (`assets.view`), the details pane folded or not (`assets.pane`), and a column the table sorts by
 // apart from the server's sort (`byColumn`, null while the sort menu's own holds): the rows read
 // so far, sorted here, so every layout and the viewer walk them in that order.
-function useSeeing(shown: Entry[]) {
+function useSeeing(shown: Entry[], names?: ColumnNames) {
   const [view, setView] = usePref<View>("assets.view", "tiles", { valid: isView, scope: "global" });
   const [isPaneOpen, togglePane] = useDetailsPane("assets.pane");
   const [byColumn, setByColumn] = useState<TableSort>(null);
-  const sorted = useMemo(() => (byColumn ? sortedRows(shown, (item) => columnValue(item, byColumn.column), byColumn.direction) : shown),
+  const sorted = useMemo(() => (byColumn ? sortedRows(shown, (item) => columnValue(item, byColumn.column, names), byColumn.direction) : shown),
     [shown, byColumn]);
   return { view, setView, isPaneOpen, togglePane, byColumn, setByColumn, sorted };
 }
 
 // `folder` is the open project's (its renders are the ones build, compare and edit take); `onChanged`
 // hears that the counts moved (the rail's badge).
-export function useAssetsList(folder: string | null | undefined, onChanged?: (() => void) | null) {
+export function useAssetsList(folder: string | null | undefined, onChanged?: (() => void) | null, names?: ColumnNames) {
   const showBanner = useBanner();
   const fail = (e: unknown) => showBanner.error(e as ToastWhat); // what is thrown here: an Error, or a sentence
   const address = useAddress();
@@ -118,7 +119,7 @@ export function useAssetsList(folder: string | null | undefined, onChanged?: (()
   const marked = useMarked(all, pages.setEntries, mark, showBanner, useState(NO_FILTER));
   const isHere = (item: Entry) => !!item.render_id && !!folder && norm(item.project_path) === norm(folder);
   const busyOf = useBackgrounds(all, isHere);
-  const seeing = useSeeing(marked.shown);
+  const seeing = useSeeing(marked.shown, names);
   const laid = useLaid(seeing.sorted, layout, pages.setEntries);
   return { showBanner, fail, address, layout, setLayout, tiles, setTiles, parts, changed, ...query, all, marked, isHere, busyOf, laid, seeing };
 }

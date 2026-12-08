@@ -72,11 +72,13 @@ step and the library place of before are this one place.
   where it stands) and a *look* column, by sweep a sweep's head and each setting swept a column,
   the rows in the sweep's own order (row by row, cell by cell: `sweepGroups`' `items`, which the
   tiles walk too). The cursor, the selection (click, shift-click, `x`), Enter (the viewer) and the
-  selection bar are the tiles': the rows carry `data-at`, so `useGridCursor` walks them.
+  selection bar are the tiles': the rows carry `data-at`, so `useGridCursor` walks them. The cursor
+  stays on its asset when a column's sort moves the rows under it; unticking the heading's
+  check leaves only the rows shown.
 - **Sorting by a heading** (`lib/table_sort.ts`): *made* turns newest and oldest first about and
   the star is starred first, the sort menu's own, which the server sorts; any other column sorts
   the rows read so far (a page at a time: the next page is sorted into them as it comes), a second
-  click turns it around, values of none last. While a column sorts, the sort menu says *by
+  click turns it around, values of none last; *tab* and *pipeline* sort by the names they show. While a column sorts, the sort menu says *by
   <column>* and the headings light it (`aria-sort`); picking one of the menu's own hands the sort
   back to the server. The column sort is not remembered. A look's rows keep the look's order.
 - **Details pane** (L1, L3; `assets_pane.tsx` over `ui/details_pane.tsx` `DetailsPane`): a 300 px

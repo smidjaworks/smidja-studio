@@ -317,6 +317,19 @@ export played once through as one; exporting its parts to the game folder, chain
   and a look's rows keep the look's order under it. Space in a row keeps, as on a tile (the tiles
   play a clip only while pointed at, so a row does too). The prompts, disk, game, uses, pipelines
   and tags tables move onto `DataTable` (drift.md).
+- **Left from the desktop-app review of 2026-12-08** (fixed: editors leave the window's job, the
+  shell's own pages on a blank page after a restart, reveal's quoting, about's credentials, the
+  status panel on a gone item, the assets cursor keeping its asset under a column sort, a 4 px drag start, ctrl- and
+  middle-clicked links opening in the window). Owed by hand: an editor outliving *Quit*, *Restart
+  the server* then a failed start (its buttons heard). Not fixed: a place kept on a monitor of
+  another DPI may come back rescaled (Wails' `WM_DPICHANGED` after `SetWindowPlacement`), and
+  `placement.OnScreen` reads workspace coordinates as screen ones (off by a left or top taskbar);
+  logoff, shutdown and the uninstaller end the server without `/quit`; the shell does not handle
+  `NewWindowRequested` (the page stops the ways it knows); the page guesses maximised from
+  `outerWidth` against `screen.availWidth` (the shell could say it); the right edge's 5 px resize
+  takes a scrollbar flush with it; a dialog's scrim covers the caption, so the window cannot be
+  dragged while one is open; a column sort reshuffles as the next page loads by itself; and the
+  place status line's "last drawn wins" moves a speaker whose line empties and comes back.
 
 - Comfy Cloud as the ComfyUI host (2026-11-19): written from its published API reference and
   tried against a stand-in only (`tools/comfy-batch/tests/test_cloud.py`). Owed with a real

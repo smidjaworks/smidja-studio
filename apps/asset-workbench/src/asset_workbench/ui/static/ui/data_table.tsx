@@ -43,9 +43,10 @@ export type TableCheck<R> = {
 
 export const oneGroup = <R,>(rows: ReadonlyArray<R>): TableGroup<R>[] => [{ key: "all", rows }];
 
-// A click that lands on a control in the row (a star, a menu, the check) is that control's.
+// A click that lands on a control in the row (a star, a menu, the check), or in the cell that
+// holds the check or the actions (a near miss), is that control's.
 const isOnControl = (event: MouseEvent): boolean =>
-  !!(event.target as Element | null)?.closest?.("button, a, input, label, select, textarea, [role=menu]");
+  !!(event.target as Element | null)?.closest?.("button, a, input, label, select, textarea, [role=menu], .dt-check, .dt-acts");
 
 type DataTableProps<R> = {
   label: string;

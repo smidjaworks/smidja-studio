@@ -114,7 +114,7 @@ export function AssetsTable({ list, states, handoffs, grid, tabNames, workflows,
       check={{
         label: (item) => t("select {name}", { name: assetWhat(item) }), onCheck: (item) => marked.toggleSelected(item.id),
         all: { label: t("select every asset shown"), checked: isAll,
-          onChange: (on) => (on ? marked.selectMany(laid.ordered.map((item) => item.id)) : marked.bulk.onClear()) },
+          onChange: (on) => (on ? marked.selectMany(laid.ordered.map((item) => item.id)) : marked.deselect(laid.ordered.map((item) => item.id))) },
       }}
       actions={(item) => <RowActions item={item} states={states} handoffs={handoffs} />} actionsLabel={t("actions")} />
   </>;
