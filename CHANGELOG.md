@@ -12,6 +12,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **`task run` starts the desktop app from a checkout.** It syncs the workbench's .venv, builds
+  the window, serves the checkout on a free port and shows it in Smidja Studio's window; quitting
+  the window stops the server. `task run:dev` still serves it in the browser.
 - **The desktop window copes when things go wrong.** A server that stops answering for about a
   minute turns the tray red, *the server does not answer*, with *Restart the server*; the
   previous run's log is kept as `desktop.log.1` instead of being wiped; the window's own crashes
