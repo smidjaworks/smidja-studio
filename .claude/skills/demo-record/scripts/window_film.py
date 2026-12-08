@@ -182,7 +182,10 @@ class Film:
             "-f", "gdigrab", "-framerate", "30", "-draw_mouse", "0",
             "-offset_x", str(left), "-offset_y", str(top), "-video_size", f"{width}x{height}",
             "-i", "desktop",
-            "-c:v", "libx264", "-preset", "ultrafast", "-crf", "16", "-pix_fmt", "yuv420p",
+            # zerolatency: each frame written as it is taken, so the file's first bytes mark the
+            # start the scenes are timed from (a lookahead would put them seconds late).
+            "-c:v", "libx264", "-preset", "ultrafast", "-tune", "zerolatency", "-crf", "16",
+            "-pix_fmt", "yuv420p", "-flush_packets", "1",
             str(self.path),
         ]  # fmt: skip
         self.process = subprocess.Popen(
