@@ -127,6 +127,9 @@ task shell:test                                   # go test ./internal/...
 `--attach <address>` shows a server that is already running (`uv run asset-workbench --port 8765`)
 instead of starting the bundled one, and leaves it running on quit: the way to work on the window
 from a checkout. The build passes `-tags production`, which turns WebView2's DevTools off.
+`SMIDJA_DEVTOOLS_PORT=<port>` in the window's environment opens WebView2's DevTools port all the
+same (`main.go` `devtools`): the guide's recorder (`demo-record`'s `--window`) drives the page over
+it. Nobody else sets it, so a person's window has none.
 
 The tests cover `internal/`, which is everything but the window. The Docker runner runs them on
 Linux through `test.sh`. The window itself is checked by the installer's smoke test, which starts

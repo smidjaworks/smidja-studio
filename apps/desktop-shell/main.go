@@ -14,6 +14,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime/debug"
+	"strconv"
 	"sync"
 	"time"
 
@@ -48,7 +49,8 @@ func run(options launch.Options) int {
 			OnSecondInstanceLaunch: func(application.SecondInstanceData) { s.show() },
 		},
 		Windows: application.WindowsOptions{
-			WebviewUserDataPath: webviewFolder(s.home),
+			WebviewUserDataPath:   webviewFolder(s.home),
+			AdditionalBrowserArgs: devtools(os.Getenv),
 		},
 		RawMessageHandler: s.heard,
 	})
@@ -129,4 +131,15 @@ func webviewFolder(home string) string {
 	folder := filepath.Join(home, "webview")
 	_ = os.MkdirAll(folder, 0o755)
 	return folder
+}
+
+// devtools opens WebView2's DevTools port when SMIDJA_DEVTOOLS_PORT names one: the guide's
+// recorder (.claude/skills/demo-record, --window) drives the page over it. Unset, as it always is
+// for a person, there is none.
+func devtools(getenv func(string) string) []string {
+	port, err := strconv.Atoi(getenv("SMIDJA_DEVTOOLS_PORT"))
+	if err != nil || port <= 0 || port > 65535 {
+		return nil
+	}
+	return []string{"--remote-debugging-port=" + strconv.Itoa(port)}
 }

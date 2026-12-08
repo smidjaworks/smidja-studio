@@ -51,6 +51,14 @@ uv run --project apps/asset-workbench --with pyyaml python .claude/skills/demo-r
 | `--force`     | record over an existing `<slug>.mp4`                      |
 | `--headed`    | show the browser while it records (the video is the same) |
 | `--keep-webm` | keep Playwright's raw recording beside the mp4            |
+| `--window [EXE]` | film the desktop window, not Chrome (below)           |
+
+**The desktop window** (`--window`; the exe defaults to `apps/desktop-shell/Smidja Studio.exe`,
+built by `task shell:build`): the window is started with `--attach` on the recorder's server and
+`SMIDJA_DEVTOOLS_PORT`, Playwright drives it over that port, and ffmpeg (gdigrab) films the
+screen where the window stands, so the screen must be unlocked and the window left uncovered for
+the whole take. A Smidja Studio already running refuses the take (quit it from its tray). The
+window opens with a page of the scenario's viewport in CSS pixels; the mp4 is scaled to that width.
 
 A run that renders through real ComfyUI can take many minutes. Start it with
 `run_in_background` and wait for the notification instead of polling it.
