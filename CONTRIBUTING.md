@@ -23,6 +23,7 @@ task --list                          # every task, with what it does
 task check                           # ruff format, ruff check --fix, the affected tests
 task tool:test TOOL=sprite-packer    # one tool's suite, in Docker
 task workbench:test AREA=frames      # one asset-workbench area, in Docker on two workers
+task run                             # the desktop app from the checkout: the server in Smidja Studio's window
 task workbench:dev                   # serve the workbench
 task run:dev                         # the same from its .venv; uv sync only when a pyproject.toml/uv.lock changed
 task schema:types                    # types/api.d.ts, skipped while schema/ is unchanged

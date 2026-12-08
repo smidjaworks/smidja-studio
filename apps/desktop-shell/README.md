@@ -120,6 +120,7 @@ Needs Go (any host Go: the build is `GOARCH=amd64`, `CGO_ENABLED=0`).
 
 ```powershell
 task shell:build                                  # Smidja Studio.exe here, version from the app's pyproject (also -X main.version)
+task run                                          # from the root: the checkout's server on a free port, in the window
 task shell:attach -- http://127.0.0.1:8765        # the window on a server running from a checkout
 task shell:test                                   # go test ./internal/...
 ```

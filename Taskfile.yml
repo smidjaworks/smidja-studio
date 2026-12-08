@@ -106,8 +106,15 @@ tasks:
     cmds:
       - uv sync
 
+  run:
+    desc: Run Smidja Studio from the checkout as the desktop app, the server in its window (arguments after -- go to the server)
+    cmds:
+      - task: run:sync
+      - task: shell:build
+      - python scripts/run-window.py {{.CLI_ARGS}}
+
   run:dev:
-    desc: Serve the workbench from its .venv, synced first when its dependencies changed (arguments after --)
+    desc: Serve the workbench in the browser from its .venv, synced first when its dependencies changed (arguments after --)
     dir: apps/asset-workbench
     vars:
       EXE: '{{if eq OS "windows"}}.venv/Scripts/asset-workbench.exe{{else}}.venv/bin/asset-workbench{{end}}'
