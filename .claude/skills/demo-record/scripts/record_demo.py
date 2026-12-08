@@ -798,9 +798,14 @@ def film(setup: Setup, args) -> tuple:
     context_vars = {"project": setup.project, "repo": REPO, "base": base}
     try:
         if args.window is not None:
-            return record_window(
-                setup.scenario, base, args.window, setup.run, setup.home, context_vars
-            )
+            import window_film
+
+            try:
+                return record_window(
+                    setup.scenario, base, args.window, setup.run, setup.home, context_vars
+                )
+            except window_film.WindowError as error:
+                raise UsageError(str(error)) from error
         return record(
             setup.scenario,
             base,
