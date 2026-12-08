@@ -34,6 +34,7 @@ import { MarksBulk } from "../../shared/marks.js";
 import { isPicture } from "../../shared/pipeline_kind.js";
 import { ReviewStage } from "../assets_review.js";
 import { FRAME_SETS, GESTURES, PAGE, asNext } from "./assets_model.js";
+import { pipelineTitle } from "../generate_tabs.js";
 import { useAssetsList } from "./use_assets_list.js";
 import type { AssetsList } from "./use_assets_list.js";
 import { useViewer } from "./use_viewer.js";
@@ -101,7 +102,8 @@ export function AssetsView(props: AssetsViewProps): JSX.Element {
 
 function AssetsPlace({ game, folder, tabNames = {}, workflows = [], onChanged, onBuilt, onCatalog, onToPrompts, onOpenSet, onRecipes = null, importing: importWays }: AssetsViewProps): JSX.Element {
   const ways: AssetsWays = { onBuilt, onCatalog, onToPrompts, onOpenSet };
-  const list = useAssetsList(folder, onChanged);
+  const names = { tab: (id: string) => tabNames[id] || id, pipeline: (workflow: string) => pipelineTitle(workflows, workflow) };
+  const list = useAssetsList(folder, onChanged, names);
   const viewer = useViewer(list);
   const states = useStates(list, viewer);
   const handoffs = useHandoffs(list, states, ways);

@@ -4,7 +4,7 @@
 // both views; `i` folds the details pane, ctrl+1 and ctrl+2 switch the view.
 
 import type { RefObject } from "preact";
-import { useRef } from "../../vendor/hooks.module.js";
+import { useEffect, useRef } from "../../vendor/hooks.module.js";
 import { useNearEnd } from "../../lib/hooks.js";
 import { useRangePick } from "../../lib/range_pick.js";
 import { useGridCursor } from "../../lib/gridcursor.js";
@@ -57,6 +57,20 @@ function gridKeys(list: AssetsList, viewer: Viewer, states: States, selectedNow:
   };
 }
 
+// The cursor stays on its asset when a column's sort moves the rows under it: it is a place in the
+// list, so without this the pane and the keys would take another asset. Rows that move as the
+// next page loads (by run regroups them) keep the place, which the arrow keys walk on from.
+function useCursorKeepsItsAsset(ordered: Entry[], cursor: number | null, setCursor: (at: number) => void, sort: string): void {
+  const seen = useRef<{ sort: string; id: string | null }>({ sort, id: null });
+  useEffect(() => {
+    const before = seen.current;
+    const now = before.sort !== sort && before.id !== null ? ordered.findIndex((entry) => entry.id === before.id) : -1;
+    const at = now >= 0 ? now : cursor;
+    seen.current = { sort, id: at !== null ? ordered[at]?.id ?? null : null };
+    if (now >= 0 && now !== cursor) setCursor(now);
+  }, [sort, cursor, ordered]);
+}
+
 export function useAssetsGrid(list: AssetsList, viewer: Viewer, states: States, handoffs: Handoffs) {
   const { pages, all, marked } = list;
   const { ordered } = list.laid;
@@ -72,6 +86,8 @@ export function useAssetsGrid(list: AssetsList, viewer: Viewer, states: States, 
     count: ordered.length, active: !isDialogOpen, batches, onEscape: marked.bulk.onClear, scope: "assets",
     on: gridKeys(list, viewer, states, selectedNow),
   });
+  const sort = list.seeing.byColumn ? `${list.seeing.byColumn.column} ${list.seeing.byColumn.direction}` : "";
+  useCursorKeepsItsAsset(ordered, cursor, setCursor, sort);
   // Tiles or the details view's table, with ctrl held (which the cursor leaves to the page).
   const view = (next: "tiles" | "details") => (event: KeyboardEvent) => { event.preventDefault(); list.seeing.setView(next); };
   useKeymap("assets", { tilesView: view("tiles"), detailsView: view("details") }, { active: !isDialogOpen });

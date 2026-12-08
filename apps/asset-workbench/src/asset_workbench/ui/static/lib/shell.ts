@@ -54,13 +54,24 @@ function leavingLink(target: EventTarget | null): HTMLAnchorElement | null {
   return link.target === "_blank" || new URL(link.href, location.href).origin !== location.origin ? link : null;
 }
 
+// Ctrl, Shift or the middle button on a link asks for a new window, which WebView2 would open bare
+// (no caption, no shell); the page has one window, so such a link opens in it.
+const asksNewWindow = (event: MouseEvent): boolean =>
+  event.ctrlKey || event.shiftKey || event.metaKey || event.button === 1;
+
 function sendLeavingLinksOut(): void {
   const pick = (event: MouseEvent) => {
     if (event.defaultPrevented || (event.type === "auxclick" && event.button !== 1)) return;
     const link = leavingLink(event.target);
-    if (!link) return;
+    if (link) {
+      event.preventDefault();
+      openInBrowser(link.href);
+      return;
+    }
+    const own = asksNewWindow(event) ? (event.target as Element | null)?.closest?.("a[href]") : null;
+    if (!(own instanceof HTMLAnchorElement) || own.hasAttribute("download")) return;
     event.preventDefault();
-    openInBrowser(link.href);
+    location.assign(own.href);
   };
   document.addEventListener("click", pick);
   document.addEventListener("auxclick", pick);

@@ -70,15 +70,21 @@ function followEdges(post: Post): void {
 const isCaption = (target: EventTarget | null): boolean =>
   target instanceof Element && getComputedStyle(target).getPropertyValue("--wails-draggable").trim() === "drag";
 
-// A press on the caption is armed; the first move with the button still held starts the drag,
-// so a click or a double-click on the caption stays one.
+// How far (CSS pixels) a press on the caption moves before it is a drag: Windows' own 4.
+const DRAG_START = 4;
+
+// A press on the caption is armed; a move past DRAG_START with the button still held starts the
+// drag, so a click or a double-click on the caption stays one, a shaky hand's too.
 function dragFromCaption(post: Post): void {
-  let armed = false;
-  window.addEventListener("mousedown", (event) => { armed = event.button === 0 && isCaption(event.target); });
-  window.addEventListener("mouseup", () => { armed = false; });
+  let pressedAt: { x: number; y: number } | null = null;
+  window.addEventListener("mousedown", (event) => {
+    pressedAt = event.button === 0 && isCaption(event.target) ? { x: event.screenX, y: event.screenY } : null;
+  });
+  window.addEventListener("mouseup", () => { pressedAt = null; });
   window.addEventListener("mousemove", (event) => {
-    if (!armed || !(event.buttons & 1)) return;
-    armed = false;
+    if (!pressedAt || !(event.buttons & 1)) return;
+    if (Math.abs(event.screenX - pressedAt.x) < DRAG_START && Math.abs(event.screenY - pressedAt.y) < DRAG_START) return;
+    pressedAt = null;
     post("window:drag");
   });
   window.addEventListener("dblclick", (event) => {

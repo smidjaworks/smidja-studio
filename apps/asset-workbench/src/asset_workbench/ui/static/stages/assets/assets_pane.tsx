@@ -113,7 +113,7 @@ export function AssetsPane(props: AssetsPaneProps): JSX.Element {
   const { seeing, laid, marked } = list;
   const chosen = marked.bulk.items as Entry[];
   if (chosen.length > 1) return <ManyAssets {...props} items={chosen} open={seeing.isPaneOpen} onFold={seeing.togglePane} />;
-  const focused = cursor !== null ? laid.ordered[cursor] : chosen[0];
+  const focused = (cursor !== null ? laid.ordered[cursor] : undefined) ?? chosen[0];
   if (!focused) {
     return <DetailsPane label={t("details pane")} open={seeing.isPaneOpen} onFold={seeing.togglePane} foldKey="i"
       empty={<p class="hint">{t("Click one, or move to it with the arrows, to see what it is here.")}</p>} />;

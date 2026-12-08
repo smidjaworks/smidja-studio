@@ -96,7 +96,7 @@ def open_in(
     return editors.open(body.editor, _file(body, request, gallery))
 
 
-@router.post("/editors/reveal")
+@router.post("/editors/reveal", response_model=None)
 def reveal(
     body: ImageBody,
     request: Request,

@@ -298,8 +298,8 @@ button.activity-cell:hover { outline: 1px solid var(--border-input); outline-off
 .in-window .title-bar img { -webkit-user-drag: none; }
 .in-window .title-bar :is(button, a, input, select, textarea, [role="dialog"], [role="listbox"], [role="menu"], .dd-list) { --wails-draggable: no-drag; }
 /* The window's minimise, maximise and close (ui/window_controls.tsx): Windows' 46px, the bar's
-   height, over a dialog's scrim so the window can always be closed. */
-.window-controls { position: relative; z-index: 35; align-self: stretch; display: flex; margin-left: 4px; }
+   height, over every dialog's scrim (a confirm's is 35) so the window can always be closed. */
+.window-controls { position: relative; z-index: 36; align-self: stretch; display: flex; margin-left: 4px; }
 .window-btn { width: 46px; display: flex; align-items: center; justify-content: center; padding: 0;
   border: 0; background: none; color: var(--text-secondary); cursor: default; }
 .window-btn:hover { background: var(--bg-panel-hover); color: var(--text-primary); }

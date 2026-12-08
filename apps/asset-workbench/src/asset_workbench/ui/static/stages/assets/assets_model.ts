@@ -168,8 +168,11 @@ export const sweptLabels = (items: ReadonlyArray<Entry>): string[] =>
 
 export const SWEPT = "swept:";
 
+// The words a tab's or a pipeline's cell shows for its id, so the column sorts by what it shows.
+export type ColumnNames = { tab: (id: string) => string; pipeline: (workflow: string) => string };
+
 // What a column of the details view sorts a row by (lib/table_sort.ts): its words or its number.
-export function columnValue(item: Entry, column: string): SortValue {
+export function columnValue(item: Entry, column: string, names?: ColumnNames): SortValue {
   const params = item.params || {};
   if (column.startsWith(SWEPT)) return sweptValue(item, column.slice(SWEPT.length));
   if (column === "title") return item.label || item.prompt || null;
@@ -177,8 +180,8 @@ export function columnValue(item: Entry, column: string): SortValue {
   if (column === "kind") return item.kind || "still";
   if (column === "size") return (item.width || params.width || 0) * (item.height || params.height || 0) || item.count || null;
   if (column === "file_size") return item.file_size ?? null;
-  if (column === "pipeline") return params.workflow || null;
-  if (column === "tab") return item.tab ? Number(item.tab) : null;
+  if (column === "pipeline") return params.workflow ? names?.pipeline(params.workflow) ?? params.workflow : null;
+  if (column === "tab") return item.tab ? names?.tab(String(item.tab)) ?? Number(item.tab) : null;
   if (column === "state") return item.state || null;
   return null;
 }
