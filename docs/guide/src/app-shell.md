@@ -14,7 +14,7 @@ There is no rail of places yet, because every place belongs to a game.
 
 The title bar runs along the top and stays in every place. In its middle, **search or run a command** opens the same box as **Ctrl+K** (see [Keys](#keys) below), for when you would rather click than remember the key.
 
-In the Smidja Studio window the title bar is also the window's own top edge. Drag it to move the window, double-click it to fill the screen or bring the window back, and drag any edge or corner to resize it. Its right end has the window's buttons: minimise, maximise (restore while the window fills the screen) and close. Close asks first if something is not saved yet. In a browser the title bar has no window buttons; your browser's own are above it.
+In the Smidja Studio window the title bar is also the window's own top edge. Drag it to move the window, double-click it to fill the screen or bring the window back, and drag any edge or corner to resize it. Its right end has the window's buttons: minimise, maximise (restore while the window fills the screen) and close. Close hides the window into the tray, and what runs goes on (see [Starting and stopping](#starting-and-stopping)). Run from the repository, the app opens in your browser instead, and the title bar has no window buttons; your browser's own are above it.
 
 ### Game tabs
 
@@ -231,6 +231,12 @@ Each place has keys of its own, listed on its page. Most keys can be changed in 
 
 ## Starting and stopping
 
-Start the app with `uv run asset-workbench` in its folder, `apps/asset-workbench` in the repository you cloned (the [overview](index.md#install) shows how). It picks a free port, serves the page and opens it in your browser. Press Ctrl+C in that console to stop it.
+Start **Smidja Studio** from the Start menu, or from its desktop shortcut. The window shows *starting* while the app gets ready, which takes a few seconds, then the place you were in last. It opens where you left it, at the same size. Starting it again while it runs brings the window to the front; there is only ever one.
 
-The app runs on your own machine and serves its page only to your own browser.
+Closing the window hides it into the tray, by the clock, and the app goes on: a render keeps rendering. Click the tray icon to bring the window back. The icon wears a small dot for what runs: green while something renders, amber while it waits for you (the renders paused, or ComfyUI not answering), red when a render failed, until you open the window. Its menu says the same in words, and holds **Open Smidja Studio**, **Open in browser**, **Open data folder** and **Quit**. **Quit** ends the app. If a render still runs, or the page holds a change not saved yet, the window comes back and asks first.
+
+If the app cannot start, the window says so in place of *starting*, with the end of its log. **open the log** shows the log file, **copy details** puts what a bug report needs on the clipboard, **try again** starts it again and **quit** gives up. If the app stops answering while it runs, the tray's menu offers **Restart the server**.
+
+Run from its repository (the [overview](index.md#install) shows how), start it with `uv run asset-workbench` in `apps/asset-workbench`. It picks a free port, serves the page and opens it in your browser; press Ctrl+C in that console to stop it.
+
+The app runs on your own machine and serves its page only to your own computer.

@@ -4,34 +4,33 @@ viewport: {width: 1440, height: 860}
 theme: dusk
 needs_comfy: true
 # A copy of Sii's game as the runs before the cast left it (copy J:/smidja-demo/sii2-game-edit-src
-# to sii2-game-edit, as docs/guide/README.md says): the walk's 30 picks, and their cut set from
-# "sheet and animation" (sii-walk-nobg), so the set made here is sii-walk-nobg-2. Opened in
-# place, so copy it afresh before each take. Points on the picture are pixels from the top-left
-# of the edit canvas at fit (519x519 at 1440x860): the floor shadow is at (240, 487), the
-# spark over the flame at (390, 150) and the white dot under it at (404, 170), her open hand
-# at (390, 269).
+# to sii2-game-edit, as docs/guide/README.md says): sii-walk, whose v2 is the walk's 14 picks and
+# v3 their cut from "sheet and animation", so the cut made here is v4. Opened in place, so copy
+# it afresh before each take. Points on the picture are pixels from the top-left of the edit
+# canvas at fit (493x493 at 1440x860): the floor shadow is at (130, 452), the loose wisp over
+# the flame at (372, 67) and the one at its right at (400, 107), her open hand at (350, 205).
 project: "J:/smidja-demo/sii2-game-edit"
-start: "/#/projects/edit"
+start: "/?stage=edit"
 scenes:
-  # The card only hides the page while it loads and opens sii-walk (some ten seconds): media.py
-  # cuts from the first caption scene on.
+  # The card only hides the page while it loads and goes back to v2, the picks (some ten
+  # seconds): media.py cuts from the first caption scene on.
   - card: "On the edit page"
     actions:
-      - wait_for: {role: combobox, name: "frame set", has_text: "sii-walk-nobg", timeout: 60}
+      - wait_for: {role: combobox, name: "version", has_text: "nobg", timeout: 90}
       - wait_for: {css: "canvas.pixels", timeout: 60}
       - wait_for: {css: ".film-tile", nth: 5, timeout: 60}
-      - click: {role: combobox, name: "frame set"}
-      - click: {role: option, name_re: "^sii-walk · "}
-      - wait_for: {role: combobox, name: "frame set", has_text: "sii-walk · ", timeout: 60}
+      - click: {role: combobox, name: "version"}
+      - click: {role: option, name_re: "^v2"}
+      - wait_for: {role: combobox, name: "version", has_text: "pick", timeout: 60}
       - wait_for: {css: ".film-tile", nth: 5, timeout: 60}
       - pause: 3
     hold: 1
 
-  - caption: "Edit: the picks of a frame set, one frame at a time"
+  - caption: "Edit: a frame set's picks, one frame at a time, and its versions"
     actions:
       - pause: 1.5
-      - click: {role: combobox, name: "frame set"}
-      - pause: 2
+      - click: {role: combobox, name: "version"}
+      - pause: 2.5
       - press: {key: Escape}
       - pause: 0.8
       - click: {role: button, name: "fold this dock", within: {role: tablist, name: "dock 2"}}
@@ -47,15 +46,15 @@ scenes:
 
   # A step's still is taken a second before its scene ends, so what a scene opened (compare, the
   # size, the normalise dialog) is put away at the start of the next one.
-  - caption: "Remove the background from all 30: the cut frames are a new set"
+  - caption: "Remove the background from all 14: the cut frames are the set's next version"
     speed: 2
     actions:
       - click: {role: button, name: "close compare"}
       - pause: 1.5
-      - click: {role: button, name: "all 30", within: {role: group, name: "work on"}}
+      - click: {role: button, name: "all 14", within: {role: group, name: "work on"}}
       - pause: 0.8
       - click: {role: button, name_re: "^remove background"}
-      - wait_for: {role: combobox, name: "frame set", has_text: "nobg-2", timeout: 300}
+      - wait_for: {role: combobox, name: "version", has_text: "v4", timeout: 300}
       - pause: 1.5
     hold: 3
 
@@ -63,7 +62,7 @@ scenes:
     actions:
       - press: {key: w}
       - pause: 0.6
-      - click: {css: "canvas.pixels", at: {x: 240, y: 487}}
+      - click: {css: "canvas.pixels", at: {x: 130, y: 452}}
       - pause: 1.8
       - press: {key: Delete}
       - pause: 1
@@ -75,9 +74,9 @@ scenes:
     actions:
       - press: {key: e}
       - pause: 0.6
-      - drag: {css: "canvas.pixels", at: {x: 383, y: 144}, dx: 12, dy: 10}
+      - drag: {css: "canvas.pixels", at: {x: 366, y: 61}, dx: 12, dy: 12}
       - pause: 0.5
-      - drag: {css: "canvas.pixels", at: {x: 399, y: 166}, dx: 10, dy: 8}
+      - drag: {css: "canvas.pixels", at: {x: 396, y: 103}, dx: 8, dy: 8}
       - pause: 1.2
     hold: 2
 
@@ -91,11 +90,11 @@ scenes:
       - pause: 1.5
     hold: 2
 
-  - caption: "Anchors on all 30: a pivot on the feet, a hurtbox, a named hand"
+  - caption: "Anchors on all 14: a pivot on the feet, a hurtbox, a named hand"
     actions:
       - click: {role: tab, name: anchors}
       - pause: 0.8
-      - click: {role: button, name: "all 30", within: {role: group, name: "place marks on"}}
+      - click: {role: button, name: "all 14", within: {role: group, name: "place marks on"}}
       - click: {role: button, name: "+ add"}
       - click: {role: menuitem, name: "pivot on the feet"}
       - pause: 1
@@ -108,12 +107,12 @@ scenes:
       - click: {role: button, name: "+ point"}
       - press: {key: a}
       - pause: 0.5
-      - click: {css: "canvas.pixels", at: {x: 390, y: 269}}
+      - click: {css: "canvas.pixels", at: {x: 350, y: 205}}
       - pause: 1.5
     hold: 2
 
   # The before and after is worked out over the whole set, some nine seconds here: sped up.
-  - caption: "Size: a preset with a before and after, made as a new set"
+  - caption: "Size: a preset with a before and after, saved as the next version"
     speed: 2
     actions:
       - click: {role: button, name: "fold this dock", within: {role: tablist, name: "dock 1"}}
@@ -138,11 +137,15 @@ scenes:
       - pause: 2
     hold: 2
 
-  - caption: "Save writes the cutouts; press again for the sheet"
+  - caption: "Save writes the cutouts, over an earlier save if you say so; press again for the sheet"
     actions:
       - click: {role: button, name: cancel, within: {role: dialog}}
       - pause: 0.8
       - click: {role: button, name_re: "^save & continue"}
+      # The sheet run saved these cutouts once already: the bar asks before it writes over them.
+      - wait_for: {role: button, name: replace, exact: true, timeout: 30}
+      - pause: 1.5
+      - click: {role: button, name: replace, exact: true}
       - pause: 2
       - click: {role: button, name_re: "continue to sheet"}
       - wait_for: {css: ".place-sheet.on", timeout: 60}

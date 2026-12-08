@@ -1210,21 +1210,35 @@ makes as a stand-in: when your game grows past its prototype, its art deserves a
 still needs. Click a box to read about it.</p>
 {map_body()}
 <h2 id="install">Install</h2>
-<p>The app runs from its repository on Windows, macOS and Linux. You need
-<a href="https://git-scm.com/">git</a>, <a href="https://docs.astral.sh/uv/">uv</a>, which brings
-the right Python by itself, and <a href="https://nodejs.org/">Node.js</a> 18 or newer, whose
-<code>npx</code> builds the page the first time the app starts (that first start needs the
-internet). Then these four commands:</p>
-<pre class="terminal"><span class="p">&gt;</span> git clone {GITHUB}
-<span class="p">&gt;</span> cd smidja-studio/apps/asset-workbench
-<span class="p">&gt;</span> uv sync
-<span class="p">&gt;</span> uv run asset-workbench       <span class="c"># add a game folder from the page</span></pre>
-<p>To update later, stop the app and run <code>git pull</code> and <code>uv sync</code> in the
-same folder. The app renders nothing by itself. It asks two programs that you run:
+<p>Smidja Studio is a Windows app. Download <strong>SmidjaStudio-Setup</strong> from the
+<a href="{GITHUB}/releases">releases page</a> and run it. It needs no admin rights and installs
+for you alone, into your own programs folder; it brings its own Python, so there is nothing else
+to set up. The setup is not signed yet, so Windows may stop it with <em>Windows protected your
+PC</em>: click <strong>More info</strong>, then <strong>Run anyway</strong>. Setup offers a
+desktop shortcut, and to start the app when you sign in to Windows. The window draws its page
+with Microsoft Edge WebView2, which Windows 11 has and Windows 10 gets with its updates; if it is
+missing, setup says so and opens its download page.</p>
+<p>Start <strong>Smidja Studio</strong> from the Start menu. Its window shows <em>starting</em>
+for a few seconds, then the app. Closing the window hides it into the tray, by the clock, and
+what runs goes on; <strong>Quit</strong> in the tray's menu ends the app. An update is offered
+in the app and installs itself. Uninstalling keeps your settings, your library and your game
+folders.</p>
+<p>The app renders nothing by itself. It asks two programs that you run:
 <strong>ComfyUI</strong>, which makes the pictures, clips and music, and a language model that
 speaks the OpenAI API (a local one such as ollama or LM Studio, or a cloud provider), which
 writes and improves prompts. Tell the app where both are in settings; the
 <a href="guide.html#before-you-start">guide's first run</a> shows how.</p>
+<p>On macOS and Linux, or to change the code, run it from its repository instead. You need
+<a href="https://git-scm.com/">git</a>, <a href="https://docs.astral.sh/uv/">uv</a>, which brings
+the right Python by itself, and <a href="https://nodejs.org/">Node.js</a> 18 or newer, whose
+<code>npx</code> builds the page the first time the app starts (that first start needs the
+internet). It then opens in your browser rather than a window of its own:</p>
+<pre class="terminal"><span class="p">&gt;</span> git clone {GITHUB}
+<span class="p">&gt;</span> cd smidja-studio/apps/asset-workbench
+<span class="p">&gt;</span> uv sync
+<span class="p">&gt;</span> uv run asset-workbench       <span class="c"># add a game folder from the page</span></pre>
+<p>To update it later, stop the app and run <code>git pull</code> and <code>uv sync</code> in the
+same folder.</p>
 {chr(10).join(groups)}
 <h2 id="tools">Tools</h2>
 <p>Every step the app does to a clip or a folder of frames is also a small command-line tool.

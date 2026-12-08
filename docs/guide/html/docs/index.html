@@ -32,7 +32,7 @@
   <details class="side" id="side">
     <summary>Contents</summary>
     <nav aria-label="Docs">
-<a class="guide-link" href="guide.html"><span class="pixel">guide →</span><small>9 runs · 10 min · start here</small></a>
+<a class="guide-link" href="guide.html"><span class="pixel">guide →</span><small>10 runs · 9 min · start here</small></a>
 <ul class="side-list">
 <li><a href="index.html" aria-current="page">Overview</a></li>
 </ul>
@@ -105,21 +105,35 @@ still needs. Click a box to read about it.</p>
 <div class="map-row"><span class="map-head">under it, on the command line</span><a class="map-chip" href="tool-prompt-forge.html">prompt-forge</a><a class="map-chip" href="tool-comfy-batch.html">comfy-batch</a><a class="map-chip" href="tool-contact-sheet.html">contact-sheet</a><a class="map-chip" href="tool-frame-extractor.html">frame-extractor</a><a class="map-chip" href="tool-frame-picker.html">frame-picker</a><a class="map-chip" href="tool-background-remover.html">background-remover</a><a class="map-chip" href="tool-frame-sizer.html">frame-sizer</a><a class="map-chip" href="tool-sprite-packer.html">sprite-packer</a><a class="map-chip" href="tool-animation-builder.html">animation-builder</a><a class="map-chip" href="tool-palette-extractor.html">palette-extractor</a></div>
 </div>
 <h2 id="install">Install</h2>
-<p>The app runs from its repository on Windows, macOS and Linux. You need
-<a href="https://git-scm.com/">git</a>, <a href="https://docs.astral.sh/uv/">uv</a>, which brings
-the right Python by itself, and <a href="https://nodejs.org/">Node.js</a> 18 or newer, whose
-<code>npx</code> builds the page the first time the app starts (that first start needs the
-internet). Then these four commands:</p>
-<pre class="terminal"><span class="p">&gt;</span> git clone https://github.com/ppincak/smidja-studio
-<span class="p">&gt;</span> cd smidja-studio/apps/asset-workbench
-<span class="p">&gt;</span> uv sync
-<span class="p">&gt;</span> uv run asset-workbench       <span class="c"># add a game folder from the page</span></pre>
-<p>To update later, stop the app and run <code>git pull</code> and <code>uv sync</code> in the
-same folder. The app renders nothing by itself. It asks two programs that you run:
+<p>Smidja Studio is a Windows app. Download <strong>SmidjaStudio-Setup</strong> from the
+<a href="https://github.com/ppincak/smidja-studio/releases">releases page</a> and run it. It needs no admin rights and installs
+for you alone, into your own programs folder; it brings its own Python, so there is nothing else
+to set up. The setup is not signed yet, so Windows may stop it with <em>Windows protected your
+PC</em>: click <strong>More info</strong>, then <strong>Run anyway</strong>. Setup offers a
+desktop shortcut, and to start the app when you sign in to Windows. The window draws its page
+with Microsoft Edge WebView2, which Windows 11 has and Windows 10 gets with its updates; if it is
+missing, setup says so and opens its download page.</p>
+<p>Start <strong>Smidja Studio</strong> from the Start menu. Its window shows <em>starting</em>
+for a few seconds, then the app. Closing the window hides it into the tray, by the clock, and
+what runs goes on; <strong>Quit</strong> in the tray's menu ends the app. An update is offered
+in the app and installs itself. Uninstalling keeps your settings, your library and your game
+folders.</p>
+<p>The app renders nothing by itself. It asks two programs that you run:
 <strong>ComfyUI</strong>, which makes the pictures, clips and music, and a language model that
 speaks the OpenAI API (a local one such as ollama or LM Studio, or a cloud provider), which
 writes and improves prompts. Tell the app where both are in settings; the
 <a href="guide.html#before-you-start">guide's first run</a> shows how.</p>
+<p>On macOS and Linux, or to change the code, run it from its repository instead. You need
+<a href="https://git-scm.com/">git</a>, <a href="https://docs.astral.sh/uv/">uv</a>, which brings
+the right Python by itself, and <a href="https://nodejs.org/">Node.js</a> 18 or newer, whose
+<code>npx</code> builds the page the first time the app starts (that first start needs the
+internet). It then opens in your browser rather than a window of its own:</p>
+<pre class="terminal"><span class="p">&gt;</span> git clone https://github.com/ppincak/smidja-studio
+<span class="p">&gt;</span> cd smidja-studio/apps/asset-workbench
+<span class="p">&gt;</span> uv sync
+<span class="p">&gt;</span> uv run asset-workbench       <span class="c"># add a game folder from the page</span></pre>
+<p>To update it later, stop the app and run <code>git pull</code> and <code>uv sync</code> in the
+same folder.</p>
 <h2>Make</h2>
 <div class="cards"><a class="card open" href="app-board.html"><span class="pixel">Board</span><span>the game's ideas: pictures, notes, groups and links</span></a><a class="card open" href="app-recipes.html"><span class="pixel">Recipes</span><span>named plans of steps run on the server, from a board to what you keep</span></a><a class="card open" href="app-generate.html"><span class="pixel">Generate</span><span>pipelines and the render line: images, clips, music</span></a><a class="card open" href="app-build.html"><span class="pixel">Build</span><span>the frame places (edit, sheet, layers), versions, the set bar</span></a><a class="card open" href="app-pick.html"><span class="pixel">Pick</span><span>choose the frames worth keeping, from edit or a clip</span></a><a class="card open" href="app-edit.html"><span class="pixel">Edit</span><span>paint, remove the background, resize, anchors</span></a><a class="card open" href="app-pack.html"><span class="pixel">Sheet</span><span>a sprite sheet, its atlas and engine files</span></a><a class="card open" href="app-animate.html"><span class="pixel">Animate</span><span>the sheet's named animations and their timing</span></a><a class="card open" href="app-compose.html"><span class="pixel">Layers</span><span>sets laid over one of the sheet's animations, made a set</span></a></div>
 <h2>Kept</h2>

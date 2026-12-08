@@ -87,22 +87,17 @@ scenes:
       - pause: 2
     hold: 2
 
-  # At t 2 the picks before frame 020 are her front pose and the turn; her picture and the clip
-  # decide them (the clip's prompt is written anew each take), so another clip needs them
-  # looked at again, and the count on the save button with them (29 here).
-  - caption: "Drop the turn and save the picks; they are the set's next version"
+  # At t 2 the first pick, frame_000, is her front pose before she turns (frames 013-014 are the
+  # turn, which t 2 leaves out); her picture and the clip decide it (the clip's prompt is written
+  # anew each take), so another clip needs it looked at again, and the count on the save button
+  # with it (14 here).
+  - caption: "Drop the front pose and save the picks; they are the set's next version"
     actions:
       - click: {css: ".grid > div[title^='frame_000']"}
-      - pause: 0.35
-      - click: {css: ".grid > div[title^='frame_014']"}
-      - pause: 0.35
-      - click: {css: ".grid > div[title^='frame_016']"}
-      - pause: 0.35
-      - click: {css: ".grid > div[title^='frame_018']"}
       - pause: 1.2
       - scroll: {y: 400}
       - pause: 1.5
-      - click: {role: button, name_re: '^save 29 picks'}
+      - click: {role: button, name_re: '^save 14 picks'}
       - wait_for: {css: "canvas.pixels", timeout: 120}
       - pause: 2.5
     hold: 4

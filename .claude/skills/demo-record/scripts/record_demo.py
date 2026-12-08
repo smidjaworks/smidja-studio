@@ -678,6 +678,7 @@ def record_window(
             watch(page, problems)
             # The init scripts run from the next load: the page is already loaded in the window.
             page.reload(wait_until="load")
+            page.wait_for_function("() => !!window.__demo", timeout=15000)
             page.bring_to_front()
             t0 = film.start()
             failure = drive(page, scenario, base, setup_run, context_vars, timings, t0)
