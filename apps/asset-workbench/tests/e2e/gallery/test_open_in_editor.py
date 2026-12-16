@@ -4,8 +4,6 @@ launcher writes down what it was asked to start."""
 
 from __future__ import annotations
 
-import re
-
 from conftest import make_folder, post_json
 from playwright.sync_api import expect
 
@@ -19,93 +17,51 @@ def _gallery(workbench, page):
     expect(page.locator(".gallery-tile")).to_have_count(8)
 
 
+def _open_in_menu(page, tile):
+    tile.click(button="right")
+    page.get_by_role("menuitem", name="open in").hover()
+
+
+def _programs(page):
+    return page.locator(".ctx-sub").get_by_role("menuitem")
+
+
 def _open_in(tile):
     return tile.get_by_role("button", name="open in another program")
 
 
-def test_a_tile_opens_a_copy_in_the_editor_chosen_from_its_list(workbench, page):
+def test_a_tiles_menu_opens_a_copy_in_the_editor_chosen_from_its_list(workbench, page):
     _gallery(workbench, page)
-    tile = page.locator(".gallery-tile").nth(1)
-    _open_in(tile).click()
-    # Each editor's two-letter mark is drawn in front of its name; the menu only opens.
-    expect(page.get_by_role("menuitem")).to_have_text(
-        [re.compile("Aseprite$"), re.compile("Photoshop$")]
-    )
+    _open_in_menu(page, page.locator(".gallery-tile").nth(1))
+    expect(_programs(page)).to_have_text(["Aseprite", "Photoshop"])
 
-    page.get_by_role("menuitem", name="Photoshop").click()
+    _programs(page).filter(has_text="Photoshop").click()
 
     expect(page.get_by_text("opened a copy in Photoshop")).to_be_visible()
     (argv,) = workbench.editors.launched
     assert argv[0].endswith("Photoshop.exe") and argv[1].endswith(".png")
-    # The icon is about the editor: it did not pick the tile under it.
-    expect(tile).not_to_have_class(re.compile(r"\bpicked\b"))
 
 
-def test_the_editor_used_last_is_where_the_list_opens_so_enter_repeats_it(workbench, page):
+def test_the_editor_used_last_is_ticked_in_every_tiles_menu(workbench, page):
     _gallery(workbench, page)
     tiles = page.locator(".gallery-tile")
-    _open_in(tiles.nth(0)).click()
-    page.get_by_role("menuitem", name="Photoshop").click()
+    _open_in_menu(page, tiles.nth(0))
+    _programs(page).filter(has_text="Photoshop").click()
+    eventually(lambda: len(workbench.editors.launched) == 1)
 
-    _open_in(tiles.nth(2)).click()
-    page.keyboard.press("Enter")
-
-    expect(page.get_by_role("menuitem")).to_have_count(0)
-    eventually(lambda: len(workbench.editors.launched) == 2)
-    assert [a[0].rsplit("\\", 1)[-1].rsplit("/", 1)[-1] for a in workbench.editors.launched] == [
-        "Photoshop.exe",
-        "Photoshop.exe",
-    ]
+    _open_in_menu(page, tiles.nth(2))
+    expect(_programs(page).filter(has_text="Photoshop").locator(".dd-check")).to_have_count(1)
+    expect(_programs(page).filter(has_text="Aseprite").locator(".dd-check")).to_have_count(0)
 
 
-def test_with_one_editor_found_the_icon_opens_it_and_make_character_is_in_the_item_menu(
-    workbench, page
-):
-    workbench.editors.found.pop("photoshop")
-    workbench.editors.service.scan()
-    _gallery(workbench, page)
-
-    tile = page.locator(".gallery-tile").first
-    tile.locator(".item-menu button").click()
-    expect(page.get_by_role("menuitem")).to_have_text(
-        [
-            "edit…",
-            "change view…",
-            "make moves…",
-            "recolour…",
-            "add to the catalog…",
-            "drop",
-            "remove…",
-        ]
-    )
-    page.keyboard.press("Escape")
-    tile.get_by_role("button", name="open a copy in Aseprite").click()
-
-    expect(page.get_by_text("opened a copy in Aseprite")).to_be_visible()
-    assert len(workbench.editors.launched) == 1
-
-
-def test_with_no_editor_found_there_is_no_icon_and_the_item_menu_still_offers_make_character(
-    workbench, page
-):
+def test_with_no_editor_found_the_menu_has_no_open_in_and_still_offers_the_rest(workbench, page):
     workbench.editors.found.clear()
     workbench.editors.service.scan()
     _gallery(workbench, page)
-    tile = page.locator(".gallery-tile").first
-    expect(tile.locator(".open-in")).to_have_count(0)
-    tile.locator(".item-menu button").click()
+    page.locator(".gallery-tile").first.click(button="right")
 
-    expect(page.get_by_role("menuitem")).to_have_text(
-        [
-            "edit…",
-            "change view…",
-            "make moves…",
-            "recolour…",
-            "add to the catalog…",
-            "drop",
-            "remove…",
-        ]
-    )
+    expect(page.get_by_role("menuitem", name="add to the catalog…")).to_be_visible()
+    expect(page.get_by_role("menuitem", name="open in")).to_have_count(0)
 
 
 def test_the_viewer_has_the_same_choice_in_its_foot(workbench, page):
@@ -208,8 +164,8 @@ def test_a_path_typed_for_a_missing_editor_makes_it_available(workbench, page):
 
     expect(dialog.locator(".prog-row").nth(2)).not_to_contain_text("not found")
     dialog.locator(".dialog-footer .btn").click()
-    _open_in(page.locator(".gallery-tile").first).click()
-    expect(page.get_by_role("menuitem", name="Photoshop")).to_be_visible()
+    _open_in_menu(page, page.locator(".gallery-tile").first)
+    expect(_programs(page).filter(has_text="Photoshop")).to_be_visible()
 
 
 def test_an_editor_switched_off_in_settings_leaves_the_list(workbench, page):
@@ -222,7 +178,5 @@ def test_an_editor_switched_off_in_settings_leaves_the_list(workbench, page):
     ).not_to_be_checked()
     dialog.locator(".dialog-footer .btn").click()
 
-    # Only Aseprite is left, so the icon opens it straight away.
-    expect(
-        page.locator(".gallery-tile").first.get_by_role("button", name="open a copy in Aseprite")
-    ).to_be_visible()
+    _open_in_menu(page, page.locator(".gallery-tile").first)
+    expect(_programs(page)).to_have_text(["Aseprite"])

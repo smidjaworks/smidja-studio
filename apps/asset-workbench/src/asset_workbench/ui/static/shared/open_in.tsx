@@ -99,7 +99,7 @@ type OpenInProps = { target: OpenTarget; file?: string | null; label?: string; w
 
 // The programs offered for `file` and the one to start from (the one used last); `open(id)`
 // starts one on a copy and says so.
-function useOpenIn(target: OpenTarget, file: string | null | undefined) {
+export function useOpenIn(target: OpenTarget, file: string | null | undefined) {
   const rows = useEditors();
   const showBanner = useBanner();
   const remembered = useLastEditor();

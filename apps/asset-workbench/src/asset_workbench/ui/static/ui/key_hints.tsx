@@ -7,9 +7,12 @@
 import type { ComponentChildren, JSX } from "preact";
 import { hintsFor, useKeymapVersion } from "../lib/keymap.js";
 import { useKnob } from "../lib/knobs.js";
-import { t } from "../lib/i18n.js";
+import { t, tw } from "../lib/i18n.js";
 
 type KeyHint = [ComponentChildren, ComponentChildren];
+
+// A list's words are said where they are drawn; what is drawn already stays as it is.
+const said = (part: ComponentChildren): ComponentChildren => (typeof part === "string" ? tw(part) : part);
 
 type KeyHintsProps = {
   keys?: ReadonlyArray<KeyHint>;
@@ -28,7 +31,7 @@ export function KeyHints({ keys = [], scope = null, only = null, lead = [], clas
   const hints: KeyHint[] = isShown ? [...lead, ...(scope ? hintsFor(scope, only) : []), ...keys] : [];
   return (
     <div class={"key-hints" + (isShown ? "" : " quiet") + (className ? " " + className : "")} aria-label={t("keyboard shortcuts")}>
-      {hints.map(([key, what], at) => <span key={at}><kbd>{key}</kbd> {what}</span>)}
+      {hints.map(([key, what], at) => <span key={at}><kbd>{said(key)}</kbd> {said(what)}</span>)}
       {dock && <div class="bulk-dock">{dock}</div>}
     </div>
   );

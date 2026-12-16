@@ -11,7 +11,6 @@ import { nextSort } from "../../lib/table_sort.js";
 import type { TableSort } from "../../lib/table_sort.js";
 import { DataTable, oneGroup } from "../../ui/data_table.js";
 import type { TableGroup } from "../../ui/data_table.js";
-import { ItemMenu } from "../../shared/item_menu.js";
 import { TILE_PARTS } from "../../lib/show_parts.js";
 import { assetWhat } from "../../shared/asset_tile.js";
 import { runTitle } from "../../shared/assets_search.js";
@@ -78,15 +77,15 @@ function lookAndSweepGroups(list: AssetsList, states: States, handoffs: Handoffs
     ...(ungrouped.length ? [{ key: "none", head: <NotGroupedHead state={looks} ungrouped={ungrouped} selected={list.marked.selected} />, rows: ungrouped }] : [])];
 }
 
-type RowActionsProps = { item: Entry; states: States; handoffs: Handoffs };
+type RowActionsProps = { item: Entry; states: States };
 
-// A row's own actions, shown while it is hovered or under the cursor: keep, drop, and its ⋯ menu.
-function RowActions({ item, states, handoffs }: RowActionsProps): JSX.Element {
+// A row's own actions, shown while it is hovered or under the cursor: keep and drop. The rest is
+// its right-click menu's (asset_menu.tsx).
+function RowActions({ item, states }: RowActionsProps): JSX.Element {
   return <>
     <button type="button" class={"btn text small" + (item.state === "kept" ? " on" : "")} aria-pressed={item.state === "kept"}
       onClick={() => states.toggleKeep(item)}>{item.state === "kept" ? t("kept") : t("keep")}</button>
     <button type="button" class="btn text small" onClick={() => states.toggleDrop(item)}>{item.state === "dropped" ? t("restore") : t("drop")}</button>
-    <ItemMenu label={t("more for {name}", { name: assetWhat(item) })} items={handoffs.alsoFor([item])} onRemove={() => states.setRemoving([item])} />
   </>;
 }
 
@@ -108,14 +107,14 @@ export function AssetsTable({ list, states, handoffs, grid, tabNames, workflows,
     {laid.lookLayout && <LooksBar state={laid.looks} shown={marked.shown} selected={marked.selected} onClear={marked.bulk.onClear} />}
     <DataTable label={t("assets")} columns={assetColumns({ list, tabNames, workflows }, ORDER)} groups={groups}
       keyOf={(item) => item.id} atOf={(item) => at.get(item.id) ?? -1} cursor={grid.cursor} size={list.tiles} boxRef={grid.gridRef}
-      isSelected={(item) => marked.selected.has(item.id)} onRowClick={grid.clickTile} onOpen={(_item, i) => onOpen(i)}
+      isSelected={(item) => marked.selected.has(item.id)} onRowClick={grid.clickTile} onRowMenu={grid.openMenu} onOpen={(_item, i) => onOpen(i)}
       sort={tableSortOf(address.sort, seeing.byColumn)} onSort={(column) => sortByHeading(list, column)}
       rowClass={(item) => "asset-" + (item.state || "kept")}
       check={{
-        label: (item) => t("select {name}", { name: assetWhat(item) }), onCheck: (item) => marked.toggleSelected(item.id),
+        label: (item) => t("select {name}", { name: assetWhat(item) }), onCheck: grid.toggleTile,
         all: { label: t("select every asset shown"), checked: isAll,
           onChange: (on) => (on ? marked.selectMany(laid.ordered.map((item) => item.id)) : marked.deselect(laid.ordered.map((item) => item.id))) },
       }}
-      actions={(item) => <RowActions item={item} states={states} handoffs={handoffs} />} actionsLabel={t("actions")} />
+      actions={(item) => <RowActions item={item} states={states} />} actionsLabel={t("actions")} />
   </>;
 }

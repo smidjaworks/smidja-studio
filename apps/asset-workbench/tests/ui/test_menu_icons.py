@@ -21,6 +21,9 @@ MIXED_ON_PURPOSE = {
     # one registry holds what can be added (drawn with icons in the + add list) and each kind's
     # own menu lines (text, as the board's right-click menus are)
     "panels/board/kinds.tsx",
+    # the assets' right-click menu: only an action that is an icon on the page wears it, the rest
+    # keep its room (assets menu canvas 2026-12-16, 1B)
+    "stages/assets/asset_menu.tsx",
 }
 
 _TOP = re.compile(r"^(?:export\s+)?(?:async\s+)?(?:function|const|let|class)\b", re.M)

@@ -119,7 +119,7 @@ def test_the_selection_matches_several_pictures_to_one_reference(workbench, page
     tiles = page.locator(".gallery-tile")
     expect(tiles).to_have_count(3)
     for index in (0, 1):
-        tiles.nth(index).locator(".thumb img").click()
+        tiles.nth(index).locator(".thumb img").click(modifiers=["Control"])
 
     page.get_by_role("group", name="selected images").get_by_role("button", name="more").click()
     page.get_by_role("menuitem", name="match size to one picture…").click()

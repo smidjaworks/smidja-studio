@@ -42,7 +42,7 @@ def test_a_render_rotated_from_its_menu_keeps_the_picked_views_in_the_library(
     _img2img(workbench, tmp_path)
     _gallery(workbench, page)
     source = page.locator(".gallery-tile").nth(1)
-    source.locator(".item-menu button").click()
+    source.click(button="right")
     page.get_by_role("menuitem", name="change view…").click()
 
     dialog = page.get_by_role("dialog", name="change view")
@@ -85,14 +85,14 @@ def test_a_render_rotated_from_its_menu_keeps_the_picked_views_in_the_library(
 def test_asked_again_from_the_tile_it_opens_where_its_renders_are(workbench, page, tmp_path):
     _img2img(workbench, tmp_path)
     _gallery(workbench, page)
-    page.locator(".gallery-tile").nth(0).locator(".item-menu button").click()
+    page.locator(".gallery-tile").nth(0).click(button="right")
     page.get_by_role("menuitem", name="change view…").click()
     dialog = page.get_by_role("dialog", name="change view")
     _ask(dialog, ["right"], seeds="1")
     dialog.get_by_role("button", name="render 1 direction").click()
     expect(dialog).to_have_count(0)
 
-    page.locator(".gallery-tile").nth(0).locator(".item-menu button").click()
+    page.locator(".gallery-tile").nth(0).click(button="right")
     page.get_by_role("menuitem", name="change view…").click()
     expect(
         dialog.get_by_role("region", name="right view").locator(".fedit-result img")
@@ -140,7 +140,7 @@ def test_a_library_picture_rotated_then_clipped_makes_a_clip_of_each_side(
     page.goto(f"{workbench.base}/#/library")
     tile = page.locator(".assets .gallery-tile")
     expect(tile).to_have_count(1)
-    tile.locator(".item-menu button").click()
+    tile.click(button="right")
     page.get_by_role("menuitem", name="change view…").click()
 
     dialog = page.get_by_role("dialog", name="change view")
@@ -189,7 +189,7 @@ def test_the_views_are_asked_from_the_games_camera(workbench, page, tmp_path):
     _img2img(workbench, tmp_path)
     clients = capture_comfy(workbench)
     _gallery(workbench, page)
-    page.locator(".gallery-tile").nth(1).locator(".item-menu button").click()
+    page.locator(".gallery-tile").nth(1).click(button="right")
     page.get_by_role("menuitem", name="change view…").click()
 
     dialog = page.get_by_role("dialog", name="change view")
@@ -209,7 +209,7 @@ def test_each_side_on_the_pad_sends_its_own_words(workbench, page, tmp_path):
     _img2img(workbench, tmp_path)
     clients = capture_comfy(workbench)
     _gallery(workbench, page)
-    page.locator(".gallery-tile").nth(1).locator(".item-menu button").click()
+    page.locator(".gallery-tile").nth(1).click(button="right")
     page.get_by_role("menuitem", name="change view…").click()
 
     dialog = page.get_by_role("dialog", name="change view")
@@ -247,7 +247,7 @@ def test_the_views_carry_the_size_and_the_parameters_as_a_variant_does(workbench
     _edit_pipeline(workbench, tmp_path)
     clients = capture_comfy(workbench)
     _gallery(workbench, page)
-    page.locator(".gallery-tile").nth(1).locator(".item-menu button").click()
+    page.locator(".gallery-tile").nth(1).click(button="right")
     page.get_by_role("menuitem", name="change view…").click()
 
     dialog = page.get_by_role("dialog", name="change view")

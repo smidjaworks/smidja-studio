@@ -57,6 +57,7 @@ type DataTableProps<R> = {
   cursor?: number | null;
   isSelected?: (row: R) => boolean;
   onRowClick?: ((event: MouseEvent, row: R, at: number) => void) | null;
+  onRowMenu?: ((event: MouseEvent, row: R, at: number) => void) | null;
   onOpen?: ((row: R, at: number) => void) | null;
   sort?: TableSort;
   onSort?: ((column: string) => void) | null;
@@ -99,12 +100,13 @@ function HeadRow<R>({ props }: { props: DataTableProps<R> }): JSX.Element {
 }
 
 function Row<R>({ props, row }: { props: DataTableProps<R>; row: R }): JSX.Element {
-  const { columns, atOf, cursor = null, isSelected, onRowClick, onOpen, check, actions, rowClass } = props;
+  const { columns, atOf, cursor = null, isSelected, onRowClick, onRowMenu, onOpen, check, actions, rowClass } = props;
   const at = atOf(row);
   const isOn = !!isSelected && isSelected(row);
   const classes = ["dt-row", at === cursor && "cursor", isOn && "selected", rowClass && rowClass(row)].filter(Boolean).join(" ");
   return <tr class={classes} data-at={at} aria-selected={isOn}
     onClick={onRowClick ? (event) => { if (!isOnControl(event)) onRowClick(event, row, at); } : undefined}
+    onContextMenu={onRowMenu ? (event) => onRowMenu(event, row, at) : undefined}
     onDblClick={onOpen ? (event) => { if (!isOnControl(event)) onOpen(row, at); } : undefined}>
     {check && <td class="dt-check"><Check ariaLabel={check.label(row)} checked={isOn} onChange={() => check.onCheck(row)} /></td>}
     {columns.map((column) => <td key={column.id} class={"dt-col-" + column.id + (column.className ? " " + column.className : "")}>

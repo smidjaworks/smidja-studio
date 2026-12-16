@@ -22,6 +22,7 @@ export type GridCursorOptions = {
   active?: boolean;
   batches?: Batches | null;
   onEscape?: (() => void) | null;
+  onStep?: ((at: number, isExtending: boolean) => void) | null;
   scope?: string | null;
   on?: Record<string, GridActionHandler | undefined> | null;
   onKey?: ((event: KeyboardEvent, index: CursorAt) => void) | null;
@@ -78,7 +79,8 @@ function otherKey(event: KeyboardEvent, index: CursorAt, { scope, on, onKey }: G
 // The cursor's keys: arrows move it, Escape drops it, the rest go to the page.
 function useGridKeys(options: GridCursorOptions, gridRef: RefObject<HTMLElement | null>,
   cursorAt: { current: CursorAt }, setCursor: (next: CursorUpdate) => void): void {
-  const { count, active = true, batches, onEscape } = options;
+  const { count, active = true, batches, onEscape, onStep } = options;
+  const stepped = (event: KeyboardEvent) => { if (onStep && cursorAt.current !== null) onStep(cursorAt.current, event.shiftKey); };
   useKeys((event) => {
     if (event.ctrlKey || event.metaKey || event.altKey) return false;
     if (event.key === "Escape") {
@@ -91,12 +93,14 @@ function useGridKeys(options: GridCursorOptions, gridRef: RefObject<HTMLElement 
     if (step !== undefined) {
       event.preventDefault();
       setCursor((at) => (at === null ? 0 : clamp(at + step, 0, count - 1)));
+      stepped(event);
       return true;
     }
     const direction = UPRIGHT[event.key];
     if (direction !== undefined) {
       event.preventDefault();
       moveUpOrDown(gridRef.current, cursorAt.current, direction, setCursor, batches);
+      stepped(event);
       return true;
     }
     const at = cursorAt.current;
@@ -108,6 +112,7 @@ function useGridKeys(options: GridCursorOptions, gridRef: RefObject<HTMLElement 
 // `active`     false while a dialog or the viewer is open, so the keys are left alone
 // `batches`    useProgressive's result, when the tiles are drawn a batch at a time
 // `onEscape`   runs on Escape, after the cursor is dropped (clear the selection)
+// `onStep`     runs after an arrow moved the cursor, with whether shift was held (it extends a selection)
 // `scope`, `on`  the keymap scope and `on[id](event, index)` for its actions as bound now;
 //              `index` is the cursor's tile, or null when it is not on one; false lets the key go on
 // `onKey(event, index)`  a key bound to no action. The page calls preventDefault itself for the

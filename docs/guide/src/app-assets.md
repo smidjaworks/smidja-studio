@@ -13,7 +13,7 @@ A few words the place uses:
 
 **Assets** in the rail carries a count of what waits for review. The place opens on that, grouped by run with the newest first, or on what is kept when nothing waits.
 
-On any tile, **keep** keeps it and the **⋯** menu drops it. To decide in bulk, a run's head has **keep these N**, which keeps that run, and **keep shown (N)** in the head of the place keeps everything the search shows. Under **to review**, what you keep or drop leaves the grid at once and the counts move, so what is left is what still waits.
+On any tile, **keep** keeps it, and **drop** is in the menu a right-click opens. To decide in bulk, a run's head has **keep these N**, which keeps that run, and **keep shown (N)** in the head of the place keeps everything the search shows. Under **to review**, what you keep or drop leaves the grid at once and the counts move, so what is left is what still waits.
 
 ### One picture at a time
 
@@ -29,7 +29,7 @@ When a render finishes, its message offers **review N →** for that run. So do 
 
 Under the head is a row of filters:
 
-- The review state: **to review**, **kept**, **dropped** or **all**, each with its count. A dropped tile is dimmed, and its **⋯** menu restores it.
+- The review state: **to review**, **kept**, **dropped** or **all**, each with its count. A dropped tile is dimmed, and **restore** in its right-click menu brings it back.
 - The kind: **stills**, **clips**, **tracks**, **sheets** and **animations**. **frame sets** shows the game's [frame sets](app-framesets.md) here instead of the assets.
 - **from disk**, once you have imported anything, shows what was imported.
 - **pipeline**, when more than one made what is listed: **any pipeline**, or tick one or more. Each shows its kind (image, video or audio) and how many it made.
@@ -47,7 +47,7 @@ The **layout** decides how the tiles are grouped:
 
 ### Tiles
 
-A tile is its picture, one line under it (what it says, **keep** and the **⋯** menu) and its tags. Pointing at a tile shows the star, and at the picture's lower right corner the buttons to enlarge it and to open it in another program. Tiles come in three sizes, **S**, **M** and **L**; at **S** a tile is its picture alone.
+A tile is its picture, one line under it (what it says and **keep**) and its tags. Pointing at a tile shows the star, and at the picture's lower right corner the button to enlarge it. Tiles come in three sizes, **S**, **M** and **L**; at **S** a tile is its picture alone.
 
 **show…** picks what the tiles say here: title, seed, kind, date, size (px), file size, pipeline, tab, kept and star. Your choice is remembered. **reset to defaults** goes back to what settings › tiles and viewer says for every place.
 
@@ -59,13 +59,32 @@ A long list draws only the pictures near what you see. The rest fill in as you s
 
 ### Selecting
 
-Click a tile to select it and shift-click to select a range. A bar comes up over the grid that can keep, star, tag, export and remove what is chosen, send it to **build sprites →**, and under **more** edit it, compare it, match sizes or add it to the catalog.
+Selecting works as it does in a file explorer:
+
+| press                          | what it does                                      |
+| ------------------------------ | ------------------------------------------------- |
+| click                          | select that one                                   |
+| **ctrl**-click                 | add one, or take it out                           |
+| **shift**-click                | select everything from the last one up to here    |
+| **shift** + arrows             | the same from the keyboard                        |
+| **ctrl+A**                     | select all that are shown                         |
+| **Esc**, or between the tiles  | select none                                       |
+
+A bar comes up over the grid that can keep, star, tag, export and remove what is chosen, send it to **build sprites →**, and under **more** edit it, compare it, match sizes or add it to the catalog.
+
+### The right-click menu
+
+Right-click a tile for everything you can do with it: **open** it, **open in** another program such as Aseprite or Photoshop, make something from it, keep it, star it, add it to the catalog, export it, drop it or remove it. From the keyboard, **shift+F10** opens the same menu.
+
+Right-click one of several you have selected and the menu works on all of them; its first line says how many. What takes only one picture stays in the list, greyed, and says so.
+
+The keys beside **keep**, **star** and **drop** work without the menu too, on the one under the cursor or on everything selected with it.
 
 ### Seeing them as a list
 
 Next to the tile size are two buttons, a grid and a list. The list shows the same assets as rows of a table, one asset a row, which is handy when you want to compare seeds, sizes or pipelines at a glance. Ctrl+1 goes back to tiles and Ctrl+2 to the list, and the place remembers which you used.
 
-Everything you do with the tiles works the same here. The arrows move up and down the rows, **x** or a click selects, shift-click selects a range, Enter opens the viewer and the bar comes up over the rows as it does over the tiles. Pointing at a row shows its **keep**, **drop** and **⋯** at its end.
+Everything you do with the tiles works the same here. The arrows move up and down the rows, clicks select in the same way, a right-click opens the same menu, Enter opens the viewer and the bar comes up over the rows as it does over the tiles. Pointing at a row shows its **keep** and **drop** at its end.
 
 The columns are what **show…** ticks, in the same order, so ticking **date** adds a **made** column and unticking **seed** takes the seed away. **kept and star** is the state of each row and its star. When the list holds more than one kind, the kind gets a column of its own, and a track plays from its size column, as **p** plays it on a tile. **S**, **M** and **L** set how tall a row is.
 
@@ -175,7 +194,7 @@ Starting a track, or a clip with its sound on, pauses whatever was playing befor
 
 ## Changing a picture and making from it
 
-What a picture can become is one list, the same wherever a picture is: **edit…**, **change view…**, **make moves…** and **recolour…**. It heads a tile's **⋯** menu as **make from this picture**, and it is in the selection bar's **more**. The catalog's portrait and a board picture's right-click menu have it too. An entry that cannot run on what is chosen stays in its place, greyed, and says why: a view and moves take one picture, and none takes a clip, a track or a sheet.
+What a picture can become is one list, the same wherever a picture is: **edit…**, **change view…**, **make moves…** and **recolour…**. It is in a tile's right-click menu as **make from this picture**, and it is in the selection bar's **more**. The catalog's portrait and a board picture's right-click menu have it too. An entry that cannot run on what is chosen stays in its place, greyed, and says why: a view and moves take one picture, and none takes a clip, a track or a sheet.
 
 In the viewer the list is **change it · make from it**. One button repeats the way you used last (**edit…**, until you use another), and its arrow lists every way, grouped as *change it*, *make from it* and *send to*.
 
@@ -321,7 +340,7 @@ Every render, kept picture and frame set remembers what it was made from. The vi
 
 ## Removing
 
-**remove…** is the last, red entry of a tile's **⋯** menu and of the selection bar. It asks first, and the question says whether the catalog, a board or a level still uses what you are removing, since those would be left with a missing picture or sound. A frame set built from a picture keeps its frames. A render that is removed is deleted with its file. A kept item is forgotten, and its file stays on disk.
+**remove…** is the last, red entry of a tile's right-click menu and of the selection bar. It asks first, and the question says whether the catalog, a board or a level still uses what you are removing, since those would be left with a missing picture or sound. A frame set built from a picture keeps its frames. A render that is removed is deleted with its file. A kept item is forgotten, and its file stays on disk.
 
 Dropping is the gentler choice: a dropped render is out of the way and can be restored from the **dropped** state.
 

@@ -45,7 +45,7 @@ def test_the_hand_off_sheet_checks_the_renders_and_an_odd_one_can_be_left_out(wo
     workbench.fakes.llm = _SaysTheSecondIsOdd
     open_assets(page, workbench)
     for k in range(4):
-        page.locator(".gallery-tile").nth(k).locator(".thumb img").click()
+        page.locator(".gallery-tile").nth(k).locator(".thumb img").click(modifiers=["Control"])
     page.get_by_role("button", name=re.compile("build sprites")).click()
     sheet = page.get_by_role("dialog", name="build sprites")
     expect(sheet.locator(".dialog-header")).to_contain_text("build sprites from 4 images")
@@ -74,7 +74,7 @@ def test_fewer_than_three_renders_cannot_be_checked_and_say_why(workbench, page)
     _rendered(workbench)
     open_assets(page, workbench)
     for k in range(2):
-        page.locator(".gallery-tile").nth(k).locator(".thumb img").click()
+        page.locator(".gallery-tile").nth(k).locator(".thumb img").click(modifiers=["Control"])
     page.get_by_role("button", name=re.compile("build sprites")).click()
     check = page.get_by_role("dialog", name="build sprites").get_by_role(
         "region", name="do they match"
@@ -228,7 +228,7 @@ def test_the_renders_are_shown_before_grouping_and_the_ticked_ones_are_what_is_g
     expect(looks.get_by_role("button", name="group 8 by look")).to_be_enabled()
 
     for k in range(4):
-        looks.locator(".gallery-tile").nth(k).locator(".thumb img").click()
+        looks.locator(".gallery-tile").nth(k).locator(".thumb img").click(modifiers=["Control"])
     expect(looks.locator(".gallery-tile.picked")).to_have_count(4)
     ticked = [t.get_attribute("data-at") for t in looks.locator(".gallery-tile.picked").all()]
     assert ticked == ["0", "1", "2", "3"]
@@ -248,7 +248,7 @@ def test_one_or_two_ticked_renders_cannot_be_grouped_and_say_how_to_go_on(workbe
     page.get_by_role("group", name="layout").get_by_role("button", name="by look").click()
     looks = page.get_by_role("region", name="by look")
     for k in range(2):
-        looks.locator(".gallery-tile").nth(k).locator(".thumb img").click()
+        looks.locator(".gallery-tile").nth(k).locator(".thumb img").click(modifiers=["Control"])
 
     expect(looks.get_by_role("button", name="group the 2 selected by look")).to_be_disabled()
     expect(looks).to_contain_text("tick 1 more, or deselect them")
@@ -325,7 +325,7 @@ def test_renders_not_grouped_yet_are_added_to_the_looks_that_exist(workbench, pa
     page.get_by_role("group", name="layout").get_by_role("button", name="by look").click()
     looks = page.get_by_role("region", name="by look")
     for k in range(4):
-        looks.locator(".gallery-tile").nth(k).locator(".thumb img").click()
+        looks.locator(".gallery-tile").nth(k).locator(".thumb img").click(modifiers=["Control"])
     looks.get_by_role("button", name="group the 4 selected by look").click()
     expect(page.get_by_role("region", name="look A")).to_be_visible()
     later = page.get_by_role("region", name="not grouped yet")

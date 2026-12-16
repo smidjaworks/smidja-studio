@@ -22,15 +22,14 @@ def test_a_tiles_menu_heads_the_list_and_the_selection_bar_says_why_an_entry_can
     workbench, page
 ):
     _gallery(workbench, page)
-    page.locator(".gallery-tile").nth(0).locator(".item-menu button").click()
-    expect(page.locator(".dd-group")).to_have_text(["make from this picture", "keep"])
-    expect(page.get_by_role("menuitem")).to_have_text(
-        [*MAKE, "add to the catalog…", "drop", "remove…"]
-    )
+    page.locator(".gallery-tile").nth(0).click(button="right")
+    expect(page.locator(".dd-group")).to_have_text(["make from this picture"])
+    for entry in MAKE:
+        expect(page.get_by_role("menuitem", name=entry)).to_be_enabled()
     page.keyboard.press("Escape")
 
     page.locator(".gallery-tile").nth(0).click()
-    page.locator(".gallery-tile").nth(1).click()
+    page.locator(".gallery-tile").nth(1).click(modifiers=["Control"])
     page.get_by_role("group", name="selected images").get_by_role("button", name="more").click()
     expect(page.locator(".dd-group").first).to_have_text("make from this picture")
     # Two pictures: an edit takes them all, a view and moves take one, and say so in their place.
@@ -85,7 +84,7 @@ def test_a_launch_frees_the_window_and_the_jobs_pill_opens_it_again_after_a_relo
 ):
     _img2img(workbench, tmp_path)
     _gallery(workbench, page)
-    page.locator(".gallery-tile").nth(0).locator(".item-menu button").click()
+    page.locator(".gallery-tile").nth(0).click(button="right")
     page.get_by_role("menuitem", name="change view…").click()
     dialog = page.get_by_role("dialog", name="change view")
     dialog.get_by_role("group", name="directions").get_by_role(

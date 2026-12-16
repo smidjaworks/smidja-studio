@@ -68,11 +68,13 @@ export type BulkMarks<T> = {
 function useSelection() {
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
   const toggleSelected = (id: string) => setSelected((set) => toggled(set, id));
-  // Shift-click: every id between the last one clicked and this one joins the selection.
+  // Ctrl-shift-click: every id between the last one clicked and this one joins the selection.
   const selectMany = (ids: string[]) => setSelected((set) => new Set([...set, ...ids]));
+  // These and nothing else, as a plain click in a file explorer picks.
+  const selectOnly = (ids: string[]) => setSelected(new Set(ids));
   // Items that are gone (deleted, removed) leave the selection too.
   const deselect = (ids: string[]) => setSelected((set) => new Set([...set].filter((id) => !ids.includes(id))));
-  return { selected, setSelected, toggleSelected, selectMany, deselect };
+  return { selected, setSelected, toggleSelected, selectMany, selectOnly, deselect };
 }
 
 // One list of marked images: its filter, its selection and the calls that change them. A page
@@ -81,7 +83,7 @@ export function useMarked<T extends MarkedItem>(list: T[], setList: ListSetter<T
   held: [Filter, (filter: Filter) => void] | null = null) {
   const own = useState<Filter>(NO_FILTER);
   const [filter, setFilter] = held || own;
-  const { selected, setSelected, toggleSelected, selectMany, deselect } = useSelection();
+  const { selected, setSelected, toggleSelected, selectMany, selectOnly, deselect } = useSelection();
   const apply = (ids: string[], change: MarkChange) =>
     mark(ids, change)
       .then((answer) => setList((current) => current && merged(current, answer.items)))
@@ -99,7 +101,7 @@ export function useMarked<T extends MarkedItem>(list: T[], setList: ListSetter<T
     onUntag: (tag) => apply(chosenIds(), { remove_tags: [tag] }),
     onClear: () => setSelected(new Set()),
   };
-  return { filter, setFilter, shown, selected, toggleSelected, selectMany, deselect, bulk, apply };
+  return { filter, setFilter, shown, selected, toggleSelected, selectMany, selectOnly, deselect, bulk, apply };
 }
 
 export type Marked<T extends MarkedItem = MarkedItem> = ReturnType<typeof useMarked<T>>;

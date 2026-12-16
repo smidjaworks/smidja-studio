@@ -161,7 +161,7 @@ def test_drop_puts_one_aside_and_restore_brings_it_back(workbench, page):
     _segment(page, "dropped").click()
     expect(tiles).to_have_count(1)
     expect(tiles.nth(0)).to_have_class(re.compile(r"\basset-dropped\b"))
-    tiles.nth(0).locator(".item-menu button").click()
+    tiles.nth(0).click(button="right")
     page.get_by_role("menuitem", name="restore").click()
     expect(_segment(page, "to review")).to_contain_text("8")
 

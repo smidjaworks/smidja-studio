@@ -133,11 +133,11 @@ export function useHandoffs(list: AssetsList, states: States, ways: AssetsWays) 
   const keepFor = (chosen: Entry[]) => keepMenu(chosen, dialogs, states, toCatalog);
   // What the make list hears back: a recoloured picture is a new entry, so the list reads again.
   const madeContext: MakeContext = { recolour: { onMade: () => { list.changed(); list.pages.reload(); } } };
-  // A tile's ⋯ menu: what the picture can become, then the keep lines.
-  const alsoFor = (chosen: Entry[]): ItemAction[] => [
+  // What a tile's menu says the rows can become (asset_menu.tsx).
+  const makesFor = (chosen: Entry[]): ItemAction[] => [
     ...(ways.onBuilt ? clipMenu(chosen.filter(list.isHere), dialogs, pickClip) : []),
-    ...makeActions(subjectsOf(chosen), madeContext, list.fail), ...keepFor(chosen)];
-  return { ...dialogs, ...takes, ...exports, pickClip, moreLike, alsoFor, keepFor, subjectsOf, madeContext, canCatalog: !!toCatalog,
+    ...makeActions(subjectsOf(chosen), madeContext, list.fail)];
+  return { ...dialogs, ...takes, ...exports, pickClip, moreLike, makesFor, keepFor, subjectsOf, madeContext, canCatalog: !!toCatalog, canBuild: !!ways.onBuilt,
     toCompare: (chosen: Entry[]) => dialogs.open("comparing", chosen.map((item) => item.id)) };
 }
 

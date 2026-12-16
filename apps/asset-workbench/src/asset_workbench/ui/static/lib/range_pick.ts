@@ -1,7 +1,9 @@
 // "A click picks, a shift-click takes the range from the last one clicked": the one way every
 // grid and picker that picks several does it. What a plain click does is the caller's choice,
-// said where it is used: `"toggle"` adds or drops the one clicked (assets, the pickers, pick's
-// frames), `"only"` picks it alone (the catalog's gallery, where ctrl- or cmd-click toggles).
+// said where it is used: `"toggle"` adds or drops the one clicked (the pickers, pick's
+// frames), `"only"` picks it alone, as a file explorer does (assets, the catalog's gallery), where
+// ctrl- or cmd-click toggles, and a shift-click keeps where the range starts, so the next one
+// grows or shrinks it.
 // What is picked stays the caller's: the hook hands it the range, the one, or the one to toggle.
 // `useOrderedPicks` is the list two pickers hold on top of it (the sources picker, a character's
 // references): several, in the order they were picked.
@@ -12,7 +14,8 @@ import { rangeBetween } from "./collections.js";
 type RangePickOptions<T> = {
   plain: "toggle" | "only";
   onToggle: (item: T) => void;
-  onRange: (range: T[]) => void;
+  // `isAdding`: ctrl or cmd was held too, so the range joins what is picked.
+  onRange: (range: T[], isAdding: boolean) => void;
   // `plain: "only"`: the one clicked, picked alone.
   onOnly?: (item: T) => void;
 };
@@ -20,6 +23,10 @@ type RangePickOptions<T> = {
 export type RangePick<T> = {
   // `shown` is what the range is taken from, in the order it is shown.
   click: (item: T, event: MouseEvent | undefined, shown: ReadonlyArray<T>) => void;
+  // The range from where it started to `item`, as shift and an arrow take it.
+  extend: (item: T, shown: ReadonlyArray<T>) => void;
+  // The next range starts at `item` (a right-click picked it, the arrows moved to it).
+  start: (item: T) => void;
   // A click that starts no range (a picture kept first, in the sources picker).
   forget: () => void;
 };
@@ -29,13 +36,19 @@ export function useRangePick<T, K>(keyOf: (item: T) => K, { plain, onToggle, onR
   const click = (item: T, event: MouseEvent | undefined, shown: ReadonlyArray<T>) => {
     const key = keyOf(item);
     const range = event?.shiftKey ? rangeBetween(shown, keyOf, last.current, key) : null;
-    const isToggle = plain === "toggle" || !!(event && (event.ctrlKey || event.metaKey));
-    if (range) onRange(range);
+    const isCtrl = !!(event && (event.ctrlKey || event.metaKey));
+    const isToggle = plain === "toggle" || isCtrl;
+    if (range) onRange(range, isCtrl);
     else if (isToggle || !onOnly) onToggle(item);
     else onOnly(item);
-    last.current = key;
+    if (!range || plain === "toggle") last.current = key;
   };
-  return { click, forget: () => { last.current = null; } };
+  const extend = (item: T, shown: ReadonlyArray<T>) => {
+    const range = rangeBetween(shown, keyOf, last.current, keyOf(item));
+    if (range) onRange(range, false);
+    else last.current = keyOf(item);
+  };
+  return { click, extend, start: (item) => { last.current = keyOf(item); }, forget: () => { last.current = null; } };
 }
 
 // `refuse` says what can never be picked (already a reference; not a picture); `initial` what is

@@ -1,0 +1,100 @@
+// A right-click's menu on the assets (assets menu canvas 2026-12-16, 1B), on a tile or a row of
+// the details view: what the place does with the one clicked, or with everything selected when it
+// is one of them. It is the board's ContextMenu, with the same make list in it, so a picture's
+// menu reads the same in both. Only an action that is an icon on the page wears one here (keep,
+// the star, remove); the rest keep its room, so the words line up.
+
+import type { JSX } from "preact";
+import { ContextMenu } from "../../ui/menus.js";
+import { IconCheck, IconStar, IconTrash } from "../../ui/icons.js";
+import { firstKeyOf } from "../../lib/keymap.js";
+import { t, tn } from "../../lib/i18n.js";
+import { assetWhat } from "../../shared/asset_tile.js";
+import { REMOVE } from "../../shared/item_menu.js";
+import { useOpenIn } from "../../shared/open_in.js";
+import type { Entry } from "./assets_model.js";
+import type { AssetsList } from "./use_assets_list.js";
+import type { Handoffs } from "./use_handoffs.js";
+import type { States } from "./use_states.js";
+import type { Viewer } from "./use_viewer.js";
+
+type Place = { list: AssetsList; viewer: Viewer; states: States; handoffs: Handoffs };
+type Programs = ReturnType<typeof useOpenIn>;
+// A row and what picking it does; a submenu's rows have none.
+type Row = Exclude<MenuItem, "divider"> & { onPick?: () => void };
+
+const NO_ICON = <span class="dd-no-icon"></span>;
+const COMPARED = 4;
+
+// One asset: the viewer, and the programs that open its kind of file.
+function openRows([item]: Entry[], { list, viewer }: Place, programs: Programs): Row[] {
+  const { offered, last } = programs;
+  return [
+    { id: "open", label: t("open"), key: firstKeyOf("assets", "details"), onPick: () => viewer.setOpen(list.laid.ordered.indexOf(item)) },
+    ...(offered.length && item.exists !== false ? [{ id: "open-in", label: t("open in"),
+      items: offered.map((row) => ({ id: "open-in:" + row.id, label: row.name, on: row.id === last?.id })) }] : []),
+  ];
+}
+
+// Several: what takes them together.
+function togetherRows(chosen: Entry[], { handoffs }: Place): Row[] {
+  const isTooMany = chosen.length > COMPARED;
+  return [
+    { id: "compare", label: t("compare {n}", { n: chosen.length }), disabled: isTooMany,
+      desc: isTooMany ? t("compare takes 2 to 4 renders") : undefined, onPick: () => handoffs.toCompare(chosen) },
+    { id: "match", label: t("match size to one picture…"), onPick: () => handoffs.toMatch(chosen) },
+    ...(handoffs.canBuild ? [{ id: "build", label: t("build sprites →"), onPick: () => { handoffs.toBuild(chosen); } }] : []),
+  ];
+}
+
+// Keep, the star, the catalog and the export.
+function keepRows(chosen: Entry[], { states, handoffs }: Place): Row[] {
+  const isKept = chosen.every((item) => item.state === "kept");
+  const isStarred = chosen.every((item) => item.starred);
+  const toCatalog = handoffs.keepFor(chosen).filter((row) => row.id !== "drop");
+  return [
+    { id: "keep", label: isKept ? t("un-keep") : t("keep"), key: firstKeyOf("assets", "keep"), icon: <IconCheck size="md" />,
+      onPick: () => { states.toggleState(chosen, "kept"); } },
+    { id: "star", label: isStarred ? t("unstar") : t("star"), key: firstKeyOf("assets", "star"), icon: <IconStar size="md" />,
+      onPick: () => { states.toggleStar(chosen); } },
+    ...toCatalog.map(({ id, label, onPick }) => ({ id, label, onPick })),
+    { id: "export", label: t("export…"), onPick: () => handoffs.open("exporting", chosen) },
+  ];
+}
+
+// Put aside, and removed for good, which asks first.
+function awayRows(chosen: Entry[], { states }: Place): Row[] {
+  const isDropped = chosen.every((item) => item.state === "dropped");
+  return [
+    { id: "drop", label: isDropped ? t("restore") : t("drop"), key: firstKeyOf("assets", "drop"),
+      onPick: () => { states.toggleState(chosen, "dropped"); } },
+    { id: "remove", label: chosen.length === 1 ? REMOVE : t("remove {n}…", { n: chosen.length }), key: firstKeyOf("assets", "remove"),
+      icon: <IconTrash size="md" />, danger: true, onPick: () => states.setRemoving(chosen) },
+  ];
+}
+
+// The rows with a line between the parts.
+function withLines(parts: Row[][]): MenuItem[] {
+  return parts.filter((part) => part.length > 0).flatMap((part, at) => [
+    ...(at > 0 ? ["divider" as const] : []),
+    ...part.map(({ onPick: _onPick, ...row }) => ({ ...row, icon: row.icon ?? NO_ICON })),
+  ]);
+}
+
+type AssetMenuProps = Place & { at: { x: number; y: number }; onClose: () => void };
+
+export function AssetMenu({ at, onClose, ...place }: AssetMenuProps): JSX.Element | null {
+  const chosen = place.list.marked.bulk.items;
+  const programs = useOpenIn({ kind: "library", id: chosen[0]?.id ?? "" }, chosen[0]?.file);
+  if (!chosen.length) return null;
+  const isOne = chosen.length === 1;
+  const makes = place.handoffs.makesFor(chosen).map((row) => ({ ...row, icon: undefined, group: isOne ? row.group : t("make from these {n}", { n: chosen.length }) }));
+  const parts = [isOne ? openRows(chosen, place, programs) : [], makes, isOne ? [] : togetherRows(chosen, place),
+    keepRows(chosen, place), awayRows(chosen, place)];
+  const handlePick = (id: string) => {
+    if (id.startsWith("open-in:")) programs.open(id.slice("open-in:".length));
+    else parts.flat().find((row) => row.id === id)?.onPick?.();
+  };
+  return <ContextMenu key={`${at.x},${at.y}`} at={at} label={isOne ? t("more for {name}", { name: assetWhat(chosen[0]) }) : t("selected images")}
+    head={isOne ? null : tn(chosen.length, "{n} selected", "{n} selected")} items={withLines(parts)} onPick={handlePick} onClose={onClose} />;
+}

@@ -11,7 +11,7 @@
 // use_states.ts (keep, drop, remove), use_handoffs.tsx (on to compose, the catalog and the rest),
 // use_grid.ts (the cursor and its keys), use_import.ts (files from disk, with import_model.ts,
 // import_parts.tsx and import_dialog.tsx), and the drawing: assets_facets.tsx, assets_groups.tsx,
-// assets_dialogs.tsx, assets_viewer.tsx.
+// asset_menu.tsx (a right-click's), assets_dialogs.tsx, assets_viewer.tsx.
 
 import type { JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
@@ -48,6 +48,7 @@ import { SetsInAssets } from "./sets_in_assets.js";
 import { AssetsFacets, AssetsHead } from "./assets_facets.js";
 import { LaidTiles, tileOf } from "./assets_groups.js";
 import type { TileContext } from "./assets_groups.js";
+import { AssetMenu } from "./asset_menu.js";
 import { AssetsDialogs } from "./assets_dialogs.js";
 import { AssetsTable } from "./assets_table.js";
 import { AssetsPane } from "./assets_pane.js";
@@ -65,7 +66,9 @@ defineKeys("assets", gridActions({
   keep: { keys: ["k", "space"], label: w("keep") },
   drop: { keys: ["d"], label: w("drop") },
   star: { keys: ["s"], label: w("star") },
-  select: { keys: ["x"], label: w("select") },
+  select: { keys: ["x"], label: w("select"), hint: false },
+  selectAll: { keys: ["ctrl+a"], label: w("select all shown"), hint: false },
+  menu: { keys: ["contextmenu", "f10"], label: w("menu"), hint: false },
   play: { keys: ["p"], label: w("play a track") },
   remove: { keys: ["delete", "backspace"], label: w("remove") },
   details: { keys: ["enter"], label: w("details"), fixed: true },
@@ -113,7 +116,7 @@ function AssetsPlace({ game, folder, tabNames = {}, workflows = [], onChanged, o
   const [dragged, dropHandlers] = usePlaceDrop(importing.take);
   useAssetsStatus(list);
   const parts: Parts = { list, viewer, states, handoffs, ways };
-  const tile = tileOf({ list, states, handoffs, grid, tabNames, workflows, onOpen: viewer.setOpen });
+  const tile = tileOf({ list, states, grid, tabNames, workflows, onOpen: viewer.setOpen });
   return (
     <div class="stage assets" {...dropHandlers}>
       <ImportParts importing={importing} dragged={dragged} game={game} onError={list.fail} />
@@ -127,6 +130,7 @@ function AssetsPlace({ game, folder, tabNames = {}, workflows = [], onChanged, o
           ? <><AssetsFacets kindsOnly list={list} tabNames={tabNames} /><SetsInAssets game={game ?? null} onOpenSet={onOpenSet} onChanged={onChanged} /></>
           : <AssetsBody parts={parts} grid={grid} tile={tile} tabNames={tabNames} workflows={workflows} />}
       </div>
+      {grid.menuAt && <AssetMenu at={grid.menuAt} list={list} viewer={viewer} states={states} handoffs={handoffs} onClose={grid.closeMenu} />}
       <AssetsDialogs list={list} states={states} handoffs={handoffs} ways={ways} />
       {viewer.open !== null && viewer.items.length > 0 && <AssetsViewer list={list} viewer={viewer} states={states} handoffs={handoffs} />}
     </div>
@@ -173,11 +177,11 @@ function AssetsShown({ parts, grid, tile, tabNames, workflows }: AssetsBodyProps
     <button class="btn tonal" onClick={pages.more}>{t("show {n} more", { n: Math.min(PAGE, pages.total - list.all.length) })}</button>
   </div>;
   if (list.seeing.view === "details") {
-    return <div class="assets-list">
+    return <div class="assets-list" onClick={grid.clickAway}>
       <AssetsTable list={list} states={states} handoffs={handoffs} grid={grid} tabNames={tabNames} workflows={workflows}
         canBuild={!!ways.onBuilt} canCatalog={!!ways.onCatalog} onOpen={viewer.setOpen} />{more}</div>;
   }
-  return <div ref={grid.gridRef} class={"assets-list " + tileClass(list.tiles)}>
+  return <div ref={grid.gridRef} class={"assets-list " + tileClass(list.tiles)} onClick={grid.clickAway}>
     <LaidTiles list={list} states={states} handoffs={handoffs} tile={tile} tabNames={tabNames}
       canBuild={!!ways.onBuilt} canCatalog={!!ways.onCatalog} />{more}</div>;
 }

@@ -22,7 +22,7 @@ step and the library place of before are this one place.
   search (off while nothing does).
 - **Review state** (`Segmented`, `?state=`): *to review* (orange dot on each tile), *kept*,
   *dropped*, *all*, each with the server's count within the other picks. With none asked for the
-  place opens on what waits, else on what is kept. A dropped tile is dimmed; its ⋯ menu restores it.
+  place opens on what waits, else on what is kept. A dropped tile is dimmed; its right-click menu restores it.
 - **From disk** (`Chip`, after the kinds, with its count): what was imported, the search's
   `imported:yes`. It is there while anything was, or while it is on.
 - **Kind** (`ChipGroup`, `?kind=`; *frame sets*, `kind=frameset`, shows the game's frame sets under
@@ -52,9 +52,27 @@ step and the library place of before are this one place.
   followed.
 - **Keys** (the `assets` scope of the keymap, `lib/keymaps.ts`, rebound in settings › keys; the
   hints read it): arrows move, `k` / space keep, `d` drop, `s` star, `x` select, `p` plays a track,
-  Del removes, click / shift-click select, Enter details, Esc clears, `-` / `=` tile size (in the
+  Del removes, Enter details, Esc clears, ctrl+A selects all shown, Shift+F10 (or the menu key)
+  opens the menu on the tile under the cursor (these two and `x` not in the hints), `-` / `=` tile size (in the
   details view, row height), `i` folds the details pane, ctrl+1 / ctrl+2 tiles / details (not in
-  the hints). The same keys in both views.
+  the hints). `k`, `d` and `s` act on the whole selection when the cursor is on one of it. The same
+  keys in both views.
+- **Selection** (`use_grid.ts` `useTilePicks` over `lib/range_pick.ts`): a file explorer's, over
+  tiles and rows. A click picks one alone; ctrl-click adds or takes one; shift-click picks from the
+  last one clicked up to here, and the next shift-click measures from the same start; ctrl-shift-click
+  adds the range. A press between the tiles, or Esc, picks none. An arrow carries a tile a click
+  picked along with the cursor, shift and an arrow extend from it; what ctrl, shift or `x` put
+  together stays while the cursor walks on. The key hints say the four presses (`GESTURES`).
+- **Right-click menu** (`asset_menu.tsx`, the board's `ContextMenu`; assets menu canvas 2026-12-16,
+  1B), on a tile or a row. On one that is not selected it selects that one first; on one that is it
+  acts on everything selected, headed *N selected*. One: *open*, *open in* (a submenu of the programs
+  that open its kind of file, the one used last ticked, left out when there is none), the make list
+  (below; a clip's *pick frames…* and *every frame as a set…* first), *keep*, *star*, *add to the
+  catalog…* or *assign to catalog…* (a kept sheet or animation), *export…*, *drop* or *restore*, and a
+  red *remove…* last. Several: the make list as *make from these N* (what takes one picture stays,
+  disabled, with the why), *compare N* (2 to 4), *match size to one picture…*, *build sprites →*,
+  then the same keep and remove lines. Keep, star and remove wear their icon and their key is at
+  the right; the rest keep the icon's room.
 - **View** (desktop look canvas 2026-12-04, L2; `Segmented` *view* after the tile size, a grid
   and a list icon; `assets.view`, remembered for every game): *tiles* or *details*, a table of the
   same rows (`stages/assets/assets_table.tsx` over `ui/data_table.tsx` `DataTable`, the prompts
@@ -64,14 +82,14 @@ step and the library place of before are this one place.
   kind, *made* (the date), size, file size, pipeline, tab, and *kept and star* as a state column
   and a star; kind also while more than one kind is shown, and size while a track is (L9-L11: its
   play and length stand there, `TrackLine`, so `p` plays it). Size says what fits each kind: a
-  picture's pixels, a sheet's frames and pixels, an animation's frames. Each row's keep, drop
-  (restore) and ⋯ menu show while it is hovered or under the cursor; the check column and its
+  picture's pixels, a sheet's frames and pixels, an animation's frames. Each row's keep and drop
+  (restore) show while it is hovered or under the cursor; the check column and its
   heading's tick select. The layout's groups are heading rows with the tiles' own heads (L5-L8):
   by run a run's or an edit's head with *keep these N*, by prompt the prompt row's with *more like
   this* and its earlier take, by look the looks bar above the table and each look's head (renamed
   where it stands) and a *look* column, by sweep a sweep's head and each setting swept a column,
   the rows in the sweep's own order (row by row, cell by cell: `sweepGroups`' `items`, which the
-  tiles walk too). The cursor, the selection (click, shift-click, `x`), Enter (the viewer) and the
+  tiles walk too). The cursor, the selection, the right-click menu, Enter (the viewer) and the
   selection bar are the tiles': the rows carry `data-at`, so `useGridCursor` walks them. The cursor
   stays on its asset when a column's sort moves the rows under it; unticking the heading's
   check leaves only the rows shown.
@@ -179,7 +197,7 @@ step and the library place of before are this one place.
   as before.
 - **Tiles** (`shared/asset_tile.tsx`, `AssetTile` over `shared/imagetile.tsx`'s card; one tile for
   every state): a square picture on the checker (contain), then one caption row (the words,
-  cut short where the column is narrow, then keep and the ⋯ menu at its end), then the tags.
+  cut short where the column is narrow, then keep at its end), then the tags.
   The picture is the thumbnail (`/library/thumb/{id}`, `loading=lazy`, `decoding=async`), drawn
   only while the tile is within about two screens of the view (`useNearView`, one
   IntersectionObserver per scrolling container): a tile further off keeps its square, empty, so a
@@ -190,16 +208,14 @@ step and the library place of before are this one place.
   once the file has loaded the still under it is hidden (`.is-ready`), or the first frame would
   trail through every other like an onion skin; the file is asked for as the pointer arrives,
   not after the 120 ms wait.
-  While the tile is pointed at or focused its picture's lower right corner holds *open in* for
-  the image programs and the enlarge button (not at S, where the tile is its picture alone). The
-  ⋯ menu: edit (pictures), change view (a picture), make moves (a picture), add to the
-  catalog, assign to catalog… (a kept sheet or animation), drop / restore, then a red *remove…* last; remove is offered
-  only there; its `RemoveDialog` (`remove_assets.tsx`) first asks `/assets/uses` and, when the
+  While the tile is pointed at or focused its picture's lower right corner holds
+  the enlarge button (not at S, where the tile is its picture alone). Everything else is the
+  right-click menu's. Remove is offered only there and in the selection bar; its `RemoveDialog` (`remove_assets.tsx`) first asks `/assets/uses` and, when the
   catalog links to the asset, a board shows it or a level places it, says so in the warning colour
   with how many of the chosen each uses, since those are left with a missing picture or sound; a
   frame set built from one keeps its frames; when `/assets/uses` cannot be read it says it does not
   know what uses them, never that nothing does. One asset and a selection ask the same way, and
-  removing stays allowed). Every row has an icon (wand, compass, film, checklist, ✕ / undo, trash). Kept and star state,
+  removing stays allowed). Kept and star state,
   tags, a busy-background warning (the border is not one flat colour, so removing the background
   will leave fringes; measured once per render by `features/make/backgrounds.py`).
 - **Tracks** (`shared/track_player.tsx`, players canvas 2026-10-23, A2 + A3). The waveform is
@@ -249,7 +265,7 @@ step and the library place of before are this one place.
     frames (below); *every frame as a set…* beside it opens the frame import with the range's
     start and end seconds filled in. The end handed over is half a frame past the range's last
     frame, since the decode keeps a frame at the end's time.
-  - Pick frames (pick from a clip canvas 2026-11-22, P1; also a clip's ⋯ menu › *make from this
+  - Pick frames (pick from a clip canvas 2026-11-22, P1; also a clip's right-click menu › *make from this
     clip* › *pick frames…*, and *build sprites* on one clip) opens no dialog
     (`stages/assets/pick_from_clip.ts`). The clip, or the player's range, is decoded into a new
     frame set (`POST /build/frames/import`, `mode: new`), named after the prompt, `-2`, `-3`… when
@@ -357,9 +373,8 @@ step and the library place of before are this one place.
   1A + 1B): what a picture can become is one list, read by every surface, so the entries, their
   order and their words are the same everywhere: *edit…* (one entry since TODO canvas
   2026-11-18, E1, for what were *a variant…* and *edit with a pipeline…*; it keeps the variant's
-  icon), *change view…*, *make moves…*, *recolour…*. It heads a tile's ⋯ menu (*make from this picture*),
-  then a *keep* group (*add to the catalog…*, *assign to catalog…* for a kept sheet or
-  animation, *drop* or *restore*), then *remove…*; and it is in the selection bar's *more*. In
+  icon), *change view…*, *make moves…*, *recolour…*. It is in a tile's right-click menu (*make from this picture*)
+  before the keep lines; and it is in the selection bar's *more*. In
   the viewer it is the *change it · make from it* block (`shared/make_block.tsx`, a viewer
   section the eye can hide; TODO canvas 2026-11-16 (2), VB): a `SplitButton` whose face runs the
   entry used last (`viewer.make_last`, a global pref, *edit…* until one is used; a stored
@@ -1065,3 +1080,9 @@ file shown in the file manager: the pane's *show in Explorer*). `web/routes/`: `
   the page reads from the reference (a picture measured, or the catalog character's standing
   height), so the server keeps one rule for both; the picture keeps its canvas rather than
   growing, since a frame of a clip has to stay the clip's size.
+- 2026-12-16, assets menu canvas, 1B: the ⋯ button and the corner's *open in* left the tiles and the
+  rows, and a right-click menu took their place, the one the board has; the selection became a file
+  explorer's, since the app is a desktop window now and a click that only ever added was read as
+  broken. Icons only where the page shows the action as an icon, against the every row or none rule
+  ([patterns](../../design/patterns.md)): the menu is long, and an icon on each made none stand out.
+  The frame sets' cards and the viewer keep their ⋯.

@@ -18,7 +18,7 @@ def test_the_selection_downloads_as_one_contact_sheet_with_its_manifest_inside_a
     tiles = page.locator(".gallery-tile")
     expect(tiles).to_have_count(8)
     for i in (0, 2, 4):
-        tiles.nth(i).locator(".thumb img").click()
+        tiles.nth(i).locator(".thumb img").click(modifiers=["Control"])
     page.get_by_role("button", name="export 3…").click()
 
     dialog = page.get_by_role("dialog", name="export 3 images")
