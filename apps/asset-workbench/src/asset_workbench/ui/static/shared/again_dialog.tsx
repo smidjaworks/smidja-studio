@@ -75,7 +75,7 @@ function AgainFields({ form, was, problem, onBegin }: { form: AgainForm; was: nu
         onInput={(event) => setWords(event.currentTarget.value)} onSubmit={onBegin} />
       {answer?.lyrics && <TextArea label={t("lyrics")} rows={5} value={lyrics} onInput={(event) => setLyrics(event.currentTarget.value)} onSubmit={onBegin} />}
       <SeedField value={form.seed} onInput={form.setSeed} was={was} onEnter={onBegin} />
-      {made && <Captioned label={t("as it was")}><p class="hint">{madeFacts(made).join(" · ")}</p></Captioned>}
+      {made && <Captioned label={t("as it was")}><span class="hint">{madeFacts(made).join(" · ")}</span></Captioned>}
       <DialogError error={problem || refusal(form)} />
     </div>
   );

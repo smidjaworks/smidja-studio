@@ -127,8 +127,9 @@ def test_kept_pictures_make_a_character_that_links_those_entries(workbench, page
     tiles.nth(0).click(button="right")
     expect(page.get_by_role("menuitem", name="change view…")).to_be_visible()
     page.keyboard.press("Escape")
-    for i in (0, 2):
-        tiles.nth(i).locator(".thumb img").click(modifiers=["Control"])
+    tiles.nth(2).locator(".thumb img").click(
+        modifiers=["Control"]
+    )  # the right-click chose the first
     expect(page.get_by_role("group", name="selected images")).to_contain_text("2 selected")
     _add_to_catalog(page)
     dialog = page.get_by_role("dialog", name="add to the catalog")
