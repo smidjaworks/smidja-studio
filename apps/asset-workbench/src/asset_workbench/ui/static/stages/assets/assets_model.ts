@@ -13,6 +13,7 @@ import { lookGroups } from "../gallery_looks.js";
 import type { RotateSource } from "../../shared/rotate_model.js";
 import type { MakeSubject } from "../../shared/make_list.js";
 import { isPicture } from "../../shared/pipeline_kind.js";
+import { sourceIn, standBeside } from "./beside.js";
 import type { SortValue } from "../../lib/table_sort.js";
 
 // An asset as the place lists it: a library row, a render's with its run, tab and state.
@@ -87,6 +88,8 @@ function sourceOf(items: Entry[]): GroupSource | null {
   return { images, instruction: first.instruction || "", isVariant: !!first.variant };
 }
 
+const NONE_BESIDE: ReadonlyMap<string, string> = new Map();
+
 // The tiles under the run that made them, newest run first; what no run made comes last. One
 // edit's results are a group of their own, by the words asked: each of its renders is a run of
 // its own on the line, and the group stands where the first of them met does.
@@ -96,16 +99,20 @@ export function groupKeyOf(item: Entry): string {
   return edit ? `\n${edit.variant ? "variant" : "edit"}\n${edit.instruction || ""}` : item.run || "";
 }
 
-export function groupByRun(items: Entry[]): RunGroup[] {
+// One that landed beside its source (beside.ts) is in the source's group.
+export function groupByRun(items: Entry[], beside: ReadonlyMap<string, string> = NONE_BESIDE): RunGroup[] {
   const groups = new Map<string, RunGroup>();
+  const rows = new Map(items.map((item) => [item.id, item]));
+  const standsIn = (item: Entry): Entry => { const source = sourceIn(rows, item, beside); return source ? standsIn(source) : item; };
   for (const item of items) {
-    const id = item.run || "";
-    const key = groupKeyOf(item);
-    const group = groups.get(key) || { key, id, tab: item.tab || null, items: [], source: null };
+    const first = standsIn(item);
+    const id = first.run || "";
+    const key = groupKeyOf(first);
+    const group = groups.get(key) || { key, id, tab: first.tab || null, items: [], source: null };
     groups.set(key, group);
     group.items.push(item);
   }
-  for (const group of groups.values()) group.source = sourceOf(group.items);
+  for (const group of groups.values()) group.source = sourceOf(group.items.filter((item) => standsIn(item) === item));
   return [...groups.values()].sort((a, b) => (!a.id ? 1 : !b.id ? -1 : b.id.localeCompare(a.id)));
 }
 
@@ -119,8 +126,9 @@ export type Laid = {
   ordered: Entry[];
 };
 
-export function laidOut(shown: Entry[], layout: string, looks: Parameters<typeof lookGroups>[0], unfolded: ReadonlySet<number | null>): Laid {
-  const runs = layout === "run" ? groupByRun(shown) : null;
+export function laidOut(shown: Entry[], layout: string, looks: Parameters<typeof lookGroups>[0], unfolded: ReadonlySet<number | null>, beside: ReadonlyMap<string, string> = NONE_BESIDE): Laid {
+  const inPlace = standBeside(shown, beside);
+  const runs = layout === "run" ? groupByRun(inPlace, beside) : null;
   // "By prompt" lays the renders out under the prompt row that made them (a render's
   // prompt_index); takes from before the prompt was edited stay folded until asked for.
   const prompts = layout === "prompt" ? groupByPrompt(shown) : null;
@@ -131,7 +139,7 @@ export function laidOut(shown: Entry[], layout: string, looks: Parameters<typeof
     : prompts ? prompts.flatMap((g) => (unfolded.has(g.index) ? [...g.items, ...g.earlier] : g.items))
     : sweeps ? [...sweeps.groups.flatMap((g) => g.items), ...sweeps.ungrouped] as unknown as Entry[] // the rows handed in, grouped
     : laidLooks ? [...laidLooks.groups.flatMap((g) => g.items), ...laidLooks.ungrouped]
-    : shown;
+    : inPlace;
   return { runs, prompts, sweeps, lookLayout: laidLooks, ordered };
 }
 

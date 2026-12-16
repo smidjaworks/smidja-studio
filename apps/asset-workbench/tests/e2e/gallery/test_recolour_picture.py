@@ -72,7 +72,7 @@ def test_recolour_on_an_assets_picture_keeps_a_new_picture_beside_it(workbench, 
     open_assets(page, workbench)
     expect(page.locator(".gallery-tile")).to_have_count(1)
     page.locator(".gallery-tile").first.click(button="right")
-    page.get_by_role("menuitem", name="recolour…").click()
+    page.get_by_role("menuitem", name="colours", exact=True).click()
 
     dialog = page.get_by_role("dialog", name="recolour a picture")
     expect(dialog).to_contain_text("16×16")

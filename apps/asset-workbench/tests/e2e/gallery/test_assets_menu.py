@@ -120,7 +120,7 @@ def test_a_right_click_on_the_selection_acts_on_all_of_it(workbench, page):
     menu = page.get_by_role("menu")
     expect(menu.locator(".ctx-head")).to_have_text("3 selected")
     expect(menu.locator(".dd-group")).to_have_text("make from these 3")
-    expect(menu.get_by_role("menuitem", name="change view…")).to_be_disabled()
+    expect(menu.get_by_role("menuitem", name="sides")).to_be_disabled()
     expect(menu.get_by_role("menuitem", name="compare 3")).to_be_visible()
 
     menu.get_by_role("menuitem", name=re.compile("^drop")).click()
@@ -145,6 +145,6 @@ def test_the_menu_opens_from_the_keyboard_and_on_the_details_rows(workbench, pag
     rows = page.locator(".dt-row")
     expect(rows).to_have_count(8)
     rows.nth(3).locator("td.dt-col-seed").click(button="right")
-    expect(menu.get_by_role("menuitem", name="edit…")).to_be_visible()
+    expect(menu.get_by_role("menuitem", name="edit", exact=True)).to_be_visible()
     expect(rows.nth(3)).to_have_attribute("aria-selected", "true")
     assert page.problems == []

@@ -13,7 +13,8 @@ from make.test_source_images import edit_with_reference
 from PIL import Image
 from playwright.sync_api import expect
 
-from e2e.conftest import eventually, open_assets, render_options, rendered
+from e2e.conftest import eventually, render_options, rendered
+from e2e.gallery.test_variant import _edit
 
 
 def _qwen_pipeline(workbench, tmp_path) -> str:
@@ -39,10 +40,8 @@ def test_the_longest_side_sent_shows_starts_at_1024_for_qwen_and_sends_the_small
     _qwen_pipeline(workbench, tmp_path)
     clients = capture_comfy(workbench)
     page.set_viewport_size({"width": 1400, "height": 900})
-    open_assets(page, workbench)
-    expect(page.locator(".gallery-tile")).to_have_count(8)
-    page.locator(".gallery-tile").nth(2).click(button="right")
-    page.get_by_role("menuitem", name="edit…").click()
+    page.goto(f"{workbench.base}/?stage=generate")
+    _edit(page)
 
     dialog = page.get_by_role("dialog", name="edit 1 render with a pipeline")
     head = dialog.get_by_role("button", name=re.compile("^render options"))

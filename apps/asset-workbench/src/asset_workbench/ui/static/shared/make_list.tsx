@@ -9,10 +9,11 @@
 
 import type { ComponentChildren } from "preact";
 import { IconCompass, IconCopy, IconDice, IconFilm, IconGrid, IconPalette } from "../ui/icons.js";
-import { t } from "../lib/i18n.js";
+import { t, tw, w } from "../lib/i18n.js";
 import * as api from "../lib/api.js";
 import { isPicture } from "./pipeline_kind.js";
 import { openEdit } from "./edit_pictures.js";
+import type { EditPicture } from "./edit_modes.js";
 import { openRotate } from "./rotate_model.js";
 import type { RotateLive, RotateSource } from "./rotate_model.js";
 import { openMoves } from "./moves_open.js";
@@ -31,7 +32,7 @@ export type MakeSubject = RotateSource & { isPicture: boolean; keep?: () => Prom
 // owed is the place's hint under the entry (`hints.directions`).
 export type MakeDirections = { open: (() => void) | null };
 
-// One more of the asset itself, asked as it was (again_dialog.tsx): why it cannot be, or null, and
+// One more of the asset itself, asked as it was (stages/assets/use_again.ts): why it cannot be, or null, and
 // what opens the dialog. Only assets offers it, for the one it shows.
 export type MakeAgain = { why: string | null; open: () => void };
 
@@ -48,6 +49,8 @@ export type MakeContext = {
   recolour?: RecolourLive | null;
   directions?: MakeDirections | null;
   again?: MakeAgain | null;
+  // Where the place takes an edit's words itself (assets' ask bar); else the edit dialog opens.
+  edit?: ((subjects: MakeSubject[]) => void) | null;
 };
 
 export type MakeEntry = {
@@ -70,6 +73,9 @@ const allPictures = (subjects: ReadonlyArray<MakeSubject>): string | null =>
 const onePicture = (subjects: ReadonlyArray<MakeSubject>): string | null =>
   (subjects.length !== 1 ? t("takes one picture; choose one") : allPictures(subjects));
 
+// A subject as an edit takes it.
+export const editPicture = ({ key, render, library, thumb, name, seed }: MakeSubject): EditPicture => ({ key, render, library, thumb, label: name, seed });
+
 // Edit… (TODO canvas 2026-11-18, E1; once *a variant…* and *edit with a pipeline…*): the pictures
 // through a pipeline that takes one, with an instruction, or one picture's prompt rewritten.
 const EDIT_ENTRY: MakeEntry = {
@@ -78,7 +84,7 @@ const EDIT_ENTRY: MakeEntry = {
   icon: () => <IconCopy size="md" />,
   about: () => t("an instruction, or its prompt rewritten"),
   why: allPictures,
-  open: (subjects) => openEdit(subjects.map(({ key, render, library, thumb, name, seed }) => ({ key, render, library, thumb, label: name, seed }))),
+  open: (subjects, { edit }) => (edit ? edit(subjects) : openEdit(subjects.map(editPicture))),
 };
 
 const ROTATE_ENTRY: MakeEntry = {
@@ -125,7 +131,7 @@ const DIRECTIONS_ENTRY: MakeEntry = {
 // The asset once more, with another seed; a clip and a track too.
 const AGAIN_ENTRY: MakeEntry = {
   id: "again",
-  label: () => t("again, new seed…"),
+  label: () => t("again, new seed"),
   icon: () => <IconDice size="md" />,
   about: () => t("asked as it was, with another seed"),
   when: (context) => !!context.again,
@@ -140,6 +146,10 @@ export const listedMakes = (context: MakeContext): MakeEntry[] => MAKE_LIST.filt
 
 const PREFIX = "make:";
 export const isMake = (id: string): boolean => id.startsWith(PREFIX);
+// The four a selection bar says as a word of its own (w-select), by their id in a menu.
+const VERBS: Record<string, string> = { edit: w("edit"), rotate: w("sides"), moves: w("moves"), recolour: w("colours") };
+export const isVerb = (id: string): boolean => isMake(id) && id.slice(PREFIX.length) in VERBS;
+export const makeVerb = (id: string): string => tw(VERBS[id.slice(PREFIX.length)]);
 // The head the entries stand under in a menu.
 export const makeGroup = (): string => t("make from this picture");
 

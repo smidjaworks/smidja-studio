@@ -46,7 +46,7 @@ export type EditKnobs = ReturnType<typeof useEditKnobs>;
 export type KnobsBody = { size: string; max_side?: number; seed_strategy?: string; overrides?: Overrides };
 
 // A changed parameter as the fold's bar says it: "20 steps", "cfg 4.5", "negative changed".
-function changedWords(field: RenderField, value: unknown): string {
+export function changedWords(field: RenderField, value: unknown): string {
   if (field.widget === "steps") return tn(Number(value), "{n} step", "{n} steps");
   if (field.kind === "text") return t("{what} changed", { what: field.label });
   return `${field.label} ${String(value)}`;

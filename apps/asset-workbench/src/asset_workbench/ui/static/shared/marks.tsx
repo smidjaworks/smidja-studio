@@ -14,7 +14,7 @@ import type { Toaster } from "../ui/banner.js";
 import { FilterBar, NO_FILTER, applyFilter, tagsOf } from "./filter_bar.js";
 import type { Filter, FilterItem, TagCount } from "./filter_bar.js";
 import { BulkBar } from "./bulk_bar.js";
-import { makeItems, runMake } from "./make_list.js";
+import { editPicture, makeItems, runMake } from "./make_list.js";
 import type { MakeContext, MakeSubject } from "./make_list.js";
 
 export { BulkBar } from "./bulk_bar.js";
@@ -155,6 +155,7 @@ export function MarksBulk<T extends MarkedItem>({ marked, onBuild, onCatalog, on
   const items = marked.bulk.items;
   const subjects = makeOf ? makeOf(items) : null;
   return <BulkBar {...marked.bulk}
+    pictures={subjects?.map(editPicture)}
     onCompare={withAll(items, onCompare)}
     onBuild={withAll(items, onBuild)}
     onCatalog={withAll(items, onCatalog)}

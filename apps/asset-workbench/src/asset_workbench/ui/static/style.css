@@ -415,7 +415,7 @@ label.field > span, div.field > span, .field-cap { display: block; color: var(--
 /* A small heading that separates settings into functional groups (ComfyUI / LLM / library). */
 
 /* Knobs stacked in a grid: label above control, two or three to a row. */
-.fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; align-items: end; }
+.fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; align-items: start; }
 .fields .knob { flex-direction: column; align-items: stretch; gap: 6px; font-size: 12px; }
 .fields .knob .select { width: 100%; }
 .fields .switch { flex-direction: row-reverse; justify-content: flex-end; align-self: end; padding-bottom: 8px; }
@@ -3084,6 +3084,30 @@ span.fchip > button:focus-visible { outline: 2px solid var(--accent-info); outli
   padding: 0 24px 12px; pointer-events: none; }
 .bulk-dock > .bulk { pointer-events: auto; margin: 0; max-width: 100%; color: var(--text-primary);
   box-shadow: var(--shadow-snackbar); animation: bulk-rise .14s ease-out; }
+/* The ask bar over a selection, and the panel its chip opens (shared/ask_bar.tsx, ask_how.tsx). */
+.bulk-dock { flex-direction: column; align-items: center; gap: 8px; }
+.bulk-dock > .ask, .bulk-dock > .ask-how { pointer-events: auto; animation: bulk-rise .14s ease-out; }
+.ask, .ask-how { width: 880px; max-width: 100%; box-sizing: border-box; background: var(--bg-panel); color: var(--text-primary);
+  border: 1px solid var(--border-strong); border-radius: var(--radius-md); box-shadow: var(--shadow-snackbar); }
+.ask { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 8px; }
+.ask .writer-idea { flex: 1 1 240px; }
+.ask .writer-idea textarea { font: inherit; font-size: 13px; color: var(--text-primary); }
+.ask .btn { height: 34px; padding-top: 0; padding-bottom: 0; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
+.ask .fchip { white-space: nowrap; max-width: 300px; }
+.ask-on { flex: none; display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.ask-on img { width: 34px; height: 34px; object-fit: contain; border-radius: var(--radius-sm); background: var(--bg-panel-raised); display: block; }
+.ask-on img + img { margin-left: -24px; box-shadow: -1px 0 0 var(--border-strong); }
+.ask-name { max-width: 140px; overflow: hidden; text-overflow: ellipsis; }
+.ask-down { font-size: 12px; color: var(--accent-danger); }
+.ask-how { display: flex; flex-direction: column; gap: 12px; padding: 12px; max-height: 60vh; overflow-y: auto; }
+.ask-how-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; align-items: end; }
+.ask-how-grid .knob { display: flex; flex-direction: column; align-items: stretch; gap: 4px; margin: 0; min-width: 0; }
+.ask-how-grid .field-col { justify-content: flex-start; gap: 4px; }
+.ask-how-grid .dd, .ask-how-grid .dd-box { width: 100%; min-width: 0; }
+.ask-how-row { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.ask-more, .ask-how-sent { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid var(--border-subtle); }
+.ask-how-sent p { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--text-body); }
+@media (max-width: 900px) { .ask-how-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @keyframes bulk-rise { from { opacity: 0; transform: translateY(8px); } }
 @media (prefers-reduced-motion: reduce) { .bulk-dock > .bulk { animation: none; } }
 @media (max-width: 760px) { .handoff { grid-template-columns: 1fr; } }
@@ -3772,8 +3796,6 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .more-fold > .fold-body { display: flex; flex-direction: column; gap: 10px; padding: 4px 0 2px; }
 .ropt-seeds { display: flex; align-items: center; gap: 12px; }
 .ropt-cap { font-size: 12px; color: var(--text-secondary); }
-/* One seed, typed or drawn again (shared/seed_field.tsx). */
-.seed-field input { width: 140px; }
 .ropt-tick { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .dialog.rot-pick > .dialog-body { display: flex; flex-direction: column; gap: 10px; }
 /* A column per side (rotate pick canvas 2026-10-30, B), this picture first; many sides scroll across. */

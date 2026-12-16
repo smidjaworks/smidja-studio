@@ -12,9 +12,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
-- **Again, new seed…** in assets (assets canvas 2026-12-16, 4), in the right-click menu, under R
-  and in the viewer: one more render of a picture, a clip or a track with the same pipeline,
-  pictures, size and settings, its words filled in to change or leave. `POST /generate/again`.
+- **Edit in the bar** (in the window canvas 2026-12-16, rows a and b): in assets the selection bar
+  shows the pictures selected and *edit*, *sides*, *moves* and *colours*. *Edit* opens no dialog: the
+  bar takes the words, one chip holds how it renders, Enter renders, and the results land beside their
+  picture while the bar waits for the next change. Two pictures are matched in size there too.
+- **Again, new seed** in assets, under R, in the right-click menu and in the viewer: one more render
+  of a picture, a clip or a track at once, with the same words, pipeline, pictures and settings, and
+  an *undo*. `POST /generate/again`.
 - **A right-click menu in assets**, on a tile or a row (assets menu canvas 2026-12-16, 1B): open,
   open in another program, the make list, keep, star, catalog, export, drop and remove, for the one
   clicked or for everything selected. It replaces the ⋯ button and the *open in* corner button.

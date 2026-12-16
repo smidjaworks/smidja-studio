@@ -9,15 +9,18 @@ type SelectionBarProps = {
   label: string;
   onClear: () => void;
   under?: ComponentChildren;
+  // Before the count: the pictures selected.
+  lead?: ComponentChildren;
   children?: ComponentChildren;
 };
 
 // Floats over the grid, docked above the key hints, so no tile moves. The count (its x clears the
 // selection), then the caller's actions in one row; `under` goes beneath that row. `label` names
 // what is selected ("selected images").
-export function SelectionBar({ count, label, onClear, under = null, children }: SelectionBarProps): JSX.Element {
+export function SelectionBar({ count, label, onClear, under = null, lead = null, children }: SelectionBarProps): JSX.Element {
   return <div class="bulk" role="group" aria-label={label}>
     <div class="bulk-row">
+      {lead}
       <span class="bulk-count">{t("{n} selected", { n: count })}
         <button type="button" class="icon-btn" aria-label={t("deselect")} title={t("deselect (esc)")}
           onClick={onClear}><IconX size="sm" /></button></span>

@@ -8,7 +8,9 @@ import { MenuButton } from "../ui/menus.js";
 import { TextField } from "../ui/fields.js";
 import { IconCheck, IconChecklist, IconChevronDown, IconColumns, IconRuler, IconStar } from "../ui/icons.js";
 import { t, tn } from "../lib/i18n.js";
-import { isMake } from "./make_list.js";
+import { isMake, isVerb, makeVerb } from "./make_list.js";
+import { AskOn } from "./ask_on.js";
+import type { EditPicture } from "./edit_modes.js";
 import { RemoveSelected, SelectionBar } from "./selection_bar.js";
 
 // The rarer actions a selection bar keeps under "more", each only where it is offered: the make
@@ -17,6 +19,8 @@ import { RemoveSelected, SelectionBar } from "./selection_bar.js";
 type BulkActions = {
   make?: MenuItem[] | null;
   onMake?: ((id: string) => void) | null;
+  // The pictures selected, drawn at the bar's start beside the count.
+  pictures?: ReadonlyArray<EditPicture>;
   onMatch?: (() => void) | null;
   onCatalog?: (() => void) | null;
   onCompare?: (() => void) | null;
@@ -24,7 +28,7 @@ type BulkActions = {
 
 function moreItems(count: number, { make, onMatch, onCatalog, onCompare }: BulkActions): MenuItem[] {
   const offered: (MenuItem | false | null | undefined)[] = [
-    ...(make || []),
+    ...(make || []).filter((item) => item !== "divider" && !isVerb(item.id)),
     onMatch && { id: "match", label: t("match size to one picture…"), icon: <IconRuler size="md" />,
       desc: t("each picture's character scaled to one height, on its own canvas") },
     onCatalog && { id: "catalog", label: t("add to the catalog…"), icon: <IconChecklist size="md" />, group: t("keep") },
@@ -35,6 +39,14 @@ function moreItems(count: number, { make, onMatch, onCatalog, onCompare }: BulkA
     },
   ];
   return offered.filter((item): item is MenuItem => !!item);
+}
+
+// What can be made of the selection, a word each, as the right-click menu has them.
+function Verbs({ make, onMake }: Pick<BulkActions, "make" | "onMake">): JSX.Element | null {
+  const verbs = (make || []).filter((item): item is Exclude<MenuItem, "divider"> => item !== "divider" && isVerb(item.id));
+  if (!verbs.length) return null;
+  return <><span class="bulk-group">{verbs.map((item) => <button type="button" class="btn tonal small" key={item.id} disabled={item.disabled}
+    title={item.desc} onClick={() => onMake?.(item.id)}>{makeVerb(item.id)}</button>)}</span><span class="bulk-rule" aria-hidden="true"></span></>;
 }
 
 type BulkTagBoxProps = { count: number; tags: string[]; isUntagging: boolean; onUntagging: (isUntagging: boolean) => void; onTag: (tag: string) => void };
@@ -83,7 +95,9 @@ export function BulkBar({ count, tags, allStarred, onStar, onTag, onUntag, onCle
       {tags.map((tag) => <button type="button" class="tag-chip pick" key={tag}
         onClick={() => onUntag(tag)}>{t("remove {tag}", { tag })}</button>)}
     </div>;
-  return <SelectionBar count={count} label={t("selected images")} onClear={onClear} under={untag}>
+  return <SelectionBar count={count} label={t("selected images")} onClear={onClear} under={untag}
+    lead={actions.pictures?.length ? <AskOn bare pictures={actions.pictures} /> : null}>
+      <Verbs make={actions.make} onMake={actions.onMake} />
       <span class="bulk-group">
         {onKeep && <button type="button" class="btn tonal small" onClick={onKeep}
           title={allKept ? t("take the selected renders out of the kept") : t("keep the selected renders")}>

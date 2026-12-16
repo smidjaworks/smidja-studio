@@ -15,7 +15,8 @@ from playwright.sync_api import expect
 from e2e.conftest import close_jobs, eventually, open_jobs, render_options
 from e2e.gallery.test_add_to_catalog import _gallery
 
-MAKE = ["edit…", "change view…", "make moves…", "recolour…"]
+# The make list as the assets say it, in the selection bar and on a tile's menu.
+MAKE = ["edit", "sides", "moves", "colours"]
 
 
 def test_a_tiles_menu_heads_the_list_and_the_selection_bar_says_why_an_entry_cannot_run(
@@ -25,19 +26,18 @@ def test_a_tiles_menu_heads_the_list_and_the_selection_bar_says_why_an_entry_can
     page.locator(".gallery-tile").nth(0).click(button="right")
     expect(page.locator(".dd-group")).to_have_text(["make from this picture"])
     for entry in MAKE:
-        expect(page.get_by_role("menuitem", name=entry)).to_be_enabled()
+        expect(page.get_by_role("menuitem", name=entry, exact=True)).to_be_enabled()
     page.keyboard.press("Escape")
 
     page.locator(".gallery-tile").nth(0).click()
     page.locator(".gallery-tile").nth(1).click(modifiers=["Control"])
-    page.get_by_role("group", name="selected images").get_by_role("button", name="more").click()
-    expect(page.locator(".dd-group").first).to_have_text("make from this picture")
+    bar = page.get_by_role("group", name="selected images")
     # Two pictures: an edit takes them all, a view and moves take one, and say so in their place.
-    expect(page.get_by_role("menuitem", name="edit…")).to_be_enabled()
-    for entry in ("change view…", "make moves…", "recolour…"):
-        row = page.get_by_role("menuitem", name=entry)
-        expect(row).to_be_disabled()
-        expect(row).to_contain_text("takes one picture; choose one")
+    expect(bar.get_by_role("button", name="edit", exact=True)).to_be_enabled()
+    for entry in MAKE[1:]:
+        verb = bar.get_by_role("button", name=entry, exact=True)
+        expect(verb).to_be_disabled()
+        expect(verb).to_have_attribute("title", "takes one picture; choose one")
 
 
 def test_the_viewer_offers_the_list_and_an_entry_opens_over_the_place(workbench, page):
@@ -53,7 +53,7 @@ def test_the_viewer_offers_the_list_and_an_entry_opens_over_the_place(workbench,
     expect(page.locator(".dd-group")).to_have_text(["change it", "make from it", "send to"])
     expect(page.get_by_role("menuitem")).to_have_text(
         [
-            "again, new seed…",
+            "again, new seed",
             "edit…",
             "recolour…",
             "change view…",
@@ -86,7 +86,7 @@ def test_a_launch_frees_the_window_and_the_jobs_pill_opens_it_again_after_a_relo
     _img2img(workbench, tmp_path)
     _gallery(workbench, page)
     page.locator(".gallery-tile").nth(0).click(button="right")
-    page.get_by_role("menuitem", name="change view…").click()
+    page.get_by_role("menuitem", name="sides", exact=True).click()
     dialog = page.get_by_role("dialog", name="change view")
     dialog.get_by_role("group", name="directions").get_by_role(
         "button", name="right", exact=True
@@ -172,7 +172,9 @@ def test_a_board_picture_s_bar_has_make_and_each_entry_says_what_it_makes(workbe
     page.locator('[data-id="fox"]').click()
     page.locator(".bd-bar").get_by_role("button", name="make", exact=True).click()
     expect(page.locator(".dd-group")).to_have_text("make from this picture")
-    expect(page.locator(".bd-bar .dd-label")).to_have_text(MAKE)
+    expect(page.locator(".bd-bar .dd-label")).to_have_text(
+        ["edit…", "change view…", "make moves…", "recolour…"]
+    )
     expect(page.get_by_role("menuitem").nth(0)).to_contain_text(
         "an instruction, or its prompt rewritten"
     )
