@@ -261,7 +261,14 @@ The chip beside it says how it renders: the pipeline, how many results of each p
 - **pipeline**, **pictures** (how many of each), **seed** and **longest side sent**.
 - **snap to its colours**, and **skip the prompt enhancer** when the pipeline has one.
 - **more** holds the pipeline's own settings, such as steps, cfg and sampler. **put it back** returns the changed ones to what the pipeline has saved.
-- **the prompt it was made with**, for one picture. **edit this instead** puts that prompt in the bar, and you change only what should differ.
+
+#### A change, or the whole prompt
+
+Before your words, the bar asks what they are. **a change** is what you have read so far. For one picture there is also **whole prompt**: point at it, and a card shows the prompt the picture was made with, which you can read and **copy**.
+
+Press **whole prompt** and that prompt is in the bar for you to rewrite. Under it stands what you changed, and **put it back** returns the original. What you write there is sent exactly as it is. The words on the other side wait for you, so you can go back and forth.
+
+With several pictures selected, only a change can be asked, since each picture has a prompt of its own.
 
 If ComfyUI is not running, the bar says so, and **connections…** takes you to its settings.
 

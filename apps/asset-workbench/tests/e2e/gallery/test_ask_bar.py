@@ -104,7 +104,9 @@ def test_esc_gives_the_actions_back_and_the_words_stay_with_the_picture(workbenc
     expect(_ask(page, 1).get_by_role("textbox")).to_have_value("a red cloak")
 
 
-def test_the_panel_holds_the_settings_and_the_prompt_it_was_made_with(workbench, page, tmp_path):
+def test_the_panel_holds_the_settings_and_the_whole_prompt_goes_in_the_bar(
+    workbench, page, tmp_path
+):
     _edit_pipeline(workbench, tmp_path)
     _gallery(workbench, page)
     bar = _ask(page, 2)
@@ -119,9 +121,15 @@ def test_the_panel_holds_the_settings_and_the_prompt_it_was_made_with(workbench,
     expect(bar.get_by_role("button", name="add a reference")).to_be_enabled()
 
     # Its own prompt in the bar instead: the render is a variant of it.
-    panel.get_by_role("button", name="edit this instead").click()
-    words = bar.get_by_role("textbox")
+    bar.get_by_role("button", name="whole prompt").click()
+    words = bar.get_by_role("textbox", name="the whole prompt")
     expect(words).to_have_value(re.compile("a sprite variation"))
+    expect(bar).to_contain_text("this is the prompt it was made with")
+    own = words.input_value()
+    words.fill(own + " holding a staff")
+    expect(bar.get_by_role("group", name="what you changed")).to_contain_text("holding a staff")
+    bar.get_by_role("button", name="put it back").click()
+    expect(words).to_have_value(own)
     words.fill("a fox in the snow")
     bar.get_by_role("button", name="render 1").click()
 
@@ -131,3 +139,45 @@ def test_the_panel_holds_the_settings_and_the_prompt_it_was_made_with(workbench,
 
     eventually(lambda: len(made()) == 1, seconds=20)
     assert page.problems == []
+
+
+def test_pointing_at_whole_prompt_reads_it_and_each_way_keeps_its_words(workbench, page, tmp_path):
+    _img2img(workbench, tmp_path)
+    _gallery(workbench, page)
+    bar = _ask(page, 2)
+    card = page.get_by_role("dialog", name="the whole prompt")
+    whole = bar.get_by_role("button", name="whole prompt")
+    whole.hover()
+    expect(card).to_contain_text("a sprite variation")
+    expect(card.get_by_role("button", name="copy")).to_be_visible()
+    # It stays while the pointer is on it, and goes when the pointer leaves.
+    card.hover()
+    page.wait_for_timeout(400)
+    expect(card).to_be_visible()
+    page.mouse.move(5, 5)
+    expect(card).to_have_count(0)
+
+    # The card is honest about a change typed: the prompt shown does not have it.
+    bar.get_by_role("textbox").fill("a red scarf")
+    whole.focus()
+    expect(card).to_contain_text("your change is not in it")
+    page.keyboard.press("Escape")
+    expect(card).to_have_count(0)
+    expect(bar).to_be_visible()
+
+    whole.click()
+    expect(card).to_have_count(0)
+    prompt = bar.get_by_role("textbox", name="the whole prompt")
+    prompt.fill("a fox in the rain")
+    bar.get_by_role("button", name="a change", exact=True).click()
+    expect(bar.get_by_role("textbox")).to_have_value("a red scarf")
+    whole.click()
+    expect(prompt).to_have_value("a fox in the rain")
+
+
+def test_several_pictures_have_no_one_prompt_to_write(workbench, page, tmp_path):
+    _img2img(workbench, tmp_path)
+    _gallery(workbench, page)
+    whole = _ask(page, 0, 1).get_by_role("button", name="whole prompt")
+    expect(whole).to_be_disabled()
+    expect(whole).to_have_attribute("title", "each picture has its own prompt; choose one")

@@ -1,8 +1,8 @@
 // How it renders (`.ask-how`; in the window canvas 2026-12-16, rows a and "7 more"): the panel the
 // ask bar's chip opens over it. The pipeline, how many, the seed and the longest side sent, the
 // two ticks, then the rest of the pipeline's own settings behind "N more", as many as it has. A
-// changed one is said in the chip while the panel is shut, and can be put back here. Last, for
-// one picture, the prompt it was made with, which "edit this instead" puts in the bar.
+// changed one is said in the chip while the panel is shut, and can be put back here. A whole
+// prompt (ask_prompt.tsx) goes as it stands, so the enhancer has no tick then.
 
 import type { JSX } from "preact";
 import { useState } from "../vendor/hooks.module.js";
@@ -72,22 +72,7 @@ function MoreSettings({ form }: { form: EditForm }): JSX.Element {
   );
 }
 
-// The prompt the picture was made with; `isPrompt` while the bar holds it to be rewritten.
-function MadeWith({ form, isPrompt, onPrompt }: { form: EditForm; isPrompt: boolean; onPrompt: (isPrompt: boolean) => void }): JSX.Element | null {
-  const own = form.own.own;
-  if (!own || own.origin === "none") return null;
-  return (
-    <div class="ask-how-sent">
-      <div class="ask-how-row"><span class="field-cap">{t("the prompt it was made with")}</span><span class="grow"></span>
-        <button type="button" class="btn text small" onClick={() => onPrompt(!isPrompt)}>{isPrompt ? t("say what to change instead") : t("edit this instead")}</button></div>
-      <p>{own.prompt}</p>
-    </div>
-  );
-}
-
-type AskHowProps = { form: EditForm; isPrompt: boolean; onPrompt: ((isPrompt: boolean) => void) | null };
-
-export function AskHow({ form, isPrompt, onPrompt }: AskHowProps): JSX.Element {
+export function AskHow({ form }: { form: EditForm }): JSX.Element {
   const [isMore, setMore] = useState(false);
   const count = form.knobs.params.optional.length + 1; // and the size back
   return (
@@ -95,13 +80,12 @@ export function AskHow({ form, isPrompt, onPrompt }: AskHowProps): JSX.Element {
       <MainSettings form={form} />
       <div class="ask-how-row">
         <SnapTick checked={form.snap} onChange={form.setSnap} />
-        {form.isEnhanced && <EnhancerTick checked={form.skipEnhancer} onChange={form.setSkipEnhancer} />}
+        {form.isEnhanced && !form.mode.isVariant && <EnhancerTick checked={form.skipEnhancer} onChange={form.setSkipEnhancer} />}
         <span class="grow"></span>
         <button type="button" class="btn text small" aria-expanded={isMore} onClick={() => setMore(!isMore)}>
           {isMore ? <IconChevronDown size="sm" /> : <IconChevronRight size="sm" />} {isMore ? t("less") : tn(count, "{n} more", "{n} more")}</button>
       </div>
       {isMore && <MoreSettings form={form} />}
-      {onPrompt && <MadeWith form={form} isPrompt={isPrompt} onPrompt={onPrompt} />}
     </div>
   );
 }

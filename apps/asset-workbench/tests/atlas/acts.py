@@ -32,6 +32,10 @@ def click(selector: str, nth: int = 0, **options) -> Act:
     return lambda page: page.locator(selector).nth(nth).click(**options)
 
 
+def hover(selector: str) -> Act:
+    return lambda page: page.locator(selector).first.hover()
+
+
 def dblclick(selector: str) -> Act:
     return lambda page: page.locator(selector).first.dblclick()
 

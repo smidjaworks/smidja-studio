@@ -443,15 +443,24 @@ step and the library place of before are this one place.
   menu or the key, opens no dialog here (`MakeContext.edit`): the pictures become the selection
   and the bar takes the words (`shared/ask_bar.tsx`, `AskBar`). It is the edit dialog's form
   (`useEditForm`), so the pipeline, seeds and settings are the same prefs.
-  - In order: back, what it acts on, the words (seven lines, then they scroll), **+** (the next
+  - In order: back, what it acts on, *a change* or *whole prompt* (below), the words (seven lines, then they scroll), **+** (the next
     free reference of the pipeline, by the same picker), one chip that says the pipeline, how many
     and each changed setting, and *render N*, N being what it will make of all the pictures. Enter
     renders, shift+Enter is a new line. Esc or back gives the actions back; the words stay with those
     pictures (`drafts`) while the page is open.
   - The chip opens `AskHow` over the bar (`shared/ask_how.tsx`): pipeline, pictures, seed (*new each
     time* or *from its seed*), longest side sent, the two ticks, and *N more*, the pipeline's own
-    settings and *size back*, with *put it back* for the changed ones. For one picture, the prompt it
-    was made with; *edit this instead* puts it in the bar and the render is then a variant.
+    settings and *size back*, with *put it back* for the changed ones.
+  - **The prompt** (canvas *the prompt in the bar* 2026-12-16, A; `shared/ask_prompt.tsx`): the switch
+    `AskSays` says what the words are. Pointing at *whole prompt*, or reaching it with Tab, shows a
+    card over the bar with the prompt the picture was made with and *copy*; it stays while the pointer
+    or the focus is on it, and Esc shuts it before the bar. With a change typed it says that the change is
+    not in that prompt, and whether the words are sent as typed or the pipeline's enhancer writes from
+    them. Pressing *whole prompt* puts the prompt in the box, the full width of the bar, with the words
+    added and taken out under it (`AskDiff`) and *put it back*; the render is then a variant, sent as it
+    stands (`skip_enhancer` always, and no tick for it). Each way keeps its own words. With
+    several pictures *whole prompt* is off: each has its own. The prompt the pipeline's enhancer writes is
+    not shown ([next steps](../../next-steps.md)).
   - Asking clears the words and keeps the bar. A tile for each picture on its way stands after its
     source (`stages/assets/beside.ts`, `useBeside`), queued or running, and what was made lands there,
     in the *grid* and *by run* layouts, until the page is loaded again; then it is under its band.
