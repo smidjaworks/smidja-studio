@@ -190,6 +190,14 @@ export function openDialog(kind: string, key: string, props: unknown, live: unkn
   changed();
 }
 
+// The session a page keeps its own work in (a picture's moves, stages/assets/picture_moves.tsx):
+// it is there to be read and changed like a dialog's, and nothing is opened.
+export function holdSession(kind: string, key: string, props: unknown): string {
+  const id = sessionId(kind, key);
+  if (!sessions.has(id)) sessions.set(id, { id, kind, key, slot: newSlot(), props, state: null, runs: {}, launched: false, told: false, dismissed: false });
+  return id;
+}
+
 // A session opened again, from the jobs pill or a toast.
 export function reopenDialog(id: string): void {
   if (!sessions.has(id)) return;

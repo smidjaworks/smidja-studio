@@ -25,7 +25,7 @@ import { useH3Writer } from "./moves_h3.js";
 import { canvasBody, canvasSize } from "./moves_canvas.js";
 import { useClipPicture } from "./moves_canvas_view.js";
 import { PictureSummary } from "./moves_picture.js";
-import type { Moves } from "./moves.js";
+import type { Moves } from "./use_moves.js";
 
 const NO_ROW: MoveRow = { on: false, length: 2, text: "" };
 
@@ -43,13 +43,15 @@ export function useAsk(moves: Moves) {
   const tooLong = chosen.find((type) => sent(type.id).trim().length > MAX_SENT) || null;
   const picture = useClipPicture(source);
   // A canvas round the picture is sent once the picture's size is read.
-  const isReady = (session.canvas.preset === "picture" || !!picture.size) && !!knobs.workflow && clips.some((wf) => wf.ref === knobs.workflow) && chosen.length > 0 && !tooLong
-    && chosen.every((type) => isWorded(row(type.id)));
+  const isSet = (session.canvas.preset === "picture" || !!picture.size) && !!knobs.workflow && clips.some((wf) => wf.ref === knobs.workflow);
+  // Whether a move can be asked for: the pipeline and the canvas are known, and it has words that fit.
+  const canAsk = (id: string): boolean => isSet && isWorded(row(id)) && sent(id).trim().length <= MAX_SENT;
+  const isReady = chosen.length > 0 && chosen.every((type) => canAsk(type.id));
   const isAllOpen = chosen.length > 0 && chosen.every((type) => row(type.id).open);
   return {
     picture, canvas: canvasBody(session.canvas, picture.size),
     clipSize: picture.size ? canvasSize(session.canvas, picture.size) : null,
-    clips, row, setRow, chosen, hasSeed, canSeed, isReady, sent, tooLong, isAllOpen, h3: useH3Writer(moves, row, setRow),
+    clips, row, setRow, chosen, hasSeed, canSeed, canAsk, isReady, sent, tooLong, isAllOpen, h3: useH3Writer(moves, row, setRow),
     isLengthy: isLengthy(knobs.lengthKnobs), fromSeed: knobs.sameSeed && canSeed, negative: knobs.negative,
     said: useSaid(moves),
     faceTo: (faces: string) => update((now) => facedRows(now, types, faces)),
@@ -68,28 +70,38 @@ const openedRows = (rows: Record<string, MoveRow>, isOpen: boolean): Record<stri
 
 export type Ask = ReturnType<typeof useAsk>;
 
+/** The picture as the render line loads it: a library picture is copied into the project first. */
+export const heldPicture = async ({ render, library }: Moves["source"]): Promise<string> =>
+  render || (await api.generate.keepSource({ library_id: library })).id;
+
+/** The edit that renders a move's clips from `image`: its words, its length, the canvas, and what
+ * is not wanted as the pipeline's negative prompt. */
+export function clipBody(moves: Moves, ask: Ask, move: { id: string; name: string }, image: string) {
+  const { source, character, session, knobs } = moves;
+  const row = ask.row(move.id);
+  const overrides = mergedOverrides(ask.isLengthy ? lengthOverride(knobs.lengthKnobs, row.length) : null,
+    negativeOverride(knobs.negative, unwantedOf(row, session)));
+  return {
+    maker: "moves", workflow: knobs.workflow, images: [image], instruction: ask.sent(move.id).trim(), seeds: knobs.seeds,
+    ...(ask.fromSeed ? { seed: source.seed } : {}),
+    ...(overrides ? { overrides } : {}),
+    ...(ask.canvas ? { canvas: ask.canvas } : {}),
+    label: `${source.name} · ${move.name} · clip`,
+    tags: ["moves", move.name, ...(character ? [character.name] : [])],
+  };
+}
+
 // Every chosen move asked onto the render line; a library picture is copied into the project
 // first, so the render line can load it. The dialog then closes: the jobs pill follows the clips.
 function begin(moves: Moves, ask: Ask) {
-  const { source, character, session, update, knobs, track, runKey, action, launch } = moves;
+  const { source, update, knobs, track, runKey, action, launch } = moves;
   return action.run(async () => {
-    const image = source.render || (await api.generate.keepSource({ library_id: source.library })).id;
+    const image = await heldPicture(source);
     const asked: AskedMove[] = ask.chosen.map((type) => ({
       id: type.id, name: type.name, loops: !!type.loops, instruction: ask.sent(type.id).trim(),
     }));
     for (const move of asked) {
-      const row = ask.row(move.id);
-      // The move's length, and what is not wanted as the pipeline's negative prompt.
-      const overrides = mergedOverrides(ask.isLengthy ? lengthOverride(knobs.lengthKnobs, row.length) : null,
-        negativeOverride(knobs.negative, unwantedOf(row, session)));
-      startEdit(track, runKey(move.id), {
-        maker: "moves", workflow: knobs.workflow, images: [image], instruction: move.instruction, seeds: knobs.seeds,
-        ...(ask.fromSeed ? { seed: source.seed } : {}),
-        ...(overrides ? { overrides } : {}),
-        ...(ask.canvas ? { canvas: ask.canvas } : {}),
-        label: `${source.name} · ${move.name} · clip`,
-        tags: ["moves", move.name, ...(character ? [character.name] : [])],
-      }, t("{name} · {move} clip", { name: source.name, move: move.name }), knobs.seeds);
+      startEdit(track, runKey(move.id), clipBody(moves, ask, move, image), t("{name} · {move} clip", { name: source.name, move: move.name }), knobs.seeds);
     }
     update({ phase: "pick", asked, picks: {}, ranges: {}, image });
     launch(tn(asked.length * knobs.seeds, "rendering {n} clip of {name}. Carry on; it is followed in the title bar.",
@@ -131,7 +143,7 @@ export function AskBody({ moves, ask }: StepProps): JSX.Element {
 }
 
 // The clip pipeline (or where to import one) and the seeds each move gets.
-function AskKnobs({ moves, ask }: StepProps): JSX.Element {
+export function AskKnobs({ moves, ask }: StepProps): JSX.Element {
   const { knobs } = moves;
   return (
     <div class="moves-knobs">

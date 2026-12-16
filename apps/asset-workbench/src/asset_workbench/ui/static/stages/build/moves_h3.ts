@@ -12,7 +12,7 @@ import { stillText, viewOf } from "../../shared/views.js";
 import { faceOf, keptWords, moveWords } from "./moves_model.js";
 import type { AnimType, MoveRow } from "./moves_model.js";
 import { catalogWords, stillWords } from "./moves_said.js";
-import type { Moves } from "./moves.js";
+import type { Moves } from "./use_moves.js";
 
 type RowOf = (id: string) => MoveRow;
 type SetRow = (id: string, change: Partial<MoveRow>) => void;

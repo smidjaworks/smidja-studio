@@ -605,6 +605,11 @@ class CatalogRepository(StoryRepository, RelationRepository, ItemRepository, Var
 
     # ---- animation types and templates -----------------------------------------------
 
+    def anim_type_names(self) -> list[str]:
+        """The animation types' names, in the order they are listed."""
+        stmt = select(AnimType.name).order_by(col(AnimType.position), col(AnimType.name))
+        return list(self._s.exec(stmt).all())
+
     def save_anim_type(self, data: dict) -> dict:
         data = _named(self._get, AnimType, data)
         name = _name(data, "animation type")

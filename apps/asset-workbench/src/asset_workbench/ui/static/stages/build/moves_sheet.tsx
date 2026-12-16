@@ -3,7 +3,7 @@
 // the moves that went through are packed onto one sheet, the first move's set holding it and the
 // others joining it as sets. A move that needs a person stops there; the others go on.
 
-import type { JSX } from "preact";
+import type { ComponentChildren, JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
 import { Captioned, TextField } from "../../ui/fields.js";
 import { DialogError } from "../../ui/dialog_error.js";
@@ -16,10 +16,9 @@ import { MAX_FRAMES, slug } from "./moves_model.js";
 import { freeName, takenNames } from "../../shared/replace_set.js";
 import type { FrameSet, LineStatus, SheetLine, SheetMove, SheetState } from "./moves_model.js";
 import { AssignMoves } from "./moves_assign.js";
-import type { Moves } from "./moves.js";
+import type { Moves } from "./use_moves.js";
 import { beginWork } from "../../state/page_work.js";
 import type { WorkReport } from "../../state/page_work.js";
-import { reopenDialog } from "../../state/dialog_sessions.js";
 
 // What each move's line says of its status.
 const STATUS: Record<LineStatus, () => string> = {
@@ -137,7 +136,7 @@ export function MovesSheet({ moves }: { moves: Moves }): JSX.Element {
     const run = sheetRun(name.trim(), picked, (sheet) => update({ sheet }));
     run.set({});
     const work = beginWork("sheet:" + moves.id, t("build the sheet · {name}", { name: source.name }),
-      { total: picked.length, canStop: true, open: { label: t("open"), onClick: () => reopenDialog(moves.id) } });
+      { total: picked.length, canStop: true, open: { label: t("open"), onClick: moves.onReopen } });
     void buildSheet(run, picked, work).finally(work.end);
   };
   return (
@@ -176,12 +175,13 @@ function SheetLines({ moves, state }: { moves: SheetMove[]; state: SheetState | 
   );
 }
 
-export function SheetFoot({ moves }: { moves: Moves }): JSX.Element {
-  const { session, update, finish, onOpen } = moves;
-  const state = session.sheet;
-  // The build half opened on a set, the dialog done with.
-  const open = onOpen && ((result: FrameSet, stage: string) => { finish(); onOpen(result, stage); });
-  const isRunning = !!(state && state.lines && !state.sheet && !state.failed);
+export const isBuilding = (state: SheetState | null): boolean => !!(state && state.lines && !state.sheet && !state.failed);
+
+// How far the sheet is, and the ways on to the build half: the set of a move that stopped, and the
+// sheet once it is packed. `children` stand between what it says and the ways on.
+export function SheetStatus({ moves, onOpen: open, children }: { moves: Moves; onOpen: Moves["onOpen"]; children?: ComponentChildren }): JSX.Element {
+  const state = moves.session.sheet;
+  const isRunning = isBuilding(state);
   const stopped = state && state.lines ? Object.values(state.lines).find((line) => line.status === "stopped" && line.result) : null;
   // A stopped line kept its set (found by it), and a built sheet its first move's set.
   const stoppedSet = stopped ? stopped.result! : null;
@@ -189,11 +189,25 @@ export function SheetFoot({ moves }: { moves: Moves }): JSX.Element {
     <>
       <span class="hint grow">{!state || !state.lines ? t("it stops at a move that needs you and goes on with the others")
         : isRunning ? t("building…") : state.sheet ? t("the sheet holds {moves}", { moves: state.sheet.moves.join(", ") }) : ""}</span>
-      {!state?.lines && <button type="button" class="btn text" onClick={() => update({ phase: "pick" })}>{t("← pick")}</button>}
+      {children}
       {open && stoppedSet && !isRunning && <button type="button" class="btn text"
         onClick={() => open(stoppedSet, "pick")}>{t("open {set} →", { set: stoppedSet.name })}</button>}
       {open && state?.sheet && <button type="button" class="btn text" onClick={() => open(state.result!, "pack")}>{t("open the sheet →")}</button>}
-      <button type="button" class="btn text" disabled={isRunning} onClick={finish}>{t("close")}</button>
+    </>
+  );
+}
+
+export function SheetFoot({ moves }: { moves: Moves }): JSX.Element {
+  const { session, update, finish, onOpen } = moves;
+  const state = session.sheet;
+  // The build half opened on a set, the dialog done with.
+  const open = onOpen && ((result: FrameSet, stage: string) => { finish(); onOpen(result, stage); });
+  return (
+    <>
+      <SheetStatus moves={moves} onOpen={open}>
+        {!state?.lines && <button type="button" class="btn text" onClick={() => update({ phase: "pick" })}>{t("← pick")}</button>}
+      </SheetStatus>
+      <button type="button" class="btn text" disabled={isBuilding(state)} onClick={finish}>{t("close")}</button>
     </>
   );
 }

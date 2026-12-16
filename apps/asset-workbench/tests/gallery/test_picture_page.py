@@ -4,8 +4,9 @@ gone with what it names."""
 
 from __future__ import annotations
 
-from conftest import get_json, post_json, render
+from conftest import MediaComfyClient, get_json, post_json, render
 from make.test_frame_edit import _edit
+from make.test_h3_pipeline import _h3
 from make.test_source_images import _img2img
 
 from gallery.test_picture_match import figure, imported
@@ -118,3 +119,31 @@ def test_a_take_of_another_side_chosen_for_this_one_stands_with_its_takes(workbe
 
     assert [row["id"] for row in sides["left"]["takes"]] == [behind]
     assert sides["front"] == {"chosen": fox, "takes": []}
+
+
+def test_the_clips_of_its_moves_stand_by_move_and_not_among_its_edits(workbench, tmp_path):
+    first = render(workbench)[0]
+    _h3(workbench, tmp_path)
+    workbench.fakes.comfy = MediaComfyClient
+
+    def clip(tags: list[str]) -> str:
+        done = _edit(
+            workbench,
+            workflow="project:MiniMax_H3.json",
+            images=[first["id"]],
+            instruction="moves",
+            tags=tags,
+        )
+        return done["result"]["run_image_ids"][0]
+
+    walks = [clip(["moves", "walk"]), clip(["moves", "walk"])]
+    clip(["moves", "not a move of the game"])
+    clip(["walk"])
+    rows = get_json(workbench.base, "/assets.json")["entries"]
+    source = next(row["id"] for row in rows if row["render_id"] == first["id"])
+
+    page = page_of(workbench, source)
+
+    moves = {name: [row["render_id"] for row in takes] for name, takes in page["moves"].items()}
+    assert moves == {"walk": walks}
+    assert page["edits"] == []

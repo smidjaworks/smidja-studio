@@ -49,15 +49,14 @@ def test_the_page_has_the_list_as_its_views_its_bar_and_its_menu(workbench, page
     view = page.get_by_role("region", name="image details", exact=True)
     expect(
         view.get_by_role("group", name="the picture's views").get_by_role("button")
-    ).to_have_text(["picture", "sides", "colours"])
+    ).to_have_text(["picture", "sides", "moves", "colours"])
     expect(view.get_by_role("textbox", name="what should change?")).to_be_visible()
     expect(view.get_by_role("button", name="again, new seed")).to_be_enabled()
     expect(view.get_by_role("region", name="change it · make from it")).to_have_count(0)
     view.locator(".pic-head").get_by_role("button", name="more actions").click()
-    for entry in ("make moves…", "add to the catalog…", "open full file"):
+    expect(page.get_by_role("menuitem", name="make moves…")).to_have_count(0)
+    for entry in ("add to the catalog…", "open full file"):
         expect(page.get_by_role("menuitem", name=entry)).to_be_visible()
-    page.get_by_role("menuitem", name="make moves…").click()
-    expect(page.get_by_role("dialog", name="make moves")).to_be_visible()
 
 
 def test_a_runs_viewer_offers_the_list_and_an_entry_opens_over_the_place(workbench, page):

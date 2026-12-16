@@ -24,7 +24,7 @@ from make.test_source_images import _img2img
 from PIL import Image
 from playwright.sync_api import expect
 
-from e2e.catalog.test_catalog_page import open_catalog, pick
+from e2e.catalog.test_catalog_page import open_catalog
 from e2e.conftest import eventually, open_jobs, render_options, rendered, reopen
 from e2e.gallery.test_add_to_catalog import _gallery
 
@@ -95,11 +95,7 @@ def test_a_picture_makes_moves_onto_one_sheet(workbench, page, tmp_path, fox):
     )
     _h3(workbench, tmp_path)
     workbench.fakes.comfy = MediaComfyClient
-    page.locator(".gallery-tile").nth(1).click(button="right")
-    page.get_by_role("menuitem", name="moves", exact=True).click()
-
-    dialog = page.get_by_role("dialog", name="make moves")
-    _to_moves(dialog)
+    dialog = _open_moves(page)
     expect(dialog.get_by_role("textbox", name="how walk moves")).to_have_value(
         re.compile("walks to the right")
     )
@@ -131,7 +127,8 @@ def test_a_picture_makes_moves_onto_one_sheet(workbench, page, tmp_path, fox):
         assert not any(name.endswith("-nobg") for name in sets), sets
 
     # Then the moves go to a catalog character, each to its anim type.
-    pick(page, "character", "Fox")
+    dialog.get_by_role("combobox", name="character", exact=True).click()
+    page.get_by_role("option", name="Fox", exact=True).click()
     expect(dialog.locator(".moves-assign-list li")).to_have_count(2)
     dialog.get_by_role("button", name="assign 2 to Fox").click()
     expect(dialog).to_contain_text("2 moves assigned; their slots wait for review")
@@ -179,10 +176,18 @@ def test_the_catalog_portrait_makes_the_moves_its_character_owes(workbench, page
 
 
 def _open_moves(page, tile=1, on_moves=True):
-    """Make moves opened on a gallery picture: on to the moves, or (`on_moves` false) left on the
-    picture, where every open starts."""
-    page.locator(".gallery-tile").nth(tile).click(button="right")
-    page.get_by_role("menuitem", name="moves", exact=True).click()
+    """Make moves opened on a run's picture (in assets it is a view of the picture's page,
+    test_picture_moves.py): on to the moves, or (`on_moves` false) left on the picture, where
+    every open starts."""
+    # Generate lists what its pipeline makes: the pictures, not the clips the moves are made with.
+    base = page.evaluate("location.origin")
+    page.request.put(f"{base}/generate/pipeline", data={"pipeline": "global:flux.json"})
+    page.goto(f"{base}/?stage=generate")
+    page.wait_for_load_state("networkidle")
+    page.locator(".rbox.lbx-open").nth(tile).click()
+    viewer = page.get_by_role("dialog", name="image details")
+    viewer.get_by_role("button", name="every way to change it or make from it").click()
+    page.get_by_role("menuitem", name="make moves…").click()
     dialog = page.get_by_role("dialog", name="make moves")
     expect(dialog.get_by_role("img", name="the clip's canvas")).to_be_visible()
     if on_moves:
@@ -496,7 +501,7 @@ def test_the_games_moves_setup_is_kept_and_the_next_picture_starts_from_it(
     # The next picture's dialog starts from the setup, after a reload too, on the picture: its
     # own prompt read, the tick left off, the canvas as kept.
     page.reload()
-    expect(page.locator(".gallery-tile")).to_have_count(8)
+    expect(page.locator(".rbox.lbx-open")).to_have_count(8)
     other = _open_moves(page, tile=2, on_moves=False)
     expect(
         other.get_by_role("group", name="the clip's size").get_by_role("button", name="square")

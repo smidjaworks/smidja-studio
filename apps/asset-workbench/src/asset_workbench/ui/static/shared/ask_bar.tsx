@@ -117,12 +117,21 @@ export function AskHowChip({ form, isOpen, onToggle }: { form: EditForm; isOpen:
   return <Chip expanded={isOpen} title={t("how it renders")} onClick={onToggle}>{howSummary(form)} <IconChevronDown size="sm" /></Chip>;
 }
 
+// Why nothing renders now, and the way to the settings that mend it.
+export function AskDown(): JSX.Element {
+  return (
+    <>
+      <span class="ask-down" role="status">{t("ComfyUI is not answering")}</span>
+      <button type="button" class="btn text" onClick={() => openSettings("comfyui")}>{t("connections…")}</button>
+    </>
+  );
+}
+
 // Why nothing renders now, and the button that renders `total`.
 export function AskGo({ total, isReady, isDown, onGo }: { total: number; isReady: boolean; isDown: boolean; onGo: () => void }): JSX.Element {
   return (
     <>
-      {isDown && <span class="ask-down" role="status">{t("ComfyUI is not answering")}</span>}
-      {isDown && <button type="button" class="btn text" onClick={() => openSettings("comfyui")}>{t("connections…")}</button>}
+      {isDown && <AskDown />}
       <button type="button" class="btn filled" disabled={!isReady || isDown} onClick={onGo}>{t("render {n}", { n: total })}</button>
     </>
   );

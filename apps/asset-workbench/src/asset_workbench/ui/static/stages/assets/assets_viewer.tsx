@@ -1,7 +1,8 @@
 // An asset opened in the window (shared/viewer_page.tsx): the lightbox as a page over the rows in
 // the order they are laid out, with keep, more like this, remove, history, the editor, marks, a
 // clip's frames and a frame saved; under a picture its edits, and the bar that asks for one more.
-// Its sides (picture_sides.tsx) and its colours (picture_colours.tsx) are views of the same page.
+// Its sides (picture_sides.tsx), its moves (picture_moves.tsx) and its colours (picture_colours.tsx)
+// are views of the same page.
 
 import type { JSX } from "preact";
 import * as api from "../../lib/api.js";
@@ -30,12 +31,14 @@ import { makeSubject } from "./assets_model.js";
 import type { Entry } from "./assets_model.js";
 import { forgetAsk, noteAsk } from "./beside.js";
 import { ColoursView } from "./picture_colours.js";
+import { MovesView } from "./picture_moves.js";
+import { countMoves } from "./picture_moves_model.js";
 import { SidesView } from "./picture_sides.js";
 import { countSides } from "./picture_sides_model.js";
 import { usePicturePage } from "./use_picture_page.js";
 import type { PicturePage } from "./use_picture_page.js";
 import { asRender, clipOf } from "./use_handoffs.js";
-import type { Handoffs } from "./use_handoffs.js";
+import type { AssetsWays, Handoffs } from "./use_handoffs.js";
 import type { AssetsList } from "./use_assets_list.js";
 import type { States } from "./use_states.js";
 
@@ -58,7 +61,7 @@ type AssetsLightboxProps = Omit<LightboxProps, "items" | "onKeep" | "onMore" | "
 };
 const AssetsLightbox = Lightbox as unknown as (props: AssetsLightboxProps) => JSX.Element;
 
-type AssetsViewerProps = { list: AssetsList; viewer: Viewer; states: States; handoffs: Handoffs };
+type AssetsViewerProps = { list: AssetsList; viewer: Viewer; states: States; handoffs: Handoffs; onBuilt: AssetsWays["onBuilt"] };
 
 const isStill = (item: ViewerItem): boolean => isPicture(item) && (!item.kind || item.kind === "still");
 
@@ -73,15 +76,16 @@ function turnTarget(item: ViewerItem, onKept: (kept: KeptPicture) => void): Turn
 
 // The views of a picture, each with how many it has.
 function PictureViews({ view, page, onView }: { view: PictureView; page: PicturePage; onView: (view: PictureView) => void }): JSX.Element {
-  const sides = page.data ? countSides(page.data) : 0;
-  const options: [PictureView, Children][] = [["picture", t("picture")], ["sides", <>{t("sides")}{sides > 0 && <span class="n"> {sides}</span>}</>], ["colours", t("colours")]];
+  const counted = (name: string, count: number): Children => <>{name}{count > 0 && <span class="n"> {count}</span>}</>;
+  const options: [PictureView, Children][] = [["picture", t("picture")], ["sides", counted(t("sides"), page.data ? countSides(page.data) : 0)],
+    ["moves", counted(t("moves"), page.data ? countMoves(page.data) : 0)], ["colours", t("colours")]];
   return <Segmented label={t("the picture's views")} className="cat-views" value={view} options={options} onChange={onView} />;
 }
 
 // What the picture is an edit of and its edits, the one shown marked, with what is on its way.
 function EditsLine({ page, onOpen }: { page: PicturePage; onOpen: (entry: Entry) => void }): JSX.Element | null {
   const { item, data } = page;
-  const coming = page.coming.filter((one) => !one.side);
+  const coming = page.coming.filter((one) => !one.side && !one.move);
   const edits = data?.edits ?? [];
   if (!data || (!edits.length && !coming.length)) return null;
   const first = data.source ?? data.picture;
@@ -104,7 +108,7 @@ function PictureAsk({ list, item }: { list: AssetsList; item: Entry }): JSX.Elem
     heard={{ onAsked: (id, total) => noteAsk({ id, sources: [item.id], total }), onMade: () => {}, onGone: forgetAsk }} />;
 }
 
-// The sides' and the colours' keys: back, the next picture, keep and the star.
+// The other views' keys: back, the next picture, keep and the star.
 function usePageKeys({ viewer, states }: AssetsViewerProps, item: ViewerItem, isActive: boolean): void {
   const own = handle("viewer", { keep: () => { states.toggleKeep(item); }, star: () => { states.toggleStar([item]); } });
   const go = (by: number) => viewer.setOpen(clamp(viewer.at + by, 0, viewer.items.length - 1));
@@ -114,7 +118,7 @@ function usePageKeys({ viewer, states }: AssetsViewerProps, item: ViewerItem, is
 // The picture opened in the window: its views, in the assets' place (in the window canvas
 // 2026-12-16, row p). A clip, a track or a sheet has the first view alone, and no bar.
 export function AssetsViewer(props: AssetsViewerProps): JSX.Element {
-  const { list, viewer, states, handoffs } = props;
+  const { list, viewer, states, handoffs, onBuilt } = props;
   const item = viewer.items[viewer.at];
   const isPage = isStill(item);
   const view: PictureView = isPage ? viewer.view : "picture";
@@ -122,6 +126,8 @@ export function AssetsViewer(props: AssetsViewerProps): JSX.Element {
   usePageKeys(props, item, view !== "picture");
   const onClose = () => viewer.setOpen(null);
   const onEditor = () => editPage(item);
+  // A clip has no views, so its own page is opened on the first.
+  const openClip = (clip: Entry) => { viewer.openEntry(clip); setHashParams({ view: null }); };
   const title = item.label || assetWhat(item);
   const views = isPage && <PictureViews view={view} page={page} onView={(next) => viewer.openView(item, next)} />;
   const actions = <>
@@ -131,6 +137,7 @@ export function AssetsViewer(props: AssetsViewerProps): JSX.Element {
   const count = t("{n} of {count}", { n: viewer.at + 1, count: viewer.items.length });
   const frame = { label: t("image details"), title, count, views, actions, onBack: onClose };
   if (view === "sides") return <SidesView key={item.id} list={list} page={page} frame={frame} onOpen={viewer.openEntry} />;
+  if (view === "moves") return <MovesView key={item.id} list={list} page={page} frame={frame} onOpen={onBuilt ?? null} onClip={openClip} />;
   if (view === "colours") return <ColoursView key={item.id} list={list} item={item} frame={frame} />;
   return <PictureStage list={list} viewer={viewer} states={states} handoffs={handoffs} parts={{
     title, views, actions, again: handoffs.againOf(item),
@@ -142,7 +149,7 @@ export function AssetsViewer(props: AssetsViewerProps): JSX.Element {
 // back (or Back) finds it open again.
 const editPage = (item: Entry) => { setHashParams({ edit: item.id }, { push: true }); };
 
-function PictureStage({ list, viewer, states, handoffs, parts }: AssetsViewerProps & { parts: LightboxPage }): JSX.Element {
+function PictureStage({ list, viewer, states, handoffs, parts }: Omit<AssetsViewerProps, "onBuilt"> & { parts: LightboxPage }): JSX.Element {
   const { showBanner, isHere, marked, counts, all, pages, changed } = list;
   const { items, at } = viewer;
   const knownTags = [...new Set([...counts.tags.map(([tag]) => tag), ...all.flatMap(tagsOf)])];
@@ -164,7 +171,7 @@ function PictureStage({ list, viewer, states, handoffs, parts }: AssetsViewerPro
       onDelete={(item) => states.setRemoving([item])}
       historyOf={(item) => historyOf(item, isHere(item))}
       editorOf={(item) => ({ kind: "library", id: item.id })}
-      alsoOf={(item) => [...handoffs.makesFor([item]).filter((action) => action.id === "make:moves" && !action.disabled), ...handoffs.keepFor([item])]}
+      alsoOf={(item) => handoffs.keepFor([item])}
       turnOf={(item) => turnTarget(item, turned)}
       onMark={(item, change) => marked.apply([item.id], change)}
       suggestOf={(item) => ({ library_id: item.id })}

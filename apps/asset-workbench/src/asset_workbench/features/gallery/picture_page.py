@@ -1,7 +1,9 @@
-"""A picture's page (assets): what it was made from, its edits, and what shows it from each side.
+"""A picture's page (assets): what it was made from, its edits, what shows it from each side, and
+the clips of its moves.
 
 Nothing is asked of the render line here. What was made of a picture is found by the history (one
-step down); a render asked as a side carries the side's tag, which tells it from an edit. What
+step down); a render asked as a side carries the side's tag, which tells it from an edit, and a
+move's clip is tagged with the move, one of the game's animation types. What
 cannot be found again is which take of a side was chosen, so that is kept (``picture_sides``).
 The side the picture itself faces is kept the same way, the picture its own take.
 """
@@ -14,6 +16,7 @@ from typing import Literal, TypedDict
 from sprite_workbench.web.errors import Invalid
 
 from ...catalog.repository import LibraryRepository
+from ...catalog.repository.catalog import CatalogRepository
 from ...catalog.repository.picture_sides import PictureSideRepository
 from ...services.gallery_service import no_entry
 
@@ -34,6 +37,8 @@ SIDES: tuple[Side, ...] = (
 VIEW_TAG = "rotate"
 # A side described in words of one's own.
 OTHER_TAG = "other"
+# The tag every clip of a move carries, beside the move's own (stages/build/moves_ask.tsx).
+MOVE_TAG = "moves"
 
 Row = dict[str, object]
 # The ids one step of the history away from a row: what it was made from, or what was made of it.
@@ -55,24 +60,42 @@ class PicturePage(TypedDict):
     edits: list[Row]
     sides: dict[str, SideTakes]
     others: list[Row]
+    # The clips of each move there is one of, by the move's name, oldest first.
+    moves: dict[str, list[Row]]
+
+
+def _words(row: Row) -> set[str]:
+    tags = row.get("tags")
+    return {str(tag) for tag in tags} if isinstance(tags, list) else set()
+
+
+def moves_of(rows: list[Row], names: list[str]) -> dict[str, list[Row]]:
+    """The clips among ``rows`` by the move of ``names`` each was asked as."""
+    clips = [row for row in rows if row.get("kind") == "clip" and MOVE_TAG in _words(row)]
+    found = {name: [row for row in clips if name.lower() in _words(row)] for name in names}
+    return {name: takes for name, takes in found.items() if takes}
 
 
 def side_of(row: Row) -> str | None:
     """The side ``row`` was asked as (``other`` for one described), None for a plain edit."""
-    tags = row.get("tags")
-    words = {str(tag) for tag in tags} if isinstance(tags, list) else set()
+    words = _words(row)
     if VIEW_TAG not in words:
         return None
     return next((side for side in SIDES if side.replace("_", "-") in words), OTHER_TAG)
 
 
-def _is_still(row: Row) -> bool:
-    return (row.get("kind") or "still") == "still" and row.get("state") != "dropped"
+def _held(library: LibraryRepository, ids: set[str]) -> list[Row]:
+    """The assets among ``ids`` that are not dropped, oldest first."""
+    return [row for row in library.oldest_first(ids) if row.get("state") != "dropped"]
+
+
+def _only_stills(rows: list[Row]) -> list[Row]:
+    return [row for row in rows if (row.get("kind") or "still") == "still"]
 
 
 def _stills(library: LibraryRepository, ids: set[str]) -> list[Row]:
     """The pictures among ``ids`` that are not dropped, oldest first."""
-    return [row for row in library.oldest_first(ids) if _is_still(row)]
+    return _only_stills(_held(library, ids))
 
 
 def _one(library: LibraryRepository, entry_id: str) -> Row:
@@ -85,7 +108,8 @@ def _one(library: LibraryRepository, entry_id: str) -> Row:
 def read(library: LibraryRepository, entry_id: str, *, made: Kin, from_: Kin) -> PicturePage:
     """The page of the picture ``entry_id``; ``made`` and ``from_`` read the history."""
     picture = _one(library, entry_id)
-    children = _stills(library, made(entry_id))
+    made_of_it = _held(library, made(entry_id))
+    children = _only_stills(made_of_it)
     source = None
     if side_of(picture) is None:
         source = next(iter(_stills(library, from_(entry_id) - {entry_id})), None)
@@ -109,6 +133,7 @@ def read(library: LibraryRepository, entry_id: str, *, made: Kin, from_: Kin) ->
         "edits": [row for row in family if side_of(row) is None],
         "sides": sides,
         "others": [row for row in children if side_of(row) == OTHER_TAG],
+        "moves": moves_of(made_of_it, CatalogRepository(library.session).anim_type_names()),
     }
 
 

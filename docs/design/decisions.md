@@ -1265,9 +1265,9 @@ something, a failed read again is still a toast, so what is on the screen is not
 ## A picture is opened in the window, not over it (2026-12-16)
 
 In the window canvas, row p. The viewer dimmed the whole app to show one picture, and each thing to
-make of it (edit, sides, colours) opened a dialog over that, which hid the picture it was about. In a
+make of it (edit, sides, moves, colours) opened a dialog over that, which hid the picture it was about. In a
 desktop window that reads as a web page's pop-up. The picture is now a page on the place's column
-(`ViewerPage`): the rail and the status bar stay live, its sides and colours are views beside the
+(`ViewerPage`): the rail and the status bar stay live, its sides, moves and colours are views beside the
 picture, words go in the bar at the foot, and results land where they were asked for. The pane stays
 at the right as in the assets' details pane, so the eye does not move when Enter opens what it was on.
 `Lightbox` keeps its scrim where a picture is only looked at from a picker, a run or a dialog.

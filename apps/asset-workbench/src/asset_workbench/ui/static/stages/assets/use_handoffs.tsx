@@ -148,7 +148,7 @@ export function useHandoffs(list: AssetsList, viewer: Viewer, states: States, wa
     return list.all.filter((item) => keys.has(subjectsOf([item])[0].key));
   };
   const ask = (subjects: MakeSubject[]) => { list.marked.selectOnly(rowsOf(subjects).map((item) => item.id)); dialogs.open("asking", true); };
-  // Its sides and its colours are views of the picture's page.
+  // Its sides, its moves and its colours are views of the picture's page.
   const view = (subject: MakeSubject, name: PictureView) => rowsOf([subject]).slice(0, 1).forEach((item) => viewer.openView(item, name));
   const madeContext: MakeContext = { edit: ask, view };
   // One more of a row, asked as it was: from the menu, its key and the viewer.

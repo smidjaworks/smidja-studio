@@ -116,6 +116,7 @@ A picture has three views at the top:
 
 - **picture**: the picture itself, with its edits in a line under it and a bar that asks what should change (see [Edit, in the bar](#edit-in-the-bar)).
 - **sides**: the character seen from its other sides (see [Sides](#sides)).
+- **moves**: a clip for each move, and the sheet they become (see [Moves](#moves)).
 - **colours**: its colours, to change (see [Colours](#colours)).
 
 A clip, a track or a sheet opens the same way, with the picture view alone.
@@ -127,7 +128,7 @@ The pane at the right says everything known about it:
 - **made from**: the chain back alone.
 - **more like this**: hands its prompt to generate, to make more.
 
-The eye at the top hides the sections you do not want to see. A section with nothing to say is left out. **open in** sends a copy of the file to another program, such as Aseprite or Photoshop. Only the programs that open that kind of file are offered. The **⋯** menu has **open full file**, **make moves…**, **add to the catalog…**, **drop** or **restore**, **assign to catalog…** and **remove…**.
+The eye at the top hides the sections you do not want to see. A section with nothing to say is left out. **open in** sends a copy of the file to another program, such as Aseprite or Photoshop. Only the programs that open that kind of file are offered. The **⋯** menu has **open full file**, **add to the catalog…**, **drop** or **restore**, **assign to catalog…** and **remove…**.
 
 ### Tags
 
@@ -298,9 +299,23 @@ Sides have not yet been tried on a real ComfyUI.
 
 In the catalog, on a board and in a run's results the same thing is a dialog, **change view…**. Choose the sides on the direction pad; every side you choose gets a row for its own words, and **+ another direction…** adds a direction you name yourself. Once the views are rendered, tick one for each side. **keep N in assets** keeps your picks, and **keep and make clips…** goes on to a clip from each side, since every side is animated on its own.
 
+### Moves
+
+The **moves** view gives the picture a row for each move: idle, walk, run and the rest of the game's animation types. Each row says what happens in the move, shows its clips, and ends with what you can do next.
+
+1. Look through the rows. **+ hurt**, **+ death** and the others under the list add a move, and **+ your own…** adds one the game does not have yet. To take one away, click its name and choose **leave this move out** in the pane.
+2. Click a move's name to change it. The pane beside has **what happens**, in a few plain words, its length, and the way the picture faces. **what is sent…** shows the whole text the clip is asked with.
+3. Click **what every move shares** at the top for the things they have in common: the canvas (see [The clip's canvas](#the-clip-s-canvas)), words about the character, and the ticks that keep the camera and the background still.
+4. The button in the bar with the pipeline's name opens how the clips render: which image-to-video pipeline, how many clips of each move, and from which seed.
+5. Press **make the 5 missing**. The clips land in their rows. You can go on working; **stop** at the end of a row stops that move.
+
+Point at a clip to play it, or click it to see it playing in the pane. The clip with the blue border is the one the move uses: the newest, until you click another. **2 more** asks for more of the same move. If a looping move jumps when it starts over, **find the loop in it** ends it where the first pose comes back. **leave off the sheet** keeps a move's clips but leaves it out of the sheet.
+
+When you are happy, press **build the sheet →**. Each clip is turned into frames, thinned out and cut from its background, and the moves are packed on one sheet. A move that needs you stops and says so, and the others go on. Afterwards you can assign the moves to a character in the catalog, or go on with **open the sheet →**. **← the moves** brings the rows back.
+
 ### Make moves
 
-**make moves…** takes one picture and renders a clip for each move (idle, walk, and the rest of the game's animation types) through an image-to-video pipeline such as MiniMax H3. It asks in two steps, and ends with the clips packed on one sheet.
+From the catalog, a board, a frame set or a run's results the same thing is a dialog, **make moves…**. It takes one picture and renders a clip for each move (idle, walk, and the rest of the game's animation types) through an image-to-video pipeline such as MiniMax H3. It asks in two steps, and ends with the clips packed on one sheet.
 
 **Step 1, the picture.** The left side shows the clip's canvas with the picture inside it at its own size. On the right you set the canvas (see [The clip's canvas](#the-clip-s-canvas)), which way the picture faces, and what every move shares:
 
