@@ -657,6 +657,9 @@ ErrorCode:
     - variant.no_prompt
     - variant.no_answer
     - variant.choose_one
+    - again.not_made
+    - again.no_words
+    - again.picture_gone
     - source.folder_missing
     - source.game_folder
     - project.none_open

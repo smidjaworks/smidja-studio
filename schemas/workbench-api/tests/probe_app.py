@@ -464,6 +464,8 @@ def probe_renders_assets_and_library(s: Session, ctx: Shared) -> None:
     s.call("POST", "/prompts/variant", body={"prompt": ""})  # 400
     s.call("GET", "/generate/made-with", "/generate/made-with?render=nope")  # 404
     s.call("GET", "/generate/made-with")  # 400: neither named
+    s.call("POST", "/generate/again", body={"render": "nope", "seed": 5})  # 404
+    s.call("POST", "/generate/again", body={"seed": 5})  # 400: neither named
     s.call("GET", "/generate/own-prompt", "/generate/own-prompt?render=nope")  # 404
     s.call("GET", "/generate/own-prompt")  # 400: neither named
     s.call("POST", "/renders", body={"kind": "queue", "body": {"workflow": image_ref}, "id": "w3"})

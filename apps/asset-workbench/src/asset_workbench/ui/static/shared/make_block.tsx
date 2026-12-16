@@ -23,7 +23,9 @@ type MakeBlockProps = MakeOffer & { onPicked?: (() => void) | null };
 
 // The group each entry of the list stands under in the caret's menu.
 const CHANGES = new Set(["edit", "recolour"]);
-const groupOf = (id: string): string => (id === "catalog" ? t("send to") : CHANGES.has(id) ? t("change it") : t("make from it"));
+// *Again* stands over the groups: it makes the same thing, not another.
+const AGAIN = "again";
+const groupOf = (id: string): string | undefined => (id === AGAIN ? undefined : id === "catalog" ? t("send to") : CHANGES.has(id) ? t("change it") : t("make from it"));
 const CATALOG = "catalog";
 const FIRST = "edit";
 // A way remembered from before the list's *a variant…* became *edit…* (TODO canvas 2026-11-18, E1).
@@ -35,7 +37,7 @@ type Way = { id: string; label: string; icon: ComponentChildren; why: string | n
 function waysOf({ subjects, context = {}, onCatalog = null }: MakeOffer): Way[] {
   const listed = listedMakes(context).map((entry): Way => ({ id: entry.id, label: entry.label(), icon: entry.icon(), why: whyNot(entry, subjects, context) }));
   const catalog: Way[] = onCatalog ? [{ id: CATALOG, label: t("add to the catalog…"), icon: <IconChecklist size="md" />, why: null }] : [];
-  const rank = (way: Way) => (way.id === CATALOG ? 2 : CHANGES.has(way.id) ? 0 : 1);
+  const rank = (way: Way) => (way.id === AGAIN ? -1 : way.id === CATALOG ? 2 : CHANGES.has(way.id) ? 0 : 1);
   return [...listed, ...catalog].sort((a, b) => rank(a) - rank(b));
 }
 

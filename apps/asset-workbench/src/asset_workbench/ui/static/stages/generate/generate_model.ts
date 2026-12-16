@@ -27,9 +27,6 @@ export const among = (list: ReadonlyArray<Choice>) => (value: unknown): boolean 
 // on the first tab's.
 export const sizeName = (kind: string): string => `size.${kind === "video" ? "video" : "image"}`;
 
-// Same range comfy-batch draws its own random seeds from.
-export const randomSeed = (): number => crypto.getRandomValues(new Uint32Array(1))[0];
-
 const EMPTY: Slot = { mode: "all", one: null, many: {} };
 export const slotIn = (chosen: Chosen, node: string): Slot => chosen[node] || EMPTY;
 

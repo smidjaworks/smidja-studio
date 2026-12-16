@@ -2,7 +2,7 @@
 // states, kinds, layouts and sorts it offers, the search term a state adds, how the shown rows
 // are laid out and in what order, and what a picture hands the view and moves dialogs.
 
-import { w } from "../../lib/i18n.js";
+import { t, w } from "../../lib/i18n.js";
 import * as api from "../../lib/api.js";
 import { assetWhat } from "../../shared/asset_tile.js";
 import { groupByPrompt } from "../../shared/gallery_scope.js";
@@ -140,6 +140,13 @@ export const asRenders = (entries: Entry[]): Schema<"Render">[] => entries as un
 
 // A row as the make list reads it (shared/make_list.tsx).
 export const makeSubject = (item: Entry, isHere: boolean): MakeSubject => ({ ...pictureSource(item, isHere), isPicture: isPicture(item) });
+
+// Why *again, new seed…* cannot be asked of a row: no pipeline made it (a file from disk, a
+// recoloured or turned copy). What else is in the way, the dialog says.
+export function whyNotAgain(item: Entry): string | null {
+  const params = item.params || {};
+  return params.made_with || params.workflow ? null : t("no pipeline made this, so it cannot be made again");
+}
 
 // What the view and moves dialogs start from: a render held here (not kept yet) as the render, else
 // the library entry.

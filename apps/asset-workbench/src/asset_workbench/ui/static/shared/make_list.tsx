@@ -8,7 +8,7 @@
 // its place in the order, whose `open` starts its dialog.
 
 import type { ComponentChildren } from "preact";
-import { IconCompass, IconCopy, IconFilm, IconGrid, IconPalette } from "../ui/icons.js";
+import { IconCompass, IconCopy, IconDice, IconFilm, IconGrid, IconPalette } from "../ui/icons.js";
 import { t } from "../lib/i18n.js";
 import * as api from "../lib/api.js";
 import { isPicture } from "./pipeline_kind.js";
@@ -31,6 +31,10 @@ export type MakeSubject = RotateSource & { isPicture: boolean; keep?: () => Prom
 // owed is the place's hint under the entry (`hints.directions`).
 export type MakeDirections = { open: (() => void) | null };
 
+// One more of the asset itself, asked as it was (again_dialog.tsx): why it cannot be, or null, and
+// what opens the dialog. Only assets offers it, for the one it shows.
+export type MakeAgain = { why: string | null; open: () => void };
+
 // What the place adds: the catalog character the picture is of, why nothing can be made here
 // (`blocked`), a line of its own under an entry (`hints`, by entry id), whether each entry says what
 // it makes (`told`: a menu of nothing but the list, as the board picture's bar), and its callbacks.
@@ -43,6 +47,7 @@ export type MakeContext = {
   moves?: MovesLive | null;
   recolour?: RecolourLive | null;
   directions?: MakeDirections | null;
+  again?: MakeAgain | null;
 };
 
 export type MakeEntry = {
@@ -117,8 +122,19 @@ const DIRECTIONS_ENTRY: MakeEntry = {
   open: (_subjects, context) => context.directions?.open?.(),
 };
 
+// The asset once more, with another seed; a clip and a track too.
+const AGAIN_ENTRY: MakeEntry = {
+  id: "again",
+  label: () => t("again, new seed…"),
+  icon: () => <IconDice size="md" />,
+  about: () => t("asked as it was, with another seed"),
+  when: (context) => !!context.again,
+  why: (_subjects, context) => context.again?.why ?? null,
+  open: (_subjects, context) => context.again?.open(),
+};
+
 // The list, in the order every surface shows it.
-export const MAKE_LIST: ReadonlyArray<MakeEntry> = [EDIT_ENTRY, ROTATE_ENTRY, MOVES_ENTRY, RECOLOUR_ENTRY, DIRECTIONS_ENTRY];
+export const MAKE_LIST: ReadonlyArray<MakeEntry> = [AGAIN_ENTRY, EDIT_ENTRY, ROTATE_ENTRY, MOVES_ENTRY, RECOLOUR_ENTRY, DIRECTIONS_ENTRY];
 // The entries a place lists: all, but one that needs what the place does not have.
 export const listedMakes = (context: MakeContext): MakeEntry[] => MAKE_LIST.filter((entry) => !entry.when || entry.when(context));
 

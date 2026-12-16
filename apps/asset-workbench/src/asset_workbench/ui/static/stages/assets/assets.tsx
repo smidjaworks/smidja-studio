@@ -66,6 +66,7 @@ defineKeys("assets", gridActions({
   keep: { keys: ["k", "space"], label: w("keep") },
   drop: { keys: ["d"], label: w("drop") },
   star: { keys: ["s"], label: w("star") },
+  again: { keys: ["r"], label: w("again, new seed"), hint: false },
   select: { keys: ["x"], label: w("select"), hint: false },
   selectAll: { keys: ["ctrl+a"], label: w("select all shown"), hint: false },
   menu: { keys: ["contextmenu", "f10"], label: w("menu"), hint: false },

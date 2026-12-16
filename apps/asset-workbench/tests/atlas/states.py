@@ -229,6 +229,7 @@ ASSETS = [
     s("assets-tile-menu", "assets", "a tile's menu", STILLS, TILE_MENU),
     s("assets-selection-menu", "assets", "the menu on three selected", STILLS,
       chain(select_tiles(".gallery-tile .thumb img", 3), rclick(".gallery-tile"))),
+    s("assets-again", "assets", "again, new seed", STILLS, chain(TILE_MENU, item(re.compile("^again")))),
     s("assets-add-to-catalog", "assets", "add to the catalog", STILLS, chain(TILE_MENU, item(re.compile("^add to the catalog")))),
     s("assets-recolour", "assets", "recolour a picture", STILLS, chain(TILE_MENU, item(re.compile("^recolour")))),
     s("assets-edit-pipeline", "assets", "edit with a pipeline", STILLS, chain(TILE_MENU, item(re.compile("^edit…")))),

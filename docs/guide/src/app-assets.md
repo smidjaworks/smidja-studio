@@ -74,7 +74,7 @@ A bar comes up over the grid that can keep, star, tag, export and remove what is
 
 ### The right-click menu
 
-Right-click a tile for everything you can do with it: **open** it, **open in** another program such as Aseprite or Photoshop, make something from it, keep it, star it, add it to the catalog, export it, drop it or remove it. From the keyboard, **shift+F10** opens the same menu.
+Right-click a tile for everything you can do with it: **open** it, **open in** another program such as Aseprite or Photoshop, make it **again** with a new seed, make something from it, keep it, star it, add it to the catalog, export it, drop it or remove it. From the keyboard, **shift+F10** opens the same menu.
 
 Right-click one of several you have selected and the menu works on all of them; its first line says how many. What takes only one picture stays in the list, greyed, and says so.
 
@@ -199,6 +199,14 @@ What a picture can become is one list, the same wherever a picture is: **edit…
 In the viewer the list is **change it · make from it**. One button repeats the way you used last (**edit…**, until you use another), and its arrow lists every way, grouped as *change it*, *make from it* and *send to*.
 
 The dialogs that render close when the renders start, so you can go on working. The jobs bar follows them and leads you back to the results.
+
+### Again, with a new seed
+
+When a render is nearly right, ask for it once more. Right-click it and choose **again, new seed…**, or press **R** on it; in the viewer it is the first entry of **change it · make from it**. It works for pictures, clips and tracks.
+
+The dialog shows what went in and the words it was made with, and puts a new random seed in the box. Type a seed of your own if you have one in mind, or press **another** for a different one. You can change the words too. Everything else, the pipeline, the pictures, the size and the settings, is as it was the first time, whatever generate is set to now, and **as it was** lists it. **render again** puts one render on the line. The new one lands in assets to review, and the first stays as it is.
+
+Two things can stand in the way. A picture from your disk, a recoloured copy or a turned one was not made by a pipeline, so the entry is greyed and says so. And if a picture the render was made from has been removed, the dialog tells you. Renders from before Smidja Studio kept their settings can still be asked again, with the size and settings the pipeline has saved.
 
 ### Turn, flip or crop
 

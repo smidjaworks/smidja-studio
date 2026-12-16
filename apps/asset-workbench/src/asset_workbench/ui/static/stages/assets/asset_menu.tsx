@@ -2,11 +2,11 @@
 // the details view: what the place does with the one clicked, or with everything selected when it
 // is one of them. It is the board's ContextMenu, with the same make list in it, so a picture's
 // menu reads the same in both. Only an action that is an icon on the page wears one here (keep,
-// the star, remove); the rest keep its room, so the words line up.
+// the star, remove, the dice of *again*); the rest keep its room, so the words line up.
 
 import type { JSX } from "preact";
 import { ContextMenu } from "../../ui/menus.js";
-import { IconCheck, IconStar, IconTrash } from "../../ui/icons.js";
+import { IconCheck, IconDice, IconStar, IconTrash } from "../../ui/icons.js";
 import { firstKeyOf } from "../../lib/keymap.js";
 import { t, tn } from "../../lib/i18n.js";
 import { assetWhat } from "../../shared/asset_tile.js";
@@ -34,6 +34,13 @@ function openRows([item]: Entry[], { list, viewer }: Place, programs: Programs):
     ...(offered.length && item.exists !== false ? [{ id: "open-in", label: t("open in"),
       items: offered.map((row) => ({ id: "open-in:" + row.id, label: row.name, on: row.id === last?.id })) }] : []),
   ];
+}
+
+// The same asset once more, with another seed.
+function againRows([item]: Entry[], { handoffs }: Place): Row[] {
+  const { why, open } = handoffs.againOf(item);
+  return [{ id: "again", label: t("again, new seed…"), key: firstKeyOf("assets", "again"), icon: <IconDice size="md" />,
+    disabled: !!why, desc: why ?? undefined, onPick: open }];
 }
 
 // Several: what takes them together.
@@ -89,7 +96,7 @@ export function AssetMenu({ at, onClose, ...place }: AssetMenuProps): JSX.Elemen
   if (!chosen.length) return null;
   const isOne = chosen.length === 1;
   const makes = place.handoffs.makesFor(chosen).map((row) => ({ ...row, icon: undefined, group: isOne ? row.group : t("make from these {n}", { n: chosen.length }) }));
-  const parts = [isOne ? openRows(chosen, place, programs) : [], makes, isOne ? [] : togetherRows(chosen, place),
+  const parts = [isOne ? openRows(chosen, place, programs) : [], isOne ? againRows(chosen, place) : [], makes, isOne ? [] : togetherRows(chosen, place),
     keepRows(chosen, place), awayRows(chosen, place)];
   const handlePick = (id: string) => {
     if (id.startsWith("open-in:")) programs.open(id.slice("open-in:".length));

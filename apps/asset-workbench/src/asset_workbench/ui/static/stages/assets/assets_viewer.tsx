@@ -81,7 +81,7 @@ export function AssetsViewer({ list, viewer, states, handoffs }: AssetsViewerPro
       alsoOf={(item) => handoffs.keepFor([item]).filter((action) => action.id !== "catalog")}
       makeOf={(item) => ({
         subjects: handoffs.subjectsOf([item]),
-        context: handoffs.madeContext,
+        context: { ...handoffs.madeContext, again: handoffs.againOf(item) },
         onCatalog: handoffs.canCatalog && isPicture(item) ? () => { handoffs.toCatalog([item]); } : null,
         onEdit: isStill(item) ? () => editPage(item) : null,
       })}

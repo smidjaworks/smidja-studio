@@ -265,7 +265,15 @@ per setup, shown on every generate step.
   it is a `variant`, `frames` of a set or an `edit` by what was sent. `GET /generate/made-with?render=`
   or `?library=` answers it with the words, the seed and the pictures no longer held (`missing`).
   A render from before it was kept answers what its entry still says, `recorded: false`; a file
-  no pipeline made answers none. Nothing on the page reads it yet.
+  no pipeline made answers none.
+- **Asked again with another seed** (assets canvas 2026-12-16, 4; `features/make/again.py`,
+  `POST /generate/again`): one asset by `render` or `library`, a `seed`, and the words when they
+  change. Its `made_with` is replayed on the render line, never the page's settings: an `edit` of
+  the same picture for anything made from one (with its `maker`, label and tags), else one exact
+  item. Such an item is `apart`: the project's last recipe and last run stay as they are, and it is
+  filed in the tab and under the prompt of the render it is asked from, or under none when that is
+  no longer held here. Refused with `again.not_made`, `again.picture_gone` or `again.no_words`. The
+  page's dialog is assets' ([assets](assets.md)).
 - Progress is watched through the progress board (`GET /progress/{id}`, `X-Progress-Id`). Every
   part of a render says what its pipeline makes (`media`) from the start, so the count reads
   *clip 2 / 3* or *track 2 / 3* for a video or an audio pipeline, *image 2 / 3* otherwise.
