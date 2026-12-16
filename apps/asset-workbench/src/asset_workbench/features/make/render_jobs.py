@@ -1139,7 +1139,9 @@ def _body_plan(body: BaseModel) -> dict:
 
 def _given_items(body: BaseModel) -> tuple[list[dict], dict]:
     """The items a request lists, rendered by the plan it names."""
-    apart = {"apart": True, "tab": body.tab} if getattr(body, "apart", False) else {}
+    apart = (
+        {"apart": True, "tab": getattr(body, "tab", None)} if getattr(body, "apart", False) else {}
+    )
     return [item.model_dump() for item in body.items], {**_body_plan(body), **apart}
 
 

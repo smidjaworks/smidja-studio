@@ -320,7 +320,7 @@ def made_with(
 
 def _asset(
     render: str | None, library: str | None, studio: Studio, gallery: GalleryService
-) -> dict:
+) -> dict[str, object]:
     """The one asset named: a held render, or a library entry."""
     if (render is None) == (library is None):
         raise Invalid("variant.choose_one", "name one picture: a render or a library entry")
@@ -329,7 +329,7 @@ def _asset(
     return studio.generate.with_tags([studio.generate.image(render)])[0]
 
 
-def _made_with(entry: dict, studio: Studio) -> MadeAnswer:
+def _made_with(entry: dict[str, object], studio: Studio) -> MadeAnswer:
     def is_held(image_id: str) -> bool:
         try:
             return studio.generate.source_file(image_id).is_file()
@@ -339,9 +339,9 @@ def _made_with(entry: dict, studio: Studio) -> MadeAnswer:
     return made_with_of(entry, is_held)
 
 
-def _held(entry: dict, render: str | None, studio: Studio) -> dict | None:
+def _held(entry: dict[str, object], render: str | None, studio: Studio) -> dict[str, object] | None:
     """The render of the open project an asset is, None when it is no longer held."""
-    render_id = render or (entry["render_id"] if _here(entry, studio) else None)
+    render_id = render or (str(entry["render_id"]) if _here(entry, studio) else None)
     try:
         return studio.generate.image(render_id) if render_id else None
     except Missing:
@@ -364,7 +364,7 @@ def again(
     studio: Studio = Depends(get_studio),
     comfy: ComfyService = Depends(get_comfy),
     gallery: GalleryService = Depends(get_gallery),
-) -> dict:
+) -> dict[str, object]:
     """One more render of an asset, asked as it was (its ``made_with``) with another seed, put
     in the project's render line (``again.py``). Answers at once with the line's entry."""
     entry = _asset(body.render, body.library, studio, gallery)
