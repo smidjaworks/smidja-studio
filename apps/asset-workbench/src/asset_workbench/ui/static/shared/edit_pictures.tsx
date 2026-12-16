@@ -126,7 +126,9 @@ function useBoxText(pictures: EditPicture[], mode: EditMode, text: string, isSwi
   const isPrompted = mode.isVariant || (isSwitched && pictures.length === 1);
   const own = useOwnPrompt(isPrompted ? pictures[0] : null, setTextOf(keyOf(true)), !!text && mode.isVariant);
   const key = keyOf(mode.isVariant);
-  return { instruction: texts[key] ?? "", setInstruction: setTextOf(key), own };
+  // The prompt's own box filled in from elsewhere (the ask bar's written prompt), shown or not.
+  const fillPrompt = (prompt: string) => { own.touch(); setTextOf(keyOf(true))(prompt); };
+  return { instruction: texts[key] ?? "", setInstruction: setTextOf(key), own, fillPrompt };
 }
 
 // The edit being set up: the pipeline and what it takes, the instruction, the seeds and the knobs.
@@ -136,7 +138,7 @@ export function useEditForm(pictures: EditPicture[], mode: EditMode, text: strin
   const pictureSlots = usePictureSlots(shown, workflow);
   // The first picture is what "as the source" and the longest side sent are said of.
   const knobs = useEditKnobs(workflow, "picture_edit", { pipelines: edits, src: pictures.length ? fullPictureUrl(pictures[0]) : null });
-  const { instruction, setInstruction, own } = useBoxText(pictures, mode, text, isSwitched);
+  const { instruction, setInstruction, own, fillPrompt } = useBoxText(pictures, mode, text, isSwitched);
   const [seeds, setSeeds] = usePref<number>("picture_edit.seeds", 4, { valid: isSeedChoice });
   const [sameSeed, setSameSeed] = usePref("picture_edit.same_seed", true);
   const [snap, setSnap] = usePref("picture_edit.snap", false);
@@ -148,7 +150,7 @@ export function useEditForm(pictures: EditPicture[], mode: EditMode, text: strin
   const seedFits = hasSeed && one!.seed! + each <= SEED_LIMIT;
   const chosen = (edits || []).find((one) => one.ref === workflow);
   return {
-    mode, own, edits, workflow, setWorkflow, slots: shown, pictureSlots, knobs, instruction, setInstruction, seeds, setSeeds, setSameSeed, snap, setSnap,
+    mode, own, fillPrompt, edits, workflow, setWorkflow, slots: shown, pictureSlots, knobs, instruction, setInstruction, seeds, setSeeds, setSameSeed, snap, setSnap,
     skipEnhancer, setSkipEnhancer, each, one, hasSeed, seedFits, fromSeed: sameSeed && seedFits,
     // A look's pictures are one set (her and the items she holds); an edit's are each edited.
     total: (mode.kind === LOOK ? 1 : pictures.length) * each,

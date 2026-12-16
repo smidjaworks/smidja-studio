@@ -276,10 +276,7 @@ export played once through as one; exporting its parts to the game folder, chain
 
 ## 3 · Owed checks
 
-- The prompt in the ask bar (canvas *the prompt in the bar* 2026-12-16, A): its boards 3, 3a and 4 are
-  left, *write it with my change* and *the prompt written from it*. They need the text the Qwen edit
-  workflow's enhancer writes (its `PreviewAny` node) read back from a real ComfyUI, and that part of the
-  graph run alone. Nor has the assets' page (edit, sides, moves, again) been run on a real ComfyUI.
+- The assets' page (sides, moves, again) has not been run on a real ComfyUI.
 
 - Settings › about the app and `CouldNotLoad` (desktop look canvas 2026-12-04, A2 and A4): not
   looked at by hand. Owed: the *window* row and *open the log folder* inside the desktop window

@@ -1,0 +1,35 @@
+post:
+  tags:
+  - Renders
+  summary: The prompt a pipeline writes from a change
+  description: >-
+    Runs only the prompt enhancer of an edit workflow, on the picture and the change, and answers
+    the whole prompt it wrote; nothing is rendered or kept. Sent back as `written` on the edit
+    (`POST /renders`), it is what is rendered. Asked again it writes another. The run takes its
+    turn on the render line as a `describe` job under the request's `X-Progress-Id`, as
+    `POST /prompts/describe` does; taken off there, it answers 409 `line.taken_off`. A workflow
+    without an enhancer that can be asked alone is refused (`written.no_enhancer`).
+  operationId: writePromptFromChange
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/ProgressId
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/prompts.yaml#/WrittenPromptBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/prompts.yaml#/WrittenPrompt
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/TakenOff
+    '502':
+      $ref: ../components/responses/errors.yaml#/Upstream

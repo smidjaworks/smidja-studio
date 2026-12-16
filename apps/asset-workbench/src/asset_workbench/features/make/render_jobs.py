@@ -37,6 +37,7 @@ from ...services.media_knobs import media_knobs
 from ...services.progress import Job
 from ...services.references import store_reference
 from .clip_canvas import ClipCanvas, canvas_png, check_fits, nearest_aspect
+from .edit_slots import check_held, check_slots, slot_sources
 from .generate_stage import source_ids
 from .made_with import EditMaker, edited, generated
 from .palette_use import extract, snap_file
@@ -48,10 +49,8 @@ from .variant_service import own_prompt
 MORE_IMAGE_INDEX = 1000
 # An edit's snap moves it back to the original's colours: those that cover it best.
 SNAP_ACCENTS = "fold"
-# What an edit's Load Image node can get besides another picture (EditBody.slots): the picture
-# being edited, or nothing (a reference taken out of the graph).
-SLOT_PICTURE = "picture"
-SLOT_NOTHING = "none"
+# The longest prompt an enhancer's answer is sent back as: they run longer than a person's words.
+MAX_WRITTEN = 12000
 # An edit's size that is the first picture's own (EditBody.size).
 SOURCE_SIZE = "source"
 # Knob values patched into a graph: {node id: {widget: value}}.
@@ -194,6 +193,11 @@ class EditBody(BaseModel):
     # Send the instruction straight to the model when the pipeline would have an LLM rewrite it
     # first (a prompt enhancer); a pipeline without one ignores it.
     skip_enhancer: bool = False
+    # The whole prompt the pipeline's enhancer wrote from the instruction, read before the render
+    # (``POST /generate/written-prompt``): exactly this is sent, past the enhancer, while the
+    # instruction stays what was asked. For one picture of ``images``; kept on each result
+    # (``made_with.written``).
+    written: str | None = Field(None, min_length=1, max_length=MAX_WRITTEN)
     # A variant (assets › a variant…): the instruction is the whole prompt, the one that made
     # the picture with what should differ changed, so the results are `<label> · variant` and
     # their prompt is their own. Of `images` only.
@@ -704,7 +708,8 @@ class RenderJobs:
             body.set is not None and body.frames is None
         ):
             raise Invalid("render.edit_nothing_sent", "send a set and its frames, or images")
-        self._check_slots(body, wanted)
+        check_slots(studio.generate, body.slots, wanted)
+        _check_written(body, workflow_path)
         if dry:
             self._check_portrait_of(body.portrait_of)
         if body.images is not None:
@@ -744,41 +749,9 @@ class RenderJobs:
             "plan": {
                 "workflow": body.workflow,
                 "size": _edit_size(body.size, files[frames[0]], body.max_side),
-                "sources": _slot_sources(body.slots, wanted, refs),
+                "sources": slot_sources(body.slots, wanted, refs),
             },
         }
-
-    def _check_slots(self, body: EditBody, wanted: list[dict]) -> None:
-        """Every node ``slots`` names is a Load Image of the workflow, only a reference is left
-        with nothing, and another picture is one held in this project."""
-        if not body.slots:
-            return
-        nodes = {w["node"]: w for w in wanted}
-        unknown = sorted(set(body.slots) - set(nodes))
-        if unknown:
-            raise Invalid(
-                "generate.unknown_source_node",
-                "the workflow has no source image node {nodes}",
-                nodes=", ".join(unknown),
-            )
-        for node, pick in body.slots.items():
-            if pick == SLOT_NOTHING and nodes[node].get("role") != "reference":
-                raise Invalid(
-                    "render.slot_needed",
-                    "{label} is the picture the workflow works on; it cannot be left empty",
-                    label=nodes[node]["label"],
-                )
-            if pick not in (SLOT_PICTURE, SLOT_NOTHING):
-                self._check_held(pick)
-
-    def _check_held(self, image_id: str) -> None:
-        """Refused when ``image_id`` is no picture held in this project."""
-        try:
-            self.studio.generate.source_file(image_id)
-        except (KeyError, ValueError):
-            raise Invalid(
-                "render.not_held", "{id} is not a picture held in this project", id=image_id
-            ) from None
 
     def _prepare_pictures(self, body: EditBody, wanted: list[dict], *, dry: bool) -> dict:
         """Held renders (or kept pictures) through the workflow, as frames of a set are: each is
@@ -786,7 +759,7 @@ class RenderJobs:
         studio = self.studio
         images = list(dict.fromkeys(body.images))
         for image_id in images:
-            self._check_held(image_id)
+            check_held(studio.generate, image_id)
         _check_size(body.size)
         _check_edit_seeds(body)
         if body.canvas is not None:
@@ -828,7 +801,7 @@ class RenderJobs:
         )
         first = studio.generate.source_file(images[0])
         colors = extract(first, body.snap, accents=SNAP_ACCENTS) if body.snap else None
-        sources = _slot_sources(body.slots, wanted, images)
+        sources = slot_sources(body.slots, wanted, images)
         canvas = body.canvas
         return {
             "items": items,
@@ -846,7 +819,7 @@ class RenderJobs:
                     else _edit_size(body.size, first, body.max_side)
                 ),
                 "sources": (
-                    _slot_sources(body.slots, wanted, self._on_canvas(images, canvas))
+                    slot_sources(body.slots, wanted, self._on_canvas(images, canvas))
                     if canvas
                     else sources
                 ),
@@ -1221,6 +1194,18 @@ def _queue_recipe(body: BaseModel) -> dict:
     }
 
 
+def _check_written(body: EditBody, workflow_path: Path) -> None:
+    """A written prompt is of one picture, and goes where the pipeline's enhancer would put it."""
+    if not body.written:
+        return
+    if len(set(body.images or ())) != 1 or body.variant or not prompt_enhancer(workflow_path):
+        raise Invalid(
+            "render.written_unfit",
+            "a written prompt is for a change to one picture, through a pipeline with a"
+            " prompt enhancer",
+        )
+
+
 def _check_edit_seeds(body: EditBody) -> None:
     """Each seed of an edit takes the next, so the last one must still fit a seed's range."""
     if body.seed is not None and body.seed + body.seeds > SEED_LIMIT:
@@ -1246,26 +1231,6 @@ def _edit_size(size: str | None, first: Path, max_side: int | None = None) -> st
         return size
     width, height = sent_size(first, max_side)
     return f"{width}x{height}"
-
-
-def _slot_sources(
-    slots: dict[str, str] | None, wanted: list[dict], pictures: list[str]
-) -> dict[str, list[str]]:
-    """What each Load Image node takes, one per picture edited (as ``use_sources`` reads it):
-    the picture itself, another picture for every one, or nothing (the node is left out, and the
-    render takes it out of the graph). Without ``slots`` every node takes the picture."""
-    sources: dict[str, list[str]] = {}
-    for source in wanted:
-        if slots is None:
-            pick = SLOT_PICTURE
-        else:
-            unnamed = SLOT_NOTHING if source.get("role") == "reference" else SLOT_PICTURE
-            pick = slots.get(source["node"], unnamed)
-        if pick == SLOT_PICTURE:
-            sources[source["node"]] = list(pictures)
-        elif pick != SLOT_NOTHING:
-            sources[source["node"]] = [pick] * len(pictures)
-    return sources
 
 
 def _edit_seeds(body: EditBody) -> list[int]:
@@ -1325,12 +1290,14 @@ def _edits_asked(
 
 def _edit_overrides(body: EditBody, workflow_path: Path) -> dict | None:
     """The body's overrides, and the prompt enhancer bypassed with the instruction as its text
-    when the edit asks to skip it."""
+    when the edit asks to skip it, or with the prompt it wrote before (``written``)."""
     overrides = {node: dict(values) for node, values in (body.overrides or {}).items()}
-    enhancer = prompt_enhancer(workflow_path) if body.skip_enhancer else None
+    skips = body.skip_enhancer or body.written
+    enhancer = prompt_enhancer(workflow_path) if skips else None
     if enhancer:
+        sent = (body.written or body.instruction).strip()
         overrides.setdefault(enhancer["node"], {}).update(
-            {enhancer["widget"]: enhancer["bypass"], enhancer["text"]: body.instruction.strip()}
+            {enhancer["widget"]: enhancer["bypass"], enhancer["text"]: sent}
         )
     return overrides or None
 

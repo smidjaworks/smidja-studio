@@ -168,6 +168,12 @@ MadeWith:
         type: string
     skip_enhancer:
       type: boolean
+    written:
+      type: string
+      description: >
+        The whole prompt the pipeline's enhancer wrote from an edit's words before it rendered
+        (`written` on the edit's body): what was sent, while the render's `prompt` stays the words
+        asked. Absent when they were sent as typed, or rewritten while it rendered.
     canvas:
       $ref: ./render-queue.yaml#/ClipCanvas
   required:

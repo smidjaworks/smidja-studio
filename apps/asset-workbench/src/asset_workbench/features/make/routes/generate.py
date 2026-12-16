@@ -56,7 +56,7 @@ from ...catalog.catalog_service import CatalogService
 from ..again import asked_again
 from ..backgrounds import BackgroundCheck
 from ..character_use import CharacterUse, resolved_body
-from ..made_with import MadeAnswer, made_with_of
+from ..made_with import MadeAnswer, made_with_of, written_of
 from ..palette_use import PaletteUse, extract
 from ..render_jobs import MoreBody, PromptsBody, QueueBody, RetryBody, prompt_texts
 from ..variant_service import OwnPrompt, own_prompt
@@ -403,7 +403,7 @@ def prompt_of(
             return _own(own_prompt(held(entry["render_id"]), held))
         except Missing:
             pass  # no longer held here: the entry's own words are what is left
-    text = entry.get("prompt") or ""
+    text = written_of(entry) or entry.get("prompt") or ""
     return {"prompt": text, "origin": "own" if text else "none"}
 
 

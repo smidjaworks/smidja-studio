@@ -66,6 +66,7 @@ from ..features.make.routes import (
     recipes,
     renders,
     tabs,
+    written,
 )
 from ..features.make.routes import prompt_library as prompt_library_routes
 from ..features.refine.refine_steps import RefineSteps
@@ -121,6 +122,7 @@ ROUTERS = (
     describe.router,
     editors.router,
     generate.router,
+    written.router,
     renders.router,
     recipes.router,
     assets.router,
@@ -180,6 +182,8 @@ NOT_CHANGES = (
     # A forge file read for its preview before it is added; nothing is kept.
     "/forges/check",
     "/generate/palette/extract",
+    # A pipeline writing a prompt from a change, to read before the render; nothing is kept.
+    "/generate/written-prompt",
     "/levels/export/plan",
     "/settings/test",
     "/settings/test-search",

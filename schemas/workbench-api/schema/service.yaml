@@ -521,6 +521,8 @@ paths:
     $ref: ./paths/generate@again.yaml
   /generate/made-with:
     $ref: ./paths/generate@made-with.yaml
+  /generate/written-prompt:
+    $ref: ./paths/generate@written-prompt.yaml
   /generate/own-prompt:
     $ref: ./paths/generate@own-prompt.yaml
   /generate/prompts:

@@ -255,6 +255,14 @@
 <h4 id="a-change-or-the-whole-prompt">A change, or the whole prompt</h4>
 <p>Before your words, the bar asks what they are. <strong>a change</strong> is what you have read so far. For one picture there is also <strong>whole prompt</strong>: point at it, and a card shows the prompt the picture was made with, which you can read and <strong>copy</strong>.</p>
 <p>Press <strong>whole prompt</strong> and that prompt is in the bar for you to rewrite. Under it stands what you changed, and <strong>put it back</strong> returns the original. What you write there is sent exactly as it is. The words on the other side wait for you, so you can go back and forth.</p>
+<p>Some pipelines have a model that turns a short change into a whole prompt. You can have it write that prompt first and read it before anything renders:</p>
+<ol>
+<li>Type your change, then point at <strong>whole prompt</strong>.</li>
+<li>Press <strong>write it with my change</strong> on the card. It is often ready in seconds, but it can take a few minutes: the first time, because the model has to load, and whenever the model does not make sense of your words. Say it as a request, such as "put a wooden staff in her hand" rather than "holding a wooden staff", and it goes faster. <strong>stop</strong> gives up on it.</li>
+<li>Read what it wrote. <strong>write it again</strong> asks for another, and <strong>copy</strong> takes it with you.</li>
+<li>Press <strong>render</strong>, and exactly that prompt is used. To change it first, press <strong>whole prompt</strong>: it is in the bar.</li>
+</ol>
+<p>If you type a different change, the written prompt no longer fits it and is not used. With the result open, <strong>details</strong> shows both what you asked and the prompt written from it.</p>
 <p>With several pictures selected, only a change can be asked, since each picture has a prompt of its own.</p>
 <p>If ComfyUI is not running, the bar says so, and <strong>connections…</strong> takes you to its settings.</p>
 <p>The picture itself is never changed. Each result is linked to the picture it came from.</p>

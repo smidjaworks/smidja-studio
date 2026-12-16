@@ -168,7 +168,8 @@ step and the library place of before are this one place.
     from. One the list does not hold (an edit that waits to review while *kept* is shown) opens all
     the same, a guest after the one it was reached from (`use_viewer.ts`).
   - The pane beside: *details* (*file*: size, file size, kind, saved; tags, prompt with *copy* and
-    *again, new seed*, negative prompt, parameters), *history*, *made from* (History `part="back"`,
+    *again, new seed*, negative prompt, parameters; for an edit whose prompt was written first, *you
+    asked* with the words and *the prompt written from it*, each copyable), *history*, *made from* (History `part="back"`,
     the chain alone) and *more like this*. The eye ticks the sections for this place
     (`show.viewer.assets`, defaults `viewer_sections`); one with nothing to say is left out. *Make
     from this* is not one of the page's: the views, the bar and ⋯ are.
@@ -455,12 +456,19 @@ step and the library place of before are this one place.
     `AskSays` says what the words are. Pointing at *whole prompt*, or reaching it with Tab, shows a
     card over the bar with the prompt the picture was made with and *copy*; it stays while the pointer
     or the focus is on it, and Esc shuts it before the bar. With a change typed it says that the change is
-    not in that prompt, and whether the words are sent as typed or the pipeline's enhancer writes from
-    them. Pressing *whole prompt* puts the prompt in the box, the full width of the bar, with the words
+    not in that prompt. Pressing *whole prompt* puts the prompt in the box, the full width of the bar, with the words
     added and taken out under it (`AskDiff`) and *put it back*; the render is then a variant, sent as it
     stands (`skip_enhancer` always, and no tick for it). Each way keeps its own words. With
-    several pictures *whole prompt* is off: each has its own. The prompt the pipeline's enhancer writes is
-    not shown ([next steps](../../next-steps.md)).
+    several pictures *whole prompt* is off: each has its own.
+  - **Write it with my change** (the same canvas; `shared/ask_written.ts`, `useWritten`): on that card,
+    for a pipeline with an enhancer, whatever *skip the prompt enhancer* says. `POST
+    /generate/written-prompt` runs only the enhancer on the pictures the edit would send
+    ([generate](generate.md)); the card stays open with *the pipeline is writing it…* and *stop*, then
+    shows the prompt with *copy* and *write it again* (another seed, so another prompt). The render
+    sends exactly that (`written`), and *whole prompt* opens on it once, to change it first. It
+    belongs to the words, the pipeline, its pictures and their size: anything of those changed, it is
+    not used, and one still being written is stopped, as it is when the bar closes. Rendered, it goes
+    with the words.
   - Asking clears the words and keeps the bar. A tile for each picture on its way stands after its
     source (`stages/assets/beside.ts`, `useBeside`), queued or running, and what was made lands there,
     in the *grid* and *by run* layouts, until the page is loaded again; then it is under its band.

@@ -268,6 +268,15 @@ Before your words, the bar asks what they are. **a change** is what you have rea
 
 Press **whole prompt** and that prompt is in the bar for you to rewrite. Under it stands what you changed, and **put it back** returns the original. What you write there is sent exactly as it is. The words on the other side wait for you, so you can go back and forth.
 
+Some pipelines have a model that turns a short change into a whole prompt. You can have it write that prompt first and read it before anything renders:
+
+1. Type your change, then point at **whole prompt**.
+2. Press **write it with my change** on the card. It is often ready in seconds, but it can take a few minutes: the first time, because the model has to load, and whenever the model does not make sense of your words. Say it as a request, such as "put a wooden staff in her hand" rather than "holding a wooden staff", and it goes faster. **stop** gives up on it.
+3. Read what it wrote. **write it again** asks for another, and **copy** takes it with you.
+4. Press **render**, and exactly that prompt is used. To change it first, press **whole prompt**: it is in the bar.
+
+If you type a different change, the written prompt no longer fits it and is not used. With the result open, **details** shows both what you asked and the prompt written from it.
+
 With several pictures selected, only a change can be asked, since each picture has a prompt of its own.
 
 If ComfyUI is not running, the bar says so, and **connections…** takes you to its settings.

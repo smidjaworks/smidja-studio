@@ -143,7 +143,8 @@ RenderEntry:
           additionalProperties: true
           description: >
             A `describe`'s or a `split`'s answer, kept whole: what the model said (`items`,
-            `prose`, `raw`, `instruction`, as a `Description`), or the layers kept (`workflow`,
+            `prose`, `raw`, `instruction`, as a `Description`; `written`, as a `WrittenPrompt`,
+            for a prompt written by a pipeline's enhancer), or the layers kept (`workflow`,
             `layers`, as a `LevelSplit`).
     error:
       type: [string, 'null']
@@ -343,6 +344,16 @@ FrameEditBody:
         Send the instruction to the model as written, past the workflow's prompt enhancer (its
         switch set to the written text, which becomes the instruction); ignored by a workflow
         with none (see the workflow's `enhancer`).
+    written:
+      type: [string, 'null']
+      minLength: 1
+      maxLength: 12000
+      description: >
+        The whole prompt the workflow's enhancer wrote from the instruction, read first with
+        `POST /generate/written-prompt`: exactly this is sent, past the enhancer, and the
+        instruction stays what was asked. Both are kept on each result (`edit.instruction`,
+        `params.made_with.written`). For one picture of `images`, no `variant`, through a workflow with an
+        enhancer; refused otherwise (`render.written_unfit`).
     variant:
       type: boolean
       default: false

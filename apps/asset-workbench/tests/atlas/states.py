@@ -26,12 +26,14 @@ from atlas.acts import (
     hover,
     item,
     key,
+    open_edited,
     rclick,
     rclick_at,
     segment,
     select_tiles,
     tab,
     wait,
+    writes,
 )
 
 
@@ -422,6 +424,23 @@ STORY = [
     s("story-dialog", "story", "a dialog", "#/story?quest={quest}", chain(STEP_ROW, button(re.compile("^write one")))),
 ]  # fmt: skip
 
+# After the other places: the last of these renders four edits.
+_WRITE = chain(
+    writes, TILE_MENU, item(re.compile("^edit$")), click(".ask textarea"),
+    lambda page: page.locator(".ask textarea").fill("holding a wooden staff"), hover(".says-whole"),
+)  # fmt: skip
+_WRITTEN = chain(
+    _WRITE,
+    button("write it with my change", within=".ask-peek"),
+    wait(".ask-peek .btn:text('write it again')"),
+)
+WRITTEN = [
+    s("assets-ask-write", "assets", "edit in the bar › a change not written in yet", STILLS, _WRITE),
+    s("assets-ask-written", "assets", "edit in the bar › the prompt written from the change", STILLS, _WRITTEN),
+    s("assets-viewer-written", "assets", "image details › the prompt written from what was asked", STILLS,
+      chain(_WRITTEN, button(re.compile(r"^render \d"), within=".ask"), open_edited)),
+]  # fmt: skip
+
 GAME = [
     *[s(f"game-{t}", "game", f"tab › {t}", f"#/game?tab={t}") for t in ("pipelines", "sources", "tags", "licences", "about")],
     s("game-prune", "game", "prune intermediates", "#/game", button(re.compile("^prune"))),
@@ -450,5 +469,6 @@ STATES: list[State] = [
     *GAME,
     *GUIDE,
     *_settings(),
+    *WRITTEN,
     *EDITOR,  # last: the picture editor makes its one-picture set the current one
 ]

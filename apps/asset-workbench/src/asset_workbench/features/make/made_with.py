@@ -50,6 +50,8 @@ class MadeWith(TypedDict, total=False):
     # The colours a generate render was moved to.
     snap_to: list[str]
     skip_enhancer: bool
+    # The whole prompt its pipeline wrote from the words before the render: what was sent.
+    written: str
     canvas: dict[str, object]
 
 
@@ -68,7 +70,7 @@ class MadeAnswer(TypedDict):
 
 
 # What of an edit's body is kept as it was sent.
-_EDIT_KEYS = ("slots", "size", "max_side", "overrides", "snap", "canvas")
+_EDIT_KEYS = ("slots", "size", "max_side", "overrides", "snap", "canvas", "written")
 # Words an edit is tagged with that say which dialog made it, for one from before it was kept.
 _TAGGED: dict[str, Maker] = {"rotate": "view", "moves": "moves", "variation": "variation"}
 
@@ -125,6 +127,13 @@ def made_with_of(entry: Mapping[str, object], is_held: Callable[[str], bool]) ->
         "seed": seed if isinstance(seed, int) else None,
         "missing": [one for one in _pictures(made) if not is_held(one)] if made else [],
     }
+
+
+def written_of(entry: Mapping[str, object]) -> str:
+    """The whole prompt ``entry``'s pipeline wrote from its words before it rendered; empty when
+    the words went as typed, or were rewritten while it rendered."""
+    made = _recorded(entry)
+    return str(made.get("written") or "") if made else ""
 
 
 def _params(entry: Mapping[str, object]) -> Mapping[str, object]:

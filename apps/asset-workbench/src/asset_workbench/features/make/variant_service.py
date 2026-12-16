@@ -4,7 +4,8 @@ A variant renders from the picture with its own prompt as the words, changed whe
 differ (assets › a variant…). The picture's own prompt is its render's prompt; the result of an
 edit with a pipeline holds only the instruction it was asked with, so its own prompt is the one
 of the picture it was edited from (kept on the result as ``edit.prompt``, and walked back to
-through ``edit.image`` for a result from before that was kept). A variant's prompt is its own.
+through ``edit.image`` for a result from before that was kept). A variant's prompt is its own, and
+so is the one an edit's pipeline wrote from the change before it was sent (``made_with.written``).
 
 Pure, like ``motion_service``: a completer in, a dict out. What the writer is told is the
 ``variant.original`` model prompt, under prompt-forge's system prompt for an image model.
@@ -19,6 +20,7 @@ from prompt_forge import parse_variations, system_prompt
 from sprite_workbench.web.errors import Invalid, Missing
 
 from ...model_prompts import Render, forge_parts
+from .made_with import written_of
 
 MAX_PROMPT = 4000
 
@@ -48,6 +50,8 @@ def own_prompt(image: dict[str, object], held: Callable[[str], dict[str, object]
         edit = at.get("edit")
         if not isinstance(edit, dict) or edit.get("variant"):
             return _found(str(at.get("prompt") or ""), "own" if at is image else "source")
+        if written := written_of(at):  # its pipeline wrote a whole prompt from the change first
+            return _found(written, "own" if at is image else "source")
         if "prompt" in edit:
             return _found(str(edit["prompt"] or ""), "source")
         source = edit.get("image")

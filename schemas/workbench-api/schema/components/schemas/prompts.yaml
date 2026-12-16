@@ -419,6 +419,49 @@ VariantBody:
   required:
     - prompt
 
+WrittenPromptBody:
+  type: object
+  description: What the edit would be asked with (`FrameEditBody`'s), for one picture.
+  properties:
+    workflow:
+      type: string
+    image:
+      type: string
+      minLength: 1
+      maxLength: 200
+      description: A held render's id, or a kept `ref:` picture.
+    instruction:
+      type: string
+      minLength: 1
+      maxLength: 4000
+      description: The change, as typed.
+    slots:
+      type: [object, 'null']
+      maxProperties: 16
+      additionalProperties:
+        type: string
+        minLength: 1
+        maxLength: 200
+      description: What each Load Image node gets, as in `FrameEditBody`.
+    max_side:
+      type: [integer, 'null']
+      minimum: 64
+      maximum: 8192
+  required:
+    - workflow
+    - image
+    - instruction
+
+WrittenPrompt:
+  type: object
+  properties:
+    written:
+      type: string
+      description: The whole prompt, in plain words.
+  required:
+    - written
+  additionalProperties: false
+
 OwnPrompt:
   type: object
   properties:

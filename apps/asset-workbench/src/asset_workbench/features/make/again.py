@@ -73,6 +73,8 @@ def _edit(entry: Mapping[str, object], made: MadeWith, words: str, seed: int) ->
         # A frame set's edit is asked again of the frame's kept copy, as any picture's is.
         "maker": maker if maker in get_args(EditMaker) else "edit",
         **_kept(made, _EDIT_KEYS),
+        # The prompt its pipeline wrote is of the words it was written from.
+        **(_kept(made, ("written",)) if words == entry.get("prompt") else {}),
         # Its side, its move or its character stay said of it, so it is filed beside the first.
         **({"tags": [str(tag) for tag in tags][:MAX_TAGS]} if isinstance(tags, list) else {}),
         **({"label": str(label)[:_MAX_LABEL]} if label else {}),
