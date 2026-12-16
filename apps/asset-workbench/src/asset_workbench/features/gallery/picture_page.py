@@ -72,8 +72,7 @@ def _is_still(row: Row) -> bool:
 
 def _stills(library: LibraryRepository, ids: set[str]) -> list[Row]:
     """The pictures among ``ids`` that are not dropped, oldest first."""
-    rows = [row for row in library.rows(sorted(ids)) if _is_still(row)]
-    return sorted(rows, key=lambda row: str(row.get("created") or ""))
+    return [row for row in library.oldest_first(ids) if _is_still(row)]
 
 
 def _one(library: LibraryRepository, entry_id: str) -> Row:

@@ -232,6 +232,11 @@ class LibraryRepository:
         tags = self._tags_for(list(found))
         return [_as_dict(found[i], tags.get(i, [])) for i in ids if i in found]
 
+    def oldest_first(self, ids: set[str]) -> list[dict[str, object]]:
+        """The rows of ``ids``, the oldest first; made in one second, in the order they came."""
+        stmt = select(LibraryEntry.id).where(col(LibraryEntry.id).in_(sorted(ids)))
+        return self.rows(list(self.session.exec(stmt.order_by(*SORTS["oldest"]))))
+
     def files(self) -> list[str]:
         """The files the kept entries point at."""
         return list(self.session.exec(select(LibraryEntry.file).where(LibraryEntry.state == KEPT)))
