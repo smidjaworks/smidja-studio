@@ -53,6 +53,7 @@ def test_the_viewer_offers_the_list_and_an_entry_opens_over_the_place(workbench,
     expect(page.locator(".dd-group")).to_have_text(["change it", "make from it", "send to"])
     expect(page.get_by_role("menuitem")).to_have_text(
         [
+            "again, new seed…",
             "edit…",
             "recolour…",
             "change view…",
