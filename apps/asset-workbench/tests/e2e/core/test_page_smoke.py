@@ -201,7 +201,7 @@ def test_the_kinds_narrow_what_is_kept_and_a_sheet_leads_back_to_its_frame_set(w
     expect(page.locator(".kind-badge")).to_have_text("sheet")
 
     page.locator(".gallery-tile").get_by_role("button", name="enlarge and show details").click()
-    viewer = page.get_by_role("dialog", name="image details")
+    viewer = page.get_by_role("region", name="image details", exact=True)
     viewer.get_by_role("tab", name="history").click()
     history = viewer.get_by_role("region", name="history")
     for step in ("packed from", "deer-walk", "1 frame of", "from the prompt"):
@@ -1514,7 +1514,7 @@ def test_more_like_this_in_the_viewer_adds_the_prompt_to_the_prompts_step_and_re
     # Open the first image; the viewer offers more like it, and m switches to the more like this tab and jumps to the button.
     page.keyboard.press("ArrowRight")
     page.keyboard.press("Enter")
-    expect(page.locator(".lbx-panel")).to_be_visible()
+    expect(page.locator(".pic-page")).to_be_visible()
     # The viewer's key handler is registered just after it paints, so a key pressed in that
     # instant is lost; press again until it has taken hold rather than racing it.
     add = page.get_by_role("button", name=re.compile("add to prompts"))

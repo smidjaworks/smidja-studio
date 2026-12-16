@@ -598,6 +598,7 @@ table of its own kind, with a foreign key that cascades both ways:
 | ------------------------------------------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------------------- |
 | `tags`                                            | `id` (PK), `name` (`VARCHAR(24)`, unique), `made`     | a tag of the game; `made` is one made by hand (*new tag…*), kept while nothing carries it |
 | `library_tags`                                    | `entry_id`, `tag_id` (PK), `ordinal`, `source`        | an asset's tags, a render's among them (its assets row is where they live)                |
+| `picture_sides`                                   | `entry_id`, `side` (PK), `take_id`                    | the take chosen for a side of a picture (the picture itself where it faces)               |
 | `prompt_tags`                                     | `prompt_id`, `tag_id` (PK), `ordinal`, `source`       | a saved prompt's                                                                          |
 | `character_tags`, `background_tags`, `asset_tags` | `<owner>_id`, `tag_id` (PK), `ordinal`, `source`      | the catalog's, which the one `tags(owner_kind, owner_id, tag)` held before                |
 | `look_tags` (0030)                                | `look_id`, `tag_id` (PK), `ordinal`, `source`, `role` | a *by look* group's own tag (`look`), the ones it keeps (`kept`), the ones struck         |

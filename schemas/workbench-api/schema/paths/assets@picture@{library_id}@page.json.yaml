@@ -1,0 +1,26 @@
+get:
+  tags:
+  - Assets
+  summary: A picture with its edits and its sides
+  description: >
+    What a picture's page shows: the picture it is an edit of, the edits of that one (else its
+    own), and the takes of each side it was asked from, with the one chosen
+    (`POST /assets/picture/side`). A side the picture itself faces names the picture. Dropped
+    pictures are left out; so are clips.
+  operationId: getPicturePage
+  parameters:
+  - name: library_id
+    in: path
+    required: true
+    description: The picture's asset.
+    schema:
+      type: string
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/gallery.yaml#/PicturePage
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound

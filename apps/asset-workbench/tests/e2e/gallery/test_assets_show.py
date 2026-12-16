@@ -122,7 +122,7 @@ def test_the_viewer_has_a_file_section_and_its_eye_hides_sections(workbench, pag
     page.locator(".gallery-tile").first.get_by_role(
         "button", name="enlarge and show details"
     ).click()
-    viewer = page.get_by_role("dialog", name="image details")
+    viewer = page.get_by_role("region", name="image details", exact=True)
     expect(viewer.get_by_role("region", name="file")).to_be_visible()
     expect(viewer.locator(".lbx-text").first).to_be_visible()  # the prompt
 
@@ -146,7 +146,7 @@ def test_made_from_is_the_chain_alone(workbench, page):
     page.locator(".gallery-tile").first.get_by_role(
         "button", name="enlarge and show details"
     ).click()
-    viewer = page.get_by_role("dialog", name="image details")
+    viewer = page.get_by_role("region", name="image details", exact=True)
 
     viewer.get_by_role("tab", name="made from").click()
     back = viewer.get_by_role("region", name="made from")

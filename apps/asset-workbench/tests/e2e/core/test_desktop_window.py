@@ -207,7 +207,9 @@ def overlap(one: dict, other: dict) -> bool:
     return across and down
 
 
-def test_a_viewers_or_dialogs_close_is_never_under_the_windows_close(workbench, page):
+def test_an_opened_assets_tools_or_a_dialogs_close_are_never_under_the_windows_close(
+    workbench, page
+):
     # The window's buttons stay over every scrim; what covers the page starts under the title bar.
     rendered(workbench)
     choose_pipeline(workbench)
@@ -219,10 +221,10 @@ def test_a_viewers_or_dialogs_close_is_never_under_the_windows_close(workbench, 
     page.locator(".gallery-tile").first.get_by_role(
         "button", name="enlarge and show details"
     ).click()
-    viewer_close = page.locator(".lbx-head").get_by_role("button", name="close")
-    assert not overlap(viewer_close.bounding_box(), window_close.bounding_box())
-    viewer_close.click()
-    expect(page.locator(".lbx-scrim")).to_have_count(0)
+    head = page.locator(".pic-head")
+    assert not overlap(head.bounding_box(), window_close.bounding_box())
+    head.get_by_role("button", name="back").click()
+    expect(head).to_have_count(0)
 
     page.get_by_role("button", name="settings", exact=True).click()
     dialog_close = page.locator(".dialog.page").get_by_role("button", name="close").first

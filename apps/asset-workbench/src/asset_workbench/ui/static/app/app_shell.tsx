@@ -51,8 +51,11 @@ export function App({ start }: AppProps): JSX.Element {
         <div class="shell-col">
           <ProjectHead shell={shell} />
           <main>
-            <div class="work-main">
-              <PlaceView shell={shell} gameLabel={gameLabel ?? null} />
+            {/* What covers the place and not the rails beside it (a picture's page) is laid on the column. */}
+            <div class="work-col">
+              <div class="work-main">
+                <PlaceView shell={shell} gameLabel={gameLabel ?? null} />
+              </div>
             </div>
             {isProjectShown && core.activity.isPinned && <ShellActivityRail shell={shell} />}
             {isProjectShown && core.jobsRail.isPinned && !shell.jobsPage.isShown && <ShellJobsBar shell={shell} />}

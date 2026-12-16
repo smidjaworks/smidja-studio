@@ -400,6 +400,10 @@ export const assets = {
   checkImport: (files: BodyOf<"checkAssetsImport">["files"]): Promise<Answer<"checkAssetsImport">> => postJson("/assets/import/check", { files }),
   // A picture's quick turn kept: the steps laid on in order, as a new asset or in its place.
   turn: (body: BodyOf<"turnPicture">): Promise<Answer<"turnPicture">> => postJson("/assets/picture/turn", body),
+  // A picture's page: what it is an edit of, its edits, and the takes of each side; and the take
+  // chosen of one side (null: none is).
+  page: (libraryId: string): Promise<Answer<"getPicturePage">> => getJson(`/assets/picture/${encodeURIComponent(libraryId)}/page.json`),
+  chooseSide: (body: BodyOf<"choosePictureSide">): Promise<Answer<"choosePictureSide">> => postJson("/assets/picture/side", body),
   // The edit page of one picture: the picture opened as a working set of one frame, what the
   // editor saved there kept, and the working set dropped (the set open before opened again).
   openEditor: (libraryId: string): Promise<Answer<"openPictureEditor">> => postJson("/assets/picture/edit", { library_id: libraryId }),

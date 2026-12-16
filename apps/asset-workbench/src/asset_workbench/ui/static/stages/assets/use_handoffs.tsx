@@ -25,6 +25,7 @@ import type { ClipToPick } from "./pick_from_clip.js";
 import type { Entry } from "./assets_model.js";
 import type { AssetsList } from "./use_assets_list.js";
 import type { States } from "./use_states.js";
+import type { PictureView, Viewer } from "./use_viewer.js";
 
 // A row as the render routes take it (build, compare, edit, the viewer's history): its render's id.
 export type RenderRow = Omit<Entry, "id"> & { id: string; src: string; range?: ClipBuildRange };
@@ -123,7 +124,7 @@ function useExports(list: AssetsList, only: ReturnType<typeof useTakes>["only"])
   return { exportZip, exportFolder, exportContact };
 }
 
-export function useHandoffs(list: AssetsList, states: States, ways: AssetsWays) {
+export function useHandoffs(list: AssetsList, viewer: Viewer, states: States, ways: AssetsWays) {
   const dialogs = useOpen<OpenDialogs>();
   const pickClip = usePickFromClip(ways.onBuilt, list.showBanner);
   const takes = useTakes(list, dialogs, pickClip);
@@ -142,12 +143,14 @@ export function useHandoffs(list: AssetsList, states: States, ways: AssetsWays) 
   // What the make list hears back: a recoloured picture is a new entry, so the list reads again.
   // The pictures an edit is asked of are the selection, so the menu, the viewer and the bar agree.
   const again = useAgain(list);
-  const ask = (subjects: MakeSubject[]) => {
+  const rowsOf = (subjects: MakeSubject[]): Entry[] => {
     const keys = new Set(subjects.map((subject) => subject.key));
-    list.marked.selectOnly(list.all.filter((item) => keys.has(subjectsOf([item])[0].key)).map((item) => item.id));
-    dialogs.open("asking", true);
+    return list.all.filter((item) => keys.has(subjectsOf([item])[0].key));
   };
-  const madeContext: MakeContext = { edit: ask, recolour: { onMade: () => { list.changed(); list.pages.reload(); } } };
+  const ask = (subjects: MakeSubject[]) => { list.marked.selectOnly(rowsOf(subjects).map((item) => item.id)); dialogs.open("asking", true); };
+  // Its sides and its colours are views of the picture's page.
+  const view = (subject: MakeSubject, name: PictureView) => rowsOf([subject]).slice(0, 1).forEach((item) => viewer.openView(item, name));
+  const madeContext: MakeContext = { edit: ask, view };
   // One more of a row, asked as it was: from the menu, its key and the viewer.
   const againOf = (item: Entry): MakeAgain => ({ why: whyNotAgain(item), open: () => { again(item); } });
   // What a tile's menu says the rows can become (asset_menu.tsx).

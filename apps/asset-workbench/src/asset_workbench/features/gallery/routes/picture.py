@@ -1,7 +1,8 @@
 """One picture of the assets changed by hand: the viewer's quick turn (``POST /assets/picture/turn``),
 the edit page of one picture (``POST /assets/picture/edit``, ``edit/keep``, ``edit/close``), and
 match size (``POST /assets/picture/measure``, ``match``: a character brought to a reference's
-height, see ``picture_match``).
+height, see ``picture_match``). ``GET /assets/picture/{id}/page.json`` and ``POST
+/assets/picture/side`` are its page: its edits and the takes of its sides (``picture_page``).
 
 The page shows the turns as they are made and sends them only to keep them, as a new asset or
 in the picture's place (see ``picture_turn``); the edit page works on a set of one frame made
@@ -18,8 +19,8 @@ from pydantic import BaseModel, Field
 from ....services.gallery_service import GalleryService
 from ....services.saves import SaveFlow
 from ....studio import Studio
-from ....web.deps import get_assets, get_gallery, get_save_flow, get_studio
-from .. import picture_edit, picture_match, picture_turn
+from ....web.deps import get_assets, get_gallery, get_save_flow, get_studio, request_studio
+from .. import picture_edit, picture_match, picture_page, picture_turn
 from ..assets import AssetsService, PictureCharacter
 
 router = APIRouter(prefix="/assets/picture")
@@ -187,3 +188,33 @@ def match_pictures(
         studio, flow, gallery, body.library_ids, body.knobs(), body.keep
     )
     return dict(matched)
+
+
+# ---- its own page ----
+
+
+class SideBody(BaseModel):
+    library_id: str = Field(max_length=MAX_ID)
+    side: picture_page.Side
+    # The asset that shows it from there (the picture itself: it faces that way); null: none does.
+    take: str | None = Field(max_length=MAX_ID)
+
+
+@router.get("/{library_id}/page.json", response_model=None)
+def page(
+    library_id: str,
+    assets: AssetsService = Depends(get_assets),
+    studio: Studio | None = Depends(request_studio),
+) -> picture_page.PicturePage:
+    """A picture with its edits and the takes of its sides."""
+    return assets.picture_page(studio, library_id)
+
+
+@router.post("/side")
+def choose_side(
+    body: SideBody,
+    assets: AssetsService = Depends(get_assets),
+    studio: Studio | None = Depends(request_studio),
+) -> dict[str, dict[str, str]]:
+    """Choose the take of one side of a picture, say the side it faces, or leave a side with none."""
+    return {"sides": assets.choose_side(studio, body.library_id, body.side, body.take)}

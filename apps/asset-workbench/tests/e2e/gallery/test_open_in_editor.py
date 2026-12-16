@@ -69,14 +69,14 @@ def test_the_viewer_has_the_same_choice_in_its_foot(workbench, page):
     page.locator(".gallery-tile").first.get_by_role(
         "button", name="enlarge and show details"
     ).click()
-    foot = page.locator(".lbx-head")
+    foot = page.locator(".pic-head")
 
-    foot.get_by_role("button", name="open in").click()
+    foot.get_by_role("button", name="open in", exact=True).click()
     page.get_by_role("menuitem", name="Aseprite").click()
 
     expect(page.get_by_text("opened a copy in Aseprite")).to_be_visible()
     assert len(workbench.editors.launched) == 1
-    expect(page.locator(".lbx-scrim")).to_be_visible()
+    expect(page.locator(".pic-page")).to_be_visible()
 
 
 def test_a_pick_frame_has_the_icon_and_pressing_it_neither_picks_nor_enlarges(

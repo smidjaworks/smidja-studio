@@ -206,11 +206,7 @@ ASSETS_ALL = "#/assets?state=all"
 STILLS = "#/assets?state=all&kind=still"
 TILE_MENU = rclick(".gallery-tile")
 VIEWER = f"{ASSETS_ALL}&item={{item}}"
-MAKE_FROM = lambda page: (
-    page.get_by_role("region", name="change it · make from it")
-    .get_by_role("button", name="every way to change it or make from it")
-    .click()
-)
+MORE = button("more actions", within=".pic-head")
 ASSETS = [
     s("assets-kept", "assets", "kept", "#/assets?state=kept"),
     s("assets-by-prompt", "assets", "by prompt", ASSETS_ALL, segment("layout", "by prompt")),
@@ -222,15 +218,17 @@ ASSETS = [
     s("assets-viewer-history", "assets", "image details › history", VIEWER, tab("history")),
     s("assets-viewer-made-from", "assets", "image details › made from", VIEWER, tab("made from")),
     s("assets-viewer-more", "assets", "image details › more like this", VIEWER, tab("more like this")),
-    s("assets-make-from", "assets", "make from it", VIEWER, MAKE_FROM),
-    s("assets-change-view", "assets", "change view", VIEWER, chain(MAKE_FROM, item(re.compile("^change view")))),
-    s("assets-make-moves", "assets", "make moves", VIEWER, chain(MAKE_FROM, item(re.compile("^make moves")))),
+    s("assets-viewer-menu", "assets", "image details › menu", VIEWER, MORE),
+    s("assets-sides", "assets", "image details › sides", f"{VIEWER}&view=sides"),
+    s("assets-sides-asked", "assets", "image details › sides, two asked for", f"{VIEWER}&view=sides",
+      chain(click('[data-side="back"]'), click('[data-side="left"]'))),
+    s("assets-colours", "assets", "image details › colours", f"{VIEWER}&view=colours", wait(".colour-row")),
+    s("assets-make-moves", "assets", "make moves", VIEWER, chain(MORE, item(re.compile("^make moves")))),
     s("assets-review", "assets", "review", "#/assets?state=to_review&review=1"),
     s("assets-tile-menu", "assets", "a tile's menu", STILLS, TILE_MENU),
     s("assets-selection-menu", "assets", "the menu on three selected", STILLS,
       chain(select_tiles(".gallery-tile .thumb img", 3), rclick(".gallery-tile"))),
     s("assets-add-to-catalog", "assets", "add to the catalog", STILLS, chain(TILE_MENU, item(re.compile("^add to the catalog")))),
-    s("assets-recolour", "assets", "recolour a picture", STILLS, chain(TILE_MENU, item("colours"))),
     s("assets-ask-bar", "assets", "edit in the bar", STILLS, chain(TILE_MENU, item(re.compile("^edit$")))),
     s("assets-ask-how", "assets", "edit in the bar › how it renders", STILLS,
       chain(TILE_MENU, item(re.compile("^edit$")), button(re.compile("·"), within=".ask"), button(re.compile("more$"), within=".ask-how"))),

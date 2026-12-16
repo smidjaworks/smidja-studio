@@ -599,6 +599,10 @@ paths:
     $ref: ./paths/assets@picture@measure.yaml
   /assets/picture/match:
     $ref: ./paths/assets@picture@match.yaml
+  /assets/picture/{library_id}/page.json:
+    $ref: ./paths/assets@picture@{library_id}@page.json.yaml
+  /assets/picture/side:
+    $ref: ./paths/assets@picture@side.yaml
   /assets/import:
     $ref: ./paths/assets@import.yaml
   /assets/import/check:

@@ -14,8 +14,25 @@ from playwright.sync_api import expect
 
 from e2e.catalog.test_catalog_page import open_catalog
 from e2e.catalog.test_catalog_portrait import open_fold
-from e2e.conftest import eventually, render_options, rendered, reopen
-from e2e.gallery.test_add_to_catalog import _gallery
+from e2e.conftest import eventually, open_stage, render_options, rendered, reopen
+
+
+def open_change_view(page, workbench, n: int = 0):
+    """Change view on one of eight fresh renders, from the viewer of their run (in assets the sides
+    are a view of the picture's page: test_picture_views.py)."""
+    rendered(workbench)
+    page.set_viewport_size({"width": 1400, "height": 900})
+    open_stage(page, workbench, "generate")
+    page.wait_for_load_state("networkidle")
+    return change_view_of(page, n)
+
+
+def change_view_of(page, n: int):
+    page.locator(".rbox.lbx-open").nth(n).click()
+    block = page.get_by_role("region", name="change it · make from it")
+    block.get_by_role("button", name="every way to change it or make from it").click()
+    page.get_by_role("menuitem", name="change view…").click()
+    return page.get_by_role("dialog", name="change view")
 
 
 def _ask(dialog, sides, seeds="2"):
@@ -40,12 +57,7 @@ def test_a_render_rotated_from_its_menu_keeps_the_picked_views_in_the_library(
     workbench, page, tmp_path
 ):
     _img2img(workbench, tmp_path)
-    _gallery(workbench, page)
-    source = page.locator(".gallery-tile").nth(1)
-    source.click(button="right")
-    page.get_by_role("menuitem", name="sides", exact=True).click()
-
-    dialog = page.get_by_role("dialog", name="change view")
+    dialog = open_change_view(page, workbench, 1)
     expect(dialog.get_by_role("button", name="front (this)")).to_be_disabled()
     _ask(dialog, ["left", "back"])
     # A row per side chosen, left empty: the side's own words are sent.
@@ -82,18 +94,14 @@ def test_a_render_rotated_from_its_menu_keeps_the_picked_views_in_the_library(
         assert sorted(i["seed"] for i in views if i["tags"][1] == side) == [seed, seed + 1]
 
 
-def test_asked_again_from_the_tile_it_opens_where_its_renders_are(workbench, page, tmp_path):
+def test_asked_again_from_the_picture_it_opens_where_its_renders_are(workbench, page, tmp_path):
     _img2img(workbench, tmp_path)
-    _gallery(workbench, page)
-    page.locator(".gallery-tile").nth(0).click(button="right")
-    page.get_by_role("menuitem", name="sides", exact=True).click()
-    dialog = page.get_by_role("dialog", name="change view")
+    dialog = open_change_view(page, workbench, 0)
     _ask(dialog, ["right"], seeds="1")
     dialog.get_by_role("button", name="render 1 direction").click()
     expect(dialog).to_have_count(0)
 
-    page.locator(".gallery-tile").nth(0).click(button="right")
-    page.get_by_role("menuitem", name="sides", exact=True).click()
+    change_view_of(page, 0)
     expect(
         dialog.get_by_role("region", name="right view").locator(".fedit-result img")
     ).to_have_count(1, timeout=20000)
@@ -134,16 +142,7 @@ def test_a_library_picture_rotated_then_clipped_makes_a_clip_of_each_side(
 ):
     _img2img(workbench, tmp_path)
     _h3(workbench, tmp_path)
-    ids = rendered(workbench)
-    post_json(workbench.base, "/assets/state", {"ids": ids[:1], "state": "kept"})
-    page.set_viewport_size({"width": 1400, "height": 900})
-    page.goto(f"{workbench.base}/#/library")
-    tile = page.locator(".assets .gallery-tile")
-    expect(tile).to_have_count(1)
-    tile.click(button="right")
-    page.get_by_role("menuitem", name="sides", exact=True).click()
-
-    dialog = page.get_by_role("dialog", name="change view")
+    dialog = open_change_view(page, workbench)
     _ask(dialog, ["back"], seeds="1")
     dialog.get_by_role("button", name="render 1 direction").click()
     reopen(page, "pick the views…")
@@ -165,7 +164,7 @@ def test_a_library_picture_rotated_then_clipped_makes_a_clip_of_each_side(
     reopen(page, "see the clips…", "rendering 1 clip of")
     expect(dialog.get_by_text("in assets", exact=True)).to_have_count(1, timeout=20000)
     entries = get_json(workbench.base, "/library.json")["entries"]
-    assert len(entries) == 2  # the picture and its back view, kept on the way
+    assert len(entries) == 1  # the back view, kept on the way
     images = get_json(workbench.base, "/generate/images.json")["images"]
     clips = [i for i in images if i.get("label", "").endswith(" · back · clip")]
     assert len(clips) == 1 and clips[0]["tags"][:2] == ["rotate", "back"]
@@ -188,11 +187,7 @@ def test_the_views_are_asked_from_the_games_camera(workbench, page, tmp_path):
     post_json(workbench.base, "/catalog/game", {"view": "isometric"})
     _img2img(workbench, tmp_path)
     clients = capture_comfy(workbench)
-    _gallery(workbench, page)
-    page.locator(".gallery-tile").nth(1).click(button="right")
-    page.get_by_role("menuitem", name="sides", exact=True).click()
-
-    dialog = page.get_by_role("dialog", name="change view")
+    dialog = open_change_view(page, workbench, 1)
     _ask(dialog, ["back"], seeds="1")
     dialog.get_by_role("button", name="render 1 direction").click()
     expect(dialog).to_have_count(0)
@@ -208,11 +203,7 @@ def test_each_side_on_the_pad_sends_its_own_words(workbench, page, tmp_path):
     # sends its own.
     _img2img(workbench, tmp_path)
     clients = capture_comfy(workbench)
-    _gallery(workbench, page)
-    page.locator(".gallery-tile").nth(1).click(button="right")
-    page.get_by_role("menuitem", name="sides", exact=True).click()
-
-    dialog = page.get_by_role("dialog", name="change view")
+    dialog = open_change_view(page, workbench, 1)
     pad = dialog.get_by_role("group", name="directions")
     expect(pad.get_by_role("button", name="front (this)")).to_be_disabled()
     pad.get_by_role("button", name="back", exact=True).click()
@@ -246,11 +237,7 @@ def test_the_views_carry_the_size_and_the_parameters_as_a_variant_does(workbench
     # parameters go with every side, and the pipeline says how many pictures it takes.
     _edit_pipeline(workbench, tmp_path)
     clients = capture_comfy(workbench)
-    _gallery(workbench, page)
-    page.locator(".gallery-tile").nth(1).click(button="right")
-    page.get_by_role("menuitem", name="sides", exact=True).click()
-
-    dialog = page.get_by_role("dialog", name="change view")
+    dialog = open_change_view(page, workbench, 1)
     pipeline = dialog.get_by_role("combobox", name="pipeline")
     pipeline.click()
     expect(page.locator(".dd-list")).to_contain_text("takes 2 pictures")

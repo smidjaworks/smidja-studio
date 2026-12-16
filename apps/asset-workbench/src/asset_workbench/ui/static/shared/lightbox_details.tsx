@@ -7,7 +7,7 @@ import type { JSX, RefObject } from "preact";
 import { t, tw, w } from "../lib/i18n.js";
 import { copyText } from "../lib/download.js";
 import { bytesText, dayText, sizeText } from "../lib/format.js";
-import { IconCheck, IconCopy } from "../ui/icons.js";
+import { IconCheck, IconCopy, IconDice } from "../ui/icons.js";
 import { Facts, type Fact } from "../ui/facts.js";
 import { mediaOf } from "./pipeline_kind.js";
 import { TagEditor } from "./tag_editor.js";
@@ -85,9 +85,10 @@ function fileFactsOf(item: LightboxItem): Fact[] {
   ];
 }
 
-type TextBlockProps = { label: string; text: string; onCopy: (text: string) => void };
+type Again = { why: string | null; open: () => void };
+type TextBlockProps = { label: string; text: string; onCopy: (text: string) => void; again?: Again | null };
 
-function TextBlock({ label, text, onCopy }: TextBlockProps): JSX.Element {
+function TextBlock({ label, text, onCopy, again = null }: TextBlockProps): JSX.Element {
   return (
     <section class="lbx-block">
       <div class="lbx-block-head">
@@ -97,6 +98,8 @@ function TextBlock({ label, text, onCopy }: TextBlockProps): JSX.Element {
           <IconCopy size="sm" /> {t("copy")}</button>}
       </div>
       <p class={"lbx-text" + (text ? "" : " none")}>{text || t("not recorded")}</p>
+      {again && <button type="button" class="btn tonal small" disabled={!!again.why} title={again.why || ""} onClick={again.open}>
+        <IconDice size="sm" /> {t("again, new seed")}</button>}
     </section>
   );
 }
@@ -147,6 +150,8 @@ export type DetailsTabProps = {
   // What the item can become, and what runs before one is started (the viewer closes).
   make?: MakeOffer | null;
   onMakePicked?: (() => void) | null;
+  // One more of it, asked as it was, under its prompt.
+  again?: Again | null;
 };
 
 // Tags and keep, for a viewer that can mark.
@@ -173,7 +178,7 @@ export function DetailsTab(props: DetailsTabProps): JSX.Element {
       {shown.has("make") && make && <MakeBlock {...make} onPicked={props.onMakePicked} />}
       {shown.has("file") && <FileBlock item={item} />}
       {onMark && <MarksRow {...props} onMark={onMark} />}
-      {!isTrack && shown.has("prompt") && item.prompt && <TextBlock label={t("prompt")} text={item.prompt} onCopy={copyText} />}
+      {!isTrack && shown.has("prompt") && item.prompt && <TextBlock label={t("prompt")} text={item.prompt} onCopy={copyText} again={props.again} />}
       {!isTrack && shown.has("negative") && negative && <TextBlock label={t("negative prompt")} text={negative} onCopy={copyText} />}
       {shown.has("parameters") && <ParamsBlock item={item} isTrack={isTrack} />}
     </>

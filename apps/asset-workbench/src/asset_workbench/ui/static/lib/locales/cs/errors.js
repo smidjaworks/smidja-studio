@@ -630,6 +630,7 @@ export default {
   "picture.replace_kept_only": "nahradit jde jen ponechaný asset; nejdřív ho ponech, nebo ulož jako nový asset",
   "picture.not_working_set": "{name} není pracovní sada obrázku",
   "picture.nothing_saved": "v editoru ještě nic není uložené",
+  "picture.side_is_its_own": "z této strany je vidět obrázek sám",
   "picture.no_character": "z pozadí obrázku {name} nevystupuje nic, co by šlo změřit",
   "pack.below_minimum": "{field} musí být >= {min}",
   "pack.cell_malformed": "cell musí vypadat jako 64x64, ne „{value}“",

@@ -91,7 +91,7 @@ def test_delete_in_the_viewer_moves_it_on_to_the_next_render(workbench, page):
     page.locator(".gallery-tile").nth(0).get_by_role(
         "button", name="enlarge and show details"
     ).click()
-    viewer = page.get_by_role("dialog", name="image details")
+    viewer = page.get_by_role("region", name="image details", exact=True)
     expect(viewer).to_be_visible()
     # The viewer's keys are laid down after the frame that first draws it.
     page.evaluate("new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))")
@@ -113,7 +113,7 @@ def test_the_viewer_foot_keeps_full_file_and_remove_in_its_more_menu(workbench, 
     page.locator(".gallery-tile").nth(0).get_by_role(
         "button", name="enlarge and show details"
     ).click()
-    foot = page.get_by_role("dialog", name="image details").locator(".lbx-head")
+    foot = page.get_by_role("region", name="image details", exact=True).locator(".pic-head")
     expect(foot).to_be_visible()
 
     foot.get_by_role("button", name="more actions").click()

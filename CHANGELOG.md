@@ -12,6 +12,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **An asset opens in the window** (in the window canvas 2026-12-16, row p), not in a viewer over it:
+  the rail stays, and Esc finds the same spot in the list. A picture has three views. *Picture* shows
+  its edits under it and asks for the next one in a bar at the foot; hold space to see what it was made from.
+  *Sides* is a grid of the eight sides: click the empty places, render, and the results land
+  in them; choose the take each side uses, or flip the opposite side. *Colours* changes its colours in
+  place, with undo, and saves a copy. `GET /assets/picture/{id}/page.json`, `POST /assets/picture/side`.
 - **Edit in the bar** (in the window canvas 2026-12-16, rows a and b): in assets the selection bar
   shows the pictures selected and *edit*, *sides*, *moves* and *colours*. *Edit* opens no dialog: the
   bar takes the words, one chip holds how it renders, Enter renders, and the results land beside their

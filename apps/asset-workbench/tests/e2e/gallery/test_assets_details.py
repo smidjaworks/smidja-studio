@@ -137,9 +137,9 @@ def test_rows_are_walked_and_selected_with_the_tiles_keys_and_the_bar(workbench,
 
     # Enter opens the viewer on the row under the cursor; Escape clears the selection.
     page.keyboard.press("Enter")
-    expect(page.get_by_role("dialog", name="image details")).to_be_visible()
+    expect(page.get_by_role("region", name="image details", exact=True)).to_be_visible()
     page.keyboard.press("Escape")
-    expect(page.get_by_role("dialog", name="image details")).to_have_count(0)
+    expect(page.get_by_role("region", name="image details", exact=True)).to_have_count(0)
     page.keyboard.press("Escape")
     expect(bar).to_have_count(0)
     assert page.problems == []
@@ -242,5 +242,5 @@ def test_details_opens_the_viewer_from_the_pane(workbench, page):
     # Show in Explorer is the desktop window's alone.
     expect(pane.get_by_role("button", name="show in Explorer")).to_have_count(0)
     pane.get_by_role("button", name=re.compile("^details ")).click()
-    expect(page.get_by_role("dialog", name="image details")).to_be_visible()
+    expect(page.get_by_role("region", name="image details", exact=True)).to_be_visible()
     assert page.problems == []

@@ -13,9 +13,7 @@ from e2e.gallery.test_quick_turn import _imported, _library
 
 def test_edit_opens_the_editor_on_the_picture_and_a_flip_is_kept_as_a_new_asset(workbench, page):
     viewer = _imported(workbench, page)
-    viewer.get_by_role("region", name="change it · make from it").get_by_role(
-        "button", name="open in the editor →"
-    ).click()
+    viewer.get_by_role("button", name="open in the editor →").click()
 
     expect(viewer).to_have_count(0)
     expect(page.locator(".picture-edit-title")).to_have_text("edit fox")
@@ -36,7 +34,7 @@ def test_edit_opens_the_editor_on_the_picture_and_a_flip_is_kept_as_a_new_asset(
 
 def test_back_leaves_the_editor_and_drops_its_working_set(workbench, page):
     viewer = _imported(workbench, page)
-    viewer.locator(".turn-strip").get_by_role("button", name="open in the editor →").click()
+    viewer.get_by_role("button", name="open in the editor →").click()
     expect(page.locator(".edit-page.single")).to_be_visible()
     assert len(get_json(workbench.base, "/build/frames/sets")["sets"]) == 1
 

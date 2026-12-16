@@ -762,6 +762,73 @@ PictureMatched:
       description: The pictures already at the height, left as they are.
   required: [made, same]
 
+PictureSide:
+  type: string
+  enum: [front, front_right, right, back_right, back, back_left, left, front_left]
+
+PictureSideBody:
+  type: object
+  properties:
+    library_id:
+      type: string
+      maxLength: 200
+    side:
+      $ref: '#/PictureSide'
+    take:
+      type: [string, 'null']
+      maxLength: 200
+      description: The asset that shows it from there; the picture itself where it faces; null for none.
+  required: [library_id, side, take]
+
+PictureSideTakes:
+  type: object
+  properties:
+    chosen:
+      type: [string, 'null']
+      description: The take chosen; the picture's own id where it faces; null when none was.
+    takes:
+      type: array
+      items:
+        $ref: '#/LibraryEntry'
+      description: Every take of the side, oldest first.
+  required: [chosen, takes]
+
+PicturePage:
+  type: object
+  properties:
+    picture:
+      $ref: '#/LibraryEntry'
+    source:
+      oneOf:
+      - $ref: '#/LibraryEntry'
+      - type: 'null'
+      description: The picture it is an edit of; null for one made otherwise, or a side of another.
+    edits:
+      type: array
+      items:
+        $ref: '#/LibraryEntry'
+      description: The edits of `source`, this one among them; without one, its own. Oldest first.
+    sides:
+      type: object
+      additionalProperties:
+        $ref: '#/PictureSideTakes'
+      description: The sides there is a take of, or that the picture faces, by `PictureSide`.
+    others:
+      type: array
+      items:
+        $ref: '#/LibraryEntry'
+      description: The views asked in words of one's own.
+  required: [picture, source, edits, sides, others]
+
+PictureSides:
+  type: object
+  properties:
+    sides:
+      type: object
+      additionalProperties: {type: string}
+      description: The side to the id of the take chosen; the picture's own id where it faces.
+  required: [sides]
+
 PictureEditCloseBody:
   type: object
   properties:

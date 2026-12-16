@@ -12,7 +12,7 @@ from conftest import get_json, post_json, put_json
 from PIL import Image
 from playwright.sync_api import expect
 
-from e2e.conftest import eventually, open_assets
+from e2e.conftest import eventually
 
 SIDE = 16
 RED, DARK_RED, BLUE = (200, 40, 44), (120, 24, 28), (40, 70, 170)
@@ -64,17 +64,21 @@ def entries(workbench) -> list[dict]:
     return get_json(workbench.base, "/library.json")["entries"]
 
 
-def test_recolour_on_an_assets_picture_keeps_a_new_picture_beside_it(workbench, page):
-    status, answer = post_json(
-        workbench.base, "/assets/import", {"files": [as_upload(robed())], "tags": ["fox"]}
+def test_recolour_from_a_board_puts_the_new_picture_beside_the_old_one_related(workbench, page):
+    _, fox = post_json(workbench.base, "/board/picture", {"upload": as_upload(robed())})
+    item = {"id": "fox", "kind": "picture", "x": 40, "y": 40, "w": 160, "h": 160}
+    put_json(
+        workbench.base,
+        "/board/board.json",
+        {"items": [{**item, "source": fox["source"], "name": "Fox Girl"}], "edges": []},
     )
-    assert status == 200, answer
-    open_assets(page, workbench)
-    expect(page.locator(".gallery-tile")).to_have_count(1)
-    page.locator(".gallery-tile").first.click(button="right")
-    page.get_by_role("menuitem", name="colours", exact=True).click()
+    page.set_viewport_size({"width": 1400, "height": 900})
+    page.goto(workbench.base + "/#/board")
 
+    page.locator('[data-id="fox"]').click(button="right")
+    page.get_by_role("menuitem", name="recolour…").click()
     dialog = page.get_by_role("dialog", name="recolour a picture")
+    expect(dialog).to_contain_text("recolour Fox Girl")
     expect(dialog).to_contain_text("16×16")
     keep = dialog.get_by_role("button", name="keep the recolour")
     # The groups are found as it opens; nothing is moved yet, so there is nothing to keep.
@@ -92,45 +96,14 @@ def test_recolour_on_an_assets_picture_keeps_a_new_picture_beside_it(workbench, 
     expect(dialog.locator(".rcp-canvas")).to_have_count(2)
     # The second canvas is painted a frame after it is laid out.
     eventually(lambda: shown(dialog, "before", AT_RED) == [*RED, 255])
-
     # The look kept by name is offered for this picture.
     dialog.get_by_label("look name").fill("forest")
     with page.expect_response("**/recolour/picture/looks") as look:
         dialog.get_by_role("button", name="keep as a look").click()
     assert look.value.status == 200
     expect(dialog.locator(".look-chip")).to_have_text("forest")
-
     with page.expect_response("**/recolour/picture") as made:
         keep.click()
-    assert made.value.status == 200
-    expect(dialog).to_have_count(0)
-    expect(page.locator(".toast", has_text="in assets")).to_be_visible()
-    # The place reads again: the new picture is beside the old one, which is as it was.
-    expect(page.locator(".gallery-tile")).to_have_count(2)
-    kept = entries(workbench)
-    assert len(kept) == 2
-    new = next(entry for entry in kept if entry["id"] == made.value.json()["picture"]["id"])
-    assert "recolour" in new["tags"] and "fox" in new["tags"]
-
-
-def test_recolour_from_a_board_puts_the_new_picture_beside_the_old_one_related(workbench, page):
-    _, fox = post_json(workbench.base, "/board/picture", {"upload": as_upload(robed())})
-    item = {"id": "fox", "kind": "picture", "x": 40, "y": 40, "w": 160, "h": 160}
-    put_json(
-        workbench.base,
-        "/board/board.json",
-        {"items": [{**item, "source": fox["source"], "name": "Fox Girl"}], "edges": []},
-    )
-    page.set_viewport_size({"width": 1400, "height": 900})
-    page.goto(workbench.base + "/#/board")
-
-    page.locator('[data-id="fox"]').click(button="right")
-    page.get_by_role("menuitem", name="recolour…").click()
-    dialog = page.get_by_role("dialog", name="recolour a picture")
-    expect(dialog).to_contain_text("recolour Fox Girl")
-    turn_the_robe_green(dialog)
-    with page.expect_response("**/recolour/picture") as made:
-        dialog.get_by_role("button", name="keep the recolour").click()
     assert made.value.status == 200
     expect(dialog).to_have_count(0)
 

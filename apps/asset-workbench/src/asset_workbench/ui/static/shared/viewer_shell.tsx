@@ -87,16 +87,20 @@ type ViewerKeys = {
   end?: (() => void) | null;
   toggle?: (() => void) | null;
   keys?: ((event: KeyboardEvent, key: string) => boolean) | null;
+  onUp?: ((event: KeyboardEvent, key: string) => void) | null;
   active?: boolean;
+  // In the window and not over it: the app's own keys still answer.
+  inPlace?: boolean;
 };
 
-const isOnControl = (event: KeyboardEvent): boolean =>
+export const isOnControl = (event: KeyboardEvent): boolean =>
   !!event.target && /^(BUTTON|A)$/.test((event.target as HTMLElement).tagName);
 
 // A viewer's keys, as one modal layer (nothing under it hears a key; Escape closes even from a
 // field): left / right `step(-1 | 1)`, home and end, space `toggle()` (not on a focused button,
 // which space presses), then `keys(event, key)` for the viewer's own, true when it took one.
-export function useViewerKeys({ onClose, step = null, home = null, end = null, toggle = null, keys = null, active = true }: ViewerKeys): void {
+// `onUp(event, key)` hears a key let go. `inPlace`: no modal layer.
+export function useViewerKeys({ onClose, step = null, home = null, end = null, toggle = null, keys = null, onUp = null, active = true, inPlace = false }: ViewerKeys): void {
   useKeys((event: KeyboardEvent, key: string) => {
     if (key === "escape") { onClose(); return true; }
     if (event.ctrlKey || event.metaKey || event.altKey) return false;
@@ -107,7 +111,7 @@ export function useViewerKeys({ onClose, step = null, home = null, end = null, t
     else if (toggle && key === " " && !isOnControl(event)) { event.preventDefault(); toggle(); }
     else return !!(keys && keys(event, key));
     return true;
-  }, { modal: true, typing: "escape", active });
+  }, { modal: !inPlace, typing: "escape", active, onUp });
 }
 
 type FrameStripProps = {

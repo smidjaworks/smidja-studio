@@ -12,8 +12,9 @@ from conftest import get_json, png, post_json, put_json, upload
 from make.test_source_images import _img2img
 from playwright.sync_api import expect
 
-from e2e.conftest import close_jobs, eventually, open_jobs, render_options
+from e2e.conftest import close_jobs, eventually, open_jobs, open_stage, render_options, rendered
 from e2e.gallery.test_add_to_catalog import _gallery
+from e2e.gallery.test_rotate import open_change_view
 
 # The make list as the assets say it, in the selection bar and on a tile's menu.
 MAKE = ["edit", "sides", "moves", "colours"]
@@ -40,26 +41,38 @@ def test_a_tiles_menu_heads_the_list_and_the_selection_bar_says_why_an_entry_can
         expect(verb).to_have_attribute("title", "takes one picture; choose one")
 
 
-def test_the_viewer_offers_the_list_and_an_entry_opens_over_the_place(workbench, page):
+def test_the_page_has_the_list_as_its_views_its_bar_and_its_menu(workbench, page):
     _gallery(workbench, page)
     page.locator(".gallery-tile").first.get_by_role(
         "button", name="enlarge and show details"
     ).click()
+    view = page.get_by_role("region", name="image details", exact=True)
+    expect(
+        view.get_by_role("group", name="the picture's views").get_by_role("button")
+    ).to_have_text(["picture", "sides", "colours"])
+    expect(view.get_by_role("textbox", name="what should change?")).to_be_visible()
+    expect(view.get_by_role("button", name="again, new seed")).to_be_enabled()
+    expect(view.get_by_role("region", name="change it · make from it")).to_have_count(0)
+    view.locator(".pic-head").get_by_role("button", name="more actions").click()
+    for entry in ("make moves…", "add to the catalog…", "open full file"):
+        expect(page.get_by_role("menuitem", name=entry)).to_be_visible()
+    page.get_by_role("menuitem", name="make moves…").click()
+    expect(page.get_by_role("dialog", name="make moves")).to_be_visible()
+
+
+def test_a_runs_viewer_offers_the_list_and_an_entry_opens_over_the_place(workbench, page):
+    rendered(workbench)
+    open_stage(page, workbench, "generate")
+    page.wait_for_load_state("networkidle")
+    page.locator(".rbox.lbx-open").first.click()
     viewer = page.get_by_role("dialog", name="image details")
     block = viewer.get_by_role("region", name="change it · make from it")
     # The entry used last (edit, before any) and a caret with every entry, grouped.
     expect(block.locator(".split-btn > .btn")).to_have_text("edit…")
     block.get_by_role("button", name="every way to change it or make from it").click()
-    expect(page.locator(".dd-group")).to_have_text(["change it", "make from it", "send to"])
+    expect(page.locator(".dd-group")).to_have_text(["change it", "make from it"])
     expect(page.get_by_role("menuitem")).to_have_text(
-        [
-            "again, new seed",
-            "edit…",
-            "recolour…",
-            "change view…",
-            "make moves…",
-            "add to the catalog…",
-        ]
+        ["edit…", "recolour…", "change view…", "make moves…"]
     )
     page.get_by_role("menuitem", name="change view…").click()
 
@@ -68,26 +81,16 @@ def test_the_viewer_offers_the_list_and_an_entry_opens_over_the_place(workbench,
     expect(change).to_be_visible()
     change.get_by_role("button", name="close").first.click()
     expect(change).to_have_count(0)
-
-    # The split button now repeats change view; the ⋯ menu no longer lists the make entries.
-    page.locator(".gallery-tile").first.get_by_role(
-        "button", name="enlarge and show details"
-    ).click()
+    # The split button now repeats change view.
+    page.locator(".rbox.lbx-open").first.click()
     expect(block.locator(".split-btn > .btn")).to_have_text("change view…")
-    viewer.locator(".lbx-head").get_by_role("button", name="more actions").click()
-    expect(page.get_by_role("menuitem", name="change view…")).to_have_count(0)
-    expect(page.get_by_role("menuitem", name="add to the catalog…")).to_have_count(0)
-    expect(page.get_by_role("menuitem", name="open full file")).to_be_visible()
 
 
 def test_a_launch_frees_the_window_and_the_jobs_pill_opens_it_again_after_a_reload(
     workbench, page, tmp_path
 ):
     _img2img(workbench, tmp_path)
-    _gallery(workbench, page)
-    page.locator(".gallery-tile").nth(0).click(button="right")
-    page.get_by_role("menuitem", name="sides", exact=True).click()
-    dialog = page.get_by_role("dialog", name="change view")
+    dialog = open_change_view(page, workbench)
     dialog.get_by_role("group", name="directions").get_by_role(
         "button", name="right", exact=True
     ).click()

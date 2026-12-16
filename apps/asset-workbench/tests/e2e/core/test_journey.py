@@ -81,7 +81,7 @@ def test_from_a_folder_of_images_to_a_packed_sheet_in_the_library(workbench, bro
         ).click()
         expect(page.locator(".gallery-tile")).to_have_count(1)
         page.locator(".gallery-tile").get_by_role("button", name="enlarge and show details").click()
-        viewer = page.get_by_role("dialog", name="image details")
+        viewer = page.get_by_role("region", name="image details", exact=True)
         viewer.get_by_role("tab", name="history").click()
         history = viewer.get_by_role("region", name="history")
         expect(history).to_contain_text("walk")
