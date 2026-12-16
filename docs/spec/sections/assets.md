@@ -157,10 +157,10 @@ step and the library place of before are this one place.
   `ViewerPage`): the page covers the place's column (`.work-col`), the rail, the tabs and the status bar
   stay, and the place underneath is kept as it was, inert, so Esc or back finds the same spot. Left and
   right go to the next one in the order listed; the app's own keys still answer.
-  - **Head**: back, the name and *3 of 8*, the views *picture · sides N · colours* (a still picture
-    only; `?view=sides|colours`), the eye, star, *open in*, ⋯, *keep* and *open in the editor →*, the
-    edit page of one picture (`#/assets?edit=<id>`, [edit](edit.md)). ⋯ has *open full file*, *make
-    moves…*, *add to the catalog…*, *drop* or *restore*, *assign to catalog…* and *remove…*.
+  - **Head**: back, the name and *3 of 8*, the views *picture · sides N · moves N · colours* (a still
+    picture only; `?view=sides|moves|colours`), the eye, star, *open in*, ⋯, *keep* and *open in the editor →*, the
+    edit page of one picture (`#/assets?edit=<id>`, [edit](edit.md)). ⋯ has *open full file*, *add to
+    the catalog…*, *drop* or *restore*, *assign to catalog…* and *remove…*.
   - **picture** (`stages/assets/assets_viewer.tsx`, the `Lightbox` given a `page`): the picture with the
     quick turn and before / after; under it its edits (`EditsLine`: what it is an edit of first, then
     every edit of either, then what is on its way), a click opening one in its place; at the foot the
@@ -182,15 +182,35 @@ step and the library place of before are this one place.
     renders, *render N*. Each side is an edit of its own with change view's words, camera, label
     and tags (`rotate_model.ts` `viewBody`, maker `view`), so the dialog's renders show here too; while it waits
     its place says *N on the way*. The pipeline and settings are the edit's (`picture_edit.*`).
+  - **moves** (`picture_moves.tsx`, `picture_move_pane.tsx`, `picture_moves_bar.tsx`,
+    `picture_moves_model.ts`, `use_picture_moves.ts`): make moves (below) on the page, without its
+    steps: the same session, words, canvas, pipeline and sheet (`stages/build/use_moves.ts`,
+    `moves_ask.tsx` `clipBody`), held under `picture_moves:<picture>`, apart from the dialog's, while
+    the app is open. A row a move: its name (loops or once, its length), what happens, its clips
+    (pointed at, one plays; a click makes it the move's) with *rendering* tiles for what is on its
+    way, and *N more*, *make N* or *stop*. The rows are the moves chosen, as the dialog ticks them at
+    first, and any with a clip; the rest of the game's animation types are *+ name* under them, and
+    *+ your own…* adds one to the game. The clip a move uses is the one chosen, else the newest once
+    nothing is coming. The pane has the move clicked: its clip playing over and over, *take n of m*
+    and whether it goes on the sheet, its seam and loop, *what happens*, its length, the way the
+    picture faces, *what is sent…*, *leave off the sheet*, *open it*, and for one with no clip *leave this
+    move out*. With none clicked it has what every move shares: the canvas, the character, the ticks.
+    The bar: *N on the sheet*, *not made yet: …*, the pipeline and the clips of each move (the dialog's
+    prefs), *make the N missing* and *build the sheet →*, which shows the dialog's sheet step in the
+    place of the rows, with *← the moves* back; a sheet being built is gone back to, not begun again. A
+    clip rendered in another project is shown and cannot go on the sheet. *Write all for H3* and the
+    side by side of a move's clips stay the dialog's.
   - **colours** (`picture_colours.tsx`): recolour's work (below) on the page, the picture changing as a
     group is dragged. The bar: how many changed, *undo* (a drag is one step, `shared/colour_undo.ts`),
     *hold to see before*, *save a copy*, which stays on the picture.
   - `GET /assets/picture/{id}/page.json` answers the picture, its `source`, `edits`, `sides`
-    (`{side: {chosen, takes}}`) and `others`: what the history says was made from it, a render tagged
-    `rotate` being a side. Only the take chosen is kept (`picture_sides`, `POST /assets/picture/side`,
+    (`{side: {chosen, takes}}`), `others` and `moves` (`{move: clips}`, oldest first): what the history
+    says was made from it, a render tagged `rotate` being a side, a clip tagged `moves` and with an
+    animation type's name being that move's. Only the take chosen is kept (`picture_sides`, `POST /assets/picture/side`,
     `{library_id, side, take}`; `features/gallery/picture_page.py`); the side the picture faces is the
     one whose take it is itself, and no other may stand there (`picture.side_is_its_own`). Tests:
-    `tests/gallery/test_picture_page.py`, `tests/e2e/gallery/test_picture_views.py`.
+    `tests/gallery/test_picture_page.py`, `tests/e2e/gallery/test_picture_views.py`,
+    `tests/e2e/gallery/test_picture_moves.py`.
 - **Quick turn** (`shared/turn_strip.tsx` `TurnStrip`, `shared/use_turn.ts`, `shared/turn_model.ts`,
   `shared/lightbox_turn.tsx`; TODO canvas 2026-11-16 (2), VB): on a still picture in the viewer a
   strip floats at the foot of the picture: *turn left*, *turn right*, *flip left to right*, *flip
@@ -406,8 +426,8 @@ step and the library place of before are this one place.
   order and their words are the same everywhere: *edit…* (one entry since TODO canvas
   2026-11-18, E1, for what were *a variant…* and *edit with a pipeline…*; it keeps the variant's
   icon), *change view…*, *make moves…*, *recolour…*. It is in a tile's right-click menu (*make from this picture*)
-  before the keep lines; and it is in the selection bar. In this place *sides* and *colours* are views
-  of the picture's page and *edit* is the bar's (`MakeContext.view`, `edit`), so only *moves* opens a
+  before the keep lines; and it is in the selection bar. In this place *sides*, *moves* and *colours* are
+  views of the picture's page and *edit* is the bar's (`MakeContext.view`, `edit`), so none opens a
   dialog. In a run's viewer (generate, the jobs bar) it is the *change it · make from it* block
   (`shared/make_block.tsx`; TODO canvas 2026-11-16 (2), VB): a `SplitButton` whose face runs the
   entry used last (`viewer.make_last`, a global pref, *edit…* until one is used; a stored `variant` is
@@ -650,7 +670,8 @@ step and the library place of before are this one place.
     own. *render N directions* and *make N clips* close the dialog, which the jobs bar's strip
     (*pick the views…*, *see the clips…*), the toasts and the picture's own entry open again where
     it had got, across a reload too (see [shell](shell.md), *a dialog that renders*).
-  - *Make moves…* (`stages/build/moves.tsx`, with `moves_seam.ts`; moves canvas 2026-11-02, M1, M3,
+  - *Make moves…* (opened from a run's viewer, the catalog, a board or a frame set; here it is the page's
+    *moves*; `stages/build/moves.tsx`, what its steps read `use_moves.ts`, with `moves_seam.ts`; moves canvas 2026-11-02, M1, M3,
     M4): one picture, a clip per move. The asking is two steps (TODO canvas 2026-11-16, P2 + W1),
     said by the header's step line, and every open starts on the first; the pick's *← moves*
     comes back to the second.

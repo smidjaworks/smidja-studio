@@ -51,8 +51,8 @@ export type MakeContext = {
   again?: MakeAgain | null;
   // Where the place takes an edit's words itself (assets' ask bar); else the edit dialog opens.
   edit?: ((subjects: MakeSubject[]) => void) | null;
-  // Where a picture has a page with its sides and its colours (assets); else their dialogs open.
-  view?: ((subject: MakeSubject, view: "sides" | "colours") => void) | null;
+  // Where a picture has a page with its sides, its moves and its colours (assets); else their dialogs open.
+  view?: ((subject: MakeSubject, view: "sides" | "moves" | "colours") => void) | null;
 };
 
 export type MakeEntry = {
@@ -105,7 +105,7 @@ const MOVES_ENTRY: MakeEntry = {
   icon: () => <IconFilm size="md" />,
   about: () => t("a clip per move, on a sheet"),
   why: onePicture,
-  open: ([subject], { character, moves }) => openMoves({ source: sourceOf(subject), character }, moves),
+  open: ([subject], { character, moves, view }) => (view ? view(subject, "moves") : openMoves({ source: sourceOf(subject), character }, moves)),
 };
 
 // Its colours as groups, moved into a new picture beside it (recolour_picture.tsx).

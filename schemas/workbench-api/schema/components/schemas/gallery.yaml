@@ -818,7 +818,14 @@ PicturePage:
       items:
         $ref: '#/LibraryEntry'
       description: The views asked in words of one's own.
-  required: [picture, source, edits, sides, others]
+    moves:
+      type: object
+      additionalProperties:
+        type: array
+        items:
+          $ref: '#/LibraryEntry'
+      description: The clips of its moves, by the animation type each was asked as; oldest first.
+  required: [picture, source, edits, sides, others, moves]
 
 PictureSides:
   type: object

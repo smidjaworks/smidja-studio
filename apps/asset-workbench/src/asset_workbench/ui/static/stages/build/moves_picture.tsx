@@ -10,7 +10,7 @@ import { faceOf, keptCount } from "./moves_model.js";
 import { canvasSize, anchorWords, fillWords } from "./moves_canvas.js";
 import { CanvasFields, CanvasPreview, canvasLine } from "./moves_canvas_view.js";
 import { AskShared } from "./moves_shared.js";
-import type { Moves } from "./moves.js";
+import type { Moves } from "./use_moves.js";
 import type { Ask } from "./moves_ask.js";
 
 type StepProps = { moves: Moves; ask: Ask };
@@ -60,7 +60,7 @@ function pictureWords(moves: Moves, ask: Ask): string {
 
 /** The first step as one line atop the second: the canvas small, the picture's name, what was
  * set, and the way back to change it. */
-export function PictureSummary({ moves, ask }: StepProps): JSX.Element {
+export function PictureSummary({ moves, ask, onChange = () => moves.setAskStep(1), change = t("← change") }: StepProps & { onChange?: () => void; change?: string }): JSX.Element {
   return (
     <div class="moves-summary">
       <CanvasPreview small canvas={moves.session.canvas} picture={ask.picture} />
@@ -68,7 +68,7 @@ export function PictureSummary({ moves, ask }: StepProps): JSX.Element {
         <span>{t("every move starts from {name}", { name: moves.source.name })}</span>
         <span class="hint">{pictureWords(moves, ask)}</span>
       </span>
-      <button type="button" class="btn text small" onClick={() => moves.setAskStep(1)}>{t("← change")}</button>
+      <button type="button" class="btn text small" onClick={onChange}>{change}</button>
     </div>
   );
 }

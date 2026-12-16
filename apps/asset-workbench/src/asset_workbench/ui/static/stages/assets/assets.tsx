@@ -142,7 +142,7 @@ function AssetsPlace({ game, folder, tabNames = {}, workflows = [], onChanged, o
       </div>
       {grid.menuAt && <AssetMenu at={grid.menuAt} list={list} viewer={viewer} states={states} handoffs={handoffs} onClose={grid.closeMenu} />}
     </div>
-    {isOpen && <AssetsViewer list={list} viewer={viewer} states={states} handoffs={handoffs} />}
+    {isOpen && <AssetsViewer list={list} viewer={viewer} states={states} handoffs={handoffs} onBuilt={ways.onBuilt} />}
     <AssetsDialogs list={list} states={states} handoffs={handoffs} ways={ways} />
     </>
   );

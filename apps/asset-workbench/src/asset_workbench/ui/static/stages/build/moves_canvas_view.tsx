@@ -15,7 +15,7 @@ import { t, tw } from "../../lib/i18n.js";
 import { ANCHOR_CELLS, FILLS, MOST_SIDE, PRESETS, anchorWords, canvasSize, placeOf } from "./moves_canvas.js";
 import type { CanvasAnchor, CanvasFill, CanvasPreset, ClipCanvas, Size } from "./moves_canvas.js";
 import type { MovesSource } from "./moves_model.js";
-import type { Moves } from "./moves.js";
+import type { Moves } from "./use_moves.js";
 
 // The picture every move starts from, whole: its address, its size once read, and its top-left
 // colour (what the corner fill is).

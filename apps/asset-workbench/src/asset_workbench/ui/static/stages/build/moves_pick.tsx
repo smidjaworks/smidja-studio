@@ -13,7 +13,7 @@ import { t, tn } from "../../lib/i18n.js";
 import { SEAM_FLAG, findLoop, seamOf } from "./moves_seam.js";
 import type { ClipSeam } from "./moves_seam.js";
 import type { AskedMove, LoopRange } from "./moves_model.js";
-import type { Moves } from "./moves.js";
+import type { Moves } from "./use_moves.js";
 
 // The moves a clip has been picked for.
 const pickedOf = (moves: Moves): AskedMove[] => moves.session.asked.filter((move) => moves.session.picks[move.id]);
@@ -56,13 +56,11 @@ export function PickFoot({ moves }: { moves: Moves }): JSX.Element {
   );
 }
 
-type MovePickProps = {
-  move: AskedMove; runKey: string; chosen: string | null; range: LoopRange | null;
-  onPick: (image: string) => void; onRange: (range: LoopRange | null) => void;
-};
+type SeamProps = { move: { loops: boolean }; chosen: string | null; range: LoopRange | null; onRange: (range: LoopRange | null) => void };
+type MovePickProps = SeamProps & { move: AskedMove; runKey: string; onPick: (image: string) => void };
 
 // The seam of a looping move's picked clip, and the loop found in it on asking.
-function useSeam({ move, chosen, onRange }: MovePickProps) {
+function useSeam({ move, chosen, onRange }: SeamProps) {
   const [seam, setSeam] = useState<ClipSeam | null>(null);
   const [isLooking, setLooking] = useState(false);
   useEffect(() => {
@@ -100,7 +98,7 @@ function MovePick(props: MovePickProps): JSX.Element {
 }
 
 // A looping move's seam, the loop found in it, and the buttons to find it or use the whole clip.
-function MoveSeam(props: MovePickProps): JSX.Element {
+export function MoveSeam(props: SeamProps): JSX.Element {
   const { range, onRange } = props;
   const { seam, isLooking, find } = useSeam(props);
   const shown = range ? range.seam : seam ? seam.seam : null;

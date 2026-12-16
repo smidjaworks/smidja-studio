@@ -15,27 +15,17 @@
 // and their words: moves_row.tsx a move's row and what is sent for it, moves_h3.ts the writer
 // that writes it for MiniMax H3), moves_pick.tsx (a clip per move)
 // and moves_sheet.tsx (the moves to one sheet, then the catalog); what they work out is
-// moves_model.ts's, and moves_said.ts's for the shared words and the game's setup.
+// moves_model.ts's, and moves_said.ts's for the shared words and the game's setup; what every step
+// reads is use_moves.ts's, which a picture's page in assets (stages/assets/picture_moves.tsx) uses too.
 
 import type { ComponentChildren, JSX } from "preact";
-import { useEffect, useState } from "../../vendor/hooks.module.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { DialogError } from "../../ui/dialog_error.js";
 import { EmptyState, GoTo } from "../../ui/empty.js";
-import { useAction } from "../../ui/action.js";
-import { useBanner } from "../../ui/banner.js";
-import { useProgress } from "../../state/progress.js";
-import { forgetSession, sessionId, useSessionState } from "../../state/dialog_sessions.js";
-import { useLaunch } from "../../state/dialog_watch.js";
-import { useWorkflowPref, useWorkflows } from "../../shared/edit_workflows.js";
-import { usePref } from "../../lib/prefs.js";
-import * as api from "../../lib/api.js";
-import { isSeedChoice } from "../../shared/render_options.js";
 import { t } from "../../lib/i18n.js";
 import { ComfyNotice } from "../../shared/comfy_status.js";
-import { MOVES, canClip, firstRows, negativeOf, newSession } from "./moves_model.js";
-import type { FrameSet, MovesCatalog, MovesCharacter, MovesSession, MovesSource, NegativeField } from "./moves_model.js";
-import { catalogWords, readSetup, startOf } from "./moves_said.js";
+import { useMoves } from "./use_moves.js";
+import type { Moves, MovesProps } from "./use_moves.js";
 import { AskBody, AskFoot, useAsk } from "./moves_ask.js";
 import { PictureBody, PictureFoot } from "./moves_picture.js";
 import { PickBody, PickFoot } from "./moves_pick.js";
@@ -44,79 +34,7 @@ import { MovesSheet, SheetFoot } from "./moves_sheet.js";
 export { FACES, KEEPS, MOVES, instructionOf, lengthOverride, motionOf, openMoves } from "./moves_model.js";
 export type { MovesCharacter, MovesLive, MovesOpen, MovesSession } from "./moves_model.js";
 
-
-// The catalog's anim types and characters; empty when reading it failed (the banner says why).
-function useMovesCatalog(): MovesCatalog | null {
-  const showBanner = useBanner();
-  const [catalog, setCatalog] = useState<MovesCatalog | null>(null);
-  useEffect(() => {
-    api.catalog.read().then(setCatalog).catch((error) => { setCatalog({ anim_types: [], characters: [] }); showBanner.error(error); });
-  }, []);
-  return catalog;
-}
-
-// The clip pipelines, the one chosen, its length knobs, its negative prompt (when its graph has
-// one), and the remembered seeds.
-function useMovesKnobs() {
-  const workflows = useWorkflows();
-  const [workflow, setWorkflow] = useWorkflowPref("moves.workflow", workflows, canClip);
-  const [seeds, setSeeds] = usePref("moves.seeds", 2, { valid: isSeedChoice });
-  const [sameSeed, setSameSeed] = usePref("moves.same_seed", true);
-  const [lengthKnobs, setLengthKnobs] = useState<Answer<"getMediaKnobs"> | null>(null);
-  const [negative, setNegative] = useState<NegativeField | null>(null);
-  // The pipeline's own length knob, so each move can ask for its own length, and its negative
-  // prompt, so a move can say what is not wanted (as generate's optional parameters do).
-  useEffect(() => {
-    setLengthKnobs(null);
-    setNegative(null);
-    if (!workflow) return;
-    api.generate.knobs(workflow).then(setLengthKnobs).catch(() => setLengthKnobs(null));
-    api.generate.params(workflow).then((answer) => setNegative(negativeOf(answer.fields))).catch(() => setNegative(null));
-  }, [workflow]);
-  return { workflows, workflow, setWorkflow, seeds, setSeeds, sameSeed, setSameSeed, lengthKnobs, negative };
-}
-
-/**
- * `source`: {key, name, thumb, seed, render?, library?, step?}. `character` ({id, name,
- * directions, owed}) ticks the moves it owes and is who the sheet's moves go to.
- * `onOpen(result, stage)` opens the build half on the set the sheet was packed from.
- */
-type MovesDialogProps = {
-  source: MovesSource;
-  character?: MovesCharacter | null;
-  onClose: () => void;
-  onOpen?: ((result: FrameSet, stage: string) => void) | null;
-};
-
-// Everything a step reads: the picture, the session, the catalog, the knobs, the request running,
-// and the way out.
-function useMoves({ source, character = null, onClose, onOpen = null }: MovesDialogProps) {
-  const id = sessionId(MOVES, source.key);
-  const { state, update } = useSessionState<MovesSession>(id, newSession);
-  // A session kept before the shared words were its own reads as one that says none.
-  const session: MovesSession = { ...newSession(), ...state };
-  const catalog = useMovesCatalog();
-  const types = catalog ? catalog.anim_types : [];
-  // The rows, once the anim types are known; the shared words start from the game's setup.
-  useEffect(() => {
-    if (!catalog || session.rows) return;
-    update({ rows: firstRows(types, character, session.faces), ...startOf(readSetup(), catalogWords(catalog, source, character)) });
-  }, [catalog]);
-  const runKey = (typeId: string) => `${id}:${typeId}`;
-  // Which step of the asking shows: every open starts on the picture (W1); the pick's way back
-  // lands on the moves.
-  const [askStep, setAskStep] = useState<1 | 2>(1);
-  // The session goes, and its runs with it.
-  const finish = () => { forgetSession(id); onClose(); };
-  return {
-    id, source, character, onClose, onOpen, session, update, catalog, types, runKey, finish, launch: useLaunch(id), askStep, setAskStep,
-    track: useProgress(), showBanner: useBanner(), knobs: useMovesKnobs(), action: useAction({ inline: true }),
-  };
-}
-
-export type Moves = ReturnType<typeof useMoves>;
-
-export function MovesDialog(props: MovesDialogProps): JSX.Element {
+export function MovesDialog(props: MovesProps): JSX.Element {
   const moves = useMoves(props);
   const ask = useAsk(moves);
   const { phase } = moves.session;
@@ -157,7 +75,7 @@ function MovesShell({ moves, foot, className = "", step = "", children }: MovesS
   );
 }
 
-function NoAnimTypes(): JSX.Element {
+export function NoAnimTypes(): JSX.Element {
   return (
     <EmptyState inline needs title={t("no animation types yet")}
       action={<GoTo href="#/catalog/setup">{t("catalog setup")}</GoTo>}>

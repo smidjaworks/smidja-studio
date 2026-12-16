@@ -13,7 +13,7 @@ import { t, tw } from "../../lib/i18n.js";
 import { FACES, KEEPS } from "./moves_model.js";
 import type { SaidFrom } from "./moves_model.js";
 import { catalogWords, isSetupKept, keepSetup, sourcePrompt } from "./moves_said.js";
-import type { Moves } from "./moves.js";
+import type { Moves } from "./use_moves.js";
 import type { Ask } from "./moves_ask.js";
 
 // The character's words: where they can be read from, and the reading.

@@ -64,7 +64,7 @@ function H3Sent({ type, ask }: RowProps): JSX.Element {
 
 // What is sent for a move, whole, and what its clip should not show (a pipeline with a
 // negative prompt only).
-function MoveSent({ type, ask }: RowProps): JSX.Element {
+export function MoveSent({ type, ask }: RowProps): JSX.Element {
   const row = ask.row(type.id);
   return (
     <div class="move-sent">
