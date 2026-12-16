@@ -166,7 +166,7 @@ def test_the_sheet_refuses_a_taken_name_until_add_or_replace_is_chosen(workbench
 
     open_assets(page, workbench)
     page.locator(".gallery-tile .thumb img").nth(0).click()
-    page.locator(".gallery-tile .thumb img").nth(2).click()
+    page.locator(".gallery-tile .thumb img").nth(2).click(modifiers=["Control"])
     page.locator(".bulk-build").click()
 
     sheet = page.locator(".dialog.medium")
@@ -822,7 +822,7 @@ def test_the_search_narrows_the_renders_and_the_selection_exports_as_a_zip(workb
 
     search.fill("frost")
     page.locator(".gallery-tile .thumb img").nth(0).click()
-    page.locator(".gallery-tile .thumb img").nth(1).click()
+    page.locator(".gallery-tile .thumb img").nth(1).click(modifiers=["Control"])
     page.get_by_role("button", name="export 2…").click()
     with page.expect_download() as download:
         page.get_by_role("button", name="download zip").click()
@@ -1023,7 +1023,7 @@ def test_the_assets_narrow_by_pipeline_run_and_kept_and_copy_a_selection_to_a_fo
     expect(tiles).to_have_count(2)
 
     tiles.nth(0).locator(".thumb img").click()
-    tiles.nth(1).locator(".thumb img").click()
+    tiles.nth(1).locator(".thumb img").click(modifiers=["Control"])
     target = tmp_path / "exported"
     for expected in (["manifest.json"], ["manifest-2.json"]):
         page.get_by_role("button", name="export 2…").click()

@@ -41,7 +41,7 @@ def test_the_longest_side_sent_shows_starts_at_1024_for_qwen_and_sends_the_small
     page.set_viewport_size({"width": 1400, "height": 900})
     open_assets(page, workbench)
     expect(page.locator(".gallery-tile")).to_have_count(8)
-    page.locator(".gallery-tile").nth(2).locator(".item-menu button").click()
+    page.locator(".gallery-tile").nth(2).click(button="right")
     page.get_by_role("menuitem", name="edit…").click()
 
     dialog = page.get_by_role("dialog", name="edit 1 render with a pipeline")

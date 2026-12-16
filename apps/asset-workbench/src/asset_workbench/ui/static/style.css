@@ -2332,6 +2332,7 @@ button.log-tokens:hover { background: var(--bg-panel-hover); color: var(--text-p
   color: var(--text-secondary); font: 600 10px var(--font-mono); }
 .dd-opt.danger .dd-label { color: var(--accent-danger); }
 .dd-icon { flex: none; display: inline-flex; color: var(--text-secondary); }
+.dd-no-icon { width: 14px; } /* an md icon's room, so the words of a menu line up */
 .dd-opt.danger .dd-icon { color: var(--accent-danger); }
 .dd-opt.off { opacity: .45; cursor: default; }
 .dd-divider { height: 1px; margin: 4px; background: var(--border-strong); }
@@ -2902,8 +2903,9 @@ span.fchip > button:focus-visible { outline: 2px solid var(--accent-info); outli
 .lib-date, .gallery-tile .tile-date { font-size: 10.5px; color: var(--text-tertiary); white-space: nowrap; }
 .lib-more { display: flex; justify-content: center; padding: 18px 0 4px; }
 /* One caption row (shared/imagetile.tsx): the words, cut short where the column is narrow, then
-   keep and the ⋯ menu at its end. Enlarge and open in sit in the picture's lower right corner,
+   keep (and a card's ⋯ menu) at its end. Enlarge sits in the picture's lower right corner,
    on the media wash, shown while the card is pointed at or focused, as the star is. */
+.assets-list .gallery-tile, .assets-list .dt-row { user-select: none; } /* a shift-click picks tiles, not words */
 .gallery-tile .cap { gap: 4px; padding: 8px 6px 8px 10px; }
 .gallery-tile .cap-words { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .gallery-tile .cap .kept-mark { margin-right: 0; }

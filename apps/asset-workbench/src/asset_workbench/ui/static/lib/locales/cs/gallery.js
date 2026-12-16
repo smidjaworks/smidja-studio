@@ -338,6 +338,17 @@ export default {
   "choose the frames worth keeping; they become a frame set": "vyber snímky, které stojí za to; stanou se sadou snímků",
   "every frame as a set…": "každý snímek jako sada…",
   "the clip's frames as they are, no picking": "snímky klipu tak, jak jsou, bez vybírání",
+  // ---- selecting and the right-click menu (stages/assets/use_grid.ts, asset_menu.tsx) ----
+  "click": "kliknutí",
+  "select one": "vybrat jeden",
+  "ctrl-click": "ctrl + kliknutí",
+  "add or take one": "přidat nebo ubrat jeden",
+  "shift-click": "shift + kliknutí",
+  "select up to here": "vybrat až sem",
+  "right-click": "pravé tlačítko",
+  "menu": "nabídka",
+  "select all shown": "vybrat vše zobrazené",
+  "make from these {n}": "udělat z těchto {n}",
   // ---- the details view and the details pane (desktop look canvas 2026-12-04) -----------
   "assets view|tiles": "dlaždice",
   "tiles view": "pohled dlaždic",

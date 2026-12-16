@@ -103,10 +103,15 @@ function useRemove(list: AssetsList, viewer: Viewer) {
 
 export function useStates(list: AssetsList, viewer: Viewer) {
   const { setStateOf, keptGroups } = useSetState(list, viewer);
-  const toggleKeep = (item: Entry) => setStateOf([item], item.state === "kept" ? "to_review" : "kept");
-  const toggleDrop = (item: Entry) => setStateOf([item], item.state === "dropped" ? "to_review" : "dropped");
+  // All set to `state`, or back to review when all are in it already; the star the same way.
+  const toggleState = (chosen: Entry[], state: "kept" | "dropped") =>
+    setStateOf(chosen, chosen.every((item) => item.state === state) ? "to_review" : state);
+  const toggleStar = (chosen: Entry[]) =>
+    list.marked.apply(chosen.map((item) => item.id), { starred: !chosen.every((item) => item.starred) });
+  const toggleKeep = (item: Entry) => toggleState([item], "kept");
+  const toggleDrop = (item: Entry) => toggleState([item], "dropped");
   const keepAll = (items: Entry[]) => setStateOf(items.filter((i) => i.state !== "kept"), "kept");
-  return { setStateOf, keptGroups, toggleKeep, toggleDrop, keepAll, ...useRemove(list, viewer) };
+  return { setStateOf, keptGroups, toggleState, toggleStar, toggleKeep, toggleDrop, keepAll, ...useRemove(list, viewer) };
 }
 
 export type States = ReturnType<typeof useStates>;

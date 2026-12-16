@@ -71,7 +71,7 @@ def test_recolour_on_an_assets_picture_keeps_a_new_picture_beside_it(workbench, 
     assert status == 200, answer
     open_assets(page, workbench)
     expect(page.locator(".gallery-tile")).to_have_count(1)
-    page.locator(".gallery-tile").first.locator(".item-menu button").click()
+    page.locator(".gallery-tile").first.click(button="right")
     page.get_by_role("menuitem", name="recolour…").click()
 
     dialog = page.get_by_role("dialog", name="recolour a picture")

@@ -12,7 +12,7 @@ from e2e.conftest import open_assets, rendered
 def _select(page, indices):
     tiles = page.locator(".gallery-tile")
     for i in indices:
-        tiles.nth(i).locator(".thumb img").click()
+        tiles.nth(i).locator(".thumb img").click(modifiers=["Control"])
 
 
 def test_compare_shows_the_selection_in_columns_and_keeps_from_there(workbench, page):

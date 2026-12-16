@@ -28,7 +28,6 @@ type Tile = (item: Entry, at: number) => JSX.Element;
 export type TileContext = {
   list: AssetsList;
   states: States;
-  handoffs: Handoffs;
   grid: AssetsGrid;
   tabNames: Record<string, string>;
   workflows: ReadonlyArray<Workflow>;
@@ -57,7 +56,7 @@ function TileMarks({ item, list, isBadged, workflows }: TileMarksProps): JSX.Ele
 
 // The tile drawer every layout uses: an asset's tile at its place in the order.
 export function tileOf(context: TileContext): Tile {
-  const { list, states, handoffs, grid, tabNames, workflows, onOpen } = context;
+  const { list, states, grid, tabNames, workflows, onOpen } = context;
   const { marked, parts } = list;
   const { ordered } = list.laid;
   const isBadged = new Set(marked.shown.map(pipelineOf).filter(Boolean)).size > 1;
@@ -66,12 +65,11 @@ export function tileOf(context: TileContext): Tile {
     parts={parts} tabName={(tab) => tabNames[tab] || tab}
     className={"asset-" + (item.state || "kept")}
     kept={item.state === "kept"} selected={marked.selected.has(item.id)}
-    onClick={(e) => grid.clickTile(e, item, i)}
+    onClick={(e) => grid.clickTile(e, item, i)} onMenu={(e) => grid.openMenu(e, item, i)}
     overlay={<TileMarks item={item} list={list} isBadged={isBadged} workflows={workflows} />}
     onStar={() => marked.apply([item.id], { starred: !item.starred })}
     onKeep={() => { states.toggleKeep(item); }}
-    onOpen={() => onOpen(ordered.indexOf(item))}
-    target={{ kind: "library", id: item.id }} menu={handoffs.alsoFor([item])} onRemove={() => states.setRemoving([item])} />;
+    onOpen={() => onOpen(ordered.indexOf(item))} />;
 }
 
 type GridProps = { items: Entry[]; ordered: Entry[]; tile: Tile };

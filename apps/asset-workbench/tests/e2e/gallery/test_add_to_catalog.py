@@ -28,7 +28,7 @@ def _add_to_catalog(page):
 def _select(page, indices):
     tiles = page.locator(".gallery-tile")
     for i in indices:
-        tiles.nth(i).locator(".thumb img").click()
+        tiles.nth(i).locator(".thumb img").click(modifiers=["Control"])
 
 
 def _make(page, name):
@@ -40,7 +40,7 @@ def _make(page, name):
 def test_a_tile_makes_a_character_from_its_item_menu_and_the_catalog_opens_on_it(workbench, page):
     _gallery(workbench, page)
 
-    page.locator(".gallery-tile").nth(1).locator(".item-menu button").click()
+    page.locator(".gallery-tile").nth(1).click(button="right")
     page.get_by_role("menuitem", name="add to the catalog…").click()
     dialog = page.get_by_role("dialog", name="add to the catalog")
     expect(dialog).to_contain_text("add to the catalog from 1 image")
@@ -124,11 +124,11 @@ def test_kept_pictures_make_a_character_that_links_those_entries(workbench, page
     tiles = page.locator(".assets .gallery-tile")
     expect(tiles).to_have_count(3)
 
-    tiles.nth(0).locator(".item-menu button").click()
+    tiles.nth(0).click(button="right")
     expect(page.get_by_role("menuitem", name="change view…")).to_be_visible()
     page.keyboard.press("Escape")
     for i in (0, 2):
-        tiles.nth(i).locator(".thumb img").click()
+        tiles.nth(i).locator(".thumb img").click(modifiers=["Control"])
     expect(page.get_by_role("group", name="selected images")).to_contain_text("2 selected")
     _add_to_catalog(page)
     dialog = page.get_by_role("dialog", name="add to the catalog")
@@ -170,7 +170,7 @@ def test_a_render_becomes_an_asset_of_a_type_and_its_drawer_opens(workbench, pag
 
 def test_a_background_asks_for_an_area_and_can_make_a_new_one(workbench, page):
     _gallery(workbench, page)
-    page.locator(".gallery-tile").nth(1).locator(".item-menu button").click()
+    page.locator(".gallery-tile").nth(1).click(button="right")
     page.get_by_role("menuitem", name="add to the catalog…").click()
     dialog = page.get_by_role("dialog", name="add to the catalog")
 

@@ -204,7 +204,7 @@ GENERATE = [
 
 ASSETS_ALL = "#/assets?state=all"
 STILLS = "#/assets?state=all&kind=still"
-TILE_MENU = click(".gallery-tile .item-menu button")
+TILE_MENU = rclick(".gallery-tile")
 VIEWER = f"{ASSETS_ALL}&item={{item}}"
 MAKE_FROM = lambda page: (
     page.get_by_role("region", name="change it · make from it")
@@ -227,6 +227,8 @@ ASSETS = [
     s("assets-make-moves", "assets", "make moves", VIEWER, chain(MAKE_FROM, item(re.compile("^make moves")))),
     s("assets-review", "assets", "review", "#/assets?state=to_review&review=1"),
     s("assets-tile-menu", "assets", "a tile's menu", STILLS, TILE_MENU),
+    s("assets-selection-menu", "assets", "the menu on three selected", STILLS,
+      chain(select_tiles(".gallery-tile .thumb img", 3), rclick(".gallery-tile"))),
     s("assets-add-to-catalog", "assets", "add to the catalog", STILLS, chain(TILE_MENU, item(re.compile("^add to the catalog")))),
     s("assets-recolour", "assets", "recolour a picture", STILLS, chain(TILE_MENU, item(re.compile("^recolour")))),
     s("assets-edit-pipeline", "assets", "edit with a pipeline", STILLS, chain(TILE_MENU, item(re.compile("^edit…")))),

@@ -353,7 +353,9 @@ on a 2px left edge in the state colour.
     The board takes the make list's icons off to stay so (`board_menus.ts` `becomes`);
   - a tick row (`check`) has its box and no icon; a group's caption never has one; a swatch
     of the row's own colour (edit's *use as the colour*, *fill*) is the row's value, not an
-    icon, and may stand alone.
+    icon, and may stand alone;
+  - the assets' right-click menu is the exception (assets menu canvas 2026-12-16, 1B): only an
+    action the page shows as an icon wears it (keep, star, remove), and the rest keep its room.
 
   `tests/ui/test_menu_icons.py` reads every list of rows for a mix.
 

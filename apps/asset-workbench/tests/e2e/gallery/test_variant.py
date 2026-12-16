@@ -22,7 +22,7 @@ SNOW = ", covered in snow"
 def _edit(page, at=2):
     """Tile `at`'s edit… (TODO canvas 2026-11-18, E1: once a variant… and edit with a
     pipeline…), the dialog's words switch, and the dialog (named by the way its words are)."""
-    page.locator(".gallery-tile").nth(at).locator(".item-menu button").click()
+    page.locator(".gallery-tile").nth(at).click(button="right")
     page.get_by_role("menuitem", name="edit…").click()
     dialog = page.locator(".fedit")
     return dialog, dialog.get_by_role("group", name="what you write")
@@ -86,7 +86,7 @@ def test_the_words_switch_keeps_each_text_is_remembered_and_takes_one_picture_fo
 
     # Two pictures have a prompt each: the words say what to change, a prompt is not offered.
     page.locator(".gallery-tile").nth(0).click()
-    page.locator(".gallery-tile").nth(1).click()
+    page.locator(".gallery-tile").nth(1).click(modifiers=["Control"])
     page.get_by_role("group", name="selected images").get_by_role("button", name="more").click()
     page.get_by_role("menuitem", name="edit…").click()
     two = page.get_by_role("dialog", name="edit 2 renders with a pipeline")

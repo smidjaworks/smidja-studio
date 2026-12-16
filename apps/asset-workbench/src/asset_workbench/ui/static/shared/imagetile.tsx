@@ -63,10 +63,10 @@ export type CardItem = MediaCarrier & {
 //   selected, kept, cursor, className   how the card looks; `at` is data-at for keyboard movement
 //   badge, overlay       extra nodes on the picture; `badge` replaces the media badge
 //   onClick              the whole card was clicked (select, focus)
+//   onMenu               the card was right-clicked (its menu opens at the pointer)
 //   onOpen               the enlarge button in the picture's lower right corner (shown while the
 //                        card is pointed at or focused), and a double click on the picture unless
 //                        dblOpen is false; openLabel / openTitle name it where it opens something else
-//   open                 beside the enlarge button in that corner: OpenIn
 //   tools                the caption row's end: the item's ItemMenu, where remove… is
 //   onSelect             draws the selection tick (cards that are not selected by clicking them)
 //   onStar, onKeep
@@ -84,9 +84,9 @@ export type CardProps = {
   at?: number;
   badge?: ComponentChildren;
   overlay?: ComponentChildren;
-  open?: ComponentChildren;
   tools?: ComponentChildren;
   onClick?: ((event: MouseEvent) => void) | null;
+  onMenu?: ((event: MouseEvent) => void) | null;
   onOpen?: (() => void) | null;
   dblOpen?: boolean;
   onSelect?: (() => void) | null;
@@ -126,27 +126,25 @@ function CardPicture({ item, src, playSrc, badge, overlay, selected = false, onO
   </div>;
 }
 
-type CornerProps = Pick<CardProps, "onOpen" | "openLabel" | "openTitle"> & { open?: ComponentChildren };
+type CornerProps = Pick<CardProps, "onOpen" | "openLabel" | "openTitle">;
 
-// The picture's lower right corner, shown while the card is pointed at or focused: `open` (OpenIn)
-// and the enlarge button.
-function CardCorner({ open, onOpen, openLabel, openTitle }: CornerProps): JSX.Element | null {
-  if (!open && !onOpen) return null;
+// The picture's lower right corner, shown while the card is pointed at or focused: the enlarge button.
+function CardCorner({ onOpen, openLabel, openTitle }: CornerProps): JSX.Element | null {
+  if (!onOpen) return null;
   return <span class="tile-corner">
-    {open}
-    {onOpen && <button type="button" class="tile-zoom" aria-label={openLabel} title={openTitle}
-      onClick={stopping(onOpen)}><IconExpand size="sm" /></button>}
+    <button type="button" class="tile-zoom" aria-label={openLabel} title={openTitle}
+      onClick={stopping(onOpen)}><IconExpand size="sm" /></button>
   </span>;
 }
 
 function Card({
   item, src, playSrc, caption, selected = false, kept = false, cursor = false, className = "", at,
-  badge, overlay, open, tools, onClick, onOpen, dblOpen = true, onSelect, onStar, onKeep, openLabel = t("enlarge and show details"), openTitle = t("details"),
+  badge, overlay, tools, onClick, onMenu, onOpen, dblOpen = true, onSelect, onStar, onKeep, openLabel = t("enlarge and show details"), openTitle = t("details"),
 }: CardProps): JSX.Element {
   const classes = "gallery-tile" + (kept ? " kept" : "") + (selected ? " picked" : "") +
     (cursor ? " cursor" : "") + (className ? " " + className : "");
-  const corner = <CardCorner open={open} onOpen={onOpen} openLabel={openLabel} openTitle={openTitle} />;
-  return <div class={classes} data-at={at} onClick={onClick ?? undefined}>
+  const corner = <CardCorner onOpen={onOpen} openLabel={openLabel} openTitle={openTitle} />;
+  return <div class={classes} data-at={at} onClick={onClick ?? undefined} onContextMenu={onMenu ?? undefined}>
     <CardPicture item={item} src={src} playSrc={playSrc} badge={badge} overlay={<>{overlay}{corner}</>} selected={selected}
       onOpen={onOpen} dblOpen={dblOpen} onSelect={onSelect} onStar={onStar} />
     <div class="cap"><span class="cap-words">{caption || <span class="name">{item.seed != null ? t("seed {seed}", { seed: item.seed }) : item.label || t("from disk")}</span>}</span>

@@ -1,10 +1,12 @@
 // The assets' grid: the keyboard cursor and its keys (the "assets" scope), the batches it reads
-// on, and a click's selection (shift-click selects a range). The details view's table is walked
+// on, a click's selection, which is a file explorer's (a click picks one, ctrl adds or takes one,
+// shift picks up to here, ctrl+A all, the space between the tiles none), and where a right-click
+// opened the menu (asset_menu.tsx). The details view's table is walked
 // the same way (its rows carry `data-at` as the tiles do), so one cursor and one selection serve
 // both views; `i` folds the details pane, ctrl+1 and ctrl+2 switch the view.
 
 import type { RefObject } from "preact";
-import { useEffect, useRef } from "../../vendor/hooks.module.js";
+import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import { useNearEnd } from "../../lib/hooks.js";
 import { useRangePick } from "../../lib/range_pick.js";
 import { useGridCursor } from "../../lib/gridcursor.js";
@@ -24,8 +26,61 @@ const isOnButton = (event: KeyboardEvent): boolean => {
   return !!target && /^(BUTTON|A)$/.test(target.tagName);
 };
 
-// The keys' actions on the tile under the cursor (or the selection, for remove).
-function gridKeys(list: AssetsList, viewer: Viewer, states: States, selectedNow: { current: Entry[] }) {
+type Point = { x: number; y: number };
+// Between the tiles: the list, a grid or a group, not anything in one.
+const BETWEEN = ".assets-list, .gallery-grid, .prompt-group";
+
+// A click's selection and the arrows', and the menu a right-click opens on it: on one not
+// selected it picks that one first, on one that is it acts on them all.
+function useTilePicks(list: AssetsList) {
+  const { marked } = list;
+  const { ordered } = list.laid;
+  const [menuAt, setMenuAt] = useState<Point | null>(null);
+  // A tile a click picked alone goes along with the arrows, as in a file explorer; what ctrl, shift
+  // or `x` put together stays while the cursor walks on.
+  const isFollowing = useRef(false);
+  const pickOne = (entry: Entry) => { marked.selectOnly([entry.id]); isFollowing.current = true; };
+  const pick = useRangePick((entry: Entry) => entry.id, {
+    plain: "only",
+    onRange: (range, isAdding) => {
+      isFollowing.current = false;
+      (isAdding ? marked.selectMany : marked.selectOnly)(range.map((entry) => entry.id));
+    },
+    onToggle: (entry) => { isFollowing.current = false; marked.toggleSelected(entry.id); },
+    onOnly: pickOne,
+  });
+  // Shift and an arrow select on to the cursor; an arrow alone moves it, and the next range starts there.
+  const step = (at: number, isExtending: boolean) => {
+    const entry = ordered[at];
+    if (!entry) return;
+    if (isExtending) { pick.extend(entry, ordered); return; }
+    pick.start(entry);
+    if (isFollowing.current && marked.selected.size === 1) pickOne(entry);
+  };
+  const menuOn = (entry: Entry, at: Point) => {
+    if (!marked.selected.has(entry.id)) { pickOne(entry); pick.start(entry); }
+    setMenuAt(at);
+  };
+  const toggle = (entry: Entry) => { isFollowing.current = false; pick.start(entry); marked.toggleSelected(entry.id); };
+  return { pick, step, toggle, menuAt, menuOn, closeMenu: () => setMenuAt(null) };
+}
+
+type TilePicks = ReturnType<typeof useTilePicks>;
+
+// The menu's key on the tile under the cursor: over the tile, not where the pointer happens to be.
+function menuByKey(event: KeyboardEvent, i: Index, list: AssetsList, picks: TilePicks, grid: HTMLElement | null): boolean {
+  const entry = i === null ? null : list.laid.ordered[i];
+  const tile = grid?.querySelector(`[data-at="${i}"]`);
+  if (!entry || !tile || (event.key === "F10" && !event.shiftKey)) return false;
+  event.preventDefault();
+  const box = tile.getBoundingClientRect();
+  picks.menuOn(entry, { x: box.left + 24, y: box.top + 24 });
+  return true;
+}
+
+// The keys' actions on the tile under the cursor, or on everything selected when it is one of them
+// (for remove, whenever something is).
+function gridKeys(list: AssetsList, viewer: Viewer, states: States, selectedNow: { current: Entry[] }, picks: TilePicks) {
   const { ordered } = list.laid;
   const { marked } = list;
   const under = (i: Index) => (i === null ? null : ordered[i]);
@@ -34,6 +89,7 @@ function gridKeys(list: AssetsList, viewer: Viewer, states: States, selectedNow:
     if (!item) return false;
     act(item);
   };
+  const targets = (item: Entry): Entry[] => (selectedNow.current.some((one) => one.id === item.id) ? selectedNow.current : [item]);
   return {
     ...tileSizeActions(list.tiles, list.setTiles),
     remove: (event: KeyboardEvent, i: Index) => {
@@ -46,11 +102,11 @@ function gridKeys(list: AssetsList, viewer: Viewer, states: States, selectedNow:
       const item = under(i);
       if (!item || (event.key === " " && isOnButton(event))) return false;
       event.preventDefault();
-      states.toggleKeep(item);
+      states.toggleState(targets(item), "kept");
     },
-    drop: onItem(states.toggleDrop),
-    star: onItem((item) => marked.apply([item.id], { starred: !item.starred })),
-    select: onItem((item) => marked.toggleSelected(item.id)),
+    drop: onItem((item) => states.toggleState(targets(item), "dropped")),
+    star: onItem((item) => states.toggleStar(targets(item))),
+    select: onItem(picks.toggle),
     play: onItem((item) => toggleTrack(item.id)),
     pane: (event: KeyboardEvent) => { event.preventDefault(); list.seeing.togglePane(); },
     details: (event: KeyboardEvent, i: Index) => { if (!under(i) || isOnButton(event)) return false; viewer.setOpen(i); },
@@ -82,26 +138,31 @@ export function useAssetsGrid(list: AssetsList, viewer: Viewer, states: States, 
   const { building, extracting, exporting, comparing, makingFor, assigning } = handoffs.is;
   const isDialogOpen = !!(viewer.open !== null || building || extracting || exporting || comparing
     || states.removing || makingFor || assigning);
+  const picks = useTilePicks(list);
   const { cursor, setCursor, gridRef } = useGridCursor({
     count: ordered.length, active: !isDialogOpen, batches, onEscape: marked.bulk.onClear, scope: "assets",
-    on: gridKeys(list, viewer, states, selectedNow),
+    onStep: picks.step,
+    on: { ...gridKeys(list, viewer, states, selectedNow, picks), menu: (event, i) => menuByKey(event, i, list, picks, gridRef.current) },
   });
   const sort = list.seeing.byColumn ? `${list.seeing.byColumn.column} ${list.seeing.byColumn.direction}` : "";
   useCursorKeepsItsAsset(ordered, cursor, setCursor, sort);
   // Tiles or the details view's table, with ctrl held (which the cursor leaves to the page).
   const view = (next: "tiles" | "details") => (event: KeyboardEvent) => { event.preventDefault(); list.seeing.setView(next); };
-  useKeymap("assets", { tilesView: view("tiles"), detailsView: view("details") }, { active: !isDialogOpen });
-  const pick = useRangePick((entry: Entry) => entry.id, {
-    plain: "toggle",
-    onRange: (range) => marked.selectMany(range.map((entry) => entry.id)),
-    onToggle: (entry) => marked.toggleSelected(entry.id),
-  });
+  const selectAll = (event: KeyboardEvent) => { event.preventDefault(); marked.selectOnly(ordered.map((entry) => entry.id)); };
+  useKeymap("assets", { tilesView: view("tiles"), detailsView: view("details"), selectAll }, { active: !isDialogOpen });
   const clickTile = (event: MouseEvent, item: Entry, i: number) => {
-    pick.click(item, event, ordered);
+    picks.pick.click(item, event, ordered);
     setCursor(i);
   };
+  const openMenu = (event: MouseEvent, item: Entry, i: number) => {
+    event.preventDefault();
+    setCursor(i);
+    picks.menuOn(item, { x: event.clientX, y: event.clientY });
+  };
+  const clickAway = (event: MouseEvent) => { if ((event.target as Element).matches(BETWEEN)) marked.bulk.onClear(); };
   // The grid's box is the div the place draws it in.
-  return { cursor, gridRef: gridRef as RefObject<HTMLDivElement | null>, sentinelRef, clickTile };
+  return { cursor, gridRef: gridRef as RefObject<HTMLDivElement | null>, sentinelRef, clickTile, toggleTile: picks.toggle, clickAway, openMenu,
+    menuAt: picks.menuAt, closeMenu: picks.closeMenu };
 }
 
 export type AssetsGrid = ReturnType<typeof useAssetsGrid>;

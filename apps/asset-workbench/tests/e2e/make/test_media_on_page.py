@@ -167,7 +167,7 @@ def test_picking_a_clip_again_offers_a_new_version_of_the_set_made_from_it(workb
 def test_every_frame_as_a_set_on_a_clips_menu_opens_the_import(workbench, page):
     _render(workbench, MediaComfyClient)
     open_assets(page, workbench)
-    page.locator(".gallery-tile").first.locator(".item-menu button").click()
+    page.locator(".gallery-tile").first.click(button="right")
     page.get_by_role("menuitem", name=re.compile("^every frame as a set")).click()
 
     sheet = page.get_by_role("dialog", name="import frames")

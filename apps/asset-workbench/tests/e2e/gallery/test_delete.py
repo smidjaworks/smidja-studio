@@ -56,7 +56,7 @@ def test_delete_with_a_selection_takes_every_selected_render(workbench, page):
     _gallery(workbench, page)
     tiles = page.locator(".gallery-tile")
     tiles.nth(0).locator("img").click()
-    tiles.nth(2).locator("img").click()
+    tiles.nth(2).locator("img").click(modifiers=["Control"])
     page.keyboard.press("Delete")
     question = page.get_by_role("alertdialog", name="remove 2 renders?")
     question.get_by_role("button", name="remove").click()
@@ -68,10 +68,10 @@ def test_delete_with_a_selection_takes_every_selected_render(workbench, page):
 def test_the_tile_menu_and_selection_bar_remove_too(workbench, page):
     _gallery(workbench, page)
     tiles = page.locator(".gallery-tile")
-    # Remove is offered once on a tile: last in its ⋯ menu; the open-in menu only opens.
+    # Remove is offered once on a tile: last in its right-click menu.
     expect(tiles.nth(0).get_by_role("button", name=re.compile("remove"))).to_have_count(0)
-    tiles.nth(0).locator(".item-menu button").click()
-    expect(page.get_by_role("menuitem").last).to_have_text("remove…")
+    tiles.nth(0).click(button="right")
+    expect(page.get_by_role("menuitem").last).to_contain_text("remove…")
     page.get_by_role("menuitem", name="remove…").click()
     page.get_by_role("alertdialog").get_by_role("button", name="remove").click()
     expect(tiles).to_have_count(7)
@@ -149,7 +149,7 @@ def test_delete_among_the_kept_removes_the_selected_item_after_asking(workbench,
 def test_delete_in_a_tiles_menu_asks_first_and_deletes_that_render(workbench, page):
     _gallery(workbench, page)
     tile = page.locator(".gallery-tile").first
-    tile.locator(".item-menu button").click()
+    tile.click(button="right")
     page.get_by_role("menuitem", name="remove…").click()
     question = page.get_by_role("alertdialog", name="remove this render?")
     expect(question).to_be_visible()

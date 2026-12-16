@@ -126,11 +126,13 @@ def test_rows_are_walked_and_selected_with_the_tiles_keys_and_the_bar(workbench,
     bar = page.get_by_role("group", name="selected images")
     expect(bar).to_be_visible()
 
-    # A click adds a row, and a shift-click the range from it, as on the tiles.
-    _rows(page).nth(2).locator("td.dt-col-seed").click()
+    # Ctrl-click adds a row, a click takes that one alone, and a shift-click the range from it.
+    _rows(page).nth(2).locator("td.dt-col-seed").click(modifiers=["Control"])
     expect(page.locator(".dt-row.selected")).to_have_count(3)
+    _rows(page).nth(2).locator("td.dt-col-seed").click()
+    expect(page.locator(".dt-row.selected")).to_have_count(1)
     _rows(page).nth(4).locator("td.dt-col-seed").click(modifiers=["Shift"])
-    expect(page.locator(".dt-row.selected")).to_have_count(5)
+    expect(page.locator(".dt-row.selected")).to_have_count(3)
     expect(page.locator(".dt-row.cursor")).to_have_attribute("data-at", "4")
 
     # Enter opens the viewer on the row under the cursor; Escape clears the selection.

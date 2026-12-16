@@ -19,7 +19,7 @@ def test_two_chosen_renders_are_edited_from_the_selection_bar(workbench, page, t
     _img2img(workbench, tmp_path)
     _gallery(workbench, page)
     page.locator(".gallery-tile").nth(0).click()
-    page.locator(".gallery-tile").nth(1).click()
+    page.locator(".gallery-tile").nth(1).click(modifiers=["Control"])
     page.get_by_role("group", name="selected images").get_by_role("button", name="more").click()
     page.get_by_role("menuitem", name="edit…").click()
 
@@ -53,7 +53,7 @@ def test_two_chosen_renders_are_edited_from_the_selection_bar(workbench, page, t
 def test_one_render_is_edited_from_its_menu_starting_from_its_seed(workbench, page, tmp_path):
     _img2img(workbench, tmp_path)
     _gallery(workbench, page)
-    page.locator(".gallery-tile").nth(2).locator(".item-menu button").click()
+    page.locator(".gallery-tile").nth(2).click(button="right")
     page.get_by_role("menuitem", name="edit…").click()
 
     dialog = page.get_by_role("dialog", name="edit 1 render with a pipeline")

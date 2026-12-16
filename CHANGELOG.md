@@ -12,6 +12,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **A right-click menu in assets**, on a tile or a row (assets menu canvas 2026-12-16, 1B): open,
+  open in another program, the make list, keep, star, catalog, export, drop and remove, for the one
+  clicked or for everything selected. It replaces the ⋯ button and the *open in* corner button.
+  Shift+F10 opens it from the keyboard.
+- **Selecting in assets works as in a file explorer**: a click selects one, ctrl-click adds or takes
+  one, shift-click (or shift and an arrow) selects up to here, ctrl+A all, and a press between the
+  tiles none. Keep, drop and star from the keyboard act on the whole selection. Before, every click
+  added.
 - **A render keeps what it was asked with**: its pipeline, pictures, size, changed settings, snap,
   enhancer and the dialog that asked (`params.made_with`), so it can be asked again with another
   seed. `GET /generate/made-with` answers it for a render or a library entry, and what is still
