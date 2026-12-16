@@ -517,6 +517,8 @@ paths:
     $ref: ./paths/generate@retry.yaml
   /generate/more:
     $ref: ./paths/generate@more.yaml
+  /generate/made-with:
+    $ref: ./paths/generate@made-with.yaml
   /generate/own-prompt:
     $ref: ./paths/generate@own-prompt.yaml
   /generate/prompts:

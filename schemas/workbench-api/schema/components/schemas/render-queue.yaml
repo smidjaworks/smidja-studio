@@ -351,6 +351,12 @@ FrameEditBody:
         one that made the picture with what should differ changed. The results are labelled
         `<label> · variant`, their `edit` says `variant`, and their prompt is their own. An
         edit's result keeps the prompt that made its picture as `edit.prompt` instead.
+    maker:
+      type: [string, 'null']
+      enum: [edit, frames, variant, view, moves, directions, variation, null]
+      description: >
+        The dialog that asked, kept on every result (`params.made_with.maker`) so it can be asked
+        again there. Left out, what the body says: a `variant`, `frames` of a set, or an `edit`.
     snap:
       type: [integer, 'null']
       minimum: 2

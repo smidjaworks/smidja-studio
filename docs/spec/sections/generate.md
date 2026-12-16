@@ -255,6 +255,17 @@ per setup, shown on every generate step.
   row's (`library_tags`, [catalog](../catalog.md#the-games-tags)): the
   row is made when the render is held, the listing reads the rows' tags in one query, and
   `images.json` carries none (an older one's went onto the row once).
+- **What a render was asked with** (assets canvas 2026-12-16, row 4) is kept on it as
+  `params.made_with` (`features/make/made_with.py`): the pipeline's ref, its pictures by node (an
+  edit's `picture`, `slots`, and `set` and `frame`), the size, the changed knobs, the snap, the
+  enhancer, the canvas, and `maker`, the place or dialog that asked. Its words and seed are the
+  render's own. Every kind of render has it (a run, a retry, more, a resumed one, an edit), and a
+  kept copy carries it, being in the params. An edit's body names its `maker` (change view `view`,
+  make moves `moves`, the missing directions `directions`, a new variation `variation`); left out,
+  it is a `variant`, `frames` of a set or an `edit` by what was sent. `GET /generate/made-with?render=`
+  or `?library=` answers it with the words, the seed and the pictures no longer held (`missing`).
+  A render from before it was kept answers what its entry still says, `recorded: false`; a file
+  no pipeline made answers none. Nothing on the page reads it yet.
 - Progress is watched through the progress board (`GET /progress/{id}`, `X-Progress-Id`). Every
   part of a render says what its pipeline makes (`media`) from the start, so the count reads
   *clip 2 / 3* or *track 2 / 3* for a video or an audio pipeline, *image 2 / 3* otherwise.

@@ -177,7 +177,7 @@ function useBegin(props: PartProps, pictures: EditPicture[], form: EditForm) {
     const body = choices.start === "items"
       ? lookBody(form, images, { id: made.id, name: made.name, slots: [choices.item?.slot ?? ""] })
       : { ...bodyOf(form, images), portrait_of: made.id };
-    startEdit(track, `${id}:run`, body, form.mode.job(pictures), form.total);
+    startEdit(track, `${id}:run`, { ...body, maker: "variation" }, form.mode.job(pictures), form.total);
     props.session.update({ asked: { instruction: form.instruction.trim(), total: form.total } });
     launch(form.mode.launched(form.total));
   });

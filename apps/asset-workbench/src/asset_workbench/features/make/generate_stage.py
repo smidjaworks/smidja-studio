@@ -44,6 +44,7 @@ from ...services.file_facts import file_facts
 from ...services.library_keeper import write_whole
 from ...services.references import origin_of, resolve_reference
 from ...sources import norm_file
+from .made_with import MadeWith
 from .sent_size import shrunk_png
 from .tabs import MAIN
 
@@ -367,6 +368,7 @@ class GenerateStage:
         prompt_overrides: list[dict | None] | None = None,
         recipe: dict | None = None,
         source_renders: list[dict[str, str]] | None = None,
+        made_with: list[MadeWith] | None = None,
         on_progress=None,
         on_event=None,
         should_stop=None,
@@ -376,7 +378,8 @@ class GenerateStage:
         """Render every prompt and hold the images.
 
         ``source_renders`` is :func:`source_ids` for the sources the run was given: each
-        image records the renders its prompt started from (see :meth:`_link`). ``lyrics`` is
+        image records the renders its prompt started from (see :meth:`_link`). ``made_with`` is
+        what each prompt's images were asked with (``made_with.py``). ``lyrics`` is
         each prompt's words to sing (a music pipeline), and each track keeps the ones it sang.
 
         Each image is held, and given its id, the moment it is saved -- so the page
@@ -412,6 +415,7 @@ class GenerateStage:
                 gate,
                 sweep,
                 lyrics,
+                made_with,
             )
         finally:
             self._rendering.release()
@@ -436,6 +440,7 @@ class GenerateStage:
         gate,
         sweep,
         lyrics=None,
+        made_with: list[MadeWith] | None = None,
     ) -> dict:
         # Forget the last outcome first: a run that dies before finishing must not
         # leave the page (and retry) showing the previous run's failures.
@@ -452,6 +457,7 @@ class GenerateStage:
                         image,
                         batch_params,
                         _made_from(source_renders, roles, image.get("prompt_index")),
+                        {"made_with": made_with[image["prompt_index"]]} if made_with else None,
                     )
                     for image in event["images"]
                 ]
@@ -734,7 +740,8 @@ class GenerateStage:
         ``made_from`` is ``[(render id, role)]``: the held renders this one was made from
         (a start frame, an init image, the render it is more of). They are linked in the
         history, and the entry carries the link as its ``origin``. ``extra`` is put on the
-        entry as it is (an edit's ``edit``, its ``label``).
+        entry as it is (an edit's ``edit``, its ``label``), but its ``made_with``, which goes in
+        the params so a kept copy carries it.
         """
         params = dict(batch_params or {})
         # The requested size is None unless overridden; keep the batch's value then.
@@ -749,6 +756,8 @@ class GenerateStage:
             image.get("queued_at"), image.get("completed_at")
         )
         extra = dict(extra or {})
+        if made_with := extra.pop("made_with", None):
+            params["made_with"] = made_with
         typed = extra.pop("tags", None)
         tags = tag_service.words(typed)
         # An edit's: the picture it was made from (a render, ``ref:<name>``; None for a frame

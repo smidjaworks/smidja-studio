@@ -55,6 +55,7 @@ from ....web.wire import (
 from ...catalog.catalog_service import CatalogService
 from ..backgrounds import BackgroundCheck
 from ..character_use import CharacterUse, resolved_body
+from ..made_with import MadeAnswer, made_with_of
 from ..palette_use import PaletteUse, extract
 from ..render_jobs import MoreBody, PromptsBody, QueueBody, RetryBody, prompt_texts
 from ..variant_service import OwnPrompt, own_prompt
@@ -301,6 +302,29 @@ def _here(entry: dict, studio: Studio) -> bool:
 
 def _own(found: OwnPrompt) -> dict[str, str]:
     return {"prompt": found["prompt"], "origin": found["origin"]}
+
+
+@router.get("/generate/made-with", response_model=None)
+def made_with(
+    render: str | None = None,
+    library: str | None = None,
+    studio: Studio = Depends(get_studio),
+    gallery: GalleryService = Depends(get_gallery),
+) -> MadeAnswer:
+    """What a picture, clip or track was asked with, so it can be asked again: a held render's,
+    or a library entry's (``made_with.py``). One from before it was kept answers what its entry
+    still says, ``recorded`` false."""
+    if (render is None) == (library is None):
+        raise Invalid("variant.choose_one", "name one picture: a render or a library entry")
+    entry = studio.generate.image(render) if render else gallery.require(library or "")
+
+    def is_held(image_id: str) -> bool:
+        try:
+            return studio.generate.source_file(image_id).is_file()
+        except (KeyError, ValueError):
+            return False
+
+    return made_with_of(entry, is_held)
 
 
 @router.get("/generate/own-prompt")

@@ -153,7 +153,7 @@ function startClips(rotate: Rotate, wanted: ClipSide[]) {
   const { source, character, knobs, track, update, launch } = rotate;
   for (const side of wanted) {
     startEdit(track, clipKeyOf(rotate, side.id), {
-      workflow: knobs.clipWorkflow, images: [side.image], instruction: motionOf(rotate, side.id).trim(), seeds: 1,
+      maker: "view", workflow: knobs.clipWorkflow, images: [side.image], instruction: motionOf(rotate, side.id).trim(), seeds: 1,
       label: `${source.name} · ${sideLabel(side.id)} · clip`, tags: tagsOf(side.id, character),
     }, t("{name} · {side} clip", { name: source.name, side: sideText(side.id) }), 1);
   }

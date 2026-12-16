@@ -99,12 +99,115 @@ RenderParams:
       type: object
       description: Which cell of a sweep the image is, when it was made by one.
       additionalProperties: true
+    made_with:
+      $ref: '#/MadeWith'
     width:
       type: [integer, 'null']
     height:
       type: [integer, 'null']
     render_seconds:
       type: [number, 'null']
+
+MadeWith:
+  type: object
+  description: >
+    What a render was asked with, so it can be asked again; its words and seed are its own
+    `prompt`, `lyrics` and `seed`. A key it was not asked with is left out, and a render from
+    before this was kept has none (`GET /generate/made-with` says what is known of it).
+  properties:
+    v:
+      type: integer
+      description: The shape's version, 1.
+    maker:
+      type: string
+      enum: [generate, edit, frames, variant, view, moves, directions, variation]
+      description: >
+        The place or dialog that asked: generate, edit with a pipeline (a picture, or `frames` of a
+        set), a variant, change view, make moves, the catalog's missing directions, a character's
+        variation.
+    workflow:
+      type: string
+      description: The pipeline's ref, as asked; only its file name for one not recorded.
+    picture:
+      type: string
+      description: The picture an edit works on, a held render's id or a kept `ref:`.
+    set:
+      type: string
+      description: The frame set the picture is a frame of.
+    frame:
+      type: integer
+      description: Which frame of `set`, from 0.
+    sources:
+      type: object
+      description: The pictures a generate render started from, by Load Image node.
+      additionalProperties:
+        type: string
+    slots:
+      type: object
+      description: What each Load Image node of an edit was given, as the edit's `slots`.
+      additionalProperties:
+        type: string
+    size:
+      type: string
+      description: The size asked for, like 768x768, or `source`.
+    max_side:
+      type: integer
+    node_map:
+      type: object
+      additionalProperties:
+        type: string
+    overrides:
+      $ref: '#/RenderOverrides'
+    snap:
+      type: integer
+      description: How many of its picture's colours an edit was moved to.
+    snap_to:
+      type: array
+      description: The colours a generate render was moved to.
+      items:
+        type: string
+    skip_enhancer:
+      type: boolean
+    canvas:
+      $ref: ./render-queue.yaml#/ClipCanvas
+  required:
+    - v
+    - maker
+    - workflow
+  additionalProperties: false
+
+MadeAnswer:
+  type: object
+  properties:
+    recorded:
+      type: boolean
+      description: >
+        Whether the render kept what it was asked with. When not, `made_with` is only what its
+        entry still says.
+    made_with:
+      oneOf:
+        - type: 'null'
+        - $ref: '#/MadeWith'
+      description: Null for a file no pipeline made (from disk, a recoloured or turned copy).
+    prompt:
+      type: string
+    lyrics:
+      type: [string, 'null']
+    seed:
+      type: [integer, 'null']
+    missing:
+      type: array
+      description: The pictures it was made from that the open project no longer holds.
+      items:
+        type: string
+  required:
+    - recorded
+    - made_with
+    - prompt
+    - lyrics
+    - seed
+    - missing
+  additionalProperties: false
 
 FailedRender:
   type: object
