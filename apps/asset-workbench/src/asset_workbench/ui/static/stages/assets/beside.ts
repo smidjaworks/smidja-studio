@@ -9,10 +9,11 @@ import { isInLine } from "../../state/progress_model.js";
 import type { RenderLine, TrackedJob } from "../../state/progress_model.js";
 import type { CompactItem } from "../../shared/imagetile.js";
 
-// One render asked: the assets it was asked of, in order, and how many pictures it makes in all.
-export type Ask = { id: string; sources: string[]; total: number };
+// One render asked: the assets it was asked of, in order, how many pictures it makes in all, and
+// the side it shows them from, for one (picture_sides.tsx).
+export type Ask = { id: string; sources: string[]; total: number; side?: string };
 // A picture on its way: which asset it stands beside, and how far it is.
-export type Coming = { key: string; source: string; status: string; item: CompactItem };
+export type Coming = { key: string; source: string; side?: string; status: string; item: CompactItem };
 
 type Held = Ask & { isSeen: boolean };
 
@@ -53,7 +54,7 @@ function comingOf(ask: Ask, jobs: ReadonlyArray<TrackedJob>): Coming[] {
   const items = jobs.find((job) => job.id === ask.id)?.items ?? [];
   return Array.from({ length: ask.total }, (_, at) => {
     const item = items[at];
-    return { key: `${ask.id}:${at}`, source: sourceAt(ask, at), status: item?.status ?? "queued", item: (item ?? {}) as CompactItem };
+    return { key: `${ask.id}:${at}`, source: sourceAt(ask, at), side: ask.side, status: item?.status ?? "queued", item: (item ?? {}) as CompactItem };
   }).filter((tile) => tile.status !== "done");
 }
 

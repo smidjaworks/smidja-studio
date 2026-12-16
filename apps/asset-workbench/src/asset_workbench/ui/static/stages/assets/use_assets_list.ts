@@ -124,7 +124,7 @@ export function useAssetsList(folder: string | null | undefined, onChanged?: (()
   const seeing = useSeeing(marked.shown, names);
   const beside = useBeside();
   const laid = useLaid(seeing.sorted, layout, beside, pages.setEntries);
-  return { showBanner, fail, address, layout, setLayout, tiles, setTiles, parts, changed, ...query, all, marked, isHere, busyOf, laid, seeing, coming: beside.coming };
+  return { showBanner, fail, address, layout, setLayout, tiles, setTiles, parts, revision, changed, ...query, all, marked, isHere, busyOf, laid, seeing, coming: beside.coming };
 }
 
 export type AssetsList = ReturnType<typeof useAssetsList>;

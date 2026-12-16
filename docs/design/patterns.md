@@ -295,16 +295,16 @@ The assets (and their frame sets chip) and pick are grids of tiles.
   8px corners, the picture contained on a checker or the panel, a caption line
   under it. Hover lifts the border one step.
 - What a click does is the grid's own, since each is there for another thing: in assets a click
-  selects (shift-click a range) and Enter opens the viewer (`Lightbox`); in pick a click picks and
+  selects and Enter opens it in the window (`ViewerPage`); in pick a click picks and
   `l` or a double-click enlarges; a frame set's card opens its drawer. Tiles shown to look at (an
   edit's results, a dialog's renders) enlarge on a click and are picked by their tick.
 - A grid beside a detail panel picks one; a grid that gathers toggles (dialog consistency canvas
   2026-11-18, 10B; `useRangePick`, `lib/range_pick.ts`). Where the panel shows the one picked (a
   character's gallery) a plain click shows it alone, ctrl- or cmd-click adds or drops it, and
   shift-click picks the range in its place, since the panel follows what was clicked, and a
-  double-click opens it in the viewer (`Lightbox`). Where the
-  grid gathers for a bulk act or a pick (assets, the sources picker, the references dialog,
-  pick's frames) a plain click adds or drops one and shift-click adds the range to what is
+  double-click opens it in the viewer (`Lightbox`). Assets select as a file explorer does, the same
+  way: a click one, ctrl-click adds or takes one, shift-click up to here, the space between none. Where the
+  grid gathers for a pick (the sources picker, the references dialog, pick's frames) a plain click adds or drops one and shift-click adds the range to what is
   gathered. Either way the grid's `KeyHints` say what a click does (*click: show it alone ·
   ctrl-click: add or drop it · shift-click: a range*), and the selection bar is its `dock`.
 - A tile that holds a clip plays it in place while pointed at or focused (`useClipHover`,
@@ -319,6 +319,18 @@ The assets (and their frame sets chip) and pick are grids of tiles.
   "…" and asks first.
 - Tile size is the viewer's to choose (`useTileSize`: a `Segmented` S · M · L,
   keys `-` and `=`), remembered per place.
+
+## A thing opened in the window
+
+What a place lists and the person works on for a while opens **in** the window, as a page over the
+place's column (`ViewerPage`), not in a dialog over the app (in the window canvas 2026-12-16, row p).
+
+- The rail, tabs and status bar stay; the place underneath is kept, inert, and back or Esc finds it
+  where it was. The page is in the address.
+- Its head: back, the name, its views as a `Segmented`, then tools, then the place's actions.
+- What can be made of it is a view or the bar at its foot (`AskBar`, `AskFrame`), never a dialog;
+  what is made lands on the page, where it was asked for.
+- A viewer that only shows (a picker's, a run's) is still `Lightbox` over a scrim.
 
 ## Lists and rows
 

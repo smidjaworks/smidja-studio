@@ -68,7 +68,7 @@ def test_describe_suggests_the_game_s_tags_first_and_adds_them_on_a_click(workbe
     workbench.fakes.llm = lambda: Answers(json.dumps({"tags": {"kimono": "robe"}}))
 
     page.goto(f"{workbench.base}/#/assets?state=all&item={ids[0]}")
-    box = page.locator(".lbx-panel .tagedit")
+    box = page.locator(".pic-side .tagedit")
     box.get_by_role("button", name="suggest tags").click()
 
     suggested = box.locator(".tag-row.sug", has_text="suggested from this game's tags")

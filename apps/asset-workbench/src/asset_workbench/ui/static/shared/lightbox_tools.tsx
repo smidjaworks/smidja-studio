@@ -18,11 +18,11 @@ export type MenuAction = ItemAction;
 // The image an editor opens.
 export type EditorTarget = OpenTarget;
 
-type ShowMenuProps = { shown: Set<string>; shownHere: ReturnType<typeof useShown> };
+type ShowMenuProps = { shown: Set<string>; shownHere: ReturnType<typeof useShown>; without?: ReadonlyArray<string> };
 
-// The eye in the head: which sections this place shows.
-export function ShowSectionsMenu({ shown, shownHere }: ShowMenuProps): JSX.Element {
-  const rows: MenuItem[] = ROWS.viewer.map(([id, name]) => ({ id, label: tw(name), check: true, on: shown.has(id) }));
+// The eye in the head: which sections this place shows; `without` the ones it never has.
+export function ShowSectionsMenu({ shown, shownHere, without = [] }: ShowMenuProps): JSX.Element {
+  const rows: MenuItem[] = ROWS.viewer.filter(([id]) => !without.includes(id)).map(([id, name]) => ({ id, label: tw(name), check: true, on: shown.has(id) }));
   return (
     <MenuButton className="show-menu" label={t("show sections")} title={t("show sections")}
       icon={<IconEye size="md" />}

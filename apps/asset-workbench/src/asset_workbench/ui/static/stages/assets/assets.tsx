@@ -116,7 +116,7 @@ function AssetsPlace({ game, folder, tabNames = {}, workflows = [], onChanged, o
   const list = useAssetsList(folder, onChanged, names);
   const viewer = useViewer(list);
   const states = useStates(list, viewer);
-  const handoffs = useHandoffs(list, states, ways);
+  const handoffs = useHandoffs(list, viewer, states, ways);
   const grid = useAssetsGrid(list, viewer, states, handoffs);
   const [isCopying, setCopying] = useState(false);
   const importing = useImport(list, importWays);
@@ -124,8 +124,11 @@ function AssetsPlace({ game, folder, tabNames = {}, workflows = [], onChanged, o
   useAssetsStatus(list);
   const parts: Parts = { list, viewer, states, handoffs, ways };
   const tile = tileOf({ list, states, grid, tabNames, workflows, onOpen: viewer.setOpen });
+  const isOpen = viewer.open !== null && viewer.items.length > 0;
   return (
-    <div class="stage assets" {...dropHandlers}>
+    <>
+    {/* Under an open picture the place stays as it was, scroll and all, and out of reach. */}
+    <div class="stage assets" inert={isOpen} {...dropHandlers}>
       <ImportParts importing={importing} dragged={dragged} game={game} onError={list.fail} />
       <AssetsHead game={game} list={list} onImport={importing.choose} onCopy={() => setCopying(true)} onKeepShown={() => states.keepAll(list.marked.shown)} />
       <RunAskBand onRecipes={onRecipes} />
@@ -138,9 +141,10 @@ function AssetsPlace({ game, folder, tabNames = {}, workflows = [], onChanged, o
           : <AssetsBody parts={parts} grid={grid} tile={tile} tabNames={tabNames} workflows={workflows} />}
       </div>
       {grid.menuAt && <AssetMenu at={grid.menuAt} list={list} viewer={viewer} states={states} handoffs={handoffs} onClose={grid.closeMenu} />}
-      <AssetsDialogs list={list} states={states} handoffs={handoffs} ways={ways} />
-      {viewer.open !== null && viewer.items.length > 0 && <AssetsViewer list={list} viewer={viewer} states={states} handoffs={handoffs} />}
     </div>
+    {isOpen && <AssetsViewer list={list} viewer={viewer} states={states} handoffs={handoffs} />}
+    <AssetsDialogs list={list} states={states} handoffs={handoffs} ways={ways} />
+    </>
   );
 }
 

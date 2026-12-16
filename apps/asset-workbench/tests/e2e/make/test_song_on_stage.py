@@ -43,7 +43,9 @@ def test_a_sung_track_is_marked_and_its_lyrics_are_on_the_stage(workbench, page,
     expect(tile.locator(".track-sung")).to_have_text("sung")
     tile.get_by_role("button", name="enlarge and show details").click()
 
-    song = page.get_by_role("dialog", name="image details").get_by_role("region", name="the song")
+    song = page.get_by_role("region", name="image details", exact=True).get_by_role(
+        "region", name="the song"
+    )
     expect(song).to_contain_text("a slow temple ballad, female alto")
     expect(song.locator(".song-sec")).to_have_text(["verse", "chorus"])
     expect(song).to_contain_text("3 lines sung")

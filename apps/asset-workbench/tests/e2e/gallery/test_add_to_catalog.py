@@ -83,16 +83,14 @@ def test_the_selection_bar_makes_one_character_of_several_and_the_portrait_can_b
     assert [link["ref"] for link in character["references"]][1] == character["portrait"]["ref"]
 
 
-def test_the_viewer_offers_it_under_send_to(workbench, page):
+def test_the_pages_menu_offers_it(workbench, page):
     _gallery(workbench, page)
     page.locator(".gallery-tile").first.get_by_role(
         "button", name="enlarge and show details"
     ).click()
 
-    block = page.get_by_role("dialog", name="image details").get_by_role(
-        "region", name="change it · make from it"
-    )
-    block.get_by_role("button", name="every way to change it or make from it").click()
+    view = page.get_by_role("region", name="image details", exact=True)
+    view.get_by_role("button", name="more actions").click()
     page.get_by_role("menuitem", name="add to the catalog…").click()
 
     expect(page.get_by_role("dialog", name="add to the catalog")).to_contain_text(

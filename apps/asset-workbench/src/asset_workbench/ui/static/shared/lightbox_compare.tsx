@@ -6,6 +6,7 @@
 // next picture opens the same way; c turns before / after on and off.
 
 import type { JSX } from "preact";
+import { useState } from "../vendor/hooks.module.js";
 import { t } from "../lib/i18n.js";
 import { usePref } from "../lib/prefs.js";
 import { useAnswer } from "../lib/hooks.js";
@@ -15,7 +16,9 @@ import { BeforeAfter } from "../ui/before_after.js";
 import { sourceOf } from "./sources.js";
 import type { HistoryLink, HistoryNode } from "./history_model.js";
 
+// What the switch chooses; `source` is the source alone, while space is held on a picture's page.
 export type CompareShow = "this" | "split" | "side";
+export type CompareShown = CompareShow | "source";
 // The item asked about: what the viewer's historyOf names.
 export type CompareTarget = { kind: string; id: string; project?: string | null };
 
@@ -41,7 +44,7 @@ function useMadeFrom(target: CompareTarget | null): string | null {
   return target && history && history.recorded && String(history.item?.id) === String(target.id) ? madeFromSrc(history.item) : null;
 }
 
-export type ViewerCompare = { source: string | null; shown: CompareShow; setShow: (show: CompareShow) => void; toggle: () => boolean };
+export type ViewerCompare = { source: string | null; shown: CompareShown; setShow: (show: CompareShow) => void; toggle: () => boolean; hold: (isHeld: boolean) => void };
 
 // The source of the still on the stage, what is shown of it, and c's toggle (false with no source).
 export function useViewerCompare(target: CompareTarget | null): ViewerCompare {
@@ -52,16 +55,18 @@ export function useViewerCompare(target: CompareTarget | null): ViewerCompare {
     setShow((now) => (now === "split" ? "this" : "split"));
     return true;
   };
-  return { source, shown: source ? show : "this", setShow, toggle };
+  const [isHeld, hold] = useState(false);
+  return { source, shown: !source ? "this" : isHeld ? "source" : show, setShow, toggle, hold };
 }
 
 export function CompareSwitch({ compare }: { compare: ViewerCompare }): JSX.Element {
-  return <Segmented label={t("show")} value={compare.shown} onChange={compare.setShow}
+  return <Segmented label={t("show")} value={compare.shown === "source" ? "this" : compare.shown} onChange={compare.setShow}
     options={[["this", t("this")], ["split", t("before / after")], ["side", t("side by side")]]} />;
 }
 
 // The still against its source, as the switch says; null while it shows the still alone.
 export function CompareStage({ src, compare }: { src: string; compare: ViewerCompare }): JSX.Element | null {
   if (!compare.source || compare.shown === "this") return null;
+  if (compare.shown === "source") return <img class="lbx-img" src={compare.source} alt={t("what it was made from")} />;
   return <BeforeAfter className="lbx-ba" before={compare.source} after={src} view={compare.shown === "side" ? "side" : "split"} />;
 }

@@ -58,6 +58,8 @@ export type ColourWork = Omit<Held, "setTable" | "setMoves" | "setFinding" | "se
   move: (id: string, patch: Partial<Move>) => void;
   rest: (id?: string) => void;
   wear: (look: Look) => void;
+  // The moves as they were at some time before (colour_undo.ts).
+  putBack: (moves: Moves) => void;
   // Answers the look's name as it was kept, or null when it was not.
   keepLook: (name: string) => Promise<string | null>;
   forgetLook: (name: string) => Promise<void>;
@@ -135,6 +137,7 @@ export function useColourWork(source: ColourSource, keys: ReadonlyArray<unknown>
       held.setMoves((was) => (id ? Object.fromEntries(Object.entries(was).filter(([each]) => each !== id)) : {}));
       held.setWorn(null);
     },
+    putBack: (was) => { held.setMoves(was); held.setWorn(null); },
     // A look moves by its own groups, so they come with it.
     wear: (look) => {
       held.setTable(look.table);

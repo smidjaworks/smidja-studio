@@ -76,14 +76,15 @@ function Shown({ pixels, colours, isAfter, label }: ShownProps): JSX.Element {
   return <canvas ref={ref} class={"rcp-canvas" + (isSmall ? " crisp" : "")} data-shown={isAfter ? "after" : "before"} role="img" aria-label={label} onClick={handleClick}></canvas>;
 }
 
-type RecolourViewProps = { url: string; colours: ColourWork; mode: ViewMode; onMode: (mode: ViewMode) => void };
+// `onMode` null: the place says which is shown in its own way.
+type RecolourViewProps = { url: string; colours: ColourWork; mode: ViewMode; onMode: ((mode: ViewMode) => void) | null };
 
 export function RecolourView({ url, colours, mode, onMode }: RecolourViewProps): JSX.Element {
   const pixels = usePixels(url);
   const options: Segment[] = [["after", t("recoloured")], ["before", t("as it is")], ["both", t("side by side")]];
   return (
     <div class="rcp-view">
-      <Segmented label={t("the picture shown")} value={mode} options={options} onChange={onMode} />
+      {onMode && <Segmented label={t("the picture shown")} value={mode} options={options} onChange={onMode} />}
       <div class={"rcp-stage" + (mode === "both" ? " both" : "")} title={t("click the picture to pick the group of a colour")}>
         {pixels && mode !== "after" && <Shown pixels={pixels} colours={colours} isAfter={false} label={t("the picture as it is")} />}
         {pixels && mode !== "before" && <Shown pixels={pixels} colours={colours} isAfter label={t("the picture recoloured")} />}

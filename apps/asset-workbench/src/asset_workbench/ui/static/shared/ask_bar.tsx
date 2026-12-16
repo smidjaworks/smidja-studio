@@ -34,19 +34,22 @@ const MAX_WORDS = 4000;
 const drafts = new Map<string, string>();
 
 // Esc anywhere in the bar goes back, and stays here: the grid would let the selection go.
-const escapes = (onBack: () => void) => (event: KeyboardEvent) => {
-  if (event.key !== "Escape") return;
+const escapes = (onBack: (() => void) | null) => (event: KeyboardEvent) => {
+  if (event.key !== "Escape" || !onBack) return;
   event.preventDefault();
   event.stopPropagation();
   onBack();
 };
 
-// The bar's frame: back first, then what it acts on, then what is asked.
-export function AskFrame({ pictures, onBack, children }: { pictures: ReadonlyArray<EditPicture>; onBack: () => void; children: ComponentChildren }): JSX.Element {
+type AskFrameProps = { pictures: ReadonlyArray<EditPicture>; onBack: (() => void) | null; label?: string; children: ComponentChildren };
+
+// The bar's frame: back first, then what it acts on, then what is asked. At the foot of a
+// picture's page (`onBack` null) the page says both, so it has neither.
+export function AskFrame({ pictures, onBack, label = t("what to do with the selection"), children }: AskFrameProps): JSX.Element {
   return (
-    <div class="ask" role="group" aria-label={t("what to do with the selection")} onKeyDown={escapes(onBack)}>
-      <button type="button" class="icon-btn" title={t("back (esc)")} aria-label={t("back")} onClick={onBack}><IconChevronLeft size="md" /></button>
-      <AskOn pictures={pictures} />
+    <div class="ask" role="group" aria-label={label} onKeyDown={escapes(onBack)}>
+      {onBack && <button type="button" class="icon-btn" title={t("back (esc)")} aria-label={t("back")} onClick={onBack}><IconChevronLeft size="md" /></button>}
+      {onBack && <AskOn pictures={pictures} />}
       {children}
     </div>
   );
@@ -68,13 +71,15 @@ function AddReference({ form }: { form: EditForm }): JSX.Element | null {
 }
 
 // The words: what should change, or the prompt itself once "edit this instead" was pressed.
-function AskWords({ form, isPrompt, isNext, onWords, onEnter }: { form: EditForm; isPrompt: boolean; isNext: boolean; onWords: (words: string) => void; onEnter: () => void }): JSX.Element {
+type AskWordsProps = { form: EditForm; isPrompt: boolean; isNext: boolean; isFocused: boolean; onWords: (words: string) => void; onEnter: () => void };
+
+function AskWords({ form, isPrompt, isNext, isFocused, onWords, onEnter }: AskWordsProps): JSX.Element {
   const count = form.total / form.each;
   const asks = isPrompt ? t("its prompt, rewritten") : count > 1 ? t("what should change on all {n}?", { n: count }) : isNext ? t("what else should change?") : t("what should change?");
   const type = (text: string) => { if (isPrompt) form.own.touch(); else onWords(text); form.setInstruction(text); };
   return (
     <label class="writer-idea">
-      <TextArea bare autoFocus rows={1} maxLength={MAX_WORDS} ariaLabel={asks} placeholder={asks} value={form.instruction}
+      <TextArea bare autoFocus={isFocused} rows={1} maxLength={MAX_WORDS} ariaLabel={asks} placeholder={asks} value={form.instruction}
         sendsOnEnter onSubmit={(event) => { event.preventDefault(); onEnter(); }} onInput={(event) => type(event.currentTarget.value)} />
     </label>
   );
@@ -105,7 +110,23 @@ function useAsk(pictures: ReadonlyArray<EditPicture>, form: EditForm, { onAsked,
   return { begin, isBusy: action.busy };
 }
 
-type AskBarProps = { pictures: EditPicture[]; onBack: () => void; heard: AskHeard };
+type AskBarProps = { pictures: EditPicture[]; onBack: (() => void) | null; heard: AskHeard };
+
+// The chip that says how it renders, and opens it.
+export function AskHowChip({ form, isOpen, onToggle }: { form: EditForm; isOpen: boolean; onToggle: () => void }): JSX.Element {
+  return <Chip expanded={isOpen} title={t("how it renders")} onClick={onToggle}>{howSummary(form)} <IconChevronDown size="sm" /></Chip>;
+}
+
+// Why nothing renders now, and the button that renders `total`.
+export function AskGo({ total, isReady, isDown, onGo }: { total: number; isReady: boolean; isDown: boolean; onGo: () => void }): JSX.Element {
+  return (
+    <>
+      {isDown && <span class="ask-down" role="status">{t("ComfyUI is not answering")}</span>}
+      {isDown && <button type="button" class="btn text" onClick={() => openSettings("comfyui")}>{t("connections…")}</button>}
+      <button type="button" class="btn filled" disabled={!isReady || isDown} onClick={onGo}>{t("render {n}", { n: total })}</button>
+    </>
+  );
+}
 
 export function AskBar({ pictures, onBack, heard }: AskBarProps): JSX.Element {
   const key = editKey(pictures);
@@ -122,12 +143,10 @@ export function AskBar({ pictures, onBack, heard }: AskBarProps): JSX.Element {
     <>
       {isHowOpen && <AskHow form={form} isPrompt={isPrompt} onPrompt={pictures.length === 1 ? setPrompt : null} />}
       <AskFrame pictures={pictures} onBack={onBack}>
-        <AskWords form={form} isPrompt={isPrompt} isNext={hasAsked} onWords={(words) => { drafts.set(key, words); }} onEnter={() => { if (!isDown) begin(); }} />
+        <AskWords form={form} isPrompt={isPrompt} isNext={hasAsked} isFocused={!!onBack} onWords={(words) => { drafts.set(key, words); }} onEnter={() => { if (!isDown) begin(); }} />
         <AddReference form={form} />
-        <Chip expanded={isHowOpen} title={t("how it renders")} onClick={() => setHowOpen(!isHowOpen)}>{howSummary(form)} <IconChevronDown size="sm" /></Chip>
-        {isDown && <span class="ask-down" role="status">{t("ComfyUI is not answering")}</span>}
-        {isDown && <button type="button" class="btn text" onClick={() => openSettings("comfyui")}>{t("connections…")}</button>}
-        <button type="button" class="btn filled" disabled={!form.isReady || isBusy || isDown} onClick={begin}>{t("render {n}", { n: form.total })}</button>
+        <AskHowChip form={form} isOpen={isHowOpen} onToggle={() => setHowOpen(!isHowOpen)} />
+        <AskGo total={form.total} isReady={form.isReady && !isBusy} isDown={isDown} onGo={begin} />
       </AskFrame>
       <SlotPicker state={form.pictureSlots} />
     </>

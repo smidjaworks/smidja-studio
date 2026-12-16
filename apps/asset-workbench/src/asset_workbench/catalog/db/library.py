@@ -68,3 +68,25 @@ class LibraryTag(SQLModel, table=True):
     source: str = Field(
         default="hand", sa_column=Column(VARCHAR(8), nullable=False, server_default=text("'hand'"))
     )
+
+
+class PictureSide(SQLModel, table=True):
+    """The take chosen for one side of a picture (its page's sides view): the asset that shows
+    it from there. The side a picture itself faces is its own row, the picture its take.
+    """
+
+    __tablename__ = "picture_sides"  # pyright: ignore[reportAssignmentType]
+    __table_args__ = (Index("ix_picture_sides_take_id", "take_id"),)
+
+    entry_id: str = Field(
+        sa_column=Column(
+            VARCHAR(40), ForeignKey("library_entries.id", ondelete="CASCADE"), primary_key=True
+        )
+    )
+    # One of the eight sides (front, back_left, ...), see features/gallery/picture_page.py.
+    side: str = Field(sa_column=Column(VARCHAR(12), primary_key=True))
+    take_id: str = Field(
+        sa_column=Column(
+            VARCHAR(40), ForeignKey("library_entries.id", ondelete="CASCADE"), nullable=False
+        )
+    )

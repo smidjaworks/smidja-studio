@@ -1,0 +1,26 @@
+post:
+  tags:
+  - Assets
+  summary: Choose the take of one side of a picture
+  description: >
+    `take` shows the picture from `side`, in place of what did; null leaves the side with none.
+    The picture itself as the take says the side it faces, and it faces one at a time; another
+    take for that side is refused (`picture.side_is_its_own`).
+  operationId: choosePictureSide
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/gallery.yaml#/PictureSideBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/gallery.yaml#/PictureSides
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound

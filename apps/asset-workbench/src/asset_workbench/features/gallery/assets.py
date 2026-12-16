@@ -23,7 +23,7 @@ from __future__ import annotations
 import threading
 from collections.abc import Callable, Mapping
 from pathlib import Path
-from typing import TypedDict
+from typing import Literal, TypedDict
 
 from sqlalchemy import text
 
@@ -38,7 +38,7 @@ from ...services.gallery_service import GalleryService, no_entry
 from ...services.saves import Report, SaveFlow
 from ...studio import Studio
 from ..make.backgrounds import BackgroundCheck
-from . import looks
+from . import looks, picture_page
 
 STATES = library_query.STATES
 TO_REVIEW, KEPT, DROPPED = STATES
@@ -274,31 +274,37 @@ class AssetsService:
 
     def _children(self, repo: LibraryRepository, asset_id: str) -> set[str]:
         """The rows made from the asset ``asset_id`` (one step of its history down)."""
+        return self._kin(repo, asset_id, "down")
+
+    def _kin(self, repo: LibraryRepository, asset_id: str, way: Literal["up", "down"]) -> set[str]:
+        """The rows one step of the history away from ``asset_id``: ``down`` what was made from
+        it, ``up`` what it was made from."""
         rows = repo.rows([asset_id])
         if not rows:
             return set()
         row = rows[0]
-        parents = [lineage.ref("library", None, row["id"])]
+        own = [lineage.ref("library", None, row["id"])]
         if row.get("render_id") and row.get("project_path"):
-            parents.append(lineage.ref("render", row["project_path"], row["render_id"]))
-        children: set[tuple[str, str, str]] = set()
-        for parent in parents:
+            own.append(lineage.ref("render", row["project_path"], row["render_id"]))
+        here, there = ("parent_id", "child_id") if way == "down" else ("child_id", "parent_id")
+        found: set[tuple[str, str, str]] = set()
+        for item in own:
             walked = repo.session.execute(
                 text(
-                    "SELECT c.kind, c.project, c.item_id FROM lineage_links l"
-                    " JOIN lineage_items p ON p.id = l.parent_id"
-                    " JOIN lineage_items c ON c.id = l.child_id"
-                    " WHERE p.kind = :kind AND p.project = :project AND p.item_id = :item"
+                    "SELECT o.kind, o.project, o.item_id FROM lineage_links l"
+                    f" JOIN lineage_items i ON i.id = l.{here}"
+                    f" JOIN lineage_items o ON o.id = l.{there}"
+                    " WHERE i.kind = :kind AND i.project = :project AND i.item_id = :item"
                 ),
                 {
-                    "kind": parent["kind"],
-                    "project": parent.get("project") or "",
-                    "item": str(parent["id"]),
+                    "kind": item["kind"],
+                    "project": item.get("project") or "",
+                    "item": str(item["id"]),
                 },
             )
-            children |= {(k, p or "", i) for k, p, i in walked}
+            found |= {(k, p or "", i) for k, p, i in walked}
         refs = self._refs(repo.picked(library_query.LibraryQuery(all_states=True), None))
-        return {refs[c] for c in children if c in refs}
+        return {refs[ref] for ref in found if ref in refs}
 
     def _look_alikes(self, repo: LibraryRepository, asset_id: str, studio) -> set[str]:
         """The rows in the same *by look* group as ``asset_id`` (``looks.py``), it among them."""
@@ -367,7 +373,28 @@ class AssetsService:
                     }
         return None
 
+    def picture_page(self, studio: Studio | None, library_id: str) -> picture_page.PicturePage:
+        """What a picture's page shows (``picture_page``)."""
+        self.sync(studio)
+        with self._db_of(studio).reading() as session:
+            if session is None:
+                raise no_entry(library_id)
+            repo = LibraryRepository(session)
+            return picture_page.read(
+                repo,
+                library_id,
+                made=lambda asset_id: self._children(repo, asset_id),
+                from_=lambda asset_id: self._kin(repo, asset_id, "up"),
+            )
+
     # ---- writing ---------------------------------------------------------------------------
+
+    def choose_side(
+        self, studio: Studio | None, library_id: str, side: picture_page.Side, take: str | None
+    ) -> dict[str, str]:
+        """``take`` shows the picture ``library_id`` from ``side``; None: nothing does."""
+        with self._db_of(studio).writing() as session:
+            return picture_page.choose(LibraryRepository(session), library_id, side, take)
 
     def set_state(
         self, studio: Studio, ids: list[str], state: str, report: Report | None = None

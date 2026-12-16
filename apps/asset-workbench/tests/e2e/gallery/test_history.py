@@ -53,7 +53,7 @@ def chain(workbench, tmp_path):
 def test_the_viewer_leads_a_clip_and_a_sheet_back_to_the_still(chain, page):
     # The viewer shows a clip's start frame, and opening it goes to the still.
     page.goto(f"{chain['base']}/#/projects/workflow/gallery?image={chain['clip']}")
-    viewer = page.get_by_role("dialog", name="image details")
+    viewer = page.get_by_role("region", name="image details", exact=True)
     viewer.get_by_role("tab", name="history").click()
     history = viewer.get_by_role("region", name="history")
     expect(history.locator(".hist-role").first).to_have_text("start frame")
@@ -62,7 +62,7 @@ def test_the_viewer_leads_a_clip_and_a_sheet_back_to_the_still(chain, page):
 
     history.locator(".hist-card-main").first.click()
     expect(page).to_have_url(re.compile(f"item={chain['still']}"))
-    expect(viewer.locator(".lbx-title")).to_contain_text("image")
+    expect(viewer.locator(".pic-head h2")).to_have_text("seed 0")
     made = viewer.get_by_role("region", name="history").locator(".hist-tile")
     expect(made.first).to_be_visible()
     assert made.count() >= 2  # the clips, and the library entry it was kept as
@@ -72,7 +72,7 @@ def test_the_viewer_leads_a_clip_and_a_sheet_back_to_the_still(chain, page):
     page.locator(".gallery-tile").first.get_by_role(
         "button", name="enlarge and show details"
     ).click()
-    viewer = page.get_by_role("dialog", name="image details")
+    viewer = page.get_by_role("region", name="image details", exact=True)
     viewer.get_by_role("tab", name="history").click()
     drawer = viewer.get_by_role("region", name="history")
     roles = drawer.locator(".hist-role")
@@ -94,7 +94,7 @@ def test_a_kept_still_is_its_render_and_shows_what_was_made_from_it(chain, page)
     page.locator(".gallery-tile").first.get_by_role(
         "button", name="enlarge and show details"
     ).click()
-    viewer = page.get_by_role("dialog", name="image details")
+    viewer = page.get_by_role("region", name="image details", exact=True)
     expect(viewer.locator(".lbx-params")).to_contain_text("flux.json")  # the settings came with it
     expect(page).to_have_url(re.compile(f"item={chain['still']}"))  # keeping made no new item
     viewer.get_by_role("tab", name="history").click()
@@ -106,7 +106,7 @@ def test_a_render_made_from_nothing_says_so(workbench, page):
     seed_prompts(workbench, 3)
     _, made = post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
     page.goto(f"{workbench.base}/#/projects/workflow/gallery?image={made['images'][0]['id']}")
-    viewer = page.get_by_role("dialog", name="image details")
+    viewer = page.get_by_role("region", name="image details", exact=True)
     viewer.get_by_role("tab", name="history").click()
     history = viewer.get_by_role("region", name="history")
     expect(history.locator(".hist-empty")).to_contain_text("nothing has been made from it yet")

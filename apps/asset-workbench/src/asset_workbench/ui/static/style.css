@@ -162,6 +162,7 @@ a { color: var(--accent-info); }
 .shell { position: relative; height: 100vh; display: flex; flex-direction: column; overflow: clip; }
 /* Below the bars: the scrolling stage, with the activity rail beside it. */
 main { flex: 1; min-height: 0; display: flex; position: relative; }
+.work-col { flex: 1; min-width: 0; min-height: 0; display: flex; position: relative; }
 .work-main { flex: 1; min-width: 0; min-height: 0; overflow: auto; display: flex; flex-direction: column; }
 .project, .stage { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 /* A piece of this app inside the build stages: no box of its own, and the stages' scoped styles skip it (stages/build/build_host.tsx). */
@@ -2527,7 +2528,8 @@ video.lbx-img { background: #000; }
 /* A picture's turn row (shared/turn_strip.tsx): turn left, turn right, flip across, flip down,
    crop as icon buttons; the quick turn strip floats it on the viewer's picture, over the hint. */
 .turn-row { display: inline-flex; align-items: center; gap: 2px; }
-.turn-strip { position: absolute; left: 50%; bottom: 40px; transform: translateX(-50%); max-width: calc(100% - 32px);
+/* Centred without a transform, so its question (replace this one…) covers the window. */
+.turn-strip { position: absolute; left: 0; right: 0; bottom: 40px; width: max-content; margin-inline: auto; max-width: calc(100% - 32px);
   display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center; padding: 4px 8px;
   border-radius: var(--radius-md); background: var(--bg-panel); border: 1px solid var(--border-strong); box-shadow: var(--shadow-snackbar); }
 .turn-strip .turn-row { padding-right: 8px; border-right: 1px solid var(--border-subtle); }
@@ -2574,6 +2576,52 @@ video.lbx-img { background: #000; }
   font-size: 11px; font-variant-numeric: tabular-nums; background: var(--on-media-bg); color: var(--on-media-text);
   pointer-events: none; white-space: nowrap; }
 .lbx-panel .tabstrip { padding: 0 8px; }
+/* A picture opened in the window (shared/viewer_page.tsx): over the place's column, which keeps its
+   scroll underneath; the stage with its bar at the foot, the pane beside. */
+/* No z-index: a question asked on the page covers the window, not the page alone; the place under it
+   keeps its own layers to itself. */
+.stage[inert] { isolation: isolate; }
+.pic-page { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--bg-app); }
+.pic-head { flex: none; display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--border-subtle); }
+.pic-head h2 { margin: 0; min-width: 0; font-size: 15px; font-weight: 600; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pic-head .hint, .pic-head .btn, .pic-head .fseg { flex: none; white-space: nowrap; }
+.pic-main { flex: 1; min-height: 0; display: flex; }
+.pic-stage { position: relative; flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 12px; padding: 16px 24px; }
+.pic-stage > .lbx-stage { min-height: 0; padding: 0 0 12px; }
+.pic-stage > .lbx-stage:has(.clip-stage) { padding-bottom: 36px; }
+.pic-stage .turn-strip { bottom: 12px; }
+.pic-stage > .rcp-view { flex: 1; }
+.pic-side { flex: none; width: 320px; min-height: 0; display: flex; flex-direction: column; background: var(--bg-panel); border-left: 1px solid var(--border-subtle); }
+.pic-side .tabstrip { padding: 0 8px; }
+.pic-side h3 { margin: 0; font-size: 13px; font-weight: 600; color: var(--text-primary); }
+.pic-side .lbx-text + .btn { margin-top: 8px; display: inline-flex; align-items: center; gap: 6px; }
+.pic-foot { position: relative; flex: none; display: flex; justify-content: center; }
+.pic-foot > .ask-how { position: absolute; bottom: calc(100% + 8px); z-index: 2; }
+.ask-name.wide { max-width: 260px; }
+.pic-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.pic-side .src-row { flex-wrap: wrap; }
+.takes-line { flex: none; display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 0; overflow-x: auto; }
+.takes-line .hint { flex: none; }
+.pic-take { flex: none; width: 64px; height: 64px; padding: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; cursor: pointer;
+  border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: var(--checker-ground) 0 0 / 12px 12px; }
+.pic-take img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.pic-take:hover { border-color: var(--border-strong); }
+.pic-take.on { border-color: var(--accent-info); box-shadow: 0 0 0 1px var(--accent-info); }
+.pic-take.wait { cursor: default; background: var(--bg-panel-raised); font-size: 11px; color: var(--text-secondary); }
+.side-grid { flex: 1; min-height: 0; aspect-ratio: 1; max-width: 100%; max-height: 720px; margin: auto; display: grid; gap: 10px;
+  grid-template: repeat(3, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr)); }
+.side-cell { position: relative; padding: 0; overflow: hidden; cursor: pointer; display: flex; align-items: center; justify-content: center; font: inherit; font-size: 12px;
+  color: var(--text-body); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: var(--checker-ground) 0 0 / 16px 16px; }
+.side-cell img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.side-cell:hover { border-color: var(--border-strong); }
+.side-cell.empty, .side-cell.wait { flex-direction: column; gap: 6px; color: var(--text-secondary); }
+.side-cell.empty { background: none; border-style: dashed; border-color: var(--border-strong); }
+.side-cell.wait { background: var(--bg-panel-raised); }
+.side-cell.on { border-color: var(--accent-info); box-shadow: 0 0 0 1px var(--accent-info); }
+.side-cell.empty.on { border-style: solid; background: var(--accent-info-bg); color: var(--text-primary); }
+.side-name, .side-n { position: absolute; bottom: 6px; padding: 2px 6px; border-radius: var(--radius-sm); background: var(--bg-panel); font-size: 11px; }
+.side-name { left: 6px; color: var(--text-primary); }
+.side-n { right: 6px; color: var(--text-secondary); font-family: var(--font-mono); }
 .lbx-gone { margin: auto; padding: 16px 20px; background: var(--bg-panel); border: 1px solid var(--border-strong); border-radius: var(--radius-md); color: var(--text-body); }
 .lbx-open { cursor: zoom-in; }
 @media (max-width: 760px) {

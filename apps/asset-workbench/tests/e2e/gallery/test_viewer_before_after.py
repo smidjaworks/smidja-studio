@@ -32,7 +32,7 @@ def _an_edit(workbench, tmp_path):
 
 def _viewer_on(page, workbench, item):
     open_assets(page, workbench, f"state=all&sort=oldest&item={item}")
-    return page.get_by_role("dialog", name="image details")
+    return page.get_by_role("region", name="image details", exact=True)
 
 
 def test_an_edit_is_shown_against_the_picture_it_was_made_from(workbench, page, tmp_path):
@@ -41,7 +41,6 @@ def test_an_edit_is_shown_against_the_picture_it_was_made_from(workbench, page, 
     show = viewer.get_by_role("group", name="show")
     expect(show).to_be_visible()
     expect(show.get_by_role("button", name="this")).to_have_attribute("aria-pressed", "true")
-    expect(viewer.locator(".lbx-hint")).to_contain_text("c compares with what it was made from")
 
     show.get_by_role("button", name="before / after").click()
     pair = viewer.get_by_role("group", name="before and after")
@@ -79,6 +78,5 @@ def test_a_render_made_from_its_prompt_alone_has_no_switch(workbench, page, tmp_
     viewer = _viewer_on(page, workbench, first)
     expect(viewer.locator(".lbx-stage img.lbx-img")).to_be_visible()
     expect(viewer.get_by_role("group", name="show")).to_have_count(0)
-    expect(viewer.locator(".lbx-hint")).not_to_contain_text("c compares")
     page.keyboard.press("c")
     expect(viewer.locator(".before-after")).to_have_count(0)

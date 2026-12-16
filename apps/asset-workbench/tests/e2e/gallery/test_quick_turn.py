@@ -26,7 +26,7 @@ def _imported(workbench, page):
     page.locator(".gallery-tile").first.get_by_role(
         "button", name="enlarge and show details"
     ).click()
-    return page.get_by_role("dialog", name="image details")
+    return page.get_by_role("region", name="image details", exact=True)
 
 
 def _shown_size(viewer) -> list[int]:

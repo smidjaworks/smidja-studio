@@ -51,6 +51,8 @@ export type MakeContext = {
   again?: MakeAgain | null;
   // Where the place takes an edit's words itself (assets' ask bar); else the edit dialog opens.
   edit?: ((subjects: MakeSubject[]) => void) | null;
+  // Where a picture has a page with its sides and its colours (assets); else their dialogs open.
+  view?: ((subject: MakeSubject, view: "sides" | "colours") => void) | null;
 };
 
 export type MakeEntry = {
@@ -93,8 +95,8 @@ const ROTATE_ENTRY: MakeEntry = {
   icon: () => <IconCompass size="md" />,
   about: () => t("the same character from another side"),
   why: onePicture,
-  open: ([subject], { character, rotate }) =>
-    openRotate({ source: sourceOf(subject), character: character ? { id: character.id, name: character.name } : null }, rotate),
+  open: ([subject], { character, rotate, view }) =>
+    (view ? view(subject, "sides") : openRotate({ source: sourceOf(subject), character: character ? { id: character.id, name: character.name } : null }, rotate)),
 };
 
 const MOVES_ENTRY: MakeEntry = {
@@ -113,7 +115,7 @@ const RECOLOUR_ENTRY: MakeEntry = {
   icon: () => <IconPalette size="md" />,
   about: () => t("its colour groups, moved"),
   why: onePicture,
-  open: ([subject], { recolour }) => openRecolour({ source: sourceOf(subject) }, recolour),
+  open: ([subject], { recolour, view }) => (view ? view(subject, "colours") : openRecolour({ source: sourceOf(subject) }, recolour)),
 };
 
 // The sides a character's move still lacks, made from one it has (stages/catalog/directions.ts):

@@ -84,7 +84,7 @@ The keys beside **keep**, **star** and **drop** work without the menu too, on th
 
 Next to the tile size are two buttons, a grid and a list. The list shows the same assets as rows of a table, one asset a row, which is handy when you want to compare seeds, sizes or pipelines at a glance. Ctrl+1 goes back to tiles and Ctrl+2 to the list, and the place remembers which you used.
 
-Everything you do with the tiles works the same here. The arrows move up and down the rows, clicks select in the same way, a right-click opens the same menu, Enter opens the viewer and the bar comes up over the rows as it does over the tiles. Pointing at a row shows its **keep** and **drop** at its end.
+Everything you do with the tiles works the same here. The arrows move up and down the rows, clicks select in the same way, a right-click opens the same menu, Enter opens it and the bar comes up over the rows as it does over the tiles. Pointing at a row shows its **keep** and **drop** at its end.
 
 The columns are what **show…** ticks, in the same order, so ticking **date** adds a **made** column and unticking **seed** takes the seed away. **kept and star** is the state of each row and its star. When the list holds more than one kind, the kind gets a column of its own, and a track plays from its size column, as **p** plays it on a tile. **S**, **M** and **L** set how tall a row is.
 
@@ -94,7 +94,7 @@ The layout groups the rows as it groups the tiles. Each run, prompt, look or swe
 
 ### The details pane
 
-At the right of the place is a pane that tells you about the asset you are on: its picture, its prompt, its kind, size, seed, pipeline, run, state and file, its star and **keep**, and its tags, which you can add to or take away from as in the viewer. **details ↵** opens the viewer, and **open in** opens a copy in another program. When Smidja Studio runs in its own window rather than in a browser, you also get **show in Explorer**, which opens the folder with the file selected.
+At the right of the place is a pane that tells you about the asset you are on: its picture, its prompt, its kind, size, seed, pipeline, run, state and file, its star and **keep**, and its tags, which you can add to or take away from here too. **details ↵** [opens it up close](#a-picture-up-close), and **open in** opens a copy in another program. When Smidja Studio runs in its own window rather than in a browser, you also get **show in Explorer**, which opens the folder with the file selected.
 
 Move with the arrows or click an asset and the pane follows. Select several and it tells you what they share instead: a strip of the first three, each fact once with **(all)** when they all have it or how many have each, and the tags that are on all of them and on only some. To act on them, use the bar at the foot.
 
@@ -108,16 +108,26 @@ As you type, the box offers the keys, and then each key's values with how many a
 
 **filters** opens the same terms as rows of chips to click, for when you would rather not type. **saved** keeps a search under a name and brings it back later; **save this search…** and **remove a saved search…** are in its list.
 
-## The viewer
+## A picture up close
 
-Open a picture (its enlarge button, or **Enter**) to see it large with everything known about it:
+Open a picture with its enlarge button or **Enter** and it takes the place of the list. The places at the left and the bar at the foot of the window stay, and **Esc** or the arrow at the top left brings you back to the very spot you left. The left and right arrow keys go to the next one.
 
-- **details**: what you can do with it, then its file (size, file size, kind, when it was saved), its tags, its prompt and the parameters it was made with.
+A picture has three views at the top:
+
+- **picture**: the picture itself, with its edits in a line under it and a bar that asks what should change (see [Edit, in the bar](#edit-in-the-bar)).
+- **sides**: the character seen from its other sides (see [Sides](#sides)).
+- **colours**: its colours, to change (see [Colours](#colours)).
+
+A clip, a track or a sheet opens the same way, with the picture view alone.
+
+The pane at the right says everything known about it:
+
+- **details**: its file (size, file size, kind, when it was saved), its tags, its prompt and the parameters it was made with.
 - **history**: what it was made from and what was made from it (see [History](#history)).
 - **made from**: the chain back alone.
 - **more like this**: hands its prompt to generate, to make more.
 
-The eye at the top of the viewer hides the sections you do not want to see. A section with nothing to say is left out. **open in** sends a copy of the file to another program, such as Aseprite or Photoshop. Only the programs that open that kind of file are offered. The viewer's **⋯** menu has **open full file**, **drop** or **restore**, **assign to catalog…** and **remove…**.
+The eye at the top hides the sections you do not want to see. A section with nothing to say is left out. **open in** sends a copy of the file to another program, such as Aseprite or Photoshop. Only the programs that open that kind of file are offered. The **⋯** menu has **open full file**, **make moves…**, **add to the catalog…**, **drop** or **restore**, **assign to catalog…** and **remove…**.
 
 ### Tags
 
@@ -153,7 +163,7 @@ The files are kept at once, and a message says how many came in. A file the game
 
 Many files go in twenty at a time, with a row in the jobs bar while they do. If the import fails part-way, or you **stop** it from the jobs bar, what came in before is kept and shown, and a message says how many files were left.
 
-Afterwards the **from disk** chip, or `imported:yes` in the search, shows what was imported. In the viewer such a file says *from disk* and the day it came.
+Afterwards the **from disk** chip, or `imported:yes` in the search, shows what was imported. Opened, such a file says *from disk* and the day it came.
 
 Settings › assets › **import** chooses what import takes (pictures, sounds). It can also **list the files first**: then a dialog shows each file and whether it is new, lets you give tags to all of them, and keeps nothing until you press **import**.
 
@@ -179,11 +189,11 @@ When you take every frame as a set, **on to a sheet** goes on past the frames. I
 
 ### Tracks
 
-A track's tile is its waveform, marked *sung* or *instrumental*, with its length. Point at it for a play button, or press **p** to play the track under the cursor. Click the waveform to jump to that point. The viewer plays the track and shows the song's caption and lyrics.
+A track's tile is its waveform, marked *sung* or *instrumental*, with its length. Point at it for a play button, or press **p** to play the track under the cursor. Click the waveform to jump to that point. Opened, it plays the track and shows the song's caption and lyrics.
 
 ### One thing heard at a time
 
-Starting a track, or a clip with its sound on, pauses whatever was playing before, and closing the viewer stops what it played. A clip playing muted under the pointer does not stop a track.
+Starting a track, or a clip with its sound on, pauses whatever was playing before, and going back stops what it played. A clip playing muted under the pointer does not stop a track.
 
 ## Sending work on
 
@@ -194,15 +204,13 @@ Starting a track, or a clip with its sound on, pauses whatever was playing befor
 
 ## Changing a picture and making from it
 
-What a picture can become is one list. Select a picture and the bar at the foot has it as **edit**, **sides** (the same character seen from another side), **moves** and **colours**; a tile's right-click menu has the same four. In the viewer they are **edit…**, **change view…**, **make moves…** and **recolour…**. The catalog's portrait and a board picture's right-click menu have it too. An entry that cannot run on what is chosen stays in its place, greyed, and says why: a view and moves take one picture, and none takes a clip, a track or a sheet.
-
-In the viewer the list is **change it · make from it**. One button repeats the way you used last (**edit…**, until you use another), and its arrow lists every way, grouped as *change it*, *make from it* and *send to*.
+What a picture can become is one list. Select a picture and the bar at the foot has it as **edit**, **sides** (the same character seen from another side), **moves** and **colours**; a tile's right-click menu has the same four. The catalog's portrait and a board picture's right-click menu have them too, as **edit…**, **change view…**, **make moves…** and **recolour…**. An entry that cannot run on what is chosen stays in its place, greyed, and says why: a view and moves take one picture, and none takes a clip, a track or a sheet.
 
 The dialogs that render close when the renders start, so you can go on working. The jobs bar follows them and leads you back to the results.
 
 ### Again, with a new seed
 
-When a render is nearly right, ask for it once more. Press **R** on it, or right-click it and choose **again, new seed**; in the viewer it is the first entry of **change it · make from it**. It works for pictures, clips and tracks.
+When a render is nearly right, ask for it once more. Press **R** on it, or right-click it and choose **again, new seed**; with the picture open, the button is under its prompt. It works for pictures, clips and tracks.
 
 Nothing is asked. One more goes on the render line at once, with the same words, pictures, pipeline and settings and a new random seed, and its tile appears beside the first. If you did not mean it, press **undo** in the note that says so.
 
@@ -210,7 +218,7 @@ Two things can stand in the way. A picture from your disk, a recoloured copy or 
 
 ### Turn, flip or crop
 
-For small changes you need no dialog. In the viewer, the strip at the foot of a picture turns it left or right, flips it left to right or upside down, and crops it: drag a box, then press **crop** or **Enter**; **Esc** gives up. Each step shows on the picture at once, and **undo** takes the last one back.
+Open the picture. The strip at its foot turns it left or right, flips it left to right or upside down, and crops it: drag a box, then press **crop** or **Enter**; **Esc** gives up. Each step shows on the picture at once, and **undo** takes the last one back.
 
 Then choose how to keep it:
 
@@ -225,11 +233,11 @@ When a picture was made from another one, say an edit, a variant or a new view o
 - **before / after** lays the picture it was made from under it, with a line across. Left of the line you see the picture before, right of it after; drag the handle on the line, or use the arrow keys on it, to slide between the two.
 - **side by side** shows the two next to each other at the same scale.
 
-Press **c** to turn **before / after** on and off. Your choice stays as you step to the next picture. A picture made from nothing but its prompt has no **show**, since there is nothing to compare it with.
+Press **c** to turn **before / after** on and off, or hold **space** to see the picture it was made from for a moment. Your choice stays as you step to the next picture. A picture made from nothing but its prompt has no **show**, since there is nothing to compare it with.
 
 ### The editor, for one picture
 
-**open in the editor →** in the viewer opens the picture alone in the [frame editor](app-edit.md), with every tool and its undo. A row over the picture turns and flips it, and **crop** draws a box that is cut as the picture is kept. **save as a new asset** and **replace this one…** keep it as the strip does and bring you back to the viewer. **back to the assets** leaves without keeping.
+**open in the editor →**, at the top of an open picture, opens it alone in the [frame editor](app-edit.md), with every tool and its undo. A row over the picture turns and flips it, and **crop** draws a box that is cut as the picture is kept. **save as a new asset** and **replace this one…** keep it as the strip does and bring you back to the picture. **back to the assets** leaves without keeping.
 
 ### Match size
 
@@ -268,21 +276,27 @@ In the **by run** layout, the results of one edit or one variant are a group und
 
 **see the edits…** and **see the variants…** in the jobs bar lead here.
 
-### Recolour
+### Colours
 
-**recolour…** opens the picture large beside its colours, gathered into groups by hue: a robe, a skin, an outline. Pick a group in the list, or by clicking it in the picture. Then choose the colour it becomes, or turn its hue, saturation and lightness. You can look at the picture recoloured, as it is, or side by side.
+The **colours** view shows the picture large beside its colours, gathered into groups by hue: a robe, a skin, an outline. Pick a group in the list, or by clicking it in the picture. Then choose the colour it becomes, or turn its hue, saturation and lightness. The picture changes as you drag.
 
-**keep the recolour** makes a new picture beside the old one, tagged `recolour` and linked to it. The original is never changed. A look you name is kept with the game, to use again on related pictures. For a picture of a catalog character you can also add a variant in the catalog with the new picture as its portrait, and recolour the character's frame sets the same way.
+**undo** takes the last change back, and **hold to see before** shows the picture as it was for as long as you hold it. **save a copy** makes a new picture, tagged `recolour` and linked to this one, which stays as it is. A look you name is kept with the game, to use again on related pictures. For a picture of a catalog character you can also add a variant in the catalog with the new picture as its portrait, and recolour the character's frame sets the same way.
+
+On a board and in the catalog the same work opens as **recolour…**, where **keep the recolour** makes the new picture.
+
+### Sides
+
+The **sides** view lays out the eight sides a character can be seen from, with the back at the top and your picture in the place it faces. If it does not face the front, click it and set **this picture faces** in the pane.
+
+Click the empty places you want, then press **render** in the bar at the foot. Each side waits in its own place and the pictures land there. If you want something on all of them, type it in the bar; for one side alone, click the side and use **words only for this side**. The place under the middle, **your own words**, is for a view you describe yourself, such as *from above, looking down*. If the game's view is set in the [Game](app-game.md) place, each side is asked for as that camera sees it.
+
+Click a side that has pictures and the pane shows every take. Click the one to use, and the side shows it from then on. **more** renders that side again, **flip the opposite** makes it by turning the picture of the opposite side around, and **open it** opens the take as a picture of its own.
+
+Sides have not yet been tried on a real ComfyUI.
 
 ### Change view
 
-**change view…** renders the character seen from up to eight sides and lets you pick one view for each side.
-
-The picture is large on the left, with the way it faces under it. On the right, choose the sides on the direction pad: an arrow and a name for each, round a small copy of the picture. The arrow keys move across the pad and **Space** chooses. Every side you choose gets a row beside the pad for its own words. Left empty, the side's usual words are sent, and **×** leaves the side out. **+ another direction…** adds a row for a direction you name yourself, such as *seen from above*. If the game's view is set in the [Game](app-game.md) place, each side is asked for as that camera sees it.
-
-Once the views are rendered, tick a view to pick it, click it to enlarge it, and use **compare N…** to lay a side's views side by side. **keep N in assets** keeps your picks. **keep and make clips…** keeps them too and goes on to a clip from each side, since every side is animated on its own; you then build each clip into its own frame set.
-
-Change view has not yet been tried on a real ComfyUI.
+In the catalog, on a board and in a run's results the same thing is a dialog, **change view…**. Choose the sides on the direction pad; every side you choose gets a row for its own words, and **+ another direction…** adds a direction you name yourself. Once the views are rendered, tick one for each side. **keep N in assets** keeps your picks, and **keep and make clips…** goes on to a clip from each side, since every side is animated on its own.
 
 ### Make moves
 
@@ -348,7 +362,7 @@ With a larger canvas, two more settings appear. **where the character sits** pla
 
 ## History
 
-Every render, kept picture and frame set remembers what it was made from. The viewer's **history** shows the chain back to the first prompt, and what was made from it since. Every step in it opens.
+Every render, kept picture and frame set remembers what it was made from. Open one, and its **history** shows the chain back to the first prompt, and what was made from it since. Every step in it opens.
 
 ## Removing
 

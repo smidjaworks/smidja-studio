@@ -93,13 +93,13 @@ def test_the_open_image_is_in_the_address_and_back_closes_it(workbench, page):
     expect(page.locator(".gallery-grid .gallery-tile")).to_have_count(len(ids))
 
     page.locator(".gallery-grid .gallery-tile .thumb").first.dblclick()
-    expect(page.locator(".lbx-panel")).to_be_visible()
+    expect(page.locator(".pic-page")).to_be_visible()
     page.wait_for_url(re.compile(r"[?&]item="))
     page.reload()
-    expect(page.locator(".lbx-panel")).to_be_visible()
+    expect(page.locator(".pic-page")).to_be_visible()
 
     page.go_back()
-    expect(page.locator(".lbx-panel")).to_have_count(0)
+    expect(page.locator(".pic-page")).to_have_count(0)
     assert "item=" not in page.url
 
 
@@ -157,9 +157,9 @@ def test_closing_the_viewer_steps_back_over_its_history_entry(workbench, page):
     page.locator(".gallery-grid .gallery-tile .thumb").first.dblclick()
     page.wait_for_url(re.compile(r"[?&]item="))
 
-    page.locator(".lbx-scrim").click(position={"x": 5, "y": 5})
+    page.locator(".pic-head").get_by_role("button", name="back").click()
 
-    expect(page.locator(".lbx-panel")).to_have_count(0)
+    expect(page.locator(".pic-page")).to_have_count(0)
     page.wait_for_url(re.compile(r"^(?!.*item=)"))
     # Back from here leaves the page rather than meeting the same address a second time.
     assert page.evaluate("history.length") == before + 1

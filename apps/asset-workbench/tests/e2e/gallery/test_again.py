@@ -61,8 +61,7 @@ def test_the_menu_and_the_viewer_have_it_and_undo_takes_it_off_the_line(workbenc
 
     post_json(workbench.base, "/renders/resume", {})
     tiles.nth(1).dblclick()
-    viewer = page.get_by_role("dialog", name="image details")
-    viewer.get_by_role("button", name="every way to change it or make from it").click()
-    page.get_by_role("menuitem", name=re.compile("^again, new seed")).click()
+    viewer = page.get_by_role("region", name="image details", exact=True)
+    viewer.get_by_role("button", name="again, new seed").click()
     eventually(lambda: len(_images(workbench)) == 9)
     assert page.problems == []

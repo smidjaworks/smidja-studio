@@ -30,11 +30,11 @@ def test_a_clip_is_badged_in_the_gallery_and_plays_in_the_viewer(workbench, page
     assert tile.locator(".thumb img").evaluate("(img) => img.naturalWidth") > 0
 
     tile.get_by_role("button", name="enlarge and show details").click()
-    viewer = page.get_by_role("dialog", name="image details")
+    viewer = page.get_by_role("region", name="image details", exact=True)
     expect(viewer.locator("video.clip-video")).to_have_attribute(
         "src", re.compile(r"/generate/image/")
     )
-    expect(viewer.locator(".lbx-title")).to_contain_text("clip 1 of")
+    expect(viewer.locator(".pic-head")).to_contain_text("1 of")
 
 
 def test_a_track_plays_in_the_viewer_with_its_waveform_as_the_thumbnail(workbench, page):
@@ -44,11 +44,11 @@ def test_a_track_plays_in_the_viewer_with_its_waveform_as_the_thumbnail(workbenc
     tile = page.locator(".gallery-tile").first
     expect(tile.locator(".media-badge.k-audio")).to_have_count(1)
     tile.get_by_role("button", name="enlarge and show details").click()
-    viewer = page.get_by_role("dialog", name="image details")
+    viewer = page.get_by_role("region", name="image details", exact=True)
     expect(viewer.locator(".lbx-audio audio")).to_have_attribute(
         "src", re.compile(r"/generate/image/")
     )
-    expect(viewer.locator(".lbx-title")).to_contain_text("track 1 of")
+    expect(viewer.locator(".pic-head")).to_contain_text("1 of")
     # The player is the track's waveform as a seek bar, a play button and the time.
     expect(viewer.get_by_role("slider", name="position in the track")).to_be_visible()
     expect(viewer.get_by_role("button", name="play", exact=True)).to_be_visible()
@@ -70,7 +70,7 @@ def test_a_track_plays_on_its_tile_without_opening_it(workbench, page):
     tile.get_by_role("button", name=re.compile("^play ")).click()
 
     expect(tile.get_by_role("button", name=re.compile("^pause "))).to_be_visible()
-    expect(page.get_by_role("dialog", name="image details")).to_have_count(0)
+    expect(page.get_by_role("region", name="image details", exact=True)).to_have_count(0)
     expect(tile).not_to_have_class(re.compile("picked"))
 
 
@@ -221,7 +221,7 @@ def test_a_kept_track_is_its_waveform_among_the_kept_and_in_the_viewer(workbench
     expect(tile.locator(".thumb img")).to_have_count(0)
     tile.get_by_role("button", name="enlarge and show details").click()
     expect(
-        page.get_by_role("dialog", name="image details").locator(".wave-bars").first
+        page.get_by_role("region", name="image details", exact=True).locator(".wave-bars").first
     ).to_be_visible()
 
 

@@ -107,7 +107,7 @@ def test_a_right_click_selects_the_tile_and_its_menu_acts_on_it(workbench, page)
 
     tiles.nth(4).click(button="right")
     menu.get_by_role("menuitem", name=re.compile("^open ?enter")).click()
-    expect(page.get_by_role("dialog", name="image details")).to_be_visible()
+    expect(page.get_by_role("region", name="image details", exact=True)).to_be_visible()
     assert page.problems == []
 
 

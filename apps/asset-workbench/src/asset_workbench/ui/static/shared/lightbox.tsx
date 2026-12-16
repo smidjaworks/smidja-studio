@@ -23,7 +23,8 @@ import * as api from "../lib/api.js";
 import { useKeys } from "../lib/keys.js";
 import { defineKeys, handle } from "../lib/keymap.js";
 import { clamp } from "../lib/format.js";
-import { closeOnSelf, StageNav, useViewerKeys, ViewerShell } from "./viewer_shell.js";
+import { closeOnSelf, isOnControl, StageNav, useViewerKeys, ViewerShell } from "./viewer_shell.js";
+import { ViewerPage } from "./viewer_page.js";
 import { indexById } from "../lib/collections.js";
 import { tagsOf } from "./filter_bar.js";
 import { useMarked } from "./marks.js";
@@ -56,6 +57,11 @@ defineKeys("viewer", {
 // Every section, for a viewer no place named (the job panel's).
 const EVERY = new Set<string>(ROWS.viewer.map(([id]) => id));
 
+// What a place adds when the viewer is a page in its window (viewer_page.tsx): the picture's name,
+// its views and the head's actions, what stands under the picture, the bar at the foot, and what
+// makes one more of it (`why` it cannot be, or null).
+export type LightboxPage = { title: string; views?: Children; actions?: Children; under?: Children; foot?: Children; again?: { why: string | null; open: () => void } | null };
+
 // The item a history is of.
 type HistoryTarget = { kind: string; id: string; project?: string | null };
 
@@ -85,6 +91,7 @@ type LightboxProps = {
   onImportClip?: ((item: LightboxItem, range: ClipBuildRange) => void) | null;
   onFrameSaved?: ((image: unknown, frame: number) => void) | null;
   place?: string | null;
+  page?: LightboxPage | null;
 };
 
 // m and t switch to the tab their control is on; focus it once that tab has painted.
@@ -131,7 +138,9 @@ function useLightboxKeys(props: LightboxProps, item: LightboxItem | undefined, g
     tags: (event: KeyboardEvent) => { if (!onMark) return false; event.preventDefault(); focus.showTags(); },
     compare: () => compare.toggle(),
   });
-  useViewerKeys({ onClose, step: go, active: !!item, keys: (event, key) => {
+  useViewerKeys({ onClose, step: go, active: !!item, inPlace: !!props.page, onUp: (_event, key) => { if (key === " ") compare.hold(false); }, keys: (event, key) => {
+    // Held on a picture's page, space shows what it was made from.
+    if (props.page && key === " " && compare.source && !isOnControl(event)) { event.preventDefault(); compare.hold(true); return true; }
     // The player on the stage first: space plays; a clip's , . [ ] step and set its range.
     if (!isOn(event, /^(INPUT|TEXTAREA|BUTTON|A)$/) && playerKey(event, key)) return true;
     return own(event, key);
@@ -170,7 +179,7 @@ function LightboxStage({ item, props, compare }: LightboxStageProps): JSX.Elemen
   const src = item.fullSrc || item.src;
   const compared = <CompareStage src={src} compare={compare} />;
   return (
-    <div class="lbx-stage" onClick={closeOnSelf(onClose)}>
+    <div class="lbx-stage" onClick={props.page ? undefined : closeOnSelf(onClose)}>
       {turning ? <TurnStage key={item.id} item={item} target={turning} compared={compare.shown !== "this" ? compared : null} extra={switchOf(compare)} />
         : compare.shown !== "this" ? compared : <Media item={item} src={src} className="lbx-img" song={true}
         clip={{ onBuild: onBuildClip && ((_clip, range) => onBuildClip(item, range)),
@@ -178,7 +187,7 @@ function LightboxStage({ item, props, compare }: LightboxStageProps): JSX.Elemen
           onError: (error) => showBanner.error(error) }} />}
       {!turning && compare.source && <div class="turn-strip" onClick={(event) => event.stopPropagation()}>{switchOf(compare)}</div>}
       <StageNav index={index} last={items.length - 1} onGo={(at) => onIndex(at)} />
-      <div class="lbx-hint">{stageHint(item, props, !!compare.source)}</div>
+      {!(props.page && mediaOf(item) === "image") && <div class="lbx-hint">{stageHint(item, props, !!compare.source)}</div>}
     </div>
   );
 }
@@ -211,10 +220,11 @@ function compareTarget(item: LightboxItem | undefined, { historyOf, madeFromOf }
 // onBuildClip(item, {start, end}), onImportClip(item, {start, end}) and onFrameSaved(image) give a
 // clip's player its pick frames…, every frame as a set… and save this frame buttons
 // (shared/clip_player.tsx).
+// page makes it a page in the place's window instead of a viewer over it (viewer_page.tsx).
 // place names the place it opens in ("assets", "pickers"): its sections are that place's choice,
 // with the eye in the head to change them; without one every section is shown.
 export function Lightbox(props: LightboxProps): JSX.Element | null {
-  const { items, index, onIndex, onClose, onKeep, kept, onMark, onUse, onMore, historyOf, knownTags = [], suggestOf = null, heading = "", useLabel = t("use this"), place = null } = props;
+  const { items, index, onIndex, onClose, onKeep, kept, onMark, onUse, heading = "", useLabel = t("use this"), place = null, page = null } = props;
   const item = items[index];
   const shownHere = useShown("viewer", place || "assets");
   const shown: Set<string> = place ? shownHere.on : EVERY;
@@ -224,21 +234,37 @@ export function Lightbox(props: LightboxProps): JSX.Element | null {
   if (!item) return null;
   const tabs = tabsOf(props, shown);
   const shownTab = tabs.some(([id]) => id === focus.tab) ? focus.tab : "details";
-  const menu = place && <ShowSectionsMenu shown={shown} shownHere={shownHere} />;
-  const make = props.makeOf ? props.makeOf(item) : null;
+  const menu = place && <ShowSectionsMenu shown={shown} shownHere={shownHere} without={page ? ["make"] : []} />;
+  const count = t("{n} of {count}", { n: index + 1, count: items.length });
+  const stage = <LightboxStage item={item} props={props} compare={compare} />;
+  const tools = <LightboxTools item={item} menu={menu} onMark={onMark} editorOf={props.editorOf} alsoOf={props.alsoOf} onDelete={props.onDelete} />;
+  const strip = tabs.length > 1 && <Tabs label={t("image details")} tabs={tabs} value={shownTab} onChange={focus.setTab} />;
+  const panel = <LightboxPanel props={props} item={item} tab={shownTab} shown={shown} focus={focus} />;
+  if (page) {
+    return <ViewerPage label={t("image details")} title={page.title} count={count} views={page.views} tools={tools} actions={page.actions}
+      main={<>{stage}{page.under}</>} foot={page.foot} side={panel} tabs={strip} onBack={onClose} />;
+  }
   return (
-    <ViewerShell label={t("image details")} main={<LightboxStage item={item} props={props} compare={compare} />} onClose={onClose}
-      tools={<LightboxTools item={item} menu={menu} onMark={onMark} editorOf={props.editorOf} alsoOf={props.alsoOf} onDelete={props.onDelete} />}
+    <ViewerShell label={t("image details")} main={stage} onClose={onClose} tools={tools} tabs={strip}
       foot={(onUse || (onKeep && !onMark)) && <LightboxFoot item={item} useLabel={useLabel} isKept={!!kept} onUse={onUse} onKeep={onMark ? null : onKeep} />}
-      title={`${heading || unitOf(mediaOf(item), 1)} ${heading ? "· " : ""}${t("{n} of {count}", { n: index + 1, count: items.length })}`}
-      tabs={tabs.length > 1 && <Tabs label={t("image details")} tabs={tabs} value={shownTab} onChange={focus.setTab} />}>
-      {shownTab === "details" && <DetailsTab item={item} shown={shown} tagInput={focus.tagInput} knownTags={knownTags}
-        suggestOf={suggestOf} isKept={!!kept} onKeep={onKeep} onMark={onMark} make={make} onMakePicked={onClose} />}
-      {shownTab === "history" && historyOf && <History key={item.id} {...historyOf(item)} />}
-      {shownTab === "made_from" && historyOf && <History key={item.id + ":back"} {...historyOf(item)} part="back" />}
-      {shownTab === "more" && onMore && <MoreCard item={item} onMore={onMore} buttonRef={focus.moreButton} />}
+      title={`${heading || unitOf(mediaOf(item), 1)} ${heading ? "· " : ""}${count}`}>
+      {panel}
     </ViewerShell>
   );
+}
+
+type LightboxPanelProps = { props: LightboxProps; item: LightboxItem; tab: string; shown: Set<string>; focus: TabFocus };
+
+// The tab shown. On a page the bar and the views make things of the picture, so the details have
+// no "make from this", and keep is in the head.
+function LightboxPanel({ props, item, tab, shown, focus }: LightboxPanelProps): JSX.Element | null {
+  const { historyOf, onMore, onMark, knownTags = [], suggestOf = null, page = null } = props;
+  if (tab === "history" && historyOf) return <History key={item.id} {...historyOf(item)} />;
+  if (tab === "made_from" && historyOf) return <History key={item.id + ":back"} {...historyOf(item)} part="back" />;
+  if (tab === "more" && onMore) return <MoreCard item={item} onMore={onMore} buttonRef={focus.moreButton} />;
+  return <DetailsTab item={item} shown={shown} tagInput={focus.tagInput} knownTags={knownTags} suggestOf={suggestOf}
+    isKept={!!props.kept} onKeep={page ? null : props.onKeep} onMark={onMark} again={page?.again}
+    make={!page && props.makeOf ? props.makeOf(item) : null} onMakePicked={props.onClose} />;
 }
 
 type RenderLightboxProps = { ids: string[]; id: string; onClose: () => void };

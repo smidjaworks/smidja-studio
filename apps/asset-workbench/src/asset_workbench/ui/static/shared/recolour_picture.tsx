@@ -107,14 +107,15 @@ function RecolourSide({ colours, busy, children }: SideProps): JSX.Element {
   );
 }
 
-type RecolourPictureProps = { source: RotateSource; variant?: boolean; onClose: () => void; onMade?: ((made: RecolourMade) => void) | null };
+type MakeRecolour = { source: RotateSource; variant?: boolean; onMade: (made: RecolourMade) => void };
 
-export function RecolourPictureDialog({ source, variant = false, onClose, onMade = null }: RecolourPictureProps): JSX.Element {
+// The work on one picture's colours and keeping it, for the dialog and for the colours view of a
+// picture's page (stages/assets/picture_colours.tsx).
+export function useRecolour({ source, variant = false, onMade }: MakeRecolour) {
   const picture = refOf(source);
   const showBanner = useBanner();
   const colours = useColourWork(usePictureSource(picture), [source.key]);
   const [plan] = useAnswer(() => api.recolourPicture.plan(picture), [source.key], { onError: (error) => showBanner.error(error) });
-  const [mode, setMode] = useState<ViewMode>("after");
   const [options, setOptions] = useState<Options>({ variant, sets: false });
   const action = useAction({ inline: true });
   const keep = () => action.run(
@@ -122,23 +123,41 @@ export function RecolourPictureDialog({ source, variant = false, onClose, onMade
     {
       onDone: (made) => {
         showBanner.done(madeLine(made), { ms: 15000, action: { label: t("show it"), onClick: () => openHistoryItem({ kind: "library", id: made.picture.id }) } });
-        onMade?.(made);
-        onClose();
+        onMade(made);
       },
     },
   );
+  return { url: urlOf(source), colours, plan, options, setOptions, action, keep, isReady: !!colours.paint };
+}
+
+type Recolour = ReturnType<typeof useRecolour>;
+
+// The colour work, and for a character's picture what it makes too.
+export function RecolourPane({ recolour }: { recolour: Recolour }): JSX.Element {
+  const { colours, plan, options, setOptions, action } = recolour;
+  return (
+    <RecolourSide colours={colours} busy={action.busy}>
+      <KeepOptions plan={plan} options={options} onOptions={setOptions} busy={action.busy} />
+      <DialogError error={action.problem} />
+    </RecolourSide>
+  );
+}
+
+type RecolourPictureProps = { source: RotateSource; variant?: boolean; onClose: () => void; onMade?: ((made: RecolourMade) => void) | null };
+
+export function RecolourPictureDialog({ source, variant = false, onClose, onMade = null }: RecolourPictureProps): JSX.Element {
+  const recolour = useRecolour({ source, variant, onMade: (made) => { onMade?.(made); onClose(); } });
+  const { colours, plan, action } = recolour;
+  const [mode, setMode] = useState<ViewMode>("after");
   const facts = plan ? `${plan.character ? plan.character.name + " · " : ""}${plan.picture.width}×${plan.picture.height}` : source.step || "";
   return (
     <Dialog label={t("recolour a picture")} size="large" locked={action.busy} onClose={onClose} className="rcp-dialog">
       <DialogHeader title={t("recolour {name}", { name: source.name })} step={facts} onClose={onClose} />
       <div class="dialog-body rcp-body">
-        <RecolourView url={urlOf(source)} colours={colours} mode={mode} onMode={setMode} />
-        <RecolourSide colours={colours} busy={action.busy}>
-          <KeepOptions plan={plan} options={options} onOptions={setOptions} busy={action.busy} />
-          <DialogError error={action.problem} />
-        </RecolourSide>
+        <RecolourView url={recolour.url} colours={colours} mode={mode} onMode={setMode} />
+        <RecolourPane recolour={recolour} />
       </div>
-      <RecolourFoot action={action} isReady={!!colours.paint} onClose={onClose} onKeep={keep} />
+      <RecolourFoot action={action} isReady={recolour.isReady} onClose={onClose} onKeep={recolour.keep} />
     </Dialog>
   );
 }

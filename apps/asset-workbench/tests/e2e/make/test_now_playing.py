@@ -48,7 +48,7 @@ def test_an_opened_clip_plays_at_once(workbench, page, playable_clip):
 
     _clip_tile(page).get_by_role("button", name="enlarge and show details").click()
 
-    video = page.get_by_role("dialog", name="image details").locator("video.clip-video")
+    video = page.get_by_role("region", name="image details", exact=True).locator("video.clip-video")
     page.wait_for_function(
         "(video) => !video.paused && video.currentTime > 0.2", arg=video.element_handle()
     )
@@ -65,7 +65,7 @@ def test_under_reduced_motion_an_opened_clip_waits_for_play(workbench, page, pla
 
     player = page.get_by_role("region", name="clip player")
     expect(player.get_by_role("button", name="play", exact=True)).to_be_visible()
-    video = page.get_by_role("dialog", name="image details").locator("video.clip-video")
+    video = page.get_by_role("region", name="image details", exact=True).locator("video.clip-video")
     assert video.evaluate("(video) => video.paused")
 
 
@@ -80,11 +80,11 @@ def test_a_track_playing_on_its_tile_is_paused_when_a_clip_is_opened(
 
     _clip_tile(page).get_by_role("button", name="enlarge and show details").click()
 
-    video = page.get_by_role("dialog", name="image details").locator("video.clip-video")
+    video = page.get_by_role("region", name="image details", exact=True).locator("video.clip-video")
     page.wait_for_function("(video) => !video.paused", arg=video.element_handle())
     assert track.locator("audio").evaluate("(audio) => audio.paused")
     page.keyboard.press("Escape")
-    expect(page.get_by_role("dialog", name="image details")).to_have_count(0)
+    expect(page.get_by_role("region", name="image details", exact=True)).to_have_count(0)
 
 
 def test_a_second_track_pauses_the_first(workbench, page):
@@ -122,11 +122,11 @@ def test_closing_the_viewer_stops_its_clip(workbench, page, playable_clip):
     _render(workbench, MediaComfyClient)
     open_assets(page, workbench)
     _clip_tile(page).get_by_role("button", name="enlarge and show details").click()
-    video = page.get_by_role("dialog", name="image details").locator("video.clip-video")
+    video = page.get_by_role("region", name="image details", exact=True).locator("video.clip-video")
     handle = video.element_handle()
     page.wait_for_function("(video) => !video.paused", arg=handle)
 
     page.keyboard.press("Escape")
 
-    expect(page.get_by_role("dialog", name="image details")).to_have_count(0)
+    expect(page.get_by_role("region", name="image details", exact=True)).to_have_count(0)
     assert handle.evaluate("(video) => video.paused")

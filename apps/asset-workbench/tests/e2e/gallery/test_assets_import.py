@@ -147,7 +147,7 @@ def test_the_from_disk_chip_finds_what_was_imported(workbench, page, tmp_path):
     page.locator(".gallery-tile").first.get_by_role(
         "button", name="enlarge and show details"
     ).click()
-    viewer = page.get_by_role("dialog", name="image details")
+    viewer = page.get_by_role("region", name="image details", exact=True)
     expect(viewer.get_by_role("region", name="file")).to_contain_text(
         re.compile(r"from disk\s*imported ")
     )

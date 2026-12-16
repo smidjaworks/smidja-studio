@@ -152,14 +152,45 @@ step and the library place of before are this one place.
   (`tile_parts`, a check grid in settings › tiles and viewer). `lib/show_parts.ts` (`useShown`) reads the
   pref, else the settings, else its own copy of the server's defaults (seed, pipeline, kept and star
   here). The pipeline badge still shows only while more than one pipeline made what is listed.
-- **Viewer** (`shared/lightbox.tsx`, one for every asset; canvas 7B): details (*change it ·
-  make from it* first, see Hand-offs; then a *file* section:
-  size, file size, kind, saved; then tags, prompt, negative prompt, parameters), *history*, *made
-  from* (History `part="back"`, the chain alone) and *more like this*. The eye in its head ticks
-  the sections for this place (`show.viewer.assets`, defaults `viewer_sections`); a section with
-  nothing to say (no prompt, no negative prompt) is left out, not shown empty. The head's ⋯
-  menu keeps *open full file*, *drop* or *restore*, *assign to catalog…* and *remove…*; what the
-  picture can become is not repeated there (TODO canvas 2026-11-16 (2), VB).
+- **An asset opened** (in the window canvas 2026-12-16, row p): Enter, a double-click, the enlarge
+  button, *details ↵* or `?item=<id>` opens it **in the window, not over it** (`shared/viewer_page.tsx`
+  `ViewerPage`): the page covers the place's column (`.work-col`), the rail, the tabs and the status bar
+  stay, and the place underneath is kept as it was, inert, so Esc or back finds the same spot. Left and
+  right go to the next one in the order listed; the app's own keys still answer.
+  - **Head**: back, the name and *3 of 8*, the views *picture · sides N · colours* (a still picture
+    only; `?view=sides|colours`), the eye, star, *open in*, ⋯, *keep* and *open in the editor →*, the
+    edit page of one picture (`#/assets?edit=<id>`, [edit](edit.md)). ⋯ has *open full file*, *make
+    moves…*, *add to the catalog…*, *drop* or *restore*, *assign to catalog…* and *remove…*.
+  - **picture** (`stages/assets/assets_viewer.tsx`, the `Lightbox` given a `page`): the picture with the
+    quick turn and before / after; under it its edits (`EditsLine`: what it is an edit of first, then
+    every edit of either, then what is on its way), a click opening one in its place; at the foot the
+    ask bar (below), without back and the pictures, since the page says both. Space held shows what it was made
+    from. One the list does not hold (an edit that waits to review while *kept* is shown) opens all
+    the same, a guest after the one it was reached from (`use_viewer.ts`).
+  - The pane beside: *details* (*file*: size, file size, kind, saved; tags, prompt with *copy* and
+    *again, new seed*, negative prompt, parameters), *history*, *made from* (History `part="back"`,
+    the chain alone) and *more like this*. The eye ticks the sections for this place
+    (`show.viewer.assets`, defaults `viewer_sections`); one with nothing to say is left out. *Make
+    from this* is not one of the page's: the views, the bar and ⋯ are.
+  - **sides** (`picture_sides.tsx`, `picture_sides_model.ts`, `use_picture_page.ts`): the eight sides
+    as a 3×3 grid, the back at the top, the front in the middle, and *your own words* under it. A click
+    on an empty place asks for that side (again leaves it out); one with pictures shows the take chosen, else the
+    newest, and *2 of 4*. The pane has the side clicked: its takes (a click makes one the side's),
+    *words only for this side*, *N more*, *flip the opposite* (the opposite side's picture turned left
+    to right, kept as a new asset and chosen) and *open it*; for the picture's own place, *this picture
+    faces*. The bar: the sides chosen, *anything to add?* (added to each side's words), how it
+    renders, *render N*. Each side is an edit of its own with change view's words, camera, label
+    and tags (`rotate_model.ts` `viewBody`, maker `view`), so the dialog's renders show here too; while it waits
+    its place says *N on the way*. The pipeline and settings are the edit's (`picture_edit.*`).
+  - **colours** (`picture_colours.tsx`): recolour's work (below) on the page, the picture changing as a
+    group is dragged. The bar: how many changed, *undo* (a drag is one step, `shared/colour_undo.ts`),
+    *hold to see before*, *save a copy*, which stays on the picture.
+  - `GET /assets/picture/{id}/page.json` answers the picture, its `source`, `edits`, `sides`
+    (`{side: {chosen, takes}}`) and `others`: what the history says was made from it, a render tagged
+    `rotate` being a side. Only the take chosen is kept (`picture_sides`, `POST /assets/picture/side`,
+    `{library_id, side, take}`; `features/gallery/picture_page.py`); the side the picture faces is the
+    one whose take it is itself, and no other may stand there (`picture.side_is_its_own`). Tests:
+    `tests/gallery/test_picture_page.py`, `tests/e2e/gallery/test_picture_views.py`.
 - **Quick turn** (`shared/turn_strip.tsx` `TurnStrip`, `shared/use_turn.ts`, `shared/turn_model.ts`,
   `shared/lightbox_turn.tsx`; TODO canvas 2026-11-16 (2), VB): on a still picture in the viewer a
   strip floats at the foot of the picture: *turn left*, *turn right*, *flip left to right*, *flip
@@ -192,7 +223,7 @@ step and the library place of before are this one place.
   the left, after on the right, each named by a small chip on the `--on-media-*` wash); *side by
   side* shows the two scaled the same. The choice is a pref (`viewer.compare`, *this* first) that
   holds from picture to picture; `c` (viewer scope, *before / after*) turns before / after on and
-  off, and the stage's hint opens with *c compares with what it was made from*. With no source
+  off, and over a dialog's viewer the stage's hint opens with *c compares with what it was made from*. With no source
   the switch is not shown and `c` does nothing. A step of the quick turn shows the turned picture
   as before.
 - **Tiles** (`shared/asset_tile.tsx`, `AssetTile` over `shared/imagetile.tsx`'s card; one tile for
@@ -342,7 +373,8 @@ step and the library place of before are this one place.
     app's, so they never push out one typed: a render with too little room takes its look tag
     first, then what fits, and is named in `untagged`.
 - **Recolour…** (`shared/recolour_picture.tsx`, `RecolourPictureDialog`; make from canvas
-  2026-11-15, 5A): the make list's last entry, on one still (a clip, a track or a sheet keeps it
+  2026-11-15, 5A): from a board, the catalog or a run's viewer (here it is the page's *colours*,
+  the same work, `useRecolour`): the make list's last entry, on one still (a clip, a track or a sheet keeps it
   disabled with the why: a recoloured sheet would lose its atlas). A large dialog: the picture big
   on the left (`recolour_view.tsx`: *recoloured*, *as it is* or *side by side*; a click on it picks
   the group of the pixel under it, a hovered row lights its group), and on the right the colour
@@ -374,16 +406,13 @@ step and the library place of before are this one place.
   order and their words are the same everywhere: *edit…* (one entry since TODO canvas
   2026-11-18, E1, for what were *a variant…* and *edit with a pipeline…*; it keeps the variant's
   icon), *change view…*, *make moves…*, *recolour…*. It is in a tile's right-click menu (*make from this picture*)
-  before the keep lines; and it is in the selection bar. In
-  the viewer it is the *change it · make from it* block (`shared/make_block.tsx`, a viewer
-  section the eye can hide; TODO canvas 2026-11-16 (2), VB): a `SplitButton` whose face runs the
-  entry used last (`viewer.make_last`, a global pref, *edit…* until one is used; a stored
-  `variant` is read as `edit`) and whose
-  caret lists every entry grouped as *change it* (edit, recolour), *make from it*
-  (change view, make moves) and *send to* (add to the catalog), the last used ticked;
-  beside it a filled *open in the editor →*, the edit page of one picture (`#/assets?edit=<id>`, [edit](edit.md)),
-  for a still. The viewer's ⋯
-  menu no longer repeats the list. An entry that cannot run stays in its place,
+  before the keep lines; and it is in the selection bar. In this place *sides* and *colours* are views
+  of the picture's page and *edit* is the bar's (`MakeContext.view`, `edit`), so only *moves* opens a
+  dialog. In a run's viewer (generate, the jobs bar) it is the *change it · make from it* block
+  (`shared/make_block.tsx`; TODO canvas 2026-11-16 (2), VB): a `SplitButton` whose face runs the
+  entry used last (`viewer.make_last`, a global pref, *edit…* until one is used; a stored `variant` is
+  read as `edit`) and whose caret lists every entry grouped as *change it* (edit, recolour) and *make
+  from it* (change view, make moves), the last used ticked. An entry that cannot run stays in its place,
   disabled, with the why under it (a button's title in the viewer): *takes pictures; a clip, a
   track or a sheet is not one*, *takes one picture; choose one*. Picking an entry in the viewer
   closes the viewer, so the dialog is over the place. The dialogs are the shell's
@@ -391,7 +420,7 @@ step and the library place of before are this one place.
 - **The bar asks** (in the window canvas 2026-12-16, rows a and b): the selection bar starts with the
   pictures selected (`AskOn`) and the make list's four as words, *edit*, *sides*, *moves*,
   *colours* (`makeVerb`), which a tile's right-click menu says too. *Edit*, from the bar, the
-  menu or the viewer, opens no dialog here (`MakeContext.edit`): the pictures become the selection
+  menu or the key, opens no dialog here (`MakeContext.edit`): the pictures become the selection
   and the bar takes the words (`shared/ask_bar.tsx`, `AskBar`). It is the edit dialog's form
   (`useEditForm`), so the pipeline, seeds and settings are the same prefs.
   - In order: back, what it acts on, the words (seven lines, then they scroll), **+** (the next
@@ -410,8 +439,8 @@ step and the library place of before are this one place.
   - ComfyUI not answering is said in the bar, with *connections…*, and *render N* is off.
   - The edit dialog stays for a band's *again, with changes…*, the catalog and the board.
 - **Again, new seed** (`stages/assets/use_again.ts`): one more render of one picture, clip or track,
-  asked as it was, at once and with no question: **R**, the right-click menu (dice) and the first way
-  of the viewer's *change it · make from it* (`context.again`). `POST /generate/again` with a new
+  asked as it was, at once and with no question: **R**, the right-click menu (dice) and, on its
+  page, under the prompt. `POST /generate/again` with a new
   seed ([generate](generate.md)); its tile stands beside the first. The toast says so for 10 s with
   *undo*: off the line while it waits, stopped while it renders; made already, it says that instead.
   Off, with the why, when no pipeline made the row (`whyNotAgain`); a picture gone since is refused
@@ -563,8 +592,7 @@ step and the library place of before are this one place.
     something of it is kept or dropped) and the group's *keep these N*. A picture copied in from
     the library (`ref:`) has no thumbnail here, and *again* does not offer its own seed.
   - *Change view…* (`shared/rotate_dialog.tsx`, *rotate* in the code, prefs and tags; rotate character
-    canvas 2026-10-27, 2A), from one picture's
-    ⋯ menu, the lightbox or the selection bar's *more*. Its ask (change view canvas 2026-11-17,
+    canvas 2026-10-27, 2A), from a run's viewer, the catalog or a board (here the page's *sides*). Its ask (change view canvas 2026-11-17,
     C2a, `shared/rotate_ask.tsx`, `shared/rotate_sides.tsx`) keeps the dialog large and wide: on
     the left, about 440px, *what goes in*, the picture large and square (its full image, contained
     on the raised panel) with *this picture faces* under it (front unless changed); on the right the
@@ -919,14 +947,15 @@ data}], tags?}` in, `{files: [{name, outcome: new|held|refused, kind?, id?, erro
 order sent; the check keeps nothing and is not in the audit trail), `gallery.py` (`library.json?q=&sort=&limit=&offset=`,
 `library/{facets,mark,remove,export,export-folder,thumb,image}`), `picture.py`
 (`POST assets/picture/turn`, the quick turn; `assets/picture/edit`, `edit/keep`, `edit/close`,
-the edit page of one picture, see [edit](edit.md); `assets/picture/measure`, `match`, match size), `looks.py` (`generate/likeness`,
+the edit page of one picture, see [edit](edit.md); `assets/picture/{id}/page.json` and
+`assets/picture/side`, its page; `assets/picture/measure`, `match`, match size), `looks.py` (`generate/likeness`,
 `gallery/looks`, `merge`, `rename`, `edit`), `lineage.py`, `tags.py`. `features/core/routes/editors.py`: `editors/reveal` (`{kind, id}` in, the
 file shown in the file manager: the pane's *show in Explorer*). `web/routes/`: `prompt_library.py`
 (`library-collections*`), `generate.py` (`images.json`, `mark`, `delete`, `export*`,
 `backgrounds.json`, `prompts`).
 
 ## Code map
-- `static/stages/assets/assets.tsx` (the place; its parts beside it: `assets_model.ts`, `use_address.ts`, `use_pages.ts`, `use_assets_list.ts`, `use_viewer.ts`, `use_states.ts`, `use_handoffs.tsx`, `use_grid.ts`, `use_import.ts` (with `import_model.ts`, `import_ask.ts`, `import_parts.tsx`, `import_dialog.tsx`), `assets_facets.tsx`, `assets_groups.tsx`, `assets_table.tsx` and `assets_columns.tsx` (the details view), `assets_pane.tsx` (the details pane), `assets_dialogs.tsx`, `remove_assets.tsx`, `assets_viewer.tsx`), `assets_review.tsx` (the review stage), `lib/show_parts.ts` and `shared/show_menu.tsx` (what a place shows), `gallery_looks.tsx` (with `gallery_look_tags.tsx`, a look's tags in its head), `gallery_sweeps.tsx`
+- `static/stages/assets/assets.tsx` (the place; its parts beside it: `assets_model.ts`, `use_address.ts`, `use_pages.ts`, `use_assets_list.ts`, `use_viewer.ts`, `use_states.ts`, `use_handoffs.tsx`, `use_grid.ts`, `use_import.ts` (with `import_model.ts`, `import_ask.ts`, `import_parts.tsx`, `import_dialog.tsx`), `assets_facets.tsx`, `assets_groups.tsx`, `assets_table.tsx` and `assets_columns.tsx` (the details view), `assets_pane.tsx` (the details pane), `assets_dialogs.tsx`, `remove_assets.tsx`, `assets_viewer.tsx` with `picture_sides.tsx`, `picture_colours.tsx`, `picture_sides_model.ts` and `use_picture_page.ts` (an asset opened)), `assets_review.tsx` (the review stage), `lib/show_parts.ts` and `shared/show_menu.tsx` (what a place shows), `gallery_looks.tsx` (with `gallery_look_tags.tsx`, a look's tags in its head), `gallery_sweeps.tsx`
 - `static/shared/`: `assets_search.tsx` (the search box, filters, saved; its grammar `assets_search_model.ts`), `asset_tile.tsx`, `marks.tsx` (with `bulk_bar.tsx`, `star_button.tsx`, `tag_editor.tsx`, `filter_bar.tsx`, `selection_bar.tsx`), `tag_vocab.ts`, `lightbox.tsx` (with `lightbox_details.tsx`, `lightbox_tools.tsx`), `history.tsx` (with `history_model.ts`), `open_in.tsx`, `handoff.tsx` (with `handoff_match.tsx`, `handoff_model.ts`),
   `exportdialog.tsx`, `make_dialog.tsx` (with `make_parts.tsx`, `make_model.ts`), `edit_pictures.tsx` (with `edit_workflows.ts`), `edit_render.tsx` (with `edit_tiles.tsx`, the result tiles, and `clip_hover.tsx`), `compare_view.tsx`, `rotate_dialog.tsx` (with `rotate_ask.tsx`, `rotate_pick.tsx`, `rotate_model.ts`), `views.ts`, `gallery_scope.tsx` (with `gallery_scope_model.ts`), `describe_pick.tsx`, `track_player.tsx` (with `track_audio.ts`), `clip_player.tsx` (with `clip_controls.tsx`); `static/stages/build/moves.tsx` (with `moves_picture.tsx`, `moves_canvas.ts`, `moves_canvas_view.tsx`, `moves_ask.tsx`, `moves_pick.tsx`, `moves_sheet.tsx`, `moves_assign.tsx`, `moves_model.ts`, `moves_row.tsx`, `moves_shared.tsx`, `moves_said.ts`) and `moves_seam.ts` (make moves)
 - Match size: `static/shared/match_size.tsx` (the dialog, `useMatch`), `match_size_side.tsx` (the
@@ -1117,8 +1146,14 @@ file shown in the file manager: the pane's *show in Explorer*). `web/routes/`: `
   explorer's, since the app is a desktop window now and a click that only ever added was read as
   broken. Icons only where the page shows the action as an icon, against the every row or none rule
   ([patterns](../../design/patterns.md)): the menu is long, and an icon on each made none stand out.
-  The frame sets' cards and the viewer keep their ⋯.
+  The frame sets' cards and an opened asset keep their ⋯.
 - 2026-12-16, in the window canvas, rows a and b: edit and again left their dialogs in this place.
   The dialog covered the pictures being compared, and *again* was nearly always confirmed as it
   stood, so it asks nothing and can be undone. The presets and *draft with the writer* are not in the
   bar; the edit dialog still has them where it is used.
+- 2026-12-16, in the window canvas, row p: an opened asset is a page in the window. The viewer over a
+  scrim hid the app to show one picture, and what could be made of the picture opened yet another
+  dialog over that. The page stands on the place rather than replacing it, so the list, its scroll
+  and its selection need not be kept and restored. A side's takes are found by the history and not
+  stored, so renders from before the page count; only which take is the side's is a row of its own.
+  *Keep and make clips…* stays in change view's dialog until the moves view is built.

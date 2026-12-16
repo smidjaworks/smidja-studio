@@ -193,7 +193,7 @@ def test_the_old_addresses_open_the_assets(workbench, page):
     expect(page.locator(".gallery-tile")).to_have_count(2)
 
     page.goto(f"{workbench.base}/#/projects/generate/gallery?image={ids[4]}")
-    viewer = page.get_by_role("dialog", name="image details")
+    viewer = page.get_by_role("region", name="image details", exact=True)
     expect(viewer).to_be_visible()
     expect(page).to_have_url(re.compile(f"#/assets\\?.*item={ids[4]}"))
 
