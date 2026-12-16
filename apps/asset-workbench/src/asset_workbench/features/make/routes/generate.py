@@ -16,7 +16,7 @@ from workbench_files import Reason, Refused
 
 from .... import model_prompts, uploads
 from ....exports.bundle import contact_sheet, export_folder, export_zip
-from ....services.comfy_service import ComfyService
+from ....services.comfy_service import SEED_LIMIT, ComfyService
 from ....services.gallery_service import GalleryService
 from ....services.media_knobs import media_knobs
 from ....services.references import (
@@ -53,6 +53,7 @@ from ....web.wire import (
     zip_response,
 )
 from ...catalog.catalog_service import CatalogService
+from ..again import asked_again
 from ..backgrounds import BackgroundCheck
 from ..character_use import CharacterUse, resolved_body
 from ..made_with import MadeAnswer, made_with_of
@@ -314,10 +315,21 @@ def made_with(
     """What a picture, clip or track was asked with, so it can be asked again: a held render's,
     or a library entry's (``made_with.py``). One from before it was kept answers what its entry
     still says, ``recorded`` false."""
+    return _made_with(_asset(render, library, studio, gallery), studio)
+
+
+def _asset(
+    render: str | None, library: str | None, studio: Studio, gallery: GalleryService
+) -> dict:
+    """The one asset named: a held render, or a library entry."""
     if (render is None) == (library is None):
         raise Invalid("variant.choose_one", "name one picture: a render or a library entry")
-    entry = studio.generate.image(render) if render else gallery.require(library or "")
+    if render is None:
+        return gallery.require(library or "")
+    return studio.generate.with_tags([studio.generate.image(render)])[0]
 
+
+def _made_with(entry: dict, studio: Studio) -> MadeAnswer:
     def is_held(image_id: str) -> bool:
         try:
             return studio.generate.source_file(image_id).is_file()
@@ -325,6 +337,48 @@ def made_with(
             return False
 
     return made_with_of(entry, is_held)
+
+
+def _held(entry: dict, render: str | None, studio: Studio) -> dict | None:
+    """The render of the open project an asset is, None when it is no longer held."""
+    render_id = render or (entry["render_id"] if _here(entry, studio) else None)
+    try:
+        return studio.generate.image(render_id) if render_id else None
+    except Missing:
+        return None
+
+
+class AgainBody(BaseModel):
+    # Exactly one: a held render of the open project, or a library entry.
+    render: str | None = None
+    library: str | None = None
+    # The words to ask with; left out, the ones it was made with.
+    prompt: str | None = Field(None, min_length=1, max_length=4000)
+    lyrics: str | None = Field(None, max_length=8000)
+    seed: int = Field(ge=0, lt=SEED_LIMIT)
+
+
+@router.post("/generate/again")
+def again(
+    body: AgainBody,
+    studio: Studio = Depends(get_studio),
+    comfy: ComfyService = Depends(get_comfy),
+    gallery: GalleryService = Depends(get_gallery),
+) -> dict:
+    """One more render of an asset, asked as it was (its ``made_with``) with another seed, put
+    in the project's render line (``again.py``). Answers at once with the line's entry."""
+    entry = _asset(body.render, body.library, studio, gallery)
+    kind, asked = asked_again(
+        entry,
+        _made_with(entry, studio),
+        seed=body.seed,
+        prompt=body.prompt,
+        lyrics=body.lyrics,
+        held=_held(entry, body.render, studio),
+    )
+    comfy.require_reachable()
+    label = str(entry.get("label") or "") or f"seed {body.seed}"
+    return {"render": studio.renders.submit(kind, asked, f"again: {label}")}
 
 
 @router.get("/generate/own-prompt")

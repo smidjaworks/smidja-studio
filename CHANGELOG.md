@@ -12,6 +12,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **Again, new seed…** in assets (assets canvas 2026-12-16, 4), in the right-click menu, under R
+  and in the viewer: one more render of a picture, a clip or a track with the same pipeline,
+  pictures, size and settings, its words filled in to change or leave. `POST /generate/again`.
 - **A right-click menu in assets**, on a tile or a row (assets menu canvas 2026-12-16, 1B): open,
   open in another program, the make list, keep, star, catalog, export, drop and remove, for the one
   clicked or for everything selected. It replaces the ⋯ button and the *open in* corner button.
@@ -23,7 +26,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **A render keeps what it was asked with**: its pipeline, pictures, size, changed settings, snap,
   enhancer and the dialog that asked (`params.made_with`), so it can be asked again with another
   seed. `GET /generate/made-with` answers it for a render or a library entry, and what is still
-  known of an older one. An edit's body takes a `maker`. Nothing shows it yet.
+  known of an older one. An edit's body takes a `maker`.
 - **`task run` starts the desktop app from a checkout.** It syncs the workbench's .venv, builds
   the window, serves the checkout on a free port and shows it in Smidja Studio's window; quitting
   the window stops the server. `task run:dev` still serves it in the browser. The window it builds

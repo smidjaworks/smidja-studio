@@ -340,6 +340,9 @@ export const generate = {
   // A source picture that is not a render, kept in the project: {upload: {name, data}} or {library_id}.
   // Answers {id: "ref:<name>", file, label, from}.
   keepSource: (body: BodyOf<"keepSource">): Promise<Answer<"keepSource">> => postJson("/generate/sources/keep", body),
+  // What an asset was asked with, and one more of it asked the same way with another seed.
+  madeWith: (asset: { render?: string; library?: string }): Promise<Answer<"getMadeWith">> => getJson(`/generate/made-with${query(asset)}`),
+  again: (body: BodyOf<"renderAgain">): Promise<Answer<"renderAgain">> => postJson("/generate/again", body),
   // The prompt that made a picture (a held render, or a library entry): what a variant starts from.
   ownPrompt: (picture: { render?: string; library?: string }): Promise<Answer<"getOwnPrompt">> => getJson(`/generate/own-prompt${query(picture)}`),
   // A kept source held in the gallery too; answers {image}.

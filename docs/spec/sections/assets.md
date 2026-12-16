@@ -388,6 +388,19 @@ step and the library place of before are this one place.
   track or a sheet is not one*, *takes one picture; choose one*. Picking an entry in the viewer
   closes the viewer, so the dialog is over the place. The dialogs are the shell's
   (`app/session_dialogs.tsx`), not this place's: see [shell](shell.md), *a dialog that renders*.
+- **Again, new seed…** (assets canvas 2026-12-16, 4; `shared/again_dialog.tsx`): one more render of
+  one picture, clip or track, asked as it was. It is a part of its own in the right-click menu
+  (dice, **R**, also on the tile under the cursor) and the first way of the viewer's *change it ·
+  make from it*, over the groups; it is in no selection bar and no other surface's make list
+  (`context.again`). Off, with the why, when no pipeline made the row (`whyNotAgain`: neither
+  `made_with` nor a workflow in its params). The dialog reads `GET /generate/made-with`: on the
+  left what went in (the picture worked on and the others beside it, or the render itself when it
+  was made from words), on the right the instruction or prompt and a track's lyrics, filled in, to
+  change or leave; a `SeedField` holding a new random seed, *it was made with N* beside it; and *as
+  it was*, the pipeline, size, changed settings, snap and enhancer, said and not asked. One from
+  before settings were kept says what is not known. A picture gone since is said and *render again*
+  is off. Enter in the seed, or ctrl+Enter in the words, renders: `POST /generate/again`
+  ([generate](generate.md)), and the dialog closes.
 - **Render options** (gaps canvas 2026-11-15, 5A; `shared/render_options.tsx`): edit… (either
   way its words are), change view, make moves and a frame set's edit ask for the same knobs the same
   way, in one fold under their own fields: seeds as buttons (1, 2, 4, 8; *seeds each* where a

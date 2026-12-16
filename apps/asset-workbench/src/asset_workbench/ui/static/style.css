@@ -3772,6 +3772,8 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .more-fold > .fold-body { display: flex; flex-direction: column; gap: 10px; padding: 4px 0 2px; }
 .ropt-seeds { display: flex; align-items: center; gap: 12px; }
 .ropt-cap { font-size: 12px; color: var(--text-secondary); }
+/* One seed, typed or drawn again (shared/seed_field.tsx). */
+.seed-field input { width: 140px; }
 .ropt-tick { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .dialog.rot-pick > .dialog-body { display: flex; flex-direction: column; gap: 10px; }
 /* A column per side (rotate pick canvas 2026-10-30, B), this picture first; many sides scroll across. */

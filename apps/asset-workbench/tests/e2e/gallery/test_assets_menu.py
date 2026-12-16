@@ -94,7 +94,7 @@ def test_a_right_click_selects_the_tile_and_its_menu_acts_on_it(workbench, page)
     expect(rows.first).to_contain_text("open")
     expect(rows.last).to_contain_text("remove…")
     # Only what is an icon on the page wears one.
-    expect(menu.locator(".dd-icon svg")).to_have_count(3)
+    expect(menu.locator(".dd-icon svg")).to_have_count(4)
 
     menu.get_by_role("menuitem", name=re.compile("^keep")).click()
     expect(menu).to_have_count(0)

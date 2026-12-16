@@ -80,7 +80,7 @@ function menuByKey(event: KeyboardEvent, i: Index, list: AssetsList, picks: Tile
 
 // The keys' actions on the tile under the cursor, or on everything selected when it is one of them
 // (for remove, whenever something is).
-function gridKeys(list: AssetsList, viewer: Viewer, states: States, selectedNow: { current: Entry[] }, picks: TilePicks) {
+function gridKeys(list: AssetsList, viewer: Viewer, states: States, handoffs: Handoffs, selectedNow: { current: Entry[] }, picks: TilePicks) {
   const { ordered } = list.laid;
   const { marked } = list;
   const under = (i: Index) => (i === null ? null : ordered[i]);
@@ -106,6 +106,7 @@ function gridKeys(list: AssetsList, viewer: Viewer, states: States, selectedNow:
     },
     drop: onItem((item) => states.toggleState(targets(item), "dropped")),
     star: onItem((item) => states.toggleStar(targets(item))),
+    again: onItem((item) => { const { why, open } = handoffs.againOf(item); if (why) list.showBanner(why); else open(); }),
     select: onItem(picks.toggle),
     play: onItem((item) => toggleTrack(item.id)),
     pane: (event: KeyboardEvent) => { event.preventDefault(); list.seeing.togglePane(); },
@@ -135,14 +136,14 @@ export function useAssetsGrid(list: AssetsList, viewer: Viewer, states: States, 
   const batches = { limit: ordered.length, held: pages.hasMore ? pages.total - all.length : 0, more: pages.more, sentinelRef };
   const selectedNow = useRef<Entry[]>([]);
   selectedNow.current = marked.bulk.items;
-  const { building, extracting, exporting, comparing, makingFor, assigning } = handoffs.is;
+  const { building, extracting, exporting, comparing, makingFor, assigning, again } = handoffs.is;
   const isDialogOpen = !!(viewer.open !== null || building || extracting || exporting || comparing
-    || states.removing || makingFor || assigning);
+    || states.removing || makingFor || assigning || again);
   const picks = useTilePicks(list);
   const { cursor, setCursor, gridRef } = useGridCursor({
     count: ordered.length, active: !isDialogOpen, batches, onEscape: marked.bulk.onClear, scope: "assets",
     onStep: picks.step,
-    on: { ...gridKeys(list, viewer, states, selectedNow, picks), menu: (event, i) => menuByKey(event, i, list, picks, gridRef.current) },
+    on: { ...gridKeys(list, viewer, states, handoffs, selectedNow, picks), menu: (event, i) => menuByKey(event, i, list, picks, gridRef.current) },
   });
   const sort = list.seeing.byColumn ? `${list.seeing.byColumn.column} ${list.seeing.byColumn.direction}` : "";
   useCursorKeepsItsAsset(ordered, cursor, setCursor, sort);

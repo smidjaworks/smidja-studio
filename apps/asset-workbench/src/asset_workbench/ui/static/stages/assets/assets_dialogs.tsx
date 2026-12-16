@@ -12,7 +12,12 @@ import { MakeDialog, fromLibrary, fromRenders } from "../../shared/make_dialog.j
 import { ImportSheet } from "../build/framesource.js";
 import { CompareView } from "../../shared/compare_view.js";
 import { MatchSizeDialog } from "../../shared/match_size.js";
+import { AgainDialog } from "../../shared/again_dialog.js";
+import type { AgainOf } from "../../shared/again_dialog.js";
+import { assetWhat } from "../../shared/asset_tile.js";
+import { mediaOf } from "../../shared/pipeline_kind.js";
 import { t, tn } from "../../lib/i18n.js";
+import type { Entry } from "./assets_model.js";
 import { asRender } from "./use_handoffs.js";
 import type { AssetsWays, Handoffs } from "./use_handoffs.js";
 import type { AssetsList } from "./use_assets_list.js";
@@ -43,11 +48,12 @@ function ChosenDialogs({ list, states, handoffs, ways }: AssetsDialogsProps): JS
 // On to compose and the catalog: a frame set, a clip's frames, something made of the pictures, a slot.
 function HandoffDialogs({ list, handoffs, ways }: AssetsDialogsProps): JSX.Element {
   const { showBanner, isHere } = list;
-  const { building, extracting, makingFor, assigning, matching } = handoffs.is;
+  const { building, extracting, makingFor, assigning, matching, again } = handoffs.is;
   const onBuilt = ways.onBuilt || (() => {});
   const isHeldRender = (item: AssetsList["all"][number]) => isHere(item) && item.state !== "kept";
   return (
     <>
+      {again && <AgainDialog of={againSource(again)} onClose={() => handoffs.close("again")} />}
       {building && <BuildSheet images={building} onClose={() => handoffs.close("building")}
         onBuilt={(result, then) => { handoffs.close("building"); onBuilt(result, then); }} />}
       {extracting && <ImportSheet render={extracting} onClose={() => handoffs.close("extracting")}
@@ -64,6 +70,12 @@ function HandoffDialogs({ list, handoffs, ways }: AssetsDialogsProps): JSX.Eleme
     </>
   );
 }
+
+// The row as the again dialog takes it: the library's entry, which names its render when it has one.
+const againSource = (item: Entry): AgainOf => ({
+  library: item.id, seed: item.seed ?? null, name: item.label || assetWhat(item),
+  thumb: mediaOf(item) === "audio" ? null : api.library.thumbUrl(item.id, 640),
+});
 
 // What a match made, and what was already at the height.
 function matchedLine(answer: Answer<"matchPictures">): string {

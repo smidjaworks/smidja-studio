@@ -15,10 +15,10 @@ import { countText } from "../../shared/assets_search.js";
 import type { ContactSheet } from "../../shared/exportdialog.js";
 import type { ItemAction } from "../../shared/item_menu.js";
 import { makeActions } from "../../shared/make_list.js";
-import type { MakeContext } from "../../shared/make_list.js";
+import type { MakeAgain, MakeContext } from "../../shared/make_list.js";
 import type { MakeSubject } from "../../shared/make_list.js";
 import type { ClipBuildRange } from "../../shared/clip_player.js";
-import { makeSubject, pictureSource } from "./assets_model.js";
+import { makeSubject, pictureSource, whyNotAgain } from "./assets_model.js";
 import { usePickFromClip } from "./pick_from_clip.js";
 import type { ClipToPick } from "./pick_from_clip.js";
 import type { Entry } from "./assets_model.js";
@@ -48,6 +48,7 @@ type OpenDialogs = {
   comparing: string[];
   exporting: Entry[];
   assigning: Entry;
+  again: Entry;
   // The pictures matched to one height in the match size dialog, by id.
   matching: string[];
 };
@@ -133,11 +134,13 @@ export function useHandoffs(list: AssetsList, states: States, ways: AssetsWays) 
   const keepFor = (chosen: Entry[]) => keepMenu(chosen, dialogs, states, toCatalog);
   // What the make list hears back: a recoloured picture is a new entry, so the list reads again.
   const madeContext: MakeContext = { recolour: { onMade: () => { list.changed(); list.pages.reload(); } } };
+  // One more of a row, asked as it was: from the menu, its key and the viewer.
+  const againOf = (item: Entry): MakeAgain => ({ why: whyNotAgain(item), open: () => dialogs.open("again", item) });
   // What a tile's menu says the rows can become (asset_menu.tsx).
   const makesFor = (chosen: Entry[]): ItemAction[] => [
     ...(ways.onBuilt ? clipMenu(chosen.filter(list.isHere), dialogs, pickClip) : []),
     ...makeActions(subjectsOf(chosen), madeContext, list.fail)];
-  return { ...dialogs, ...takes, ...exports, pickClip, moreLike, makesFor, keepFor, subjectsOf, madeContext, canCatalog: !!toCatalog, canBuild: !!ways.onBuilt,
+  return { ...dialogs, ...takes, ...exports, pickClip, moreLike, makesFor, keepFor, subjectsOf, againOf, madeContext, canCatalog: !!toCatalog, canBuild: !!ways.onBuilt,
     toCompare: (chosen: Entry[]) => dialogs.open("comparing", chosen.map((item) => item.id)) };
 }
 

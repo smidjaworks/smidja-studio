@@ -143,6 +143,11 @@ class ItemsBody(BaseModel):
     images_per_prompt: int | None = None
     # The images the render made before the restart: its answer leads with them.
     made: list[str] | None = None
+    # A render asked again (POST /generate/again): no run of the prompts, so how the project was
+    # last rendered and its last run stay as they are; and the tab it is filed in, none when it is
+    # under no prompt of this project.
+    apart: bool = False
+    tab: str | None = Field(None, max_length=64)
 
 
 class EditBody(BaseModel):
@@ -1070,27 +1075,38 @@ class RenderJobs:
             )
             keep(plan=plan, items=job.items())
             made_from = source_ids(sources, count)
+            is_apart = bool(plan.get("apart"))
+            tab = plan.get("tab")
+            filed = {} if not is_apart else {"tab": tab} if tab else {"prompt_index": None}
             result = studio.generate.retry(
                 client,
                 workflow_path=workflow_path,
                 items=[
-                    {**i, "hold": {"made_with": generated(plan, made_from[i["prompt_index"]])}}
+                    {
+                        **i,
+                        "hold": {
+                            **filed,
+                            "made_with": generated(plan, made_from[i["prompt_index"]]),
+                        },
+                    }
                     for i in items
                 ],
                 size=parse_size(plan.get("size")),
                 node_map_overrides=plan.get("node_map"),
                 overrides=plan.get("overrides"),
                 prompt_overrides=prompt_overrides,
-                recipe=_items_recipe(plan),
+                recipe=None if is_apart else _items_recipe(plan),
                 source_renders=made_from,
                 sweep=plan.get("sweep"),
                 on_progress=lambda done, total: job.counts(done, total),
                 on_event=track(job, keep),
                 should_stop=job.should_stop,
                 gate=job.gate,
+                merge=not is_apart,
             )
             self._snap(plan.get("snap"), result["run_image_ids"])
-            result = {**result, "last_run": studio.generate.note_job(entry_id)}
+            if not is_apart:
+                result = {**result, "last_run": studio.generate.note_job(entry_id)}
             self._record(result["run_image_ids"], items[0]["seed"], workflow)
             return _with_earlier(result, prepared.get("made"))
 
@@ -1123,7 +1139,8 @@ def _body_plan(body: BaseModel) -> dict:
 
 def _given_items(body: BaseModel) -> tuple[list[dict], dict]:
     """The items a request lists, rendered by the plan it names."""
-    return [item.model_dump() for item in body.items], _body_plan(body)
+    apart = {"apart": True, "tab": body.tab} if getattr(body, "apart", False) else {}
+    return [item.model_dump() for item in body.items], {**_body_plan(body), **apart}
 
 
 def _check_prompts_body(body: BaseModel, wanted: list[int], prompt_count: int) -> None:

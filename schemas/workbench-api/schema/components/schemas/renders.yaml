@@ -209,6 +209,32 @@ MadeAnswer:
     - missing
   additionalProperties: false
 
+AgainBody:
+  type: object
+  description: >
+    One asset to render once more as it was asked, with another seed; name it by `render` (held by
+    the open project) or `library`.
+  properties:
+    render:
+      type: [string, 'null']
+    library:
+      type: [string, 'null']
+    prompt:
+      type: [string, 'null']
+      minLength: 1
+      maxLength: 4000
+      description: The words to ask with; left out, the ones it was made with.
+    lyrics:
+      type: [string, 'null']
+      maxLength: 8000
+    seed:
+      type: integer
+      minimum: 0
+      maximum: 4294967295
+  required:
+    - seed
+  additionalProperties: false
+
 FailedRender:
   type: object
   description: One image of the last run that did not render, kept so it can be retried.

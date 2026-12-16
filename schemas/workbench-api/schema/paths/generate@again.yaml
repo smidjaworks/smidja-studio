@@ -1,0 +1,33 @@
+post:
+  tags:
+  - Renders
+  summary: Render an asset again with another seed
+  description: >-
+    Puts one more render of a held render or a library entry at the end of the render line and
+    answers at once with its entry. It is asked as the asset was (`GET /generate/made-with`): the
+    same pipeline, pictures, size and changed settings, whatever the page has chosen now, with the
+    words sent or its own. It is no run of the prompts: how the project was last rendered and its
+    last run stay as they are. Refused for a file no pipeline made, and when a picture it was made
+    from is gone (404).
+  operationId: renderAgain
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/renders.yaml#/AgainBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/render-queue.yaml#/RenderAnswer
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject
+    '502':
+      $ref: ../components/responses/errors.yaml#/Upstream
