@@ -158,7 +158,8 @@ def test_a_kind_switched_off_is_not_offered_and_is_refused_by_name(workbench, pa
     _open(page, workbench)
 
     chooser = page.get_by_label("choose files to import")
-    assert ".wav" not in chooser.get_attribute("accept")
+    # Every kind is offered until the settings are read.
+    expect(chooser).not_to_have_attribute("accept", re.compile(r"\.wav"))
     place = page.locator(".stage.assets")
     transfer = _transfer(page, {"jump.wav": WAV, "fox.png": _png(40)})
     place.dispatch_event("dragover", {"dataTransfer": transfer})
