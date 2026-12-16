@@ -96,7 +96,7 @@ def test_a_picture_makes_moves_onto_one_sheet(workbench, page, tmp_path, fox):
     _h3(workbench, tmp_path)
     workbench.fakes.comfy = MediaComfyClient
     page.locator(".gallery-tile").nth(1).click(button="right")
-    page.get_by_role("menuitem", name="make moves…").click()
+    page.get_by_role("menuitem", name="moves", exact=True).click()
 
     dialog = page.get_by_role("dialog", name="make moves")
     _to_moves(dialog)
@@ -182,7 +182,7 @@ def _open_moves(page, tile=1, on_moves=True):
     """Make moves opened on a gallery picture: on to the moves, or (`on_moves` false) left on the
     picture, where every open starts."""
     page.locator(".gallery-tile").nth(tile).click(button="right")
-    page.get_by_role("menuitem", name="make moves…").click()
+    page.get_by_role("menuitem", name="moves", exact=True).click()
     dialog = page.get_by_role("dialog", name="make moves")
     expect(dialog.get_by_role("img", name="the clip's canvas")).to_be_visible()
     if on_moves:

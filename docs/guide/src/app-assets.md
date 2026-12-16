@@ -194,7 +194,7 @@ Starting a track, or a clip with its sound on, pauses whatever was playing befor
 
 ## Changing a picture and making from it
 
-What a picture can become is one list, the same wherever a picture is: **edit…**, **change view…**, **make moves…** and **recolour…**. It is in a tile's right-click menu as **make from this picture**, and it is in the selection bar's **more**. The catalog's portrait and a board picture's right-click menu have it too. An entry that cannot run on what is chosen stays in its place, greyed, and says why: a view and moves take one picture, and none takes a clip, a track or a sheet.
+What a picture can become is one list. Select a picture and the bar at the foot has it as **edit**, **sides** (the same character seen from another side), **moves** and **colours**; a tile's right-click menu has the same four. In the viewer they are **edit…**, **change view…**, **make moves…** and **recolour…**. The catalog's portrait and a board picture's right-click menu have it too. An entry that cannot run on what is chosen stays in its place, greyed, and says why: a view and moves take one picture, and none takes a clip, a track or a sheet.
 
 In the viewer the list is **change it · make from it**. One button repeats the way you used last (**edit…**, until you use another), and its arrow lists every way, grouped as *change it*, *make from it* and *send to*.
 
@@ -202,11 +202,11 @@ The dialogs that render close when the renders start, so you can go on working. 
 
 ### Again, with a new seed
 
-When a render is nearly right, ask for it once more. Right-click it and choose **again, new seed…**, or press **R** on it; in the viewer it is the first entry of **change it · make from it**. It works for pictures, clips and tracks.
+When a render is nearly right, ask for it once more. Press **R** on it, or right-click it and choose **again, new seed**; in the viewer it is the first entry of **change it · make from it**. It works for pictures, clips and tracks.
 
-The dialog shows what went in and the words it was made with, and puts a new random seed in the box. Type a seed of your own if you have one in mind, or press **another** for a different one. You can change the words too. Everything else, the pipeline, the pictures, the size and the settings, is as it was the first time, whatever generate is set to now, and **as it was** lists it. **render again** puts one render on the line. The new one lands in assets to review, and the first stays as it is.
+Nothing is asked. One more goes on the render line at once, with the same words, pictures, pipeline and settings and a new random seed, and its tile appears beside the first. If you did not mean it, press **undo** in the note that says so.
 
-Two things can stand in the way. A picture from your disk, a recoloured copy or a turned one was not made by a pipeline, so the entry is greyed and says so. And if a picture the render was made from has been removed, the dialog tells you. Renders from before Smidja Studio kept their settings can still be asked again, with the size and settings the pipeline has saved.
+Two things can stand in the way. A picture from your disk, a recoloured copy or a turned one was not made by a pipeline, so the entry is greyed and says so. And if a picture the render was made from has been removed, a note tells you. Renders from before Smidja Studio kept their settings can still be asked again, with the size and settings the pipeline has saved.
 
 ### Turn, flip or crop
 
@@ -235,30 +235,34 @@ Press **c** to turn **before / after** on and off. Your choice stays as you step
 
 A character can come out bigger in one picture than in another, for instance in frames of a clip that zoomed in. **match size to…** (the ruler, in the editor) scales the picture so its character is as tall as in another picture, or as tall as the catalog character's standing height. The picture keeps its size and the feet stay where they were. Room that opens is see-through, and what passes the edge is cut. Pick the reference from the strip of the same character's pictures, or use **choose from assets…**.
 
-**match size to one picture…**, in the selection bar's **more**, does the same for several pictures at once. Each keeps its own size, its character goes to the reference's height, and a picture already that tall is left as it is. Keep them as new assets or in their place.
+For two pictures there is a quicker way. Click the one that has the right size, ctrl-click the other, and choose **match size to one picture…** in the bar's **more**. The bar then says how tall the first one is, and **make it 412 px** (or whatever that height is) makes a new picture of the other at that height.
 
-### Edit… with a pipeline
+With more pictures selected, or after **other ways…**, a dialog does the same for all of them at once. Each keeps its own size, its character goes to the reference's height, and a picture already that tall is left as it is. Keep them as new assets or in their place.
 
-**edit…** runs pictures through a pipeline that takes a picture. Over the text box you choose what you write:
+### Edit, in the bar
 
-- **say what to change**: an instruction to the edit pipeline, such as "seen from behind" or "holding a staff". You say what to change, and the rest stays.
-- **rewrite its prompt**: the prompt that made the picture is filled in, and you change only what should differ. The picture goes in as the source and is rendered again from itself. This makes a variant, and it takes one picture: with more chosen it is greyed, since each picture has its own prompt. **back to its prompt** puts the prompt back, and **draft with the writer** asks the language model for a varied one. A picture that came with no prompt, such as one brought in from disk, opens on an empty box.
+Select a picture and press **edit** in the bar at the foot, or right-click it and choose **edit**. The bar now takes your words: say what should change, such as "seen from behind" or "holding a staff", and press **Enter**. The rest of the picture stays.
 
-The way you chose last is remembered, and switching back and forth keeps what you wrote in each.
+Tiles appear beside the picture while the results render, and the results land in the same places, to review. The bar stays for your next change. **Esc** brings the bar's actions back, and words you have not rendered yet wait with the picture. With several pictures selected, the same words go to each, and the button says how many pictures that makes.
 
-Under **pictures** you see what the pipeline is given. The picture it works on is the render. If the pipeline also takes a reference picture, you choose what goes there: **nothing** (it is left out), **the render** again, or **another picture…** from the assets or disk.
+**+** adds a reference picture, when the pipeline takes one: a staff to hold, a style to follow.
 
-**render options** holds how many results to make of each picture and generate's settings: the longest side the picture is sent at, the size that comes back (*as the source* unless you type one), the seed strategy, and the pipeline's steps, cfg, sampler, scheduler, denoise and negative prompt when it has them. Folded, its line says what is set. See [Render options](#render-options).
+The chip beside it says how it renders: the pipeline, how many results of each picture, and any setting you changed. Press it to choose:
 
-The dialog shows no results of its own. They wait here, **to review**, as *name · variant*, or *name · edited* for an instruction, and each is linked to the picture it came from. The picture itself is never changed.
+- **pipeline**, **pictures** (how many of each), **seed** and **longest side sent**.
+- **snap to its colours**, and **skip the prompt enhancer** when the pipeline has one.
+- **more** holds the pipeline's own settings, such as steps, cfg and sampler. **put it back** returns the changed ones to what the pipeline has saved.
+- **the prompt it was made with**, for one picture. **edit this instead** puts that prompt in the bar, and you change only what should differ.
 
-**open in generate →** takes another road: it makes the picture and the prompt a row of generate's prompts, in a tab whose pipeline takes a picture, for you to change and render there.
+If ComfyUI is not running, the bar says so, and **connections…** takes you to its settings.
+
+The picture itself is never changed. Each result is linked to the picture it came from.
 
 ### An edit's results
 
 In the **by run** layout, the results of one edit or one variant are a group under a band that names the picture they were made from, with its thumbnail. On the band:
 
-- **again, with changes…** opens the same dialog on the same picture, with the words you asked with, to change and render again.
+- **again, with changes…** opens a dialog on the same picture, with the words you asked with, to change and render again.
 - **drop the rest** drops what you did not keep.
 - **keep these N** keeps what still waits.
 

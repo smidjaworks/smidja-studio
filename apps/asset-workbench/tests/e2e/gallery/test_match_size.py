@@ -123,6 +123,8 @@ def test_the_selection_matches_several_pictures_to_one_reference(workbench, page
 
     page.get_by_role("group", name="selected images").get_by_role("button", name="more").click()
     page.get_by_role("menuitem", name="match size to one picture…").click()
+    # Two are matched in the bar; the dialog has the other ways.
+    page.get_by_role("button", name="other ways…").click()
     dialog = page.get_by_role("dialog", name="match size to one picture")
     expect(dialog.locator(".match-table tbody tr")).to_have_count(2)
     dialog.get_by_role("button", name="choose from assets…").click()
@@ -137,6 +139,25 @@ def test_the_selection_matches_several_pictures_to_one_reference(workbench, page
     assert height_of(edited(workbench, "near · edited")) == (40, 90, 96)
     assert height_of(edited(workbench, "nearer · edited")) == (40, 90, 96)
     assert len(get_json(workbench.base, "/assets.json?q=state%3Aall")["entries"]) == 5
+
+
+def test_two_pictures_are_matched_in_the_bar_to_the_first_one_picked(workbench, page):
+    imported(workbench, {"near": 64, "far": 40})
+    page.set_viewport_size({"width": 1400, "height": 900})
+    open_assets(page, workbench)
+    tiles = page.locator(".gallery-tile")
+    tiles.nth(1).locator(".thumb img").click()
+    tiles.nth(0).locator(".thumb img").click(modifiers=["Control"])
+    page.get_by_role("group", name="selected images").get_by_role("button", name="more").click()
+    page.get_by_role("menuitem", name="match size to one picture…").click()
+
+    bar = page.get_by_role("group", name="what to do with the selection")
+    expect(bar).to_contain_text("far · 40 px")
+    bar.get_by_role("button", name="make it 40 px").click()
+    expect(page.get_by_text("matched 1 picture")).to_be_visible()
+    expect(bar).to_have_count(0)
+    assert height_of(edited(workbench, "near · edited")) == (40, 90, 96)
+    assert page.problems == []
 
 
 def test_the_anchor_is_a_grid_of_top_centre_and_feet(workbench, page):

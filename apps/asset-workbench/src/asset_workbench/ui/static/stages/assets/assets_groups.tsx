@@ -2,10 +2,12 @@
 // by look or by sweep, with a head per group that keeps what in it is not kept yet.
 
 import type { JSX } from "preact";
+import { Fragment } from "../../vendor/preact.module.js";
 import * as api from "../../lib/api.js";
 import { t, tn } from "../../lib/i18n.js";
 import { IconChevronDown, IconChevronRight } from "../../ui/icons.js";
-import { AssetTile } from "../../shared/asset_tile.js";
+import { AssetTile, assetWhat } from "../../shared/asset_tile.js";
+import { ImageTile } from "../../shared/imagetile.js";
 import { Thumb } from "../../shared/thumb.js";
 import { isEditRunning, openAgain } from "../../shared/edit_pictures.js";
 import type { EditPicture } from "../../shared/edit_pictures.js";
@@ -20,6 +22,7 @@ import type { Entry, RunGroup } from "./assets_model.js";
 import type { AssetsList } from "./use_assets_list.js";
 import type { Handoffs } from "./use_handoffs.js";
 import type { States } from "./use_states.js";
+import type { Coming } from "./beside.js";
 import type { AssetsGrid } from "./use_grid.js";
 
 type Workflow = Parameters<typeof pipelineTitle>[0][number];
@@ -60,7 +63,7 @@ export function tileOf(context: TileContext): Tile {
   const { marked, parts } = list;
   const { ordered } = list.laid;
   const isBadged = new Set(marked.shown.map(pipelineOf).filter(Boolean)).size > 1;
-  return (item, i) => <AssetTile key={item.id} item={item} at={i} cursor={i === grid.cursor}
+  const asset = (item: Entry, i: number) => <AssetTile key={item.id} item={item} at={i} cursor={i === grid.cursor}
     src={api.library.thumbUrl(item.id, 320)} playSrc={api.library.imageUrl(item.id)}
     parts={parts} tabName={(tab) => tabNames[tab] || tab}
     className={"asset-" + (item.state || "kept")}
@@ -70,7 +73,15 @@ export function tileOf(context: TileContext): Tile {
     onStar={() => marked.apply([item.id], { starred: !item.starred })}
     onKeep={() => { states.toggleKeep(item); }}
     onOpen={() => onOpen(ordered.indexOf(item))} />;
+  return (item, i) => {
+    const coming = list.coming.filter((one) => one.source === item.id);
+    return coming.length ? <Fragment key={item.id}>{asset(item, i)}{coming.map((one) => <ComingTile key={one.key} coming={one} of={item} />)}</Fragment> : asset(item, i);
+  };
 }
+
+// A picture on its way, beside what it is made of: nothing to select yet.
+const ComingTile = ({ coming, of }: { coming: Coming; of: Entry }): JSX.Element => (
+  <ImageTile compact status={coming.status} item={coming.item} alt="" caption={t("from {what}", { what: assetWhat(of) })} />);
 
 type GridProps = { items: Entry[]; ordered: Entry[]; tile: Tile };
 

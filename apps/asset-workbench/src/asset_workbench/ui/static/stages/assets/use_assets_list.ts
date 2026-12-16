@@ -22,6 +22,8 @@ import type { ColumnNames } from "./assets_model.js";
 import type { Entry, Layout, View } from "./assets_model.js";
 import { useAddress, useOpeningState } from "./use_address.js";
 import type { Address } from "./use_address.js";
+import { useBeside } from "./beside.js";
+import type { Beside } from "./beside.js";
 import { usePages } from "./use_pages.js";
 import { JobContext } from "../../state/progress_context.js";
 import { ENDED } from "../../state/progress_model.js";
@@ -79,11 +81,11 @@ function useRendersLanded(onLanded: () => void) {
 }
 
 // The layouts: by run, by prompt, by look and by sweep lay out what is loaded.
-function useLaid(shown: Entry[], layout: Layout, setEntries: (change: (now: Entry[]) => Entry[]) => void) {
+function useLaid(shown: Entry[], layout: Layout, beside: Beside, setEntries: (change: (now: Entry[]) => Entry[]) => void) {
   const looks = useLooks((moved) => setEntries((now) => merged(now, moved)));
   const [unfolded, setUnfolded] = useState<Set<number | null>>(() => new Set());
   const toggleEarlier = (index: number | null) => setUnfolded((set) => toggled(set, index));
-  return { looks, unfolded, toggleEarlier, ...laidOut(shown, layout, looks.looks, unfolded) };
+  return { looks, unfolded, toggleEarlier, ...laidOut(shown, layout, looks.looks, unfolded, beside.landed) };
 }
 
 // How the rows are seen (desktop look canvas 2026-12-04): tiles or the details view's table
@@ -120,8 +122,9 @@ export function useAssetsList(folder: string | null | undefined, onChanged?: (()
   const isHere = (item: Entry) => !!item.render_id && !!folder && norm(item.project_path) === norm(folder);
   const busyOf = useBackgrounds(all, isHere);
   const seeing = useSeeing(marked.shown, names);
-  const laid = useLaid(seeing.sorted, layout, pages.setEntries);
-  return { showBanner, fail, address, layout, setLayout, tiles, setTiles, parts, changed, ...query, all, marked, isHere, busyOf, laid, seeing };
+  const beside = useBeside();
+  const laid = useLaid(seeing.sorted, layout, beside, pages.setEntries);
+  return { showBanner, fail, address, layout, setLayout, tiles, setTiles, parts, changed, ...query, all, marked, isHere, busyOf, laid, seeing, coming: beside.coming };
 }
 
 export type AssetsList = ReturnType<typeof useAssetsList>;

@@ -19,6 +19,7 @@ import type { MakeAgain, MakeContext } from "../../shared/make_list.js";
 import type { MakeSubject } from "../../shared/make_list.js";
 import type { ClipBuildRange } from "../../shared/clip_player.js";
 import { makeSubject, pictureSource, whyNotAgain } from "./assets_model.js";
+import { useAgain } from "./use_again.js";
 import { usePickFromClip } from "./pick_from_clip.js";
 import type { ClipToPick } from "./pick_from_clip.js";
 import type { Entry } from "./assets_model.js";
@@ -48,7 +49,10 @@ type OpenDialogs = {
   comparing: string[];
   exporting: Entry[];
   assigning: Entry;
-  again: Entry;
+  // The ask bar in the selection bar's place: what should change on the pictures selected.
+  asking: true;
+  // Two pictures in the bar: the one that is the measure, and the one made as tall, by id.
+  matchingTwo: [string, string];
   // The pictures matched to one height in the match size dialog, by id.
   matching: string[];
 };
@@ -86,6 +90,9 @@ function useTakes(list: AssetsList, dialogs: Dialogs, pickClip: PickClip) {
   };
   const toMatch = (chosen: Entry[]) => {
     const pictures = only(chosen, isPicture, t("match size takes pictures"));
+    // Two are matched in the bar: the first one picked is the measure.
+    const picked = [...list.marked.selected].filter((id) => pictures.some((item) => item.id === id));
+    if (pictures.length === 2 && picked.length === 2) { dialogs.open("matchingTwo", [picked[0], picked[1]]); return; }
     if (pictures.length) dialogs.open("matching", pictures.map((item) => item.id));
   };
   return { only, toBuild, toCatalog, toMatch };
@@ -133,9 +140,16 @@ export function useHandoffs(list: AssetsList, states: States, ways: AssetsWays) 
   const subjectsOf = (chosen: Entry[]): MakeSubject[] => chosen.map((item) => makeSubject(item, list.isHere(item)));
   const keepFor = (chosen: Entry[]) => keepMenu(chosen, dialogs, states, toCatalog);
   // What the make list hears back: a recoloured picture is a new entry, so the list reads again.
-  const madeContext: MakeContext = { recolour: { onMade: () => { list.changed(); list.pages.reload(); } } };
+  // The pictures an edit is asked of are the selection, so the menu, the viewer and the bar agree.
+  const again = useAgain(list);
+  const ask = (subjects: MakeSubject[]) => {
+    const keys = new Set(subjects.map((subject) => subject.key));
+    list.marked.selectOnly(list.all.filter((item) => keys.has(subjectsOf([item])[0].key)).map((item) => item.id));
+    dialogs.open("asking", true);
+  };
+  const madeContext: MakeContext = { edit: ask, recolour: { onMade: () => { list.changed(); list.pages.reload(); } } };
   // One more of a row, asked as it was: from the menu, its key and the viewer.
-  const againOf = (item: Entry): MakeAgain => ({ why: whyNotAgain(item), open: () => dialogs.open("again", item) });
+  const againOf = (item: Entry): MakeAgain => ({ why: whyNotAgain(item), open: () => { again(item); } });
   // What a tile's menu says the rows can become (asset_menu.tsx).
   const makesFor = (chosen: Entry[]): ItemAction[] => [
     ...(ways.onBuilt ? clipMenu(chosen.filter(list.isHere), dialogs, pickClip) : []),

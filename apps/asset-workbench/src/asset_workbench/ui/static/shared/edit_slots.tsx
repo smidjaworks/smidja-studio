@@ -23,7 +23,7 @@ type Gets = "none" | "render" | "other";
 type SlotChoice = { gets: Gets; picture: SourceImage | null };
 
 const NOTHING: SlotChoice = { gets: "none", picture: null };
-const isReference = (slot: Slot): boolean => slot.role === "reference";
+export const isReference = (slot: Slot): boolean => slot.role === "reference";
 const nameOf = (picture: SourceImage): string => picture.label || picture.prompt || t("a render");
 
 // What the body sends for every slot: the picture itself, nothing, or another picture's id.
@@ -97,7 +97,7 @@ function ReferenceRow({ slot, state, words }: ReferenceRowProps): JSX.Element {
 }
 
 // The picker of a reference's other picture: a render, or a picture kept from assets or disk.
-function SlotPicker({ state }: { state: PictureSlots }): JSX.Element | null {
+export function SlotPicker({ state }: { state: PictureSlots }): JSX.Element | null {
   const showBanner = useBanner();
   const keep = useKeptSources();
   const slot = state.slots.find((each) => each.node === state.picking);

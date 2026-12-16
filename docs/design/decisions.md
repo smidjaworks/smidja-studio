@@ -8,6 +8,19 @@ first, so a later change can see what it is overturning.
 Scope: these decisions were made in asset-workbench. Where sprite-workbench is
 affected it is said so.
 
+## 2026-12-16 · Making asks in a bar, not in a dialog
+
+In the window canvas, rows a and b (picked). The edit dialog covered the pictures it was about, asked
+eight things where one changes from time to time (the words), and closed on every render, so a second
+try started over. In the window the selection bar, already at the foot, takes the words; the rest is
+one chip that says it and opens a panel over the bar; the results land beside their picture and the
+bar stays. The order never changes: back, what it acts on, the words, +, the chip, one filled button.
+*Again* asks nothing, since it was confirmed as it stood: it renders and can be undone.
+
+A dialog stays where an answer is needed before anything else can happen (removing, a name that is
+taken, exports). The alternative drawn, everything in the right pane, took the words away from the
+pictures and needed the pane open.
+
 ## 2026-12-04 · The title bar is the window's caption, and status moved to the foot
 
 Desktop look canvas, row T (T5 = T3, picked). The desktop window showed Windows' caption (the

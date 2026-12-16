@@ -14,7 +14,7 @@
 // asset_menu.tsx (a right-click's), assets_dialogs.tsx, assets_viewer.tsx.
 
 import type { JSX } from "preact";
-import { useState } from "../../vendor/hooks.module.js";
+import { useEffect, useState } from "../../vendor/hooks.module.js";
 import { dropHashParam, setHashParams, useHashParam } from "../../lib/route.js";
 import { JOB_PARAM, jobTerm, jobsIn, useRunTitle } from "../../shared/run_review.js";
 import { usePlaceDrop } from "../../lib/hooks.js";
@@ -31,6 +31,12 @@ import { PANE_ACTIONS } from "../../ui/details_pane.js";
 import { CopyFromGame } from "../../shared/copy_from_game.js";
 import { NO_FILTER } from "../../shared/filter_bar.js";
 import { MarksBulk } from "../../shared/marks.js";
+import { AskBar } from "../../shared/ask_bar.js";
+import { MatchBar } from "../../shared/match_bar.js";
+import type { AskHeard } from "../../shared/ask_bar.js";
+import { forgetAsk, noteAsk } from "./beside.js";
+import { editKey } from "../../shared/edit_pictures.js";
+import { editPicture } from "../../shared/make_list.js";
 import { isPicture } from "../../shared/pipeline_kind.js";
 import { ReviewStage } from "../assets_review.js";
 import { FRAME_SETS, GESTURES, PAGE, asNext } from "./assets_model.js";
@@ -49,7 +55,7 @@ import { AssetsFacets, AssetsHead } from "./assets_facets.js";
 import { LaidTiles, tileOf } from "./assets_groups.js";
 import type { TileContext } from "./assets_groups.js";
 import { AssetMenu } from "./asset_menu.js";
-import { AssetsDialogs } from "./assets_dialogs.js";
+import { AssetsDialogs, matchedLine } from "./assets_dialogs.js";
 import { AssetsTable } from "./assets_table.js";
 import { AssetsPane } from "./assets_pane.js";
 import { RunAskBand } from "../../shared/run_ask.js";
@@ -218,12 +224,53 @@ function AssetsBody(props: AssetsBodyProps): JSX.Element {
   );
 }
 
+// What was asked stands beside its pictures (beside.ts); made while only what is kept is shown,
+// it is out of sight, so a note leads there.
+function askHeard(list: AssetsList): AskHeard {
+  const sources = list.marked.bulk.items.map((item) => item.id);
+  const { address } = list;
+  const isSeen = address.state === "to_review" || address.state === "all";
+  return {
+    onAsked: (id, total) => noteAsk({ id, sources, total }),
+    onMade: (count) => {
+      if (!isSeen && count) list.showBanner.done(tn(count, "{n} edit waits to review", "{n} edits wait to review"),
+        { action: { label: t("see them"), onClick: () => address.setState("to_review") } });
+    },
+    onGone: forgetAsk,
+  };
+}
+
 type AssetsBulkProps = { parts: Parts };
 
-// The selection's bar: keep, compare, export, match size, the catalog, the make list, build, remove.
+// The bar while it asks: what should change on the pictures, or the second matched to the first.
+// Null when it asks nothing, and once what it asked of is no longer selected.
+function useAsking({ list, handoffs }: Parts): JSX.Element | null {
+  const { asking, matchingTwo } = handoffs.is;
+  const { items } = list.marked.bulk;
+  const pictures = handoffs.subjectsOf(items);
+  const canAsk = pictures.length > 0 && pictures.every((picture) => picture.isPicture);
+  const two = (matchingTwo ?? []).map((id) => ({ id, at: items.findIndex((item) => item.id === id) }));
+  const canMatch = items.length === 2 && two.length === 2 && two.every((one) => one.at >= 0);
+  useEffect(() => { if (asking && !canAsk) handoffs.close("asking"); }, [asking, canAsk]);
+  useEffect(() => { if (matchingTwo && !canMatch) handoffs.close("matchingTwo"); }, [matchingTwo, canMatch]);
+  if (matchingTwo && canMatch) {
+    const [measure, other] = two.map(({ id, at }) => ({ id, picture: editPicture(pictures[at]) }));
+    const close = () => handoffs.close("matchingTwo");
+    return <MatchBar measure={measure} other={other} onBack={close} onOtherWays={() => { close(); handoffs.open("matching", matchingTwo); }}
+      onMatched={(answer) => { list.showBanner.done(matchedLine(answer)); list.changed(); list.pages.reload(); }} />;
+  }
+  if (!asking || !canAsk) return null;
+  const asked = pictures.map(editPicture);
+  return <AskBar key={editKey(asked)} pictures={asked} onBack={() => handoffs.close("asking")} heard={askHeard(list)} />;
+}
+
+// The selection's bar: what can be made of it, keep, export, the rarer actions, build, remove; or
+// what one of them asks.
 function AssetsBulk({ parts }: AssetsBulkProps): JSX.Element {
   const { list, states, handoffs, ways } = parts;
   const { marked } = list;
+  const asking = useAsking(parts);
+  if (asking) return asking;
   return <MarksBulk marked={marked}
     allKept={marked.bulk.items.length > 0 && marked.bulk.items.every((i) => i.state === "kept")}
     onKeep={(chosen) => { states.setStateOf(chosen, chosen.every((i) => i.state === "kept") ? "to_review" : "kept"); }}

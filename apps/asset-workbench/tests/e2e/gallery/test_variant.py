@@ -20,10 +20,15 @@ SNOW = ", covered in snow"
 
 
 def _edit(page, at=2):
-    """Tile `at`'s edit… (TODO canvas 2026-11-18, E1: once a variant… and edit with a
-    pipeline…), the dialog's words switch, and the dialog (named by the way its words are)."""
-    page.locator(".gallery-tile").nth(at).click(button="right")
-    page.get_by_role("menuitem", name="edit…").click()
+    """The edit dialog of the run's picture `at`, from generate's own viewer (assets edits in its
+    bar, test_ask_bar.py), and its words switch."""
+    if "/generate" not in page.url:
+        page.goto(page.url.split("/#")[0].split("/?")[0] + "/?stage=generate")
+    page.locator(".rtile .rbox").nth(at).click()
+    viewer = page.get_by_role("dialog", name="image details")
+    viewer.get_by_role("region", name="change it · make from it").locator(
+        ".split-btn > .btn"
+    ).click()
     dialog = page.locator(".fedit")
     return dialog, dialog.get_by_role("group", name="what you write")
 
@@ -83,21 +88,6 @@ def test_the_words_switch_keeps_each_text_is_remembered_and_takes_one_picture_fo
         "aria-pressed", "true"
     )
     page.keyboard.press("Escape")
-
-    # Two pictures have a prompt each: the words say what to change, a prompt is not offered.
-    page.locator(".gallery-tile").nth(0).click()
-    page.locator(".gallery-tile").nth(1).click(modifiers=["Control"])
-    page.get_by_role("group", name="selected images").get_by_role("button", name="more").click()
-    page.get_by_role("menuitem", name="edit…").click()
-    two = page.get_by_role("dialog", name="edit 2 renders with a pipeline")
-    words = two.get_by_role("group", name="what you write")
-    expect(words.get_by_role("button", name="say what to change")).to_have_attribute(
-        "aria-pressed", "true"
-    )
-    expect(words.get_by_role("button", name="rewrite its prompt")).to_be_disabled()
-    expect(words.get_by_role("button", name="rewrite its prompt")).to_have_attribute(
-        "title", "takes one picture: each picture has its own prompt"
-    )
 
 
 def test_a_variant_opens_on_the_pictures_prompt_and_its_renders_are_followed(

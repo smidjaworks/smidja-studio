@@ -1,7 +1,7 @@
 // A right-click's menu on the assets (assets menu canvas 2026-12-16, 1B), on a tile or a row of
 // the details view: what the place does with the one clicked, or with everything selected when it
 // is one of them. It is the board's ContextMenu, with the same make list in it, so a picture's
-// menu reads the same in both. Only an action that is an icon on the page wears one here (keep,
+// menu reads the same in both; the four the selection bar says are the bar's words here too. Only an action that is an icon on the page wears one here (keep,
 // the star, remove, the dice of *again*); the rest keep its room, so the words line up.
 
 import type { JSX } from "preact";
@@ -11,6 +11,7 @@ import { firstKeyOf } from "../../lib/keymap.js";
 import { t, tn } from "../../lib/i18n.js";
 import { assetWhat } from "../../shared/asset_tile.js";
 import { REMOVE } from "../../shared/item_menu.js";
+import { isVerb, makeVerb } from "../../shared/make_list.js";
 import { useOpenIn } from "../../shared/open_in.js";
 import type { Entry } from "./assets_model.js";
 import type { AssetsList } from "./use_assets_list.js";
@@ -39,7 +40,7 @@ function openRows([item]: Entry[], { list, viewer }: Place, programs: Programs):
 // The same asset once more, with another seed.
 function againRows([item]: Entry[], { handoffs }: Place): Row[] {
   const { why, open } = handoffs.againOf(item);
-  return [{ id: "again", label: t("again, new seed…"), key: firstKeyOf("assets", "again"), icon: <IconDice size="md" />,
+  return [{ id: "again", label: t("again, new seed"), key: firstKeyOf("assets", "again"), icon: <IconDice size="md" />,
     disabled: !!why, desc: why ?? undefined, onPick: open }];
 }
 
@@ -95,7 +96,7 @@ export function AssetMenu({ at, onClose, ...place }: AssetMenuProps): JSX.Elemen
   const programs = useOpenIn({ kind: "library", id: chosen[0]?.id ?? "" }, chosen[0]?.file);
   if (!chosen.length) return null;
   const isOne = chosen.length === 1;
-  const makes = place.handoffs.makesFor(chosen).map((row) => ({ ...row, icon: undefined, group: isOne ? row.group : t("make from these {n}", { n: chosen.length }) }));
+  const makes = place.handoffs.makesFor(chosen).map((row) => ({ ...row, label: isVerb(row.id) ? makeVerb(row.id) : row.label, icon: undefined, group: isOne ? row.group : t("make from these {n}", { n: chosen.length }) }));
   const parts = [isOne ? openRows(chosen, place, programs) : [], isOne ? againRows(chosen, place) : [], makes, isOne ? [] : togetherRows(chosen, place),
     keepRows(chosen, place), awayRows(chosen, place)];
   const handlePick = (id: string) => {

@@ -374,7 +374,7 @@ step and the library place of before are this one place.
   order and their words are the same everywhere: *edit…* (one entry since TODO canvas
   2026-11-18, E1, for what were *a variant…* and *edit with a pipeline…*; it keeps the variant's
   icon), *change view…*, *make moves…*, *recolour…*. It is in a tile's right-click menu (*make from this picture*)
-  before the keep lines; and it is in the selection bar's *more*. In
+  before the keep lines; and it is in the selection bar. In
   the viewer it is the *change it · make from it* block (`shared/make_block.tsx`, a viewer
   section the eye can hide; TODO canvas 2026-11-16 (2), VB): a `SplitButton` whose face runs the
   entry used last (`viewer.make_last`, a global pref, *edit…* until one is used; a stored
@@ -388,19 +388,34 @@ step and the library place of before are this one place.
   track or a sheet is not one*, *takes one picture; choose one*. Picking an entry in the viewer
   closes the viewer, so the dialog is over the place. The dialogs are the shell's
   (`app/session_dialogs.tsx`), not this place's: see [shell](shell.md), *a dialog that renders*.
-- **Again, new seed…** (assets canvas 2026-12-16, 4; `shared/again_dialog.tsx`): one more render of
-  one picture, clip or track, asked as it was. It is a part of its own in the right-click menu
-  (dice, **R**, also on the tile under the cursor) and the first way of the viewer's *change it ·
-  make from it*, over the groups; it is in no selection bar and no other surface's make list
-  (`context.again`). Off, with the why, when no pipeline made the row (`whyNotAgain`: neither
-  `made_with` nor a workflow in its params). The dialog reads `GET /generate/made-with`: on the
-  left what went in (the picture worked on and the others beside it, or the render itself when it
-  was made from words), on the right the instruction or prompt and a track's lyrics, filled in, to
-  change or leave; a `SeedField` holding a new random seed, *it was made with N* beside it; and *as
-  it was*, the pipeline, size, changed settings, snap and enhancer, said and not asked. One from
-  before settings were kept says what is not known. A picture gone since is said and *render again*
-  is off. Enter in the seed, or ctrl+Enter in the words, renders: `POST /generate/again`
-  ([generate](generate.md)), and the dialog closes.
+- **The bar asks** (in the window canvas 2026-12-16, rows a and b): the selection bar starts with the
+  pictures selected (`AskOn`) and the make list's four as words, *edit*, *sides*, *moves*,
+  *colours* (`makeVerb`), which a tile's right-click menu says too. *Edit*, from the bar, the
+  menu or the viewer, opens no dialog here (`MakeContext.edit`): the pictures become the selection
+  and the bar takes the words (`shared/ask_bar.tsx`, `AskBar`). It is the edit dialog's form
+  (`useEditForm`), so the pipeline, seeds and settings are the same prefs.
+  - In order: back, what it acts on, the words (seven lines, then they scroll), **+** (the next
+    free reference of the pipeline, by the same picker), one chip that says the pipeline, how many
+    and each changed setting, and *render N*, N being what it will make of all the pictures. Enter
+    renders, shift+Enter is a new line. Esc or back gives the actions back; the words stay with those
+    pictures (`drafts`) while the page is open.
+  - The chip opens `AskHow` over the bar (`shared/ask_how.tsx`): pipeline, pictures, seed (*new each
+    time* or *from its seed*), longest side sent, the two ticks, and *N more*, the pipeline's own
+    settings and *size back*, with *put it back* for the changed ones. For one picture, the prompt it
+    was made with; *edit this instead* puts it in the bar and the render is then a variant.
+  - Asking clears the words and keeps the bar. A tile for each picture on its way stands after its
+    source (`stages/assets/beside.ts`, `useBeside`), queued or running, and what was made lands there,
+    in the *grid* and *by run* layouts, until the page is loaded again; then it is under its band.
+    With *kept* or *dropped* shown the results are out of sight, so a toast leads to them.
+  - ComfyUI not answering is said in the bar, with *connections…*, and *render N* is off.
+  - The edit dialog stays for a band's *again, with changes…*, the catalog and the board.
+- **Again, new seed** (`stages/assets/use_again.ts`): one more render of one picture, clip or track,
+  asked as it was, at once and with no question: **R**, the right-click menu (dice) and the first way
+  of the viewer's *change it · make from it* (`context.again`). `POST /generate/again` with a new
+  seed ([generate](generate.md)); its tile stands beside the first. The toast says so for 10 s with
+  *undo*: off the line while it waits, stopped while it renders; made already, it says that instead.
+  Off, with the why, when no pipeline made the row (`whyNotAgain`); a picture gone since is refused
+  by the server, in a toast.
 - **Render options** (gaps canvas 2026-11-15, 5A; `shared/render_options.tsx`): edit… (either
   way its words are), change view, make moves and a frame set's edit ask for the same knobs the same
   way, in one fold under their own fields: seeds as buttons (1, 2, 4, 8; *seeds each* where a
@@ -747,6 +762,10 @@ that opens is see-through, what passes the edge is cut (`sprite_workbench.size.m
   pictures: this one with its character's box, the reference, and after (this one scaled with
   CSS about its box's anchor). *match size* hands the choice back; it is laid on as the picture is
   kept (`edit/keep`'s `match`, before the crop; see [edit](edit.md)).
+- **Two** (the selection bar's *more* or the menu, with exactly two pictures selected;
+  `shared/match_bar.tsx`, `MatchBar`): said in the bar. The first one picked is the measure, the
+  other is made as tall, as a new asset: *make it N px*. One chip says what holds still (feet,
+  centre, top); *other ways…* opens the dialog below.
 - **Several** (the selection bar's *more*, S2): *match size to one picture*, a table of the
   pictures (measured, → the target, the scale or *kept*), *keep as* new assets or in their place,
   and *match N pictures · new assets*. Anything but a picture is left out, saying so. A picture
@@ -1099,3 +1118,7 @@ file shown in the file manager: the pane's *show in Explorer*). `web/routes/`: `
   broken. Icons only where the page shows the action as an icon, against the every row or none rule
   ([patterns](../../design/patterns.md)): the menu is long, and an icon on each made none stand out.
   The frame sets' cards and the viewer keep their ⋯.
+- 2026-12-16, in the window canvas, rows a and b: edit and again left their dialogs in this place.
+  The dialog covered the pictures being compared, and *again* was nearly always confirmed as it
+  stood, so it asks nothing and can be undone. The presets and *draft with the writer* are not in the
+  bar; the edit dialog still has them where it is used.

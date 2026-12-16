@@ -25,7 +25,7 @@ type Tick = { checked: boolean; onChange: (isOn: boolean) => void };
 // Starting from the source's seed: `seed` is it, `fits` whether the seeds after it stay in range.
 export type SeedTick = Tick & { seed: number | null | undefined; fits: boolean };
 // Snapping: `label` when the colours are not "its" (a set's, a reference's).
-export type SnapTick = Tick & { label?: string };
+export type SnapChoice = Tick & { label?: string };
 
 export type RenderOptionsProps = {
   seeds: number;
@@ -35,7 +35,7 @@ export type RenderOptionsProps = {
   // The maker sends one seed whatever is chosen (every frame of a set, so they stay alike).
   oneSeed?: boolean;
   fromSeed?: SeedTick | null;
-  snap?: SnapTick | null;
+  snap?: SnapChoice | null;
   // Only a pipeline with a prompt enhancer has it.
   enhancer?: Tick | null;
   // More knobs: their fields under the seeds, and what the bar says of them.
@@ -75,6 +75,15 @@ function SeedRow({ fromSeed, seeds }: { fromSeed: SeedTick; seeds: number }): JS
   );
 }
 
+// The two ticks as every maker draws them, the ask bar's panel (ask_how.tsx) too.
+export const SnapTick = ({ label, checked, onChange }: SnapChoice): JSX.Element => (
+  <Check label={label || t("snap to its colours ({n})", { n: SNAP_COLOURS })} checked={checked} help={<SnapHelp />}
+    onChange={(event) => onChange(isChecked(event))} />);
+
+export const EnhancerTick = ({ checked, onChange }: Tick): JSX.Element => (
+  <Check label={t("skip the prompt enhancer (faster)")} checked={checked} help={<EnhancerHelp />}
+    onChange={(event) => onChange(isChecked(event))} />);
+
 export function RenderOptions(props: RenderOptionsProps): JSX.Element {
   const { seeds, onSeeds, each = false, oneSeed = false, fromSeed, snap, enhancer, knobs, children } = props;
   const [isOpen, setOpen] = usePref("render_options.open", false, { scope: "global" });
@@ -87,12 +96,8 @@ export function RenderOptions(props: RenderOptionsProps): JSX.Element {
         {oneSeed && <span class="hint">{t("one seed for all, so they stay alike")}</span>}</div>
       {knobs?.fields}
       {fromSeed && fromSeed.seed != null && <SeedRow fromSeed={fromSeed} seeds={seeds} />}
-      {snap && <Check label={snap.label || t("snap to its colours ({n})", { n: SNAP_COLOURS })} checked={snap.checked} help={<SnapHelp />}
-        onChange={(event) => snap.onChange(isChecked(event))} />}
-      {enhancer && <div class="ropt-tick">
-        <Check label={t("skip the prompt enhancer (faster)")} checked={enhancer.checked} help={<EnhancerHelp />}
-          onChange={(event) => enhancer.onChange(isChecked(event))} />
-      </div>}
+      {snap && <SnapTick {...snap} />}
+      {enhancer && <div class="ropt-tick"><EnhancerTick {...enhancer} /></div>}
       {children}
     </FoldSection>
   );
