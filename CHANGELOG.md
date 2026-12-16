@@ -20,6 +20,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   move with its clips: make the missing ones, choose the clip each uses, add a move of your own, and build
   the sheet where they stand. *Colours* changes its colours in
   place, with undo, and saves a copy. `GET /assets/picture/{id}/page.json`, `POST /assets/picture/side`.
+- **The prompt in the bar**: a switch says whether the words are *a change* or the *whole prompt*. Point at
+  *whole prompt* to read the prompt a picture was made with; press it to rewrite it, with what you changed
+  shown under it. A whole prompt is sent as it stands.
 - **Edit in the bar** (in the window canvas 2026-12-16, rows a and b): in assets the selection bar
   shows the pictures selected and *edit*, *sides*, *moves* and *colours*. *Edit* opens no dialog: the
   bar takes the words, one chip holds how it renders, Enter renders, and the results land beside their

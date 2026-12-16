@@ -119,7 +119,7 @@ function SidesBar({ picture, form, draft, change, asks }: BarProps): JSX.Element
   const names = draft.chosen.map(nameOf).join(", ");
   return (
     <>
-      {isHowOpen && <AskHow form={form} isPrompt={false} onPrompt={null} />}
+      {isHowOpen && <AskHow form={form} />}
       <AskFrame pictures={[picture]} onBack={null} label={t("sides to render")}>
         <span class="ask-on"><span class="ask-name wide" title={names}>{names || t("click the empty places")}</span></span>
         <label class="writer-idea"><TextArea bare rows={1} ariaLabel={t("anything to add?")} placeholder={t("anything to add? not needed")} value={draft.extra}

@@ -32,8 +32,8 @@ export function useOwnPrompt(picture: EditPicture | null, setPrompt: (text: stri
 
 export type OwnPromptState = ReturnType<typeof useOwnPrompt>;
 
-// What the line under the box says of the prompt in it.
-function hintOf({ own, isFailed }: OwnPromptState): string {
+// What is said of the prompt in the box (and by the ask bar, ask_prompt.tsx).
+export function ownPromptHint({ own, isFailed }: OwnPromptState): string {
   if (isFailed) return t("its prompt could not be read; write what the picture shows");
   if (!own) return t("reading its prompt…");
   if (own.origin === "none") return t("the picture goes in as the source; no prompt came with it, so write what it shows");
@@ -62,7 +62,7 @@ export function VariantPrompt({ value, onInput, state }: VariantPromptProps): JS
         placeholder={own?.origin === "none" ? t("what the picture shows, and what should differ") : ""}
         onInput={(event: { currentTarget: HTMLTextAreaElement }) => type(event.currentTarget.value)} />
       <div class="fedit-prompt-foot">
-        <span class="hint grow">{hintOf(state)}</span>
+        <span class="hint grow">{ownPromptHint(state)}</span>
         <button type="button" class="btn text small" disabled={!canRestore} onClick={state.restore}>{t("back to its prompt")}</button>
         <button type="button" class="btn text small" disabled={!draft.canRun}
           title={draft.canRun || draft.isDrafting ? t("ask the writer for a varied prompt") : t("there is no prompt to draft from; write what the picture shows first")}

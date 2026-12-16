@@ -27,11 +27,14 @@ import type { EditForm } from "./edit_pictures.js";
 import { SlotPicker, isReference } from "./edit_slots.js";
 import { AskHow, howSummary } from "./ask_how.js";
 import { AskOn } from "./ask_on.js";
+import { AskDiff, AskSays } from "./ask_prompt.js";
 
 const MAX_WORDS = 4000;
 
-// The words typed for the same pictures and not rendered yet, while the page is open.
-const drafts = new Map<string, string>();
+// The words typed last for the same pictures, a change not rendered yet or their whole prompt, while
+// the page is open.
+type Draft = { text: string; isPrompt: boolean };
+const drafts = new Map<string, Draft>();
 
 // Esc anywhere in the bar goes back, and stays here: the grid would let the selection go.
 const escapes = (onBack: (() => void) | null) => (event: KeyboardEvent) => {
@@ -41,13 +44,14 @@ const escapes = (onBack: (() => void) | null) => (event: KeyboardEvent) => {
   onBack();
 };
 
-type AskFrameProps = { pictures: ReadonlyArray<EditPicture>; onBack: (() => void) | null; label?: string; children: ComponentChildren };
+type AskFrameProps = { pictures: ReadonlyArray<EditPicture>; onBack: (() => void) | null; label?: string; isWhole?: boolean; children: ComponentChildren };
 
 // The bar's frame: back first, then what it acts on, then what is asked. At the foot of a
-// picture's page (`onBack` null) the page says both, so it has neither.
-export function AskFrame({ pictures, onBack, label = t("what to do with the selection"), children }: AskFrameProps): JSX.Element {
+// picture's page (`onBack` null) the page says both, so it has neither. `isWhole`: the box holds a
+// whole prompt, so it has the width to itself.
+export function AskFrame({ pictures, onBack, label = t("what to do with the selection"), isWhole = false, children }: AskFrameProps): JSX.Element {
   return (
-    <div class="ask" role="group" aria-label={label} onKeyDown={escapes(onBack)}>
+    <div class={"ask" + (isWhole ? " whole" : "")} role="group" aria-label={label} onKeyDown={escapes(onBack)}>
       {onBack && <button type="button" class="icon-btn" title={t("back (esc)")} aria-label={t("back")} onClick={onBack}><IconChevronLeft size="md" /></button>}
       {onBack && <AskOn pictures={pictures} />}
       {children}
@@ -70,13 +74,13 @@ function AddReference({ form }: { form: EditForm }): JSX.Element | null {
   );
 }
 
-// The words: what should change, or the prompt itself once "edit this instead" was pressed.
+// The words: what should change, or the whole prompt (ask_prompt.tsx).
 type AskWordsProps = { form: EditForm; isPrompt: boolean; isNext: boolean; isFocused: boolean; onWords: (words: string) => void; onEnter: () => void };
 
 function AskWords({ form, isPrompt, isNext, isFocused, onWords, onEnter }: AskWordsProps): JSX.Element {
   const count = form.total / form.each;
-  const asks = isPrompt ? t("its prompt, rewritten") : count > 1 ? t("what should change on all {n}?", { n: count }) : isNext ? t("what else should change?") : t("what should change?");
-  const type = (text: string) => { if (isPrompt) form.own.touch(); else onWords(text); form.setInstruction(text); };
+  const asks = isPrompt ? t("the whole prompt") : count > 1 ? t("what should change on all {n}?", { n: count }) : isNext ? t("what else should change?") : t("what should change?");
+  const type = (text: string) => { if (isPrompt) form.own.touch(); onWords(text); form.setInstruction(text); };
   return (
     <label class="writer-idea">
       <TextArea bare autoFocus={isFocused} rows={1} maxLength={MAX_WORDS} ariaLabel={asks} placeholder={asks} value={form.instruction}
@@ -88,6 +92,10 @@ function AskWords({ form, isPrompt, isNext, isFocused, onWords, onEnter }: AskWo
 // What the place hears of an edit: asked (its id on the line, how many pictures it makes), what
 // it made, and that it made nothing after all.
 export type AskHeard = { onAsked: (id: string, total: number) => void; onMade: (count: number) => void; onGone: (id: string) => void };
+
+// A whole prompt is sent as it stands: the pipeline's enhancer does not write another from it.
+const askedBody = (form: EditForm, images: string[]): Record<string, unknown> =>
+  ({ ...bodyOf(form, images), ...(form.mode.isVariant && form.isEnhanced ? { skip_enhancer: true } : {}) });
 
 // Puts the edit on the line; a picture that is no render here is copied into the project first.
 function useAsk(pictures: ReadonlyArray<EditPicture>, form: EditForm, { onAsked, onMade, onGone }: AskHeard) {
@@ -101,7 +109,7 @@ function useAsk(pictures: ReadonlyArray<EditPicture>, form: EditForm, { onAsked,
         picture.render ?? api.generate.keepSource({ library_id: picture.library }).then((kept) => kept.id)));
       let asked = "";
       const { total } = form;
-      track(form.mode.job(pictures), null, { render: { kind: "edit", body: bodyOf(form, images) }, stage: "assets",
+      track(form.mode.job(pictures), null, { render: { kind: "edit", body: askedBody(form, images) }, stage: "assets",
         onId: (id) => { asked = id; onAsked(id, total); } })
         .then((made) => onMade(made.run_image_ids.length))
         .catch((error) => { onGone(asked); if (!(error as { cancelled?: boolean }).cancelled) showBanner.error(error); });
@@ -139,10 +147,11 @@ export function AskGo({ total, isReady, isDown, onGo }: { total: number; isReady
 
 export function AskBar({ pictures, onBack, heard }: AskBarProps): JSX.Element {
   const key = editKey(pictures);
-  const [isPrompt, setPrompt] = useState(false);
+  const draft = drafts.get(key);
+  const [isPrompt, setPrompt] = useState(!!draft?.isPrompt);
   const [isHowOpen, setHowOpen] = useState(false);
   const [hasAsked, setAsked] = useState(false);
-  const form = useEditForm(pictures, isPrompt ? VARIANT_MODE : EDIT_MODE, drafts.get(key) ?? "", true);
+  const form = useEditForm(pictures, isPrompt ? VARIANT_MODE : EDIT_MODE, draft?.text ?? "", true);
   const isDown = useComfyDown();
   const { begin, isBusy } = useAsk(pictures, form, { ...heard, onAsked: (id, total) => {
     setHowOpen(false); setAsked(true); if (!isPrompt) { form.setInstruction(""); drafts.delete(key); }
@@ -150,9 +159,12 @@ export function AskBar({ pictures, onBack, heard }: AskBarProps): JSX.Element {
   } });
   return (
     <>
-      {isHowOpen && <AskHow form={form} isPrompt={isPrompt} onPrompt={pictures.length === 1 ? setPrompt : null} />}
-      <AskFrame pictures={pictures} onBack={onBack}>
-        <AskWords form={form} isPrompt={isPrompt} isNext={hasAsked} isFocused={!!onBack} onWords={(words) => { drafts.set(key, words); }} onEnter={() => { if (!isDown) begin(); }} />
+      {isHowOpen && <AskHow form={form} />}
+      <AskFrame pictures={pictures} onBack={onBack} isWhole={isPrompt}>
+        <AskSays form={form} isPrompt={isPrompt} onPrompt={setPrompt} />
+        <AskWords form={form} isPrompt={isPrompt} isNext={hasAsked} isFocused={!!onBack} onWords={(text) => { drafts.set(key, { text, isPrompt }); }} onEnter={() => { if (!isDown) begin(); }} />
+        {isPrompt && <AskDiff form={form} />}
+        {isPrompt && <span class="grow"></span>}
         <AddReference form={form} />
         <AskHowChip form={form} isOpen={isHowOpen} onToggle={() => setHowOpen(!isHowOpen)} />
         <AskGo total={form.total} isReady={form.isReady && !isBusy} isDown={isDown} onGo={begin} />
