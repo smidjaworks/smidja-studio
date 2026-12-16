@@ -189,6 +189,18 @@ def test_a_shift_drag_selects_cards_that_then_move_together(workbench, page):
     expect(page.locator(".rel-page .bd-minimap")).to_be_visible()
 
 
+def settled_box(locator) -> dict:
+    """Where it stands once the map, which fits itself again as a card is added, holds still."""
+    page, before = locator.page, None
+    for _ in range(50):
+        box = locator.bounding_box()
+        if box == before:
+            return box
+        before = box
+        page.wait_for_timeout(150)
+    raise AssertionError("the map never held still")
+
+
 def test_the_cast_chooses_who_is_on_the_map(workbench, page):
     cast(workbench, "Fire Mage", "Ember Matron", "Old Smith")
     open_relations(workbench, page)
@@ -207,7 +219,7 @@ def test_the_cast_chooses_who_is_on_the_map(workbench, page):
     expect(card(page, "Ember Matron")).to_be_visible()
 
     # A row dragged onto a card puts her beside it and asks the tie's kind.
-    fire = card(page, "Fire Mage").bounding_box()
+    fire = settled_box(card(page, "Fire Mage"))
     plane_box = plane.bounding_box()
     rows.filter(has_text="Old Smith").drag_to(
         plane,
