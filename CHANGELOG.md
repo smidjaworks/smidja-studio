@@ -12,6 +12,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **A render keeps what it was asked with**: its pipeline, pictures, size, changed settings, snap,
+  enhancer and the dialog that asked (`params.made_with`), so it can be asked again with another
+  seed. `GET /generate/made-with` answers it for a render or a library entry, and what is still
+  known of an older one. An edit's body takes a `maker`. Nothing shows it yet.
 - **`task run` starts the desktop app from a checkout.** It syncs the workbench's .venv, builds
   the window, serves the checkout on a free port and shows it in Smidja Studio's window; quitting
   the window stops the server. `task run:dev` still serves it in the browser. The window it builds

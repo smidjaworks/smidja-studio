@@ -1,0 +1,37 @@
+get:
+  tags:
+  - Renders
+  summary: What an asset was asked with
+  description: >-
+    What made a held render (`render`) or a library entry (`library`), so it can be asked again
+    with another seed; name one. The render keeps it as `params.made_with`, and a kept copy
+    carries it. One from before that answers what its entry still says (the pipeline's file name,
+    the picture it was edited from), `recorded` false; a file no pipeline made answers a null
+    `made_with`.
+  operationId: getMadeWith
+  parameters:
+  - name: render
+    in: query
+    required: false
+    description: A held render of the open project.
+    schema:
+      type: [string, 'null']
+  - name: library
+    in: query
+    required: false
+    description: A library entry.
+    schema:
+      type: [string, 'null']
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/renders.yaml#/MadeAnswer
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

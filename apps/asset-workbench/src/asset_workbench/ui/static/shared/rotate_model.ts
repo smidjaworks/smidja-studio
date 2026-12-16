@@ -130,7 +130,7 @@ type ViewKnobs = { workflow: string; seeds: number; fromSeed: boolean; isEnhance
 // The edit render of one side.
 export function viewBody(source: RotateSource, image: string, side: AskedSide, knobs: ViewKnobs, character: RotateCharacter | null) {
   return {
-    workflow: knobs.workflow, images: [image], instruction: side.instruction, seeds: knobs.seeds, ...knobs.edit,
+    maker: "view", workflow: knobs.workflow, images: [image], instruction: side.instruction, seeds: knobs.seeds, ...knobs.edit,
     ...(knobs.fromSeed ? { seed: source.seed } : {}),
     ...(knobs.isEnhanced && knobs.skipEnhancer ? { skip_enhancer: true } : {}),
     ...(knobs.snap ? { snap: SNAP_COLOURS } : {}),

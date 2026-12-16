@@ -174,7 +174,7 @@ function useRuns({ owner, type, act, reload, onClose }: DirectionsDialogProps, s
     await slot(d, { status: "needs_review", source: { kind: "frameset", ref: built.name, project: base?.project, ...(built.id ? { set_id: built.id } : {}) } });
   };
   const renderView = (d: string) => startEdit(track, viewKey(d), {
-    workflow: state.editWf, set: base?.ref, frames: [Math.max(0, (Number(state.start) || 1) - 1)],
+    maker: "directions", workflow: state.editWf, set: base?.ref, frames: [Math.max(0, (Number(state.start) || 1) - 1)],
     instruction: session.rows[d].instruction.trim(), seeds: SEEDS, ...(state.snap ? { snap: SNAP_COLOURS } : {}),
     label: `${label(d)} · view`,
   }, t("{name} · {side} view", { name: `${owner.name} ${type.name}`, side: directionText(d) }), SEEDS);
@@ -195,7 +195,7 @@ function useRuns({ owner, type, act, reload, onClose }: DirectionsDialogProps, s
       const row = session.rows[d];
       if (!row.pick) continue;
       startEdit(track, clipKey(d), {
-        workflow: state.clipWf, images: [row.pick], instruction: row.motion.trim(), seeds: 1,
+        maker: "directions", workflow: state.clipWf, images: [row.pick], instruction: row.motion.trim(), seeds: 1,
         label: label(d),
         ...(state.tag ? { tags: [owner.name, type.name, directionLabel(d)] } : {}),
       }, t("{name} · {side} clip", { name: `${owner.name} ${type.name}`, side: directionText(d) }), 1);

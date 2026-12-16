@@ -83,7 +83,7 @@ function begin(moves: Moves, ask: Ask) {
       const overrides = mergedOverrides(ask.isLengthy ? lengthOverride(knobs.lengthKnobs, row.length) : null,
         negativeOverride(knobs.negative, unwantedOf(row, session)));
       startEdit(track, runKey(move.id), {
-        workflow: knobs.workflow, images: [image], instruction: move.instruction, seeds: knobs.seeds,
+        maker: "moves", workflow: knobs.workflow, images: [image], instruction: move.instruction, seeds: knobs.seeds,
         ...(ask.fromSeed ? { seed: source.seed } : {}),
         ...(overrides ? { overrides } : {}),
         ...(ask.canvas ? { canvas: ask.canvas } : {}),

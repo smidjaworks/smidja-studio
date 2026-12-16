@@ -17,7 +17,7 @@ import random
 import secrets
 from collections.abc import Callable, Mapping
 from pathlib import Path
-from typing import Annotated, Any, Literal, TypedDict
+from typing import Annotated, Any, Literal, TypedDict, cast
 
 from PIL import Image
 from pydantic import BaseModel, Field, ValidationError
@@ -38,6 +38,7 @@ from ...services.progress import Job
 from ...services.references import store_reference
 from .clip_canvas import ClipCanvas, canvas_png, check_fits, nearest_aspect
 from .generate_stage import source_ids
+from .made_with import EditMaker, edited, generated
 from .palette_use import extract, snap_file
 from .sent_size import sent_size
 from .variant_service import own_prompt
@@ -192,6 +193,9 @@ class EditBody(BaseModel):
     # the picture with what should differ changed, so the results are `<label> · variant` and
     # their prompt is their own. Of `images` only.
     variant: bool = False
+    # The dialog that asked, kept on every result (``made_with.py``) so it can be asked again
+    # there; left out, what the body says: a variant, frames of a set, or an edit.
+    maker: EditMaker | None = None
     # Render-knob overrides as {node_id: {widget: value}}: a clip's length when make moves asks
     # each move for its own, the steps or sampler a variant is asked with (the pipeline's saved
     # values otherwise).
@@ -661,6 +665,10 @@ class RenderJobs:
                 # "More like this" later renders the way this run did.
                 recipe=_queue_recipe(body),
                 source_renders=source_ids(body.sources, len(prompts)),
+                made_with=[
+                    generated(_body_plan(body), own)
+                    for own in source_ids(body.sources, len(prompts))
+                ],
                 sweep=body.sweep,
                 on_progress=lambda done, total: job.counts(done, total),
                 on_event=track(job, keep),
@@ -727,6 +735,7 @@ class RenderJobs:
             "body": body,
             "colors": colors,
             "frames": len(frames),
+            "pictures": refs,
             "plan": {
                 "workflow": body.workflow,
                 "size": _edit_size(body.size, files[frames[0]], body.max_side),
@@ -822,6 +831,7 @@ class RenderJobs:
             "body": body,
             "colors": colors,
             "frames": len(images),
+            "pictures": images,
             "plan": {
                 "workflow": body.workflow,
                 # On a canvas, the picture is sent placed on it and rendered at its size.
@@ -918,7 +928,7 @@ class RenderJobs:
             result = studio.generate.retry(
                 client,
                 workflow_path=workflow_path,
-                items=items,
+                items=_edits_asked(body, items, prepared["pictures"]),
                 size=parse_size(plan.get("size")),
                 node_map_overrides=None,
                 overrides=overrides,
@@ -1059,16 +1069,20 @@ class RenderJobs:
                 ]
             )
             keep(plan=plan, items=job.items())
+            made_from = source_ids(sources, count)
             result = studio.generate.retry(
                 client,
                 workflow_path=workflow_path,
-                items=items,
+                items=[
+                    {**i, "hold": {"made_with": generated(plan, made_from[i["prompt_index"]])}}
+                    for i in items
+                ],
                 size=parse_size(plan.get("size")),
                 node_map_overrides=plan.get("node_map"),
                 overrides=plan.get("overrides"),
                 prompt_overrides=prompt_overrides,
                 recipe=_items_recipe(plan),
-                source_renders=source_ids(sources, count),
+                source_renders=made_from,
                 sweep=plan.get("sweep"),
                 on_progress=lambda done, total: job.counts(done, total),
                 on_event=track(job, keep),
@@ -1272,6 +1286,22 @@ def _edit_items(
     # Resumed after a restart, it leaves out what had ended (a skip of everything asks it whole).
     left = [item for item in items if item["image_index"] not in (body.skip or ())]
     return left or items
+
+
+def _edits_asked(
+    body: EditBody, items: list[dict[str, object]], pictures: list[str]
+) -> list[dict[str, object]]:
+    """The edit's items, each held with what it was asked with (``made_with.py``); ``pictures``
+    are the ones edited, by an item's ``slot``."""
+    asked = body.model_dump()
+
+    def kept(item: dict[str, object]) -> dict[str, object]:
+        hold = cast("dict[str, object]", item["hold"])
+        edit = cast("dict[str, object]", hold["edit"])
+        made = edited(asked, pictures[cast("int", item["slot"])], edit)
+        return {**item, "hold": {**hold, "made_with": made}}
+
+    return [kept(item) for item in items]
 
 
 def _edit_overrides(body: EditBody, workflow_path: Path) -> dict | None:
