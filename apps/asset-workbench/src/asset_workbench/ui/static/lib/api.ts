@@ -345,6 +345,9 @@ export const generate = {
   again: (body: BodyOf<"renderAgain">): Promise<Answer<"renderAgain">> => postJson("/generate/again", body),
   // The prompt that made a picture (a held render, or a library entry): what a variant starts from.
   ownPrompt: (picture: { render?: string; library?: string }): Promise<Answer<"getOwnPrompt">> => getJson(`/generate/own-prompt${query(picture)}`),
+  // The whole prompt an edit pipeline's enhancer writes from a change, read before it renders.
+  writePrompt: (body: BodyOf<"writePromptFromChange">, progressId?: ProgressId, signal?: AbortSignal): Promise<Answer<"writePromptFromChange">> =>
+    postJson("/generate/written-prompt", body, watching(progressId), signal),
   // A kept source held in the gallery too; answers {image}.
   sourceToGallery: (id: string, label: string): Promise<Answer<"sourceToGallery">> => postJson("/generate/sources/to-gallery", { id, label }),
   paletteFrom: (imageId: string, colors: number, accents: "keep" | "fold"): Promise<Answer<"paletteFromImage">> =>

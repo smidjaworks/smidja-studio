@@ -329,6 +329,15 @@ text). The prompt is then mapped into the enhancer. `find_prompt_enhancer(graph,
 finds that switch and answers `{node, widget, bypass, text}`; to skip the enhancer, pass
 `overrides={node: {"switch": bypass, text: prompt}}`, which sends the prompt straight on.
 
+To read what the enhancer would write, without rendering, `write_prompt(client, graph, "make the
+dress blue", images={"470": uploaded_name})` runs only that part of the graph
+(`enhancer_graph(graph)`: the enhancer, what feeds it and a `PreviewAny`) and returns the prompt as
+plain words. It asks with the node's `thinking` off and room for one prompt, which takes seconds. About
+one answer in three of Qwen's enhancer is then no prompt (it describes the picture, babbles, or
+never closes its JSON), so such a one is asked again with the next `seed`, up to five times, and after
+that with thinking on and all the room the graph gives. It answers in JSON whose keys differ from
+one answer to the next, with a stray `</think>` now and then; `written_text(raw)` takes those off.
+
 A workflow can also *read* a picture instead of drawing one: `LoadImage -> TextGenerate
 (a vision-language model such as Qwen3-VL) -> PreviewAny`. It has no sampler or image
 output, so `run_batch` does not apply; `describe_image(client, graph, image_bytes,

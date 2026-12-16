@@ -22,6 +22,8 @@ type RenderParams = {
   height?: number | null;
   negative?: string | null;
   render_seconds?: number | null;
+  // What it was asked with; `written` is the prompt its pipeline wrote from the words first.
+  made_with?: { written?: string } | null;
   [key: string]: unknown;
 };
 
@@ -168,6 +170,18 @@ function MarksRow({ item, shown, tagInput, knownTags, suggestOf, isKept = false,
   );
 }
 
+// The words that made it; with a prompt the pipeline wrote from them first, both.
+function PromptBlocks({ item, again }: { item: LightboxItem; again?: Again | null }): JSX.Element | null {
+  const written = item.params?.made_with?.written;
+  if (!item.prompt) return null;
+  return (
+    <>
+      <TextBlock label={written ? t("you asked") : t("prompt")} text={item.prompt} onCopy={copyText} again={again} />
+      {written && <TextBlock label={t("the prompt written from it")} text={written} onCopy={copyText} />}
+    </>
+  );
+}
+
 export function DetailsTab(props: DetailsTabProps): JSX.Element {
   const { item, shown, onMark, make } = props;
   // A track has no negative prompt or size; its caption and lyrics are on the stage, under its player.
@@ -178,7 +192,7 @@ export function DetailsTab(props: DetailsTabProps): JSX.Element {
       {shown.has("make") && make && <MakeBlock {...make} onPicked={props.onMakePicked} />}
       {shown.has("file") && <FileBlock item={item} />}
       {onMark && <MarksRow {...props} onMark={onMark} />}
-      {!isTrack && shown.has("prompt") && item.prompt && <TextBlock label={t("prompt")} text={item.prompt} onCopy={copyText} again={props.again} />}
+      {!isTrack && shown.has("prompt") && <PromptBlocks item={item} again={props.again} />}
       {!isTrack && shown.has("negative") && negative && <TextBlock label={t("negative prompt")} text={negative} onCopy={copyText} />}
       {shown.has("parameters") && <ParamsBlock item={item} isTrack={isTrack} />}
     </>

@@ -6,10 +6,18 @@ Each returns an `Act`, a function of the page, so a state reads as what a person
 
 from __future__ import annotations
 
+import json
 import re
 from collections.abc import Callable
 
+from conftest import FakeComfyClient, get_json, until
 from playwright.sync_api import Locator, Page
+
+WRITTEN_PROMPT = (
+    "The same small fox girl with orange hair and a teal scarf, standing as before. Her right hand"
+    " holds a plain wooden staff as tall as she is, upright, its foot on the ground. Pixel art, clean"
+    " outline, white background."
+)
 
 Act = Callable[[Page], None]
 Name = str | re.Pattern[str]
@@ -112,3 +120,20 @@ def frame_set(name: str) -> Act:
             "option", name=re.compile(f"^{re.escape(name)} ·")
         ).first.click(),
     )
+
+
+def writes(page: Page) -> None:
+    """What the edit pipeline's enhancer answers from now on."""
+    FakeComfyClient.answer = json.dumps({"edit_instruction": WRITTEN_PROMPT})
+
+
+def open_edited(page: Page) -> None:
+    """The newest edit, opened on its page once it has rendered."""
+    base = page.url.split("/#")[0]
+
+    def edited() -> list[str]:
+        images = get_json(base, "/generate/images.json")["images"]
+        return [one["id"] for one in images if "edited" in (one.get("tags") or [])]
+
+    page.goto(f"{base}/#/assets?state=all&item={until(edited, 30)[-1]}")
+    page.locator(".lbx-text").first.wait_for()

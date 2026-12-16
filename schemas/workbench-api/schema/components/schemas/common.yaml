@@ -524,6 +524,7 @@ ErrorCode:
     - render.no_such_frame
     - render.not_held
     - render.slot_needed
+    - render.written_unfit
     - generate.unknown_source_node
     - generate.source_missing
     - generate.sources_short
@@ -658,6 +659,7 @@ ErrorCode:
     - variant.no_prompt
     - variant.no_answer
     - variant.choose_one
+    - written.no_enhancer
     - again.not_made
     - again.no_words
     - again.picture_gone

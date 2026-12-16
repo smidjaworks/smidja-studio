@@ -9,7 +9,7 @@
 // pictures (`drafts`) until they are rendered.
 
 import type { ComponentChildren, JSX } from "preact";
-import { useState } from "../vendor/hooks.module.js";
+import { useRef, useState } from "../vendor/hooks.module.js";
 import { Chip } from "../ui/chip.js";
 import { TextArea } from "../ui/fields.js";
 import { IconChevronDown, IconChevronLeft, IconPlus } from "../ui/icons.js";
@@ -17,7 +17,6 @@ import { useAction } from "../ui/action.js";
 import { useBanner } from "../ui/banner.js";
 import { useProgress } from "../state/progress.js";
 import { useComfyDown } from "../state/comfy.js";
-import * as api from "../lib/api.js";
 import { openSettings } from "../lib/settings_link.js";
 import { t } from "../lib/i18n.js";
 import { EDIT_MODE, VARIANT_MODE } from "./edit_modes.js";
@@ -28,6 +27,7 @@ import { SlotPicker, isReference } from "./edit_slots.js";
 import { AskHow, howSummary } from "./ask_how.js";
 import { AskOn } from "./ask_on.js";
 import { AskDiff, AskSays } from "./ask_prompt.js";
+import { heldId, useWritten } from "./ask_written.js";
 
 const MAX_WORDS = 4000;
 
@@ -93,23 +93,24 @@ function AskWords({ form, isPrompt, isNext, isFocused, onWords, onEnter }: AskWo
 // it made, and that it made nothing after all.
 export type AskHeard = { onAsked: (id: string, total: number) => void; onMade: (count: number) => void; onGone: (id: string) => void };
 
-// A whole prompt is sent as it stands: the pipeline's enhancer does not write another from it.
-const askedBody = (form: EditForm, images: string[]): Record<string, unknown> =>
-  ({ ...bodyOf(form, images), ...(form.mode.isVariant && form.isEnhanced ? { skip_enhancer: true } : {}) });
+// A whole prompt is sent as it stands: the pipeline's enhancer does not write another from it. The
+// one it wrote from a change (`written`) goes with the change.
+const askedBody = (form: EditForm, images: string[], written: string): Record<string, unknown> => ({
+  ...bodyOf(form, images), ...(form.mode.isVariant && form.isEnhanced ? { skip_enhancer: true } : {}), ...(written ? { written } : {}),
+});
 
 // Puts the edit on the line; a picture that is no render here is copied into the project first.
-function useAsk(pictures: ReadonlyArray<EditPicture>, form: EditForm, { onAsked, onMade, onGone }: AskHeard) {
+function useAsk(pictures: ReadonlyArray<EditPicture>, form: EditForm, written: string, { onAsked, onMade, onGone }: AskHeard) {
   const track = useProgress();
   const showBanner = useBanner();
   const action = useAction();
   const begin = () => {
     if (!form.isReady || action.busy) return;
     action.run(async () => {
-      const images = await Promise.all(pictures.map((picture) =>
-        picture.render ?? api.generate.keepSource({ library_id: picture.library }).then((kept) => kept.id)));
+      const images = await Promise.all(pictures.map(heldId));
       let asked = "";
       const { total } = form;
-      track(form.mode.job(pictures), null, { render: { kind: "edit", body: askedBody(form, images) }, stage: "assets",
+      track(form.mode.job(pictures), null, { render: { kind: "edit", body: askedBody(form, images, written) }, stage: "assets",
         onId: (id) => { asked = id; onAsked(id, total); } })
         .then((made) => onMade(made.run_image_ids.length))
         .catch((error) => { onGone(asked); if (!(error as { cancelled?: boolean }).cancelled) showBanner.error(error); });
@@ -122,7 +123,7 @@ type AskBarProps = { pictures: EditPicture[]; onBack: (() => void) | null; heard
 
 // The chip that says how it renders, and opens it.
 export function AskHowChip({ form, isOpen, onToggle }: { form: EditForm; isOpen: boolean; onToggle: () => void }): JSX.Element {
-  return <Chip expanded={isOpen} title={t("how it renders")} onClick={onToggle}>{howSummary(form)} <IconChevronDown size="sm" /></Chip>;
+  return <Chip expanded={isOpen} title={t("how it renders")} onClick={onToggle}><span class="ask-sum">{howSummary(form)}</span> <IconChevronDown size="sm" /></Chip>;
 }
 
 // Why nothing renders now, and the way to the settings that mend it.
@@ -145,24 +146,44 @@ export function AskGo({ total, isReady, isDown, onGo }: { total: number; isReady
   );
 }
 
-export function AskBar({ pictures, onBack, heard }: AskBarProps): JSX.Element {
+// The bar's words: the edit they make, whether they are a change or the whole prompt, the prompt the
+// pipeline wrote from a change, and the draft kept of them.
+function useAskWords(pictures: EditPicture[]) {
   const key = editKey(pictures);
   const draft = drafts.get(key);
   const [isPrompt, setPrompt] = useState(!!draft?.isPrompt);
+  const form = useEditForm(pictures, isPrompt ? VARIANT_MODE : EDIT_MODE, draft?.text ?? "", true);
+  const change = useWritten(form, pictures);
+  const filled = useRef("");
+  const keepDraft = (text: string) => { drafts.set(key, { text, isPrompt }); };
+  // The whole prompt opens on the one written, once: what was changed in it since is kept.
+  const choose = (next: boolean) => {
+    if (next && change.text && change.text !== filled.current) {
+      filled.current = change.text;
+      form.fillPrompt(change.text);
+      drafts.set(key, { text: change.text, isPrompt: true });
+    }
+    setPrompt(next);
+  };
+  const clear = () => { if (isPrompt) return; change.drop(); form.setInstruction(""); drafts.delete(key); };
+  return { form, isPrompt, change, written: isPrompt ? "" : change.text, choose, keepDraft, clear };
+}
+
+export function AskBar({ pictures, onBack, heard }: AskBarProps): JSX.Element {
+  const { form, isPrompt, change, written, choose, keepDraft, clear } = useAskWords(pictures);
   const [isHowOpen, setHowOpen] = useState(false);
   const [hasAsked, setAsked] = useState(false);
-  const form = useEditForm(pictures, isPrompt ? VARIANT_MODE : EDIT_MODE, draft?.text ?? "", true);
   const isDown = useComfyDown();
-  const { begin, isBusy } = useAsk(pictures, form, { ...heard, onAsked: (id, total) => {
-    setHowOpen(false); setAsked(true); if (!isPrompt) { form.setInstruction(""); drafts.delete(key); }
+  const { begin, isBusy } = useAsk(pictures, form, written, { ...heard, onAsked: (id, total) => {
+    setHowOpen(false); setAsked(true); clear();
     heard.onAsked(id, total);
   } });
   return (
     <>
       {isHowOpen && <AskHow form={form} />}
       <AskFrame pictures={pictures} onBack={onBack} isWhole={isPrompt}>
-        <AskSays form={form} isPrompt={isPrompt} onPrompt={setPrompt} />
-        <AskWords form={form} isPrompt={isPrompt} isNext={hasAsked} isFocused={!!onBack} onWords={(text) => { drafts.set(key, { text, isPrompt }); }} onEnter={() => { if (!isDown) begin(); }} />
+        <AskSays form={form} written={change} isPrompt={isPrompt} onPrompt={choose} />
+        <AskWords form={form} isPrompt={isPrompt} isNext={hasAsked} isFocused={!!onBack} onWords={keepDraft} onEnter={() => { if (!isDown) begin(); }} />
         {isPrompt && <AskDiff form={form} />}
         {isPrompt && <span class="grow"></span>}
         <AddReference form={form} />

@@ -449,7 +449,9 @@ class FakeComfyClient:
             raise Interrupted(f"{prompt_id} was stopped")
         if self.queued in self.fail:
             raise ComfyError("generation failed: CUDA out of memory")
-        if any(node.get("class_type") == "TextGenerate" for node in self.graphs[-1].values()):
+        # A graph that saves pictures answers them, whatever writes its prompt on the way.
+        classes = [str(node.get("class_type")) for node in self.graphs[-1].values()]
+        if "TextGenerate" in classes and not any(name.startswith("Save") for name in classes):
             return {"outputs": {"7": {"text": [self.answer]}}}
         return {
             "outputs": {

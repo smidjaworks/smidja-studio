@@ -12,6 +12,7 @@ from .client import (
     collect_text,
 )
 from .describe import describe_image, describe_workflow_ok, patch_describe
+from .enhance import enhancer_graph, write_prompt, written_text
 from .images import media_of, output_name, save_image
 from .seeds import seed_sequence
 from .workflow import (
@@ -40,6 +41,7 @@ __all__ = [
     "describe_image",
     "describe_workflow_ok",
     "drop_nodes",
+    "enhancer_graph",
     "find_prompt_enhancer",
     "find_source_images",
     "inject",
@@ -53,4 +55,6 @@ __all__ = [
     "save_image",
     "seed_sequence",
     "write_manifest",
+    "write_prompt",
+    "written_text",
 ]

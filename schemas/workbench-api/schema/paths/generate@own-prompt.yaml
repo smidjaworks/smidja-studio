@@ -6,7 +6,8 @@ get:
     What a variant starts from: the prompt of a held render (`render`) or of a library entry
     (`library`); name one. The result of an edit with a pipeline holds only its instruction as
     its prompt, so it answers the prompt of the picture it was edited from (`origin` `source`:
-    kept on the result as `edit.prompt`, or found through `edit.image` for an older one). A
+    kept on the result as `edit.prompt`, or found through `edit.image` for an older one), unless
+    its pipeline wrote a whole prompt from the change first (`made_with.written`), which is its own. A
     variant's prompt is its own. A picture with no prompt (brought in from disk) answers an
     empty one, `origin` `none`.
   operationId: getOwnPrompt

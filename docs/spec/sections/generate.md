@@ -347,6 +347,15 @@ per-prompt actions), `comfy.py`. Contract: `schemas/workbench-api/schema/`.
   and listed with `enhancer: true`. An edit's `skip_enhancer` sets the switch to the written
   text and writes the instruction there, so only the rewrite is skipped; the prompt still goes to
   the enhancer's own widget, so a run without it is as before. Only edits take it for now.
+  `POST /generate/written-prompt` (`features/make/written_prompt.py`) asks it alone, before a render: the
+  pictures go in as the edit's would (`slots`, `max_side`; a reference left empty is taken out), only
+  the part of the graph that writes runs (comfy-batch's `write_prompt`: short tries without
+  thinking until one is a prompt, up to five, then one with it), and it
+  answers `{written}`. It takes its turn on the render line as a describe does, off it when the page
+  leaves. `written.no_enhancer` for a pipeline without one, or whose enhancer is no Generate Text node. An
+  edit of one picture sent with `written` sends exactly that past the enhancer; its `instruction`
+  and prompt stay the words asked, and `params.made_with.written` keeps the other, which *again* sends
+  and a variant starts from.
 - Not yet shown to a real ComfyUI everywhere: describe-from-image is built but untested on one.
 - Several pictures (canvas 2026-10-31 *Pictures*, https://claude.ai/artifact/1XifN6anxgxS2YauT41kdS):
   4B built, *the workflow's slots, one at a time*. The role is read from the wires, not the

@@ -23,6 +23,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **The prompt in the bar**: a switch says whether the words are *a change* or the *whole prompt*. Point at
   *whole prompt* to read the prompt a picture was made with; press it to rewrite it, with what you changed
   shown under it. A whole prompt is sent as it stands.
+- **Write it with my change**: a pipeline with a prompt enhancer writes the whole prompt from your change
+  before anything renders, to read, copy, have written again or change. The render sends exactly that, and the
+  result's details show what you asked and the prompt written from it. `POST /generate/written-prompt`,
+  `written` on an edit, `params.made_with.written`; comfy-batch's `write_prompt`, `enhancer_graph` and
+  `written_text`. On a narrow window the ask bar keeps to one line.
 - **Edit in the bar** (in the window canvas 2026-12-16, rows a and b): in assets the selection bar
   shows the pictures selected and *edit*, *sides*, *moves* and *colours*. *Edit* opens no dialog: the
   bar takes the words, one chip holds how it renders, Enter renders, and the results land beside their
