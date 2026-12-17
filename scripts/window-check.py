@@ -6,7 +6,7 @@ desktop someone is working on.
     python scripts/window-check.py --keep     # leave the sandbox open at the end, to look around
 
 Builds the window, writes a .wsb and opens it. The sandbox sees this checkout's code, its .venv
-(synced first), Python and WebView2, read only, and one results folder it may write,
+(synced, its page compiled), Python and WebView2, read only, and one results folder it may write,
 apps/desktop-shell/build/livecheck/<time>: steps.log, a picture per step, what UI Automation saw
 at a failure, the server's log and done.json. It has no network, no clipboard and no camera. Its
 own window opens once, and has to stay open (not minimised) for the pictures.
@@ -123,6 +123,8 @@ def run(keep: bool) -> int:
         print("window-check: a sandbox is already open; close it first", file=sys.stderr)
         return 2
     subprocess.run(["uv", "sync", "--quiet"], cwd=APP, check=True)
+    # The page compiled here: the sandbox reads the code and cannot write to it.
+    subprocess.run(["uv", "run", "--quiet", "asset-workbench-page"], cwd=APP, check=True)
     results = SHELL / "build" / "livecheck" / time.strftime("%Y%m%d-%H%M%S")
     window = results / "window"
     window.mkdir(parents=True)
