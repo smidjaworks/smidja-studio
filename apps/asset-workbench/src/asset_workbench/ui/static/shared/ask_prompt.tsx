@@ -20,8 +20,8 @@ import type { EditForm } from "./edit_pictures.js";
 import type { WrittenState } from "./ask_written.js";
 import { ownPromptHint } from "./variant_prompt.js";
 
-// Long enough to go from the word to the card over it.
-const LEAVE_MS = 250;
+// Long enough to go from the word, across the line of words, to the card over the bar.
+const LEAVE_MS = 450;
 const WHOLE = "says-whole";
 
 // Whether the card is open: from the word it hangs on, for as long as the pointer or the focus is

@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import re
 
-from conftest import get_json
+from conftest import FakeComfyClient, get_json, post_json
 from make.test_source_images import _edit_pipeline, _img2img
 from playwright.sync_api import expect
 
@@ -90,6 +90,28 @@ def test_several_pictures_take_the_same_words_and_the_button_says_how_many(
     assert len({edit["edit"]["image"] for edit in edits}) == 2
 
 
+def test_the_words_keep_their_line_when_comfyui_is_down(workbench, page, tmp_path):
+    _img2img(workbench, tmp_path)
+    _gallery(workbench, page)
+    bar = _ask(page, 1)
+    words, go = bar.locator(".writer-idea"), bar.get_by_role("button", name=re.compile("^render"))
+    before, foot = words.bounding_box(), go.bounding_box()
+    assert before["y"] + before["height"] <= foot["y"]
+    assert before["width"] > 0.95 * bar.bounding_box()["width"]
+
+    class Down(FakeComfyClient):
+        down = True
+
+    workbench.fakes.comfy = lambda: Down()
+    post_json(workbench.base, "/checks/comfyui/run", {})
+    # Said where the chip was; the words are as wide and as tall as they were.
+    expect(bar.get_by_text("ComfyUI is not answering")).to_be_visible(timeout=20000)
+    expect(bar.locator(".fchip")).to_have_count(0)
+    expect(go).to_be_disabled()
+    after = words.bounding_box()
+    assert (after["width"], after["height"]) == (before["width"], before["height"])
+
+
 def test_esc_gives_the_actions_back_and_the_words_stay_with_the_picture(workbench, page, tmp_path):
     _img2img(workbench, tmp_path)
     _gallery(workbench, page)
@@ -157,6 +179,9 @@ def test_pointing_at_whole_prompt_reads_it_and_each_way_keeps_its_words(workbenc
     expect(card).to_contain_text("a sprite variation")
     expect(card.get_by_role("button", name="copy")).to_be_visible()
     # It stays while the pointer is on it, and goes when the pointer leaves.
+    # Over the bar, not over the words being typed.
+    over = card.bounding_box()
+    assert over["y"] + over["height"] <= bar.bounding_box()["y"]
     card.hover()
     page.wait_for_timeout(400)
     expect(card).to_be_visible()

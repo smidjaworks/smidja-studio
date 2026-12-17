@@ -1282,6 +1282,15 @@ layers and the panels are gone, and the bar carries the same mark as the switch.
 in their frames' places, marked *new*, and are saved only when used. The bar sits under the frame
 rather than over it, since the frame's feet are what is being compared.
 
+**Words get a line of their own** (2026-12-17)
+
+The ask bar was one line of 1000px, and the box for the words had what the controls left. Anything the bar
+had to say came out of that box: with ComfyUI down it was 130px and its own placeholder wrapped. A bar that
+takes words is now two rows, 760px wide: the words, then everything else. The whole prompt had that
+shape already, so the switch no longer reshapes the bar. Why nothing renders stands where the chip was,
+since there is nothing to set for a render that cannot be asked. The one-line option (B) hid the pipeline
+behind the chip. Bars with no words stay a single line.
+
 ## Where the mockups live
 
 The progress and form-control designs were drawn as Claude Design canvases (private

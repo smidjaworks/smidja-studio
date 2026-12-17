@@ -75,15 +75,16 @@ function AskFrames({ editor: e, redraw }: BarProps): JSX.Element {
   };
   return (
     <>
-      {isHowOpen && <AskHow form={form} isOneEach={frames.length > 1} />}
+      {isHowOpen && !isDown && <AskHow form={form} isOneEach={frames.length > 1} />}
       {redraw.failed && <p class="ask-note ask-down" role="alert">{t("the redraw failed: {why}", { why: redraw.failed })}</p>}
       {form.edits && !form.edits.length && <p class="ask-note">{t("needs a pipeline that takes a picture")} <GoTo href="#/game?tab=pipelines">{t("pipelines")}</GoTo></p>}
-      <AskFrame pictures={[]} onBack={null} label={t("redraw with AI")}>
+      <AskFrame pictures={[]} onBack={null} label={t("redraw with AI")}
+        words={<AskWords form={form} isPrompt={false} isNext={false} isFocused onWords={() => {}} onEnter={begin} />}>
         <WayMark way="ai" />
         {options.length > 1 && <Segmented label={t("frames")} value={scope} onChange={setScope} options={options} />}
-        <AskWords form={form} isPrompt={false} isNext={false} isFocused onWords={() => {}} onEnter={begin} />
+        <span class="grow"></span>
         <AddReference form={form} />
-        <AskHowChip form={form} isOpen={isHowOpen} onToggle={() => setHowOpen(!isHowOpen)} />
+        {!isDown && <AskHowChip form={form} isOpen={isHowOpen} onToggle={() => setHowOpen(!isHowOpen)} />}
         <AskGo total={form.total} isReady={isReady} isDown={isDown} onGo={begin} />
       </AskFrame>
       <SlotPicker state={form.pictureSlots} />
