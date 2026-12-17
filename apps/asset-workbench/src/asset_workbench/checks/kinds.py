@@ -6,12 +6,13 @@ same thing and leave the same record: the LLM's is ``LlmService.test`` on the sa
 (one tiny completion, kept in ``llm_tested``, which the page's model state reads), ComfyUI's its
 health asked afresh (the answer the title bar's mark reads), the web search's the provider's
 own health (kept in ``search_tested``). A check's id is its section's in settings, and
-``check_every`` keeps the person's interval for it, only where it differs from the default:
+``check_every`` keeps the person's interval for it, only where it differs from the default.
+Each is asked once as the server starts, when it has the model, key or address it needs; then:
 
 - ComfyUI every minute (it is on this computer, and asking costs nothing);
-- the LLM every 5 minutes when its provider needs no key (a local server), never by itself when
+- the LLM every 5 minutes when its provider needs no key (a local server), not again when
   it does (a hosted provider: each check is a request that may be billed);
-- the web search every 15 minutes for smidja-search (your own service), never by itself for
+- the web search every 15 minutes for smidja-search (your own service), not again for
   Tavily (a hosted search on a key).
 
 A new kind is one more provider added in :func:`app_checks`.
@@ -29,7 +30,7 @@ from .. import providers, saved_connections
 from ..services.comfy_service import ComfyService
 from ..services.feature_service import FeatureService
 from ..services.llm_service import LlmService
-from ..services.search_check import ask_search
+from ..services.search_check import ask_search, configured
 from ..services.settings_service import SettingsService
 from . import INTERVALS, Check, CheckRegistry, Outcome
 
@@ -94,6 +95,10 @@ def _llm(settings: SettingsService, llm: LlmService) -> Iterator[Check]:
         hint = answer.get("hint")
         return Outcome(False, f"{said}. {hint}" if hint else said, error)
 
+    def is_set_up() -> bool:
+        has_key = not paid or bool(settings.secret("llm_api_key", provider))
+        return bool(current["llm_model"]) and has_key
+
     yield Check(
         "llm",
         "llm",
@@ -102,6 +107,7 @@ def _llm(settings: SettingsService, llm: LlmService) -> Iterator[Check]:
         every=0 if paid else LOCAL_LLM_EVERY,
         what="asks the model for one short word",
         paid=paid,
+        is_set_up=is_set_up,
     )
 
 
@@ -125,6 +131,10 @@ def _web_search(settings: SettingsService, features: FeatureService) -> Iterator
             return Outcome(False, str(error["message"]), error)
         return Outcome(True, health.detail or health.status)
 
+    def is_set_up() -> bool:
+        _, key, address = configured(settings, provider)
+        return bool(key or not provider.needs_key) and bool(address or not provider.needs_address)
+
     yield Check(
         "web_search",
         "websearch",
@@ -132,4 +142,5 @@ def _web_search(settings: SettingsService, features: FeatureService) -> Iterator
         run,
         every=0 if provider.sends_queries_away else OWN_SEARCH_EVERY,
         what="asks whether it answers; searches nothing",
+        is_set_up=is_set_up,
     )

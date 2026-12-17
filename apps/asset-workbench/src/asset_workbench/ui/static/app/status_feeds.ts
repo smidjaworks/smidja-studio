@@ -91,7 +91,7 @@ function useChecksFeed(): StatusSource[] {
   const { checks, asking, runNow } = useChecks();
   const saved = useSavedServices();
   return checks.filter((check) => check.kind !== "comfy").map((check) => {
-    const isAsking = asking.has(check.id);
+    const isAsking = asking.has(check.id) || (check.running && !check.last);
     const ask = (): void => { runNow(check.id).catch((error) => showBanner.error(error)); };
     return {
       id: `check:${check.id}`, group: "connections", name: checkName(check), tone: checkTone(check), line: checkLine(check, isAsking),

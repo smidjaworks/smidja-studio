@@ -332,16 +332,16 @@ another branch.
   while nothing is known, from the same tests the sections show: ComfyUI's health, `llm_tested`,
   `search_tested`) and *set up →*, which goes to that section. Each row also says how often its
   connection is asked whether it still answers (TODO canvas 2026-11-16 (2), HB; *Connection
-  checks* below): after the status a `SelectBox`, *never*, *every minute*, *every 5 min*, *every
+  checks* below): after the status a `SelectBox`, *only at start*, *every minute*, *every 5 min*, *every
   15 min*, *every hour* (`PUT /checks/{id}`, kept as it is chosen), and *check now*
   (`POST /checks/{id}/run`). Once its check has answered, the status says that answer instead of the
   test's: *answered 2 minutes ago* with the time it took in mono, or *no answer* with the why on
   its own line under the row (`SettingRow`'s error line, never squeezed beside the controls); *asking…*
   while one runs. *test all* in the head asks each connection through its check (each row then
   says the answer), or runs a section's own test where there is no check. Under the group: *Each
-  one is asked again on its own interval while the workbench runs; one that stops answering is
-  marked in the title bar and said once in a toast. Never: it is asked only when you press check
-  now or test.*, then *Keys are kept in the OS keyring and never shown back.*
+  one is asked when the workbench starts, then again on its own interval; one that stops answering
+  is marked in the title bar and said once in a toast. Only at start: after that it is asked only
+  when you press check now or test.*, then *Keys are kept in the OS keyring and never shown back.*
 - **Settings › web search** (settings canvas 2026-11-14, 2A; `service_pages.tsx`): the board
   chat's web search has a section of its own under *services*, after LLM, there only while the
   `web-search` feature is on. Its head says what it is for and holds the test as the LLM's does
@@ -429,10 +429,11 @@ another branch.
   *offline* only as a short state.
 - **Connection checks** (`state/checks.tsx`; the server's registry and
   scheduler in [checks](../checks.md)): the server asks ComfyUI, the LLM and the web search (while
-  its feature is on) whether each still answers, each on its own interval (ComfyUI every minute,
-  a local LLM every 5 min, smidja-search every 15 min; a hosted LLM and Tavily never until an
+  its feature is on) whether each still answers, each once as the server starts (when it is set up: a model, a key),
+  then on its own interval (ComfyUI every minute,
+  a local LLM every 5 min, smidja-search every 15 min; a hosted LLM and Tavily not again until an
   interval is chosen, since a run may be billed), while the server runs. The page reads
-  `GET /checks` every 10 s (not while the tab is hidden). A check asked on an interval
+  `GET /checks` every 10 s, sooner while one is being asked (not while the tab is hidden). A check asked on an interval
   whose last run found no answer is a red row of the status panel and is said in the status bar
   (*Status* above; ComfyUI's check feeds no row of its own, its health does), until it answers
   again. A watched check (one asked on an interval) that stops

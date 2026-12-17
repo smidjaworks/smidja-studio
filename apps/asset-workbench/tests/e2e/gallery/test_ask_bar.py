@@ -98,6 +98,12 @@ def test_esc_gives_the_actions_back_and_the_words_stay_with_the_picture(workbenc
     page.keyboard.press("Escape")
     expect(bar).to_have_count(0)
     expect(page.get_by_role("group", name="selected images")).to_contain_text("1 selected")
+    # The x is in the middle of its button, so level with the count beside it.
+    off = page.get_by_role("button", name="deselect").evaluate("""(button) => {
+      const mid = (at) => { const box = at.getBoundingClientRect(); return (box.top + box.bottom) / 2; };
+      return Math.abs(mid(button) - mid(button.querySelector("svg")));
+    }""")
+    assert off < 1
 
     expect(_ask(page, 3).get_by_role("textbox")).to_have_value("")
     page.keyboard.press("Escape")

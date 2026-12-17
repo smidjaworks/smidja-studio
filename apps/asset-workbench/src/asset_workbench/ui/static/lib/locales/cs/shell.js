@@ -207,7 +207,8 @@ export default {
   "asks each one whether it answers": "zeptá se každého, jestli odpovídá",
   "Keys are kept in the OS keyring and never shown back.": "Klíče se drží v klíčence systému a nikdy se znovu neukážou.",
   // ---- settings › connections: each one's check (state/checks.tsx) ----
-  "Each one is asked again on its own interval while the workbench runs; one that stops answering is marked in the title bar and said once in a toast. Never: it is asked only when you press check now or test.": "Každé se znovu ptá ve vlastním intervalu, dokud workbench běží; co přestane odpovídat, se označí v titulkové liště a jednou ohlásí v oznámení. Nikdy: ptá se jen, když stiskneš zkontrolovat teď nebo otestovat.",
+  "Each one is asked when the workbench starts, then again on its own interval; one that stops answering is marked in the title bar and said once in a toast. Only at start: after that it is asked only when you press check now or test.": "Každé se zeptá při startu workbenche a pak znovu ve vlastním intervalu; co přestane odpovídat, se označí v titulkové liště a jednou ohlásí v oznámení. Jen při startu: potom se ptá, jen když stiskneš zkontrolovat teď nebo otestovat.",
+  "only at start": "jen při startu",
   "every minute": "každou minutu",
   "every hour": "každou hodinu",
   "every {n} min": "každých {n} min",

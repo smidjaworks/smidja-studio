@@ -336,7 +336,8 @@ button.activity-cell:hover { outline: 1px solid var(--border-input); outline-off
 
 .icon-btn {
   background: none; border: none; color: var(--text-secondary);
-  cursor: pointer; padding: 4px; border-radius: var(--radius-sm); display: inline-flex;
+  cursor: pointer; padding: 4px; border-radius: var(--radius-sm);
+  display: inline-flex; align-items: center; justify-content: center;
 }
 .icon-btn:hover:not(:disabled) { color: var(--text-primary); background: var(--bg-panel-hover); }
 .icon-btn:disabled { opacity: .4; cursor: default; }

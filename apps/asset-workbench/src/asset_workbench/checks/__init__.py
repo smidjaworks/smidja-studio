@@ -12,9 +12,9 @@ The :class:`Scheduler` runs on the server's event loop: every ``tick_s`` it star
 whose interval (``every``, minutes, 0 = only when asked) has come round since it last ran, one
 run at a time per check, each in a thread of its own pool with a timeout, so a service that
 hangs never holds a request or another check. It keeps each check's last answers in memory
-(:data:`HISTORY` of them). A check is first asked one interval after the server starts, not at
-once, so a start is not a burst of requests. ``run_now`` asks one at once (or waits for the
-run under way).
+(:data:`HISTORY` of them). Every check that has what it needs (``is_set_up``) is asked once as
+the server starts, whatever its interval, so what does not answer is known before it is needed.
+``run_now`` asks one at once (or waits for the run under way).
 
 docs/spec/checks.md says what the workbench does with it.
 """
@@ -33,7 +33,7 @@ from typing import TypedDict
 
 log = logging.getLogger(__name__)
 
-# The intervals a check may be asked at, in minutes; 0 is never by itself, only when asked.
+# The intervals a check may be asked at, in minutes; 0 is only at the start and when asked.
 INTERVALS = (0, 1, 5, 15, 60)
 # How many answers each check keeps, newest last.
 HISTORY = 10
@@ -84,9 +84,11 @@ class Answer:
 
 @dataclass(frozen=True)
 class Check:
-    """One thing to ask. ``every`` is its default interval in minutes (0: only when asked);
-    ``what`` says in a few words what it asks; ``paid`` that a run may cost money (a hosted
-    model's tokens), which is why such a check is off until turned on."""
+    """One thing to ask. ``every`` is its default interval in minutes (0: only at
+    the start and when asked); ``what`` says in a few words what it asks; ``paid`` that a run may
+    cost money (a hosted model's tokens), which is why such a check has no interval until given
+    one; ``is_set_up`` whether there is anything to ask yet (a key, a model): while there is not,
+    the start leaves it alone. It is called off the event loop, so it may read the keyring."""
 
     id: str
     kind: str
@@ -96,6 +98,7 @@ class Check:
     what: str = ""
     paid: bool = False
     timeout_s: float = TIMEOUT_S
+    is_set_up: Callable[[], bool] = lambda: True
 
 
 Provider = Callable[[], Iterable[Check]]
@@ -155,7 +158,7 @@ class Scheduler:
     ``every(check)`` answers the interval in force for a check (the person's choice, else its
     default); ``on_answer(check, answer)`` hears each answer as it is kept. ``clock`` is a
     monotonic clock in seconds and ``now`` the wall time an answer is stamped with, both for
-    the tests.
+    the tests. ``asks_at_start`` off leaves each check's first run one interval in.
     """
 
     def __init__(
@@ -169,6 +172,7 @@ class Scheduler:
         now: Callable[[], str] = _utc_now,
         on_answer: Callable[[Check, Answer], None] | None = None,
         workers: int = 4,
+        asks_at_start: bool = True,
     ) -> None:
         self.registry = registry
         self._every = every or (lambda check: check.every)
@@ -177,10 +181,11 @@ class Scheduler:
         self._clock = clock
         self._now = now
         self._on_answer = on_answer
+        self._asks_at_start = asks_at_start
         self._pool = ThreadPoolExecutor(max_workers=workers, thread_name_prefix="check")
         self._answers: dict[str, deque[Answer]] = {}
-        # When each check was last started, by the clock; a check never started counts from
-        # the scheduler's start, so its first run is one interval in.
+        # When each check was last started, by the clock; a check never started (not
+        # set up at the start) counts from the scheduler's start.
         self._started_at: dict[str, float] = {}
         self._born = clock()
         self._running: dict[str, asyncio.Task[Answer]] = {}
@@ -238,9 +243,26 @@ class Scheduler:
         await self.stop()
 
     async def _loop(self) -> None:
+        if self._asks_at_start:
+            await self.ask_at_start()
         while True:
             await self.tick()
             await asyncio.sleep(self._tick_s)
+
+    async def ask_at_start(self) -> list[str]:
+        """Start every check that has what it needs, whatever its interval; answers the ids
+        started. One already asked since (``run_now``) is not asked twice."""
+        loop = asyncio.get_running_loop()
+        checks = self.registry.checks()
+        ready = await asyncio.gather(
+            *(loop.run_in_executor(self._pool, _is_set_up, check) for check in checks)
+        )
+        started = []
+        for check, is_ready in zip(checks, ready, strict=True):
+            if is_ready and check.id not in self._started_at:
+                self._start(check)
+                started.append(check.id)
+        return started
 
     async def tick(self) -> list[str]:
         """Start every check whose interval has come round; answers the ids started."""
@@ -302,6 +324,15 @@ class Scheduler:
                 self._on_answer(check, answer)
             except Exception:
                 log.exception("a listener of check %s failed", check.id)
+
+
+def _is_set_up(check: Check) -> bool:
+    """Whether ``check`` has what it needs; one that cannot tell is left for its interval."""
+    try:
+        return check.is_set_up()
+    except Exception:
+        log.exception("whether check %s is set up could not be read", check.id)
+        return False
 
 
 def _guarded(run: Callable[[], Outcome]) -> Outcome:
