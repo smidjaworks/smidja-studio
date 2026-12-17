@@ -15,6 +15,8 @@ Step 'a door opens the folder window of Windows' {
     $window = Wait-For 'the file window' { Get-FileWindow }
     if ($window.Current.Name -ne 'open a game') { throw "its title is '$($window.Current.Name)'" }
     if (-not (Get-FileControl 'Button' '1')) { throw 'it has no button to pick with' }
+    $where = Wait-For 'the folder it is at' { Find-Control 'Address:' -Start -under $window }
+    if ($where.Current.Name -ne 'Address: Documents') { throw "the first time it opens at '$($where.Current.Name)', not in Documents" }
 }
 
 Step 'a cancel changes nothing' {

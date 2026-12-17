@@ -17,7 +17,8 @@ func (s *shell) pick(ask pick.Ask) {
 	}
 	defer s.picking.Unlock()
 	// With no folder to start in, Windows opens where this program last picked, and the first time
-	// in its working folder, which would be wherever the program is installed.
+	// in its working folder, which would be wherever the program is installed; from
+	// the person's own folder it opens in Documents.
 	if own, err := os.UserHomeDir(); err == nil {
 		_ = os.Chdir(own)
 	}
