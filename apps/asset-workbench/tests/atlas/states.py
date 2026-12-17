@@ -427,9 +427,10 @@ STORY = [
     s("story-dialog", "story", "a dialog", "#/story?quest={quest}", chain(STEP_ROW, button(re.compile("^write one")))),
 ]  # fmt: skip
 
-# After the other places: the last of these renders four edits.
+# After the other places: the last of these renders four edits. The details view is remembered from
+# its own state, so the tiles are chosen again.
 _WRITE = chain(
-    writes, TILE_MENU, item(re.compile("^edit$")), click(".ask textarea"),
+    segment("view", "tiles"), segment("layout", "grid"), writes, TILE_MENU, item(re.compile("^edit$")), click(".ask textarea"),
     lambda page: page.locator(".ask textarea").fill("holding a wooden staff"), hover(".says-whole"),
 )  # fmt: skip
 _WRITTEN = chain(
