@@ -52,6 +52,8 @@ EXTRAS = f"""
 .atlas-root {{ position: relative; width: {WIDTH}px; height: {HEIGHT}px; overflow: hidden;
   transform: translateZ(0); margin: 0; }}
 .atlas-root .shell {{ height: 100%; }}
+/* the page's own wrapper, so a place that scrolls keeps its foot (the bars, the status line) in view */
+.atlas-root > div:has(> .shell) {{ height: 100%; }}
 """
 
 
