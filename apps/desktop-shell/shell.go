@@ -50,6 +50,8 @@ type shell struct {
 	putPlace       sync.Once   // the window put where it last was (place.go)
 	maximiseOnShow atomic.Bool // it was maximised there: its first show maximises it
 
+	picking      sync.Mutex    // the system's file window is open (pick.go)
+	pageReady    sync.Once     // the page can be told something (tellPage)
 	hearing      sync.Mutex    // one page message at a time: Wails hands each its own goroutine
 	navigated    chan struct{} // a navigation completed (buffered, one kept)
 	firstLoad    chan struct{} // closed once the first page (the splash) has loaded
@@ -192,8 +194,8 @@ func (s *shell) serverAddress() string {
 }
 
 // heard is what the page posts (lib/shell.ts): a link for the browser, whether it holds work,
-// the theme it paints, which the frame follows and the next start begins in, or what its caption
-// asks of the window. While the window shows a failed start, only that page's own asks are heard.
+// the theme it paints, which the frame follows and the next start begins in, a folder or file to
+// pick in the system's own window, or what its caption asks of the window. While the window shows a failed start, only that page's own asks are heard.
 func (s *shell) heard(_ application.Window, message string, origin *application.OriginInfo) {
 	if origin == nil {
 		return
@@ -212,6 +214,9 @@ func (s *shell) heard(_ application.Window, message string, origin *application.
 	reply := s.page.Heard(message, origin.Origin, origin.TopOrigin)
 	if reply.Open != "" {
 		_ = s.app.Browser.OpenURL(reply.Open)
+	}
+	if reply.Pick != nil {
+		go s.pick(*reply.Pick) // it stays open as long as the person looks
 	}
 	if reply.Theme != nil {
 		s.paint(*reply.Theme)
@@ -234,11 +239,18 @@ func (s *shell) frame(ask frame.Ask) {
 	}
 }
 
-// paint gives the window's frame the theme's colours.
-func (s *shell) paint(theme look.Theme) {
+// paintFrame gives the window's frame the theme's colours.
+func (s *shell) paintFrame(theme look.Theme) {
 	s.theme.Store(&theme)
+	application.InvokeSync(func() { theme.Paint(uintptr(s.window.NativeWindow())) })
+}
+
+// paint is the frame and what shows behind the page, for a theme the page said. Never before there
+// is a page: Wails crashes on a background set while WebView2 still starts, and the window begins
+// in the kept theme's anyway (windowOptions).
+func (s *shell) paint(theme look.Theme) {
+	s.paintFrame(theme)
 	application.InvokeSync(func() {
-		theme.Paint(uintptr(s.window.NativeWindow()))
 		s.window.SetBackgroundColour(application.NewRGB(theme.App.R, theme.App.G, theme.App.B))
 	})
 }

@@ -5,11 +5,15 @@
 // the pipelines a workflow, the frame import a folder of images or a video, the exports a folder
 // to write into; `pick` says which, and the server lists only what fits (/browse). What is done
 // with the choice is the caller's own button, in its dialog's foot.
+// In the desktop window there is no list: choose… is the system's own file window
+// (lib/shell_pick.ts), with its pinned folders, drives and search (dialogs canvas 2026-12-17).
 
 import type { ComponentChildren, JSX } from "preact";
-import { useRef, useState } from "../vendor/hooks.module.js";
+import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import * as api from "../lib/api.js";
-import { t } from "../lib/i18n.js";
+import { t, tw, w } from "../lib/i18n.js";
+import { inDesktopWindow } from "../lib/shell.js";
+import { pickPath } from "../lib/shell_pick.js";
 import { useBanner } from "../ui/banner.js";
 import { IconArrowUp, IconFolder } from "../ui/icons.js";
 import type { IconProps } from "../ui/icons.js";
@@ -21,6 +25,13 @@ export type BrowseEntry = BrowseListing["entries"][number];
 export type BrowsePick = NonNullable<Parameters<typeof api.browse>[1]>;
 // A path held in the caller's own state.
 export type BoundPath = { value: string; onChange: (path: string) => void };
+
+// The folder the workbench keeps a game's own state in (projectdir.DIRNAME).
+const WORKBENCH_DIR = ".asset-workbench";
+
+// Whether the folder listed is one the workbench has worked in.
+export const isWorkedIn = (entries: ReadonlyArray<BrowseEntry>): boolean =>
+  entries.some((entry) => entry.kind === "dir" && entry.name === WORKBENCH_DIR);
 
 export type Folder = {
   pick: BrowsePick;
@@ -115,6 +126,23 @@ function BrowseList({ folder, className, onFile, chosen, fileIcon: FileIcon, bad
   );
 }
 
+// The files each pick takes, for the system's window: /browse's own endings (routes/browse.py; a
+// test holds the two together), and what they are called in its filter.
+const FILES: Partial<Record<BrowsePick, { files: string[]; kind: string }>> = {
+  workflow: { files: ["json"], kind: w("workflows") },
+  video: { files: ["avi", "m4v", "mkv", "mov", "mp4", "webm"], kind: w("videos") },
+  program: { files: ["exe"], kind: w("programs") },
+};
+
+// Asks the system's window for what `folder` picks, opened at the path shown; a cancel changes nothing.
+async function pickInWindow(folder: Folder, title: string, onFile: ((path: string) => void) | null): Promise<void> {
+  const taken = FILES[folder.pick];
+  const path = await pickPath({ title, start: folder.path, ...(taken && { files: taken.files, kind: tw(taken.kind) }) });
+  if (!path) return;
+  folder.setPath(path);
+  if (taken && onFile) onFile(path);
+}
+
 type FolderFieldProps = {
   folder: Folder;
   label?: string | null;
@@ -134,25 +162,29 @@ type FolderFieldProps = {
 // row). The list starts shut (`open` starts it open, where choosing is the dialog's whole job) and
 // is read the first time it opens. A folder row goes in; a file row calls `onFile(path)`, and the
 // one `chosen` is marked. `fileIcon` draws beside a file, `badge(entry)` after its name, `empty` is
-// said when there is nothing to list.
+// said when there is nothing to list. In the desktop window `open` opens the system's window at once.
 export function FolderField({
   folder, label = null, name = null, hint = null, open: startOpen = false, onFile = null, chosen = null,
   fileIcon = null, badge = null, empty = t("no subfolders here"), className = "",
 }: FolderFieldProps): JSX.Element {
   const { path, setPath, touch, browse } = folder;
-  const [isOpen, setOpen] = useState(startOpen);
+  const isSystem = inDesktopWindow();
+  const [isOpen, setOpen] = useState(startOpen && !isSystem);
+  const askSystem = () => pickInWindow(folder, label || name || t("choose…"), onFile);
+  useEffect(() => { if (isSystem && startOpen) void askSystem(); }, []);
   const handleToggle = () => {
+    if (isSystem) { void askSystem(); return; }
     if (!isOpen && !folder.listed()) browse(path || undefined);
     setOpen(!isOpen);
   };
-  const goTo = (target: string) => { browse(target); setOpen(true); };
+  const goTo = (target: string) => { browse(target); if (!isSystem) setOpen(true); };
 
   const bar = (
     <div class="browse-bar">
       <TextField bare label={label || name || t("path")} title={t("type or paste a path, then press Enter")}
         value={path} placeholder={t("paste a path, or choose one")}
         onFocus={touch} onInput={(event) => setPath(event.currentTarget.value)} onEnter={(event) => goTo((event.currentTarget as HTMLInputElement).value)} />
-      <button type="button" class="btn tonal" aria-expanded={isOpen} onClick={handleToggle}>
+      <button type="button" class="btn tonal" aria-expanded={isSystem ? undefined : isOpen} onClick={handleToggle}>
         {folder.pick === "folder" ? t("choose…") : t("choose files…")}</button>
     </div>
   );

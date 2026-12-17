@@ -102,7 +102,7 @@ function OpenMenu({ core, actions }: OpenMenuProps): JSX.Element {
     { id: "open", label: t("open a folder…"), desc: t("a folder becomes a game, or opens as one") },
     { id: "frames", label: t("start from frames or video…"), desc: t("skip the make steps") },
     ...(closed.length ? ["divider" as const] : []),
-    ...closed.map((entry) => ({ id: "closed:" + entry.path, label: entry.label, desc: entry.path })),
+    ...closed.map((entry) => ({ id: "closed:" + entry.path, label: entry.label, desc: entry.path, group: t("closed games") })),
   ];
   const handlePick = (id: string) => {
     if (id === "open" || id === "frames") actions.addProject(id === "frames" ? "frames" : "idea");

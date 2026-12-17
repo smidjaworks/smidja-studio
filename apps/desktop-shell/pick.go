@@ -1,0 +1,46 @@
+//go:build windows
+
+package main
+
+import (
+	"os"
+
+	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/pick"
+)
+
+// pick shows Windows' own window for a folder or a file over the page, and hands the page the path
+// picked. One at a time: an ask while one is open is answered as nothing picked.
+func (s *shell) pick(ask pick.Ask) {
+	if !s.picking.TryLock() {
+		s.tellPage(ask.Script(""))
+		return
+	}
+	defer s.picking.Unlock()
+	// With no folder to start in, Windows opens where this program last picked, and the first time
+	// in its working folder, which would be wherever the program is installed.
+	if own, err := os.UserHomeDir(); err == nil {
+		_ = os.Chdir(own)
+	}
+	dialog := s.app.Dialog.OpenFile().
+		SetTitle(ask.Title).
+		SetDirectory(ask.StartFolder()).
+		CanChooseDirectories(ask.Folder()).
+		CanChooseFiles(!ask.Folder()).
+		AttachToWindow(s.window)
+	if !ask.Folder() {
+		dialog.AddFilter(ask.Kind+" ("+ask.Pattern()+")", ask.Pattern())
+	}
+	// An error is a cancel, or a window Windows could not show: nothing was picked either way.
+	path, err := dialog.PromptForSingleSelection()
+	if err != nil {
+		path = ""
+	}
+	s.tellPage(ask.Script(path))
+}
+
+// tellPage runs a script in the page. Wails holds scripts back until its own runtime says it is
+// ready, which the page Python serves does not have, so the window says it in its place, once.
+func (s *shell) tellPage(script string) {
+	s.pageReady.Do(func() { s.window.HandleMessage("wails:runtime:ready") })
+	s.window.ExecJS(script)
+}

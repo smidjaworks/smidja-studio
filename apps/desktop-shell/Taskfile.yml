@@ -38,3 +38,8 @@ tasks:
     desc: Run the tests of internal/ (everything but the window itself)
     cmds:
       - '"{{.SH}}" ./test.sh {{.CLI_ARGS}}'
+
+  check:
+    desc: Check the window itself in Windows Sandbox, off this desktop (-- --keep leaves the sandbox open)
+    cmds:
+      - python ../../scripts/window-check.py {{.CLI_ARGS}}

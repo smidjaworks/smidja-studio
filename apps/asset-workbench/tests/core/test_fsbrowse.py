@@ -1,9 +1,12 @@
+import re
 import urllib.parse
 
 import pytest
 from conftest import get_answer
 
 from asset_workbench.features.core import fsbrowse
+from asset_workbench.features.core.routes.browse import FILES_BY_PICK
+from asset_workbench.ui.pagebuild import STATIC
 
 
 def test_browse_lists_only_subdirectories_by_default(tmp_path):
@@ -59,3 +62,18 @@ def test_browse_marks_a_folder_the_workbench_has_worked_in(tmp_path):
     result = fsbrowse.browse(str(tmp_path))
 
     assert {e["name"]: e["project"] for e in result["entries"]} == {"made": True, "plain": False}
+
+
+def test_the_systems_window_offers_the_files_the_list_would():
+    """The desktop window filters by endings the page gives it: the same ones `/browse` lists by."""
+    page = (STATIC / "shared" / "folder_browser.tsx").read_text(encoding="utf-8")
+    said = {
+        pick: sorted(re.findall(r'"(\w+)"', files))
+        for pick, files in re.findall(r"^  (\w+): \{ files: \[([^\]]*)\]", page, re.MULTILINE)
+    }
+    listed = {
+        pick: sorted(suffix.removeprefix(".") for suffix in suffixes)
+        for pick, suffixes in FILES_BY_PICK.items()
+        if suffixes
+    }
+    assert said == listed

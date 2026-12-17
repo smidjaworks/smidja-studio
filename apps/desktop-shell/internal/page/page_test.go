@@ -41,6 +41,9 @@ func TestOnlyTheServersOwnPageIsHeard(t *testing.T) {
 		if got := p.Heard("theme:"+look.Dusk.String(), origin, origin); got.Theme != nil {
 			t.Errorf("from %q: painted %+v", origin, got.Theme)
 		}
+		if got := p.Heard(`pick:{"id":"1"}`, origin, origin); got.Pick != nil {
+			t.Errorf("from %q: a file window was asked for", origin)
+		}
 		if p.Unsaved() {
 			t.Errorf("from %q: unsaved was set", origin)
 		}
@@ -59,6 +62,16 @@ func TestAFrameOfAnotherOriginInTheServersPageIsNotHeard(t *testing.T) {
 	}
 	if got := p.Frame("window:close", "https://example.com/", served); got.Kind != frame.None {
 		t.Errorf("a stranger frame closed the window: %+v", got)
+	}
+}
+
+func TestAFolderToPickIsReadFromThePage(t *testing.T) {
+	got := serving().Heard(`pick:{"id":"7","title":"open a game"}`, served, served)
+	if got.Pick == nil || got.Pick.ID != "7" || !got.Pick.Folder() {
+		t.Errorf("got %+v", got.Pick)
+	}
+	if got := serving().Heard("pick:nonsense", served, served); got != (Reply{}) {
+		t.Errorf("nonsense: got %+v", got)
 	}
 }
 

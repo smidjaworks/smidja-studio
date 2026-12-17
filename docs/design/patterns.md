@@ -100,7 +100,8 @@ Concise (desktop look canvas 2026-12-04, G):
   means* paragraph goes to the guide, through the dialog's `?` where it has one, or is cut.
 - Rarely changed settings fold under one *more* line (`MoreFold`), held open while a choice in
   it must be made now.
-- A file or folder is the shared `FolderField` (its list shut until *choose…*) and the picker's
+- A file or folder is the shared `FolderField` (its list shut until *choose…*; in the desktop
+  window *choose…* is the system's own file window, never a list of ours) and the picker's
   drop box, as they are.
 - The foot: cancel and one filled verb that says what happens, with the count where there is
   one (*export 12 sheets*, *import*, *add the connection*). Enter presses it, Esc cancels

@@ -9,7 +9,8 @@ import { EmptySlot } from "../../ui/empty.js";
 import { IconFilm } from "../../ui/icons.js";
 import { PlayBar, Sprite, behindClass } from "../../shared/anim_play.js";
 import type { Anim, AnimState, Playback } from "../../shared/anim_play.js";
-import { DIRECTIONS } from "../../shared/assign_dialog.js";
+import { DIRECTIONS, underButton } from "../../shared/assign_dialog.js";
+import type { Point } from "../../shared/assign_dialog.js";
 import { directionText } from "../../shared/catalog_status.js";
 import * as api from "../../lib/api.js";
 import { FLOOR, linesOf, median, signed } from "./lineup_model.js";
@@ -17,7 +18,7 @@ import type { Line, Member } from "./lineup_model.js";
 import { LineupHead } from "./lineup_head.js";
 import type { Act, AnimType, CatalogData, Character } from "./state.js";
 
-type Assign = (ask: { character: Character; animTypeId?: string; directions?: string[] | null }) => void;
+type Assign = (ask: { character: Character; animTypeId?: string; directions?: string[] | null; at?: Point }) => void;
 type Columns = { gridTemplateColumns: string };
 
 export type HeightCheckProps = {
@@ -63,7 +64,7 @@ export function HeightCheck({ data, cast, typeId, facing, size, animOf, zoom, sc
   const setFromFile = (line: Line) =>
     act(api.catalog.characters.save({ id: line.character.id, standing_height: line.stands }),
       t("{name} stands {n} px now", { name: line.character.name, n: line.stands }));
-  const assignTo = (character: Character) => assign({ character, animTypeId: typeId,
+  const assignTo = (character: Character, at: Point) => assign({ character, animTypeId: typeId, at,
     directions: (DIRECTIONS[character.directions] || [""]).includes(facing) ? [facing] : null });
 
   return (
@@ -78,7 +79,7 @@ export function HeightCheck({ data, cast, typeId, facing, size, animOf, zoom, sc
             <div class="anim-cast" style={columns}>
               {lines.map((line) => <Actor key={line.character.id} line={line} type={type} high={high} scale={scaleOf(line.anim)}
                 playback={playback} onPlay={(direction) => { if (typeId) onPlay(line.character, typeId, direction); }}
-                onAssign={() => assignTo(line.character)} />)}
+                onAssign={(at) => assignTo(line.character, at)} />)}
             </div>
           </div>
           <div class="anim-cast anim-names" style={columns}>
@@ -105,7 +106,7 @@ type ActorProps = {
   scale: number;
   playback: Playback;
   onPlay: (direction: string) => void;
-  onAssign: () => void;
+  onAssign: (at: Point) => void;
 };
 
 // A character on the floor: its sprite with the set height's line and the bracket, or an empty slot.
@@ -114,7 +115,7 @@ function Actor({ line, type, high, scale: z, playback, onPlay, onAssign }: Actor
   if (!line.shows) {
     return <EmptySlot className="anim-actor none" icon={IconFilm}
       style={{ height: `${high + FLOOR}px` }}
-      action={<button type="button" class="btn tonal small" onClick={onAssign}>{t("assign…")}</button>}>{type
+      action={<button type="button" class="btn tonal small" aria-haspopup="menu" onClick={(event) => onAssign(underButton(event))}>{t("assign…")}</button>}>{type
         ? t("no {type} yet", { type: type.name }) : t("no file yet")}</EmptySlot>;
   }
   const { shows, anim } = line;

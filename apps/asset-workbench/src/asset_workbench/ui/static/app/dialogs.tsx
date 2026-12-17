@@ -4,11 +4,13 @@
 import type { JSX } from "preact";
 import { t } from "../lib/i18n.js";
 import { useComfyHealth } from "../state/comfy.js";
-import { OpenDialog } from "../stages/open.js";
+import { GodotOpenDialog, OpenDialog } from "../stages/open.js";
 import { PipelineDialog } from "../stages/pipeline_dialog.js";
 import { SourcesDialog } from "../shared/games.js";
 import { CommandPalette } from "../panels/command.js";
 import { Settings } from "../panels/settings/settings.js";
+import { landOpened } from "./open_game.js";
+import type { Door } from "./open_game.js";
 import type { Studio } from "./projects.js";
 import type { Shell } from "./shell.js";
 
@@ -21,6 +23,8 @@ export function ShellDialogs({ shell, gameLabel }: ShellDialogsProps): JSX.Eleme
     <>
       {shell.settingsDialog.isOpen && <SettingsDialog shell={shell} />}
       {asks.openAsk && <OpenProjectDialog shell={shell} intent={asks.openAsk} />}
+      {asks.godotAsk && <GodotOpenDialog path={asks.godotAsk.path} godot={asks.godotAsk.godot} onClose={() => asks.setGodotAsk(null)}
+        onOpened={(answer, id) => landOpened(core, actions.landOn, asks.godotAsk!.door, answer, id)} />}
       {asks.isPaletteOpen && <CommandPalette onClose={() => asks.setPaletteOpen(false)} onOpen={actions.openHit} />}
       {asks.sourcesAsk && core.activeId &&
         <SourcesDialog game={gameLabel || t("this game")} adding={asks.sourcesAsk.adding}
@@ -42,16 +46,14 @@ function SettingsDialog({ shell }: { shell: Shell }): JSX.Element | null {
   );
 }
 
-type OpenProjectDialogProps = { shell: Shell; intent: string };
+type OpenProjectDialogProps = { shell: Shell; intent: Door };
 
 // The open dialog, by the door it was opened by ("idea" or "frames").
 function OpenProjectDialog({ shell, intent }: OpenProjectDialogProps): JSX.Element {
   const { core, actions } = shell;
   const handleOpened = (answer: Studio, id: string) => {
-    actions.landOn(answer, id, null);
-    // A game started by idea with nothing made yet begins on its board, the first stage.
-    const stages = answer.stages || {};
-    if (intent === "idea" && !(stages.prompts?.count || stages.generate?.count || answer.build?.sets?.length)) core.place.setPlace("board");
+    if (intent === "idea") landOpened(core, actions.landOn, "idea", answer, id);
+    else actions.landOn(answer, id, null); // chosen as a game after all, by the footage door
   };
   return (
     <OpenDialog intent={intent} closed={core.projects.closed} onClose={() => core.asks.setOpenAsk(null)}

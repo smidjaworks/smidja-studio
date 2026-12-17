@@ -12,6 +12,7 @@ import type { Lineage as CatalogLineage } from "../stages/catalog/state.js";
 import type { HistoryNode } from "../shared/history_model.js";
 import { CLI_ID, firstStepOf, halfOf, halfOfPlace, isBuildHalf, resumeBuildStep, resumeStage } from "./steps.js";
 import { keyOf } from "./stage.js";
+import { askForGame } from "./open_game.js";
 import type { ShellCore } from "./core.js";
 import type { Studio } from "./projects.js";
 
@@ -35,6 +36,7 @@ function projectOpeners(core: ShellCore) {
     if (id !== CLI_ID) projects.setEntries((list) => list.map((entry) => ({ ...entry, is_active: entry.id === id })));
     projects.take(answer);
     core.asks.setOpenAsk(null);
+    core.asks.setGodotAsk(null);
     if (name) core.steps.setStage(id, name);
     projects.refresh();
   };
@@ -213,7 +215,7 @@ export function shellActions(core: ShellCore) {
     openHit: (hit: PaletteHit, step?: string | null) => openHit(core, go, hit, step),
     openHistoryNode: (node: HistoryNode) => openHistoryNode(core, go, node),
     // `intent` is "frames" when the footage door (or the menu's frames item) was used.
-    addProject: (intent: string) => core.asks.setOpenAsk(intent === "frames" ? "frames" : "idea"),
+    addProject: (intent: string) => askForGame(core, go.landOn, intent === "frames" ? "frames" : "idea"),
     // What was added to the catalog from pictures (the gallery's renders, the library's pictures).
     madeInCatalog: (made: { kind: string; id: string; name: string }) => {
       core.showBanner.done(t("made {name}", { name: made.name }));
