@@ -354,6 +354,8 @@ CODES: dict[str, tuple[str, ...]] = {
     "crop.no_frames": (),
     "crop.keep_some": (),
     "crop.nothing_found": (),
+    "redraw.no_frame": ("frame",),
+    "redraw.nothing_chosen": (),
     "pick.method_unknown": ("allowed",),
     "pick.no_frame": ("frame",),
     "compose.frame_unshowable": (),

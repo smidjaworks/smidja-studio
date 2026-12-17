@@ -1,0 +1,27 @@
+post:
+  tags:
+  - Frame sets
+  summary: Keep the open set's frames as edit shows them
+  description: >
+    What a redraw sends: the frames named in `indices` with their kept hand work laid on, each
+    kept in the project's `references/` and answered as a `ref:` picture, for an edit render's
+    `shown`. Whatever the set becomes while the render waits, these are the pictures sent. Other
+    frames than the page's (`revision`) are refused.
+  operationId: keepShownFrames
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/build.yaml#/ShownBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/build.yaml#/ShownFrames
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '409':
+      $ref: ../components/responses/errors.yaml#/ProjectConflict

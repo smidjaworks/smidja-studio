@@ -40,6 +40,8 @@ import type { StepsLive, StepsOpen } from "../panels/story/sentence.js";
 import { FrameEditSheet } from "../stages/build/frame_edit.js";
 import { FRAME_EDIT } from "../shared/set_make.js";
 import type { FrameEditLive, FrameEditOpen } from "../shared/set_make.js";
+import { REDRAW, showRedraw } from "../stages/build/edit/redraw/session.js";
+import type { RedrawOpen } from "../stages/build/edit/redraw/session.js";
 import { useBanner } from "../ui/banner.js";
 import { LevelSplitDialog, SPLIT } from "../panels/level/split.js";
 import type { SplitLive, SplitOpen } from "../panels/level/split.js";
@@ -95,6 +97,10 @@ registerDialogWords(STEPS, {
 registerDialogWords(FRAME_EDIT, {
   title: (session) => t("edit with a pipeline · {what}", { what: (session.props as FrameEditOpen).set }),
   reopen: () => t("make the set…"),
+});
+registerDialogWords(REDRAW, {
+  title: (session) => t("redraw · {set}", { set: (session.props as RedrawOpen).set }),
+  reopen: () => t("choose the frames…"),
 });
 // The picture a describe or a split reads, once one is chosen: its strip and its row on the line say it.
 const pickedOf = (session: DialogSession): string | null =>
@@ -208,6 +214,22 @@ function FrameEditDrawn({ session, live }: DrawnProps): JSX.Element {
   return <FrameEditSheet {...open} onMade={onMade} onClose={closeDialog} />;
 }
 
+// A set redrawn with AI has no dialog: its new frames are chosen in the editor, which opens on it.
+function RedrawDrawn({ session, shell }: DrawnProps): null {
+  const { set } = session.props as RedrawOpen;
+  const { core } = shell;
+  useEffect(() => {
+    closeDialog();
+    showRedraw(set);
+    api.build.open(set).then(() => {
+      core.projects.bump();
+      core.place.setPlace("projects");
+      core.steps.setStage(core.activeId, "edit");
+    }).catch((error) => core.showBanner.error(error));
+  }, []);
+  return null;
+}
+
 // Split a picture into layers: the split is a task; once its layers are placed, done. The editor
 // that opened it hears, when it is still there.
 function SplitDrawn({ session, live }: DrawnProps): JSX.Element {
@@ -232,7 +254,7 @@ function DescribeDrawn({ session, live }: DrawnProps): JSX.Element {
 // How each kind's dialog is drawn from its session.
 const DRAWN: Record<string, (props: DrawnProps) => JSX.Element | null> = {
   [ROTATE]: RotateDrawn, [MOVES]: MovesDrawn, [EDIT]: EditDrawn, [VARIANT]: EditDrawn, [LOOK]: LookDrawn, [VARIATION]: VariationDrawn, [DIRECTIONS]: DirectionsDrawn,
-  [RECOLOUR]: RecolourDrawn, [STEPS]: StepsDrawn, [FRAME_EDIT]: FrameEditDrawn,
+  [RECOLOUR]: RecolourDrawn, [STEPS]: StepsDrawn, [FRAME_EDIT]: FrameEditDrawn, [REDRAW]: RedrawDrawn,
   [SPLIT]: SplitDrawn,
   [BOARD_PROMPTS]: BoardPromptsDrawn, [DESCRIBE]: DescribeDrawn,
 };

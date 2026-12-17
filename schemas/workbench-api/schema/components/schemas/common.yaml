@@ -245,6 +245,8 @@ ErrorCode:
     - crop.no_frames
     - crop.keep_some
     - crop.nothing_found
+    - redraw.no_frame
+    - redraw.nothing_chosen
     - pick.method_unknown
     - pick.no_frame
     - compose.frame_unshowable
@@ -523,6 +525,7 @@ ErrorCode:
     - render.no_such_set
     - render.no_such_frame
     - render.not_held
+    - render.shown_mismatch
     - render.slot_needed
     - render.written_unfit
     - generate.unknown_source_node

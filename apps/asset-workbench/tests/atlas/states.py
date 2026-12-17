@@ -441,6 +441,18 @@ WRITTEN = [
       chain(_WRITTEN, button(re.compile(r"^render \d"), within=".ask"), open_edited)),
 ]  # fmt: skip
 
+# The edit page with AI, also after the other places: the set remembers the way, and the last renders.
+_WITH_AI = chain(
+    button("with AI", within=".edit-options"), button(re.compile("^all "), within=".ask"),
+    lambda page: page.locator(".ask textarea").fill("give her a red scarf"),
+)  # fmt: skip
+REDRAWN = [
+    s("edit-ai-ask", "edit", "with AI › what should change", EDIT, _WITH_AI),
+    s("edit-ai-how", "edit", "with AI › how it renders", EDIT, chain(_WITH_AI, click(".ask .fchip[title='how it renders']"))),
+    s("edit-ai-choose", "edit", "with AI › choosing the new frames", EDIT,
+      chain(_WITH_AI, button(re.compile(r"^render \d"), within=".ask"), wait(".film-tile.new"), wait("img.redrawn"))),
+]  # fmt: skip
+
 GAME = [
     *[s(f"game-{t}", "game", f"tab › {t}", f"#/game?tab={t}") for t in ("pipelines", "sources", "tags", "licences", "about")],
     s("game-prune", "game", "prune intermediates", "#/game", button(re.compile("^prune"))),
@@ -470,5 +482,6 @@ STATES: list[State] = [
     *GUIDE,
     *_settings(),
     *WRITTEN,
+    *REDRAWN,
     *EDITOR,  # last: the picture editor makes its one-picture set the current one
 ]

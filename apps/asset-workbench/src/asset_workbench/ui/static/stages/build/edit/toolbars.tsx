@@ -4,7 +4,7 @@
 // options (tools/).
 
 import { Fragment } from "preact";
-import type { JSX } from "preact";
+import type { ComponentChildren, JSX } from "preact";
 import { IconRedo, IconUndo } from "../../../ui/icons.js";
 import { TOOLS } from "./tools/index.js";
 import type { OnSample, Tool, TransformBar } from "./tools/index.js";
@@ -26,16 +26,19 @@ type OptionsBarProps = {
   sample?: OnSample | null;
   shades?: NearbyShades | null;
   transform?: TransformBar | null;
+  // The switch between by hand and with AI, first in the bar.
+  way?: ComponentChildren;
 };
 
 // `tool` is the record of the tool in effect -- the hand while space is
 // held, the restore brush while alt is -- not just the one selected.
 export function OptionsBar({
-  tool, settings, setSettings, canUndo, canRedo, onUndo, onRedo, checkedCount = 0, palette, sample = null, shades = null, transform = null,
+  tool, settings, setSettings, canUndo, canRedo, onUndo, onRedo, checkedCount = 0, palette, sample = null, shades = null, transform = null, way = null,
 }: OptionsBarProps): JSX.Element {
   const Options = tool.Options;
   return (
     <div class="edit-options">
+      {way}
       <span class="tool-name">
         <span class="tool-glyph"><tool.Icon size="sm" /></span>
         {tw(tool.label)}

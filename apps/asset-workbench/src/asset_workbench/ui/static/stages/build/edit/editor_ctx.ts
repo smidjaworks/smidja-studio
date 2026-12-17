@@ -17,10 +17,10 @@ import type { AnchorsCtx, ToolCtx } from "./tools/index.js";
 // Made after the ctx, reached at call time.
 export type CtxLate = () => { selecting: Selecting; transforming: Transforming; applyTurn: () => void };
 
-// The tool in effect: the hand while space is held, the tool's `alt` while alt is.
+// The tool in effect: the hand while space is held or the frames are changed with AI, the tool's `alt` while alt is.
 export function effectiveTool(s: EditorState): string {
-  const { settings, spaceHeld, altHeld } = s.live.current;
-  if (spaceHeld) return "hand";
+  const { settings, spaceHeld, altHeld, isAi } = s.live.current;
+  if (spaceHeld || isAi) return "hand";
   const chosen = toolById(settings.tool);
   return altHeld && chosen.alt ? chosen.alt : chosen.id;
 }

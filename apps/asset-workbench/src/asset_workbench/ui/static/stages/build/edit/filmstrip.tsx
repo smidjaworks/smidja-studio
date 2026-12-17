@@ -11,6 +11,7 @@ import type { FrameEntry, Survey } from "./live.js";
 import type { HeldFrames, Point } from "./model/types.js";
 import { FilmPlayBar } from "./film_play_bar.js";
 import type { FilmPlay } from "./film_play.js";
+import * as api from "../../../lib/api.js";
 import { t } from "../../../lib/i18n.js";
 
 type SizeEntry = Survey["frames"][number];
@@ -32,27 +33,31 @@ type FilmstripProps = {
   onClearChecked: () => void;
   onMenu?: ((index: number, at: Point) => void) | null;
   film?: FilmPlay | null;
+  // The new pictures not saved yet, by frame (redraw/): shown in their frames' places.
+  redrawn?: Map<number, string> | null;
 };
 
 type FilmTileProps = Omit<FilmstripProps, "frames" | "onCheckAll" | "onClearChecked" | "film"> & { frame: FrameEntry };
 
-function FilmTile({ frame: f, held, revision, active, checked, sizes = null, marks = null, painted = null, onSelect, onToggleChecked, onMenu = null }: FilmTileProps): JSX.Element {
+function FilmTile({ frame: f, held, revision, active, checked, sizes = null, marks = null, painted = null, redrawn = null, onSelect, onToggleChecked, onMenu = null }: FilmTileProps): JSX.Element {
   const loaded = held.get(f.index);
   const isOn = f.index === active;
   const isChecked = checked.has(f.index);
   const isDim = checked.size > 0 && !isChecked && !isOn;
   const size = sizes && sizes[f.index];
+  const isNew = redrawn?.get(f.index);
   const handleMenu = onMenu && ((event: MouseEvent) => { event.preventDefault(); onMenu(f.index, { x: event.clientX, y: event.clientY }); });
   const handleCheck = (event: MouseEvent) => {
     event.stopPropagation();
     onToggleChecked(f.index);
   };
   return (
-    <div class={"film-tile" + (isOn ? " on" : "") + (isDim ? " dim" : "") + (size && size.off ? " off" : "")}
+    <div class={"film-tile" + (isOn ? " on" : "") + (isDim ? " dim" : "") + (size && size.off ? " off" : "") + (isNew ? " new" : "")}
       title={f.name} onClick={() => onSelect(f.index)} onContextMenu={handleMenu || undefined}>
-      <img src={loaded && loaded.thumb ? loaded.thumb : routes.sourceUrl(f.index, 128, revision)}
+      <img src={isNew ? api.generate.thumbUrl(isNew, 128) : loaded && loaded.thumb ? loaded.thumb : routes.sourceUrl(f.index, 128, revision)}
         alt={f.name} draggable={false} loading="lazy" />
-      {loaded && loaded.sourceOp && <span class="keyed-mark" title={t("keyed")}><IconCheck size="xs" /></span>}
+      {isNew && <span class="film-new" title={t("a new frame, not saved yet")}>{t("new")}</span>}
+      {!isNew && loaded && loaded.sourceOp && <span class="keyed-mark" title={t("keyed")}><IconCheck size="xs" /></span>}
       {size && size.height > 0 && <span class="film-height" title={t("the character's height in this frame")}>{size.height}</span>}
       {marks && <span class={"film-marks" + (marks.has(f.index) ? " on" : "")}
         title={marks.has(f.index) ? t("this frame carries anchors") : t("no anchors on this frame")}><IconDiamond size="xs" filled={marks.has(f.index)} /></span>}

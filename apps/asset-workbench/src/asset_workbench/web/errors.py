@@ -291,6 +291,7 @@ CODES: dict[str, tuple[str, ...]] = {
     "render.no_such_set": ("set",),  # retired: frameset.missing
     "render.no_such_frame": ("set", "count", "number"),
     "render.not_held": ("id",),
+    "render.shown_mismatch": (),
     "render.slot_needed": ("label",),
     "render.written_unfit": (),
     "generate.unknown_source_node": ("nodes",),

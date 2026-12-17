@@ -296,6 +296,8 @@ export default {
   "crop.not_object": "crop musí být objekt",
   "crop.not_one_of": "{field} musí být jedno z: {allowed}, ne „{value}“",
   "crop.not_whole": "{field} musí být celý počet pixelů",
+  "redraw.no_frame": "snímek {frame} k překreslení není",
+  "redraw.nothing_chosen": "vyber překreslený snímek, který se má použít",
   "crop.nothing_found": "ve snímcích není nic vidět, není k čemu ořezávat",
   "crop.room_range": "okraj musí být 0 až {max}, ne {value}",
 
@@ -778,6 +780,7 @@ export default {
   "render.seed_too_high": "seed je na {count} {things} příliš vysoký; nejvyšší je {highest}",
   "render.size_malformed": "velikost musí vypadat jako 768×768",
   "render.written_unfit": "napsaný prompt patří ke změně jednoho obrázku a k pipeline, která prompty přepisuje",
+  "render.shown_mismatch": "pošli jeden zobrazený obrázek na snímek",
   "render.slot_needed": "{label} je obrázek, se kterým workflow pracuje; nemůže zůstat prázdný",
   "render.size_too_small": "size musí být aspoň 1x1",
   "render.canvas_smaller": "plátno klipu {canvas} je menší než obrázek, {picture}; ten se nikdy nezmenšuje ani neořezává",

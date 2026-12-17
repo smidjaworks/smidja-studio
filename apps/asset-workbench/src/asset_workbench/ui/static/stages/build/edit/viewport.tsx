@@ -27,7 +27,7 @@ import type { Frame } from "./model/types.js";
 import { t, tw } from "../../../lib/i18n.js";
 
 // From this zoom a pixel is big enough for the grid between pixels to be worth drawing.
-const GRID_ZOOM = 8;
+export const GRID_ZOOM = 8;
 
 const stop = (event: Event) => event.stopPropagation();
 
@@ -82,7 +82,7 @@ function BrushCursor({ editor: e, tool }: CursorProps): JSX.Element | null {
     style={`width:${shown}px;height:${shown}px;display:${e.hovering ? "block" : "none"}`}></div>;
 }
 
-function ZoomHud({ editor: e }: EditorProps): JSX.Element {
+export function ZoomHud({ editor: e }: EditorProps): JSX.Element {
   const { view, frame, settings, setSettings } = e;
   return (
     <ZoomBox className="hud bottom-right" zoom={e.zoom} onZoom={view.zoomBy} keys onPointerDown={stop}>

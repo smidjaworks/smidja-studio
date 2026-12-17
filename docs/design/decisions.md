@@ -1272,6 +1272,16 @@ picture, words go in the bar at the foot, and results land where they were asked
 at the right as in the assets' details pane, so the eye does not move when Enter opens what it was on.
 `Lightbox` keeps its scrim where a picture is only looked at from a picker, a run or a dialog.
 
+**By hand or with AI is a switch, not a tool** (2026-12-17)
+
+In the editor, redrawing frames with a model is the other side of one switch, first in the options bar,
+and not a tool on the rail or a tab of the panel. A brush changes the pixels under it at once and
+undo takes it back; a model is asked in words, takes time, and redraws the whole frame. Side by side
+the two read as one, and people could not tell which of them a button meant. So with AI the rail, the
+layers and the panels are gone, and the bar carries the same mark as the switch. The new frames stand
+in their frames' places, marked *new*, and are saved only when used. The bar sits under the frame
+rather than over it, since the frame's feet are what is being compared.
+
 ## Where the mockups live
 
 The progress and form-control designs were drawn as Claude Design canvases (private

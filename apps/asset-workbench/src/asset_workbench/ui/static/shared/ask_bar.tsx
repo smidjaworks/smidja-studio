@@ -64,7 +64,7 @@ function freeReference({ slots, pictureSlots }: EditForm): string | null {
   return slots.find((slot) => isReference(slot) && pictureSlots.choiceOf(slot.node).gets === "none")?.node ?? null;
 }
 
-function AddReference({ form }: { form: EditForm }): JSX.Element | null {
+export function AddReference({ form }: { form: EditForm }): JSX.Element | null {
   const free = freeReference(form);
   if (!form.slots.some(isReference)) return null;
   return (
@@ -77,7 +77,7 @@ function AddReference({ form }: { form: EditForm }): JSX.Element | null {
 // The words: what should change, or the whole prompt (ask_prompt.tsx).
 type AskWordsProps = { form: EditForm; isPrompt: boolean; isNext: boolean; isFocused: boolean; onWords: (words: string) => void; onEnter: () => void };
 
-function AskWords({ form, isPrompt, isNext, isFocused, onWords, onEnter }: AskWordsProps): JSX.Element {
+export function AskWords({ form, isPrompt, isNext, isFocused, onWords, onEnter }: AskWordsProps): JSX.Element {
   const count = form.total / form.each;
   const asks = isPrompt ? t("the whole prompt") : count > 1 ? t("what should change on all {n}?", { n: count }) : isNext ? t("what else should change?") : t("what should change?");
   const type = (text: string) => { if (isPrompt) form.own.touch(); onWords(text); form.setInstruction(text); };

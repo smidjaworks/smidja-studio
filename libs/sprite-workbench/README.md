@@ -144,6 +144,9 @@ uv run asset-workbench
   set's anchors with them (`sprite_packer.anchors.moved`), which a version made of the frames
   carries. The pixels are frame-sizer's (`frame_sizer.crop`, `size-frames --crop`); its
   `SizeError` is said as an `Invalid` with the same code.
+- `redraw.py` is edit's *with AI*: `shown` composes frames as the page shows them, to send to a model;
+  the `redraw` operation puts the pictures that came back in their frames' places, each fitted to the
+  frame's size (`fitted`: snapped when it has a pixel grid, else smooth), the others left as composed.
 - `size.py` measures the character in a frame (its alpha's box) and plans a normalise: every frame
   brought to one height with the feet on one line. The work is frame-sizer's (`frame_sizer.size`,
   `size-frames --normalise`); this module hands it a `silhouette` that keys a frame not yet cut with

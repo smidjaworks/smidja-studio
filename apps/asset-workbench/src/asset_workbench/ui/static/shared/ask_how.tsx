@@ -40,14 +40,16 @@ function SeedChoice({ form }: { form: EditForm }): JSX.Element {
   );
 }
 
-// What everyone asks: which pipeline, how many, from which seed, sent how large.
-function MainSettings({ form }: { form: EditForm }): JSX.Element {
+// What everyone asks: which pipeline, how many, from which seed, sent how large. `isOneEach`: several
+// frames of a set are drawn once each, so how many is not asked.
+function MainSettings({ form, isOneEach }: { form: EditForm; isOneEach: boolean }): JSX.Element {
   return (
     <div class="ask-how-grid">
       <Captioned label={t("pipeline")}><SelectBox label={t("pipeline")} value={form.workflow} options={editPipelineChoices(form.edits || [])}
         onChange={(event) => form.setWorkflow(event.currentTarget.value)} /></Captioned>
       <Captioned label={t("pictures")}><Segmented label={t("pictures")} value={form.each} onChange={form.setSeeds}
-        options={SEED_CHOICES.map((count) => [count, String(count)] as [number, string])} /></Captioned>
+        options={SEED_CHOICES.map((count) => ({ value: count, label: String(count), disabled: isOneEach && count !== form.each,
+          title: isOneEach ? t("one of each frame, all from one seed, so they stay alike") : undefined }))} /></Captioned>
       <SeedChoice form={form} />
       <SendSideField send={form.knobs.send} />
     </div>
@@ -72,12 +74,12 @@ function MoreSettings({ form }: { form: EditForm }): JSX.Element {
   );
 }
 
-export function AskHow({ form }: { form: EditForm }): JSX.Element {
+export function AskHow({ form, isOneEach = false }: { form: EditForm; isOneEach?: boolean }): JSX.Element {
   const [isMore, setMore] = useState(false);
   const count = form.knobs.params.optional.length + 1; // and the size back
   return (
     <div class="ask-how" role="group" aria-label={t("how it renders")}>
-      <MainSettings form={form} />
+      <MainSettings form={form} isOneEach={isOneEach} />
       <div class="ask-how-row">
         <SnapTick checked={form.snap} onChange={form.setSnap} />
         {form.isEnhanced && !form.mode.isVariant && <EnhancerTick checked={form.skipEnhancer} onChange={form.setSkipEnhancer} />}

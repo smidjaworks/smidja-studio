@@ -241,6 +241,34 @@ The strip over the filmstrip shows a bar for every frame: how tall the character
 
 A set that holds an item or a tile has no character to measure. Turn **measure** off for it and the strip folds away.
 
+## Redrawing frames with AI
+
+Some changes are easier to say than to paint: "give her a red scarf", "make the coat longer". The switch at the left end of the bar over the picture says how you change the frames:
+
+- **by hand** is everything described so far: the tools, the layers and the panels.
+- **with AI** puts those away and asks for words instead. An image model draws the frames again from what you write.
+
+You need a pipeline that takes a picture, such as Qwen-Image edit. If there is none, the bar says so and points you to the pipelines (see [Game](app-game.md)).
+
+1. Press **with AI**, and choose which frames to send: **this one**, the **checked** ones or **all** of them.
+2. Write what should change, and only that. The frame is sent the way you see it, with your hand work on it.
+3. Press **render**. The button next to it opens the settings: the pipeline, the seed and how many pictures to make of one frame. Several frames are made once each, all from the same seed, so they stay alike.
+
+You can go back to **by hand** while it works. When the frames are ready, the switch says how many are new.
+
+### Choosing the new frames
+
+The new frames stand where the old ones were, on the picture and in the filmstrip, marked **new**. Nothing is saved yet, so take your time:
+
+- **before** and **after** flip between your frames and the new ones. Play the filmstrip to see whether they still move well together.
+- **use frame 2** is on for every new frame. Switch it off to leave that frame as it was.
+- **frame 2 again** asks for that one frame once more. When a frame has several, the arrows step through them, and the one you stop on is the one used.
+- **drop them** leaves your set as it was. The pictures go to the dropped ones in your assets, and your words stay in the bar.
+
+**use 3 frames · save v5** puts the new frames in their places as the set's next version, so the version before it is one click away. The arrow beside it has the same choices as the other save buttons (see below).
+
+A model draws the whole frame, its background too, so a frame whose background you had removed may come back with one. Remove it again in the **background** tab after you use the frames.
+
 ## Saving
 
 Your work is kept on disk as you go, and the foot of the panel says when (**work kept**, with the time). You can close the app in the middle of a set and find it as you left it. The steps of the undo history are the one thing that does not survive a reload.

@@ -82,6 +82,8 @@ whichever is open.
   frame sets chip uses it too), `normalise.tsx` (see
   [edit](edit.md)), `likeness.tsx` (see [pick](pick.md)).
 
+- **Frames redrawn in place** (the set's next version, not a new set) are edit's *with AI*: see
+  [edit](edit.md#what-the-person-sees); the derive op is `redraw`.
 - **Edit with a pipeline…** (`frame_edit.tsx`, `FrameEditSheet`; *edit with Qwen…* until canvas G2):
   frames of the open set through an edit pipeline, with an instruction (a text area). The sheet shows the frame that goes in and a strip to choose
   another; a pipeline select of the image pipelines that take a picture (the last one used is kept,

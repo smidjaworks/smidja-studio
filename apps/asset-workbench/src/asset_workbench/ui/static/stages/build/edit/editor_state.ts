@@ -19,6 +19,8 @@ import type { MenuButtonType } from "./panel_anchors.js";
 import type { SinglePicture } from "./single.js";
 import { useSaveChoice } from "./save_choice.js";
 import type { SaveChoice, SetVersionNumbers } from "./save_choice.js";
+import { useRedrawSession } from "./redraw/session.js";
+import type { RedrawSession } from "./redraw/session.js";
 import type { ToolCtx } from "./tools/index.js";
 import type { FrameEntry, Live, LiveState, Survey } from "./live.js";
 import type { FrameWork, Point } from "./model/types.js";
@@ -144,9 +146,15 @@ export type EditorState = EditStageProps & ViewState & SetState & SettingsState 
   live: Live;
   // What a save makes of the current version (3A), null for a host that keeps none.
   saveChoice: SaveChoice | null;
+  // What the set remembers of *with AI* (redraw/), and whether that way is on.
+  redraw: RedrawSession;
+  isAi: boolean;
   ctxRef: RefObject<ToolCtx | null>;
   surveyRef: { current: Survey | null };
 };
+
+// Whether the frames can be redrawn with AI here: a set kept in versions, not one picture.
+export const canRedraw = (props: EditStageProps): boolean => !!(props.version && props.onDerive && !props.single);
 
 export function useEditorState(props: EditStageProps): EditorState {
   const folder = props.stage.input;
@@ -156,6 +164,7 @@ export function useEditorState(props: EditStageProps): EditorState {
   const docks = useDocks();
   const live = useRef({} as LiveState); // written on every render (useEditor), before any handler reads it
   const surveyRef = useRef<Survey | null>(null);
+  const redraw = useRedrawSession(canRedraw(props) ? props.version!.set : null); // canRedraw asks for the version
   return {
     ...props, folder, store, ...set, ...view, ...docks,
     ...useEditSettings(store, !!props.onDerive, set.setSaved),
@@ -168,6 +177,8 @@ export function useEditorState(props: EditStageProps): EditorState {
     showBanner: useBanner(),
     live,
     saveChoice: useSaveChoice(props.version),
+    redraw,
+    isAi: redraw.state.way === "ai",
     ctxRef: useRef<ToolCtx | null>(null),
     surveyRef,
   };

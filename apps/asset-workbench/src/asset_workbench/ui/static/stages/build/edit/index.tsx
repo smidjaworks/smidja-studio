@@ -43,21 +43,34 @@ import { EditDialogs } from "./dialogs.js";
 import { SizeStrip } from "./sizestrip.js";
 import { Filmstrip } from "./filmstrip.js";
 import { SingleBar, SingleFoot, useSingleSteps } from "./single.js";
+import type { SinglePicture } from "./single.js";
 import { SaveChoiceProvider } from "./save_choice.js";
+import { canRedraw } from "./editor_state.js";
+import { useRedraw } from "./redraw/redraw.js";
+import type { Redraw } from "./redraw/redraw.js";
+import { RedrawCentre } from "./redraw/centre.js";
+import { WaySwitch } from "./redraw/way_switch.js";
+import { t } from "../../../lib/i18n.js";
 
 export type { EditStageProps };
 
-type BarProps = { editor: Editor; tool: Tool; turn: Turn };
+type BarProps = { editor: Editor; tool: Tool; turn: Turn; redraw: Redraw };
+
+// The switch between the two ways, on a set kept in versions; none on one picture's page.
+function WayOf({ editor: e, redraw }: Pick<BarProps, "editor" | "redraw">): JSX.Element | null {
+  if (!canRedraw(e)) return null;
+  return <WaySwitch way={e.redraw.state.way} waiting={redraw.phase === "choose" ? redraw.results.size : 0} onWay={(way) => { e.film.stop(); e.redraw.change({ way }); }} />;
+}
 
 // The options bar of the tool in effect, with undo and redo.
-function EditOptions({ editor: e, tool, turn }: BarProps): JSX.Element {
+function EditOptions({ editor: e, tool, turn, redraw }: BarProps): JSX.Element {
   const { settings, display, hover } = e;
   const shades = tool.id === "picker" && hover && display.current
     ? nearbyShades(display.current, hover.x, hover.y, settings.pickerWindow, settings.pickerClose)
     : null;
   return <OptionsBar tool={tool} settings={settings} setSettings={e.setSettings} canUndo={canStep(e, -1)} canRedo={canStep(e, 1)}
     onUndo={e.work.selecting.undo} onRedo={e.work.selecting.redo} checkedCount={e.checked.size} palette={e.work.pointer.framePalette}
-    sample={e.sample} shades={shades} transform={transformBarOf(e, turn, batchOf(e).batchCount)} />;
+    sample={e.sample} shades={shades} transform={transformBarOf(e, turn, batchOf(e).batchCount)} way={<WayOf editor={e} redraw={redraw} />} />;
 }
 
 type EditorProps = { editor: Editor };
@@ -93,6 +106,44 @@ function EditStrips({ editor: e }: EditorProps): JSX.Element {
   );
 }
 
+type HandPageProps = BarProps & { single: SinglePicture | null; steps: ReturnType<typeof useSingleSteps> };
+
+// *By hand*: the tools, the layers, the frame and the panels, with the strips under them.
+function HandPage({ editor: e, tool, turn, redraw, single, steps }: HandPageProps): JSX.Element {
+  return (
+    <>
+      <EditOptions editor={e} tool={tool} turn={turn} redraw={redraw} />
+      {single && <SingleBar editor={e} single={single} steps={steps} />}
+      <div class="edit-body">
+        <ToolRail current={tool.id} onPick={(id) => e.setSettings({ tool: id })} />
+        <EditLayers editor={e} />
+        <EditCentre editor={e} tool={tool} turn={turn} />
+        <EditPanel layout={e.docks} onLayout={e.setDocks} dots={panelDots(e)} parts={panelParts(e)} foot={panelFoot(e)}
+          own={single && <SingleFoot editor={e} single={single} steps={steps} />} />
+      </div>
+      {!single && <EditStrips editor={e} />}
+    </>
+  );
+}
+
+// *With AI*: the tools, the layers, the panels and the size strip are gone; the frame, the bar
+// under it and the filmstrip are left, the new frames in their places on it.
+function RedrawPage({ editor: e, redraw }: Pick<BarProps, "editor" | "redraw">): JSX.Element {
+  return (
+    <>
+      <div class="edit-options">
+        <WayOf editor={e} redraw={redraw} />
+        <span>{redraw.phase === "choose" ? t("nothing is saved yet. flip before and after, then use them or drop them.")
+          : t("say what should change. your frames stay as they are until you use the result.")}</span>
+      </div>
+      <div class="edit-body"><RedrawCentre editor={e} redraw={redraw} /></div>
+      <Filmstrip frames={e.frames} held={e.store.frames} revision={e.store.revision} active={e.active} checked={e.checked}
+        redrawn={redraw.isBefore ? null : redraw.used} onSelect={e.setActive} onToggleChecked={e.work.toggleChecked}
+        onCheckAll={e.work.pointer.checkAll} onClearChecked={() => e.setChecked(new Set())} film={e.film} />
+    </>
+  );
+}
+
 // `single` (the edit page of one picture, single.tsx): the turn row over the frame, the panel's
 // foot keeping the picture, and no strips under it.
 export function EditStage(props: EditStageProps): JSX.Element {
@@ -101,20 +152,12 @@ export function EditStage(props: EditStageProps): JSX.Element {
   const turn = useTurnPreview(e, tool.id);
   const { single = null } = props;
   const steps = useSingleSteps(e);
+  const redraw = useRedraw(e);
   // Every "…" beside a save reads what the save makes of the current version (save_choice.ts).
   return (
     <SaveChoiceProvider value={e.saveChoice}>
       <div class={"edit-page" + (single ? " single" : "")}>
-        <EditOptions editor={e} tool={tool} turn={turn} />
-        {single && <SingleBar editor={e} single={single} steps={steps} />}
-        <div class="edit-body">
-          <ToolRail current={tool.id} onPick={(id) => e.setSettings({ tool: id })} />
-          <EditLayers editor={e} />
-          <EditCentre editor={e} tool={tool} turn={turn} />
-          <EditPanel layout={e.docks} onLayout={e.setDocks} dots={panelDots(e)} parts={panelParts(e)} foot={panelFoot(e)}
-            own={single && <SingleFoot editor={e} single={single} steps={steps} />} />
-        </div>
-        {!single && <EditStrips editor={e} />}
+        {e.isAi ? <RedrawPage editor={e} redraw={redraw} /> : <HandPage editor={e} tool={tool} turn={turn} redraw={redraw} single={single} steps={steps} />}
         <EditDialogs editor={e} />
       </div>
     </SaveChoiceProvider>

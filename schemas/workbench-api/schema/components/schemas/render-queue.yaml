@@ -267,6 +267,17 @@ FrameEditBody:
       description: Held renders or kept `ref:` pictures, instead of `set` and `frames`.
       items:
         type: string
+    shown:
+      type: [array, 'null']
+      minItems: 1
+      maxItems: 64
+      description: >
+        What each of `frames` looks like, one kept `ref:` picture per frame, as
+        `POST /build/frames/shown` keeps them: edit's redraw sends the frames with their hand
+        work, numbered as edit numbers them. Left out, the set's own frames are sent. Another
+        count than `frames` is refused (`render.shown_mismatch`).
+      items:
+        type: string
     instruction:
       type: string
       minLength: 1

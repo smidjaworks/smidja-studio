@@ -12,6 +12,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **Redraw frames with AI**, in edit: a switch first in the bar says how you change the frames, *by hand* or
+  *with AI*. With AI the tools make room for one bar: say what should change, on this frame, the checked
+  ones or all of them. The new frames land in their places on the filmstrip, marked *new*, with nothing saved. Flip
+  *before* and *after*, leave out the ones you do not want, ask for one again, then *use 3 frames · save v5*
+  makes them the set's next version, or *drop them* leaves it as it was. You can work by hand while it renders.
+  Derive's `redraw` operation, `POST /build/frames/shown`, `shown` on an edit.
 - **An asset opens in the window** (in the window canvas 2026-12-16, row p), not in a viewer over it:
   the rail stays, and Esc finds the same spot in the list. A picture has four views. *Picture* shows
   its edits under it and asks for the next one in a bar at the foot; hold space to see what it was made from.
