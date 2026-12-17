@@ -372,6 +372,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- **Connections are asked as the app starts**, the language model and the web search with ComfyUI, so one that
+  does not answer is known before you need it. Each is asked once it has its model or key. The interval that was
+  *never* is now *only at start*: a hosted model or search is asked that once and not again until you choose
+  an interval. `Check.is_set_up`, `Scheduler.ask_at_start`.
 - **The tray-and-browser start is gone.** `asset-workbench-desktop` and `task workbench:desktop`,
   which served a checkout with a tray icon of its own and opened the browser, are removed with
   pystray: the installed app's window keeps the tray, `task run` shows a checkout in the window,
@@ -565,6 +569,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- **The x beside "1 selected" sits level with the words.** An icon button given a size of its own kept its icon
+  in its top left corner; every one centres it now.
 - **In the desktop window, a viewer's close no longer closes the window.** The viewer (opening a
   file in assets), compare, review and the whole-page dialogs such as settings reached up under
   the window's own buttons, so their close was the window's close. What they hold now starts

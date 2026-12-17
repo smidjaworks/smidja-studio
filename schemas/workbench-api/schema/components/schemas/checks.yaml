@@ -7,7 +7,7 @@ Checks:
   properties:
     intervals:
       type: array
-      description: The intervals a check may be asked at, in minutes; 0 is never by itself, only when asked.
+      description: The intervals a check may be asked at, in minutes; 0 is only at the server's start and when asked.
       items:
         type: integer
       examples:
@@ -41,7 +41,7 @@ CheckState:
       description: Whether a run may cost money (a hosted model's tokens); such a check is off by default.
     every:
       type: integer
-      description: How often it is asked, in minutes; 0 only when asked (`check_every`, else its default).
+      description: How often it is asked, in minutes; 0 only at the server's start and when asked (`check_every`, else its default).
     default_every:
       type: integer
       description: Its interval when none was chosen.

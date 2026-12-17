@@ -49,11 +49,11 @@ def test_a_connection_s_interval_is_kept_and_check_now_says_its_answer(workbench
     llm.get_by_role("button", name="check LLM now").click()
     expect(llm.locator(".conn")).to_contain_text("answered just now")
     expect(llm.locator(".conn.ok .conn-meta")).to_have_text(re.compile(r"^\d+ ms$"))
-    expect(dialog.locator(".set-quiet").first).to_contain_text("asked again on its own interval")
+    expect(dialog.locator(".set-quiet").first).to_contain_text("then again on its own interval")
 
     every.click()
-    page.get_by_role("option", name="never").click()
-    expect(every).to_have_text("never")
+    page.get_by_role("option", name="only at start").click()
+    expect(every).to_have_text("only at start")
     assert get_json(workbench.base, "/checks")["checks"][1]["every"] == 0
 
 

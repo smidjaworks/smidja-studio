@@ -3,8 +3,8 @@ put:
   - Settings
   summary: Set how often a check is asked
   description: >-
-    Kept in `Settings.check_every`, only while it differs from the check's default. 0 is never by
-    itself: the check is then asked only by `POST /checks/{check_id}/run`. The next run is one interval after
+    Kept in `Settings.check_every`, only while it differs from the check's default. 0 is only at
+    the server's start: after that the check is asked only by `POST /checks/{check_id}/run`. The next run is one interval after
     the last one. Refused with `check.every_unknown` for an interval not in `Checks.intervals`.
   operationId: setCheckEvery
   parameters:

@@ -88,7 +88,7 @@ Settings:
       type: object
       description: >
         How often each connection is asked whether it still answers, `{check id: minutes}`, 0
-        never by itself (settings › connections). Only what differs from a check's default;
+        only at the server's start (settings › connections). Only what differs from a check's default;
         changed only through `PUT /checks/{check_id}`.
       additionalProperties:
         type: integer

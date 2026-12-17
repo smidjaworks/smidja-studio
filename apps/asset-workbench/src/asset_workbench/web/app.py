@@ -197,6 +197,10 @@ NOT_CHANGES = (
 # How long a stopping server waits for the warm-up to finish (it takes well under a second).
 WARM_UP_WAIT = 10.0
 
+# Whether each connection is asked as the server starts (checks/). The tests turn it off, so what
+# a test's fakes are asked is only what the test asked for.
+CHECKS_AT_START = True
+
 
 def warm_up(app: FastAPI) -> None:
     """Do now, while the browser starts, what the page's first requests would wait on.
@@ -237,12 +241,14 @@ def _settings_services(app: FastAPI, settings_service: SettingsService) -> None:
 
 def _connections(app: FastAPI, llm_service: LlmService, comfy_service: ComfyService) -> None:
     """What the workbench talks to: the writer's model, ComfyUI, and the checks of whether each
-    (and the web search) still answers, asked in the background on its own interval (checks/;
-    run while the app runs, in ``lifespan``)."""
+    (and the web search) still answers, asked in the background at the start and then on its
+    own interval (checks/; run while the app runs, in ``lifespan``)."""
     app.state.llm = llm_service
     app.state.comfy = comfy_service
     registry = app_checks(app.state.settings, llm_service, comfy_service, app.state.features)
-    app.state.checks = Scheduler(registry, every_of(app.state.settings))
+    app.state.checks = Scheduler(
+        registry, every_of(app.state.settings), asks_at_start=CHECKS_AT_START
+    )
 
 
 def _home_stores(app: FastAPI, home: Path) -> None:
@@ -282,7 +288,7 @@ def create_app(
         # While the browser starts, not on the page's first request.
         warming = threading.Thread(target=warm_up, args=(app,), name="warm-up", daemon=True)
         warming.start()
-        # Each connection asked again on its own interval (checks/), on this loop, till the end.
+        # Each connection asked now, then on its own interval (checks/), on this loop, till the end.
         async with app.state.checks:
             yield
         # A quit soon after the start finds it still finding the keyring's backend (imports,

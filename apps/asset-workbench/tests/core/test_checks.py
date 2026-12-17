@@ -6,9 +6,15 @@ from __future__ import annotations
 import asyncio
 import threading
 
-from conftest import FakeComfyClient, FakeCompleter, get_json, post_json, put_json
+import pytest
+from conftest import FakeComfyClient, FakeCompleter, get_json, post_json, put_json, until
 
 from asset_workbench.checks import Check, CheckRegistry, Outcome, Scheduler
+from asset_workbench.checks.kinds import app_checks
+from asset_workbench.services.feature_service import FeatureService
+from asset_workbench.services.llm_service import LlmService
+from asset_workbench.services.settings_service import SettingsService
+from asset_workbench.web import app as web_app
 
 
 class Clock:
@@ -97,6 +103,31 @@ def test_a_new_kind_is_a_provider_and_runs_at_its_interval_from_the_start():
     last = scheduler.last("kettle")
     assert last is not None and last.ok and last.message == "boiling"
     assert last.at == "2026-11-16T10:00:00+00:00" and last.latency_ms >= 0
+
+
+def test_the_start_asks_each_one_set_up_once_whatever_its_interval():
+    asked, bare, broken, clock = Service(), Service(), Service(), Clock()
+
+    def cannot_tell() -> bool:
+        raise OSError("the keyring is locked")
+
+    scheduler = _scheduler(
+        Check("kettle", "teapot", "the kettle", asked.run),  # no interval: only now
+        Check("bare", "teapot", "no key yet", bare.run, every=5, is_set_up=lambda: False),
+        Check("locked", "teapot", "no telling", broken.run, is_set_up=cannot_tell),
+        clock=clock,
+    )
+
+    async def go():
+        assert await scheduler.ask_at_start() == ["kettle"]
+        await _settle(scheduler)
+        assert await scheduler.ask_at_start() == []  # asked already
+        clock.now = 5 * 60
+        assert await scheduler.tick() == ["bare"]  # its interval runs all the same
+        await _settle(scheduler)
+
+    _run(go)
+    assert (asked.asked, bare.asked, broken.asked) == (1, 1, 0)
 
 
 def test_an_interval_of_0_runs_only_when_asked_and_the_chosen_one_wins_over_the_default():
@@ -216,6 +247,35 @@ def test_the_workbench_checks_comfyui_and_the_llm_and_web_search_while_it_is_on(
     web = _by_id(workbench.base)["web_search"]
     # Tavily, the default, is a hosted search: only when asked.
     assert web["kind"] == "websearch" and web["every"] == 0
+
+
+@pytest.fixture
+def asks_at_start(monkeypatch):
+    """The server asks its connections as it starts, as it does outside the tests."""
+    monkeypatch.setattr(web_app, "CHECKS_AT_START", True)
+
+
+def test_the_connections_are_asked_as_the_server_starts(asks_at_start, workbench):
+    answered = until(lambda: _by_id(workbench.base)["llm"]["last"])
+    assert answered["ok"] is True
+    assert until(lambda: _by_id(workbench.base)["comfyui"]["last"])["ok"] is True
+
+
+def test_the_start_leaves_alone_an_llm_or_a_search_with_no_key(workbench):
+    settings = SettingsService(workbench.home / "start.json", workbench.key_store)
+    settings.update({"llm_provider": "deepseek", "llm_model": "deepseek-chat"})
+    features = FeatureService(settings)
+    features.change({"web-search": True})
+    registry = app_checks(settings, LlmService(settings, None), None, features)
+
+    def set_up():
+        return {c.id for c in registry.checks() if c.id != "comfyui" and c.is_set_up()}
+
+    assert set_up() == set()
+    settings.update({"llm_provider": "deepseek", "llm_api_key": "sk-1"})
+    assert set_up() == {"llm"}
+    settings.update({"search_provider": "smidja-search"})  # an address, no key
+    assert set_up() == {"llm", "web_search"}
 
 
 def test_a_hosted_llm_is_not_asked_by_itself(workbench):

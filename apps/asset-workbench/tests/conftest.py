@@ -49,6 +49,7 @@ from asset_workbench.server import studio_server
 from asset_workbench.services import model_service
 from asset_workbench.studio import Studio
 from asset_workbench.ui.pagebuild import ensure_built
+from asset_workbench.web import app as web_app
 from comfy_batch.client import ComfyError
 from prompt_forge import Reply
 from sprite_workbench.refusals import Refusal
@@ -242,6 +243,10 @@ WORKFLOW = {
     "8": {"class_type": "VAEDecode", "inputs": {"samples": ["3", 0], "vae": ["4", 2]}},
     "9": {"class_type": "SaveImage", "inputs": {"filename_prefix": "ComfyUI", "images": ["8", 0]}},
 }
+
+
+# A test's fakes are asked only what the test asks (a test of the start turns it on again).
+web_app.CHECKS_AT_START = False
 
 
 class FakeCompleter:

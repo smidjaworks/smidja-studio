@@ -19,6 +19,8 @@ import { openSettings } from "../lib/settings_link.js";
 export type CheckState = Schema<"CheckState">;
 
 const READ_MS = 10000;
+// While the server is asking one (they are all asked as it starts), its answer is read soon after.
+const READ_SOON_MS = 1500;
 
 // What the page calls a check: its section's name for the workbench's own, else the server's label.
 const NAMES: Record<string, () => string> = { comfyui: () => "ComfyUI", llm: () => t("LLM"), web_search: () => t("web search") };
@@ -28,10 +30,10 @@ export const checkName = (check: CheckState): string => NAMES[check.id]?.() ?? c
 export const checkReason = (check: CheckState): string =>
   (check.last?.error ? errorText(check.last.error) : check.last?.message) || t("no answer");
 
-// An interval as settings › connections' select and the status panel name it: never, every
+// An interval as settings › connections' select and the status panel name it: only at start, every
 // minute, every 5 min, every hour.
 export function everyName(minutes: number): string {
-  if (minutes === 0) return t("never");
+  if (minutes === 0) return t("only at start");
   if (minutes === 1) return t("every minute");
   return minutes === 60 ? t("every hour") : t("every {n} min", { n: minutes });
 }
@@ -107,7 +109,7 @@ export function ChecksProvider({ children }: ChecksProviderProps): JSX.Element {
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => {
     if (document.hidden) return undefined;
-    timer.current = setTimeout(() => read(), asked === 0 ? 0 : READ_MS);
+    timer.current = setTimeout(() => read(), asked === 0 ? 0 : checks.some((check) => check.running) ? READ_SOON_MS : READ_MS);
     return () => clearTimeout(timer.current);
   }, [asked, read]);
   useRecheckOnVisible(read);
