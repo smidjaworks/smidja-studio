@@ -372,6 +372,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- **The bar that asks is narrower, and your words have a line of their own**, with the controls under them: for an
+  edit in assets, on a picture's page and its sides, and for redrawing frames with AI. When ComfyUI does not
+  answer, the bar says so without squeezing the box you write in.
 - **Connections are asked as the app starts**, the language model and the web search with ComfyUI, so one that
   does not answer is known before you need it. Each is asked once it has its model or key. The interval that was
   *never* is now *only at start*: a hosted model or search is asked that once and not again until you choose

@@ -119,12 +119,13 @@ function SidesBar({ picture, form, draft, change, asks }: BarProps): JSX.Element
   const names = draft.chosen.map(nameOf).join(", ");
   return (
     <>
-      {isHowOpen && <AskHow form={form} />}
-      <AskFrame pictures={[picture]} onBack={null} label={t("sides to render")}>
-        <span class="ask-on"><span class="ask-name wide" title={names}>{names || t("click the empty places")}</span></span>
+      {isHowOpen && !isDown && <AskHow form={form} />}
+      <AskFrame pictures={[picture]} onBack={null} label={t("sides to render")} words={
         <label class="writer-idea"><TextArea bare rows={1} ariaLabel={t("anything to add?")} placeholder={t("anything to add? not needed")} value={draft.extra}
-          onInput={(event) => { const extra = event.currentTarget.value; change((now) => ({ ...now, extra })); }} /></label>
-        <AskHowChip form={form} isOpen={isHowOpen} onToggle={() => setHowOpen(!isHowOpen)} />
+          onInput={(event) => { const extra = event.currentTarget.value; change((now) => ({ ...now, extra })); }} /></label>}>
+        <span class="ask-on"><span class="ask-name wide" title={names}>{names || t("click the empty places")}</span></span>
+        <span class="grow"></span>
+        {!isDown && <AskHowChip form={form} isOpen={isHowOpen} onToggle={() => setHowOpen(!isHowOpen)} />}
         <AskGo total={asked.length * form.each} isReady={asked.length > 0 && !asks.isBusy} isDown={isDown} onGo={go} />
       </AskFrame>
     </>

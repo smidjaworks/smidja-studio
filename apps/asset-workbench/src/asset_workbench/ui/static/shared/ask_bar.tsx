@@ -1,6 +1,7 @@
 // The ask bar (`.ask`; in the window canvas 2026-12-16, row a): the selection bar taking words. It
 // says what it acts on, takes what should change, one chip says how it renders (ask_how.tsx opens
-// over it) and one button renders, always in this order. It is the edit form every maker of an
+// over it) and one button renders. The words have a line of their own, the rest is under them (ask
+// bar redesign 2026-12-17, A), so nothing the bar says squeezes them. It is the edit form every maker of an
 // edit uses (edit_pictures.tsx, `useEditForm`), so the pipeline, the seeds and the settings are
 // the ones chosen last, wherever that was.
 //
@@ -44,14 +45,15 @@ const escapes = (onBack: (() => void) | null) => (event: KeyboardEvent) => {
   onBack();
 };
 
-type AskFrameProps = { pictures: ReadonlyArray<EditPicture>; onBack: (() => void) | null; label?: string; isWhole?: boolean; children: ComponentChildren };
+type AskFrameProps = { pictures: ReadonlyArray<EditPicture>; onBack: (() => void) | null; label?: string; words?: ComponentChildren; children: ComponentChildren };
 
 // The bar's frame: back first, then what it acts on, then what is asked. At the foot of a
-// picture's page (`onBack` null) the page says both, so it has neither. `isWhole`: the box holds a
-// whole prompt, so it has the width to itself.
-export function AskFrame({ pictures, onBack, label = t("what to do with the selection"), isWhole = false, children }: AskFrameProps): JSX.Element {
+// picture's page (`onBack` null) the page says both, so it has neither. `words`: the box the
+// bar takes words in, on a line of its own over the rest; a bar without one is a single line.
+export function AskFrame({ pictures, onBack, label = t("what to do with the selection"), words = null, children }: AskFrameProps): JSX.Element {
   return (
-    <div class={"ask" + (isWhole ? " whole" : "")} role="group" aria-label={label} onKeyDown={escapes(onBack)}>
+    <div class={"ask" + (words ? " words" : "")} role="group" aria-label={label} onKeyDown={escapes(onBack)}>
+      {words}
       {onBack && <button type="button" class="icon-btn" title={t("back (esc)")} aria-label={t("back")} onClick={onBack}><IconChevronLeft size="md" /></button>}
       {onBack && <AskOn pictures={pictures} />}
       {children}
@@ -126,7 +128,8 @@ export function AskHowChip({ form, isOpen, onToggle }: { form: EditForm; isOpen:
   return <Chip expanded={isOpen} title={t("how it renders")} onClick={onToggle}><span class="ask-sum">{howSummary(form)}</span> <IconChevronDown size="sm" /></Chip>;
 }
 
-// Why nothing renders now, and the way to the settings that mend it.
+// Why nothing renders now, and the way to the settings that mend it. It stands where the chip was:
+// there is nothing to set up for a render that cannot be asked.
 export function AskDown(): JSX.Element {
   return (
     <>
@@ -180,14 +183,15 @@ export function AskBar({ pictures, onBack, heard }: AskBarProps): JSX.Element {
   } });
   return (
     <>
-      {isHowOpen && <AskHow form={form} />}
-      <AskFrame pictures={pictures} onBack={onBack} isWhole={isPrompt}>
-        <AskSays form={form} written={change} isPrompt={isPrompt} onPrompt={choose} />
+      {isHowOpen && !isDown && <AskHow form={form} />}
+      <AskFrame pictures={pictures} onBack={onBack} words={<>
         <AskWords form={form} isPrompt={isPrompt} isNext={hasAsked} isFocused={!!onBack} onWords={keepDraft} onEnter={() => { if (!isDown) begin(); }} />
         {isPrompt && <AskDiff form={form} />}
-        {isPrompt && <span class="grow"></span>}
+      </>}>
+        <AskSays form={form} written={change} isPrompt={isPrompt} onPrompt={choose} />
+        <span class="grow"></span>
         <AddReference form={form} />
-        <AskHowChip form={form} isOpen={isHowOpen} onToggle={() => setHowOpen(!isHowOpen)} />
+        {!isDown && <AskHowChip form={form} isOpen={isHowOpen} onToggle={() => setHowOpen(!isHowOpen)} />}
         <AskGo total={form.total} isReady={form.isReady && !isBusy} isDown={isDown} onGo={begin} />
       </AskFrame>
       <SlotPicker state={form.pictureSlots} />

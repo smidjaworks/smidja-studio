@@ -3160,8 +3160,10 @@ span.fchip > button:focus-visible { outline: 2px solid var(--accent-info); outli
 .bulk-dock > .ask, .bulk-dock > .ask-how { pointer-events: auto; animation: bulk-rise .14s ease-out; }
 .ask, .ask-how { width: 1000px; max-width: 100%; box-sizing: border-box; background: var(--bg-panel); color: var(--text-primary);
   border: 1px solid var(--border-strong); border-radius: var(--radius-md); box-shadow: var(--shadow-snackbar); }
-.ask { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 8px; }
-.ask .writer-idea { flex: 1 1 130px; }
+.ask { position: relative; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 8px; }
+.ask .writer-idea { flex: 1 0 100%; box-sizing: border-box; }
+/* With words to take: they have a line of their own and the rest is under them. */
+.ask.words, .ask-how:has(+ .ask.words), .ask-dock > .ask-how:has(~ .ask.words) { width: 760px; }
 .ask .writer-idea textarea { font: inherit; font-size: 13px; color: var(--text-primary); }
 .ask .btn { height: 34px; padding-top: 0; padding-bottom: 0; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
 /* The chip has its whole text while there is room, and gives it up before the bar takes a second line. */
@@ -3183,21 +3185,20 @@ span.fchip > button:focus-visible { outline: 2px solid var(--accent-info); outli
 /* The bar under the editor's frame with AI (stages/build/edit/redraw/bar.tsx): its settings open over the frame. */
 .ask-dock { flex: none; position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px; background: var(--bg-bar); border-top: 1px solid var(--border-subtle); }
 .ask-dock > .ask { box-shadow: none; }
-.ask-dock > .ask-how { position: absolute; bottom: calc(100% + 8px); z-index: 3; width: min(1000px, calc(100% - 24px)); }
+.ask-dock > .ask-how { position: absolute; bottom: calc(100% + 8px); z-index: 3; max-width: calc(100% - 24px); }
 .ask .way { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 0 4px; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
 .ask-said { flex: none; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
 .ask-step { flex: none; display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; white-space: nowrap; }
 .ask-note { margin: 0; font-size: 12.5px; }
 .ask .grow { flex: 1; }
 /* The prompt in the bar (shared/ask_prompt.tsx): the switch with its card, and the box holding all of it. */
-.ask-says { position: relative; flex: none; }
-.ask-peek { position: absolute; left: 0; bottom: calc(100% + 16px); z-index: 3; width: 620px; max-width: 70vw; max-height: 45vh; box-sizing: border-box; overflow-y: auto;
+/* The card hangs on the bar, not on the switch: over the words it would hide what is being typed. */
+.ask-says { flex: none; }
+.ask-peek { position: absolute; left: -1px; right: -1px; bottom: calc(100% + 8px); z-index: 3; max-height: 45vh; box-sizing: border-box; overflow-y: auto;
   padding: 12px; display: flex; flex-direction: column; gap: 8px; background: var(--bg-panel); color: var(--text-primary);
   border: 1px solid var(--border-strong); border-radius: var(--radius-md); box-shadow: var(--shadow-snackbar); }
 .ask-peek p { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--text-body); white-space: pre-wrap; overflow-wrap: anywhere; }
 .ask-peek-sent { padding-top: 8px; border-top: 1px solid var(--border-subtle); }
-.ask.whole .writer-idea { flex: 1 0 100%; order: -2; }
-.ask.whole .ask-diff { order: -1; }
 .ask-diff { flex: 1 0 100%; display: flex; align-items: center; gap: 8px; min-width: 0; padding: 0 8px; font-size: 12px; color: var(--text-secondary); }
 .ask-diff-words { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 4px 8px; max-height: 56px; overflow-y: auto; }
 .ask-diff mark { background: var(--accent-info-bg); color: var(--text-primary); border-bottom: 2px solid var(--accent-info); }

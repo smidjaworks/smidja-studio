@@ -444,7 +444,8 @@ step and the library place of before are this one place.
   menu or the key, opens no dialog here (`MakeContext.edit`): the pictures become the selection
   and the bar takes the words (`shared/ask_bar.tsx`, `AskBar`). It is the edit dialog's form
   (`useEditForm`), so the pipeline, seeds and settings are the same prefs.
-  - In order: back, what it acts on, *a change* or *whole prompt* (below), the words (seven lines, then they scroll), **+** (the next
+  - Two rows, 760px wide (ask bar redesign 2026-12-17, A). The words on a line of their own (seven lines, then they
+    scroll); under them back, what it acts on, *a change* or *whole prompt* (below), **+** (the next
     free reference of the pipeline, by the same picker), one chip that says the pipeline, how many
     and each changed setting, and *render N*, N being what it will make of all the pictures. Enter
     renders, shift+Enter is a new line. Esc or back gives the actions back; the words stay with those
@@ -456,7 +457,7 @@ step and the library place of before are this one place.
     `AskSays` says what the words are. Pointing at *whole prompt*, or reaching it with Tab, shows a
     card over the bar with the prompt the picture was made with and *copy*; it stays while the pointer
     or the focus is on it, and Esc shuts it before the bar. With a change typed it says that the change is
-    not in that prompt. Pressing *whole prompt* puts the prompt in the box, the full width of the bar, with the words
+    not in that prompt. Pressing *whole prompt* puts the prompt in the box, with the words
     added and taken out under it (`AskDiff`) and *put it back*; the render is then a variant, sent as it
     stands (`skip_enhancer` always, and no tick for it). Each way keeps its own words. With
     several pictures *whole prompt* is off: each has its own.
@@ -473,7 +474,10 @@ step and the library place of before are this one place.
     source (`stages/assets/beside.ts`, `useBeside`), queued or running, and what was made lands there,
     in the *grid* and *by run* layouts, until the page is loaded again; then it is under its band.
     With *kept* or *dropped* shown the results are out of sight, so a toast leads to them.
-  - ComfyUI not answering is said in the bar, with *connections…*, and *render N* is off.
+  - ComfyUI not answering is said where the chip was, with *connections…*, and *render N* is off; the words keep
+    their width.
+  - Every bar that takes words has this shape (`AskFrame`'s `words`): also the one at the foot of a picture's page,
+    its *sides*, and the editor's *with AI*. One with no words (match size, colours, moves) is a single line.
   - The edit dialog stays for a band's *again, with changes…*, the catalog and the board.
 - **Again, new seed** (`stages/assets/use_again.ts`): one more render of one picture, clip or track,
   asked as it was, at once and with no question: **R**, the right-click menu (dice) and, on its

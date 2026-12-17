@@ -71,7 +71,9 @@ def test_other_words_drop_it_and_whole_prompt_opens_on_it(workbench, page, tmp_p
     expect(card).not_to_contain_text(WRITTEN)
 
 
-def test_a_change_fits_the_foot_of_a_narrow_picture_page_on_one_line(workbench, page, tmp_path):
+def test_the_bar_at_the_foot_of_a_narrow_picture_page_takes_no_third_line(
+    workbench, page, tmp_path
+):
     writing_pipeline(workbench, tmp_path)
     _gallery(workbench, page)
     page.locator(".gallery-tile").nth(0).dblclick()

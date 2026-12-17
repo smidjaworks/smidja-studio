@@ -256,7 +256,7 @@ Tiles appear beside the picture while the results render, and the results land i
 
 **+** adds a reference picture, when the pipeline takes one: a staff to hold, a style to follow.
 
-The chip beside it says how it renders: the pipeline, how many results of each picture, and any setting you changed. Press it to choose:
+The button beside it says how it renders: the pipeline, how many results of each picture, and any setting you changed. Press it to choose:
 
 - **pipeline**, **pictures** (how many of each), **seed** and **longest side sent**.
 - **snap to its colours**, and **skip the prompt enhancer** when the pipeline has one.
