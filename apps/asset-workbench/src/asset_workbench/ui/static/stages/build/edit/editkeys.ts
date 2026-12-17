@@ -30,6 +30,9 @@ import type { Point, Size } from "./model/types.js";
 // The editor's actions heard before the tool in hand.
 const FIRST = new Set(["undo", "redo", "checkAll", "cancel", "pan", "layerBelow", "layerAbove"]);
 
+// What the keys still do with AI: move about the set and the frame, and look at it as it was.
+const AI_KEYS = new Set(["pan", "zoomIn", "zoomOut", "fit", "actualSize", "pixelGrid", "prevFrame", "nextFrame", "playFrames", "checkAll", "showOriginal"]);
+
 export type KeysEnv = {
   actualSize: (frame: Size | null | undefined) => void;
   askRemove: () => void;
@@ -161,6 +164,7 @@ export function useEditKeys(env: KeysEnv): EditKeys {
   // first; a key typed into a field is the field's. The filmstrip's go first while it has the focus
   // (Del there removes a frame; on the canvas it erases the selection).
   useKeys((event, key) => {
+    if (live.current.isAi) return AI_KEYS.has(actionOf("edit", chordOf(event)) ?? "") && own(event, key);
     if (key === "alt") { event.preventDefault(); env.setAltHeld(true); return true; }
     if (onFilmstrip(event) && strip(event, key)) return true;
     if (FIRST.has(actionOf("edit", chordOf(event)) ?? "")) return own(event, key);

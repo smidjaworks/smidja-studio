@@ -109,9 +109,18 @@ type LineJob = { id: string; items?: EditItem[] };
 
 // The run under `key` (null when none was asked), with its live items while it renders.
 export function useEditRun(key: string | null | undefined): EditRunState | null {
+  return useEditRuns([key])[0];
+}
+
+// The same for several runs of one session, in the order of their keys.
+export function useEditRuns(keys: ReadonlyArray<string | null | undefined>): (EditRunState | null)[] {
   useDialogSessions();
   // The line's items are the wire's JobItem; an edit render's are images, as EditItem draws them.
   const jobs = useJobs().jobs as LineJob[];
+  return keys.map((key) => runNow(key, jobs));
+}
+
+function runNow(key: string | null | undefined, jobs: LineJob[]): EditRunState | null {
   const run = key ? (runOf(key) as EditRun | undefined) : null;
   if (!run) return null;
   const job = run.id && jobs.find((one) => one.id === run.id);

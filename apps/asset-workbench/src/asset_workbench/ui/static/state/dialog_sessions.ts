@@ -198,6 +198,18 @@ export function holdSession(kind: string, key: string, props: unknown): string {
   return id;
 }
 
+// The sessions a page shows itself (a set redrawn in the editor): that page says what comes in, so
+// no toast does. Answers how to stop.
+const watched = new Set<string>();
+export function watchSession(id: string): () => void {
+  watched.add(id);
+  return () => { watched.delete(id); };
+}
+export const isWatched = (id: string): boolean => watched.has(id);
+// Whether a render is one of a watched session's.
+export const isWatchedJob = (jobId: string): boolean =>
+  [...watched].some((id) => Object.values(sessions.get(id)?.runs ?? {}).some((run) => run.id === jobId));
+
 // A session opened again, from the jobs pill or a toast.
 export function reopenDialog(id: string): void {
   if (!sessions.has(id)) return;

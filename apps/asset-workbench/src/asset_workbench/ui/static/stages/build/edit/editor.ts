@@ -81,14 +81,14 @@ function writeLive(s: EditorState): void {
     settings: s.settings, zoom: s.zoom, pan: s.pan, active: s.active, checked: s.checked, bgPreview: s.bgPreview,
     comparing: s.comparing, spaceHeld: s.spaceHeld, altHeld: s.altHeld, frames: s.frames, corners: s.corners, loop: s.loop,
     solo: s.solo, turnText: s.turnText, marksShown: s.shown.includes("anchors"), keysHere: keysHereOf(s),
-    replace: replacesNow(s.saveChoice),
+    replace: replacesNow(s.saveChoice), isAi: s.isAi,
   };
   s.surveyRef.current = s.survey;
 }
 
 function makeWork(s: EditorState, view: View, kept: KeptWork, frame: Frame | null, held: Marks): Work {
   const frameCount = () => s.frames.length;
-  const pointer = makePointer({ ...s, ...kept, effectiveTool: () => effectiveTool(s), zoomBy: view.zoomBy, late: () => ({ ctx, openFrameMenu: menus.openFrameMenu }) });
+  const pointer = makePointer({ ...s, ...kept, effectiveTool: () => effectiveTool(s), zoomBy: view.zoomBy, late: () => ({ ctx, openFrameMenu: (press) => { if (!s.live.current.isAi) menus.openFrameMenu(press); } }) });
   const { finishOps, targetFrames, targetIndices } = pointer;
   const layering = makeLayering({ ...s, finishOps, frameCount, keepSoon: kept.keepSoon });
   const placing = makePlacing({ ...s, capture: pointer.capture, pixelAt: pointer.pixelAt, targetIndices });
@@ -131,14 +131,16 @@ export function useEditor(props: EditStageProps): Editor {
   const resizeNow = resizeKnobs(s.settings.resize);
   // A custom size half typed in is not a size yet.
   const isResizeReady = !!resizeNow && ("art" in resizeNow || (resizeNow.width >= 1 && resizeNow.height >= 1));
-  const showSaved = isResizeReady && s.sizeView === "saved";
+  const showSaved = isResizeReady && s.sizeView === "saved" && !s.isAi;
   writeLive(s);
   const kept = useKeptWork({ ...s, bump: s.bump });
   useSetLoad(s);
   const view = useView(s);
   useFramesLoad(s, view.fit);
   const colours = useColours(s, kept.keepWork);
-  useCanvasDraw(s, frame, showSaved, colours.stamp);
+  // Another way has another canvas: it is drawn again, and fitted to the room it has.
+  useCanvasDraw(s, frame, showSaved, `${colours.stamp}:${s.isAi}`);
+  useLayoutEffect(() => view.fit(frame), [s.isAi]);
   useKeepCentre(s, frame);
   const resizeInfo = useResizePreview(s, resizeNow, isResizeReady);
   useSizeSurvey(s);
@@ -151,6 +153,6 @@ export function useEditor(props: EditStageProps): Editor {
   useLayoutEffect(() => s.setTurnText(""), [s.settings.tool, s.active]);
   const keys = useWorkKeys(s, view, work, colours, film);
   // The set bar's "recolour…": the colours tab, shown.
-  useEffect(() => { if (s.recolourAsk) s.showTab("colours"); }, [s.recolourAsk]);
+  useEffect(() => { if (s.recolourAsk) { s.redraw.change({ way: "hand" }); s.showTab("colours"); } }, [s.recolourAsk]);
   return { ...s, frame, held, resizeNow, isResizeReady, showSaved, resizeInfo, bgShown, film, view, kept, colours, work, keys };
 }

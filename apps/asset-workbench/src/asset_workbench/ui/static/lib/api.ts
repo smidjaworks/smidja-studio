@@ -683,6 +683,8 @@ export const build = {
   make: (body: BodyOf<"buildFrameSet">): Promise<Answer<"buildFrameSet">> => postJson("/build/frames/build", body),
   mirror: (body: BodyOf<"mirrorFrameSet">): Promise<Answer<"mirrorFrameSet">> => postJson("/build/frames/mirror", body),
   derive: (body: BodyOf<"deriveFrameSet">): Promise<Answer<"deriveFrameSet">> => changing(() => postJson("/build/frames/derive", body)),
+  // The frames as edit shows them, kept as source pictures for a redraw to send.
+  shown: (body: BodyOf<"keepShownFrames">): Promise<Answer<"keepShownFrames">> => changing(() => postJson("/build/frames/shown", body)),
   // The character's height in each frame of the open set, and a normalise's scales (sprite_workbench.size).
   editSize: (body: BodyOf<"surveySize">): Promise<Answer<"surveySize">> => look(body.revision, () => postJson("/build/edit/size", body)),
   // Each frame's box and their union, for edit's crop dialog (sprite_workbench.crop).

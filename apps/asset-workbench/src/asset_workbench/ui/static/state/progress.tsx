@@ -109,9 +109,9 @@ export function useLiveJob(): { job: TrackedJob | null; cancel: () => void } {
 
 // Every job and how to stop one, for something outside the stages that follows its own jobs
 // by id (the refine loops, which carry on with their panel closed).
-export function useJobs(): Pick<JobState, "jobs" | "cancel"> {
-  const { jobs, cancel } = useContext(JobContext);
-  return { jobs, cancel };
+export function useJobs(): Pick<JobState, "jobs" | "cancel" | "renders"> {
+  const { jobs, cancel, renders } = useContext(JobContext);
+  return { jobs, cancel, renders };
 }
 
 export function useViewer(view: (stage: string) => void): void {

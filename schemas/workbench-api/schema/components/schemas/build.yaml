@@ -621,7 +621,7 @@ DeriveBody:
   properties:
     op:
       type: string
-      enum: [remove-background, resize, normalise, recolour, crop]
+      enum: [remove-background, resize, normalise, recolour, crop, redraw]
     frames:
       type: [object, 'null']
       description: The edit page's hand work per frame, baked in, as `/build/edit/save` takes it.
@@ -673,6 +673,15 @@ DeriveBody:
               type: [object, 'null']
               additionalProperties: true
           required: [name, groups]
+    redraw:
+      type: [object, 'null']
+      maxProperties: 64
+      description: >-
+        redraw's chosen pictures, a held render's id by frame (from 0): each takes the frame's
+        place at the frame's own size, the other frames keep their hand work and the anchors stay.
+        The version's mark is `redraw`, its line which frames are new.
+      additionalProperties:
+        type: string
     revision:
       $ref: './stages.yaml#/StageRevisionAsked'
     into:
@@ -690,6 +699,36 @@ DeriveBody:
       $ref: './stages.yaml#/ReplaceCurrent'
   required:
     - op
+
+ShownBody:
+  type: object
+  properties:
+    indices:
+      type: array
+      minItems: 1
+      maxItems: 64
+      description: Which frames, from 0, in the order the answer gives them.
+      items:
+        type: integer
+        minimum: 0
+    revision:
+      $ref: './stages.yaml#/StageRevisionAsked'
+  required:
+    - indices
+
+ShownFrames:
+  type: object
+  properties:
+    set:
+      type: string
+    pictures:
+      type: array
+      description: One kept `ref:` picture per frame asked for; two frames that look alike share one.
+      items:
+        type: string
+  required:
+    - set
+    - pictures
 
 DerivedSet:
   description: >-

@@ -1645,3 +1645,13 @@ button.size-chip:hover { color: var(--text-primary); }
   .pack-view { --pack-fit-h: 70svh; }
   .pack-view > .checker:not(.snap-pair) { min-height: 220px; container-type: inline-size; }
 }
+
+/* The frames changed with AI (edit/redraw/): the switch, the new picture over the frame, the new
+   mark on the filmstrip. The bar under the frame is the host's (style.css, .ask-dock). */
+.way { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.way-new { padding: 0 6px; border-radius: 4px; background: var(--accent-info); color: var(--bg-app); font-size: 10px; font-weight: 600; }
+.redraw-centre { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.redraw-centre > .edit-viewport { min-height: 0; }
+canvas.pixels.under { visibility: hidden; }
+.redrawn { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; user-select: none; }
+.film-new { position: absolute; top: 3px; right: 3px; padding: 1px 6px; border-radius: 4px; background: var(--accent-info); color: var(--bg-app); font-size: 10px; font-weight: 600; }

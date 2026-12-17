@@ -803,6 +803,8 @@ paths:
     $ref: ./paths/story@relations@remove.yaml
   /build/frames/derive:
     $ref: ./paths/build@frames@derive.yaml
+  /build/frames/shown:
+    $ref: ./paths/build@frames@shown.yaml
   /build/sheets:
     $ref: ./paths/build@sheets.yaml
   /build/sheets/open:

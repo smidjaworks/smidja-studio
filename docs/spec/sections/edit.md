@@ -27,6 +27,29 @@ picture kept dropped), and the page goes back to where it was opened, the viewer
 frame that is the picture as it was is refused (`picture.nothing_changes`).
 
 ## What the person sees
+- **The way** (window canvas 2026-12-16, rows *redraw*; `edit/redraw/`): a switch first in the options
+  bar, *by hand* | *with AI*, on a set kept in versions (`canRedraw`; not on one picture). By hand is
+  everything else on this page. *With AI* the rail, layers strip, panels and size strip are gone; the
+  frame, a bar docked under it and the filmstrip are left. A drag moves the frame whatever tool was in
+  hand, there is no right-click menu, and of the keys only the ones that move about or look are heard
+  (`AI_KEYS`, `editkeys.ts`; hold *show original* is *before*). The bar (`RedrawBar`) is in one of three phases:
+  - *ask*: *this one* | *checked (n)* (two or more, not all) | *all N* (at most 64), the words, a
+    reference, the chip with how it renders. One frame goes as many times as *pictures* says; several go
+    once each from one seed. What goes is the frame as shown, hand work and all: `keepWork`, then
+    `POST /build/frames/shown` keeps the composed frames as source pictures, and the edit render names them
+    (`shown`), so a later change never changes what is on the line. The words are kept per set.
+  - *rendering*: how many, how many are ready, *stop*. By hand is open meanwhile; the switch
+    says *n new* once they are in. Elsewhere the jobs pill and a toast (*choose the frames…*) lead back; on
+    the page itself neither toast shows (`watchSession`).
+  - *choosing*: the new frames stand in their frames' places, on the canvas and the filmstrip (*new*),
+    *before* | *after*; a stepper when a frame has several; *use frame N* off leaves that frame as it was;
+    *frame N again* asks the same for it with another seed; *drop them* marks them dropped in assets and
+    keeps the words; *use N frames · save vN* (a `SaveSplitButton`) derives `op: "redraw"` with
+    `redraw: {frame: render}`.
+  A new frame follows its frame by name, so one removed meanwhile moves nothing. Each is fitted to the
+  frame's size (`sprite_workbench/redraw.py`: snapped when it has a pixel grid, else scaled smoothly,
+  centred). A model answers without see-through: the backdrop is taken off by hand afterwards.
+  What was asked and chosen is a dialog session (`redraw:<set>`), so it outlives a reload.
 - **Options bar** (top) follows the tool in hand: brush size, hardness, opacity, pen pressure,
   colour; magic wand tolerance and contiguous, and for the wand and the lasso `new | add shift |
   take alt`; for anchors, the shape row, *apply to* (this
@@ -565,7 +588,7 @@ and named **points** (up to 16, `[a-z][a-z0-9_-]{0,23}`).
 (preview, POST because the set's hand work rides along), `edit/size` (the survey), `edit/crop/find`
 (each frame's box for crop…, POST for the same reason), `edit/work.json` and `edit/work` (the kept
 work), `edit/save`, `edit/remove` (frames taken out as the next version).
-Host: `/build/frames/derive`, and recolour's `features/frames/routes/recolour.py` under
+Host: `/build/frames/derive`, `/build/frames/shown` (frames kept as shown, for a redraw), and recolour's `features/frames/routes/recolour.py` under
 `/build/recolour`: `groups.json`, `groups/find` (watchable), `PUT groups`, `looks.json`, `looks`,
 `DELETE looks/{look}`, `plan.json` (the sets of the family, the looks, the catalog character) and
 `sets` (watchable; see [build](build.md)). One picture's recolour is `/recolour/picture`
@@ -574,6 +597,9 @@ resize preview and the size survey are not asked while a derive is busy, and one
 when the page moves past it (a new set, other knobs) is aborted, so its stale 409 never comes back.
 
 ## Code map
+- With AI: `edit/redraw/`: `session.ts` (what is remembered), `redraw.ts` (`useRedraw`: send, results,
+  use, drop), `bar.tsx`, `centre.tsx`, `way_switch.tsx`. Tests: `tests/e2e/frames/test_edit_redraw.py`,
+  `tests/frames/test_redraw.py`, sprite-workbench's `tests/test_redraw.py`.
 - One picture: `edit/single.tsx` (`SingleBar`, `SingleFoot`, `useSingleSteps`: the crop and the
   match size laid on at keep; the match size dialog is `shared/match_size.tsx`),
   `stages/assets/picture_editor.tsx` (the host), `features/gallery/picture_edit.py` and its routes
@@ -677,6 +703,9 @@ also in `edit.py` `SOURCE_OPS`; one op type more in the history is an entry in `
 `OPS`.
 
 ## Decisions and open
+- With AI (2026-12-17): the user picked *redraw frames with AI* and *choosing the redrawn frames* for the
+  frame sets only. *This set › edit with a pipeline…* stays: it makes a new set. Open: the same switch
+  on one picture and in assets; a redraw that keeps the frame's see-through.
 - Tools as records (`tools/`), so adding one touches one file.
 - Recolour (2026-11-14, canvas SxSWPBxr row F, F1 + F2 picked): groups by hue in OKLab, a look
   as moves per group, in place or as new sets. Open: a row's eye (a group's move switched off

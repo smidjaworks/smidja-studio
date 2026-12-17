@@ -13,6 +13,7 @@ set is opened, because measuring a set's frames is not.
 
 from __future__ import annotations
 
+import io
 import shutil
 import threading
 import weakref
@@ -21,6 +22,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
 from sprite_workbench import operations
+from sprite_workbench import redraw as redraw_frames
 from sprite_workbench.outputs import images_in
 from sprite_workbench.versions import Kept, Versions
 from sprite_workbench.versions import stored as stored_versions
@@ -42,6 +44,7 @@ from .projectdir import DIRNAME, project_file
 from .recipes.recipes import Recipes
 from .recipes.runs import RecipeLine
 from .services import set_admin, sheets
+from .services.references import store_reference
 from .services.version_holds import holds as held_versions
 from .set_rows import SetRows, fold_offer
 
@@ -618,6 +621,7 @@ class Studio:
         normalise: dict | None = None,
         crop: dict[str, object] | None = None,
         recolour: dict | None = None,
+        redraw: Mapping[int, str] | None = None,
         revision: str | None = None,
         source: str | None = None,
         opens: bool = True,
@@ -636,7 +640,8 @@ class Studio:
         set, ``normalise`` brings the character in every frame to one height (see
         ``sprite_workbench.size``), ``crop`` cuts the frames in ``indices`` to one box, the
         set's anchors moved with them (see ``sprite_workbench.crop``), ``recolour`` moves its colour groups by a look (see
-        ``sprite_workbench.colours``). A take of the same set is a version of it (sets and
+        ``sprite_workbench.colours``), ``redraw`` puts held renders in the places of frames,
+        by frame (see ``sprite_workbench.redraw``). A take of the same set is a version of it (sets and
         characters canvas 2026-11-22, A1): ``into`` is ``version`` unless said, except for a
         recolour, a variation, which is always a new set. A new set is called ``name``, else
         ``<source>-<suffix>`` (``-2`` on when taken), and the set it was made from stays as it
@@ -665,6 +670,7 @@ class Studio:
             "normalise": normalise,
             "crop": crop,
             "recolour": recolour,
+            "redraw": self._redrawn(redraw),
         }[operation.field]
         images, info = operations.run(stage, op, frames, knobs, indices)
         named = list(zip((path.name for path in stage.paths), images))
@@ -726,6 +732,33 @@ class Studio:
             "replaced": None,
             **answer,
         }
+
+    def _redrawn(self, chosen: Mapping[int, str] | None) -> dict[str, object] | None:
+        """The redraw operation's knobs: each frame's chosen render as its file."""
+        if chosen is None:
+            return None
+        why = "a frame is redrawn with a picture"
+        return {
+            "pictures": {
+                index: str(self.generate.picture(render_id, why)["file"])
+                for index, render_id in chosen.items()
+            }
+        }
+
+    def shown_frames(self, indices: Sequence[int], revision: str | None) -> dict[str, object]:
+        """The open set's frames as edit shows them, the kept hand work laid on, each kept in the
+        project as a source picture: what a redraw sends, whatever the set becomes meanwhile."""
+        if self.active_set is None:
+            raise Conflict("frameset.none_open", "no frame set is open")
+        bench = cast("Workbench", self.bench(self.active_set))
+        bench.require_revision("edit", revision)
+        pictures = []
+        for image in redraw_frames.shown(bench.edit, indices):
+            held = io.BytesIO()
+            image.save(held, format="PNG")
+            stored = store_reference(self.folder, held.getvalue(), ".png")
+            pictures.append("ref:" + stored.split("/", 1)[1])
+        return {"set": self.active_set, "pictures": pictures}
 
     def duplicate(
         self, name: str, *, source: str | None = None, mode: str = "new", current: bool = False

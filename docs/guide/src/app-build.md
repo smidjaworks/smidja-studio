@@ -93,6 +93,8 @@ Sets made before this, such as a *Fox-nobg* made by removing Fox's background, a
 
 ## Edit with a pipeline
 
+To change frames where they are, use **with AI** in edit instead (see [Edit](app-edit.md)). This dialog is for making another set from them.
+
 **edit with a pipeline…** sends frames of the set through a pipeline that takes a picture and an instruction (an image-edit pipeline such as Qwen-Image edit) and builds a new set from what comes back. You use it for changes that are easier to describe than to paint: "seen from behind", "change the colour of the cloak", "remove the hat". If no pipeline that takes a picture is set up, the dialog says so and points you to the pipelines.
 
 In the dialog you choose the pipeline, pick the frame to send from a strip, and write the instruction. The preset chips under it fill in common ones (seen from behind, from the front, a 3/4 view, change what it holds, change a colour, remove something, fix hands) and suggest a name for the new set. Then you decide how much to change:

@@ -53,6 +53,9 @@ from .. import set_fold, set_rename
 
 router = APIRouter(prefix="/build")
 
+# The frames one edit render takes (``render_jobs.EditBody.frames``).
+MAX_REDRAWN = 64
+
 
 class BuildBody(BaseModel):
     render_ids: list[str]
@@ -120,7 +123,8 @@ class DuplicateBody(BaseModel):
 
 
 class DeriveBody(BaseModel):
-    # "remove-background", "resize", "normalise", "crop" or "recolour"; the studio checks it.
+    # "remove-background", "resize", "normalise", "crop", "recolour" or "redraw"; the studio
+    # checks it.
     op: str
     # The edit page's hand work per frame, as /build/edit/save takes it.
     frames: dict[int, dict] | None = None
@@ -136,6 +140,8 @@ class DeriveBody(BaseModel):
     crop: dict[str, object] | None = None
     # recolour: a look, as {name, groups, table} (see /build/recolour/looks).
     recolour: dict | None = None
+    # redraw: the render that takes each frame's place, by frame.
+    redraw: dict[int, str] | None = Field(None, max_length=MAX_REDRAWN)
     # The edit stage's revision the page opened with; other frames are refused (409).
     revision: str | None = None
     # Where the frames go: "version", the set's next (the default; A1), or "set", a new set made
@@ -146,6 +152,13 @@ class DeriveBody(BaseModel):
     # A version that replaces the current: the one current before it is forgotten after, unless
     # something keeps it (the answer's `replaced`).
     replace: bool = False
+
+
+class ShownBody(BaseModel):
+    # Which frames, from 0, in the order the answer gives them.
+    indices: list[int] = Field(min_length=1, max_length=MAX_REDRAWN)
+    # The edit stage's revision the page opened with; other frames are refused (409).
+    revision: str | None = None
 
 
 class FoldBody(BaseModel):
@@ -305,7 +318,7 @@ def rename_set(
 
 @router.post("/frames/derive")
 def derive(body: DeriveBody, studio: Studio = Depends(get_studio)) -> dict:
-    """The open set with its background removed, resized, normalised or cropped, as its next
+    """The open set with its background removed, resized, normalised, cropped or redrawn, as its next
     version (or a new set made from it, opened)."""
     return studio.derive(
         body.op,
@@ -316,11 +329,18 @@ def derive(body: DeriveBody, studio: Studio = Depends(get_studio)) -> dict:
         normalise=body.normalise,
         crop=body.crop,
         recolour=body.recolour,
+        redraw=body.redraw,
         revision=body.revision,
         into=body.into,
         name=body.name,
         replace=body.replace,
     )
+
+
+@router.post("/frames/shown")
+def shown(body: ShownBody, studio: Studio = Depends(get_studio)) -> dict[str, object]:
+    """The open set's frames as edit shows them, kept as source pictures for a redraw to send."""
+    return studio.shown_frames(body.indices, body.revision)
 
 
 @router.post("/frames/sets/{name}/fold")

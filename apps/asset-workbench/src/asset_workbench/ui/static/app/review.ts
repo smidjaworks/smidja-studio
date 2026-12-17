@@ -7,6 +7,7 @@ import { tn } from "../lib/i18n.js";
 import { useJobs } from "../state/progress.js";
 import { jobTerm, reviewOf } from "../shared/run_review.js";
 import type { TrackedJob } from "../state/progress.js";
+import { isWatchedJob } from "../state/dialog_sessions.js";
 import type { ShellCore } from "./core.js";
 
 type VisitAssets = (params: Record<string, string>) => void;
@@ -23,8 +24,9 @@ function useRenderEndedToast(core: ShellCore, visitAssets: VisitAssets): void {
   const rendering = useRef(new Set<string>());
   useEffect(() => {
     const now = new Set(jobs.filter((job) => job.render && job.running).map((job) => job.id));
+    // One whose page shows what came in needs no toast (state/dialog_sessions.ts, watchSession).
     // An ended job is forgotten, or kept with its problem when its stage is not on screen.
-    const ended = [...rendering.current].filter((id) => !now.has(id) && !jobs.some((job) => job.id === id && job.problem));
+    const ended = [...rendering.current].filter((id) => !now.has(id) && !isWatchedJob(id) && !jobs.some((job) => job.id === id && job.problem));
     rendering.current = now;
     if (!ended.length || !core.projects.studio) return;
     Promise.all([api.assets.facets("state:review"), api.assets.search("state:review " + jobTerm(ended), { limit: 1 })]).then(([all, mine]) => {

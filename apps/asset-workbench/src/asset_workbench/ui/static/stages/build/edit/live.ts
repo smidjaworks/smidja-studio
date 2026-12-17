@@ -30,6 +30,8 @@ export type LiveState = {
   keysHere: boolean;
   // Whether a save made now replaces the current version, as the "…" beside it says (save_choice.ts).
   replace: boolean;
+  // Whether the frames are changed with AI (redraw/): no tool draws then.
+  isAi: boolean;
 };
 
 export type Live = RefObject<LiveState>;

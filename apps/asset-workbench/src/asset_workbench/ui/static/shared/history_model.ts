@@ -80,6 +80,7 @@ const FORWARD: Record<string, string> = {
   "background removed from": w("background removed into"),
   "resized from": w("resized into"),
   "normalised from": w("normalised into"),
+  "redrawn from": w("redrawn into"),
   "recoloured from": w("recoloured into"),
   "more like": w("rendered again as"),
 };

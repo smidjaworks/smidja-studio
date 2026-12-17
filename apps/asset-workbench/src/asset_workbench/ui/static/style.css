@@ -3179,6 +3179,15 @@ span.fchip > button:focus-visible { outline: 2px solid var(--accent-info); outli
 .ask-how-grid .dd, .ask-how-grid .dd-box { width: 100%; min-width: 0; }
 .ask-how-row { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
 .ask-more { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid var(--border-subtle); }
+/* The bar under the editor's frame with AI (stages/build/edit/redraw/bar.tsx): its settings open over the frame. */
+.ask-dock { flex: none; position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px; background: var(--bg-bar); border-top: 1px solid var(--border-subtle); }
+.ask-dock > .ask { box-shadow: none; }
+.ask-dock > .ask-how { position: absolute; bottom: calc(100% + 8px); z-index: 3; width: min(1000px, calc(100% - 24px)); }
+.ask .way { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 0 4px; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.ask-said { flex: none; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.ask-step { flex: none; display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; white-space: nowrap; }
+.ask-note { margin: 0; font-size: 12.5px; }
+.ask .grow { flex: 1; }
 /* The prompt in the bar (shared/ask_prompt.tsx): the switch with its card, and the box holding all of it. */
 .ask-says { position: relative; flex: none; }
 .ask-peek { position: absolute; left: 0; bottom: calc(100% + 16px); z-index: 3; width: 620px; max-width: 70vw; max-height: 45vh; box-sizing: border-box; overflow-y: auto;

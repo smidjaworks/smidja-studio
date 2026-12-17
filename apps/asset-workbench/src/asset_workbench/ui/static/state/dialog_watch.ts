@@ -12,7 +12,7 @@ import { t, tn } from "../lib/i18n.js";
 import { JobContext } from "./progress_context.js";
 import { ENDED, freshJob, isCutOff, renderResultOf } from "./progress_model.js";
 import type { JobItem, RenderLine, TrackedJob } from "./progress_model.js";
-import { allSessions, changeSession, isKeepable, launchDialog, reopenDialog, sessionOf, setRun, useDialogSessions, wordsOf } from "./dialog_sessions.js";
+import { allSessions, changeSession, isKeepable, isWatched, launchDialog, reopenDialog, sessionOf, setRun, useDialogSessions, wordsOf } from "./dialog_sessions.js";
 import type { DialogSession, OpenedDialog, SessionRun } from "./dialog_sessions.js";
 import { allTasks, cutByReload, dropRunningTasks, markTask } from "./dialog_tasks.js";
 import type { SessionTask } from "./dialog_tasks.js";
@@ -103,7 +103,7 @@ function tellDone(session: DialogSession, opened: OpenedDialog | null, showBanne
   if (!session.launched || session.told || !runs.length || !runs.every(isSettled)) return;
   changeSession(session.id, { told: true });
   const words = wordsOf(session);
-  if (!words || opened?.id === session.id) return;
+  if (!words || opened?.id === session.id || isWatched(session.id)) return;
   const { failed, isStopped, made, total } = outcomeOf(session);
   const what = words.title(session);
   const how = { key: "dialog:" + session.id, action: { label: words.reopen(session), onClick: () => reopenDialog(session.id) } };

@@ -22,7 +22,7 @@ from typing import TYPE_CHECKING, cast
 
 from PIL import Image
 
-from . import colours, crop
+from . import colours, crop, redraw
 from .refusals import Invalid
 
 if TYPE_CHECKING:  # the stage imports this module
@@ -212,5 +212,19 @@ register(
         needs="a crop needs a box",
         field="crop",
         done="cropped",
+    )
+)
+
+register(
+    Operation(
+        name="redraw",
+        scope="set",
+        run=redraw.run,
+        suffix=redraw.suffix,
+        detail=redraw.detail,
+        role="redrawn from",
+        needs="a redraw needs the redrawn frames",
+        field="redraw",
+        done="redrawn",
     )
 )

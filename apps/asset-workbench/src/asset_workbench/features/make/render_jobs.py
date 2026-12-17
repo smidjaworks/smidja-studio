@@ -161,6 +161,10 @@ class EditBody(BaseModel):
     # Which frames, from 0, in the order they are sent.
     frames: list[int] | None = Field(None, min_length=1, max_length=64)
     images: list[str] | None = Field(None, min_length=1, max_length=64)
+    # What each of ``frames`` looks like, a kept ``ref:`` picture per frame (``POST
+    # /build/frames/shown``): edit's redraw sends the frames with their hand work, numbered as
+    # edit numbers them. Left out, the set's own frames are sent.
+    shown: list[str] | None = Field(None, min_length=1, max_length=64)
     instruction: str = Field(min_length=1, max_length=4000)
     # How many seeds each frame is rendered with; every frame takes the same ones, so the
     # frames of one seed stay alike.
@@ -716,17 +720,19 @@ class RenderJobs:
             return self._prepare_pictures(body, wanted, dry=dry)
         if body.canvas is not None:
             raise Invalid("render.canvas_pictures_only", "a canvas is for pictures sent as images")
-        files, frames = self._edit_frames(body)
+        sent = self._sent_frames(body)
+        frames = list(sent)
         _check_size(body.size)
         _check_edit_seeds(body)
         if dry:
             return {}
         refs = []
-        for index in frames:
-            stored = store_reference(studio.folder, files[index].read_bytes(), files[index].suffix)
+        for file in sent.values():
+            stored = store_reference(studio.folder, file.read_bytes(), file.suffix)
             refs.append("ref:" + stored.split("/", 1)[1])
         instruction = body.instruction.strip()
-        made_from = self._frame_renders(body.set)
+        # A frame as edit shows it is numbered as edit has it, not as the set was made.
+        made_from = [] if body.shown else self._frame_renders(body.set)
         items = _edit_items(
             body,
             [
@@ -738,7 +744,7 @@ class RenderJobs:
                 for index in frames
             ],
         )
-        colors = extract(files[frames[0]], body.snap, accents=SNAP_ACCENTS) if body.snap else None
+        colors = extract(sent[frames[0]], body.snap, accents=SNAP_ACCENTS) if body.snap else None
         return {
             "items": items,
             "kind": "edit",
@@ -748,7 +754,7 @@ class RenderJobs:
             "pictures": refs,
             "plan": {
                 "workflow": body.workflow,
-                "size": _edit_size(body.size, files[frames[0]], body.max_side),
+                "size": _edit_size(body.size, sent[frames[0]], body.max_side),
                 "sources": slot_sources(body.slots, wanted, refs),
             },
         }
@@ -979,10 +985,21 @@ class RenderJobs:
             return []
         return [f.get("render_id") if isinstance(f.get("render_id"), str) else None for f in frames]
 
-    def _edit_frames(self, body: EditBody) -> tuple[list[Path], list[int]]:
-        """The set's frame files and the frames asked for, each once; refused when the set
-        (``frameset.missing``) or a frame is not there."""
+    def _sent_frames(self, body: EditBody) -> dict[int, Path]:
+        """The file each frame asked for is sent as, each once: the set's own, or what edit
+        showed of it (``shown``); refused when the set (``frameset.missing``), a frame or a
+        shown picture is not there."""
         files = self.studio.frame_files(body.set)
+        if body.shown is not None:
+            asked = body.frames or []
+            if len(body.shown) != len(asked):
+                raise Invalid("render.shown_mismatch", "send one shown picture per frame")
+            for image_id in body.shown:
+                check_held(self.studio.generate, image_id)
+            return {
+                index: self.studio.generate.source_file(image_id)
+                for index, image_id in zip(asked, body.shown, strict=True)
+            }
         frames = list(dict.fromkeys(body.frames))
         outside = [i for i in frames if not 0 <= i < len(files)]
         if outside:
@@ -993,7 +1010,7 @@ class RenderJobs:
                 count=len(files),
                 number=outside[0] + 1,
             )
-        return files, frames
+        return {index: files[index] for index in frames}
 
     def _record(self, image_ids: list[str], seed: int, workflow: str) -> None:
         """A row in the activity log for what a render made; one that made nothing (failed again,
