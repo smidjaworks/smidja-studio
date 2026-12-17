@@ -12,6 +12,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- `task shell:check`: the desktop window checked in Windows Sandbox, with Windows' own dialogs, off the desktop
+  someone is working on (`scripts/window-check.py`, `apps/desktop-shell/livecheck/`).
+- **Windows' own file window**: in the Smidja Studio window, *open a folder…*, *start from frames or
+  video…* and every *choose…* open the Windows window for a folder or a file, with your pinned folders, drives and
+  search, in place of the app's own list. A folder picked opens as a game straight away; only a Godot project whose
+  `.gitignore` lacks our lines is asked about first. In a browser the list stays. `pick:<json>` from the page to
+  the window, `smidja:picked` back.
+- **Assign an animation from a menu**: *assign animation…* and *change* on a character's slot list the
+  animations of the newest sheets, and a click assigns one. *all sheets…* opens the dialog as before.
 - **Redraw frames with AI**, in edit: a switch first in the bar says how you change the frames, *by hand* or
   *with AI*. With AI the tools make room for one bar: say what should change, on this frame, the checked
   ones or all of them. The new frames land in their places on the filmstrip, marked *new*, with nothing saved. Flip
@@ -574,6 +583,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - **The x beside "1 selected" sits level with the words.** An icon button given a size of its own kept its icon
   in its top left corner; every one centres it now.
+- **The window could close itself at start**: where WebView2 was slow to come up, painting the window's
+  background before it was there ended the app. Only the frame is painted until the page shows.
 - **In the desktop window, a viewer's close no longer closes the window.** The viewer (opening a
   file in assets), compare, review and the whole-page dialogs such as settings reached up under
   the window's own buttons, so their close was the window's close. What they hold now starts

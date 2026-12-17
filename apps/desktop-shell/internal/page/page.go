@@ -1,6 +1,7 @@
 // Package page reads what the page in the window posts (lib/shell.ts): `open:<url>` for a link
 // meant for a new window, `unsaved:1` / `unsaved:0` for work only the page holds, `theme:...` for
-// the colours it paints (internal/look), and `window:...` for what its caption asks of the frame
+// the colours it paints (internal/look), `pick:...` for a folder or file to pick in the system's
+// own window (internal/pick), and `window:...` for what its caption asks of the frame
 // (internal/frame). Only the server's own page is heard; anything else in the window (a page a
 // link led to) is ignored.
 //
@@ -18,13 +19,15 @@ import (
 
 	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/frame"
 	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/look"
+	"github.com/ppincak/smidja-studio/apps/desktop-shell/internal/pick"
 )
 
 // Reply is what the window has to do about a message: open an address in the user's browser,
-// or paint a theme. Most messages ask neither.
+// paint a theme, or show the system's window for a folder or a file. Most messages ask none.
 type Reply struct {
 	Open  string
 	Theme *look.Theme
+	Pick  *pick.Ask
 }
 
 // Page is what the window knows of the page it shows.
@@ -67,6 +70,10 @@ func (p *Page) Heard(message, origin, topOrigin string) Reply {
 	case strings.HasPrefix(message, "theme:"):
 		if theme, ok := look.Parse(strings.TrimPrefix(message, "theme:")); ok {
 			return Reply{Theme: &theme}
+		}
+	case strings.HasPrefix(message, pick.Prefix):
+		if ask, ok := pick.Parse(message); ok {
+			return Reply{Pick: &ask}
 		}
 	}
 	return Reply{}

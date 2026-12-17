@@ -386,8 +386,11 @@ CATALOG = [
     s("catalog-game-export", "catalog", "export game assets", "#/catalog/coverage",
       chain(button("export", exact=True), item(re.compile("^game assets")))),
     s("catalog-hand-off", "catalog", "hand-off for the artist", "#/catalog/gaps", button("export hand-off")),
-    s("catalog-assign", "catalog", "assign to the catalog", CHAR,
+    s("catalog-assign-menu", "catalog", "assign an animation", CHAR,
       chain(view("sheets"), lambda page: page.locator(".cat-sheet-card").first.click(), button(re.compile("^assign animation")))),
+    s("catalog-assign", "catalog", "assign to the catalog", CHAR,
+      chain(view("sheets"), lambda page: page.locator(".cat-sheet-card").first.click(), button(re.compile("^assign animation")),
+            item(re.compile("^all sheets")))),
     s("catalog-relation-menu", "catalog", "a tie's menu", "#/catalog/relations", rclick(".rel-page .rel-chip")),
     s("catalog-card-menu", "catalog", "a character's menu", "#/catalog/relations", rclick(".rel-page .rel-node", has_text="Old Tinker")),
 ]  # fmt: skip

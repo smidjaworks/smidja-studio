@@ -81,15 +81,43 @@ def test_the_sheets_view_shows_the_files_a_save_linked_and_offers_to_assign_the_
     expect(idle.locator("img")).not_to_have_attribute("src", animation)
 
 
-def test_an_empty_card_assigns_a_sheet_and_one_of_its_animations_and_the_card_shows_it(
-    workbench, page
-):
+def test_an_empty_card_assigns_an_animation_from_its_menu_and_change_ticks_it(workbench, page):
+    goblin, kinds = built(workbench)
+    open_view(workbench, page, "sheets")
+    card = page.locator(".cat-sheet-card").filter(has_text="attack")
+    button = card.get_by_role("button", name="assign animation…")
+    button.click()
+
+    # The button says who, which anim type and which direction: a pick is all that is left.
+    menu = page.get_by_role("menu", name="assign an animation")
+    row = menu.get_by_role("menuitem", name=re.compile("^anim"))
+    expect(row).to_have_count(1)
+    expect(row).to_contain_text("3 frames · 8 fps")
+    expect(row.locator("img")).to_have_count(1)
+    expect(page.get_by_role("dialog", name="assign to the catalog")).to_have_count(0)
+    page.keyboard.press("Escape")
+    expect(menu).to_have_count(0)
+    assert slots(workbench, goblin, kinds["attack"]) == []
+
+    button.click()
+    row.click()
+    expect(card.locator(".cat-sheet-files")).to_have_text("deer-walk-deer-walk.png › anim")
+    expect(page.locator(".toast")).to_contain_text("attack")
+    attack = slots(workbench, goblin, kinds["attack"])
+    assert len(attack) == 1 and attack[0]["sheet_ref"] == entries(workbench)["sheet"]["id"]
+
+    card.get_by_role("button", name=re.compile("^change")).click()
+    expect(menu.locator(".dd-check")).to_have_count(1)
+
+
+def test_the_menus_all_sheets_assigns_in_the_dialog_and_the_card_shows_it(workbench, page):
     goblin, kinds = built(workbench)
     open_view(workbench, page, "sheets")
 
     page.locator(".cat-sheet-card").filter(has_text="attack").get_by_role(
         "button", name="assign animation…"
     ).click()
+    page.get_by_role("menuitem", name="all sheets…").click()
     dialog = page.get_by_role("dialog", name="assign to the catalog")
     expect(dialog.get_by_role("radio", name=re.compile(r"^attack"))).to_have_attribute(
         "aria-checked", "true"
@@ -212,10 +240,8 @@ def test_a_sheet_assigned_by_hand_plays_in_the_reel(workbench, page):
     expect(empty).to_have_count(1)
     expect(empty).to_contain_text("not made")
     empty.get_by_role("button", name="assign animation…").click()
-    dialog = page.get_by_role("dialog", name="assign to the catalog")
-    dialog.locator(".ptile").first.locator(".ptile-pick").click()
-    dialog.get_by_role("button", name="assign anim", exact=True).click()
-    expect(dialog).to_have_count(0)
+    page.get_by_role("menuitem", name=re.compile("^anim")).click()
+    expect(reel.locator(".reel-empty")).to_have_count(0)
 
     # The slot has no animation file of its own, so it plays the sheet's animation.
     attack = slots(workbench, goblin, kinds["attack"])[0]

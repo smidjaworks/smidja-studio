@@ -12,7 +12,7 @@ from .. import fsbrowse
 router = APIRouter()
 
 # What each pick mode also surfaces alongside directories.
-_FILES = {
+FILES_BY_PICK = {
     "folder": (),
     "workflow": (".json",),
     "video": tuple(sorted(VIDEO_SUFFIXES)),
@@ -26,8 +26,8 @@ def browse(
     path: str | None = Query(default=None),
     pick: str = Query(default="folder"),
 ) -> dict:
-    if pick not in _FILES:
+    if pick not in FILES_BY_PICK:
         raise Invalid(
             "browse.pick_unknown", "pick must be 'folder', 'workflow', 'video' or 'program'"
         )
-    return fsbrowse.browse(path, files=_FILES[pick])
+    return fsbrowse.browse(path, files=FILES_BY_PICK[pick])

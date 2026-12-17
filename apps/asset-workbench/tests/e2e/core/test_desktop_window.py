@@ -5,6 +5,8 @@ bar. In a browser nothing is posted."""
 
 from __future__ import annotations
 
+import json
+
 from conftest import post_json
 from playwright.sync_api import expect
 
@@ -230,3 +232,85 @@ def test_an_opened_assets_tools_or_a_dialogs_close_are_never_under_the_windows_c
     dialog_close = page.locator(".dialog.page").get_by_role("button", name="close").first
     assert not overlap(dialog_close.bounding_box(), window_close.bounding_box())
     assert not [m for m in posted(page) if m == "window:close"]
+
+
+def asked_to_pick(page, count: int = 1) -> dict:
+    """The newest ask for the system's file window, once ``count`` have been posted."""
+
+    def asks() -> list[str]:
+        return [m for m in posted(page) if m.startswith("pick:")]
+
+    page_until(page, lambda: len(asks()) == count)
+    return json.loads(asks()[-1].removeprefix("pick:"))
+
+
+def answer_pick(page, ask: dict, path: str) -> None:
+    page.evaluate(
+        "detail => window.dispatchEvent(new CustomEvent('smidja:picked', { detail }))",
+        {"id": ask["id"], "path": path},
+    )
+
+
+def open_on_tabs(page, workbench) -> None:
+    """In the window, with the dialog an empty game starts on put away, so the tabs can be pressed."""
+    open_in_window(page, workbench)
+    expect(page.get_by_role("dialog")).to_have_count(1)
+    page.keyboard.press("Escape")
+    expect(page.get_by_role("dialog")).to_have_count(0)
+
+
+def open_menu_item(page, name: str) -> None:
+    page.locator(".tabs").get_by_role("button", name="open", exact=False).last.click()
+    page.get_by_role("menuitem", name=name).click()
+
+
+def test_a_game_is_opened_from_the_systems_window_with_no_dialog(workbench, page, tmp_path):
+    game = tmp_path / "meadow"
+    game.mkdir()
+    open_on_tabs(page, workbench)
+
+    open_menu_item(page, "open a folder…")
+    ask = asked_to_pick(page)
+    assert "files" not in ask and ask["title"] == "open a game"
+    expect(page.get_by_role("dialog")).to_have_count(0)
+    answer_pick(page, ask, "")  # cancelled: nothing changes
+    expect(page.locator(".tabs .tab", has_text="meadow")).to_have_count(0)
+
+    open_menu_item(page, "open a folder…")
+    answer_pick(page, asked_to_pick(page, 2), str(game))
+    expect(page.locator(".tabs .tab", has_text="meadow")).to_have_count(1)
+    expect(page.get_by_role("dialog")).to_have_count(0)
+    # Nothing is made in it yet, so it begins on its board.
+    page_until(page, lambda: "#/board" in page.url)
+
+
+def test_a_godot_project_is_asked_about_its_gitignore_before_it_opens(workbench, page, tmp_path):
+    project = tmp_path / "fox-run"
+    project.mkdir()
+    (project / "project.godot").write_text(
+        'config_version=5\n[application]\nconfig/name="Fox Run"\n', encoding="utf-8"
+    )
+    open_on_tabs(page, workbench)
+    open_menu_item(page, "open a folder…")
+    answer_pick(page, asked_to_pick(page), str(project))
+
+    dialog = page.get_by_role("dialog", name="open a game")
+    expect(dialog).to_contain_text("Fox Run")
+    assert not (project / ".gitignore").exists()
+    dialog.get_by_role("button", name="open game").click()
+    expect(dialog).to_have_count(0)
+    page_until(page, lambda: (project / ".gitignore").is_file())
+    assert "smidja/renders/" in (project / ".gitignore").read_text(encoding="utf-8")
+
+
+def test_choose_asks_the_systems_window_and_puts_the_path_in_the_field(workbench, page, tmp_path):
+    footage = tmp_path / "footage"
+    footage.mkdir()
+    open_on_tabs(page, workbench)
+    page.locator(".tabs .tab.on, .tabs .tab.active").get_by_role("button", name="this game").click()
+    page.get_by_role("menuitem", name="sources…").click()
+    dialog = page.get_by_role("dialog")
+    dialog.get_by_role("button", name="+ add a folder…").click()
+    answer_pick(page, asked_to_pick(page), str(footage))
+    expect(dialog.get_by_role("textbox").first).to_have_value(str(footage))
+    expect(page.locator(".browse-list")).to_have_count(0)

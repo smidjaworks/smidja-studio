@@ -16,7 +16,7 @@ import { ContextMenu } from "../../ui/menus.js";
 import { Switch } from "../../ui/toggles.js";
 import { PlayBar, Sprite, behindClass, standsOff, useAnims, usePlayback } from "../../shared/anim_play.js";
 import type { AnimState, Clock } from "../../shared/anim_play.js";
-import { DIRECTIONS, useAssign } from "../../shared/assign_dialog.js";
+import { DIRECTIONS, underButton, useAssign } from "../../shared/assign_dialog.js";
 import { directionText } from "../../shared/catalog_status.js";
 import { SlotPlayer, sceneOf } from "./slot_player.js";
 import type { SceneWay } from "./slot_player.js";
@@ -129,7 +129,7 @@ function ReelStrip({ strip, reel, character, menus, onOpenSet }: ReelStripProps)
           <span class="mono">{standing} px</span></span>}
         {strip.shows.map((shown) => (shown.isEmpty
           ? <ReelEmpty key={shown.type.id} shown={shown} width={layout.wide[shown.type.id]} high={layout.high}
-              onAssign={() => menus.assign({ character, animTypeId: shown.type.id, directions: [strip.direction] })} />
+              onAssign={(at) => menus.assign({ character, animTypeId: shown.type.id, directions: [strip.direction], at })} />
           : <ReelSprite key={shown.type.id} shown={shown} label={labelOf(shown)} anim={reel.anims[shown.url]} layout={layout}
               clock={reel.playback.clock} standing={standing} scene={shown.isMirrored ? null : sceneOf(shown.slot, menus.byId)}
               onPlay={() => menus.setPlaying({ typeId: shown.type.id, direction: shown.from })}
@@ -180,14 +180,14 @@ function ReelSprite({ shown, label, anim, layout, clock, standing, scene, onPlay
   );
 }
 
-type ReelEmptyProps = { shown: Extract<Shown, { isEmpty: true }>; width: number; high: number; onAssign: () => void };
+type ReelEmptyProps = { shown: Extract<Shown, { isEmpty: true }>; width: number; high: number; onAssign: (at: Point) => void };
 
 // A slot with no file in this direction: required and not made, or linked to nothing.
 function ReelEmpty({ shown, width, high, onAssign }: ReelEmptyProps): JSX.Element {
   return (
     <div class="reel-col" style={{ width: `${width}px` }}>
       <EmptySlot className="reel-empty" icon={IconFilm} style={{ height: `${Math.min(EMPTY, high - 12)}px` }}
-        action={<button type="button" class="btn tonal small" onClick={onAssign}>{t("assign animation…")}</button>}>
+        action={<button type="button" class="btn tonal small" aria-haspopup="menu" onClick={(event) => onAssign(underButton(event))}>{t("assign animation…")}</button>}>
         {shown.isRequired ? t("not made") : t("nothing linked")}</EmptySlot>
       <div class="reel-say" style={{ height: `${FLOOR}px` }}>
         <b>{shown.type.name}</b>

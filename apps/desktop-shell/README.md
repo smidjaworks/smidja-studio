@@ -33,7 +33,10 @@ It depends on no project's code, and nothing imports it. The installer
    `theme:<dark|light>:<--bg-app>:<--bg-bar>:<--text-primary>:<--border-strong>` is the theme
    painted. The window's border takes the theme's colour (DWM; Windows 10 shows only dark or
    light), and the theme is kept in the home's `window-theme.json`, so the next
-   start's splash and frame begin in it (plum dusk before any).
+   start's splash and frame begin in it (plum dusk before any). `pick:<json>` (an id, a title, where
+   to start, and the endings a file may have; none means a folder) shows Windows' own file window
+   over the page, and the path goes back as a `smidja:picked` event on it, empty when cancelled
+   (`pick.go`).
 5. The window is frameless (`Frameless: true`): Windows keeps its border, shadow, rounded corners,
    Aero snap and Win+arrows, and the page's title bar is the caption. The page posts
    `window:minimise`, `window:maximise` (which restores a maximised window), `window:close` (the
@@ -99,6 +102,7 @@ Its right-click menu and stray file drops are the page's to refuse (`lib/window_
 | `build_dev.go`       | the dev build's keys and single-instance id; `build_production.go` the release's            |
 | `failed.go`          | a start that failed: its page, its buttons, trying again                                    |
 | `place.go`           | putting the window where it last was, keeping where it is                                   |
+| `pick.go`            | Windows' own file window, and telling the page something                                    |
 | `tray.go`            | the tray icon, its menu, and asking the server what runs                                    |
 | `splash.html`        | what the window shows until the server answers                                              |
 | `failed.html`        | what the window shows when the server could not start                                       |
@@ -106,6 +110,7 @@ Its right-click menu and stray file drops are the page's to refuse (`lib/window_
 | `internal/sidecar`   | the server's command line, the job object, its log, `/health`, `/busy`, `/renders`, `/quit` |
 | `internal/page`      | what the page posts, and from which origin it is heard                                      |
 | `internal/frame`     | the caption's asks (`window:*`) and starting Windows' own move or size loop                 |
+| `internal/pick`      | a folder or file the page asks for, and the script that answers it                          |
 | `internal/placement` | the window's place: kept in the home, read back, and whether it is on a screen now          |
 | `internal/look`      | the theme: read from the page, kept in the home, painted on the frame                       |
 | `internal/failure`   | the failed start's report: the log's tail, its details, its page                            |
@@ -125,6 +130,7 @@ task run                                          # from the root: the checkout'
 task shell:build:dev                              # "Smidja Studio (dev).exe": F12 opens DevTools, F5 and Ctrl+R reload
 task shell:attach -- http://127.0.0.1:8765        # the window on a server running from a checkout
 task shell:test                                   # go test ./internal/...
+task shell:check                                  # the window itself, in Windows Sandbox
 ```
 
 `--attach <address>` shows a server that is already running (`uv run asset-workbench --port 8765`)
@@ -138,5 +144,19 @@ same (`main.go` `devtools`): the guide's recorder (`demo-record`'s `--window`) d
 it. Nobody else sets it, so a person's window has none.
 
 The tests cover `internal/`, which is everything but the window. The Docker runner runs them on
-Linux through `test.sh`. The window itself is checked by the installer's smoke test, which starts
-the staged exe hidden, finds its server through `desktop.lock` and quits it through `/quit`.
+Linux through `test.sh`. The installer's smoke test starts the staged exe hidden, finds its server
+through `desktop.lock` and quits it through `/quit`.
+
+### Checking the window
+
+`task shell:check` (`scripts/window-check.py`) checks the window as a person meets it, Windows' own
+dialogs included, inside Windows Sandbox: a throwaway Windows with its own desktop, keyboard and
+mouse, so nothing lands on the desktop someone is working on. Never drive the window there. The
+sandbox's own window opens once, and stays open (not minimised) while it runs, about a minute.
+
+It builds the window of this checkout and shares, read only, the code, its `.venv`, Python and the
+WebView2 runtime; there is no network. The steps are `livecheck/checks.ps1`, what they are made of
+`livecheck/screen.ps1` (controls by their accessible names, through UI Automation). The results are
+under `build/livecheck/<time>/out`: `steps.log`, a picture per step, what was on the screen at a
+failure, the logs. `-- --keep` leaves the sandbox open at the end. Windows runs one sandbox at a
+time, so it waits for another program's, and stops when that stays open.

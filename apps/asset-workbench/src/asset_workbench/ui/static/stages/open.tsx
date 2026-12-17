@@ -1,6 +1,7 @@
-// The open dialog: where a project begins, from the tabs' "+ open" menu or the landing page's
-// doors. A folder browser on the left; on the right the way in (open the folder as a project, or
-// straight onto the build steps, whose start page imports a folder or a video) and the closed
+// The open dialog: where a project begins in a browser, from the tabs' "+ open" menu or the landing
+// page's doors (the desktop window asks the system's own folder window instead, app/open_game.ts,
+// and at most GodotOpenDialog, at the foot). A folder browser on the left; on the right the way in
+// (open the folder as a project, or straight onto the build steps, whose start page imports a folder or a video) and the closed
 // projects; one yes in the footer. Cancel leaves the page where it was; no half-made tab is left.
 // A Godot project's folder gets a card of its own (canvas 2026-11-21, 1A): its name and Godot, where
 // the work goes (smidja/, which Godot skips), and keeping renders and frames out of git.
@@ -13,16 +14,13 @@ import { DialogError } from "../ui/dialog_error.js";
 import { IconFolder } from "../ui/icons.js";
 import { Captioned } from "../ui/fields.js";
 import { ChipGroup } from "../ui/chip.js";
-import { FolderField, useFolder } from "../shared/folder_browser.js";
+import { FolderField, isWorkedIn, useFolder } from "../shared/folder_browser.js";
 import type { Folder } from "../shared/folder_browser.js";
 import { useAction } from "../ui/action.js";
 import { useAnswer } from "../lib/hooks.js";
 import { Facts } from "../ui/facts.js";
 import { Check, checkedOf } from "../ui/toggles.js";
 import { t, tw, w } from "../lib/i18n.js";
-
-// The folder the workbench keeps a game's own state in (projectdir.DIRNAME).
-const WORKBENCH_DIR = ".asset-workbench";
 
 // A project closed from its tab, to bring back.
 type ClosedProject = { path: string; label: string };
@@ -60,7 +58,7 @@ const WAYS: { id: Way; title: string; body: string }[] = [
 // (it holds .asset-workbench/), else what the door that led here was for.
 function useWay(folder: Folder, intent: string | null | undefined) {
   const [chosen, choose] = useState<Way | null>(null);
-  const isGame = folder.entries.some((entry) => entry.kind === "dir" && entry.name === WORKBENCH_DIR);
+  const isGame = isWorkedIn(folder.entries);
   const way: Way = chosen ?? (isGame ? "game" : intent === "frames" ? "frames" : "game");
   return { way, choose, isGame: isGame && !chosen };
 }
@@ -142,6 +140,27 @@ export function OpenDialog({ intent, closed = [], onOpened, onOpenedForFrames, o
       <button class="btn text" onClick={onClose}>{t("cancel")}</button>
       <button class="btn filled" disabled={!path || busy} onClick={openFolder}>
         {busy ? t("opening…") : way === "frames" ? t("open on frames or video") : t("open game")}</button>
+    </div>
+  </Dialog>;
+}
+
+type GodotOpenProps = { path: string; godot: FolderGodot; onOpened: Opened; onClose: () => void };
+
+// The one question a folder picked in the system's window may still need: a Godot project whose
+// .gitignore does not name what the workbench writes is the person's file, so it is asked first.
+export function GodotOpenDialog({ path, godot, onOpened, onClose }: GodotOpenProps): JSX.Element {
+  const { busy, problem, run } = useAction({ inline: true });
+  const [gitignore, setGitignore] = useState(true);
+  const open = () => run(() => api.projects.openPath(path, { gitignore }), { onDone: ([project, id]) => onOpened(project, id) });
+  return <Dialog size="small" label={t("open a game")} locked={busy} onClose={onClose}>
+    <DialogHeader title={t("open a game")} onClose={onClose} />
+    <div class="dialog-body">
+      <GodotCard godot={godot} gitignore={gitignore} onGitignore={setGitignore} />
+      <DialogError error={problem} />
+    </div>
+    <div class="dialog-footer">
+      <button type="button" class="btn text" disabled={busy} onClick={onClose}>{t("cancel")}</button>
+      <button type="button" class="btn filled" disabled={busy} onClick={open}>{busy ? t("opening…") : t("open game")}</button>
     </div>
   </Dialog>;
 }

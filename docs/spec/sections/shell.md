@@ -93,7 +93,13 @@ another branch.
   A project opens on its first unfinished step (`resumeStage`): generate if anything was rendered
   or a pipeline and prompts exist, prompts if a pipeline is chosen, else pipeline;
   build-only projects open on pick.
-- **Open**: a `+ open` menu on the tabs (in every place) leads to the open dialog
+- **Open**: a `+ open` menu on the tabs (in every place): *open a folder…*, *start from frames or
+  video…*, then the *closed games*, a click each. In the desktop window the first two, the landing
+  page's doors and ctrl+K's two open the system's own folder window at once, with no dialog of the
+  page's (`app/open_game.ts`; dialogs canvas 2026-12-17): the folder picked opens the way the door
+  says, or as a game when it holds `.asset-workbench/`, and a cancel changes nothing. One question
+  can follow, `GodotOpenDialog`: a Godot project whose `.gitignore` lacks the workbench's lines,
+  with the Godot card and its tick. In a browser, which is never told a folder's path, they lead to the open dialog
   (`stages/open.tsx`, a medium dialog at the ceiling's height, its browser being its whole job): a
   `FolderField` on the left, its list open; on the right *open it*, two chips (*as a game*, *on
   frames or video*, straight onto the build steps) with one hint, the chosen way's, then *closed
@@ -768,6 +774,10 @@ another branch.
   shows the first one's window. Started at sign-in (`--no-browser`) it waits hidden in the tray.
   The window opens where it last was, maximised if it was (kept in the home's
   `window-place.json` when it hides or quits); a place no screen shows any more is not used.
+  In the window every *choose…* of a `FolderField` (and *choose files…* for a workflow, a video or a
+  program) is the system's own file window, opened at the path shown (`lib/shell_pick.ts` posts
+  `pick:<json>`, `internal/pick` reads it, the answer is a `smidja:picked` event); a field that
+  would open on its list opens that window instead.
   In the window a link meant for a new window (`target="_blank"`, `window.open`), or a plain link
   to another site, opens in the user's browser (`lib/shell.ts`), and one of the page's own clicked
   with Ctrl, Shift or the middle button opens in the window (WebView2's new window would be bare); WebView2's own right-click menu

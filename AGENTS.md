@@ -202,6 +202,9 @@ Around the code:
 - Tests run in Docker, not on this machine (antivirus). One file:
   `python scripts/docker_tests.py apps/asset-workbench tests/e2e/frames/test_edit_resize.py -x`.
   A Windows-only test carries `@pytest.mark.windows`.
+- The desktop window, and anything that opens a window, a system dialog or takes the mouse or the
+  keyboard, is checked in Windows Sandbox, never on this desktop, where someone is working:
+  `task shell:check` ([desktop-shell](apps/desktop-shell/README.md#checking-the-window)).
 - Python type-checks with basedpyright at its project's level (`[tool.basedpyright]`;
   `tests/test_types.py`, asset-workbench's `tests/core/test_types.py`, fails otherwise): no new bare `dict`/`list` or `Any` in a signature,
   a JSON shape is a `TypedDict`, a baseline only shrinks ([types](CONTRIBUTING.md#types-basedpyright)).

@@ -66,6 +66,11 @@ close. Navigating to `about:blank` on close does show WebView2's *Leave site?*, 
 that follows *Leave* is not reported back, so the window cannot know when to quit. Hence the page
 reports its unsaved work instead.
 
+(2026-12-17: the window does answer one message. `pick:<json>` asks for a folder or a file in
+Windows' own window, and the path goes back as a `smidja:picked` event through `ExecJS`. The window
+says Wails' `wails:runtime:ready` in the page's place first, once, since the page never will;
+`pick.go`.)
+
 ## How it fits
 
 - The server is the same program from a checkout and installed. `asset-workbench` and
@@ -75,7 +80,8 @@ reports its unsaved work instead.
 - `desktop-shell` depends on no project's code, like `workbench-mcp`. Its tests are the packages
   under `internal/`, run by the Docker runner on Linux through `test.sh`. The window itself
   (`main.go`, `shell.go`, `tray.go`) builds on Windows only and is checked by the installer's smoke
-  test, which starts the exe hidden and quits it through its server.
+  test, which starts the exe hidden and quits it through its server. (2026-12-17: and by
+  `task shell:check`, inside Windows Sandbox.)
 - WebView2 keeps its data under the home (`webview\`), which an uninstall leaves, as it leaves the
   rest of the home.
 

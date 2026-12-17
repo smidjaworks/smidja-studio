@@ -4,11 +4,11 @@ If your game is made in Godot, you can open its Godot project as the game. The a
 
 ## Open the project as the game
 
-In **open a game**, choose the folder that holds your `project.godot`. A card says it is **a Godot project**, with its name and the Godot version it was **made with**. Then press **open game**.
+Press **+ open › open a folder…** and choose the folder that holds your `project.godot`. The first time, a card says it is **a Godot project**, with its name and the Godot version it was **made with**. Press **open game**.
 
 The game's work goes in a folder called `smidja/` inside the project. That means your renders, frames, sheets, pipelines and the app's own notes. The folder holds a small file that tells Godot to skip it, so Godot never imports the hundreds of pictures you try along the way. In Godot the folder shows as `res://smidja/`.
 
-Renders and frames are large and can always be made again, so they rarely belong in git. The card has a tick, **keep renders and frames out of git (.gitignore)**, on by default. It adds `smidja/renders/`, `smidja/frames/` and `smidja/out/` to the end of the project's `.gitignore` (or makes one). Nothing else in the file changes. The tick only shows when some of those lines are missing.
+Renders and frames are large and can always be made again, so they rarely belong in git. The card has a tick, **keep renders and frames out of git (.gitignore)**, on by default. It adds `smidja/renders/`, `smidja/frames/` and `smidja/out/` to the end of the project's `.gitignore` (or makes one). Nothing else in the file changes. When those lines are there already, nothing is asked and the project opens straight away.
 
 ## The Godot tab
 

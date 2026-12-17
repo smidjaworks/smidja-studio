@@ -5,6 +5,7 @@ import { useState } from "../vendor/hooks.module.js";
 import { isPlace, SETTINGS_PLACE } from "../lib/route.js";
 import { useKeymap } from "../lib/keymap.js";
 import type { Start } from "./start.js";
+import type { Door, GodotAsk } from "./open_game.js";
 
 // The rail's places. "projects" stands for generate and compose, the open project's steps:
 // which of the two is lit follows the step shown. The assets, the prompts and the catalog
@@ -26,7 +27,9 @@ export type Place = ReturnType<typeof usePlace>;
 
 export function useShellAsks() {
   // The open dialog, when it is up: "idea" or "frames", the door it was opened by.
-  const [openAsk, setOpenAsk] = useState<string | null>(null);
+  const [openAsk, setOpenAsk] = useState<Door | null>(null);
+  // A Godot project picked to open whose .gitignore is asked about first.
+  const [godotAsk, setGodotAsk] = useState<GodotAsk | null>(null);
   // The open game's sources dialog ({ adding } opens it on the folder browser), when it is up.
   const [sourcesAsk, setSourcesAsk] = useState<{ adding: boolean } | null>(null);
   // The ctrl+K palette, open or not; `visit` is up each time it opens a place on something, so
@@ -42,7 +45,7 @@ export function useShellAsks() {
     },
   }, { typing: true });
   return {
-    openAsk, setOpenAsk, sourcesAsk, setSourcesAsk, isPaletteOpen, setPaletteOpen, visit,
+    openAsk, setOpenAsk, godotAsk, setGodotAsk, sourcesAsk, setSourcesAsk, isPaletteOpen, setPaletteOpen, visit,
     revisit: () => setVisit((count) => count + 1),
   };
 }

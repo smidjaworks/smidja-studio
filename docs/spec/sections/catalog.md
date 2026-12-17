@@ -143,7 +143,8 @@ chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in th
     direction with the file it plays (*play*) or its sheet (*sheet*), what it points at
     (`fox-run.png › idle`: the sheet and which of its animations; a slot from before names shows
     its file names) and status. A named animation the sheet no longer carries says so. A line
-    with no file offers *assign animation…*; *+ assign to any anim type* adds an extra one.
+    with no file offers *assign animation…*, one with a file *change*, each a menu under the button
+  (`shared/assign_menu.tsx`, as on the reel, the sides and the line-up); *+ assign to any anim type* adds an extra one.
   - **story** (`story_view.tsx`, `story_said.tsx`; make from canvas 2026-11-15, 6B): where the
     story names the character, read with the story's own rows (`shared/story_rows.tsx`) and
     filtered to it; nothing is edited here. The tab's count is its quests plus its dialogs, read
@@ -433,10 +434,17 @@ directions, and *open the slot*, *assign another file…*, *open in scene →* (
 for a slot that is only an animation file), *open its animations* (animate). It is built on
 `shared/viewer_shell.tsx`, as the lightbox and the frame set viewer are.
 
+**Assign an animation** (`shared/assign_menu.tsx`, `AssignMenu`; dialogs canvas 2026-12-17): a slot's
+own button settles who, which anim type and which direction, so it opens a menu and a pick assigns,
+replacing what the slot pointed at. It lists the animations of the 8 newest sheets, at most 10, each
+with its sheet's thumbnail, sheet, frames and fps; one called like the anim type comes first and the
+one assigned now is ticked. Under them *make a sheet from a frame set…* goes to the sheet place and
+*all sheets…* opens the dialog below, which also opens by itself when no sheet has an animation.
+
 **Assign to the catalog** (`shared/assign_dialog.tsx`, `AssignDialog`): a library sheet, and one of
 its animations, becomes a character's (or an asset's) anim type, for the directions chosen. Opened
 from a library tile's menu, from the sheet page's *this set ▾* (the newest sheet saved from the
-set), and from the sheets view. What the opener does not know is chosen there: the sheet (an inline
+set), from *+ assign to any anim type*, the slot player, and the menu's *all sheets…*. What the opener does not know is chosen there: the sheet (an inline
 picker of the library's sheets only; a gif is a preview of one of their animations, not a choice),
 then its animation (chips `run · 4 · 12 fps` from `GET /catalog/sheet-animations`; the one called
 like the anim type, else the first, is picked, and who else uses it is said), the owner, the anim

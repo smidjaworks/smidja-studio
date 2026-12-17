@@ -1,8 +1,8 @@
 // A character's sheets: one card per anim type it requires (or has rows for), one line per
 // direction, each showing the animation playing and what it points at: a sheet and which of its
 // animations (`fox-run.png › idle`). Saving that animation on the sheet page links it by itself, or
-// it is assigned by hand; a line with none offers "assign animation…", which opens the same dialog
-// as a library tile. A slot from before sheets named animations shows its animation file.
+// it is assigned by hand: "assign animation…" on a line with none, "change" on the others, each a
+// menu of the newest sheets' animations (shared/assign_menu.tsx). A slot from before sheets named animations shows its animation file.
 // A variation's view (variations canvas 2026-11-17) shows its own cards as these, a type it follows
 // as the base's card, faded, and one it does not need as a slim row (sheets_variation.tsx); *the
 // family*, the third way to show, is every one of the family against every slot (family_grid.tsx).
@@ -13,7 +13,8 @@ import { EmptySlot } from "../../ui/empty.js";
 import { IconFilm } from "../../ui/icons.js";
 import { Segmented } from "../../ui/toggles.js";
 import { StatusTag, directionText, statusMeta } from "../../shared/catalog_status.js";
-import { useAssign } from "../../shared/assign_dialog.js";
+import { underButton, useAssign } from "../../shared/assign_dialog.js";
+import type { Point } from "../../shared/assign_dialog.js";
 import { useLibrary } from "./portrait.js";
 import { FamilyGrid } from "./family_grid.js";
 import { FollowedCard, NotNeededRow, useVariationTypes } from "./sheets_variation.js";
@@ -35,7 +36,7 @@ type FileLineProps = {
   row: CatalogAnimation | undefined;
   byId: LibraryById;
   show: Show;
-  onAssign?: (direction: string) => void;
+  onAssign?: (direction: string, at: Point) => void;
 };
 
 // One direction's line; without `onAssign` (the base's line on a followed card) it only shows.
@@ -48,7 +49,7 @@ function FileLine({ slot, row, byId, show, onAssign }: FileLineProps): JSX.Eleme
     const isBroken = (row?.anim_ref && row.anim_ok === false) || (row?.sheet_ref && row.sheet_ok === false);
     return (
       <EmptySlot small className="cat-sheet-line" icon={IconFilm}
-        action={onAssign && <button type="button" class="btn tonal small" onClick={() => onAssign(slot.direction)}>{t("assign animation…")}</button>}>{direction}
+        action={onAssign && <button type="button" class="btn tonal small" aria-haspopup="menu" onClick={(event) => onAssign(slot.direction, underButton(event))}>{t("assign animation…")}</button>}>{direction}
         · {isBroken ? t("its file is gone") : t("no sheet yet")}</EmptySlot>
     );
   }
@@ -57,7 +58,7 @@ function FileLine({ slot, row, byId, show, onAssign }: FileLineProps): JSX.Eleme
     <div class="cat-sheet-line">
       <span class="cat-sheet-pic checker"><img class="px" src={api.library.imageUrl(pic.id)} alt={`${direction}, ${pic.kind}`} /></span>
       <SheetFacts facts={facts} row={row} sheet={sheet} anim={anim} />
-      {onAssign && <button type="button" class="btn text small" onClick={() => onAssign(slot.direction)}
+      {onAssign && <button type="button" class="btn text small" aria-haspopup="menu" onClick={(event) => onAssign(slot.direction, underButton(event))}
         title={t("assign another animation to this direction")}>{t("change")}</button>}
     </div>
   );
@@ -87,7 +88,7 @@ type SheetCardProps = {
   rows: Map<string, CatalogAnimation>;
   byId: LibraryById;
   show: Show;
-  onAssign: (direction: string) => void;
+  onAssign: (direction: string, at: Point) => void;
 };
 
 function SheetCard({ type, cell, rows, byId, show, onAssign }: SheetCardProps): JSX.Element {
@@ -147,13 +148,13 @@ function SheetCards({ data, matrix, character, act, show, assign }: SheetCardsPr
   return (
     <>
       <div class="cat-sheet-grid">{columns.filter((a) => !skipped.includes(a)).map((a) => <TypeCard key={a.id} type={a} cell={row.cells[a.id]} rows={rows}
-        byId={byId} show={show} ways={ways} onAssign={(direction) => assign({ character, animTypeId: a.id, directions: [direction] })} />)}</div>
+        byId={byId} show={show} ways={ways} onAssign={(direction, at) => assign({ character, animTypeId: a.id, directions: [direction], at })} />)}</div>
       {skipped.map((a) => <NotNeededRow key={a.id} type={a} ways={ways} />)}
     </>
   );
 }
 
-type TypeCardProps = Omit<SheetCardProps, "onAssign"> & { ways: VariationTypes; onAssign: (direction: string) => void };
+type TypeCardProps = Omit<SheetCardProps, "onAssign"> & { ways: VariationTypes; onAssign: (direction: string, at: Point) => void };
 
 // An own type's card, or a followed one's: the base's lines, shown only.
 function TypeCard({ type, cell, rows, byId, show, ways, onAssign }: TypeCardProps): JSX.Element {

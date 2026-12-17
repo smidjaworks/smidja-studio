@@ -62,7 +62,7 @@ A saved character has a row of views under its name:
 
 - **details**: the form above.
 - **gallery**: every picture the character keeps, described under [The gallery](#the-gallery).
-- **sheets**: each animation and direction, with the sheet or file it plays and its status. A line with no file offers **assign animation…**.
+- **sheets**: each animation and direction, with the sheet or file it plays and its status. A line with no file offers **assign animation…**: a menu of the animations on your newest sheets, where one click assigns it. **change** does the same on a line that has one already.
 - **scenes**: several sprites animated together, with sounds along the way, such as a sword swing. A card plays its animation while you point at it. Open it for a player that steps frame by frame, **view…** for the full player, and **open in scene →** to open its frame set in the layers place. You add a scene by name and then choose its file, an animation from your assets.
 - **story**: where the story names the character. You see each quest it is in with all of the quest's steps, the ones it is not in dimmed, and what it says, by dialog or by expression. Nothing is edited here: **open the quest**, **open the dialog** and a click on a line go to that place in the [Story](app-story.md).
 - **reel**: every animation side by side on one floor at one scale, playing together, one strip for each direction. An animation whose height is off from the standing height is marked. This is checked on looping animations such as idle, walk and run; a jump or an attack is meant to differ.
@@ -113,7 +113,7 @@ For the rendered ones the steps are: render the views, tick the one to use for e
 
 ### Assigning a finished sheet
 
-**Assign to the catalog** puts a kept sheet's animation on a character's animation for the directions you choose. You open it from a sheet's menu in the assets, from the sheet page, or from a line in the **sheets** view. Choose the sheet, which of its animations, the character, the animation and the directions, then **assign**. When a direction already points at another file the dialog names it, and the button becomes **replace and assign**. Assigning does not change the status.
+**Assign to the catalog** puts a kept sheet's animation on a character's animation for the directions you choose. You open it from a sheet's menu in the assets, from the sheet page, or with **all sheets…** in the **assign animation…** menu. Choose the sheet, which of its animations, the character, the animation and the directions, then **assign**. When a direction already points at another file the dialog names it, and the button becomes **replace and assign**. Assigning does not change the status.
 
 A new character, asset or background can also be made straight from pictures in the [Assets](app-assets.md) with **add to the catalog…**, or from the idea board.
 

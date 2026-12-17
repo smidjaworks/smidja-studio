@@ -1,7 +1,7 @@
 // "Assign to the catalog": a real sheet from the library, and which of its animations, becomes an
 // anim type's, for a character (or an asset) and the directions picked. Opened from a library tile,
-// from the sheet page next to its save, and from an empty card of a character's sheets. What is not
-// given is chosen here: the sheet (the picker offers sheets only; a gif is a preview of one of their
+// from the sheet page next to its save, and from a character's slot (its menu's *all sheets…*,
+// assign_menu.tsx). What is not given is chosen here: the sheet (the picker offers sheets only; a gif is a preview of one of their
 // animations), then its animation, the owner, the anim type, the directions. An animation file
 // handed in by its opener is still assigned on its own. A slot already pointing at another file, or
 // at another animation of the sheet, is asked about, not replaced. What it reads from the catalog
@@ -24,21 +24,35 @@ import { folderName } from "../lib/format.js";
 import { t, tn, errorText } from "../lib/i18n.js";
 import { DIRECTIONS, EMPTY_CATALOG, fpsOf, ownerKey, ownerOf, slotsOf, statusOf, takenSlots, usedByOf } from "./assign_model.js";
 import type { AssignEntry, Owner, Slot } from "./assign_model.js";
+import { AssignMenu } from "./assign_menu.js";
+import type { Point, SlotAsk } from "./assign_menu.js";
 
+export { underButton } from "./assign_menu.js";
+export type { Point } from "./assign_menu.js";
 export { DIRECTIONS, MIRROR } from "./assign_model.js";
 
-type AssignAsk = { character: { id: string; name: string }; animTypeId?: string; directions?: string[] | null };
+type AssignAsk = { character: { id: string; name: string }; animTypeId?: string; directions?: string[] | null; at?: Point };
 
 // The assign dialog for a character's slots, for a catalog view: `assign({character, animTypeId,
 // directions})` opens it, `dialog` is what to draw (null while closed), and a done assign goes
-// through `act` so the catalog is read again.
+// through `act` so the catalog is read again. With `at`, where a slot's own button was pressed
+// (`underButton`), the slot is settled already and a menu of animations opens there instead
+// (assign_menu.tsx); its *all sheets…* comes here.
 export function useAssign(act: (done: Promise<unknown>, said: string) => void) {
   const [asked, setAsked] = useState<AssignAsk | null>(null);
+  if (asked && isSlotAsk(asked)) {
+    const { at, ...rest } = asked;
+    // A pick closes the menu before it is heard, so *all sheets…* asks again rather than keeping it.
+    return { dialog: <AssignMenu key={`${at.x}:${at.y}`} ask={asked} onAssign={act}
+      onAll={() => setAsked(rest)} onClose={() => setAsked(null)} />, assign: setAsked };
+  }
   const dialog = asked && <AssignDialog owner={{ character_id: asked.character.id }} animTypeId={asked.animTypeId}
     directions={asked.directions} onClose={() => setAsked(null)}
     onDone={(slots) => { setAsked(null); act(Promise.resolve(slots), t("assigned to {name}", { name: asked.character.name })); }} />;
   return { dialog, assign: setAsked };
 }
+
+const isSlotAsk = (ask: AssignAsk): ask is SlotAsk => !!(ask.at && ask.animTypeId && ask.directions?.length);
 
 type AssignDialogProps = {
   entry?: AssignEntry | null;

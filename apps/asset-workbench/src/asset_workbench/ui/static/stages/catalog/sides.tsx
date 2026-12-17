@@ -14,7 +14,8 @@ import { IconFilm } from "../../ui/icons.js";
 import { Segmented, Switch } from "../../ui/toggles.js";
 import { PlayBar, Sprite, behindClass, useAnims, usePlayback } from "../../shared/anim_play.js";
 import type { Anim, AnimState, Clock } from "../../shared/anim_play.js";
-import { DIRECTIONS, useAssign } from "../../shared/assign_dialog.js";
+import { DIRECTIONS, underButton, useAssign } from "../../shared/assign_dialog.js";
+import type { Point } from "../../shared/assign_dialog.js";
 import { directionText } from "../../shared/catalog_status.js";
 import { layoutOf } from "../../shared/game_view.js";
 import type { Layout, View } from "../../shared/game_view.js";
@@ -72,7 +73,7 @@ export function SidesView({ data, matrix, character, act, open, onOpenSet }: Sid
         : <div class="sides-body">
             <div class="anim-scroll sides-stage"><SidesStage sides={sides} type={type} character={character}
               onPlay={(direction) => setPlaying({ direction })}
-              onAssign={(direction) => assign({ character, animTypeId: type.id, directions: [direction] })} /></div>
+              onAssign={(direction, at) => assign({ character, animTypeId: type.id, directions: [direction], at })} /></div>
             <SidesList sides={sides.sides} />
           </div>}
       <p class="hint">{layout === "floor"
@@ -105,7 +106,7 @@ type SidesStageProps = {
   type: AnimType;
   character: Character;
   onPlay: (direction: string) => void;
-  onAssign: (direction: string) => void;
+  onAssign: (direction: string, at: Point) => void;
 };
 
 // The sides laid out as the game is seen: one floor, or a compass of cells around the animation's name.
@@ -151,7 +152,7 @@ type SideCellProps = {
   label: string;
   place: { gridColumn?: string; gridRow?: string };
   onPlay: (direction: string) => void;
-  onAssign: (direction: string) => void;
+  onAssign: (direction: string, at: Point) => void;
 };
 
 // One side: its sprite standing by its lowest opaque pixel, or an empty slot, with its name and readout.
@@ -161,7 +162,7 @@ function SideCell({ side, anim, size, clock, label, place, onPlay, onAssign }: S
   const body = side.isEmpty
     ? <EmptySlot className="sides-empty" icon={IconFilm} style={{ height: `${Math.min(96, high - 8)}px` }}
         action={<button type="button" class="btn tonal small"
-          onClick={() => onAssign(side.direction)}>{t("assign animation…")}</button>}>
+          aria-haspopup="menu" onClick={(event) => onAssign(side.direction, underButton(event))}>{t("assign animation…")}</button>}>
         {side.isRequired ? t("not made") : t("nothing linked")}</EmptySlot>
     : <button type="button" class="sides-sprite" aria-label={label}
         title={t("{name}: open the player", { name: label })} style={{ marginBottom: `${-under}px` }}

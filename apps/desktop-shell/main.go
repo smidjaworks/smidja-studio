@@ -56,7 +56,7 @@ func run(options launch.Options) int {
 	s.window = s.app.Window.NewWithOptions(windowOptions(theme))
 	s.window.RegisterHook(events.Common.WindowClosing, s.closing)
 	s.theme.Store(&theme)
-	s.window.OnWindowEvent(events.Common.WindowShow, func(*application.WindowEvent) { s.paint(*s.theme.Load()) })
+	s.window.OnWindowEvent(events.Common.WindowShow, func(*application.WindowEvent) { s.paintFrame(*s.theme.Load()) })
 	s.window.OnWindowEvent(events.Common.WindowFocus, func(*application.WindowEvent) { s.seen() })
 	var shown sync.Once
 	firstPage := func() { shown.Do(s.placed) }
@@ -66,7 +66,7 @@ func run(options launch.Options) int {
 	})
 	s.tray(icon)
 	s.app.Event.OnApplicationEvent(events.Common.ApplicationStarted, func(*application.ApplicationEvent) {
-		s.paint(theme)
+		s.paintFrame(theme)
 		time.AfterFunc(placeWait, firstPage)
 		go s.serve()
 	})

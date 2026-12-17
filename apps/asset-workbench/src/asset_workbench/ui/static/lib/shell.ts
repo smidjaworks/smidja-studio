@@ -10,7 +10,8 @@
 // gives the page `chrome.webview`. The messages are plain strings, read in the shell's
 // `internal/page`, `internal/look` and `internal/frame` packages: `open:<url>`, `unsaved:1`,
 // `unsaved:0`, `theme:<dark|light>:<--bg-app>:<--bg-bar>:<--text-primary>:<--border-strong>`,
-// `window:<minimise|maximise|close|drag>`, `window:resize:<edge>`.
+// `window:<minimise|maximise|close|drag>`, `window:resize:<edge>`, and `pick:<json>` for a folder or
+// a file picked in the system's own window (shell_pick.ts), the one message the window answers.
 
 import { holdsUnsaved } from "./unsaved.js";
 import { guardWindow } from "./window_guards.js";
@@ -25,6 +26,11 @@ const host: WindowHost | null =
     : ((window as unknown as { chrome?: { webview?: WindowHost } }).chrome?.webview ?? null);
 
 export const inDesktopWindow = (): boolean => host !== null;
+
+// A message only the desktop window hears (shell_pick.ts's); nothing in a browser.
+export function postToWindow(message: string): void {
+  host?.postMessage(message);
+}
 
 // Asks the window for what its caption does (the title bar's window buttons); nothing in a browser.
 export function askWindow(ask: WindowAsk): void {
