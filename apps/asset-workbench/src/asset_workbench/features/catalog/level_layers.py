@@ -23,6 +23,8 @@ import io
 import secrets
 from pathlib import Path
 
+import numpy as np
+from palette_extractor import to_lab
 from PIL import Image
 
 from sprite_workbench.web.errors import Invalid, Refusal
@@ -41,25 +43,6 @@ STRIP_MIN, STRIP_MAX = 4, 1024
 GREY = (128, 128, 128)
 
 
-def _lab(rgb: tuple[int, int, int]) -> tuple[float, float, float]:
-    """sRGB (D65) to CIE L*a*b*."""
-
-    def linear(c: int) -> float:
-        c = c / 255
-        return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
-
-    r, g, b = (linear(c) for c in rgb)
-    x = (0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047
-    y = 0.2126 * r + 0.7152 * g + 0.0722 * b
-    z = (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883
-
-    def f(t: float) -> float:
-        return t ** (1 / 3) if t > 0.008856 else 7.787 * t + 16 / 116
-
-    fx, fy, fz = f(x), f(y), f(z)
-    return 116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)
-
-
 def _column(img: Image.Image, x: int) -> list[tuple[int, int, int]]:
     strip = img.crop((x, 0, x + 1, img.height))
     if strip.height > SEAM_ROWS:
@@ -69,15 +52,20 @@ def _column(img: Image.Image, x: int) -> list[tuple[int, int, int]]:
     return list(flat.get_flattened_data())
 
 
+def _seam_delta(right: list[tuple[int, int, int]], left: list[tuple[int, int, int]]) -> float:
+    """The mean CIE76 ΔE between two columns, row by row, to one decimal; 0 for no rows."""
+    if not right:
+        return 0.0
+    apart = to_lab(np.array(right, dtype=float)) - to_lab(np.array(left, dtype=float))
+    return round(float(np.sqrt((apart**2).sum(axis=1)).mean()), 1)
+
+
 def seam(path: Path) -> dict:
     """How far the picture's right edge is from its left: {w, h, delta, wraps}."""
     with Image.open(path) as opened:
         img = opened.convert("RGBA")
     left, right = _column(img, 0), _column(img, img.width - 1)
-    deltas = [
-        sum((p - q) ** 2 for p, q in zip(_lab(a), _lab(b))) ** 0.5 for a, b in zip(right, left)
-    ]
-    delta = round(sum(deltas) / len(deltas), 1) if deltas else 0.0
+    delta = _seam_delta(right, left)
     return {"w": img.width, "h": img.height, "delta": delta, "wraps": delta < SEAM_DELTA}
 
 
@@ -157,9 +145,7 @@ def keep(
     """The picture as a new library entry (a PNG in `folder`), linked to the one it came from
     in `game`'s history (the open game's when None)."""
     stem = UNSAFE_IN_NAMES.sub("_", label).strip("_") or "layer"
-    buffer = io.BytesIO()
-    img.save(buffer, "PNG")
-    file = write_whole(buffer.getvalue(), folder / f"{stem}-{secrets.token_hex(4)}.png")
+    file = write_whole(picture_file.png_bytes(img), folder / f"{stem}-{secrets.token_hex(4)}.png")
     entry = gallery.make_entry({"label": label, "params": params}, file, project_label="levels")
     parent = gallery_service.entry(parent_id) if parent_id else None
     parents = [{**library_node(parent), "role": "made from"}] if parent is not None else []

@@ -18,6 +18,7 @@ from workbench_agent import Image as ToolImage
 
 from ....agent_tools import FILES, Answer, Caller
 from ....board_shapes import InkItem, PictureItem, SoundItem, Stroke
+from ....services import picture_file
 from ....uploads import MB
 from ....web.wire import MAX_UPLOAD_BYTES
 from ..board_pictures import Listed
@@ -280,14 +281,13 @@ def fitted(data: bytes, longest: int) -> tuple[bytes, str, int, int]:
     if max(img.size) <= longest and fmt in ("png", "jpeg"):
         return data, f"image/{fmt}", img.width, img.height
     img.thumbnail((longest, longest), Image.Resampling.LANCZOS)
-    out = BytesIO()
     if fmt == "jpeg":
+        out = BytesIO()
         img.convert("RGB").save(out, "JPEG", quality=85)
         return out.getvalue(), "image/jpeg", img.width, img.height
     if img.mode not in ("RGB", "RGBA", "L", "LA"):
         img = img.convert("RGBA")
-    img.save(out, "PNG")
-    return out.getvalue(), "image/png", img.width, img.height
+    return picture_file.png_bytes(img), "image/png", img.width, img.height
 
 
 UNKNOWN = "application/octet-stream"

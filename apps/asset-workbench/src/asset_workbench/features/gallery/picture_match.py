@@ -22,7 +22,7 @@ from PIL import Image
 
 from sprite_workbench.size import match_height
 
-from ...services import picture_size
+from ...services import picture_file, picture_size
 from ...services.gallery_service import GalleryService
 from ...services.saves import SaveFlow
 from ...studio import Studio
@@ -131,7 +131,7 @@ def match_pictures(
         if scale == 1.0:
             same.append(str(entry["id"]))
             continue
-        data = picture_turn.png_of(image)
+        data = picture_file.png_bytes(image)
         made.append(
             picture_turn.keep_picture(studio, flow, entry, data, keep, words_of(knobs, scale))
         )

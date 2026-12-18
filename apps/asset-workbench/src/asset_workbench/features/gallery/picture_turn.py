@@ -16,7 +16,6 @@ picture. The edit page of one picture keeps what it drew the same two ways.
 
 from __future__ import annotations
 
-import io
 from typing import Literal, TypedDict
 
 from PIL import Image
@@ -106,12 +105,6 @@ def turned(image: Image.Image, steps: list[TurnStep]) -> Image.Image:
     return image
 
 
-def png_of(image: Image.Image) -> bytes:
-    buffer = io.BytesIO()
-    image.save(buffer, "PNG")
-    return buffer.getvalue()
-
-
 def same_picture(before: Image.Image, after: Image.Image) -> bool:
     return (
         before.size == after.size
@@ -126,7 +119,7 @@ def turned_png(entry: dict, steps: list[TurnStep]) -> bytes:
     after = turned(before, steps)
     if same_picture(before, after):
         raise Invalid("picture.nothing_changes", "the picture is the same after these steps")
-    return png_of(after)
+    return picture_file.png_bytes(after)
 
 
 _WORDS = {"left": "turned left", "right": "turned right", "flip_x": "flipped across"}
