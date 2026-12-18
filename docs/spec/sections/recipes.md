@@ -49,7 +49,7 @@ chosen step's form below, the planner a band at the foot).
 - **A run ComfyUI did not answer** is cut off, not failed (`interrupted`, as after a restart,
   its head saying why): the line holds with `reason` *comfy*, the held note says *ComfyUI was
   not reachable for the run …, which goes on from the step it was on. Start ComfyUI again, then
-  resume.*, and the jobs bar's rows say *ComfyUI was not reachable*. *Resume* runs that step
+  resume.*, and the jobs page's rows say *ComfyUI was not reachable*. *Resume* runs that step
   again; *stop the run* ends it and frees the line.
 - **The held line's note** (`app/recipe_held_note.tsx`, the render line's `HeldLineNote` of
   `app/held_note.tsx`): while the recipes line is paused with runs waiting or cut off, a note
@@ -118,7 +118,7 @@ chosen step's form below, the planner a band at the foot).
   and the head has *stop the run* for a run that waits for you. It reads the recipes line through the
   same `useRecipeRuns` (every 2.5 s while a run goes, 5 s while none does, never while the tab is
   hidden) while assets is open, and not at all while the recipes place is off.
-- A run is a row of the title bar's jobs bar while it is on its way ([shell](shell.md): going, with
+- A run is a row of the jobs page while it is on its way ([shell](shell.md): going, with
   *open the run →* and *stop*; waiting its turn, with *take it off*; parked, under *waits for you*
   with *answer…*; and the line held after a restart, with *resume*): *open the run →* and *answer…*
   go to this place and open that run's tab (`shared/recipe_run_ask.ts`, taken by `useRunAsk` once

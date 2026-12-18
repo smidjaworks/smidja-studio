@@ -32,6 +32,7 @@ import { useGenerateTabs } from "./generate_tabs.js";
 import { useReview } from "./review.js";
 import { useShellCommands } from "./commands.js";
 import { useJobsPage } from "./jobs_page.js";
+import type { JobsPage } from "./jobs_page.js";
 import { usePipelineKind, useLastStep } from "./stage_follow.js";
 import { blockedSteps } from "./stepper_model.js";
 import { CLI_ID } from "./steps.js";
@@ -69,7 +70,7 @@ function useGameChanged(projects: Projects, showBanner: Toaster): void {
 function useShellCore(start: Start, place: Place) {
   const showBanner = useBanner();
   const asks = useShellAsks();
-  const { activity, jobs: jobsRail } = useEdgeRails();
+  const { activity } = useEdgeRails();
   const projects = useProjects();
   useGameChanged(projects, showBanner);
   const { listedActive, activeId } = activeIds(projects);
@@ -77,7 +78,7 @@ function useShellCore(start: Start, place: Place) {
   useEffect(() => { if (start.route?.place === "catalog" && start.route.tab) catalog.setTab(start.route.tab); }, []);
   const address = useAddressRefs(start);
   const steps = useStepState(activeId);
-  return { showBanner, asks, activity, jobsRail, projects, listedActive, activeId, catalog, address, steps, buildOnly: isBuildOnly(projects) };
+  return { showBanner, asks, activity, projects, listedActive, activeId, catalog, address, steps, buildOnly: isBuildOnly(projects) };
 }
 
 // The open project's followers, pipeline and resume, the actions, and the address kept in step.
@@ -118,14 +119,14 @@ function placeUnder(place: Place, settingsDialog: SettingsDialogState): Place {
   return { ...place, setPlace, setLibraryOpen: (isOn: boolean) => setPlace(isOn ? "assets" : "projects") };
 }
 
-// What runs and what waits, for the title bar's pill and the jobs bar (panels/jobs/): a button of
-// the bar that goes to a place closes the bar first when it is a drawer, and a run is opened in
-// the recipes place, and a finished render's review in the assets (shared/run_review.ts).
-function useJobs(core: ShellCore, actions: Pick<ShellActions, "goPlace" | "visitAssets">, reviewTick: number) {
-  const { jobsRail } = core;
+// What runs and what waits, for the title bar's pill and the jobs page (panels/jobs/): a run is
+// opened in the recipes place, and a finished render's review in the assets (shared/run_review.ts).
+// A button that goes to a place leaves the jobs page by going there; a dialog's reopen, which goes
+// nowhere, first goes back to the place the page was opened from, so the dialog opens over it.
+function useJobs(core: ShellCore, actions: Pick<ShellActions, "goPlace" | "visitAssets">, reviewTick: number, jobsPage: JobsPage) {
   return useJobRows({
     isOn: core.projects.hasFolder === true, isRecipesOn: isPlace("recipes"),
-    leave: () => { if (!jobsRail.isPinned) jobsRail.hide(); },
+    leave: () => { if (jobsPage.isShown) jobsPage.back(); },
     onOpenRun: (id) => { askRun(id); actions.goPlace("recipes"); },
     onReview: (jobs) => actions.visitAssets(reviewOf(jobs)), reviewTick,
   });
@@ -139,7 +140,7 @@ export function useShell(start: Start) {
   useUpdateNotices(() => settingsDialog.open("updates"));
   const { job: liveJob } = useLiveJob();
   const partial = useShellCore(start, place);
-  const guide = useGuide(partial.activity, partial.jobsRail,
+  const guide = useGuide(partial.activity,
     () => guideHere(place.place, partial.steps.stage, partial.projects.hasFolder === true));
   const unseen = useUnseen(partial.projects.studio ? partial.projects.studio.folder : null, partial.projects.events, partial.activity.isShown);
   const open = useOpenProject(start, { ...partial, place }, settingsDialog);
@@ -148,9 +149,9 @@ export function useShell(start: Start) {
   useLastStep(core);
   const generateTabs = useGenerateTabs(core);
   const review = useReview(core, liveJob, actions.visitAssets);
-  const jobs = useJobs(core, actions, review.assetsTick);
-  useHistoryOpens(actions.openHistoryNode);
   const jobsPage = useJobsPage(core, actions);
+  const jobs = useJobs(core, actions, review.assetsTick, jobsPage);
+  useHistoryOpens(actions.openHistoryNode);
   const blocked = blockedSteps(core.projects.studio, core.pipelines.activePipeline);
   useShellCommands({ core, actions, isDark: theme.dark, toggleDark: theme.toggleDark, logDock, settingsDialog, blocked });
   return { ...open, theme, settingsDialog, logDock, liveJob, jobs, jobsPage, unseen, pipelineKind, generateTabs, review, blocked, guide };

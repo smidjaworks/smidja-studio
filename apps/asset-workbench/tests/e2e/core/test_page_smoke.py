@@ -1863,13 +1863,14 @@ def test_closing_the_refine_panel_hands_the_prompts_stage_its_jobs_back(workbenc
     page.get_by_role("button", name=re.compile(r"^(add|write) \d+$")).click()
     assert reached.wait(10)
 
-    # The stage is on screen, so its panel shows the job; the pill counts it, and the jobs bar
-    # lists it as this page's own.
+    # The stage is on screen, so its panel shows the job and no toast says it; the pill counts it.
+    # On the jobs page, the stage left, it runs on and is listed as running.
     expect(page.locator(".job-title, .jobpanel").first).to_be_visible()
+    expect(page.locator(".toast.working")).to_have_count(0)
     expect(page.locator(".jobs-pill")).to_have_text("jobs · 1 running")
     bar = open_jobs(page)
-    expect(bar.locator(".jobs-group.here .jstrip")).to_have_count(1)
-    expect(bar.locator(".jobs-group.running")).to_have_count(0)
+    expect(bar.locator(".jobs-group.running .jstrip")).to_have_count(1)
+    expect(page.locator(".toast.working")).to_have_count(0)
     close_jobs(page)
     release.set()
 

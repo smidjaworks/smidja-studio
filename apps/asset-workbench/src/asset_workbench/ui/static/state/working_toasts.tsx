@@ -1,8 +1,9 @@
 // A tracked job no place on screen shows is said as a working toast (the long-work canvas, A):
 // picking frames from a clip in assets, keeping pictures, measuring frames, describing a board.
-// The place that shows its own job in full (`useJob`, `shown`) and the render line (generate, the
-// jobs bar) say theirs themselves. The toast comes once the job has run a moment, follows its count,
-// has *stop*, and goes when the job ends; what it made is its caller's to say.
+// The place that shows its own job in full (`useJob`, `shown`), the render line (generate) and the
+// jobs page (every job) say theirs themselves: while the jobs page shows, no working toast does. The toast comes once the job has run a moment, follows its count,
+// has *jobs →* (its row on the jobs page) and *stop*, and goes when the job ends; what it made is
+// its caller's to say.
 
 import { useContext, useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { JobContext } from "./progress_context.js";
@@ -11,6 +12,12 @@ import type { TrackedJob } from "./progress_model.js";
 import { WORKING_DELAY, useBanner } from "../ui/banner.js";
 import type { CloseToast, Toaster } from "../ui/banner.js";
 import { t } from "../lib/i18n.js";
+import { JOBS_PLACE, formatRoute, hashPath } from "../lib/route.js";
+
+// The jobs page with the job's row lit (panels/jobs/page.tsx reads `?job=`).
+const showOnJobsPage = (id: string): void => {
+  location.hash = `${formatRoute({ place: JOBS_PLACE })}?job=${encodeURIComponent(id)}`;
+};
 
 // Whether the job is one this watcher says: running, not a render, not stopping, and not the job of
 // the place on screen.
@@ -33,12 +40,26 @@ function say(showBanner: Toaster, job: TrackedJob, stop: (id: string) => void): 
   const detail = [job.phase, told.detail].filter(Boolean).join(" · ");
   return showBanner.working(job.label, {
     key: `job:${job.id}`, progress: told.known ? told.percent : null, detail,
+    link: { label: t("jobs →"), onClick: () => showOnJobsPage(job.id) },
     action: { label: t("stop"), onClick: () => stop(job.id) },
   });
 }
 
+// Whether the jobs page is the place shown, followed as the address changes.
+function useOnJobsPage(): boolean {
+  const isOn = (): boolean => hashPath(location.hash) === `/${JOBS_PLACE}`;
+  const [isShown, setShown] = useState(isOn);
+  useEffect(() => {
+    const hear = (): void => setShown(isOn());
+    addEventListener("hashchange", hear);
+    return () => removeEventListener("hashchange", hear);
+  }, []);
+  return isShown;
+}
+
 export function WorkingToasts(): null {
-  const { jobs, cancel, shown } = useContext(JobContext);
+  const { jobs: all, cancel, shown } = useContext(JobContext);
+  const jobs = useOnJobsPage() ? [] : all;
   const showBanner = useBanner();
   const said = useRef(new Map<string, CloseToast>());
   const since = useRef(new Map<string, number>());

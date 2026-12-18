@@ -20,7 +20,7 @@ import { STEPS, halfOf, placeOfHalf } from "./steps.js";
 // the page nav.json names for the place; the jobs page, no place of the rail, the shell's *Jobs as a page*.
 export function guideHere(place: string, stage: string | null, hasGame: boolean): GuidePlace {
   if (!hasGame) return GUIDE_RUNS;
-  if (place === JOBS_PLACE) return { page: "app-shell", anchor: "jobs-as-a-page" };
+  if (place === JOBS_PLACE) return { page: "app-shell", anchor: "jobs" };
   if (place === "projects") {
     if (stage === "animate") return { page: "app-animate" };
     const step = STEPS.find((each) => each.id === stage);
@@ -48,7 +48,7 @@ function useGuideAsks(openAt: (place: GuidePlace) => void, here: () => GuidePlac
   useKeymap("shell", { help: (event) => { event.preventDefault(); openGuideHere(); } }, { typing: true });
 }
 
-export function useGuide(activity: RailState, jobs: RailState, here: () => GuidePlace) {
+export function useGuide(activity: RailState, here: () => GuidePlace) {
   const [place, setPlace] = useState<GuidePlace>(GUIDE_HOME);
   const [isOpen, setOpen] = useState(false);
   // How many times it was asked for: the drawer goes back to the section on each.
@@ -57,10 +57,10 @@ export function useGuide(activity: RailState, jobs: RailState, here: () => Guide
     setPlace(next);
     setAsked((count) => count + 1);
     setOpen(true);
-    for (const rail of [activity, jobs]) if (!rail.isPinned) rail.hide();
+    if (!activity.isPinned) activity.hide();
   };
   useGuideAsks(openAt, here);
-  const isRailDrawer = (activity.isOpen && !activity.isPinned) || (jobs.isOpen && !jobs.isPinned);
+  const isRailDrawer = activity.isOpen && !activity.isPinned;
   useEffect(() => { if (isRailDrawer) setOpen(false); }, [isRailDrawer]);
   return { place, isOpen, asked, close: () => setOpen(false) };
 }

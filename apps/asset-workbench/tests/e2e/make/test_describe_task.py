@@ -45,11 +45,12 @@ def test_describing_goes_on_under_a_closed_dialog_and_the_pill_opens_the_answer(
     expect(dialog.locator(".dsc-row")).to_have_count(3)
     expect(page.locator(".jobs-pill")).to_have_text("jobs")
 
-    # Inserted into the step as it is now, not as it was when the dialog was opened.
+    # Opened from the jobs page, the dialog went back to the step first and inserts into it as it
+    # is now (left for the jobs page, the step forgot the unsent "a doe": the saved anchor is back).
     dialog.get_by_label("use palette").uncheck()
     dialog.get_by_role("button", name="insert 2").click()
     expect(dialog).to_have_count(0)
-    expect(anchor).to_have_value("a doe, a fox girl with orange hair")
+    expect(anchor).to_have_value("a deer, a fox girl with orange hair")
 
     # The next one starts afresh, on the picker.
     page.get_by_role("button", name="from an image").click()

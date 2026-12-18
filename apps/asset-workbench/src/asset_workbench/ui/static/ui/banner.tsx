@@ -13,7 +13,8 @@
 //   workingWhile(showBanner, "opening deer-walk…", promise);  // only once it has run a moment
 //
 // A working toast says what runs (a ring, a bar when `progress` is given, null while it is not
-// known): it stays until its caller takes it away, and its action is the work's stop.
+// known): it stays until its caller takes it away, and its action is the work's stop; its `link`,
+// *jobs →*, goes to the work's row on the jobs page and leaves the toast where it is.
 //
 // showBanner(what, true) and showBanner(what, { kind }) are the older spelling and still work.
 
@@ -31,6 +32,7 @@ export type ToastWhat = string | Error;
 export type ToastOptions = {
   kind?: ToastKind; // info unless said, or error for an Error
   action?: ToastAction | null; // one button beside the text; a click on it closes the toast
+  link?: ToastAction | null; // a way to where the work is shown, before the action; the toast stays
   sticky?: boolean; // stays until closed (an error's default)
   ms?: number | null; // how long it shows, instead of its kind's time
   key?: string; // one toast per key: showing the key again changes that toast in place
@@ -38,7 +40,7 @@ export type ToastOptions = {
   detail?: string | null; // a working toast's second line: the count, the time
 };
 // What a call asked for, before the provider holds it.
-type ToastAsked = { text: string; kind: ToastKind; action: ToastAction | null; sticky: boolean; ms: number | null; key: string | null;
+type ToastAsked = { text: string; kind: ToastKind; action: ToastAction | null; link: ToastAction | null; sticky: boolean; ms: number | null; key: string | null;
   progress: number | null | undefined; detail: string | null };
 // A toast as the provider holds it.
 type Toast = ToastAsked & {
@@ -76,6 +78,7 @@ export function toastOf(what: ToastWhat, how?: boolean | ToastOptions): ToastAsk
     text: what instanceof Error ? errorText(what) : String(what),
     kind,
     action: opts.action || null,
+    link: opts.link || null,
     sticky: opts.sticky ?? SHOWN_MS[kind] == null,
     ms: opts.ms || null,
     key: opts.key || null,
@@ -180,7 +183,7 @@ export function BannerProvider({ children }: { children?: ComponentChildren }): 
 
 function ToastView({ toast, onClose }: { toast: Toast; onClose: () => void }): JSX.Element {
   const Icon = ICONS[toast.kind];
-  const { action } = toast;
+  const { action, link } = toast;
   return (
     <div class={"toast " + toast.kind} role={toast.kind === "error" ? "alert" : undefined}>
       <span class="toast-icon"><Icon size="lg" /></span>
@@ -189,6 +192,7 @@ function ToastView({ toast, onClose }: { toast: Toast; onClose: () => void }): J
         {toast.count > 1 && <span class="toast-count">×{toast.count}</span>}
         {toast.progress !== undefined && <ToastBar progress={toast.progress} />}
         {toast.detail && <span class="toast-count">{toast.detail}</span>}
+        {link && <button type="button" class="btn text small toast-link" onClick={link.onClick}>{link.label}</button>}
         {action && (
           <button type="button" class="btn text small"
             onClick={() => { action.onClick(); onClose(); }}>{action.label}</button>

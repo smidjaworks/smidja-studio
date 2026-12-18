@@ -126,12 +126,12 @@ def test_a_launch_frees_the_window_and_the_jobs_pill_opens_it_again_after_a_relo
     ).click()
     expect(views).to_have_count(1, timeout=20000)
     page.keyboard.press("Escape")
-    expect(page.locator(".jobs-bar")).to_have_count(0)
+    expect(dialog).to_have_count(0)
 
     # Dismissed, the strip is gone; the tile's entry still lands in the session.
     open_jobs(page).locator(".jstrip").get_by_role("button", name="dismiss").click()
     expect(page.locator(".jobs-pill")).to_have_text("jobs")
-    expect(page.locator(".jobs-bar")).to_contain_text("nothing is running")
+    expect(page.locator(".jobs-page")).to_contain_text("nothing is running")
     close_jobs(page)
 
 

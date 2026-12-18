@@ -25,7 +25,7 @@ While the writer works, the list stays on screen and the new prompts appear as t
 
 Inside the idea field sits **from an image**. Pick a picture and say what to look for: a set of labelled lines or a question in your own words, a short, normal or long answer, and how freely the model may word it. The describe pipeline, a pipeline that reads a picture and says what is in it, then describes the picture, and the answer comes back as lines. Tick the lines you want and add them to the anchor or to the rules. The dialog only reads; your batch changes only when you write.
 
-You do not have to wait with the dialog open. Close it and the describing goes on; the jobs bar holds it and a message says when it is ready. It takes its turn in the render line, the queue of work waiting for ComfyUI: asked while renders wait, the dialog says its place in line, and you can take it off the line again.
+You do not have to wait with the dialog open. Close it and the describing goes on; the jobs page holds it and a message says when it is ready. It takes its turn in the render line, the queue of work waiting for ComfyUI: asked while renders wait, the dialog says its place in line, and you can take it off the line again.
 
 A question you ask often can be saved as a preset by naming it. Describing from an image has not yet been tried with a real model.
 

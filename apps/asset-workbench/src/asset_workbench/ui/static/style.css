@@ -1588,28 +1588,24 @@ button.render-blocker:focus-visible { outline: 2px solid var(--accent-info); out
 .jobs-ring-fill { fill: none; stroke: var(--accent-brand); stroke-width: 2.4; stroke-linecap: round; transition: stroke-dasharray .2s ease; }
 .jobs-pill.bad .jobs-ring-fill { stroke: var(--accent-danger); }
 .jobs-pill.held .jobs-ring-fill { stroke: var(--accent-warn); }
-/* A job's strip in the jobs bar (panels/jobs/strip.tsx): what it is and how long it has run,
-   its bar while it runs, where it is at, its buttons. The dot says its state, one colour each:
-   running brand, waiting its turn `--border-strong`, done ok, held or waiting for you warn, failed danger. */
-.jobs-list { display: flex; flex-direction: column; padding: 0 0 12px; }
-.jobs-group { display: flex; flex-direction: column; gap: 8px; padding: 0 12px; }
-.jobs-group .rl-day { padding: 12px 4px 0; }
-.jstrip {
-  display: flex; flex-direction: column; gap: 6px; padding: 10px 12px;
-  background: var(--bg-panel); border: 1px solid var(--border-strong); border-radius: var(--radius-md);
-}
-.jstrip.bad { border-color: var(--accent-danger); }
+/* A job's row on the jobs page (panels/jobs/cells.tsx, a `DataTable` row `.jstrip <tone>`): its dot
+   and what it is with where it is at under it, its bar and count, how long it has run, its buttons.
+   The dot says its state, one colour each: running brand, waiting its turn `--border-strong`, done
+   ok, held or waiting for you warn, failed danger. */
+.jstrip-what { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }
+.jstrip-what .jdot { margin-top: 6px; }
+.jstrip-words { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .jstrip-bar { height: 4px; border-radius: 2px; overflow: hidden; background: var(--bg-panel-raised); }
 .jstrip-fill { display: block; height: 100%; background: var(--accent-brand); transition: width .2s ease; }
 .jstrip.bad .jstrip-fill { background: var(--accent-danger); }
-.jstrip.slow .jstrip-fill { background: var(--accent-warn); }
-.jstrip.slow .jstrip-detail { color: var(--accent-warn); }
+.jstrip-far.slow .jstrip-fill { background: var(--accent-warn); }
+.jstrip-far.slow .jstrip-detail { color: var(--accent-warn); }
 .jstrip-fill.indeterminate { width: 30%; animation: slide 1.1s infinite ease-in-out; }
-.jstrip-row { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.jstrip-far { display: flex; flex-direction: column; gap: 4px; }
 .jstrip-title { min-width: 0; color: var(--text-primary); overflow-wrap: anywhere; }
-.jstrip-time { flex: none; font-size: 10.5px; color: var(--text-secondary); }
+.jstrip-line { font-size: 11.5px; color: var(--text-secondary); overflow-wrap: anywhere; }
+.jstrip-time { font-size: 11px; color: var(--text-secondary); }
 .jstrip-detail { font-size: 11px; line-height: 1.45; color: var(--text-secondary); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.jstrip-acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
 .jdot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent-brand); flex: none; }
 .jstrip.bad .jdot { background: var(--accent-danger); }
 .jstrip.waiting .jdot { background: var(--border-strong); }
@@ -1622,28 +1618,14 @@ button.render-blocker:focus-visible { outline: 2px solid var(--accent-info); out
 @keyframes jshimmer { 0% { background-position: -300px 0; } 100% { background-position: 300px 0; } }
 @keyframes jstripe { to { background-position: 28px 0; } }
 
-/* The jobs page (panels/jobs/page.tsx, #/jobs): the strips on the left, 360px, the picked one lit
-   in the info accent; its title is the button that picks it, stretched over the strip, under the
-   strip's own buttons. The picked job in full on the right: a render as generate shows it, else
-   its strip again, larger. One column on a narrow window. */
-.jobs-page-body { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 16px; align-items: start; }
-.jobs-page-list { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-.jobs-page-list .jobs-group { padding: 0; }
-.jobs-page-list .field-cap { margin-bottom: 0; }
-.jstrip.pickable { position: relative; }
-.jstrip.picked { border-color: var(--accent-info); }
-.jstrip-pick { padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
-.jstrip-pick::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
-.jstrip-pick:focus-visible { outline: none; }
-.jstrip-pick:focus-visible::after { outline: 2px solid var(--accent-info); outline-offset: 2px; }
-.jstrip.pickable .jstrip-acts { position: relative; z-index: 1; }
-.jobs-detail { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.jobs-detail-strip .jstrip { gap: 10px; padding: 16px 18px; }
-.jobs-detail-strip .jstrip-row { font-size: 15px; }
-.jobs-detail-strip .jstrip-time { font-size: 12px; }
-.jobs-detail-strip .jstrip-detail { font-size: 12.5px; }
-.jobs-detail-acts { display: flex; justify-content: flex-end; }
-@media (max-width: 760px) { .jobs-page-body { grid-template-columns: minmax(0, 1fr); } }
+/* The jobs page (panels/jobs/page.tsx, #/jobs): the kinds' chips over one table the full width,
+   its groups heading rows. A row's buttons always show (work is stopped from here, not hovered
+   for); the row a working toast's *jobs →* named is lit with the info accent at its left. */
+.jobs-page-body { display: flex; flex-direction: column; gap: 12px; align-items: stretch; }
+.jobs-kinds { align-self: flex-start; }
+.jobs-table td { vertical-align: top; }
+.jobs-table td.dt-acts .rowacts { opacity: 1; flex-wrap: wrap; }
+.jobs-table .dt-row.picked { background: var(--accent-info-bg); box-shadow: inset 3px 0 0 var(--accent-info); }
 
 .job {
   background: var(--bg-panel); border: 1px solid var(--border-subtle); border-radius: var(--radius-md);
@@ -1682,7 +1664,6 @@ button.render-blocker:focus-visible { outline: 2px solid var(--accent-info); out
 .job-line .segs { flex: 1; }
 .job-count { white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--text-primary); }
 .jspin { color: var(--accent-brand); animation: jspin .8s linear infinite; flex: none; }
-.jstrip.held { border-color: var(--accent-warn); }
 .jstrip.held .jstrip-fill { background: var(--accent-warn); }
 .jtick { color: var(--accent-ok); flex: none; }
 .jtick.warn { color: var(--accent-danger); }

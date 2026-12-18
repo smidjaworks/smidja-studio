@@ -31,6 +31,10 @@ import type { WriterLine } from "./use_writer.js";
 
 type Tabs = Answer<"getGenerateTabs">;
 
+// The prompts step on screen now, which a describe dialog inserts into: the dialog may outlive the
+// step that opened it (left for the jobs page and come back to), so it asks for the step shown.
+let shownStep: { current: (described: Described) => void } | null = null;
+
 // What the anchor was made from: a prompt of the batch ("write variations of this one"; page-only)
 // or a picture described, and the one-step undo either leaves. Lines the model read off a picture
 // go in as the subject to the anchor and the way it is drawn to the rules, after what was written.
@@ -40,14 +44,16 @@ export function useAnchorFrom(line: WriterLine, batch: BatchRows, openRules: () 
   // The library prompt the anchor came from, so the variations written from it are filed under it.
   const [fromLibrary, setFromLibrary] = useState<string | null>(null);
   const [describeUndo, setDescribeUndo] = useState<DescribeUndo | null>(null);
-  // The describe dialog (the shell draws it: it may outlive this step): inserting is this step's
-  // as it is now, and only while it is shown.
+  // The describe dialog (the shell draws it: it may outlive this step): inserting is the step's
+  // shown now, as it is now, and only while one is.
   const insert = useRef<(described: Described) => void>(() => {});
-  const isShown = useRef(true);
-  useEffect(() => { isShown.current = true; return () => { isShown.current = false; }; }, []);
+  useEffect(() => {
+    shownStep = insert;
+    return () => { if (shownStep === insert) shownStep = null; };
+  }, []);
   // "new" opens on the picker, "again" on the stored picture.
   const openDescribing = (which: "new" | "again"): void => openDescribe(which === "again" ? batch.reference : null,
-    { onInsert: (described) => insert.current(described), isShown: () => isShown.current });
+    { onInsert: (described) => shownStep?.current(described), isShown: () => shownStep !== null });
   const keepUndo = () => setDescribeUndo({ anchor: line.anchor, rules: line.rules, reference: batch.reference, fromPrompt });
   const takeRow = (row: BatchRow) => {
     keepUndo();

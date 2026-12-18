@@ -94,7 +94,7 @@ whichever is open.
   colours (16, from the first frame sent, pref `frame_edit.snap`); for a pipeline with a prompt
   enhancer, *skip the prompt enhancer (faster)* (pref `frame_edit.skip_enhancer`, on), which
   sends `skip_enhancer`. `render N` puts one `edit`
-  render on the project's render line (so it pauses, stops and shows in the jobs bar), and the
+  render on the project's render line (so it pauses, stops and shows on the jobs page), and the
   sheet turns into its results as they land. Beside the result tiles a large pane
   (`frame_edit_compare.tsx`, canvas Fn4GGNfo S2; *frame N · against result R*) shows the frame sent
   (`catalog/frameset/thumb` at 640, that frame) against the result looked at, through the shared
@@ -359,7 +359,7 @@ sprite-workbench's own routers mounted whole under the prefix. Contract: `schema
   frame are on the make list. A frame in pick has it on right-click (`pick_menu.tsx`; *make from
   this picture*, on `<set> · frame N`): a make that starts from it keeps the frame in assets
   first (`POST /library/keep` with `frames`, once per frame). A set's edit with a pipeline is a
-  session dialog (`FRAME_EDIT`): launched it closes, the jobs bar opens it on its results (*make the
+  session dialog (`FRAME_EDIT`): launched it closes, the jobs page opens it on its results (*make the
   set…*), *let it go* leaves the results in assets and makes no set, and any place opens it on
   any set of the game (`openFrameEdit`; its frames are read by the set's name,
   `/catalog/frameset/thumb` without `project`). The mirror dialog is `shared/mirror_sheet.tsx`

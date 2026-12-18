@@ -27,7 +27,7 @@ const madeOf = (entry: RenderEntry): number => (entry.items || []).filter((item)
 function endedRow(entry: RenderEntry): JobRow {
   const made = madeOf(entry);
   return rowOf({
-    key: "ended:" + entry.id, group: "you", tone: TONE[entry.state] ?? "waiting", title: entry.label || t("render line"),
+    key: "ended:" + entry.id, group: "you", kind: "render", tone: TONE[entry.state] ?? "waiting", title: entry.label || t("render line"),
     line: [t("render line"), STATE_WORD[entry.state]?.() ?? "", whenText(entry.ended_at), tn(made, "{n} image", "{n} images")]
       .filter(Boolean).join(" · "),
     isCounted: false,

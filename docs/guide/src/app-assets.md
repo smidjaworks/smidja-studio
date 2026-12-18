@@ -23,7 +23,7 @@ Keeping or dropping moves on to the next picture not yet decided. The arrows ste
 
 ### Reviewing one run
 
-When a render finishes, its message offers **review N →** for that run. So do its card in the jobs bar and generate's **this run**. The review then holds only what that run made, wherever retries put it, and says the run's name. Its chip **this run only** has an ×: click it to review everything that waits instead.
+When a render finishes, its message offers **review N →** for that run. So do its row on the jobs page and generate's **this run**. The review then holds only what that run made, wherever retries put it, and says the run's name. Its chip **this run only** has an ×: click it to review everything that waits instead.
 
 ## Finding your way around
 
@@ -162,7 +162,7 @@ There are three ways in:
 
 The files are kept at once, and a message says how many came in. A file the game already holds is not copied twice. One that cannot come in is named with the reason, and the others still come in. A file is taken for what it is, not for what it is called: a jpg named `.png` comes in as the picture it is, and a text file named `.wav` is refused as *not a sound*.
 
-Many files go in twenty at a time, with a row in the jobs bar while they do. If the import fails part-way, or you **stop** it from the jobs bar, what came in before is kept and shown, and a message says how many files were left.
+Many files go in twenty at a time, with a row on the jobs page while they do. If the import fails part-way, or you **stop** it from the jobs page, what came in before is kept and shown, and a message says how many files were left.
 
 Afterwards the **from disk** chip, or `imported:yes` in the search, shows what was imported. Opened, such a file says *from disk* and the day it came.
 
@@ -207,7 +207,7 @@ Starting a track, or a clip with its sound on, pauses whatever was playing befor
 
 What a picture can become is one list. Select a picture and the bar at the foot has it as **edit** and **colours**; a tile's right-click menu has the same two. Sides and moves are a character's, so here they start from **sides and moves…** on the picture's page (see [A picture up close](#a-picture-up-close)). The catalog's portrait has them as **edit…**, **change view…**, **make moves…** and **recolour…**; a board picture's right-click menu has **edit…** and **recolour…**. An entry that cannot run on what is chosen stays in its place, greyed, and says why: colours, a view and moves take one picture, and none takes a clip, a track or a sheet.
 
-The dialogs that render close when the renders start, so you can go on working. The jobs bar follows them and leads you back to the results.
+The dialogs that render close when the renders start, so you can go on working. The jobs page follows them and leads you back to the results.
 
 ### Again, with a new seed
 
@@ -291,7 +291,7 @@ In the **by run** layout, the results of one edit or one variant are a group und
 - **drop the rest** drops what you did not keep.
 - **keep these N** keeps what still waits.
 
-**see the edits…** and **see the variants…** in the jobs bar lead here.
+**see the edits…** and **see the variants…** on the jobs page lead here.
 
 ### Colours
 

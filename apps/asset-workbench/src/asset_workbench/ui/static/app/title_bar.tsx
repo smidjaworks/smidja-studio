@@ -31,8 +31,8 @@ export function TitleBar({ shell }: TitleBarProps): JSX.Element {
       <span class="grow"></span>
       <CommandSearch keys={firstKeyOf("shell", "palette")} onOpen={() => core.asks.setPaletteOpen(true)} />
       <span class="grow"></span>
-      {isProjectShown && <JobsPill counts={shell.jobs.counts} isOpen={core.jobsRail.isShown || shell.jobsPage.isShown} isPinned={core.jobsRail.isPinned}
-        onToggle={shell.jobsPage.isShown ? shell.jobsPage.back : core.jobsRail.toggle} />}
+      {isProjectShown && <JobsPill counts={shell.jobs.counts} isOpen={shell.jobsPage.isShown}
+        onToggle={shell.jobsPage.isShown ? shell.jobsPage.back : shell.jobsPage.open} />}
       {isProjectShown && <ActivityButton shell={shell} />}
       {shell.logDock.isShown && <LogButton shell={shell} />}
       <AppButtons shell={shell} />

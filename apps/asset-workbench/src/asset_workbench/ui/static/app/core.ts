@@ -16,9 +16,8 @@ export type ShellCore = {
   projects: Projects;
   place: Place;
   asks: ShellAsks;
-  // The window's two rails: history (the code's activity rail) and the jobs bar.
+  // The window's rail: history (the code's activity rail).
   activity: RailState;
-  jobsRail: RailState;
   catalog: Catalog;
   address: AddressRefs;
   steps: StepState;

@@ -144,7 +144,7 @@ catalog's Scene (sprites + sound cues, a sword swing); a level is never called a
   It is a session dialog (`openSplit`, drawn by the shell): it does not hold the window while the
   split renders. The split takes its turn on the render line (a `split` job, `generate.md`): while
   renders wait before it the dialog says its place (*number 2 in line…*). Closed, the split goes on
-  as a task (`state/dialog_tasks.ts`); the jobs bar holds one strip for it (*split · <picture>*,
+  as a task (`state/dialog_tasks.ts`); the jobs page holds one strip for it (*split · <picture>*,
   listed waiting on the line with *take it off* while it waits its turn, and which can be hidden
   while it runs), a toast says when the layers
   are ready, and *place the layers…* opens the dialog again on them, from any place. Only placing

@@ -1253,6 +1253,17 @@ strip stays one `JobStrip` with its buttons working, not a `ListRow` or a second
 picked one takes the info accent on its border, the colour a selection has elsewhere. On the
 right a running render is `RenderJob`, the panel generate shows, never a third drawing of it.
 
+## The jobs page is a table and the bar is gone (2026-12-18)
+
+The jobs bar and the jobs page listed the same rows twice, the bar too narrow and the page's two
+columns showing one job at a time. The long-work canvas's J2 is picked: one `DataTable` the full
+width, grouped as the bar was, a row's buttons always shown (work is stopped from here, not
+hovered for), the kinds as chips only while there is more than one. The pill opens the page
+directly; a working toast's *jobs →* opens it on its row (`?job=<id>`, lit as the cursor's row is).
+The render in full left with the right column: *open in generate →* on a render's row goes where
+it is drawn already. Leaving the place for the page loses nothing: tracked jobs are the server's,
+and the page's own work outlives the place that began it.
+
 ## Could not load is its own kind, tinted danger (2026-12-04)
 
 Desktop look canvas 2026-12-04, A4. A place whose first read failed used to say it four ways: a

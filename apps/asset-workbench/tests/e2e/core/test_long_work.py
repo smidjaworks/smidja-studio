@@ -37,6 +37,36 @@ def test_keeping_many_pictures_says_a_working_toast_until_they_are_kept(workbenc
     assert page.problems == []
 
 
+def test_a_working_toasts_jobs_link_opens_the_jobs_page_on_its_row(workbench, page):
+    rendered(workbench)
+    held = []
+    page.route("**/assets/state", lambda route: held.append(route))
+    open_assets(page, workbench)
+    tiles = page.locator(".gallery-tile")
+    expect(tiles).to_have_count(8)
+    tiles.first.locator(".thumb img").click()
+    tiles.last.locator(".thumb img").click(modifiers=["Shift"])
+    page.get_by_role("group", name="selected images").get_by_role(
+        "button", name="keep", exact=True
+    ).click()
+
+    working = page.locator(".toast.working")
+    working.get_by_role("button", name="jobs →").click()
+    jobs = page.locator(".jobs-page")
+    expect(jobs).to_be_visible()
+    expect(page).to_have_url(re.compile(r"#/jobs\?job="))
+    row = jobs.locator(".jstrip.picked")
+    expect(row).to_have_count(1)
+    expect(row).to_contain_text("keeping")
+    expect(row.get_by_role("button", name="stop")).to_be_visible()
+    expect(working).to_have_count(0)  # the page says it; no toast does
+
+    held[0].continue_()
+    page.unroute("**/assets/state")
+    expect(jobs.locator(".jstrip", has_text="keeping")).to_have_count(0)
+    assert page.problems == []
+
+
 def test_pick_says_it_reads_the_frames_instead_of_none_found(workbench, page, tmp_path):
     two_runs(workbench, tmp_path)
     held = []

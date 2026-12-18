@@ -40,7 +40,7 @@ function goingRow(run: Run, asks: RunAsks): JobRow {
   const { done, total, at } = progressOf(run);
   const step = at ? t("step {n} / {total}: {step}", { n: Math.min(done + 1, total), total, step: stepLabel(undefined, at.step) }) : "";
   return rowOf({
-    key: "run:" + run.id, group: "running", tone: "running", title: titleOf(run), line: [t("recipes line"), step].filter(Boolean).join(" · "),
+    key: "run:" + run.id, group: "running", tone: "running", kind: "recipe", title: titleOf(run), line: [t("recipes line"), step].filter(Boolean).join(" · "),
     since: startOf(run.started_at), bar: total ? percentOf(done, total) : "moving",
     buttons: [...opener(t("open the run →"), run, asks), stopButton(run, asks)],
   });
@@ -52,7 +52,7 @@ function waitingRow(run: Run, place: number, hold: LineHold, asks: RunAsks): Job
   const isCutOff = run.state === "interrupted";
   const where = isCutOff && hold.reason === "comfy" ? t("ComfyUI was not reachable") : placeText(place, isCutOff);
   return rowOf({
-    key: "run:" + run.id, group: "waiting", tone: "waiting", title: titleOf(run),
+    key: "run:" + run.id, group: "waiting", tone: "waiting", kind: "recipe", title: titleOf(run),
     line: [t("recipes line"), where].join(" · "),
     buttons: [{ label: t("take it off"), title: t("off the line; nothing of it is made"), onClick: () => asks.ask(() => api.recipes.stop(run.id)) }],
   });
@@ -63,7 +63,7 @@ function waitingRow(run: Run, place: number, hold: LineHold, asks: RunAsks): Job
 function parkedRow(run: Run, asks: RunAsks): JobRow {
   const answer = opener(t("answer…"), run, asks, "tonal");
   return rowOf({
-    key: "run:" + run.id, group: "you", tone: "held", title: titleOf(run), line: parkedDetail(run),
+    key: "run:" + run.id, group: "you", tone: "held", kind: "recipe", title: titleOf(run), line: parkedDetail(run),
     buttons: answer.length ? answer : [stopButton(run, asks)],
   });
 }
@@ -95,7 +95,7 @@ export function heldRows(state: JobState, recipes: RecipeLine, asks: RunAsks): J
   if (renders.leftOver.length) {
     const why = renders.heldBy === "comfy" ? t("ComfyUI was not reachable") : t("the workbench restarted");
     rows.push(rowOf({
-      key: "held:renders", group: "you", tone: "held", title: t("rendering is paused"),
+      key: "held:renders", group: "you", tone: "held", kind: "render", title: t("rendering is paused"),
       line: [why, tn(renders.leftOver.length, "{n} render waits", "{n} renders wait")].join(" · "),
       buttons: heldButtons(state.renders.resume, state.renders.clear, asks),
     }));
@@ -103,7 +103,7 @@ export function heldRows(state: JobState, recipes: RecipeLine, asks: RunAsks): J
   if (runs.leftOver.length) {
     const stopAll = () => Promise.all(runs.leftOver.map((run) => api.recipes.stop(run.id))).finally(recipes.reload);
     rows.push(rowOf({
-      key: "held:recipes", group: "you", tone: "held", title: t("recipes are paused"),
+      key: "held:recipes", group: "you", tone: "held", kind: "recipe", title: t("recipes are paused"),
       line: [runs.isRestart ? t("the workbench restarted") : runs.isComfy ? t("ComfyUI was not reachable") : t("the line was paused"), tn(runs.leftOver.length, "{n} run waits", "{n} runs wait")].join(" · "),
       buttons: heldButtons(() => api.recipes.resume().then(recipes.reload), stopAll, asks),
     }));

@@ -724,6 +724,6 @@ templates, characters (and `from-images`, `add-references`, `refs/update`, `soun
   side to start from it is disabled with the reason, and a character facing one way has no such
   entry. *Make the
   missing directions* closes when its views or clips go on the render line and is opened again
-  from the jobs bar (*pick the views…*, *see the clips…*), the toasts or the cell's *make N
+  from the jobs page (*pick the views…*, *see the clips…*), the toasts or the cell's *make N
   more*; the shell draws it (`app/session_dialogs.tsx`), reading the catalog when the catalog
   place was never shown.

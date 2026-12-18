@@ -1,7 +1,7 @@
-// The jobs page as the shell holds it (canvas Fn4GGNfo, J1): a place the router knows at #/jobs
+// The jobs page as the shell holds it (long-work canvas, J2): a place the router knows at #/jobs
 // that the rail does not list (lib/route.ts, JOBS_PLACE), drawn by panels/jobs/page.tsx. It is
-// opened from the jobs bar's *open as a page*, the palette's *jobs* and Shift+J (the shell
-// keymap's `jobsPage`, which settings › keys can rebind); the bar's drawer closes as it opens.
+// opened from the title bar's pill, the palette's *jobs*, Shift+J (the shell keymap's `jobsPage`,
+// which settings › keys can rebind) and a working toast's *jobs →* (`?job=<id>`, its row lit).
 // While it shows, the title bar's pill is lit. Its *← <place>*, Escape (the `jobs` scope's
 // `back`), Shift+J again and a click on the pill go back: to the address it was opened from when
 // this window opened it (one step back in the history, query and all), else to the game's steps.
@@ -14,9 +14,9 @@ import { halfOf, placeOfHalf } from "./steps.js";
 import type { ShellCore } from "./core.js";
 import type { ShellActions } from "./navigation.js";
 
-// The page opened: the jobs drawer gives way to it (a pinned bar stays pinned, out of sight).
+// The page opened (the history drawer, when open, gives way to it).
 export function openJobsPage(core: ShellCore, actions: Pick<ShellActions, "goPlace">): void {
-  if (!core.jobsRail.isPinned) core.jobsRail.hide();
+  if (!core.activity.isPinned) core.activity.hide();
   actions.goPlace(JOBS_PLACE);
 }
 
@@ -47,7 +47,7 @@ export function useJobsPage(core: ShellCore, actions: ShellActions) {
     if (cameFrom.isFromHere.current) { cameFrom.isFromHere.current = false; history.back(); } else actions.goPlace("projects");
   };
   const open = (): void => openJobsPage(core, actions);
-  const isDrawerOpen = (core.jobsRail.isOpen && !core.jobsRail.isPinned) || (core.activity.isOpen && !core.activity.isPinned);
+  const isDrawerOpen = core.activity.isOpen && !core.activity.isPinned;
   useKeymap("shell", { jobsPage: () => { if (isShown) back(); else open(); } }, { active: core.projects.hasFolder === true });
   // A drawer open over the page hears Escape first (app/activity.ts).
   useKeymap("jobs", { back }, { active: isShown && !isDrawerOpen });

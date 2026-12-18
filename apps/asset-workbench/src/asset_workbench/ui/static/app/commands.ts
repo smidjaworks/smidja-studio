@@ -51,9 +51,6 @@ function projectCommands(core: ShellCore, actions: ShellActions, blocked: Readon
     id: "activity", label: core.activity.isShown ? t("close history") : t("show history"), detail: t("title bar"),
     run: core.activity.toggle,
   }, {
-    id: "jobs", label: core.jobsRail.isShown ? t("close jobs") : t("show jobs"), detail: t("title bar"),
-    run: core.jobsRail.toggle,
-  }, {
     id: "jobs-page", label: t("jobs"), detail: t("every job, full width"), key: "shell.jobsPage", run: () => openJobsPage(core, actions),
   }]);
 }

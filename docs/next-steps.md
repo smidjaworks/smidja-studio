@@ -426,6 +426,10 @@ export played once through as one; exporting its parts to the game folder, chain
   data lists. (The page's own pieces are model prompts since b1618f7e; a user's edits, settings ›
   model prompts, since 2026-11-06.)
 
+- **The prompts step forgets an unsent anchor and rules when it is left** (any place, and the
+  jobs page since its bar went, 2026-12-18): they live in the step's state until a write saves
+  them. Keep them per generate tab while the page lives.
+
 ## 6 · Left from the reviews (2026-11-08 to 2026-11-19)
 
 Checked against main on 2026-11-19 (63a4cdd5). The review files are gone; the ids are theirs:

@@ -5,7 +5,6 @@
 import type { JSX } from "preact";
 import { t } from "../lib/i18n.js";
 import { ActivityRail } from "../panels/activity/activity.js";
-import { JobsBar } from "../panels/jobs/jobs.js";
 import { RecipeLineWatch } from "../panels/jobs/recipe_line.js";
 import { LogDock } from "../panels/log/log.js";
 import { GuideDrawer } from "../panels/guide_drawer.js";
@@ -58,7 +57,6 @@ export function App({ start }: AppProps): JSX.Element {
               </div>
             </div>
             {isProjectShown && core.activity.isPinned && <ShellActivityRail shell={shell} />}
-            {isProjectShown && core.jobsRail.isPinned && !shell.jobsPage.isShown && <ShellJobsBar shell={shell} />}
           </main>
           {shell.logDock.isShown && <LogDock open={shell.logDock.isOpen} project={core.projects.studio?.folder ?? null}
             onClose={() => shell.logDock.setOpen(false)}
@@ -69,7 +67,6 @@ export function App({ start }: AppProps): JSX.Element {
       {isProjectShown &&
         <div class="rail-layer">
           {!core.activity.isPinned && <ShellActivityRail shell={shell} />}
-          {!core.jobsRail.isPinned && <ShellJobsBar shell={shell} />}
         </div>}
       {/* Over the right edge like the rails, but over settings too: its "?"s open it. */}
       <div class="guide-layer">
@@ -122,16 +119,5 @@ function ShellActivityRail({ shell }: ShellPartProps): JSX.Element {
   return (
     <ActivityRail events={core.projects.events} onReread={core.projects.rereadEvents} pinned={activity.isPinned} open={activity.isPinned ? undefined : activity.isOpen}
       onPin={activity.flipPin} onClose={activity.close} onJump={handleJump} />
-  );
-}
-
-// The jobs bar, on the same edge: docked when it is the one pinned (out of sight while the jobs
-// page shows the same rows), else a drawer over the page; its *open as a page* opens that page.
-function ShellJobsBar({ shell }: ShellPartProps): JSX.Element {
-  const { jobsRail, activity } = shell.core;
-  return (
-    <JobsBar rows={shell.jobs.rows} pinned={jobsRail.isPinned} open={jobsRail.isPinned ? undefined : jobsRail.isOpen}
-      onPin={jobsRail.flipPin} onClose={jobsRail.close} onHistory={() => { if (!activity.isShown) activity.show(); }}
-      onAsPage={shell.jobsPage.open} />
   );
 }

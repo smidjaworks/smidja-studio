@@ -84,7 +84,7 @@ function JobsView({ shell }: PlaceViewProps): JSX.Element {
   const openGenerate = (tab: string): void => {
     api.generate.openTab(tab).then((answer) => { core.place.setPlace("projects"); tabs.takeTabs(answer, "generate"); }).catch(tabs.handleError);
   };
-  return <JobsPage rows={shell.jobs.rows} counts={shell.jobs.counts} backLabel={jobsPage.backLabel} activeTab={tabs.tabs?.active ?? null}
+  return <JobsPage rows={shell.jobs.rows} counts={shell.jobs.counts} backLabel={jobsPage.backLabel}
     onBack={jobsPage.back} onOpenGenerate={openGenerate} />;
 }
 

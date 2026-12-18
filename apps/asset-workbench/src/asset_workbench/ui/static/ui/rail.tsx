@@ -1,9 +1,9 @@
-// A rail on the window's right edge that is closed until asked for (history, jobs): unpinned it is
+// A rail on the window's right edge that is closed until asked for (history): unpinned it is
 // the shared Drawer over the page, under the title bar (`.rail-layer` places it), with a scrim that
 // closes it; pinned (the `PinButton` in its head) it is a column beside the page (`.rail.docked`).
 // Escape is its holder's to hear (`escape={false}`: the shell keymap closes it, app/activity.ts).
 // Opened, it takes the focus, so the keyboard works at once. `actions` sit in its head before the
-// pin (the jobs bar's *open as a page*).
+// pin.
 
 import type { ComponentChildren, JSX } from "preact";
 import { t } from "../lib/i18n.js";

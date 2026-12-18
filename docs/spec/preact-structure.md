@@ -53,7 +53,7 @@ vendor → lib → ui → state → shared → stages, panels → app.tsx, app/
 | `state/`  | a provider + hook for something there is exactly one of             | `lib/`, `ui/`     |
 | `shared/` | domain widgets two or more stages need (lightbox, marks, job panel) | the layers above  |
 | `stages/` | a step's page and its private parts                                 | the layers above  |
-| `panels/` | the history rail, the jobs bar, settings, the places that are no steps | the layers above  |
+| `panels/` | the history rail, the jobs page, settings, the places that are no steps | the layers above  |
 | `app/`    | what is open, which step is current (`app.tsx` mounts it)           | everything        |
 
 `stages/` and `panels/` never import each other. If a second stage needs something a

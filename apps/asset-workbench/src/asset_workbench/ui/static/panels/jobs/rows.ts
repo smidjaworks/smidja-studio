@@ -28,6 +28,16 @@ export const GROUP_WORDS: Record<RowGroup, () => string> = {
 // waiting its turn, done, held or waiting for the person, failed.
 export type RowTone = "running" | "waiting" | "ready" | "held" | "bad";
 
+// What kind of work a row is, as the jobs page's chips sort it: a render (on the render line, a
+// dialog's or ended), a recipe run (the recipes line), or any other job or task.
+export type RowKind = "render" | "recipe" | "task";
+export const KINDS: RowKind[] = ["render", "recipe", "task"];
+export const KIND_WORDS: Record<RowKind, () => string> = {
+  render: () => t("renders"),
+  recipe: () => t("recipes"),
+  task: () => t("other work"),
+};
+
 export type RowButton = {
   label: string;
   onClick: () => void;
@@ -44,6 +54,7 @@ export type JobRow = {
   key: string;
   group: RowGroup;
   tone: RowTone;
+  kind: RowKind;
   title: string;
   // Where it is at, under the title: the line it is on, the step, the place in line.
   line: string;
@@ -61,10 +72,10 @@ export type JobRow = {
 
 type RowStart = Pick<JobRow, "key" | "group" | "tone" | "title"> & Partial<JobRow>;
 
-export const rowOf = (row: RowStart): JobRow => ({ line: "", clockMs: null, since: null, bar: null, job: null, buttons: [], isCounted: true, ...row });
+export const rowOf = (row: RowStart): JobRow => ({ kind: "task", line: "", clockMs: null, since: null, bar: null, job: null, buttons: [], isCounted: true, ...row });
 
-// What the bar hands every source: how a button leaves for a place (the bar, when it is a
-// drawer, closes first).
+// What the page hands a dialog's reopen: how it leaves the jobs page for the place it was opened
+// from, so the dialog opens over that place.
 export type Leave = () => void;
 
 // What the bar hands a finished render's row (TODO canvas 2026-11-16, R): how many of its jobs'
@@ -72,10 +83,10 @@ export type Leave = () => void;
 export type RunReview = { waiting: (jobs: string[]) => number; open: (jobs: string[]) => void };
 
 // "review N →" for a finished render's jobs, while any of what they made waits; none at 0.
-export function reviewButton(jobs: string[], review: RunReview, leave: Leave): RowButton[] {
+export function reviewButton(jobs: string[], review: RunReview): RowButton[] {
   const count = review.waiting(jobs);
   if (!count) return [];
-  return [{ label: tn(count, "review {n} →", "review {n} →"), look: "tonal", title: t("review what this run made"), onClick: () => { leave(); review.open(jobs); } }];
+  return [{ label: tn(count, "review {n} →", "review {n} →"), look: "tonal", title: t("review what this run made"), onClick: () => review.open(jobs) }];
 }
 
 export { placeText };
@@ -101,7 +112,7 @@ export const resumeLine = (renders: JobState["renders"]): RowButton => ({
 // leads with the review of what it made; dismiss then steps down to text.
 function endedRow(job: TrackedJob, view: RowButton[], dismiss: () => void, review: RowButton[]): JobRow {
   return rowOf({
-    key: job.id, group: "you", tone: job.problem ? "bad" : "ready", title: job.problem || job.label, job,
+    key: job.id, group: "you", tone: job.problem ? "bad" : "ready", kind: job.render ? "render" : "task", title: job.problem || job.label, job,
     buttons: [...review, ...view, { label: t("dismiss"), look: review.length ? "text" : "tonal", onClick: dismiss }],
   });
 }
@@ -109,12 +120,12 @@ function endedRow(job: TrackedJob, view: RowButton[], dismiss: () => void, revie
 // A tracked job as a row: this page's when its stage is on screen, waiting when its turn has
 // not come (held, with the line's resume, when a restart cut it off), else running; ended with
 // something to know, it waits for the person.
-function trackedRow(job: TrackedJob, state: JobState, leave: Leave, review: RunReview): JobRow {
+function trackedRow(job: TrackedJob, state: JobState, review: RunReview): JobRow {
   const { cancel, renders, view, shown } = state;
   const stage = job.stage;
   const isHere = !!stage && stage === shown;
-  const viewIt: RowButton[] = stage && view && !isHere ? [{ label: t("view"), onClick: () => { leave(); view(stage); } }] : [];
-  if (!job.running) return endedRow(job, viewIt, () => state.dismiss(job.id), job.render ? reviewButton([job.id], review, leave) : []);
+  const viewIt: RowButton[] = stage && view && !isHere ? [{ label: t("view"), onClick: () => view(stage) }] : [];
+  if (!job.running) return endedRow(job, viewIt, () => state.dismiss(job.id), job.render ? reviewButton([job.id], review) : []);
   const where = job.render || job.queued ? t("render line") : job.phase || "";
   if (job.queued) {
     const isHeld = isCutOff(job);
@@ -122,7 +133,7 @@ function trackedRow(job: TrackedJob, state: JobState, leave: Leave, review: RunR
       ? { label: t("take it off"), title: t("off the line; what it had made stays"), isDisabled: job.cancelling, onClick: () => cancel(job.id) }
       : { label: t("take it off"), title: t("off the line; nothing of it is made"), isDisabled: job.cancelling, onClick: () => cancel(job.id) };
     return rowOf({
-      key: job.id, group: "waiting", tone: isHeld ? "held" : "waiting", title: job.label, line: joined(where, placeText(job.place, isHeld)),
+      key: job.id, group: "waiting", tone: isHeld ? "held" : "waiting", kind: job.render || job.queued ? "render" : "task", title: job.label, line: joined(where, placeText(job.place, isHeld)),
       buttons: [...(isHeld ? [resumeLine(renders)] : []), takeOff],
     });
   }
@@ -131,7 +142,7 @@ function trackedRow(job: TrackedJob, state: JobState, leave: Leave, review: RunR
   const controls = isRender ? renderButtons(job, renders) : [{ label: t("stop"), isDisabled: job.cancelling, onClick: () => cancel(job.id) }];
   const standing = standingWord(job);
   return rowOf({
-    key: job.id, group: isHere ? "here" : "running", tone: standing ? "held" : "running", title: standing ? `${job.label} · ${standing}` : job.label, line: where, job,
+    key: job.id, group: isHere ? "here" : "running", tone: standing ? "held" : "running", kind: job.render ? "render" : "task", title: standing ? `${job.label} · ${standing}` : job.label, line: where, job,
     clockMs: job.elapsed_ms, bar: job.total ? percentOf(job.done, job.total) : "moving", buttons: [...controls, ...viewIt],
   });
 }
@@ -142,8 +153,8 @@ const standingWord = (job: TrackedJob): string | null =>
   (job.paused ? t("paused") : job.isWaitingForComfy ? t("waits for ComfyUI") : null);
 
 // The tracked jobs that are no dialog's or task's own (`owned`: those have a row of their own).
-export function trackedRows(state: JobState, owned: ReadonlySet<string>, leave: Leave, review: RunReview): JobRow[] {
-  return state.jobs.filter((job) => !owned.has(job.id)).map((job) => trackedRow(job, state, leave, review));
+export function trackedRows(state: JobState, owned: ReadonlySet<string>, review: RunReview): JobRow[] {
+  return state.jobs.filter((job) => !owned.has(job.id)).map((job) => trackedRow(job, state, review));
 }
 
 // Work the page does itself (state/page_work.ts): always this page's, stopped only where it can stop.

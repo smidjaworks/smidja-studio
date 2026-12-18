@@ -98,7 +98,7 @@ In the side panel, **as** chooses who plays, and you can set the run speed and t
 
 **split a picture into layers…**, in the **⋯** at the foot of the layers list, runs one picture through a ComfyUI workflow that answers its layers as separate pictures, such as Qwen-Image-Layered. You choose the picture, then the workflow, and press **split**. Each picture that comes back is kept in your assets. You then say where each goes, back to front: onto a layer the level already has, onto **a new layer**, or **leave out**. **place N layers** puts them in the level.
 
-You can close the dialog while the split runs. It goes on in the jobs bar, a message says when the layers are ready, and **place the layers…** opens the dialog again. How cleanly a picture splits depends on the workflow and the model your ComfyUI runs, so look at each layer before you place it.
+You can close the dialog while the split runs. It goes on on the jobs page, a message says when the layers are ready, and **place the layers…** opens the dialog again. How cleanly a picture splits depends on the workflow and the model your ComfyUI runs, so look at each layer before you place it.
 
 ## Budget
 

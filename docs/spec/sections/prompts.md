@@ -20,11 +20,12 @@ written for from pictures; a video pipeline without one takes words written for 
   (comma-separated) fold under it in a `FoldSection` whose line says their values, *none* when
   empty, remembered open or shut (`prompts.folds`). A picture the batch was made from, or *made
   from your prompt*, is said under the line with *ask again* and *undo insert*. *Describe an image*
-  does not hold the window: closed while the pipeline describes, it goes on, the jobs bar holds it
+  does not hold the window: closed while the pipeline describes, it goes on, the jobs page holds it
   (*describe · <picture>*; *see what it saw…*) and a toast says when it is ready. It takes its turn
   on the render line (`generate.md`): asked while renders wait, the dialog's footer says its place
-  (*number 2 in line…*) and the bar lists it waiting on the line with *take it off*; its lines go into the step as it is
-  then, and only while the step is shown (else *from an image* opens the answer again). It is the step's
+  (*number 2 in line…*) and the jobs page lists it waiting on the line with *take it off*; its lines go into the step as
+  it is then, the prompts step shown now (not only the one that opened it: left for the jobs page and
+  come back to, it is another), and only while one is shown (else *from an image* opens the answer again). It is the step's
   one filled button (D7). A row can be rewritten on its own, steered by a quick nudge (shorter,
   different pose, more detail, change the element) or a nudge typed in free words. The rewrite panel
   has two modes: *new variation* (the writer writes a fresh one, seeing the others) and *edit this
@@ -159,7 +160,7 @@ written for from pictures; a video pipeline without one takes words written for 
   to resume (without rendering again) or discard. A failed round keeps `failure`: the step, and
   why as an Error object (a refusal's own code and params, else `refine.step_failed`), which
   the page says through `errorText`. State is `refine.json`. The page polls
-  `GET /refine` (`state/refine.tsx`) and every step's job shows in the jobs bar.
+  `GET /refine` (`state/refine.tsx`) and every step's job shows on the jobs page.
 - **Library** is in the game's own `catalog.sqlite3` (`saved_prompts`, `prompt_tags`, `prompt_styles`,
   `saved_searches`, `parent_id`, versions), outside the catalog dump. A prompt is unique by its text
   with case and spacing folded. Search is `catalog/prompt_query.py`: words must all appear in the

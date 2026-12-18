@@ -1,19 +1,40 @@
-"""The jobs page (canvas Fn4GGNfo, J1): the jobs bar's rows the full width of the window, at
-#/jobs, a place the rail does not list. The bar's *open as a page*, Shift+J and the palette's
-*jobs* open it; while it shows the pill is lit; *← <place>*, Escape, Shift+J again and the pill
-go back where it was opened from. A reload keeps it. A render running on the line is shown on
-the right as generate shows it."""
+"""The jobs page (long-work canvas, J2): every job one table the full width of the window, at
+#/jobs, a place the rail does not list. The title bar's pill reads *jobs* with what runs and what
+waits for you and opens it, as do Shift+J, the palette's *jobs* and a working toast's *jobs →*
+(core/test_long_work.py); while it shows the pill is lit, and *← <place>*, Escape, Shift+J again
+and the pill go back where it was opened from. A reload keeps it. Its rows come in groups (running,
+here, waiting on the line, waits for you, ended) and, with more than one kind, chips sort them.
+
+A dialog's renders opened again from the page are in gallery/test_make_from.py, its tasks in the
+`*_task.py` files, and a job of the place on screen in core/test_page_smoke.py."""
 
 from __future__ import annotations
 
+import json
 import re
 
+from conftest import get_json
 from playwright.sync_api import expect
 
-from e2e.conftest import choose_pipeline, hold_comfy, open_assets, open_jobs, open_stage, rendered
+from e2e.conftest import (
+    choose_pipeline,
+    eventually,
+    hold_comfy,
+    open_assets,
+    open_jobs,
+    open_stage,
+    rendered,
+)
 from e2e.core.test_command_palette import palette
+from e2e.core.test_features import turn
+from e2e.make.test_recipes_held import _open as _open_game
+from e2e.make.test_recipes_held import _run
 
 RENDER = re.compile(r"^render \d+ images?$")
+
+
+def _line(workbench) -> dict:
+    return get_json(workbench.base, "/renders")
 
 
 def _jobs_page(page):
@@ -24,39 +45,171 @@ def _jobs_page(page):
     return jobs
 
 
-def test_the_drawer_opens_the_jobs_page_with_the_strips_and_escape_goes_back(workbench, page):
+def _recipe_runs(page, *runs) -> None:
+    line = json.dumps({"entries": list(runs), "paused": False, "reason": None})
+    page.route(
+        re.compile(r"/recipe-runs(\?.*)?$"),
+        lambda route: (
+            route.fulfill(status=200, content_type="application/json", body=line)
+            if route.request.method == "GET"
+            else route.continue_()
+        ),
+    )
+
+
+def _going_and_parked() -> tuple[dict, dict]:
+    done = {"answers": {"s1": {"text": "the board"}}, "done": ["s1"], "loops": {}}
+    going = _run("rr-going", "a fox", "running", {**done, "parked_at": None})
+    parked = {
+        **_run("rr-parked", "a deer", "parked", {**done, "parked_at": "s2"}),
+        "parked": {"at": "s2", "why": "look at it", "code": "recipe.wait.look", "step": "s2"},
+    }
+    return going, parked
+
+
+def test_the_pill_opens_the_page_and_it_says_nothing_is_running(workbench, page):
+    open_stage(page, workbench, "prompts")
+    pill = page.locator(".jobs-pill")
+    expect(pill).to_have_text("jobs")
+    expect(pill).to_have_attribute("aria-pressed", "false")
+
+    jobs = open_jobs(page)
+    expect(pill).to_have_attribute("aria-pressed", "true")
+    expect(jobs).to_contain_text("nothing is running")
+    expect(jobs).to_contain_text("what has ended is in history")
+    expect(jobs.locator(".jstrip")).to_have_count(0)
+    expect(page.locator(".jobs-bar, .rail-drawer")).to_have_count(0)
+
+    pill.click()
+    expect(page.locator(".jobs-page")).to_have_count(0)
+    expect(pill).to_have_attribute("aria-pressed", "false")
+
+
+def test_the_table_lists_a_running_render_and_a_waiting_one_and_escape_goes_back(workbench, page):
     rendered(workbench)
     choose_pipeline(workbench)
     reached, release = hold_comfy(workbench)
     open_stage(page, workbench, "generate")
     page.get_by_role("main").get_by_role("button", name=RENDER).click()
     assert reached.wait(10)
+    page.get_by_role("button", name="queue ").click()
+    expect(page.locator(".wrow")).to_have_count(1)
 
+    # From another place: the render going is running, the one behind it waits on the line.
     open_assets(page, workbench)
     expect(page.locator(".place-assets.on")).to_be_visible()
-    open_jobs(page).get_by_role("button", name="open as a page").click()
-    jobs = _jobs_page(page)
-    expect(page.locator(".jobs-bar")).to_have_count(0)
-    expect(page.locator(".jobs-pill")).to_have_attribute("aria-pressed", "true")
+    expect(page.locator(".jobs-pill")).to_have_text("jobs · 1 running")
+    jobs = open_jobs(page)
     expect(page.locator(".places .place.on")).to_have_count(0)
-    expect(jobs.locator(".page-head")).to_contain_text("1 running")
-
-    # The running render is a strip on the left, picked; on the right as generate shows it.
-    strips = jobs.locator(".jobs-page-list .jstrip")
-    expect(strips).to_have_count(1)
-    expect(strips.first).to_have_class(re.compile(r"\bpicked\b"))
-    expect(strips.first).to_contain_text("render line")
-    detail = jobs.locator(".jobs-detail")
-    expect(detail.locator(".job")).to_be_visible()
-    expect(detail.get_by_role("button", name="open in generate →")).to_be_visible()
+    expect(jobs.locator(".page-head")).to_contain_text("1 running · 1 waiting")
+    expect(jobs.locator(".jobs-kinds")).to_have_count(0)  # one kind: no chips
+    running = jobs.locator(".jobs-group.running .jstrip")
+    waiting = jobs.locator(".jobs-group.waiting .jstrip")
+    expect(running).to_have_count(1)
+    expect(running).to_contain_text("render line")
+    expect(running.get_by_role("progressbar")).to_have_count(1)
+    expect(running.get_by_role("button", name="open in generate →")).to_be_visible()
+    expect(waiting).to_contain_text("render line · number 1 in line")
     expect(jobs.get_by_role("button", name="pause the line")).to_be_visible()
 
+    waiting.get_by_role("button", name="take it off").click()
+    expect(jobs.locator(".jobs-group.waiting")).to_have_count(0)
+    eventually(lambda: not any(e["state"] == "waiting" for e in _line(workbench)["entries"]))
+
+    # Escape goes back where it was opened from.
     expect(jobs.get_by_role("button", name="← assets")).to_be_visible()
     page.keyboard.press("Escape")
     expect(page.locator(".jobs-page")).to_have_count(0)
     expect(page).to_have_url(re.compile(r"#/assets\?"))
     expect(page.locator(".place-assets.on")).to_be_visible()
+
+    jobs = open_jobs(page)
+    jobs.locator(".jobs-group.running .jstrip").get_by_role(
+        "button", name="stop rendering now"
+    ).click()
+    eventually(lambda: (_line(workbench)["progress"] or {}).get("aborted"))
     release.set()
+    expect(jobs.locator(".jobs-group.running")).to_have_count(0, timeout=15000)
+
+
+def test_a_recipe_run_is_a_row_that_opens_the_run_and_a_parked_one_waits_for_you(workbench, page):
+    turn(workbench, recipes=True)
+    _recipe_runs(page, *_going_and_parked())
+
+    open_assets(page, workbench)
+    expect(page.locator(".jobs-pill")).to_have_text("jobs · 1 running · 1 waits for you")
+    jobs = open_jobs(page)
+    run = jobs.locator(".jobs-group.running .jstrip")
+    expect(run).to_contain_text("recipe · a fox")
+    expect(run).to_contain_text("recipes line · step 2 / 2: read the board")
+    expect(run.get_by_role("button", name="stop", exact=True)).to_be_visible()
+    asks = jobs.locator(".jobs-group.you .jstrip")
+    expect(asks).to_contain_text("recipe · a deer")
+    expect(asks).to_contain_text("look at what it made, then go on")
+    expect(asks.get_by_role("button", name="answer…")).to_be_visible()
+
+    # Open the run: the recipes place opens on that run's tab.
+    run.get_by_role("button", name="open the run →").click()
+    expect(page.locator(".jobs-page")).to_have_count(0)
+    expect(page.locator(".place-recipes")).to_have_attribute("aria-current", "page")
+    expect(page.locator(".rc-tabs .run-tab.on")).to_contain_text("a fox")
+
+    # Asked again, the other run's tab comes up.
+    open_jobs(page).get_by_role("button", name="answer…").click()
+    expect(page.locator(".rc-tabs .run-tab.on")).to_contain_text("a deer")
+
+
+def test_the_kinds_chips_sort_the_rows_when_there_is_more_than_one_kind(workbench, page):
+    rendered(workbench)
+    turn(workbench, recipes=True)
+    _recipe_runs(page, *_going_and_parked())
+    held = []
+    page.route("**/assets/state", lambda route: held.append(route))
+    open_assets(page, workbench)
+    tiles = page.locator(".gallery-tile")
+    expect(tiles).to_have_count(8)
+    tiles.first.locator(".thumb img").click()
+    tiles.last.locator(".thumb img").click(modifiers=["Shift"])
+    page.get_by_role("group", name="selected images").get_by_role(
+        "button", name="keep", exact=True
+    ).click()
+    expect(page.locator(".toast.working")).to_contain_text("keeping")
+
+    jobs = open_jobs(page)
+    kinds = jobs.get_by_role("group", name="kind")
+    expect(kinds.get_by_role("button")).to_have_text(["all 3", "recipes 2", "other work 1"])
+    kinds.get_by_role("button", name="other work 1").click()
+    expect(jobs.locator(".jstrip")).to_have_count(1)
+    expect(jobs.locator(".jstrip")).to_contain_text("keeping")
+    kinds.get_by_role("button", name="recipes 2").click()
+    expect(jobs.locator(".jstrip")).to_have_count(2)
+
+    held[0].continue_()
+    page.unroute("**/assets/state")
+
+
+def test_a_run_is_listed_with_stop_while_the_recipes_place_is_off(bare_workbench, page):
+    parked = {**_run("rr-park", "a fox", "parked", {"answers": {}, "done": [], "loops": {}})}
+    parked["parked"] = {"at": "s1", "why": "look", "code": "recipe.wait.look"}
+    owned = _run("rr-owned", "a loop", "parked", {"answers": {}, "done": [], "loops": {}})
+    owned["body"]["owner"] = "refine"
+    folder = bare_workbench.project / ".asset-workbench"
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "recipe_runs.json").write_text(json.dumps([parked, owned]), encoding="utf-8")
+    _open_game(bare_workbench)
+
+    page.goto(bare_workbench.base + "/")
+    rows = open_jobs(page).locator(".jstrip")
+
+    # The run is there with no place to open it in; the refine loop's own run is the loop's.
+    expect(rows).to_have_count(1)
+    expect(rows).to_contain_text("recipe · a fox")
+    expect(rows.get_by_role("button", name="answer…")).to_have_count(0)
+    rows.get_by_role("button", name="stop").click()
+
+    expect(rows).to_have_count(0)
+    states = {e["id"]: e["state"] for e in get_json(bare_workbench.base, "/recipe-runs")["entries"]}
+    assert states == {"rr-park": "stopped", "rr-owned": "parked"}
 
 
 def test_shift_j_opens_the_jobs_page_and_closes_it_and_a_reload_keeps_it(workbench, page):

@@ -30,7 +30,7 @@ The app has one game open at a time, and that holds across browser windows. If y
 
 From left to right:
 
-- **jobs** shows how much is going on, for example *jobs · 3 running · 2 wait for you*. Click it to open the jobs bar, described below.
+- **jobs** shows how much is going on, for example *jobs · 3 running · 2 wait for you*. Click it to open the jobs page, described below.
 - **history** opens the timeline of what the game has made.
 - **log** appears only after you turn it on in settings. It opens [the log](app-log.md), a record of everything the app did.
 - The moon switches dark mode on and off.
@@ -105,39 +105,35 @@ Edit, sheet and layers have no steps. Each opens on the frame set or sheet you h
 
 ## Jobs
 
-Rendering takes time, and the app does not make you wait in front of it. The **jobs** button in the title bar opens a bar on the right that lists everything running or waiting, in four groups.
+Rendering takes time, and the app does not make you wait in front of it. The **jobs** button in the title bar opens the jobs page: one table of everything running or waiting, in groups. You can also press **Shift+J** from anywhere, or type *jobs* in the Ctrl+K box.
 
-**running** holds renders and recipe runs, each with how far it has got and how long it has run. A render has **pause** and **stop now**; a recipe run has **open the run →** and **stop**. If the connection to ComfyUI drops, the render says *waits for ComfyUI* and carries on by itself when ComfyUI answers again, picking up a picture ComfyUI finished in the meantime. If ComfyUI was restarted and forgot the picture, that one picture fails. If ComfyUI does not come back within 10 minutes, the render fails.
+Each row says what the job is and where it was asked, how far it has got, and how long it has run, with its buttons at the end.
 
-**here, on this page** holds what the place you are looking at is doing, and work the page does itself, such as building a sheet of moves or importing files.
+**running** holds renders and recipe runs. A render has **pause** and **stop now**, and **open in generate →** to see every picture as it arrives; a recipe run has **open the run →** and **stop**. If the connection to ComfyUI drops, the render says *waits for ComfyUI* and carries on by itself when ComfyUI answers again, picking up a picture ComfyUI finished in the meantime. If ComfyUI was restarted and forgot the picture, that one picture fails. If ComfyUI does not come back within 10 minutes, the render fails.
+
+**here, on this page** holds work the page does itself, such as building a sheet of moves or importing files. It carries on while you look at the jobs page.
 
 **waiting on the line** holds what waits its turn, with its place in line and **take it off**. Renders run one after another on a single line. Describing a picture and splitting one into layers use ComfyUI too, so they queue behind the renders asked for before them: *describe · fox.png* is listed here until its turn comes. A render that was cut off because the app restarted is here too, marked *cut off by a restart*. Its **resume** makes only the pictures it had left.
 
 **waits for you** holds whatever needs you: a dialog whose renders are ready, a recipe run that asks a question (**answer…**), and a line that was paused after a restart (**resume**).
 
-When nothing is running the bar says so and points you to history, where finished work is listed.
+When there is more than one kind of work, chips over the table sort it: **renders**, **recipes** and **other work**, each with how many there are.
 
-Use the pin in the bar's head to keep it beside the page. Jobs and history share the right edge, so pinning one unpins the other; the other still opens over the page when you ask for it.
+**show** at the top switches between what runs **now**, what **ended today**, and **all** of it. Only the last few renders that ended are listed; history keeps the rest. **pause the line** holds the render line: nothing new starts, and the render going stops after its picture. Click **resume the line** to carry on.
+
+The jobs button stays lit while the page is open. To go back where you were, click the button at the top left, which names that place (**← assets**), press **Escape** or **Shift+J**, or click the jobs button. The page has an address of its own, so reloading keeps you on it.
 
 ### When something takes a while
 
 Anything that takes more than a moment tells you it has started. The button you pressed keeps its colour, shows a small turning ring, and says what it is doing, such as *saving…*. Pressing it again does nothing until it is done.
 
-Work that goes on somewhere else, or that opens another place when it is ready, shows a message at the top of the window: *picking frames from seed 0*, *opening deer-walk…*, *keeping*. It has a bar that fills as the work gets on, and **stop** when the work can be stopped. The message goes away when the work is done, and the place opens or another message says what was made. A place that is still reading what it shows says so, for example *reading the frames…*, instead of looking empty.
-
-### Jobs as a page
-
-When the bar is too narrow, click **open as a page** in its head, or press **Shift+J** from anywhere. You can also type *jobs* in the Ctrl+K box. The page shows the same rows on the left and the one you click in full on the right. A render shows every picture as it arrives, the same view as on the render step, with **open in generate →** to go to its tab.
-
-**show** at the top switches between what runs **now**, what **ended today**, and **all** of it. Only the last few renders that ended are listed; history keeps the rest. **pause the line** holds the render line: nothing new starts, and the render going stops after its picture. Click **resume the line** to carry on.
-
-The jobs button in the title bar stays lit while the page is open. To go back where you were, click the button at the top left, which names that place (**← assets**), press **Escape** or **Shift+J**, or click the jobs button. The page has an address of its own, so reloading keeps you on it.
+Work that goes on somewhere else, or that opens another place when it is ready, shows a message at the top of the window: *picking frames from seed 0*, *opening deer-walk…*, *keeping*. It has a bar that fills as the work gets on, **jobs →**, which opens the jobs page with that row lit, and **stop** when the work can be stopped. The message goes away when the work is done, and the place opens or another message says what was made. A place that is still reading what it shows says so, for example *reading the frames…*, instead of looking empty.
 
 ### Dialogs that render
 
 Several dialogs start renders: editing a picture with a pipeline, changing a character's view, making moves, and filling in a catalog character's missing directions. Such a dialog closes as soon as its renders start, so the window is yours while they run.
 
-The jobs bar then shows one row for that dialog, with a button named for what waits in it: **pick the views…**, **pick the clips…**, **see the edits…**. Click it from any place, even after reloading the page, and the dialog opens where it had got. A message tells you when the renders are ready, with the same button. If some were stopped or failed, it says how many were made. The row stays until you dismiss it or finish the dialog's work.
+The jobs page then shows one row for that dialog, with a button named for what waits in it: **pick the views…**, **pick the clips…**, **see the edits…**. Click it from any place, even after reloading the page, and the dialog opens where it had got. A message tells you when the renders are ready, with the same button. If some were stopped or failed, it says how many were made. The row stays until you dismiss it or finish the dialog's work.
 
 An edit or a variant has no dialog to come back to. Its results wait in the assets, and once they are ready its row leads with **review N →**, which opens the review of just those results.
 
@@ -229,7 +225,7 @@ If you are new, [the guide](guide.md) walks through making a character from star
 | **Ctrl+K**  | opens the command box                                        |
 | **F1**      | opens the docs at the page about the place you are in        |
 | **Shift+J** | opens the jobs page, or goes back from it                    |
-| **Escape**  | closes the open dialog, panel, or the history or jobs drawer |
+| **Escape**  | closes the open dialog, panel or history drawer, or leaves the jobs page |
 
 **Ctrl+K** is the quickest way around. It opens a box near the top of the window, from any place. Type to find a game, a frame set, a saved prompt, a kept picture or an action, then move with the arrow keys and press Enter to open it. Tab lists what can be done with the highlighted result, and a leading `>` lists only actions. With nothing typed, the box shows what you opened from it last.
 

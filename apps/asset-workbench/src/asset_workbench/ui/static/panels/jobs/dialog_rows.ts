@@ -33,9 +33,9 @@ function dialogRow(strip: DialogStrip, state: JobState, leave: Leave, review: Ru
   if (!job.running) {
     const went = outcomeOf(session);
     // What waits in assets is reviewed there (TODO canvas 2026-11-16, R); the dialog steps down.
-    const reviewIt = wordsOf(session)?.isReviewed ? reviewButton(jobsOf(session), review, leave) : [];
+    const reviewIt = wordsOf(session)?.isReviewed ? reviewButton(jobsOf(session), review) : [];
     return rowOf({
-      key, group: "you", tone: went.failed ? "bad" : "ready", title: job.label, line: outcomeText(went),
+      key, group: "you", tone: went.failed ? "bad" : "ready", kind: "render", title: job.label, line: outcomeText(went),
       buttons: [...reviewIt, opener(session, reopenWords(session), !reviewIt.length, leave),
         { label: t("dismiss"), onClick: () => changeSession(session.id, { dismissed: true }) }],
     });
@@ -46,13 +46,13 @@ function dialogRow(strip: DialogStrip, state: JobState, leave: Leave, review: Ru
     const takeOff = (): void => { for (const one of mine) if (one.running) state.cancel(one.id); };
     const held = strip.isCutOff;
     return rowOf({
-      key, group: "waiting", tone: held ? "held" : "waiting", title: job.label, line: [t("render line"), count, placeText(0, held)].join(" · "),
+      key, group: "waiting", tone: held ? "held" : "waiting", kind: "render", title: job.label, line: [t("render line"), count, placeText(0, held)].join(" · "),
       buttons: [open, ...(held ? [resumeLine(state.renders)] : []),
         { label: t("take it off"), title: held ? t("off the line; what it had made stays") : t("off the line; nothing of it is made"), onClick: takeOff }],
     });
   }
   return rowOf({
-    key, group: "running", tone: current.paused ? "held" : "running", title: job.label,
+    key, group: "running", tone: current.paused ? "held" : "running", kind: "render", title: job.label,
     line: [t("render line"), count, current.label].filter(Boolean).join(" · "),
     clockMs: current.elapsed_ms, bar: percentOf(job.done, job.total), buttons: [open, ...renderButtons(current, state.renders)],
   });
@@ -71,7 +71,7 @@ export const jobsOf = (session: DialogSession): string[] =>
 function waitingTask(strip: TaskStrip, stop: () => void, leave: Leave): JobRow {
   const { session, job } = strip;
   return rowOf({
-    key: job.id, group: "waiting", tone: isCutOff(job) ? "held" : "waiting", title: job.label,
+    key: job.id, group: "waiting", tone: isCutOff(job) ? "held" : "waiting", kind: "render", title: job.label,
     line: [t("render line"), placeText(job.place, isCutOff(job))].join(" · "),
     buttons: [opener(session, t("open"), false, leave), { label: t("take it off"), title: t("off the line; nothing of it is made"), onClick: stop }],
   });

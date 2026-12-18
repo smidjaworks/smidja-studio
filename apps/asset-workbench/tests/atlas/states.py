@@ -113,7 +113,7 @@ WORKING = TOASTS.replace(
     'toaster.done("copied 3 renders");\n  toaster.warn("ComfyUI is slow to answer");\n'
     '  toaster.error(new Error("could not reach ComfyUI at 127.0.0.1:8188: connection refused. Is it running?"));',
     'toaster.working("picking frames from seed 0", { progress: 34, detail: "decoding the video · 124 of ~360 frames",'
-    ' action: { label: "stop", onClick() {} } });\n  toaster.working("opening deer-walk…");',
+    ' link: { label: "jobs →", onClick() {} }, action: { label: "stop", onClick() {} } });\n  toaster.working("opening deer-walk…");',
 )
 
 GAME_MENU = chain(button("this game", within=".tabs .tab.on"))
@@ -126,11 +126,7 @@ SHELL = [
     s("shell-status", "shell", "status", "#/board", button(re.compile("^ComfyUI"), within=".status-bar")),
     s("shell-search", "shell", "the title bar's search › the palette", "#/board",
       button("search or run a command", within=".title-bar")),
-    s("shell-jobs", "shell", "jobs drawer", "#/projects/generate", open_jobs),
-    s("shell-jobs-page", "shell", "jobs page", "#/projects/generate",
-      chain(open_jobs, button("open as a page"))),
-    s("shell-recent-history", "shell", "recent history", "#/projects/generate",
-      chain(open_jobs, button("open history →"))),
+    s("shell-jobs-page", "shell", "jobs page", "#/projects/generate", open_jobs),
     s("shell-history", "shell", "history bar", "#/projects/generate", open_activity),
     s("shell-game-menu", "shell", "this game menu", "#/board", GAME_MENU),
     s("shell-game-sources", "shell", "the game's sources", "#/board", chain(GAME_MENU, item(re.compile("^sources")))),

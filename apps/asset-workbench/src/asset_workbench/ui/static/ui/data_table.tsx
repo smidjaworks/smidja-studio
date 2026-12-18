@@ -33,7 +33,8 @@ export type Column<R> = {
   sortable?: boolean;
   cell: (row: R) => ComponentChildren;
 };
-export type TableGroup<R> = { key: string; head?: ComponentChildren; rows: ReadonlyArray<R> };
+// `className` is the group's own on its `tbody` (the jobs page's `.jobs-group running`).
+export type TableGroup<R> = { key: string; head?: ComponentChildren; rows: ReadonlyArray<R>; className?: string };
 export type TableSize = "s" | "m" | "l";
 export type TableCheck<R> = {
   label: (row: R) => string;
@@ -125,7 +126,7 @@ export function DataTable<R>(props: DataTableProps<R>): JSX.Element {
   return <div ref={boxRef} class={"dtable-box" + (className ? " " + className : "")}>
     <table class={"dtable dt-" + size} aria-label={label}>
       <HeadRow props={props} />
-      {groups.map((group) => <tbody key={group.key} class="dt-group">
+      {groups.map((group) => <tbody key={group.key} class={"dt-group" + (group.className ? " " + group.className : "")}>
         {group.head && <tr class="dt-head-row"><th scope="rowgroup" colSpan={spanOf(props)}>{group.head}</th></tr>}
         {group.rows.map((row) => <Row key={keyOf(row)} props={props} row={row} />)}
       </tbody>)}

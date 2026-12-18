@@ -44,10 +44,8 @@ says how every view is laid out.
   the current filled, a step that left evidence ticked, one that cannot be
   visited yet disabled with its reason.
 - The **history rail** slides in from under the title bar over `--rail-scrim`,
-  or docks beside the stage when pinned. The **jobs bar** is a second rail on the same
-  edge, opened from the title bar's pill: history holds what ended, jobs what runs or
-  waits. One is open as a drawer at a time and one is pinned at a time (a pin unpins the
-  other; with one pinned the other opens over the page). Both are `Rail`. The board's chat rises from the foot of its
+  or docks beside the stage when pinned; it is a `Rail`. History holds what ended; what
+  runs or waits is the **jobs page** (`#/jobs`), opened from the title bar's pill. The board's chat rises from the foot of its
   canvas instead, clear of the rail, and pins as a band under it. Never blur.
 - The **guide drawer** (`GuideDrawer`) hangs from the same edge: the project site's docs in the
   app, opened at a section by a setting's ? or at the overview from the palette. It is over the
@@ -174,7 +172,7 @@ Concise (desktop look canvas 2026-12-04, G):
 - A dialog that launches renders never holds the window for them. It is opened through
   `openDialog` (`state/dialog_sessions.ts`) and drawn by the shell over whatever place is
   shown; its renders go on the render line and it can be closed at once. Its strip in
-  the jobs bar names it with one text button (`.jstrip-open`: *see the variants…*) and a `done`
+  the jobs page names it with one text button (`.jstrip-open`: *see the variants…*) and a `done`
   toast says when it is ready; either opens it again where it was, from any place and
   after a reload. What it holds is its session, kept with the project, not in the page.
   When its results wait in assets for review (a variant, an edit), the finished strip leads
@@ -379,9 +377,10 @@ on a 2px left edge in the state colour.
   after 6s, warn after 10s, an error stays until closed and is an `alert`. A
   keyed toast changes in place.
 - A long job is shown by the stage that started it (`.job`: title, segment bar,
-  stats, stop/pause) and, wherever you are, by a strip in the jobs bar, which the title
+  stats, stop/pause) and, wherever you are, by a strip on the jobs page, which the title
   bar's pill counts and opens: *running*, *here, on this page*, *waiting on the line*,
-  *waits for you*. A job has one strip, in the bar; nothing else lists it. State
+  *waits for you*. A job has one row, on the page; nothing else lists it (a working toast
+  says it while no place shows it, with *jobs →* to its row). State
   colours as in [`foundations/interaction.md`](foundations/interaction.md#status-colours).
 - Nothing to show comes in seven kinds, each one look from `ui/empty.tsx`:
   - a page: `EmptyState`, the place's icon in a dashed 56px square in brand, a title, one line,
@@ -446,6 +445,6 @@ of two or more has *compare N…* in its head. A click never picks: looking clos
 change the choice. An edit's and a variant's results wait in assets, *to review*, as one group
 under a band that names the picture they were made from: *again, with changes…* asks the same
 with its words to change, *drop the rest* drops what was not kept, *keep these N* keeps what
-waits. A dialog that waits for a model and not the line is left the same way: the jobs bar has
+waits. A dialog that waits for a model and not the line is left the same way: the jobs page has
 its strip, which can be hidden while it works, or stopped. What such a dialog waits for lives
 in the page: a reload or another game ends it, said in a toast, and nothing of it is made.

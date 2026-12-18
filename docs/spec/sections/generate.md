@@ -224,7 +224,7 @@ per setup, shown on every generate step.
   seconds, so the wait never outlives the prompt. Cancelled in ComfyUI's own UI, the image is
   *aborted*; removed from its queue, the image *failed*. A **dropped connection** (the network
   went, ComfyUI is being restarted) is waited out: the render stands, *waits for ComfyUI* (its
-  progress job's `waiting_for_comfy`, the jobs bar row in the held colour and the stage strip's
+  progress job's `waiting_for_comfy`, the jobs page row in the held colour and the stage strip's
   detail), the client keeps asking and opens a new websocket once ComfyUI answers, and finds the
   image by ComfyUI's prompt id: picked up if it finished meanwhile, *failed* with
   `comfy.prompt_gone` if ComfyUI forgot it (a restart; the render goes on with its next image,

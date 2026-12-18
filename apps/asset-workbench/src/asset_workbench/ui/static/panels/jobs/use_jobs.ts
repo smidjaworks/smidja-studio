@@ -23,7 +23,7 @@ import type { JobRow, Leave, RunReview } from "./rows.js";
 
 // `isOn`: a game is open. `isRecipesOn`: the recipes place is on, so a run's row opens it there
 // (off, a run still on the line is listed all the same, with stop and nothing to open). `leave`:
-// what a button that goes to a place does first. `onOpenRun`: a run opened in the recipes place.
+// what a dialog's reopen does first (back from the jobs page). `onOpenRun`: a run opened in the recipes place.
 // `onReview`: the review of what render jobs made; `reviewTick` changes whenever the assets
 // change, so a finished render's count is read again when a review changes it.
 type JobRowsOptions = {
@@ -57,11 +57,11 @@ export function useJobRows(options: JobRowsOptions): Jobs {
   const dialogs = dialogStrips(sessions, state.jobs);
   const tasks = taskStrips(opened, state.jobs);
   const asks: RunAsks = {
-    open: isRecipesOn ? (id) => { leave(); onOpenRun(id); } : null,
+    open: isRecipesOn ? onOpenRun : null,
     ask: (what) => { what().then(recipes.reload, (error) => showBanner.error(error)); },
   };
   const rows = [
-    ...trackedRows(state, new Set([...dialogs.owned, ...tasks.owned]), leave, review),
+    ...trackedRows(state, new Set([...dialogs.owned, ...tasks.owned]), review),
     ...dialogRows(dialogs.strips, state, leave, review),
     ...taskRows(tasks.strips, showBanner, leave),
     ...workRows(works),

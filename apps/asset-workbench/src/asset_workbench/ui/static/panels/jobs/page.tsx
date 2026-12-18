@@ -1,16 +1,19 @@
-// The jobs page (canvas Fn4GGNfo, J1-jobs-page): the jobs bar's rows the full width of the window,
-// at #/jobs, a place the rail does not list (app/jobs_page.ts holds it). Its head: *← <the place it
-// was opened from>*, *jobs* with what runs, waits and waits for you, *show: now · ended today ·
-// all* (what ended is the render line's last few, ended_rows.ts) and the line's pause. Under it
-// two columns: the strips on the left (use_jobs.ts's rows, grouped as the bar groups them), one
-// picked, lit in the info accent; the picked one in full on the right (page_detail.tsx).
+// The jobs page (long-work canvas, J2): everything that runs, waits or ended lately, one table the
+// full width of the window, at #/jobs, a place the rail does not list (app/jobs_page.ts holds it).
+// The title bar's *jobs* opens it, as do Shift+J, the palette and a working toast's *jobs →*, which
+// names its row (`?job=<id>`). Its head: *← <the place it was opened from>*, *jobs* with what runs,
+// waits and waits for you, *show: now · ended today · all* (what ended is the render line's last
+// few, ended_rows.ts) and the line's pause. Under it the kinds as chips (renders, recipes, other
+// work; only while there is more than one) and the table (table.tsx).
 
 import type { JSX } from "preact";
 import { useContext, useState } from "../../vendor/hooks.module.js";
 import { t, tn, w } from "../../lib/i18n.js";
 import { defineKeys, firstKeyOf } from "../../lib/keymap.js";
+import { setHashParams, useHashParam } from "../../lib/route.js";
 import { JobContext } from "../../state/progress_context.js";
 import type { PillCounts } from "../../state/jobs_pill.js";
+import type { RenderEntry } from "../../state/progress_model.js";
 import { EmptyState } from "../../ui/empty.js";
 import { IconPause, IconPlay, IconRing } from "../../ui/icons.js";
 import type { IconSize } from "../../ui/icons.js";
@@ -18,26 +21,15 @@ import { PageHead } from "../../ui/page_head.js";
 import { Segmented } from "../../ui/toggles.js";
 import { endedRows } from "./ended_rows.js";
 import type { JobsShown } from "./ended_rows.js";
-import { PickedJob } from "./page_detail.js";
-import type { PageRow } from "./page_detail.js";
-import { GROUPS, GROUP_WORDS } from "./rows.js";
-import type { JobRow } from "./rows.js";
-import { JobStrip } from "./strip.js";
+import { KINDS, KIND_WORDS } from "./rows.js";
+import type { JobRow, RowButton, RowKind } from "./rows.js";
+import { JobsTable, groupsOf } from "./table.js";
+import type { PageRow } from "./table.js";
 
 // The page's own keys: Escape goes back where it was opened from (Shift+J is the shell's).
 defineKeys("jobs", {
   back: { keys: ["escape"], label: w("back where you were"), fixed: true, hint: false },
 });
-
-type Section = { id: string; label: string; rows: PageRow[] };
-
-// The left column's groups: what runs and waits now, as the bar groups it, then what ended.
-function sectionsOf(rows: JobRow[], ended: PageRow[], shown: JobsShown): Section[] {
-  const now = shown === "today" ? [] : GROUPS.map((group) => ({
-    id: group, label: GROUP_WORDS[group](), rows: rows.filter((row) => row.group === group).map((row) => ({ row, entry: null })),
-  }));
-  return [...now, { id: "ended", label: t("ended"), rows: ended }].filter((section) => section.rows.length > 0);
-}
 
 // "1 running · 2 waiting · 1 waits for you", or that nothing runs.
 function countOf({ running, waiting, you }: PillCounts): string {
@@ -71,46 +63,52 @@ function JobsPageHead({ counts, shown, backLabel, onShown, onBack }: HeadProps):
   );
 }
 
-type StripsProps = { sections: Section[]; picked: string | null; onPick: (key: string) => void };
+type KindChipsProps = { rows: PageRow[]; kind: RowKind | "all"; onKind: (kind: RowKind | "all") => void };
 
-function Strips({ sections, picked, onPick }: StripsProps): JSX.Element {
-  return (
-    <div class="jobs-page-list">
-      {sections.map((section) => (
-        <section key={section.id} class={"jobs-group " + section.id} aria-label={section.label}>
-          <span class="field-cap">{section.label} · <span class="mono">{section.rows.length}</span></span>
-          {section.rows.map(({ row }) => <JobStrip key={row.key} row={row} isPicked={row.key === picked} onPick={() => onPick(row.key)} />)}
-        </section>
-      ))}
-    </div>
-  );
+// *all N · renders N · recipes N · other work N*, the kinds there are; none while there is one.
+function KindChips({ rows, kind, onKind }: KindChipsProps): JSX.Element | null {
+  const present = KINDS.filter((each) => rows.some(({ row }) => row.kind === each));
+  if (present.length < 2) return null;
+  const counted = (each: RowKind): string => `${KIND_WORDS[each]()} ${rows.filter(({ row }) => row.kind === each).length}`;
+  return <Segmented<RowKind | "all"> label={t("kind")} value={kind} onChange={onKind} className="jobs-kinds"
+    options={[["all", `${t("all")} ${rows.length}`], ...present.map((each): [RowKind, string] => [each, counted(each)])]} />;
 }
 
-// The pill's ring, empty, as the bar's empty state has it.
+// The tab a render was asked in ("1" for one from before tabs), or null for no render.
+const tabOf = (row: JobRow, entry: RenderEntry | null): string | null =>
+  (row.job?.render ? row.job.entry?.tab ?? "1" : entry ? entry.tab ?? "1" : null);
+
+// A row with what the page adds: a render's way to its tab in generate.
+function withOpen(row: JobRow, entry: RenderEntry | null, onOpenGenerate: (tab: string) => void): PageRow {
+  const tab = tabOf(row, entry);
+  const more: RowButton[] = tab ? [{ label: t("open in generate →"), onClick: () => onOpenGenerate(tab) }] : [];
+  return { row, more };
+}
+
+// The pill's ring, empty, as the page's empty state has it.
 const EmptyRing = ({ size }: { size?: IconSize }) => <IconRing className="jobs-ring" size={size} />;
 
-type JobsPageProps = {
-  rows: JobRow[]; counts: PillCounts; backLabel: string | null; activeTab: string | null;
-  onBack: () => void; onOpenGenerate: (tab: string) => void;
-};
+type JobsPageProps = { rows: JobRow[]; counts: PillCounts; backLabel: string | null; onBack: () => void; onOpenGenerate: (tab: string) => void };
 
-export function JobsPage({ rows, counts, backLabel, activeTab, onBack, onOpenGenerate }: JobsPageProps): JSX.Element {
+export function JobsPage({ rows, counts, backLabel, onBack, onOpenGenerate }: JobsPageProps): JSX.Element {
   const { line } = useContext(JobContext);
   const [shown, setShown] = useState<JobsShown>("now");
-  const [pickedKey, setPickedKey] = useState<string | null>(null);
-  const sections = sectionsOf(rows, endedRows(line, shown), shown);
-  const all = sections.flatMap((section) => section.rows);
-  const picked = all.find(({ row }) => row.key === pickedKey) ?? all[0] ?? null;
+  const [kind, setKind] = useState<RowKind | "all">("all");
+  const picked = useHashParam("job");
+  const now = shown === "today" ? [] : rows.map((row) => withOpen(row, null, onOpenGenerate));
+  const ended = endedRows(line, shown).map(({ row, entry }) => withOpen(row, entry, onOpenGenerate));
+  const isOfKind = ({ row }: PageRow): boolean => kind === "all" || row.kind === kind;
+  const groups = groupsOf(now.filter(isOfKind), ended.filter(isOfKind));
   return (
     <div class="stage jobs-page">
       <JobsPageHead counts={counts} shown={shown} backLabel={backLabel} onShown={setShown} onBack={onBack} />
-      {picked
-        ? <div class="stage-body jobs-page-body">
-          <Strips sections={sections} picked={picked.row.key} onPick={setPickedKey} />
-          <PickedJob picked={picked} activeTab={activeTab} waiting={rows.filter((row) => row.group === "waiting").length} onOpenGenerate={onOpenGenerate} />
-        </div>
-        : <div class="stage-body"><EmptyState icon={EmptyRing} title={shown === "today" ? t("nothing has ended today") : t("nothing is running")}>
-          {t("what has ended is in history")}</EmptyState></div>}
+      <div class="stage-body jobs-page-body">
+        <KindChips rows={[...now, ...ended]} kind={kind} onKind={setKind} />
+        {groups.length
+          ? <JobsTable groups={groups} picked={picked} onPick={(key) => setHashParams({ job: key })} />
+          : <EmptyState icon={EmptyRing} title={shown === "today" ? t("nothing has ended today") : t("nothing is running")}>
+            {t("what has ended is in history")}</EmptyState>}
+      </div>
     </div>
   );
 }

@@ -143,7 +143,7 @@ step and the library place of before are this one place.
   label) with a `Chip` *this run only* (on, with ×): its × drops `job` from the address, the queue
   is read again with everything that waits, and the counts are everyone's. Esc and *back to the
   assets* take `review` and `job` out together. It is opened by the toast of a render that ended
-  (its jobs), a finished render's card in the jobs bar ([shell](shell.md)) and generate's *this
+  (its jobs), a finished render's card on the jobs page ([shell](shell.md)) and generate's *this
   run* ([generate](generate.md)).
 - **Show…** (`shared/show_menu.tsx`, `ShowMenu`; canvas 7A) beside the tile size: an eye and a tick
   row per tile part (title, seed, kind, date, size, file size, pipeline, tab, kept and star), then
@@ -359,7 +359,7 @@ step and the library place of before are this one place.
   pictures, or all shown when none is ticked, any number up to 300 (`MAX_GROUPED`: the writer
   reads every description in one message, about all a local model's context holds; past it the
   first 300 go and the rest wait for the next run, and the server refuses more with
-  `looks.group_count`). They are described 32 at a time (`BATCH`; the jobs bar row and the
+  `looks.group_count`). They are described 32 at a time (`BATCH`; the jobs page row and the
   layout's bar say *described 64 of 150 (batch 3 of 5)*), stoppable between pictures, and grouped
   together once all are described; a stopped run's descriptions are kept, so the next run
   describes only the rest. *Add to the looks* takes the same numbers from one picture up. The pick
@@ -423,7 +423,7 @@ step and the library place of before are this one place.
   before the keep lines; and it is in the selection bar. In this place, as on the board
   (`MakeContext.plain`), *change view* and *make moves* are left out: they are a character's
   (*sides and moves…*, above); *colours* is a view of the picture's page and *edit* is the bar's
-  (`MakeContext.colours`, `edit`), so none opens a dialog. In a run's viewer (generate, the jobs bar) it is the *change it · make from it* block
+  (`MakeContext.colours`, `edit`), so none opens a dialog. In a run's viewer (generate, the jobs page) it is the *change it · make from it* block
   (`shared/make_block.tsx`; TODO canvas 2026-11-16 (2), VB): a `SplitButton` whose face runs the
   entry used last (`viewer.make_last`, a global pref, *edit…* until one is used; a stored `variant` is
   read as `edit`) and whose caret lists every entry grouped as *change it* (edit, recolour) and *make
@@ -531,7 +531,7 @@ step and the library place of before are this one place.
   The foot has *open in generate →* (see below), *cancel* and **render N variants**: an `edit`
   render with `variant: true`, so the results are `<label> · variant`, tagged `variant`, linked
   to the picture as an edit's are (the history's *render* link, role *source image*), and their
-  prompt is the whole prompt sent. Launched, it closes and the jobs bar follows it (*see the
+  prompt is the whole prompt sent. Launched, it closes and the jobs page follows it (*see the
   variants…*), as every make dialog. It is one session with the picture's edit,
   `edit:<the picture's key>`; what was asked keeps `variant: true` (`asked.variant`), from which
   the jobs strip says *a variant of …* and *see the variants…*, and its results are searched by
@@ -682,7 +682,7 @@ step and the library place of before are this one place.
     `rotate.clip_workflow`); the picture itself has *a clip too* (on). *make N clips* is one `edit`
     render per side (`images: [view]`, one seed), labelled `<name> · <side> · clip`; each clip is built
     into its own frame set by hand. The views never make one frame set: each side is animated on its
-    own. *render N directions* and *make N clips* close the dialog, which the jobs bar's strip
+    own. *render N directions* and *make N clips* close the dialog, which the jobs page's strip
     (*pick the views…*, *see the clips…*), the toasts and the picture's own entry open again where
     it had got, across a reload too (see [shell](shell.md), *a dialog that renders*).
   - *Make moves…* (opened from a run's viewer, the catalog, a board or a frame set; here it is the page's
@@ -856,7 +856,7 @@ they chose. No clips.
 - **Straight in** (the default): the files are read, sent, kept, and said in a toast (*3 imported
   and kept · 1 was already here*); the refused are named in a warning toast, three by name and then
   *and N more*. The place then shows *kept*, where they are, newest first. While the files go,
-  the jobs bar has a row for them (*import into assets*, counted in files, under *here, on this
+  the jobs page has a row for them (*import into assets*, counted in files, under *here, on this
   page*; [shell](shell.md)). The files go twenty to a request (a turn). A turn that fails
   ends the import there (`sendTurns`): what the turns before it brought in is said and shown
   as ever, and a warning toast says *the import failed with N files left:* and why. An import
