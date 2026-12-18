@@ -12,6 +12,7 @@ import * as api from "../../lib/api.js";
 import { pref, setPref, tabKey } from "../../lib/prefs.js";
 import { useProgress } from "../../state/progress.js";
 import { MakeDialog } from "../../shared/make_dialog.js";
+import { describedText } from "../../shared/make_model.js";
 import { ownName, pictureUrl } from "./model.js";
 import type { BoardDoc, MadeLink, PictureItem } from "./model.js";
 import { nameOf } from "./kinds.js";
@@ -32,10 +33,6 @@ export const isCancelled = (answer: object): boolean => "cancelled" in answer &&
 const describeBody = (p: PictureItem): BodyOf<"describePicture"> =>
   ({ ...(p.source.kind === "library" ? { library_id: p.source.ref } : { board: p.source.ref }), question: modelPrompt("board.describe"), shape: "free" }) as BodyOf<"describePicture">;
 
-// What a describe said: its lines' words, else its raw answer.
-const saidOf = (answer: Answer<"describePicture">): string =>
-  (answer.items || []).map((x) => x.text).filter(Boolean).join(" ").trim() || String(answer.raw || "").trim();
-
 // One describe per picture, in turn; {item id: text}. Stops at the first failure.
 // `signal` gives the describes up (a task stopped, state/dialog_tasks.ts).
 export async function describePictures(track: Track, pictures: ReadonlyArray<PictureItem>, signal?: AbortSignal): Promise<Record<string, string>> {
@@ -44,7 +41,7 @@ export async function describePictures(track: Track, pictures: ReadonlyArray<Pic
     const label = t("describing {name} ({at} of {all})", { name: nameOf(p) || t("a picture"), at: i + 1, all: pictures.length });
     const answer = await track(label, (id) => api.describe.run(describeBody(p), id, signal), { stage: "board" });
     if (isCancelled(answer)) break;
-    said[p.id] = saidOf(answer);
+    said[p.id] = describedText(answer);
   }
   return said;
 }
