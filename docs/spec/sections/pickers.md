@@ -19,6 +19,8 @@ hand-built pickers with four tile markups, three thumbnail sizes and three kinds
 | board: a sound for the board                   | `panels/board/picture_dialog.tsx` (`PicturePicker tracks`)  | choose, then use; tracks only                                | one     | assets (tracks)                                                      |
 | levels: a picture for the level                | `panels/level/picture.tsx` (`PicturePicker`)                | choose, then use                                             | one     | renders, assets, disk                                                |
 | levels: the picture to split                   | `panels/level/split.tsx` (`PicturePicker`)                  | choose, then use                                             | one     | renders, assets, disk                                                |
+| sheet: a picture on the sheet                  | `stages/build/pack/pack_picture.tsx` (`PicturePicker`)      | choose, then use; one cell, an animation of one frame        | one     | renders, assets, disk                                                |
+| match size: the reference                      | `shared/match_size_side.tsx` (`PickOneDialog`)              | a click picks and closes                                     | one     | assets                                                               |
 
 The assets place's own selection is not a picker (it selects to act on, with `ImageTile` cards).
 

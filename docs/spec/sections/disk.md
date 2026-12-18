@@ -70,7 +70,7 @@ request: the server scans again and deletes only candidates the rule finds under
 `prune.prune` refuses a path outside the project's folder or output root. A whole set goes through
 `set_admin.remove_in` (the open project's studio, else the folder). A prune logs one `pruned` event
 per project (`freed`, `rules`) and drops the open project's cached stages for the sets it touched
-(`Studio.forget_stages`). Contract: `schemas/workbench-api/schema/` (`disk.yaml`).
+(`Studio.forget_bench`). Contract: `schemas/workbench-api/schema/` (`disk.yaml`).
 
 ## Code map
 - `static/panels/disk.tsx`, `static/shared/prunesheet.tsx`, `static/lib/api.ts` (`disk`)

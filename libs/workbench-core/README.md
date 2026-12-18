@@ -2,7 +2,7 @@
 
 The localhost scaffolding asset-workbench serves on, kept apart from its
 pages and routes. sprite-workbench used it too while it was an app of its own.
-It is a library only: no command, no pages of its own. The eight command-line
+It is a library only: no command, no pages of its own. The command-line
 tools do not depend on it.
 
 ## What it holds

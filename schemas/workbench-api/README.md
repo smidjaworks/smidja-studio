@@ -55,7 +55,7 @@ this project never depends on it:
   reads, and each request body has the fields its pydantic model declares and
   requires at least what that model requires.
 - **The answers.** A real server, started on a free port with its files in a
-  temporary folder, plays a session through 189 calls that need neither ComfyUI
+  temporary folder, plays a session of some 360 calls that need neither ComfyUI
   nor an LLM. Every answer's status and content type must be described, and every
   JSON body must validate against the schema.
 
@@ -72,6 +72,8 @@ schema/
     schemas/                   one file per area: projects, prompts, renders, build, stages, ...
     parameters/parameters.yaml the shared ones: X-Progress-Id, X-Overwrite, w, ids
     responses/errors.yaml      the failures, all the one Error shape
+  agent-tools/                 the agent tools: tools.yaml (which, in order), <name>.md (their words)
+scripts/agent_tools.py         writes asset-workbench's agent_tools.json from them (--check: stale?)
 redocly.yaml                   the lint rules
 src/workbench_api/
   __init__.py                  get_schema_path, get_schema_content

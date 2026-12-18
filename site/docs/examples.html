@@ -557,15 +557,10 @@ written to examples\out\strip.png and examples\out\strip.json</code></pre>
 <h3 id="5-what-an-engine-loads">5. What an engine loads</h3>
 <pre><code class="language-powershell">uv run pack-sprites examples/input -o examples/out/fox-walk.png --export godot --export aseprite --export unity --animation walk --fps 10</code></pre>
 <pre><code>7 sprites packed into 384x384 (grid, 3x3 of 128x128 cells, 78% used)
-written to examples\out
-ox-walk.png and examples\out
-ox-walk.json
-godot: wrote examples\out
-ox-walk.tres
-aseprite: wrote examples\out
-ox-walk.aseprite.json
-unity: wrote examples\out
-ox-walk.png.meta</code></pre>
+written to examples\out\fox-walk.png and examples\out\fox-walk.json
+godot: wrote examples\out\fox-walk.tres
+aseprite: wrote examples\out\fox-walk.aseprite.json
+unity: wrote examples\out\fox-walk.png.meta</code></pre>
 <p>Each file describes the same seven rectangles in its engine's own terms, as one animation called <code>walk</code> at 10 fps. Dropped beside the sheet in a Godot project, <code>fox-walk.tres</code> is a <code>SpriteFrames</code> an <code>AnimatedSprite2D</code> plays as it is:</p>
 <pre><code>[ext_resource type="Texture2D" path="fox-walk.png" id="1"]
 
@@ -582,13 +577,9 @@ region = Rect2(0, 0, 128, 128)</code></pre>
 ]</code></pre>
 <pre><code class="language-powershell">uv run pack-sprites examples/input -o examples/out/fox-anims.png --export godot --export aseprite --animations examples/fox-animations.json</code></pre>
 <pre><code>7 sprites packed into 384x384 (grid, 3x3 of 128x128 cells, 78% used)
-written to examples\out
-ox-anims.png and examples\out
-ox-anims.json
-godot: wrote examples\out
-ox-anims.tres
-aseprite: wrote examples\out
-ox-anims.aseprite.json
+written to examples\out\fox-anims.png and examples\out\fox-anims.json
+godot: wrote examples\out\fox-anims.tres
+aseprite: wrote examples\out\fox-anims.aseprite.json
 animations: idle (3), run (4), hurt (1)</code></pre>
 <p>The atlas keeps them under <code>animations</code>, and both exports carry all three. In <code>fox-anims.tres</code>, <code>run</code> plays at the speed of its most common frame and its longer third frame lasts one and a half of them:</p>
 <pre><code>"duration": 1.5,
@@ -763,9 +754,7 @@ written to examples\out\repeated.png and examples\out\repeated.json</code></pre>
 <p><code>packed/fox.png</code> is the seven frames packed by <code>sprite-packer</code> with three named animations in its atlas (<code>packed/fox.json</code>): <code>idle</code> plays frames 0-2 at 125ms, <code>run</code> plays 3, 4, 5, 4 at 80, 80, 120 and 80ms, and <code>hurt</code> holds frame 6 once.</p>
 <pre><code class="language-powershell">uv run build-animation examples/packed/fox.png --animation run --format webp -o examples/out/fox.run.webp</code></pre>
 <pre><code>4 frames, 360ms, webp 128x128, loops forever
-written to examples\out
-ox.run.webp and examples\out
-ox.run.json
+written to examples\out\fox.run.webp and examples\out\fox.run.json
 
 note: the whole animation lasts 360ms, which reads as a flicker.
       Slow 'run' down where it is timed, in the sheet's atlas.

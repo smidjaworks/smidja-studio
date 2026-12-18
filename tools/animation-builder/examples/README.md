@@ -216,7 +216,7 @@ uv run build-animation examples/packed/fox.png --animation run --format webp -o 
 
 ```
 4 frames, 360ms, webp 128x128, loops forever
-written to examples\outox.run.webp and examples\outox.run.json
+written to examples\out\fox.run.webp and examples\out\fox.run.json
 
 note: the whole animation lasts 360ms, which reads as a flicker.
       Slow 'run' down where it is timed, in the sheet's atlas.

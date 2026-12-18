@@ -7,7 +7,7 @@ command, no routes, no pages, and no dependencies outside the standard library. 
 of the app.
 
 asset-workbench is its user. The board is the first document kept this way
-(`src/asset_workbench/board.py`, `docsync.py`, `web/routes/sync.py`; the page's copy of the rules
+(`src/asset_workbench/board.py`, `docsync.py`, `features/core/routes/sync.py`; the page's copy of the rules
 is `ui/static/lib/sync/`). See `docs/spec/sync.md`.
 
 ## What it holds

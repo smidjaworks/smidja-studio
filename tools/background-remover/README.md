@@ -3,9 +3,10 @@
 Erase a flat background colour from an image. Point it at a PNG, name the
 colour, get back a cutout with a real alpha channel.
 
-One of a set of four: `frame-extractor` pulls frames out of a capture,
+One link of a chain: `frame-extractor` pulls frames out of a capture,
 `frame-picker` thins them to the ones worth keeping, `background-remover` cuts
-those off their background, `sprite-packer` packs them into a sheet.
+those off their background, `frame-sizer` brings them to one size, `sprite-packer`
+packs them into a sheet.
 
 ```powershell
 uv run --project ../frame-extractor extract-frames run.mp4

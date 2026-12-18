@@ -10,7 +10,7 @@
   `schemas/workbench-api` (`godot.yaml`, the `/catalog/export/godot` and `/projects/godot` routes),
   `libs/export-godot` (a golden file with `res://` sheet paths)
 - **Related:** `docs/spec/sections/game.md` (the Godot tab, about), `docs/spec/sections/level.md`,
-  `docs/spec/sections/disk.md`, `docs/research/platformer-gaps.md` (item 9), the guide's
+  `docs/spec/sections/disk.md`, `docs/research/platformer-gaps-2026-11-21.md` (item 9), the guide's
   *Working in a Godot project*, canvas 2026-11-21 (1A, 2A + 2B, 5A)
 
 ## Context

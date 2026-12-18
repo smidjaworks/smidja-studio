@@ -367,7 +367,7 @@ A whole 2D level (a `.tscn` and its `TileSet`s) is not this tool's: it is the Go
 `write_sheet(..., paths=[...])` packs those files, in that order, in place of the folder's: idle
 and run from two folders on one sheet.
 
-`mirror_frames("sheet.json", [(3, "h"), (4, "h")])` puts mirrored copies of frames 3 and 4
+`sprite_packer.mirror.mirror_frames("sheet.json", [(3, "h"), (4, "h")])` puts mirrored copies of frames 3 and 4
 (`h` left-right, `v` up-down) on a sheet already written, in rows under the packed frames, each
 atlas entry saying `mirror_of` and `flip`; the atlas's `mirrored` maps `"3~h"` to the copy's
 index. Asked again it takes the old copies off first, and the packed frames keep their indices

@@ -205,7 +205,7 @@ builds the request and manifest without calling anything.
 `{type: "function", function: {name, description, parameters}}`) and answers its text and the
 `ToolCall`s it asked for (`id`, `name`, `args`). Arguments that are not a JSON object come back
 with `args` None and `error` saying why, never guessed. A backend or model that will not take
-tools raises `ToolsRefused`. The CLI does not use it; asset-workbench's board chat does.
+tools raises `ToolsRefused`. The CLI does not use it.
 
 ## Tests
 

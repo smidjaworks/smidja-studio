@@ -23,8 +23,8 @@ player, the level scene, the game running, and a second export keeping the file 
 - `J:/smidja-demo/godot-sample`, a Godot 4.3 project kept outside the repo, its README says
   which node takes the exported `.tres`. Reset it before a take: keep `project.godot`,
   `main.tscn`, `player.gd` and `README.md`, delete the rest (`.workbench.json` and `.godot/` too).
-- The levels place switched on in settings › features (it is experimental); the recorder copies
-  your settings into its own home.
+- The levels place on in settings › features (it is experimental, and on unless turned off); the
+  recorder copies your settings into its own home.
 - ffmpeg and ffprobe on PATH, Chrome or Edge, and Godot 4.3 or newer.
 
 ## 1. The app half

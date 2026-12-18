@@ -60,7 +60,7 @@ on one open set ([build](build.md)); this is the overview beside them.
   has, said once in `shared/set_make.tsx`: *duplicate* (`<set>-copy`) and *assign to catalog…*
   (the set's newest saved sheet in the assign dialog; *save the sheet first* when it has none),
   *rename…*, and *remove…*, so remove is offered once. A folder opened as it is has none of the three. The edit and the mirror open over this place. A click on the card opens
-  the drawer.
+  it in place (below).
 - **Chips** (all / made from another / unused), a **search** (`QueryInput`, plain words), a
   **source** select (only when the game has footage: *all sources*, the main folder, each footage
   folder), **sort** (newest first, largest first, name) and **size** (S / M / L, remembered for the
@@ -69,12 +69,12 @@ on one open set ([build](build.md)); this is the overview beside them.
   and is not shown in assets).
 - **Keys** (the `framesets` scope of the keymap, as the library's `library` scope; rebound in
   settings › keys, the hints read it): arrows move, `x` selects, `del` removes (the selection, else the
-  cursor's set, else the drawer's), `enter` opens the drawer, `esc` closes the drawer, then clears the selection, `- =` size.
+  cursor's set, else the opened one), `enter` opens it in place, `esc` closes it, then clears the selection, `- =` size.
   The key hints sit at the bottom of the view however few cards there are (shared with the library
   and gallery: a body holding `.key-hints` is a column and the bar takes the space left).
 - **Viewer** (`shared/frameviewer.tsx`), the enlarge view's shape: every frame of the set at full
   size, a play button and its fps (`NumberField`, 1-60, 12 by default), `frame N / count`, and a
-  filmstrip of every frame that follows the one shown. Beside it the drawer's facts, `History`, *used
+  filmstrip of every frame that follows the one shown. Beside it the set's facts, `History`, *used
   by*, *remove…* and *open the set*. Keys: `← →` step, `home`/`end`, `space` plays, `[ ]` the set
   before / after in the grid's order, `esc` closes. Frames are the thumb route by `index` (640 px
   for the picture, 96 px for the strip), fetched up front so playing does not wait.
@@ -141,6 +141,7 @@ it, read from its game's catalog; `services/version_holds.py`) and `POST version
 with `{numbers}` (all or none; `versions.keep_this_one`, `versions.in_use`; the open project's
 stages told): the disk place's set row removes versions through these (sets and characters
 canvas 2026-11-23, D2; the set bar uses `/build/versions/*`, [build](build.md)).
+`sheet/thumb` is a sheet's picture for the *by source* layout.
 The overview gives each set its `versions` (`versions.json`, null for a footage folder), its
 `character_id`, `made_from_set` and `made_from_version`, and each project its `characters`
 (`SetRows.characters`: id, name, `variant_of`); a `SheetRow` says the `version` it was packed

@@ -21,8 +21,7 @@ Opening `index.html` straight from disk works too.
 
 ## Where the media come from
 
-`docs/demos/` and the examples' `out/` folders are not tracked, so the page keeps
-copies. Replace a copy when its source changes.
+The examples' `out/` folders are not tracked, so the page keeps copies. Replace a copy when its source changes.
 
 | file                      | source                                                                                        |
 | ------------------------- | --------------------------------------------------------------------------------------------- |

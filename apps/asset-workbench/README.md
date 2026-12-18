@@ -140,7 +140,11 @@ that step's place (edit when it names none). A link from when the catalog was a 
 on what is kept, on everything, and on the *frame sets* chip. Opening an image pushes a history
 entry (Back closes it); typing in a filter does not.
 
-## The four stages
+## The generate steps
+
+Generate has three steps; what they make waits in the **assets** place, to review. The fourth
+part below is that review, the gallery of before, as the code and routes still call it
+([assets](../../docs/spec/sections/assets.md) says what it is now).
 
 1. **Pipeline** — import ComfyUI "Save (API Format)" workflows as presets and
    pick the one the project renders with. Each preset wears its kind (image, video,
@@ -379,10 +383,10 @@ entry (Back closes it); typing in a filter does not.
    they render with the chosen pipeline's own saved values instead of the old one's, and a
    pipeline that starts from a picture takes each prompt's own (a clip prompt written from a
    picture). A prompt with no picture of its own is named, and its start frame is chosen here.
-4. **Gallery** — keep or discard each render (the **keep** button under each tile; a click
-   on the tile itself selects it for the bulk bar), then save the keepers into the
-   library folder with an index that survives the project. The library itself is
-   not a step; it has its own view (below). It can be worked from the keyboard:
+4. **Gallery** (the assets' renders to review) — keep or drop each render (the **keep**
+   button under each tile; a click on the tile itself selects it for the bulk bar). Keeping
+   is saving: a kept render is copied into the library folder and indexed in the game's
+   catalog, so it outlives the project. It can be worked from the keyboard:
    the arrows move a ring from tile to tile, **k** keeps, **s** stars, **x**
    selects, **enter** opens the details and **esc** clears the selection (the
    viewer takes **k** too). **keep shown** keeps whatever the filter shows, and a
@@ -406,8 +410,8 @@ entry (Back closes it); typing in a filter does not.
    current words, so an edit, a new prompt and a prompt that moved are all noticed
    (a moved one is called out, since it would reorder a later frame set). Only the
    chosen prompts are rendered, under their own numbers, and the settings the other
-   prompts were made with are left alone. The gallery's header (layout, keep shown,
-   save kept) stays at the top while the renders scroll; once the filter bars have
+   prompts were made with are left alone. The gallery's header (layout, keep shown)
+   stays at the top while the renders scroll; once the filter bars have
    scrolled away, one slim row folds in under it with the search, a chip for each
    filter in force (each clears with its ×), how many are shown, and **all filters**
    to go back up. While renders are selected, the selection bar stays there too. A long
@@ -598,17 +602,17 @@ its tags are its assets row's in the game's catalog, made when the render is hel
 the same whether the render is to review, kept or sent back. Library entries saved before marks
 existed simply read as unmarked.
 
-The **assets** place on the rail (the library, as the code and routes still call it) opens
-every image saved in the open game, as a page of its own; pick **generate** or a frame place on
-the rail to go back. A search box
+What is kept (the library, as the code and routes still call it) is in the same **assets**
+place: every image kept in the open game; pick **generate** or a frame place on the rail to
+go back. A search box
 matches prompts, tags and project names (`project:` too); a sort (newest, oldest,
 starred first) narrows the list;
 a **file missing** toggle appears only when a saved file is no longer on disk, and
 those tiles are dimmed and labelled. The star and tag bar, the bulk bar and the
-viewer work as in the gallery, and the tag counts follow the search. The grid shows 120 at a time, with a button for more. The gallery ends with
-a link to it, and the history rail's kept rows open it.
+viewer work as in the gallery, and the tag counts follow the search. The grid shows 120 at a time, with a button for more. The history
+rail's kept rows open it.
 
-Pipeline leaves only its choice (`pipeline.json`); the last three leave the rest
+Pipeline leaves only its choice (`pipeline.json`); prompts, render and keeping leave the rest
 (`.asset-workbench/`, `renders/`, and the library index).
 
 ### The frame places
@@ -789,8 +793,8 @@ Every route, with its body, its answer and its failures, is described in
 [`workbench-api`](../../schemas/workbench-api/README.md), whose tests fail when
 this server and that schema differ.
 
-Not yet: building from library stills, reordering frames by hand in the sheet,
-and the build pages' own "extract a video" step (the import above replaces it).
+Not yet: building from library stills. The build pages have no "extract a video" step of their
+own: the import above stands for it.
 
 sprite-workbench no longer runs on its own (its last standalone version is tagged
 `sprite-workbench-standalone`); the build pages are this app's, under `ui/static/stages/build/`.
@@ -799,7 +803,7 @@ sprite-workbench no longer runs on its own (its last standalone version is tagge
 
 Making and building answer "how do I get this asset"; the **catalog** answers "what does the game
 need, and which of it do I have". It is a place in the rail of its own, and each game keeps its own:
-switching the tab switches the characters, backgrounds and assets shown. Its tabs sit where a project's steps would. It has seven tabs. It is kept in
+switching the tab switches the characters, backgrounds and assets shown. Its tabs sit where a project's steps would. It has eight tabs. It is kept in
 the game's `.asset-workbench/catalog.sqlite3`, made by the first change (the home's with no game open).
 
 - **Coverage** — characters down the side, animations across the top. A cell is the lowest status
@@ -813,6 +817,10 @@ the game's `.asset-workbench/catalog.sqlite3`, made by the first change (the hom
   and minus the ones removed; a template is live, so editing it in Setup changes every character that
   uses it. A removed requirement keeps any work already done: the row stays in the matrix, marked
   *extra*. **Make a variant** (Fox Girl - Ember) starts with its original's template, directions and role.
+- **Line-up** — does every character stand as tall as it should and move at the same pace: the
+  characters side by side, on one animation or every one.
+- **Relations** — who is whose mother, sister, rival or mentor: the characters on one map, worked
+  like a board.
 - **Backgrounds** — areas (a level, a biome, a screen) down the side, layers across the top. A layer
   preset applied to an area makes one background to draw per layer; a background has a type
   (parallax, scene, tileset, skybox, overlay), depth, size, whether it tiles and a variant (night, rain).
@@ -947,8 +955,8 @@ image: **Aseprite**, **Clip Studio Paint**, **Photoshop**, **GIMP**, **Krita** a
 **Paint.NET** are built in, and any other is a few lines in `editors.yaml` in the workbench
 home. The server looks for each when it starts, in the Windows registry's App Paths, in the
 folders the program is said to install into (under Program Files, the local Programs folder
-and any `search_dirs` of your own), in Steam's libraries and on `PATH`; settings has a
-**Programs** tab that lists what was found and where, shows or hides each, scans again, and
+and any `search_dirs` of your own), in Steam's libraries and on `PATH`; settings ›
+**programs** lists what was found and where, shows or hides each, scans again, and
 takes a path for one installed somewhere unusual.
 
 `editors.yaml` is yours to edit; the workbench writes a commented starter on first start and
@@ -966,7 +974,7 @@ programs:
     mark: Af                 # optional badge text
 ```
 
-A mistake in it never stops the workbench: the entry is skipped and the settings tab says why.
+A mistake in it never stops the workbench: the entry is skipped and settings › programs says why.
 
 - Only the programs found, and shown, are offered. With none, there is no icon. With one,
   the icon opens it; with several it opens a list, and the one used last is where the list
@@ -1071,7 +1079,7 @@ after a restart an old render row says they are gone.
 The stages are plain Python, driven by whatever client you hand them:
 
 ```python
-from asset_workbench import Studio
+from asset_workbench import Studio, model_prompts
 from prompt_forge import Client
 
 studio = Studio("my-sprites")
@@ -1085,6 +1093,7 @@ studio.prompts.generate(
     model="qwen2.5:14b",
     base_url="http://127.0.0.1:11434/v1",
     temperature=0.9,
+    prompts=model_prompts.render,
 )
 ```
 
@@ -1104,8 +1113,9 @@ imports name; the server compiles on start when a source changed (it needs node 
 layers that import one way, `lib/` (hooks, the server client), `ui/` (generic widgets,
 icons, the banner), `state/` (the job provider), `shared/` (lightbox, marks, job panel and
 the build hand-off, used by more than one stage), `stages/` (one per step; `stages/build/`
-holds the build pages' shell, `stages/catalog/` the catalog's tabs) and `panels/` (activity, settings, the log, ctrl+K, and the
-places that are not steps: board, assets, prompts, catalog, levels, story, game), under `app.tsx` and its `app/`.
+holds the build pages' shell, `stages/assets/` the assets place, `stages/catalog/` the catalog's
+tabs) and `panels/` (activity, settings, the log, ctrl+K, and the other places that are not steps:
+board, recipes, prompts, levels, story, game, the guide), under `app.tsx` and its `app/`.
 [`spec/preact-structure.md`](../../docs/spec/preact-structure.md) explains the layout and where a
 new file goes; `tests/ui/test_ui_layers.py` fails on an import that points the wrong way.
 [`spec/ui-components.md`](../../docs/spec/ui-components.md) says which shared component a control
@@ -1113,18 +1123,20 @@ should be, and the contract a reusable one keeps (props, keyboard, roles, placem
 
 ## Tests
 
+They run in Docker, from the root (what follows the project goes to `uv run pytest`):
+
 ```powershell
-uv run pytest                      # everything
-uv run pytest --ignore=tests/e2e   # the fast suite, no browser
-uv run pytest tests/e2e            # the browser tests only
+python scripts/docker_tests.py apps/asset-workbench                      # everything
+python scripts/docker_tests.py apps/asset-workbench --ignore=tests/e2e   # the fast suite, no browser
+python scripts/docker_tests.py apps/asset-workbench tests/e2e            # the browser tests only
 ```
 
-There are two suites, in separate folders (`tests/README.md` says which a new test
-belongs in). The regular tests in `tests/` run the library and the server over HTTP and
+There are two suites, in separate folders ([`tests/README.md`](tests/README.md) says which a new
+test belongs in, and how to run what a change touches). The regular tests in `tests/` run the library and the server over HTTP and
 need no browser. The e2e tests in `tests/e2e/` (marked `e2e`, so `-m "not e2e"` also skips
 them) drive the real page in Chrome through
 [pytest-playwright](https://playwright.dev/python/), a dev dependency of this project
-only. `test_page_smoke.py` selects renders, builds sets, imports a folder or a video,
+only. `tests/e2e/core/test_page_smoke.py` selects renders, builds sets, imports a folder or a video,
 answers the replace question, and checks the library, the rail's layout, the activity log,
 the generate page's latest run and retry, and jobs that run side by side;
 `test_journey.py` runs one whole journey (folder of images to a packed sheet in the
@@ -1135,5 +1147,5 @@ skipped when no such browser is found. A page test's `page.problems` lists every
 console error, uncaught exception and failed request, so a silent 404 fails it.
 
 Offline: the suite brings the real app up on a picked port but injects a fake LLM
-completer and a fake ComfyUI client, so the four steps, the save flow, and the
+completer and a fake ComfyUI client, so the generate steps, the save flow, and the
 library are exercised end to end with no network, no model, and no ComfyUI.

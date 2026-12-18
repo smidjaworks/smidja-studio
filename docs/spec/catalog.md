@@ -430,6 +430,9 @@ Rules:
   and their tables left as they were. A change to an entity is a new revision, `0002` onwards.
 - 2026-11-23: catalog `0002` makes frame sets rows (*Frame sets* below); it is the first revision
   that reads the game's disk, once, inside the migration.
+- 2026-11-23: catalog `0003` adds `frame_sets.fold_kept_at` (a set kept apart is offered to be
+  folded once).
+- 2026-12-16: catalog `0004` adds `picture_sides`, the take chosen for each of a picture's sides.
 
 ### Layout
 

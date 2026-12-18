@@ -48,7 +48,7 @@ another branch.
   card of its own (`.place-run`, a hairline-bordered `--bg-panel` box, 8px corners, the runs 6px
   apart; TODO canvas 2026-11-18-b, R5), the foot's places loose under them (a hidden item hands
   its heading to the next one shown); `half`,
-  make or build, for the project's two places; `aliases`, old hashes that still open it; `guide`,
+  the project's steps a place holds (make, edit, sheet or layers, `app/steps.ts`); `aliases`, old hashes that still open it; `guide`,
   `{page, anchor?}`, the guide's page on the place, what its ? and F1 open), drawn by the
   shared `NavRail` (`ui/nav_rail.tsx`), which knows no place or run by name; the router (`lib/route.ts`) and the halves' places in `app/steps.ts`
   read the same list. A new place is an item there and a view in `app/place_views.tsx`'s `PLACE_VIEWS`; a new run
@@ -456,9 +456,9 @@ another branch.
   alert when not ready, a status (*has not been tested yet … may fail*) when unknown, nothing
   when ready, with *settings › LLM…*, which opens settings on that section. It never disables
   the action: a model never tested may well answer. Drawn by the story's *steps from writing*,
-  the prompt writer of the prompts step, the board's *prompts from …* dialog and the prompt
-  chat edit. Not yet by: likeness (pick's bar, the render hand-off), group by look, the motion
-  prompts of rotate, make moves and missing directions, the variant prompt, the recipes planner.
+  the prompt writer of the prompts step, the board's *prompts from …* dialog, the prompt
+  chat edit and make moves' *write all for H3*. Not yet by: likeness (pick's bar, the render hand-off), group by look, the motion
+  prompts of rotate and missing directions, the variant prompt, the recipes planner.
   The board's chat has its own model chip, which offers only providers whose test passed. The
   LLM's check is the same test on the saved settings and keeps its record in `llm_tested`: when
   a check answers, the shell reads the settings again (`onCheckAnswered` in
@@ -913,7 +913,7 @@ class there plus a `SHAPES` entry here; `tests/core/test_events.py` fails until 
 until the API's `events.yaml` is regenerated from it.
 
 ## Routes
-`web/routes/`: `projects.py` (list, closed, summaries, activity, add, remove, open, the merge into
+`features/core/routes/`: `projects.py` (list, closed, summaries, activity, add, remove, open, the merge into
 games), `sources.py` (the open game's footage folders), `games.py` (another game's library and
 prompts, to copy from), `state.py`, `events.py`, `progress.py`, `settings.py`, `checks.py`
 (`GET /checks`, `POST /checks/{id}/run`, `PUT /checks/{id}`: settings › connections' checks), `features.py`
@@ -936,8 +936,8 @@ the package. Nothing imports from `docs/guide/`: the files are read, never run.
   `place`, `stage`, `stage_follow`, `route_sync`, `navigation`, `generate_tabs`, `review` and `commands`;
   `steps.ts`, `start.ts`, `stepper_model.ts`, `activity_seen.ts` pure; `title_bar`, `project_tabs`,
   `dialogs`, `held_note`, `recipe_held_note`, `project_stepper`, `place_views` and `step_views` draw),
-  `static/lib/{route,prefs,api,hooks,commands}.js`, `static/panels/*` (`command.tsx` the
-  palette, `places.ts` the rail, `stepper.tsx` the stepper), `static/lib/nav.json` (the rail's items), `static/stages/{landing,open}.js`
+  `static/lib/{route,prefs,api,hooks,commands}.ts`, `static/panels/*` (`command.tsx` the
+  palette, `places.ts` the rail, `stepper.tsx` the stepper), `static/lib/nav.json` (the rail's items), `static/stages/{landing,open}.tsx`
 - `static/ui/experimental_mark.tsx` (the experimental mark, three sizes), `static/lib/settings_link.ts`
   (`openSettings(tab)`, the event the shell opens settings on)
 - `static/ui/help_tip.tsx` (`HelpTip`, a setting's ?), `static/lib/guide_help.ts` (`useHelpLine`,
@@ -961,7 +961,7 @@ the package. Nothing imports from `docs/guide/`: the files are read, never run.
   `features/core/routes/about.py`; tests `tests/core/test_about.py`,
   `tests/e2e/core/test_settings_about.py`
 - `projects.py`, `projectdir.py`, `events.py`, `activity_days.py`, `keystore.py`, `settings.py`,
-  `settings_registry.py` (every setting: default, check, file or keyring), `preferences.py`, `services/{registry,settings_service,progress,fsbrowse,editors,updates,search_test}.py`,
+  `settings_registry.py` (every setting: default, check, file or keyring), `preferences.py`, `services/{registry,settings_service,progress,updates,search_check}.py`, `features/core/{fsbrowse,editors}.py`,
   `checks/` (the connection checks: `__init__.py` the generic registry and scheduler, `kinds.py` the workbench's)
 - `desktop.py` (the server for the window, `--shell`; `scripts/run-window.py` shows a checkout's in it, `task run`), `lib/shell.ts` (the
   page in the window), `features/core/routes/busy.py`, `apps/desktop-shell/` (the window: Go,

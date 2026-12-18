@@ -93,8 +93,8 @@ frame that is the picture as it was is refused (`picture.nothing_changes`).
   (the `edit` scope of the keymap, `editkeys.ts`; every key of the editor is rebound in
   settings › keys, the tool rail's and the menus' kbd read it): `shift+N` new layer, `ctrl+J`
   duplicate, `ctrl+E` merge down, `/` hide or show, `alt+[ ]` the layer below or above, F2 rename.
-  The tools' shortcuts are the `edit.tools` scope, one action per tool (`tool.pencil`…, the
-  tool's `key` its default); a tool's own keys while it is in hand (the pencil's `[ ]`, the
+  The tools' shortcuts are the `edit.tools` scope, one action per tool (`tool.pencil`…, its
+  default key in `stage_keys.ts`); a tool's own keys while it is in hand (the pencil's `[ ]`, the
   arrows nudging, the anchors' Enter, Backspace, Delete, ctrl+D) are listed there as fixed.
   Edit's knobs (settings › behaviour, the `edit` scope of `lib/knobs.ts`): the zoom step of + and
   -, the brush size step of `[ ]` (a percent), how far shift nudges a selection or a mark. The filmstrip marks the tiles where the picked layer has
@@ -453,7 +453,7 @@ of its outline, `antsPath`, over the canvas; still under reduced motion), with a
 chip in the HUD: the count shows the selection tab, the ✕ drops it. It stays through every tool and colour
 change, and while it is held every tool paints inside it only (`paint.ts` `inside`; there is no
 switch). Making, inverting or dropping it is not a history step; every action on it is one
-(`recordPixels`, both layers). Erase clears mask and paint as the pencil does; fill, recolour, darker
+(an edit session on `cut` and `paint`, one patch). Erase clears mask and paint as the pencil does; fill, recolour, darker
 and lighter write the paint layer at the pixel's own alpha (the mask is cleared under a pixel that
 is not whole, so its alpha stays); fill also covers see-through pixels. Keys: Del (or Backspace)
 erases the selection, Esc or ctrl+d drops it, ctrl+shift+i inverts it, unless the tool in hand takes
@@ -584,7 +584,8 @@ and named **points** (up to 16, `[a-z][a-z0-9_-]{0,23}`).
 
 ## Routes
 `libs/sprite-workbench/.../web/routes/edit.py` (under `/build` in the host): `edit/frames.json`,
-`edit/source/{i}`, `edit/frame/{i}` (a keyed preview; the knobs ride in the query), `edit/resize`
+`edit/source/{i}`, `edit/frame/{i}` (a keyed preview; the knobs ride in the query), `edit/methods/{i}` (the
+methods that would be refused), `edit/resize`
 (preview, POST because the set's hand work rides along), `edit/size` (the survey), `edit/crop/find`
 (each frame's box for crop…, POST for the same reason), `edit/work.json` and `edit/work` (the kept
 work), `edit/save`, `edit/remove` (frames taken out as the next version).
@@ -675,7 +676,7 @@ when the page moves past it (a new set, other knobs) is aborted, so its stale 40
   test_edit_method_help,test_edit_film_play,test_edit_methods_refused}.py`.
 
 ## Adding a tool
-A tool is one record in `tools/`: its name, glyph, key and hint, its options-bar part, and what a
+A tool is one record in `tools/`: its name, glyph and hint, its options-bar part, and what a
 press, a drag, a key and an undo do (`down` returns a gesture that follows the drag). The editor
 knows tools only through these records, and a tool imports nothing from the editor or the store:
 it gets a `ctx` in groups (`tools/types.ts` says what each holds): `doc` (the frame, the targets,
@@ -683,7 +684,7 @@ it gets a `ctx` in groups (`tools/types.ts` says what each holds): `doc` (the fr
 `ui`. A painting tool opens an edit session on the roles it changes (`cut`, `paint`, `paints`), writes the
 target layers' pixels, says where with `touched`, and commits one step; a selecting tool goes
 through `ctx.selection` (`pick`, `nudge`, `loop`). A new tool is a file there, a line in `TOOLS`,
-its defaults in `settings.ts` `SETTINGS`, and a test in `tests/e2e/frames/`. The server never sees a
+its key in `stage_keys.ts` (`edit.tools`), its defaults in `settings.ts` `SETTINGS`, and a test in `tests/e2e/frames/`. The server never sees a
 tool, only the layers it leaves.
 
 ## Adding a layer kind
@@ -757,9 +758,10 @@ also in `edit.py` `SOURCE_OPS`; one op type more in the history is an entry in `
   outlines as drawn, convex optional, and the fold as a list of marks (6d04151).
 - Pixel pencil: A (a tool in the rail, the grid in the zoom box) built; the "pixel mode" switch (B)
   was not picked. A pencil stroke is one history step that can change mask and paint together
-  (`recordPixels`); erasing clears both. `[ ]` step the pencil through its sizes (1-4, its own
+  (one edit session's patch); erasing clears both. `[ ]` step the pencil through its sizes (1-4, its own
   `onKey`), where for the brushes they size the brush.
-- Background-removal method picker: dropdown (A) and compare grid (C) built; tiles (B) open.
+- Background-removal method picker: dropdown (A) and compare grid (C) built; the tiles (B) came
+  later with the panel's 9C, in the dropdown's place.
 - Selection (canvas 2026-10-24): C, a fold in the panel, built; A (a select tool in the rail with a
   floating action bar) and B (a selection menu in the options bar) not picked, nor the panel
   redesigns P1-P3 (tabs, an icon dock, one scrolling inspector): the folds stay. Fold heads lost 4 px

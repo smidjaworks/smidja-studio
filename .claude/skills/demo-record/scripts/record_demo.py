@@ -153,8 +153,8 @@ what it writes
   state (home, project, library, the raw webm) is under run/.
 
 examples
-  record_demo.py docs/demos/v5-1/scenario.yaml
-  record_demo.py docs/demos/v5-1/scenario.yaml --headed --force
+  record_demo.py docs/demos/godot-import/scenario.yaml
+  record_demo.py docs/demos/godot-import/scenario.yaml --headed --force
 """,
     )
 

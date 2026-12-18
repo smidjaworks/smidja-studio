@@ -992,7 +992,7 @@ order sent; the check keeps nothing and is not in the audit trail), `gallery.py`
 the edit page of one picture, see [edit](edit.md); `assets/picture/{id}/page.json` and
 `assets/picture/side`, its page; `assets/picture/measure`, `match`, match size), `looks.py` (`generate/likeness`,
 `gallery/looks`, `merge`, `rename`, `edit`), `lineage.py`, `tags.py`. `features/core/routes/editors.py`: `editors/reveal` (`{kind, id}` in, the
-file shown in the file manager: the pane's *show in Explorer*). `web/routes/`: `prompt_library.py`
+file shown in the file manager: the pane's *show in Explorer*). `features/make/routes/`: `prompt_library.py`
 (`library-collections*`), `generate.py` (`images.json`, `mark`, `delete`, `export*`,
 `backgrounds.json`, `prompts`).
 
@@ -1010,10 +1010,10 @@ file shown in the file manager: the pane's *show in Explorer*). `web/routes/`: `
   likeness, looks and the tag suggestions ask the models is the model prompts
   `model_prompts/likeness/` and `model_prompts/tags/` (`docs/spec/model-prompts.md`)
 - `gallery.py`, `marks.py`, `lineage.py`, `catalog/library_query.py`,
-  `catalog/repository/library.py`, `services/{gallery_service,file_facts,backgrounds}.py`,
+  `catalog/repository/library.py`, `services/{gallery_service,file_facts}.py`, `features/make/backgrounds.py`,
   `exports/bundle.py` (the zip, the folder copy
   and the contact sheet; packing is workbench-export's `bundle`)
-- Tests: `tests/gallery/` (`test_assets.py`, `test_assets_import.py`, `test_tags.py`, `test_picture_turn.py`), `tests/e2e/gallery/` (`test_quick_turn.py`, `test_make_from.py`, `test_tags_tab.py`, `test_assets_page.py`, `test_assets_import.py`, `test_assets_review.py`, `test_assets_show.py`, `test_assets_details.py`, `test_edit_renders.py`, `test_moves.py`), `tests/make/test_frame_edit.py`; the zip and folder export's are `tests/export/test_bundle.py`.
+- Tests: `tests/gallery/` (`test_assets.py`, `test_assets_import.py`, `test_tags.py`, `test_picture_turn.py`), `tests/e2e/gallery/` (`test_quick_turn.py`, `test_make_from.py`, `test_tags_tab.py`, `test_assets_page.py`, `test_assets_import.py`, `test_assets_review.py`, `test_assets_show.py`, `test_assets_details.py`, `test_ask_bar.py`, `test_moves.py`), `tests/make/test_frame_edit.py`; the zip and folder export's are `tests/export/test_bundle.py`.
 
 ## Decisions and open
 - 2026-11-15, [ADR 0002](../../adr/0002-uploads-checked-by-workbench-files.md): import's own

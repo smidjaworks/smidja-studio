@@ -33,7 +33,7 @@ libs/
   export-model/           an export in no engine's words, and the engine Adapter
   export-{godot,unity,aseprite,tiled,json}/   one engine adapter each
 docs/                     design/ (design system), spec/ (conventions), adr/ (decisions), demos/,
-                          guide/ (the user docs and guide: sources, build.py, the built html/)
+                          research/, guide/ (the user docs and guide: sources, build.py, the built html/)
                           two sets: everything but guide/ is for whoever changes the code,
                           guide/src is for whoever uses the app, in another voice
 samples/                  fox-girl.mp4 (the documented runs), workflows/ (ComfyUI exports)

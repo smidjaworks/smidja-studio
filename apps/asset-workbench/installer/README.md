@@ -14,12 +14,12 @@ icon.ico                 the icon, branding/smidja-studio/smidja-studio.ico
 runtime\                 python.org's embeddable Python 3.11, signed by the PSF
 runtime\python311._pth   its whole sys.path: the stdlib zip, itself, Lib\site-packages
 runtime\Lib\site-packages\   asset-workbench, the tools and libs it uses, their locked dependencies
-runtime\Lib\site-packages\asset_workbench\guide\   the project site's docs, for the guide drawer
+runtime\Lib\site-packages\asset_workbench\guide\   the built guide (docs/guide/html), for the guide drawer and the "?"
 ```
 
 The window runs `runtime\pythonw.exe -m asset_workbench.desktop --shell --port N` inside a job
 object, so the server never outlives it, and shows the page in a WebView2 window once the server
-answers. It keeps the tray icon (*Open Smidja Studio*, *Open in browser*, *Open data folder*,
+answers. It keeps the tray icon (*Open Smidja Studio*, what runs, *Open in browser*, *Open data folder*,
 *Quit*) and one running copy: a second start shows the first one's window. Closing the window
 hides it into the tray; *Quit* quits, asking first when something would be lost. See `apps/desktop-shell/README.md` and
 ADR 0008. The server's output goes to `~/.asset-workbench/logs/desktop.log`; WebView2 keeps its

@@ -180,13 +180,13 @@ written for from pictures; a video pipeline without one takes words written for 
   its own. Renders made before `prompt_outputs` are not paired: they name no saved prompt.
 
 ## Routes
-`web/routes/`: `prompts.py` (`prompts.json`, generate, refine, chat-edit, from-sources, motion (one clip prompt, not
+`features/make/routes/`: `prompts.py` (`prompts.json`, generate, refine, chat-edit, from-sources, motion (one clip prompt, not
 added to the batch), edit, export, save),
 `forges.py` (`GET /forges.json`, `POST /forges/check` (nothing kept), `POST /forges/import`,
 `DELETE /forges/{id}`), `prompt_library.py` (library, facets, add, tag, parent, edit, versions, restore, styles, searches,
 remove, collections; `GET /prompt-library/outputs?id=` what was made from a prompt, newest first,
 and `GET /prompt-library/prompts-of?kind=render|library&id=` the prompts a render of the open
-project or a library entry was made from, for agents and a later page), `describe.py`, `games.py` (another game's prompts, and
+project or a library entry was made from, for agents and a later page), `describe.py`; `features/core/routes/games.py` (another game's prompts, and
 `POST /prompt-library/copy`, copy from another game). `features/refine/routes/refine.py`: the
 refine loops (`/refine`, run, stop, resume, discard, improve-again).
 
