@@ -201,11 +201,7 @@ export default {
   "{n} days, by": { one: "dnes, podle", few: "{n} dny, podle", other: "{n} dní, podle" },
   "{day}, by": "{day}, podle",
   "all {n} days": { one: "celý dnešek", few: "všechny {n} dny", other: "všech {n} dní" },
-  "{n} calls have no price: a local model, one the price list does not know, or kept before costs were. ": {
-    one: "{n} volání nemá cenu: místní model, model, který ceník nezná, nebo zapsáno dřív, než se ceny ukládaly. ",
-    few: "{n} volání nemají cenu: místní model, model, který ceník nezná, nebo zapsáno dřív, než se ceny ukládaly. ",
-    other: "{n} volání nemá cenu: místní model, model, který ceník nezná, nebo zapsáno dřív, než se ceny ukládaly. ",
-  },
+  "{n} calls have no price: a local model, one the price list does not know, or kept before costs were. ": { one: "{n} volání nemá cenu: místní model, model, který ceník nezná, nebo zapsáno dřív, než se ceny ukládaly. ", few: "{n} volání nemají cenu: místní model, model, který ceník nezná, nebo zapsáno dřív, než se ceny ukládaly. ", other: "{n} volání nemá cenu: místní model, model, který ceník nezná, nebo zapsáno dřív, než se ceny ukládaly. " },
   "Cost is an estimate from the agent library's price list.": "Cena je odhad z ceníku knihovny agentů.",
   "no model was asked yet": "zatím se žádného modelu nikdo neptal",
   "Every call to a model counts here: the board's chat, writing prompts, tags, looks, story.": "Počítá se tu každé volání modelu: chat tabule, psaní promptů, štítky, vzhledy, příběh.",

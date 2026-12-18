@@ -43,7 +43,6 @@ export default {
   "no direction chosen": "není vybraný žádný směr",
   "{n} directions": { one: "{n} směr", few: "{n} směry", other: "{n} směrů" },
   "{n} seeds": { one: "{n} seed", few: "{n} seedy", other: "{n} seedů" },
-  "{n} renders": { one: "{n} render", few: "{n} rendery", other: "{n} renderů" },
   "render {n} directions": { one: "vykreslit {n} směr", few: "vykreslit {n} směry", other: "vykreslit {n} směrů" },
   "the other seeds follow it": "další seedy jdou po něm",
   "too high to count on from": "příliš vysoký na to, aby se od něj dalo počítat dál",

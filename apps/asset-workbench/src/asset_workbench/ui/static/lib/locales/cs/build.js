@@ -83,7 +83,6 @@ export default {
   "{name} · not packed yet": "{name} · zatím nezabalený",
   "a set of {sheet} with its layers": "sada z {sheet} s jejími vrstvami",
   "make a set of it…": "udělat z toho sadu…",
-  "make the set": "udělat sadu",
   "set name": "název sady",
   "{name} made, with its layers drawn on": "{name} hotová, s nakreslenými vrstvami",
   "+ new sheet from {set}…": "+ nový list ze sady {set}…",

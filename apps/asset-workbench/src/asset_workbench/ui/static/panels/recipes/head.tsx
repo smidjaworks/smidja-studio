@@ -8,7 +8,7 @@ import { PageHead } from "../../ui/page_head.js";
 import { SelectBox } from "../../ui/select.js";
 import { MenuButton } from "../../ui/menus.js";
 import { placeItem } from "../../lib/route.js";
-import { t, tw } from "../../lib/i18n.js";
+import { t, tc, tw } from "../../lib/i18n.js";
 import { timeText } from "../../lib/format.js";
 import { canRunAgain, isCutOff, isLive, isWaiting, runNumber, stateText } from "./model.js";
 import type { Recipe, Run, RunTarget } from "./model.js";
@@ -107,6 +107,6 @@ type MadeOnProps = { groups: Group[]; target: RunTarget; onTarget: (target: RunT
 
 // What the next run, or the plan, is made on: the whole board or one of its groups.
 export function MadeOn({ groups, target, onTarget }: MadeOnProps): JSX.Element {
-  return <SelectBox label={t("made on")} value={target.group ?? ""} options={[["", t("the whole board")], ...groups.map((g): Pair => [g.id, g.name])]}
+  return <SelectBox label={t("made on")} value={target.group ?? ""} options={[["", tc("recipes", "the whole board")], ...groups.map((g): Pair => [g.id, g.name])]}
     onChange={(event) => onTarget({ ...target, group: (event.target as HTMLSelectElement).value || null })} />;
 }

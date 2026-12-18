@@ -260,7 +260,6 @@ export default {
   " · the end next": " · pak konec",
   "frame {n} · pass {pass} of {times}": "snímek {n} · průchod {pass} z {times}",
   "frame": "snímek",
-  "frame {n}": "snímek {n}",
   "seam": "šev",
   "loop seam": "šev smyčky",
   "the loop jumps here, back to its first frame": "tady smyčka skočí zpět na svůj první snímek",

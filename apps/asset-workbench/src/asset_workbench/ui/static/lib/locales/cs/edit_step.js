@@ -93,7 +93,6 @@ export default {
   "preview what the background removal takes": "náhled toho, co odstranění pozadí vezme",
   "preview: the frame as these knobs would cut it, what goes in red (shift+P)": "náhled: snímek, jak by ho tato nastavení vyřízla, co zmizí, je červeně (shift+P)",
   "remove background · save v{n}": "odstranit pozadí · uložit v{n}",
-  "remove layer": "odstranit vrstvu",
   "select {name}": "vybrat {name}",
   "deselect (ctrl+d)": "zrušit výběr (ctrl+d)",
   "despill faded edges": "odbarvit vybledlé okraje",

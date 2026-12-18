@@ -11,7 +11,7 @@ export default {
   "run the recipe": "spustit recept",
   "a new run": "nový běh",
   "made on": "na",
-  "the whole board": "celou nástěnku",
+  "recipes|the whole board": "celou nástěnku",
   "a group": "skupina",
   "built in": "vestavěný",
   "runs from {what}": "běží z: {what}",
