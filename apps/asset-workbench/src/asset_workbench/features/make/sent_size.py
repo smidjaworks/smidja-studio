@@ -38,8 +38,8 @@ def fit_side(width: int, height: int, side: int | None) -> tuple[int, int]:
 
 def sent_size(file: Path, side: int | None) -> tuple[int, int]:
     """The size ``file`` is sent at with its longest side at most ``side``."""
-    with Image.open(file) as picture:
-        return fit_side(picture.width, picture.height, side)
+    width, height = picture_file.measured(file, file.name)
+    return fit_side(width, height, side)
 
 
 def shrunk_png(file: Path, side: int | None) -> bytes | None:
@@ -49,7 +49,7 @@ def shrunk_png(file: Path, side: int | None) -> bytes | None:
         return None
     try:
         picture = Image.open(file)
-    except (OSError, ValueError, Image.DecompressionBombError):
+    except picture_file.UNREADABLE:
         return None
     with picture:
         size = fit_side(picture.width, picture.height, side)
