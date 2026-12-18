@@ -59,6 +59,7 @@ export default {
   "each shade keeps its step in lightness; off fills the group with the one colour": "každý odstín si nechá svůj rozdíl ve světlosti; vypnuto vyplní skupinu jednou barvou",
   "hue": "tón",
   "saturation": "sytost",
+  "value": "jas",
   "lightness": "světlost",
   // ---- looks -----------------------------------------------------------------------------
   "looks": "vzhledy",
