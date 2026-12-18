@@ -11,7 +11,7 @@ from pathlib import Path
 
 from workbench_core.jsonstore import read_json
 
-from ...frameset import IMAGE_SUFFIXES
+from ...frameset import picture_count
 from ...projectdir import state_file
 
 # How many renders a card previews.
@@ -47,7 +47,7 @@ def _prompt_count(folder: Path) -> int:
 def _sheet_count(output_root: Path) -> int:
     sheets = output_root / "sheets"
     try:
-        return sum(1 for f in sheets.iterdir() if f.suffix.lower() in IMAGE_SUFFIXES)
+        return picture_count(sheets)
     except OSError:
         return 0
 

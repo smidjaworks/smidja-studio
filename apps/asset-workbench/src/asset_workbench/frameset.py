@@ -96,6 +96,14 @@ def image_files(folder: Path) -> list[Path]:
     )
 
 
+def picture_count(folder: Path) -> int:
+    """How many images a folder holds, by suffix as :func:`image_files` reads them. Raises
+    OSError when the folder cannot be listed."""
+    return sum(
+        1 for f in Path(folder).iterdir() if f.suffix.lower() in IMAGE_SUFFIXES and f.is_file()
+    )
+
+
 def folder_frames(folder: Path) -> list[dict]:
     """The frames of a folder opened as a set, which has no manifest: its images in
     natural order, each recording only its file name."""
