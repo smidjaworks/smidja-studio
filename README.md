@@ -42,7 +42,7 @@ stand-in; a game that grows past its prototype deserves an artist.
 ## Get started
 
 Smidja Studio is a Windows app with a window of its own. Download **SmidjaStudio-Setup** from the
-[releases page](https://github.com/ppincak/smidja-studio/releases) and run it: it needs no admin
+[releases page](https://github.com/smidjaworks/smidja-studio/releases) and run it: it needs no admin
 rights and brings its own Python. It asks two programs you run: a
 [ComfyUI](https://github.com/comfyanonymous/ComfyUI), and an LLM: an OpenAI-compatible one
 (ollama, LM Studio, vLLM or a cloud endpoint) or Anthropic's API. Set the ComfyUI host and the LLM
@@ -54,7 +54,7 @@ On macOS and Linux, or to change the code, run it from the repository. You need
 the internet):
 
 ```powershell
-git clone https://github.com/ppincak/smidja-studio
+git clone https://github.com/smidjaworks/smidja-studio
 cd smidja-studio/apps/asset-workbench
 uv sync
 uv run asset-workbench

@@ -38,9 +38,9 @@ from ..projectdir import DIRNAME
 from ..settings_registry import UPDATE_CHECKS
 from .settings_service import SettingsService
 
-FEED = "https://api.github.com/repos/ppincak/smidja-studio/releases/latest"
+FEED = "https://api.github.com/repos/smidjaworks/smidja-studio/releases/latest"
 FEED_ENV = "ASSET_WORKBENCH_RELEASES"
-RELEASES_PAGE = "https://github.com/ppincak/smidja-studio/releases"
+RELEASES_PAGE = "https://github.com/smidjaworks/smidja-studio/releases"
 FILENAME = "updates.json"
 # How often "once a day" means, and how long a check may take before it is called offline.
 DAY = 24 * 60 * 60

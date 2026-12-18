@@ -84,7 +84,7 @@ def text_bytes(path: Path) -> bytes:
     return path.read_bytes().replace(b"\r\n", b"\n")
 
 
-GITHUB = "https://github.com/ppincak/smidja-studio"
+GITHUB = "https://github.com/smidjaworks/smidja-studio"
 
 # The app's sections, grouped as its rail is (make, kept, plan), then what is around every
 # place; the words are for users. Every section has a page.
