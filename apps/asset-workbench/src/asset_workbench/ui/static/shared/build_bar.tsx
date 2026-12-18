@@ -47,7 +47,7 @@ export function BuildBar({ renders, pictures, onBack, onBuilt, onOtherWays }: Bu
       <span class="grow"></span>
       <Segmented label={t("then open")} value={then} options={steps} onChange={setThen} />
       <button type="button" class="btn text" onClick={onOtherWays}>{t("other ways…")}</button>
-      <button type="button" class="btn filled" disabled={isBlocked} onClick={build}>{isBusy ? t("building…") : t("build the set")}</button>
+      <button type="button" class="btn filled" disabled={isBlocked} aria-busy={isBusy} onClick={build}>{isBusy ? t("building…") : t("build the set")}</button>
     </AskFrame>
   );
 }

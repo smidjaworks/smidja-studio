@@ -168,7 +168,7 @@ export function ImportSheet(props: ImportSheetProps): JSX.Element {
         {isRunning
           ? <button class="btn tonal" disabled={job.cancelling} onClick={cancel}>{job.cancelling ? t("stopping…") : t("stop")}</button>
           : <button class="btn text" disabled={busy} onClick={onClose}>{t("cancel")}</button>}
-        <button class="btn filled" disabled={isBlocked} onClick={state.run}>{busy ? t("importing…") : render && fields.lane ? t("extract and run on") : t("import")}</button>
+        <button class="btn filled" disabled={isBlocked} aria-busy={busy} onClick={state.run}>{busy ? t("importing…") : render && fields.lane ? t("extract and run on") : t("import")}</button>
       </div>
     </Dialog></>
   );

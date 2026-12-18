@@ -43,7 +43,7 @@ function CharacterFirstBar({ item, isHeld, picture, onBack, onMade }: BarProps):
       <SelectBox label={t("role")} value={role} options={ROLE_OPTIONS} onChange={(event) => setRole(event.currentTarget.value as Role)} />
       <span class="grow"></span>
       <Segmented label={t("then open")} value={view} options={[["sides", t("its sides")], ["moves", t("its moves")]]} onChange={setView} />
-      <button type="button" class="btn filled" disabled={isBlocked} onClick={make}>{action.busy ? t("making…") : t("make it")}</button>
+      <button type="button" class="btn filled" disabled={isBlocked} aria-busy={action.busy} onClick={make}>{action.busy ? t("making…") : t("make it")}</button>
     </AskFrame>
   );
 }

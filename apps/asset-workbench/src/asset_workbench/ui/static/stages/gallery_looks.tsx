@@ -183,7 +183,7 @@ function BeforeGroupingBar<T extends Shown>({ props, target, why }: { props: Loo
     </div>
     <div class="looks-tools">
       <Tools state={state} target={target} why={why} onClear={onClear} />
-      <button type="button" class="btn filled" disabled={state.isRunning || !!why} title={why}
+      <button type="button" class="btn filled" disabled={state.isRunning || !!why} aria-busy={state.isRunning} title={why}
         onClick={() => state.group(target.ids)}>{target.label}</button>
     </div>
   </div>;

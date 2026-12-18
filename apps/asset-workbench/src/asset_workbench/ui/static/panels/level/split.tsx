@@ -177,7 +177,7 @@ function SplitFooter({ split, onClose }: { split: Split; onClose: () => void }):
       <button type="button" class="btn text" disabled={split.isPlacing} onClick={onClose}>{results || isSplitting ? t("close") : t("cancel")}</button>
       {!results && isChoosing && <button type="button" class="btn filled" disabled={!picked} onClick={() => split.setChoosing(false)}>
         {t("use this picture")}</button>}
-      {!results && !isChoosing && <button type="button" class="btn filled" disabled={isRunning || !split.chosen || !picked || isComfyDown} onClick={() => picked && split.split(picked)}>
+      {!results && !isChoosing && <button type="button" class="btn filled" aria-busy={isRunning} disabled={isRunning || !split.chosen || !picked || isComfyDown} onClick={() => picked && split.split(picked)}>
         {isSplitting ? t("splitting…") : t("split")}</button>}
       {results && <button type="button" class="btn filled" disabled={isRunning || split.placed === 0} onClick={() => split.place(results)}>
         {tn(split.placed, "place {n} layer", "place {n} layers")}</button>}

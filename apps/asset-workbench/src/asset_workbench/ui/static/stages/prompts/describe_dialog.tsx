@@ -247,7 +247,7 @@ function DescribeFoot({ describe, phase, canInsert, onInsert, onClose }: FootPro
     <span class="hint grow">{isRunning ? t("{step} close this and it goes on; the title bar says when it is ready", { step: phase ? phase + "…" : t("starting…") })
       : ""}</span>
     <button class="btn text" onClick={onClose}>{isRunning ? t("close") : t("cancel")}</button>
-    <button class="btn filled" disabled={isRunning || !picked || !question.trim() || isWithoutPipeline || isComfyDown} onClick={describe.run}>
+    <button class="btn filled" aria-busy={isRunning} disabled={isRunning || !picked || !question.trim() || isWithoutPipeline || isComfyDown} onClick={describe.run}>
       {isRunning ? t("describing…") : t("describe")}</button>
   </div>;
 }

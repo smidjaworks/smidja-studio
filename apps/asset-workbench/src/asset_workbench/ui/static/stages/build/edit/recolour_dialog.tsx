@@ -146,7 +146,7 @@ export function RecolourDialog({ colours, display, busy: isHostBusy, onClose, on
       <div class="dialog-footer">
         <span class="hint grow">{`${tn(sets.length, "{n} new set", "{n} new sets")} · ${tn(frames, "{n} frame", "{n} frames")} · ${t("the originals stay")}`}</span>
         <button type="button" class="btn text" disabled={busy} onClick={onClose}>{t("cancel")}</button>
-        <button type="button" class="btn filled" disabled={!isReady} onClick={make}>{busy ? t("recolouring…") : t("recolour")}</button>
+        <button type="button" class="btn filled" disabled={!isReady} aria-busy={busy} onClick={make}>{busy ? t("recolouring…") : t("recolour")}</button>
       </div>
     </Dialog>
   );
