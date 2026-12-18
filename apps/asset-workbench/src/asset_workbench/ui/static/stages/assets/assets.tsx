@@ -33,6 +33,7 @@ import { NO_FILTER } from "../../shared/filter_bar.js";
 import { MarksBulk } from "../../shared/marks.js";
 import { AskBar } from "../../shared/ask_bar.js";
 import { MatchBar } from "../../shared/match_bar.js";
+import { BuildBar } from "../../shared/build_bar.js";
 import type { AskHeard } from "../../shared/ask_bar.js";
 import { forgetAsk, noteAsk } from "./beside.js";
 import { editKey } from "../../shared/edit_pictures.js";
@@ -47,7 +48,7 @@ import { useViewer } from "./use_viewer.js";
 import type { Viewer } from "./use_viewer.js";
 import { useStates } from "./use_states.js";
 import type { States } from "./use_states.js";
-import { useHandoffs } from "./use_handoffs.js";
+import { asRender, buildOrder, useHandoffs } from "./use_handoffs.js";
 import type { AssetsWays, Handoffs } from "./use_handoffs.js";
 import { useAssetsGrid } from "./use_grid.js";
 import { SetsInAssets } from "./sets_in_assets.js";
@@ -123,7 +124,8 @@ function AssetsPlace({ game, folder, tabNames = {}, workflows = [], onChanged, o
   const [dragged, dropHandlers] = usePlaceDrop(importing.take);
   useAssetsStatus(list);
   const parts: Parts = { list, viewer, states, handoffs, ways };
-  const tile = tileOf({ list, states, grid, tabNames, workflows, onOpen: viewer.setOpen });
+  const numbered = handoffs.is.buildingBar ? buildOrder(list).map((item) => item.id) : null;
+  const tile = tileOf({ list, states, grid, tabNames, workflows, numbered, onOpen: viewer.setOpen });
   const isOpen = viewer.open !== null && viewer.items.length > 0;
   return (
     <>
@@ -246,6 +248,18 @@ function askHeard(list: AssetsList): AskHeard {
 
 type AssetsBulkProps = { parts: Parts };
 
+// The bar that builds a frame set of the pictures selected, in their order; it goes when none is left.
+function useBuilding({ list, handoffs, ways }: Parts): JSX.Element | null {
+  const isOpen = !!handoffs.is.buildingBar;
+  const rows = isOpen ? buildOrder(list) : [];
+  useEffect(() => { if (isOpen && !rows.length) handoffs.close("buildingBar"); }, [isOpen, rows.length]);
+  if (!isOpen || !rows.length || !ways.onBuilt) return null;
+  const close = () => handoffs.close("buildingBar");
+  return <BuildBar renders={rows.map((item) => asRender(item).id)} pictures={handoffs.subjectsOf(rows).map(editPicture)} onBack={close}
+    onBuilt={(result, then) => { close(); ways.onBuilt?.(result, then); }}
+    onOtherWays={() => { close(); handoffs.open("building", rows.map(asRender)); }} />;
+}
+
 // The bar while it asks: what should change on the pictures, or the second matched to the first.
 // Null when it asks nothing, and once what it asked of is no longer selected.
 function useAsking({ list, handoffs }: Parts): JSX.Element | null {
@@ -274,7 +288,9 @@ function AssetsBulk({ parts }: AssetsBulkProps): JSX.Element {
   const { list, states, handoffs, ways } = parts;
   const { marked } = list;
   const asking = useAsking(parts);
+  const building = useBuilding(parts);
   if (asking) return asking;
+  if (building) return building;
   return <MarksBulk marked={marked}
     allKept={marked.bulk.items.length > 0 && marked.bulk.items.every((i) => i.state === "kept")}
     onKeep={(chosen) => { states.setStateOf(chosen, chosen.every((i) => i.state === "kept") ? "to_review" : "kept"); }}

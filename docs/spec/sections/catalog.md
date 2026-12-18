@@ -42,7 +42,8 @@ chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in th
   view below shows the one picked. The views are on a line of their own under that, so a long
   name never wraps. *make ▾* offers *a variation…* (on a variation *a variation of <base>…*) and,
   on a base, *a variant…*; *a variation…* and both *+ a variation…* call `onNewVariation(base)`
-  (`askVariationOf` in `characters.tsx`; the variation made is chosen), which opens the new-variation dialog (N1,
+  (`useVariationAsk` in `characters.tsx`; the variation made is chosen), which opens the variation
+  bar at the page's foot (below), and from its *other ways…* the new-variation dialog (N1,
   `new_variation.tsx`).
   A name another base has (for a variation, another of its base's variations), in any case and
   spaces folded, is refused when a character is made, renamed or moved to another base, or a
@@ -329,8 +330,18 @@ chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in th
   own* and *not needed*. Not remembered. The reel, sides, sounds and line-up read a variation's
   row of the matrix and play the base's rows for a type it follows (`ownerOfType`,
   `variation_model.ts`).
+- **The variation bar** (`variation_bar.tsx`, dialog review 2026-12-17): an ask bar floating at the
+  foot of the character page (`.ask-float`), with her portrait and one line of words, *<base>, but…*.
+  *render N* makes the variation (named from the words' first part, three words at most,
+  `nameFrom`; renamed in its details; it owns nothing from the start), then puts the edit of her
+  portrait on the line as a change the pipeline's enhancer writes a prompt from (`BAR_MODE`, not her
+  prompt rewritten) with `portrait_of` = its id, and chooses the variation. The chip opens how it
+  renders (`AskHow`); ComfyUI down says so where the chip was. With no portrait on the base the bar
+  says so and offers only *other ways…*, the dialog below, which has the other ways to start and
+  what it owns.
 - **A new variation** (`new_variation.tsx`, variations canvas 2026-11-17, N1): the head's *make ▾*
-  offers *a variation…* (on a variation, *a variation of <base>…*, made under the base). It is the
+  offers *a variation…* (on a variation, *a variation of <base>…*, made under the base), and the
+  variation bar its *other ways…*. It is the
   variant dialog aimed at a variation (the parts of `shared/edit_pictures.tsx`), a dialog session
   drawn by the shell: *a new variation · <base>*. *start from* chooses *her picture* (her portrait
   through the edit pipeline, her own prompt in the box to change, presets *fire form*, *spirit

@@ -150,7 +150,9 @@ def test_a_name_typed_before_the_suggestion_arrives_is_not_overwritten(workbench
     open_assets(page, workbench)
     page.locator(".gallery-tile .thumb img").first.click()
     page.locator(".bulk-build").click()
-    name = page.locator(".dialog.medium").get_by_label("frame set name")
+    name = page.get_by_role("group", name="a frame set from the selection").get_by_label(
+        "frame set name"
+    )
     name.fill("deer-walk")
     # Route handlers only run while the page is being driven, so wait through it.
     page_until(page, lambda: held, 5)
@@ -160,7 +162,7 @@ def test_a_name_typed_before_the_suggestion_arrives_is_not_overwritten(workbench
     expect(name).to_have_value("deer-walk")
 
 
-def test_the_sheet_refuses_a_taken_name_until_add_or_replace_is_chosen(workbench, page):
+def test_the_bar_refuses_a_taken_name_until_add_or_replace_is_chosen(workbench, page):
     ids = rendered(workbench)
     post_json(workbench.base, "/build/frames/build", {"render_ids": ids[:2], "name": "frames"})
 
@@ -169,20 +171,47 @@ def test_the_sheet_refuses_a_taken_name_until_add_or_replace_is_chosen(workbench
     page.locator(".gallery-tile .thumb img").nth(2).click(modifiers=["Control"])
     page.locator(".bulk-build").click()
 
-    sheet = page.locator(".dialog.medium")
-    name = sheet.get_by_label("frame set name")
-    build = sheet.locator(".dialog-footer .btn.filled")
-    # The suggestion steps past the taken name; typing the taken one is blocked.
+    bar = page.get_by_role("group", name="a frame set from the selection")
+    name = bar.get_by_label("frame set name")
+    build = bar.get_by_role("button", name="build the set")
+    taken = bar.get_by_role("radiogroup", name="if the name is taken")
+    # The suggestion steps past the taken name, and nothing asks about a taken one yet.
     expect(name).to_have_value("frames-2")
+    expect(taken).to_have_count(0)
+    # Typing the taken one is blocked until it is answered.
     name.fill("frames")
-    expect(sheet.locator(".handoff-free")).to_have_text("taken")
+    expect(bar.locator(".handoff-free")).to_have_text("taken")
     expect(build).to_be_disabled()
-    expect(sheet).to_contain_text("that name is taken")
 
-    taken = sheet.get_by_role("radiogroup", name="if the name is taken")
     expect(taken.get_by_role("radio")).to_have_text(["add to it", "replace it", "new name"])
     taken.get_by_role("radio", name="add to it").click()
     expect(build).to_be_enabled()
+
+
+def test_the_bar_numbers_the_pictures_in_the_order_selected_and_other_ways_opens_the_sheet(
+    workbench, page
+):
+    rendered(workbench)
+    open_assets(page, workbench)
+    tiles = page.locator(".gallery-grid .gallery-tile")
+    tiles.nth(2).locator(".thumb img").click()
+    tiles.nth(0).locator(".thumb img").click(modifiers=["Control"])
+    page.locator(".bulk-build").click()
+
+    bar = page.get_by_role("group", name="a frame set from the selection")
+    expect(bar).to_contain_text("a frame set from 2 pictures")
+    expect(tiles.nth(2).locator(".tile-order")).to_have_text("1")
+    expect(tiles.nth(0).locator(".tile-order")).to_have_text("2")
+    # Another one selected comes last.
+    tiles.nth(1).locator(".thumb img").click(modifiers=["Control"])
+    expect(tiles.nth(1).locator(".tile-order")).to_have_text("3")
+    expect(bar).to_contain_text("a frame set from 3 pictures")
+
+    bar.get_by_role("button", name="other ways…").click()
+    sheet = page.get_by_role("dialog", name="build sprites")
+    expect(sheet.locator(".dialog-header")).to_contain_text("build sprites from 3 images")
+    expect(bar).to_have_count(0)
+    expect(page.locator(".tile-order")).to_have_count(0)
 
 
 # ---- what is kept, and the history rail -------------------------------------------

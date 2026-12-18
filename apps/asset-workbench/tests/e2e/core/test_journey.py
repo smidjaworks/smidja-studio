@@ -156,11 +156,11 @@ def test_from_an_idea_to_kept_renders_and_a_frame_set_on_pick(bare_workbench, pa
     for index in range(3):
         tiles.nth(index).locator(".thumb img").click(modifiers=["Control"])
     page.locator(".bulk-build").click()
-    sheet = page.locator(".dialog.medium")
-    expect(sheet).to_contain_text("build sprites from 3 images")
-    expect(sheet.locator(".handoff-free")).to_have_text("free")
-    sheet.get_by_label("frame set name").fill("deer-run")
-    sheet.locator(".dialog-footer .btn.filled").click()
+    bar = page.get_by_role("group", name="a frame set from the selection")
+    expect(bar).to_contain_text("a frame set from 3 pictures")
+    expect(bar.locator(".handoff-free")).to_have_text("free")
+    bar.get_by_label("frame set name").fill("deer-run")
+    bar.get_by_role("button", name="build the set").click()
 
     expect(page).to_have_url(re.compile(r"/edit/pick$"))
     expect(page.get_by_role("combobox", name="frame set")).to_have_attribute(

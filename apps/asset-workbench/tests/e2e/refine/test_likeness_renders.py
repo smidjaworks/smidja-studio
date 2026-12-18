@@ -47,6 +47,10 @@ def test_the_hand_off_sheet_checks_the_renders_and_an_odd_one_can_be_left_out(wo
     for k in range(4):
         page.locator(".gallery-tile").nth(k).locator(".thumb img").click(modifiers=["Control"])
     page.get_by_role("button", name=re.compile("build sprites")).click()
+    # The bar builds; the check that they match is the dialog's, under other ways….
+    page.get_by_role("group", name="a frame set from the selection").get_by_role(
+        "button", name="other ways…"
+    ).click()
     sheet = page.get_by_role("dialog", name="build sprites")
     expect(sheet.locator(".dialog-header")).to_contain_text("build sprites from 4 images")
 
@@ -76,6 +80,10 @@ def test_fewer_than_three_renders_cannot_be_checked_and_say_why(workbench, page)
     for k in range(2):
         page.locator(".gallery-tile").nth(k).locator(".thumb img").click(modifiers=["Control"])
     page.get_by_role("button", name=re.compile("build sprites")).click()
+    # The bar builds; the check that they match is the dialog's, under other ways….
+    page.get_by_role("group", name="a frame set from the selection").get_by_role(
+        "button", name="other ways…"
+    ).click()
     check = page.get_by_role("dialog", name="build sprites").get_by_role(
         "region", name="do they match"
     )

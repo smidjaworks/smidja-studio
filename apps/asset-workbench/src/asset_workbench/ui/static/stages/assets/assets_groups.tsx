@@ -34,20 +34,25 @@ export type TileContext = {
   grid: AssetsGrid;
   tabNames: Record<string, string>;
   workflows: ReadonlyArray<Workflow>;
+  // The ids of a frame set being built, in its order: each tile among them wears its number.
+  numbered?: ReadonlyArray<string> | null;
   onOpen: (index: number) => void;
 };
 
 // Each tile wears the pipeline that made it while what is shown came from more than one.
 const pipelineOf = (item: Entry): string | null => (item.params && item.params.workflow) || null;
 
-type TileMarksProps = { item: Entry; list: AssetsList; isBadged: boolean; workflows: ReadonlyArray<Workflow> };
+// `at`: its place in a frame set being built, from 0; -1 when it is none of it.
+type TileMarksProps = { item: Entry; list: AssetsList; isBadged: boolean; workflows: ReadonlyArray<Workflow>; at: number };
 
-// What lies over a tile: the review dot, the pipeline badge, a busy background's warning.
-function TileMarks({ item, list, isBadged, workflows }: TileMarksProps): JSX.Element {
+// What lies over a tile: its number in a set being built, the review dot, the pipeline badge, a busy
+// background's warning.
+function TileMarks({ item, list, isBadged, workflows, at }: TileMarksProps): JSX.Element {
   const pipeline = pipelineOf(item);
   const busy = list.busyOf(item);
   return (
     <>
+      {at >= 0 && <span class="tile-order" title={t("frame {n} of the set", { n: at + 1 })}>{at + 1}</span>}
       {item.state === "to_review" && <span class="review-dot" title={t("to review")}></span>}
       {list.parts.has("pipeline") && isBadged && pipeline && <span class="pipeline-badge" title={pipeline}>{pipelineTitle(workflows, pipeline)}</span>}
       {busy && busy.busy && <span class="busy-badge"
@@ -59,7 +64,7 @@ function TileMarks({ item, list, isBadged, workflows }: TileMarksProps): JSX.Ele
 
 // The tile drawer every layout uses: an asset's tile at its place in the order.
 export function tileOf(context: TileContext): Tile {
-  const { list, states, grid, tabNames, workflows, onOpen } = context;
+  const { list, states, grid, tabNames, workflows, numbered = null, onOpen } = context;
   const { marked, parts } = list;
   const { ordered } = list.laid;
   const isBadged = new Set(marked.shown.map(pipelineOf).filter(Boolean)).size > 1;
@@ -69,7 +74,7 @@ export function tileOf(context: TileContext): Tile {
     className={"asset-" + (item.state || "kept")}
     kept={item.state === "kept"} selected={marked.selected.has(item.id)}
     onClick={(e) => grid.clickTile(e, item, i)} onMenu={(e) => grid.openMenu(e, item, i)}
-    overlay={<TileMarks item={item} list={list} isBadged={isBadged} workflows={workflows} />}
+    overlay={<TileMarks item={item} list={list} isBadged={isBadged} workflows={workflows} at={numbered ? numbered.indexOf(item.id) : -1} />}
     onStar={() => marked.apply([item.id], { starred: !item.starred })}
     onKeep={() => { states.toggleKeep(item); }}
     onOpen={() => onOpen(ordered.indexOf(item))} />;

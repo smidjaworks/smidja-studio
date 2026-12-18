@@ -103,4 +103,8 @@ export default {
   "its own from the start": "vlastní od začátku",
   "ticked ones are planned for it now; the rest follows {name} until you make them its own": "zaškrtnuté se pro ni hned naplánují; zbytek přebírá od postavy {name}, dokud je neudělá vlastními",
   "{name} requires no animations yet; the variation follows her in all she gets": "{name} zatím nevyžaduje žádné animace; variace od ní převezme vše, co dostane",
+  "a new variation": "nová variace",
+  "{name}, but…": "{name}, ale…",
+  "{name}, but… made of embers, in a winter coat": "{name}, ale… z řeřavých uhlíků, v zimním kožichu",
+  "say how the variation differs": "napiš, čím se variace liší",
 };

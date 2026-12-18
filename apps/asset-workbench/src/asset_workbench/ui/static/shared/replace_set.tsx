@@ -40,11 +40,25 @@ export function IfTaken({ name, isTaken, mode, onMode }: IfTakenProps): JSX.Elem
   const goes = isReplacing && found ? goesLine(found) : "";
   return (
     <Captioned label={t("if the name is taken")}>
-      <ChipGroup className="handoff-choices" label={t("if the name is taken")} value={mode} onChange={onMode}
-        options={MODES.map(([id, label]) => [id, tw(label)])} />
+      <ModeChips mode={mode} onMode={onMode} />
       {goes && <span class="hint warn if-taken-goes">{goes}</span>}
     </Captioned>
   );
+}
+
+function ModeChips({ mode, onMode }: Pick<IfTakenProps, "mode" | "onMode">): JSX.Element {
+  return <ChipGroup className="handoff-choices" label={t("if the name is taken")} value={mode} onChange={onMode}
+    options={MODES.map(([id, label]) => [id, tw(label)])} />;
+}
+
+// The chips alone, for a bar that has no room for a caption: it shows them only while the name is
+// taken (shared/build_bar.tsx), and *replace it* says what it drops in its title.
+export function TakenChips({ set }: { set: SetNameState }): JSX.Element {
+  const isReplacing = set.isTaken && set.mode === "replace";
+  const [found] = useAnswer(() => (isReplacing ? api.build.footprint(set.clean) : null), [isReplacing, set.clean], { empty: null });
+  const goes = isReplacing && found ? goesLine(found) : "";
+  return <span class="ask-taken" title={goes || undefined}><ModeChips mode={set.mode} onMode={set.setMode} />
+    {goes && <span class="hint warn" role="status">{t("drops what was made of it")}</span>}</span>;
 }
 
 // The mode a make sends: the one chosen while the name is taken, else a new set.

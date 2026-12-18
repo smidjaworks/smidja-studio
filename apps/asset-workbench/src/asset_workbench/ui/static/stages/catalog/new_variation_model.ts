@@ -78,3 +78,14 @@ export const HER_MODE: EditMode = {
 
 // items: her picture and the item's, as one set, with an instruction (a look's picture once was).
 export const ITEMS_MODE: EditMode = { ...HER_MODE, kind: LOOK, isVariant: false, notReady: () => t("choose a pipeline, a name and an item") };
+
+// The bar (variation_bar.tsx): her picture and one sentence of how the variation differs, said as a
+// change the edit pipeline makes, not her prompt rewritten.
+export const BAR_MODE: EditMode = { ...HER_MODE, isVariant: false, notReady: () => t("say how the variation differs") };
+
+// The variation's name, from the words: their first part, three words at most, capitalised
+// ("made of embers, glowing cracks" is "Made of embers"). It is renamed in its details.
+export function nameFrom(words: string): string {
+  const first = words.split(/[,.;:\n]/)[0].trim().split(/\s+/).filter(Boolean).slice(0, 3).join(" ").slice(0, 40);
+  return first ? first[0].toUpperCase() + first.slice(1) : "";
+}
