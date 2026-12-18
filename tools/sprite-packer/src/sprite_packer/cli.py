@@ -236,7 +236,9 @@ def _add_shared_flags(parser: argparse.ArgumentParser) -> None:
         help="report the sheet it would produce without writing anything",
     )
     parser.add_argument("--force", action="store_true", help="overwrite an existing sheet")
-    parser.add_argument("-q", "--quiet", action="store_true", help="suppress progress output")
+    parser.add_argument(
+        "-q", "--quiet", action="store_true", help="suppress progress and the summary"
+    )
 
 
 def _make_progress(quiet: bool):

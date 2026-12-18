@@ -180,7 +180,9 @@ def _add_shared_flags(parser: argparse.ArgumentParser) -> None:
         action="store_true",
         help="write into the output directory even if it is not empty",
     )
-    parser.add_argument("-q", "--quiet", action="store_true", help="suppress progress output")
+    parser.add_argument(
+        "-q", "--quiet", action="store_true", help="suppress progress and the summary"
+    )
 
 
 def _make_progress(quiet: bool):

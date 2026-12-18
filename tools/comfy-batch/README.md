@@ -138,7 +138,7 @@ wrong node is being mapped, pin it with `--node-map` and the override follows.
 | `-o`, `--output`      | folder for the images and manifest (default: `renders/`)         |
 | `--dry-run`           | report what it would queue without contacting ComfyUI or writing |
 | `--force`             | overwrite an existing render folder                              |
-| `-q`, `--quiet`       | suppress progress output                                         |
+| `-q`, `--quiet`       | suppress progress and the summary                                |
 
 Exit codes: `2` for a bad argument, a missing/wrong-format file, an unmappable
 workflow, or refusing to overwrite; `1` when ComfyUI failed; `0` on success.
