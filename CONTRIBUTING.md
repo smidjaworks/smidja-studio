@@ -117,10 +117,9 @@ answer on Windows and in the Docker image. Bumping the pin: change it in every c
 
 - **The levels.** `standard` everywhere to start; a project moves to `strict` once it is clean
   there, and never back. Strict is the goal: no `Unknown`, so no bare `dict` or `list` in a
-  signature and no unannotated parameter. Strict today: every lib but sprite-workbench and
-  export-godot (export-model, -json, -unity, -aseprite, -tiled, and workbench-agent, -audit,
-  -core, -events, -export, -files, -flags, -llm, -prompts, -sync, -websearch); the tools and
-  the app
+  signature and no unannotated parameter. Strict today: every lib but sprite-workbench
+  (export-model, -json, -unity, -aseprite, -tiled, -godot, and workbench-agent, -audit, -core,
+  -events, -export, -files, -flags, -llm, -prompts, -sync, -websearch); the tools and the app
   are at standard.
 - **Signatures at standard.** A project at `standard` still checks its signatures as strict
   does: asset-workbench and sprite-workbench turn on `reportMissingTypeArgument` (a bare `dict`

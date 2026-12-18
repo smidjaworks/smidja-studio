@@ -5,7 +5,7 @@ from pathlib import Path, PurePosixPath
 from export_model import Adapter, LevelWriter, SheetWriter
 
 from .level import PICTURES, reference, render_level
-from .scene import level_scene, node_name, tile_map_data, tileset
+from .scene import LevelScene, level_scene, node_name, tile_map_data, tileset
 from .sprite_frames import sprite_frames
 
 PROJECT_FILE = "project.godot"
@@ -33,6 +33,7 @@ __all__ = [
     "ADAPTER",
     "PICTURES",
     "PROJECT_FILE",
+    "LevelScene",
     "is_project",
     "level_scene",
     "node_name",
