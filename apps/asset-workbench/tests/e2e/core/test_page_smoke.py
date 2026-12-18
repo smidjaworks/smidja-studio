@@ -199,13 +199,13 @@ def test_the_bar_numbers_the_pictures_in_the_order_selected_and_other_ways_opens
     page.locator(".bulk-build").click()
 
     bar = page.get_by_role("group", name="a frame set from the selection")
-    expect(bar).to_contain_text("a frame set from 2 pictures")
+    expect(bar).to_contain_text("2 pictures")
     expect(tiles.nth(2).locator(".tile-order")).to_have_text("1")
     expect(tiles.nth(0).locator(".tile-order")).to_have_text("2")
     # Another one selected comes last.
     tiles.nth(1).locator(".thumb img").click(modifiers=["Control"])
     expect(tiles.nth(1).locator(".tile-order")).to_have_text("3")
-    expect(bar).to_contain_text("a frame set from 3 pictures")
+    expect(bar).to_contain_text("3 pictures")
 
     bar.get_by_role("button", name="other ways…").click()
     sheet = page.get_by_role("dialog", name="build sprites")

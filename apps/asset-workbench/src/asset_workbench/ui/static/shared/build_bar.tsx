@@ -8,7 +8,7 @@
 import type { JSX } from "preact";
 import * as api from "../lib/api.js";
 import { usePref } from "../lib/prefs.js";
-import { t, tn, tw } from "../lib/i18n.js";
+import { t, tw } from "../lib/i18n.js";
 import { useAction } from "../ui/action.js";
 import { TextField } from "../ui/fields.js";
 import { Segmented } from "../ui/toggles.js";
@@ -39,7 +39,7 @@ export function BuildBar({ renders, pictures, onBack, onBuilt, onOtherWays }: Bu
   const steps = THEN.map((one) => ({ value: one.id, label: tw(one.step), title: tw(one.title) }));
   return (
     <AskFrame pictures={pictures} onBack={onBack} label={t("a frame set from the selection")}>
-      <span class="ask-what">{tn(renders.length, "a frame set from {n} picture", "a frame set from {n} pictures")}</span>
+      <span class="ask-what">{t("into a frame set")}</span>
       <TextField bare className="select text ask-field" label={t("frame set name")} placeholder={t("frame set name")} value={setName.name}
         maxLength={64} autoFocus onInput={(event) => setName.type(event.currentTarget.value)} onEnter={() => { if (!isBlocked) build(); }} />
       <TakenHint set={setName} />

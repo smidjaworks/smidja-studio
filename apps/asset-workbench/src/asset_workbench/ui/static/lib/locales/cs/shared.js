@@ -846,7 +846,7 @@ export default {
   "fold the details pane": "složit panel podrobností",
   "show the details pane": "ukázat panel podrobností",
   "a frame set from the selection": "sada snímků z výběru",
-  "a frame set from {n} pictures": { one: "sada snímků z {n} obrázku", few: "sada snímků ze {n} obrázků", other: "sada snímků z {n} obrázků" },
+  "into a frame set": "do sady snímků",
   "build the set": "sestavit sadu",
   "drops what was made of it": "zahodí, co se z ní udělalo",
 };
