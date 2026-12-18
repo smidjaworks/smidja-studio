@@ -80,7 +80,7 @@ export default {
   "how it renders": "jak se to vykreslí",
   "render {n}": "vykreslit {n}",
   "ComfyUI is not answering": "ComfyUI neodpovídá",
-  "connections…": "připojení…",
+  "connections…": "spojení…",
   "new each time": "pokaždé nový",
   "from its seed, {seed}": "od jeho seedu, {seed}",
   "{n} more": { one: "{n} další", few: "{n} další", other: "{n} dalších" },
