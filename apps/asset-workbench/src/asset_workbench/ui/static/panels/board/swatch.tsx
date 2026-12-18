@@ -14,6 +14,8 @@ import { ColorBox } from "../../ui/color_box.js";
 import { Drawer } from "../../ui/drawer.js";
 import { IconGrip, IconPalette, IconPlus, IconX } from "../../ui/icons.js";
 import { t, tn } from "../../lib/i18n.js";
+import { copyText } from "../../lib/download.js";
+import { useBanner } from "../../ui/banner.js";
 import type { ItemPatch, PictureItem, SwatchItem } from "./model.js";
 import { MAX_COLOURS, addItems, addTo, namesOf, withColours } from "./swatch_model.js";
 
@@ -156,12 +158,14 @@ export function SwatchSheet(props: SwatchSheetProps): JSX.Element {
   const sheet = useSwatchSheet(props);
   const { grab, over, drop } = useRowDrag(sheet);
   const { colours, chosen, rowsRef, setDrag } = sheet;
+  const showBanner = useBanner();
+  const copy = () => copyText(colours.join(" ")).then((isCopied) => (isCopied ? showBanner.done(t("copied")) : showBanner.error(t("could not copy"))));
   return (
     <Drawer side="bottom" scrim className="bd-swatch-drawer" label={t("the swatch's colours")}
       lead={<span class="bd-page-icon"><IconPalette size="lg" /></span>} title={t("colours")}
       hint={[tn(colours.length, "{n} colour", "{n} colours"), saving].filter(Boolean).join(" · ")}
       actions={<button type="button" class="btn text small" disabled={!colours.length}
-        onClick={() => navigator.clipboard?.writeText(colours.join(" "))}>{t("copy hexes")}</button>}
+        onClick={copy}>{t("copy hexes")}</button>}
       onClose={onClose}
       foot={<SwatchFoot item={item} pictures={pictures} chosen={chosen} onAdd={sheet.add} />}>
       {colours.length === 0 && <p class="hint">{t("no colours yet: add one below")}</p>}
