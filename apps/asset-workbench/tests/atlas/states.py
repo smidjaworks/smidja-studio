@@ -379,6 +379,10 @@ def view(name: str, who: Act = CHARACTER) -> Act:
     )
 
 
+# Old Tinker needs no moves of the game's, so his moves tab starts empty: one is added.
+TINKER_WALK = button("+ walk", exact=True)
+
+
 def tinker_view(name: str) -> Act:
     """Old Tinker, whose portrait is in assets, on his view `name`."""
     return view(name, TINKER)
@@ -395,11 +399,11 @@ CATALOG = [
       chain(tinker_view("sides"), click('[data-side="back"]'), click('[data-side="left"]'))),
     s("catalog-tinker-sides-animations", "catalog", "Old Tinker › sides of his animations", CHAR,
       chain(tinker_view("sides"), button("its animations"))),
-    s("catalog-tinker-moves", "catalog", "Old Tinker › moves", CHAR, chain(tinker_view("moves"), wait(".mv-row"))),
+    s("catalog-tinker-moves", "catalog", "Old Tinker › moves", CHAR, chain(tinker_view("moves"), TINKER_WALK, wait(".mv-row"))),
     s("catalog-tinker-moves-one", "catalog", "Old Tinker › moves, one clicked", CHAR,
-      chain(tinker_view("moves"), wait(".mv-row"), click(".mv-name"))),
+      chain(tinker_view("moves"), TINKER_WALK, wait(".mv-row"), click(".mv-name"))),
     s("catalog-tinker-moves-how", "catalog", "Old Tinker › moves, how they render", CHAR,
-      chain(tinker_view("moves"), wait(".mv-row"), button(re.compile("·"), within=".ask"))),
+      chain(tinker_view("moves"), TINKER_WALK, wait(".mv-row"), button(re.compile("·"), within=".ask"))),
     s("catalog-cell", "catalog", "a cell: Moss Imp idle", "#/catalog/coverage",
       lambda page: page.locator(".cat-r[role=row]").filter(has_text="Moss Imp").get_by_role("button", name=re.compile("Moss Imp idle")).click()),
     s("catalog-variation-bar", "catalog", "a new variation of Old Tinker in the bar", CHAR,
