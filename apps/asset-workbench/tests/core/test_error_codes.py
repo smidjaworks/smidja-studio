@@ -9,6 +9,7 @@ from pathlib import Path
 
 import yaml
 
+import animation_builder
 import frame_sizer
 import prompt_forge
 import sprite_packer
@@ -20,9 +21,11 @@ SOURCES = (
     APP / "src" / "asset_workbench",
     Path(sprite_workbench.__file__).resolve().parent,
     # The tools' coded errors carry codes the workbench answers with: sprite-packer's
-    # AnchorError (anchors.*), frame-sizer's SizeError (size.*, resize.*).
+    # AnchorError (anchors.*) and ParseError (pack.*), frame-sizer's SizeError (size.*,
+    # resize.*), animation-builder's ParseError (animate.resize_*).
     Path(sprite_packer.__file__).resolve().parent,
     Path(frame_sizer.__file__).resolve().parent,
+    Path(animation_builder.__file__).resolve().parent,
     # prompt-forge's ForgeError (forge.*): a forge file the person imports, refused.
     Path(prompt_forge.__file__).resolve().parent,
 )
@@ -46,6 +49,7 @@ KINDS = {
     "AnchorError",
     "SizeError",
     "ForgeError",
+    "ParseError",
 }
 BUILDERS = {"error_body": 0, "error_of": 1, "answer": 1, "sub_error": 0}  # where the code is
 NOT_PARAMS = {"status", "errors"}
