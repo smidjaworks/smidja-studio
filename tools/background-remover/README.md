@@ -230,7 +230,7 @@ order, `frame_9` before `frame_10`, as the other tools read it.
 | `--recursive`      | off                  | include subfolders                                |
 | `--dry-run`        | off                  | report what would go, write nothing               |
 | `--force`          | off                  | overwrite an existing output                      |
-| `-q, --quiet`      | off                  | no per-image output                               |
+| `-q, --quiet`      | off                  | no progress or summary output                     |
 
 ## Output
 

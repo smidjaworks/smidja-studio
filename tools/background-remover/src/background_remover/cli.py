@@ -207,7 +207,9 @@ def _add_shared_flags(parser: argparse.ArgumentParser) -> None:
         help="report what would be removed without writing anything",
     )
     parser.add_argument("--force", action="store_true", help="overwrite an existing output")
-    parser.add_argument("-q", "--quiet", action="store_true", help="suppress per-image output")
+    parser.add_argument(
+        "-q", "--quiet", action="store_true", help="suppress progress and the summary"
+    )
 
 
 def main(argv: list[str] | None = None) -> int:

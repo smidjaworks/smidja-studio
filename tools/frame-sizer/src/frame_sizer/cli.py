@@ -169,7 +169,9 @@ def _add_shared_flags(parser: argparse.ArgumentParser) -> None:
         "--dry-run", action="store_true", help="report what would change without writing"
     )
     parser.add_argument("--force", action="store_true", help="write into a non-empty folder")
-    parser.add_argument("-q", "--quiet", action="store_true", help="suppress progress output")
+    parser.add_argument(
+        "-q", "--quiet", action="store_true", help="suppress progress and the summary"
+    )
 
 
 def parse_frames(value: str | None, flag: str) -> list[int]:

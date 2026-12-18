@@ -168,7 +168,9 @@ def _add_shared_flags(parser: argparse.ArgumentParser) -> None:
         help="report what it would queue without contacting ComfyUI or writing",
     )
     parser.add_argument("--force", action="store_true", help="overwrite an existing render folder")
-    parser.add_argument("-q", "--quiet", action="store_true", help="suppress progress output")
+    parser.add_argument(
+        "-q", "--quiet", action="store_true", help="suppress progress and the summary"
+    )
 
 
 def parse_size(value: str) -> tuple[int, int]:
