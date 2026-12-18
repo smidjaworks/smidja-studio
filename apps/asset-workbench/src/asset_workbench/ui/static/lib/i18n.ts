@@ -51,6 +51,8 @@ const catalog: Catalog = language === "en"
   ? ENGLISH
   : await import(`./locales/${language}.js`).then((module: { default: Catalog }) => module.default, () => ENGLISH);
 const plurals = new Intl.PluralRules(language);
+// A list said the language's way: "a, b and c" (en-GB's, no comma before the and), "a, b a c".
+const lists = new Intl.ListFormat(language === "en" ? "en-GB" : language, { type: "conjunction" });
 
 function shown(value: unknown): string {
   if (Array.isArray(value)) return value.map(shown).join(", ");
@@ -82,6 +84,9 @@ export function tc(context: string, english: string, params: Params = {}): strin
   const words = catalog.ui[`${context}|${english}`];
   return fill(words == null ? english : form(words, Number(params.n ?? 1)), params);
 }
+
+// Things listed in a sentence, joined as the page's language joins them ("a, b and c").
+export const listText = (items: ReadonlyArray<string>): string => lists.format(items);
 
 // A word kept in a list (a step's name, a menu's label) rather than said where it is drawn:
 // answers the English as it is, and marks it for the catalogs. Draw it with tw().

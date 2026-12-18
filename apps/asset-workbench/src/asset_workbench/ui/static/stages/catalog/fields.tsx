@@ -12,7 +12,7 @@ import { RemoveDialog } from "../../shared/remove_dialog.js";
 import { CatalogRemoveDialog } from "../../shared/catalog_removal.js";
 import { TextArea } from "../../ui/fields.js";
 import { TagEditor } from "../../shared/tag_editor.js";
-import { t, tn } from "../../lib/i18n.js";
+import { listText, t, tn } from "../../lib/i18n.js";
 
 type FieldProps = { label?: ComponentChildren; hint?: string; as?: "div" | "label"; children?: ComponentChildren };
 
@@ -100,7 +100,7 @@ export const counted = (count: number, say: (n: number) => string): readonly [nu
 export function usedBy(counts: ReadonlyArray<readonly [number, string]>): string {
   const some = counts.filter(([count]) => count > 0);
   if (some.length === 0) return "";
-  const things = some.map(([, words]) => words).join(" " + t("and") + " ");
+  const things = listText(some.map(([, words]) => words));
   return some.length === 1 && some[0][0] === 1 ? t("{things} uses it", { things }) : t("{things} use it", { things });
 }
 

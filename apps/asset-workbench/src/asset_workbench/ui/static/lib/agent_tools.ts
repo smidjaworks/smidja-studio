@@ -5,7 +5,7 @@
 // of its things by id. A tool the server does not describe (an older chat) reads as its name.
 
 import * as api from "./api.js";
-import { t, tn, tw } from "./i18n.js";
+import { listText, tn, tw } from "./i18n.js";
 
 export type AgentTool = Schema<"AgentTool">;
 export type AgentTools = ReadonlyMap<string, AgentTool>;
@@ -39,7 +39,7 @@ const titleOf = (value: unknown): string => text(value).split("\n")[0].replace(/
 function listed(names: Names, value: unknown): string {
   const all = listOf(value).map((id) => nameOf(names, id));
   if (all.length > 2) return tn(all.length, "{n} thing", "{n} things");
-  return all.length === 2 ? t("{one} and {other}", { one: all[0], other: all[1] }) : all[0] ?? "";
+  return listText(all);
 }
 
 // What one {name} of a sentence is filled with.

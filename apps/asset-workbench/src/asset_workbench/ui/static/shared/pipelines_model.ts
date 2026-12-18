@@ -2,7 +2,7 @@
 // ComfyUI preset: whose it is, what this ComfyUI lacks to run it, what an import did, and the
 // rows a kind shows in order. Pure.
 
-import { t, tn, tw, w } from "../lib/i18n.js";
+import { listText, t, tn, tw, w } from "../lib/i18n.js";
 import { KINDS, becauseLine, kindOf } from "./pipeline_kind.js";
 import type { PipelineKind } from "./pipeline_kind.js";
 
@@ -25,7 +25,7 @@ const ORDER: Scope[] = ["project", "global", "starter"];
 export function lacksLine(nodes: ReadonlyArray<string> = [], values: ReadonlyArray<MissingValue> = []): string {
   const all = [...nodes, ...values.map((value) => `${value.value} (${value.input})`)];
   if (!all.length) return "";
-  return t("this ComfyUI lacks {what}", { what: all.length === 1 ? all[0] : all.slice(0, -1).join(", ") + " " + t("and") + " " + all.at(-1) });
+  return t("this ComfyUI lacks {what}", { what: listText(all) });
 }
 
 // "imported wan.json into this game: a video pipeline, since it saves with VHS_VideoCombine",

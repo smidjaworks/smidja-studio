@@ -434,7 +434,6 @@ export default {
   "{n} changes waiting for you": { one: "{n} změna na tebe čeká", few: "{n} změny na tebe čekají", other: "{n} změn na tebe čeká" },
   "stopped · {n} changes kept": { one: "zastaveno · {n} změna zůstala", few: "zastaveno · {n} změny zůstaly", other: "zastaveno · {n} změn zůstalo" },
   "apply {n} changes": { one: "použít {n} změnu", few: "použít {n} změny", other: "použít {n} změn" },
-  "{one} and {other}": "{one} a {other}",
   "list the boards": "vypsat nástěnky",
   "read the board": "přečíst nástěnku",
   "list the recipes": "vypsat recepty",
