@@ -20,10 +20,9 @@
 import type { ComponentChildren, ComponentType, CSSProperties, JSX } from "preact";
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { errorText, t } from "../lib/i18n.js";
+import { classes } from "../lib/format.js";
 import { IconAlert, IconImage, IconRing, IconSearch, IconWarn } from "./icons.js";
 import type { IconProps, IconSize } from "./icons.js";
-
-const join = (...names: Array<string | false | null | undefined>): string => names.filter(Boolean).join(" ");
 
 // An icon component, or a string drawn as it is.
 type EmptyIcon = ComponentType<IconProps> | string | null;
@@ -54,7 +53,7 @@ export function EmptyState({ icon, title, action, inline = false, needs = false,
   const said = role ?? (needs ? "note" : undefined);
   if (inline) {
     return (
-      <div class={join("empty-inline", needs && "needs", className)} role={said}>
+      <div class={classes("empty-inline", needs && "needs", className)} role={said}>
         {Icon && <span class="empty-icon" aria-hidden="true"><Glyph icon={Icon} size="md" /></span>}
         <div class="empty-text">
           {title && <span class="empty-title">{title}</span>}
@@ -65,7 +64,7 @@ export function EmptyState({ icon, title, action, inline = false, needs = false,
     );
   }
   return (
-    <div class={join("empty-state", needs && "needs", className)} role={said}>
+    <div class={classes("empty-state", needs && "needs", className)} role={said}>
       {Icon && <div class="empty-glyph" aria-hidden="true"><Glyph icon={Icon} size={20} /></div>}
       {title && <h2>{title}</h2>}
       {children && <p class="hint">{children}</p>}
@@ -94,7 +93,7 @@ type EmptySlotProps = {
 // a box too low to stack them. `action` fills it (assign…), after the word.
 export function EmptySlot({ icon: Icon = IconImage, small = false, action = null, className = "", style = undefined, children }: EmptySlotProps): JSX.Element {
   return (
-    <div class={join("empty-slot", small && "small", className)} style={style}>
+    <div class={classes("empty-slot", small && "small", className)} style={style}>
       {Icon && <Icon size={small ? "sm" : "lg"} />}
       {children && <span class="empty-slot-word">{children}</span>}
       {action}
@@ -117,7 +116,7 @@ type NoMatchProps = {
 export function NoMatch({ title, icon = IconSearch, inline = false, onClear = null, clear = t("clear the search"), className = "", children }: NoMatchProps): JSX.Element {
   const action = onClear && <button type="button" class="btn tonal" onClick={onClear}>{clear}</button>;
   return (
-    <EmptyState className={join("no-match", className)} icon={icon} inline={inline}
+    <EmptyState className={classes("no-match", className)} icon={icon} inline={inline}
       title={title} action={action}>{children}</EmptyState>
   );
 }
@@ -137,7 +136,7 @@ export function Loading({ inline = false, slot = false, className = "", children
   }, []);
   const kind = slot ? "empty-slot loading-slot" : inline ? "loading-line" : "loading";
   return (
-    <div class={join(kind, className)} role="status">
+    <div class={classes(kind, className)} role="status">
       {isShown && <><IconRing className="load-ring" spin={true} size="sm" /><span>{children}</span></>}
     </div>
   );
@@ -159,7 +158,7 @@ type CouldNotLoadProps = {
 export function CouldNotLoad({ title, error, onRetry = null, retry = t("try again"), inline = false, className = "", children }: CouldNotLoadProps): JSX.Element {
   const action = onRetry && <button type="button" class="btn tonal" onClick={onRetry}>{retry}</button>;
   return (
-    <EmptyState className={join("could-not", className)} icon={IconAlert} inline={inline} role="alert"
+    <EmptyState className={classes("could-not", className)} icon={IconAlert} inline={inline} role="alert"
       title={title} action={action}>{children ?? (error ? errorText(error) : null)}</EmptyState>
   );
 }
