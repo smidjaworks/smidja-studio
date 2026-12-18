@@ -6,7 +6,8 @@ post:
     The edit page of one picture. The frame editor works on the open frame set, so the picture
     is made a working set of one frame (`picture-…`) and opened; the answer names it and the set
     that was open before, which `/assets/picture/edit/close` opens again. A file that is gone is
-    refused here (`picture.unreadable`), as is anything but a still (`picture.not_a_picture`).
+    refused here (`library.file_gone`), as is one that is no picture Pillow reads
+    (`picture.unreadable`) and anything but a still (`picture.not_a_picture`).
   operationId: openPictureEditor
   requestBody:
     required: true

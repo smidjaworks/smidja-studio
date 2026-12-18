@@ -12,8 +12,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from pathlib import Path
 
-from PIL import Image
-
+from ...services import picture_file
 from . import levels
 
 MB = 1024 * 1024
@@ -22,13 +21,7 @@ PACK_AT = 2
 
 
 def _pixels(path: Path | None) -> tuple[int, int] | None:
-    if path is None:
-        return None
-    try:
-        with Image.open(path) as img:
-            return img.size
-    except OSError:
-        return None
+    return None if path is None else picture_file.size_of(path)
 
 
 def budget(

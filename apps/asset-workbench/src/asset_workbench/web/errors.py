@@ -672,7 +672,7 @@ CODES: dict[str, tuple[str, ...]] = {
     "recolour.not_the_open_set": ("name",),
     "recolour.one_picture": (),
     "recolour.not_a_picture": ("kind",),
-    "recolour.picture_unreadable": ("name",),
+    "recolour.picture_unreadable": ("name",),  # retired: picture.unreadable
     "recolour.nothing_moves": (),
     "picture.not_a_picture": ("kind",),
     "picture.unreadable": ("name",),

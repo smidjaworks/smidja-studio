@@ -10,7 +10,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 from comfy_batch import load_workflow, media_of
-from sprite_workbench.web.errors import Invalid, Missing, Refusal
+from sprite_workbench.web.errors import Gone, Invalid, Missing, Refusal
 from workbench_events import Deleted
 from workbench_files import Reason, Refused
 
@@ -278,7 +278,7 @@ def keep_source(
                 "source.not_a_picture", "a source image has to be a picture, and that is not one"
             )
         if not file.is_file():
-            raise Invalid("source.file_gone", "that image's file is gone")
+            raise Gone("source.file_gone", "that image's file is gone")
         data, label, suffix = file.read_bytes(), entry.get("label") or file.name, file.suffix
         if not uploads.opens_as_picture(data):  # a text file kept under a picture's name
             raise _not_a_picture(label)

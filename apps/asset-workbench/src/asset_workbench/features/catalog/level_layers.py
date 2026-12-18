@@ -25,10 +25,11 @@ from pathlib import Path
 
 from PIL import Image
 
-from sprite_workbench.web.errors import Invalid
+from sprite_workbench.web.errors import Invalid, Refusal
 from workbench_export import UNSAFE_IN_NAMES
 
 from ... import gallery
+from ...services import picture_file
 from ...services.comfy_service import SEED_LIMIT
 from ...services.library_keeper import LibraryKeeper, library_node, write_whole
 
@@ -165,15 +166,14 @@ def keep(
     return LibraryKeeper(gallery_service).keep(entry, parents, op=op, game=game)
 
 
-def opened(data: bytes) -> Image.Image:
-    """Bytes ComfyUI answered as an RGBA picture; a ValueError when they are no picture."""
+def opened(data: bytes, not_a_picture: Refusal) -> Image.Image:
+    """``data`` as an RGBA picture; bytes that are no picture Pillow reads are refused as
+    ``not_a_picture`` says."""
     try:
         with Image.open(io.BytesIO(data)) as img:
             return img.convert("RGBA")
-    except OSError:
-        raise Invalid(
-            "level.split_not_picture", "ComfyUI answered something that is not a picture"
-        ) from None
+    except picture_file.UNREADABLE:
+        raise not_a_picture from None
 
 
 def cover(img: Image.Image) -> float:

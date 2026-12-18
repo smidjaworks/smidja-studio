@@ -21,7 +21,7 @@ from collections.abc import Callable, Collection, Sequence
 from pathlib import Path
 from typing import Literal, TypedDict
 
-from sprite_workbench.web.errors import Invalid, Missing
+from sprite_workbench.web.errors import Gone, Invalid
 
 from .. import clock, gallery
 from ..frameset import IMAGE_SUFFIXES
@@ -206,9 +206,7 @@ class SaveFlow:
         try:
             kept_old = store_reference(studio.folder, old.read_bytes(), old.suffix)
         except OSError:
-            raise Missing(
-                "picture.unreadable", "{name} could not be read as a picture", name=old.name
-            ) from None
+            raise Gone("library.file_gone", "that picture's file is gone from the disk") from None
         before_file = resolve_reference(studio.folder, kept_old)
         stored = resolve_reference(studio.folder, store_reference(studio.folder, data, ".png"))
         root = self._settings.library_root()

@@ -245,6 +245,11 @@ def test_a_picture_for_the_level_is_answered_as_a_library_entry(workbench):
 
     status, answer = post_json(workbench.base, "/levels/picture", {"area_id": area})
     assert (status, answer["code"]) == (400, "level.split_choose_one")
+    not_a_picture = {"name": "notes.png", "data": base64.b64encode(b"just words").decode()}
+    status, answer = post_json(
+        workbench.base, "/levels/picture", {"area_id": area, "upload": not_a_picture}
+    )
+    assert (status, answer["code"]) == (400, "source.not_a_picture"), answer
     status, _ = post_json(
         workbench.base, "/levels/picture", {"area_id": "nowhere", "library_id": entry["id"]}
     )

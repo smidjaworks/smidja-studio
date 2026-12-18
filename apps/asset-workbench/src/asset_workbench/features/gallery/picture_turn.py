@@ -22,9 +22,9 @@ from typing import Literal, TypedDict
 
 from PIL import Image
 
-from sprite_workbench.web.errors import Invalid, Missing
+from sprite_workbench.web.errors import Invalid
 
-from ...services import tag_service
+from ...services import picture_file, tag_service
 from ...services.gallery_service import GalleryService
 from ...services.library_keeper import library_node
 from ...services.saves import Made, SaveFlow
@@ -78,15 +78,9 @@ def label_of(entry: dict) -> str:
 
 
 def opened(entry: dict) -> Image.Image:
-    """The entry's pixels; a file that is gone or is no picture is refused."""
-    try:
-        with Image.open(entry["file"]) as held:
-            held.load()
-            return held.copy()
-    except (OSError, ValueError):
-        raise Missing(
-            "picture.unreadable", "{name} could not be read as a picture", name=label_of(entry)
-        ) from None
+    """The entry's pixels; a file that is gone or is no picture is refused
+    (``picture_file.opened``)."""
+    return picture_file.opened(entry["file"], label_of(entry))
 
 
 def _cropped(image: Image.Image, step: TurnStep) -> Image.Image:

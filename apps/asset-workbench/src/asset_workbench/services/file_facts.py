@@ -13,7 +13,7 @@ import threading
 from collections.abc import Callable
 from pathlib import Path
 
-from PIL import Image
+from . import picture_file
 
 log = logging.getLogger(__name__)
 
@@ -33,11 +33,9 @@ def file_facts(path: str | Path) -> dict:
         found: dict = {"file_size": path.stat().st_size}
     except OSError:
         return {}
-    try:
-        with Image.open(path) as img:
-            found["width"], found["height"] = img.size
-    except (OSError, ValueError, Image.DecompressionBombError):
-        pass  # a clip, a track, or a picture Pillow cannot read: its size in bytes is enough
+    size = picture_file.size_of(path)
+    if size is not None:  # a clip, a track, or a picture Pillow cannot read: its bytes are enough
+        found["width"], found["height"] = size
     return found
 
 
