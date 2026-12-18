@@ -111,7 +111,7 @@ The strip grows with your screen at first: a little wider on a big monitor, a li
 
 Choose **pictures…** in the dock to add a picture from the assets, from the game's renders or from disk. Its name is shown under it, and you can change the name in its bar.
 
-Right-click a picture and its menu opens with **make from this picture**: edit, change view, make moves and recolour, the same list a picture has in the [Assets](app-assets.md). A picture the board holds itself (one you pasted or dropped) is kept in the assets first. A recoloured picture is put beside the one it was made from, and the two are related. The same list is under **make** on the bar of a selected picture, beside **its colours**, each line saying what it makes.
+Right-click a picture and its menu opens with **make from this picture**: edit and recolour, the same list a picture has in the [Assets](app-assets.md). A picture's other sides and its moves belong to a character: make it one with **add to the catalog…**, then use the character's card. A picture the board holds itself (one you pasted or dropped) is kept in the assets first. A recoloured picture is put beside the one it was made from, and the two are related. The same list is under **make** on the bar of a selected picture, beside **its colours**, each line saying what it makes.
 
 If a picture's file is later deleted, the picture keeps its place on the board as a dashed frame that says *its picture is gone*.
 
@@ -144,6 +144,7 @@ The one you choose lands as a card: its portrait, its name, and a line with its 
 
 - The card shows what the character has. Under its head is a reel of its made animations, playing, then its sounds, each with a play button. **animate** stops the reel. The card is as tall as these; dragging its handle changes its width only. A character with nothing made is just its head.
 - The card copies nothing. It shows the character as the catalog has it, so a new animation or a new name appears the next time you open the board. You cannot rename a character on the board.
+- Right-click it for **sides…** and **moves…**, which open the character's page in the [Catalog](app-catalog.md) on its sides or its moves.
 - Selected, its bar says what is still owed (*owed: run*) and has **open in the catalog →**, **make…** (which reads its portrait, its references and its description), **lay out its parts** (its portrait, references and sheets as pictures in a group beside it) and **take off the board**.
 - While a card is on a board, the character's *from the board* list in the catalog names that board. Taking the card off removes it from the list; the character stays in the catalog.
 - If the character is removed from the catalog, its card turns dashed and says *no longer in the catalog*. It can only be taken off.
@@ -166,7 +167,7 @@ A markdown export writes each drawing as an SVG beside the page.
 
 This is how the board hands its ideas on. Right-click a group or a selection, or use the dashed button above the minimap, and choose what to make. A group stands for the things in it, including the things of groups inside it.
 
-- **add to the catalog…**: a character, an asset or a background, named after the group, with its description started from the notes. It needs at least one picture, and the pictures are kept in the assets on the way.
+- **add to the catalog…**: a character (the way to its sides and moves), an asset or a background, named after the group, with its description started from the notes. It needs at least one picture, and the pictures are kept in the assets on the way.
 - **prompts…**: a batch for generate, written by the LLM from the notes, the pictures (described first), the swatches' colours and the firm relations. The dialog shows what the writer will read and asks how many prompts and where they go: a new generate tab, or after the prompts of an open one. Choose **write, stay here** or **write, open in generate →**. You can close the dialog while the writer works; it carries on, and a message says when the prompts are ready.
 - **palette for generate**: the swatches' colours become the palette of the active generate tab, switched on. Its other palette choices stay as they were. Without swatches, the main colours of up to four pictures are used.
 - **save as palette…**: the swatches' colours, with their names, kept as a saved palette that every game offers (generate's palette, every colour picker). The board does not change.

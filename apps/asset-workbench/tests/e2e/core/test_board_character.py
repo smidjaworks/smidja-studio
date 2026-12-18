@@ -175,6 +175,21 @@ def test_the_catalog_names_the_board_while_the_card_is_there_and_not_after(workb
     _links(workbench, imp, lambda boards: [b["item_ids"] for b in boards] == [["c1"]])
 
 
+def test_a_cards_sides_and_moves_open_its_page_in_the_catalog_on_that_view(workbench, page):
+    _card(workbench, "Moss Imp")
+    page.goto(workbench.base + "/#/board")
+    page.locator('[data-id="c1"] .bd-char-card').click(button="right")
+    expect(page.get_by_role("menuitem", name=re.compile("^sides…"))).to_contain_text(
+        "on its page in the catalog"
+    )
+    page.get_by_role("menuitem", name=re.compile("^moves…")).click()
+    views = page.locator(".cat-views")
+    expect(views.get_by_role("button", name=re.compile("^moves"))).to_have_attribute(
+        "aria-pressed", "true"
+    )
+    expect(page.locator(".cat-item.on")).to_contain_text("Moss Imp")
+
+
 def test_a_card_gone_while_the_board_was_not_open_is_unlinked_when_it_is(workbench, page):
     """The board is the truth: a card taken off before the page read the catalog (another window,
     an import, a slow read) is unlinked once the page has the catalog."""

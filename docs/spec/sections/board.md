@@ -325,8 +325,12 @@ it into characters, prompts and palettes).
   when the plane is narrow. `KeyHints` at the foot.
 - **Make from this picture** (make from canvas 2026-11-15, 1C): one picture's right-click menu
   opens with the make list (`shared/make_list.tsx`, the entries a tile's menu has in assets:
-  *edit…*, *change view…*, *make moves…*) under its head, above the picture's
-  other lines. A picture that moves (an animation, a sheet) keeps them, disabled, with the why.
+  *edit…*, *recolour…*) under its head, above the picture's other lines. *change view…* and
+  *make moves…* are not listed (`plain`, sides and moves belong to a character 2026-12-18): a
+  picture is made a character first (*add to the catalog…*, which says so), and a character
+  card's menu has *sides…* and *moves…*, which open its page in the catalog on that view
+  (`onCatalog(kind, id, view)`, `showCharacter(id, view)`). A picture that moves (an animation,
+  a sheet) keeps the entries, disabled, with the why.
   A picture from assets starts as its entry there; the board's own (pasted, dropped, from the
   web) is kept in assets first (`POST /library/keep`, `board_pictures`), then the dialog opens on
   that entry. Several things selected do not offer it.

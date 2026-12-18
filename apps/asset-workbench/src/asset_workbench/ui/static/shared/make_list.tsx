@@ -53,6 +53,9 @@ export type MakeContext = {
   edit?: ((subjects: MakeSubject[]) => void) | null;
   // Where a picture has a page with its sides, its moves and its colours (assets); else their dialogs open.
   view?: ((subject: MakeSubject, view: "sides" | "moves" | "colours") => void) | null;
+  // A picture that is no character's (the board's): its sides and moves are a character's to make
+  // (sides and moves belong to a character, 2026-12-18), so those entries are not listed.
+  plain?: boolean;
 };
 
 export type MakeEntry = {
@@ -63,6 +66,8 @@ export type MakeEntry = {
   about: () => string;
   // Listed only where the place has what it needs (missing directions: a character's sides).
   when?: (context: MakeContext) => boolean;
+  // A character's to make: not listed for a plain picture (`plain`).
+  isCharacters?: boolean;
   // Why it cannot run on these pictures; null when it can.
   why: (subjects: ReadonlyArray<MakeSubject>, context: MakeContext) => string | null;
   // Starts it: the subjects are in assets or held by then.
@@ -94,6 +99,7 @@ const ROTATE_ENTRY: MakeEntry = {
   label: () => t("change view…"),
   icon: () => <IconCompass size="md" />,
   about: () => t("the same character from another side"),
+  isCharacters: true,
   why: onePicture,
   open: ([subject], { character, rotate, view }) =>
     (view ? view(subject, "sides") : openRotate({ source: sourceOf(subject), character: character ? { id: character.id, name: character.name } : null }, rotate)),
@@ -104,6 +110,7 @@ const MOVES_ENTRY: MakeEntry = {
   label: () => t("make moves…"),
   icon: () => <IconFilm size="md" />,
   about: () => t("a clip per move, on a sheet"),
+  isCharacters: true,
   why: onePicture,
   open: ([subject], { character, moves, view }) => (view ? view(subject, "moves") : openMoves({ source: sourceOf(subject), character }, moves)),
 };
@@ -144,7 +151,8 @@ const AGAIN_ENTRY: MakeEntry = {
 // The list, in the order every surface shows it.
 export const MAKE_LIST: ReadonlyArray<MakeEntry> = [AGAIN_ENTRY, EDIT_ENTRY, ROTATE_ENTRY, MOVES_ENTRY, RECOLOUR_ENTRY, DIRECTIONS_ENTRY];
 // The entries a place lists: all, but one that needs what the place does not have.
-export const listedMakes = (context: MakeContext): MakeEntry[] => MAKE_LIST.filter((entry) => !entry.when || entry.when(context));
+export const listedMakes = (context: MakeContext): MakeEntry[] =>
+  MAKE_LIST.filter((entry) => (!entry.when || entry.when(context)) && !(entry.isCharacters && context.plain));
 
 const PREFIX = "make:";
 export const isMake = (id: string): boolean => id.startsWith(PREFIX);

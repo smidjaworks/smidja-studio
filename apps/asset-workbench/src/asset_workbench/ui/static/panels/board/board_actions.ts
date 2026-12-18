@@ -10,7 +10,7 @@ import { useBanner } from "../../ui/banner.js";
 import * as api from "../../lib/api.js";
 import { isMake, runMake } from "../../shared/make_list.js";
 import type { RecolourLive } from "../../shared/recolour_open.js";
-import type { BoardItem, MadeLink, Point } from "./model.js";
+import type { BoardItem, ItemPatch, MadeLink, Point } from "./model.js";
 import { freeSpot } from "./model.js";
 import { withRecolour } from "./board_model.js";
 import { ADDS, isContainer, kindFor, nameOf, pickedItem } from "./kinds.js";
@@ -133,7 +133,7 @@ function usePictureMake(board: BoardState) {
   const recoloured = useRecoloured(board);
   return (id: string, itemId: string | null) => {
     const it = board.docs.current().items.find((x) => x.id === itemId);
-    if (it?.kind === "picture") runMake(id, [pictureSubject(it)], { recolour: recoloured(it) }).catch((error) => showBanner.error(error));
+    if (it?.kind === "picture") runMake(id, [pictureSubject(it)], { recolour: recoloured(it), plain: true }).catch((error) => showBanner.error(error));
   };
 }
 
@@ -151,7 +151,9 @@ function useMenuPick(board: BoardState, action: (what: string) => void, rows: Re
   };
   const itemPick = (id: string, itemId: string, isFromList: boolean) => {
     const it = docs.current().items.find((x) => x.id === itemId) as BoardItem; // the menu was opened on this thing
-    if (kindFor(it).act?.(id, it, { patch: (patch) => docs.patchItem(itemId, patch), coloursFrom: () => { if (it.kind === "picture") edits.coloursFrom(it); }, draw: () => pen.startPen(itemId) })) return;
+    const menuContext = { patch: (patch: ItemPatch) => docs.patchItem(itemId, patch), coloursFrom: () => { if (it.kind === "picture") edits.coloursFrom(it); },
+      draw: () => pen.startPen(itemId), openCatalog: board.props.onCatalog ?? null };
+    if (kindFor(it).act?.(id, it, menuContext)) return;
     if (id === "move" || id === "copy") others.setAsking({ what: "send", copy: id === "copy", ids: sel.selection.size > 1 ? sel.selection : new Set([itemId]) });
     else if (id === "edit") edits.startEdit(itemId);
     else if (id === "rename") { if (isFromList && lists.isListOpen) lists.setNameAsk({ id: itemId }); else sel.focusName(); }

@@ -26,7 +26,7 @@ export function makeItems(scope: Scope, cast: CastRead | null): MenuItem[] {
   const has = (what: "pictures" | "notes" | "colours") => reading(scope.things, what, cast).length > 0;
   const hasWords = has("notes") || has("pictures") || !!(scope.group && ownName(scope.group));
   const items: MenuItem[] = [
-    ...(has("pictures") ? [{ id: "make-catalog", label: t("add to the catalog…"), desc: t("a character, an asset or a background") }] : []),
+    ...(has("pictures") ? [{ id: "make-catalog", label: t("add to the catalog…"), desc: t("a character first, for its sides and moves; an asset or a background") }] : []),
     ...(hasWords ? [{ id: "make-prompts", label: t("prompts…"), desc: t("written from it into a generate tab") }] : []),
     ...(has("colours") || has("pictures") ? [{ id: "make-palette", label: t("palette for generate"), desc: t("the active tab's, switched on") }] : []),
     ...(has("colours") ? [{ id: "make-saved-palette", label: t("save as palette…"), desc: t("its swatches' colours, kept for every game") }] : []),
@@ -48,7 +48,7 @@ export function pictureSubject(it: PictureItem): MakeSubject {
 // says what it makes (the bar's make, a menu of nothing else).
 export function becomes(it: BoardItem, told = false): MenuItem[] {
   if (it.kind !== "picture") return [];
-  return pictureMakes([pictureSubject(it)], { told }).map((row) => (row === "divider" ? row : { ...row, icon: undefined }));
+  return pictureMakes([pictureSubject(it)], { told, plain: true }).map((row) => (row === "divider" ? row : { ...row, icon: undefined }));
 }
 
 // The same above the picture's own lines, in its menu.

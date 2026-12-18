@@ -92,9 +92,12 @@ export type KindContext = {
   // What a still picture can become (the make list, each entry saying what it makes); `make` takes these too.
   becomes: MenuItem[];
   make: (id: string) => void;
-  openCatalog: ((kind: string, id: string) => void) | null;
+  openCatalog: OnCatalog | null;
 };
-export type MenuContext = Pick<KindContext, "patch" | "coloursFrom" | "draw">;
+// A character, asset or background shown in the catalog; a character on one of its views
+// (`view`: sides, moves).
+export type OnCatalog = (kind: string, id: string, view?: "sides" | "moves") => void;
+export type MenuContext = Pick<KindContext, "patch" | "coloursFrom" | "draw" | "openCatalog">;
 // What an add is handed: `add` puts a thing on the board (`write`: written at once), `pick` opens
 // the add's own dialog for a point, `draw` picks the pen up.
 export type AddContext = { add: (item: BoardItem, opts?: { write?: boolean }) => void; pick: (point: Point) => void; draw: () => void };
@@ -274,6 +277,13 @@ export const KINDS = {
     line: () => t("character"),
     Body: CharacterBody,
     bar: (it, ctx) => <CharacterBar item={it} ctx={ctx} />,
+    // Its sides and its moves are made on its page in the catalog.
+    menu: () => [{ id: "sides", label: t("sides…"), desc: t("on its page in the catalog") }, { id: "moves", label: t("moves…"), desc: t("on its page in the catalog") }],
+    act: (id, it, ctx) => {
+      if (id !== "sides" && id !== "moves") return false;
+      ctx.openCatalog?.("character", it.ref, id);
+      return true;
+    },
     adds: [
       { id: "characters", label: w("character…"), here: w("character here…"), icon: IconUser, desc: w("a character of the catalog, as a card that shows it as it is now"),
         put: (p, ctx) => ctx.pick(p), Dialog: CharacterAddDialog },

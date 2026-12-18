@@ -11,7 +11,7 @@ import { TextField } from "../../ui/fields.js";
 import { RELATIONS, coloursOf, membersOf, ownName, pictureUrl } from "./model.js";
 import type { BoardDoc, BoardEdge, BoardItem, ChangeOptions, EdgePatch, ItemPatch } from "./model.js";
 import { kindFor, nameOf, reading } from "./kinds.js";
-import type { KindContext } from "./kinds.js";
+import type { KindContext, OnCatalog } from "./kinds.js";
 import { becomes, makeItems } from "./board_menus.js";
 import { scopeOf } from "./making.js";
 import { useCast } from "./character.js";
@@ -78,7 +78,7 @@ type SelectionBarProps = {
   // catalog opened on what a thing points at.
   onPut: (items: BoardItem[]) => void;
   onMake: (id: string, itemId: string) => void;
-  onCatalog?: ((kind: string, id: string) => void) | null;
+  onCatalog?: OnCatalog | null;
 };
 
 // What a kind's bar is handed (kinds.tsx KindContext) for the one thing selected.

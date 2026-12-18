@@ -489,4 +489,8 @@ export default {
   "save to the catalog as": "uložit do katalogu jako",
   "keep this relation as a tie between the two characters in the catalog": "uložit tento vztah jako pouto obou postav v katalogu",
   "{n} prompts · tab {tab}": { one: "{n} prompt · záložka {tab}", few: "{n} prompty · záložka {tab}", other: "{n} promptů · záložka {tab}" },
+  "sides…": "strany…",
+  "moves…": "pohyby…",
+  "on its page in the catalog": "na její stránce v katalogu",
+  "a character first, for its sides and moves; an asset or a background": "nejdřív postava, kvůli stranám a pohybům; podklad nebo pozadí",
 };

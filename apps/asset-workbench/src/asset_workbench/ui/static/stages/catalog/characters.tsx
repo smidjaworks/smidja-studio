@@ -35,9 +35,11 @@ import { VariationBar } from "./variation_bar.js";
 import type { Act, CatalogData, CatalogDrawer, Character, CoverageMatrix, OpenBoard, OpenSet, OpenSoundTab } from "./state.js";
 import { t } from "../../lib/i18n.js";
 
-// Set by the gallery's "make character", so the catalog opens on the character just made.
+// Set by the gallery's "make character", so the catalog opens on the character just made; `view`,
+// by the board's card (sides…, moves…), the view it opens on.
 let wanted: string | null = null;
-export const showCharacter = (id: string): void => { wanted = id; };
+let wantedView: View | null = null;
+export const showCharacter = (id: string, view: View | null = null): void => { wanted = id; wantedView = view; };
 
 type CatalogWays = { open: (drawer: CatalogDrawer) => void; onOpenSet?: OpenSet; onOpenBoard?: OpenBoard; onSoundTab?: OpenSoundTab; onGo: (tab: string) => void };
 
@@ -141,7 +143,7 @@ export function CharactersTab({ data, matrix, act, open, onOpenSet, onOpenBoard,
     return first;
   });
   const [variantOf, setVariantOf] = useState("");
-  const [view, setView] = useState<View>("details");
+  const [view, setView] = useState<View>(() => { const asked = wantedView ?? "details"; wantedView = null; return asked; });
   // The list marks a character whose form holds something unsaved: drawn again as that changes.
   const [, redraw] = useState(0);
   const selected = data.characters.find((c) => c.id === chosen);

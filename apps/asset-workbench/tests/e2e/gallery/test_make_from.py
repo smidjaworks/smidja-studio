@@ -7,6 +7,7 @@ place and after a reload. The fake ComfyUI answers every edit."""
 from __future__ import annotations
 
 import json
+import re
 
 from conftest import get_json, png, post_json, put_json, upload
 from make.test_source_images import _img2img
@@ -149,11 +150,15 @@ def test_a_board_picture_s_menu_opens_with_the_list_and_keeps_the_picture_first(
     page.locator('[data-id="fox"]').click(button="right")
     expect(page.locator(".dd-group")).to_have_text("make from this picture")
     expect(page.get_by_role("menuitem").nth(0)).to_have_text("edit…")
-    expect(page.get_by_role("menuitem").nth(2)).to_have_text("make moves…")
-    page.get_by_role("menuitem", name="change view…").click()
+    # Sides and moves are a character's: a plain picture is made one first (add to the catalog…).
+    expect(page.get_by_role("menuitem").nth(1)).to_have_text("recolour…")
+    expect(page.get_by_role("menuitem", name="change view…")).to_have_count(0)
+    expect(page.get_by_role("menuitem", name=re.compile("^add to the catalog"))).to_contain_text(
+        "a character first, for its sides and moves"
+    )
+    page.get_by_role("menuitem", name="recolour…").click()
 
-    dialog = page.get_by_role("dialog", name="change view")
-    expect(dialog).to_contain_text("change the view of Fox Girl")
+    expect(page.get_by_role("dialog", name="recolour a picture")).to_be_visible()
     # The board's own picture was kept in assets on the way, so the dialog has an entry to read.
     assert len(get_json(workbench.base, "/library.json")["entries"]) == 1
 
@@ -174,14 +179,12 @@ def test_a_board_picture_s_bar_has_make_and_each_entry_says_what_it_makes(workbe
     page.locator('[data-id="fox"]').click()
     page.locator(".bd-bar").get_by_role("button", name="make", exact=True).click()
     expect(page.locator(".dd-group")).to_have_text("make from this picture")
-    expect(page.locator(".bd-bar .dd-label")).to_have_text(
-        ["edit…", "change view…", "make moves…", "recolour…"]
-    )
+    expect(page.locator(".bd-bar .dd-label")).to_have_text(["edit…", "recolour…"])
     expect(page.get_by_role("menuitem").nth(0)).to_contain_text(
         "an instruction, or its prompt rewritten"
     )
-    expect(page.get_by_role("menuitem").nth(3)).to_contain_text("its colour groups, moved")
-    page.get_by_role("menuitem", name="make moves…").click()
+    expect(page.get_by_role("menuitem").nth(1)).to_contain_text("its colour groups, moved")
+    page.get_by_role("menuitem", name="recolour…").click()
 
-    expect(page.get_by_role("dialog", name="make moves")).to_contain_text("Fox Girl")
+    expect(page.get_by_role("dialog", name="recolour a picture")).to_be_visible()
     assert len(get_json(workbench.base, "/library.json")["entries"]) == 1

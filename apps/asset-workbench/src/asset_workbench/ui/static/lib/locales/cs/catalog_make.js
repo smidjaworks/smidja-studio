@@ -10,7 +10,6 @@
 export default {
   // ---- where it is offered ----------------------------------------------------------
   "add to the catalog…": "přidat do katalogu…",
-  "a character, an asset or a background": "postava, podklad nebo pozadí",
   "the catalog takes pictures": "katalog bere obrázky",
   "open the asset in the catalog": "otevřít podklad v katalogu",
   "open the background in the catalog": "otevřít pozadí v katalogu",

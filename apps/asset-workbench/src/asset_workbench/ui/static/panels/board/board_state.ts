@@ -22,6 +22,7 @@ import { useBoardChat } from "./use_board_chat.js";
 import { useBoardLive } from "./live.js";
 import type { OpenSet } from "./live.js";
 import { kindFor } from "./kinds.js";
+import type { OnCatalog } from "./kinds.js";
 import { hasCards, useBoardCast, useCastLinks, useCastNames } from "./cast.js";
 import type { Cast } from "./cast.js";
 import type { OnList, Start } from "./board_others.js";
@@ -36,7 +37,7 @@ export type PlaceProps = {
   workflows?: ReadonlyArray<Workflow>;
   onTabs?: (answer: GenerateTabs) => void;
   onOpenTab?: (id: string) => void;
-  onCatalog?: ((kind: string, id: string) => void) | null;
+  onCatalog?: OnCatalog | null;
   onOpenSet?: OpenSet | null;
 };
 

@@ -8,6 +8,7 @@ import { setPref } from "../lib/prefs.js";
 import { t, tn } from "../lib/i18n.js";
 import { showItem } from "../stages/catalog/catalog.js";
 import { showCharacter } from "../stages/catalog/characters.js";
+import type { View as CatalogView } from "../stages/catalog/character_head.js";
 import type { Lineage as CatalogLineage } from "../stages/catalog/state.js";
 import type { HistoryNode } from "../shared/history_model.js";
 import { CLI_ID, firstStepOf, halfOf, halfOfPlace, isBuildHalf, resumeBuildStep, resumeStage } from "./steps.js";
@@ -134,8 +135,8 @@ function placeVisits(core: ShellCore) {
     // The game place opened on one of its tabs ("manage pipelines…").
     visitGame: (tab: string | null) => visit("game", tab ? "tab=" + tab : ""),
     // A character, an asset or a background in the catalog, open there (its form, or its drawer).
-    openInCatalog: (kind: string, id: string) => {
-      if (kind === "character") showCharacter(id);
+    openInCatalog: (kind: string, id: string, view: CatalogView | null = null) => {
+      if (kind === "character") showCharacter(id, view);
       else showItem({ kind: kind as "asset" | "background", id }); // the catalog makes only these besides characters
       core.catalog.setTab(kind === "character" ? "characters" : `${kind}s`);
       place.setPlace("catalog");
