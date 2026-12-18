@@ -164,7 +164,8 @@ step and the library place of before are this one place.
   - **picture** (`stages/assets/assets_viewer.tsx`, the `Lightbox` given a `page`): the picture with the
     quick turn and before / after; under it its edits (`EditsLine`: what it is an edit of first, then
     every edit of either, then what is on its way), a click opening one in its place; at the foot the
-    ask bar (below), without back and the pictures, since the page says both. Space held shows what it was made
+    ask bar (below), without back and the pictures, since the page says both. No key hints under the
+    stage, a clip's or a track's neither (the viewer over a place keeps them). Space held shows what it was made
     from. One the list does not hold (an edit that waits to review while *kept* is shown) opens all
     the same, a guest after the one it was reached from (`use_viewer.ts`).
   - The pane beside: *details* (*file*: size, file size, kind, saved; tags, prompt with *copy* and

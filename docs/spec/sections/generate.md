@@ -265,7 +265,8 @@ per setup, shown on every generate step.
   it is a `variant`, `frames` of a set or an `edit` by what was sent. `GET /generate/made-with?render=`
   or `?library=` answers it with the words, the seed and the pictures no longer held (`missing`).
   A render from before it was kept answers what its entry still says, `recorded: false`; a file
-  no pipeline made answers none.
+  no pipeline made answers none. A kept copy from before asks the render it is, while the open
+  project holds it: the copy lost the picture an edit or a clip was made from, the render did not.
 - **Asked again with another seed** (assets canvas 2026-12-16, 4; `features/make/again.py`,
   `POST /generate/again`): one asset by `render` or `library`, a `seed`, and the words when they
   change. Its `made_with` is replayed on the render line, never the page's settings: an `edit` of
