@@ -165,6 +165,21 @@ def test_one_from_before_says_what_is_known(entry, made):
     assert answer["missing"] == ([made["picture"]] if "picture" in made else [])
 
 
+def test_a_kept_copy_from_before_asks_the_render_it_is():
+    # A clip kept before made_with was: its library entry lost the picture it was made from.
+    render = {**OLD, "edit": {"image": "a1"}, "media": "video"}
+    answer = made_with_of(OLD, lambda _: True, render)
+
+    assert answer["made_with"] == {
+        "v": 1,
+        "workflow": "edit.json",
+        "maker": "edit",
+        "picture": "a1",
+    }
+    recorded = {**OLD, "params": {"made_with": {"v": 1, "maker": "moves", "workflow": "m.json"}}}
+    assert made_with_of(OLD, lambda _: True, recorded)["made_with"]["maker"] == "moves"
+
+
 def test_a_file_no_pipeline_made_has_none():
     for entry in ({"params": {"width": 8}}, {**OLD, "imported": True}, {}):
         assert made_with_of(entry, lambda _: True)["made_with"] is None

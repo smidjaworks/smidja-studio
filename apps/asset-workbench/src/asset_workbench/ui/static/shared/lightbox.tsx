@@ -188,7 +188,7 @@ function LightboxStage({ item, props, compare }: LightboxStageProps): JSX.Elemen
           onError: (error) => showBanner.error(error) }} />}
       {!turning && compare.source && <div class="turn-strip" onClick={(event) => event.stopPropagation()}>{switchOf(compare)}</div>}
       <StageNav index={index} last={items.length - 1} onGo={(at) => onIndex(at)} />
-      {!(props.page && mediaOf(item) === "image") && <div class="lbx-hint">{stageHint(item, props, !!compare.source)}</div>}
+      {!props.page && <div class="lbx-hint">{stageHint(item, props, !!compare.source)}</div>}
     </div>
   );
 }

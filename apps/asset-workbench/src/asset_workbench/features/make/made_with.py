@@ -113,11 +113,17 @@ def _whole(maker: Maker, workflow: object, kept: Mapping[str, object]) -> MadeWi
     return cast("MadeWith", {"v": VERSION, "maker": maker, "workflow": str(workflow or ""), **said})
 
 
-def made_with_of(entry: Mapping[str, object], is_held: Callable[[str], bool]) -> MadeAnswer:
+def made_with_of(
+    entry: Mapping[str, object],
+    is_held: Callable[[str], bool],
+    held: Mapping[str, object] | None = None,
+) -> MadeAnswer:
     """What made ``entry`` (a held render, or a library entry), and which of its pictures
-    ``is_held`` says are gone."""
-    kept = _recorded(entry)
-    made = kept or _guessed(entry)
+    ``is_held`` says are gone. ``held`` is the render of the open project it is: a kept copy from
+    before ``made_with`` was kept lost what the render still says (the picture an edit or a clip
+    was made from), so that is asked of the render."""
+    kept = _recorded(entry) or (_recorded(held) if held else None)
+    made = kept or _guessed(held or entry)
     seed, lyrics = entry.get("seed"), entry.get("lyrics")
     return {
         "recorded": kept is not None,

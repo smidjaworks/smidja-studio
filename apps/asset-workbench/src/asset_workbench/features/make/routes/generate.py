@@ -298,7 +298,8 @@ def made_with(
     """What a picture, clip or track was asked with, so it can be asked again: a held render's,
     or a library entry's (``made_with.py``). One from before it was kept answers what its entry
     still says, ``recorded`` false."""
-    return _made_with(_asset(render, library, studio, gallery), studio)
+    entry = _asset(render, library, studio, gallery)
+    return _made_with(entry, studio, _held(entry, render, studio))
 
 
 def _asset(
@@ -312,14 +313,19 @@ def _asset(
     return studio.generate.with_tags([studio.generate.image(render)])[0]
 
 
-def _made_with(entry: dict[str, object], studio: Studio) -> MadeAnswer:
+def _made_with(
+    entry: dict[str, object], studio: Studio, held: dict[str, object] | None
+) -> MadeAnswer:
+    """``held`` is the render of the open project the asset is: a kept copy from before
+    ``made_with`` was kept asks it what made it (``made_with_of``)."""
+
     def is_held(image_id: str) -> bool:
         try:
             return studio.generate.source_file(image_id).is_file()
         except (KeyError, ValueError):
             return False
 
-    return made_with_of(entry, is_held)
+    return made_with_of(entry, is_held, held)
 
 
 def _held(entry: dict[str, object], render: str | None, studio: Studio) -> dict[str, object] | None:
@@ -351,13 +357,14 @@ def again(
     """One more render of an asset, asked as it was (its ``made_with``) with another seed, put
     in the project's render line (``again.py``). Answers at once with the line's entry."""
     entry = _asset(body.render, body.library, studio, gallery)
+    held = _held(entry, body.render, studio)
     kind, asked = asked_again(
         entry,
-        _made_with(entry, studio),
+        _made_with(entry, studio, held),
         seed=body.seed,
         prompt=body.prompt,
         lyrics=body.lyrics,
-        held=_held(entry, body.render, studio),
+        held=held,
     )
     comfy.require_reachable()
     label = str(entry.get("label") or "") or f"seed {body.seed}"
