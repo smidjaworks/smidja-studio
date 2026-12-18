@@ -586,7 +586,7 @@ export default {
   "named colours kept for every game: generate's palette, the colour box and the board's swatches offer them": "pojmenované barvy uchované pro každou hru: nabízí je paleta tvorby, výběr barvy i vzorníky nástěnky",
   "saved palettes: rename, remove, import": "uložené palety: přejmenovat, odebrat, importovat",
   "rename the palette": "přejmenovat paletu",
-  "board swatches": "vzorky z nástěnky",
+  "board swatches": "vzorníky nástěnky",
   "extract-palette: {file}": "z extract-palette: {file}",
   "what was made with its colours keeps them": "co vzniklo s jejími barvami, si je ponechá",
   "no saved palettes yet": "zatím žádné uložené palety",
