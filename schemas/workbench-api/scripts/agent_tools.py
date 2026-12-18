@@ -5,9 +5,9 @@ words each is introduced with) and ``components/schemas/agent-tools.yaml`` (inpu
 Each tool is ``{name, description, inputSchema, outputSchema, annotations}`` (an MCP tool), every
 ``$ref`` inlined, so the server checks arguments with no resolver and a model reads one plain
 schema. A ``$ref``'s sibling keys (a description, a tighter limit) are laid over what it names.
-Beside those, ``says`` is what a call is called where a person watches (tools.yaml says how), and
+Beside those, ``says`` is what a call is called where a person watches (tools.yaml says how),
 ``chatOnly`` marks a tool only the board's chat is offered, so workbench-mcp's built-in copy of
-this file leaves it out.
+this file leaves it out, and ``groups`` are the sets workbench-mcp's ``--tools`` picks from.
 
 The file is tracked, as ``tokens.json`` is: the server reads it at start, and the installed app has
 no ``schemas/``. ``tests/test_agent_tools.py`` fails while it is stale.
@@ -79,6 +79,7 @@ def tools() -> list[dict]:
                 "outputSchema": resolve(components[tool["output"]], COMPONENTS),
                 "annotations": annotations(tool),
                 **({"chatOnly": True} if flag(tool, "chat_only") else {}),
+                "groups": tool["groups"],
                 "says": says(tool),
             }
         )
@@ -98,7 +99,9 @@ def flag(tool: dict, name: str) -> bool:
     return value
 
 
-KEYS = ("name", "input", "output", "says", "fills", "detail", *FLAGS)
+KEYS = ("name", "groups", "input", "output", "says", "fills", "detail", *FLAGS)
+# The sets an MCP client may ask for (workbench-mcp --tools); a chat-only tool is in `web` alone.
+GROUPS = ("board", "catalog", "tags", "recipes", "web")
 
 
 def checked(tool: dict) -> None:
@@ -108,6 +111,11 @@ def checked(tool: dict) -> None:
         raise ValueError(f"{tool['name']}: {sorted(unknown)} are not keys a tool takes")
     for name in FLAGS:
         flag(tool, name)
+    groups = tool.get("groups")
+    if not isinstance(groups, list) or not groups or set(groups) - set(GROUPS):
+        raise ValueError(f"{tool['name']}: groups {groups!r} are not a list of {GROUPS}")
+    if flag(tool, "chat_only") != (groups == ["web"]):
+        raise ValueError(f"{tool['name']}: a chat-only tool is in `web` alone, and only it is")
 
 
 def annotations(tool: dict) -> dict:

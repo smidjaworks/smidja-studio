@@ -14,25 +14,34 @@
 # when its arguments were given. `chat_only: true` is a tool only the board's chat is offered (the
 # server never lists it for an agent); it is `chatOnly` in the list, so workbench-mcp's built-in
 # copy leaves it out too.
+#
+# `groups` are the sets an MCP client may ask for (`workbench-mcp --tools board,tags`): `board`
+# (the boards and what goes on them), `catalog` (characters written), `tags`, `recipes` and `web`
+# (the chat's own). A tool is in every group it is needed in: the lists a group's tools name their
+# ids from are in it too (`list_characters` in `board` and `catalog`).
 
 - name: list_boards
+  groups: [board, recipes]
   input: ListBoardsInput
   output: BoardsAnswer
   reads: true
   says:
     - say: list the boards
 - name: read_board
+  groups: [board, recipes]
   input: ReadBoardInput
   output: BoardText
   reads: true
   says:
     - say: read the board
 - name: new_board
+  groups: [board]
   input: NewBoardInput
   output: NewBoardAnswer
   says:
     - say: make board “{name}”
 - name: add_note
+  groups: [board]
   input: AddNoteInput
   output: Added
   says:
@@ -42,6 +51,7 @@
   fills:
     title: {arg: text, as: title}
 - name: add_swatch
+  groups: [board]
   input: AddSwatchInput
   output: Added
   says:
@@ -50,6 +60,7 @@
   fills:
     n: {arg: colours, as: count}
 - name: list_pictures
+  groups: [board, recipes]
   input: ListPicturesInput
   output: PicturesListed
   reads: true
@@ -58,12 +69,14 @@
       say: list the kept pictures
     - say: list the pictures
 - name: list_characters
+  groups: [board, catalog]
   input: ListCharactersInput
   output: CharactersListed
   reads: true
   says:
     - say: list the characters
 - name: add_picture
+  groups: [board]
   input: AddPictureInput
   output: Added
   says:
@@ -71,6 +84,7 @@
       say: add picture “{name}”
     - say: add a picture
 - name: add_sound
+  groups: [board]
   input: AddSoundInput
   output: Added
   says:
@@ -78,40 +92,45 @@
       say: add sound “{name}”
     - say: add a sound
 - name: add_character
+  groups: [board]
   input: AddCharacterInput
   output: Added
   says:
     - say: add a character's card
 - name: relate_characters
+  groups: [catalog]
   input: RelateCharactersInput
   output: CharactersRelated
   says:
     - say: tie two characters as {kind}
   detail: “{label}”
 - name: give_item
+  groups: [catalog]
   input: GiveItemInput
   output: ItemGiven
   says:
     - say: give {item} to {character}
 - name: create_character
+  groups: [catalog]
   input: CreateCharacterInput
   output: CharacterCreated
   says:
-    - when: variant_of
-      say: add {variant_of}'s variation “{name}” to the catalog
     - say: add character “{name}” to the catalog
 - name: add_variation
+  groups: [catalog]
   input: AddVariationInput
   output: VariationAdded
   says:
     - say: add {character}'s variation “{name}” to the catalog
 - name: list_tags
+  groups: [catalog, tags]
   input: ListTagsInput
   output: TagsListed
   reads: true
   says:
     - say: list the tags
 - name: find_tagged
+  groups: [tags]
   input: FindTaggedInput
   output: TaggedFound
   reads: true
@@ -120,6 +139,7 @@
   fills:
     tags: {arg: tags, as: names}
 - name: tag
+  groups: [tags]
   input: TagInput
   output: Tagged
   says:
@@ -128,6 +148,7 @@
   fills:
     n: {arg: owners, as: count}
 - name: tidy_tags
+  groups: [tags]
   destructive: true
   input: TidyTagsInput
   output: TagsTidied
@@ -138,16 +159,19 @@
   fills:
     tags: {arg: tags, as: names}
 - name: add_drawing
+  groups: [board]
   input: AddDrawingInput
   output: Added
   says:
     - say: add a drawing
 - name: add_group
+  groups: [board]
   input: AddGroupInput
   output: Added
   says:
     - say: make group “{name}”
 - name: edit_note
+  groups: [board]
   input: EditNoteInput
   output: Changed
   says:
@@ -155,6 +179,7 @@
   fills:
     thing: {arg: id, as: name}
 - name: relate
+  groups: [board]
   input: RelateInput
   output: Added
   says:
@@ -164,6 +189,7 @@
     to: {arg: to, as: name}
   detail: “{label}”
 - name: move_into_group
+  groups: [board]
   input: MoveIntoGroupInput
   output: Changed
   says:
@@ -174,6 +200,7 @@
     things: {arg: ids, as: names}
     group: {arg: group, as: name}
 - name: remove
+  groups: [board]
   destructive: true
   input: RemoveInput
   output: Changed
@@ -182,6 +209,7 @@
   fills:
     things: {arg: ids, as: names}
 - name: view_picture
+  groups: [board]
   input: ViewPictureInput
   output: PictureSeen
   reads: true
@@ -190,6 +218,7 @@
   fills:
     thing: {arg: id, as: name}
 - name: read_palette
+  groups: [board]
   input: ReadPaletteInput
   output: PaletteRead
   reads: true
@@ -198,6 +227,7 @@
   fills:
     thing: {arg: id, as: name}
 - name: web_search
+  groups: [web]
   input: WebSearchInput
   output: WebResults
   reads: true
@@ -206,6 +236,7 @@
   says:
     - say: search the web for “{query}”
 - name: web_read
+  groups: [web]
   input: WebReadInput
   output: WebPage
   reads: true
@@ -214,6 +245,7 @@
   says:
     - say: read {url}
 - name: add_web_picture
+  groups: [web]
   input: AddWebPictureInput
   output: WebPictureAdded
   chat_only: true
@@ -223,12 +255,14 @@
       say: add picture “{name}” from the web
     - say: add a picture from {url}
 - name: list_recipes
+  groups: [recipes]
   input: ListRecipesInput
   output: RecipesListed
   reads: true
   says:
     - say: list the recipes
 - name: run_recipe
+  groups: [recipes]
   input: RunRecipeInput
   output: RunStarted
   says:

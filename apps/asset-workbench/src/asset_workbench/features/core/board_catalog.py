@@ -25,13 +25,12 @@ from ..catalog.catalog_service import CatalogService
 
 
 class CharacterSent(TypedDict):
-    """A character as ``create_character`` makes one; ``variant_of`` is its base's id."""
+    """A character as ``create_character`` makes one (a variation is ``made_variation``'s)."""
 
     name: str
     role: NotRequired[str]
     description: NotRequired[str]
     tags: NotRequired[list[str]]
-    variant_of: NotRequired[str]
 
 
 class Made(TypedDict):
@@ -40,7 +39,6 @@ class Made(TypedDict):
     id: str
     name: str
     role: str
-    variation_of: NotRequired[str]
     tags: list[str]
 
 
@@ -92,22 +90,18 @@ def _full_name(session: Session, character: Character) -> tuple[str, str | None]
 
 
 def made_character(session: Session, sent: CharacterSent) -> Made:
-    """A new character (or a variation, with ``variant_of``) saved with its tags; a name the
-    catalog has already is refused by the repository (``catalog.name_taken``)."""
+    """A new character saved with its tags; a name the catalog has already is refused by the
+    repository (``catalog.name_taken``)."""
     kept = CatalogService(CatalogRepository(session)).save_character(dict(sent))
     character = session.get(Character, kept["id"])
     assert character is not None  # just saved in this session
-    name, base_name = _full_name(session, character)
     tags = TagService(session).tags_of([Owner("character", character.id)])
-    made: Made = {
+    return {
         "id": character.id,
-        "name": name,
+        "name": character.name,
         "role": character.role,
         "tags": tags.get(Owner("character", character.id), []),
     }
-    if base_name is not None:
-        made["variation_of"] = base_name
-    return made
 
 
 def _anim_type(session: Session, said: str) -> AnimType:

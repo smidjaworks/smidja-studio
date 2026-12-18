@@ -66,12 +66,18 @@ It finds the running desktop app through `desktop.lock` in the workbench home, a
 every call. A workbench started from the command line writes no lock, so pass its address:
 `workbench-mcp --url http://127.0.0.1:31288` (or set `WORKBENCH_URL`).
 
+Every tool is offered unless `--tools` (or `WORKBENCH_MCP_TOOLS`) names groups of them, apart by
+commas: `board` (the boards and what goes on them, 18 tools), `catalog` (characters written),
+`tags` and `recipes`. A tool is in every group that needs it, so each group stands on its own:
+`workbench-mcp --tools board` is a board-only agent. A group the list does not have stops the
+server, naming the ones it has.
+
 ## The tool list built in
 
 When the workbench is not running at start, the relay offers the list built into it,
 `internal/relay/tools.json`: a copy of asset-workbench's `agent_tools.json`, made by `test.sh` and
-`task mcp:tools` (not tracked), less the tools marked `chatOnly` (`web_search`, which only the
-board's chat is offered). The relay asks the workbench for its list every 5 seconds: a tool added
+`task mcp:tools` (not tracked), less the tools marked `chatOnly` (`web_search`, `web_read` and
+`add_web_picture`, which only the board's chat is offered). The relay asks the workbench for its list every 5 seconds: a tool added
 there is offered, one it no longer lists is taken away, so a new tool arrives without a rebuild.
 
 ## Tests

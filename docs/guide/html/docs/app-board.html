@@ -231,6 +231,7 @@
 <p>To set it up you need the workbench's MCP server, a small program named <code>workbench-mcp</code> that is built from the project's source (<code>task mcp:install</code> there builds it and puts it on your path). Then tell your agent about it; for Claude Code that is one command:</p>
 <pre><code>claude mcp add smidja -- workbench-mcp</code></pre>
 <p>The server finds the running desktop app by itself, and looks again on every call. If you started the workbench from the command line instead, give the server its address: <code>workbench-mcp --url http://127.0.0.1:31288</code>.</p>
+<p>The server offers the agent every tool it has. If you only want it on your boards, give it the groups you want: <code>workbench-mcp --tools board</code> leaves out the catalog's characters, the tags and the recipes, so the agent has fewer tools to read through. The groups are <code>board</code>, <code>catalog</code>, <code>tags</code> and <code>recipes</code>, apart by commas: <code>--tools board,tags</code>.</p>
 <h2 id="keys">Keys</h2>
 <ul>
 <li><strong>Ctrl+Z</strong> undoes and <strong>Ctrl+Shift+Z</strong> (or <strong>Ctrl+Y</strong>) redoes.</li>

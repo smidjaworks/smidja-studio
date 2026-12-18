@@ -12,6 +12,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **workbench-mcp offers groups of tools**: `--tools board,tags` (or `WORKBENCH_MCP_TOOLS`) offers only the
+  tools of those groups (`board`, `catalog`, `tags`, `recipes`); every tool when left out. Each tool's `groups`
+  are in workbench-api's `tools.yaml` and the tool list.
+
 - `task shell:check`: the desktop window checked in Windows Sandbox, with Windows' own dialogs, off the desktop
   someone is working on (`scripts/window-check.py`, `apps/desktop-shell/livecheck/`).
 - **Windows' own file window**: in the Smidja Studio window, *open a folder…*, *start from frames or
@@ -380,6 +384,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   tool's `SizeError` as an `Invalid` with the same code.
 
 ### Changed
+
+- Agent tools: `create_character` no longer takes `variant_of` (`add_variation` makes a variation), and its
+  answer no longer has `variation_of`. The `board` argument's words are shorter and no longer speak of the chat;
+  `give_item`'s `layer` says *its* body.
 
 - **The bar that asks is narrower, and your words have a line of their own**, with the controls under them: for an
   edit in assets, on a picture's page and its sides, and for redrawing frames with AI. When ComfyUI does not

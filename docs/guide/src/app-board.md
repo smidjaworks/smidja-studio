@@ -234,6 +234,8 @@ claude mcp add smidja -- workbench-mcp
 
 The server finds the running desktop app by itself, and looks again on every call. If you started the workbench from the command line instead, give the server its address: `workbench-mcp --url http://127.0.0.1:31288`.
 
+The server offers the agent every tool it has. If you only want it on your boards, give it the groups you want: `workbench-mcp --tools board` leaves out the catalog's characters, the tags and the recipes, so the agent has fewer tools to read through. The groups are `board`, `catalog`, `tags` and `recipes`, apart by commas: `--tools board,tags`.
+
 ## Keys
 
 - **Ctrl+Z** undoes and **Ctrl+Shift+Z** (or **Ctrl+Y**) redoes.

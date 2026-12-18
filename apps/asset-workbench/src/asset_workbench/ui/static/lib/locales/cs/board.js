@@ -455,7 +455,6 @@ export default {
   "tie two characters as {kind}": "svázat dvě postavy jako {kind}",
   "give {item} to {character}": "dát {item} postavě {character}",
   "add character “{name}” to the catalog": "přidat postavu „{name}“ do katalogu",
-  "add {variant_of}'s variation “{name}” to the catalog": "přidat variaci „{name}“ postavy {variant_of} do katalogu",
   "add {character}'s variation “{name}” to the catalog": "přidat variaci „{name}“ postavy {character} do katalogu",
   "list the tags": "vypsat štítky",
   "find what carries {tags}": "najít, co nese {tags}",

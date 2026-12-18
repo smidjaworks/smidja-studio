@@ -339,7 +339,7 @@ GiveItemInput:
     layer:
       type: string
       enum: [front, behind]
-      description: In front of her body or behind it (a cape); the item's, else the slot's.
+      description: In front of its body or behind it (a cape); the item's, else the slot's.
   required: [character, slot, item]
 
 CreateCharacterInput:
@@ -357,7 +357,7 @@ CreateCharacterInput:
       type: string
       enum: [player, npc, enemy, boss, other]
       description: >-
-        What it is in the game. Left out, `other`; a variation always takes its base's.
+        What it is in the game. Left out, `other`.
     description:
       type: string
       maxLength: 2048
@@ -370,13 +370,6 @@ CreateCharacterInput:
         minLength: 1
         maxLength: 24
       description: Its tags; list_tags names the game's, so reuse one that says it.
-    variant_of:
-      type: string
-      minLength: 1
-      maxLength: 64
-      description: >-
-        To make it a variation (the same character in another form), the base character's id or
-        name; add_variation does the same with fewer words.
   required: [name]
 
 CharacterCreated:
@@ -388,12 +381,9 @@ CharacterCreated:
       description: Its id, which every character tool takes.
     name:
       type: string
-      description: Its name; a variation's full name ("Fox · Ice").
+      description: Its name.
     role:
       type: string
-    variation_of:
-      type: string
-      description: The name of the character it is a variation of, for a variation.
     tags:
       type: array
       items:
@@ -1041,9 +1031,7 @@ WebPictureAdded:
 
 BoardChoice:
   $ref: 'board.yaml#/BoardRow/properties/id'
-  description: >-
-    The board (list_boards names them). Left out: the board you are on, which read_board marks
-    (the chat's own board; for an agent, the one open in the workbench).
+  description: The board (list_boards names them); the current one, as read_board marks it, when left out.
 
 BoardRef:
   $ref: 'board.yaml#/BoardRow/properties/id'

@@ -3,7 +3,7 @@
 **Status: built (2026-11-05).** Built: the tools described once in workbench-api
 (`schema/agent-tools/`, `components/schemas/agent-tools.yaml`), written into asset-workbench's
 `agent_tools.json` by workbench-api's `scripts/agent_tools.py`; the server's registry
-(`agent_tools.py`) and the 29 tools in Python (`features/core/board_tools/`: 24 on the board and
+(`agent_tools.py`) and the 31 tools in Python (`features/core/board_tools/`: 26 on the board and
 its game's catalog, 2 on the recipes, and the chat's `web_search`, `web_read` and
 `add_web_picture`), served at `GET /agent/tools` and `POST
 /agent/tools/{name}`; workbench-mcp as a relay of those routes (`docs/spec/mcp.md`); the chat
@@ -130,8 +130,8 @@ flowchart LR
   with the board's part, since its caller is the open game; a proposed turn (ask first, a web
   line) is not offered it, and a call is refused (`relation.ask_first`), as `run_recipe` is: the
   catalog has no scratch copy. A tie to oneself is `relation.same_ends`.
-- **A character, named.** `add_character`, `relate_characters`, `give_item`, `add_variation`,
-  `create_character`'s `variant_of` and `tag` take a character
+- **A character, named.** `add_character`, `relate_characters`, `give_item`, `add_variation`
+  and `tag` take a character
   the same way (2026-11-17), through one resolver (`board_characters.named`, called by
   `characters.character_named`): its id, else a base character's name, else a variation's own
   name or its full name (`Fox · Ice`), in any case, spaces folded. One the catalog has not is
@@ -139,13 +139,12 @@ flowchart LR
   in `list_characters` says whose it is (`variation_of`).
 - **A character made.** `create_character` (2026-11-20) makes a new character in the game's
   catalog (`board_tools/catalog_writes.py` over `board_catalog.made_character`, which calls
-  `CatalogService.save_character`): its `name`, `role`, `description` and `tags`, and with
-  `variant_of` (a character, named as below) a variation of that one instead, its role then the
-  base's. A name the catalog has already, in any case, spaces folded, among the base characters
+  `CatalogService.save_character`): its `name`, `role`, `description` and `tags`; a variation
+  is `add_variation`'s (`variant_of` went on 2026-12-18: it made the same variation twice over). A name the catalog has already, in any case, spaces folded, among the base characters
   (or the base's variations) is refused (`catalog.name_taken`, 400: the repository's check, the
   one the catalog's form meets too), so a model uses the one there.
   It is not `add_character`, which puts a card of a character the catalog already has on a board;
-  both descriptions say so. Answers the character's id, its full name, role and tags.
+  both descriptions say so. Answers the character's id, name, role and tags.
 - **A variation made.** `add_variation` (2026-11-20) makes a variation of a base character
   (`CatalogService.make_variation`): its own `name` (full name `Fox · Ice`), and `own`, the
   animation types it gets its own of at once (by name or id; `catalog.missing` for one the game

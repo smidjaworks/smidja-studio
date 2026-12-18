@@ -28,12 +28,22 @@ AgentTool:
     chatOnly:
       type: boolean
       description: >-
-        Set on a tool only the board's chat is offered (`web_search`), which the list for an agent
+        Set on a tool only the board's chat is offered (`web_search`, `web_read`,
+        `add_web_picture`), which the list for an agent
         never holds; workbench-mcp's built-in copy of the list leaves it out. Not a part of the MCP
         tool.
+    groups:
+      type: array
+      minItems: 1
+      items:
+        type: string
+        enum: [board, catalog, tags, recipes, web]
+      description: >-
+        The sets it is in, which workbench-mcp's `--tools` picks from: `board`, `catalog`, `tags`,
+        `recipes`, and `web` for a chat-only tool. Not a part of the MCP tool.
     says:
       $ref: '#/AgentToolSays'
-  required: [name, description, inputSchema, outputSchema, annotations, says]
+  required: [name, description, inputSchema, outputSchema, annotations, groups, says]
 
 AgentToolSays:
   type: object

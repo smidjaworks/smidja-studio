@@ -125,6 +125,37 @@ def test_mcp_hints_say_what_may_be_undone_and_what_reaches_the_web():
 
 @pytest.mark.parametrize("bad", [{"reads": "yes"}, {"chat_only": 1}, {"chatonly": True}])
 def test_a_flag_that_is_not_true_or_false_or_not_a_flag_is_refused(bad):
+    tool = {"name": "x", "groups": ["board"], "input": "i", "output": "o", "says": [], **bad}
+    with pytest.raises(ValueError):
+        agent_tools.checked(tool)
+
+
+def test_every_tool_is_in_the_groups_an_mcp_client_picks_from():
+    groups = {t["name"]: t["groups"] for t in agent_tools.tools()}
+    board = {n for n, g in groups.items() if "board" in g}
+    assert len(board) == 18 and {"list_pictures", "list_characters"} <= board
+    assert {n for n, g in groups.items() if g == ["web"]} == {
+        "web_search",
+        "web_read",
+        "add_web_picture",
+    }
+    # What a group's tools name their ids from is in the group too.
+    assert {"list_boards", "read_board", "list_pictures"} <= {
+        n for n, g in groups.items() if "recipes" in g
+    }
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {},
+        {"groups": []},
+        {"groups": ["boards"]},
+        {"groups": ["web"]},
+        {"groups": ["board"], "chat_only": True},
+    ],
+)
+def test_groups_left_out_unknown_or_against_chat_only_are_refused(bad):
     tool = {"name": "x", "input": "i", "output": "o", "says": [], **bad}
     with pytest.raises(ValueError):
         agent_tools.checked(tool)

@@ -162,7 +162,7 @@ func TestTheWorkbenchsListReplacesTheEmbeddedOneOnceItAnswers(t *testing.T) {
 	s := connected(t, server)
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	go Follow(ctx, server, wb, offered, 10*time.Millisecond)
+	go Follow(ctx, server, wb, offered, nil, 10*time.Millisecond)
 	// Asked twice while it is down: the first answer was taken in, and the embedded list stays.
 	askedTimes(t, wb, 2)
 	listedAs(t, s, "list_boards", "old_tool")
@@ -233,4 +233,67 @@ func TestTheEmbeddedListSaysWhichToolsChangeNothingAndWhichReachOut(t *testing.T
 			t.Errorf("%s reaches out of the workbench", tool.Name)
 		}
 	}
+}
+
+func grouped(name string, groups ...string) Tool {
+	t := tool(name)
+	t.Groups = groups
+	return t
+}
+
+func names(tools []Tool) []string {
+	var said []string
+	for _, tool := range tools {
+		said = append(said, tool.Name)
+	}
+	return said
+}
+
+func TestAPickOffersTheToolsOfItsGroupsOnly(t *testing.T) {
+	tools := []Tool{grouped("read_board", "board", "recipes"), grouped("tag", "tags"), grouped("run_recipe", "recipes"), tool("old_tool")}
+	pick, err := ParsePick(" recipes ,", Groups(tools))
+	if err != nil {
+		t.Fatal(err)
+	}
+	// A tool a workbench from before groups lists has none, and is offered whatever is picked.
+	if got := names(pick.Offered(tools)); len(got) != 3 || got[0] != "read_board" || got[1] != "run_recipe" || got[2] != "old_tool" {
+		t.Fatalf("%v", got)
+	}
+	if every, _ := ParsePick("", Groups(tools)); len(every.Offered(tools)) != 4 {
+		t.Fatalf("no pick is every tool")
+	}
+}
+
+func TestAGroupNoToolIsInIsRefusedNamingTheGroups(t *testing.T) {
+	_, err := ParsePick("board,boards", []string{"board", "tags"})
+	if err == nil || err.Error() != `--tools: there is no group "boards"; the groups are board, tags` {
+		t.Fatalf("%v", err)
+	}
+}
+
+func TestTheEmbeddedListPutsEveryToolInAGroup(t *testing.T) {
+	embedded, _ := Embedded()
+	for _, tool := range embedded {
+		if len(tool.Groups) == 0 {
+			t.Errorf("%s is in no group", tool.Name)
+		}
+	}
+	if got := Groups(embedded); len(got) != 4 || got[0] != "board" || got[3] != "tags" {
+		t.Fatalf("%v", got)
+	}
+	pick := Pick{"board"}
+	if n := len(pick.Offered(embedded)); n != 18 {
+		t.Fatalf("board offers %d tools, not 18", n)
+	}
+}
+
+func TestFollowingKeepsThePick(t *testing.T) {
+	wb := &fake{sent: map[string]string{}, tools: []Tool{grouped("list_boards", "board"), grouped("tag", "tags")}}
+	wb.up.Store(true)
+	server := mcp.NewServer(&mcp.Implementation{Name: "relay", Version: "test"}, nil)
+	s := connected(t, server)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	go Follow(ctx, server, wb, nil, Pick{"tags"}, 10*time.Millisecond)
+	listedAs(t, s, "tag")
 }
