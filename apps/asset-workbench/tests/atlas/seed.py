@@ -139,9 +139,11 @@ def _board(base: str) -> None:
 
 
 def _cast(base: str) -> None:
-    """Old Tinker has a portrait, a kept picture, so a variation of him is asked in the bar;
+    """Old Tinker has a portrait, the last render kept, so a variation of him is asked in the bar;
     Moss Imp has none."""
-    kept = get_json(base, "/library.json")["entries"][0]
+    render = get_json(base, "/generate/images.json")["images"][-1]
+    post_json(base, "/assets/state", {"ids": [render["id"]], "state": "kept"})
+    kept = get_json(base, "/library.json?kind=still")["entries"][0]
     portrait = {"kind": "library", "ref": kept["id"]}
     post_json(
         base,
