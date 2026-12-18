@@ -496,7 +496,7 @@ export default {
   "saved v{n} of {name}{size}: {what}": "uložena v{n} sady {name}{size}: {what}",
   "{name} is v{n} of {into} now": "{name} je teď v{n} sady {into}",
   "{name} was made from {into} as a set of its own. Fold it into {into} as {version}?": "{name} vznikla z {into} jako samostatná sada. Složit ji do {into} jako {version}?",
-  "its frames become v{n} of {into}; its links and sheets follow, and it is removed": "její snímky se stanou v{n} sady {into}; odkazy a archy ji následují a ona se odstraní",
+  "its frames become v{n} of {into}; its links and sheets follow, and it is removed": "její snímky se stanou v{n} sady {into}; odkazy a listy ji následují a ona se odstraní",
   "fold into {into} as v{n}": "složit do {into} jako v{n}",
   "not asked again for this set": "u této sady se už nezeptá",
   "keep it as a set": "nechat jako sadu",

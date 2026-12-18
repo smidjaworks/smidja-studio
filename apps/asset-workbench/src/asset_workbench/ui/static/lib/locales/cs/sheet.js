@@ -295,7 +295,7 @@ export default {
   "webp quality when not lossless": "kvalita webp, když není bezeztrátové",
   "it is kept in parts (start, loop, end): its loop has no single file": "je uložená po částech (začátek, smyčka, konec): její smyčka nemá jeden soubor",
   "save it to the sheet first": "nejdřív ji ulož na list",
-  "encode this animation as a file, for assets and for sharing": "zakódovat tuto animaci do souboru, pro assety a ke sdílení",
+  "encode this animation as a file, for assets and for sharing": "zakódovat tuto animaci do souboru, pro podklady a ke sdílení",
   "write {format} file": "zapsat soubor {format}",
   "written to {file}": "zapsáno do {file}",
   "+ new animation": "+ nová animace",

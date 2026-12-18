@@ -10,9 +10,9 @@
 export default {
   // ---- where it is offered ----------------------------------------------------------
   "add to the catalog…": "přidat do katalogu…",
-  "a character, an asset or a background": "postava, prvek nebo pozadí",
+  "a character, an asset or a background": "postava, podklad nebo pozadí",
   "the catalog takes pictures": "katalog bere obrázky",
-  "open the asset in the catalog": "otevřít prvek v katalogu",
+  "open the asset in the catalog": "otevřít podklad v katalogu",
   "open the background in the catalog": "otevřít pozadí v katalogu",
 
   // ---- the dialog ---------------------------------------------------------------------
@@ -21,14 +21,14 @@ export default {
   "what it is": "co to je",
   "search kinds": "hledat druhy",
   "character": "postava",
-  "asset": "prvek",
+  "asset": "podklad",
   "background": "pozadí",
   "parallax": "paralaxa",
   "tileset": "dlaždice",
   "skybox": "obloha",
   "overlay": "překryv",
   "a character · its pictures, one the portrait": "postava · její obrázky, jeden jako portrét",
-  "an asset · one picture, its source": "prvek · jeden obrázek, jeho zdroj",
+  "an asset · one picture, its source": "podklad · jeden obrázek, jeho zdroj",
   "a background · one picture, its source": "pozadí · jeden obrázek, jeho zdroj",
   "what describe says it is": "co v tom vidí popis",
   "portrait": "portrét",
@@ -82,7 +82,7 @@ export default {
   "Winter coat": "Zimní kabát",
   "Battle-worn": "Poznamenaná bojem",
   "Younger": "Mladší",
-  "the first becomes the variation's picture and the first of its gallery; all wait in assets": "první se stane obrázkem variace a prvním v její galerii; všechny čekají v assetech",
+  "the first becomes the variation's picture and the first of its gallery; all wait in assets": "první se stane obrázkem variace a prvním v její galerii; všechny čekají v podkladech",
   "a new variation · {name}": "nová variace · {name}",
   "render the variation": "vykreslit variaci",
   "choose a pipeline, a name and write the prompt": "vyber pipeline, jméno a napiš prompt",
