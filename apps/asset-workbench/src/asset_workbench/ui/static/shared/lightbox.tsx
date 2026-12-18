@@ -66,29 +66,30 @@ export type LightboxPage = { title: string; views?: Children; actions?: Children
 type HistoryTarget = { kind: string; id: string; project?: string | null };
 
 
-type LightboxProps = {
-  items: LightboxItem[];
+// `T` is the caller's item: what each callback is handed back is one of `items`, as given.
+export type LightboxProps<T extends LightboxItem = LightboxItem> = {
+  items: T[];
   index: number;
   onIndex: (index: number) => void;
   onClose: () => void;
-  onKeep?: ((item: LightboxItem) => void) | null;
+  onKeep?: ((item: T) => void) | null;
   kept?: boolean;
-  onMark?: ((item: LightboxItem, change: MarkChange) => void) | null;
-  onUse?: ((item: LightboxItem) => void) | null;
-  onMore?: ((item: LightboxItem) => void) | null;
-  onDelete?: ((item: LightboxItem) => void) | null;
-  historyOf?: ((item: LightboxItem) => HistoryTarget) | null;
-  madeFromOf?: ((item: LightboxItem) => CompareTarget | null) | null;
-  editorOf?: ((item: LightboxItem) => EditorTarget | null) | null;
-  alsoOf?: ((item: LightboxItem) => MenuAction[]) | null;
-  makeOf?: ((item: LightboxItem) => MakeOffer | null) | null;
-  turnOf?: ((item: LightboxItem) => TurnTarget | null) | null;
+  onMark?: ((item: T, change: MarkChange) => void) | null;
+  onUse?: ((item: T) => void) | null;
+  onMore?: ((item: T) => void) | null;
+  onDelete?: ((item: T) => void) | null;
+  historyOf?: ((item: T) => HistoryTarget) | null;
+  madeFromOf?: ((item: T) => CompareTarget | null) | null;
+  editorOf?: ((item: T) => EditorTarget | null) | null;
+  alsoOf?: ((item: T) => MenuAction[]) | null;
+  makeOf?: ((item: T) => MakeOffer | null) | null;
+  turnOf?: ((item: T) => TurnTarget | null) | null;
   knownTags?: string[];
-  suggestOf?: ((item: LightboxItem) => SuggestTarget) | null;
+  suggestOf?: ((item: T) => SuggestTarget) | null;
   useLabel?: string;
   heading?: string;
-  onBuildClip?: ((item: LightboxItem, range: ClipBuildRange) => void) | null;
-  onImportClip?: ((item: LightboxItem, range: ClipBuildRange) => void) | null;
+  onBuildClip?: ((item: T, range: ClipBuildRange) => void) | null;
+  onImportClip?: ((item: T, range: ClipBuildRange) => void) | null;
   onFrameSaved?: ((image: unknown, frame: number) => void) | null;
   place?: string | null;
   page?: LightboxPage | null;
@@ -223,7 +224,7 @@ function compareTarget(item: LightboxItem | undefined, { historyOf, madeFromOf }
 // page makes it a page in the place's window instead of a viewer over it (viewer_page.tsx).
 // place names the place it opens in ("assets", "pickers"): its sections are that place's choice,
 // with the eye in the head to change them; without one every section is shown.
-export function Lightbox(props: LightboxProps): JSX.Element | null {
+function LightboxOf(props: LightboxProps): JSX.Element | null {
   const { items, index, onIndex, onClose, onKeep, kept, onMark, onUse, heading = "", useLabel = t("use this"), place = null, page = null } = props;
   const item = items[index];
   const shownHere = useShown("viewer", place || "assets");
@@ -251,6 +252,12 @@ export function Lightbox(props: LightboxProps): JSX.Element | null {
       {panel}
     </ViewerShell>
   );
+}
+
+export function Lightbox<T extends LightboxItem>(props: LightboxProps<T>): JSX.Element | null {
+  // Inside, an item is a LightboxItem: every callback is only ever handed one of `items`, which
+  // are T, so the caller's callbacks take what they were given.
+  return <LightboxOf {...(props as unknown as LightboxProps)} />;
 }
 
 type LightboxPanelProps = { props: LightboxProps; item: LightboxItem; tab: string; shown: Set<string>; focus: TabFocus };

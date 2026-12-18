@@ -188,13 +188,11 @@ function PickerLightbox({ items, open, onOpen, heading, onMark, onUse, useLabel 
     ...item, src: sourceOf(item.from).imageUrl(thumbRef(item)), entryId: item.from === "library" ? item.id : undefined,
   }));
   if (viewed.length === 0) return null;
-  // A picker item's `created` is the server's string where the lightbox's is a moment; both are
-  // read by dayText, so the items go as they are.
   return (
-    <Lightbox items={viewed as unknown as LightboxItem[]} index={Math.min(open, viewed.length - 1)}
+    <Lightbox items={viewed} index={Math.min(open, viewed.length - 1)}
       onIndex={onOpen} onClose={() => onOpen(null)} heading={heading} place="pickers"
       onMark={onMark && viewed.every((item) => item.entryId) ? onMark : undefined}
-      onUse={onUse ? (item) => { onOpen(null); const used = items.find((one) => one.key === (item as unknown as PickerItem).key); if (used) onUse(used); } : undefined}
+      onUse={onUse ? (item) => { onOpen(null); const used = items.find((one) => one.key === item.key); if (used) onUse(used); } : undefined}
       useLabel={useLabel} />
   );
 }
