@@ -101,7 +101,7 @@ export default {
   "reading": "čtení",
   "all runs": "všechny běhy",
   "close the new run": "zavřít nový běh",
-  "close this tab; the run stays in all runs": "zavřít kartu; běh zůstane ve všech bězích",
+  "close this tab; the run stays in all runs": "zavřít záložku; běh zůstane ve všech bězích",
   "new run": "nový běh",
   "run a recipe, or plan one from a line": "spusť recept, nebo ho naplánuj z věty",
   "plan it from a line…": "naplánovat z věty…",

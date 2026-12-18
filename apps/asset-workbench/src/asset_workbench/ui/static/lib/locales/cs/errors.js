@@ -899,7 +899,7 @@ export default {
   "writer.bad_format": "model pisatele neodpověděl v požadovaném formátu; zkus to znovu",
   "writer.empty_answer": "model pisatele neodpověděl ničím; zkus to znovu",
   "character.missing": "postava {id} není",
-  "tab.missing": "karta {id} není",
+  "tab.missing": "záložka {id} není",
   "refine.session_missing": "smyčka {id} není",
   "frameset.missing": "sada snímků {name} není",
   "frameset.removed": "sada snímků {name} byla odstraněna",
