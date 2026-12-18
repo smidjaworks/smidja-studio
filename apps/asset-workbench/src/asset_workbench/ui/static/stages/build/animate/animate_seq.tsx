@@ -16,8 +16,9 @@
 
 import type { JSX } from "preact";
 import { Fragment } from "preact";
-import { useEffect, useRef, useState } from "../../../vendor/hooks.module.js";
+import { useRef, useState } from "../../../vendor/hooks.module.js";
 import { usePref } from "../../../lib/prefs.js";
+import { useScrollAlong } from "../../../lib/hooks.js";
 import { Segmented } from "../../../ui/toggles.js";
 import { t, tw, w } from "../../../lib/i18n.js";
 import { Thumb } from "../../../shared/thumb.js";
@@ -230,15 +231,7 @@ function Timeline(props: TimelineProps): JSX.Element {
 // a tinted group; the playing one outlined and scrolled to along the row.
 function Pictures({ order, parts, runs, now, chosen, pickedFrames, hit, thumbOf, held }: Shared): JSX.Element {
   const row = useRef<HTMLDivElement | null>(null);
-  useEffect(() => {
-    const el = row.current;
-    const tile = el && el.querySelector<HTMLElement>(".seq-pic.now");
-    if (!el || !tile) return;
-    const left = tile.offsetLeft - 8;
-    const right = tile.offsetLeft + tile.offsetWidth + 8;
-    if (left < el.scrollLeft) el.scrollLeft = left;
-    else if (right > el.scrollLeft + el.clientWidth) el.scrollLeft = right - el.clientWidth;
-  }, [now]);
+  useScrollAlong(row, ".seq-pic.now", now);
   const pic = (p: number, inRun = false) => (
     <button type="button" key={p} class={"seq-pic" + (p === now ? " now" : "") + (held(p) ? " held" : "")
         + (pickedFrames && !inRun && pickedFrames.has(order[p]) ? " picking" : "")}
