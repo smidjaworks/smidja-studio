@@ -30,8 +30,8 @@ def test_keeping_many_pictures_says_a_working_toast_until_they_are_kept(workbenc
     expect(working.locator(".progress-bar")).to_be_visible()
     expect(working.get_by_role("button", name="stop")).to_be_visible()
 
-    page.unroute("**/assets/state")
     held[0].continue_()
+    page.unroute("**/assets/state")
     expect(working).to_have_count(0)
     expect(page.locator(".toast.done", has_text="kept 8")).to_be_visible()
     assert page.problems == []
@@ -45,8 +45,8 @@ def test_pick_says_it_reads_the_frames_instead_of_none_found(workbench, page, tm
     expect(page.get_by_role("status")).to_contain_text("reading the frames…")
     expect(page.get_by_text("no frames found in this folder")).to_have_count(0)
 
-    page.unroute("**/pick/frames.json")
     held[0].continue_()
+    page.unroute("**/pick/frames.json")
     expect(page.locator(".grid .cell")).to_have_count(6)
     assert page.problems == []
 
@@ -65,8 +65,8 @@ def test_picks_save_turns_its_ring_and_takes_no_second_press(workbench, page, tm
     expect(save).to_be_disabled()
     save.click(force=True)  # a second press while it runs is ignored
 
-    page.unroute("**/pick/save")
     held[0].continue_()
+    page.unroute("**/pick/save")
     expect(
         page.locator(".toast.done", has_text=re.compile(r"written to .*\(2 frames\)"))
     ).to_have_count(1)

@@ -208,10 +208,11 @@ export function PickStage(props: PickStageProps): JSX.Element {
   const pick = usePick(props);
   const { frames, selected, size, settings, grid } = pick;
   const frameMenu = useFrameMenu(props.setName);
+  const showBanner = useBanner();
   const saving = useAction();
   const save = () => saving.run(() => api.pick.save([...selected].sort((a, b) => a - b)), {
-    say: (data) => tn(data.written, "written to {output} ({n} frame)", "written to {output} ({n} frames)", { output: data.output }),
-    onDone: () => {
+    onDone: (data) => {
+      showBanner.done(tn(data.written, "written to {output} ({n} frame)", "written to {output} ({n} frames)", { output: data.output }));
       // Edit opens on its normalise dialog once, for the picks just saved.
       remember("size.arm", { armed: settings.isNormalising && size.offIndices.length > 0 });
       if (onSaved) onSaved();
