@@ -83,6 +83,16 @@ tasks:
     cmds:
       - python scripts/release.py {{.CLI_ARGS}}
 
+  site:serve:
+    desc: Serve site/ on http://127.0.0.1:8000 to look at it; Ctrl+C stops it
+    cmds:
+      - python -m http.server -d site 8000
+
+  site:publish:
+    desc: "Publish site/ to origin's gh-pages, which GitHub Pages serves: task site:publish [-- --dry-run] [-- <remote>] (site/README.md)"
+    cmds:
+      - python scripts/site-publish.py {{.CLI_ARGS}}
+
   hooks:push:
     desc: Install the pre-push secret scan into this clone, without the ruff pre-commit hook
     vars:

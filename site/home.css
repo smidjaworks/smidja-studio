@@ -61,7 +61,7 @@
 }
 .stage .checker { height: 150px; }
 .stage img { max-width: 90%; max-height: 128px; image-rendering: pixelated; }
-.stage-text { padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; border-top: 1px solid var(--border-subtle); }
+.stage-text { padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; border-top: 1px solid var(--border-subtle); min-width: 0; overflow-wrap: anywhere; }
 .stage-text .pixel { font-size: 11px; color: var(--text-secondary); }
 .stage-text .cmd { font-family: var(--font-mono); font-size: 13px; color: var(--accent-brand); }
 .stage-text .out { font-family: var(--font-mono); font-size: 12px; }

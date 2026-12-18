@@ -2,7 +2,10 @@
 
 `input/` holds the seven cutouts `remove-background` produced from
 `samples/fox-girl.mp4`: 128x128 RGBA, the character keyed off its white
-background.
+background with `-m halo -t 24`, which repaints the pale rim a plain key leaves along
+the outline. GIF's one-bit alpha keeps every edge pixel or none, so a rim left there
+would show as a white dotted line round her on a dark page.
+`packed/` is the same seven packed by `sprite-packer` (example 8).
 
 `result/fox.gif` and `result/fox.json` are example 2's output, committed so the
 animation can be played without running anything.
@@ -104,10 +107,10 @@ this tool writes:
 
 | command                 | file          | bytes   |                                       |
 | ----------------------- | ------------- | ------- | ------------------------------------- |
-| `-o lossy.webp --lossy` | webp, lossy   | 37,646  | smallest, and softens the flat colour |
-| `-o held.gif`           | gif           | 63,851  | 256 colours, 1-bit alpha, 10ms steps  |
-| `-o exact.webp`         | webp lossless | 130,482 | exact timing, full alpha, every pixel |
-| `-o apng.png`           | apng          | 173,825 | the same, and always the largest      |
+| `-o lossy.webp --lossy` | webp, lossy   | 30,994  | smallest, and softens the flat colour |
+| `-o held.gif`           | gif           | 63,692  | 256 colours, 1-bit alpha, 10ms steps  |
+| `-o exact.webp`         | webp lossless | 123,462 | exact timing, full alpha, every pixel |
+| `-o apng.png`           | apng          | 167,541 | the same, and always the largest      |
 
 WebP is only the small one when `--lossy` is in play. Lossless, it is twice the
 GIF, because the GIF is throwing away colour to get there. Pick GIF for reach,

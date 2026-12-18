@@ -102,8 +102,8 @@
   "loop_seam": {
     "from": 6,
     "to": 0,
-    "difference": 0.1485,
-    "typical": 0.0833,
+    "difference": 0.1538,
+    "typical": 0.0876,
     "jumps": false
   }
 }
