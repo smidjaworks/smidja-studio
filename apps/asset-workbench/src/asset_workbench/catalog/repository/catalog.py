@@ -2,8 +2,9 @@
 
 One class over one ``Session``; the service opens the session (and its transaction)
 and asks for what it needs. Every save takes a plain dict from the page, checks it
-here -- the vocabulary, the foreign ids, the names -- and raises ``ValueError`` (a 400)
-or ``KeyError`` (a 404) rather than letting the database say it in its own words.
+here -- the vocabulary, the foreign ids, the names -- and refuses with a code (an ``Invalid``,
+a 400; a ``Missing``, a 404; an ``Exists``, a 409) rather than letting the database say it in
+its own words.
 """
 
 from __future__ import annotations
@@ -1457,6 +1458,11 @@ class CatalogRepository(StoryRepository, RelationRepository, ItemRepository, Var
         }
         data["budget_mb"] = int(doc.get("budget_mb") or LEVEL_BUDGET_MB)
         return data
+
+    def area(self, area_id: str) -> dict | None:
+        """The area ``area_id`` as the snapshot lists it, or None when there is none."""
+        found = self._s.get(Area, area_id)
+        return None if found is None else row(found)
 
     def level(self, area_id: str) -> dict:
         """The area's level; one that was never saved answers the defaults, unsaved (``id`` null)."""

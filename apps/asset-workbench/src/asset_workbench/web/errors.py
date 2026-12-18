@@ -374,7 +374,7 @@ CODES: dict[str, tuple[str, ...]] = {
     "pipeline.missing": ("ref",),
     "pipeline.starter_kept": (),
     "pipeline.import_scope": (),
-    "pipeline.import_no_project": (),
+    "pipeline.import_no_project": (),  # retired: project.none_open
     "pipeline.file_missing": ("path",),
     "pipeline.not_json": (),
     "pipeline.not_api_format": (),
@@ -651,9 +651,9 @@ CODES: dict[str, tuple[str, ...]] = {
     "level.nothing_to_mend": ("name",),
     "level.split_choose_one": (),
     "level.split_too_large": (),
-    "level.split_no_project": (),
+    "level.split_no_project": (),  # retired: project.none_open
     "level.split_not_on_disk": (),
-    "level.area_missing": ("id",),
+    "level.area_missing": ("id",),  # retired: catalog.area_missing
     "settings.key_provider_unknown": ("allowed",),
     "settings.name_empty": (),
     "settings.host_unknown": ("id",),

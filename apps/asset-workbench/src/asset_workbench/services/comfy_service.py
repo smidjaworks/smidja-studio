@@ -26,7 +26,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Protocol, TypedDict, TypeVar, cast
 
-from sprite_workbench.web.errors import Exists, Gone, Invalid, error_body
+from sprite_workbench.web.errors import Conflict, Exists, Gone, Invalid, error_body
 from workbench_audit import audited_calls
 
 from .. import media as media_kinds
@@ -905,7 +905,7 @@ class ComfyService:
                 "pipeline.import_scope", "a preset is imported into the project or globally"
             )
         if scope == "project" and project is None:
-            raise Invalid("pipeline.import_no_project", "open a project first to import into it")
+            raise Conflict("project.none_open", "no project open")
         src = Path(src)
         if not src.is_file():
             raise Gone("pipeline.file_missing", "no such file: {path}", path=src)
