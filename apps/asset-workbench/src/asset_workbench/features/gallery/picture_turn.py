@@ -17,7 +17,6 @@ picture. The edit page of one picture keeps what it drew the same two ways.
 from __future__ import annotations
 
 import io
-from pathlib import Path
 from typing import Literal, TypedDict
 
 from PIL import Image
@@ -25,7 +24,7 @@ from PIL import Image
 from sprite_workbench.web.errors import Invalid
 
 from ...services import picture_file, tag_service
-from ...services.gallery_service import GalleryService
+from ...services.gallery_service import GalleryService, shown_name
 from ...services.library_keeper import library_node
 from ...services.saves import Made, SaveFlow
 from ...studio import Studio
@@ -74,7 +73,7 @@ def _not_turned(kind: str) -> Invalid:
 
 
 def label_of(entry: dict) -> str:
-    return str(entry.get("label") or Path(entry["file"]).stem)
+    return shown_name(entry)
 
 
 def opened(entry: dict) -> Image.Image:

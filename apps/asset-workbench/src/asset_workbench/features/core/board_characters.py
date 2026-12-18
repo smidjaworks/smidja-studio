@@ -5,7 +5,6 @@ with the library id ``add_picture`` takes (``board_tools/characters.py``)."""
 from __future__ import annotations
 
 from collections.abc import Mapping
-from pathlib import Path
 from typing import NotRequired, TypedDict
 
 from sqlmodel import Session
@@ -14,7 +13,7 @@ from ...catalog import family
 from ...catalog.repository import CatalogRepository
 from ...catalog.repository.refs import is_drawn_from
 from ...services.catalog_database import for_project
-from ...services.gallery_service import GalleryService
+from ...services.gallery_service import GalleryService, shown_name
 from ...studio import Studio
 from ..catalog.catalog_service import CatalogService
 
@@ -52,10 +51,6 @@ class Character(TypedDict):
     sheets: list[Sheet]
 
 
-def _name(entry: dict) -> str:
-    return entry.get("label") or Path(entry["file"]).stem[:120]
-
-
 def _linked(link: dict | None, entries: dict[str, dict]) -> Linked | None:
     """A catalog link as a row; None for no link, or a library entry no longer on disk."""
     if link is None:
@@ -65,7 +60,7 @@ def _linked(link: dict | None, entries: dict[str, dict]) -> Linked | None:
     entry = entries.get(link["ref"])
     if entry is None:
         return None
-    return {"kind": "library", "name": _name(entry), "library_id": entry["id"]}
+    return {"kind": "library", "name": shown_name(entry), "library_id": entry["id"]}
 
 
 def _sheets(slots: list[dict], types: dict[str, str], entries: dict[str, dict]) -> list[Sheet]:
@@ -77,7 +72,7 @@ def _sheets(slots: list[dict], types: dict[str, str], entries: dict[str, dict]) 
         if entry is None:
             continue
         sheet = found.setdefault(
-            entry["id"], {"library_id": entry["id"], "name": _name(entry), "animations": []}
+            entry["id"], {"library_id": entry["id"], "name": shown_name(entry), "animations": []}
         )
         said = " ".join(filter(None, [types.get(slot["anim_type_id"]), slot.get("direction")]))
         if said and said not in sheet["animations"]:

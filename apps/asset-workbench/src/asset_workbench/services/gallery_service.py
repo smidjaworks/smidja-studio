@@ -11,7 +11,7 @@ be called while the same request holds the catalog's writing session (writers go
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any, TypeAlias
 
@@ -29,6 +29,16 @@ from .tag_service import Owner, TagService
 # A library row as the repository answers it: many keys of many kinds, read with .get by every
 # place that asks. A TypedDict for it is owed; until then the rows keep the repository's looseness.
 Entry: TypeAlias = dict[str, Any]  # pyright: ignore[reportExplicitAny] -- see above
+
+
+# How long the name a picture is shown by may be: a board card's, a row's, a label made from it.
+MAX_SHOWN = 120
+
+
+def shown_name(entry: Mapping[str, object]) -> str:
+    """A library entry's or a render's name as shown: its label, else its file's name without the
+    suffix; capped as a whole at ``MAX_SHOWN`` characters."""
+    return str(entry.get("label") or Path(str(entry.get("file") or "")).stem)[:MAX_SHOWN]
 
 
 def no_entry(entry_id: str) -> Missing:
