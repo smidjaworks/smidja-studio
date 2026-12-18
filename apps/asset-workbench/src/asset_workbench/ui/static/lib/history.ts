@@ -1,7 +1,8 @@
 // The undo history a page keeps of its own state (pick, animate, compose): what it looked like
 // before each change, oldest first, and what undo stepped back over; and the keys that step
 // through it. It sits in lib/ so any layer may keep one (it came from the build stages'
-// stage_hooks). Edit keeps its own, per frame and in ops, because its states are pixels.
+// stage_hooks); the board and the level editor keep theirs in one too. Edit keeps its own, per
+// frame and in ops, because its states are pixels.
 
 import { useEffect, useRef } from "../vendor/hooks.module.js";
 import { useKeymap } from "./keymap.js";
@@ -10,6 +11,8 @@ import { w } from "./i18n.js";
 export type History<S> = {
   record(before: S, key?: string | null): void;
   undo(present: S): S | undefined;
+  // The state the next undo goes back to, left where it is (undefined with nothing to undo).
+  peek(): S | undefined;
   redo(present: S): S | undefined;
   clear(): void;
   readonly canUndo: boolean;
@@ -48,6 +51,9 @@ export function createHistory<S = unknown>({ limit = 100, mergeMs = 500 }: Histo
       if (!past.length) return undefined;
       future.push(present);
       return past.pop();
+    },
+    peek() {
+      return past[past.length - 1];
     },
     redo(present) {
       group = null;

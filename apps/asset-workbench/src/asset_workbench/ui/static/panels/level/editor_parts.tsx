@@ -92,11 +92,10 @@ function PaintTools({ editor, paint, name }: { editor: EditorState; paint: Paint
 // Over the level in edit mode: undo and redo, the paint tools, the switches and the zoom.
 export function EditTools({ editor, level, paint }: { editor: EditorState; level: Level; paint: Paint | null }): JSX.Element {
   const { doc, ui } = editor;
-  const steps = doc.history.current;
   return (
     <div class="lv-tools">
-      <button type="button" class="icon-btn" aria-label={t("undo")} title={t("undo (ctrl+z)")} disabled={!steps.past.length} onClick={doc.undo}><IconUndo size="md" /></button>
-      <button type="button" class="icon-btn" aria-label={t("redo")} title={t("redo (ctrl+shift+z)")} disabled={!steps.future.length} onClick={doc.redo}><IconRedo size="md" /></button>
+      <button type="button" class="icon-btn" aria-label={t("undo")} title={t("undo (ctrl+z)")} disabled={!doc.canUndo} onClick={doc.undo}><IconUndo size="md" /></button>
+      <button type="button" class="icon-btn" aria-label={t("redo")} title={t("redo (ctrl+shift+z)")} disabled={!doc.canRedo} onClick={doc.redo}><IconRedo size="md" /></button>
       {paint && <PaintTools editor={editor} paint={paint} name={level.tiles[paint.index]?.name ?? ""} />}
       <Switch label={t("grid")} checked={ui.hasGrid} onChange={(e) => ui.setGrid(checkedOf(e))} />
       {!paint && <><Switch label={t("snap to tiles")} checked={ui.isSnapped} onChange={(e) => ui.setSnap(checkedOf(e))} /><Switch label={t("animate")} checked={ui.isAnimated} onChange={(e) => ui.setAnimate(checkedOf(e))} /></>}
