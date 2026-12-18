@@ -4,8 +4,8 @@
 import * as marks from "./anchors.js";
 import type { MarkBox, MarkEntry, MarkKind } from "./anchors.js";
 import { keyOf } from "../../../lib/keymap.js";
-import { tidy } from "./menus.js";
-import type { EditMenu, Maybe } from "./menus.js";
+import { tidyMenu } from "../../../ui/menus.js";
+import type { EditMenu, Maybe, RunItem } from "./menus.js";
 import type { Point } from "./model/types.js";
 import { t } from "../../../lib/i18n.js";
 
@@ -73,7 +73,7 @@ export function markMenu({ mark, index, count, checkedOthers, foot }: MarkMenuAb
   return {
     label: `${mark.kind} menu`,
     head: <span class="ctx-hex">{markTitle(mark, box)}</span>,
-    items: tidy([
+    items: tidyMenu<RunItem>([
       { id: "next", label: t("copy to the next frame"), disabled: index >= count - 1, run: () => acts.copyMark(mark, [index + 1]) },
       {
         id: "checked", label: t("copy to the checked"), desc: t("{n} checked", { n: checkedOthers.length }), disabled: !checkedOthers.length,

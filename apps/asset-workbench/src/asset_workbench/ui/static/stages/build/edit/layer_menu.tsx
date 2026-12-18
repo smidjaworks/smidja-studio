@@ -2,8 +2,8 @@
 // delete one. A builder as menus.tsx's are: what the menu is about and `acts`, ContextMenu's props.
 
 import { keyOf } from "../../../lib/keymap.js";
-import { tidy } from "./menus.js";
-import type { EditMenu } from "./menus.js";
+import { tidyMenu } from "../../../ui/menus.js";
+import type { EditMenu, RunItem } from "./menus.js";
 import type { Slot } from "./model/types.js";
 import { t, tn } from "../../../lib/i18n.js";
 
@@ -26,7 +26,7 @@ export function layerMenu({ slot, solo, canMerge, canRemove, checked, busy }: La
   return {
     label: t("{name} menu", { name: slot.name }),
     head: <><span>{slot.name}</span><span>{slot.kind === "mask" ? t("mask") : t("pixels")}</span></>,
-    items: tidy([
+    items: tidyMenu<RunItem>([
       { id: "new", label: t("new paint layer above"), key: keyOf("edit", "newLayer"), run: () => acts.add("pixels") },
       { id: "new-mask", label: t("new mask above"), run: () => acts.add("mask") },
       { id: "duplicate", label: t("duplicate"), key: keyOf("edit", "duplicateLayer"), disabled: busy, run: () => acts.duplicate(slot.id) },

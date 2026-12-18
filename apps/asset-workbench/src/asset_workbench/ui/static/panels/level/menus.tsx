@@ -6,6 +6,7 @@
 import type { ComponentType, JSX } from "preact";
 import { IconArrowDown, IconArrowUp, IconColumns, IconCopy, IconCrosshair, IconEye, IconEyeOff, IconGrid, IconHand, IconImage, IconLayers, IconPin, IconRect, IconTrash } from "../../ui/icons.js";
 import type { IconProps } from "../../ui/icons.js";
+import { tidyMenu } from "../../ui/menus.js";
 import type { ItemKind, ItemPatch, Layer, Point, Prop, Sprite, ThingKind, TileLayer } from "./model.js";
 import { t, tw, tc } from "../../lib/i18n.js";
 
@@ -38,18 +39,6 @@ export const runItem = (items: Row[], id: string): void => items.find((item): it
 
 const icon = (Icon: ComponentType<IconProps>): JSX.Element => <Icon size="md" />;
 
-// The rows without the falsy ones, and no divider first, last or twice.
-function tidy(items: (Row | false | null | undefined)[]): Row[] {
-  const out: Row[] = [];
-  for (const item of items) {
-    if (!item) continue;
-    if (item === "divider" && (!out.length || out[out.length - 1] === "divider")) continue;
-    out.push(item);
-  }
-  while (out[out.length - 1] === "divider") out.pop();
-  return out;
-}
-
 // What can be added: the "+ add" button's list and the level menu's, `at` the point it goes to.
 export function addItems(acts: LevelActs, at: Point): RunItem[] {
   return [
@@ -66,7 +55,7 @@ export function levelMenu(point: Point, acts: LevelActs): Menu {
   return {
     label: t("add to the level"),
     head: <span>{t("add here")} · {point.x}, {point.y}</span>,
-    items: tidy([...addItems(acts, point), "divider", { id: "camera", label: t("move the camera here"), icon: icon(IconCrosshair), run: () => acts.cameraTo(point.x) }]),
+    items: tidyMenu<RunItem>([...addItems(acts, point), "divider", { id: "camera", label: t("move the camera here"), icon: icon(IconCrosshair), run: () => acts.cameraTo(point.x) }]),
   };
 }
 
@@ -90,7 +79,7 @@ export function thingMenu(kind: ThingKind, index: number, thing: Thing, acts: Le
   return {
     label: name,
     head: <span>{name} · {word}</span>,
-    items: tidy([
+    items: tidyMenu<RunItem>([
       { id: "duplicate", label: t("duplicate"), icon: icon(IconCopy), key: "ctrl+d", run: () => acts.duplicate(kind, index) },
       isPlaced && { id: "forward", label: t("bring forward"), icon: icon(IconArrowUp), key: "]", run: () => acts.restack(kind, index, 1) },
       isPlaced && { id: "back", label: t("send back"), icon: icon(IconArrowDown), key: "[", run: () => acts.restack(kind, index, -1) },
@@ -108,7 +97,7 @@ export function layerMenu(id: string, layer: Layer, acts: LevelActs): Menu {
   return {
     label: layer.name,
     head: <span>{layer.name} · {layer.drawn ? (layer.front ? t("in front") : t("behind")) : tw(layer.type)}</span>,
-    items: tidy([
+    items: tidyMenu<RunItem>([
       layer.drawn && { id: "eye", label: isHidden ? t("show") : t("hide"), icon: icon(isHidden ? IconEye : IconEyeOff), run: () => acts.toggle(id) },
       layer.drawn && { id: "front", label: layer.front ? t("move behind the play plane") : t("move in front of the play plane"),
         icon: icon(layer.front ? IconArrowDown : IconArrowUp), run: () => acts.layerFront(id, !layer.front) },
@@ -125,7 +114,7 @@ export function tilesMenu(index: number, layer: TileLayer, acts: LevelActs): Men
   return {
     label: layer.name,
     head: <span>{layer.name} · {t("tile layer")}</span>,
-    items: tidy([
+    items: tidyMenu<RunItem>([
       { id: "eye", label: isHidden ? t("show") : t("hide"), icon: icon(isHidden ? IconEye : IconEyeOff), run: () => acts.toggle(key) },
       "divider",
       { id: "remove", label: t("remove the tile layer"), icon: icon(IconTrash), danger: true, run: () => acts.remove("tiles", index) },
