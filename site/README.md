@@ -64,9 +64,11 @@ frame of `fox.gif`, shown to whoever asked for less motion.
 
 ## The GitHub address
 
-Every link to the repository spells out `https://github.com/ppincak/smidja-studio`, the
+Every link to the repository spells out `https://github.com/smidjaworks/smidja-studio`, the
 repository's remote (`origin`), as does the update check's feed in asset-workbench's
-`services/updates.py`. A rename changes all of them.
+`services/updates.py`. A rename changes all of them. The Go modules' paths
+(`github.com/ppincak/smidja-studio/apps/...` in `go.mod`) are import names, not links, and keep
+the repository's first name.
 
 ## Docs and the guide: a generated copy
 
@@ -105,6 +107,6 @@ it came from; the checkout and `main` are not touched, and the same site again p
 
 Once, after the first publish: the repository's Settings › Pages › Build and deployment ›
 Source: Deploy from a branch, `gh-pages`, `/ (root)`. The address is
-`https://ppincak.github.io/smidja-studio/`; every link on the page is relative, so it works
+`https://smidjaworks.github.io/smidja-studio/`; every link on the page is relative, so it works
 there. A domain later is the same setting's Custom domain, whose `CNAME` file on the branch each
 publish keeps.
