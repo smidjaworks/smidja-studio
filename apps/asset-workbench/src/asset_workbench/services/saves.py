@@ -28,7 +28,7 @@ from ..frameset import IMAGE_SUFFIXES
 from ..sources import norm_file
 from ..studio import Studio
 from .file_facts import file_facts
-from .gallery_service import Entry, GalleryService
+from .gallery_service import Entry, GalleryService, shown_name
 from .library_keeper import LibraryKeeper, library_node, write_whole
 from .references import AUDIO_SUFFIXES, reference_file, resolve_reference, store_reference
 from .registry import Registry
@@ -437,7 +437,7 @@ _NOT_BEFORE = (
 def _before_entry(entry: dict, file: Path) -> dict:
     """The entry that keeps the picture ``entry`` showed before a replace: dropped (restorable
     from *dropped*), labelled ``<label> · before``, its file ``file``."""
-    label = str(entry.get("label") or Path(entry["file"]).stem)
+    label = shown_name(entry)
     return {
         **{k: v for k, v in entry.items() if k not in _NOT_BEFORE},
         "id": uuid.uuid4().hex[:8],

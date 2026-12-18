@@ -26,7 +26,7 @@ from sprite_workbench.web.errors import Invalid
 
 from ... import lineage
 from ...services import picture_file, tag_service
-from ...services.gallery_service import GalleryService
+from ...services.gallery_service import GalleryService, shown_name
 from ...services.library_keeper import library_node
 from ...services.saves import Made, SaveFlow
 from ...studio import Studio
@@ -71,7 +71,7 @@ def _from_library(gallery: GalleryService, library_id: str) -> Source:
         "library": library_id,
         "render": None,
         "file": file,
-        "label": str(entry.get("label") or file.stem),
+        "label": shown_name(entry),
         "tags": list(entry.get("tags") or []),
     }
 
@@ -89,7 +89,7 @@ def source_of(
         "library": None,
         "render": str(render_id),
         "file": file,
-        "label": str(image.get("label") or file.stem),
+        "label": shown_name(image),
         # A render's tags live on its assets row.
         "tags": studio.generate.tags_of([str(render_id)]).get(str(render_id), []),
     }

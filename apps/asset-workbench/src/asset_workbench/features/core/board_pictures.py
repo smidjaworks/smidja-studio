@@ -15,7 +15,7 @@ from ... import media as media_kinds
 from ...board_shapes import Source
 from ...gallery import manifest_of
 from ...services import picture_file
-from ...services.gallery_service import GalleryService
+from ...services.gallery_service import GalleryService, shown_name
 from ...studio import Studio
 
 
@@ -72,7 +72,7 @@ def _sound(entry: dict, file: Path) -> dict:
         "source": {"kind": "library", "ref": entry["id"]},
         "w": SOUND_W,
         "h": SOUND_H,
-        "name": (entry.get("label") or file.stem)[:120],
+        "name": shown_name(entry),
         "file": file.name,
     }
 
@@ -124,7 +124,7 @@ PROMPT_START = 160
 def _row(found: dict, kind: str, render_id: str | None, library_id: str | None) -> Listed:
     """A render or a library entry as a row, with the ids it has."""
     row: Listed = {
-        "name": found.get("label") or Path(found["file"]).stem[:120],
+        "name": shown_name(found),
         "kind": kind,
         "kept": bool(library_id),
         "starred": bool(found.get("starred")),
