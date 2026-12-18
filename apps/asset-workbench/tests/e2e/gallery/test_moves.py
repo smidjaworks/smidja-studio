@@ -177,7 +177,7 @@ def test_the_catalog_portrait_makes_the_moves_its_character_owes(workbench, page
 
 def _open_moves(page, tile=1, on_moves=True):
     """Make moves opened on a run's picture (in assets it is a view of the picture's page,
-    test_picture_moves.py): on to the moves, or (`on_moves` false) left on the picture, where
+    catalog/test_character_moves.py): on to the moves, or (`on_moves` false) left on the picture, where
     every open starts."""
     # Generate lists what its pipeline makes: the pictures, not the clips the moves are made with.
     base = page.evaluate("location.origin")

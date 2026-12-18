@@ -197,7 +197,21 @@ chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in th
     step with the slot's sheet animation as the base (`openFrameSet` with `base`, which `PUT
     /build/compose/layers` before the step shows); a slot that is only an animation file has
     no sheet animation for a scene, so it is disabled and says so.
-  - **sides** (`sides.tsx`, canvas 2026-10-29 sides A + P2): one animation (picked above when it
+  - **sides** (`sides_tab.tsx`; *the sides of* `Segmented`, *the portrait* first, then *its
+    animations*). **The portrait** (`portrait_page.tsx` `WithPortrait`, sides and moves belong to a
+    character 2026-12-18): its portrait's sides as a picture's page has them (assets'
+    `CharacterSides`, `picture_sides.tsx`, in the same box as moves): the eight sides as a 3×3 grid,
+    the back at the top, the front in the middle. A click on an empty place asks for that side
+    (again leaves it out); one with pictures shows the take chosen, else the newest, and *2 of 4*.
+    The places its directions need (`DIRECTIONS`, `sideOf`) are marked *the game needs it* while
+    empty. The pane has the side clicked: its takes (a click makes one the side's), *words only for
+    this side*, *N more*, *flip the opposite* (the opposite side's picture turned left to right,
+    kept as a new asset and chosen) and *open it*; for the portrait's own place, *this picture
+    faces*. The bar: the sides chosen, *anything to add?*, how it renders, *render N*. Each side is
+    an edit of its own with change view's words, camera, label and tags (`rotate_model.ts`
+    `viewBody`, maker `view`); while it waits its place says *N on the way*. The pipeline and
+    settings are the edit's (`picture_edit.*`). With no portrait in assets it says so, as moves
+    does. **Its animations** (`sides.tsx`, canvas 2026-10-29 sides A + P2): one animation (picked above when it
     has several; a looping one first) from every direction the character faces, each placed
     where it faces, on one clock with the shared `PlayBar`. The layout follows how the game is
     seen (`game.view`, `shared/game_view.ts` `layoutOf`): two directions or fewer stand on one
@@ -210,9 +224,21 @@ chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in th
     opens the player. Its words are in `cs/catalog_sides.js`.
   - **moves** (`moves_tab.tsx`, sides and moves belong to a character 2026-12-18; the count is
     the moves the game needs of it made, of all it needs): the portrait's moves as a picture's
-    page has them (assets' `CharacterMoves`, `picture_moves.tsx` without the head, in a box the
-    window's height): a row a move with its clips, the pane for the move chosen, the bar that
-    makes the missing ones and builds the sheet. It is a session of the character's own
+    page has them (assets' `CharacterMoves`, `picture_moves.tsx`, `picture_move_pane.tsx`,
+    `picture_moves_bar.tsx`, `use_picture_moves.ts`; `shared/viewer_page.tsx` `PageBody`, the page
+    without its head, in a box the window's height). Make moves (below) without its steps: the
+    same words, canvas, pipeline and sheet (`stages/build/use_moves.ts`, `moves_ask.tsx`
+    `clipBody`). A row a move: its name (loops or once, its length), what happens, its clips
+    (pointed at, one plays; a click makes it the move's) with *rendering* tiles for what is on its
+    way, and *N more*, *make N* or *stop*; the rest of the game's animation types are *+ name*
+    under them, and *+ your own…* adds one to the game. The clip a move uses is the one chosen,
+    else the newest once nothing is coming. The pane has the move clicked: its clip playing, *take
+    n of m* and whether it goes on the sheet, its seam and loop, *what happens*, its length, the way
+    the portrait faces, *what is sent…*, *leave off the sheet*, *open it*, and for one with no clip
+    *leave this move out*; with none clicked, what every move shares. The bar: *N on the sheet*,
+    *not made yet: …*, the pipeline and the clips of each move, *make the N missing* and *build the
+    sheet →*, which shows the sheet step in the place of the rows, with *← the moves* back. A clip
+    rendered in another project cannot go on the sheet. It is a session of the character's own
     (`character_moves:<id>:<portrait>`, apart from the picture's page): the moves it owes start
     listed, each marked *the game needs it*, and the sheet's moves are its own. The open project
     is read from `/state.json`; a built sheet opens in the build half as *make moves…*'s does

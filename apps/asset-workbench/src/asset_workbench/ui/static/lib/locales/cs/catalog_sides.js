@@ -25,4 +25,8 @@ export default {
   "Every side the character faces, placed where it faces, on one clock. Set how the game is seen under game › about. A click opens the player.": "Každá strana, kterou postava hledí, umístěná tam, kam hledí, v jednom taktu. Jak je hra viděna, se nastavuje v hra › o hře. Kliknutí otevře přehrávač.",
   "{name} has no portrait in assets": "{name} nemá portrét v podkladech",
   "its moves are made from its portrait: a clip of each move, then one sheet": "pohyby se dělají z portrétu: klip každého pohybu, pak jeden list",
+  "{name}'s sides": "strany postavy {name}",
+  "the sides of": "strany",
+  "its sides are made from its portrait: ask for the places its directions need": "strany se dělají z portrétu: požádej o místa, která potřebují její směry",
+  "reading its portrait…": "čtu její portrét…",
 };

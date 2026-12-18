@@ -157,10 +157,19 @@ step and the library place of before are this one place.
   `ViewerPage`): the page covers the place's column (`.work-col`), the rail, the tabs and the status bar
   stay, and the place underneath is kept as it was, inert, so Esc or back finds the same spot. Left and
   right go to the next one in the order listed; the app's own keys still answer.
-  - **Head**: back, the name and *3 of 8*, the views *picture · sides N · moves N · colours* (a still
-    picture only; `?view=sides|moves|colours`), the eye, star, *open in*, ⋯, *keep* and *open in the editor →*, the
-    edit page of one picture (`#/assets?edit=<id>`, [edit](edit.md)). ⋯ has *open full file*, *add to
-    the catalog…*, *drop* or *restore*, *assign to catalog…* and *remove…*.
+  - **Head**: back, the name and *3 of 8*, the views *picture · colours* (a still picture only;
+    `?view=colours`; an old `?view=sides|moves` opens the picture), the eye, star, *open in*,
+    *sides and moves…*, ⋯, *keep* and *open in the editor →*, the edit page of one picture
+    (`#/assets?edit=<id>`, [edit](edit.md)). ⋯ has *open full file*, *add to the catalog…*, *drop*
+    or *restore*, *assign to catalog…* and *remove…*.
+  - **Sides and moves… are a character's** (sides and moves belong to a character 2026-12-18,
+    `character_first.tsx`): a character's portrait in the catalog goes straight to its page on
+    *sides*, with no banner; any other still picture puts *as a character first* in the foot in the
+    ask bar's place: *its name* (the picture's), the role, *then open* (*its sides* · *its moves*),
+    *make it*, which makes the character with the picture as its portrait (`from-images`, a render of
+    the open project not kept yet kept on the way) and opens its page on that view, saying *made
+    <name>*. Back closes the bar. The sides and the moves themselves are the character's page's
+    ([catalog](catalog.md), *sides*, *moves*).
   - **picture** (`stages/assets/assets_viewer.tsx`, the `Lightbox` given a `page`): the picture with the
     quick turn and before / after; under it its edits (`EditsLine`: what it is an edit of first, then
     every edit of either, then what is on its way), a click opening one in its place; at the foot the
@@ -174,34 +183,6 @@ step and the library place of before are this one place.
     the chain alone) and *more like this*. The eye ticks the sections for this place
     (`show.viewer.assets`, defaults `viewer_sections`); one with nothing to say is left out. *Make
     from this* is not one of the page's: the views, the bar and ⋯ are.
-  - **sides** (`picture_sides.tsx`, `picture_sides_model.ts`, `use_picture_page.ts`): the eight sides
-    as a 3×3 grid, the back at the top, the front in the middle, and *your own words* under it. A click
-    on an empty place asks for that side (again leaves it out); one with pictures shows the take chosen, else the
-    newest, and *2 of 4*. The pane has the side clicked: its takes (a click makes one the side's),
-    *words only for this side*, *N more*, *flip the opposite* (the opposite side's picture turned left
-    to right, kept as a new asset and chosen) and *open it*; for the picture's own place, *this picture
-    faces*. The bar: the sides chosen, *anything to add?* (added to each side's words), how it
-    renders, *render N*. Each side is an edit of its own with change view's words, camera, label
-    and tags (`rotate_model.ts` `viewBody`, maker `view`), so the dialog's renders show here too; while it waits
-    its place says *N on the way*. The pipeline and settings are the edit's (`picture_edit.*`).
-  - **moves** (`picture_moves.tsx`, `picture_move_pane.tsx`, `picture_moves_bar.tsx`,
-    `picture_moves_model.ts`, `use_picture_moves.ts`): make moves (below) on the page, without its
-    steps: the same session, words, canvas, pipeline and sheet (`stages/build/use_moves.ts`,
-    `moves_ask.tsx` `clipBody`), held under `picture_moves:<picture>`, apart from the dialog's, while
-    the app is open. A row a move: its name (loops or once, its length), what happens, its clips
-    (pointed at, one plays; a click makes it the move's) with *rendering* tiles for what is on its
-    way, and *N more*, *make N* or *stop*. The rows are the moves chosen, as the dialog ticks them at
-    first, and any with a clip; the rest of the game's animation types are *+ name* under them, and
-    *+ your own…* adds one to the game. The clip a move uses is the one chosen, else the newest once
-    nothing is coming. The pane has the move clicked: its clip playing over and over, *take n of m*
-    and whether it goes on the sheet, its seam and loop, *what happens*, its length, the way the
-    picture faces, *what is sent…*, *leave off the sheet*, *open it*, and for one with no clip *leave this
-    move out*. With none clicked it has what every move shares: the canvas, the character, the ticks.
-    The bar: *N on the sheet*, *not made yet: …*, the pipeline and the clips of each move (the dialog's
-    prefs), *make the N missing* and *build the sheet →*, which shows the dialog's sheet step in the
-    place of the rows, with *← the moves* back; a sheet being built is gone back to, not begun again. A
-    clip rendered in another project is shown and cannot go on the sheet. *Write all for H3* and the
-    side by side of a move's clips stay the dialog's.
   - **colours** (`picture_colours.tsx`): recolour's work (below) on the page, the picture changing as a
     group is dragged. The bar: how many changed, *undo* (a drag is one step, `shared/colour_undo.ts`),
     *hold to see before*, *save a copy*, which stays on the picture.
@@ -210,9 +191,10 @@ step and the library place of before are this one place.
     says was made from it, a render tagged `rotate` being a side, a clip tagged `moves` and with an
     animation type's name being that move's. Only the take chosen is kept (`picture_sides`, `POST /assets/picture/side`,
     `{library_id, side, take}`; `features/gallery/picture_page.py`); the side the picture faces is the
-    one whose take it is itself, and no other may stand there (`picture.side_is_its_own`). Tests:
-    `tests/gallery/test_picture_page.py`, `tests/e2e/gallery/test_picture_views.py`,
-    `tests/e2e/gallery/test_picture_moves.py`.
+    one whose take it is itself, and no other may stand there (`picture.side_is_its_own`). The
+    character's page reads it for its portrait. Tests: `tests/gallery/test_picture_page.py`,
+    `tests/e2e/gallery/test_picture_views.py`, `tests/e2e/catalog/test_character_sides.py`,
+    `tests/e2e/catalog/test_character_moves.py`.
 - **Quick turn** (`shared/turn_strip.tsx` `TurnStrip`, `shared/use_turn.ts`, `shared/turn_model.ts`,
   `shared/lightbox_turn.tsx`; TODO canvas 2026-11-16 (2), VB): on a still picture in the viewer a
   strip floats at the foot of the picture: *turn left*, *turn right*, *flip left to right*, *flip
@@ -438,9 +420,10 @@ step and the library place of before are this one place.
   order and their words are the same everywhere: *edit…* (one entry since TODO canvas
   2026-11-18, E1, for what were *a variant…* and *edit with a pipeline…*; it keeps the variant's
   icon), *change view…*, *make moves…*, *recolour…*. It is in a tile's right-click menu (*make from this picture*)
-  before the keep lines; and it is in the selection bar. In this place *sides*, *moves* and *colours* are
-  views of the picture's page and *edit* is the bar's (`MakeContext.view`, `edit`), so none opens a
-  dialog. In a run's viewer (generate, the jobs bar) it is the *change it · make from it* block
+  before the keep lines; and it is in the selection bar. In this place, as on the board
+  (`MakeContext.plain`), *change view* and *make moves* are left out: they are a character's
+  (*sides and moves…*, above); *colours* is a view of the picture's page and *edit* is the bar's
+  (`MakeContext.view`, `edit`), so none opens a dialog. In a run's viewer (generate, the jobs bar) it is the *change it · make from it* block
   (`shared/make_block.tsx`; TODO canvas 2026-11-16 (2), VB): a `SplitButton` whose face runs the
   entry used last (`viewer.make_last`, a global pref, *edit…* until one is used; a stored `variant` is
   read as `edit`) and whose caret lists every entry grouped as *change it* (edit, recolour) and *make
@@ -450,8 +433,8 @@ step and the library place of before are this one place.
   closes the viewer, so the dialog is over the place. The dialogs are the shell's
   (`app/session_dialogs.tsx`), not this place's: see [shell](shell.md), *a dialog that renders*.
 - **The bar asks** (in the window canvas 2026-12-16, rows a and b): the selection bar starts with the
-  pictures selected (`AskOn`) and the make list's four as words, *edit*, *sides*, *moves*,
-  *colours* (`makeVerb`), which a tile's right-click menu says too. *Edit*, from the bar, the
+  pictures selected (`AskOn`) and the make list's entries as words, *edit* and *colours*
+  (`makeVerb`), which a tile's right-click menu says too. *Edit*, from the bar, the
   menu or the key, opens no dialog here (`MakeContext.edit`): the pictures become the selection
   and the bar takes the words (`shared/ask_bar.tsx`, `AskBar`). It is the edit dialog's form
   (`useEditForm`), so the pipeline, seeds and settings are the same prefs.

@@ -57,14 +57,14 @@ export function useSidesDraft(id: string): [SidesDraft, (change: (now: SidesDraf
 }
 
 // Puts each side asked on the line as an edit of its own, waiting in its place on the grid.
-export function useAskSides(list: AssetsList, item: Entry, form: EditForm, draft: SidesDraft) {
+export function useAskSides(host: PictureHost, item: Entry, form: EditForm, draft: SidesDraft) {
   const track = useProgress();
   const action = useAction();
   const camera = cameraOf(useGameView());
   const isSet = !!form.edits?.some((one) => one.ref === form.workflow);
   const asked = (ids: ReadonlyArray<SideId>) => (isSet ? askedOf(draft, ids, camera) : []);
   const ask = (ids: ReadonlyArray<SideId>) => action.run(async () => {
-    const source = pictureSource(item, list.isHere(item));
+    const source = pictureSource(item, host.isHere(item));
     const image = source.render ?? (await api.generate.keepSource({ library_id: source.library })).id;
     const knobs = { workflow: form.workflow, seeds: form.each, fromSeed: form.fromSeed, isEnhanced: form.isEnhanced, skipEnhancer: form.skipEnhancer, snap: form.snap, edit: knobsBody(form.knobs) };
     for (const side of asked(ids)) {
@@ -72,14 +72,15 @@ export function useAskSides(list: AssetsList, item: Entry, form: EditForm, draft
       track(t("{name} · {side} view", { name: source.name, side: sideText(side.id) }), null, {
         render: { kind: "edit", body: viewBody(source, image, side, knobs, null) }, stage: "assets",
         onId: (id) => { onLine = id; noteAsk({ id, sources: [item.id], total: form.each, side: side.id }); },
-      }).catch((error) => { forgetAsk(onLine); if (!(error as { cancelled?: boolean }).cancelled) list.fail(error); });
+      }).catch((error) => { forgetAsk(onLine); if (!(error as { cancelled?: boolean }).cancelled) host.fail(error); });
     }
   });
   return { asked, ask, isBusy: action.busy };
 }
 
-// The take of a side chosen, the side the picture faces said, and a side made by flipping its opposite.
-export function useSideActs(list: AssetsList, page: PicturePage) {
+// The take of a side chosen, the side the picture faces said, and a side made by flipping its
+// opposite; `onFlipped` hears a new picture kept (the place reads its list again).
+export function useSideActs(page: PicturePage, onFlipped: () => void) {
   const action = useAction();
   const { item, data } = page;
   const choose = (side: SideId, take: string | null) => action.run(() => api.assets.chooseSide({ library_id: item.id, side: side as BodyOf<"choosePictureSide">["side"], take }), { onDone: page.reload });
@@ -89,7 +90,7 @@ export function useSideActs(list: AssetsList, page: PicturePage) {
     action.run(async () => {
       const made = await api.assets.turn({ library_id: other.id, steps: [{ op: "flip_x", x: 0, y: 0, w: 0, h: 0 }], keep: "new" });
       await api.assets.chooseSide({ library_id: item.id, side: side as BodyOf<"choosePictureSide">["side"], take: made.id });
-    }, { onDone: () => { list.changed(); list.pages.reload(); } });
+    }, { onDone: onFlipped });
   };
   return { choose, flip, isBusy: action.busy };
 }

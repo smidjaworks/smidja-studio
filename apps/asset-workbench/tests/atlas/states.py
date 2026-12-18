@@ -175,10 +175,9 @@ BOARD = [
     s("board-character", "board", "a character for the board", "#/board", button(re.compile("^character"), within=DOCK)),
     s("board-recolour", "board", "recolour a picture", "#/board",
       chain(rclick('[data-id="fox"]'), item(re.compile("^recolour")))),
-    s("board-change-view", "board", "change view", "#/board",
-      chain(rclick('[data-id="fox"]'), item(re.compile("^change view")))),
-    s("board-make-moves", "board", "make moves", "#/board",
-      chain(rclick('[data-id="fox"]'), item(re.compile("^make moves")))),
+    s("board-character-menu", "board", "a character card's menu", "#/board",
+      chain(button(re.compile("^character"), within=DOCK), lambda page: page.locator(".bd-cast-tile").filter(has_text="Old Tinker").click(),
+            button("put on the board"), rclick(".bd-char-card"))),
 ]  # fmt: skip
 
 RECIPES = [
@@ -222,14 +221,9 @@ ASSETS = [
     s("assets-viewer-made-from", "assets", "image details › made from", VIEWER, tab("made from")),
     s("assets-viewer-more", "assets", "image details › more like this", VIEWER, tab("more like this")),
     s("assets-viewer-menu", "assets", "image details › menu", VIEWER, MORE),
-    s("assets-sides", "assets", "image details › sides", f"{VIEWER}&view=sides"),
-    s("assets-sides-asked", "assets", "image details › sides, two asked for", f"{VIEWER}&view=sides",
-      chain(click('[data-side="back"]'), click('[data-side="left"]'))),
+    s("assets-character-first", "assets", "image details › sides and moves, as a character first", VIEWER,
+      button("sides and moves…")),
     s("assets-colours", "assets", "image details › colours", f"{VIEWER}&view=colours", wait(".colour-row")),
-    s("assets-moves", "assets", "image details › moves", f"{VIEWER}&view=moves", wait(".mv-row")),
-    s("assets-moves-one", "assets", "image details › moves, one clicked", f"{VIEWER}&view=moves", chain(wait(".mv-row"), click(".mv-name"))),
-    s("assets-moves-how", "assets", "image details › moves, how they render", f"{VIEWER}&view=moves",
-      chain(wait(".mv-row"), button(re.compile("·"), within=".ask"))),
     s("assets-review", "assets", "review", "#/assets?state=to_review&review=1"),
     s("assets-tile-menu", "assets", "a tile's menu", STILLS, TILE_MENU),
     s("assets-selection-menu", "assets", "the menu on three selected", STILLS,
@@ -366,9 +360,9 @@ def TINKER(page) -> None:  # noqa: N802 -- an act, named like the others
 CHAR = "#/catalog/characters"
 
 
-def view(name: str) -> Act:
+def view(name: str, who: Act = CHARACTER) -> Act:
     return chain(
-        CHARACTER,
+        who,
         lambda page: (
             page.locator(".cat-views")
             .get_by_role("button", name=re.compile(rf"^\W*{name}"))
@@ -377,12 +371,27 @@ def view(name: str) -> Act:
     )
 
 
+def tinker_view(name: str) -> Act:
+    """Old Tinker, whose portrait is in assets, on his view `name`."""
+    return view(name, TINKER)
+
+
 CATALOG = [
     *[s(f"catalog-{t}", "catalog", f"tab › {t}", f"#/catalog/{t}")
       for t in ("coverage", "characters", "lineup", "relations", "backgrounds", "assets", "gaps", "setup")],
     s("catalog-character", "catalog", "Moss Imp", CHAR, CHARACTER),
     *[s(f"catalog-character-{v}", "catalog", f"Moss Imp › {v}", CHAR, view(v))
-      for v in ("gallery", "sheets", "scenes", "story", "reel", "sides", "sounds", "relations")],
+      for v in ("gallery", "sheets", "scenes", "story", "reel", "sides", "moves", "sounds", "relations")],
+    s("catalog-tinker-sides", "catalog", "Old Tinker › sides of his portrait", CHAR, tinker_view("sides")),
+    s("catalog-tinker-sides-asked", "catalog", "Old Tinker › sides, two asked for", CHAR,
+      chain(tinker_view("sides"), click('[data-side="back"]'), click('[data-side="left"]'))),
+    s("catalog-tinker-sides-animations", "catalog", "Old Tinker › sides of his animations", CHAR,
+      chain(tinker_view("sides"), button("its animations"))),
+    s("catalog-tinker-moves", "catalog", "Old Tinker › moves", CHAR, chain(tinker_view("moves"), wait(".mv-row"))),
+    s("catalog-tinker-moves-one", "catalog", "Old Tinker › moves, one clicked", CHAR,
+      chain(tinker_view("moves"), wait(".mv-row"), click(".mv-name"))),
+    s("catalog-tinker-moves-how", "catalog", "Old Tinker › moves, how they render", CHAR,
+      chain(tinker_view("moves"), wait(".mv-row"), button(re.compile("·"), within=".ask"))),
     s("catalog-cell", "catalog", "a cell: Moss Imp idle", "#/catalog/coverage",
       lambda page: page.locator(".cat-r[role=row]").filter(has_text="Moss Imp").get_by_role("button", name=re.compile("Moss Imp idle")).click()),
     s("catalog-variation-bar", "catalog", "a new variation of Old Tinker in the bar", CHAR,

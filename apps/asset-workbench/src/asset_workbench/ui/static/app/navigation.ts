@@ -218,10 +218,10 @@ export function shellActions(core: ShellCore) {
     // `intent` is "frames" when the footage door (or the menu's frames item) was used.
     addProject: (intent: string) => askForGame(core, go.landOn, intent === "frames" ? "frames" : "idea"),
     // What was added to the catalog from pictures (the gallery's renders, the library's pictures).
-    madeInCatalog: (made: { kind: string; id: string; name: string }) => {
-      core.showBanner.done(t("made {name}", { name: made.name }));
+    madeInCatalog: (made: { kind: string; id: string; name: string; view?: CatalogView; isNew?: boolean }) => {
+      if (made.isNew !== false) core.showBanner.done(t("made {name}", { name: made.name }));
       core.projects.bump();
-      go.openInCatalog(made.kind, made.id);
+      go.openInCatalog(made.kind, made.id, made.view ?? null);
     },
     // A frame set built from pictures (the gallery's build, rotate): the project's `then` step opens on it.
     built: (result: { name: string; frames: unknown[]; notes: string[] }, then: string) => {

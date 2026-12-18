@@ -18,8 +18,8 @@ from e2e.conftest import eventually, open_stage, render_options, rendered, reope
 
 
 def open_change_view(page, workbench, n: int = 0):
-    """Change view on one of eight fresh renders, from the viewer of their run (in assets the sides
-    are a view of the picture's page: test_picture_views.py)."""
+    """Change view on one of eight fresh renders, from the viewer of their run (a character's sides
+    are on its page: catalog/test_character_sides.py)."""
     rendered(workbench)
     page.set_viewport_size({"width": 1400, "height": 900})
     open_stage(page, workbench, "generate")

@@ -378,6 +378,13 @@ def test_every_animation_is_a_floor_per_anim_type_with_the_missing_ones_dashed(
     expect(page.get_by_role("dialog", name="Moss Imp idle")).to_be_visible()
 
 
+def _its_animations(page):
+    """The sides tab opens on the portrait's sides; its animations are the other half."""
+    page.get_by_role("group", name="the sides of").get_by_role(
+        "button", name="its animations"
+    ).click()
+
+
 def test_the_sides_lay_a_character_out_as_the_game_is_seen(workbench, page, tmp_path):
     made, kinds = cast(workbench, tmp_path)
     _, knight = post_json(
@@ -414,6 +421,7 @@ def test_the_sides_lay_a_character_out_as_the_game_is_seen(workbench, page, tmp_
     open_catalog(workbench, page, "characters")
     page.locator(".cat-item").filter(has_text="Moss Knight").click()
     page.locator(".cat-views").get_by_role("button", name=re.compile("sides")).click()
+    _its_animations(page)
     expect(page.locator(".sides-compass.diamond")).to_be_visible()
     cells = page.locator(".sides-cell")
     expect(cells).to_have_count(8)
@@ -448,5 +456,6 @@ def test_the_sides_lay_a_character_out_as_the_game_is_seen(workbench, page, tmp_
     # A 2-direction character is a side view whatever the game: one floor, left and right.
     page.locator(".cat-item").filter(has_text="Fox Girl").click()
     page.locator(".cat-views").get_by_role("button", name=re.compile("sides")).click()
+    _its_animations(page)
     expect(page.locator(".sides-floor")).to_be_visible()
     expect(page.locator(".sides-cell")).to_have_count(2)

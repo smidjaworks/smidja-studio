@@ -112,12 +112,12 @@ As you type, the box offers the keys, and then each key's values with how many a
 
 Open a picture with its enlarge button or **Enter** and it takes the place of the list. The places at the left and the bar at the foot of the window stay, and **Esc** or the arrow at the top left brings you back to the very spot you left. The left and right arrow keys go to the next one.
 
-A picture has three views at the top:
+A picture has two views at the top:
 
 - **picture**: the picture itself, with its edits in a line under it and a bar that asks what should change (see [Edit, in the bar](#edit-in-the-bar)).
-- **sides**: the character seen from its other sides (see [Sides](#sides)).
-- **moves**: a clip for each move, and the sheet they become (see [Moves](#moves)).
 - **colours**: its colours, to change (see [Colours](#colours)).
+
+Its sides and its moves belong to a character. **sides and moves…** at the top makes the picture a character first: give it a name and a role, choose whether to open **its sides** or **its moves**, and press **make it**. The character is made with the picture as its portrait, and its page in the [Catalog](app-catalog.md#sides-from-the-portrait) opens. A picture that is already a character's portrait goes straight to that character.
 
 A clip, a track or a sheet opens the same way, with the picture view alone.
 
@@ -205,7 +205,7 @@ Starting a track, or a clip with its sound on, pauses whatever was playing befor
 
 ## Changing a picture and making from it
 
-What a picture can become is one list. Select a picture and the bar at the foot has it as **edit**, **sides** (the same character seen from another side), **moves** and **colours**; a tile's right-click menu has the same four. The catalog's portrait and a board picture's right-click menu have them too, as **edit…**, **change view…**, **make moves…** and **recolour…**. An entry that cannot run on what is chosen stays in its place, greyed, and says why: a view and moves take one picture, and none takes a clip, a track or a sheet.
+What a picture can become is one list. Select a picture and the bar at the foot has it as **edit** and **colours**; a tile's right-click menu has the same two. Sides and moves are a character's, so here they start from **sides and moves…** on the picture's page (see [A picture up close](#a-picture-up-close)). The catalog's portrait has them as **edit…**, **change view…**, **make moves…** and **recolour…**; a board picture's right-click menu has **edit…** and **recolour…**. An entry that cannot run on what is chosen stays in its place, greyed, and says why: colours, a view and moves take one picture, and none takes a clip, a track or a sheet.
 
 The dialogs that render close when the renders start, so you can go on working. The jobs bar follows them and leads you back to the results.
 
@@ -301,33 +301,9 @@ The **colours** view shows the picture large beside its colours, gathered into g
 
 On a board and in the catalog the same work opens as **recolour…**, where **keep the recolour** makes the new picture.
 
-### Sides
-
-The **sides** view lays out the eight sides a character can be seen from, with the back at the top and your picture in the place it faces. If it does not face the front, click it and set **this picture faces** in the pane.
-
-Click the empty places you want, then press **render** in the bar at the foot. Each side waits in its own place and the pictures land there. If you want something on all of them, type it in the bar; for one side alone, click the side and use **words only for this side**. The place under the middle, **your own words**, is for a view you describe yourself, such as *from above, looking down*. If the game's view is set in the [Game](app-game.md) place, each side is asked for as that camera sees it.
-
-Click a side that has pictures and the pane shows every take. Click the one to use, and the side shows it from then on. **more** renders that side again, **flip the opposite** makes it by turning the picture of the opposite side around, and **open it** opens the take as a picture of its own.
-
-Sides have not yet been tried on a real ComfyUI.
-
 ### Change view
 
 In the catalog, on a board and in a run's results the same thing is a dialog, **change view…**. Choose the sides on the direction pad; every side you choose gets a row for its own words, and **+ another direction…** adds a direction you name yourself. Once the views are rendered, tick one for each side. **keep N in assets** keeps your picks, and **keep and make clips…** goes on to a clip from each side, since every side is animated on its own.
-
-### Moves
-
-The **moves** view gives the picture a row for each move: idle, walk, run and the rest of the game's animation types. Each row says what happens in the move, shows its clips, and ends with what you can do next.
-
-1. Look through the rows. **+ hurt**, **+ death** and the others under the list add a move, and **+ your own…** adds one the game does not have yet. To take one away, click its name and choose **leave this move out** in the pane.
-2. Click a move's name to change it. The pane beside has **what happens**, in a few plain words, its length, and the way the picture faces. **what is sent…** shows the whole text the clip is asked with.
-3. Click **what every move shares** at the top for the things they have in common: the canvas (see [The clip's canvas](#the-clip-s-canvas)), words about the character, and the ticks that keep the camera and the background still.
-4. The button in the bar with the pipeline's name opens how the clips render: which image-to-video pipeline, how many clips of each move, and from which seed.
-5. Press **make the 5 missing**. The clips land in their rows. You can go on working; **stop** at the end of a row stops that move.
-
-Point at a clip to play it, or click it to see it playing in the pane. The clip with the blue border is the one the move uses: the newest, until you click another. **2 more** asks for more of the same move. If a looping move jumps when it starts over, **find the loop in it** ends it where the first pose comes back. **leave off the sheet** keeps a move's clips but leaves it out of the sheet.
-
-When you are happy, press **build the sheet →**. Each clip is turned into frames, thinned out and cut from its background, and the moves are packed on one sheet. A move that needs you stops and says so, and the others go on. Afterwards you can assign the moves to a character in the catalog, or go on with **open the sheet →**. **← the moves** brings the rows back.
 
 ### Make moves
 

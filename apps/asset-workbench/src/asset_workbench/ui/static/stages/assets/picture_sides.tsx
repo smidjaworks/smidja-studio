@@ -1,6 +1,9 @@
-// A picture's sides (in the window canvas 2026-12-16, row p): the eight around it, each in its
-// place, and a view in one's own words. An empty place is asked for with a click and filled where
-// it stands; one that has pictures shows the take chosen, and the pane beside lists them all.
+// A character's portrait from every side (in the window canvas 2026-12-16, row p; on the
+// character's page since sides and moves belong to a character, 2026-12-18): the eight around it,
+// each in its place, and a view in one's own words. An empty place is asked for with a click and
+// filled where it stands; one that has pictures shows the take chosen, and the pane beside lists
+// them all. The places the character's directions need are marked. The catalog's sides tab
+// (stages/catalog/sides_tab.tsx) holds it.
 
 import type { JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
@@ -20,16 +23,15 @@ import type { EditForm } from "../../shared/edit_pictures.js";
 import { editPicture } from "../../shared/make_list.js";
 import { OTHER, sideText } from "../../shared/rotate_model.js";
 import { Thumb } from "../../shared/thumb.js";
-import { ViewerPage } from "../../shared/viewer_page.js";
-import type { PageFrame } from "../../shared/viewer_page.js";
+import { PageBody } from "../../shared/viewer_page.js";
+import type { PageParts } from "../../shared/viewer_page.js";
 import { SIDES, viewOf } from "../../shared/views.js";
 import { makeSubject } from "./assets_model.js";
 import type { Entry } from "./assets_model.js";
 import { PLACES, mirrorOf, sideState, toggled } from "./picture_sides_model.js";
 import type { PicturePageData, SideId, SideState, SidesDraft } from "./picture_sides_model.js";
 import { useAskSides, useSideActs, useSidesDraft } from "./use_picture_page.js";
-import type { AskSides, PicturePage, SideActs } from "./use_picture_page.js";
-import type { AssetsList } from "./use_assets_list.js";
+import type { AskSides, PictureHost, PicturePage, SideActs } from "./use_picture_page.js";
 
 const SHOWN_AT = 480; // a place of the grid is never wider
 const nameOf = (id: SideId): string => (id === OTHER ? t("your own words") : sideText(id));
@@ -40,29 +42,30 @@ function countOf({ takes, shown, coming }: SideState): string {
   return takes.length > 1 ? t("{n} of {count}", { n: takes.findIndex((take) => take.id === shown?.id) + 1, count: takes.length }) : "";
 }
 
-type CellProps = { side: SideState; isAsked: boolean; isShown: boolean; onClick: () => void };
+type CellProps = { side: SideState; isAsked: boolean; isShown: boolean; isNeeded: boolean; onClick: () => void };
 
-function SideCell({ side, isAsked, isShown, onClick }: CellProps): JSX.Element {
+function SideCell({ side, isAsked, isShown, isNeeded, onClick }: CellProps): JSX.Element {
   const { id, isOwn, shown, coming } = side;
   const name = isOwn ? t("{side} · this one", { side: nameOf(id) }) : nameOf(id);
   const count = countOf(side);
   const kind = shown ? "" : coming.length ? " wait" : " empty";
+  const needed = isNeeded && !shown && t("the game needs it");
   return (
-    <button type="button" class={"side-cell" + kind + (isAsked || isShown ? " on" : "")} aria-pressed={isAsked || isShown} data-side={id}
-      aria-label={[name, count].filter(Boolean).join(", ")} onClick={onClick}>
+    <button type="button" class={"side-cell" + kind + (isAsked || isShown ? " on" : "") + (needed ? " needed" : "")} aria-pressed={isAsked || isShown} data-side={id}
+      aria-label={[name, count, needed].filter(Boolean).join(", ")} onClick={onClick}>
       {shown ? <><Thumb src={api.library.thumbUrl(shown.id, SHOWN_AT)} alt="" lazy={false} /><span class="side-name">{name}</span></>
-        : <>{!coming.length && <IconPlus size="md" />}<span>{name}</span></>}
+        : <>{!coming.length && <IconPlus size="md" />}<span>{name}</span>{needed && <span class="side-need">{needed}</span>}</>}
       {count && <span class="side-n">{count}</span>}
     </button>
   );
 }
 
-type GridProps = { data: PicturePageData; page: PicturePage; draft: SidesDraft; shown: SideId | null; onPick: (side: SideState) => void };
+type GridProps = { data: PicturePageData; page: PicturePage; draft: SidesDraft; shown: SideId | null; needs: ReadonlySet<SideId>; onPick: (side: SideState) => void };
 
-const SidesGrid = ({ data, page, draft, shown, onPick }: GridProps): JSX.Element => (
+const SidesGrid = ({ data, page, draft, shown, needs, onPick }: GridProps): JSX.Element => (
   <div class="side-grid" role="group" aria-label={t("sides")}>
     {PLACES.map((id) => sideState(data, id, page.coming)).map((side) => <SideCell key={side.id} side={side}
-      isAsked={draft.chosen.includes(side.id)} isShown={shown === side.id} onClick={() => onPick(side)} />)}
+      isAsked={draft.chosen.includes(side.id)} isShown={shown === side.id} isNeeded={needs.has(side.id)} onClick={() => onPick(side)} />)}
   </div>
 );
 
@@ -132,25 +135,32 @@ function SidesBar({ picture, form, draft, change, asks }: BarProps): JSX.Element
   );
 }
 
-type SidesViewProps = { list: AssetsList; page: PicturePage; frame: PageFrame; onOpen: (entry: Entry) => void };
+const NO_NEEDS: ReadonlySet<SideId> = new Set();
 
-export function SidesView({ list, page, frame, onOpen }: SidesViewProps): JSX.Element {
+type SidesFrom = { host: PictureHost; page: PicturePage; onOpen: (entry: Entry) => void; onFlipped: () => void; needs?: ReadonlySet<SideId> };
+
+// The grid, the pane of the side looked into, and the bar.
+function useSidesParts({ host, page, onOpen, onFlipped, needs = NO_NEEDS }: SidesFrom): Omit<PageParts, "label"> {
   const { item, data } = page;
-  const picture = editPicture(makeSubject(item, list.isHere(item)));
+  const picture = editPicture(makeSubject(item, host.isHere(item)));
   const [draft, change] = useSidesDraft(item.id);
   const [shownId, setShown] = useState<SideId | null>(null);
   const form = useEditForm([picture], EDIT_MODE, "");
-  const asks = useAskSides(list, item, form, draft);
-  const acts = useSideActs(list, page);
+  const asks = useAskSides(host, item, form, draft);
+  const acts = useSideActs(page, onFlipped);
   // An empty place is asked for; one with a picture is looked into.
   const pick = (side: SideState) => {
     setShown(side.id);
     if (!side.shown && !side.coming.length) change((now) => toggled(now, side.id));
   };
   const side = data && shownId ? sideState(data, shownId, page.coming) : null;
-  return <ViewerPage {...frame} sideLabel={t("this side")}
-    main={data ? <SidesGrid data={data} page={page} draft={draft} shown={shownId} onPick={pick} /> : <Loading>{t("reading its sides…")}</Loading>}
-    side={data && side ? <SidePane data={data} page={page} side={side} draft={draft} change={change} acts={acts} asks={asks} each={form.each} onOpen={onOpen} />
-      : <p class="hint">{data && t("Click an empty place to ask for that side, or a picture to see its takes.")}</p>}
-    foot={<SidesBar picture={picture} form={form} draft={draft} change={change} asks={asks} />} />;
+  return { sideLabel: t("this side"),
+    main: data ? <SidesGrid data={data} page={page} draft={draft} shown={shownId} needs={needs} onPick={pick} /> : <Loading>{t("reading its sides…")}</Loading>,
+    side: data && side ? <SidePane data={data} page={page} side={side} draft={draft} change={change} acts={acts} asks={asks} each={form.each} onOpen={onOpen} />
+      : <p class="hint">{data && t("Click an empty place to ask for that side, or a picture to see its takes.")}</p>,
+    foot: <SidesBar picture={picture} form={form} draft={draft} change={change} asks={asks} /> };
+}
+
+export function CharacterSides({ name, ...props }: SidesFrom & { name: string }): JSX.Element {
+  return <PageBody label={t("{name}'s sides", { name })} {...useSidesParts(props)} />;
 }

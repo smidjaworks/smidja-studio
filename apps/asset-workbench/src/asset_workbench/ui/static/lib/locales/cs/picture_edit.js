@@ -151,4 +151,9 @@ export default {
   "← the moves": "← pohyby",
   "the game needs it": "hra ho potřebuje",
   "{name}'s moves": "pohyby postavy {name}",
+  "as a character first": "nejdřív jako postava",
+  "its sides": "její strany",
+  "its moves": "její pohyby",
+  "sides and moves…": "strany a pohyby…",
+  "a character first, this picture its portrait": "nejdřív postava, tento obrázek jejím portrétem",
 };

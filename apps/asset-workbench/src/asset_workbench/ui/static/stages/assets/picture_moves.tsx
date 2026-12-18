@@ -1,9 +1,9 @@
-// A picture's moves (in the window canvas 2026-12-16, row p): a row each, its clips in the row, and
-// the sheet they become. It is make moves (stages/build/moves.tsx) on the page: the same words,
-// canvas, pipeline and sheet, without its steps. The pane beside has the move chosen
-// (picture_move_pane.tsx), else what every move shares; the bar is picture_moves_bar.tsx.
-// `CharacterMoves` is the same without the picture's head: a character's moves tab, made from its
-// portrait, with the moves the game needs of it marked.
+// A character's moves, made from its portrait (in the window canvas 2026-12-16, row p; on the
+// character's page since sides and moves belong to a character, 2026-12-18): a row each, its clips
+// in the row, and the sheet they become. It is make moves (stages/build/moves.tsx) on a page: the
+// same words, canvas, pipeline and sheet, without its steps. The pane beside has the move chosen
+// (picture_move_pane.tsx), else what every move shares; the bar is picture_moves_bar.tsx. The
+// catalog's moves tab (stages/catalog/moves_tab.tsx) holds it, the moves the game needs marked.
 
 import type { JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
@@ -14,8 +14,8 @@ import { Loading } from "../../ui/empty.js";
 import { useClipHover } from "../../shared/clip_hover.js";
 import { NameDialog } from "../../shared/name_dialog.js";
 import { Thumb } from "../../shared/thumb.js";
-import { PageBody, ViewerPage } from "../../shared/viewer_page.js";
-import type { PageFrame, PageParts } from "../../shared/viewer_page.js";
+import { PageBody } from "../../shared/viewer_page.js";
+import type { PageParts } from "../../shared/viewer_page.js";
 import { NoAnimTypes } from "../build/moves.js";
 import { PictureSummary } from "../build/moves_picture.js";
 import type { AnimType } from "../build/moves_model.js";
@@ -107,10 +107,10 @@ function MovesList({ works, shown, onShow }: ListProps): JSX.Element {
 }
 
 type Opens = Parameters<typeof usePictureMoves>[2];
-type MovesFrom = { host: PictureHost; page: PicturePage; onOpen: Opens; onClip: (entry: Entry) => void; owner?: MovesOwner };
+type MovesFrom = { host: PictureHost; page: PicturePage; onOpen: Opens; onClip: (entry: Entry) => void; owner: MovesOwner };
 
 // The moves' stage, pane and bar: the rows and the move chosen, or the sheet being built.
-function useMovesParts({ host, page, onOpen, onClip, owner = null }: MovesFrom): Omit<PageParts, "label"> {
+function useMovesParts({ host, page, onOpen, onClip, owner }: MovesFrom): Omit<PageParts, "label"> {
   const works = usePictureMoves(host, page, onOpen, owner);
   const [shown, setShown] = useState<string | null>(null);
   const place = works.places?.find(({ type }) => type.id === shown) ?? null;
@@ -124,14 +124,6 @@ function useMovesParts({ host, page, onOpen, onClip, owner = null }: MovesFrom):
     foot: <MovesBar host={host} item={page.item} works={works} /> };
 }
 
-type MovesViewProps = { list: PictureHost; page: PicturePage; frame: PageFrame; onOpen: Opens; onClip: (entry: Entry) => void };
-
-export function MovesView({ list, page, frame, onOpen, onClip }: MovesViewProps): JSX.Element {
-  return <ViewerPage {...frame} {...useMovesParts({ host: list, page, onOpen, onClip })} />;
-}
-
-type CharacterMovesProps = MovesFrom & { owner: NonNullable<MovesOwner> };
-
-export function CharacterMoves(props: CharacterMovesProps): JSX.Element {
+export function CharacterMoves(props: MovesFrom): JSX.Element {
   return <PageBody label={t("{name}'s moves", { name: props.owner.character.name })} {...useMovesParts(props)} />;
 }

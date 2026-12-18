@@ -1,8 +1,7 @@
-// What a picture's moves do (picture_moves.tsx): the session make moves works on
-// (stages/build/use_moves.ts), kept for the picture while the app is open; a clip asked for, waiting
-// in its move's row; the clip a move uses; a move of one's own, which is a new animation type of
-// the game. A character's moves tab (stages/catalog/moves_tab.tsx) works on its portrait the same
-// way, in a session of the character's own: its owed moves ticked, the sheet's moves its own.
+// What a character's moves do (picture_moves.tsx): the session make moves works on
+// (stages/build/use_moves.ts), the character's own, kept while the app is open: its owed moves
+// ticked, the sheet's moves its own; a clip asked for of its portrait, waiting in its move's row;
+// the clip a move uses; a move of one's own, which is a new animation type of the game.
 
 import * as api from "../../lib/api.js";
 import { t } from "../../lib/i18n.js";
@@ -21,31 +20,27 @@ import { forgetAsk, noteAsk } from "./beside.js";
 import { placesOf } from "./picture_moves_model.js";
 import type { PictureHost, PicturePage } from "./use_picture_page.js";
 
-// The sessions of the pages, apart from make moves' own dialogs on the same picture.
-const PAGE_MOVES = "picture_moves";
+// The sessions of the moves tabs, apart from make moves' own dialogs on the same picture.
 const CHARACTER_MOVES = "character_moves";
 
 type Opens = (result: FrameSet, stage: string) => void;
 
-// Whose moves they are: a picture's alone, or a character's (made from its portrait), and the
-// address the jobs bar leads back to.
-export type MovesOwner = { character: MovesCharacter; back: string } | null;
+// Whose moves they are (a character's, made from its portrait), and the address the jobs bar
+// leads back to.
+export type MovesOwner = { character: MovesCharacter; back: string };
 
-const pictureBack = (item: Entry): string => `#/assets?state=all&item=${encodeURIComponent(item.id)}&view=moves`;
-
-export function usePictureMoves(host: PictureHost, page: PicturePage, onOpen: Opens | null, owner: MovesOwner = null) {
+export function usePictureMoves(host: PictureHost, page: PicturePage, onOpen: Opens | null, owner: MovesOwner) {
   const { item, data } = page;
   const source = pictureSource(item, host.isHere(item));
-  const character = owner?.character ?? null;
+  const { character, back } = owner;
   // A new portrait is a new session: the clips chosen were made from the old one.
-  const id = character ? holdSession(CHARACTER_MOVES, `${character.id}:${source.key}`, {}) : holdSession(PAGE_MOVES, source.key, {});
-  const back = owner?.back ?? pictureBack(item);
+  const id = holdSession(CHARACTER_MOVES, `${character.id}:${source.key}`, {});
   const moves = useMoves({ source, character, id, onOpen, onClose: () => {}, onReopen: () => { location.hash = back; } });
   const ask = useAsk(moves);
   const coming = page.coming.filter((one) => one.move);
   const places = data && moves.session.rows ? placesOf(moves.types, { rowOf: ask.row, session: moves.session, page: data, coming, isHere: host.isHere }) : null;
   // The moves the game still needs of the character, marked in their rows.
-  const needs = new Set(character?.owed ?? []);
+  const needs = new Set(character.owed ?? []);
   return { moves, ask, places, needs, acts: useMoveActs(host, item, moves, ask) };
 }
 

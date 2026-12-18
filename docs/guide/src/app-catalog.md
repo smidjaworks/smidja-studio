@@ -66,8 +66,8 @@ A saved character has a row of views under its name:
 - **scenes**: several sprites animated together, with sounds along the way, such as a sword swing. A card plays its animation while you point at it. Open it for a player that steps frame by frame, **view…** for the full player, and **open in scene →** to open its frame set in the layers place. You add a scene by name and then choose its file, an animation from your assets.
 - **story**: where the story names the character. You see each quest it is in with all of the quest's steps, the ones it is not in dimmed, and what it says, by dialog or by expression. Nothing is edited here: **open the quest**, **open the dialog** and a click on a line go to that place in the [Story](app-story.md).
 - **reel**: every animation side by side on one floor at one scale, playing together, one strip for each direction. An animation whose height is off from the standing height is marked. This is checked on looping animations such as idle, walk and run; a jump or an attack is meant to differ.
-- **sides**: one animation from every direction the character faces, each placed where it faces: on one floor for a side view, in a square for top-down, round a diamond for isometric. A side with no file shows the opposite one mirrored, or offers **assign animation…**, and **make the missing sides…** opens the cell that makes them.
-- **moves**: the character's moves, made from its portrait, with how many of the moves the game needs are done. Each move is a row with its clips; the ones the game still needs are listed from the start and marked **the game needs it**. **make the N missing** renders a clip of each, and **build the sheet →** puts the chosen clips on one sheet that belongs to the character. Click a move's name to change what happens in it or how long it lasts. A character needs a portrait from your assets first; without one, the tab says so and **choose a portrait** takes you to its details.
+- **sides**: its portrait from every side (see [Sides from the portrait](#sides-from-the-portrait)), or, under **its animations**, one animation from every direction the character faces, each placed where it faces: on one floor for a side view, in a square for top-down, round a diamond for isometric. A side with no file shows the opposite one mirrored, or offers **assign animation…**, and **make the missing sides…** opens the cell that makes them.
+- **moves**: the character's moves, made from its portrait (see [Moves from the portrait](#moves-from-the-portrait)), with how many of the moves the game needs are done. Each move is a row with its clips; the ones the game still needs are listed from the start and marked **the game needs it**. **make the N missing** renders a clip of each, and **build the sheet →** puts the chosen clips on one sheet that belongs to the character. Click a move's name to change what happens in it or how long it lasts. A character needs a portrait from your assets first; without one, the tab says so and **choose a portrait** takes you to its details.
 - **relations**: the character's ties to the others, grouped by kind, with a small map of them. See [Relationships](#relationships).
 - **sounds**: one row for each action, meaning each animation and each voice line (*greet*, *win*), with its sounds. **missing** shows only the actions with no sound yet.
 
@@ -90,6 +90,30 @@ The **references** section in the details shows the gallery's references only, a
 ### References and the portrait
 
 **add references…** opens a picker with the places to look on the left (the character's board, your renders, the assets, frame sets, every board's pictures, or a file from disk), the pictures in the middle and what you picked on the right, in order. A star there makes one the new portrait.
+
+### Sides from the portrait
+
+The **sides** tab opens on **the portrait**: the eight sides the character can be seen from, with the back at the top and its portrait in the place it faces. If the portrait does not face the front, click it and set **this picture faces** in the pane. The places the character's directions need are marked **the game needs it** until they have a picture. **its animations**, beside **the portrait**, shows its animations from every direction instead.
+
+Click the empty places you want, then press **render** in the bar at the foot. Each side waits in its own place and the pictures land there. If you want something on all of them, type it in the bar; for one side alone, click the side and use **words only for this side**. The place under the middle, **your own words**, is for a view you describe yourself, such as *from above, looking down*. If the game's view is set in the [Game](app-game.md) place, each side is asked for as that camera sees it.
+
+Click a side that has pictures and the pane shows every take. Click the one to use, and the side shows it from then on. **more** renders that side again, **flip the opposite** makes it by turning the picture of the opposite side around, and **open it** opens the take as a picture of its own.
+
+Sides have not yet been tried on a real ComfyUI.
+
+### Moves from the portrait
+
+The **moves** tab gives the portrait a row for each move: the ones the game needs of the character first, marked **the game needs it**, and any you add. Each row says what happens in the move, shows its clips, and ends with what you can do next.
+
+1. Look through the rows. **+ hurt**, **+ death** and the others under the list add a move, and **+ your own…** adds one the game does not have yet. To take one away, click its name and choose **leave this move out** in the pane.
+2. Click a move's name to change it. The pane beside has **what happens**, in a few plain words, its length, and the way the portrait faces. **what is sent…** shows the whole text the clip is asked with.
+3. Click **what every move shares** at the top for the things they have in common: the canvas (see [The clip's canvas](app-assets.md#the-clip-s-canvas)), words about the character, and the ticks that keep the camera and the background still.
+4. The button in the bar with the pipeline's name opens how the clips render: which image-to-video pipeline, how many clips of each move, and from which seed.
+5. Press **make the 5 missing**. The clips land in their rows. You can go on working; **stop** at the end of a row stops that move.
+
+Point at a clip to play it, or click it to see it playing in the pane. The clip with the blue border is the one the move uses: the newest, until you click another. **2 more** asks for more of the same move. If a looping move jumps when it starts over, **find the loop in it** ends it where the first pose comes back. **leave off the sheet** keeps a move's clips but leaves it out of the sheet.
+
+When you are happy, press **build the sheet →**. Each clip is turned into frames, thinned out and cut from its background, and the moves are packed on one sheet. A move that needs you stops and says so, and the others go on. The sheet belongs to the character; **open the sheet →** opens it. **← the moves** brings the rows back.
 
 ### Making more from the portrait
 

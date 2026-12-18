@@ -25,7 +25,7 @@ import type { ClipToPick } from "./pick_from_clip.js";
 import type { Entry } from "./assets_model.js";
 import type { AssetsList } from "./use_assets_list.js";
 import type { States } from "./use_states.js";
-import type { PictureView, Viewer } from "./use_viewer.js";
+import type { Viewer } from "./use_viewer.js";
 
 // A row as the render routes take it (build, compare, edit, the viewer's history): its render's id.
 export type RenderRow = Omit<Entry, "id"> & { id: string; src: string; range?: ClipBuildRange };
@@ -35,7 +35,8 @@ export type MoreLike = { label: string; prompt: string; own?: string; picture?: 
 
 export type AssetsWays = {
   onBuilt?: ((result: { name: string; notes?: string[] }, then: string) => void) | null;
-  onCatalog?: ((made: { kind: string; id: string; name: string }) => void) | null;
+  // `view`: the character's view the catalog opens on; `isNew` false: nothing was made, it is shown.
+  onCatalog?: ((made: { kind: string; id: string; name: string; view?: "sides" | "moves"; isNew?: boolean }) => void) | null;
   // "more like this": the prompt, and the picture when it is one, handed to the prompts step.
   onToPrompts?: ((row: MoreLike) => void) | null;
   // A frame set of the *frame sets* chip opened in edit.
@@ -174,9 +175,9 @@ export function useHandoffs(list: AssetsList, viewer: Viewer, states: States, wa
     dialogs.close("buildingBar");
     dialogs.open("asking", true);
   };
-  // Its sides, its moves and its colours are views of the picture's page.
-  const view = (subject: MakeSubject, name: PictureView) => rowsOf([subject]).slice(0, 1).forEach((item) => viewer.openView(item, name));
-  const madeContext: MakeContext = { edit: ask, view };
+  // Its colours are a view of the picture's page; its sides and moves are a character's (plain).
+  const view = (subject: MakeSubject, name: string) => { if (name === "colours") rowsOf([subject]).slice(0, 1).forEach((item) => viewer.openView(item, name)); };
+  const madeContext: MakeContext = { edit: ask, view, plain: true };
   // One more of a row, asked as it was: from the menu, its key and the viewer.
   const againOf = (item: Entry): MakeAgain => ({ why: whyNotAgain(item), open: () => { again(item); } });
   // What a tile's menu says the rows can become (asset_menu.tsx).

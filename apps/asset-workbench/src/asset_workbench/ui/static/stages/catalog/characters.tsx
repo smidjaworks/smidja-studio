@@ -15,7 +15,7 @@ import { useAction } from "../../ui/action.js";
 import { SheetsView } from "./sheets.js";
 import { ScenesView } from "./scenes.js";
 import { ReelView } from "./reel.js";
-import { SidesView } from "./sides.js";
+import { SidesTab } from "./sides_tab.js";
 import { MovesTab } from "./moves_tab.js";
 import { SoundsView } from "./sounds_view.js";
 import { GalleryView } from "./gallery.js";
@@ -118,7 +118,7 @@ function CharacterView({ data, matrix, character, story, view, act, open, onOpen
   if (view === "scenes") return <ScenesView data={data} character={character} act={act} onOpenSet={onOpenSet} />;
   if (view === "moves") return <MovesTab character={character} owed={owedOf(data, rowOf(matrix, character.id))} onOpenSet={onOpenSet} onDetails={onDetails} />;
   if (view === "reel") return <ReelView data={data} matrix={matrix} character={character} act={act} open={open} onOpenSet={onOpenSet} />;
-  return <SidesView data={data} matrix={matrix} character={character} act={act} open={open} onOpenSet={onOpenSet} />;
+  return <SidesTab data={data} matrix={matrix} character={character} act={act} open={open} onOpenSet={onOpenSet} onDetails={onDetails} />;
 }
 
 // make ▾ › a variation…, the strip's and the list's "+ a variation…": the bar at the page's foot

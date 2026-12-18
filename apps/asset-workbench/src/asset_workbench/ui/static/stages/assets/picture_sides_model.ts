@@ -51,10 +51,6 @@ export function mirrorOf(page: PicturePageData, id: SideId): Entry | null {
   return opposite ? sideState(page, opposite, []).shown : null;
 }
 
-// How many sides there is a picture of, besides the one it is.
-export const countSides = (page: PicturePageData): number =>
-  PLACES.filter((id) => { const { isOwn, takes } = sideState(page, id, []); return !isOwn && takes.length > 0; }).length;
-
 // What one side asks: its own words, else its view in the game's camera, and what is added to all.
 // A view in one's own words asks nothing until it has them.
 function wordsFor(draft: SidesDraft, id: SideId, camera: string): string {

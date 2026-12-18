@@ -11,10 +11,11 @@ import type { Entry } from "./assets_model.js";
 import type { AssetsList } from "./use_assets_list.js";
 
 export type ViewerItem = Entry & { src: string };
-export type PictureView = "picture" | "sides" | "moves" | "colours";
+export type PictureView = "picture" | "colours";
 type Guest = { entry: Entry; after: string };
 
-const isPictureView = (value: string | null): value is PictureView => value === "sides" || value === "moves" || value === "colours";
+// An address of before (view=sides, view=moves) opens on the picture: those are a character's now.
+const isPictureView = (value: string | null): value is PictureView => value === "colours";
 
 // The rows as they are walked: the list's, with the guest after the one it was reached from.
 function withGuest(ordered: Entry[], guest: Guest | null): Entry[] {

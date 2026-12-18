@@ -1,19 +1,17 @@
 """An asset opened in the window (in the window canvas 2026-12-16, row p): Enter opens it over the
 place, which keeps its spot; under a picture stand its edits and the bar that asks for one more;
-its sides are a grid whose empty places are asked for with a click; its colours are changed on the
-page and saved as a copy. The fake ComfyUI answers every edit."""
+its colours are changed on the page and saved as a copy. Its sides and moves are a character's
+(catalog/test_character_sides.py). The fake ComfyUI answers every edit."""
 
 from __future__ import annotations
 
-import re
-
-from conftest import get_json, post_json
+from conftest import post_json
 from make.test_source_images import _img2img
 from playwright.sync_api import expect
 
 from e2e.conftest import eventually, open_assets
 from e2e.gallery.test_add_to_catalog import _gallery
-from e2e.gallery.test_recolour_picture import BLUE, as_upload, robed, turn_the_robe_green
+from e2e.gallery.test_recolour_picture import as_upload, robed, turn_the_robe_green
 
 
 def opened(page, n: int = 0):
@@ -82,65 +80,6 @@ def test_an_edit_asked_on_the_page_lands_under_the_picture(workbench, page, tmp_
     expect(shown).not_to_have_attribute("src", own)
     page.keyboard.up(" ")
     expect(shown).to_have_attribute("src", own)
-
-
-def test_the_empty_places_are_asked_for_and_filled_where_they_stand(workbench, page, tmp_path):
-    _img2img(workbench, tmp_path)
-    _gallery(workbench, page)
-    page.locator(".gallery-tile").first.click(button="right")
-    page.get_by_role("menuitem", name="sides", exact=True).click()
-    view = page.get_by_role("region", name="image details", exact=True)
-    grid = view.get_by_role("group", name="sides", exact=True)
-    expect(grid.locator(".side-cell.empty")).to_have_count(8)
-    expect(grid.get_by_role("button", name="front · this one")).to_be_visible()
-
-    view.get_by_title("how it renders").click()
-    how = view.get_by_role("group", name="how it renders")
-    how.get_by_role("group", name="pictures").get_by_role("button", name="2", exact=True).click()
-    view.get_by_title("how it renders").click()
-    grid.locator('[data-side="back"]').click()
-    view.get_by_role("textbox", name="words only for this side").fill("the tail in front")
-    grid.locator('[data-side="left"]').click()
-    view.get_by_role("button", name="render 4").click()
-
-    back = grid.locator('[data-side="back"]')
-    expect(back).to_have_attribute("aria-label", "back, 2 of 2", timeout=20000)
-    expect(grid.locator('[data-side="left"]')).to_have_attribute(
-        "aria-label", "left, 2 of 2", timeout=20000
-    )
-    expect(views(view).get_by_role("button", name=re.compile("^sides"))).to_have_text("sides 2")
-    made = get_json(workbench.base, "/generate/images.json")["images"]
-    asked = {i["tags"][1]: i["prompt"] for i in made if "rotate" in (i.get("tags") or [])}
-    assert asked["back"] == "the tail in front" and "seen" in asked["left"]
-
-    # The first take is the one to use; it is still the one after the page is loaded again.
-    back.click()
-    view.get_by_role("button", name="take 1").click()
-    expect(back).to_have_attribute("aria-label", "back, 1 of 2")
-    page.reload()
-    expect(back).to_have_attribute("aria-label", "back, 1 of 2")
-
-
-def test_the_side_it_faces_is_said_on_the_page_and_flipped_it_is_the_opposite(workbench, page):
-    staff = robed()
-    staff.putpixel((15, 3), (*BLUE, 255))  # held on one side, so a flip shows
-    body = {"files": [as_upload(staff)]}
-    assert post_json(workbench.base, "/assets/import", body)[0] == 200
-    open_assets(page, workbench)
-    view = opened(page)
-    views(view).get_by_role("button", name="sides").click()
-    grid = view.get_by_role("group", name="sides", exact=True)
-    grid.get_by_role("button", name="front · this one").click()
-    view.get_by_role("combobox", name="this picture faces").click()
-    page.get_by_role("option", name="right", exact=True).click()
-    expect(grid.get_by_role("button", name="right · this one")).to_be_visible()
-    expect(grid.locator('[data-side="front"]')).to_have_class(re.compile("empty"))
-
-    left = grid.locator('[data-side="left"]')
-    left.click()
-    view.get_by_role("button", name="flip the opposite").click()
-    expect(left).not_to_have_class(re.compile("empty"))
-    assert page.problems == []
 
 
 def test_the_colours_are_changed_undone_and_saved_as_a_copy(workbench, page):

@@ -69,6 +69,8 @@ import { ImportParts } from "./import_parts.js";
 export { STATES } from "./assets_model.js";
 // A picture's moves in another place's page: a character's moves tab (stages/catalog/moves_tab.tsx).
 export { CharacterMoves } from "./picture_moves.js";
+export { CharacterSides } from "./picture_sides.js";
+export type { SideId } from "./picture_sides_model.js";
 export { usePictureHost, usePicturePage } from "./use_picture_page.js";
 export type { Entry } from "./assets_model.js";
 
@@ -148,7 +150,7 @@ function AssetsPlace({ game, folder, tabNames = {}, workflows = [], onChanged, o
       </div>
       {grid.menuAt && <AssetMenu at={grid.menuAt} list={list} viewer={viewer} states={states} handoffs={handoffs} onClose={grid.closeMenu} />}
     </div>
-    {isOpen && <AssetsViewer list={list} viewer={viewer} states={states} handoffs={handoffs} onBuilt={ways.onBuilt} />}
+    {isOpen && <AssetsViewer list={list} viewer={viewer} states={states} handoffs={handoffs} onCatalog={ways.onCatalog} />}
     <AssetsDialogs list={list} states={states} handoffs={handoffs} ways={ways} />
     </>
   );

@@ -42,8 +42,6 @@ export function placesOf(types: ReadonlyArray<AnimType>, from: PlacesFrom): Move
 
 export const isMissing = ({ takes, coming }: MovePlace): boolean => !takes.length && !coming.length;
 
-// How many moves there is a clip of.
-export const countMoves = (page: PicturePageData): number => Object.keys(page.moves).length;
 
 /** The session as the sheet's step reads it: the picked moves, each with its clip (it looks at no other's). */
 export function sheetOf(places: ReadonlyArray<MovePlace>, sentOf: (id: string) => string, picks: MovesSession["picks"]): Pick<MovesSession, "asked" | "picks"> {
