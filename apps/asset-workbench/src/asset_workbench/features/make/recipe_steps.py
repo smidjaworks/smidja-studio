@@ -17,7 +17,7 @@ from sprite_workbench.web.errors import Conflict, Invalid
 from ... import media as media_kinds
 from ... import model_prompts
 from ...recipes.steps import AppServices, StepContext, Stopped, Wait, step
-from .routes.describe import DescribeBody, describe_picture
+from .flows import DescribeBody, describe_picture
 
 
 def _comfy_answers(app: AppServices) -> None:

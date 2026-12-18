@@ -6,28 +6,21 @@ own under the page's progress id: behind the renders asked before it, ahead of t
 
 from __future__ import annotations
 
-from collections.abc import Callable
-from pathlib import Path
-
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import Response
 from pydantic import BaseModel
 
-from sprite_workbench.web.errors import Invalid, Missing
-from workbench_events import Described
+from sprite_workbench.web.errors import Missing
 
-from ....jobs.comfy_turn import DESCRIBE, in_turn, taken_off
 from ....services.comfy_service import ComfyService
 from ....services.describe_service import (
     DescribeService,
     chosen_pipeline,
-    describe_pipeline,
     text_workflows,
 )
 from ....services.gallery_service import GalleryService
-from ....services.picture_in import picture_to_describe
 from ....services.progress import ProgressBoard
-from ....services.references import store_reference, stored_or_gone
+from ....services.references import stored_or_gone
 from ....services.settings_service import SettingsService
 from ....services.thumbs_cache import ThumbCache
 from ....studio import Studio
@@ -42,27 +35,10 @@ from ....web.deps import (
     progress_id,
 )
 from ....web.imaging import image_response, thumb_response
-from ....web.leaving import Leaving, Left, working_until_left
-from ....web.wire import Upload
+from ....web.leaving import Leaving, working_until_left
+from ..flows import DescribeBody, describe_picture
 
 router = APIRouter()
-
-
-class DescribeBody(BaseModel):
-    # Exactly one picture: a render held in the project, a kept image, a file from disk,
-    # a copy kept in the project's references/ folder by an earlier describe, or a picture of
-    # the board's own (its file name under .asset-workbench/board/).
-    render_id: str | None = None
-    library_id: str | None = None
-    upload: Upload | None = None
-    reference: str | None = None
-    board: str | None = None
-    question: str
-    shape: str = "labelled"
-    detail: str = "normal"
-    temperature: float = 0.7
-    # A preset ref to use instead of the saved one.
-    workflow: str | None = None
 
 
 class PresetBody(BaseModel):
@@ -105,37 +81,6 @@ def remove_preset(id: str, describe: DescribeService = Depends(get_describe)) ->
     return {"presets": describe.presets()}
 
 
-def _picture(body: DescribeBody, studio: Studio, gallery: GalleryService) -> tuple[bytes, str, str]:
-    """The bytes, a file name for ComfyUI and the name shown of the one picture the request names."""
-    named = [
-        x for x in (body.render_id, body.library_id, body.upload, body.reference, body.board) if x
-    ]
-    if len(named) != 1:
-        raise Invalid("describe.choose_one", "choose one image to describe")
-    if body.board:
-        try:
-            file = studio.boards.picture_file(body.board)
-        except KeyError:
-            raise Missing("board.picture.gone", "that picture is no longer on the board") from None
-        return file.read_bytes(), f"asset-workbench-describe{file.suffix.lower()}", file.name
-    if body.reference:
-        file = stored_or_gone(studio.folder, body.reference)
-        return (
-            file.read_bytes(),
-            f"asset-workbench-describe{file.suffix.lower() or '.png'}",
-            file.name,
-        )
-    picture = picture_to_describe(
-        gallery,
-        studio.generate.image,
-        render_id=body.render_id,
-        library_id=body.library_id,
-        upload=body.upload,
-        prefix="asset-workbench-describe",
-    )
-    return picture.data, picture.filename, picture.shown
-
-
 @router.post("/prompts/describe")
 async def describe_image(
     body: DescribeBody,
@@ -152,74 +97,14 @@ async def describe_image(
     line. A page that leaves takes it off the line, or stops the run (ComfyUI is interrupted),
     and nothing of it is kept."""
 
-    def run(leaving: Leaving) -> dict:
-        return describe_picture(
-            body, studio, comfy, gallery, settings, describe, board, watch, leaving
+    def run(leaving: Leaving) -> dict[str, object]:
+        return dict(
+            describe_picture(
+                body, studio, comfy, gallery, settings, describe, board, watch, leaving
+            )
         )
 
     return await working_until_left(request, run)
-
-
-def describe_picture(
-    body: DescribeBody,
-    studio: Studio,
-    comfy: ComfyService,
-    gallery: GalleryService,
-    settings: SettingsService,
-    describe: DescribeService,
-    board: ProgressBoard,
-    watch: str | None,
-    leaving: Leaving | None = None,
-    gave_up: Callable[[], bool] | None = None,
-) -> dict:
-    """What ``POST /prompts/describe`` does, for a caller that is not a request (the refine runner,
-    a recipe step). The run takes its turn on the render line as a ``describe`` job under the id
-    ``watch``. ``leaving`` is the request's: when its page goes the job is taken off the line, or
-    stopped, and keeps nothing; so it is when ``gave_up`` says so (a refine loop or a recipe run
-    stopped). Taken off the line or stopped otherwise, it is refused (``line.taken_off``)."""
-    data, filename, shown = _picture(body, studio, gallery)
-    chosen, graph = describe_pipeline(comfy, settings, studio, body.workflow)
-    comfy.require_reachable()
-
-    run = describe.turn(
-        graph,
-        data,
-        filename,
-        body.question,
-        shape=body.shape,
-        detail=body.detail,
-        temperature=body.temperature,
-    )
-
-    result = in_turn(
-        studio,
-        comfy,
-        board,
-        run,
-        kind=DESCRIBE,
-        label=f"describe · {shown}"[:80],
-        body={"picture": shown, "workflow": chosen["ref"]},
-        entry_id=watch,
-        gave_up=lambda: (leaving is not None and leaving.left()) or bool(gave_up and gave_up()),
-    )
-    if leaving is not None and leaving.left():  # nobody waits for the answer: nothing is kept
-        raise Left()
-    if result is None:
-        raise taken_off()
-    # Kept only now that the model answered, so a failed run leaves nothing behind.
-    reference = store_reference(studio.folder, data, Path(filename).suffix)
-    studio.events.record(
-        Described(
-            workflow=chosen["ref"],
-            count=len(result["items"]),
-            snippet=(result["items"][0]["text"] if result["items"] else "")[:160],
-        )
-    )
-    # The pipeline a describe was asked to use is the one every later describe starts from
-    # (the dialogs, the likeness check, describe-from-image); there is no other place to set it.
-    if body.workflow and settings.get().get("describe_workflow") != chosen["ref"]:
-        settings.update({"describe_workflow": chosen["ref"]})
-    return {**result, "workflow": chosen["ref"], "reference": reference}
 
 
 @router.get("/prompts/reference/{name}")

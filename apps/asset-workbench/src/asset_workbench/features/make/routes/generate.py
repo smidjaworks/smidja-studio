@@ -59,6 +59,7 @@ from ...catalog.catalog_service import CatalogService
 from ..again import asked_again
 from ..backgrounds import BackgroundCheck
 from ..character_use import CharacterUse, resolved_body
+from ..flows import render_and_wait
 from ..made_with import MadeAnswer, made_with_of, written_of
 from ..palette_use import PaletteUse, extract
 from ..render_jobs import MoreBody, PromptsBody, QueueBody, RetryBody, prompt_texts
@@ -79,27 +80,6 @@ class KindBody(BaseModel):
 
 class ChoiceBody(BaseModel):
     pipeline: str | None = None
-
-
-def render_and_wait(
-    studio: Studio,
-    comfy: ComfyService,
-    kind: str,
-    body: dict,
-    watch: str | None,
-    label: str = "rendering",
-    gave_up=None,
-) -> dict:
-    """Put a render in the project's line and answer when it is over, with what it made.
-
-    The render is the line's to run: a request that goes away (a dropped connection, a
-    reload) leaves it running, and one asked for while another runs waits its turn instead
-    of being refused. The id the page watches (``X-Progress-Id``) is the render's own. A
-    ComfyUI that does not answer is refused at once, before anything is put in line.
-    """
-    comfy.require_reachable()
-    entry = studio.renders.submit(kind, body, label, entry_id=watch)
-    return studio.renders.wait(entry["id"], gave_up=gave_up)
 
 
 @router.get("/generate/workflows")
