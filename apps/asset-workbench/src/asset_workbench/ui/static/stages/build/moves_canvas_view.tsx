@@ -13,7 +13,7 @@ import * as api from "../../lib/api.js";
 import { sizeText } from "../../lib/format.js";
 import { t, tw } from "../../lib/i18n.js";
 import { ANCHOR_CELLS, FILLS, MOST_SIDE, PRESETS, anchorWords, canvasSize, placeOf } from "./moves_canvas.js";
-import type { CanvasAnchor, CanvasFill, CanvasPreset, ClipCanvas, Size } from "./moves_canvas.js";
+import type { CanvasFill, CanvasPreset, ClipCanvas, Size } from "./moves_canvas.js";
 import type { MovesSource } from "./moves_model.js";
 import type { Moves } from "./use_moves.js";
 
@@ -119,7 +119,7 @@ export function CanvasFields({ moves, picture }: FieldsProps): JSX.Element {
       {canvas.preset !== "picture" && <>
         <Captioned label={t("where the character sits")}>
           <AnchorGrid label={t("where the character sits")} value={canvas.anchor} options={ANCHOR_CELLS}
-            onChange={(anchor) => setCanvas({ anchor: anchor as CanvasAnchor })} caption={tw(anchorWords(canvas.anchor))} /></Captioned>
+            onChange={(anchor) => setCanvas({ anchor })} caption={tw(anchorWords(canvas.anchor))} /></Captioned>
         <Captioned label={t("fill")}>
           <Segmented label={t("fill")} value={canvas.fill} onChange={(fill: CanvasFill) => setCanvas({ fill })}
             options={FILLS.map((fill) => ({ value: fill.value, label: tw(fill.label), title: fill.title ? tw(fill.title) : undefined }))} /></Captioned>

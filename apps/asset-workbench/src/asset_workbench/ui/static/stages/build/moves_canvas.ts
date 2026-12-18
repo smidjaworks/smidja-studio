@@ -46,7 +46,7 @@ const ANCHORS: ReadonlyArray<{ value: CanvasAnchor; label: string; words: string
   { value: "bottom-right", label: w("bottom right"), words: w("in the bottom right corner"), at: [1, 1] },
 ];
 
-export const ANCHOR_CELLS: Record<number, { value: string; label: string }> =
+export const ANCHOR_CELLS: Record<number, { value: CanvasAnchor; label: string }> =
   Object.fromEntries(ANCHORS.map((anchor, cell) => [cell, { value: anchor.value, label: anchor.label }]));
 
 const anchorOf = (value: CanvasAnchor) => ANCHORS.find((anchor) => anchor.value === value) || ANCHORS[7];

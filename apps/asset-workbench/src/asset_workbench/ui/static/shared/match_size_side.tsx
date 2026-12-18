@@ -87,7 +87,7 @@ export function MatchSide({ state, isSeveral }: ColumnProps): JSX.Element {
         options={[["picture", t("a picture")], ["standing", t("the standing height")]]} onChange={(by) => set({ by })} />
       {knobs.by === "picture" ? <ByPicture state={state} /> : <ByStanding state={state} />}
       <div class="field-cap">{t("place")}</div>
-      <AnchorGrid label={t("anchor")} value={knobs.anchor} options={anchorCells()} onChange={(anchor) => set({ anchor: anchor as Anchor })} /* the cells are Anchors */
+      <AnchorGrid label={t("anchor")} value={knobs.anchor} options={anchorCells()} onChange={(anchor) => set({ anchor })}
         caption={keptWords(knobs.anchor)} />
       <Select label={t("resample")} value={knobs.resample} options={resamples()}
         onChange={(e) => set({ resample: e.currentTarget.value as Resample })} /* the options are the Resample values */ />
