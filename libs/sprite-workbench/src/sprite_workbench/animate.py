@@ -41,6 +41,7 @@ from animation_builder import (
     parse_durations,
     parse_hold,
     parse_repeat,
+    parsing,
     quantize_gif,
     repeat_counts,
     target_size,
@@ -53,6 +54,7 @@ from animation_builder.animate import (
     WEBP_MAX_SIDE,
 )
 from animation_builder.frames import RESAMPLES
+from animation_builder.parsing import ParseError
 from animation_builder.seam import loop_seam, small
 from animation_builder.sheet import cut_frames, read_atlas
 from sprite_packer import set_animations
@@ -61,14 +63,12 @@ from sprite_packer.mirror import FLIPS, mirror_frames, packed_count
 from .knobs import whole
 from .pack import parse_color
 from .positions import at
-from .refusals import Exists, Invalid
+from .refusals import Exists, Invalid, invalid_on
 from .thumbs import THUMB_CACHE, THUMB_WIDTH, LockedLRU, frame_bytes, thumb_width, thumbnail
 
 # The suffix each format writes, so a saved animation lands where the command
 # line chain would have put it: anims/<name>.gif, .png or .webp.
 SUFFIX = {"gif": ".gif", "apng": ".png", "webp": ".webp"}
-
-_SIZE = re.compile(r"^(\d+)x(\d+)$", re.IGNORECASE)
 
 # An animation's name is part of its preview file's: anims/<sheet>.<name>.gif.
 _NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 _.-]{0,63}$")
@@ -100,17 +100,8 @@ def clean_name(value: object) -> str:
     return name
 
 
-def parse_size(value: str) -> tuple[int, int]:
-    """Read a ``128x128`` resize. The grammar animation-builder's cli accepts."""
-    match = _SIZE.match(value.strip())
-    if not match:
-        raise Invalid(
-            "animate.resize_malformed", "resize must look like 128x128, not {value!r}", value=value
-        )
-    width, height = int(match.group(1)), int(match.group(2))
-    if width < 1 or height < 1:
-        raise Invalid("animate.resize_too_small", "resize must be at least 1x1")
-    return width, height
+# animation-builder's own grammar for ``--resize``, its complaint an ``Invalid``.
+parse_size = invalid_on(ParseError)(parsing.parse_size)
 
 
 def _rate(knobs: dict) -> tuple[float | None, int | None, list[int] | None]:

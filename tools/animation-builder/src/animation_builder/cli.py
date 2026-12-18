@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import re
 import sys
 import time
 from pathlib import Path
@@ -19,6 +18,7 @@ from .animate import (
 )
 from .frames import RESAMPLES
 from .images import SORTS
+from .parsing import parse_size
 from .sheet import atlas_path, is_sheet
 from .timing import DEFAULT_FPS, parse_durations, parse_hold, parse_repeat
 
@@ -219,19 +219,6 @@ def _add_shared_flags(parser: argparse.ArgumentParser) -> None:
     )
     parser.add_argument("--force", action="store_true", help="overwrite an existing animation")
     parser.add_argument("-q", "--quiet", action="store_true", help="suppress progress output")
-
-
-_SIZE = re.compile(r"^(\d+)x(\d+)$", re.IGNORECASE)
-
-
-def parse_size(value: str) -> tuple[int, int]:
-    match = _SIZE.match(value.strip())
-    if not match:
-        raise ValueError(f"resize must look like 128x128, not {value!r}")
-    width, height = int(match.group(1)), int(match.group(2))
-    if width < 1 or height < 1:
-        raise ValueError("resize must be at least 1x1")
-    return width, height
 
 
 def parse_color(value: str) -> tuple[int, int, int, int] | None:
