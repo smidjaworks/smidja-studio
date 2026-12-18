@@ -893,7 +893,7 @@ another branch.
   pins of history and jobs, the catalog tab, view modes, what the history bar has shown per project:
   `activity.seen`);
   `localStorage` is only read where a choice was kept before it moved to the server. The colour
-  picker's recent colours are still browser-only (the picker is copied into sprite-workbench).
+  picker's recent colours are a shared preference (`colour.recents`).
 - Only one project is *active* on the server at a time; every route acts on it (`services/registry.py`).
   Anything that must keep running when another project opens runs server-side per project (the render
   line, refine loops) for that reason.

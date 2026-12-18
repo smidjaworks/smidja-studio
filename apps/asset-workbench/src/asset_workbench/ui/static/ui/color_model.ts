@@ -4,13 +4,16 @@
 
 import { clamp } from "../lib/format.js";
 import { w } from "../lib/i18n.js";
+import { pref, setPref } from "../lib/prefs.js";
 
 export type Rgb = { r: number; g: number; b: number };
 // h in degrees, s and v from 0 to 100.
 export type Hsv = { h: number; s: number; v: number };
 export type SliderMode = "hsv" | "rgb";
 
-const RECENTS_KEY = "colour-recents";
+// The colours picked last, newest first: a choice of the page kept with the others (lib/prefs.ts),
+// the same in every game.
+const RECENTS_KEY = "colour.recents";
 const RECENTS_MAX = 10;
 const HUES = "#f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00";
 
@@ -54,17 +57,13 @@ export function hsvToward(rgb: Rgb, was: Hsv): Hsv {
 }
 
 export function loadRecents(): string[] {
-  try {
-    const list = JSON.parse(localStorage.getItem(RECENTS_KEY) ?? "null");
-    return Array.isArray(list) ? list.filter((colour) => parseHex(colour)) : [];
-  } catch {
-    return [];
-  }
+  const list = pref<unknown>(RECENTS_KEY, []);
+  return Array.isArray(list) ? list.filter((colour): colour is string => typeof colour === "string" && !!parseHex(colour)) : [];
 }
 
 export function keepRecent(hex: string): string[] {
   const list = [hex, ...loadRecents().filter((colour) => colour !== hex)].slice(0, RECENTS_MAX);
-  try { localStorage.setItem(RECENTS_KEY, JSON.stringify(list)); } catch { /* storage off: this session only */ }
+  setPref(RECENTS_KEY, list, { scope: "global" });
   return list;
 }
 
