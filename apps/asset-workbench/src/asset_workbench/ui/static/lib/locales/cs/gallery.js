@@ -10,6 +10,7 @@
 export default {
   "seed {seed}": "seed {seed}",
   "from disk": "z disku",
+  "other renders": "ostatní rendery",
   "import…": "importovat…",
   "import into assets": "importovat do podkladů",
   "pictures and sounds from disk, kept at once": "obrázky a zvuky z disku, hned ponechané",

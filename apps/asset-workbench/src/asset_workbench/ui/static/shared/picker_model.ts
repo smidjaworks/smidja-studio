@@ -7,7 +7,7 @@
 import { groupByRun, runLabel } from "./gallery_scope.js";
 import { keyOf } from "./sources.js";
 import { bytesText, dayText, folderName, sizeText } from "../lib/format.js";
-import { t, tn } from "../lib/i18n.js";
+import { t, tn, w } from "../lib/i18n.js";
 
 export type PickerItem = {
   from: string;
@@ -44,7 +44,7 @@ type FrameSetProject = { path: string; label: string; sets: { id?: string | null
 
 // Each place's tab label and the kind its items have.
 export const TABS: Record<PlaceId, [string, string | null]> = {
-  renders: ["renders", "render"], library: ["assets", "library"], frameset: ["frame sets", "frameset"], disk: ["from disk", null],
+  renders: [w("renders"), "render"], library: [w("assets"), "library"], frameset: [w("frame sets"), "frameset"], disk: [w("from disk"), null],
 };
 
 export const ofRenders = (list: ReadonlyArray<RenderImage>): PickerItem[] =>
@@ -63,7 +63,7 @@ export const ofSets = (projects: ReadonlyArray<FrameSetProject>): PickerItem[] =
 // Renders under their runs, newest first.
 function runGroups(shown: PickerItem[]): PickerGroup[] {
   return groupByRun(shown).map((group: { id: string | null; pipelines: Set<string>; items: PickerItem[] }) => ({
-    id: group.id || "none", title: group.id ? runLabel(group.id) : "other renders",
+    id: group.id || "none", title: group.id ? runLabel(group.id) : t("other renders"),
     hint: `${[...group.pipelines].join(", ") || t("unknown pipeline")} · ${tn(group.items.length, "{n} image", "{n} images")}`, items: group.items,
   }));
 }

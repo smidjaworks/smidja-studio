@@ -19,7 +19,7 @@ import { TABS, nameOf, tileLabel, wordsOf } from "./picker_model.js";
 import type { CustomPlace, PickerGroup, PickerItem, PlaceId } from "./picker_model.js";
 import { Disk } from "./picker_disk.js";
 import { useProgressive } from "../lib/hooks.js";
-import { t } from "../lib/i18n.js";
+import { t, tw } from "../lib/i18n.js";
 
 const NO_KEPT = new Set<string>();
 
@@ -75,7 +75,7 @@ type PickerOptions = {
 
 type PickerPartProps = { picker: PickerView; options: PickerOptions };
 
-const labelOf = (id: string, custom: Record<string, CustomPlace> = {}): string => custom[id]?.label || TABS[id as PlaceId][0];
+const labelOf = (id: string, custom: Record<string, CustomPlace> = {}): string => custom[id]?.label || tw(TABS[id as PlaceId][0]);
 
 // The row over the grid: the places as tabs (unless they are a side list), the caller's bar,
 // what the tiles show and how big they are.
