@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 import re
 
-from conftest import capture_comfy, get_json, post_json
+from conftest import capture_comfy, get_json
 from make.test_source_images import _edit_pipeline, _img2img
 from playwright.sync_api import expect
 
@@ -144,71 +144,6 @@ def test_a_variant_opens_on_the_pictures_prompt_and_its_renders_are_followed(
     expect(page.locator(".toast", has_text="dropped 1")).to_be_visible()
     waiting = get_json(workbench.base, "/assets.json?q=state:review+tag:variant")["entries"]
     assert waiting == []
-
-
-def _kept_session(workbench):
-    """The one dialog session the open project keeps, and its slot."""
-    project = get_json(workbench.base, "/preferences.json")["project"] or {}
-    slots = project.get("dialogs.index") or []
-    return (slots[0], project.get(f"dialogs.{slots[0]}")) if len(slots) == 1 else (None, None)
-
-
-def _as_before(session):
-    """A variant session as it was kept before edit… was one entry: `variant:<key>`, its asked
-    words with no `variant`."""
-    key = session["key"]
-    asked = {k: v for k, v in session["state"]["asked"].items() if k != "variant"}
-    runs = {k.replace("edit:", "variant:", 1): v for k, v in session["runs"].items()}
-    props = {**session["props"], "variant": True}
-    return {
-        **session,
-        "id": f"variant:{key}",
-        "kind": "variant",
-        "state": {"asked": asked},
-        "props": props,
-        "runs": runs,
-    }
-
-
-def test_a_variant_session_from_before_still_reopens_and_asks_again_as_a_variant(
-    workbench, page, tmp_path
-):
-    _img2img(workbench, tmp_path)
-    _gallery(workbench, page)
-    dialog, _box, own = _variant(page)
-    render_options(dialog).get_by_role("group", name="seeds").get_by_role(
-        "button", name="1"
-    ).click()
-    dialog.get_by_role("button", name="render 1 variant").click()
-    expect(dialog).to_have_count(0)
-
-    # Asked as a prompt, the pictures' one session (`edit:`) says it was a variant.
-    def finished():
-        _slot, session = _kept_session(workbench)
-        return bool(session and session["runs"]) and all(
-            r["made"] is not None for r in session["runs"].values()
-        )
-
-    eventually(finished, seconds=20)
-    page.goto("about:blank")
-    slot, session = _kept_session(workbench)
-    assert session["kind"] == "edit" and session["state"]["asked"]["variant"] is True
-    post_json(workbench.base, "/preferences", {"values": {f"dialogs.{slot}": _as_before(session)}})
-    post_json(
-        workbench.base, "/preferences", {"values": {"picture_edit.words": "say"}, "scope": "global"}
-    )
-
-    page.goto(workbench.base + "/#/board")
-    strip = open_jobs(page).locator(".jstrip")
-    expect(strip).to_contain_text("a variant of")
-    strip.get_by_role("button", name="see the variants…").click()
-    band = page.locator(".source-group")
-    expect(band.locator(".gallery-tile")).to_have_count(1, timeout=20000)
-    expect(band.locator(".group-head")).to_contain_text("variants of")
-    # Again, with changes: the same way (its prompt), though the words last chosen say.
-    band.get_by_role("button", name="again, with changes…").click()
-    again = page.get_by_role("dialog", name=re.compile("^a variant of"))
-    expect(again.get_by_label(re.compile("^prompt · the words that made it"))).to_have_value(own)
 
 
 def test_each_picture_says_what_it_gets_and_generate_s_knobs_go_with_the_variant(

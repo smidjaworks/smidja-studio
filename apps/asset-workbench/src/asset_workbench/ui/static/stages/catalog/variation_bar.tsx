@@ -18,6 +18,7 @@ import { t } from "../../lib/i18n.js";
 import { AskFrame, AskGo, AskHowChip } from "../../shared/ask_bar.js";
 import { AskHow } from "../../shared/ask_how.js";
 import { startEdit } from "../../shared/edit_render.js";
+import { heldId } from "../../shared/held_picture.js";
 import { bodyOf, useEditForm } from "../../shared/edit_pictures.js";
 import type { EditForm } from "../../shared/edit_pictures.js";
 import type { EditPicture } from "../../shared/edit_modes.js";
@@ -51,7 +52,7 @@ function useMakeVariation(base: Character, her: EditPicture, form: EditForm, onM
   const begin = () => {
     if (!form.isReady || action.busy) return;
     action.run(async () => {
-      const image = her.render ?? (await api.generate.keepSource({ library_id: her.library })).id;
+      const image = await heldId(her);
       const made = await api.catalog.characters.variation({ base_id: base.id, name: nameFrom(form.instruction), own: [] });
       const body = { ...bodyOf(form, [image]), portrait_of: made.id, maker: "variation" };
       startEdit(track, `variation-bar:${made.id}:run`, body, form.mode.job([her]), form.total);

@@ -26,6 +26,7 @@ import { useProgress } from "../../state/progress.js";
 import { forgetSession, openDialog, sessionId, useSessionState } from "../../state/dialog_sessions.js";
 import { useLaunch } from "../../state/dialog_watch.js";
 import { useEditRun, startEdit } from "../../shared/edit_render.js";
+import { heldIds } from "../../shared/held_picture.js";
 import { EditFields, EditInput, EditSent, EditText, PipelineField, bodyOf, lookBody, useEditForm } from "../../shared/edit_pictures.js";
 import type { EditForm } from "../../shared/edit_pictures.js";
 import type { EditPicture } from "../../shared/edit_modes.js";
@@ -171,8 +172,7 @@ function useBegin(props: PartProps, pictures: EditPicture[], form: EditForm) {
   const launch = useLaunch(id);
   const action = useAction({ inline: true });
   const begin = () => action.run(async () => {
-    const images = await Promise.all(pictures.map((picture) =>
-      picture.render ?? api.generate.keepSource({ library_id: picture.library }).then((kept) => kept.id)));
+    const images = await heldIds(pictures);
     const made = await variationFor(props, choices);
     const body = choices.start === "items"
       ? lookBody(form, images, { id: made.id, name: made.name, slots: [choices.item?.slot ?? ""] })

@@ -28,7 +28,8 @@ import { SlotPicker, isReference } from "./edit_slots.js";
 import { AskHow, howSummary } from "./ask_how.js";
 import { AskOn } from "./ask_on.js";
 import { AskDiff, AskSays } from "./ask_prompt.js";
-import { heldId, useWritten } from "./ask_written.js";
+import { useWritten } from "./ask_written.js";
+import { heldIds } from "./held_picture.js";
 
 const MAX_WORDS = 4000;
 
@@ -109,7 +110,7 @@ function useAsk(pictures: ReadonlyArray<EditPicture>, form: EditForm, written: s
   const begin = () => {
     if (!form.isReady || action.busy) return;
     action.run(async () => {
-      const images = await Promise.all(pictures.map(heldId));
+      const images = await heldIds(pictures);
       let asked = "";
       const { total } = form;
       track(form.mode.job(pictures), null, { render: { kind: "edit", body: askedBody(form, images, written) }, stage: "assets",

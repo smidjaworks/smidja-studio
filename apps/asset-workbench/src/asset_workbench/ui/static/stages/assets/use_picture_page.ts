@@ -11,6 +11,7 @@ import { useAnswer } from "../../lib/hooks.js";
 import { useProgress } from "../../state/progress.js";
 import { useAction } from "../../ui/action.js";
 import { knobsBody } from "../../shared/edit_knobs.js";
+import { heldId } from "../../shared/held_picture.js";
 import type { EditForm } from "../../shared/edit_pictures.js";
 import { cameraOf, useGameView } from "../../shared/game_view.js";
 import { sideText, viewBody } from "../../shared/rotate_model.js";
@@ -65,7 +66,7 @@ export function useAskSides(host: PictureHost, item: Entry, form: EditForm, draf
   const asked = (ids: ReadonlyArray<SideId>) => (isSet ? askedOf(draft, ids, camera) : []);
   const ask = (ids: ReadonlyArray<SideId>) => action.run(async () => {
     const source = pictureSource(item, host.isHere(item));
-    const image = source.render ?? (await api.generate.keepSource({ library_id: source.library })).id;
+    const image = await heldId(source);
     const knobs = { workflow: form.workflow, seeds: form.each, fromSeed: form.fromSeed, isEnhanced: form.isEnhanced, skipEnhancer: form.skipEnhancer, snap: form.snap, edit: knobsBody(form.knobs) };
     for (const side of asked(ids)) {
       let onLine = "";

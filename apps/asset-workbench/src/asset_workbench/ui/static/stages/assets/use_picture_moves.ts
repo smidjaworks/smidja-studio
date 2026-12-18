@@ -8,7 +8,8 @@ import { t } from "../../lib/i18n.js";
 import { useJobs, useProgress } from "../../state/progress.js";
 import { holdSession } from "../../state/dialog_sessions.js";
 import { useAction } from "../../ui/action.js";
-import { clipBody, heldPicture, useAsk } from "../build/moves_ask.js";
+import { clipBody, useAsk } from "../build/moves_ask.js";
+import { heldId } from "../../shared/held_picture.js";
 import type { Ask } from "../build/moves_ask.js";
 import { motionOf } from "../build/moves_model.js";
 import type { AnimType, FrameSet, LoopRange, MoveRow, MovesCharacter } from "../build/moves_model.js";
@@ -54,7 +55,7 @@ function useMoveActs(host: PictureHost, item: Entry, moves: Moves, ask: Ask) {
   const { seeds } = moves.knobs;
   // Each move's clips are an edit of their own, waiting in its row.
   const render = (types: ReadonlyArray<AnimType>) => action.run(async () => {
-    const image = await heldPicture(moves.source);
+    const image = await heldId(moves.source);
     for (const type of types) {
       let onLine = "";
       track(t("{name} · {move} clip", { name: moves.source.name, move: type.name }), null, {

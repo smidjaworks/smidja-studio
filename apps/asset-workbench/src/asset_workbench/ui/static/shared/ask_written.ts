@@ -13,6 +13,7 @@ import * as api from "../lib/api.js";
 import { t } from "../lib/i18n.js";
 import type { EditPicture } from "./edit_modes.js";
 import { bodyOf, editKey } from "./edit_pictures.js";
+import { heldId } from "./held_picture.js";
 import type { EditForm } from "./edit_pictures.js";
 
 type Written = { from: string; text: string };
@@ -23,10 +24,6 @@ function askOf(form: EditForm, image: string): BodyOf<"writePromptFromChange"> {
   const { workflow, instruction, slots, max_side } = bodyOf(form, [image]);
   return { workflow, image, instruction, slots, max_side } as BodyOf<"writePromptFromChange">;
 }
-
-// The picture as the server holds it: one that is no render here is copied into the project first.
-export const heldId = async (picture: EditPicture): Promise<string> =>
-  picture.render ?? (await api.generate.keepSource({ library_id: picture.library })).id;
 
 const isGivenUp = (error: unknown, signal: AbortSignal): boolean => signal.aborted || (error as { code?: string }).code === "line.taken_off";
 

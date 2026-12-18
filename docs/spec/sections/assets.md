@@ -423,7 +423,7 @@ step and the library place of before are this one place.
   before the keep lines; and it is in the selection bar. In this place, as on the board
   (`MakeContext.plain`), *change view* and *make moves* are left out: they are a character's
   (*sides and moves…*, above); *colours* is a view of the picture's page and *edit* is the bar's
-  (`MakeContext.view`, `edit`), so none opens a dialog. In a run's viewer (generate, the jobs bar) it is the *change it · make from it* block
+  (`MakeContext.colours`, `edit`), so none opens a dialog. In a run's viewer (generate, the jobs bar) it is the *change it · make from it* block
   (`shared/make_block.tsx`; TODO canvas 2026-11-16 (2), VB): a `SplitButton` whose face runs the
   entry used last (`viewer.make_last`, a global pref, *edit…* until one is used; a stored `variant` is
   read as `edit`) and whose caret lists every entry grouped as *change it* (edit, recolour) and *make
@@ -1159,8 +1159,8 @@ file shown in the file manager: the pane's *show in Explorer*). `features/make/r
   entry, *edit…*, with the variant's icon: one dialog whose words are switched (*say what to
   change* | *rewrite its prompt*), the last way remembered (`picture_edit.words`). The two
   were the same dialog, pipeline, rows, presets, options and render, apart in the words only.
-  The pictures have one dialog session; a stored `variant:<key>` session and a stored
-  `viewer.make_last` of `variant` are read as before. Results, tags, lineage and the API are
+  The pictures have one dialog session; a stored `viewer.make_last` of `variant` is read as
+  before (a `variant:<key>` session kept before then was read too, until 2026-12-18). Results, tags, lineage and the API are
   unchanged. The viewer's make block now has *edit…* twice when the place has the edit page
   of one picture (the filled button, and the split button's face before another entry is used).
 - 2026-11-30, feature canvas R2 (*longest side sent*): a big picture goes to an edit pipeline

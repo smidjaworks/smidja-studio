@@ -51,8 +51,8 @@ export type MakeContext = {
   again?: MakeAgain | null;
   // Where the place takes an edit's words itself (assets' ask bar); else the edit dialog opens.
   edit?: ((subjects: MakeSubject[]) => void) | null;
-  // Where a picture has a page with its sides, its moves and its colours (assets); else their dialogs open.
-  view?: ((subject: MakeSubject, view: "sides" | "moves" | "colours") => void) | null;
+  // Where a picture has a page with its colours (assets); else recolour's dialog opens.
+  colours?: ((subject: MakeSubject) => void) | null;
   // A picture that is no character's (the board's): its sides and moves are a character's to make
   // (sides and moves belong to a character, 2026-12-18), so those entries are not listed.
   plain?: boolean;
@@ -101,8 +101,8 @@ const ROTATE_ENTRY: MakeEntry = {
   about: () => t("the same character from another side"),
   isCharacters: true,
   why: onePicture,
-  open: ([subject], { character, rotate, view }) =>
-    (view ? view(subject, "sides") : openRotate({ source: sourceOf(subject), character: character ? { id: character.id, name: character.name } : null }, rotate)),
+  open: ([subject], { character, rotate }) =>
+    openRotate({ source: sourceOf(subject), character: character ? { id: character.id, name: character.name } : null }, rotate),
 };
 
 const MOVES_ENTRY: MakeEntry = {
@@ -112,7 +112,7 @@ const MOVES_ENTRY: MakeEntry = {
   about: () => t("a clip per move, on a sheet"),
   isCharacters: true,
   why: onePicture,
-  open: ([subject], { character, moves, view }) => (view ? view(subject, "moves") : openMoves({ source: sourceOf(subject), character }, moves)),
+  open: ([subject], { character, moves }) => openMoves({ source: sourceOf(subject), character }, moves),
 };
 
 // Its colours as groups, moved into a new picture beside it (recolour_picture.tsx).
@@ -122,7 +122,7 @@ const RECOLOUR_ENTRY: MakeEntry = {
   icon: () => <IconPalette size="md" />,
   about: () => t("its colour groups, moved"),
   why: onePicture,
-  open: ([subject], { recolour, view }) => (view ? view(subject, "colours") : openRecolour({ source: sourceOf(subject) }, recolour)),
+  open: ([subject], { recolour, colours }) => (colours ? colours(subject) : openRecolour({ source: sourceOf(subject) }, recolour)),
 };
 
 // The sides a character's move still lacks, made from one it has (stages/catalog/directions.ts):

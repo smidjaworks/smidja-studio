@@ -17,9 +17,9 @@ import { closeDialog, forgetSession, keepSessions, loadSessions, registerDialogW
 import type { DialogSession } from "../state/dialog_sessions.js";
 import { undoCut } from "../state/dialog_tasks.js";
 import { useDialogWatch, useTaskEndings } from "../state/dialog_watch.js";
-import { EDIT, EditPicturesDialog, LOOK, VARIANT, isVariantSession } from "../shared/edit_pictures.js";
+import { EDIT, EditPicturesDialog, isVariantSession } from "../shared/edit_pictures.js";
 import type { EditOpen } from "../shared/edit_pictures.js";
-import { LOOK_MODE, variantOf } from "../shared/edit_modes.js";
+import { variantOf } from "../shared/edit_modes.js";
 import { sendVariant } from "./variant_generate.js";
 import { RotateDialog } from "../shared/rotate_dialog.js";
 import { ROTATE } from "../shared/rotate_model.js";
@@ -63,20 +63,12 @@ registerDialogWords(MOVES, {
   title: (session) => t("make moves · {name}", { name: nameOf(session) }),
   reopen: () => t("pick the clips…"),
 });
-// One session for the pictures, an edit or a variant by what was asked (TODO canvas 2026-11-18,
-// E1); a variant session from before (`variant:<key>`) still says so by its kind.
-const isVariantOf = (session: DialogSession): boolean => isVariantSession(session.kind, session.state, session.props);
-const EDIT_WORDS = {
+// One session for the pictures, an edit or a variant by what was asked (TODO canvas 2026-11-18, E1).
+const isVariantOf = (session: DialogSession): boolean => isVariantSession(session.state, session.props);
+registerDialogWords(EDIT, {
   title: (session: DialogSession) => (isVariantOf(session) ? variantOf((session.props as EditOpen).pictures)
     : t("edit with a pipeline · {what}", { what: tn((session.props as EditOpen).pictures.length, "{n} picture", "{n} pictures") })),
   reopen: (session: DialogSession) => (isVariantOf(session) ? t("see the variants…") : t("see the edits…")),
-  isReviewed: true,
-};
-registerDialogWords(EDIT, EDIT_WORDS);
-registerDialogWords(VARIANT, EDIT_WORDS);
-registerDialogWords(LOOK, {
-  title: (session) => LOOK_MODE.title((session.props as EditOpen).pictures),
-  reopen: () => t("see the pictures…"),
   isReviewed: true,
 });
 registerDialogWords(VARIATION, {
@@ -148,19 +140,13 @@ function MovesDrawn({ session, live, shell }: DrawnProps): JSX.Element {
 // by run, each under the band that names its picture.
 const toResults = (shell: Shell, tag: string): void => shell.actions.visitAssets({ state: "to_review", q: "tag:" + tag });
 
-// Edit…, an edit or a variant (and a variant session from before, by its kind): a prompt's "open in
-// generate" hands the picture and its prompt to the prompts step as a row.
+// Edit…, an edit or a variant: a prompt's "open in generate" hands the picture and its prompt to the
+// prompts step as a row.
 function EditDrawn({ session, shell }: DrawnProps): JSX.Element {
   const open = session.props as EditOpen;
-  return <EditPicturesDialog kind={session.kind} pictures={open.pictures} variant={session.kind === VARIANT || open.variant} text={open.text}
+  return <EditPicturesDialog pictures={open.pictures} variant={open.variant} text={open.text}
     onResults={(isVariant) => toResults(shell, isVariant ? "variant" : "edited")}
     onGenerate={(row) => { sendVariant(shell, row); }} onClose={closeDialog} />;
-}
-
-// A look's picture: its first result is the look's, the rest wait in assets with it.
-function LookDrawn({ session, shell }: DrawnProps): JSX.Element {
-  const open = session.props as EditOpen;
-  return <EditPicturesDialog pictures={open.pictures} look={open.look} text={open.text} onResults={() => toResults(shell, "look")} onClose={closeDialog} />;
 }
 
 // Recolour renders nothing on the line, so nothing is kept of it: closed, its session is forgotten.
@@ -253,7 +239,7 @@ function DescribeDrawn({ session, live }: DrawnProps): JSX.Element {
 
 // How each kind's dialog is drawn from its session.
 const DRAWN: Record<string, (props: DrawnProps) => JSX.Element | null> = {
-  [ROTATE]: RotateDrawn, [MOVES]: MovesDrawn, [EDIT]: EditDrawn, [VARIANT]: EditDrawn, [LOOK]: LookDrawn, [VARIATION]: VariationDrawn, [DIRECTIONS]: DirectionsDrawn,
+  [ROTATE]: RotateDrawn, [MOVES]: MovesDrawn, [EDIT]: EditDrawn, [VARIATION]: VariationDrawn, [DIRECTIONS]: DirectionsDrawn,
   [RECOLOUR]: RecolourDrawn, [STEPS]: StepsDrawn, [FRAME_EDIT]: FrameEditDrawn, [REDRAW]: RedrawDrawn,
   [SPLIT]: SplitDrawn,
   [BOARD_PROMPTS]: BoardPromptsDrawn, [DESCRIBE]: DescribeDrawn,

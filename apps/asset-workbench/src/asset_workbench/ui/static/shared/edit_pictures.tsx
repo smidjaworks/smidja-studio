@@ -41,17 +41,16 @@ import { useLaunch } from "../state/dialog_watch.js";
 import { EDIT_PRESETS, LOOK_PRESETS, presetText, SEED_LIMIT, SNAP_COLOURS, canEdit, startEdit } from "./edit_render.js";
 import type { EditPreset } from "./edit_render.js";
 import { useEditRun } from "./edit_render.js";
+import { heldIds } from "./held_picture.js";
 import { EditPipelineField } from "./pipeline_needs.js";
 import { Thumb } from "./thumb.js";
-import { EDIT, EDIT_MODE, LOOK, LOOK_MODE, VARIANT, VARIANT_MODE } from "./edit_modes.js";
+import { EDIT, EDIT_MODE, LOOK, VARIANT_MODE } from "./edit_modes.js";
 import type { EditMode, EditPicture, LookOpen } from "./edit_modes.js";
-import { modelPrompt } from "../lib/model_prompts.js";
 import { useEditPipeline } from "./edit_workflows.js";
 import { VariantPrompt, useOwnPrompt } from "./variant_prompt.js";
 import { EditWords, PROMPT, useWords } from "./edit_words.js";
 import type { WordsState } from "./edit_words.js";
 import { usePref } from "../lib/prefs.js";
-import * as api from "../lib/api.js";
 import { RenderOptions, isSeedChoice } from "./render_options.js";
 import { knobsBody, knobsOption, useEditKnobs } from "./edit_knobs.js";
 import { SentChip, fullPictureUrl } from "./send_side.js";
@@ -59,7 +58,7 @@ import type { SendSide } from "./send_side.js";
 import { PictureSlotRows, lookSlotsBody, slotsBody, usePictureSlots } from "./edit_slots.js";
 import { t, tn, tw } from "../lib/i18n.js";
 
-export { EDIT, LOOK, VARIANT };
+export { EDIT };
 export type { EditPicture, LookOpen };
 
 // Pictures shown in the "what goes in" strip; the rest are counted.
@@ -76,8 +75,7 @@ export type EditSession = { asked: EditAsk | null };
 // What the dialog is opened with (kept with its session); `variant`: opened rewriting the one
 // picture's prompt (true) or saying what to change (false), else the way chosen last;
 // `text` the words to start from (asked again from its results).
-// `look`: the pictures are a character and items, made into a picture of that look of hers.
-export type EditOpen = { pictures: EditPicture[]; variant?: boolean; text?: string; look?: LookOpen };
+export type EditOpen = { pictures: EditPicture[]; variant?: boolean; text?: string };
 // A variant handed to generate instead: the row's label and words, the picture and its own prompt.
 export type VariantRow = { label: string; prompt: string; own?: string; picture: { render?: string; library?: string; name?: string } };
 
@@ -87,30 +85,22 @@ export const editKey = (pictures: ReadonlyArray<EditPicture>): string => picture
 // Edit… opened on pictures, from any place: the shell draws it (app/session_dialogs.tsx).
 export const openEdit = (pictures: EditPicture[]): void => openDialog(EDIT, editKey(pictures), { pictures });
 
-// Whether a session of the edit dialog (`edit:`, or `variant:` from before E1) asked for a variant.
-export function isVariantSession(kind: string, state: unknown, props: unknown): boolean {
+// Whether a session of the edit dialog asked for a variant.
+export function isVariantSession(state: unknown, props: unknown): boolean {
   const asked = (state as EditSession | null)?.asked;
-  return asked?.variant ?? (kind === VARIANT || !!(props as EditOpen | null)?.variant);
+  return asked?.variant ?? !!(props as EditOpen | null)?.variant;
 }
 
 
-// A look's instruction to start from: its name, and each item and the slot it goes in.
-export const lookText = (look: LookOpen): string => modelPrompt("look.instruction", {
-  name: look.name, items: look.slots.map((slot, at) => modelPrompt("look.item", { n: at + 2, slot })).join(", "),
-});
-
 export const isRunning = (id: string): boolean => { const run = runOf(`${id}:run`); return !!run && run.made === null && !run.failed; };
 
-// Whether the pictures' edit (or variant) is still on the line: asking again waits for it. A
-// variant session from before E1 is still its own (`variant:<key>`).
-export const isEditRunning = (pictures: EditPicture[]): boolean =>
-  isRunning(sessionId(EDIT, editKey(pictures))) || isRunning(sessionId(VARIANT, editKey(pictures)));
+// Whether the pictures' edit (or variant) is still on the line: asking again waits for it.
+export const isEditRunning = (pictures: EditPicture[]): boolean => isRunning(sessionId(EDIT, editKey(pictures)));
 
 // The same edit asked again, the same way, with the words it was asked with to change (the band
 // over its results in assets). What is left of the one before is let go: its results are in assets.
 export function openAgain(pictures: EditPicture[], isVariant: boolean, text: string): void {
   forgetSession(sessionId(EDIT, editKey(pictures)));
-  if (isVariant) forgetSession(sessionId(VARIANT, editKey(pictures)));
   openDialog(EDIT, editKey(pictures), { pictures, text, variant: isVariant });
 }
 
@@ -119,7 +109,7 @@ export function openAgain(pictures: EditPicture[], isVariant: boolean, text: str
 // picture's prompt while the instruction is shown too, so the prompt is there when switched to.
 // A prompt is the one that made the picture, filled in once read; not over the words opened with.
 function useBoxText(pictures: EditPicture[], mode: EditMode, text: string, isSwitched: boolean) {
-  const keyOf = (isVariant: boolean): string => (isSwitched && isVariant ? VARIANT : EDIT);
+  const keyOf = (isVariant: boolean): string => (isSwitched && isVariant ? "variant" : "edit");
   const [texts, setTexts] = useState<Record<string, string>>(() => ({ [keyOf(mode.isVariant)]: text }));
   const setTextOf = (key: string) => (value: string): void => setTexts((now) => ({ ...now, [key]: value }));
   const isPrompted = mode.isVariant || (isSwitched && pictures.length === 1);
@@ -247,26 +237,24 @@ export function bodyOf(form: EditForm, images: string[]): Record<string, unknown
 // `onGenerate`, for a variant: the picture and the prompt go to generate as a row instead.
 // `variant` and `text`: the way and the words to start from (EditOpen). `onResults` shows where
 // the results wait (assets, to review), told whether they are variants.
-// `look`: a look's picture, its words started from the look, its first result saved as the look's.
-// `kind`: the session's kind, `variant` for a variant session from before E1.
 type EditPicturesDialogProps = {
-  pictures: EditPicture[]; kind?: string; variant?: boolean; text?: string; look?: LookOpen | null;
+  pictures: EditPicture[]; variant?: boolean; text?: string;
   onGenerate?: ((row: VariantRow) => void) | null; onResults?: ((isVariant: boolean) => void) | null; onClose: () => void;
 };
 
 // `pictures`: [{key, render | library, thumb, label, seed}]. They go in the order given. Asked,
 // there is nothing more to show here; an edit that did not run is asked again from its words.
 export function EditPicturesDialog(props: EditPicturesDialogProps): JSX.Element {
-  const { pictures, kind = EDIT, text = "", look = null, onResults = null, onClose } = props;
-  const id = sessionId(look ? LOOK : kind, editKey(pictures));
+  const { pictures, text = "", onResults = null, onClose } = props;
+  const id = sessionId(EDIT, editKey(pictures));
   const { state, update } = useSessionState<EditSession>(id, () => ({ asked: null }));
   const run = useEditRun(`${id}:run`);
   const asked = state.asked;
   const failed = asked && run?.failed ? run.failed : null;
-  const isVariant = asked ? isVariantSession(kind, state, null) : props.variant;
+  const isVariant = asked ? isVariantSession(state, null) : props.variant;
   if (asked && !failed) return <EditSent id={id} onResults={onResults && (() => onResults(!!isVariant))} onClose={onClose} />;
-  return <EditPicturesAsk id={id} pictures={pictures} variant={isVariant} text={asked ? asked.instruction : text || (look ? lookText(look) : "")}
-    look={look} failed={failed} onGenerate={props.onGenerate ?? null} onAsked={(next) => update({ asked: next })} onClose={onClose} />;
+  return <EditPicturesAsk id={id} pictures={pictures} variant={isVariant} text={asked ? asked.instruction : text}
+    failed={failed} onGenerate={props.onGenerate ?? null} onAsked={(next) => update({ asked: next })} onClose={onClose} />;
 }
 
 // Opened again once asked: the results are in assets, so that is where it leads. Over, the
@@ -289,14 +277,13 @@ export function lookBody(form: EditForm, images: string[], look: LookOpen): Reco
 }
 
 
-function useBegin(id: string, pictures: EditPicture[], form: EditForm, onAsked: (asked: EditAsk) => void, look: LookOpen | null) {
+function useBegin(id: string, pictures: EditPicture[], form: EditForm, onAsked: (asked: EditAsk) => void) {
   const track = useProgress();
   const launch = useLaunch(id);
   const action = useAction({ inline: true });
   const begin = () => action.run(async () => {
-    const images = await Promise.all(pictures.map((picture) =>
-      picture.render ?? api.generate.keepSource({ library_id: picture.library }).then((kept) => kept.id)));
-    startEdit(track, `${id}:run`, look ? lookBody(form, images, look) : bodyOf(form, images), form.mode.job(pictures), form.total);
+    const images = await heldIds(pictures);
+    startEdit(track, `${id}:run`, bodyOf(form, images), form.mode.job(pictures), form.total);
     onAsked({ instruction: form.instruction.trim().slice(0, ASKED_KEPT), total: form.total, variant: form.mode.isVariant });
     launch(form.mode.launched(form.total));
   });
@@ -312,7 +299,7 @@ function stepOf({ mode, one }: EditForm): string {
 }
 
 type EditPicturesAskProps = {
-  id: string; pictures: EditPicture[]; variant: boolean | undefined; text: string; look: LookOpen | null; failed: string | null;
+  id: string; pictures: EditPicture[]; variant: boolean | undefined; text: string; failed: string | null;
   onGenerate: ((row: VariantRow) => void) | null; onAsked: (asked: EditAsk) => void; onClose: () => void;
 };
 
@@ -347,11 +334,9 @@ function EditFoot({ form, busy, toGenerate, onBegin, onClose }: EditFootProps): 
   );
 }
 
-// The way the words are (say what to change, rewrite its prompt), and the mode it makes; a look's
-// words are its own.
-function useAskMode({ pictures, variant, look }: EditPicturesAskProps): { words: WordsState | null; mode: EditMode } {
+// The way the words are (say what to change, rewrite its prompt), and the mode it makes.
+function useAskMode({ pictures, variant }: EditPicturesAskProps): { words: WordsState; mode: EditMode } {
   const words = useWords(pictures.length, variant);
-  if (look) return { words: null, mode: LOOK_MODE };
   return { words, mode: words.words === PROMPT ? VARIANT_MODE : EDIT_MODE };
 }
 
@@ -359,7 +344,7 @@ function EditPicturesAsk(props: EditPicturesAskProps): JSX.Element {
   const { id, pictures, onAsked, onClose } = props;
   const { words, mode } = useAskMode(props);
   const form = useEditForm(pictures, mode, props.text, !!words);
-  const { begin, action } = useBegin(id, pictures, form, onAsked, props.look);
+  const { begin, action } = useBegin(id, pictures, form, onAsked);
   const toGenerate = useToGenerate(props, form);
   const title = mode.title(pictures);
   return (

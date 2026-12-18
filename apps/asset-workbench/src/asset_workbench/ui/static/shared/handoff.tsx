@@ -28,9 +28,6 @@ import type { HandoffImage } from "./handoff_model.js";
 import { IfTaken, SetNameField, freeName, takenLine, useSetName } from "./replace_set.js";
 import { t, tn, tw, tx } from "../lib/i18n.js";
 
-export { CHECK_MIN, MatchSummary, useMatchCheck } from "./handoff_match.js";
-export { ordered, sizeNote } from "./handoff_model.js";
-
 // What the sheet holds: the name, the order, what is left out, where it lands, and the build.
 function useBuildSheet(images: ReadonlyArray<HandoffImage>, onBuilt: BuildSheetProps["onBuilt"]) {
   const setName = useSetName({ suggest: (taken) => freeName("frames", taken) });

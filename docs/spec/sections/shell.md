@@ -676,8 +676,8 @@ another branch.
   *to review* ([assets](assets.md), the band over an edit's results). They are one session per
   pictures, `edit:<keys>`, whichever way its words were asked; the strip's title and button
   (*see the edits…* or *see the variants…*) follow what was asked (`asked.variant`). A
-  `variant:<key>` session kept before the two were one entry (2026-11-18) is still brought back,
-  followed and opened again, as a variant. A frame set's edit
+  `variant:<key>` or `look:<key>` session kept before 2026-11-20 has no dialog now: it draws
+  nothing and the jobs pill passes it by. A frame set's edit
   (`openFrameEdit`, `shared/set_make.tsx`) is such a session too, opened again on its results
   (*make the set…*).
 - **A dialog that waits for a model off the render line** (`state/dialog_tasks.ts`; gaps canvas

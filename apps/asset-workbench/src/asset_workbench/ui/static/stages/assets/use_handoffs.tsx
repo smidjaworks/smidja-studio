@@ -1,8 +1,8 @@
 // What the assets place hands on: to compose (a frame set built or a clip's frames), the catalog,
 // a comparison, an export, a slot, match size (shared/match_size.tsx); and what a picture can become, which is the make list's
-// (shared/make_list.tsx: edit with a pipeline, change view, make moves), the same rows on a
-// tile's menu, the viewer and the selection bar. Each hand-off holds the rows it opened a dialog
-// for; the dialogs are assets_dialogs.tsx (the make list's are the shell's).
+// (shared/make_list.tsx: edit, in the ask bar; colours, a view of the picture's page; sides and
+// moves are a character's), the same rows on a tile's menu, the viewer and the selection bar. Each
+// hand-off holds the rows it opened a dialog for; the dialogs are assets_dialogs.tsx.
 
 import { useOpen } from "../../lib/hooks.js";
 import type { Opened } from "../../lib/hooks.js";
@@ -176,8 +176,8 @@ export function useHandoffs(list: AssetsList, viewer: Viewer, states: States, wa
     dialogs.open("asking", true);
   };
   // Its colours are a view of the picture's page; its sides and moves are a character's (plain).
-  const view = (subject: MakeSubject, name: string) => { if (name === "colours") rowsOf([subject]).slice(0, 1).forEach((item) => viewer.openView(item, name)); };
-  const madeContext: MakeContext = { edit: ask, view, plain: true };
+  const colours = (subject: MakeSubject) => rowsOf([subject]).slice(0, 1).forEach((item) => viewer.openView(item, "colours"));
+  const madeContext: MakeContext = { edit: ask, colours, plain: true };
   // One more of a row, asked as it was: from the menu, its key and the viewer.
   const againOf = (item: Entry): MakeAgain => ({ why: whyNotAgain(item), open: () => { again(item); } });
   // What a tile's menu says the rows can become (asset_menu.tsx).

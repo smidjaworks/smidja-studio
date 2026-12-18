@@ -9,6 +9,7 @@ import { NoEditPipeline } from "./pipeline_needs.js";
 import { Select } from "../ui/select.js";
 import { SEED_LIMIT, canEdit, editPipelineChoices, startEdit } from "./edit_render.js";
 import { knobsBody, knobsOption } from "./edit_knobs.js";
+import { heldId } from "./held_picture.js";
 import { SentChip } from "./send_side.js";
 import { Thumb } from "./thumb.js";
 import { SIDES } from "./views.js";
@@ -108,7 +109,7 @@ export function AskBody({ rotate }: StepProps): JSX.Element {
 function begin(rotate: Rotate, ask: Ask) {
   const { source, character, knobs, track, runKey, update, action, launch } = rotate;
   return action.run(async () => {
-    const image = source.render || (await api.generate.keepSource({ library_id: source.library })).id;
+    const image = await heldId(source);
     const viewKnobs = {
       workflow: knobs.workflow, seeds: knobs.seeds, fromSeed: ask.fromSeed, isEnhanced: ask.isEnhanced, skipEnhancer: knobs.skipEnhancer, snap: knobs.snap,
       edit: knobsBody(knobs.editKnobs),

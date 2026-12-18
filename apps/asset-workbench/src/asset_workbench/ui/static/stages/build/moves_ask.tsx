@@ -10,8 +10,8 @@ import { GoToPipelines } from "../../shared/pipeline_needs.js";
 import { SelectBox } from "../../ui/select.js";
 import { Captioned } from "../../ui/fields.js";
 import { SEED_LIMIT, pipelineLabel, startEdit } from "../../shared/edit_render.js";
-import * as api from "../../lib/api.js";
 import { RenderOptions } from "../../shared/render_options.js";
+import { heldId } from "../../shared/held_picture.js";
 import { ModelNotice } from "../../shared/model_status.js";
 import { sizeText } from "../../lib/format.js";
 import { t, tn } from "../../lib/i18n.js";
@@ -71,10 +71,6 @@ const openedRows = (rows: Record<string, MoveRow>, isOpen: boolean): Record<stri
 
 export type Ask = ReturnType<typeof useAsk>;
 
-/** The picture as the render line loads it: a library picture is copied into the project first. */
-export const heldPicture = async ({ render, library }: Moves["source"]): Promise<string> =>
-  render || (await api.generate.keepSource({ library_id: library })).id;
-
 /** The edit that renders a move's clips from `image`: its words, its length, the canvas, and what
  * is not wanted as the pipeline's negative prompt. */
 export function clipBody(moves: Moves, ask: Ask, move: { id: string; name: string }, image: string) {
@@ -97,7 +93,7 @@ export function clipBody(moves: Moves, ask: Ask, move: { id: string; name: strin
 function begin(moves: Moves, ask: Ask) {
   const { source, update, knobs, track, runKey, action, launch } = moves;
   return action.run(async () => {
-    const image = await heldPicture(source);
+    const image = await heldId(source);
     const asked: AskedMove[] = ask.chosen.map((type) => ({
       id: type.id, name: type.name, loops: !!type.loops, instruction: ask.sent(type.id).trim(),
     }));

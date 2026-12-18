@@ -68,7 +68,7 @@ type MatchFieldProps = { match: MatchCheck; hint: string; hasPipeline?: boolean 
 // (add to the catalog has it beside describe instead).
 export function MatchField({ match, hint, hasPipeline = false }: MatchFieldProps): JSX.Element {
   return (
-    <div class="handoff-field lk-check" role="region" aria-label={t("do they match")}>
+    <div class="handoff-field" role="region" aria-label={t("do they match")}>
       <span class="field-cap">{t("do they match")}</span>
       <div class="handoff-choices">
         <button type="button" class="btn tonal small" disabled={match.running || !!match.why} title={match.why}
