@@ -20,6 +20,8 @@ dependencies = [
     "frame-sizer>=1.0.0",
     # Compose lays a layer on the frame by blend (add, multiply) as a browser does.
     "numpy>=2.0",
+    # The stages open, draw and save frames themselves, not only through the tools.
+    "pillow>=11.0.0",
     "pydantic>=2.7.0",
     "sprite-packer>=0.1.0",
     # Saves are recorded in the host's activity log as these typed events.
