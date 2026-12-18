@@ -8,7 +8,7 @@ from types import SimpleNamespace
 import pytest
 from conftest import MediaComfyClient, get_json, post_json, render
 
-from asset_workbench.features.make.routes import prompts as prompt_routes
+from asset_workbench.features.make import flows
 
 
 def _renders(workbench, count=3):
@@ -112,9 +112,7 @@ class _Job:
 def test_a_picture_with_a_prompt_is_not_described(tmp_path):
     image = {"prompt": "a fox girl", "file": str(tmp_path / "x.png")}
 
-    assert (
-        prompt_routes._still_prompt(image, None, None, None, None, _Job(), 0, _now) == "a fox girl"
-    )
+    assert flows.still_prompt(image, None, None, None, None, _Job(), 0, _now) == "a fox girl"
 
 
 def test_a_picture_without_a_prompt_is_described_first(tmp_path, monkeypatch):
@@ -126,12 +124,10 @@ def test_a_picture_without_a_prompt_is_described_first(tmp_path, monkeypatch):
         asked.update(data=data, question=question, shape=kw["shape"])
         return {"items": [{"label": "description", "text": "a fox girl with a lantern"}]}
 
-    monkeypatch.setattr(
-        prompt_routes, "describe_pipeline", lambda *a: ({"name": "qwen3vl"}, {"g": 1})
-    )
+    monkeypatch.setattr(flows, "describe_pipeline", lambda *a: ({"name": "qwen3vl"}, {"g": 1}))
     job = _Job()
 
-    text = prompt_routes._still_prompt(
+    text = flows.still_prompt(
         {"prompt": "", "file": str(file)},
         SimpleNamespace(describe=describe),
         SimpleNamespace(client=lambda: None),
@@ -153,12 +149,12 @@ def test_a_picture_without_a_prompt_and_no_describe_pipeline_is_refused_by_name(
     def none(*a):
         raise ValueError("no describe pipeline is set up")
 
-    monkeypatch.setattr(prompt_routes, "describe_pipeline", none)
+    monkeypatch.setattr(flows, "describe_pipeline", none)
 
     with pytest.raises(
         ValueError, match="has no prompt, and it cannot be described: no describe pipeline"
     ):
-        prompt_routes._still_prompt(
+        flows.still_prompt(
             {"prompt": "", "file": str(tmp_path / "x.png")}, None, None, None, None, _Job(), 0, _now
         )
 

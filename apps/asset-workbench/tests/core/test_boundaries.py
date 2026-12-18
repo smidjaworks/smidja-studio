@@ -167,7 +167,7 @@ ALLOWED = {
     "frames -> gallery": "build compares a set's frames by likeness",
     "gallery -> make": "likeness bounds what was seen as the improve step does",
     "make -> catalog": "generate and renders draw a character's palette and references",
-    "refine -> make": "the loop renders, describes and improves through make's routes and stages",
+    "refine -> make": "the loop renders, describes and improves through make's flows and stages",
 }
 
 

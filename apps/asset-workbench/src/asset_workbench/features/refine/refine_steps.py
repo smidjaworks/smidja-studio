@@ -1,4 +1,5 @@
-"""The three steps of a refine round, as the routes do them, for the refine runner to call.
+"""The three steps of a refine round, as the routes do them (``make/flows.py``), for the refine
+runner to call.
 
 The runner (``refine_runner.py``) runs a loop on a thread of its own, for its own
 project, so it cannot go through the routes (they act on the active project). These are the
@@ -8,14 +9,14 @@ step's board job is opened under the id the runner hands it, which the page foll
 
 from __future__ import annotations
 
+from typing import cast
+
 from sprite_workbench.web.errors import Invalid
 
 from ...services.describe_service import chosen_pipeline
 from ...web.deps import bind_lines
 from ...web.wire import Upload
-from ..make.routes.describe import DescribeBody, describe_picture
-from ..make.routes.generate import render_and_wait
-from ..make.routes.prompts import improve_prompt
+from ..make.flows import DescribeBody, describe_picture, improve_prompt, render_and_wait
 
 
 def _named(picture: dict) -> dict:
@@ -73,7 +74,7 @@ class RefineSteps:
             label=f"refine · {label}"[:80],
             gave_up=lambda: self.cancelled(job_id),
         )
-        return made.get("run_image_ids") or []
+        return cast("list[str]", made.get("run_image_ids") or [])
 
     def describe(
         self, job_id: str, *, studio, picture: dict, question: str, workflow: str | None
