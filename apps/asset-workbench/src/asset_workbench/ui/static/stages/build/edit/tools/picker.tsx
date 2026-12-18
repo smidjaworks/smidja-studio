@@ -7,7 +7,7 @@ import { useAnchoredList } from "../../../../ui/anchored_list.js";
 import type { ListStyle } from "../../../../ui/anchored_list.js";
 import { IconChevronDown, IconChevronUp, IconPipette } from "../../../../ui/icons.js";
 import { Swatch } from "./options.js";
-import { Slider } from "../slider.js";
+import { Slider } from "../../../../ui/slider.js";
 import { numberOf } from "../inputs.js";
 import type { NearbyShades, Shade } from "../pixels.js";
 import type { Tool, ToolOptionsProps } from "./types.js";

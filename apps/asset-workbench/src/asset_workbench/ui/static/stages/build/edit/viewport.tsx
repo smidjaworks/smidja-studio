@@ -6,7 +6,7 @@ import type { JSX } from "preact";
 import { IconGrid } from "../../../ui/icons.js";
 import { Loading } from "../../../ui/empty.js";
 import { Segmented } from "../../../ui/toggles.js";
-import { ZoomBox } from "./zoom_box.js";
+import { ZoomBox } from "../zoom_box.js";
 import { entryOf } from "./anchors.js";
 import { AnchorLayer } from "./anchor_layer.js";
 import { SelectionAnts } from "./select_ants.js";

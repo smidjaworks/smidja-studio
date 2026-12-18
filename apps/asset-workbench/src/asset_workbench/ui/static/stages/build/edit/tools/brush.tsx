@@ -6,7 +6,7 @@ import { IconBrush, IconEraser, IconPalette } from "../../../../ui/icons.js";
 import { BRUSH_ROLES, brushFor, inside, stamp } from "./paint.js";
 import { Swatch } from "./options.js";
 import { Check, checkedOf } from "../../../../ui/toggles.js";
-import { Slider } from "../slider.js";
+import { Slider } from "../../../../ui/slider.js";
 import { numberOf } from "../inputs.js";
 import type { Session } from "../model/session.js";
 import type { Point } from "../model/types.js";

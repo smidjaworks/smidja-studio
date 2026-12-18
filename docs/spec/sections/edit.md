@@ -634,8 +634,8 @@ when the page moves past it (a new set, other knobs) is aborted, so its stale 40
   store, loading, kept-work bookkeeping), `settings.ts` (`SETTINGS`, the knobs), `live.ts` (the
   `live` ref's shape), `routes.ts` (`api.edit`, typed), `pixels.ts` (raw RGBA, rects, colours),
   `select.ts` (the selection's rules; what is done to the picked pixels `select_paint.ts`),
-  `anchors.ts` with `anchor_shapes.ts` (the marks' arithmetic), `set_steps.ts`, and typed wrappers
-  `slider.tsx` (over `ui/slider.tsx`), `zoom_box.tsx`, `inputs.ts`
+  `anchors.ts` with `anchor_shapes.ts` (the marks' arithmetic), `set_steps.ts`, and `inputs.ts`
+  (what the shared `ui/slider.tsx` hands a handler); the zoom box is the build pages' `../zoom_box.tsx`
 - `static/stages/build/edit/model/`: `types.ts` (the frame record and its layers), `layers.ts`
   (kinds, roles, composite, the wire), `history.ts` (op types, the cursor, the op count), `layout.ts`
   (the set's layout, `conform`, its ops), `session.ts` (a tool's edit), `mask.ts` (mask arithmetic),

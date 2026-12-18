@@ -4,20 +4,19 @@
 // list drawn on top, the source fixed at the bottom; the highlighted row is the one the tools
 // paint on. Props only: the layout and the actions come from index.tsx (layering.ts).
 
-import type { ComponentType, JSX } from "preact";
+import type { JSX } from "preact";
 import { useLayoutEffect, useRef } from "../../../vendor/hooks.module.js";
-import { LayersStrip as BuildStrip } from "../layers_strip.js";
+import { LayersStrip as Strip } from "../layers_strip.js";
 import { IconArrowDown } from "../../../ui/icons.js";
 import { numberOf } from "./inputs.js";
 import type { Layering } from "./layering.js";
+import type { LayerRowData } from "../../../shared/layers_strip.js";
 import type { Frame, Layer, Layout, Point } from "./model/types.js";
 import { t } from "../../../lib/i18n.js";
 
 // The strip's actions: the layering's, the eye's alt+click and a row's menu.
 export type LayerActs = Layering & { onSolo: (id: string) => void; onMenu: (id: string, at: Point) => void };
 
-// ../layers_strip.js is plain JS: tsc reads its `opacity = null` default as that prop's only type.
-const Strip = BuildStrip as unknown as ComponentType<Record<string, unknown>>;
 
 type LayerThumbProps = { frame: Frame; layer?: Layer; source?: boolean; stamp: string };
 
@@ -62,8 +61,8 @@ type LayersStripProps = {
 };
 
 // The strip's rows, top first: every layer of the layout, then the source, fixed.
-function rowsOf({ layout, frame, acts, stamp }: Pick<LayersStripProps, "layout" | "frame" | "acts" | "stamp">) {
-  const rows: Record<string, unknown>[] = layout.layers.map((slot) => {
+function rowsOf({ layout, frame, acts, stamp }: Pick<LayersStripProps, "layout" | "frame" | "acts" | "stamp">): LayerRowData[] {
+  const rows: LayerRowData[] = layout.layers.map((slot) => {
     const layer = frame ? frame.layers.find((l) => l.id === slot.id) : null;
     const painted = acts.paintedOn(slot.id);
     return {

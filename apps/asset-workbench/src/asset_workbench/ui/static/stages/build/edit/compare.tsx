@@ -12,7 +12,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "../../../vendor/ho
 import { wheelStep } from "../../../lib/view.js";
 import { routes } from "./routes.js";
 import { imageDataOf } from "./pixels.js";
-import { ZoomBox } from "./zoom_box.js";
+import { ZoomBox } from "../zoom_box.js";
 import type { Size } from "./model/types.js";
 import { errorText, t, tw, w } from "../../../lib/i18n.js";
 

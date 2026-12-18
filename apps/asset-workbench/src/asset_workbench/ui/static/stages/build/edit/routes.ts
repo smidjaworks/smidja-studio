@@ -26,6 +26,7 @@ type EditRoutes = {
   sourceUrl: (index: number, width: number | null, revision?: string) => string;
 };
 
-// api.js is plain JS: tsc reads its `= null` defaults as the parameters' only type, so its own
-// signature would refuse a revision. These are the same functions, said as the routes take them.
+// The page's own models of what it sends are looser than the schema's (a layer's kind and a
+// normalise's anchor are strings there, a resize to the art's own size leaves fit, anchor and
+// resample out), so these are said as the page sends them; the server validates the bodies.
 export const routes = api.edit as unknown as EditRoutes;

@@ -3,7 +3,7 @@
 
 import type { ComponentChildren, JSX } from "preact";
 import { ScopeRow } from "../../../ui/panel_tabs.js";
-import { Slider } from "./slider.js";
+import { Slider } from "../../../ui/slider.js";
 import { numberOf } from "./inputs.js";
 import { useHelpLine } from "../../../lib/guide_help.js";
 import { openGuide } from "../../../lib/guide_link.js";
