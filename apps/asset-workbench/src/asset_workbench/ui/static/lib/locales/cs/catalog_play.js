@@ -29,9 +29,9 @@ export default {
   "assign another file…": "přiřadit jiný soubor…",
   "open its animations": "otevřít její animace",
   "open in scene →": "otevřít ve scéně →",
-  "open its sheet's set in the scene step, with this animation as the base": "otevřít sadu jejího archu v kroku scény, s touto animací jako základem",
-  "only an animation file: a scene rides an animation of a sheet": "jen soubor animace: scéna stojí na animaci archu",
-  "the frame set its sheet was made from is not known": "sada snímků, ze které byl její arch udělán, není známá",
+  "open its sheet's set in the scene step, with this animation as the base": "otevřít sadu jejího listu v kroku scény, s touto animací jako základem",
+  "only an animation file: a scene rides an animation of a sheet": "jen soubor animace: scéna stojí na animaci listu",
+  "the frame set its sheet was made from is not known": "sada snímků, ze které byl její list udělán, není známá",
 
   // ---- the play control under every picture (shared/anim_play.js Transport) -----------
   "a frame back": "o snímek zpět",

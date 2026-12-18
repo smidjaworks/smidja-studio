@@ -38,7 +38,7 @@ export default {
   "round {n} is done; go round again, or finish the loop": "kolo {n} je hotové; jdi dalším kolem, nebo smyčku dokonči",
   "another round": "další kolo",
   "let the recipes line go on; this run goes first, from the step it was on": "pustit frontu receptů dál; tento běh půjde první, od kroku, u kterého byl",
-  "keep what fits in assets, then go on": "v assetech ponech, co se hodí, a pokračuj",
+  "keep what fits in assets, then go on": "v podkladech ponech, co se hodí, a pokračuj",
   "go on": "pokračovat",
   "run again": "spustit znovu",
   "a new run of the same plan, from its first step": "nový běh téhož plánu, od prvního kroku",

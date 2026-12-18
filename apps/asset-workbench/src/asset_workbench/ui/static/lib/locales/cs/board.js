@@ -154,7 +154,7 @@ export default {
   "open in the catalog →": "otevřít v katalogu →",
   "make…": "vytvořit…",
   "lay out its parts": "rozložit její části",
-  "its portrait, references and sheets as pictures beside it, in a group": "její portrét, reference a sheety jako obrázky vedle ní, ve skupině",
+  "its portrait, references and sheets as pictures beside it, in a group": "její portrét, reference a listy jako obrázky vedle ní, ve skupině",
   "take off the board": "sundat z nástěnky",
   "the card goes; the character stays in the catalog": "karta zmizí; postava v katalogu zůstane",
   "sound here…": "zvuk sem…",

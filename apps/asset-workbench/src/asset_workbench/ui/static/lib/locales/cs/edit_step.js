@@ -418,7 +418,7 @@ export default {
   "the next one": "další",
   "the one before": "předchozí",
   "the redraw failed: {why}": "překreslení selhalo: {why}",
-  "the set stays as it is; they go to dropped in assets": "sada zůstane, jak je; snímky se přesunou k vyřazeným v assetech",
+  "the set stays as it is; they go to dropped in assets": "sada zůstane, jak je; snímky se přesunou k vyřazeným v podkladech",
   "use frame {n}": "použít snímek {n}",
   "use {n} frames": { one: "použít {n} snímek", few: "použít {n} snímky", other: "použít {n} snímků" },
   "with AI": "s AI",
