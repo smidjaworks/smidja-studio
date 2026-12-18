@@ -16,12 +16,21 @@ from .tavily import TavilySearch
 Make = Callable[[str | None, str | None], SearchService]
 
 
-class UnknownProvider(LookupError):
+# The same words as workbench-llm's registry (CONTRIBUTING.md, copies that stay): an unknown id
+# is a KeyError, providers that do not hold together a ValueError.
+class UnknownProvider(KeyError):
     """A provider id nobody registered."""
 
     def __init__(self, provider: str) -> None:
         super().__init__(f"no web search provider {provider!r}")
         self.provider = provider
+
+    def __str__(self) -> str:  # KeyError would quote the message again
+        return self.args[0]
+
+
+class BadRegistry(ValueError):
+    """The providers listed do not hold together (none, an empty id, an id twice)."""
 
 
 class ProviderDict(TypedDict):
@@ -60,9 +69,20 @@ class SearchProvider:
 
 @dataclass(frozen=True)
 class ProviderRegistry:
-    """The providers in order, the first the default."""
+    """The providers in order, the first the default; each id once."""
 
     providers: tuple[SearchProvider, ...]
+
+    def __post_init__(self) -> None:
+        if not self.providers:
+            raise BadRegistry("no providers")
+        seen: set[str] = set()
+        for provider in self.providers:
+            if not provider.id:
+                raise BadRegistry("a provider has no id")
+            if provider.id in seen:
+                raise BadRegistry(f"provider {provider.id!r} is listed twice")
+            seen.add(provider.id)
 
     @property
     def default(self) -> SearchProvider:

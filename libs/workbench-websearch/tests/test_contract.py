@@ -11,6 +11,8 @@ from conftest import Http, http_error
 from workbench_websearch import (
     OPTIONS,
     PROVIDERS,
+    BadRegistry,
+    ProviderRegistry,
     ReadFailed,
     ReadRequest,
     SearchFailed,
@@ -131,5 +133,13 @@ def test_the_registry_describes_and_refuses_an_unknown_provider():
     described = {d["id"]: d for d in PROVIDERS.described()}
     assert described["tavily"]["sends_queries_away"] is True
     assert described["smidja-search"]["needs_address"] is True
-    with pytest.raises(UnknownProvider):
+    with pytest.raises(UnknownProvider) as unknown:
         PROVIDERS.get("bing")
+    assert (
+        isinstance(unknown.value, KeyError)
+        and str(unknown.value) == "no web search provider 'bing'"
+    )
+    tavily = PROVIDERS.get("tavily")
+    for listed in ((), (tavily, tavily)):
+        with pytest.raises(BadRegistry):
+            ProviderRegistry(listed)
