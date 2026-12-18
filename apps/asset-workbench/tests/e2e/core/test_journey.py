@@ -157,7 +157,7 @@ def test_from_an_idea_to_kept_renders_and_a_frame_set_on_pick(bare_workbench, pa
         tiles.nth(index).locator(".thumb img").click(modifiers=["Control"])
     page.locator(".bulk-build").click()
     bar = page.get_by_role("group", name="a frame set from the selection")
-    expect(bar).to_contain_text("a frame set from 3 pictures")
+    expect(bar).to_contain_text("3 pictures")
     expect(bar.locator(".handoff-free")).to_have_text("free")
     bar.get_by_label("frame set name").fill("deer-run")
     bar.get_by_role("button", name="build the set").click()

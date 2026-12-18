@@ -102,8 +102,11 @@ def wait(selector: str) -> Act:
 def select_tiles(selector: str, count: int) -> Act:
     def run(page: Page) -> None:
         for n in range(count):
-            # A tile under the pointer grows its buttons, so it never counts as "stable".
-            page.locator(selector).nth(n).click(modifiers=["Control"] if n else [], force=True)
+            # Sent to the tile, not to a point on the screen: a tile under the pointer grows its
+            # buttons and the gallery scrolls, so a forced click by position can land on another.
+            page.locator(selector).nth(n).dispatch_event(
+                "click", {"ctrlKey": n > 0, "bubbles": True}
+            )
 
     return run
 

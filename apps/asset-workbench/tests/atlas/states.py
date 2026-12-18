@@ -359,6 +359,10 @@ def CHARACTER(page) -> None:  # noqa: N802 -- an act, named like the others
     page.locator(".cat-item").filter(has_text="Moss Imp").click()
 
 
+def TINKER(page) -> None:  # noqa: N802 -- an act, named like the others
+    page.locator(".cat-item").filter(has_text="Old Tinker").click()
+
+
 CHAR = "#/catalog/characters"
 
 
@@ -381,10 +385,10 @@ CATALOG = [
       for v in ("gallery", "sheets", "scenes", "story", "reel", "sides", "sounds", "relations")],
     s("catalog-cell", "catalog", "a cell: Moss Imp idle", "#/catalog/coverage",
       lambda page: page.locator(".cat-r[role=row]").filter(has_text="Moss Imp").get_by_role("button", name=re.compile("Moss Imp idle")).click()),
-    s("catalog-variation-bar", "catalog", "a new variation in the bar", CHAR,
-      chain(CHARACTER, button("make a variation or a variant"), item(re.compile("^a variation…")))),
-    s("catalog-variation", "catalog", "a new variation, other ways", CHAR,
-      chain(CHARACTER, button("make a variation or a variant"), item(re.compile("^a variation…")), button("other ways…"))),
+    s("catalog-variation-bar", "catalog", "a new variation of Old Tinker in the bar", CHAR,
+      chain(TINKER, button("make a variation or a variant"), item(re.compile("^a variation…")))),
+    s("catalog-variation", "catalog", "a new variation of Old Tinker, other ways", CHAR,
+      chain(TINKER, button("make a variation or a variant"), item(re.compile("^a variation…")), button("other ways…"))),
     s("catalog-remove", "catalog", "remove a character", CHAR, chain(CHARACTER, button("remove…"))),
     s("catalog-export-menu", "catalog", "export", "#/catalog/coverage", button("export", exact=True)),
     s("catalog-game-export", "catalog", "export game assets", "#/catalog/coverage",

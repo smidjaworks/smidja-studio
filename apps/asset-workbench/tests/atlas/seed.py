@@ -139,7 +139,15 @@ def _board(base: str) -> None:
 
 
 def _cast(base: str) -> None:
-    post_json(base, "/catalog/characters/save", {"name": "Old Tinker", "role": "npc"})
+    """Old Tinker has a portrait, a kept picture, so a variation of him is asked in the bar;
+    Moss Imp has none."""
+    kept = get_json(base, "/library.json")["entries"][0]
+    portrait = {"kind": "library", "ref": kept["id"]}
+    post_json(
+        base,
+        "/catalog/characters/save",
+        {"name": "Old Tinker", "role": "npc", "portrait": portrait},
+    )
     named = {c["name"]: c["id"] for c in get_json(base, "/catalog.json")["characters"]}
     post_json(
         base,
