@@ -28,6 +28,7 @@ from ....catalog.models import (
     NewLevelBody,
 )
 from ....catalog.repository import CatalogRepository
+from ....catalog.rows import AreaRow
 from ....jobs.comfy_turn import SPLIT, STOPPED, in_turn, node_phase, taken_off
 from ....services.catalog_database import CatalogDatabase
 from ....services.comfy_service import ComfyService
@@ -221,7 +222,7 @@ def _background(snapshot: dict, background_id: str) -> dict:
     return found
 
 
-def _area(db: CatalogDatabase, area_id: str) -> dict:
+def _area(db: CatalogDatabase, area_id: str) -> AreaRow:
     """The area ``area_id``, read in a session of its own as ``_snapshot`` reads;
     ``catalog.area_missing`` when there is none."""
     with db.reading() as session:
@@ -423,7 +424,7 @@ def _split(
 
 def _kept_layers(
     answered: list,
-    area: dict,
+    area: AreaRow,
     body: LevelSplitBody,
     home: Path,
     settings: SettingsService,

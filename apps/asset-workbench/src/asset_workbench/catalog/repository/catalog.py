@@ -52,6 +52,7 @@ from ..db.base import now
 from ..db.character import VARIATION_NAME_MAX
 from ..db.story import Act, Dialog, DialogLine, Quest, QuestRelation, QuestStep, QuestStepWho
 from ..removal import Removal, removal
+from ..rows import AreaRow
 from .items import ItemFieldsSent, ItemRepository, item_row
 from .mapper import link_fields, next_position, row
 from .part import one_of
@@ -1459,10 +1460,10 @@ class CatalogRepository(StoryRepository, RelationRepository, ItemRepository, Var
         data["budget_mb"] = int(doc.get("budget_mb") or LEVEL_BUDGET_MB)
         return data
 
-    def area(self, area_id: str) -> dict | None:
+    def area(self, area_id: str) -> AreaRow | None:
         """The area ``area_id`` as the snapshot lists it, or None when there is none."""
         found = self._s.get(Area, area_id)
-        return None if found is None else row(found)
+        return None if found is None else cast(AreaRow, row(found))
 
     def level(self, area_id: str) -> dict:
         """The area's level; one that was never saved answers the defaults, unsaved (``id`` null)."""
