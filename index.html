@@ -31,7 +31,7 @@
     </div>
     <div class="spacer"></div>
     <a class="btn small secondary" href="#start">get it</a>
-    <a class="btn small primary" href="https://github.com/ppincak/smidja-studio">github ↗</a>
+    <a class="btn small primary" href="https://github.com/smidjaworks/smidja-studio">github ↗</a>
   </nav>
 </header>
 
@@ -227,6 +227,35 @@
     </div>
   </section>
 
+  <section id="how" class="wrap section">
+    <h2>One clip, five stages</h2>
+    <p class="lede">The same frame of the sample clip at every step. Each stage writes a folder the next one reads; most add a manifest of what they did.</p>
+    <div class="strip-scroll" tabindex="0" role="region" aria-label="The five stages">
+      <ol class="strip">
+        <li class="stage">
+          <div class="checker"><img src="assets/stage-frame.png" alt="a frame of the sample clip"></div>
+          <div class="stage-text"><span class="pixel">frames/</span><span class="cmd">extract-frames</span><span class="out">frame_000005_t0.208s.png</span></div>
+        </li>
+        <li class="stage">
+          <div class="checker"><img src="assets/stage-cutout.png" alt="the same frame with its background removed"></div>
+          <div class="stage-text"><span class="pixel">cutouts/</span><span class="cmd">remove-background</span><span class="out">background keyed out</span></div>
+        </li>
+        <li class="stage">
+          <div class="checker"><img src="assets/stage-halo.png" alt="the same frame keyed hard by the halo method, its pale rim repainted"></div>
+          <div class="stage-text"><span class="pixel">pixel art</span><span class="cmd">remove-background -m halo</span><span class="out">hard edges, no pale rim</span></div>
+        </li>
+        <li class="stage">
+          <div class="checker"><img src="assets/fox-walk.png" alt="the packed fox sprite sheet"></div>
+          <div class="stage-text"><span class="pixel">sheets/</span><span class="cmd">pack-sprites</span><span class="out">fox-walk.png + .json</span></div>
+        </li>
+        <li class="stage">
+          <div class="checker"><picture><source srcset="assets/fox-still.png" media="(prefers-reduced-motion: reduce)"><img src="assets/fox.gif" alt="the fox animation"></picture></div>
+          <div class="stage-text"><span class="pixel">anims/</span><span class="cmd">build-animation</span><span class="out">fox.gif</span></div>
+        </li>
+      </ol>
+    </div>
+  </section>
+
   <section id="features" class="wrap section">
     <h2>What it does</h2>
     <p class="lede">The things you will come back for, each with the place it lives in. A card opens its page in the docs.</p>
@@ -288,52 +317,23 @@
     </div>
   </section>
 
-  <section id="how" class="wrap section">
-    <h2>One clip, five stages</h2>
-    <p class="lede">The same frame of the sample clip at every step. Each stage writes a folder the next one reads; most add a manifest of what they did.</p>
-    <div class="strip-scroll" tabindex="0" role="region" aria-label="The five stages">
-      <ol class="strip">
-        <li class="stage">
-          <div class="checker"><img src="assets/stage-frame.png" alt="a frame of the sample clip"></div>
-          <div class="stage-text"><span class="pixel">frames/</span><span class="cmd">extract-frames</span><span class="out">frame_000005_t0.208s.png</span></div>
-        </li>
-        <li class="stage">
-          <div class="checker"><img src="assets/stage-cutout.png" alt="the same frame with its background removed"></div>
-          <div class="stage-text"><span class="pixel">cutouts/</span><span class="cmd">remove-background</span><span class="out">background keyed out</span></div>
-        </li>
-        <li class="stage">
-          <div class="checker"><img src="assets/stage-halo.png" alt="the same frame keyed hard by the halo method, its pale rim repainted"></div>
-          <div class="stage-text"><span class="pixel">pixel art</span><span class="cmd">remove-background -m halo</span><span class="out">hard edges, no pale rim</span></div>
-        </li>
-        <li class="stage">
-          <div class="checker"><img src="assets/fox-walk.png" alt="the packed fox sprite sheet"></div>
-          <div class="stage-text"><span class="pixel">sheets/</span><span class="cmd">pack-sprites</span><span class="out">fox-walk.png + .json</span></div>
-        </li>
-        <li class="stage">
-          <div class="checker"><picture><source srcset="assets/fox-still.png" media="(prefers-reduced-motion: reduce)"><img src="assets/fox.gif" alt="the fox animation"></picture></div>
-          <div class="stage-text"><span class="pixel">anims/</span><span class="cmd">build-animation</span><span class="out">fox.gif</span></div>
-        </li>
-      </ol>
-    </div>
-  </section>
-
   <section id="tools" class="wrap section">
     <h2>Inventory</h2>
     <p class="lede">Ten command-line tools, eleven commands (sprite-packer also recolours), each usable without the app, from a script or as a Python library. Every one has a README, tests and an examples folder you can run.</p>
     <div class="table-box" tabindex="0" role="region" aria-label="The tools">
       <table class="tools">
         <tbody>
-          <tr><td><span class="slot">1</span></td><td class="cmd"><a href="https://github.com/ppincak/smidja-studio/tree/main/tools/prompt-forge">forge-prompts</a></td><td>one prompt in, a batch of model-tuned variations out</td><td class="kind">make</td></tr>
-          <tr><td><span class="slot">2</span></td><td class="cmd"><a href="https://github.com/ppincak/smidja-studio/tree/main/tools/comfy-batch">batch-comfy</a></td><td>render a batch through ComfyUI, with a manifest of seeds</td><td class="kind">make</td></tr>
-          <tr><td><span class="slot">3</span></td><td class="cmd"><a href="https://github.com/ppincak/smidja-studio/tree/main/tools/contact-sheet">contact-sheet</a></td><td>one page of renders with their prompts and seeds</td><td class="kind">make</td></tr>
-          <tr><td><span class="slot">4</span></td><td class="cmd"><a href="https://github.com/ppincak/smidja-studio/tree/main/tools/frame-extractor">extract-frames</a></td><td>the frames of an mp4 as PNGs</td><td class="kind">build</td></tr>
-          <tr><td><span class="slot">5</span></td><td class="cmd"><a href="https://github.com/ppincak/smidja-studio/tree/main/tools/frame-picker">pick-frames</a></td><td>drop the near-duplicates</td><td class="kind">build</td></tr>
-          <tr><td><span class="slot">6</span></td><td class="cmd"><a href="https://github.com/ppincak/smidja-studio/tree/main/tools/background-remover">remove-background</a></td><td>key a flat background out; hard edges for pixel art</td><td class="kind">build</td></tr>
-          <tr><td><span class="slot">7</span></td><td class="cmd"><a href="https://github.com/ppincak/smidja-studio/tree/main/tools/frame-sizer">size-frames</a></td><td>one character height across a set, or one size</td><td class="kind">build</td></tr>
-          <tr><td><span class="slot">8</span></td><td class="cmd"><a href="https://github.com/ppincak/smidja-studio/tree/main/tools/sprite-packer">pack-sprites</a></td><td>a folder of images into a sheet plus an atlas</td><td class="kind">build</td></tr>
-          <tr><td><span class="slot">9</span></td><td class="cmd"><a href="https://github.com/ppincak/smidja-studio/tree/main/tools/sprite-packer">recolour-sprites</a></td><td>a recoloured copy of a set, colour groups moved by a look</td><td class="kind">build</td></tr>
-          <tr><td><span class="slot">10</span></td><td class="cmd"><a href="https://github.com/ppincak/smidja-studio/tree/main/tools/animation-builder">build-animation</a></td><td>gif, apng or animated webp</td><td class="kind">build</td></tr>
-          <tr><td><span class="slot">11</span></td><td class="cmd"><a href="https://github.com/ppincak/smidja-studio/tree/main/tools/palette-extractor">extract-palette</a></td><td>the colours of an image or a folder, as JSON</td><td class="kind">make</td></tr>
+          <tr><td><span class="slot">1</span></td><td class="cmd"><a href="https://github.com/smidjaworks/smidja-studio/tree/main/tools/prompt-forge">forge-prompts</a></td><td>one prompt in, a batch of model-tuned variations out</td><td class="kind">make</td></tr>
+          <tr><td><span class="slot">2</span></td><td class="cmd"><a href="https://github.com/smidjaworks/smidja-studio/tree/main/tools/comfy-batch">batch-comfy</a></td><td>render a batch through ComfyUI, with a manifest of seeds</td><td class="kind">make</td></tr>
+          <tr><td><span class="slot">3</span></td><td class="cmd"><a href="https://github.com/smidjaworks/smidja-studio/tree/main/tools/contact-sheet">contact-sheet</a></td><td>one page of renders with their prompts and seeds</td><td class="kind">make</td></tr>
+          <tr><td><span class="slot">4</span></td><td class="cmd"><a href="https://github.com/smidjaworks/smidja-studio/tree/main/tools/frame-extractor">extract-frames</a></td><td>the frames of an mp4 as PNGs</td><td class="kind">build</td></tr>
+          <tr><td><span class="slot">5</span></td><td class="cmd"><a href="https://github.com/smidjaworks/smidja-studio/tree/main/tools/frame-picker">pick-frames</a></td><td>drop the near-duplicates</td><td class="kind">build</td></tr>
+          <tr><td><span class="slot">6</span></td><td class="cmd"><a href="https://github.com/smidjaworks/smidja-studio/tree/main/tools/background-remover">remove-background</a></td><td>key a flat background out; hard edges for pixel art</td><td class="kind">build</td></tr>
+          <tr><td><span class="slot">7</span></td><td class="cmd"><a href="https://github.com/smidjaworks/smidja-studio/tree/main/tools/frame-sizer">size-frames</a></td><td>one character height across a set, or one size</td><td class="kind">build</td></tr>
+          <tr><td><span class="slot">8</span></td><td class="cmd"><a href="https://github.com/smidjaworks/smidja-studio/tree/main/tools/sprite-packer">pack-sprites</a></td><td>a folder of images into a sheet plus an atlas</td><td class="kind">build</td></tr>
+          <tr><td><span class="slot">9</span></td><td class="cmd"><a href="https://github.com/smidjaworks/smidja-studio/tree/main/tools/sprite-packer">recolour-sprites</a></td><td>a recoloured copy of a set, colour groups moved by a look</td><td class="kind">build</td></tr>
+          <tr><td><span class="slot">10</span></td><td class="cmd"><a href="https://github.com/smidjaworks/smidja-studio/tree/main/tools/animation-builder">build-animation</a></td><td>gif, apng or animated webp</td><td class="kind">build</td></tr>
+          <tr><td><span class="slot">11</span></td><td class="cmd"><a href="https://github.com/smidjaworks/smidja-studio/tree/main/tools/palette-extractor">extract-palette</a></td><td>the colours of an image or a folder, as JSON</td><td class="kind">make</td></tr>
         </tbody>
       </table>
     </div>
@@ -375,10 +375,10 @@
   <section id="start" class="wrap section start">
     <div>
       <h2>Insert coin</h2>
-      <p>Smidja Studio is a Windows app with a window of its own. Download <strong>SmidjaStudio-Setup</strong> from the <a href="https://github.com/ppincak/smidja-studio/releases">releases page</a> and run it: no admin rights, and it brings its own Python. Then set ComfyUI and the LLM up in settings; <a href="docs/guide.html#before-you-start">the guide's first run</a> shows how. It serves only your own computer and keeps keys in your OS keyring.</p>
+      <p>Smidja Studio is a Windows app with a window of its own. Download <strong>SmidjaStudio-Setup</strong> from the <a href="https://github.com/smidjaworks/smidja-studio/releases">releases page</a> and run it: no admin rights, and it brings its own Python. Then set ComfyUI and the LLM up in settings; <a href="docs/guide.html#before-you-start">the guide's first run</a> shows how. It serves only your own computer and keeps keys in your OS keyring.</p>
       <p>On macOS and Linux, or to change the code, run it from the repository with <a href="https://git-scm.com/">git</a>, <a href="https://docs.astral.sh/uv/">uv</a> and <a href="https://nodejs.org/">Node.js</a> 18 or newer (the page is built on its first start). It then opens in your browser.</p>
     </div>
-    <pre class="terminal"><span class="p">&gt;</span> git clone https://github.com/ppincak/smidja-studio
+    <pre class="terminal"><span class="p">&gt;</span> git clone https://github.com/smidjaworks/smidja-studio
 <span class="p">&gt;</span> cd smidja-studio/apps/asset-workbench
 <span class="p">&gt;</span> uv sync
 <span class="p">&gt;</span> uv run asset-workbench       <span class="c"># add a game folder from the page</span></pre>
@@ -388,7 +388,7 @@
     <a class="card open" href="docs/guide.html"><span class="pixel">guide</span><span>Nine runs with video, about ten minutes.</span><span class="state">open</span></a>
     <a class="card open" href="docs/index.html"><span class="pixel">docs</span><span>Every section of the app, one page each.</span><span class="state">open</span></a>
     <a class="card open" href="docs/examples.html"><span class="pixel">examples</span><span>Real runs of every tool.</span><span class="state">open</span></a>
-    <a class="card open" href="https://github.com/ppincak/smidja-studio/releases"><span class="pixel">releases</span><span>Each version, what changed in it, and its setup.</span><span class="state">open</span></a>
+    <a class="card open" href="https://github.com/smidjaworks/smidja-studio/releases"><span class="pixel">releases</span><span>Each version, what changed in it, and its setup.</span><span class="state">open</span></a>
   </section>
 </main>
 
@@ -396,11 +396,11 @@
   <div class="wrap">
     <span>Smidja Studio · MIT · © 2026 ppincak</span>
     <div class="spacer"></div>
-    <a href="https://github.com/ppincak/smidja-studio">GitHub</a>
-    <a href="https://github.com/ppincak/smidja-studio/issues">Report a bug</a>
-    <a href="https://github.com/ppincak/smidja-studio/releases">Releases</a>
-    <a href="https://github.com/ppincak/smidja-studio/blob/main/CONTRIBUTING.md">Contributing</a>
-    <a href="https://github.com/ppincak/smidja-studio/blob/main/LICENSE">License</a>
+    <a href="https://github.com/smidjaworks/smidja-studio">GitHub</a>
+    <a href="https://github.com/smidjaworks/smidja-studio/issues">Report a bug</a>
+    <a href="https://github.com/smidjaworks/smidja-studio/releases">Releases</a>
+    <a href="https://github.com/smidjaworks/smidja-studio/blob/main/CONTRIBUTING.md">Contributing</a>
+    <a href="https://github.com/smidjaworks/smidja-studio/blob/main/LICENSE">License</a>
   </div>
 </footer>
 
