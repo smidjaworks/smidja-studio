@@ -658,7 +658,7 @@ anchors: carried from anchors.json, a pivot on every frame</code></pre>
 <h2 id="ex-animation-builder">animation-builder</h2>
 <p class="note"><code>build-animation</code> · <a href="tool-animation-builder.html">the tool's page</a> · <a href="https://github.com/ppincak/smidja-studio/tree/main/tools/animation-builder/examples">the folder on GitHub</a></p>
 <div class="figures"><figure><div class="checker"><img src="../assets/docs/animation-builder-examples-result-fox.gif" alt="result/fox.gif"></div><figcaption>result/fox.gif</figcaption></figure></div>
-<p><code>input/</code> holds the seven cutouts <code>remove-background</code> produced from <code>samples/fox-girl.mp4</code>: 128x128 RGBA, the character keyed off its white background.</p>
+<p><code>input/</code> holds the seven cutouts <code>remove-background</code> produced from <code>samples/fox-girl.mp4</code>: 128x128 RGBA, the character keyed off its white background with <code>-m halo -t 24</code>, which repaints the pale rim a plain key leaves along the outline. GIF's one-bit alpha keeps every edge pixel or none, so a rim left there would show as a white dotted line round her on a dark page. <code>packed/</code> is the same seven packed by <code>sprite-packer</code> (example 8).</p>
 <p><code>result/fox.gif</code> and <code>result/fox.json</code> are example 2's output, committed so the animation can be played without running anything.</p>
 <p>Run every example:</p>
 <pre><code class="language-powershell">pwsh examples/run.ps1</code></pre>
@@ -702,10 +702,10 @@ written to examples\out\exact.webp and examples\out\exact.json</code></pre>
 <div class="table-box"><table>
 <thead><tr><th>command</th><th>file</th><th>bytes</th><th></th></tr></thead>
 <tbody>
-<tr><td><code>-o lossy.webp --lossy</code></td><td>webp, lossy</td><td>37,646</td><td>smallest, and softens the flat colour</td></tr>
-<tr><td><code>-o held.gif</code></td><td>gif</td><td>63,851</td><td>256 colours, 1-bit alpha, 10ms steps</td></tr>
-<tr><td><code>-o exact.webp</code></td><td>webp lossless</td><td>130,482</td><td>exact timing, full alpha, every pixel</td></tr>
-<tr><td><code>-o apng.png</code></td><td>apng</td><td>173,825</td><td>the same, and always the largest</td></tr>
+<tr><td><code>-o lossy.webp --lossy</code></td><td>webp, lossy</td><td>30,994</td><td>smallest, and softens the flat colour</td></tr>
+<tr><td><code>-o held.gif</code></td><td>gif</td><td>63,692</td><td>256 colours, 1-bit alpha, 10ms steps</td></tr>
+<tr><td><code>-o exact.webp</code></td><td>webp lossless</td><td>123,462</td><td>exact timing, full alpha, every pixel</td></tr>
+<tr><td><code>-o apng.png</code></td><td>apng</td><td>167,541</td><td>the same, and always the largest</td></tr>
 </tbody>
 </table></div>
 <p>WebP is only the small one when <code>--lossy</code> is in play. Lossless, it is twice the GIF, because the GIF is throwing away colour to get there. Pick GIF for reach, lossless WebP when the alpha edge matters, and <code>--lossy</code> when neither does.</p>

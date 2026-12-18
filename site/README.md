@@ -2,8 +2,8 @@
 
 The public project page: what Smidja Studio (asset-workbench) is, the ten tools under it, how to
 start, and links into this repository. One static page, plain HTML and CSS, no build
-step. It is not published yet; any static host can serve the folder as it is (GitHub
-Pages' "deploy from a branch" serves only `/` or `/docs`, not `site/`).
+step. Any static host can serve the folder as it is; GitHub Pages gets it from the `gh-pages`
+branch, which `task site:publish` writes ([Publishing](#publishing)).
 
 The design is board E of the project-page canvas (2026-10-24): the pixel direction in
 plum dusk, asset-workbench's everyday theme. The colour tokens at the top of `style.css`
@@ -14,8 +14,10 @@ plum dusk, asset-workbench's everyday theme. The colour tokens at the top of `st
 ## Preview
 
 ```powershell
-python -m http.server -d site 8000   # then open http://127.0.0.1:8000
+task site:serve                      # or: python -m http.server -d site 8000
 ```
+
+then open http://127.0.0.1:8000.
 
 Opening `index.html` straight from disk works too.
 
@@ -30,11 +32,15 @@ The examples' `out/` folders are not tracked, so the page keeps copies. Replace 
 | `assets/stage-frame.png`  | `tools/background-remover/examples/input/frame_000005_t0.208s.png`                            |
 | `assets/stage-cutout.png` | `tools/background-remover/examples/out/cutouts/frame_000005_t0.208s.png`                      |
 | `assets/stage-halo.png`   | the same input frame through `remove-background -m halo -t 24`                                |
-| `assets/fox-walk.png`     | `tools/sprite-packer/examples/out/fox-walk.png`                                               |
+| `assets/fox-walk.png`     | `pack-sprites tools/animation-builder/examples/input`: the same cutouts as `fox.gif`          |
 | `assets/fox.gif`          | `tools/animation-builder/examples/out/fox.gif`                                                |
 | `assets/logo.svg`         | `apps/asset-workbench/branding/smidja-studio/smidja-studio-logo.svg`                          |
 
 The `out/` files are what each tool's `examples/run.ps1` writes; run it to make them.
+The fox's cutouts are animation-builder's, keyed with `-m halo -t 24`: GIF keeps an edge pixel
+whole or not at all, so the pale rim a plain key leaves would show as white dots round her on
+the dark checker. sprite-packer's examples keep the plain cutouts, which its colour groups are
+written about.
 
 The hero's pieces, in order (run, start in seconds): start-on-the-board 10 and 19,
 make-the-character 40, make-her-walk 41 and 63, sheet-and-animation 4, on-the-edit-page 30,
@@ -82,3 +88,23 @@ Never edit them here: change the source in `docs/guide/` and run
 What only this page draws (the hero, the stages, the places, the features, the inventory, the quick start)
 is in `home.css`, written by hand, on top of `style.css`. The page's own pictures, the places
 and the logo are this folder's own (above).
+
+## Publishing
+
+```powershell
+task site:publish                   # python scripts/site-publish.py: to origin's gh-pages
+task site:publish -- --dry-run      # build the commit, push nothing
+```
+
+Run by hand, when the owner wants it; no GitHub Actions workflow builds or publishes anything.
+It publishes a commit, so it refuses while the checkout has uncommitted changes, and while the
+guide's copy here is not what `docs/guide/build.py` writes (`--check`). The site has no build
+step: what goes out is this folder less this README and caches, plus `.nojekyll` so GitHub serves
+the files as they are. `gh-pages` holds only that, one commit per publish named after the commit
+it came from; the checkout and `main` are not touched, and the same site again pushes nothing.
+
+Once, after the first publish: the repository's Settings › Pages › Build and deployment ›
+Source: Deploy from a branch, `gh-pages`, `/ (root)`. The address is
+`https://ppincak.github.io/smidja-studio/`; every link on the page is relative, so it works
+there. A domain later is the same setting's Custom domain, whose `CNAME` file on the branch each
+publish keeps.

@@ -37,8 +37,8 @@ docs/                     design/ (design system), spec/ (conventions), adr/ (de
                           two sets: everything but guide/ is for whoever changes the code,
                           guide/src is for whoever uses the app, in another voice
 samples/                  fox-girl.mp4 (the documented runs), workflows/ (ComfyUI exports)
-site/                     the public project page: static HTML + CSS, not published yet;
-                          its docs/ are a copy docs/guide/build.py writes
+site/                     the public project page: static HTML + CSS, published by hand to
+                          gh-pages; its docs/ are a copy docs/guide/build.py writes
 ```
 
 Libs marked stdlib-only in their README stay that way. No lib knows the app.
@@ -187,7 +187,7 @@ Around the code:
 - a release or the installer: [installer](apps/asset-workbench/installer/README.md); the window
   it installs: [desktop-shell](apps/desktop-shell/README.md)
 - the user docs and the guide, the ?'s words, its runs' videos: [docs/guide](docs/guide/README.md)
-- the site's own page: [site/README.md](site/README.md)
+- the site's own page, publishing it (`task site:publish`): [site/README.md](site/README.md)
 - factoring out a duplicate: [copies that stay](CONTRIBUTING.md#copies-that-stay) says which
   copies are meant
 
