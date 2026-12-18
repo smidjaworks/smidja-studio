@@ -94,8 +94,6 @@ func WaitReady(ctx context.Context, address string, exited <-chan struct{}) erro
 	}
 }
 
-// Busy is what still runs in the server, in a few words, or "" when nothing does (or it cannot
-// say: a server that does not answer has nothing left to lose).
 // Answers says whether the server answers `GET /health` within a few seconds: alive and not hung.
 func Answers(address string) bool {
 	client := http.Client{Timeout: 3 * time.Second}
@@ -107,6 +105,8 @@ func Answers(address string) bool {
 	return answer.StatusCode == http.StatusOK
 }
 
+// Busy is what still runs in the server, in a few words, or "" when nothing does (or it cannot
+// say: a server that does not answer has nothing left to lose).
 func Busy(address string) string {
 	client := http.Client{Timeout: 3 * time.Second}
 	answer, err := client.Get(address + "busy")
