@@ -638,10 +638,10 @@ def _row(
 
 def _held_back(row: ExportRow, key: str, state: str, **params: str | int) -> None:
     row.update({"state": state, "tone": "warn", "on": False, "exportable": False})
-    _said(row, "state", key, params)
+    _say(row, "state", key, params)
 
 
-def _said(
+def _say(
     row: ExportRow, part: Literal["state", "note"], key: str, params: dict[str, str | int]
 ) -> None:
     """Which of the page's sentences the row's ``state`` or ``note`` is, and its values."""
@@ -702,10 +702,10 @@ def _fill(
     row["drift"] = percent
     if percent > DEFAULT_FLAG:
         row["note"] = f"frames stand up to {percent}% off {target} px"
-        _said(row, "note", "drift", {"percent": percent, "target": target})
+        _say(row, "note", "drift", {"percent": percent, "target": target})
         if opts["hold_drift"]:
             row.update({"state": f"height off {percent}%", "tone": "warn", "on": False})
-            _said(row, "state", "height_off", {})
+            _say(row, "state", "height_off", {})
     return True
 
 
@@ -735,8 +735,8 @@ def _claim_id(row: ExportRow, taken: dict[str, str], label: str) -> None:
                 "note": f"{taken[row['id']]} already has this id",
             }
         )
-        _said(row, "state", "id_taken", {"owner": taken[row["id"]]})
-        _said(row, "note", "id_taken", {})
+        _say(row, "state", "id_taken", {"owner": taken[row["id"]]})
+        _say(row, "note", "id_taken", {})
     else:
         taken[row["id"]] = label
 
@@ -762,8 +762,8 @@ def _plan_files(target: GameFolder, row: ExportRow) -> None:
             }
         )
         key = "not_written_here" if foreign else "changed_in_game"
-        _said(row, "state", key, {})
-        _said(row, "note", key, {})
+        _say(row, "state", key, {})
+        _say(row, "note", key, {})
 
 
 def _first_marks(folder: str) -> dict:
