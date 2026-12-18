@@ -8,13 +8,14 @@
 // tiles with the tile's ×N badge, and the selected one has the clip player's drag ends.
 
 import type { JSX, RefObject } from "preact";
-import { useEffect, useLayoutEffect, useRef, useState } from "../../../vendor/hooks.module.js";
+import { useLayoutEffect, useRef, useState } from "../../../vendor/hooks.module.js";
 import { IconMinus, IconPlus, IconRepeat } from "../../../ui/icons.js";
 import * as api from "../api.js";
 import { runLabel, stripOrder } from "./animate_model.js";
 import type { Picking, Repeats, Run, Seam } from "./animate_model.js";
 import { t } from "../../../lib/i18n.js";
 import { Thumb } from "../../../shared/thumb.js";
+import { useScrollAlong } from "../../../lib/hooks.js";
 
 type Where = { x: number; y: number };
 // A run's outline (or the frames being picked, `run` -1) over the tiles, in the strip's pixels.
@@ -23,20 +24,11 @@ type RunEnd = "from" | "to";
 type ReorderItem = { className: string; props: Record<string, any> };
 export type StripReorder = { item: (at: number) => ReorderItem; held: number | null; over: number | null };
 
-// The tile playing now scrolled to, along the strip only: the page itself stays put, and a menu
-// open over it (which closes on a scroll) stays open. And where each run (and the frames being
+// The tile playing now scrolled to, along the strip only (useScrollAlong). And where each run (and the frames being
 // picked) sits over the tiles, measured once they are laid out.
 function useStripBoxes(strip: RefObject<HTMLDivElement | null>, now: number, runs: Run[], picking: Picking | null): Box[] {
   const [boxes, setBoxes] = useState<Box[]>([]);
-  useEffect(() => {
-    const el = strip.current;
-    const tile = el && el.querySelector<HTMLElement>(".tile.now");
-    if (!el || !tile) return;
-    const left = tile.offsetLeft - 8;
-    const right = tile.offsetLeft + tile.offsetWidth + 8;
-    if (left < el.scrollLeft) el.scrollLeft = left;
-    else if (right > el.scrollLeft + el.clientWidth) el.scrollLeft = right - el.clientWidth;
-  }, [now]);
+  useScrollAlong(strip, ".tile.now", now);
   useLayoutEffect(() => {
     const el = strip.current;
     if (!el) return;

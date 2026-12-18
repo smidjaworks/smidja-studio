@@ -337,6 +337,21 @@ export function scroller(element: Element | null | undefined): HTMLElement | nul
   return root || null;
 }
 
+// The tile `selector` finds in the row `row` scrolled to whenever `at` changes, along the row only:
+// not scrollIntoView, so the page itself stays put and a menu open over it (which closes on a
+// scroll) stays open. The animate strips keep the frame playing in view this way.
+export function useScrollAlong(row: ElementRef<HTMLElement>, selector: string, at: unknown): void {
+  useEffect(() => {
+    const el = row.current;
+    const tile = el && el.querySelector<HTMLElement>(selector);
+    if (!el || !tile) return;
+    const left = tile.offsetLeft - 8;
+    const right = tile.offsetLeft + tile.offsetWidth + 8;
+    if (left < el.scrollLeft) el.scrollLeft = left;
+    else if (right > el.scrollLeft + el.clientWidth) el.scrollLeft = right - el.clientWidth;
+  }, [at]);
+}
+
 export type Progressive = { limit: number; more: () => void; sentinelRef: { current: HTMLElement | null }; held: number };
 
 // A long list drawn `step` at a time: `limit` is how many to draw, `more()` adds a batch,
