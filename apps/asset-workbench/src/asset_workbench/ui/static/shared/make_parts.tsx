@@ -12,8 +12,7 @@ import { SelectBox } from "../ui/select.js";
 import { NumberField, TextArea, TextField } from "../ui/fields.js";
 import { IconBox, IconImage, IconSearch, IconUser, IconX } from "../ui/icons.js";
 import { PRIORITIES, ROLES } from "./catalog_status.js";
-import { CHECK_MIN, MatchSummary } from "./handoff_match.js";
-import type { MatchCheck } from "./handoff_match.js";
+import { noDescribePipeline } from "./pipeline_needs.js";
 import { DescribePipelineSelect } from "./describe_pick.js";
 import { ImageTile } from "./imagetile.js";
 import { libraryRef, renderRef } from "./thumb.js";
@@ -142,7 +141,7 @@ export function LookField({ make }: { make: MakeState }): JSX.Element {
         onInput={(event) => fields.setWords(event.currentTarget.value)} />
       <div class="handoff-choices">
         <button type="button" class="btn tonal small" disabled={isDescribing || busy || match.pick.none || !catalog || isComfyDown}
-          title={match.pick.none ? t("no describe pipeline is set up; add one in settings") : t("read it from the portrait, and what it is")}
+          title={match.pick.none ? noDescribePipeline() : t("read it from the portrait, and what it is")}
           onClick={make.describe}>{isDescribing ? t("describing…") : t("describe from the portrait")}</button>
         <DescribePipelineSelect pick={match.pick} disabled={isDescribing || match.running} />
       </div>
@@ -178,20 +177,3 @@ export function PicturesField({ make }: { make: MakeState }): JSX.Element {
   );
 }
 
-// "Do they match", for a character made from renders only.
-export function MatchField({ match, count }: { match: MatchCheck; count: number }): JSX.Element {
-  return (
-    <div class="handoff-field lk-check" role="region" aria-label={t("do they match")}>
-      <span class="field-cap">{t("do they match")}</span>
-      <div class="handoff-choices">
-        <button type="button" class="btn tonal small" disabled={match.running || !!match.why} title={match.why}
-          onClick={match.run}>{match.result ? t("check again") : t("check they match")}</button>
-        {match.running && <><span class="hint">{match.progress || t("describing the images…")}</span>
-          <button type="button" class="btn text small" onClick={match.stop}>{t("stop")}</button></>}
-        {!match.running && !match.result && <span class="hint">{count < CHECK_MIN
-          ? t("needs at least {n} images", { n: CHECK_MIN }) : match.why || t("says whether they all show the same character")}</span>}
-      </div>
-      {match.result && !match.running && <MatchSummary result={match.result} />}
-    </div>
-  );
-}

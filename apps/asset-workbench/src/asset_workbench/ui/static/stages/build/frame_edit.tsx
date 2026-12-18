@@ -17,13 +17,11 @@ import { forgetSession, sessionId, useSessionState } from "../../state/dialog_se
 import { FRAME_EDIT } from "../../shared/set_make.js";
 import type { FrameEditOpen } from "../../shared/set_make.js";
 import { useLaunch } from "../../state/dialog_watch.js";
-import { EmptyState, GoTo } from "../../ui/empty.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { DialogError } from "../../ui/dialog_error.js";
 import { useAction } from "../../ui/action.js";
 import { Segmented } from "../../ui/toggles.js";
 import { IfTaken, SetNameField, useSetName } from "../../shared/replace_set.js";
-import { SelectBox } from "../../ui/select.js";
 import { Captioned, TextArea } from "../../ui/fields.js";
 import { Chip } from "../../ui/chip.js";
 import type { EditPreset } from "../../shared/edit_render.js";
@@ -32,12 +30,13 @@ import { ResultPane, useResultLook } from "./frame_edit_compare.js";
 import { PictureSlotRows, slotsBody, usePictureSlots } from "../../shared/edit_slots.js";
 import type { PictureSlots } from "../../shared/edit_slots.js";
 import { FrameStrip } from "../../shared/viewer_shell.js";
-import { EDIT_PRESETS, presetText, SNAP_COLOURS, canEdit, pipelineLabel, startEdit, useEditRun } from "../../shared/edit_render.js";
+import { EDIT_PRESETS, presetText, SNAP_COLOURS, canEdit, startEdit, useEditRun } from "../../shared/edit_render.js";
 import type { EditRunState } from "../../shared/edit_render.js";
 import { useProgress } from "../../state/progress.js";
 import { usePref } from "../../lib/prefs.js";
 import * as api from "../../lib/api.js";
 import { useEditPipeline } from "../../shared/edit_workflows.js";
+import { EditPipelineField } from "../../shared/pipeline_needs.js";
 import type { EditPipeline } from "../../shared/edit_workflows.js";
 import { RenderOptions } from "../../shared/render_options.js";
 import { sendBody, sendOption, useSendSide } from "../../shared/send_side.js";
@@ -156,15 +155,9 @@ function FrameIn({ set, count, ask }: { set: string; count: number; ask: Ask }):
 
 // The pipeline to run (or where to get one), and what each picture it takes gets.
 function PipelineFields({ pipelines, pictureSlots }: { pipelines: EditPipeline; pictureSlots: PictureSlots }): JSX.Element {
-  const { workflows, workflow, setWorkflow } = pipelines;
   return (
     <>
-      {workflows && !workflows.length
-        ? <EmptyState inline needs title={t("needs a pipeline that takes a picture")}
-            action={<GoTo href="#/game?tab=pipelines">{t("pipelines")}</GoTo>}>{t("Import an edit workflow, one with a Load Image node, like Qwen-Image edit.")}</EmptyState>
-        : <Captioned label={t("pipeline")}><SelectBox label={t("pipeline")} value={workflow}
-            options={(workflows || []).map((pipeline) => ({ value: pipeline.ref, label: pipelineLabel(pipeline), detail: tn(pipeline.needs.length, "image · {n} picture", "image · {n} pictures") }))}
-            onChange={(e) => setWorkflow(e.currentTarget.value)} /></Captioned>}
+      <EditPipelineField workflows={pipelines.workflows} workflow={pipelines.workflow} onWorkflow={pipelines.setWorkflow} />
       <PictureSlotRows state={pictureSlots} subject="frame" />
     </>
   );

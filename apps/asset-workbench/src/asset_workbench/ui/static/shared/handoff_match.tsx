@@ -1,14 +1,15 @@
 // "Check they match": the describe pipeline reads renders and says whether they show the same
 // character, and which differ and why. The build sheet (handoff.tsx) and add to the catalog
-// (make_dialog.tsx) both ask it; this is the check and its summary.
+// (make_dialog.tsx) both ask it; this is the check, its field and its summary.
 
 import type { JSX } from "preact";
 import { useState } from "../vendor/hooks.module.js";
 import { useBanner } from "../ui/banner.js";
 import { jobLine, useJob, useProgress } from "../state/progress.js";
-import { pipelineName, useDescribePipelines } from "./describe_pick.js";
+import { DescribePipelineSelect, pipelineName, useDescribePipelines } from "./describe_pick.js";
 import * as api from "../lib/api.js";
 import { t } from "../lib/i18n.js";
+import { noDescribePipeline } from "./pipeline_needs.js";
 
 export const CHECK_MIN = 3;
 const CHECK_MAX = 32;
@@ -19,7 +20,7 @@ export type OddRender = MatchResult["odd"][number];
 
 // Why the check cannot run now, or "".
 function whyNot(pick: { none: boolean }, count: number): string {
-  if (pick.none) return t("no describe pipeline is set up; add one in settings");
+  if (pick.none) return noDescribePipeline();
   if (count < CHECK_MIN) return t("there must be at least {n} images to compare", { n: CHECK_MIN });
   if (count > CHECK_MAX) return t("check at most {n} images at a time", { n: CHECK_MAX });
   return "";
@@ -57,5 +58,27 @@ export function MatchSummary({ result }: { result: MatchResult }): JSX.Element {
         ? t("{n} of {count} look like the same character", { n: same, count: result.checked.length })
         : t("all {count} look like the same character", { count: result.checked.length })}{
         result.agree ? " · " + t("they agree on {what}", { what: result.agree }) : ""} · {t("checked with {pipeline}", { pipeline: pipelineName(result.workflow) })}</p>
+  );
+}
+
+type MatchFieldProps = { match: MatchCheck; hint: string; hasPipeline?: boolean };
+
+// "Do they match": the check's button, its progress, and what it found; before a check, why it
+// cannot run or else `hint`. `hasPipeline` puts the describe pipeline's choice beside the button
+// (add to the catalog has it beside describe instead).
+export function MatchField({ match, hint, hasPipeline = false }: MatchFieldProps): JSX.Element {
+  return (
+    <div class="handoff-field lk-check" role="region" aria-label={t("do they match")}>
+      <span class="field-cap">{t("do they match")}</span>
+      <div class="handoff-choices">
+        <button type="button" class="btn tonal small" disabled={match.running || !!match.why} title={match.why}
+          onClick={match.run}>{match.result ? t("check again") : t("check they match")}</button>
+        {hasPipeline && <DescribePipelineSelect pick={match.pick} disabled={match.running} />}
+        {match.running && <><span class="hint">{match.progress || t("describing the images…")}</span>
+          <button type="button" class="btn text small" onClick={match.stop}>{t("stop")}</button></>}
+        {!match.running && !match.result && <span class="hint">{match.why || hint}</span>}
+      </div>
+      {match.result && !match.running && <MatchSummary result={match.result} />}
+    </div>
   );
 }

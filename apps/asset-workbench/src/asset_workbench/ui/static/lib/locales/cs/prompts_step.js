@@ -15,7 +15,6 @@ export default {
   "Added “{name}” to {n} prompts": { one: "„{name}“ přidán do {n} promptu", few: "„{name}“ přidán do {n} promptů", other: "„{name}“ přidán do {n} promptů" },
   "From saved prompts": "Z uložených promptů",
   "Keeps your wording and changes only what you ask. Keep asking until it is right, then use it.": "Ponechá tvoje znění a změní jen to, o co požádáš. Ptej se, dokud to nebude správně, pak ho použij.",
-  "No describe pipeline is set up. Import a workflow with a Generate Text node from the pipeline step, or use the bundled starter.": "Žádná pipeline popisu není nastavená. Importuj v kroku pipeline workflow s uzlem Generate Text, nebo použij přibalený základ.",
   "Only this prompt changes. The writer sees the others so the new one stays distinct.": "Změní se jen tento prompt. Pisatel vidí ostatní, aby se nový od nich lišil.",
   "Press keep on a line the model saw, or type one below.": "Stiskni ponechat u řádku, který model viděl, nebo jeden napiš níže.",
   "Refine failed at {step}: {why}": "Ladění selhalo u kroku {step}: {why}",

@@ -8,6 +8,7 @@ import { TextArea, TextField } from "../../ui/fields.js";
 import { IconStar } from "../../ui/icons.js";
 import { ComfyNotice } from "../../shared/comfy_status.js";
 import { describeOption } from "../../shared/pipeline_kind.js";
+import { NoDescribePipeline } from "../../shared/pipeline_needs.js";
 import { Chip, ChipGroup } from "../../ui/chip.js";
 import { RemoveDialog } from "../../shared/remove_dialog.js";
 import { DialogError } from "../../ui/dialog_error.js";
@@ -134,7 +135,7 @@ export function AskForm(props: AskFormProps): JSX.Element {
       </div>
       {config && config.workflows.length > 1 && <Select label={t("describe pipeline")} value={settings.workflow}
         options={config.workflows.map(describeOption)} onChange={(event) => onSettings({ workflow: event.currentTarget.value })} />}
-      {isWithoutPipeline && <p class="note-warn" role="alert">{t("No describe pipeline is set up. Import a workflow with a Generate Text node from the pipeline step, or use the bundled starter.")}</p>}
+      {isWithoutPipeline && <NoDescribePipeline />}
     </div>
     <DialogError error={props.problem} />
   </div>;

@@ -15,6 +15,7 @@ import { jobLine, useJob, useProgress } from "../../state/progress.js";
 import { Segmented } from "../../ui/toggles.js";
 import { Select } from "../../ui/select.js";
 import { describeOption } from "../../shared/pipeline_kind.js";
+import { noDescribePipeline } from "../../shared/pipeline_needs.js";
 import * as api from "../../lib/api.js";
 import { Thumb } from "../../shared/thumb.js";
 import { toggled } from "../../lib/collections.js";
@@ -93,7 +94,7 @@ function checkLabel(isAgain: boolean, count: number | null, isPicked: boolean): 
 
 // Why the check cannot run yet, or "".
 function blockedBy(count: number, pipelines: Pipelines | null): string {
-  if (pipelines !== null && pipelines.length === 0) return t("no describe pipeline is set up; import one on the pipeline step");
+  if (pipelines !== null && pipelines.length === 0) return noDescribePipeline();
   if (count > MAX) return t("pick at most {n} frames to check", { n: MAX });
   if (count < MIN) return t("there must be at least {n} frames to compare", { n: MIN });
   return "";

@@ -13,7 +13,7 @@ import { bodyOf, useEditForm } from "../../../../shared/edit_pictures.js";
 import type { EditForm } from "../../../../shared/edit_pictures.js";
 import { SlotPicker } from "../../../../shared/edit_slots.js";
 import { useComfyDown } from "../../../../state/comfy.js";
-import { GoTo } from "../../../../ui/empty.js";
+import { GoToPipelines } from "../../../../shared/pipeline_needs.js";
 import { IconChevronLeft, IconChevronRight } from "../../../../ui/icons.js";
 import { Check, Segmented, checkedOf } from "../../../../ui/toggles.js";
 import { t, tn } from "../../../../lib/i18n.js";
@@ -77,7 +77,7 @@ function AskFrames({ editor: e, redraw }: BarProps): JSX.Element {
     <>
       {isHowOpen && !isDown && <AskHow form={form} isOneEach={frames.length > 1} />}
       {redraw.failed && <p class="ask-note ask-down" role="alert">{t("the redraw failed: {why}", { why: redraw.failed })}</p>}
-      {form.edits && !form.edits.length && <p class="ask-note">{t("needs a pipeline that takes a picture")} <GoTo href="#/game?tab=pipelines">{t("pipelines")}</GoTo></p>}
+      {form.edits && !form.edits.length && <p class="ask-note">{t("needs a pipeline that takes a picture")} <GoToPipelines /></p>}
       <AskFrame pictures={[]} onBack={null} label={t("redraw with AI")}
         words={<AskWords form={form} isPrompt={false} isNext={false} isFocused onWords={() => {}} onEnter={begin} />}>
         <WayMark way="ai" />

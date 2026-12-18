@@ -5,7 +5,8 @@
 // the plain words, or what the writer wrote for MiniMax H3 (moves_h3.ts).
 
 import type { JSX } from "preact";
-import { EmptyState, GoTo } from "../../ui/empty.js";
+import { EmptyState } from "../../ui/empty.js";
+import { GoToPipelines } from "../../shared/pipeline_needs.js";
 import { SelectBox } from "../../ui/select.js";
 import { Captioned } from "../../ui/fields.js";
 import { SEED_LIMIT, pipelineLabel, startEdit } from "../../shared/edit_render.js";
@@ -149,7 +150,7 @@ export function AskKnobs({ moves, ask }: StepProps): JSX.Element {
     <div class="moves-knobs">
       {knobs.workflows && !ask.clips.length
         ? <EmptyState inline needs title={t("needs a video pipeline that starts from a picture")}
-            action={<GoTo href="#/game?tab=pipelines">{t("pipelines")}</GoTo>}>{t("Import an image-to-video workflow, like MiniMax H3.")}</EmptyState>
+            action={<GoToPipelines />}>{t("Import an image-to-video workflow, like MiniMax H3.")}</EmptyState>
         : <Captioned label={t("clip pipeline")} className="grow">
             <SelectBox label={t("clip pipeline")} value={knobs.workflow}
               options={ask.clips.map((wf) => ({ value: wf.ref, label: pipelineLabel(wf) }))}

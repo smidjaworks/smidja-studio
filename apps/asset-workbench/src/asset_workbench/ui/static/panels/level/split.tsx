@@ -9,7 +9,8 @@
 // that came back, from any place.
 
 import type { JSX } from "preact";
-import { EmptyState, GoTo } from "../../ui/empty.js";
+import { EmptyState } from "../../ui/empty.js";
+import { GoToPipelines } from "../../shared/pipeline_needs.js";
 import { useAnswer } from "../../lib/hooks.js";
 import * as api from "../../lib/api.js";
 import { useBanner } from "../../ui/banner.js";
@@ -131,7 +132,7 @@ function SplitForm({ split, picked }: { split: Split; picked: PictureChoice }): 
           options={workflows.map((each) => ({ value: each.ref, label: each.name, detail: each.scope }))}
           onChange={(e) => split.setWorkflow(e.currentTarget.value)} /></Captioned>
       {state && workflows.length === 0
-        && <EmptyState inline needs title={t("needs Qwen-Image-Layered")} action={<GoTo href="#/game?tab=pipelines">{t("pipelines")}</GoTo>}>{t("Import its workflow; it has a Load Image node.")}</EmptyState>}
+        && <EmptyState inline needs title={t("needs Qwen-Image-Layered")} action={<GoToPipelines />}>{t("Import its workflow; it has a Load Image node.")}</EmptyState>}
       <DialogError error={split.problem} />
     </div>
   );

@@ -35,6 +35,7 @@ export default {
   "Left, about": "Zbývá asi",
   "Lost contact with the workbench…": "Spojení s workbenchem se ztratilo…",
   "move the split": "posunout dělítko",
+  "no describe pipeline is set up; import one with a Generate Text node under game › pipelines": "není nastavená žádná pipeline pro popis; importuj nějakou s uzlem Generate Text v hra › pipeline",
   "pause {which}": "pozastavit: {which}",
   "Replacing {name} drops what was made of its frames: {what}.": "Nahrazení sady {name} zahodí, co vzniklo z jejích snímků: {what}.",
   "resume {which}": "pokračovat: {which}",
