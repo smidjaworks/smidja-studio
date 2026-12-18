@@ -141,7 +141,7 @@ function PromptRow({ job, prompt, promptIndex, tiles, controls, onOpen }: Prompt
       <span class="plabel"><span class="pidx">{pad(promptIndex + 1)}</span> {prompt.label}</span>
       <div class="rrow">
         <span class={"rchip " + chip}>{label}</span>
-        {controls && isOpen && !isStopped && !job.cancelling && <PromptControls which={`prompt ${promptIndex + 1}`} isHeld={isHeld}
+        {controls && isOpen && !isStopped && !job.cancelling && <PromptControls which={t("prompt {n}", { n: promptIndex + 1 })} isHeld={isHeld}
           onAct={(action) => controls.prompt(job.id, promptIndex, action)} />}
       </div>
     </div>
