@@ -17,7 +17,7 @@ from ...catalog.repository import CatalogRepository
 from ...catalog.repository.items import HeldRow, HeldSent, ItemSlotRow, ItemSlotSent
 from ...catalog.repository.relations import RelationRow
 from ...catalog.repository.variations import NewVariation, VariationSent
-from ...catalog.rows import Snapshot
+from ...catalog.rows import AreaRow, Snapshot
 from ...exports import handoff
 
 # Does this link still point at something? link -> bool; the route knows the library and the frame sets.
@@ -302,12 +302,12 @@ class CatalogService:
     def remove_background(self, background_id: str) -> None:
         self._writer.remove_background(background_id)
 
-    def area(self, area_id: str) -> dict:
+    def area(self, area_id: str) -> AreaRow:
         """The area ``area_id``; ``catalog.area_missing`` when there is none."""
         found = self._read(lambda repo: repo.area(area_id), lambda: None)
         if found is None:
             raise Missing("catalog.area_missing", "no such area")
-        return cast(dict, found)
+        return cast(AreaRow, found)
 
     def level(self, area_id: str) -> dict:
         def missing():
