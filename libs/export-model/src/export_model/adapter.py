@@ -19,6 +19,17 @@ from .sheet import DEFAULT_FPS, Sheet
 KINDS = ("sheet", "level")
 
 
+def level_path(folder: str, ending: str) -> str:
+    """A level's own file in its folder, named after the folder:
+    ``level_path("levels/cave", ".tmx")`` -> ``levels/cave/cave.tmx``."""
+    return f"{folder}/{folder.rsplit('/', 1)[-1]}{ending}"
+
+
+def by_path(path: str) -> str:
+    """How most games name a file of their folder: by its ``/`` path, as it is."""
+    return path
+
+
 class RenderSheet(Protocol):
     def __call__(
         self,
@@ -58,11 +69,12 @@ class LevelWriter:
 
     ``pictures`` are the endings the engine imports as they are; the host writes any other
     picture as a ``.png`` before naming it in the level. ``render`` answers the adapter's own
-    files; ``reference(path)`` is how the game names a file under its folder (``res://...``)."""
+    files; ``reference(path)`` is how the game names a file under its folder (``res://...``),
+    by its path unless the engine says otherwise."""
 
     pictures: tuple[str, ...]
     render: Callable[[Level], LevelFiles]
-    reference: Callable[[str], str]
+    reference: Callable[[str], str] = by_path
 
 
 @dataclass(frozen=True)

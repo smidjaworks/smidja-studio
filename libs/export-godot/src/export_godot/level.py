@@ -13,7 +13,7 @@ a sprite's frame moves until its pivot is on the node (mirrored when it is flipp
 
 from __future__ import annotations
 
-from export_model import Level, LevelFiles, LevelSheet, Sheet, Sprite
+from export_model import Level, LevelFiles, LevelSheet, Sheet, Sprite, level_path
 
 from .scene import level_scene, tileset
 from .sprite_frames import sprite_frames
@@ -92,8 +92,7 @@ def render_level(level: Level) -> LevelFiles:
         tres = _free(files, _stem(sheet["picture"]) + ".tres")
         files[tres], names = _sheet_frames(sheet)
         sheets[sheet["picture"]] = (tres, names)
-    folder = level["folder"]
-    scene = f"{folder}/{folder.rsplit('/', 1)[-1]}.tscn"
+    scene = level_path(level["folder"], ".tscn")
     files[scene] = level_scene(
         {
             "name": level["name"],

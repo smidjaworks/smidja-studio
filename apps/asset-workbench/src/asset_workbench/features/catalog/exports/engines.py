@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from export_godot import ADAPTER as GODOT
 from export_json import ADAPTER as JSON
-from export_model import Registry
+from export_model import KINDS, Registry
 from export_tiled import ADAPTER as TILED
 from export_unity import ADAPTER as UNITY
 
@@ -26,7 +26,7 @@ def engine_list() -> list[dict]:
         {
             "name": adapter.name,
             "label": adapter.label,
-            "writes": [kind for kind in ("sheet", "level") if adapter.writes(kind)],
+            "writes": [kind for kind in KINDS if adapter.writes(kind)],
             "project": adapter.recognises is not None,
         }
         for adapter in ENGINES

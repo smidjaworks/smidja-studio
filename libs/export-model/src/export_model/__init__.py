@@ -2,7 +2,16 @@
 
 from importlib.resources import files
 
-from .adapter import KINDS, Adapter, LevelFiles, LevelWriter, Registry, SheetWriter
+from .adapter import (
+    KINDS,
+    Adapter,
+    LevelFiles,
+    LevelWriter,
+    Registry,
+    SheetWriter,
+    by_path,
+    level_path,
+)
 from .level import (
     LEVEL_VERSION,
     Layer,
@@ -55,6 +64,8 @@ __all__ = [
     "SourceFrame",
     "Sprite",
     "TileLayer",
+    "by_path",
+    "level_path",
     "played",
     "schema_text",
     "whole_sheet",

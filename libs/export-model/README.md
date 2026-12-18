@@ -17,7 +17,7 @@ file changed in the game) stays the host's; writing into a game's folder is work
 | ---------------------------- | --------------------------------------------------------------------------- |
 | `sheet.py`                   | `Sheet`, `Frame`, `Animation` (TypedDicts), `played`, `whole_sheet`, `DEFAULT_FPS` |
 | `level.py`                   | `Level`, `Layer`, `TileLayer`, `LevelSheet`, `Sprite`, `Prop`, `Marker` (TypedDicts), `LEVEL_VERSION` |
-| `adapter.py`                 | `Adapter(name, label, sheet, level, recognises)`, `SheetWriter(file_of, render)`, `LevelWriter(pictures, render, reference)`, `LevelFiles`, `Registry` |
+| `adapter.py`                 | `Adapter(name, label, sheet, level, recognises)`, `SheetWriter(file_of, render)`, `LevelWriter(pictures, render, reference=by_path)`, `LevelFiles`, `Registry`, `level_path(folder, ending)` (a level's own file, named after its folder) |
 | `schema/sheet.schema.json`   | the sheet's JSON Schema (draft 2020-12), version `SCHEMA_VERSION`           |
 | `schema/level.schema.json`   | the level's, version `LEVEL_VERSION`; its sheets `$ref` the sheet's         |
 
@@ -35,7 +35,8 @@ layers (a picture cut into a grid, solid tiles, cells), the sheets its sprites p
 (standing with a pivot of their first frame on a point), props (a picture on its bottom centre,
 solid or not) and markers. Every file it names is a `/` path under the game's folder the host
 chose and writes, in a kind the adapter imports (`LevelWriter.pictures`); the adapter adds its own
-files under `folder` and says how the game names a file (`reference`). The host decides what
+files under `folder` (`level_path` names the main one) and says how the game names a file
+(`reference`; by its path unless the engine says otherwise). The host decides what
 goes, what is held back, and how big each thing is drawn; the adapter only says it.
 
 ## An adapter
