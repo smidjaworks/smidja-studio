@@ -5,7 +5,7 @@
 import { useMemo, useRef, useState } from "../../vendor/hooks.module.js";
 import * as api from "../../lib/api.js";
 import { useAnswer } from "../../lib/hooks.js";
-import { useBanner } from "../../ui/banner.js";
+import { useAction } from "../../ui/action.js";
 import { useRecipeRuns } from "../../shared/recipe_runs.js";
 import type { Knobs, PlanStep, Recipe, Run, RunTarget, StepDesc } from "./model.js";
 
@@ -63,28 +63,21 @@ export type RunActions = {
   resume: () => void;
 };
 
-// The asks on a run; one at a time (a second press while one is on its way is dropped), each
-// telling the person when the server says no, and showing the run it answered at once.
+// The asks on a run (ui/action.ts); one at a time (a second press while one is on its way is
+// dropped), each telling the person when the server says no, and showing the run it answered at once.
 export function useRunActions({ known, reloadRuns }: Pick<Recipes, "known" | "reloadRuns">): RunActions {
-  const showBanner = useBanner();
-  const [isBusy, setBusy] = useState(false);
-  const isAsking = useRef(false);
-  const asked = <T>(ask: () => Promise<T>): Promise<T | null> => {
-    if (isAsking.current) return Promise.resolve(null);
-    isAsking.current = true;
-    setBusy(true);
-    return ask()
-      .catch((e) => { showBanner.error(e); return null; })
-      .finally(() => { isAsking.current = false; setBusy(false); });
+  const action = useAction();
+  // The run the server answered with, null when the ask failed or was dropped.
+  const after = (ask: () => Promise<{ run: Run }>): Promise<Run | null> => {
+    let answered: Run | null = null;
+    return action.run(ask, { onDone: (answer) => { known(answer.run); answered = answer.run; } }).then(() => answered);
   };
-  const after = (ask: () => Promise<{ run: Run }>): Promise<Run | null> =>
-    asked(ask).then((answer) => { if (answer) known(answer.run); return answer?.run ?? null; });
   return {
-    isBusy,
+    isBusy: action.busy,
     run: (recipe, on, knobs) => after(() => api.recipes.run(recipe.id, { on, knobs })),
     runPlan: (name, steps, recipe) => after(() => api.recipes.runPlan({ name, steps, recipe })),
     goOn: (run, given = {}) => { after(() => api.recipes.goOn(run.id, given)); },
     stop: (run) => { after(() => api.recipes.stop(run.id)); },
-    resume: () => { asked(() => api.recipes.resume()).then(reloadRuns); },
+    resume: () => { action.run(() => api.recipes.resume()).then(reloadRuns); },
   };
 }
