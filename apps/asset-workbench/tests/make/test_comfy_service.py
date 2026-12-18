@@ -6,6 +6,7 @@ from conftest import SAMPLES
 
 from asset_workbench.services.comfy_service import ComfyService, guess_kind, read_shape
 from asset_workbench.services.settings_service import SettingsService
+from sprite_workbench.refusals import Conflict
 
 IMAGE_GRAPH = {
     "3": {
@@ -249,8 +250,9 @@ def test_a_ref_to_a_file_that_is_not_a_preset_resolves_to_nothing_and_removes_no
 
 def test_importing_into_a_project_needs_a_project(tmp_path):
     service = _service(tmp_path / "settings.json", tmp_path)
-    with pytest.raises(ValueError, match="open a project"):
+    with pytest.raises(Conflict) as refused:
         service.import_workflow(_write(tmp_path / "x.json", IMAGE_GRAPH), "project")
+    assert refused.value.code == "project.none_open"
 
 
 def test_a_kind_set_by_hand_wins_over_the_guess_and_can_be_cleared(tmp_path):
