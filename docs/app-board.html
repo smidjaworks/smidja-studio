@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Board · Smidja Studio docs</title>
+  <meta name="theme-color" content="#2A2226">
+  <link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<!-- Written by docs/guide/build.py; edit the markdown it is made from, then run it. -->
+
+<header class="bar">
+  <nav class="wrap" aria-label="Site">
+    <a class="brand" href="../index.html"><img src="../assets/logo.svg" alt="">smidja studio</a>
+    <div class="links">
+      <a href="index.html">Docs</a>
+      <a href="guide.html">Guide</a>
+      <a href="examples.html">Examples</a>
+    </div>
+    <div class="spacer"></div>
+    <a class="btn small primary" href="https://github.com/ppincak/smidja-studio">github ↗</a>
+  </nav>
+</header>
+
+<div class="wrap docs">
+  <details class="side" id="side">
+    <summary>Contents</summary>
+    <nav aria-label="Docs">
+<a class="guide-link" href="guide.html"><span class="pixel">guide →</span><small>10 runs · 9 min · start here</small></a>
+<ul class="side-list">
+<li><a href="index.html">Overview</a></li>
+</ul>
+<p class="side-head">Make</p><ul class="side-list">
+<li><a href="app-board.html" aria-current="page">Board</a><ul class="toc"><li class="lvl2"><a href="#boards">Boards</a></li><li class="lvl3"><a href="#exporting-a-board">Exporting a board</a></li><li class="lvl2"><a href="#what-goes-on-a-board">What goes on a board</a></li><li class="lvl2"><a href="#adding-things">Adding things</a></li><li class="lvl2"><a href="#working-on-the-canvas">Working on the canvas</a></li><li class="lvl3"><a href="#from-the-board-to-generate">From the board to generate</a></li><li class="lvl2"><a href="#notes-and-pages">Notes and pages</a></li><li class="lvl2"><a href="#swatches">Swatches</a></li><li class="lvl2"><a href="#groups-and-relations">Groups and relations</a></li><li class="lvl2"><a href="#the-list-beside-the-board">The list beside the board</a></li><li class="lvl2"><a href="#pictures">Pictures</a></li><li class="lvl2"><a href="#animations-on-the-board">Animations on the board</a></li><li class="lvl2"><a href="#sounds-on-the-board">Sounds on the board</a></li><li class="lvl2"><a href="#characters-on-the-board">Characters on the board</a></li><li class="lvl2"><a href="#drawing">Drawing</a></li><li class="lvl2"><a href="#make">Make…</a></li><li class="lvl2"><a href="#changed-elsewhere">Changed elsewhere</a></li><li class="lvl2"><a href="#talk-to-the-board">Talk to the board</a></li><li class="lvl3"><a href="#ask-first">Ask first</a></li><li class="lvl3"><a href="#searching-the-web">Searching the web</a></li><li class="lvl3"><a href="#starting-from-nothing">Starting from nothing</a></li><li class="lvl3"><a href="#which-model">Which model</a></li><li class="lvl2"><a href="#let-an-agent-work-on-it">Let an agent work on it</a></li><li class="lvl2"><a href="#keys">Keys</a></li></ul></li>
+<li><a href="app-recipes.html">Recipes</a></li>
+<li><a href="app-generate.html">Generate</a></li>
+<li><a href="app-build.html">Build</a><ul class="side-sub"><li><a href="app-pick.html">Pick</a></li><li><a href="app-edit.html">Edit</a></li><li><a href="app-pack.html">Sheet</a></li><li><a href="app-animate.html">Animate</a></li><li><a href="app-compose.html">Layers</a></li></ul></li>
+</ul>
+<p class="side-head">Kept</p><ul class="side-list">
+<li><a href="app-assets.html">Assets</a></li>
+<li><a href="app-framesets.html">Frame sets</a></li>
+<li><a href="app-prompts.html">Prompts</a></li>
+</ul>
+<p class="side-head">Plan</p><ul class="side-list">
+<li><a href="app-catalog.html">Catalog</a></li>
+<li><a href="app-level.html">Levels</a></li>
+<li><a href="app-story.html">Story</a></li>
+<li><a href="app-game.html">Game</a><ul class="side-sub"><li><a href="app-disk.html">Disk</a></li><li><a href="app-godot.html">Working in a Godot project</a></li></ul></li>
+</ul>
+<p class="side-head">Around the app</p><ul class="side-list">
+<li><a href="app-shell.html">Shell and settings</a></li>
+<li><a href="app-pickers.html">Pickers</a></li>
+<li><a href="app-log.html">Log</a></li>
+<li><a href="app-licences.html">Models and licences</a></li>
+</ul>
+<details class="side-fold"><summary>10 command-line tools</summary><ul class="side-list">
+<li><a href="tool-prompt-forge.html">prompt-forge</a></li>
+<li><a href="tool-comfy-batch.html">comfy-batch</a></li>
+<li><a href="tool-contact-sheet.html">contact-sheet</a></li>
+<li><a href="tool-frame-extractor.html">frame-extractor</a></li>
+<li><a href="tool-frame-picker.html">frame-picker</a></li>
+<li><a href="tool-background-remover.html">background-remover</a></li>
+<li><a href="tool-frame-sizer.html">frame-sizer</a></li>
+<li><a href="tool-sprite-packer.html">sprite-packer</a></li>
+<li><a href="tool-animation-builder.html">animation-builder</a></li>
+<li><a href="tool-palette-extractor.html">palette-extractor</a></li>
+</ul></details>
+<ul class="side-list side-last">
+<li><a href="examples.html">Examples <small>real runs</small></a></li>
+</ul>
+    </nav>
+  </details>
+  <main class="doc">
+<h1 id="board">Board</h1>
+<p>The board is where a game starts, before anything is generated. It is a free canvas, a large surface you can pan and zoom, on which you collect reference pictures, notes, colour swatches, drawings and groups, and draw named links between them ("Fox Girl → favourite weapon → Lantern blade"). You come here to gather what the game is about and to think it through.</p>
+<p>A board is not only a pinboard. What is on it can be turned into characters, prompts and palettes, so the ideas you collect here carry on into the rest of the app. To see a board started and put to use, watch <a href="guide.html#start-on-the-board">Start on the board</a> and <a href="guide.html#a-board-for-a-cast">A board for a cast</a> in the guide.</p>
+<p><img src="../assets/docs/place-board.png" alt="a board with a character&#x27;s notes, two colour swatches and her picture, joined by named relations; the list of everything on the board is on the left, the dock for adding things is at the foot, and a small map of the board sits in the corner"></p>
+<h2 id="boards">Boards</h2>
+<p>A game can have several boards, for example one for ideas, one for the world and one for a look you want to try. Each board is a tab above the canvas, with a count of the things it holds.</p>
+<p><strong>+ new board</strong> makes a <strong>blank</strong> one, a copy of the one you are on (<strong>duplicate</strong>), or one <strong>from a board file…</strong> that you exported earlier. Double-click a tab, or choose <strong>rename…</strong> on its right-click menu, to rename it; two boards cannot share a name. The same menu has <strong>duplicate</strong>, <strong>export…</strong> and <strong>remove…</strong>, and <strong>×</strong> on a tab removes the board too.</p>
+<p>Removing a board asks first. Its things and relations go, but what was made from it stays, and you can bring the board back: the <strong>+ new board</strong> menu lists each removed board under <strong>bring back</strong>.</p>
+<h3 id="exporting-a-board">Exporting a board</h3>
+<p><strong>export…</strong> in the board's head exports the board you are looking at; the same line on a tab's right-click menu exports that tab's board. The dialog first says what will leave (the board's name and how many things, groups, relations and pictures it holds), then asks the format:</p>
+<ul>
+<li><strong>a board file</strong> (<code>.smidjaboard</code>) holds the whole board with its pictures, under the names they came with. It is the one to keep as a backup or to bring into another game with <strong>from a board file…</strong>.</li>
+<li><strong>a board zip</strong> is the same content as a plain <code>.zip</code>.</li>
+<li><strong>markdown</strong> is a zip with the board written out as a text document you can read anywhere, and its pictures beside it: the things in no group first, then a section for each group, then the relations. Each drawing is written as an SVG picture beside the page.</li>
+</ul>
+<p>An export is always one whole board. A picture whose file is gone is left out. Sounds and character cards are not copied into an export: a board file keeps only a pointer to them, so a sound plays again when the board is brought back next to the same assets, and the markdown names them in a line.</p>
+<h2 id="what-goes-on-a-board">What goes on a board</h2>
+<ul>
+<li><strong>Pictures</strong>: from the assets, a render, or a file dropped or pasted.</li>
+<li><strong>Animations and sheets</strong>: a kept animation or sheet chosen in the picture dialog plays on the board (see <em>Animations on the board</em>).</li>
+<li><strong>Sounds</strong>: a track kept in the assets, as a small card you can play (see <em>Sounds on the board</em>).</li>
+<li><strong>Characters</strong>: a character of the catalog, as a card that shows it as it is now (see <em>Characters on the board</em>).</li>
+<li><strong>Notes</strong>: short stickies written in markdown, for a thought or a comment on something.</li>
+<li><strong>Pages</strong>: documents for long or formatted text.</li>
+<li><strong>Swatches</strong>: a row of up to 16 named colours.</li>
+<li><strong>Drawings</strong>: drawn freehand with the mouse or a touchpad (see <em>Drawing</em>).</li>
+<li><strong>Groups</strong>: named frames that hold other things.</li>
+<li><strong>Relations</strong>: labelled arrows between two things, with an optional note.</li>
+</ul>
+<h2 id="adding-things">Adding things</h2>
+<p>The dock at the foot of the board has a button for each kind of thing: <strong>note</strong>, <strong>page</strong>, <strong>pictures…</strong>, <strong>sound…</strong>, <strong>character…</strong>, <strong>colours</strong> and <strong>draw</strong>. An empty board asks <em>what is the game about?</em> and offers the same buttons in its middle.</p>
+<p>What you add from the dock lands in free space near the middle of the view, beside what is already there and outside any group, and the view moves just enough to show it. The same goes for a note added with <strong>N</strong> and for anything you paste. To make the new thing part of a group, drag it in.</p>
+<p>When you want a thing in an exact spot, put it there directly: double-click the canvas to write a note at that point, drop a file where you want the picture, or right-click the canvas and choose one of the <em>… here</em> lines.</p>
+<p>Pasting works anywhere on the board. A pasted file becomes a picture, and pasted text becomes a note.</p>
+<h2 id="working-on-the-canvas">Working on the canvas</h2>
+<p>The mouse wheel zooms, towards the pointer, between 10% and 400%. Hold <strong>space</strong> or the middle button and drag to pan. The dock also has zoom buttons and a fit button, and <strong>F</strong> fits the whole board into view.</p>
+<p>Drag on empty space to draw a box that selects what it touches; hold <strong>shift</strong> to add to the selection. Drag a selected thing to move it. A group is dragged by its title and takes what it holds with it. The small square at a thing's corner resizes it; a picture keeps its shape unless you hold <strong>shift</strong>.</p>
+<p>A bar appears over the canvas for whatever is selected. It holds what you can do with that kind of thing: a name field for a picture or a group, the tools for a note or a swatch, and group, relate and remove for several things at once.</p>
+<p>Right-click a thing or a selection for its menu. Among other lines it has <strong>move to board…</strong> and <strong>copy to board…</strong>, which send the selection to another board or to a new one. What goes takes the relations among itself along; a message confirms the move and offers <strong>undo</strong>.</p>
+<p>The minimap in the bottom-right corner shows the whole board. Click it to move there.</p>
+<h3 id="from-the-board-to-generate">From the board to generate</h3>
+<p>Above the minimap, a dashed button carries the board on to the next stage. With things selected it reads <strong>make from the selection… →</strong>, and with nothing selected <strong>make from the board… →</strong>. The line under it says what the make would read, for example <em>reads 2 pictures · 1 note</em>. It opens the same choices as <strong>make…</strong>, described below.</p>
+<p>Once the board has written prompts, and nothing is selected, the button reads <strong>N prompts wait in generate →</strong> and takes you to them.</p>
+<h2 id="notes-and-pages">Notes and pages</h2>
+<p>A note is a sticky: a thought or a comment in a few lines. Double-click it, or select it and press <strong>Enter</strong>, to write; <strong>Esc</strong> stops. Notes are written in markdown, so headings, lists, bold and italic, links, quotes and code all work. A to-do item can be ticked in place, and a colour code such as <code>#b3262e</code> is shown with its colour. Write <code>[[name]]</code> to link to another thing on the board by its name: a click on the link selects and shows that thing.</p>
+<p>A note never scrolls. When its text is longer than its frame, it fades out at the foot and says how many words are left. Long text belongs on a page.</p>
+<p>A page is a document card for long or formatted text. On the board it shows its title, the start of its text, and counts of its to-dos and links. The title is the page's first heading. Double-click a page, or press <strong>Enter</strong> on it, to open it in a drawer that rises over the foot of the board. There you write it, with a row of buttons for headings, bold, italic, lists, to-dos, quotes, links to things on the board and colours, and you can switch between writing, a preview, and both side by side. <strong>Ctrl+B</strong> and <strong>Ctrl+I</strong> make bold and italic. Typing <code>#</code> at the start of a word offers the board's colours to put in. <strong>Esc</strong>, <strong>×</strong> or a click on the board closes the drawer.</p>
+<p>A selected note's bar switches it between note and page, so a note that has outgrown its frame can become a page, and a page can be made a note again.</p>
+<h2 id="swatches">Swatches</h2>
+<p>A swatch is a row of colours, each optionally named (<em>coat</em>, <em>outline</em>). It can hold up to 16.</p>
+<p>Double-click a swatch, or press <strong>Enter</strong> on it, to open its colours in a sheet over the foot of the board. Each colour is a row with a picker, its hex code and a name; drag a row by its grip to reorder it. <strong>copy hexes</strong> copies all the codes. The <strong>add a colour</strong> menu adds a new colour, the colours of a picture on the board, or a darker and a lighter shade of a colour you have.</p>
+<p>A selected picture's bar has <strong>its colours</strong>, which makes a swatch from the picture's main colours.</p>
+<h2 id="groups-and-relations">Groups and relations</h2>
+<p>A group is a named frame around other things. Select the things and press <strong>Ctrl+G</strong> to group them; <strong>Ctrl+Shift+G</strong> ungroups. A thing belongs to a group when it sits inside the group's frame, so dragging something in or out changes what the group holds. On the board, double-click a group's frame, away from the things in it, to select the group.</p>
+<p>A relation is a labelled arrow from one thing to another. To make one, drag the round dot on a thing's right edge onto another thing, or select two things and press <strong>L</strong>. With a relation selected, its bar lets you type a label or pick a suggested one (<em>favourite weapon</em>, <em>lives in</em>, <em>rides</em>, <em>enemy of</em>…), reverse it, remove it, or mark it <strong>loose</strong>. A loose relation is drawn dashed and stands for a weaker tie, such as <em>reminds me of</em>; it is left out when prompts are written from the board.</p>
+<p>A relation can carry a note, in markdown, that says why the two are related. Its chip then shows a note icon, and the note is shown under the chip while the relation is selected.</p>
+<h2 id="the-list-beside-the-board">The list beside the board</h2>
+<p>Everything on the board is listed in a strip at its left, the way the editor lists layers: the groups from top to bottom with their things under them, then the things in no group. Each row has a thumbnail, the thing's name and a line on what it is. The list is there to find things on a crowded board and to act on them without hunting for them on the canvas.</p>
+<ul>
+<li>Click a row to select its thing (<strong>shift</strong> or <strong>ctrl</strong> to add more); the board brings it into view if it is off screen. Point at a row and its thing is ringed on the board.</li>
+<li>Double-click a picture or a group to rename it (or press <strong>F2</strong>); double-click anything else to zoom to it.</li>
+<li>Right-click a row for the thing's menu, plus <strong>show on the board</strong>, <strong>send to back</strong>, <strong>bring to front</strong> and <strong>take out of</strong> its group.</li>
+<li>Drag a row onto a group to put the thing in that group, or onto a row in no group to take it out of its group.</li>
+<li>A group with things in it can be folded with its arrow.</li>
+<li><strong>find on the board</strong> keeps the rows whose name or words match.</li>
+<li>The selected thing's relations are at the strip's foot; click one to select that relation.</li>
+</ul>
+<p><strong>Alt+1</strong> folds the strip to a narrow tab and shows it again. While it is folded, the selected thing's relations float in the board's corner instead.</p>
+<p>The strip grows with your screen at first: a little wider on a big monitor, a little narrower on a laptop. If you want it a different width, drag its right edge. The edge lights up blue when you point at it, and the width shows next to it while you drag. The width you set is kept on every board and in every game, anywhere from quite narrow to about twice the usual. Double-click the edge to let the strip follow the screen again. You can also click the edge and press the left and right arrow keys to change the width a step at a time.</p>
+<h2 id="pictures">Pictures</h2>
+<p>Choose <strong>pictures…</strong> in the dock to add a picture from the assets, from the game's renders or from disk. Its name is shown under it, and you can change the name in its bar.</p>
+<p>Right-click a picture and its menu opens with <strong>make from this picture</strong>: edit, change view, make moves and recolour, the same list a picture has in the <a href="app-assets.html">Assets</a>. A picture the board holds itself (one you pasted or dropped) is kept in the assets first. A recoloured picture is put beside the one it was made from, and the two are related. The same list is under <strong>make</strong> on the bar of a selected picture, beside <strong>its colours</strong>, each line saying what it makes.</p>
+<p>If a picture's file is later deleted, the picture keeps its place on the board as a dashed frame that says <em>its picture is gone</em>.</p>
+<h2 id="animations-on-the-board">Animations on the board</h2>
+<p>The picture dialog behind <strong>pictures…</strong> also offers the animations and sheets kept in the assets. A sheet is a sprite sheet: one picture that holds an animation's frames. One you choose lands as a picture that plays, the size of one frame; small pixel art is enlarged by a whole number so its pixels stay square.</p>
+<ul>
+<li>An animation plays its file. A sheet plays one of its animations: select it and choose which in its bar. Until you choose, it plays the sheet's first.</li>
+<li><strong>animate</strong> at the top right of the board stops and starts everything that plays. Stopped, each shows its first frame. The switch appears once the board holds something that plays, and its setting is remembered. It starts off if your system asks for reduced motion.</li>
+<li>All of them play on one clock, so they stay in step. One that is scrolled out of view, or zoomed down to a few pixels, does not play.</li>
+<li>Selected, its bar says what it is (<em>sheet · 4 frames</em>), and <strong>open on its sheet →</strong> takes you to the frame set it was saved from, where you change it. A frame set is the set of frames an animation is built from. The board shows the sheet as it was saved; reopen the board after saving it again.</li>
+<li>It is still a picture: it moves, resizes, groups and links, <strong>its colours</strong> makes a swatch from it, and an exported board carries its file. The <strong>make from this picture</strong> lines are shown but turned off for it.</li>
+</ul>
+<p>A gif dropped or pasted onto the board stays a still picture. Keep it in the assets and add it from there to see it play.</p>
+<h2 id="sounds-on-the-board">Sounds on the board</h2>
+<p>Choose <strong>sound…</strong> in the dock to see the tracks kept in the assets. The one you choose lands as a small card with its name, a play button, its waveform and its length.</p>
+<ul>
+<li>Press play to hear it. A sound never starts by itself, and only one thing is heard at a time: starting it pauses any other track or clip.</li>
+<li>Pressing play does not select or move the card. Take the card anywhere else to move it. Selected, its bar shows its length and lets you rename it.</li>
+<li>The board points at the track in the assets; it does not copy it. An exported board file carries no audio.</li>
+<li><strong>animate</strong> does not affect sounds.</li>
+</ul>
+<h2 id="characters-on-the-board">Characters on the board</h2>
+<p>Choose <strong>character…</strong> in the dock to see the characters of the catalog as tiles. Each tile has the character's portrait, its role, how much of it is made, and its made animations, which play while you point at the tile. Search by name or role. Click a tile and press <strong>put on the board</strong>, or double-click it. A character already on this board is marked and cannot be put on twice.</p>
+<p>The one you choose lands as a card: its portrait, its name, and a line with its role, its standing height and how many of its animations are made.</p>
+<ul>
+<li>The card shows what the character has. Under its head is a reel of its made animations, playing, then its sounds, each with a play button. <strong>animate</strong> stops the reel. The card is as tall as these; dragging its handle changes its width only. A character with nothing made is just its head.</li>
+<li>The card copies nothing. It shows the character as the catalog has it, so a new animation or a new name appears the next time you open the board. You cannot rename a character on the board.</li>
+<li>Selected, its bar says what is still owed (<em>owed: run</em>) and has <strong>open in the catalog →</strong>, <strong>make…</strong> (which reads its portrait, its references and its description), <strong>lay out its parts</strong> (its portrait, references and sheets as pictures in a group beside it) and <strong>take off the board</strong>.</li>
+<li>While a card is on a board, the character's <em>from the board</em> list in the catalog names that board. Taking the card off removes it from the list; the character stays in the catalog.</li>
+<li>If the character is removed from the catalog, its card turns dashed and says <em>no longer in the catalog</em>. It can only be taken off.</li>
+</ul>
+<p>When two characters that the catalog ties together (family, friend, rival and so on) both have cards on one board, the tie is drawn between them, marked as kept in the catalog. It is read-only here and changes only in the catalog. In the other direction, a relation you draw between two character cards can be saved as such a tie: its bar has <strong>save to the catalog as</strong>, with the kinds of tie to choose from. The relation stays on the board as well.</p>
+<h2 id="drawing">Drawing</h2>
+<p>Press <strong>draw</strong> in the dock at the foot of the board (or <strong>P</strong>) to pick up the pen. While you hold it, the dock becomes the pen's bar: pen, marker, highlighter and eraser, a colour (the board's colours are offered beside the picker), and three widths. <strong>done</strong> or <strong>Esc</strong> puts it down. The pen remembers its tool, colour and width.</p>
+<ul>
+<li>Drag to draw; hold <strong>shift</strong> for a straight line. The wheel still zooms and <strong>space</strong> still pans. While you hold the pen, a press anywhere draws, even on top of a thing, and selecting is off.</li>
+<li>Strokes drawn near each other while you hold the pen become one drawing. A stroke far away starts another.</li>
+<li>The eraser takes off a whole stroke; with <strong>alt</strong> held it cuts only what it touches.</li>
+<li>A drawing is a thing like any other: it moves, resizes (the strokes scale), groups and links. Selected, its bar has <strong>draw into</strong> (or <strong>Enter</strong>, or a double-click), a colour and a width for all its strokes, and remove.</li>
+<li><strong>P</strong>, <strong>M</strong>, <strong>H</strong> and <strong>E</strong> switch tools, <strong>[</strong> and <strong>]</strong> change the width, <strong>Ctrl+Z</strong> takes back a stroke.</li>
+</ul>
+<p>A markdown export writes each drawing as an SVG beside the page.</p>
+<h2 id="make">Make…</h2>
+<p>This is how the board hands its ideas on. Right-click a group or a selection, or use the dashed button above the minimap, and choose what to make. A group stands for the things in it, including the things of groups inside it.</p>
+<ul>
+<li><strong>add to the catalog…</strong>: a character, an asset or a background, named after the group, with its description started from the notes. It needs at least one picture, and the pictures are kept in the assets on the way.</li>
+<li><strong>prompts…</strong>: a batch for generate, written by the LLM from the notes, the pictures (described first), the swatches' colours and the firm relations. The dialog shows what the writer will read and asks how many prompts and where they go: a new generate tab, or after the prompts of an open one. Choose <strong>write, stay here</strong> or <strong>write, open in generate →</strong>. You can close the dialog while the writer works; it carries on, and a message says when the prompts are ready.</li>
+<li><strong>palette for generate</strong>: the swatches' colours become the palette of the active generate tab, switched on. Its other palette choices stay as they were. Without swatches, the main colours of up to four pictures are used.</li>
+<li><strong>save as palette…</strong>: the swatches' colours, with their names, kept as a saved palette that every game offers (generate's palette, every colour picker). The board does not change.</li>
+<li><strong>describe the pictures</strong>: a note under each picture saying what is in it.</li>
+</ul>
+<p>What was made shows as a green chip on the board, on the group or on each thing it was made from, such as <em>→ character Ember</em> or <em>→ 6 prompts · tab 2</em>. Click the chip to open what it names. A character made this way remembers the board it came from, and its <strong>open on the board →</strong> in the catalog brings you back with those things selected.</p>
+<p>Drawings and sounds are not read by make.</p>
+<h2 id="changed-elsewhere">Changed elsewhere</h2>
+<p>The board is kept by the workbench, not by the page, so it can be open in two windows, or changed by a script or an agent, without one overwriting the other. Each window sends only what it changed, and two changes to different things, or to different parts of one thing, are both kept. The head of the board says <em>saved</em>, <em>saving…</em> or <em>not saved</em>.</p>
+<ul>
+<li>A change made elsewhere shows up in place: what it touched is ringed for a moment and a message says how many things changed, with <strong>undo</strong>. Changes arriving one after another count up in the same message, and one undo takes them all off.</li>
+<li>If the workbench does not answer, the head says <em>offline · kept, retrying</em> and keeps trying; after a few seconds a message offers <strong>retry now</strong>. A change not sent yet survives a reload of the page.</li>
+<li>If another window removes the board you are looking at, the active board is shown, with a message that can <strong>bring it back</strong>.</li>
+</ul>
+<h2 id="talk-to-the-board">Talk to the board</h2>
+<p>The chat lets you change the board by saying what you want. An LLM, the language model you set up in settings › LLM, reads the board and changes it while you watch.</p>
+<p>Open it with <strong>talk to the board…</strong> in the dock, right after the add buttons, with <strong>Alt+2</strong>, or with the same line in the Ctrl+K palette. The chat rises at the foot of the board with the board still there above it; clicking things on the board does not close it. Drag its top edge to make it shorter. Pin it with the pin in its head and it stays as a band under the board, on every board and every game, until you unpin it.</p>
+<p>Write a line and press <strong>Enter</strong> (<strong>Shift+Enter</strong> starts a new line). For example: "a few notes and a palette for a game about a fox who carries lanterns", "group what belongs together", "add a note for each character", or "put her kept render beside her notes". The LLM can list the game's renders, the pictures you kept and the catalog's characters by itself, so you do not need to tell it where they are.</p>
+<p>The chat can fill the catalog too: "make a character for each of these notes", "give Fox a winter variation" or "tag the forest pictures <em>night</em>". It adds characters and their variations, and puts tags on characters, assets, backgrounds, saved prompts and kept pictures, reusing the tags your game already has. It can find what carries a tag ("what is tagged <em>forest</em>?") and tidy your tags as the tags tab does: rename one, merge two that mean the same, or remove one from everything. It never makes a second character of a name the catalog already has. These go into the catalog at once, so they cannot be undone on the board; with <strong>ask first</strong> on, or in a line that searches the web, the chat leaves them out.</p>
+<p>Each change it makes is a row in the chat and one undo on the board, and it is ringed as it lands. Point at a row to see its thing. Select things on the board first and the LLM reads them as "this". <strong>stop after this change</strong> ends a turn early. A turn makes at most 12 changes and reads, or 24 when it may use the web.</p>
+<h3 id="ask-first">Ask first</h3>
+<p>Turn on <strong>ask first</strong> in the chat's head and the LLM only proposes. Its changes are drawn on the board dashed and listed with tick boxes. Untick what you do not want (what depends on it is unticked too) and <strong>apply</strong>, or <strong>discard</strong> them all. Sending a new line discards a proposal that is still waiting. The setting is kept for each board.</p>
+<p>The chat is kept for each board. <strong>clear…</strong> empties it, once you say yes; the board itself stays as it is.</p>
+<h3 id="searching-the-web">Searching the web</h3>
+<p>Web search is experimental, which its flask on the chip says, and it is off until you turn it on in settings › features. With it on, a <strong>web</strong> chip beside <strong>send</strong> lets a line search the web and read the pages it finds or the ones you name, through the provider chosen in settings › web search. The chip stays on until you turn it off.</p>
+<p>A turn that used the web always proposes, as with ask first. Of the 24 changes and reads such a turn may make, at most 14 may search or read a page; after that the LLM is told to write up what it found. Each search is a row, and the pages it read are links under its words. With smidja-search as the provider it can also put a picture from a page it read on the board; Tavily finds pictures but does not fetch them. Without the provider's key the line is refused and says so.</p>
+<h3 id="starting-from-nothing">Starting from nothing</h3>
+<p>An empty board offers the chat as its first button: say what the game is about and the LLM starts the board with a few notes and a palette. An empty chat also offers a few lines to start from.</p>
+<h3 id="which-model">Which model</h3>
+<p>The chat works best with an LLM that can call tools (Qwen 3, Llama 3.1 or newer, GPT-4.1). One that cannot writes down the changes it wants and the workbench makes them for it, which is less sure. The turn says so, and the workbench remembers that model so its next turn writes at once.</p>
+<p>The chip beside <strong>send</strong> picks which model this board's chat asks: the one in settings, or any model of a provider you have set up and tested in settings › LLM (its <strong>test</strong> passed). Each model says whether it calls tools. A provider with no key, one never tested at its address, or one that is not answering, is not offered. With none tested the chip says so. Each board keeps its own choice.</p>
+<p>The chat is experimental: settings › features turns it off.</p>
+<h2 id="let-an-agent-work-on-it">Let an agent work on it</h2>
+<p>An agent connected over MCP, such as Claude Code, can work on your boards while you watch. MCP is the way such an agent is given tools from another program, here the workbench.</p>
+<p>The agent can read the boards and change them: add notes, pages, swatches, pictures (from a file, the assets or a render), sounds (kept tracks), characters' cards, drawings and groups, look at the pictures, read a picture's colours, relate things, move them into groups, edit and remove them, and make a new board. It can also list the game's <a href="app-recipes.html">recipes</a> and run one on a board or a group; the run shows in recipes. It cannot remove a board, and it never asks for coordinates: the workbench places what it adds. Its changes arrive like any change made elsewhere: ringed, with <strong>undo</strong>, one undo per thing it did.</p>
+<p>To set it up you need the workbench's MCP server, a small program named <code>workbench-mcp</code> that is built from the project's source (<code>task mcp:install</code> there builds it and puts it on your path). Then tell your agent about it; for Claude Code that is one command:</p>
+<pre><code>claude mcp add smidja -- workbench-mcp</code></pre>
+<p>The server finds the running desktop app by itself, and looks again on every call. If you started the workbench from the command line instead, give the server its address: <code>workbench-mcp --url http://127.0.0.1:31288</code>.</p>
+<p>The server offers the agent every tool it has. If you only want it on your boards, give it the groups you want: <code>workbench-mcp --tools board</code> leaves out the catalog's characters, the tags and the recipes, so the agent has fewer tools to read through. The groups are <code>board</code>, <code>catalog</code>, <code>tags</code> and <code>recipes</code>, apart by commas: <code>--tools board,tags</code>.</p>
+<h2 id="keys">Keys</h2>
+<ul>
+<li><strong>Ctrl+Z</strong> undoes and <strong>Ctrl+Shift+Z</strong> (or <strong>Ctrl+Y</strong>) redoes.</li>
+<li><strong>Ctrl+A</strong> selects everything.</li>
+<li><strong>Ctrl+G</strong> groups the selection and <strong>Ctrl+Shift+G</strong> ungroups it.</li>
+<li><strong>L</strong> links the two selected things.</li>
+<li><strong>N</strong> adds a note.</li>
+<li><strong>Enter</strong> writes the selected note or opens the selected page; <strong>Esc</strong> stops.</li>
+<li><strong>P</strong> picks up the pen.</li>
+<li><strong>F</strong> fits the board into view.</li>
+<li><strong>F2</strong> renames the selected picture or group.</li>
+<li><strong>Alt+1</strong> shows or folds the list.</li>
+<li><strong>Alt+2</strong> shows or hides the chat.</li>
+<li><strong>Delete</strong> removes what is selected.</li>
+<li>Hold <strong>space</strong> to pan.</li>
+</ul>
+<p>Most of these can be changed in settings › keys.</p>
+<p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/guide/src/app-board.md"><code>docs/guide/src/app-board.md</code></a>.</p>
+  </main>
+</div>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Smidja Studio · MIT · © 2026 ppincak</span>
+    <div class="spacer"></div>
+    <a href="../index.html">Home</a>
+    <a href="https://github.com/ppincak/smidja-studio">GitHub</a>
+    <a href="https://github.com/ppincak/smidja-studio/releases">Releases</a>
+  </div>
+</footer>
+
+<script>
+  // The contents stay open beside the page on a wide screen; on a phone they fold above it.
+  const side = document.getElementById("side");
+  if (side && window.matchMedia("(min-width: 900px)").matches) side.open = true;
+</script>
+</body>
+</html>

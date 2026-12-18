@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pick · Smidja Studio docs</title>
+  <meta name="theme-color" content="#2A2226">
+  <link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<!-- Written by docs/guide/build.py; edit the markdown it is made from, then run it. -->
+
+<header class="bar">
+  <nav class="wrap" aria-label="Site">
+    <a class="brand" href="../index.html"><img src="../assets/logo.svg" alt="">smidja studio</a>
+    <div class="links">
+      <a href="index.html">Docs</a>
+      <a href="guide.html">Guide</a>
+      <a href="examples.html">Examples</a>
+    </div>
+    <div class="spacer"></div>
+    <a class="btn small primary" href="https://github.com/ppincak/smidja-studio">github ↗</a>
+  </nav>
+</header>
+
+<div class="wrap docs">
+  <details class="side" id="side">
+    <summary>Contents</summary>
+    <nav aria-label="Docs">
+<a class="guide-link" href="guide.html"><span class="pixel">guide →</span><small>10 runs · 9 min · start here</small></a>
+<ul class="side-list">
+<li><a href="index.html">Overview</a></li>
+</ul>
+<p class="side-head">Make</p><ul class="side-list">
+<li><a href="app-board.html">Board</a></li>
+<li><a href="app-recipes.html">Recipes</a></li>
+<li><a href="app-generate.html">Generate</a></li>
+<li><a href="app-build.html">Build</a><ul class="side-sub"><li><a href="app-pick.html" aria-current="page">Pick</a><ul class="toc"><li class="lvl2"><a href="#choosing-frames">Choosing frames</a></li><li class="lvl2"><a href="#how-the-suggestion-is-made">How the suggestion is made</a></li><li class="lvl3"><a href="#skipping-blurred-frames">Skipping blurred frames</a></li><li class="lvl3"><a href="#an-example">An example</a></li><li class="lvl2"><a href="#the-picks-tray">The picks tray</a></li><li class="lvl2"><a href="#checking-the-picks">Checking the picks</a></li><li class="lvl2"><a href="#making-something-from-a-frame">Making something from a frame</a></li><li class="lvl2"><a href="#saving">Saving</a></li><li class="lvl2"><a href="#a-set-just-made-from-a-clip">A set just made from a clip</a></li><li class="lvl2"><a href="#keys">Keys</a></li></ul></li><li><a href="app-edit.html">Edit</a></li><li><a href="app-pack.html">Sheet</a></li><li><a href="app-animate.html">Animate</a></li><li><a href="app-compose.html">Layers</a></li></ul></li>
+</ul>
+<p class="side-head">Kept</p><ul class="side-list">
+<li><a href="app-assets.html">Assets</a></li>
+<li><a href="app-framesets.html">Frame sets</a></li>
+<li><a href="app-prompts.html">Prompts</a></li>
+</ul>
+<p class="side-head">Plan</p><ul class="side-list">
+<li><a href="app-catalog.html">Catalog</a></li>
+<li><a href="app-level.html">Levels</a></li>
+<li><a href="app-story.html">Story</a></li>
+<li><a href="app-game.html">Game</a><ul class="side-sub"><li><a href="app-disk.html">Disk</a></li><li><a href="app-godot.html">Working in a Godot project</a></li></ul></li>
+</ul>
+<p class="side-head">Around the app</p><ul class="side-list">
+<li><a href="app-shell.html">Shell and settings</a></li>
+<li><a href="app-pickers.html">Pickers</a></li>
+<li><a href="app-log.html">Log</a></li>
+<li><a href="app-licences.html">Models and licences</a></li>
+</ul>
+<details class="side-fold"><summary>10 command-line tools</summary><ul class="side-list">
+<li><a href="tool-prompt-forge.html">prompt-forge</a></li>
+<li><a href="tool-comfy-batch.html">comfy-batch</a></li>
+<li><a href="tool-contact-sheet.html">contact-sheet</a></li>
+<li><a href="tool-frame-extractor.html">frame-extractor</a></li>
+<li><a href="tool-frame-picker.html">frame-picker</a></li>
+<li><a href="tool-background-remover.html">background-remover</a></li>
+<li><a href="tool-frame-sizer.html">frame-sizer</a></li>
+<li><a href="tool-sprite-packer.html">sprite-packer</a></li>
+<li><a href="tool-animation-builder.html">animation-builder</a></li>
+<li><a href="tool-palette-extractor.html">palette-extractor</a></li>
+</ul></details>
+<ul class="side-list side-last">
+<li><a href="examples.html">Examples <small>real runs</small></a></li>
+</ul>
+    </nav>
+  </details>
+  <main class="doc">
+<h1 id="pick">Pick</h1>
+<p>Picking is choosing which frames of a set to keep. A video clip gives many frames that look almost the same, and an animation needs only the ones that differ, so the first thing you do with a new set is thin it out.</p>
+<p>Pick is not a place on the rail. You reach it in two ways. On a clip in the <a href="app-assets.html">Assets</a>, <strong>pick frames…</strong> reads the clip's frames into a new frame set (a named group of frames, see <a href="app-build.html">Build</a>) and opens Pick on it. On <a href="app-edit.html">Edit</a>, <strong>this set ▾ › pick again…</strong> opens it on the set that is open, so you can change your mind later. To see it done, watch <a href="guide.html#make-her-walk">Make her walk</a> in the guide.</p>
+<h2 id="choosing-frames">Choosing frames</h2>
+<p>The page shows every frame as a grid, and it opens with a suggestion already made. The app groups neighbouring frames that look the same into <strong>runs</strong> and picks one frame from each run. Runs alternate between two tones along the bottom of the tiles, so you can see where one ends and the next begins. This is the same method the <a href="tool-frame-picker.html"><code>pick-frames</code></a> tool uses.</p>
+<p>If the suggestion keeps too many or too few frames, change how the runs are made, with the controls over the grid:</p>
+<ul>
+<li><strong>near-duplicates</strong> turns the grouping on or off. While it is off, frames are not grouped at all.</li>
+<li><strong>keep</strong> says which frame of a run is picked: the <strong>first</strong>, the <strong>middle</strong> one or the <strong>sharpest</strong>.</li>
+<li><strong>skip blurred</strong> leaves out the frames a quick move smeared, so a blurred frame is never suggested. It is on until you turn it off, and it rests while <strong>near-duplicates</strong> is off, since then every frame is suggested.</li>
+<li>The <strong>runs</strong> line unfolds the rest. <strong>t</strong> is how different a frame must look to end a run: a lower number makes more, shorter runs, and so more picks. <strong>compare</strong> is what each frame is measured against: the frame before it (<strong>last</strong>), the first frame of its run (<strong>first</strong>), or <strong>all</strong>, which also drops a run that repeats an earlier one. <strong>scenes</strong> ends a run at a hard cut, and <strong>cut</strong> is how big a change counts as one.</li>
+<li><strong>size</strong> changes how large the tiles are drawn.</li>
+</ul>
+<p>The suggested picks follow these settings as you change them, until you change a pick by hand. From then on your own picks stay as they are. <strong>back to suggestions</strong> lets go of your changes and follows the settings again, <strong>select all</strong> picks every frame, and <strong>deselect</strong> unpicks everything. The settings are remembered for your next visit.</p>
+<p>To pick by hand, click a frame, or move to it with the arrow keys and press <strong>space</strong>. <strong>shift</strong>-click picks a range, and <strong>Ctrl+A</strong> picks every frame. Press <strong>l</strong> or double-click a frame to see it large, where the arrows step through the frames and <strong>space</strong> still picks. <strong>Ctrl+Z</strong> undoes a pick.</p>
+<h2 id="how-the-suggestion-is-made">How the suggestion is made</h2>
+<p>Frames that look alike, one after another, are gathered into runs, and each run offers one frame. The frames the runs offer are the suggestion.</p>
+<p>The app looks at every frame once and notes two things about it. The first is a tiny fingerprint of how the picture looks: small enough that compression noise or a one-pixel wobble leaves it alone, but a hand, a tail or the head moving changes it. The second is how sharp the frame is, which is how crisp its edges are. Blur softens edges, so a blurred frame scores lower than the same picture in focus. Each tile shows this score after its run, and the tile's tooltip names it. A picture with more in it has more edges and scores higher too, so this score only compares frames that show the same thing.</p>
+<p>Then it goes through the frames in order. A frame whose fingerprint stays close to the frame before it joins that frame's run. When the fingerprint changes by more than <strong>t</strong>, a new run starts. A character standing still makes one long run, and a character moving starts a new run every frame or two.</p>
+<p>Each run then offers one frame, the one <strong>keep</strong> names:</p>
+<ul>
+<li><strong>first</strong> offers the frame that opened the run, the moment the picture changed.</li>
+<li><strong>middle</strong> offers the frame halfway through the run.</li>
+<li><strong>sharpest</strong> offers the frame with the crispest edges. The frames of a run show the same moment, so the sharpest is the one most in focus.</li>
+</ul>
+<p>Turn <strong>near-duplicates</strong> off and nothing is grouped: every frame is a run of its own and every frame is suggested.</p>
+<h3 id="skipping-blurred-frames">Skipping blurred frames</h3>
+<p>A frame blurrier than the frames near it, such as one a quick move smeared, is never suggested. A run made only of such frames offers nothing.</p>
+<p>Grouping keeps what differs, and nothing differs more from the frame before it than a frame caught mid-move. A quick move smears the frames it passes through, and each of them changes enough to start a run of its own. Alone in its run, a smeared frame is offered whatever <strong>keep</strong> says, since there is nothing sharper beside it to choose. The frame that opens the still pose after the move is often still settling, and <strong>first</strong> offers exactly that one. So without help, the suggestion collects the blur.</p>
+<p><strong>skip blurred</strong> gives every frame a blur score of its own, from 0 for crisp to 1 for smeared. The app blurs the frame a little more and looks at how much that softens its edges: a crisp edge loses most of its contrast, an edge already smeared has little left to lose. Unlike sharpness, the score does not grow with how much the picture holds, so a small figure and a busy one, both in focus, score alike.</p>
+<p>A frame whose score is more than 0.03 above the crispest frame of its own run counts as blurred and is never offered: <strong>keep</strong> chooses among the other frames of the run, so a pose still settling offers a frame from after it settled. A frame alone in its run is a moment that did not hold, so it is also compared with the nearest pose that did hold on each side, the runs of two or more frames it came from and went to. A lone frame that a move smeared scores well above those, so its run offers nothing, and the poses on either side still hold the two ends of the move.</p>
+<p>Because each frame is compared with the frames near it, a clip that is a little soft all the way through keeps its frames, and so does a clip where every frame is different, such as a walk drawn frame by frame: there is no held pose for a frame to be blurrier than. A blink or something new appearing moves the score by about 0.01, far less than a smear, so those frames stay. Turn it off when the move itself is what you want, such as a fast swing whose every frame is smeared and belongs in the animation. A frame left out is still in the grid, and you can pick it by hand.</p>
+<h3 id="an-example">An example</h3>
+<p>The sample clip of a fox girl has 124 frames. She stands still, moves quickly at frame 18 and settles into a new pose, then moves again at frame 40 and holds her last pose to the end. Here is what the page suggests with the settings it opens on but <strong>skip blurred</strong> off: seven frames. The number under each frame is its blur score.</p>
+<p><img src="../assets/docs/pick-fox-first.png" alt="the seven frames suggested with skip blurred off: 0, 18, 19, 20, 40, 41 and 42"></p>
+<p>Only frame 0 is a still pose. Frames 18 and 19, and 40 and 41, are the two moves, each a run of its own. Frames 20 and 42 open the poses after the moves, and both are still settling. Their blur scores, 0.40 to 0.44, are well above the held poses' 0.35 to 0.38. Close up, frame 40 against frame 45, a few frames later in the same pose as frame 42:</p>
+<p><img src="../assets/docs/pick-fox-close.png" alt="frame 40, smeared mid-move, beside frame 45, sharp"></p>
+<p>With <strong>skip blurred</strong> on, the suggestion is three frames, one for each pose:</p>
+<p><img src="../assets/docs/pick-fox-skip-blur.png" alt="the three frames suggested with skip blurred on: 0, 22 and 45"></p>
+<p>Frames 18, 19, 40 and 41 each score 0.07 to 0.09 above the crispest held pose beside them, so their runs offer nothing. The run that frame 20 opened is at its crispest 0.38, so frames 20 and 21 (0.43 and 0.42) are left out and it offers frame 22 (0.41), its first frame close enough. The run that frame 42 opened is at its crispest 0.35, and it offers frame 45 (0.37). With <strong>keep</strong> set to <strong>sharpest</strong> the three are frames 4, 32 and 64, the crispest of each pose. With <strong>skip blurred</strong> off, <strong>sharpest</strong> still offers frames 18, 19, 40 and 41, since each is the only frame of its run.</p>
+<h2 id="the-picks-tray">The picks tray</h2>
+<p>A tray along the bottom of the page shows your picks in order and plays them as a loop, so you see the animation they would make while you choose. Click a pick in the tray to find it in the grid. The <strong>x</strong> on a pick unpicks it.</p>
+<p>To look at the picks large, on their own, click <strong>view…</strong> in the tray's top corner, or double-click a pick to start at that one. The viewer shows one pick big with all the picks as a strip under it, in the order they play. The arrow keys step from pick to pick, <strong>space</strong> plays them, and you can set how many frames a second it plays. Beside the picture it says which frame of the set this is, its run, how sharp it is, how tall the character stands (once the size check has measured) and the file's name. The viewer is only for looking: nothing you press there picks or unpicks a frame. <strong>find it in the grid</strong> closes it with the grid's cursor on the pick you were looking at, and <strong>Esc</strong> or <strong>close</strong> just closes it.</p>
+<h2 id="checking-the-picks">Checking the picks</h2>
+<p>Two checks help you catch frames that would look wrong in an animation.</p>
+<p>The <strong>size check</strong> measures how tall the character is in each frame. A pick where the character is taller or shorter than in the rest is flagged, and a line says which picks are off and by how much, because in an animation the character would seem to grow or shrink for a frame. <strong>off size</strong> shows only those frames. If you turn on <strong>normalise on save</strong>, saving the picks opens edit's normalise dialog for them, which makes a new set with the character at one height in every frame.</p>
+<p>The <strong>likeness check</strong> asks a language model whether the frames show the same character. Press <strong>check likeness</strong>, which reads <strong>check likeness of N picked</strong> once you have picks, to start it. It describes each of the frames (3 to 32 at a time) and marks the ones that look different from the rest as <strong>odd</strong>, with what differs. A switch then shows <strong>all</strong> the frames or only the <strong>odd ones out</strong>, with their count, and for each odd frame you choose <strong>it is fine</strong> or <strong>unpick it</strong>. After you change the picks, <strong>check again</strong> runs it anew. The check needs a describe pipeline to be set up, and you can stop it while it runs.</p>
+<h2 id="making-something-from-a-frame">Making something from a frame</h2>
+<p>Right-click a frame for <strong>make from this picture</strong>, the same list any picture in the <a href="app-assets.html">Assets</a> has: edit, change view, make moves and recolour. When you start one of these from a frame, the frame is kept in your assets first, so what you make has a picture to point back to.</p>
+<h2 id="saving">Saving</h2>
+<p>The save button is in the tray, and it says how many picks it saves.</p>
+<h2 id="a-set-just-made-from-a-clip">A set just made from a clip</h2>
+<p>When you come here from a clip's <strong>pick frames…</strong>, a line at the top says which set was made, from which part of the clip, and how many frames it holds. It offers:</p>
+<ul>
+<li><strong>change the range…</strong> takes the set away and opens the clip's player again, so you can set a different range and pick frames from it.</li>
+<li><strong>remove</strong> takes the set away and brings you back to the assets as you left them.</li>
+<li><strong>or a new version of</strong>, when you made a set from this clip before: the new set goes, that one opens, and the picks you save become its next version.</li>
+</ul>
+<p>The line goes away once you save your picks, or when you close it with its ×.</p>
+<p>Saving makes the set's next version (see <a href="app-build.html">Build</a>), and edit, the sheet and layers use it from then on. Nothing is thrown away: picking again offers every frame the picks were made from, not only the ones you kept.</p>
+<p>Your hand work in edit survives a new pick too. Work on a frame you still pick is laid on it again, and work on a frame you dropped waits and comes back if you pick that frame again.</p>
+<h2 id="keys">Keys</h2>
+<div class="table-box"><table>
+<thead><tr><th>Key</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td>arrows</td><td>move between frames</td></tr>
+<tr><td><strong>space</strong> or click</td><td>pick or unpick the frame</td></tr>
+<tr><td><strong>shift</strong>-click</td><td>pick a range</td></tr>
+<tr><td><strong>l</strong> or double-click</td><td>show the frame large</td></tr>
+<tr><td><strong>Ctrl+Z</strong></td><td>undo the last change of picks</td></tr>
+<tr><td><strong>Esc</strong></td><td>close the large view</td></tr>
+</tbody>
+</table></div>
+<p>In the viewer of your picks:</p>
+<div class="table-box"><table>
+<thead><tr><th>Key</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td>arrows</td><td>step to the previous or next</td></tr>
+<tr><td><strong>space</strong></td><td>play or pause the picks</td></tr>
+<tr><td><strong>Esc</strong></td><td>close the viewer</td></tr>
+</tbody>
+</table></div>
+<p>Most of these keys can be changed in settings › <strong>keys</strong> (see <a href="app-shell.html#keys">Shell</a>).</p>
+<p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/guide/src/app-pick.md"><code>docs/guide/src/app-pick.md</code></a>.</p>
+  </main>
+</div>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Smidja Studio · MIT · © 2026 ppincak</span>
+    <div class="spacer"></div>
+    <a href="../index.html">Home</a>
+    <a href="https://github.com/ppincak/smidja-studio">GitHub</a>
+    <a href="https://github.com/ppincak/smidja-studio/releases">Releases</a>
+  </div>
+</footer>
+
+<script>
+  // The contents stay open beside the page on a wide screen; on a phone they fold above it.
+  const side = document.getElementById("side");
+  if (side && window.matchMedia("(min-width: 900px)").matches) side.open = true;
+</script>
+</body>
+</html>

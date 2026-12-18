@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Log · Smidja Studio docs</title>
+  <meta name="theme-color" content="#2A2226">
+  <link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<!-- Written by docs/guide/build.py; edit the markdown it is made from, then run it. -->
+
+<header class="bar">
+  <nav class="wrap" aria-label="Site">
+    <a class="brand" href="../index.html"><img src="../assets/logo.svg" alt="">smidja studio</a>
+    <div class="links">
+      <a href="index.html">Docs</a>
+      <a href="guide.html">Guide</a>
+      <a href="examples.html">Examples</a>
+    </div>
+    <div class="spacer"></div>
+    <a class="btn small primary" href="https://github.com/ppincak/smidja-studio">github ↗</a>
+  </nav>
+</header>
+
+<div class="wrap docs">
+  <details class="side" id="side">
+    <summary>Contents</summary>
+    <nav aria-label="Docs">
+<a class="guide-link" href="guide.html"><span class="pixel">guide →</span><small>10 runs · 9 min · start here</small></a>
+<ul class="side-list">
+<li><a href="index.html">Overview</a></li>
+</ul>
+<p class="side-head">Make</p><ul class="side-list">
+<li><a href="app-board.html">Board</a></li>
+<li><a href="app-recipes.html">Recipes</a></li>
+<li><a href="app-generate.html">Generate</a></li>
+<li><a href="app-build.html">Build</a><ul class="side-sub"><li><a href="app-pick.html">Pick</a></li><li><a href="app-edit.html">Edit</a></li><li><a href="app-pack.html">Sheet</a></li><li><a href="app-animate.html">Animate</a></li><li><a href="app-compose.html">Layers</a></li></ul></li>
+</ul>
+<p class="side-head">Kept</p><ul class="side-list">
+<li><a href="app-assets.html">Assets</a></li>
+<li><a href="app-framesets.html">Frame sets</a></li>
+<li><a href="app-prompts.html">Prompts</a></li>
+</ul>
+<p class="side-head">Plan</p><ul class="side-list">
+<li><a href="app-catalog.html">Catalog</a></li>
+<li><a href="app-level.html">Levels</a></li>
+<li><a href="app-story.html">Story</a></li>
+<li><a href="app-game.html">Game</a><ul class="side-sub"><li><a href="app-disk.html">Disk</a></li><li><a href="app-godot.html">Working in a Godot project</a></li></ul></li>
+</ul>
+<p class="side-head">Around the app</p><ul class="side-list">
+<li><a href="app-shell.html">Shell and settings</a></li>
+<li><a href="app-pickers.html">Pickers</a></li>
+<li><a href="app-log.html" aria-current="page">Log</a><ul class="toc"><li class="lvl2"><a href="#turning-it-on">Turning it on</a></li><li class="lvl2"><a href="#the-dock">The dock</a></li><li class="lvl3"><a href="#trail">Trail</a></li><li class="lvl3"><a href="#sessions">Sessions</a></li><li class="lvl3"><a href="#usage">Usage</a></li></ul></li>
+<li><a href="app-licences.html">Models and licences</a></li>
+</ul>
+<details class="side-fold"><summary>10 command-line tools</summary><ul class="side-list">
+<li><a href="tool-prompt-forge.html">prompt-forge</a></li>
+<li><a href="tool-comfy-batch.html">comfy-batch</a></li>
+<li><a href="tool-contact-sheet.html">contact-sheet</a></li>
+<li><a href="tool-frame-extractor.html">frame-extractor</a></li>
+<li><a href="tool-frame-picker.html">frame-picker</a></li>
+<li><a href="tool-background-remover.html">background-remover</a></li>
+<li><a href="tool-frame-sizer.html">frame-sizer</a></li>
+<li><a href="tool-sprite-packer.html">sprite-packer</a></li>
+<li><a href="tool-animation-builder.html">animation-builder</a></li>
+<li><a href="tool-palette-extractor.html">palette-extractor</a></li>
+</ul></details>
+<ul class="side-list side-last">
+<li><a href="examples.html">Examples <small>real runs</small></a></li>
+</ul>
+    </nav>
+  </details>
+  <main class="doc">
+<h1 id="log">Log</h1>
+<p>The log is a record of what the app did, step by step. It opens as a dock along the bottom of the window, like a terminal, and stays there in every place while you work.</p>
+<p>History tells you what a game made: this render, that sheet. The log tells you how it went: each save, each request to ComfyUI and to the language model (the LLM), each render running in the background, with how long it took and how it ended. You come here when something failed and you want to know why, when you wonder what the board's chat actually did, or when you want to see how many tokens the models have used and roughly what that cost.</p>
+<p>The log records every change you make, every call to ComfyUI and the LLM, background renders and recipe runs, and the app's own warnings and errors. Simply looking at things is not recorded. Entries are kept for 30 days.</p>
+<h2 id="turning-it-on">Turning it on</h2>
+<p>The log's button is hidden until you ask for it. Open settings, go to <strong>log</strong>, and turn on <strong>log button in the title bar</strong>. A <strong>log</strong> button then appears in the title bar, after history. Click it to open the dock, and again to close it.</p>
+<p>The record is kept whether the button is shown or not, so when you turn it on after a problem, the problem is already there to read.</p>
+<p>While the dock is closed, the button shows a red count of the errors written since you last looked. Opening the dock clears the count.</p>
+<h2 id="the-dock">The dock</h2>
+<p>The dock has three tabs: <strong>trail</strong> is everything that happened, <strong>sessions</strong> is what the board's chat and outside agents did, and <strong>usage</strong> is the tokens the models used. It opens on the tab you last used.</p>
+<p>At the right of its bar the dock shows today's tokens, such as <em>12.3k in · 4.1k out tokens today</em>; click that to go to <strong>usage</strong>. Tokens are the units a language model counts text in, and what hosted models charge by. Beside it are buttons to collapse the dock and to close it.</p>
+<p>Drag the dock's top edge to make it taller or shorter. Collapsed, it is a single line with the newest entry and the number of warnings and errors; click the line to open it again.</p>
+<p><strong>this game</strong> / <strong>all</strong> chooses whether you see only the open game or every game. It is one choice for all three tabs.</p>
+<h3 id="trail">Trail</h3>
+<p>The trail lists entries as they happen, one per row: the time, the level, the source, the action, what it acted on, how it ended, and how long it took. A warning is tinted amber and an error red.</p>
+<p>New entries arrive at the bottom and the list follows them; the bar says <em>live</em>. To read without the list moving under you, scroll up or press <strong>hold</strong>. A small <strong>N new</strong> pill counts what arrives meanwhile, and a click on it, or <strong>follow</strong>, catches up again. Scroll to the top to load older entries.</p>
+<p>To find something, narrow the list with the bar:</p>
+<ul>
+<li>The level: <strong>all</strong>, <strong>warn</strong> (warnings and errors) or <strong>error</strong>.</li>
+<li>The source, as chips you switch on and off: <strong>request</strong> (a change you made in the app), <strong>comfy</strong> (a call to ComfyUI), <strong>llm</strong> (a call to a language model), <strong>job</strong> (a render, a refine step or a recipe run in the background) and <strong>server</strong> (the app's own warnings and errors).</li>
+<li>The search box, which looks in the action, the target, the error and the ids.</li>
+</ul>
+<p>Click a row to unfold its details: the game, the ids of the request and the job it belonged to, and what was sent, with anything that looks like a password or key blanked out. A call to a language model shows the model and its tokens in and out. A failure shows the error, and the technical trace when there is one. <strong>copy</strong> copies the details, which is useful when you report a problem. <strong>all of …</strong> narrows the trail to everything that belonged to the same request or the same job, so you can follow one action from start to end.</p>
+<p>When nothing has been logged for the open game, the trail says so and offers <strong>show all games</strong>. When your filters hide everything, <strong>clear the filters</strong> brings the list back.</p>
+<h3 id="sessions">Sessions</h3>
+<p>A session is one stretch of work by an assistant. A board's chat is one session from its first message until the chat is cleared. An outside agent that works on your boards through MCP (a way for other AI programs to use the app's tools) is one session until it has been idle for 30 minutes.</p>
+<p>Each row shows when the session was last active, its first line (or the agent's name), the board and the model, and then how many turns it took, how many calls it made, its tokens in and out, and about what it cost. Narrow the list to <strong>chats</strong> or <strong>agents</strong>, to this game or all, or search it.</p>
+<p>Click a row to unfold its turns. A turn is one message of yours and everything the assistant did in answer. Each turn shows what was said, the calls it made, how long it took and how it ended: <em>done</em>, <em>stopped</em>, <em>call limit</em>, <em>failed</em> or <em>refused</em>. Click a turn's time to jump to the <strong>trail</strong> tab, narrowed to that turn's entries.</p>
+<p>Under the turns are three buttons.</p>
+<ul>
+<li><strong>each turn's calls and transcript…</strong> opens every turn in full: its facts, each call with what was passed to it, the reply, and the word-for-word transcript of the conversation with the model.</li>
+<li><strong>open the board →</strong> goes to the chat's board, for a chat of the open game.</li>
+<li><strong>remove…</strong> forgets the session. Its turns and calls go; the trail's entries and the board itself stay as they are.</li>
+</ul>
+<p>If you would rather not keep conversations word for word, turn off <strong>keep what agents said</strong> in settings › log. From then on a turn keeps only its line, its calls and its tokens. Transcripts already kept stay until their session is 30 days old.</p>
+<h3 id="usage">Usage</h3>
+<p>Usage adds up the tokens every model used, and estimates the cost.</p>
+<p>Three tiles show the tokens in and out for <strong>today</strong>, <strong>7 days</strong> and <strong>30 days</strong>, with the cost under them where it is known. A tile is also a button: click one and the table below counts that period.</p>
+<p>A calendar shows the tokens sent in on each day. Click a day to see only that day in the table. Click the day again, or <strong>all N days</strong>, to go back to the whole period.</p>
+<p>The table lists the period's calls, tokens in and out, cached tokens, web searches and cost. <strong>group by</strong> splits it by <strong>model</strong>, <strong>use</strong> (what the call was for, such as the board's chat), <strong>game</strong> or <strong>provider</strong>. A bar above the table shows the same split at a glance, and each row is marked with its colour in the bar.</p>
+<p>The cost is an estimate from a built-in price list. Some calls have no price: those to a local model, to a model the price list does not know, and calls made before the app began keeping costs. The table says how many such calls there are.</p>
+<p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/guide/src/app-log.md"><code>docs/guide/src/app-log.md</code></a>.</p>
+  </main>
+</div>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Smidja Studio · MIT · © 2026 ppincak</span>
+    <div class="spacer"></div>
+    <a href="../index.html">Home</a>
+    <a href="https://github.com/ppincak/smidja-studio">GitHub</a>
+    <a href="https://github.com/ppincak/smidja-studio/releases">Releases</a>
+  </div>
+</footer>
+
+<script>
+  // The contents stay open beside the page on a wide screen; on a phone they fold above it.
+  const side = document.getElementById("side");
+  if (side && window.matchMedia("(min-width: 900px)").matches) side.open = true;
+</script>
+</body>
+</html>

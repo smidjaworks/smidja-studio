@@ -1,0 +1,155 @@
+/* The site's own page (index.html), on top of style.css (the guide's stylesheet, copied here by
+   docs/guide/build.py): the hero, the stages, the places, the inventory, the quick start and
+   what comes later. Written by hand. */
+
+/* The app's warn pair in plum dusk (docs/design/tokens.json), for the experimental mark only */
+:root { --accent-warn: #f0bb5a; --accent-warn-bg: #4a3a22; }
+
+.section { padding-top: 40px; padding-bottom: 40px; display: flex; flex-direction: column; gap: 20px; }
+.section h2 { font-size: 28px; }
+
+/* Hero */
+
+.hero { padding-top: 72px; padding-bottom: 48px; display: flex; flex-wrap: wrap; gap: 48px; align-items: center; }
+.hero-copy { flex: 1 1 400px; min-width: 0; display: flex; flex-direction: column; gap: 22px; }
+.chip {
+  align-self: flex-start;
+  padding: 3px 10px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+  font-family: var(--font-pixel); font-size: 12px; color: var(--text-secondary);
+}
+.hero h1 { font-size: clamp(32px, 3.6vw, 46px); font-weight: 700; line-height: 1.08; }
+.hero-copy > p { font-size: 18px; max-width: 520px; }
+.actions { display: flex; gap: 14px; flex-wrap: wrap; }
+
+.window {
+  flex: 1 1 540px; min-width: 0; margin: 0;
+  border: 1px solid var(--border-strong); border-radius: var(--radius-md); overflow: hidden;
+  background: var(--bg-panel);
+  box-shadow: 8px 8px 0 var(--shadow-ink);
+}
+.window video { display: block; width: 100%; aspect-ratio: 1440 / 860; object-fit: cover; background: var(--bg-app); }
+
+/* The first screen: a line of what it takes under the buttons, the window wider than the words */
+
+.hero-copy { flex: 1 1 440px; }
+.hero .window { flex: 1.25 1 560px; }
+/* A phone keeps the bar to two rows: GitHub is in the foot too */
+@media (max-width: 600px) { .bar .btn.primary { display: none; } }
+.needs-line { display: flex; flex-wrap: wrap; gap: 4px 14px; max-width: 520px; font-family: var(--font-mono); font-size: 12px; color: var(--text-secondary); }
+.needs-line b { color: var(--text-primary); font-weight: 500; }
+
+/* What you bring: a card per thing the app drives */
+
+.need-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; }
+.need {
+  display: flex; flex-direction: column; gap: 8px; padding: 16px;
+  border: 1px solid var(--border-strong); border-radius: var(--radius-md); background: var(--bg-panel);
+  font-size: 14px;
+}
+.need h3 { font-size: 15px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.need h3 .exp { margin-left: 0; }
+.need small { margin-top: auto; font-family: var(--font-mono); font-size: 12px; color: var(--text-secondary); }
+
+/* One clip, five stages */
+
+.strip-scroll { overflow-x: auto; padding: 0 8px 8px 0; }
+.strip { display: flex; gap: 12px; min-width: 980px; margin: 0; padding: 0; list-style: none; }
+.stage {
+  flex: 1; display: flex; flex-direction: column;
+  border: 1px solid var(--border-strong); border-radius: var(--radius-md); overflow: hidden;
+  background: var(--bg-panel); box-shadow: 4px 4px 0 var(--shadow-ink);
+}
+.stage .checker { height: 150px; }
+.stage img { max-width: 90%; max-height: 128px; image-rendering: pixelated; }
+.stage-text { padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; border-top: 1px solid var(--border-subtle); min-width: 0; overflow-wrap: anywhere; }
+.stage-text .pixel { font-size: 11px; color: var(--text-secondary); }
+.stage-text .cmd { font-family: var(--font-mono); font-size: 13px; color: var(--accent-brand); }
+.stage-text .out { font-family: var(--font-mono); font-size: 12px; }
+
+/* Places: a tab each over a window; without the script they stand one under the other */
+
+.ftabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.ftab {
+  min-height: 34px; padding: 0 11px;
+  border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+  background: var(--bg-panel); color: var(--text-secondary);
+  font-family: var(--font-pixel); font-size: 12px; cursor: pointer;
+}
+.ftab:hover { background: var(--bg-panel-raised); color: var(--text-primary); }
+.ftab[aria-selected="true"] {
+  background: var(--accent-brand); border-color: var(--accent-brand); color: var(--accent-brand-text);
+  box-shadow: 3px 3px 0 var(--shadow-ink);
+}
+.ftab small { margin-left: 6px; font-family: var(--font-ui); font-size: 11px; }
+.places { display: flex; flex-direction: column; gap: 40px; }
+.place { display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start; }
+.place[hidden] { display: none; }
+.place .window { flex: 3 1 620px; }
+.place .window img { display: block; width: 100%; height: auto; background: var(--bg-app); }
+.place-copy { flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+.place-copy h3 { font-size: 22px; }
+.place-copy ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
+.place-copy li .pixel { margin-right: 8px; color: var(--accent-brand); }
+.place-copy .btn { align-self: flex-start; }
+.also { display: flex; flex-wrap: wrap; gap: 8px; }
+a.chip:hover { border-color: var(--border-input); }
+
+/* What it does: a card per feature, its picture over its name, a line and its place */
+
+.fwall { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+.fcard {
+  display: flex; flex-direction: column;
+  border: 1px solid var(--border-strong); border-radius: var(--radius-md); overflow: hidden;
+  background: var(--bg-panel); box-shadow: 4px 4px 0 var(--shadow-ink); color: var(--text-body);
+}
+.fcard:hover { border-color: var(--border-input); color: var(--text-body); }
+.fcard img {
+  display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover;
+  border-bottom: 1px solid var(--border-subtle); background: var(--bg-app);
+}
+.fcard-text { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.fcard-text b { font-family: var(--font-pixel); font-weight: 400; font-size: 14px; color: var(--text-primary); }
+.fcard:hover b { color: var(--accent-brand); }
+.fcard-text small { font-family: var(--font-mono); font-size: 11px; color: var(--accent-brand); }
+
+/* What is experimental carries the app's own mark: a warn badge with the flask (ExperimentalMark) */
+
+.exp {
+  display: inline-flex; align-items: center; gap: 4px; margin-left: 6px; padding: 0 7px;
+  border: 1px solid var(--accent-warn); border-radius: 999px; background: var(--accent-warn-bg);
+  color: var(--accent-warn); font: 600 11px/18px var(--font-ui); white-space: nowrap; vertical-align: 1px;
+}
+.fcard-text small .exp { margin-left: 8px; }
+
+/* Inventory */
+
+.tools { width: 100%; min-width: 680px; border-collapse: collapse; font-size: 14px; background: var(--bg-panel); }
+.tools td { padding: 10px 14px; border-bottom: 1px solid var(--border-subtle); }
+.tools tr:last-child td { border-bottom: 0; }
+.tools tr:hover td { background: var(--bg-panel-raised); }
+.slot {
+  display: inline-flex; width: 26px; height: 26px; align-items: center; justify-content: center;
+  background: var(--bg-panel-raised); border: 1px solid var(--border-strong);
+  font-family: var(--font-pixel); font-size: 12px; color: var(--accent-brand);
+}
+.tools .cmd { font-family: var(--font-mono); color: var(--text-primary); }
+.tools .kind { font-family: var(--font-pixel); font-size: 11px; color: var(--text-secondary); text-align: right; }
+
+/* Quick start */
+
+.section.start { flex-direction: row; flex-wrap: wrap; gap: 32px; align-items: flex-start; }
+.start > div { flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+/* What comes later */
+
+/* On a phone: the tools table loses its slot and kind columns, the terminal wraps */
+
+@media (max-width: 600px) {
+  .tools { min-width: 0; }
+  .tools td:first-child, .tools .kind { display: none; }
+  .tools td { padding: 8px 10px; }
+  .start .terminal { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .fwall { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .fcard-text { padding: 8px 10px 10px; font-size: 12px; }
+}
+
+.later { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; padding-bottom: 72px; }

@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Frame sets · Smidja Studio docs</title>
+  <meta name="theme-color" content="#2A2226">
+  <link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<!-- Written by docs/guide/build.py; edit the markdown it is made from, then run it. -->
+
+<header class="bar">
+  <nav class="wrap" aria-label="Site">
+    <a class="brand" href="../index.html"><img src="../assets/logo.svg" alt="">smidja studio</a>
+    <div class="links">
+      <a href="index.html">Docs</a>
+      <a href="guide.html">Guide</a>
+      <a href="examples.html">Examples</a>
+    </div>
+    <div class="spacer"></div>
+    <a class="btn small primary" href="https://github.com/ppincak/smidja-studio">github ↗</a>
+  </nav>
+</header>
+
+<div class="wrap docs">
+  <details class="side" id="side">
+    <summary>Contents</summary>
+    <nav aria-label="Docs">
+<a class="guide-link" href="guide.html"><span class="pixel">guide →</span><small>10 runs · 9 min · start here</small></a>
+<ul class="side-list">
+<li><a href="index.html">Overview</a></li>
+</ul>
+<p class="side-head">Make</p><ul class="side-list">
+<li><a href="app-board.html">Board</a></li>
+<li><a href="app-recipes.html">Recipes</a></li>
+<li><a href="app-generate.html">Generate</a></li>
+<li><a href="app-build.html">Build</a><ul class="side-sub"><li><a href="app-pick.html">Pick</a></li><li><a href="app-edit.html">Edit</a></li><li><a href="app-pack.html">Sheet</a></li><li><a href="app-animate.html">Animate</a></li><li><a href="app-compose.html">Layers</a></li></ul></li>
+</ul>
+<p class="side-head">Kept</p><ul class="side-list">
+<li><a href="app-assets.html">Assets</a></li>
+<li><a href="app-framesets.html" aria-current="page">Frame sets</a><ul class="toc"><li class="lvl2"><a href="#finding-a-set">Finding a set</a></li><li class="lvl3"><a href="#by-character">By character</a></li><li class="lvl2"><a href="#looking-at-a-set">Looking at a set</a></li><li class="lvl3"><a href="#versions">Versions</a></li><li class="lvl2"><a href="#what-you-can-do-with-a-set">What you can do with a set</a></li><li class="lvl3"><a href="#renaming">Renaming</a></li><li class="lvl3"><a href="#removing">Removing</a></li><li class="lvl3"><a href="#a-folder-of-your-own">A folder of your own</a></li><li class="lvl2"><a href="#keys">Keys</a></li></ul></li>
+<li><a href="app-prompts.html">Prompts</a></li>
+</ul>
+<p class="side-head">Plan</p><ul class="side-list">
+<li><a href="app-catalog.html">Catalog</a></li>
+<li><a href="app-level.html">Levels</a></li>
+<li><a href="app-story.html">Story</a></li>
+<li><a href="app-game.html">Game</a><ul class="side-sub"><li><a href="app-disk.html">Disk</a></li><li><a href="app-godot.html">Working in a Godot project</a></li></ul></li>
+</ul>
+<p class="side-head">Around the app</p><ul class="side-list">
+<li><a href="app-shell.html">Shell and settings</a></li>
+<li><a href="app-pickers.html">Pickers</a></li>
+<li><a href="app-log.html">Log</a></li>
+<li><a href="app-licences.html">Models and licences</a></li>
+</ul>
+<details class="side-fold"><summary>10 command-line tools</summary><ul class="side-list">
+<li><a href="tool-prompt-forge.html">prompt-forge</a></li>
+<li><a href="tool-comfy-batch.html">comfy-batch</a></li>
+<li><a href="tool-contact-sheet.html">contact-sheet</a></li>
+<li><a href="tool-frame-extractor.html">frame-extractor</a></li>
+<li><a href="tool-frame-picker.html">frame-picker</a></li>
+<li><a href="tool-background-remover.html">background-remover</a></li>
+<li><a href="tool-frame-sizer.html">frame-sizer</a></li>
+<li><a href="tool-sprite-packer.html">sprite-packer</a></li>
+<li><a href="tool-animation-builder.html">animation-builder</a></li>
+<li><a href="tool-palette-extractor.html">palette-extractor</a></li>
+</ul></details>
+<ul class="side-list side-last">
+<li><a href="examples.html">Examples <small>real runs</small></a></li>
+</ul>
+    </nav>
+  </details>
+  <main class="doc">
+<h1 id="frame-sets">Frame sets</h1>
+<p>A <strong>frame set</strong> is a named group of frames that <a href="app-edit.html">Edit</a>, <a href="app-pack.html">Sheet</a> and <a href="app-compose.html">Layers</a> work on, one set at a time (see <a href="app-build.html">Build</a>). After a while a game has many of them: the set picked from a clip, a mirrored copy, a recoloured one. Removing the background, resizing or evening out the height does not add a set: it is the set's next version. This is the overview of them all. You come here to find a set, to see what was made from what, to look through a set's frames and versions, and to rename or remove sets you no longer need.</p>
+<p>The sets live in the <a href="app-assets.html">Assets</a>, under the <strong>frame sets</strong> chip, which appears once the game has a set. <strong>this set ▾ › manage sets…</strong> in the bar above edit, sheet and layers opens the same view. It shows every set of the open game, from its own folder and from any footage folders it reads.</p>
+<h2 id="finding-a-set">Finding a set</h2>
+<p>Each set is a card with its first frame, its name, and how many frames it has and how much room it takes on disk. A badge marks a set that was made from another one, with that set's name, and a set that is a folder of your own.</p>
+<p>The bar over the cards narrows them down:</p>
+<ul>
+<li>The chips show <strong>all</strong> sets, only those <strong>made from another</strong>, or only the <strong>unused</strong> ones.</li>
+<li>The search finds sets by name, by source, or by the set they were made from.</li>
+<li>When the game reads footage folders, a <strong>source</strong> select shows the sets of one folder.</li>
+<li><strong>sort</strong> orders them <strong>newest first</strong>, <strong>largest first</strong> or by <strong>name</strong>, and <strong>size</strong> changes how big the cards are.</li>
+</ul>
+<p>The <strong>layout</strong> is one <strong>grid</strong>, <strong>by source</strong> or <strong>by character</strong>. By source groups the sets under the clip or folder their frames came from, with the first set leading and the sets made from it after. Each group ends with the sheets packed from its sets, and a click on a sheet opens it in the sheet place.</p>
+<h3 id="by-character">By character</h3>
+<p><strong>by character</strong> shows the whole chain as one tree. Each character of the <a href="app-catalog.html">Catalog</a> that has sets is a row, with its sets under it, and each of its variations follows as <strong>variation · &lt;name&gt;</strong> with that variation's sets. Sets that belong to no character are at the end, under <strong>no character</strong>. A row with a ▸ opens and folds with a click on it, and the tree remembers what you left open.</p>
+<p>A set's row shows its first frame, its name, the version it is at (<strong>v6</strong>), or for a set made from another, which set and version it came from (<strong>from walk v4</strong>), and how many frames it has. Click the name to see the frames. Open the row and you see:</p>
+<ul>
+<li>the set's versions, newest first, and what kind each one is (import, pick, edit, or a take such as nobg for the background removed or h64 for a height);</li>
+<li>the sheets packed from it, each with the version it was packed from (<strong>from v6</strong>) and its animations; a click opens the sheet in the sheet place;</li>
+<li><strong>used by</strong>: what in the catalog uses the set.</li>
+</ul>
+<p>Right-click a set's row, or use its <strong>⋯</strong>, for <strong>show frames</strong>, <strong>open the set</strong> and <strong>belongs to…</strong>. <strong>belongs to…</strong> asks which character the set belongs to, or none, and the set moves under that character here, in the set select above the frame places and on the character's page in the catalog. Nothing is guessed: a set belongs to a character because it was made from that character's renders or from a set of theirs, because the character's portrait or animations link it, or because you said so.</p>
+<h2 id="looking-at-a-set">Looking at a set</h2>
+<p>Click a card, or press <strong>Enter</strong> on it, and the set opens in place: a band appears under the card's row while the grid stays in view. The band plays the set's frames and shows them as a strip. It says where the frames came from and which set this one was made from. Its buttons are <strong>open in edit</strong>, <strong>full viewer</strong>, <strong>rename…</strong>, <strong>remove…</strong> and <strong>close</strong>.</p>
+<p>The <strong>full viewer</strong> (also the ↗ on a card) shows the frames at full size. You can step through them, play them at 1 to 60 frames a second, and jump around with the strip of every frame under the picture. Beside the picture are the set's facts, its history, and <strong>used by</strong>: the entries in the <a href="app-catalog.html">Catalog</a> that use this set, in any game that reads the set's folder.</p>
+<h3 id="versions">Versions</h3>
+<p>Both the band and the viewer have a <strong>version</strong> select. Every time picks or an edit are saved for a set, or its background is removed, it is resized or its height evened out, the set gets a new version (v1, v2, and so on), and the old ones are kept until you clear older versions in <a href="app-disk.html">Disk</a>. The select lists them, each with its first frame, a small tag saying what kind of version it is (such as <strong>pick</strong>, <strong>edit</strong> or <strong>nobg</strong>), and what made it.</p>
+<p>Choosing a version here only plays it, so you can look back without changing anything. If you want to return to an older one, press <strong>make v&lt;n&gt; the current</strong>. It switches the set to that version without making a new one, and the later versions stay, so you can switch back to them the same way.</p>
+<h2 id="what-you-can-do-with-a-set">What you can do with a set</h2>
+<p>A card's <strong>⋯</strong> menu holds everything a set can do:</p>
+<ul>
+<li><strong>make from this set</strong> starts something new from it: <strong>edit with a pipeline…</strong>, <strong>mirrored copy…</strong> and <strong>make moves…</strong>. These are the same rows as in <strong>this set ▾</strong> above the frame places, and they open over the assets. See <a href="app-build.html">Build</a>.</li>
+<li><strong>show frames</strong> opens the viewer.</li>
+<li><strong>open the set</strong> opens it in the frame places, on the step you would go on with: edit once its frames are picked, the sheet once it is cut out or packed.</li>
+<li><strong>duplicate</strong> copies it unchanged, as <code>&lt;set&gt;-copy</code>.</li>
+<li><strong>assign to catalog…</strong> gives the set's saved sheet to a character in the catalog. Save the sheet first.</li>
+<li><strong>rename…</strong> and <strong>remove…</strong> are described below.</li>
+</ul>
+<h3 id="renaming">Renaming</h3>
+<p>Renaming a set moves everything made from it along: its frames, versions, cutouts, sheet, animations and layers, the catalog entries that name it, and its history. The dialog lists what moves before you confirm. <strong>this set ▾ › rename set…</strong> above the frame places does the same.</p>
+<h3 id="removing">Removing</h3>
+<p><strong>remove…</strong> asks first. The dialog counts what goes with the set: its frames, versions, cutouts, sheets and animations, and how much room that frees. Sets that were made from this one stay, and so do the renders the frames came from and any sheets and animations already kept in the assets.</p>
+<p>When catalog entries link to the set, the dialog names them. They lose the set: their link says <em>removed</em>, and the game export holds them back until you give them another. Removing is still allowed. A set you make later under the same name is a new set: the old links do not pick it up, and neither do the old sheets or history.</p>
+<p>To remove several sets at once, tick them on their cards (or press <strong>x</strong>) and use the bar that appears.</p>
+<h3 id="a-folder-of-your-own">A folder of your own</h3>
+<p>A folder that the app reads as it is, such as a footage folder, is listed with the other sets but cannot be renamed or removed here. It is your own folder, and it keeps its name.</p>
+<h2 id="keys">Keys</h2>
+<p>In the grid:</p>
+<div class="table-box"><table>
+<thead><tr><th>Key</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td>arrows</td><td>move between cards</td></tr>
+<tr><td><strong>x</strong></td><td>tick or untick the card</td></tr>
+<tr><td><strong>Enter</strong></td><td>open the set in place</td></tr>
+<tr><td><strong>Del</strong></td><td>remove the ticked sets, or the one in focus</td></tr>
+<tr><td><strong>Esc</strong></td><td>close the open set, then clear the ticks</td></tr>
+<tr><td><strong>-</strong> and <strong>=</strong></td><td>smaller and larger cards</td></tr>
+</tbody>
+</table></div>
+<p>In the viewer:</p>
+<div class="table-box"><table>
+<thead><tr><th>Key</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><strong>←</strong> and <strong>→</strong></td><td>step a frame back or on</td></tr>
+<tr><td><strong>space</strong></td><td>play or pause</td></tr>
+<tr><td><strong>Home</strong>, <strong>End</strong></td><td>the first and the last frame</td></tr>
+<tr><td><strong>[</strong> and <strong>]</strong></td><td>the previous and next set</td></tr>
+<tr><td><strong>Esc</strong></td><td>close the viewer</td></tr>
+</tbody>
+</table></div>
+<p>Most of these keys can be changed in settings › <strong>keys</strong> (see <a href="app-shell.html#keys">Shell</a>).</p>
+<p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/guide/src/app-framesets.md"><code>docs/guide/src/app-framesets.md</code></a>.</p>
+  </main>
+</div>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Smidja Studio · MIT · © 2026 ppincak</span>
+    <div class="spacer"></div>
+    <a href="../index.html">Home</a>
+    <a href="https://github.com/ppincak/smidja-studio">GitHub</a>
+    <a href="https://github.com/ppincak/smidja-studio/releases">Releases</a>
+  </div>
+</footer>
+
+<script>
+  // The contents stay open beside the page on a wide screen; on a phone they fold above it.
+  const side = document.getElementById("side");
+  if (side && window.matchMedia("(min-width: 900px)").matches) side.open = true;
+</script>
+</body>
+</html>
