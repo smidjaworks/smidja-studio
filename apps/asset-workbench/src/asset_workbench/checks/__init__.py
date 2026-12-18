@@ -1,6 +1,6 @@
 """Checks that a service still answers, each asked again on its own interval in the background.
 
-Generic, and stdlib only: it knows no service, no setting and no route. A **check** is an id, a
+Generic, and stdlib only (with the app's ``clock``, its stamps): it knows no service, no setting and no route. A **check** is an id, a
 kind (``llm``, ``comfy``, ``websearch``, ...), a label and a ``run`` that asks its service once
 and says what came back (an :class:`Outcome`). Checks come from **providers** registered on a
 :class:`CheckRegistry`: a provider is called each time the checks are listed and answers the
@@ -28,8 +28,9 @@ from collections import deque
 from collections.abc import Callable, Iterable, Mapping
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
 from typing import TypedDict
+
+from .. import clock
 
 log = logging.getLogger(__name__)
 
@@ -148,10 +149,6 @@ class CheckRegistry:
         raise UnknownCheck(check_id)
 
 
-def _utc_now() -> str:
-    return datetime.now(UTC).isoformat(timespec="seconds")
-
-
 class Scheduler:
     """Runs a registry's checks at their intervals and keeps what they answered.
 
@@ -169,7 +166,7 @@ class Scheduler:
         tick_s: float = TICK_S,
         history: int = HISTORY,
         clock: Callable[[], float] = time.monotonic,
-        now: Callable[[], str] = _utc_now,
+        now: Callable[[], str] = clock.now,
         on_answer: Callable[[Check, Answer], None] | None = None,
         workers: int = 4,
         asks_at_start: bool = True,

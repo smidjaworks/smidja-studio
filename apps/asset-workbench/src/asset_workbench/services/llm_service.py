@@ -18,11 +18,10 @@ import re
 import time
 import types
 from contextlib import contextmanager
-from datetime import UTC, datetime
 
 from sprite_workbench.web.errors import Invalid, error_body
 
-from .. import providers, saved_connections
+from .. import clock, providers, saved_connections
 from .llm_models import TEMPERATURE, USES, AuditedModel, Builder, Completer, built
 from .model_service import ModelService
 from .settings_service import SettingsService
@@ -382,7 +381,7 @@ class LlmService:
             return  # values typed for a connection not saved yet: nobody's record
         record = {
             "ok": ok,
-            "at": datetime.now(UTC).isoformat(timespec="seconds"),
+            "at": clock.now(),
             "model": current["llm_model"],
             "base_url": base_url,
         }
