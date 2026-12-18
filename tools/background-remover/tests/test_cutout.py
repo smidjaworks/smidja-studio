@@ -372,7 +372,7 @@ def test_cli_protects_an_existing_output_for_a_hard_method(tmp_path, capsys):
     blocky_sprite().save(tmp_path / "a.png")
     (tmp_path / "o.png").write_bytes(b"keep me")
 
-    assert main([str(tmp_path / "a.png"), "-o", str(tmp_path / "o.png"), "-m", "pixel"]) == 1
+    assert main([str(tmp_path / "a.png"), "-o", str(tmp_path / "o.png"), "-m", "pixel"]) == 2
 
     assert "--force" in capsys.readouterr().err
     assert (tmp_path / "o.png").read_bytes() == b"keep me"
