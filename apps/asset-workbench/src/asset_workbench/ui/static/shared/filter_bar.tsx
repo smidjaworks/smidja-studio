@@ -10,7 +10,7 @@ import { TextField } from "../ui/fields.js";
 import { IconImage, IconStar } from "../ui/icons.js";
 import { Chip } from "../ui/chip.js";
 import { NoMatch } from "../ui/empty.js";
-import { t } from "../lib/i18n.js";
+import { listText, t } from "../lib/i18n.js";
 
 // A picture as the filter reads it.
 export type FilterItem = { tags?: unknown; prompt?: string | null; label?: string | null; seed?: number | string | null; starred?: boolean | null };
@@ -119,8 +119,8 @@ type FilterNoMatchProps = { filter: Filter; total: number; onClear: () => void; 
 export function FilterNoMatch({ filter, total, onClear, narrowing = false }: FilterNoMatchProps): JSX.Element {
   const isStarredOnly = filter.starredOnly && filter.tags.length === 0 && !narrowing;
   const tagged = filter.tags.length > 0
-    ? (filter.starredOnly ? t("no image carries {tags} and is starred", { tags: filter.tags.join(" " + t("and") + " ") })
-      : t("no image carries {tags}", { tags: filter.tags.join(" " + t("and") + " ") }))
+    ? (filter.starredOnly ? t("no image carries {tags} and is starred", { tags: listText(filter.tags) })
+      : t("no image carries {tags}", { tags: listText(filter.tags) }))
     : filter.text.trim()
     ? t("nothing matches “{query}”", { query: filter.text.trim() })
     : t("nothing matches the search and picks above");

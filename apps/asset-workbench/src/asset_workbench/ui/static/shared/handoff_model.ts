@@ -2,7 +2,7 @@
 // the order the frames arrive in, a note when their sizes differ, and a free name for the set.
 // The lists' words are marked and drawn with tw().
 
-import { t, w } from "../lib/i18n.js";
+import { listText, t, w } from "../lib/i18n.js";
 
 // A render as the sheet reads it.
 export type HandoffImage = {
@@ -50,5 +50,5 @@ export function sizeNote(images: ReadonlyArray<HandoffImage>): string {
   }
   if (sizes.size < 2) return "";
   const parts = [...sizes.entries()].sort((a, b) => b[1] - a[1]).map(([size, count]) => t("{n} are {size}", { n: count, size: size.replace("x", "×") }));
-  return t("{sizes}. They are copied as they are; pack and animate will place them as they can.", { sizes: parts.join(" " + t("and") + " ") });
+  return t("{sizes}. They are copied as they are; pack and animate will place them as they can.", { sizes: listText(parts) });
 }
