@@ -56,7 +56,7 @@ export const textOf = (item: BoardItem): string => (item.kind === "note" ? item.
 // Where a picture is shown from: a library entry's image (its thumbnail `thumb` wide), or the board's own file.
 export function pictureUrl(item: PictureItem, thumb = 0): string {
   const { kind, ref } = item.source;
-  if (kind === "library") return thumb ? api.library.thumbUrl(ref, thumb) : `/library/image/${encodeURIComponent(ref)}`;
+  if (kind === "library") return thumb ? api.library.thumbUrl(ref, thumb) : api.library.imageUrl(ref);
   return api.board.pictureUrl(ref);
 }
 

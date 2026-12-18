@@ -11,6 +11,7 @@
 
 import type { JSX } from "preact";
 import { t } from "../lib/i18n.js";
+import * as api from "../lib/api.js";
 import { IconQuote } from "../ui/icons.js";
 import { Avatar } from "./catalog_status.js";
 import type { Owed } from "./owed.js";
@@ -21,7 +22,7 @@ type Named = Portrayed & { name: string };
 
 // A character's portrait as a small picture, when it is a library image ("" when it has none).
 export const portraitUrl = (who: Portrayed | null): string =>
-  (who && who.portrait && who.portrait.ok && who.portrait.kind === "library" ? `/library/image/${who.portrait.ref}?w=64` : "");
+  (who && who.portrait && who.portrait.ok && who.portrait.kind === "library" ? api.library.thumbUrl(who.portrait.ref, 64) : "");
 
 const STATE_WORDS: Record<string, () => string> = { todo: () => t("planned"), begun: () => t("in progress"), done: () => t("done") };
 export const stateWords = (state: string): string => (STATE_WORDS[state] ? STATE_WORDS[state]() : state);
