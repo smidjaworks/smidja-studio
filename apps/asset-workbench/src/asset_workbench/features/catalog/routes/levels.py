@@ -16,7 +16,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, Request
 
 from comfy_batch import load_workflow
-from sprite_workbench.web.errors import Invalid, Missing, Refusal, error_of
+from sprite_workbench.web.errors import Conflict, Invalid, Missing, Refusal, error_of
 from workbench_files import Reason, Refused
 
 from ....catalog.models import (
@@ -221,6 +221,13 @@ def _background(snapshot: dict, background_id: str) -> dict:
     return found
 
 
+def _area(db: CatalogDatabase, area_id: str) -> dict:
+    """The area ``area_id``, read in a session of its own as ``_snapshot`` reads;
+    ``catalog.area_missing`` when there is none."""
+    with db.reading() as session:
+        return CatalogService(None if session is None else CatalogRepository(session)).area(area_id)
+
+
 def _snapshot(db: CatalogDatabase) -> dict:
     """The catalog as it is, read in a session of its own: a split or a mend adds to the library,
     which writes, so no session may be held across it."""
@@ -320,9 +327,7 @@ def _split_picture(
 
     def render_of(render_id: str) -> Mapping[str, object]:
         if studio is None:
-            raise Invalid(
-                "level.split_no_project", "a render is held in a project, and none is open"
-            )
+            raise Conflict("project.none_open", "no project open")
         return studio.generate.image(render_id)
 
     picture = one_picture(
@@ -378,9 +383,7 @@ def _split(
     studio: Studio | None,
 ) -> dict:
     """What ``POST /levels/split`` does, on a thread."""
-    area = next((a for a in _snapshot(db)["areas"] if a["id"] == body.area_id), None)
-    if area is None:
-        raise Missing("level.area_missing", "no area {id}", id=body.area_id)
+    area = _area(db, body.area_id)
     game = studio.folder if studio else None
     # The run takes minutes: its pictures go to this game's library even if another opens meanwhile.
     gallery = gallery.pinned(game)
@@ -469,9 +472,7 @@ def picture(
     """A picture to place in the level (a prop, a background layer) as a library entry: a library
     entry stays the one it is; a render or a dropped file is kept as a new one, beside the level's
     split and mended pictures. Places nothing: the page saves the prop or the background."""
-    area = next((a for a in _snapshot(db)["areas"] if a["id"] == body.area_id), None)
-    if area is None:
-        raise Missing("level.area_missing", "no area {id}", id=body.area_id)
+    area = _area(db, body.area_id)
     data, _, entry_id, _ = _split_picture(body, studio, gallery)
     img = level_layers.opened(
         data,

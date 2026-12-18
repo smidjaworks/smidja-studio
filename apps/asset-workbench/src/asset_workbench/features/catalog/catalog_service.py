@@ -302,6 +302,13 @@ class CatalogService:
     def remove_background(self, background_id: str) -> None:
         self._writer.remove_background(background_id)
 
+    def area(self, area_id: str) -> dict:
+        """The area ``area_id``; ``catalog.area_missing`` when there is none."""
+        found = self._read(lambda repo: repo.area(area_id), lambda: None)
+        if found is None:
+            raise Missing("catalog.area_missing", "no such area")
+        return cast(dict, found)
+
     def level(self, area_id: str) -> dict:
         def missing():
             raise Missing("catalog.area_missing", "no such area")
