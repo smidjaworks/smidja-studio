@@ -453,9 +453,9 @@ export const library = {
   mark: (ids: string[], change: Omit<BodyOf<"markLibrary">, "ids">): Promise<Answer<"markLibrary">> => postJson("/library/mark", { ids, ...change }),
   exportZip: (ids: string[]): Promise<Blob> => postBlob("/library/export", { ids }),
   exportFolder: (ids: string[], folder: string): Promise<Answer<"exportLibraryToFolder">> => postJson("/library/export-folder", { ids, folder }),
-  thumbUrl: (id: string, w?: number): string => `/library/thumb/${id}${query({ w })}`,
-  imageUrl: (id: string): string => `/library/image/${id}`,
-  peaks: (id: string, bars: number): Promise<Answer<"getLibraryPeaks">> => getJson(`/library/peaks/${id}${query({ bars })}`),
+  thumbUrl: (id: string, w?: number): string => `/library/thumb/${encodeURIComponent(id)}${query({ w })}`,
+  imageUrl: (id: string): string => `/library/image/${encodeURIComponent(id)}`,
+  peaks: (id: string, bars: number): Promise<Answer<"getLibraryPeaks">> => getJson(`/library/peaks/${encodeURIComponent(id)}${query({ bars })}`),
   // Saved queries over the library's renders, each with how many it matches.
   collections: (): Promise<Answer<"listLibraryCollections">> => getJson("/library-collections.json"),
   saveCollection: (name: string, q: string): Promise<Answer<"saveLibraryCollection">> => postJson("/library-collections/save", { name, query: q }),
