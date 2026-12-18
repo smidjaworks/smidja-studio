@@ -22,6 +22,7 @@ from sqlmodel import Session, col, select
 
 from sprite_workbench.web.errors import Gone, Invalid, Missing
 
+from ...sources import norm_file
 from ..db import (
     Animation,
     AnimType,
@@ -115,13 +116,6 @@ def set_row(row: FrameSet) -> SetRow:
     }
 
 
-def _norm(path: str | Path) -> str:
-    try:
-        return os.path.normcase(str(Path(path).resolve()))
-    except (OSError, ValueError):
-        return os.path.normcase(str(path))
-
-
 def catalog_root(session: Session) -> Path | None:
     """The work root of the game whose catalog ``session`` is on; None for the home's file (or
     any file that is not in a game's ``.asset-workbench/``)."""
@@ -141,7 +135,7 @@ def relative_folder(folder: str | Path, root: Path | None) -> str:
     absolute (a footage folder of the person's own, which does not move with the game)."""
     if root is None:
         return str(folder)
-    held, base = _norm(folder), _norm(root)
+    held, base = norm_file(folder), norm_file(root)
     if held == base or held.startswith(base.rstrip(os.sep) + os.sep):
         return Path(os.path.relpath(Path(folder).resolve(), Path(root).resolve())).as_posix()
     return str(folder)
@@ -403,13 +397,13 @@ class SetLinks:
         root = self._sets.root
         if root is None:
             return None
-        here = _norm(project)
+        here = norm_file(project)
         for row in self._rows().values():
             if row.removed_at is not None or row.name != name:
                 continue
-            if row.footage is not None and _norm(folder_path(row, root)) == here:
+            if row.footage is not None and norm_file(folder_path(row, root)) == here:
                 return row
-            if _norm(root) == here:
+            if norm_file(root) == here:
                 return row
         return None
 

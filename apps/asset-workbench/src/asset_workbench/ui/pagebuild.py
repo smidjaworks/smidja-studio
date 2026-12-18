@@ -39,6 +39,8 @@ import time
 from collections.abc import Callable, Iterator
 from pathlib import Path
 
+from workbench_core.jsonstore import read_json
+
 HERE = Path(__file__).resolve().parent
 STATIC = HERE / "static"
 COMPILED = HERE / "compiled"
@@ -116,10 +118,7 @@ def digest(path: Path) -> str:
 
 
 def _manifest(compiled: Path) -> dict:
-    try:
-        return json.loads((compiled / MANIFEST).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return {}
+    return read_json(compiled / MANIFEST)
 
 
 def stale(static: Path = STATIC, compiled: Path = COMPILED) -> list[str]:

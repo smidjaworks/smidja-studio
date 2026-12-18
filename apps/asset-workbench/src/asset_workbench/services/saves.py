@@ -128,7 +128,7 @@ class SaveFlow:
             if e.get("render_id") and e.get("project_path")
         }
         # A render's own file, when it was saved with no library folder.
-        by_file = {os.path.normcase(e["file"]): e for e in library}
+        by_file = {norm_file(e["file"]): e for e in library}
         found: dict[str, dict] = {}
         missing: list[dict] = []
         for render_id in dict.fromkeys(render_ids):
