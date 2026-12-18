@@ -2,7 +2,7 @@
 // saturation x value square, a row of colour chips to take one from, and the saved palettes.
 
 import type { JSX } from "preact";
-import { t } from "../lib/i18n.js";
+import { t, tw } from "../lib/i18n.js";
 import type { SavedPalette } from "../lib/saved_palettes.js";
 import { NumberField, number } from "./fields.js";
 import { clamp } from "../lib/format.js";
@@ -18,7 +18,7 @@ function ColorTrack({ slider }: ColorTrackProps): JSX.Element {
     if (step) onChange(clamp(value + step[0] + step[1], 0, max));
   };
   return (
-    <div class="color-track" style={{ background }} role="slider" tabindex={0} aria-label={name}
+    <div class="color-track" style={{ background }} role="slider" tabindex={0} aria-label={tw(name)}
       aria-valuemin={0} aria-valuemax={max} aria-valuenow={Math.round(value)}
       onPointerDown={(event) => dragOn(event, (x) => onChange(x * max))} onKeyDown={handleKeyDown}>
       <span class="color-knob" style={{ left: `${(value / max) * 100}%` }}></span>
@@ -32,7 +32,7 @@ export function ColorSliderRow({ slider }: { slider: Slider }): JSX.Element {
   return (
     <div class="color-row">
       <ColorTrack slider={slider} />
-      <NumberField label={short} title={name} value={String(Math.round(value))} min="0" max={max} stepper={false}
+      <NumberField label={short} title={tw(name)} value={String(Math.round(value))} min="0" max={max} stepper={false}
         onInput={(event) => { const typed = number(event.currentTarget.value); if (typed !== null) onChange(clamp(typed, 0, max)); }} />
     </div>
   );

@@ -3,6 +3,7 @@
 // anywhere, kept in the browser.
 
 import { clamp } from "../lib/format.js";
+import { w } from "../lib/i18n.js";
 
 export type Rgb = { r: number; g: number; b: number };
 // h in degrees, s and v from 0 to 100.
@@ -77,13 +78,13 @@ const gradient = (from: Rgb, to: Rgb) => `linear-gradient(to right, ${toHex(from
 export function slidersFor(mode: SliderMode, hsv: Hsv, set: (change: Partial<Hsv>) => void): Slider[] {
   if (mode === "hsv") {
     return [
-      { short: "H", name: "hue", value: hsv.h, max: 360, background: `linear-gradient(to right, ${HUES})`, onChange: (h) => set({ h }) },
-      { short: "S", name: "saturation", value: hsv.s, max: 100, background: gradient(hsvToRgb({ ...hsv, s: 0 }), hsvToRgb({ ...hsv, s: 100 })), onChange: (s) => set({ s }) },
-      { short: "V", name: "value", value: hsv.v, max: 100, background: gradient(hsvToRgb({ ...hsv, v: 0 }), hsvToRgb({ ...hsv, v: 100 })), onChange: (v) => set({ v }) },
+      { short: "H", name: w("hue"), value: hsv.h, max: 360, background: `linear-gradient(to right, ${HUES})`, onChange: (h) => set({ h }) },
+      { short: "S", name: w("saturation"), value: hsv.s, max: 100, background: gradient(hsvToRgb({ ...hsv, s: 0 }), hsvToRgb({ ...hsv, s: 100 })), onChange: (s) => set({ s }) },
+      { short: "V", name: w("value"), value: hsv.v, max: 100, background: gradient(hsvToRgb({ ...hsv, v: 0 }), hsvToRgb({ ...hsv, v: 100 })), onChange: (v) => set({ v }) },
     ];
   }
   const rgb = hsvToRgb(hsv);
-  const names = { r: "red", g: "green", b: "blue" } as const;
+  const names = { r: w("red"), g: w("green"), b: w("blue") };
   return (["r", "g", "b"] as const).map((channel) => ({
     short: channel.toUpperCase(), name: names[channel], value: rgb[channel], max: 255,
     background: gradient({ ...rgb, [channel]: 0 }, { ...rgb, [channel]: 255 }),

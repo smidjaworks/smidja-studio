@@ -98,7 +98,7 @@ function StillPicture({ item, zoom }: Pick<BodyProps<PictureItem>, "item" | "zoo
   const src = pictureUrl(item, item.w * zoom > 300 ? 0 : 400);
   const [goneSrc, setGoneSrc] = useState<string | null>(null);
   if (goneSrc === pictureUrl(item)) return <div class="bd-picture-gone" role="img" aria-label={t("{name}: its picture is gone", { name: item.name || t("picture") })}><Chip className="warn">{t("its picture is gone")}</Chip></div>;
-  return <img src={src} alt={item.name || "picture"} draggable={false} onError={() => setGoneSrc(pictureUrl(item))} />;
+  return <img src={src} alt={item.name || t("picture")} draggable={false} onError={() => setGoneSrc(pictureUrl(item))} />;
 }
 
 // A picture that moves (a library animation, a sheet) is drawn playing (live.tsx); its name stays under it.

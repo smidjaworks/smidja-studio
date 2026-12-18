@@ -71,7 +71,7 @@ export function EdgeLabels({ lines, selEdge, noteEdit, handlers, proposed }: Edg
         <button type="button" key={"l" + edge.id} data-id={edge.id} class={edgeClass("bd-edge-label", edge, selEdge, proposed)}
           style={`left:${line.mx}px;top:${line.my}px`} onPointerDown={handlers.onPress(edge.id)}
           title={edge.note ? t("this relation has a note; select it to read it") : undefined} onContextMenu={handlers.onMenu(edge.id)}>
-          {edge.note && <IconNote size="xs" />}{edge.label || (edge.note || noteEdit === edge.id ? "note" : "")}</button>
+          {edge.note && <IconNote size="xs" />}{edge.label || (edge.note || noteEdit === edge.id ? t("note") : "")}</button>
       ))}
     </>
   );
