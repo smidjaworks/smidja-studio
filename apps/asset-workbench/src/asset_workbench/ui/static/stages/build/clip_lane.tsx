@@ -7,11 +7,11 @@
 
 import type { JSX } from "preact";
 import { useEffect, useState } from "../../vendor/hooks.module.js";
-import * as api from "../../lib/api.js";
 import * as buildApi from "./api.js";
 import { errorText, t, tn } from "../../lib/i18n.js";
 import { folderName } from "../../lib/format.js";
-import { laneKnobs } from "./lane.js";
+import { heightsOff, laneKnobs, pickSuggested, removeBackground } from "./lane.js";
+import type { LaneKnobs } from "./lane.js";
 
 type Status = "waiting" | "running" | "done" | "stopped";
 type Step = { status: Status; text: string };
@@ -44,14 +44,6 @@ const STATUS: Record<Status, () => string> = {
   stopped: () => t("stopped"),
 };
 
-// How far the heights of a set's frames stray from their median, in percent.
-export function heightSpread(frames: { height: number }[]): number {
-  const heights = frames.map((frame) => frame.height).filter((height) => height > 0).sort((a, b) => a - b);
-  if (heights.length < 2) return 0;
-  const median = heights[Math.floor(heights.length / 2)];
-  return Math.round((Math.max(...heights.map((height) => Math.abs(height - median))) / median) * 100);
-}
-
 // What a run of the lane tells the page: a step marked, the lane stopped at a step, the lane done.
 type LaneRun = {
   isLive: () => boolean;
@@ -62,29 +54,26 @@ type LaneRun = {
 };
 
 // Pick the frames that stand out, by the grouping knobs; false when too few do.
-async function pickStep(lane: LaneRun, knobs: ReturnType<typeof laneKnobs>): Promise<boolean> {
+async function pickStep(lane: LaneRun, knobs: LaneKnobs): Promise<boolean> {
   lane.mark("pick", "running");
-  const grouped = await buildApi.pick.group(knobs.pick);
-  const picks = grouped.frames.filter((frame) => frame.suggested).map((frame) => frame.index);
-  if (picks.length < 2) {
-    lane.stop("pick", tn(picks.length, "only {n} frame stands out: pick them by hand", "only {n} frames stand out: pick them by hand"));
+  const { picks, count, tooFew } = await pickSuggested(knobs);
+  if (tooFew) {
+    lane.stop("pick", tooFew);
     return false;
   }
-  await buildApi.pick.save(picks);
-  lane.mark("pick", "done", t("{picked} of {count}", { picked: picks.length, count: grouped.count }));
+  lane.mark("pick", "done", t("{picked} of {count}", { picked: picks.length, count }));
   return true;
 }
 
 // Pack the sheet, unless the heights differ too much to pack without a look.
-async function sheetStep(lane: LaneRun, knobs: ReturnType<typeof laneKnobs>): Promise<void> {
+async function sheetStep(lane: LaneRun, knobs: LaneKnobs): Promise<void> {
   lane.mark("sheet", "running");
-  const sizes = await api.getJson<Answer<"getPickSizes">>("/build/pick/sizes.json");
-  const spread = heightSpread(sizes.frames);
-  if (spread > sizes.flag) {
+  const spread = await heightsOff();
+  if (spread) {
     lane.stop("sheet", t("heights differ by {spread}%: look before packing", { spread }));
     return;
   }
-  const saved = await api.postJson<Answer<"saveSheet">>("/build/pack/save", knobs.pack);
+  const saved = await buildApi.pack.save(knobs.pack);
   lane.mark("sheet", "done", t("written to {sheet}", { sheet: folderName(saved.output) }));
   lane.finish();
 }
@@ -99,8 +88,7 @@ async function runLane(lane: LaneRun, made: LaneSet, at: { step: StepId }): Prom
   if (!lane.isLive()) return;
   at.step = "background";
   lane.mark("background", "running");
-  // The remembered key knobs, as the derive route takes them.
-  lane.result = await api.build.derive({ op: "remove-background", knobs: knobs.background as BodyOf<"deriveFrameSet">["knobs"] });
+  lane.result = await removeBackground(knobs);
   lane.mark("background", "done", t("{method} · the method used last · {name}", { method: knobs.background.method, name: lane.result.name }));
   if (!lane.isLive()) return;
   at.step = "sheet";

@@ -10,8 +10,8 @@ import { DialogError } from "../../ui/dialog_error.js";
 import * as api from "../../lib/api.js";
 import * as buildApi from "./api.js";
 import { errorText, t, tn } from "../../lib/i18n.js";
-import { laneKnobs } from "./lane.js";
-import { heightSpread } from "./clip_lane.js";
+import { heightsOff, laneKnobs, pickSuggested, removeBackground } from "./lane.js";
+import type { LaneKnobs } from "./lane.js";
 import { MAX_FRAMES, slug } from "./moves_model.js";
 import { freeName, takenNames } from "../../shared/replace_set.js";
 import type { FrameSet, LineStatus, SheetLine, SheetMove, SheetState } from "./moves_model.js";
@@ -29,7 +29,6 @@ const STATUS: Record<LineStatus, () => string> = {
   stopped: () => t("needs you"),
 };
 
-type Knobs = ReturnType<typeof laneKnobs>;
 // A move that went through, and the frame set it reached.
 type ReadyMove = { move: SheetMove; set: string; result: FrameSet };
 
@@ -49,7 +48,7 @@ function sheetRun(name: string, moves: SheetMove[], onState: (state: SheetState)
 type SheetRun = ReturnType<typeof sheetRun>;
 
 // One move through the lane's steps: extracted, picked, cut out; null where it stopped.
-async function throughLane(run: SheetRun, move: SheetMove, knobs: Knobs, taken: Set<string>): Promise<ReadyMove | null> {
+async function throughLane(run: SheetRun, move: SheetMove, knobs: LaneKnobs, taken: Set<string>): Promise<ReadyMove | null> {
   // The first name free, counting on from the wanted one; it is then taken for the next move.
   const name = freeName(`${run.now().name}-${move.name}`, taken);
   taken.add(name);
@@ -59,19 +58,15 @@ async function throughLane(run: SheetRun, move: SheetMove, knobs: Knobs, taken: 
     ...(move.range ? { start: move.range.start, end: move.range.end } : {}),
   }) as FrameSet;
   run.line(move.id, "running", t("{n} frames · picking", { n: made.frames.length }));
-  const grouped = await buildApi.pick.group(knobs.pick);
-  const picks = grouped.frames.filter((frame) => frame.suggested).map((frame) => frame.index);
-  if (picks.length < 2) {
-    run.lineWith(move.id, "stopped", tn(picks.length, "only {n} frame stands out: pick them by hand", "only {n} frames stand out: pick them by hand"), made);
+  const { picks, tooFew } = await pickSuggested(knobs);
+  if (tooFew) {
+    run.lineWith(move.id, "stopped", tooFew, made);
     return null;
   }
-  await buildApi.pick.save(picks);
   run.line(move.id, "running", t("picked {n} · removing the background", { n: picks.length }));
-  // The remembered key knobs, as the derive route takes them.
-  const cut = await api.build.derive({ op: "remove-background", knobs: knobs.background as BodyOf<"deriveFrameSet">["knobs"] });
-  const sizes = await api.getJson<Answer<"getPickSizes">>("/build/pick/sizes.json");
-  const spread = heightSpread(sizes.frames);
-  if (spread > sizes.flag) {
+  const cut = await removeBackground(knobs);
+  const spread = await heightsOff();
+  if (spread) {
     run.lineWith(move.id, "stopped", t("heights differ by {spread}%: look before packing", { spread }), cut);
     return null;
   }
@@ -80,10 +75,10 @@ async function throughLane(run: SheetRun, move: SheetMove, knobs: Knobs, taken: 
 }
 
 // The moves that went through, packed onto one sheet: the first move's set holds it.
-async function packMoves(run: SheetRun, ready: ReadyMove[], knobs: Knobs): Promise<void> {
+async function packMoves(run: SheetRun, ready: ReadyMove[], knobs: LaneKnobs): Promise<void> {
   const [first, ...rest] = ready;
   await api.build.open(first.set);
-  const saved = await api.postJson<Answer<"saveSheet">>("/build/pack/save", {
+  const saved = await buildApi.pack.save({
     ...knobs.pack,
     own_animation: first.move.name,
     sets: rest.map((other) => ({ set: other.set, animation: other.move.name })),
