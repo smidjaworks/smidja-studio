@@ -227,6 +227,35 @@
     </div>
   </section>
 
+  <section id="how" class="wrap section">
+    <h2>One clip, five stages</h2>
+    <p class="lede">The same frame of the sample clip at every step. Each stage writes a folder the next one reads; most add a manifest of what they did.</p>
+    <div class="strip-scroll" tabindex="0" role="region" aria-label="The five stages">
+      <ol class="strip">
+        <li class="stage">
+          <div class="checker"><img src="assets/stage-frame.png" alt="a frame of the sample clip"></div>
+          <div class="stage-text"><span class="pixel">frames/</span><span class="cmd">extract-frames</span><span class="out">frame_000005_t0.208s.png</span></div>
+        </li>
+        <li class="stage">
+          <div class="checker"><img src="assets/stage-cutout.png" alt="the same frame with its background removed"></div>
+          <div class="stage-text"><span class="pixel">cutouts/</span><span class="cmd">remove-background</span><span class="out">background keyed out</span></div>
+        </li>
+        <li class="stage">
+          <div class="checker"><img src="assets/stage-halo.png" alt="the same frame keyed hard by the halo method, its pale rim repainted"></div>
+          <div class="stage-text"><span class="pixel">pixel art</span><span class="cmd">remove-background -m halo</span><span class="out">hard edges, no pale rim</span></div>
+        </li>
+        <li class="stage">
+          <div class="checker"><img src="assets/fox-walk.png" alt="the packed fox sprite sheet"></div>
+          <div class="stage-text"><span class="pixel">sheets/</span><span class="cmd">pack-sprites</span><span class="out">fox-walk.png + .json</span></div>
+        </li>
+        <li class="stage">
+          <div class="checker"><picture><source srcset="assets/fox-still.png" media="(prefers-reduced-motion: reduce)"><img src="assets/fox.gif" alt="the fox animation"></picture></div>
+          <div class="stage-text"><span class="pixel">anims/</span><span class="cmd">build-animation</span><span class="out">fox.gif</span></div>
+        </li>
+      </ol>
+    </div>
+  </section>
+
   <section id="features" class="wrap section">
     <h2>What it does</h2>
     <p class="lede">The things you will come back for, each with the place it lives in. A card opens its page in the docs.</p>
@@ -285,35 +314,6 @@
       <span class="chip">godot · unity · aseprite · tiled · json</span>
       <a class="chip" href="docs/app-board.html#let-an-agent-work-on-it">mcp server for agents</a>
       <span class="chip">english · czech</span>
-    </div>
-  </section>
-
-  <section id="how" class="wrap section">
-    <h2>One clip, five stages</h2>
-    <p class="lede">The same frame of the sample clip at every step. Each stage writes a folder the next one reads; most add a manifest of what they did.</p>
-    <div class="strip-scroll" tabindex="0" role="region" aria-label="The five stages">
-      <ol class="strip">
-        <li class="stage">
-          <div class="checker"><img src="assets/stage-frame.png" alt="a frame of the sample clip"></div>
-          <div class="stage-text"><span class="pixel">frames/</span><span class="cmd">extract-frames</span><span class="out">frame_000005_t0.208s.png</span></div>
-        </li>
-        <li class="stage">
-          <div class="checker"><img src="assets/stage-cutout.png" alt="the same frame with its background removed"></div>
-          <div class="stage-text"><span class="pixel">cutouts/</span><span class="cmd">remove-background</span><span class="out">background keyed out</span></div>
-        </li>
-        <li class="stage">
-          <div class="checker"><img src="assets/stage-halo.png" alt="the same frame keyed hard by the halo method, its pale rim repainted"></div>
-          <div class="stage-text"><span class="pixel">pixel art</span><span class="cmd">remove-background -m halo</span><span class="out">hard edges, no pale rim</span></div>
-        </li>
-        <li class="stage">
-          <div class="checker"><img src="assets/fox-walk.png" alt="the packed fox sprite sheet"></div>
-          <div class="stage-text"><span class="pixel">sheets/</span><span class="cmd">pack-sprites</span><span class="out">fox-walk.png + .json</span></div>
-        </li>
-        <li class="stage">
-          <div class="checker"><picture><source srcset="assets/fox-still.png" media="(prefers-reduced-motion: reduce)"><img src="assets/fox.gif" alt="the fox animation"></picture></div>
-          <div class="stage-text"><span class="pixel">anims/</span><span class="cmd">build-animation</span><span class="out">fox.gif</span></div>
-        </li>
-      </ol>
     </div>
   </section>
 
