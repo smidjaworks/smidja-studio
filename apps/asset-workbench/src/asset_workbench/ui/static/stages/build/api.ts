@@ -167,6 +167,9 @@ export const edit = {
   // The character's height in every frame, and with `normalise` knobs the scale each would get.
   size: (frames: EditFrames, normalise: BodyOf<"surveySize">["normalise"] = null, revision: Revision = null, signal?: AbortSignal) =>
     look(revision, () => postJson<Answer<"surveySize">>(BUILD + "/edit/size", { frames, normalise, revision }, {}, signal)),
+  // Each frame's box and their union, for the crop dialog (sprite_workbench.crop).
+  cropFind: (body: BodyOf<"findCropBox">) =>
+    look(body.revision ?? null, () => postJson<Answer<"findCropBox">>(BUILD + "/edit/crop/find", body)),
   sourceUrl: (index: number, w: number, v?: Version): string => `${BUILD}/edit/source/${index}${query({ w, v })}`,
 };
 

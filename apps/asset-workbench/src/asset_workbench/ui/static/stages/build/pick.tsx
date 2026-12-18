@@ -158,7 +158,7 @@ export type Mark = { text: string; title?: string };
 // The host's own action in a frame's corner.
 export type CellActionProps = { index: number; frame: PickFrame };
 // The host's piece at the end of the knob row, handed the frames and the selection.
-export type ToolbarProps = { frames: PickFrame[]; selected: Selection; setSelected: (change: (now: Selection) => Selection) => void };
+export type ToolbarProps = { frames: PickFrame[]; revision: string; selected: Selection; setSelected: (change: (now: Selection) => Selection) => void };
 
 // A host page that embeds this stage may add to it; none of these is set when
 // this is the whole page. `marks` puts a tag on frames ({index: {text, title}}),
@@ -224,7 +224,7 @@ export function PickStage(props: PickStageProps): JSX.Element {
   return (
     <div class="stage">
       <PickHead pick={pick} folder={stage.input} standing={standing} />
-      <PickKnobsRow pick={pick} Toolbar={props.Toolbar || null} />
+      <PickKnobsRow pick={pick} revision={stage.revision} Toolbar={props.Toolbar || null} />
       {size.survey && size.offIndices.length > 0 && <SizeNote pick={pick} standing={standing} />}
       <PickGrid pick={pick} revision={stage.revision} marks={props.marks || null} CellAction={props.CellAction || null} onMenu={frameMenu.open} />
       {props.setName && <FrameMenu set={props.setName} menu={frameMenu} />}

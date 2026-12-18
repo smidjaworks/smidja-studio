@@ -170,7 +170,7 @@ function SkipBlur({ pick }: { pick: PickPage }): JSX.Element {
 }
 
 // The grouping knobs (folded behind their summary), the host's toolbar, and the thumbnail size.
-export function PickKnobsRow({ pick, Toolbar }: { pick: PickPage; Toolbar: ComponentType<ToolbarProps> | null }): JSX.Element {
+export function PickKnobsRow({ pick, revision, Toolbar }: { pick: PickPage; revision: string; Toolbar: ComponentType<ToolbarProps> | null }): JSX.Element {
   const { knobs: { knobs, set: setKnob }, view, setView, frames, selected, choose } = pick;
   const isOpen = view.grouping && knobs.unique;
   return (
@@ -188,7 +188,7 @@ export function PickKnobsRow({ pick, Toolbar }: { pick: PickPage; Toolbar: Compo
         onClick={() => setView("grouping", !view.grouping)}>
         {groupingSummary(knobs)} {isOpen ? <IconChevronUp size="sm" /> : <IconChevronDown size="sm" />}
       </button>
-      {Toolbar && <Toolbar frames={frames} selected={selected} setSelected={choose} />}
+      {Toolbar && <Toolbar frames={frames} revision={revision} selected={selected} setSelected={choose} />}
       <span class="grow"></span>
       <Slider label={t("size")} title={t("thumbnail size")} min="80" max="320"
         value={view.zoom} onInput={(e) => setView("zoom", Number(e.currentTarget.value))} />

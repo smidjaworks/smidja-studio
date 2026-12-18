@@ -7,7 +7,7 @@
 import { useState } from "../../../vendor/hooks.module.js";
 import { useAnswer } from "../../../lib/hooks.js";
 import { useBanner } from "../../../ui/banner.js";
-import * as api from "../../../lib/api.js";
+import * as buildApi from "../api.js";
 import type { CropBox } from "../../../shared/turn_model.js";
 
 export type CropFind = "character" | "everything" | "own";
@@ -80,7 +80,7 @@ export function useCrop({ first, checked, count, revision, hands }: CropOpen) {
   const room = Math.max(0, Math.min(512, Number(knobs.room) || 0));
   // "your own box" keeps the character's boxes to draw the other frames' dashed.
   const asked = knobs.find === "everything" ? "everything" : "character";
-  const [found] = useAnswer<Found>(() => api.build.cropFind({ frames: hands() as BodyOf<"findCropBox">["frames"], find: asked, room, revision }),
+  const [found] = useAnswer<Found>(() => buildApi.edit.cropFind({ frames: hands() as BodyOf<"findCropBox">["frames"], find: asked, room, revision }),
     [asked, room], { delay: 200, onError: (error) => showBanner.error(error) });
   const frames = scopeFrames(knobs.scope, knobs.shown, checked, count);
   const box = knobs.find === "own" ? knobs.own : found ? unionOf(frames.map((at) => found.boxes[at])) : null;

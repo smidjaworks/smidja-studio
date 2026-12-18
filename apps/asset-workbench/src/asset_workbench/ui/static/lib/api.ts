@@ -3,7 +3,7 @@
 // surface it belongs to so no stage spells a path of its own. Each route says what it answers
 // as `Answer<"operationId">` (types/wire.d.ts), so a caller's `.then` is typed.
 
-import { changing, heardStageRevision, look, readStarted, readStateWith } from "./looks.js";
+import { changing, heardStageRevision, readStarted, readStateWith } from "./looks.js";
 
 // A progress id the server reports a long request's steps under (useProgress); none for a quiet one.
 export type ProgressId = string | null | undefined;
@@ -652,9 +652,6 @@ export const features = {
 // pages are mounted with (the pages themselves reach /build/pick, /build/edit
 // and so on through their own api.js).
 export const build = {
-  // A frame of the open set as the pick stage serves it, `w` wide; the edit stage's source frame.
-  pickThumbUrl: (index: number, w?: number): string => `/build/pick/thumb/${index}${query({ w })}`,
-  editSourceUrl: (index: number, w?: number, v?: number | string): string => `/build/edit/source/${index}${query({ w, v })}`,
   // The read says which revision edit's looks are for (looks.ts).
   state: (progressId?: ProgressId): Promise<Answer<"getBuildState">> => {
     const startedAt = readStarted();
@@ -685,10 +682,6 @@ export const build = {
   derive: (body: BodyOf<"deriveFrameSet">): Promise<Answer<"deriveFrameSet">> => changing(() => postJson("/build/frames/derive", body)),
   // The frames as edit shows them, kept as source pictures for a redraw to send.
   shown: (body: BodyOf<"keepShownFrames">): Promise<Answer<"keepShownFrames">> => changing(() => postJson("/build/frames/shown", body)),
-  // The character's height in each frame of the open set, and a normalise's scales (sprite_workbench.size).
-  editSize: (body: BodyOf<"surveySize">): Promise<Answer<"surveySize">> => look(body.revision, () => postJson("/build/edit/size", body)),
-  // Each frame's box and their union, for edit's crop dialog (sprite_workbench.crop).
-  cropFind: (body: BodyOf<"findCropBox">): Promise<Answer<"findCropBox">> => look(body.revision, () => postJson("/build/edit/crop/find", body)),
   duplicate: (body: BodyOf<"duplicateFrameSet">): Promise<Answer<"duplicateFrameSet">> => postJson("/build/frames/duplicate", body),
   // What removing a set would delete, and the removal itself.
   footprint: (name: string): Promise<Answer<"frameSetFootprint">> => getJson(`/build/frames/footprint${query({ name })}`),

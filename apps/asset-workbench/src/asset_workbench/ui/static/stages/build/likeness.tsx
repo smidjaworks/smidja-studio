@@ -17,6 +17,7 @@ import { Select } from "../../ui/select.js";
 import { describeOption } from "../../shared/pipeline_kind.js";
 import { noDescribePipeline } from "../../shared/pipeline_needs.js";
 import * as api from "../../lib/api.js";
+import * as buildApi from "./api.js";
 import { Thumb } from "../../shared/thumb.js";
 import { toggled } from "../../lib/collections.js";
 import { t, tn } from "../../lib/i18n.js";
@@ -100,11 +101,11 @@ function blockedBy(count: number, pipelines: Pipelines | null): string {
   return "";
 }
 
-type LikenessBarProps = { frames: unknown[]; selected: Selected; setSelected: SetSelected };
+type LikenessBarProps = { frames: unknown[]; revision: string; selected: Selected; setSelected: SetSelected };
 
 // The bar the pick page draws in its knob row; it is handed the frames and the selection.
 // Why the check cannot run yet is the button's title, so the row stays one line.
-export function LikenessBar({ frames, selected, setSelected }: LikenessBarProps): JSX.Element | null {
+export function LikenessBar({ frames, revision, selected, setSelected }: LikenessBarProps): JSX.Element | null {
   const like = useContext(LikenessContext);
   const { job, cancel } = useJob("likeness");
   const { pipelines, workflow, setWorkflow } = useDescribePipelines();
@@ -132,7 +133,7 @@ export function LikenessBar({ frames, selected, setSelected }: LikenessBarProps)
       </div>
       <ComfyNotice compact what={t("describing")} />
       {!running && filter === "odd" && odd.length > 0 && <div class="likeness-cards">
-        {odd.map((frame) => <OddCard key={frame.index} frame={frame} selected={selected} setSelected={setSelected}
+        {odd.map((frame) => <OddCard key={frame.index} frame={frame} revision={revision} selected={selected} setSelected={setSelected}
           onFine={() => like.markFine(frame.index)} />)}
       </div>}
     </div>
@@ -156,14 +157,14 @@ function LikenessSummary({ like, result, count }: LikenessSummaryProps): JSX.Ele
   );
 }
 
-type OddCardProps = { frame: OddFrame; selected: Selected; setSelected: SetSelected; onFine: () => void };
+type OddCardProps = { frame: OddFrame; revision: string; selected: Selected; setSelected: SetSelected; onFine: () => void };
 
 // One frame that looks different: why, "it is fine" and "unpick it".
-function OddCard({ frame, selected, setSelected, onFine }: OddCardProps): JSX.Element {
+function OddCard({ frame, revision, selected, setSelected, onFine }: OddCardProps): JSX.Element {
   const isPicked = selected.has(frame.index);
   return (
     <div class="likeness-card" role="group" aria-label={t("frame {n}", { n: frame.index + 1 })}>
-      <Thumb src={api.build.pickThumbUrl(frame.index, 96)} alt={frame.name} lazy={false} />
+      <Thumb src={buildApi.pick.thumbUrl(frame.index, 96, revision)} alt={frame.name} lazy={false} />
       <div class="likeness-text">
         <b>{t("#{n} looks different from the rest", { n: frame.index + 1 })}</b>
         <span>{frame.reason || t("the model did not say why")}</span>

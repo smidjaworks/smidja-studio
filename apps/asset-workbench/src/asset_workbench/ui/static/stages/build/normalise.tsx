@@ -18,7 +18,7 @@ import { useBanner } from "../../ui/banner.js";
 import { Check, Segmented } from "../../ui/toggles.js";
 import { Select } from "../../ui/select.js";
 import { NumberField } from "../../ui/fields.js";
-import * as api from "../../lib/api.js";
+import * as buildApi from "./api.js";
 import { pad } from "../../lib/format.js";
 import { useAnswer } from "../../lib/hooks.js";
 import { toggled } from "../../lib/collections.js";
@@ -79,7 +79,7 @@ function Figure({ index, frame, survey, revision, after, isBare = false }: Figur
   const move = scale
     ? `transform-origin:${centre * ratio}px ${anchorAt * ratio}px;transform:translateY(${(survey.line - anchorAt) * ratio}px) scale(${scale});`
     : "";
-  const src = api.build.editSourceUrl(index, Math.min(640, survey.cell[0]), revision);
+  const src = buildApi.edit.sourceUrl(index, Math.min(640, survey.cell[0]), revision);
   const img = <img src={src} alt={t("frame {n}, {height} px", { n: index + 1, height: frame.height })} draggable={false}
     style={`width:${survey.cell[0] * ratio}px;height:${CELL}px;${move}`} />;
   return isBare
@@ -173,7 +173,7 @@ function useNormalise({ character, standing, revision, hands, onKnobs }: Normali
     target, anchor: knobs.anchor, flag: Number(knobs.flag) || 10, resample: knobs.resample, grow: knobs.grow,
     force: [...ticks.forced], keep: [...ticks.kept], reference: knobs.which === "frame" ? knobs.reference : null,
   };
-  const [survey] = useAnswer(() => api.build.editSize({ frames: hands(), normalise: sent, revision }), [JSON.stringify(sent)],
+  const [survey] = useAnswer(() => buildApi.edit.size(hands(), sent, revision), [JSON.stringify(sent)],
     { delay: 200, onError: (error) => showBanner.error(error) });
   const isApplied = (i: number) => !!survey && ticks.isApplied(survey, i);
   const changing = survey ? survey.frames.filter((_, i) => isApplied(i)).length : 0;

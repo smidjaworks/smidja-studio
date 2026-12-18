@@ -18,7 +18,7 @@ import { MenuButton } from "../../../ui/menus.js";
 import { FrameStrip } from "../../../shared/viewer_shell.js";
 import { CropVeil } from "../../../shared/turn_strip.js";
 import { boxStyle } from "../../../shared/crop_drag.js";
-import * as api from "../../../lib/api.js";
+import * as buildApi from "../api.js";
 import { t, tn } from "../../../lib/i18n.js";
 import { sizeText } from "../../../lib/format.js";
 import { boxText, cropBody, readBox, toFraction, toPixels, useCrop } from "./crop_model.js";
@@ -73,7 +73,7 @@ function CropIn({ crop, count, revision }: InProps): JSX.Element {
   );
 }
 
-const sourceOf = (at: number, revision: string, width: number): string => api.build.editSourceUrl(at, width, revision);
+const sourceOf = (at: number, revision: string, width: number): string => buildApi.edit.sourceUrl(at, width, revision);
 
 // The frame at its own aspect, the held box over it.
 function CropPicture({ crop, revision }: { crop: Cropping; revision: string }): JSX.Element {
