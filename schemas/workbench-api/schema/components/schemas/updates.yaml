@@ -61,7 +61,7 @@ UpdateStatus:
         - type: object
           description: >-
             An install this app started did not finish: the version it was to install, which the
-            page says `install_error` from in its own language. Absent before an install fails.
+            page says `install_error` from in its own language; null when none failed.
           properties:
             to:
               type: string
@@ -70,7 +70,7 @@ UpdateStatus:
     releases:
       type: string
       description: The page listing every release.
-  required: [version, install, checkout, check, state, checked_at, latest, skipped, error, download, updated, install_error, releases]
+  required: [version, install, checkout, check, state, checked_at, latest, skipped, error, download, updated, install_error, install_failed, releases]
 
 Release:
   type: object
