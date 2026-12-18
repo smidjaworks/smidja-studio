@@ -11,7 +11,7 @@ import { usePref } from "../lib/prefs.js";
 import { useAction } from "../ui/action.js";
 import { IfTaken, SetNameField, takenLine, useSetName } from "./replace_set.js";
 import type { SetMode } from "./replace_set.js";
-import { t, tw, w } from "../lib/i18n.js";
+import { t, tn, tw, w } from "../lib/i18n.js";
 
 type Flip = BodyOf<"mirrorFrameSet">["flip"];
 
@@ -68,4 +68,4 @@ function makeLabel(name: string, mode: SetMode): string {
 
 // What a host says once the mirrored copy is made.
 export const mirroredLine = (result: Answer<"mirrorFrameSet">): string =>
-  t("made {name}: {n} frames mirrored from {from}", { name: result.name, n: result.frames.length, from: result.source?.set ?? "" });
+  tn(result.frames.length, "made {name}: {n} frame mirrored from {from}", "made {name}: {n} frames mirrored from {from}", { name: result.name, from: result.source?.set ?? "" });

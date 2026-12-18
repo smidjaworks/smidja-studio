@@ -231,7 +231,7 @@ export default {
   "made from {set}": "vzniklo ze {set}",
   "made {name}: a copy of {from}; {from} is unchanged": "vytvořeno {name}: kopie {from}; {from} se nezměnilo",
   "made {name}: {n} frames edited from {from}; {from} is unchanged": { one: "vytvořeno {name}: {n} snímek upravený z {from}; {from} se nezměnilo", few: "vytvořeno {name}: {n} snímky upravené z {from}; {from} se nezměnilo", other: "vytvořeno {name}: {n} snímků upravených z {from}; {from} se nezměnilo" },
-  "made {name}: {n} frames mirrored from {from}": "vytvořeno {name}: {n} snímků zrcadlených z {from}",
+  "made {name}: {n} frames mirrored from {from}": { one: "vytvořeno {name}: {n} snímek zrcadlený z {from}", few: "vytvořeno {name}: {n} snímky zrcadlené z {from}", other: "vytvořeno {name}: {n} snímků zrcadlených z {from}" },
   "made {name}{size} from {from}; {from} is unchanged": "vytvořeno {name}{size} z {from}; {from} se nezměnilo",
   "magic wand": "kouzelná hůlka",
   "make an animation on the sheet →": "vytvořit animaci na listu →",

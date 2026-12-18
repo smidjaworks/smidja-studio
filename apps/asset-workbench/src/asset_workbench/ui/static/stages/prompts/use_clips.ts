@@ -15,7 +15,7 @@ import type { Undo } from "./prompts_model.js";
 import { renumbered } from "./rows_model.js";
 import type { BatchRows } from "./use_batch.js";
 import type { Writing, WriterLine } from "./use_writer.js";
-import { t } from "../../lib/i18n.js";
+import { t, tn } from "../../lib/i18n.js";
 
 // Which picker is open: "clips" picks the list, a number re-picks that row's picture.
 export type Picking = "clips" | number | null;
@@ -87,7 +87,7 @@ export function useWriteClips({ batch, clips, writing, line, isReplacing, tab, s
         setRows((now) => renumbered(replacing ? marked(written) : [...now, ...marked(written)]));
         writing.setIncomplete(answer.incomplete ? { ...answer.incomplete, wanted: ids.length } : null);
         if (!answer.incomplete) { clips.setClipPics([]); clips.setBases({}); }
-        if (replacing) setUndo({ rows: previous, sync: true, message: t("Replaced {n} prompts with {count} clip prompts", { n: previous.length, count: answer.added }) });
+        if (replacing) setUndo({ rows: previous, sync: true, message: tn(previous.length, "Replaced {n} prompt with {count} clip prompts", "Replaced {n} prompts with {count} clip prompts", { count: answer.added }) });
         onChanged && onChanged();
       })
       .catch((error) => showBanner.error(error))

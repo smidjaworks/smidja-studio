@@ -40,7 +40,7 @@ export default {
   // ---- a group's row -------------------------------------------------------------------
   "colour groups": "skupiny barev",
   "change {name}": "změnit {name}",
-  "{n} shades · {count} px": "{n} odstínů · {count} px",
+  "{n} shades · {count} px": { one: "{n} odstín · {count} px", few: "{n} odstíny · {count} px", other: "{n} odstínů · {count} px" },
   "group name": "název skupiny",
   "what its colour becomes": "čím se její barva stane",
   "lock": "zamknout",

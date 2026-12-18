@@ -120,7 +120,7 @@ function useGenerate(core: StageCore, mode: WriteMode, tab: string, onChanged?: 
     const label = effective === "replace" ? t("writing prompts") : effective === "refill" ? t("refilling culled prompts") : t("adding prompts");
     writing.write({ asked: toWrite, keep: effective !== "replace", label, place: placeFor(effective),
       after: effective !== "replace" ? undefined : () => {
-        if (previous.length) setUndo({ rows: previous, sync: true, message: t("Replaced {n} prompts with a new batch", { n: previous.length }) });
+        if (previous.length) setUndo({ rows: previous, sync: true, message: tn(previous.length, "Replaced {n} prompt with a new batch", "Replaced {n} prompts with a new batch") });
       } });
   };
   const runWrite = () => (clips.isFromPictures ? writeClips(clips.clipPics) : generate());

@@ -11,7 +11,7 @@ import { MenuButton } from "../ui/menus.js";
 import { hexOf, hexToRgb, isStill, movedColour } from "./colour_math.js";
 import type { Group, Move, Moves, Table } from "./colour_math.js";
 import { canSplit, nameOf } from "./colour_table.js";
-import { t } from "../lib/i18n.js";
+import { t, tn } from "../lib/i18n.js";
 
 // What a row can do; the panel makes them of the colour work in hand.
 export type RowActs = {
@@ -75,7 +75,7 @@ function GroupPick({ group, name, isPicked, acts, isRenaming, setRenaming }: Pic
   }
   return (
     <button type="button" class="colour-pick" aria-pressed={isPicked} aria-label={t("change {name}", { name })}
-      title={t("{n} shades · {count} px", { n: group.shades.length, count: group.count })}
+      title={tn(group.shades.length, "{n} shade · {count} px", "{n} shades · {count} px", { count: group.count })}
       onClick={() => acts.pick(isPicked ? null : group.id)}>
       <Shades group={group} /><span class="colour-name">{name}</span>
     </button>

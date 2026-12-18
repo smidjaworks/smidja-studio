@@ -5,7 +5,7 @@
 import { useState } from "../../vendor/hooks.module.js";
 import { useBanner } from "../../ui/banner.js";
 import { useProgress } from "../../state/progress.js";
-import { t } from "../../lib/i18n.js";
+import { t, tn } from "../../lib/i18n.js";
 import { coloursOf, pictureUrl } from "./model.js";
 import type { MadeLink } from "./model.js";
 import { reading } from "./kinds.js";
@@ -74,7 +74,7 @@ export function useBoardMaking({ boardId, workflows, docs, cast, tabs, onTabs, o
     if (!list.length) { showBanner.error(t("there are no colours here: add a swatch or a picture")); return; }
     const link = handPalette(tabs, list);
     keepMade(scope, link);
-    showBanner(t("{n} colours are the palette of generate's tab {tab} now, switched on", { n: list.length, tab: link.tab ?? "" }));
+    showBanner(tn(list.length, "{n} colour is the palette of generate's tab {tab} now, switched on", "{n} colours are the palette of generate's tab {tab} now, switched on", { tab: link.tab ?? "" }));
   }).catch((e) => showBanner.error(e));
   // "describe the pictures": what the describe pipeline sees, as a note under each picture.
   const describeAll = (scope: Scope) => {
