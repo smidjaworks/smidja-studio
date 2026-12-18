@@ -8,6 +8,9 @@
 // offered, so an agent still sees them; a call then says the workbench is not running. The list is
 // asked for again every so often: a tool the workbench added is offered, one it no longer lists is
 // taken away, and the client is told the list changed.
+//
+// A client may ask for some groups of tools only (Pick, from --tools): a tool is offered when it
+// is in one of them.
 package relay
 
 import (
@@ -16,6 +19,9 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"slices"
+	"sort"
+	"strings"
 	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -35,6 +41,59 @@ type Tool struct {
 	// ChatOnly is a tool only the workbench's own chat is offered (web_search); the workbench
 	// never lists it for an agent, so the embedded copy leaves it out too.
 	ChatOnly bool `json:"chatOnly,omitempty"`
+	// Groups are the sets the tool is in (board, catalog, tags, recipes), which --tools picks
+	// from. A workbench from before groups lists none, and its tools are offered whatever is
+	// picked.
+	Groups []string `json:"groups,omitempty"`
+}
+
+// Pick is the groups a client asked for; nil is every tool.
+type Pick []string
+
+// ParsePick reads --tools: groups apart by commas, each one of known. Empty is every tool.
+func ParsePick(said string, known []string) (Pick, error) {
+	var pick Pick
+	for _, group := range strings.Split(said, ",") {
+		group = strings.TrimSpace(group)
+		if group == "" {
+			continue
+		}
+		if !slices.Contains(known, group) {
+			return nil, fmt.Errorf("--tools: there is no group %q; the groups are %s", group, strings.Join(known, ", "))
+		}
+		pick = append(pick, group)
+	}
+	return pick, nil
+}
+
+// Groups answers every group tools are in, sorted.
+func Groups(tools []Tool) []string {
+	var known []string
+	for _, tool := range tools {
+		for _, group := range tool.Groups {
+			if !slices.Contains(known, group) {
+				known = append(known, group)
+			}
+		}
+	}
+	sort.Strings(known)
+	return known
+}
+
+// Offered answers the tools of tools an agent is offered under pick: none only the workbench's
+// chat is offered, and, when groups were picked, those in one of them.
+func (pick Pick) Offered(tools []Tool) []Tool {
+	own := agentsOwn(tools)
+	if pick == nil {
+		return own
+	}
+	offered := make([]Tool, 0, len(own))
+	for _, tool := range own {
+		if len(tool.Groups) == 0 || slices.ContainsFunc(tool.Groups, func(g string) bool { return slices.Contains(pick, g) }) {
+			offered = append(offered, tool)
+		}
+	}
+	return offered
 }
 
 // Image is a picture a tool answered, base64.
@@ -100,7 +159,7 @@ func Register(server *mcp.Server, wb Workbench, tools []Tool) {
 // Follow keeps server offering the workbench's tools, where it offers offered now: every so often
 // it asks for them, and while the workbench answers, Sync makes the offered list its list. While
 // it does not answer, the list stays as it is.
-func Follow(ctx context.Context, server *mcp.Server, wb Workbench, offered []Tool, every time.Duration) {
+func Follow(ctx context.Context, server *mcp.Server, wb Workbench, offered []Tool, pick Pick, every time.Duration) {
 	ticker := time.NewTicker(every)
 	defer ticker.Stop()
 	for {
@@ -109,7 +168,7 @@ func Follow(ctx context.Context, server *mcp.Server, wb Workbench, offered []Too
 			return
 		case <-ticker.C:
 			if tools, err := wb.Tools(ctx); err == nil {
-				offered = Sync(server, wb, offered, tools)
+				offered = Sync(server, wb, offered, pick.Offered(tools))
 			}
 		}
 	}
@@ -118,7 +177,8 @@ func Follow(ctx context.Context, server *mcp.Server, wb Workbench, offered []Too
 // Sync makes server, which offers offered, offer tools instead: a tool no longer listed is
 // removed, a new or changed one registered, and one unchanged left alone (so a client is told
 // only of a real change). A tool only the workbench's chat is offered is never offered here, even
-// should the workbench list it. It answers what is offered now.
+// should the workbench list it; tools not picked are left out before (Pick.Offered). It answers
+// what is offered now.
 func Sync(server *mcp.Server, wb Workbench, offered, tools []Tool) []Tool {
 	tools = agentsOwn(tools)
 	listed := make(map[string]bool, len(tools))

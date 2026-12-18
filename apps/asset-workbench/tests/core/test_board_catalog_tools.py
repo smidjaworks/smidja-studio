@@ -36,13 +36,13 @@ def test_a_character_is_made_with_its_tags_and_a_name_held_is_refused(workbench)
     assert len(get_json(workbench.base, "/catalog.json")["characters"]) == 1
 
 
-def test_a_character_made_as_a_variation_takes_its_bases_role(workbench):
-    base = _call(workbench.base, "create_character", {"name": "Fox", "role": "player"})["result"]
-    made = _call(
-        workbench.base, "create_character", {"name": "Ice", "role": "boss", "variant_of": "fox"}
-    )["result"]
-    assert (made["name"], made["role"], made["variation_of"]) == ("Fox · Ice", "player", "Fox")
-    assert _character(workbench.base, made["id"])["variant_of"] == base["id"]
+def test_create_character_leaves_a_variation_to_add_variation(workbench):
+    _call(workbench.base, "create_character", {"name": "Fox", "role": "player"})
+    status, body = post_json(
+        workbench.base, "/agent/tools/create_character", {"name": "Ice", "variant_of": "fox"}
+    )
+    assert (status, body["code"]) == (400, "agent.bad_args"), body
+    assert len(get_json(workbench.base, "/catalog.json")["characters"]) == 1
 
 
 def test_a_variation_is_made_once_and_owns_what_it_was_given(workbench):

@@ -32,8 +32,8 @@ def _words(value: object) -> list[str]:
     return [str(word) for word in cast("list[object]", value or [])]
 
 
-def _sent(boards: Live | Scratch, args: JsonObject) -> CharacterSent:
-    """The tool's words as the catalog's: ``variant_of`` named as any character is."""
+def _sent(args: JsonObject) -> CharacterSent:
+    """The tool's words as the catalog's."""
     sent: CharacterSent = {"name": str(args["name"])}
     if "role" in args:
         sent["role"] = str(args["role"])
@@ -41,17 +41,13 @@ def _sent(boards: Live | Scratch, args: JsonObject) -> CharacterSent:
         sent["description"] = str(args["description"])
     if "tags" in args:
         sent["tags"] = _words(args["tags"])
-    if "variant_of" in args:
-        sent["variant_of"] = character_named(boards, str(args["variant_of"]))["id"]
     return sent
 
 
 def create_character(args: JsonObject, caller: Caller) -> Answer:
     boards = boards_of(caller)
-    made = boards.create_character(_sent(boards, args))
+    made = boards.create_character(_sent(args))
     kind = made["role"]
-    if "variation_of" in made:
-        kind += f", a variation of {made['variation_of']}"
     tags = f"; tags {', '.join(made['tags'])}" if made["tags"] else ""
     text = f'character {made["id"]} "{made["name"]}" made ({kind}){tags}'
     return Answer(dict(made), text=text)

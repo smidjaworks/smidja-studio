@@ -25,14 +25,23 @@ The architecture is drawn in `docs/spec/agent-tools.md`.
   for a call) is left out.
 - **When the workbench is not running at start,** the list built in is offered:
   `internal/relay/tools.json`, a copy of asset-workbench's `agent_tools.json` made by `test.sh`
-  and `task mcp:tools` (untracked) and embedded, less the tools marked `chatOnly` (`web_search`:
-  the server offers it only to the board's chat, and never lists it for an agent). A call then
-  says the workbench is not running.
+  and `task mcp:tools` (untracked) and embedded, less the tools marked `chatOnly` (`web_search`,
+  `web_read`, `add_web_picture`: the server offers them only to the board's chat, and never lists
+  them for an agent). A call then says the workbench is not running.
 - **The list follows the workbench's.** The relay asks `GET /agent/tools` every 5 seconds, whether
   or not the workbench answered at start: a tool it lists that is new or changed is registered,
   one it no longer lists is removed, and the client is told the list changed
   (`notifications/tools/list_changed`). While the workbench does not answer the list stays as it
   is.
+- **Groups.** Each tool is in one or more groups (`groups` in `tools.yaml` and the list): `board`
+  (the boards and what goes on them, 18 tools), `catalog` (characters written), `tags`, `recipes`,
+  and `web` for the chat's own. A tool is in every group it is needed in: the lists a group's
+  tools name their ids from are in it too (`list_characters` in `board` and `catalog`;
+  `list_boards`, `read_board` and `list_pictures` in `recipes`). `--tools board,tags` (or
+  `WORKBENCH_MCP_TOOLS`) offers only the tools of the groups named; left out, every tool. A group
+  no tool is in stops the server at start, naming the groups. The pick holds while the list
+  follows the workbench's. A tool listed with no groups (a workbench from before them) is offered
+  whatever is picked.
 - **A call** is forwarded unchanged as `POST /agent/tools/{name}` with `X-Agent-Client:
   mcp-<hex>`, one id per process. The workbench checks the arguments against the schema. Its
   answer is mapped: `image` to `ImageContent`, `text` to `TextContent` (the result's JSON when
@@ -41,36 +50,38 @@ The architecture is drawn in `docs/spec/agent-tools.md`.
 
 ## Tools
 
-| tool              | does                                                                | batch                  |
-|-------------------|---------------------------------------------------------------------|------------------------|
-| `list_boards`     | the open game's boards, and which one is shown                      | (read)                 |
-| `read_board`      | a board as text: groups and what they hold, notes, swatches, pictures, drawings, relations; every one with its id | (read) |
-| `new_board`       | a board, named; it becomes the active one                           | (`POST /board/boards`) |
-| `add_note`        | a note or a page, below everything, beside `near`, or into `group`  | `put` (+ group `set`)  |
-| `add_swatch`      | colours with optional names                                         | `put`                  |
-| `list_pictures`   | the open game's renders, the newest first, then what else the library keeps: each one's `render_id`, `library_id` once kept, name, kind, tags and the start of its prompt; `kept`, `kind`, `limit` (40) | (read) |
-| `list_characters` | the open game's catalog characters: id, name, role, the start of the description, and the portrait, references and sheets of each with their `library_id` | (read) |
-| `add_picture`     | a picture from a `file` (uploaded), a `library_id` or a `render_id`; 240 on its long side unless `size` | `POST /board/picture`, `put` |
-| `add_sound`       | a sound: a kept track by its `library_id` (`list_pictures`, `kind: track`), pointed at | `POST /board/picture`, `put` |
-| `add_character`   | a catalog character's card, by its `character` (id or name, `list_characters`), nothing copied | (catalog read), `put` |
-| `relate_characters` | a tie between two catalog characters (`from`, `to`, `kind`, `label`, `both_ways`, `note`), kept in the catalog; one they have is changed | (catalog write, no batch) |
-| `give_item`       | an item for a catalog character (or a variation, made when missing) to hold or wear, in a slot | (catalog write, no batch) |
-| `create_character` | a new character in the catalog: `name`, `role`, `description`, `tags`, `variant_of`; a name it has is refused | (catalog write, no batch) |
-| `add_variation`   | a variation of a catalog character, its own `name`, and the animation types it `own`s | (catalog write, no batch) |
-| `list_tags`       | the game's tags, the most used first, with how many carry each and its old spellings | (read) |
-| `find_tagged`     | the things carrying `tags` (every one, or any), among `kinds`, with all their tags | (read) |
-| `tag`             | tags `set`, put on and taken off characters, backgrounds, assets, saved prompts and library entries; without `set` nothing else changes | (catalog write, no batch) |
-| `tidy_tags`       | a tag renamed, tags merged into one, or a tag removed from everything | (catalog write, no batch; destructive) |
-| `add_drawing`     | a drawing of the strokes given (`pen`, `colour`, `size`, `points` as x, y pairs) | `put` (the server stores the strokes as a vector) |
-| `add_group`       | a named group round `holding` where they are, or empty below        | `put` + `set group`s   |
-| `edit_note`       | a note's or page's whole text                                       | `set text`             |
-| `relate`          | a relation from → to with a label (one each way)                    | `put` on edges         |
-| `move_into_group` | things into a group, or out of their groups                         | `set`s                 |
-| `remove`          | things or relations; a thing's relations go too, a group's things stay | `drop`s             |
-| `view_picture`    | a picture on the board as an image the model sees, shrunk to `size` (1024) on its long side | (read) |
-| `read_palette`    | a picture's colours, the most important first, with role and share; accents kept unless `fold` | (read) |
-| `list_recipes`    | the game's recipes, each with its id, what a run of it is made on, and its steps | (read) |
-| `run_recipe`      | a run of a recipe on a board or one group of it, on the recipes line; answers the run's id at once | (a run, not a batch) |
+Groups: **b** board, **c** catalog, **t** tags, **r** recipes.
+
+| tool              | does                                                                | batch                  | groups |
+|-------------------|---------------------------------------------------------------------|------------------------|--------|
+| `list_boards`     | the open game's boards, and which one is shown                      | (read)                 | b r    |
+| `read_board`      | a board as text: groups and what they hold, notes, swatches, pictures, drawings, relations; every one with its id | (read)                 | b r    |
+| `new_board`       | a board, named; it becomes the active one                           | (`POST /board/boards`) | b      |
+| `add_note`        | a note or a page, below everything, beside `near`, or into `group`  | `put` (+ group `set`)  | b      |
+| `add_swatch`      | colours with optional names                                         | `put`                  | b      |
+| `list_pictures`   | the open game's renders, the newest first, then what else the library keeps: each one's `render_id`, `library_id` once kept, name, kind, tags and the start of its prompt; `kept`, `kind`, `limit` (40) | (read)                 | b r    |
+| `list_characters` | the open game's catalog characters: id, name, role, the start of the description, and the portrait, references and sheets of each with their `library_id` | (read)                 | b c    |
+| `add_picture`     | a picture from a `file` (uploaded), a `library_id` or a `render_id`; 240 on its long side unless `size` | `POST /board/picture`, `put` | b      |
+| `add_sound`       | a sound: a kept track by its `library_id` (`list_pictures`, `kind: track`), pointed at | `POST /board/picture`, `put` | b      |
+| `add_character`   | a catalog character's card, by its `character` (id or name, `list_characters`), nothing copied | (catalog read), `put`  | b      |
+| `relate_characters` | a tie between two catalog characters (`from`, `to`, `kind`, `label`, `both_ways`, `note`), kept in the catalog; one they have is changed | (catalog write, no batch) | c      |
+| `give_item`       | an item for a catalog character (or a variation, made when missing) to hold or wear, in a slot | (catalog write, no batch) | c      |
+| `create_character` | a new character in the catalog: `name`, `role`, `description`, `tags`; a name it has is refused (a variation is `add_variation`'s) | (catalog write, no batch) | c      |
+| `add_variation`   | a variation of a catalog character, its own `name`, and the animation types it `own`s | (catalog write, no batch) | c      |
+| `list_tags`       | the game's tags, the most used first, with how many carry each and its old spellings | (read)                 | c t    |
+| `find_tagged`     | the things carrying `tags` (every one, or any), among `kinds`, with all their tags | (read)                 | t      |
+| `tag`             | tags `set`, put on and taken off characters, backgrounds, assets, saved prompts and library entries; without `set` nothing else changes | (catalog write, no batch) | t      |
+| `tidy_tags`       | a tag renamed, tags merged into one, or a tag removed from everything | (catalog write, no batch; destructive) | t      |
+| `add_drawing`     | a drawing of the strokes given (`pen`, `colour`, `size`, `points` as x, y pairs) | `put` (the server stores the strokes as a vector) | b      |
+| `add_group`       | a named group round `holding` where they are, or empty below        | `put` + `set group`s   | b      |
+| `edit_note`       | a note's or page's whole text                                       | `set text`             | b      |
+| `relate`          | a relation from → to with a label (one each way)                    | `put` on edges         | b      |
+| `move_into_group` | things into a group, or out of their groups                         | `set`s                 | b      |
+| `remove`          | things or relations; a thing's relations go too, a group's things stay | `drop`s                | b      |
+| `view_picture`    | a picture on the board as an image the model sees, shrunk to `size` (1024) on its long side | (read)                 | b      |
+| `read_palette`    | a picture's colours, the most important first, with role and share; accents kept unless `fold` | (read)                 | b      |
+| `list_recipes`    | the game's recipes, each with its id, what a run of it is made on, and its steps | (read)                 | r      |
+| `run_recipe`      | a run of a recipe on a board or one group of it, on the recipes line; answers the run's id at once | (a run, not a batch)   | r      |
 
 - **One call is one change.** Each tool call is one batch, so it is one rev and one undo on the
   page.
@@ -193,6 +204,15 @@ All of these are the tool's error text, which a model can act on.
   what carries a tag and tidies the vocabulary as the tags tab does. `tidy_tags` is destructive
   (a merge or a removal rewrites every store) and never proposed. They came through the relay
   unchanged.
+- 2026-12-18. Groups and `--tools` (the user, on whether the server offers too many tools; picked
+  over a second server of search and execute, which would have put every tool behind one
+  permission and one unchecked argument object, while Claude Code already loads an MCP tool's
+  schema only when it is needed). With the same review: `create_character` lost `variant_of`
+  (`add_variation` made the same variation; its answer lost `variation_of` with it), the `board`
+  argument's words, repeated in 18 tools, no longer speak of the chat, and `give_item`'s `layer`
+  says *its* body. `add_picture` still names none of `file`, `library_id`, `render_id` as
+  required: exactly one is checked when it runs, since the Claude API refuses a `oneOf` at the
+  top of a tool's input.
 - **Left out:**
   - generating pictures (an agent has its own ways);
   - make…;
