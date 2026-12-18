@@ -2636,6 +2636,7 @@ video.lbx-img { background: #000; }
   font: inherit; font-size: 11px; color: var(--text-secondary); overflow-wrap: anywhere; }
 .mv-name b { font-size: 13px; color: var(--text-primary); }
 .mv-name:hover b { text-decoration: underline; }
+.mv-name .mv-needed { color: var(--accent-info); }
 .mv-add { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 8px 8px; }
 .mv-clip { width: 100%; max-height: 320px; object-fit: contain; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: var(--checker-ground) 0 0 / 16px 16px; }
 .mv-shared { display: flex; flex-direction: column; gap: 12px; }
@@ -4955,6 +4956,10 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
 .reel-col:hover .reel-scene, .reel-col:focus-within .reel-scene { opacity: 1; }
 /* A character's sides: one animation from every direction, laid out as the game is seen. */
 .cat-sides { display: flex; flex-direction: column; gap: 12px; }
+/* A character's moves (stages/catalog/moves_tab.tsx): a picture's moves view, without its head, in
+   a box of its own the height of the window. */
+.cat-moves .pic-main { height: max(520px, calc(100vh - 290px)); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); overflow: hidden; }
+.cat-moves .pic-side { width: 300px; }
 .cat-sides > .fseg { align-self: flex-start; }
 .sides-body { display: flex; gap: 20px; align-items: flex-start; flex-wrap: wrap; }
 .sides-stage { flex: 1 1 520px; min-width: 0; }

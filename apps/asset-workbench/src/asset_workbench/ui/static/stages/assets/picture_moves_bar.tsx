@@ -22,7 +22,7 @@ import { makeSubject } from "./assets_model.js";
 import type { Entry } from "./assets_model.js";
 import { isMissing, sheetOf } from "./picture_moves_model.js";
 import type { PictureMoves } from "./use_picture_moves.js";
-import type { AssetsList } from "./use_assets_list.js";
+import type { PictureHost } from "./use_picture_page.js";
 
 const pipelineOf = ({ ask, moves }: PictureMoves): string => {
   const chosen = ask.clips.find((one) => one.ref === moves.knobs.workflow);
@@ -50,7 +50,7 @@ function MovesHow({ works }: { works: PictureMoves }): JSX.Element {
   );
 }
 
-export function MovesBar({ list, item, works }: { list: AssetsList; item: Entry; works: PictureMoves }): JSX.Element {
+export function MovesBar({ host, item, works }: { host: PictureHost; item: Entry; works: PictureMoves }): JSX.Element {
   const [isHowOpen, setHowOpen] = useState(false);
   const isDown = useComfyDown();
   const { moves, ask, acts } = works;
@@ -64,7 +64,7 @@ export function MovesBar({ list, item, works }: { list: AssetsList; item: Entry;
   return (
     <>
       {isHowOpen && <MovesHow works={works} />}
-      <AskFrame pictures={[editPicture(makeSubject(item, list.isHere(item)))]} onBack={null} label={t("what to do with the moves")}>
+      <AskFrame pictures={[editPicture(makeSubject(item, host.isHere(item)))]} onBack={null} label={t("what to do with the moves")}>
         <span class="ask-on">{tn(picked.length, "{n} on the sheet", "{n} on the sheet")}</span>
         {missing.length > 0 && <span class="hint mv-missing" title={missing.map(({ name }) => name).join(", ")}>{t("not made yet: {moves}", { moves: missing.map(({ name }) => name).join(", ") })}</span>}
         {!missing.length && <span class="grow"></span>}

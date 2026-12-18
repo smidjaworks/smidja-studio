@@ -23,4 +23,6 @@ export default {
   "made": "hotovo",
   "A side view: the character faces left and right on one floor, on one clock. Set how the game is seen under game › about. A click opens the player.": "Pohled z boku: postava hledí doleva a doprava na jedné podlaze, v jednom taktu. Jak je hra viděna, se nastavuje v hra › o hře. Kliknutí otevře přehrávač.",
   "Every side the character faces, placed where it faces, on one clock. Set how the game is seen under game › about. A click opens the player.": "Každá strana, kterou postava hledí, umístěná tam, kam hledí, v jednom taktu. Jak je hra viděna, se nastavuje v hra › o hře. Kliknutí otevře přehrávač.",
+  "{name} has no portrait in assets": "{name} nemá portrét v podkladech",
+  "its moves are made from its portrait: a clip of each move, then one sheet": "pohyby se dělají z portrétu: klip každého pohybu, pak jeden list",
 };

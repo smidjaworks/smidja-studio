@@ -15,6 +15,17 @@ import type { Act, CatalogData, Character, OpenSet } from "./state.js";
 
 type MoveResult = { name: string };
 
+// The sheet a move set made, opened in the build half of the open project.
+export function useOpenSheet(onOpenSet?: OpenSet): (result: MoveResult, stage: string) => void {
+  const showBanner = useBanner();
+  return (result, stage) => { api.projects.list()
+    .then((d) => {
+      const here = (d.entries || []).find((e) => e.is_active);
+      if (here && onOpenSet) onOpenSet({ project_path: here.path, set: result.name }, stage);
+    })
+    .catch((error: Error) => showBanner.error(error)); };
+}
+
 type PortraitMakeProps = { data: CatalogData; live: Character; owed: string[]; act: Act; onOpenSet?: OpenSet };
 
 // The portrait as the make list reads it; one that is not a picture in assets has nothing to start from.
@@ -31,13 +42,7 @@ export function PortraitMake({ data, live, owed, act, onOpenSet }: PortraitMakeP
   const showBanner = useBanner();
   const { byId } = useLibrary();
   const isInAssets = !!live.portrait && live.portrait.kind === "library" && live.portrait.ok !== false;
-  // The sheet a move set made, opened in the build half of the open project.
-  const openSheet = (result: MoveResult, stage: string) => api.projects.list()
-    .then((d) => {
-      const here = (d.entries || []).find((e) => e.is_active);
-      if (here && onOpenSet) onOpenSet({ project_path: here.path, set: result.name }, stage);
-    })
-    .catch((error: Error) => showBanner.error(error));
+  const openSheet = useOpenSheet(onOpenSet);
   const refresh = () => { act(Promise.resolve(), null); };
   // The moves with sides to make from one they have; a character facing one way has none.
   const cells = live.directions > 1 ? missingCells(data, live) : null;

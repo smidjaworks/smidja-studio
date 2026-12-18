@@ -17,7 +17,7 @@ import { toggled } from "../../lib/collections.js";
 import { sortedRows } from "../../lib/table_sort.js";
 import type { TableSort } from "../../lib/table_sort.js";
 import { useDetailsPane } from "../../ui/details_pane.js";
-import { SEARCH_DELAY, STATE_TERM, columnValue, fullFacets, isLayout, isView, laidOut, norm } from "./assets_model.js";
+import { SEARCH_DELAY, STATE_TERM, columnValue, fullFacets, hereIn, isLayout, isView, laidOut } from "./assets_model.js";
 import type { ColumnNames } from "./assets_model.js";
 import type { Entry, Layout, View } from "./assets_model.js";
 import { useAddress, useOpeningState } from "./use_address.js";
@@ -68,7 +68,8 @@ function useBackgrounds(all: Entry[], isHere: (item: Entry) => boolean) {
 // `onLanded` is called when a render in the open project's line ends after this place opened, so
 // what it made shows without a reload (assets is often opened while they render: the edit
 // toast's *see the edits…*). The renders that had ended before it opened are not news.
-function useRendersLanded(onLanded: () => void) {
+// Calls `onLanded` when a job of the line ends that had not ended before.
+export function useRendersLanded(onLanded: () => void) {
   const { line } = useContext(JobContext);
   const ended = (line?.entries ?? []).filter((entry) => ENDED.includes(entry.state)).map((entry) => entry.id);
   const seenRef = useRef<Set<string> | null>(null);
@@ -119,7 +120,7 @@ export function useAssetsList(folder: string | null | undefined, onChanged?: (()
   const all = pages.entries || [];
   const mark = (ids: string[], change: MarkChange) => api.assets.mark(ids, change).then((r) => { changed(); return r; });
   const marked = useMarked(all, pages.setEntries, mark, showBanner, useState(NO_FILTER));
-  const isHere = (item: Entry) => !!item.render_id && !!folder && norm(item.project_path) === norm(folder);
+  const isHere = hereIn(folder);
   const busyOf = useBackgrounds(all, isHere);
   const seeing = useSeeing(marked.shown, names);
   const beside = useBeside();

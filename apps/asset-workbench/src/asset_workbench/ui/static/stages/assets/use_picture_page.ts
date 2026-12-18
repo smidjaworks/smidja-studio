@@ -3,6 +3,8 @@
 // what a side can be given: renders, a take chosen, another side flipped.
 
 import { useEffect, useState } from "../../vendor/hooks.module.js";
+import { useBanner } from "../../ui/banner.js";
+import type { ToastWhat } from "../../ui/banner.js";
 import * as api from "../../lib/api.js";
 import { t } from "../../lib/i18n.js";
 import { useAnswer } from "../../lib/hooks.js";
@@ -12,23 +14,37 @@ import { knobsBody } from "../../shared/edit_knobs.js";
 import type { EditForm } from "../../shared/edit_pictures.js";
 import { cameraOf, useGameView } from "../../shared/game_view.js";
 import { sideText, viewBody } from "../../shared/rotate_model.js";
-import { pictureSource } from "./assets_model.js";
+import { hereIn, pictureSource } from "./assets_model.js";
 import type { Entry } from "./assets_model.js";
-import { forgetAsk, noteAsk } from "./beside.js";
+import { forgetAsk, noteAsk, useBeside } from "./beside.js";
 import type { Coming } from "./beside.js";
 import { NO_DRAFT, askedOf, mirrorOf } from "./picture_sides_model.js";
 import type { PicturePageData, SideId, SidesDraft } from "./picture_sides_model.js";
+import { useRendersLanded } from "./use_assets_list.js";
 import type { AssetsList } from "./use_assets_list.js";
-import type { Viewer } from "./use_viewer.js";
 
 export type PicturePage = { item: Entry; data: PicturePageData | null; coming: Coming[]; reload: () => void };
 
+// What a picture's page takes from the place it is opened in: which renders are the open
+// project's, where a failure is said, a count that moves as the assets change, and what is coming.
+export type PictureHost = Pick<AssetsList, "isHere" | "fail" | "revision" | "coming">;
+
+// The host of a page opened outside assets (a character's moves): read again as renders land.
+export function usePictureHost(folder: string | null): PictureHost {
+  const showBanner = useBanner();
+  const [revision, setRevision] = useState(0);
+  useRendersLanded(() => setRevision((n) => n + 1));
+  const { coming } = useBeside();
+  return { isHere: hereIn(folder), fail: (e: unknown) => showBanner.error(e as ToastWhat), revision, coming };
+}
+
 // Null data until the picture's own answer has come; `isRead` false asks nothing (a clip, a track).
-export function usePicturePage(list: AssetsList, viewer: Viewer, item: Entry, isRead: boolean): PicturePage {
-  const [answer, , reload] = useAnswer(() => (isRead ? api.assets.page(item.id) : null), [item.id, isRead, list.revision], { onError: list.fail });
+// `onRead` hears the picture as read again (the viewer shows its new marks).
+export function usePicturePage(host: PictureHost, item: Entry, isRead: boolean, onRead?: (picture: Entry) => void): PicturePage {
+  const [answer, , reload] = useAnswer(() => (isRead ? api.assets.page(item.id) : null), [item.id, isRead, host.revision], { onError: host.fail });
   const data = answer && answer.picture.id === item.id ? answer : null;
-  useEffect(() => { if (data) viewer.refresh(data.picture); }, [data]);
-  return { item, data, coming: list.coming.filter((one) => one.source === item.id), reload };
+  useEffect(() => { if (data && onRead) onRead(data.picture); }, [data]);
+  return { item, data, coming: host.coming.filter((one) => one.source === item.id), reload };
 }
 
 // The sides drafted for each picture, while the page is open.

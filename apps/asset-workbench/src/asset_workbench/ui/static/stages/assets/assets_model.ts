@@ -73,6 +73,10 @@ export const fullFacets = (facets: Facets | null): FullFacets =>
 
 export const norm = (path: string | null | undefined): string => String(path || "").replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase();
 
+// Whether a picture is a render of the open project's (`folder`): only those build, compare and edit.
+export const hereIn = (folder: string | null | undefined) => (item: Entry): boolean =>
+  !!item.render_id && !!folder && norm(item.project_path) === norm(folder);
+
 // What a group's renders were made from, when they are one edit's or one variant's results
 // (gaps canvas 6B): the pictures (render ids), and the words asked.
 export type GroupSource = { images: string[]; instruction: string; isVariant: boolean };

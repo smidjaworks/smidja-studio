@@ -1,7 +1,8 @@
 // What a picture's moves do (picture_moves.tsx): the session make moves works on
 // (stages/build/use_moves.ts), kept for the picture while the app is open; a clip asked for, waiting
 // in its move's row; the clip a move uses; a move of one's own, which is a new animation type of
-// the game.
+// the game. A character's moves tab (stages/catalog/moves_tab.tsx) works on its portrait the same
+// way, in a session of the character's own: its owed moves ticked, the sheet's moves its own.
 
 import * as api from "../../lib/api.js";
 import { t } from "../../lib/i18n.js";
@@ -11,36 +12,47 @@ import { useAction } from "../../ui/action.js";
 import { clipBody, heldPicture, useAsk } from "../build/moves_ask.js";
 import type { Ask } from "../build/moves_ask.js";
 import { motionOf } from "../build/moves_model.js";
-import type { AnimType, FrameSet, LoopRange, MoveRow } from "../build/moves_model.js";
+import type { AnimType, FrameSet, LoopRange, MoveRow, MovesCharacter } from "../build/moves_model.js";
 import { useMoves } from "../build/use_moves.js";
 import type { Moves } from "../build/use_moves.js";
 import { pictureSource } from "./assets_model.js";
 import type { Entry } from "./assets_model.js";
 import { forgetAsk, noteAsk } from "./beside.js";
 import { placesOf } from "./picture_moves_model.js";
-import type { PicturePage } from "./use_picture_page.js";
-import type { AssetsList } from "./use_assets_list.js";
+import type { PictureHost, PicturePage } from "./use_picture_page.js";
 
 // The sessions of the pages, apart from make moves' own dialogs on the same picture.
 const PAGE_MOVES = "picture_moves";
+const CHARACTER_MOVES = "character_moves";
 
 type Opens = (result: FrameSet, stage: string) => void;
 
-export function usePictureMoves(list: AssetsList, page: PicturePage, onOpen: Opens | null) {
+// Whose moves they are: a picture's alone, or a character's (made from its portrait), and the
+// address the jobs bar leads back to.
+export type MovesOwner = { character: MovesCharacter; back: string } | null;
+
+const pictureBack = (item: Entry): string => `#/assets?state=all&item=${encodeURIComponent(item.id)}&view=moves`;
+
+export function usePictureMoves(host: PictureHost, page: PicturePage, onOpen: Opens | null, owner: MovesOwner = null) {
   const { item, data } = page;
-  const source = pictureSource(item, list.isHere(item));
-  const id = holdSession(PAGE_MOVES, source.key, {});
-  const moves = useMoves({ source, id, onOpen, onClose: () => {}, onReopen: () => { location.hash = `#/assets?state=all&item=${encodeURIComponent(item.id)}&view=moves`; } });
+  const source = pictureSource(item, host.isHere(item));
+  const character = owner?.character ?? null;
+  // A new portrait is a new session: the clips chosen were made from the old one.
+  const id = character ? holdSession(CHARACTER_MOVES, `${character.id}:${source.key}`, {}) : holdSession(PAGE_MOVES, source.key, {});
+  const back = owner?.back ?? pictureBack(item);
+  const moves = useMoves({ source, character, id, onOpen, onClose: () => {}, onReopen: () => { location.hash = back; } });
   const ask = useAsk(moves);
   const coming = page.coming.filter((one) => one.move);
-  const places = data && moves.session.rows ? placesOf(moves.types, { rowOf: ask.row, session: moves.session, page: data, coming, isHere: list.isHere }) : null;
-  return { moves, ask, places, acts: useMoveActs(list, item, moves, ask) };
+  const places = data && moves.session.rows ? placesOf(moves.types, { rowOf: ask.row, session: moves.session, page: data, coming, isHere: host.isHere }) : null;
+  // The moves the game still needs of the character, marked in their rows.
+  const needs = new Set(character?.owed ?? []);
+  return { moves, ask, places, needs, acts: useMoveActs(host, item, moves, ask) };
 }
 
 export type PictureMoves = ReturnType<typeof usePictureMoves>;
 export type MoveActs = ReturnType<typeof useMoveActs>;
 
-function useMoveActs(list: AssetsList, item: Entry, moves: Moves, ask: Ask) {
+function useMoveActs(host: PictureHost, item: Entry, moves: Moves, ask: Ask) {
   const track = useProgress();
   const { cancel } = useJobs();
   const action = useAction();
@@ -53,7 +65,7 @@ function useMoveActs(list: AssetsList, item: Entry, moves: Moves, ask: Ask) {
       track(t("{name} · {move} clip", { name: moves.source.name, move: type.name }), null, {
         render: { kind: "edit", body: clipBody(moves, ask, type, image) }, stage: "assets",
         onId: (id) => { onLine = id; noteAsk({ id, sources: [item.id], total: seeds, move: type.name }); },
-      }).catch((error) => { forgetAsk(onLine); if (!(error as { cancelled?: boolean }).cancelled) list.fail(error); });
+      }).catch((error) => { forgetAsk(onLine); if (!(error as { cancelled?: boolean }).cancelled) host.fail(error); });
     }
   });
   const choose = (type: AnimType, clip: string) =>

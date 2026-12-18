@@ -14,13 +14,14 @@ import { linkThumb, useLibrary } from "./portrait.js";
 import { tiesOf } from "./relation_model.js";
 import type { CharacterStory } from "./story_view.js";
 import { ConfirmButton } from "./fields.js";
+import { neededOf } from "./character_model.js";
 import type { CharacterDraft } from "./character_model.js";
 import { FamilyStrip } from "./family_strip.js";
 import { familyOf, ownText, rowOf, variationRowOf } from "./variation_model.js";
 import type { CatalogData, Character, CoverageMatrix } from "./state.js";
 import { t, tc, tn } from "../../lib/i18n.js";
 
-export type View = "details" | "gallery" | "sheets" | "scenes" | "story" | "reel" | "sides" | "sounds" | "relations";
+export type View = "details" | "gallery" | "sheets" | "scenes" | "story" | "reel" | "sides" | "moves" | "sounds" | "relations";
 
 // A view's name and how many it holds.
 const counted = (label: string, n: number | string): JSX.Element => <>{label} <span class="n">{n}</span></>;
@@ -36,9 +37,13 @@ function views(data: CatalogData, matrix: CoverageMatrix, character: Character, 
   const related: Segment = ["relations", counted(t("relations"), tiesOf(data.character_relations, character.id).length)];
   const inGallery: Segment = ["gallery", counted(t("gallery"), (character.references || []).length)];
   const sheets = `${slots}${row && row.total ? "/" + row.total : ""}`;
+  // The moves the game needs of it, and how many of those are made.
+  const needed = neededOf(data, row);
+  const made = needed.filter((need) => need.status === "approved").length;
+  const moves: Segment = ["moves", needed.length ? counted(t("moves"), `${made}/${needed.length}`) : t("moves")];
   return [["details", t("details")], inGallery,
     ["sheets", counted(t("sheets"), sheets)], ["scenes", counted(t("scenes"), scenes)], inStory,
-    ["reel", <><IconPlay size="sm" /> {t("reel")}</>], ["sides", t("sides")], ["sounds", counted(t("sounds"), character.sounds.length)], related];
+    ["reel", <><IconPlay size="sm" /> {t("reel")}</>], ["sides", t("sides")], moves, ["sounds", counted(t("sounds"), character.sounds.length)], related];
 }
 
 export type CharacterHeadProps = {

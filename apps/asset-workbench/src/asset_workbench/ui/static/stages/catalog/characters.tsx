@@ -16,6 +16,7 @@ import { SheetsView } from "./sheets.js";
 import { ScenesView } from "./scenes.js";
 import { ReelView } from "./reel.js";
 import { SidesView } from "./sides.js";
+import { MovesTab } from "./moves_tab.js";
 import { SoundsView } from "./sounds_view.js";
 import { GalleryView } from "./gallery.js";
 import { StoryView, useCharacterStory } from "./story_view.js";
@@ -86,7 +87,8 @@ function CharacterForm(props: CharacterFormProps): JSX.Element {
         onNewVariation={props.onNewVariation} onChoose={onChoose}
         isSaving={form.isSaving} isUnsaved={form.isUnsaved} onRevert={form.revert} onSave={form.save} onRemove={form.remove} />
       {shown
-        ? <CharacterView data={data} matrix={matrix} character={shown.character} story={story} view={shown.view} act={act} open={open} onOpenSet={onOpenSet} onSoundTab={onSoundTab} onGo={onGo} onChoose={onChoose} />
+        ? <CharacterView data={data} matrix={matrix} character={shown.character} story={story} view={shown.view} act={act} open={open} onOpenSet={onOpenSet} onSoundTab={onSoundTab} onGo={onGo} onChoose={onChoose}
+            onDetails={() => onView("details")} />
         : <CharacterDetails data={data} draft={draft} set={set} live={live} owed={owedOf(data, rowOf(matrix, draft.id))} act={act}
             onOpenSet={onOpenSet} onOpenBoard={onOpenBoard} onGallery={() => onView("gallery")} />}
     </div>
@@ -101,16 +103,18 @@ type CharacterViewProps = Omit<CatalogWays, "onOpenBoard"> & {
   view: Exclude<View, "details">;
   act: Act;
   onChoose: (id: string) => void;
+  onDetails: () => void;
 };
 
-// A saved character's other views: its gallery, sheets, scenes, story, reel, sides, sounds or relations.
-function CharacterView({ data, matrix, character, story, view, act, open, onOpenSet, onSoundTab, onGo, onChoose }: CharacterViewProps): JSX.Element {
+// A saved character's other views: its gallery, sheets, scenes, story, reel, sides, moves, sounds or relations.
+function CharacterView({ data, matrix, character, story, view, act, open, onOpenSet, onSoundTab, onGo, onChoose, onDetails }: CharacterViewProps): JSX.Element {
   if (view === "relations") return <RelationsView data={data} character={character} act={act} onChoose={onChoose} onGo={onGo} />;
   if (view === "story") return <StoryView story={story} />;
   if (view === "gallery") return <GalleryView key={character.id} character={character} act={act} />;
   if (view === "sounds") return <SoundsView data={data} matrix={matrix} character={character} act={act} onSoundTab={onSoundTab} />;
   if (view === "sheets") return <SheetsView data={data} matrix={matrix} character={character} act={act} onChoose={onChoose} />;
   if (view === "scenes") return <ScenesView data={data} character={character} act={act} onOpenSet={onOpenSet} />;
+  if (view === "moves") return <MovesTab character={character} owed={owedOf(data, rowOf(matrix, character.id))} onOpenSet={onOpenSet} onDetails={onDetails} />;
   if (view === "reel") return <ReelView data={data} matrix={matrix} character={character} act={act} open={open} onOpenSet={onOpenSet} />;
   return <SidesView data={data} matrix={matrix} character={character} act={act} open={open} onOpenSet={onOpenSet} />;
 }

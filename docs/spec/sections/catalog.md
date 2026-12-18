@@ -208,6 +208,16 @@ chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in th
     says *N sides missing* and *make the missing sides…* opens the cell, whose drawer makes them
     (*Make N more*). Beside it, a line per side: made, *right, mirrored* or missing. A click
     opens the player. Its words are in `cs/catalog_sides.js`.
+  - **moves** (`moves_tab.tsx`, sides and moves belong to a character 2026-12-18; the count is
+    the moves the game needs of it made, of all it needs): the portrait's moves as a picture's
+    page has them (assets' `CharacterMoves`, `picture_moves.tsx` without the head, in a box the
+    window's height): a row a move with its clips, the pane for the move chosen, the bar that
+    makes the missing ones and builds the sheet. It is a session of the character's own
+    (`character_moves:<id>:<portrait>`, apart from the picture's page): the moves it owes start
+    listed, each marked *the game needs it*, and the sheet's moves are its own. The open project
+    is read from `/state.json`; a built sheet opens in the build half as *make moves…*'s does
+    (`useOpenSheet`). A clip opens its page in assets. A portrait that is not a picture in assets
+    shows *<name> has no portrait in assets* with *choose a portrait*, which goes to details.
   - **relations** (`relations_view.tsx`, canvas 2026-11-17 R2; the count is its ties): on the
     left *<name>'s ties* with *relate to…*, which opens an inline form (`relation_forms.tsx`
     `RelateForm` with the first end fixed): *to* (a `SelectBox` of the other characters), *<name>

@@ -91,7 +91,12 @@ export function castOrder(characters: Character[]): Character[] {
 // The moves the character owes: its required anim types not approved yet (a variation's own only:
 // what it follows is the base's to make).
 export function owedOf(data: CatalogData, row: Pick<CoverageMatrix["rows"][number], "cells"> | undefined): string[] {
+  return neededOf(data, row).filter((need) => need.status !== "approved").map((need) => need.name);
+}
+
+// The moves the game needs of a character, each with how far it is.
+export function neededOf(data: CatalogData, row: Pick<CoverageMatrix["rows"][number], "cells"> | undefined): { name: string; status: string }[] {
   if (!row) return [];
-  const isOwed = (cell: Schema<"Cell"> | undefined) => !!cell && cell.required && !cell.follows && !cell.not_needed && cell.status !== "approved";
-  return data.anim_types.filter((a) => isOwed(row.cells[a.id])).map((a) => a.name);
+  const isNeeded = (cell: Schema<"Cell"> | undefined): cell is Schema<"Cell"> => !!cell && cell.required && !cell.follows && !cell.not_needed;
+  return data.anim_types.flatMap((a) => { const cell = row.cells[a.id]; return isNeeded(cell) ? [{ name: a.name, status: cell.status }] : []; });
 }

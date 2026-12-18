@@ -103,7 +103,7 @@ export function AssetsViewer(props: AssetsViewerProps): JSX.Element {
   const item = viewer.items[viewer.at];
   const isPage = isStill(item);
   const view: PictureView = isPage ? viewer.view : "picture";
-  const page = usePicturePage(list, viewer, item, isPage);
+  const page = usePicturePage(list, item, isPage, viewer.refresh);
   usePageKeys(props, item, view !== "picture");
   const onClose = () => viewer.setOpen(null);
   const onEditor = () => editPage(item);

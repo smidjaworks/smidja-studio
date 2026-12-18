@@ -149,4 +149,6 @@ export default {
   "{move}, take {n}": "{move}, pokus {n}",
   "{n} on the sheet": { one: "{n} na listu", few: "{n} na listu", other: "{n} na listu" },
   "← the moves": "← pohyby",
+  "the game needs it": "hra ho potřebuje",
+  "{name}'s moves": "pohyby postavy {name}",
 };

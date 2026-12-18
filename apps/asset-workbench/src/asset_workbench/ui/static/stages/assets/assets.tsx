@@ -67,6 +67,10 @@ import type { ImportWays } from "./use_import.js";
 import { ImportParts } from "./import_parts.js";
 
 export { STATES } from "./assets_model.js";
+// A picture's moves in another place's page: a character's moves tab (stages/catalog/moves_tab.tsx).
+export { CharacterMoves } from "./picture_moves.js";
+export { usePictureHost, usePicturePage } from "./use_picture_page.js";
+export type { Entry } from "./assets_model.js";
 
 // The assets' keys (lib/keymap.js): the grid cursor's around its own.
 defineKeys("assets", gridActions({

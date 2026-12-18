@@ -2,6 +2,8 @@
 // the sheet they become. It is make moves (stages/build/moves.tsx) on the page: the same words,
 // canvas, pipeline and sheet, without its steps. The pane beside has the move chosen
 // (picture_move_pane.tsx), else what every move shares; the bar is picture_moves_bar.tsx.
+// `CharacterMoves` is the same without the picture's head: a character's moves tab, made from its
+// portrait, with the moves the game needs of it marked.
 
 import type { JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
@@ -12,8 +14,8 @@ import { Loading } from "../../ui/empty.js";
 import { useClipHover } from "../../shared/clip_hover.js";
 import { NameDialog } from "../../shared/name_dialog.js";
 import { Thumb } from "../../shared/thumb.js";
-import { ViewerPage } from "../../shared/viewer_page.js";
-import type { PageFrame } from "../../shared/viewer_page.js";
+import { PageBody, ViewerPage } from "../../shared/viewer_page.js";
+import type { PageFrame, PageParts } from "../../shared/viewer_page.js";
 import { NoAnimTypes } from "../build/moves.js";
 import { PictureSummary } from "../build/moves_picture.js";
 import type { AnimType } from "../build/moves_model.js";
@@ -24,9 +26,8 @@ import { MovesBar, SheetBar } from "./picture_moves_bar.js";
 import { clipOf, isMissing } from "./picture_moves_model.js";
 import type { MovePlace } from "./picture_moves_model.js";
 import { usePictureMoves } from "./use_picture_moves.js";
-import type { PictureMoves } from "./use_picture_moves.js";
-import type { PicturePage } from "./use_picture_page.js";
-import type { AssetsList } from "./use_assets_list.js";
+import type { MovesOwner, PictureMoves } from "./use_picture_moves.js";
+import type { PictureHost, PicturePage } from "./use_picture_page.js";
 
 type TakeProps = { take: Entry; label: string; isOn: boolean; onClick: () => void };
 
@@ -60,7 +61,8 @@ function MoveLine({ place, works, isShown, onShow }: RowProps): JSX.Element {
   return (
     <div role="listitem" class={"mv-row" + (isShown ? " on" : "")} aria-label={type.name}>
       <button type="button" class="mv-name" aria-pressed={isShown} onClick={onShow}>
-        <b>{type.name}</b><span>{type.loops ? t("loops") : t("once")}{works.ask.isLengthy && ` · ${row.length} s`}</span></button>
+        <b>{type.name}</b><span>{type.loops ? t("loops") : t("once")}{works.ask.isLengthy && ` · ${row.length} s`}</span>
+        {works.needs.has(type.name) && <span class="mv-needed">{t("the game needs it")}</span>}</button>
       <p title={row.text}>{row.text}</p>
       <div class="takes-line">
         {takes.map((take, at) => <ClipTake key={take.id} take={take} label={t("{move}, take {n}", { move: type.name, n: at + 1 })} isOn={isPicked && take.id === shown?.id} onClick={() => pick(take)} />)}
@@ -104,18 +106,32 @@ function MovesList({ works, shown, onShow }: ListProps): JSX.Element {
   );
 }
 
-type MovesViewProps = { list: AssetsList; page: PicturePage; frame: PageFrame; onOpen: Parameters<typeof usePictureMoves>[2]; onClip: (entry: Entry) => void };
+type Opens = Parameters<typeof usePictureMoves>[2];
+type MovesFrom = { host: PictureHost; page: PicturePage; onOpen: Opens; onClip: (entry: Entry) => void; owner?: MovesOwner };
 
-export function MovesView({ list, page, frame, onOpen, onClip }: MovesViewProps): JSX.Element {
-  const works = usePictureMoves(list, page, onOpen);
+// The moves' stage, pane and bar: the rows and the move chosen, or the sheet being built.
+function useMovesParts({ host, page, onOpen, onClip, owner = null }: MovesFrom): Omit<PageParts, "label"> {
+  const works = usePictureMoves(host, page, onOpen, owner);
   const [shown, setShown] = useState<string | null>(null);
   const place = works.places?.find(({ type }) => type.id === shown) ?? null;
   if (works.moves.session.phase === "sheet") {
-    return <ViewerPage {...frame} sideLabel={t("the sheet")} main={<div class="mv-list"><MovesSheet moves={works.moves} /></div>}
-      side={<p class="hint">{t("it stops at a move that needs you and goes on with the others")}</p>} foot={<SheetBar works={works} />} />;
+    return { sideLabel: t("the sheet"), main: <div class="mv-list"><MovesSheet moves={works.moves} /></div>,
+      side: <p class="hint">{t("it stops at a move that needs you and goes on with the others")}</p>, foot: <SheetBar works={works} /> };
   }
-  return <ViewerPage {...frame} sideLabel={place ? t("this move") : t("what every move shares")}
-    main={<MovesList works={works} shown={shown} onShow={setShown} />}
-    side={place ? <MovePane place={place} works={works} onClip={onClip} /> : <SharedPane works={works} />}
-    foot={<MovesBar list={list} item={page.item} works={works} />} />;
+  return { sideLabel: place ? t("this move") : t("what every move shares"),
+    main: <MovesList works={works} shown={shown} onShow={setShown} />,
+    side: place ? <MovePane place={place} works={works} onClip={onClip} /> : <SharedPane works={works} />,
+    foot: <MovesBar host={host} item={page.item} works={works} /> };
+}
+
+type MovesViewProps = { list: PictureHost; page: PicturePage; frame: PageFrame; onOpen: Opens; onClip: (entry: Entry) => void };
+
+export function MovesView({ list, page, frame, onOpen, onClip }: MovesViewProps): JSX.Element {
+  return <ViewerPage {...frame} {...useMovesParts({ host: list, page, onOpen, onClip })} />;
+}
+
+type CharacterMovesProps = MovesFrom & { owner: NonNullable<MovesOwner> };
+
+export function CharacterMoves(props: CharacterMovesProps): JSX.Element {
+  return <PageBody label={t("{name}'s moves", { name: props.owner.character.name })} {...useMovesParts(props)} />;
 }
