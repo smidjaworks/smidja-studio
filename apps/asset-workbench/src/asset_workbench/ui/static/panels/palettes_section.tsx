@@ -13,13 +13,25 @@ import { RemoveDialog } from "../shared/remove_dialog.js";
 import { PaletteDots, usePaletteImport } from "../shared/saved_palettes.js";
 import { removePalette, renamePalette, useSavedPalettes } from "../lib/saved_palettes.js";
 import type { SavedPalette } from "../lib/saved_palettes.js";
-import { t, tn } from "../lib/i18n.js";
+import { t, tn, tw, w } from "../lib/i18n.js";
 
 type Asked = { what: "rename" | "remove"; palette: SavedPalette };
 
+// Where a palette came from, as it was saved (the board's swatches, generate's palette fold, an
+// extract-palette file the server imported): the known ones in the page's words, another as it is.
+const MADE_FROM: Record<string, string> = { "board swatches": w("board swatches"), generate: w("generate") };
+const EXTRACTED = /^extract-palette: (.+)$/;
+
+function madeFromWords(madeFrom: string | null | undefined): string {
+  if (!madeFrom) return "";
+  if (MADE_FROM[madeFrom]) return tw(MADE_FROM[madeFrom]);
+  const file = EXTRACTED.exec(madeFrom)?.[1];
+  return file ? t("extract-palette: {file}", { file }) : madeFrom;
+}
+
 // How many colours, and where they came from.
 const hintOf = (palette: SavedPalette): string =>
-  [tn(palette.colours.length, "{n} colour", "{n} colours"), palette.made_from ?? ""].filter(Boolean).join(" · ");
+  [tn(palette.colours.length, "{n} colour", "{n} colours"), madeFromWords(palette.made_from)].filter(Boolean).join(" · ");
 
 function PaletteRow({ palette, onAsk }: { palette: SavedPalette; onAsk: (asked: Asked) => void }): JSX.Element {
   return (
