@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>prompt-forge · Smidja Studio docs</title>
+  <meta name="theme-color" content="#2A2226">
+  <link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<!-- Written by docs/guide/build.py; edit the markdown it is made from, then run it. -->
+
+<header class="bar">
+  <nav class="wrap" aria-label="Site">
+    <a class="brand" href="../index.html"><img src="../assets/logo.svg" alt="">smidja studio</a>
+    <div class="links">
+      <a href="index.html">Docs</a>
+      <a href="guide.html">Guide</a>
+      <a href="examples.html">Examples</a>
+    </div>
+    <div class="spacer"></div>
+    <a class="btn small primary" href="https://github.com/ppincak/smidja-studio">github ↗</a>
+  </nav>
+</header>
+
+<div class="wrap docs">
+  <details class="side" id="side">
+    <summary>Contents</summary>
+    <nav aria-label="Docs">
+<a class="guide-link" href="guide.html"><span class="pixel">guide →</span><small>10 runs · 9 min · start here</small></a>
+<ul class="side-list">
+<li><a href="index.html">Overview</a></li>
+</ul>
+<p class="side-head">Make</p><ul class="side-list">
+<li><a href="app-board.html">Board</a></li>
+<li><a href="app-recipes.html">Recipes</a></li>
+<li><a href="app-generate.html">Generate</a></li>
+<li><a href="app-build.html">Build</a><ul class="side-sub"><li><a href="app-pick.html">Pick</a></li><li><a href="app-edit.html">Edit</a></li><li><a href="app-pack.html">Sheet</a></li><li><a href="app-animate.html">Animate</a></li><li><a href="app-compose.html">Layers</a></li></ul></li>
+</ul>
+<p class="side-head">Kept</p><ul class="side-list">
+<li><a href="app-assets.html">Assets</a></li>
+<li><a href="app-framesets.html">Frame sets</a></li>
+<li><a href="app-prompts.html">Prompts</a></li>
+</ul>
+<p class="side-head">Plan</p><ul class="side-list">
+<li><a href="app-catalog.html">Catalog</a></li>
+<li><a href="app-level.html">Levels</a></li>
+<li><a href="app-story.html">Story</a></li>
+<li><a href="app-game.html">Game</a><ul class="side-sub"><li><a href="app-disk.html">Disk</a></li><li><a href="app-godot.html">Working in a Godot project</a></li></ul></li>
+</ul>
+<p class="side-head">Around the app</p><ul class="side-list">
+<li><a href="app-shell.html">Shell and settings</a></li>
+<li><a href="app-pickers.html">Pickers</a></li>
+<li><a href="app-log.html">Log</a></li>
+<li><a href="app-licences.html">Models and licences</a></li>
+</ul>
+<details class="side-fold" open><summary>10 command-line tools</summary><ul class="side-list">
+<li><a href="tool-prompt-forge.html" aria-current="page">prompt-forge</a><ul class="toc"><li class="lvl2"><a href="#setting-it-up">Setting it up</a></li><li class="lvl2"><a href="#a-first-run">A first run</a></li><li class="lvl2"><a href="#the-prompt-you-start-from">The prompt you start from</a></li><li class="lvl2"><a href="#steering-the-variations">Steering the variations</a></li><li class="lvl2"><a href="#which-generator-the-prompts-are-for">Which generator the prompts are for</a></li><li class="lvl2"><a href="#options">Options</a></li><li class="lvl2"><a href="#what-it-writes">What it writes</a></li></ul></li>
+<li><a href="tool-comfy-batch.html">comfy-batch</a></li>
+<li><a href="tool-contact-sheet.html">contact-sheet</a></li>
+<li><a href="tool-frame-extractor.html">frame-extractor</a></li>
+<li><a href="tool-frame-picker.html">frame-picker</a></li>
+<li><a href="tool-background-remover.html">background-remover</a></li>
+<li><a href="tool-frame-sizer.html">frame-sizer</a></li>
+<li><a href="tool-sprite-packer.html">sprite-packer</a></li>
+<li><a href="tool-animation-builder.html">animation-builder</a></li>
+<li><a href="tool-palette-extractor.html">palette-extractor</a></li>
+</ul></details>
+<ul class="side-list side-last">
+<li><a href="examples.html">Examples <small>real runs</small></a></li>
+</ul>
+    </nav>
+  </details>
+  <main class="doc">
+<h1 id="prompt-forge">prompt-forge</h1>
+<p class="note">Command: <code>forge-prompts</code></p>
+<p>prompt-forge turns one prompt into a batch of variation prompts. You give it a finished prompt such as "a 2D pixel art sprite of a deer, side view, flat white background" and it writes eight variations of it: a fawn, an elder stag, a winter coat, a moss deer, a spirit form, and so on. Each one is a complete prompt, ready for an image generator.</p>
+<p>Reach for it when you have one prompt you like and want a family of assets that look as if they belong to the same game. It is the first tool of the rendering chain: the file it writes, a <code>prompts.json</code>, is what <a href="tool-comfy-batch.html"><code>comfy-batch</code></a> renders.</p>
+<p>The writing is done by a language model (an LLM). prompt-forge works with any model that speaks the OpenAI API: a local one served by Ollama, LM Studio or vLLM, or a hosted one.</p>
+<h2 id="setting-it-up">Setting it up</h2>
+<p>The tools run from the project's repository. You need it cloned to your disk (the <a href="index.html#install">overview</a> shows how) and <a href="https://docs.astral.sh/uv/">uv</a>, which runs them. Each tool is a project of its own, so install it once from its folder:</p>
+<pre><code>cd tools/prompt-forge
+uv sync</code></pre>
+<p>Then run the commands below from that folder.</p>
+<p>You also need a model to ask. For a local Ollama that is <code>ollama serve</code> and a model you have pulled; nothing else needs setting, since Ollama's address is the default. For another server or a hosted model, pass its address with <code>--base-url</code> and its key with <code>--api-key</code> (or keep the key in the <code>OPENAI_API_KEY</code> environment variable).</p>
+<h2 id="a-first-run">A first run</h2>
+<p>Start with a dry run. It calls no model and writes no file, so you can try it before anything is set up:</p>
+<pre><code>uv run forge-prompts "@examples/input/anchor.txt" --dry-run</code></pre>
+<pre><code>would ask (unset) at http://127.0.0.1:11434/v1 for 8 qwen variation prompts (10366 chars of system prompt)
+dry run: nothing written</code></pre>
+<p>The line says what would be sent and where. <code>(unset)</code> stands for the model name, which only a real run needs.</p>
+<p>For a real run, name the model:</p>
+<pre><code>uv run forge-prompts "a 2D pixel art sprite of a deer, side view, flat white background" --model qwen2.5:14b</code></pre>
+<p>This writes the variations to a file under <code>prompts/</code>, named after the prompt. Choose the file yourself with <code>-o</code>.</p>
+<h2 id="the-prompt-you-start-from">The prompt you start from</h2>
+<p>The prompt you hand over is called the <em>anchor</em>. prompt-forge splits it in two. The parts that set the look (what kind of asset it is, the framing, the background, the lighting, the style) are copied word for word into every variation. The subject is the part each variation rewrites. That is why the batch reads as one game's assets and not as eight unrelated pictures.</p>
+<p>A long anchor is awkward to type in a shell, so you can keep it in a text file and write <code>@</code> before the path, as the dry run above does. The file must be UTF-8.</p>
+<p>If you do not have a finished prompt yet, give a rough idea with <code>--idea</code> in place of the anchor. The model first writes an anchor from it, then varies that:</p>
+<pre><code>uv run forge-prompts --idea "@idea.txt" -n 12 --model qwen2.5:14b</code></pre>
+<h2 id="steering-the-variations">Steering the variations</h2>
+<p>Left alone, prompt-forge spreads the batch over different kinds of change, which it calls <em>axes</em>: size and age, anatomy, season, biome, element, material, rarity, gear, undead and more. A batch of eight covers at least five of them. It prefers changes that alter the outline of the subject over a change of colour, and it orders the batch from the down-to-earth to the fantastical.</p>
+<p>You can steer this in three ways.</p>
+<p><strong>Ask for particular axes</strong> with <code>--axis</code>, which you can repeat. For a set of potion icons you may care about tier and element more than anything else:</p>
+<pre><code>uv run forge-prompts "a potion bottle icon" --axis tier --axis element -o prompts/potions.json --model qwen2.5:14b</code></pre>
+<p><strong>Give rules in plain words</strong> with <code>--rules</code>: how long a prompt may be, what style to keep, what to leave out. For example <code>--rules "no wings, under 40 words"</code>. A thing you rule out is simply left out of the prompts. It is not written as "no wings", because naming a thing in a prompt tends to put it in the picture. Rules can come from a file too, with <code>@path</code>.</p>
+<p><strong>Add to a batch you already have</strong> with <code>--avoid-existing prompts/deer.json</code>. The new prompts are written to differ from the ones in that file. Without it, a second run from the same anchor mostly repeats the first. Only the new prompts are written, so give <code>-o</code> a new file name.</p>
+<h2 id="which-generator-the-prompts-are-for">Which generator the prompts are for</h2>
+<p>Different generators want differently shaped prompts, and <code>--target-model</code> picks the shape.</p>
+<ul>
+<li><code>qwen</code>, the default, writes prompts of one to three sentences for the Qwen image models.</li>
+<li><code>h3</code> writes the structured video and audio descriptions the MiniMax H3 video model expects.</li>
+<li><code>music</code> writes songs for MiniMax Music 3. Each variation is a short description of the track plus lyrics, and the batch varies by musical things (the moment in the game, energy, lead instrument, vocals, length) and not by the sprite axes.</li>
+</ul>
+<p>Each of the three is a <em>forge</em>: a Markdown file of rules for one generator. You can write your own for another generator. It starts with a head between two <code>+++</code> lines, then the rules in plain words:</p>
+<pre><code class="language-markdown">+++
+id = "flux"
+name = "FLUX.1"
+description = "one paragraph per prompt"
+kind = "image"
++++
+# FLUX.1
+
+Write each prompt as one paragraph of 40 to 80 words ...</code></pre>
+<p><code>kind</code> is <code>image</code>, <code>video</code> or <code>song</code>. Add it with <code>--forge flux.md</code>, or <code>--forge forges/</code> for a folder of them, and pick it by its id with <code>--target-model flux</code>. <code>--target-model</code> also takes the file itself: <code>--target-model flux.md</code>. To see whether a file is a forge without running anything, use <code>--check flux.md</code>: it prints the id, name and kind, or what is wrong. A skill's SKILL.md is not a forge. The shape of the model's answer stays the tool's own, so a forge only changes how each prompt is worded.</p>
+<h2 id="options">Options</h2>
+<div class="table-box"><table>
+<thead><tr><th>Option</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>anchor</code></td><td>the prompt to vary, or <code>@path</code> to read it from a file</td></tr>
+<tr><td><code>--idea</code></td><td>a rough idea to build the anchor from first, or <code>@path</code></td></tr>
+<tr><td><code>-n, --count</code></td><td>how many prompts to write (default 8)</td></tr>
+<tr><td><code>--axis</code></td><td>prefer a kind of variation; repeatable</td></tr>
+<tr><td><code>--rules</code></td><td>rules for the writer: length, style, things to leave out, or <code>@path</code></td></tr>
+<tr><td><code>--avoid-existing</code></td><td>a prompts file the new prompts must differ from; only the new ones are written</td></tr>
+<tr><td><code>--target-model</code></td><td><code>qwen</code> (default), <code>h3</code>, <code>music</code>, a forge's id, or a forge file</td></tr>
+<tr><td><code>--forge</code></td><td>add a forge file, or a folder of them; repeatable</td></tr>
+<tr><td><code>--check</code></td><td>check one forge file: its id, name and kind, or what is wrong</td></tr>
+<tr><td><code>--model</code></td><td>the model's name on the server (required unless <code>--dry-run</code>)</td></tr>
+<tr><td><code>--base-url</code></td><td>the server's address (default <code>http://127.0.0.1:11434/v1</code>)</td></tr>
+<tr><td><code>--api-key</code></td><td>the API key (default: the <code>OPENAI_API_KEY</code> environment variable, else none)</td></tr>
+<tr><td><code>--temperature</code></td><td>how freely the model writes (default 0.9)</td></tr>
+<tr><td><code>-o, --output</code></td><td>the output file (default <code>prompts/&lt;slug&gt;.json</code>)</td></tr>
+<tr><td><code>--dry-run</code></td><td>show the request; call nothing, write nothing</td></tr>
+<tr><td><code>--force</code></td><td>overwrite an existing output file</td></tr>
+<tr><td><code>-q, --quiet</code></td><td>no summary; errors still print</td></tr>
+</tbody>
+</table></div>
+<p>The command ends with exit code 0 on success, 1 when the model call failed or its reply could not be read, and 2 for a bad argument, a missing input file, or an output file that exists and was not forced.</p>
+<h2 id="what-it-writes">What it writes</h2>
+<p>One file, the <code>prompts.json</code>. It records the anchor (and the idea, if you gave one), the settings of the run, and one entry per prompt with a short label, the prompt itself and the axes it changed. A music batch has each song's lyrics beside its prompt.</p>
+<pre><code class="language-json">{
+  "source": { "anchor": "a 2D pixel art sprite of a deer...", "idea": null },
+  "settings": {
+    "model": "qwen2.5:14b", "base_url": "http://127.0.0.1:11434/v1",
+    "temperature": 0.9, "count": 8, "axes": [], "target_model": "qwen", "rules": null
+  },
+  "generated_at": "2026-09-30T00:00:00+00:00",
+  "count": 8,
+  "prompts": [
+    { "index": 0, "label": "Fawn — young, small",
+      "prompt": "A 2D pixel art game sprite of a small spotted fawn ...",
+      "axes": ["size and age"] }
+  ]
+}</code></pre>
+<p>Hand this file to <a href="tool-comfy-batch.html"><code>comfy-batch</code></a> to render every prompt in it. The examples page shows more dry runs with what each printed.</p>
+<p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/guide/src/tool-prompt-forge.md"><code>docs/guide/src/tool-prompt-forge.md</code></a>.</p>
+  </main>
+</div>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Smidja Studio · MIT · © 2026 ppincak</span>
+    <div class="spacer"></div>
+    <a href="../index.html">Home</a>
+    <a href="https://github.com/ppincak/smidja-studio">GitHub</a>
+    <a href="https://github.com/ppincak/smidja-studio/releases">Releases</a>
+  </div>
+</footer>
+
+<script>
+  // The contents stay open beside the page on a wide screen; on a phone they fold above it.
+  const side = document.getElementById("side");
+  if (side && window.matchMedia("(min-width: 900px)").matches) side.open = true;
+</script>
+</body>
+</html>

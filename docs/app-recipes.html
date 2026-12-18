@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Recipes · Smidja Studio docs</title>
+  <meta name="theme-color" content="#2A2226">
+  <link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<!-- Written by docs/guide/build.py; edit the markdown it is made from, then run it. -->
+
+<header class="bar">
+  <nav class="wrap" aria-label="Site">
+    <a class="brand" href="../index.html"><img src="../assets/logo.svg" alt="">smidja studio</a>
+    <div class="links">
+      <a href="index.html">Docs</a>
+      <a href="guide.html">Guide</a>
+      <a href="examples.html">Examples</a>
+    </div>
+    <div class="spacer"></div>
+    <a class="btn small primary" href="https://github.com/ppincak/smidja-studio">github ↗</a>
+  </nav>
+</header>
+
+<div class="wrap docs">
+  <details class="side" id="side">
+    <summary>Contents</summary>
+    <nav aria-label="Docs">
+<a class="guide-link" href="guide.html"><span class="pixel">guide →</span><small>10 runs · 9 min · start here</small></a>
+<ul class="side-list">
+<li><a href="index.html">Overview</a></li>
+</ul>
+<p class="side-head">Make</p><ul class="side-list">
+<li><a href="app-board.html">Board</a></li>
+<li><a href="app-recipes.html" aria-current="page">Recipes</a><ul class="toc"><li class="lvl2"><a href="#the-start-page">The start page</a></li><li class="lvl2"><a href="#runs-as-tabs">Runs as tabs</a></li><li class="lvl2"><a href="#setting-up-and-starting-a-run">Setting up and starting a run</a></li><li class="lvl2"><a href="#following-a-run">Following a run</a></li><li class="lvl3"><a href="#when-a-run-waits-for-you">When a run waits for you</a></li><li class="lvl3"><a href="#stopping-running-again-and-going-further">Stopping, running again and going further</a></li><li class="lvl3"><a href="#after-a-restart-or-when-comfyui-is-away">After a restart, or when ComfyUI is away</a></li><li class="lvl2"><a href="#the-planner">The planner</a></li><li class="lvl2"><a href="#from-the-chat-and-from-an-agent">From the chat and from an agent</a></li><li class="lvl2"><a href="#where-things-land">Where things land</a></li></ul></li>
+<li><a href="app-generate.html">Generate</a></li>
+<li><a href="app-build.html">Build</a><ul class="side-sub"><li><a href="app-pick.html">Pick</a></li><li><a href="app-edit.html">Edit</a></li><li><a href="app-pack.html">Sheet</a></li><li><a href="app-animate.html">Animate</a></li><li><a href="app-compose.html">Layers</a></li></ul></li>
+</ul>
+<p class="side-head">Kept</p><ul class="side-list">
+<li><a href="app-assets.html">Assets</a></li>
+<li><a href="app-framesets.html">Frame sets</a></li>
+<li><a href="app-prompts.html">Prompts</a></li>
+</ul>
+<p class="side-head">Plan</p><ul class="side-list">
+<li><a href="app-catalog.html">Catalog</a></li>
+<li><a href="app-level.html">Levels</a></li>
+<li><a href="app-story.html">Story</a></li>
+<li><a href="app-game.html">Game</a><ul class="side-sub"><li><a href="app-disk.html">Disk</a></li><li><a href="app-godot.html">Working in a Godot project</a></li></ul></li>
+</ul>
+<p class="side-head">Around the app</p><ul class="side-list">
+<li><a href="app-shell.html">Shell and settings</a></li>
+<li><a href="app-pickers.html">Pickers</a></li>
+<li><a href="app-log.html">Log</a></li>
+<li><a href="app-licences.html">Models and licences</a></li>
+</ul>
+<details class="side-fold"><summary>10 command-line tools</summary><ul class="side-list">
+<li><a href="tool-prompt-forge.html">prompt-forge</a></li>
+<li><a href="tool-comfy-batch.html">comfy-batch</a></li>
+<li><a href="tool-contact-sheet.html">contact-sheet</a></li>
+<li><a href="tool-frame-extractor.html">frame-extractor</a></li>
+<li><a href="tool-frame-picker.html">frame-picker</a></li>
+<li><a href="tool-background-remover.html">background-remover</a></li>
+<li><a href="tool-frame-sizer.html">frame-sizer</a></li>
+<li><a href="tool-sprite-packer.html">sprite-packer</a></li>
+<li><a href="tool-animation-builder.html">animation-builder</a></li>
+<li><a href="tool-palette-extractor.html">palette-extractor</a></li>
+</ul></details>
+<ul class="side-list side-last">
+<li><a href="examples.html">Examples <small>real runs</small></a></li>
+</ul>
+    </nav>
+  </details>
+  <main class="doc">
+<h1 id="recipes">Recipes</h1>
+<p>A recipe is a named plan of steps that the app carries out for you, one after another. Making an asset by hand means going through several places: you read the board, describe its pictures, write prompts, render them, keep what fits, and perhaps go on to frames, a sheet and an animation. A recipe strings those steps together so you start it once and only step in where your judgement is needed.</p>
+<p>Four recipes come built in:</p>
+<ul>
+<li><strong>Asset from a board</strong> reads a board or one of its groups, describes its pictures, writes prompts into a generate tab of its own, renders them and stops for you to keep what fits.</li>
+<li><strong>Walk sheet from a board</strong> does the same and then goes on from the clip you kept: to a frame set (the clip's frames as pictures), the frames that stand out, the background removed, a packed sheet and a walk animation.</li>
+<li><strong>Clip to sheet</strong> is that second half alone, on a clip you kept. It is offered by <strong>then…</strong> after a run that made clips.</li>
+<li><strong>Refine a picture</strong> is the refine loop (render, describe, improve, round after round) written out as a recipe. You do not run it from this place: it is started from a prompt on generate's prompts step (see <a href="app-prompts.html">Prompts</a>), and it opens here so you can read its steps.</li>
+</ul>
+<p>The game's own recipes join these: any plan you save by name.</p>
+<p>A run is a recipe carried out on something. <em>Ember · asset from a board</em> is the recipe run on the Ember group of the board. Runs go one at a time for each game; a second one waits its turn.</p>
+<p>The place is experimental and off until you turn it on in settings › features. It then sits between board and generate on the rail.</p>
+<h2 id="the-start-page">The start page</h2>
+<p>With no runs yet, the place opens on a start page. Once there are runs it opens on the newest run that waits for you, or else on one that is going, or else on <strong>all runs</strong>.</p>
+<p>The start page asks <strong>what should the board become?</strong> Say it in the planner's box, choose under <strong>made on</strong> what the run should read (the whole board, or one of its groups), and press <strong>plan it</strong>. The plan opens as a draft for you to look over; nothing runs yet. The lines under the box (<em>a walk cycle of the hero</em>…) fill the box in for you.</p>
+<p>If you would sooner start from a recipe, the list under <strong>or open a recipe</strong> has a row for each one, saying its steps, what it runs on and how often it has run. A click opens it. Only a recipe that runs on a board can be started from its page here; one that runs on a clip or on a prompt opens to be read. A clip recipe is started with <strong>then…</strong> after a run that made a clip, and the refine loop from a prompt on generate's prompts step.</p>
+<p><img src="../assets/docs/place-recipes.png" alt="the recipes start page: the question what should the board become, the planner&#x27;s box with the whole board chosen and plan it, three example lines, and under them the four built-in recipes, each with its steps and what it runs on"></p>
+<p>To come back to the start page later, choose <strong>+ new run › plan it from a line…</strong>, or <strong>start over</strong> at the top of the recipe list in the head.</p>
+<h2 id="runs-as-tabs">Runs as tabs</h2>
+<p>Every run that is going or waits for you is a tab over the place, in the same way as generate's tabs. A tab shows the run's name, the step it is on, and a ring of the steps done with a count such as <em>2/5</em>. A run that needs you says <strong>waits for you</strong> in amber, and those tabs come first. A run that ended says <em>done</em>, <em>failed</em> or <em>stopped</em>. Hover a tab for the run's number and when it started.</p>
+<p><strong>×</strong> closes a tab. The run itself stays and can be found in all runs.</p>
+<p><strong>All runs</strong>, the first tab, lists every run in three groups: those that wait for you, those going, and those ended. A row gives the run's name and number, the step it is on or how it ended (with what went wrong when it failed), and when it started or ended. <strong>open</strong> brings a run back as a tab, and <strong>stop the run</strong> is there until the run ends. A switch narrows the list to <em>all</em>, <em>going</em> or <em>ended</em>.</p>
+<p><strong>+ new run</strong> opens a recipe in a tab of its own, or the planner's line.</p>
+<h2 id="setting-up-and-starting-a-run">Setting up and starting a run</h2>
+<p>On the new run's tab, the head picks the <strong>recipe</strong>, grouped into <em>built in</em> and <em>yours</em>, and what the run is <strong>made on</strong>: the whole board, or one group of it. From this place a run is made on a board; a recipe made on a clip is started with <strong>then…</strong>, described below.</p>
+<p>The steps go across the top. Under each is what it gives (<em>gives notes</em>), or <em>stops for you</em> when the step always hands back to you.</p>
+<p>Click a step to see its form below: the step's inputs, as fields you can change. An input that an earlier step fills shows as a chip instead (<em>from step read</em>), since it is not yours to type. A number left empty means the step uses its own value. The form of <em>read the board</em> shows what it will read where the run is made on: how many pictures, notes, pages, colours and groups. Tick <strong>stop for me after it</strong> on any step to have the run park there so you can look before it goes on.</p>
+<p><strong>Run the recipe</strong> starts the run and opens its tab. The inputs you changed apply to that run.</p>
+<h2 id="following-a-run">Following a run</h2>
+<p>On a run's tab the head says the run, its number and when it started, and holds its buttons. The steps across the top show how far it is: a done step is ticked, the one in progress says <em>running</em>, and the one waiting for you is marked. While a run is shown its forms are read-only.</p>
+<p><strong>Made so far</strong>, beside the form, gets a card for each step as it answers: the prompts, the renders as thumbnails, with <strong>open the tab →</strong> to the generate tab the run wrote into and <strong>open assets →</strong> to its renders.</p>
+<h3 id="when-a-run-waits-for-you">When a run waits for you</h3>
+<p>Some steps need you. The usual one is keeping renders: the run has rendered, and only you can say which results fit. A band under the steps then says which step waits and why, for example <em>keep what fits in assets, then go on</em>. Go to the assets, keep what you want, and press <strong>go on</strong>.</p>
+<p>You do not have to come back here to do that. While a run waits for its renders to be kept, the assets place shows a band too: it names the run and offers <strong>open recipes →</strong> and <strong>go on</strong>.</p>
+<p>A step you ticked <strong>stop for me after it</strong> on waits in the same way: look at what it made, then go on.</p>
+<p>In a recipe that loops, such as refine, the band appears after each round and offers <strong>another round</strong> or <strong>finish the loop</strong>.</p>
+<h3 id="stopping-running-again-and-going-further">Stopping, running again and going further</h3>
+<p>A run that is going, waiting its turn or waiting for you can be ended with <strong>stop the run</strong>.</p>
+<p>A run that failed or was stopped says so at the step where it ended: that step reads <em>failed</em> or <em>stopped</em>, and its form is shown. An ended run never continues from where it ended. Instead, <strong>run again</strong> starts a new run of the same plan, under the same name, from its first step.</p>
+<p>After a run whose prompts were for a clip, once you have kept one, the head has <strong>then…</strong>. It offers the recipes made on a clip, <strong>clip to sheet</strong> among them. Picking one runs it on the clip you kept, and the place follows the new run.</p>
+<h3 id="after-a-restart-or-when-comfyui-is-away">After a restart, or when ComfyUI is away</h3>
+<p>If the app restarts while runs are on the line, nothing starts by itself. A note says <strong>Recipes are paused</strong> and why. <strong>resume</strong> lets the line go on, a run that was cut off first, from the step it was on. <strong>clear the line</strong> stops the runs it holds.</p>
+<p>A run the restart cut off is not an ended run. It keeps its tab, says <em>cut off</em> at the step it was on, is listed under <em>going</em>, and has <strong>stop the run</strong> and <strong>resume</strong> of its own. Its finished steps stay ticked, and resuming never repeats them.</p>
+<p>When rendering is paused too, resume both: a run that renders waits for the render line, the queue of renders waiting for ComfyUI.</p>
+<p>A run whose step finds ComfyUI not answering does not fail either. It is held in the same way, and the note says so. Start ComfyUI again, then <strong>resume</strong>: the run goes on from that step, and what the earlier steps made is kept.</p>
+<h2 id="the-planner">The planner</h2>
+<p>The planner is the band at the foot of the place. It lets you describe a run in words instead of choosing a recipe, and change a plan by talking about it.</p>
+<p>Say what to make, for example <em>a walking sprite sheet of Ember, side view</em>, and press <strong>Enter</strong> or <strong>plan it</strong>. <strong>Shift+Enter</strong> starts a new line. The model writes the steps; nothing runs. Each step it plans shows as a row in the band, with its words under them, and if the plan has a problem that would keep it from running, a warning says what.</p>
+<p>The plan then shows above as a draft, marked <em>planned</em>. From there you can:</p>
+<ul>
+<li>change its inputs, step by step, as with any recipe,</li>
+<li><strong>run the plan</strong> as it is,</li>
+<li><strong>save as a recipe…</strong> to keep it by name among the game's recipes,</li>
+<li>say what to change (<em>only one clip, and stop after picking</em>), and the model rewrites the plan.</li>
+</ul>
+<p>The conversation in the band lasts only while the page is open. What is kept is the plan, once you run or save it.</p>
+<h2 id="from-the-chat-and-from-an-agent">From the chat and from an agent</h2>
+<p>You do not have to be in this place to start a run. The <a href="app-board.html">board</a>'s chat and an agent connected over MCP can list the recipes and run one on a board or a group; the run then shows here like any other. With <strong>ask first</strong> on, the chat does not run recipes, since a run is a real thing, not a change that can be proposed first.</p>
+<h2 id="where-things-land">Where things land</h2>
+<p>A run leaves its work in the places you already know:</p>
+<ul>
+<li>Prompts go into a generate tab named after the run. The renders are that tab's, and you review them in the assets.</li>
+<li>A sheet and its animation are kept in the assets. The <em>into the catalog</em> step puts them into a character's or an asset's slot.</li>
+<li>A frame set a run makes is a new one named after the run. It never changes a set you have open.</li>
+<li>While a run is on its way it is a row in the jobs bar in the title bar, with a way to open it, stop it or answer it.</li>
+<li>Every run is a line in the history rail: started, waits for you, ran, stopped, failed.</li>
+</ul>
+<p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/guide/src/app-recipes.md"><code>docs/guide/src/app-recipes.md</code></a>.</p>
+  </main>
+</div>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Smidja Studio · MIT · © 2026 ppincak</span>
+    <div class="spacer"></div>
+    <a href="../index.html">Home</a>
+    <a href="https://github.com/ppincak/smidja-studio">GitHub</a>
+    <a href="https://github.com/ppincak/smidja-studio/releases">Releases</a>
+  </div>
+</footer>
+
+<script>
+  // The contents stay open beside the page on a wide screen; on a phone they fold above it.
+  const side = document.getElementById("side");
+  if (side && window.matchMedia("(min-width: 900px)").matches) side.open = true;
+</script>
+</body>
+</html>

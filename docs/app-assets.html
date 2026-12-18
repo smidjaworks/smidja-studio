@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Assets · Smidja Studio docs</title>
+  <meta name="theme-color" content="#2A2226">
+  <link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<!-- Written by docs/guide/build.py; edit the markdown it is made from, then run it. -->
+
+<header class="bar">
+  <nav class="wrap" aria-label="Site">
+    <a class="brand" href="../index.html"><img src="../assets/logo.svg" alt="">smidja studio</a>
+    <div class="links">
+      <a href="index.html">Docs</a>
+      <a href="guide.html">Guide</a>
+      <a href="examples.html">Examples</a>
+    </div>
+    <div class="spacer"></div>
+    <a class="btn small primary" href="https://github.com/ppincak/smidja-studio">github ↗</a>
+  </nav>
+</header>
+
+<div class="wrap docs">
+  <details class="side" id="side">
+    <summary>Contents</summary>
+    <nav aria-label="Docs">
+<a class="guide-link" href="guide.html"><span class="pixel">guide →</span><small>10 runs · 9 min · start here</small></a>
+<ul class="side-list">
+<li><a href="index.html">Overview</a></li>
+</ul>
+<p class="side-head">Make</p><ul class="side-list">
+<li><a href="app-board.html">Board</a></li>
+<li><a href="app-recipes.html">Recipes</a></li>
+<li><a href="app-generate.html">Generate</a></li>
+<li><a href="app-build.html">Build</a><ul class="side-sub"><li><a href="app-pick.html">Pick</a></li><li><a href="app-edit.html">Edit</a></li><li><a href="app-pack.html">Sheet</a></li><li><a href="app-animate.html">Animate</a></li><li><a href="app-compose.html">Layers</a></li></ul></li>
+</ul>
+<p class="side-head">Kept</p><ul class="side-list">
+<li><a href="app-assets.html" aria-current="page">Assets</a><ul class="toc"><li class="lvl2"><a href="#reviewing-what-you-made">Reviewing what you made</a></li><li class="lvl3"><a href="#one-picture-at-a-time">One picture at a time</a></li><li class="lvl3"><a href="#reviewing-one-run">Reviewing one run</a></li><li class="lvl2"><a href="#finding-your-way-around">Finding your way around</a></li><li class="lvl3"><a href="#tiles">Tiles</a></li><li class="lvl3"><a href="#selecting">Selecting</a></li><li class="lvl3"><a href="#the-right-click-menu">The right-click menu</a></li><li class="lvl3"><a href="#seeing-them-as-a-list">Seeing them as a list</a></li><li class="lvl3"><a href="#the-details-pane">The details pane</a></li><li class="lvl2"><a href="#search">Search</a></li><li class="lvl2"><a href="#a-picture-up-close">A picture up close</a></li><li class="lvl3"><a href="#tags">Tags</a></li><li class="lvl3"><a href="#compare">Compare</a></li><li class="lvl2"><a href="#by-look">By look</a></li><li class="lvl2"><a href="#import-from-disk">Import from disk</a></li><li class="lvl2"><a href="#copy-from-another-game">Copy from another game</a></li><li class="lvl2"><a href="#clips-and-tracks">Clips and tracks</a></li><li class="lvl3"><a href="#clips">Clips</a></li><li class="lvl3"><a href="#tracks">Tracks</a></li><li class="lvl3"><a href="#one-thing-heard-at-a-time">One thing heard at a time</a></li><li class="lvl2"><a href="#sending-work-on">Sending work on</a></li><li class="lvl2"><a href="#changing-a-picture-and-making-from-it">Changing a picture and making from it</a></li><li class="lvl3"><a href="#again-with-a-new-seed">Again, with a new seed</a></li><li class="lvl3"><a href="#turn-flip-or-crop">Turn, flip or crop</a></li><li class="lvl3"><a href="#before-and-after">Before and after</a></li><li class="lvl3"><a href="#the-editor-for-one-picture">The editor, for one picture</a></li><li class="lvl3"><a href="#match-size">Match size</a></li><li class="lvl3"><a href="#edit-in-the-bar">Edit, in the bar</a></li><li class="lvl3"><a href="#an-edit-s-results">An edit's results</a></li><li class="lvl3"><a href="#colours">Colours</a></li><li class="lvl3"><a href="#sides">Sides</a></li><li class="lvl3"><a href="#change-view">Change view</a></li><li class="lvl3"><a href="#moves">Moves</a></li><li class="lvl3"><a href="#make-moves">Make moves</a></li><li class="lvl3"><a href="#render-options">Render options</a></li><li class="lvl3"><a href="#the-clip-s-canvas">The clip's canvas</a></li><li class="lvl2"><a href="#history">History</a></li><li class="lvl2"><a href="#removing">Removing</a></li><li class="lvl2"><a href="#keys">Keys</a></li></ul></li>
+<li><a href="app-framesets.html">Frame sets</a></li>
+<li><a href="app-prompts.html">Prompts</a></li>
+</ul>
+<p class="side-head">Plan</p><ul class="side-list">
+<li><a href="app-catalog.html">Catalog</a></li>
+<li><a href="app-level.html">Levels</a></li>
+<li><a href="app-story.html">Story</a></li>
+<li><a href="app-game.html">Game</a><ul class="side-sub"><li><a href="app-disk.html">Disk</a></li><li><a href="app-godot.html">Working in a Godot project</a></li></ul></li>
+</ul>
+<p class="side-head">Around the app</p><ul class="side-list">
+<li><a href="app-shell.html">Shell and settings</a></li>
+<li><a href="app-pickers.html">Pickers</a></li>
+<li><a href="app-log.html">Log</a></li>
+<li><a href="app-licences.html">Models and licences</a></li>
+</ul>
+<details class="side-fold"><summary>10 command-line tools</summary><ul class="side-list">
+<li><a href="tool-prompt-forge.html">prompt-forge</a></li>
+<li><a href="tool-comfy-batch.html">comfy-batch</a></li>
+<li><a href="tool-contact-sheet.html">contact-sheet</a></li>
+<li><a href="tool-frame-extractor.html">frame-extractor</a></li>
+<li><a href="tool-frame-picker.html">frame-picker</a></li>
+<li><a href="tool-background-remover.html">background-remover</a></li>
+<li><a href="tool-frame-sizer.html">frame-sizer</a></li>
+<li><a href="tool-sprite-packer.html">sprite-packer</a></li>
+<li><a href="tool-animation-builder.html">animation-builder</a></li>
+<li><a href="tool-palette-extractor.html">palette-extractor</a></li>
+</ul></details>
+<ul class="side-list side-last">
+<li><a href="examples.html">Examples <small>real runs</small></a></li>
+</ul>
+    </nav>
+  </details>
+  <main class="doc">
+<h1 id="assets">Assets</h1>
+<p>Assets is where everything <a href="app-generate.html">Generate</a> made arrives, and where everything the game keeps lives. You come here after a run to decide what is worth keeping, and later to find a picture again, change it, make more from it, or send it on to become a sprite sheet or a catalog entry. To see a render reviewed and kept, watch <a href="guide.html#make-the-character">Make the character</a> in the guide.</p>
+<p>A few words the place uses:</p>
+<ul>
+<li>A <strong>render</strong> is one thing a run made: a picture, a clip or a track.</li>
+<li>An <strong>asset</strong> is any file the game holds here: a picture (a <em>still</em>), a clip, a track, a sprite sheet or an animation.</li>
+<li>A new render waits <strong>to review</strong>. <strong>keep</strong> saves it, and there is nothing else to save: what is <strong>kept</strong> is the game's. <strong>drop</strong> puts it aside. A dropped render can be restored, or removed for good.</li>
+<li>A <strong>star</strong> is a separate mark for the ones you like. It changes nothing else.</li>
+</ul>
+<h2 id="reviewing-what-you-made">Reviewing what you made</h2>
+<p><strong>Assets</strong> in the rail carries a count of what waits for review. The place opens on that, grouped by run with the newest first, or on what is kept when nothing waits.</p>
+<p>On any tile, <strong>keep</strong> keeps it, and <strong>drop</strong> is in the menu a right-click opens. To decide in bulk, a run's head has <strong>keep these N</strong>, which keeps that run, and <strong>keep shown (N)</strong> in the head of the place keeps everything the search shows. Under <strong>to review</strong>, what you keep or drop leaves the grid at once and the counts move, so what is left is what still waits.</p>
+<h3 id="one-picture-at-a-time">One picture at a time</h3>
+<p><strong>review N →</strong> goes through what waits one picture at a time. The picture is large, its prompt and details are beside it with <strong>drop</strong>, the star, <strong>skip</strong> and <strong>keep</strong>, and the whole queue is a strip along the foot. In the strip a kept picture is green, a dropped one dim and a skipped one grey; click any to go to it. <strong>side by side</strong> shows the next picture too.</p>
+<p>Keeping or dropping moves on to the next picture not yet decided. The arrows step one picture each way, so you can go back and on again, and skipping never undoes a keep or a drop. When the last one is decided, the review says how many you kept, dropped and skipped.</p>
+<h3 id="reviewing-one-run">Reviewing one run</h3>
+<p>When a render finishes, its message offers <strong>review N →</strong> for that run. So do its card in the jobs bar and generate's <strong>this run</strong>. The review then holds only what that run made, wherever retries put it, and says the run's name. Its chip <strong>this run only</strong> has an ×: click it to review everything that waits instead.</p>
+<h2 id="finding-your-way-around">Finding your way around</h2>
+<p>Under the head is a row of filters:</p>
+<ul>
+<li>The review state: <strong>to review</strong>, <strong>kept</strong>, <strong>dropped</strong> or <strong>all</strong>, each with its count. A dropped tile is dimmed, and <strong>restore</strong> in its right-click menu brings it back.</li>
+<li>The kind: <strong>stills</strong>, <strong>clips</strong>, <strong>tracks</strong>, <strong>sheets</strong> and <strong>animations</strong>. <strong>frame sets</strong> shows the game's <a href="app-framesets.html">frame sets</a> here instead of the assets.</li>
+<li><strong>from disk</strong>, once you have imported anything, shows what was imported.</li>
+<li><strong>pipeline</strong>, when more than one made what is listed: <strong>any pipeline</strong>, or tick one or more. Each shows its kind (image, video or audio) and how many it made.</li>
+<li>The search, the sort (<strong>newest first</strong>, <strong>oldest first</strong>, <strong>starred first</strong>), the tile size and the layout.</li>
+</ul>
+<p><img src="../assets/docs/place-assets.png" alt="the assets showing what is kept: the review states and the kinds as chips with their counts, the search and the layout under them, and three tiles, an animation, a sheet and a still, each marked kept"></p>
+<p>The <strong>layout</strong> decides how the tiles are grouped:</p>
+<ul>
+<li><strong>by run</strong>: a group for each run, newest first, with its date and generate tab.</li>
+<li><strong>grid</strong>: no groups.</li>
+<li><strong>by prompt</strong>: under the prompt that made them.</li>
+<li><strong>by look</strong>: one group for each character (see <a href="#by-look">By look</a>).</li>
+<li><strong>by sweep</strong>, while a sweep exists: one table per sweep, with the same seeds in every cell.</li>
+</ul>
+<h3 id="tiles">Tiles</h3>
+<p>A tile is its picture, one line under it (what it says and <strong>keep</strong>) and its tags. Pointing at a tile shows the star, and at the picture's lower right corner the button to enlarge it. Tiles come in three sizes, <strong>S</strong>, <strong>M</strong> and <strong>L</strong>; at <strong>S</strong> a tile is its picture alone.</p>
+<p><strong>show…</strong> picks what the tiles say here: title, seed, kind, date, size (px), file size, pipeline, tab, kept and star. Your choice is remembered. <strong>reset to defaults</strong> goes back to what settings › tiles and viewer says for every place.</p>
+<p>A tile may carry a <em>busy bg</em> warning. It means the picture's border is not one flat colour, so removing the background later will leave some of it behind.</p>
+<p>A clip's tile plays the clip in place while you point at it, muted and looping, with how far it is at the tile's foot. The file is loaded only then. If your system asks for reduced motion, it plays from the play mark on the tile instead. An animation's tile shows its first frame and plays the same way while you point at it.</p>
+<p>A long list draws only the pictures near what you see. The rest fill in as you scroll to them.</p>
+<h3 id="selecting">Selecting</h3>
+<p>Selecting works as it does in a file explorer:</p>
+<div class="table-box"><table>
+<thead><tr><th>press</th><th>what it does</th></tr></thead>
+<tbody>
+<tr><td>click</td><td>select that one</td></tr>
+<tr><td><strong>ctrl</strong>-click</td><td>add one, or take it out</td></tr>
+<tr><td><strong>shift</strong>-click</td><td>select everything from the last one up to here</td></tr>
+<tr><td><strong>shift</strong> + arrows</td><td>the same from the keyboard</td></tr>
+<tr><td><strong>ctrl+A</strong></td><td>select all that are shown</td></tr>
+<tr><td><strong>Esc</strong>, or between the tiles</td><td>select none</td></tr>
+</tbody>
+</table></div>
+<p>A bar comes up over the grid that can keep, star, tag, export and remove what is chosen, send it to <strong>build sprites →</strong>, and under <strong>more</strong> edit it, compare it, match sizes or add it to the catalog.</p>
+<h3 id="the-right-click-menu">The right-click menu</h3>
+<p>Right-click a tile for everything you can do with it: <strong>open</strong> it, <strong>open in</strong> another program such as Aseprite or Photoshop, make it <strong>again</strong> with a new seed, make something from it, keep it, star it, add it to the catalog, export it, drop it or remove it. From the keyboard, <strong>shift+F10</strong> opens the same menu.</p>
+<p>Right-click one of several you have selected and the menu works on all of them; its first line says how many. What takes only one picture stays in the list, greyed, and says so.</p>
+<p>The keys beside <strong>keep</strong>, <strong>star</strong> and <strong>drop</strong> work without the menu too, on the one under the cursor or on everything selected with it.</p>
+<h3 id="seeing-them-as-a-list">Seeing them as a list</h3>
+<p>Next to the tile size are two buttons, a grid and a list. The list shows the same assets as rows of a table, one asset a row, which is handy when you want to compare seeds, sizes or pipelines at a glance. Ctrl+1 goes back to tiles and Ctrl+2 to the list, and the place remembers which you used.</p>
+<p>Everything you do with the tiles works the same here. The arrows move up and down the rows, clicks select in the same way, a right-click opens the same menu, Enter opens it and the bar comes up over the rows as it does over the tiles. Pointing at a row shows its <strong>keep</strong> and <strong>drop</strong> at its end.</p>
+<p>The columns are what <strong>show…</strong> ticks, in the same order, so ticking <strong>date</strong> adds a <strong>made</strong> column and unticking <strong>seed</strong> takes the seed away. <strong>kept and star</strong> is the state of each row and its star. When the list holds more than one kind, the kind gets a column of its own, and a track plays from its size column, as <strong>p</strong> plays it on a tile. <strong>S</strong>, <strong>M</strong> and <strong>L</strong> set how tall a row is.</p>
+<p>Click a column's heading to sort by it, and click again to turn it around. <strong>made</strong> and the star are the sort menu's own newest, oldest and starred first; any other column sorts the rows shown so far, and the sort menu then says <strong>by</strong> that column. Picking newest, oldest or starred in the menu goes back to the usual order.</p>
+<p>The layout groups the rows as it groups the tiles. Each run, prompt, look or sweep starts with a heading row that has the same buttons as on the tiles, such as <strong>keep these N</strong> or renaming a look. <strong>by sweep</strong> gives every setting the sweep changed a column of its own.</p>
+<h3 id="the-details-pane">The details pane</h3>
+<p>At the right of the place is a pane that tells you about the asset you are on: its picture, its prompt, its kind, size, seed, pipeline, run, state and file, its star and <strong>keep</strong>, and its tags, which you can add to or take away from here too. <strong>details ↵</strong> <a href="#a-picture-up-close">opens it up close</a>, and <strong>open in</strong> opens a copy in another program. When Smidja Studio runs in its own window rather than in a browser, you also get <strong>show in Explorer</strong>, which opens the folder with the file selected.</p>
+<p>Move with the arrows or click an asset and the pane follows. Select several and it tells you what they share instead: a strip of the first three, each fact once with <strong>(all)</strong> when they all have it or how many have each, and the tags that are on all of them and on only some. To act on them, use the bar at the foot.</p>
+<p>Press <strong>i</strong> to fold the pane away for more room, and <strong>i</strong> again to bring it back. The place remembers whether it is folded.</p>
+<h2 id="search">Search</h2>
+<p>There is one search box. Type a word to find it in prompts, tags and labels. Or type a term, a key and a value with a colon between: <code>tag:idle</code>, <code>project:fox</code>, <code>pipeline:flux</code>, <code>seed:40..60</code>, <code>date:week</code>, <code>busy:yes</code>. A finished term becomes a chip, and a minus in front takes away: <code>-tag:old</code> hides everything tagged <em>old</em>.</p>
+<p>As you type, the box offers the keys, and then each key's values with how many assets hold each. Move with the arrows and take one with <strong>Enter</strong> or <strong>Tab</strong>.</p>
+<p><strong>filters</strong> opens the same terms as rows of chips to click, for when you would rather not type. <strong>saved</strong> keeps a search under a name and brings it back later; <strong>save this search…</strong> and <strong>remove a saved search…</strong> are in its list.</p>
+<h2 id="a-picture-up-close">A picture up close</h2>
+<p>Open a picture with its enlarge button or <strong>Enter</strong> and it takes the place of the list. The places at the left and the bar at the foot of the window stay, and <strong>Esc</strong> or the arrow at the top left brings you back to the very spot you left. The left and right arrow keys go to the next one.</p>
+<p>A picture has three views at the top:</p>
+<ul>
+<li><strong>picture</strong>: the picture itself, with its edits in a line under it and a bar that asks what should change (see <a href="#edit-in-the-bar">Edit, in the bar</a>).</li>
+<li><strong>sides</strong>: the character seen from its other sides (see <a href="#sides">Sides</a>).</li>
+<li><strong>moves</strong>: a clip for each move, and the sheet they become (see <a href="#moves">Moves</a>).</li>
+<li><strong>colours</strong>: its colours, to change (see <a href="#colours">Colours</a>).</li>
+</ul>
+<p>A clip, a track or a sheet opens the same way, with the picture view alone.</p>
+<p>The pane at the right says everything known about it:</p>
+<ul>
+<li><strong>details</strong>: its file (size, file size, kind, when it was saved), its tags, its prompt and the parameters it was made with.</li>
+<li><strong>history</strong>: what it was made from and what was made from it (see <a href="#history">History</a>).</li>
+<li><strong>made from</strong>: the chain back alone.</li>
+<li><strong>more like this</strong>: hands its prompt to generate, to make more.</li>
+</ul>
+<p>The eye at the top hides the sections you do not want to see. A section with nothing to say is left out. <strong>open in</strong> sends a copy of the file to another program, such as Aseprite or Photoshop. Only the programs that open that kind of file are offered. The <strong>⋯</strong> menu has <strong>open full file</strong>, <strong>add to the catalog…</strong>, <strong>drop</strong> or <strong>restore</strong>, <strong>assign to catalog…</strong> and <strong>remove…</strong>.</p>
+<h3 id="tags">Tags</h3>
+<p>Tags are short words you put on an asset to find it again. The tag box offers the game's own tags first. If you type a tag in a spelling the game has renamed or merged away, the box tells you how it is written now and adds that one. An asset carries at most 12 tags.</p>
+<p><strong>suggest tags</strong> asks the describe pipeline what is in the picture. The answer comes in three parts: tags picked from the ones the game already uses, words it kept under an existing tag ("said as kimono: kept as robe"), and new tags, listed apart. Nothing is added until you click a tag or <strong>add the N from the list</strong>.</p>
+<p>The game's whole list of tags is kept tidy in the <a href="app-game.html">Game</a> place.</p>
+<h3 id="compare">Compare</h3>
+<p><strong>compare</strong> shows two to four renders together. <strong>side by side</strong> gives each a column where you can keep and star it, with its seed and its prompt, and the words the prompts do not share are marked. <strong>overlaid</strong> lays two over each other with a slider, a flicker, or the difference lit.</p>
+<h2 id="by-look">By look</h2>
+<p>The <strong>by look</strong> layout sorts renders into groups that each show one character, which helps when a run mixed several. The describe pipeline reads each picture and the language model sorts them. Tick the pictures to group, or tick none to group everything shown. One run reads up to 300 pictures; the rest wait for the next run. You can stop it between pictures, and what was already described is not described again.</p>
+<p>The model also names each look and picks a few tags for it (red hair, blue robe). Those go on the look's pictures together with the look's own tag, so a look can be found in any layout and stays on a picture you keep. Groups can be renamed or merged. Renders that arrived since the last grouping wait under <em>not grouped yet</em>, and can be added to the looks there are.</p>
+<p>In a look's head, ✕ strikes a tag the model picked. It stays, crossed out, so ✓ can take it back. <strong>+ tag</strong> adds one. Nothing changes on the pictures until you press <strong>apply to N</strong>.</p>
+<h2 id="import-from-disk">Import from disk</h2>
+<p>Pictures and sounds you already have come in as kept assets of the open game. Since you chose the files yourself, there is nothing to review. Pictures can be png, jpg, webp or gif, up to 12 MB each. Sounds can be wav, ogg, mp3 or flac, up to 20 MB each. Clips cannot be imported.</p>
+<p>There are three ways in:</p>
+<ul>
+<li><strong>import…</strong> opens the file chooser.</li>
+<li>Drop files anywhere on the place. It dims and says what the drop will do.</li>
+<li>Paste a copied picture, or files copied in your file manager.</li>
+</ul>
+<p>The files are kept at once, and a message says how many came in. A file the game already holds is not copied twice. One that cannot come in is named with the reason, and the others still come in. A file is taken for what it is, not for what it is called: a jpg named <code>.png</code> comes in as the picture it is, and a text file named <code>.wav</code> is refused as <em>not a sound</em>.</p>
+<p>Many files go in twenty at a time, with a row in the jobs bar while they do. If the import fails part-way, or you <strong>stop</strong> it from the jobs bar, what came in before is kept and shown, and a message says how many files were left.</p>
+<p>Afterwards the <strong>from disk</strong> chip, or <code>imported:yes</code> in the search, shows what was imported. Opened, such a file says <em>from disk</em> and the day it came.</p>
+<p>Settings › assets › <strong>import</strong> chooses what import takes (pictures, sounds). It can also <strong>list the files first</strong>: then a dialog shows each file and whether it is new, lets you give tags to all of them, and keeps nothing until you press <strong>import</strong>.</p>
+<h2 id="copy-from-another-game">Copy from another game</h2>
+<p><strong>copy from another game…</strong> shows what another game keeps, to tick and copy here. A copy brings the same file with its prompt, stars and tags.</p>
+<h2 id="clips-and-tracks">Clips and tracks</h2>
+<h3 id="clips">Clips</h3>
+<p>A clip starts playing as it opens. If your system asks for reduced motion, it waits for play. If the browser will not start it with sound, it plays muted with mute lit: press it to hear the clip.</p>
+<p>The player steps frame by frame (<strong>,</strong> and <strong>.</strong>), plays at a quarter, half, normal or double speed, loops, and zooms. Point at the seek bar to see that frame above it, with its number and time. Drag the bar's two ends to set a range (or press <strong>[</strong> and <strong>]</strong> at the frame shown); loop then plays the range.</p>
+<p>From a clip you can:</p>
+<ul>
+<li><strong>pick frames from…</strong>, which reads the clip's frames, or the range's, into a new frame set (a group of frames you work on together) and opens <a href="app-pick.html">Pick</a> on it, where you choose the ones to keep. A line at the top says what was made. From there <strong>change the range…</strong> brings you back to this player to set the range again, and <strong>remove</strong> takes the set away and brings you back here. If you made a set from this clip before, the line also offers <strong>or a new version of</strong> that set, so your picks go into it instead.</li>
+<li><strong>every frame as a set…</strong>, which takes all the frames in the range as a frame set.</li>
+<li><strong>save this frame to assets</strong>, which saves the frame shown as a new picture. It waits for review like any render.</li>
+</ul>
+<p>When you take every frame as a set, <strong>on to a sheet</strong> goes on past the frames. It picks the frames that stand out, removes the background and packs the sheet, each step with the settings you last used there. It stops at the first step that needs you, for example when too few frames stand out or the heights differ, and opens that step.</p>
+<h3 id="tracks">Tracks</h3>
+<p>A track's tile is its waveform, marked <em>sung</em> or <em>instrumental</em>, with its length. Point at it for a play button, or press <strong>p</strong> to play the track under the cursor. Click the waveform to jump to that point. Opened, it plays the track and shows the song's caption and lyrics.</p>
+<h3 id="one-thing-heard-at-a-time">One thing heard at a time</h3>
+<p>Starting a track, or a clip with its sound on, pauses whatever was playing before, and going back stops what it played. A clip playing muted under the pointer does not stop a track.</p>
+<h2 id="sending-work-on">Sending work on</h2>
+<ul>
+<li><strong>build sprites →</strong> copies the chosen renders into a frame set, the frames a sprite sheet is built from, and opens it in pick, edit or the sheet, as you choose. The selection bar asks for the set's name and where to go next, then <strong>build the set</strong>. The frames come in the order you selected the pictures, and each picture shows its number while the bar is open; select another to add it at the end. If the name is already a set's, the bar asks whether to add to it, replace it or pick a new name. <strong>other ways…</strong> opens a dialog with more: another order, the frames listed, and <strong>check they match</strong>, which asks the describe pipeline whether the pictures all show the same character, so you can leave an odd one out. A frame set is made of pictures, so clips chosen among pictures are left out, and a message says so. One clip chosen by itself opens the pick dialog on its frames instead (see <a href="app-pick.html">Pick</a>).</li>
+<li><strong>add to the catalog…</strong> makes a character, an asset or a background from the pictures (see <a href="app-catalog.html">Catalog</a>). A character takes every picture: one is the portrait and the rest are its references. An asset or a background takes one. <strong>Describe from the portrait</strong> fills in the description for you. The catalog then opens on what was made.</li>
+<li><strong>assign to catalog…</strong>, on a kept sheet or animation, puts it on a catalog character's animation.</li>
+<li><strong>export</strong> offers four ways out: a zip with the files and a list of each one's prompt, seed, star and tags; a copy to a folder on this computer; a contact sheet, which is one picture with all of them in a grid (clips and tracks are left out, and the list of prompts and seeds is kept inside the picture); or on to the build half as a frame set.</li>
+</ul>
+<h2 id="changing-a-picture-and-making-from-it">Changing a picture and making from it</h2>
+<p>What a picture can become is one list. Select a picture and the bar at the foot has it as <strong>edit</strong>, <strong>sides</strong> (the same character seen from another side), <strong>moves</strong> and <strong>colours</strong>; a tile's right-click menu has the same four. The catalog's portrait and a board picture's right-click menu have them too, as <strong>edit…</strong>, <strong>change view…</strong>, <strong>make moves…</strong> and <strong>recolour…</strong>. An entry that cannot run on what is chosen stays in its place, greyed, and says why: a view and moves take one picture, and none takes a clip, a track or a sheet.</p>
+<p>The dialogs that render close when the renders start, so you can go on working. The jobs bar follows them and leads you back to the results.</p>
+<h3 id="again-with-a-new-seed">Again, with a new seed</h3>
+<p>When a render is nearly right, ask for it once more. Press <strong>R</strong> on it, or right-click it and choose <strong>again, new seed</strong>; with the picture open, the button is under its prompt. It works for pictures, clips and tracks.</p>
+<p>Nothing is asked. One more goes on the render line at once, with the same words, pictures, pipeline and settings and a new random seed, and its tile appears beside the first. If you did not mean it, press <strong>undo</strong> in the note that says so.</p>
+<p>Two things can stand in the way. A picture from your disk, a recoloured copy or a turned one was not made by a pipeline, so the entry is greyed and says so. And if a picture the render was made from has been removed, a note tells you. Renders from before Smidja Studio kept their settings can still be asked again, with the size and settings the pipeline has saved.</p>
+<h3 id="turn-flip-or-crop">Turn, flip or crop</h3>
+<p>Open the picture. The strip at its foot turns it left or right, flips it left to right or upside down, and crops it: drag a box, then press <strong>crop</strong> or <strong>Enter</strong>; <strong>Esc</strong> gives up. Each step shows on the picture at once, and <strong>undo</strong> takes the last one back.</p>
+<p>Then choose how to keep it:</p>
+<ul>
+<li><strong>save as a new asset</strong> keeps a new picture made from it (<em>name · edited</em>). The original is untouched.</li>
+<li><strong>replace this one…</strong>, for a kept picture only, asks first and then puts the change in its place. Its star, its tags and whatever uses it stay. The old picture waits in <em>dropped</em> as <em>name · before</em>, so you can restore it if you want it back.</li>
+</ul>
+<h3 id="before-and-after">Before and after</h3>
+<p>When a picture was made from another one, say an edit, a variant or a new view of a character, the strip at the foot of the picture also has <strong>show</strong>:</p>
+<ul>
+<li><strong>this</strong> shows the picture alone.</li>
+<li><strong>before / after</strong> lays the picture it was made from under it, with a line across. Left of the line you see the picture before, right of it after; drag the handle on the line, or use the arrow keys on it, to slide between the two.</li>
+<li><strong>side by side</strong> shows the two next to each other at the same scale.</li>
+</ul>
+<p>Press <strong>c</strong> to turn <strong>before / after</strong> on and off, or hold <strong>space</strong> to see the picture it was made from for a moment. Your choice stays as you step to the next picture. A picture made from nothing but its prompt has no <strong>show</strong>, since there is nothing to compare it with.</p>
+<h3 id="the-editor-for-one-picture">The editor, for one picture</h3>
+<p><strong>open in the editor →</strong>, at the top of an open picture, opens it alone in the <a href="app-edit.html">frame editor</a>, with every tool and its undo. A row over the picture turns and flips it, and <strong>crop</strong> draws a box that is cut as the picture is kept. <strong>save as a new asset</strong> and <strong>replace this one…</strong> keep it as the strip does and bring you back to the picture. <strong>back to the assets</strong> leaves without keeping.</p>
+<h3 id="match-size">Match size</h3>
+<p>A character can come out bigger in one picture than in another, for instance in frames of a clip that zoomed in. <strong>match size to…</strong> (the ruler, in the editor) scales the picture so its character is as tall as in another picture, or as tall as the catalog character's standing height. The picture keeps its size and the feet stay where they were. Room that opens is see-through, and what passes the edge is cut. Pick the reference from the strip of the same character's pictures, or use <strong>choose from assets…</strong>.</p>
+<p>For two pictures there is a quicker way. Click the one that has the right size, ctrl-click the other, and choose <strong>match size to one picture…</strong> in the bar's <strong>more</strong>. The bar then says how tall the first one is, and <strong>make it 412 px</strong> (or whatever that height is) makes a new picture of the other at that height.</p>
+<p>With more pictures selected, or after <strong>other ways…</strong>, a dialog does the same for all of them at once. Each keeps its own size, its character goes to the reference's height, and a picture already that tall is left as it is. Keep them as new assets or in their place.</p>
+<h3 id="edit-in-the-bar">Edit, in the bar</h3>
+<p>Select a picture and press <strong>edit</strong> in the bar at the foot, or right-click it and choose <strong>edit</strong>. The bar now takes your words: say what should change, such as "seen from behind" or "holding a staff", and press <strong>Enter</strong>. The rest of the picture stays.</p>
+<p>Tiles appear beside the picture while the results render, and the results land in the same places, to review. The bar stays for your next change. <strong>Esc</strong> brings the bar's actions back, and words you have not rendered yet wait with the picture. With several pictures selected, the same words go to each, and the button says how many pictures that makes.</p>
+<p><strong>+</strong> adds a reference picture, when the pipeline takes one: a staff to hold, a style to follow.</p>
+<p>The button beside it says how it renders: the pipeline, how many results of each picture, and any setting you changed. Press it to choose:</p>
+<ul>
+<li><strong>pipeline</strong>, <strong>pictures</strong> (how many of each), <strong>seed</strong> and <strong>longest side sent</strong>.</li>
+<li><strong>snap to its colours</strong>, and <strong>skip the prompt enhancer</strong> when the pipeline has one.</li>
+<li><strong>more</strong> holds the pipeline's own settings, such as steps, cfg and sampler. <strong>put it back</strong> returns the changed ones to what the pipeline has saved.</li>
+</ul>
+<h4 id="a-change-or-the-whole-prompt">A change, or the whole prompt</h4>
+<p>Before your words, the bar asks what they are. <strong>a change</strong> is what you have read so far. For one picture there is also <strong>whole prompt</strong>: point at it, and a card shows the prompt the picture was made with, which you can read and <strong>copy</strong>.</p>
+<p>Press <strong>whole prompt</strong> and that prompt is in the bar for you to rewrite. Under it stands what you changed, and <strong>put it back</strong> returns the original. What you write there is sent exactly as it is. The words on the other side wait for you, so you can go back and forth.</p>
+<p>Some pipelines have a model that turns a short change into a whole prompt. You can have it write that prompt first and read it before anything renders:</p>
+<ol>
+<li>Type your change, then point at <strong>whole prompt</strong>.</li>
+<li>Press <strong>write it with my change</strong> on the card. It is often ready in seconds, but it can take a few minutes: the first time, because the model has to load, and whenever the model does not make sense of your words. Say it as a request, such as "put a wooden staff in her hand" rather than "holding a wooden staff", and it goes faster. <strong>stop</strong> gives up on it.</li>
+<li>Read what it wrote. <strong>write it again</strong> asks for another, and <strong>copy</strong> takes it with you.</li>
+<li>Press <strong>render</strong>, and exactly that prompt is used. To change it first, press <strong>whole prompt</strong>: it is in the bar.</li>
+</ol>
+<p>If you type a different change, the written prompt no longer fits it and is not used. With the result open, <strong>details</strong> shows both what you asked and the prompt written from it.</p>
+<p>With several pictures selected, only a change can be asked, since each picture has a prompt of its own.</p>
+<p>If ComfyUI is not running, the bar says so, and <strong>connections…</strong> takes you to its settings.</p>
+<p>The picture itself is never changed. Each result is linked to the picture it came from.</p>
+<h3 id="an-edit-s-results">An edit's results</h3>
+<p>In the <strong>by run</strong> layout, the results of one edit or one variant are a group under a band that names the picture they were made from, with its thumbnail. On the band:</p>
+<ul>
+<li><strong>again, with changes…</strong> opens a dialog on the same picture, with the words you asked with, to change and render again.</li>
+<li><strong>drop the rest</strong> drops what you did not keep.</li>
+<li><strong>keep these N</strong> keeps what still waits.</li>
+</ul>
+<p><strong>see the edits…</strong> and <strong>see the variants…</strong> in the jobs bar lead here.</p>
+<h3 id="colours">Colours</h3>
+<p>The <strong>colours</strong> view shows the picture large beside its colours, gathered into groups by hue: a robe, a skin, an outline. Pick a group in the list, or by clicking it in the picture. Then choose the colour it becomes, or turn its hue, saturation and lightness. The picture changes as you drag.</p>
+<p><strong>undo</strong> takes the last change back, and <strong>hold to see before</strong> shows the picture as it was for as long as you hold it. <strong>save a copy</strong> makes a new picture, tagged <code>recolour</code> and linked to this one, which stays as it is. A look you name is kept with the game, to use again on related pictures. For a picture of a catalog character you can also add a variant in the catalog with the new picture as its portrait, and recolour the character's frame sets the same way.</p>
+<p>On a board and in the catalog the same work opens as <strong>recolour…</strong>, where <strong>keep the recolour</strong> makes the new picture.</p>
+<h3 id="sides">Sides</h3>
+<p>The <strong>sides</strong> view lays out the eight sides a character can be seen from, with the back at the top and your picture in the place it faces. If it does not face the front, click it and set <strong>this picture faces</strong> in the pane.</p>
+<p>Click the empty places you want, then press <strong>render</strong> in the bar at the foot. Each side waits in its own place and the pictures land there. If you want something on all of them, type it in the bar; for one side alone, click the side and use <strong>words only for this side</strong>. The place under the middle, <strong>your own words</strong>, is for a view you describe yourself, such as <em>from above, looking down</em>. If the game's view is set in the <a href="app-game.html">Game</a> place, each side is asked for as that camera sees it.</p>
+<p>Click a side that has pictures and the pane shows every take. Click the one to use, and the side shows it from then on. <strong>more</strong> renders that side again, <strong>flip the opposite</strong> makes it by turning the picture of the opposite side around, and <strong>open it</strong> opens the take as a picture of its own.</p>
+<p>Sides have not yet been tried on a real ComfyUI.</p>
+<h3 id="change-view">Change view</h3>
+<p>In the catalog, on a board and in a run's results the same thing is a dialog, <strong>change view…</strong>. Choose the sides on the direction pad; every side you choose gets a row for its own words, and <strong>+ another direction…</strong> adds a direction you name yourself. Once the views are rendered, tick one for each side. <strong>keep N in assets</strong> keeps your picks, and <strong>keep and make clips…</strong> goes on to a clip from each side, since every side is animated on its own.</p>
+<h3 id="moves">Moves</h3>
+<p>The <strong>moves</strong> view gives the picture a row for each move: idle, walk, run and the rest of the game's animation types. Each row says what happens in the move, shows its clips, and ends with what you can do next.</p>
+<ol>
+<li>Look through the rows. <strong>+ hurt</strong>, <strong>+ death</strong> and the others under the list add a move, and <strong>+ your own…</strong> adds one the game does not have yet. To take one away, click its name and choose <strong>leave this move out</strong> in the pane.</li>
+<li>Click a move's name to change it. The pane beside has <strong>what happens</strong>, in a few plain words, its length, and the way the picture faces. <strong>what is sent…</strong> shows the whole text the clip is asked with.</li>
+<li>Click <strong>what every move shares</strong> at the top for the things they have in common: the canvas (see <a href="#the-clip-s-canvas">The clip's canvas</a>), words about the character, and the ticks that keep the camera and the background still.</li>
+<li>The button in the bar with the pipeline's name opens how the clips render: which image-to-video pipeline, how many clips of each move, and from which seed.</li>
+<li>Press <strong>make the 5 missing</strong>. The clips land in their rows. You can go on working; <strong>stop</strong> at the end of a row stops that move.</li>
+</ol>
+<p>Point at a clip to play it, or click it to see it playing in the pane. The clip with the blue border is the one the move uses: the newest, until you click another. <strong>2 more</strong> asks for more of the same move. If a looping move jumps when it starts over, <strong>find the loop in it</strong> ends it where the first pose comes back. <strong>leave off the sheet</strong> keeps a move's clips but leaves it out of the sheet.</p>
+<p>When you are happy, press <strong>build the sheet →</strong>. Each clip is turned into frames, thinned out and cut from its background, and the moves are packed on one sheet. A move that needs you stops and says so, and the others go on. Afterwards you can assign the moves to a character in the catalog, or go on with <strong>open the sheet →</strong>. <strong>← the moves</strong> brings the rows back.</p>
+<h3 id="make-moves">Make moves</h3>
+<p>From the catalog, a board, a frame set or a run's results the same thing is a dialog, <strong>make moves…</strong>. It takes one picture and renders a clip for each move (idle, walk, and the rest of the game's animation types) through an image-to-video pipeline such as MiniMax H3. It asks in two steps, and ends with the clips packed on one sheet.</p>
+<p><strong>Step 1, the picture.</strong> The left side shows the clip's canvas with the picture inside it at its own size. On the right you set the canvas (see <a href="#the-clip-s-canvas">The clip's canvas</a>), which way the picture faces, and what every move shares:</p>
+<ul>
+<li><strong>the character, said in every move</strong>: words that describe the character. They can be read <strong>from its prompt</strong> (the picture's own) or <strong>from the catalog</strong> (the character's description), or left at <strong>none</strong>. Either way you can edit them.</li>
+<li><strong>not wanted, in every move</strong>, when the pipeline has a negative prompt: what no clip should show.</li>
+<li>how many clips to make of each move, and <strong>start from its seed</strong>.</li>
+</ul>
+<p><strong>keep these as the game's moves setup</strong> makes the next character's dialog start the same way, canvas included.</p>
+<p><strong>Step 2, the moves.</strong> <strong>next: the moves…</strong> opens the list of moves, under one line that sums the picture up, with <strong>← change</strong> to go back. Each move is a row: a tick, whether it loops, its length, and <strong>how it moves</strong> in a few plain words. Four ticks add to every move: the camera does not move, the character stays in place, the whole body is in frame, and the background is plain white.</p>
+<p>A move's row unfolds, by its chevron or with <strong>show what is sent for each</strong>, to <strong>what is sent</strong>: the whole text its clip is asked with, put together from the character's words, how it moves and the four ticks. Change it and it is yours for that move, and the parts stop rewriting it. <strong>back to the parts</strong> returns it. When the pipeline has a negative prompt, <strong>not wanted</strong> says what this one move's clip should not show.</p>
+<p><strong>write all for H3</strong> has the language model turn every ticked move, the character's words and the ticks into the three parts MiniMax H3 reads: the picture and what moves, the sound, and the music. Each row's fold then holds that text, which is sent as it is and which you can change. <strong>write for H3</strong> and <strong>write again</strong> do one row, and <strong>back to the plain words</strong> drops the H3 text.</p>
+<p><strong>Picking the clips.</strong> When the clips land, there is a column for each move. Point at a clip to play it where it is, tick its corner to pick it, and click it to enlarge it in the viewer. <strong>compare N…</strong> in a move's head plays its clips side by side. Each clip says its seed and length. A looping move shows how far its last frame is from its first, and when that is far, <strong>find the loop in it</strong> ends the move where the first pose comes back.</p>
+<p><strong>keep N in assets</strong> keeps the picks. <strong>keep and build the sheet…</strong> goes further: it extracts, picks and cuts out each clip and packs the moves onto one sheet. A move that needs you stops and says so, and the others go on. Afterwards the moves can be assigned to a character in the catalog.</p>
+<h3 id="render-options">Render options</h3>
+<p>Edit… (either way), change view, make moves and a frame set's edit share one fold of render options under their own fields: how many seeds, and the ticks below where the maker has them. Folded, its line says what is set. A <strong>?</strong> after a tick says what it does and opens this section.</p>
+<p>A seed is the number a render starts from: the same seed with the same words gives the same picture. Asking for 1, 2, 4 or 8 seeds gives you that many results to choose from.</p>
+<h4 id="longest-side-sent">Longest side sent</h4>
+<p>A big picture is sent to the pipeline smaller, its longest side this long. A Qwen edit keeps the character best with 1024 px or less going in; your picture stays as it is.</p>
+<p>Edit…, change view and a frame set's edit can send a big picture smaller. Each choice says the size it gives your picture, such as <em>1024 px · 796×1024</em> for a 1792×2304 one, and <strong>as it is</strong> sends it unchanged; a picture already small enough is never made larger. The choice is remembered for each pipeline, and a Qwen-Image pipeline starts at 1024 px. Folded, the line says <em>sent at 1024 px</em>, and the picture under <strong>what goes in</strong> carries a small label, such as <em>1792×2304 → sent at 796×1024</em>.</p>
+<p>What comes back is the size sent, unless you type a size in <strong>size back</strong>. A Qwen-Image 2.1 edit always answers at the size it was sent, so for it the longest side is the size of the results.</p>
+<h4 id="start-from-its-seed">Start from its seed</h4>
+<p>The first result starts from the seed the picture was made with, and the others follow it, so the results stay closest to the picture.</p>
+<p>The tick is offered only when the picture has a seed. It is off, and says why, for a picture whose seed is too high to count on from.</p>
+<h4 id="snap-to-its-colours">Snap to its colours</h4>
+<p>Every result is moved to the source picture's colours, so it keeps them exactly, at the cost of smooth shading.</p>
+<p>The colours are the picture's 16 colours, and results are snapped to them the way a palette's snap works in generate. It suits a picture of few, flat colours; a softly shaded one loses some of its shading. Clips are not snapped.</p>
+<h4 id="skip-the-prompt-enhancer">Skip the prompt enhancer</h4>
+<p>A pipeline such as a Qwen-Image 2.1 edit has a model rewrite the instruction before every picture. Skipped, your words go as they are, and it is faster.</p>
+<p>The tick shows only for a pipeline that has such a model. Leave the tick off, so the enhancer runs, when a short instruction should be filled out for you.</p>
+<h3 id="the-clip-s-canvas">The clip's canvas</h3>
+<p>Each clip is rendered at the canvas's size. Give the character room to reach or jump; the picture is never scaled or cut.</p>
+<p>In make moves, <strong>as the picture</strong> keeps the picture's own size, and is what you get if you change nothing. <strong>square</strong>, <strong>16:9</strong> or your <strong>own</strong> width and height give the character room to reach, walk or jump. The canvas is never smaller than the picture.</p>
+<p>With a larger canvas, two more settings appear. <strong>where the character sits</strong> places the picture on the canvas, with the feet on the bottom edge unless you move it. <strong>fill</strong> says what is round the picture: white, its corner colour, or transparent. Most clip pipelines see transparent as black.</p>
+<h2 id="history">History</h2>
+<p>Every render, kept picture and frame set remembers what it was made from. Open one, and its <strong>history</strong> shows the chain back to the first prompt, and what was made from it since. Every step in it opens.</p>
+<h2 id="removing">Removing</h2>
+<p><strong>remove…</strong> is the last, red entry of a tile's right-click menu and of the selection bar. It asks first, and the question says whether the catalog, a board or a level still uses what you are removing, since those would be left with a missing picture or sound. A frame set built from a picture keeps its frames. A render that is removed is deleted with its file. A kept item is forgotten, and its file stays on disk.</p>
+<p>Dropping is the gentler choice: a dropped render is out of the way and can be restored from the <strong>dropped</strong> state.</p>
+<h2 id="keys">Keys</h2>
+<p>In the grid:</p>
+<ul>
+<li>the arrows move</li>
+<li><strong>k</strong> or <strong>Space</strong> keeps</li>
+<li><strong>d</strong> drops</li>
+<li><strong>s</strong> stars</li>
+<li><strong>x</strong> selects</li>
+<li><strong>p</strong> plays a track</li>
+<li><strong>Del</strong> removes, after asking</li>
+<li><strong>Enter</strong> opens the details</li>
+<li><strong>Esc</strong> clears the selection</li>
+<li><strong>-</strong> and <strong>=</strong> change the tile size</li>
+</ul>
+<p>In the review:</p>
+<ul>
+<li><strong>k</strong> keeps</li>
+<li><strong>d</strong> drops</li>
+<li><strong>s</strong> stars</li>
+<li><strong>→</strong> skips and <strong>←</strong> goes back</li>
+<li><strong>Esc</strong> returns to the assets</li>
+</ul>
+<p>Both sets can be rebound in settings › keys.</p>
+<p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/guide/src/app-assets.md"><code>docs/guide/src/app-assets.md</code></a>.</p>
+  </main>
+</div>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Smidja Studio · MIT · © 2026 ppincak</span>
+    <div class="spacer"></div>
+    <a href="../index.html">Home</a>
+    <a href="https://github.com/ppincak/smidja-studio">GitHub</a>
+    <a href="https://github.com/ppincak/smidja-studio/releases">Releases</a>
+  </div>
+</footer>
+
+<script>
+  // The contents stay open beside the page on a wide screen; on a phone they fold above it.
+  const side = document.getElementById("side");
+  if (side && window.matchMedia("(min-width: 900px)").matches) side.open = true;
+</script>
+</body>
+</html>

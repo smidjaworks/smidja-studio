@@ -1,0 +1,128 @@
+/* The guide's pages and the project site in plum dusk, asset-workbench's everyday theme. The
+   tokens are plum dusk's values in docs/design/foundations/colour.md (docs/design/README.md, The
+   project site); the pixel headings, square offset shadows and the faint 24px grid are the
+   page's own. Written by hand; docs/guide/build.py copies it to html/style.css and to
+   site/style.css. What only the site's own page draws is in site/home.css. */
+
+:root {
+  --bg-app: #2A2226;
+  --bg-bar: #2F262A;
+  --bg-panel: #33292D;
+  --bg-panel-raised: #3D3135;
+  --bg-panel-hover: #46393D;
+  --border-subtle: #3A2F33;
+  --border-strong: #4A3C40;
+  --border-input: #5A4A4F;
+  --text-primary: #F2E6DF;
+  --text-body: #DCCBC3;
+  --text-secondary: #B8A49A;
+  --accent-brand: #F08A4B;
+  --accent-brand-text: #1F1208;
+  --accent-info: #7A9CF5;
+  --accent-ok: #9AD49A;
+  --shadow-ink: #1E171A;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --font-pixel: "Silkscreen", ui-monospace, monospace;
+  --font-ui: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", "SF Mono", "Roboto Mono", monospace;
+  --page: 1200px;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  margin: 0;
+  background-color: var(--bg-app);
+  background-image:
+    linear-gradient(var(--bg-bar) 1px, transparent 1px),
+    linear-gradient(90deg, var(--bg-bar) 1px, transparent 1px);
+  background-size: 24px 24px;
+  color: var(--text-body);
+  font-family: var(--font-ui);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+a { color: var(--text-primary); text-decoration: none; }
+a:hover { color: var(--accent-brand); }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--accent-info); outline-offset: 2px; }
+
+h1, h2, h3 { margin: 0; color: var(--text-primary); font-family: var(--font-pixel); }
+p { margin: 0; }
+code, pre { font-family: var(--font-mono); }
+
+.wrap { max-width: var(--page); margin: 0 auto; padding: 0 24px; }
+.lede { max-width: 640px; }
+.mono { font-family: var(--font-mono); }
+.pixel { font-family: var(--font-pixel); }
+
+/* The bar */
+
+.bar { background: var(--bg-bar); border-bottom: 1px solid var(--border-subtle); }
+.bar nav { min-height: 56px; display: flex; align-items: center; gap: 12px 24px; flex-wrap: wrap; padding-top: 8px; padding-bottom: 8px; }
+.brand { display: flex; align-items: center; gap: 10px; font-family: var(--font-pixel); font-size: 16px; }
+.brand img { width: 34px; height: 34px; image-rendering: pixelated; }
+.links { display: flex; gap: 20px; font-size: 13px; flex-wrap: wrap; }
+.links a { color: var(--text-secondary); }
+.links a:hover { color: var(--accent-brand); }
+.spacer { flex: 1; }
+
+/* Buttons: one orange primary per place, a panel-coloured secondary */
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 44px; padding: 0 22px;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-pixel); font-size: 14px;
+  box-shadow: 4px 4px 0 var(--shadow-ink);
+}
+.btn.small { min-height: 34px; padding: 0 14px; font-size: 12px; box-shadow: 3px 3px 0 var(--shadow-ink); }
+.btn.primary { background: var(--accent-brand); color: var(--accent-brand-text); }
+.btn.primary:hover { color: var(--accent-brand-text); background: #F49C66; }
+.btn.secondary { background: var(--bg-panel); border: 1px solid var(--border-strong); color: var(--text-primary); }
+.btn.secondary:hover { background: var(--bg-panel-raised); color: var(--text-primary); }
+
+/* Shared by the guide's pages and the site's own page: a picture on a checker, a table's box,
+   a terminal and the cards. */
+
+.checker {
+  display: flex; align-items: center; justify-content: center;
+  background-color: var(--bg-panel-raised);
+  background-image:
+    linear-gradient(45deg, var(--bg-panel-hover) 25%, transparent 25%, transparent 75%, var(--bg-panel-hover) 75%),
+    linear-gradient(45deg, var(--bg-panel-hover) 25%, transparent 25%, transparent 75%, var(--bg-panel-hover) 75%);
+  background-size: 16px 16px;
+  background-position: 0 0, 8px 8px;
+}
+.table-box { overflow-x: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); box-shadow: 4px 4px 0 var(--shadow-ink); }
+
+.terminal {
+  flex: 1 1 520px; min-width: 0; margin: 0; padding: 20px;
+  border: 1px solid var(--border-strong); border-radius: var(--radius-md);
+  background: var(--bg-bar); color: var(--text-body);
+  font-size: 13px; line-height: 1.8; overflow-x: auto;
+  box-shadow: 4px 4px 0 var(--shadow-ink);
+}
+.terminal .p { color: var(--accent-brand); }
+.terminal .c { color: var(--text-secondary); }
+
+.card { padding: 18px; border-radius: var(--radius-md); display: flex; flex-direction: column; gap: 4px; }
+.card.locked { border: 1px dashed var(--border-input); }
+.card.open { border: 1px solid var(--border-strong); background: var(--bg-panel); color: var(--text-body); }
+.card .pixel:first-child { color: var(--text-primary); }
+.card .state { font-family: var(--font-pixel); font-size: 11px; color: var(--text-secondary); }
+.card.open .state { color: var(--accent-ok); }
+
+/* Footer */
+
+.foot { background: var(--bg-bar); border-top: 1px solid var(--border-subtle); }
+.foot .wrap { padding-top: 22px; padding-bottom: 22px; display: flex; flex-wrap: wrap; gap: 14px 24px; font-size: 13px; color: var(--text-secondary); }
+.foot a { color: var(--text-secondary); }
+.foot a:hover { color: var(--accent-brand); }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}

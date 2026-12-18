@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>frame-picker · Smidja Studio docs</title>
+  <meta name="theme-color" content="#2A2226">
+  <link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<!-- Written by docs/guide/build.py; edit the markdown it is made from, then run it. -->
+
+<header class="bar">
+  <nav class="wrap" aria-label="Site">
+    <a class="brand" href="../index.html"><img src="../assets/logo.svg" alt="">smidja studio</a>
+    <div class="links">
+      <a href="index.html">Docs</a>
+      <a href="guide.html">Guide</a>
+      <a href="examples.html">Examples</a>
+    </div>
+    <div class="spacer"></div>
+    <a class="btn small primary" href="https://github.com/ppincak/smidja-studio">github ↗</a>
+  </nav>
+</header>
+
+<div class="wrap docs">
+  <details class="side" id="side">
+    <summary>Contents</summary>
+    <nav aria-label="Docs">
+<a class="guide-link" href="guide.html"><span class="pixel">guide →</span><small>10 runs · 9 min · start here</small></a>
+<ul class="side-list">
+<li><a href="index.html">Overview</a></li>
+</ul>
+<p class="side-head">Make</p><ul class="side-list">
+<li><a href="app-board.html">Board</a></li>
+<li><a href="app-recipes.html">Recipes</a></li>
+<li><a href="app-generate.html">Generate</a></li>
+<li><a href="app-build.html">Build</a><ul class="side-sub"><li><a href="app-pick.html">Pick</a></li><li><a href="app-edit.html">Edit</a></li><li><a href="app-pack.html">Sheet</a></li><li><a href="app-animate.html">Animate</a></li><li><a href="app-compose.html">Layers</a></li></ul></li>
+</ul>
+<p class="side-head">Kept</p><ul class="side-list">
+<li><a href="app-assets.html">Assets</a></li>
+<li><a href="app-framesets.html">Frame sets</a></li>
+<li><a href="app-prompts.html">Prompts</a></li>
+</ul>
+<p class="side-head">Plan</p><ul class="side-list">
+<li><a href="app-catalog.html">Catalog</a></li>
+<li><a href="app-level.html">Levels</a></li>
+<li><a href="app-story.html">Story</a></li>
+<li><a href="app-game.html">Game</a><ul class="side-sub"><li><a href="app-disk.html">Disk</a></li><li><a href="app-godot.html">Working in a Godot project</a></li></ul></li>
+</ul>
+<p class="side-head">Around the app</p><ul class="side-list">
+<li><a href="app-shell.html">Shell and settings</a></li>
+<li><a href="app-pickers.html">Pickers</a></li>
+<li><a href="app-log.html">Log</a></li>
+<li><a href="app-licences.html">Models and licences</a></li>
+</ul>
+<details class="side-fold" open><summary>10 command-line tools</summary><ul class="side-list">
+<li><a href="tool-prompt-forge.html">prompt-forge</a></li>
+<li><a href="tool-comfy-batch.html">comfy-batch</a></li>
+<li><a href="tool-contact-sheet.html">contact-sheet</a></li>
+<li><a href="tool-frame-extractor.html">frame-extractor</a></li>
+<li><a href="tool-frame-picker.html" aria-current="page">frame-picker</a><ul class="toc"><li class="lvl2"><a href="#setting-it-up">Setting it up</a></li><li class="lvl2"><a href="#a-first-run">A first run</a></li><li class="lvl2"><a href="#how-frames-are-grouped">How frames are grouped</a></li><li class="lvl2"><a href="#which-frame-of-a-group-is-kept">Which frame of a group is kept</a></li><li class="lvl2"><a href="#skipping-blurred-frames">Skipping blurred frames</a></li><li class="lvl2"><a href="#other-ways-to-thin">Other ways to thin</a></li><li class="lvl2"><a href="#options">Options</a></li><li class="lvl2"><a href="#what-it-writes">What it writes</a></li></ul></li>
+<li><a href="tool-background-remover.html">background-remover</a></li>
+<li><a href="tool-frame-sizer.html">frame-sizer</a></li>
+<li><a href="tool-sprite-packer.html">sprite-packer</a></li>
+<li><a href="tool-animation-builder.html">animation-builder</a></li>
+<li><a href="tool-palette-extractor.html">palette-extractor</a></li>
+</ul></details>
+<ul class="side-list side-last">
+<li><a href="examples.html">Examples <small>real runs</small></a></li>
+</ul>
+    </nav>
+  </details>
+  <main class="doc">
+<h1 id="frame-picker">frame-picker</h1>
+<p class="note">Command: <code>pick-frames</code></p>
+<p>frame-picker thins a folder of frames down to the ones worth keeping. A video gives hundreds of stills, and most of them are the frame before again. This tool finds the few that really differ: it gathers neighbouring frames that look alike into a group and keeps one frame from each group, the sharpest one if you ask.</p>
+<p>It sits in the middle of the sprite chain. <a href="tool-frame-extractor.html"><code>frame-extractor</code></a> fills a folder with frames, frame-picker thins it, and <a href="tool-background-remover.html"><code>background-remover</code></a> or <a href="tool-sprite-packer.html"><code>sprite-packer</code></a> takes the smaller folder from there. It writes the kept frames to a new folder with a <code>manifest.json</code> that says which frame each pick stands for and why.</p>
+<p>If you would sooner choose with your own eyes, Smidja Studio's <a href="app-pick.html">pick step</a> shows the same groups as thumbnails and lets you click the frames to keep.</p>
+<h2 id="setting-it-up">Setting it up</h2>
+<p>The tools run from the project's repository. You need it cloned to your disk (the <a href="index.html#install">overview</a> shows how) and <a href="https://docs.astral.sh/uv/">uv</a>, which runs them. Each tool is a project of its own, so install it once from its folder:</p>
+<pre><code>cd tools/frame-picker
+uv sync</code></pre>
+<p>Then run the commands below from that folder.</p>
+<h2 id="a-first-run">A first run</h2>
+<p>Ask first how many frames would be kept. <code>--dry-run</code> copies nothing, so it is a cheap way to try settings. Here it is on the sixteen sample frames that come with the tool:</p>
+<pre><code>uv run pick-frames examples/input --unique --dry-run</code></pre>
+<pre><code>4 of 16 frames
+dry run: nothing written</code></pre>
+<p>Then pick for real, on your own folder:</p>
+<pre><code>uv run pick-frames frames/capture --unique</code></pre>
+<p>The kept frames are copied to <code>picked/capture/</code>, a folder named after the one you gave. <code>-o</code> names another folder. Your original frames are not touched.</p>
+<h2 id="how-frames-are-grouped">How frames are grouped</h2>
+<p>Nothing is grouped until you ask. There are two ways to group, and you can use both at once.</p>
+<p><code>--unique</code> groups near-duplicates. The tool reduces each frame to a tiny fingerprint of how it looks, which ignores compression noise and a one-pixel wobble but notices the subject moving. A frame starts a new group when its fingerprint differs from the one before by more than the threshold, <code>-t</code>. A threshold of 0 groups only frames that are identical in miniature, 2 is strict, 5 is the default and a good start, and 10 is loose. Giving <code>-t</code> alone turns <code>--unique</code> on, so you need not write both.</p>
+<p><code>--scenes</code> starts a new group at a hard cut, where the colours of the picture change all at once. <code>--scene-threshold</code> (0 to 1, default 0.25) says how big a change counts as a cut, and giving it alone turns <code>--scenes</code> on. Use it for footage with several shots, when you want one frame per shot.</p>
+<p>With both, a group ends on whichever notices a change first.</p>
+<p><code>--compare</code> decides what each frame is measured against:</p>
+<div class="table-box"><table>
+<thead><tr><th><code>--compare</code></th><th>Measured against</th></tr></thead>
+<tbody>
+<tr><td><code>last</code></td><td>the frame just before it, so a group ends when something moves between neighbours (the default)</td></tr>
+<tr><td><code>first</code></td><td>the frame that opened the group, so a slow drift ends the group once it has moved far enough from where it began</td></tr>
+<tr><td><code>all</code></td><td>as <code>first</code>, and a group that repeats one already kept is dropped, for footage that moves away and comes back</td></tr>
+</tbody>
+</table></div>
+<h2 id="which-frame-of-a-group-is-kept">Which frame of a group is kept</h2>
+<p><code>--pick</code> chooses the one frame each group gives: <code>first</code> (the default), <code>middle</code>, or <code>sharpest</code>. <code>sharpest</code> is usually what you want from video. The frames of a group show the same thing, but some of them caught motion blur, and this takes the crispest:</p>
+<pre><code>uv run pick-frames examples/input --unique --pick sharpest -o examples/out/picked</code></pre>
+<pre><code>4 of 16 frames
+written to examples\out\picked</code></pre>
+<h2 id="skipping-blurred-frames">Skipping blurred frames</h2>
+<p>Grouping keeps what differs, and nothing differs more from the frame before it than a frame a quick move smeared. Each frame of a fast move starts a group of its own, so it is kept whatever <code>--pick</code> says, and the frame that opens the still pose after the move is often still settling, which is the one <code>first</code> keeps. <code>--skip-blur</code> stops that:</p>
+<pre><code>uv run pick-frames examples/input --unique --blur-margin 0.01 -o examples/out/sharp</code></pre>
+<pre><code>2 of 16 frames
+written to examples\out\sharp</code></pre>
+<p>It gives every frame a blur score, from 0 for crisp to 1 for smeared: how little blurring the frame a second time softens its edges. Unlike sharpness, the score does not grow with how much the picture holds. A frame scoring more than <code>--blur-margin</code> (0.03 unless you say) above the crispest frame of its own group is never the one kept. A frame alone in its group is also compared with the nearest group of two or more frames on each side, the poses it came from and went to; when it is that much blurrier, its group gives up nothing: it is a move passing through, and the groups either side hold its two ends. Giving <code>--blur-margin</code> alone turns <code>--skip-blur</code> on.</p>
+<p>The sample frames are only 128 pixels wide, where a smear covers less than a pixel and scores less, so the command above lowers the margin to 0.01. <code>--unique</code> alone keeps four frames there, three of them mid-move; with the lower margin it keeps the two poses. On full-size video frames the default is the one to start from.</p>
+<p>The comparison is with the frames nearby, so footage that is soft all the way through keeps its frames, and so does footage where every frame is a group of its own: there is no held pose to be blurrier than. Unlike <code>--min-sharpness</code>, which needs a number that suits each clip, the margin only changes with the size of the frames. Leave it off when the move is what you want, such as a fast swing whose every frame is smeared.</p>
+<p>To find out whether the threshold suits your footage, look at <code>group_size</code> in the manifest, which says how many frames each pick stands for. If every group has one frame, the threshold is too tight. One enormous group means it is too loose.</p>
+<h2 id="other-ways-to-thin">Other ways to thin</h2>
+<ul>
+<li><code>--every N</code> looks at only every Nth frame. It works without any grouping (<code>--every 5</code> alone keeps every fifth frame), but it picks by counting and not by looking, so it can miss a quick movement and keep several copies of a still pose.</li>
+<li><code>--min-sharpness</code> drops frames blurrier than a value, whatever group they are in.</li>
+<li><code>--max N</code> keeps at most N frames, spread evenly over what the other steps kept.</li>
+</ul>
+<p>These run in a fixed order: every Nth frame, then the sharpness floor, then grouping, then skipping blur, then the pick from each group, then the maximum.</p>
+<pre><code>uv run pick-frames frames/capture --scenes --max 16 -o out/contact</code></pre>
+<h2 id="options">Options</h2>
+<div class="table-box"><table>
+<thead><tr><th>Option</th><th>Default</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>input</code></td><td></td><td>the folder of frames</td></tr>
+<tr><td><code>-o, --output</code></td><td><code>picked/&lt;folder&gt;/</code></td><td>the output folder</td></tr>
+<tr><td><code>--recursive</code></td><td>off</td><td>include subfolders</td></tr>
+<tr><td><code>--sort</code></td><td><code>natural</code></td><td>frame order: <code>natural</code>, <code>name</code>, <code>mtime</code>, <code>none</code></td></tr>
+<tr><td><code>--every</code></td><td></td><td>consider only every Nth frame</td></tr>
+<tr><td><code>--unique</code></td><td>off</td><td>group near-duplicates and keep one of each</td></tr>
+<tr><td><code>-t, --threshold</code></td><td>5</td><td>how different a frame must be to end a group, 0 to 64</td></tr>
+<tr><td><code>--compare</code></td><td><code>last</code></td><td><code>last</code>, <code>first</code>, <code>all</code></td></tr>
+<tr><td><code>--scenes</code></td><td>off</td><td>end a group at a scene cut</td></tr>
+<tr><td><code>--scene-threshold</code></td><td>0.25</td><td>how big a change counts as a cut, 0 to 1</td></tr>
+<tr><td><code>--pick</code></td><td><code>first</code></td><td><code>first</code>, <code>middle</code> or <code>sharpest</code> frame of each group</td></tr>
+<tr><td><code>--min-sharpness</code></td><td></td><td>drop frames blurrier than this</td></tr>
+<tr><td><code>--skip-blur</code></td><td>off</td><td>never keep a frame blurrier than the frames near it</td></tr>
+<tr><td><code>--blur-margin</code></td><td>0.03</td><td>how much blurrier than the frames near it is blurred</td></tr>
+<tr><td><code>--max</code></td><td></td><td>keep at most this many, evenly spread</td></tr>
+<tr><td><code>--dry-run</code></td><td>off</td><td>report the picks, write nothing</td></tr>
+<tr><td><code>--force</code></td><td>off</td><td>write into a folder that is not empty</td></tr>
+<tr><td><code>-q, --quiet</code></td><td>off</td><td>no progress or summary; errors still print</td></tr>
+</tbody>
+</table></div>
+<h2 id="what-it-writes">What it writes</h2>
+<pre><code>picked/capture/
+  frame_000000_t0.000s.png
+  frame_000024_t1.000s.png
+  manifest.json</code></pre>
+<p>Picked frames keep their file names, so a frame that came from <code>extract-frames</code> still carries its frame number and time.</p>
+<p><code>manifest.json</code> records the folder the frames came from, the settings used, how many frames were looked at and how many kept, and one entry per pick: its file, its sharpness, which group it belongs to and how many frames that group had.</p>
+<p>The examples page walks through these settings on the sixteen sample frames, with the frames each one kept.</p>
+<p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/guide/src/tool-frame-picker.md"><code>docs/guide/src/tool-frame-picker.md</code></a>.</p>
+  </main>
+</div>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Smidja Studio · MIT · © 2026 ppincak</span>
+    <div class="spacer"></div>
+    <a href="../index.html">Home</a>
+    <a href="https://github.com/ppincak/smidja-studio">GitHub</a>
+    <a href="https://github.com/ppincak/smidja-studio/releases">Releases</a>
+  </div>
+</footer>
+
+<script>
+  // The contents stay open beside the page on a wide screen; on a phone they fold above it.
+  const side = document.getElementById("side");
+  if (side && window.matchMedia("(min-width: 900px)").matches) side.open = true;
+</script>
+</body>
+</html>

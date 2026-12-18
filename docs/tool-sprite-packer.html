@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>sprite-packer · Smidja Studio docs</title>
+  <meta name="theme-color" content="#2A2226">
+  <link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<!-- Written by docs/guide/build.py; edit the markdown it is made from, then run it. -->
+
+<header class="bar">
+  <nav class="wrap" aria-label="Site">
+    <a class="brand" href="../index.html"><img src="../assets/logo.svg" alt="">smidja studio</a>
+    <div class="links">
+      <a href="index.html">Docs</a>
+      <a href="guide.html">Guide</a>
+      <a href="examples.html">Examples</a>
+    </div>
+    <div class="spacer"></div>
+    <a class="btn small primary" href="https://github.com/ppincak/smidja-studio">github ↗</a>
+  </nav>
+</header>
+
+<div class="wrap docs">
+  <details class="side" id="side">
+    <summary>Contents</summary>
+    <nav aria-label="Docs">
+<a class="guide-link" href="guide.html"><span class="pixel">guide →</span><small>10 runs · 9 min · start here</small></a>
+<ul class="side-list">
+<li><a href="index.html">Overview</a></li>
+</ul>
+<p class="side-head">Make</p><ul class="side-list">
+<li><a href="app-board.html">Board</a></li>
+<li><a href="app-recipes.html">Recipes</a></li>
+<li><a href="app-generate.html">Generate</a></li>
+<li><a href="app-build.html">Build</a><ul class="side-sub"><li><a href="app-pick.html">Pick</a></li><li><a href="app-edit.html">Edit</a></li><li><a href="app-pack.html">Sheet</a></li><li><a href="app-animate.html">Animate</a></li><li><a href="app-compose.html">Layers</a></li></ul></li>
+</ul>
+<p class="side-head">Kept</p><ul class="side-list">
+<li><a href="app-assets.html">Assets</a></li>
+<li><a href="app-framesets.html">Frame sets</a></li>
+<li><a href="app-prompts.html">Prompts</a></li>
+</ul>
+<p class="side-head">Plan</p><ul class="side-list">
+<li><a href="app-catalog.html">Catalog</a></li>
+<li><a href="app-level.html">Levels</a></li>
+<li><a href="app-story.html">Story</a></li>
+<li><a href="app-game.html">Game</a><ul class="side-sub"><li><a href="app-disk.html">Disk</a></li><li><a href="app-godot.html">Working in a Godot project</a></li></ul></li>
+</ul>
+<p class="side-head">Around the app</p><ul class="side-list">
+<li><a href="app-shell.html">Shell and settings</a></li>
+<li><a href="app-pickers.html">Pickers</a></li>
+<li><a href="app-log.html">Log</a></li>
+<li><a href="app-licences.html">Models and licences</a></li>
+</ul>
+<details class="side-fold" open><summary>10 command-line tools</summary><ul class="side-list">
+<li><a href="tool-prompt-forge.html">prompt-forge</a></li>
+<li><a href="tool-comfy-batch.html">comfy-batch</a></li>
+<li><a href="tool-contact-sheet.html">contact-sheet</a></li>
+<li><a href="tool-frame-extractor.html">frame-extractor</a></li>
+<li><a href="tool-frame-picker.html">frame-picker</a></li>
+<li><a href="tool-background-remover.html">background-remover</a></li>
+<li><a href="tool-frame-sizer.html">frame-sizer</a></li>
+<li><a href="tool-sprite-packer.html" aria-current="page">sprite-packer</a><ul class="toc"><li class="lvl2"><a href="#setting-it-up">Setting it up</a></li><li class="lvl2"><a href="#a-first-run">A first run</a></li><li class="lvl2"><a href="#choosing-a-layout">Choosing a layout</a></li><li class="lvl2"><a href="#trimming">Trimming</a></li><li class="lvl2"><a href="#pixel-art-from-an-image-generator">Pixel art from an image generator</a></li><li class="lvl2"><a href="#files-for-a-game-engine">Files for a game engine</a></li><li class="lvl2"><a href="#anchors">Anchors</a></li><li class="lvl2"><a href="#options">Options</a></li><li class="lvl2"><a href="#what-it-writes">What it writes</a></li><li class="lvl2"><a href="#recolour">Recolour</a></li></ul></li>
+<li><a href="tool-animation-builder.html">animation-builder</a></li>
+<li><a href="tool-palette-extractor.html">palette-extractor</a></li>
+</ul></details>
+<ul class="side-list side-last">
+<li><a href="examples.html">Examples <small>real runs</small></a></li>
+</ul>
+    </nav>
+  </details>
+  <main class="doc">
+<h1 id="sprite-packer">sprite-packer</h1>
+<p class="note">Command: <code>pack-sprites</code></p>
+<p>sprite-packer lays a folder of pictures onto one picture, a <em>sprite sheet</em>, which is how game engines like to load the frames of an animation or a set of icons. Beside the sheet it writes an <em>atlas</em>: a JSON file that records where on the sheet every frame landed and which file it came from. It can also write the files Godot, Aseprite and Unity read directly.</p>
+<p>It is the end of the sprite chain. <a href="tool-frame-extractor.html"><code>frame-extractor</code></a> takes the frames out of a video, <a href="tool-frame-picker.html"><code>frame-picker</code></a> keeps the ones that differ, <a href="tool-background-remover.html"><code>background-remover</code></a> cuts them off their background, <a href="tool-frame-sizer.html"><code>frame-sizer</code></a> brings them to one height when they drift, and sprite-packer packs them into a sheet. <a href="tool-animation-builder.html"><code>animation-builder</code></a> can then play a sheet back as a GIF.</p>
+<p>The same project has a second command, <code>recolour-sprites</code>, which makes a copy of a set of frames in other colours. It is described at the end of this page.</p>
+<h2 id="setting-it-up">Setting it up</h2>
+<p>The tools run from the project's repository. You need it cloned to your disk (the <a href="index.html#install">overview</a> shows how) and <a href="https://docs.astral.sh/uv/">uv</a>, which runs them. Each tool is a project of its own, so install it once from its folder:</p>
+<pre><code>cd tools/sprite-packer
+uv sync</code></pre>
+<p>Then run the commands below from that folder.</p>
+<h2 id="a-first-run">A first run</h2>
+<p><code>--dry-run</code> works out the sheet without writing it, which answers the usual first question: how big will it be? Here it is on the seven sample cutouts that come with the tool:</p>
+<pre><code>uv run pack-sprites examples/input --dry-run</code></pre>
+<pre><code>7 sprites packed into 384x384 (grid, 3x3 of 128x128 cells, 78% used)
+dry run: nothing written</code></pre>
+<p>Seven frames went into a grid of three by three, so two cells are empty and 78% of the sheet is used.</p>
+<p>To write the sheet, give your folder:</p>
+<pre><code>uv run pack-sprites frames/run</code></pre>
+<p>This writes <code>sheets/run.png</code> and its atlas <code>sheets/run.json</code>, named after the folder. <code>-o</code> names another file.</p>
+<h2 id="choosing-a-layout">Choosing a layout</h2>
+<p><code>--layout</code> picks between two arrangements.</p>
+<p><strong><code>grid</code></strong>, the default, gives every frame a cell of the same size. Cells are as large as the largest picture unless <code>--cell</code> says otherwise, and smaller pictures are centred in theirs. Such a sheet is fully described by three numbers (columns, rows and cell size), so an engine can cut it up without reading the atlas at all. This is what the usual animation players in Godot and Unity expect. Use it for animation frames, which are normally all one size.</p>
+<p><strong><code>packed</code></strong> sorts the pictures tallest first and sets them on shelves, starting a new shelf when the sheet reaches <code>--max-width</code>. Nothing lines up, so the atlas is the only way to find a frame, but when the sizes differ the sheet is much smaller. Use it for icons and odds and ends.</p>
+<p>For a grid you can set the shape. <code>-c</code> gives the number of columns (the default is a nearly square sheet), so <code>-c 12</code> on twelve frames makes a single strip:</p>
+<pre><code>uv run pack-sprites frames/run -c 12 --padding 2</code></pre>
+<p><code>--padding</code> leaves a gap between frames. A small gap keeps one frame's edge from showing in its neighbour when the engine smooths the picture. <code>--margin</code> adds a border around the whole sheet. <code>--pot</code> rounds the sheet up to a power of two (256, 512, 1024...) for hardware that needs it, and <code>--square</code> makes it square.</p>
+<h2 id="trimming">Trimming</h2>
+<p><code>--trim</code> crops the transparent border off every frame before packing. The atlas records each frame's original size and how much was cropped from its left and top, which is what an engine needs to draw the sprite as if it had never been cropped.</p>
+<p>With <code>packed</code> this saves real space. The seven sample frames take 384x384 as a grid and 773x123 packed and trimmed:</p>
+<pre><code>uv run pack-sprites examples/input --layout packed --trim -o examples/out/packed.png</code></pre>
+<pre><code>7 sprites packed into 773x123 (packed, 96% used)
+written to examples\out\packed.png and examples\out\packed.json</code></pre>
+<p>With <code>grid</code>, trimming does not make the sheet smaller. Each frame is drawn back at the place it was cropped from, so a character that moves about inside its canvas still animates smoothly, and the cells stay the size of the original canvas.</p>
+<p>Only transparency counts as empty. A transparent border is cropped whatever colour hides in it; an opaque black one is kept.</p>
+<h2 id="pixel-art-from-an-image-generator">Pixel art from an image generator</h2>
+<p>An image generator asked for pixel art paints each art pixel as a block of several screen pixels, with soft edges and a few more colours than the art really has. <code>--pixel-snap</code> puts such a picture back on its own grid. It finds the block size and shrinks every block to a single pixel of the block's main colour, so a 1024x1024 frame painted in 8-pixel blocks comes out 128x128. <code>--pixel-snap 8</code> gives the block size yourself. When no grid can be found, the frames are left as they are and a note says so.</p>
+<p><code>--colors N</code> reduces all frames to one shared palette of at most N colours, so the colours do not flicker from frame to frame. It works without <code>--pixel-snap</code> too. <code>--keep-size</code> scales the snapped frames back up to their old size, for a sheet at the original scale with clean square pixels.</p>
+<h2 id="files-for-a-game-engine">Files for a game engine</h2>
+<p>The atlas is this tool's own format. <code>--export</code> also writes a file your engine loads directly, beside the sheet. Repeat the flag for several engines.</p>
+<div class="table-box"><table>
+<thead><tr><th><code>--export</code></th><th>File</th><th>What it is</th></tr></thead>
+<tbody>
+<tr><td><code>godot</code></td><td><code>&lt;sheet&gt;.tres</code></td><td>a Godot 4 SpriteFrames resource, ready for an AnimatedSprite2D</td></tr>
+<tr><td><code>aseprite</code></td><td><code>&lt;sheet&gt;.aseprite.json</code></td><td>Aseprite's JSON export format, a tag per animation</td></tr>
+<tr><td><code>unity</code></td><td><code>&lt;sheet&gt;.png.meta</code></td><td>Unity import settings that slice the sheet into named sprites</td></tr>
+</tbody>
+</table></div>
+<pre><code>uv run pack-sprites cutouts/run --export godot --export aseprite</code></pre>
+<p>Unless you say more, the export describes one animation that plays every frame. <code>--animation</code> names it (it takes the sheet's name otherwise), <code>--fps</code> sets its speed (12 frames a second by default) and <code>--no-loop</code> makes it play once.</p>
+<p>A sheet often holds several animations, such as idle, run and hurt. Describe them in a JSON file and pass it with <code>--animations</code>. Each entry names the animation, lists the frames it plays (numbered from 0 in the order they were packed, and a frame may appear more than once), gives the time of each played frame in milliseconds, and says how many times it plays, where 0 means forever:</p>
+<pre><code class="language-json">[
+  { "name": "idle", "frames": [0, 1, 2], "durations": [125, 125, 125], "loop": 0 },
+  { "name": "run", "frames": [3, 4, 5, 4], "durations": [80, 80, 120, 80], "loop": 0 },
+  { "name": "hurt", "frames": [6], "durations": [300], "loop": 1 }
+]</code></pre>
+<p>The atlas keeps these animations too, and <a href="tool-animation-builder.html"><code>build-animation</code></a> can play any one of them from the sheet.</p>
+<p>Trimmed frames keep their place in every export. The Godot file refers to the sheet by a path relative to itself, so keep the two files together.</p>
+<h2 id="anchors">Anchors</h2>
+<p>In Smidja Studio's edit you can mark, on each frame, where the character stands (its <em>pivot</em>, usually between the feet), where it can be hit, where it hits, and named points such as a hand. Those marks are saved beside the frames as <code>anchors.json</code>. When the folder you pack holds that file, sprite-packer carries the marks into the atlas, so a game can read them from the same place as the frames. Every frame gets a pivot: a frame you did not mark takes the marks of the first frame you did.</p>
+<p>The marks are in each frame's own pixels, before any trimming, and the atlas records how each frame was trimmed, so a game can place them either way. <code>--no-anchors</code> leaves the file out. Pixel snap leaves it out too, with a note, because it changes the size of the frames the marks sit on.</p>
+<h2 id="options">Options</h2>
+<div class="table-box"><table>
+<thead><tr><th>Option</th><th>Default</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>input</code></td><td></td><td>the folder of pictures</td></tr>
+<tr><td><code>-o, --output</code></td><td><code>sheets/&lt;folder&gt;.png</code></td><td>the sheet to write</td></tr>
+<tr><td><code>--layout</code></td><td><code>grid</code></td><td><code>grid</code> or <code>packed</code></td></tr>
+<tr><td><code>-c, --columns</code></td><td>near-square</td><td>grid columns</td></tr>
+<tr><td><code>-r, --rows</code></td><td>derived</td><td>grid rows</td></tr>
+<tr><td><code>--cell</code></td><td>largest picture</td><td>cell size as <code>WxH</code></td></tr>
+<tr><td><code>-p, --padding</code></td><td>0</td><td>gap between sprites</td></tr>
+<tr><td><code>-m, --margin</code></td><td>0</td><td>border around the sheet</td></tr>
+<tr><td><code>--trim</code></td><td>off</td><td>crop transparent borders</td></tr>
+<tr><td><code>--max-width</code></td><td>2048</td><td>where <code>packed</code> starts a new shelf</td></tr>
+<tr><td><code>--pot</code></td><td>off</td><td>round the sheet up to a power of two</td></tr>
+<tr><td><code>--square</code></td><td>off</td><td>make the sheet square</td></tr>
+<tr><td><code>--background</code></td><td>transparent</td><td>the sheet's background: <code>none</code>, a hex code, a name or <code>r,g,b</code></td></tr>
+<tr><td><code>--sort</code></td><td><code>natural</code></td><td>frame order: <code>natural</code>, <code>name</code>, <code>mtime</code>, <code>none</code></td></tr>
+<tr><td><code>--recursive</code></td><td>off</td><td>include subfolders</td></tr>
+<tr><td><code>--atlas</code></td><td><code>&lt;sheet&gt;.json</code></td><td>where to write the atlas</td></tr>
+<tr><td><code>--no-atlas</code></td><td>off</td><td>write the sheet only</td></tr>
+<tr><td><code>--no-anchors</code></td><td>off</td><td>leave the folder's <code>anchors.json</code> out of the atlas</td></tr>
+<tr><td><code>--pixel-snap</code></td><td>off</td><td>snap pixel art to its grid; a number gives the block size</td></tr>
+<tr><td><code>--colors</code></td><td>all</td><td>share one palette of at most this many colours</td></tr>
+<tr><td><code>--keep-size</code></td><td>off</td><td>scale snapped frames back up to their old size</td></tr>
+<tr><td><code>--export</code></td><td>none</td><td><code>godot</code>, <code>aseprite</code>, <code>unity</code>; repeatable</td></tr>
+<tr><td><code>--animation</code></td><td>the sheet's name</td><td>the exported animation's name</td></tr>
+<tr><td><code>--fps</code></td><td>12</td><td>the exported animation's frame rate</td></tr>
+<tr><td><code>--no-loop</code></td><td>off</td><td>the exported animation plays once</td></tr>
+<tr><td><code>--animations</code></td><td>none</td><td>a JSON file of the sheet's named animations</td></tr>
+<tr><td><code>--dry-run</code></td><td>off</td><td>report the sheet, write nothing</td></tr>
+<tr><td><code>--force</code></td><td>off</td><td>overwrite an existing sheet</td></tr>
+<tr><td><code>-q, --quiet</code></td><td>off</td><td>no progress or summary; errors still print</td></tr>
+</tbody>
+</table></div>
+<p>Frames are laid out in <code>natural</code> order by default, which reads numbers in names as numbers: <code>frame_2</code> comes before <code>frame_10</code>. <code>--sort name</code> is plain alphabetical order, <code>mtime</code> is by the time the file was last changed, and <code>none</code> takes the folder as it comes.</p>
+<h2 id="what-it-writes">What it writes</h2>
+<pre><code>sheets/
+  run.png
+  run.json</code></pre>
+<p>The atlas describes the sheet (its size, layout, columns, rows and cell size) and lists every frame: its name and file, its rectangle on the sheet (<code>x</code>, <code>y</code>, <code>w</code>, <code>h</code>), and under <code>source</code> the size of the picture it came from and where the kept pixels sat inside it. Without <code>--trim</code> that is always the whole picture.</p>
+<pre><code class="language-json">{
+  "sheet": {
+    "file": "run.png",
+    "width": 384, "height": 256,
+    "layout": "grid",
+    "columns": 4, "rows": 4,
+    "cell": { "width": 96, "height": 64 }
+  },
+  "source": { "dir": "../frames/run", "count": 16 },
+  "occupancy": 1.0,
+  "frames": [
+    {
+      "name": "frame_1", "file": "frame_1.png", "index": 0,
+      "x": 0, "y": 0, "w": 96, "h": 64,
+      "source": { "w": 96, "h": 64, "offset_x": 0, "offset_y": 0 }
+    }
+  ]
+}</code></pre>
+<p>With <code>--export</code> the atlas also lists the engine files written beside it, and with <code>--export</code> or <code>--animations</code> the animations the sheet carries. When the folder held anchors, each frame also has a <code>data</code> with its pivot and any boxes and points.</p>
+<h2 id="recolour">Recolour</h2>
+<p>The project's second command, <code>recolour-sprites</code>, makes a copy of a folder of frames in other colours: the same character with a blue robe, say.</p>
+<p>A robe is not one colour but a range of shades from dark to light. So the command first gathers the colours of the whole set into groups by hue. <code>--groups</code> prints them and writes nothing:</p>
+<pre><code>uv run recolour-sprites examples/input --groups &gt; $null</code></pre>
+<pre><code>9 groups in 7 frames (3545 colours, 58081 opaque pixels)
+  g1  red     #871516  13 shades, 35056 px
+  g2  black   #140707  3 shades, 10697 px
+  g3  grey    #afa19c  6 shades, 5409 px
+  g4  orange  #f8d6b3  3 shades, 4937 px
+  g5  white   #fceee6  1 shade, 1452 px
+  g6  orange  #f0bc66  1 shade, 312 px
+  g7  yellow  #fae149  1 shade, 183 px
+  g8  purple  #a69cc6  3 shades, 27 px
+  g9  teal    #94d8c6  1 shade, 8 px
+note: more colours than are read one by one; they were counted at 5 bits a
+      channel (3545) and the 3545 commonest gathered into shades.</code></pre>
+<p>Each group has an id (<code>g1</code>, <code>g2</code>, ..., largest first), a colour name, the colour that stands for it and how many pixels it covers. The groups themselves are printed as JSON on standard output, which the example above throws away to show only the summary (<code>&gt; $null</code> is how PowerShell does that; in bash, write <code>&gt; /dev/null</code>). The same folder always gives the same groups.</p>
+<p>Then you write a <em>look</em>: a small JSON file that says what happens to which group. This one turns the reds to blue and sends the gold to an ice blue:</p>
+<pre><code class="language-json">{
+  "groups": {
+    "g1": { "hue": -120 },
+    "g6": { "target": "#7fd4ff" }
+  }
+}</code></pre>
+<p>A group can be changed in these ways:</p>
+<div class="table-box"><table>
+<thead><tr><th>Key</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>hue</code></td><td>turns the group's hue by this many degrees, -180 to 180</td></tr>
+<tr><td><code>saturation</code></td><td>multiplies how vivid it is, 0 to 4; 1 leaves it</td></tr>
+<tr><td><code>lightness</code></td><td>makes it lighter or darker, -100 to 100</td></tr>
+<tr><td><code>target</code></td><td>a colour as <code>#rrggbb</code>: the group takes this colour, each shade keeping its step</td></tr>
+<tr><td><code>flat</code></td><td>with <code>target</code>: one flat colour, with the shading gone</td></tr>
+</tbody>
+</table></div>
+<p><code>--look</code> writes the recoloured copy:</p>
+<pre><code>uv run recolour-sprites examples/input --look examples/fox-look.json -o examples/out/fox-blue</code></pre>
+<pre><code>7 frames recoloured (g1, g6): 35689 pixels changed in 7 of them
+written to examples\out\fox-blue</code></pre>
+<p>Shading is kept: a hue turn leaves every shade as light or dark as it was. Pixels of the groups the look does not name come out exactly as they were, and transparency is never changed.</p>
+<p>The copy goes to <code>-o</code>, or to <code>recoloured/&lt;folder&gt;</code> when you give none: one PNG per picture under its own name, with a <code>manifest.json</code> that records the folder read, the groups, the look and how many pixels changed in each file. The command takes <code>--dry-run</code> (count what would change, write nothing), <code>--force</code>, <code>--sort</code>, <code>--recursive</code> and <code>-q</code> as <code>pack-sprites</code> does.</p>
+<p>The examples page shows every command on this page with its output, and the sheet and the recoloured frame they made.</p>
+<p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/guide/src/tool-sprite-packer.md"><code>docs/guide/src/tool-sprite-packer.md</code></a>.</p>
+  </main>
+</div>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Smidja Studio · MIT · © 2026 ppincak</span>
+    <div class="spacer"></div>
+    <a href="../index.html">Home</a>
+    <a href="https://github.com/ppincak/smidja-studio">GitHub</a>
+    <a href="https://github.com/ppincak/smidja-studio/releases">Releases</a>
+  </div>
+</footer>
+
+<script>
+  // The contents stay open beside the page on a wide screen; on a phone they fold above it.
+  const side = document.getElementById("side");
+  if (side && window.matchMedia("(min-width: 900px)").matches) side.open = true;
+</script>
+</body>
+</html>

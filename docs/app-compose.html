@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Layers · Smidja Studio docs</title>
+  <meta name="theme-color" content="#2A2226">
+  <link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<!-- Written by docs/guide/build.py; edit the markdown it is made from, then run it. -->
+
+<header class="bar">
+  <nav class="wrap" aria-label="Site">
+    <a class="brand" href="../index.html"><img src="../assets/logo.svg" alt="">smidja studio</a>
+    <div class="links">
+      <a href="index.html">Docs</a>
+      <a href="guide.html">Guide</a>
+      <a href="examples.html">Examples</a>
+    </div>
+    <div class="spacer"></div>
+    <a class="btn small primary" href="https://github.com/ppincak/smidja-studio">github ↗</a>
+  </nav>
+</header>
+
+<div class="wrap docs">
+  <details class="side" id="side">
+    <summary>Contents</summary>
+    <nav aria-label="Docs">
+<a class="guide-link" href="guide.html"><span class="pixel">guide →</span><small>10 runs · 9 min · start here</small></a>
+<ul class="side-list">
+<li><a href="index.html">Overview</a></li>
+</ul>
+<p class="side-head">Make</p><ul class="side-list">
+<li><a href="app-board.html">Board</a></li>
+<li><a href="app-recipes.html">Recipes</a></li>
+<li><a href="app-generate.html">Generate</a></li>
+<li><a href="app-build.html">Build</a><ul class="side-sub"><li><a href="app-pick.html">Pick</a></li><li><a href="app-edit.html">Edit</a></li><li><a href="app-pack.html">Sheet</a></li><li><a href="app-animate.html">Animate</a></li><li><a href="app-compose.html" aria-current="page">Layers</a><ul class="toc"><li class="lvl2"><a href="#before-you-start">Before you start</a></li><li class="lvl2"><a href="#the-base">The base</a></li><li class="lvl2"><a href="#adding-a-layer">Adding a layer</a></li><li class="lvl2"><a href="#the-layers-list">The layers list</a></li><li class="lvl2"><a href="#where-a-layer-sits">Where a layer sits</a></li><li class="lvl2"><a href="#how-a-layer-s-frames-play">How a layer's frames play</a></li><li class="lvl2"><a href="#how-a-layer-looks">How a layer looks</a></li><li class="lvl2"><a href="#a-shadow">A shadow</a></li><li class="lvl2"><a href="#playing-it">Playing it</a></li><li class="lvl3"><a href="#holding-a-frame">Holding a frame</a></li><li class="lvl3"><a href="#the-loop-seam">The loop seam</a></li><li class="lvl2"><a href="#making-a-set-of-it">Making a set of it</a></li><li class="lvl2"><a href="#keys">Keys</a></li></ul></li></ul></li>
+</ul>
+<p class="side-head">Kept</p><ul class="side-list">
+<li><a href="app-assets.html">Assets</a></li>
+<li><a href="app-framesets.html">Frame sets</a></li>
+<li><a href="app-prompts.html">Prompts</a></li>
+</ul>
+<p class="side-head">Plan</p><ul class="side-list">
+<li><a href="app-catalog.html">Catalog</a></li>
+<li><a href="app-level.html">Levels</a></li>
+<li><a href="app-story.html">Story</a></li>
+<li><a href="app-game.html">Game</a><ul class="side-sub"><li><a href="app-disk.html">Disk</a></li><li><a href="app-godot.html">Working in a Godot project</a></li></ul></li>
+</ul>
+<p class="side-head">Around the app</p><ul class="side-list">
+<li><a href="app-shell.html">Shell and settings</a></li>
+<li><a href="app-pickers.html">Pickers</a></li>
+<li><a href="app-log.html">Log</a></li>
+<li><a href="app-licences.html">Models and licences</a></li>
+</ul>
+<details class="side-fold"><summary>10 command-line tools</summary><ul class="side-list">
+<li><a href="tool-prompt-forge.html">prompt-forge</a></li>
+<li><a href="tool-comfy-batch.html">comfy-batch</a></li>
+<li><a href="tool-contact-sheet.html">contact-sheet</a></li>
+<li><a href="tool-frame-extractor.html">frame-extractor</a></li>
+<li><a href="tool-frame-picker.html">frame-picker</a></li>
+<li><a href="tool-background-remover.html">background-remover</a></li>
+<li><a href="tool-frame-sizer.html">frame-sizer</a></li>
+<li><a href="tool-sprite-packer.html">sprite-packer</a></li>
+<li><a href="tool-animation-builder.html">animation-builder</a></li>
+<li><a href="tool-palette-extractor.html">palette-extractor</a></li>
+</ul></details>
+<ul class="side-list side-last">
+<li><a href="examples.html">Examples <small>real runs</small></a></li>
+</ul>
+    </nav>
+  </details>
+  <main class="doc">
+<h1 id="layers">Layers</h1>
+<p>The layers place attaches other sprites to an animation and shows how they move together: a sword in a hand, a hat on a head, a glow around a fist, a shadow under the feet. You come here when a character should carry or wear something that you have as a separate picture, and you want to see it follow the movement frame by frame before it goes into the game.</p>
+<p>What you build here is a preview until you press <strong>make a set of it…</strong>. That draws every frame with its layers on into a new frame set, which then goes on a sheet like any other set.</p>
+<h2 id="before-you-start">Before you start</h2>
+<p>The layers place needs a saved sheet. Until the open set's sheet is saved, the page says that a scene is made on a sheet and offers <strong>back to the sheet</strong>. See <a href="app-pack.html">Sheet</a>. The app still says <em>scene</em> in a few spots like this one; there it means this place, not a scene of the catalog.</p>
+<p>Place a named point in <a href="app-edit.html">Edit</a> first. A layer follows a <strong>point</strong> of the character, such as <code>hand</code>, that you placed with edit's anchors tool on the frames. Where the base has no such point, the page says so.</p>
+<h2 id="the-base">The base</h2>
+<p>Everything is attached to the <strong>base</strong>: one of the sheet's animations, with its own frames and timing. Choose it in the header, under <strong>on &lt;sheet&gt; ›</strong>, which lists the sheet's animations. A flip is not in that list, and is not offered as a layer either: attach to the animation it mirrors.</p>
+<p>The timing belongs to the base animation and cannot be changed here. <strong>change it on the sheet →</strong> takes you to where it is set (see <a href="app-animate.html">Animate</a>). Only when the sheet has no animation yet is the base simply every frame of the sheet, and then you set its speed here. <strong>make an animation on the sheet →</strong> is the better way on from there.</p>
+<p>The <a href="app-catalog.html">Catalog</a> can bring you here directly: <strong>open in scene →</strong> on a character's animation opens the right set with that animation as the base (the <em>scene</em> in that button is this place).</p>
+<h2 id="adding-a-layer">Adding a layer</h2>
+<p><strong>+ layer</strong> opens a drawer where you choose the layer's pictures. It has four tabs:</p>
+<ul>
+<li><strong>sheets</strong>: an animation from any saved sheet. A layer made from one plays at its own timing.</li>
+<li><strong>assets</strong>: renders and kept pictures from your assets. If you pick several, they become the frames of one layer, in the order you picked them.</li>
+<li><strong>frame sets</strong>: another frame set. A strip of its frames lets you use only a stretch of them: click the first frame and <strong>shift</strong>-click the last.</li>
+<li><strong>file</strong>: picture files from your disk.</li>
+</ul>
+<p><strong>ride</strong> in the drawer chooses the point of the base the layer follows. You can also drop picture files straight on the preview to add them as a layer. A base can carry up to 8 layers, and the animation with its layers on can be at most 96 positions long.</p>
+<h2 id="the-layers-list">The layers list</h2>
+<p>The list beside the preview shows every layer, and the base is a row in it too. The order of the rows is the order of drawing: a layer above the base stands in front of the character, a layer below it stands behind. Drag a row to move it, the base included.</p>
+<ul>
+<li>Double-click a name, or press <strong>F2</strong>, to rename a layer.</li>
+<li>The eye hides a layer. <strong>alt</strong>-click an eye to see that layer alone. The base's eye hides the base in the preview only, which helps when you want to look at a layer by itself.</li>
+<li>The lock keeps a layer from being moved when you drag on the preview or press the arrow keys.</li>
+<li>The slider at the foot sets the selected layer's opacity.</li>
+<li>Right-click a layer for its menu: rename, duplicate, <strong>replace the picture…</strong> (the layer keeps its point and its placements), <strong>bring to the front</strong>, <strong>send behind the base</strong>, show only this, and remove.</li>
+</ul>
+<p>A layer whose frame set has been removed stays in the list, marked <em>its set is gone</em>, until you give it another picture or remove it.</p>
+<p>Every change you make in this place can be undone: <strong>Ctrl+Z</strong> takes the last one back and <strong>Ctrl+Shift+Z</strong> does it again.</p>
+<p><img src="../assets/docs/place-layers.png" alt="the layers place with a shadow under a walk: the layers list on the left with the base and the shadow, the preview in the middle with the row that plays it, and on the right the selected shadow&#x27;s settings, its size, softness, look and place"></p>
+<h2 id="where-a-layer-sits">Where a layer sits</h2>
+<p>Select a layer, and the panel beside the preview shows how it is attached. Two points decide where it sits. <strong>to point</strong> is the point on the base that the layer rides, such as the hand. <strong>its grip</strong> is the point of the layer that is put there: the pivot of the layer's own frames, or a named point of its own, such as the hilt of a sword. On every frame, the grip is placed on the point, so the layer follows the movement without any work from you.</p>
+<p><strong>no point</strong> says what the layer does on a frame where the base has no such point. With <strong>stay</strong> it stays where it was on the frame before. With <strong>work out</strong> its place is worked out from the frames around that do have the point. With <strong>hide</strong> it is not drawn on that frame.</p>
+<p>Where the point alone is not enough, adjust by hand. The switch at the end of the row under the preview says what a drag on the preview does: <strong>move</strong> shifts the selected layer on the frame shown, <strong>turn</strong> rotates it about its grip. The arrow keys nudge it by a pixel, or by 5 with <strong>shift</strong>. <strong>show the point</strong> in the same row draws the point the layer rides.</p>
+<p>An adjustment applies as far as <strong>apply to</strong> says: <strong>this frame</strong>, <strong>from here</strong> on, or <strong>all frames</strong>. So you can turn a sword a little for the whole animation and then correct just the two frames of the swing. <strong>Del</strong> removes the adjustment on the frame shown, and the layer follows the point again. <strong>Ctrl+D</strong> copies the previous frame's placement.</p>
+<p>A layer can also change sides for a single frame. The panel has a choice of in front or behind for the frame shown, for a sword that passes behind the body in the middle of a swing.</p>
+<p>Two more settings sit with these. <strong>flip</strong> mirrors the layer, for a sword drawn facing the other way. <strong>between keys</strong> says how the layer gets from one frame you placed by hand to the next: <strong>hold</strong> keeps each placement until the next one, <strong>linear</strong> moves it there in even steps, and <strong>ease</strong> starts and ends the move gently.</p>
+<h2 id="how-a-layer-s-frames-play">How a layer's frames play</h2>
+<p>A layer with more than one frame is a small animation of its own, and <strong>mode</strong> says how its frames line up with the base:</p>
+<ul>
+<li><strong>own timing</strong>: it plays at its own speed against the base's. This is for a layer taken from a sheet animation.</li>
+<li><strong>runs</strong>: it cycles on its own beside the base, and the whole animation is as long as the two take to line up again.</li>
+<li><strong>fit</strong>: its frames are spread over the length of the base.</li>
+<li><strong>once</strong>: it plays once, starting from a position you choose, and then rests. You choose what shows before and after: its first frame, its last frame, or nothing.</li>
+<li><strong>pin</strong>: you name the frame it shows at each position.</li>
+</ul>
+<p>Own timing and runs add two fields. <strong>speed</strong> makes the layer's frames go by faster or slower against the base, and <strong>starts at</strong> is the frame of its own it begins on.</p>
+<p>A layer with a single picture needs none of this.</p>
+<h2 id="how-a-layer-looks">How a layer looks</h2>
+<p>Under <strong>look</strong>, <strong>blend</strong> says how the layer is laid over what is under it. <strong>normal</strong> covers it. <strong>add</strong> adds the layer's light to what is under it, for a glow, a spark or fire. <strong>multiply</strong> darkens what is under it, for a shade or a stain. <strong>opacity %</strong> is how much of the layer shows, and like a placement it can be set for this frame, from here on, or for all frames, so a glow can fade in.</p>
+<h2 id="a-shadow">A shadow</h2>
+<p><strong>+ shadow</strong> draws a soft shadow under the character's feet. It needs no picture. You set its <strong>size %</strong> against the character and its <strong>softness px</strong>, which is how far its edge is blurred. The shadow stays on the ground: with <strong>shrink as the pivot rises</strong> on, it gets smaller when the character jumps, as a real shadow would. A base has one shadow.</p>
+<h2 id="playing-it">Playing it</h2>
+<p>The row under the preview plays the animation with its layers: a frame back, play or pause (<strong>space</strong> does the same), a frame on, and a counter. It is greyed until there are two frames to play. The rest of the row is the same as on the sheet's animations: <strong>speed</strong> (only how fast it plays here), <strong>zoom</strong>, <strong>onion skin</strong> (the frame before, faint, under the current one), <strong>pixel grid</strong> and what is <strong>behind</strong> the picture, a checker, dark or light.</p>
+<p>Under the preview, <strong>what plays</strong> draws the animation as it runs, as on the sheet: each frame as wide as it lasts, or the pictures in the order they play. Drag or click to go to a moment. A frame that is held longer has a coloured foot.</p>
+<p>The timeline under it has a column for every frame, with rows for the base's frame, how long it plays, the layer's frame, whether you moved the layer there, and whether the layer is in front or behind.</p>
+<h3 id="holding-a-frame">Holding a frame</h3>
+<p>To make a frame last longer, go to it and type its milliseconds in <strong>position 3 plays</strong>, or press <strong>×2</strong> or <strong>h</strong> to double it. <strong>shift+h</strong> lets it go. A hold made here counts only in the layers place. The sheet's animation keeps its own timing.</p>
+<h3 id="the-loop-seam">The loop seam</h3>
+<p>When the animation with its layers jumps visibly where the loop starts again, a card shows the two frames. <strong>show the seam</strong> goes there, and <strong>it is fine</strong> puts the card away.</p>
+<h2 id="making-a-set-of-it">Making a set of it</h2>
+<p><strong>make a set of it…</strong> asks for a name and then draws every frame, the base with its layers on, into a new frame set. The new set opens in edit, and from there it goes on a sheet like any other. The original set and its sheet are not changed.</p>
+<p>The new set is plain frames. It carries no timing, so you make its animations on its own sheet.</p>
+<h2 id="keys">Keys</h2>
+<div class="table-box"><table>
+<thead><tr><th>Key</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><strong>space</strong></td><td>play or pause</td></tr>
+<tr><td>arrows</td><td>nudge the selected layer by a pixel</td></tr>
+<tr><td><strong>shift</strong> + arrows</td><td>nudge it by 5 pixels</td></tr>
+<tr><td><strong>Del</strong></td><td>let the layer follow its point again on this frame</td></tr>
+<tr><td><strong>Ctrl+D</strong></td><td>copy the previous frame's placement</td></tr>
+<tr><td><strong>F2</strong></td><td>rename the layer</td></tr>
+<tr><td><strong>Ctrl+J</strong></td><td>duplicate the layer</td></tr>
+<tr><td><strong>alt+↑</strong>, <strong>alt+↓</strong></td><td>move the focused row in the layers list</td></tr>
+<tr><td><strong>alt</strong>-click an eye</td><td>show that layer alone</td></tr>
+<tr><td><strong>h</strong>, <strong>shift+h</strong></td><td>hold the frame twice as long, let the hold go</td></tr>
+<tr><td><strong>}</strong></td><td>bring the layer to the front</td></tr>
+<tr><td><strong>Ctrl+Z</strong></td><td>undo the last change</td></tr>
+<tr><td><strong>Ctrl+Shift+Z</strong></td><td>redo it</td></tr>
+</tbody>
+</table></div>
+<p>Most of these keys can be changed in settings › <strong>keys</strong> (see <a href="app-shell.html#keys">Shell</a>).</p>
+<p class="source">Made from <a href="https://github.com/ppincak/smidja-studio/blob/main/docs/guide/src/app-compose.md"><code>docs/guide/src/app-compose.md</code></a>.</p>
+  </main>
+</div>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Smidja Studio · MIT · © 2026 ppincak</span>
+    <div class="spacer"></div>
+    <a href="../index.html">Home</a>
+    <a href="https://github.com/ppincak/smidja-studio">GitHub</a>
+    <a href="https://github.com/ppincak/smidja-studio/releases">Releases</a>
+  </div>
+</footer>
+
+<script>
+  // The contents stay open beside the page on a wide screen; on a phone they fold above it.
+  const side = document.getElementById("side");
+  if (side && window.matchMedia("(min-width: 900px)").matches) side.open = true;
+</script>
+</body>
+</html>
