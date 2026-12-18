@@ -114,7 +114,7 @@ Write each prompt as one paragraph of 40 to 80 words ...
 | `-o, --output`     | the output file (default `prompts/<slug>.json`)                                |
 | `--dry-run`        | show the request; call nothing, write nothing                                  |
 | `--force`          | overwrite an existing output file                                              |
-| `-q, --quiet`      | no progress or summary; errors still print                                     |
+| `-q, --quiet`      | no summary; errors still print                                                 |
 
 The command ends with exit code 0 on success, 1 when the model call failed or its reply could not be read, and 2 for a bad argument, a missing input file, or an output file that exists and was not forced.
 

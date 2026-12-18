@@ -97,7 +97,7 @@ The frames come out the size of the box. `--after fit` scales the cut back up to
 | `--sort`       | `natural`                     | frame order: `natural`, `name`, `mtime`, `none`     |
 | `--dry-run`    | off                           | say what would change, write nothing                |
 | `--force`      | off                           | write into a folder that already has files          |
-| `-q, --quiet`  | off                           | no summary; errors still print                      |
+| `-q, --quiet`  | off                           | no progress or summary; errors still print          |
 
 ## What it writes
 
