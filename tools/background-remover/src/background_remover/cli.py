@@ -216,7 +216,8 @@ def main(argv: list[str] | None = None) -> int:
     try:
         _validate(args)
         color = parse_color(args.color) if args.color else None
-        plan(args.input, args.output, recursive=args.recursive)  # two images, one cutout?
+        pairs = plan(args.input, args.output, recursive=args.recursive)  # two images, one cutout?
+        _refuse_existing(pairs, dry_run=args.dry_run, force=args.force)
     except ValueError as exc:  # UsageError is one
         print(f"error: {exc}", file=sys.stderr)
         return 2
@@ -269,6 +270,15 @@ def _key_options(args: argparse.Namespace) -> dict:
         if getattr(args, name) is not None:
             options[name] = getattr(args, name)
     return options
+
+
+def _refuse_existing(pairs: list[tuple[Path, Path]], *, dry_run: bool, force: bool) -> None:
+    """A cutout already there is kept unless --force: refused here, as a usage error."""
+    if dry_run or force:
+        return
+    for _, target in pairs:
+        if target.exists():
+            raise UsageError(f"{target} already exists; pass --force to overwrite it")
 
 
 def _validate(args: argparse.Namespace) -> None:
