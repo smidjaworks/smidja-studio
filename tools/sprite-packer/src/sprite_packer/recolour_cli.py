@@ -199,7 +199,7 @@ def _read_look(path: Path | None) -> tuple[Look | None, GroupTable | None]:
 
 def _refuse_dirty_dir(output: Path, *, dry_run: bool, force: bool) -> None:
     if not dry_run and not force and output.is_dir() and any(output.iterdir()):
-        raise UsageError(f"{output} is not empty; pass --force to write into it")
+        raise UsageError(f"{output} is not empty; pass --force to write into it anyway")
 
 
 def _summarize_groups(table: GroupTable) -> None:

@@ -373,7 +373,7 @@ def _require_directory(path: Path, what: str = "directory") -> None:
 
 def _refuse_dirty_dir(output: Path, *, dry_run: bool, force: bool) -> None:
     if not dry_run and not force and output.is_dir() and any(output.iterdir()):
-        raise UsageError(f"{output} is not empty; pass --force to write into it")
+        raise UsageError(f"{output} is not empty; pass --force to write into it anyway")
 
 
 def _print_survey(found: dict) -> None:
