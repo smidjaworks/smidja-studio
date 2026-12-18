@@ -8,7 +8,7 @@
 
 import type { JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
-import { t, tn } from "../../lib/i18n.js";
+import { t, tn, tw, w } from "../../lib/i18n.js";
 import { usePref } from "../../lib/prefs.js";
 import { EmptyState } from "../../ui/empty.js";
 import { IconText } from "../../ui/icons.js";
@@ -25,20 +25,14 @@ export { MATRIX_ASK, MATRIX_MAX, detectMode, expand, matrixRows, readOwn, splitP
 
 // The ways the helper card offers, each with what to put in the field.
 const WAYS = [
-  { code: "{red|blue} slime", text: "{red|blue} slime", says: "a choice in braces: one prompt for each word" },
-  { code: "{fire|ice} {fox|wolf}", text: "{fire|ice} {fox|wolf} mage", says: "two choices: every pair, 2 × 2 = 4" },
-  { code: "{big|} slime", text: "{big|} slime", says: "an empty word: with it and without" },
-  { code: "1. a fox  2. a wolf", text: "1. a fox, side view\n2. a wolf, side view", says: "a numbered or bulleted list: one prompt per item" },
-  { code: "\\{ \\| \\}", text: null, says: "a brace or a bar you mean as written" },
+  { code: "{red|blue} slime", text: "{red|blue} slime", says: w("a choice in braces: one prompt for each word") },
+  { code: "{fire|ice} {fox|wolf}", text: "{fire|ice} {fox|wolf} mage", says: w("two choices: every pair, 2 × 2 = 4") },
+  { code: "{big|} slime", text: "{big|} slime", says: w("an empty word: with it and without") },
+  { code: "1. a fox  2. a wolf", text: "1. a fox, side view\n2. a wolf, side view", says: w("a numbered or bulleted list: one prompt per item") },
+  { code: "\\{ \\| \\}", text: null, says: w("a brace or a bar you mean as written") },
 ];
 type Way = (typeof WAYS)[number];
-const sayWay = (way: Way): string => ({
-  "a choice in braces: one prompt for each word": t("a choice in braces: one prompt for each word"),
-  "two choices: every pair, 2 × 2 = 4": t("two choices: every pair, 2 × 2 = 4"),
-  "an empty word: with it and without": t("an empty word: with it and without"),
-  "a numbered or bulleted list: one prompt per item": t("a numbered or bulleted list: one prompt per item"),
-  "a brace or a bar you mean as written": t("a brace or a bar you mean as written"),
-} as Record<string, string>)[way.says];
+const sayWay = (way: Way): string => tw(way.says);
 
 // What the field's hint says of how a paste was read.
 const modeLine = (mode: OwnReading["mode"]): string => ({
