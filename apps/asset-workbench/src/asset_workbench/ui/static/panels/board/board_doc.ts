@@ -3,6 +3,7 @@
 // and redo go back through the changes since it was opened, a change from elsewhere one step.
 
 import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
+import { createHistory } from "../../lib/history.js";
 import type { BoardDoc, ChangeOptions, EdgePatch, ItemPatch } from "./model.js";
 import { patched, patchedEdge } from "./board_model.js";
 import { useBoardSync } from "./board_sync.js";
@@ -11,26 +12,20 @@ const HISTORY = 100;
 
 export type { Saving } from "./board_sync.js";
 
-// The steps back and forward, each the board as it was.
-function useHistory(docRef: { current: BoardDoc | null }, setDoc: (doc: BoardDoc) => void, onStep: () => void) {
-  const pastRef = useRef<BoardDoc[]>([]);
-  const futureRef = useRef<BoardDoc[]>([]);
-  const remember = () => {
-    if (!docRef.current) return;
-    pastRef.current.push(docRef.current);
-    if (pastRef.current.length > HISTORY) pastRef.current.shift();
-    futureRef.current = [];
-  };
-  const step = (from: { current: BoardDoc[] }, to: { current: BoardDoc[] }) => {
-    const back = from.current.pop();
-    if (!back || !docRef.current) return;
-    to.current.push(docRef.current);
+// The steps back and forward, each the board as it was (lib/history.ts).
+function useBoardHistory(docRef: { current: BoardDoc | null }, setDoc: (doc: BoardDoc) => void, onStep: () => void) {
+  const [history] = useState(() => createHistory<BoardDoc>({ limit: HISTORY }));
+  const remember = () => { if (docRef.current) history.record(docRef.current); };
+  const step = (move: (present: BoardDoc) => BoardDoc | undefined) => {
+    const present = docRef.current;
+    const back = present && move(present);
+    if (!back) return;
     setDoc(back);
     onStep();
   };
   return {
-    remember, topOfPast: () => pastRef.current[pastRef.current.length - 1],
-    undo: () => step(pastRef, futureRef), redo: () => step(futureRef, pastRef),
+    remember, topOfPast: () => history.peek(),
+    undo: () => step(history.undo), redo: () => step(history.redo),
   };
 }
 
@@ -48,7 +43,7 @@ export function useBoardDoc(boardId: string, onStep: () => void) {
     docRef.current = value;
     setDocState(value);
   };
-  const history = useHistory(docRef, setDoc, onStep);
+  const history = useBoardHistory(docRef, setDoc, onStep);
   const sync = useBoardSync(boardId, { docRef, setDoc, ...history }, doc);
   // The board now; the place's handlers only run once it is read.
   const current = (): BoardDoc => docRef.current as BoardDoc;
