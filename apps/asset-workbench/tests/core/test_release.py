@@ -1,5 +1,5 @@
 """scripts/release.py, the release flow (CONTRIBUTING.md, Releasing): the version raised in
-every project, the changelog cut into the release notes, the setup's checksum checked. Tag,
+every project, the release notes read, the setup's checksum checked. Tag,
 push and publish talk to GitHub and are not run here."""
 
 from __future__ import annotations
@@ -26,56 +26,23 @@ def _load() -> ModuleType:
 
 release = _load()
 
-LOG = """# Changelog
 
-Intro.
-
-## Unreleased
-
-### Added
-
-- **A thing.** It works.
-
-### Fixed
-
-- A bug.
-
-## 1.0.0 — 2026-11-20
-
-### Added
-
-- The first.
-"""
+def test_the_notes_are_the_file_handed_in(tmp_path: Path):
+    notes = tmp_path / "notes.md"
+    notes.write_text("\n### Added\n\n- A thing.\n\n", encoding="utf-8")
+    assert release.read_notes(notes) == "### Added\n\n- A thing."
 
 
-def test_unreleased_becomes_the_version_and_an_empty_one_goes_above():
-    text, notes = release.cut_changelog(LOG, "1.1.0", "2026-12-01")
-    assert "## Unreleased\n\n## 1.1.0 — 2026-12-01\n\n### Added" in text
-    assert notes.startswith("### Added") and notes.endswith("- A bug.")
-    assert "The first." in text and "The first." not in notes
+def test_missing_notes_are_refused(tmp_path: Path):
+    with pytest.raises(release.Refused, match="no notes"):
+        release.read_notes(tmp_path / "notes.md")
 
 
-def test_a_section_written_ahead_is_dated_once_unreleased_is_folded_in():
-    log = "# Changelog\n\n## Unreleased\n\n## 1.0.0 — not tagged yet\n\nThe first release.\n"
-    text, notes = release.cut_changelog(log, "1.0.0", "2026-11-20")
-    assert "## 1.0.0 — 2026-11-20\n\nThe first release." in text
-    assert "not tagged yet" not in text and notes == "The first release."
-
-
-def test_a_section_written_ahead_waits_for_unreleased_to_be_folded():
-    log = "## Unreleased\n\n- Pending.\n\n## 1.0.0 — not tagged yet\n\nThe first.\n"
-    with pytest.raises(release.Refused, match="fold"):
-        release.cut_changelog(log, "1.0.0", "2026-11-20")
-
-
-def test_nothing_unreleased_is_refused():
+def test_empty_notes_are_refused(tmp_path: Path):
+    notes = tmp_path / "notes.md"
+    notes.write_text("  \n", encoding="utf-8")
     with pytest.raises(release.Refused, match="empty"):
-        release.cut_changelog("## Unreleased\n\n## 1.0.0 — 2026-11-20\n", "1.0.1", "2026-12-01")
-
-
-def test_a_version_already_in_the_changelog_is_refused():
-    with pytest.raises(release.Refused, match="already"):
-        release.cut_changelog(LOG, "1.0.0", "2026-12-01")
+        release.read_notes(notes)
 
 
 def test_the_notes_say_how_to_install_the_unsigned_setup():

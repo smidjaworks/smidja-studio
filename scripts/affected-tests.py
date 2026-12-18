@@ -257,7 +257,7 @@ BOUNDARIES = "tests/core/test_boundaries.py"
 IGNORED = re.compile(
     r"^(docs/|samples/|site/|scripts/|\.claude/|\.gitignore|\.gitattributes|ruff\.toml|"
     r"\.git-blame-ignore-revs|"
-    r"[^/]+\.(md|png|jpg|txt)$)|\.(md|png|jpg)$|/(README|CHANGELOG)|/examples/"
+    r"[^/]+\.(md|png|jpg|txt)$)|\.(md|png|jpg)$|/README|/examples/"
 )
 
 # Markdown that is not documentation: what a model is sent (model prompts, prompt-forge's

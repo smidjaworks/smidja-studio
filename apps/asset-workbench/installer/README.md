@@ -108,8 +108,8 @@ line) is the cheapest certificate with immediate SmartScreen reputation; an OV c
 
 ## Release
 
-From this machine, there is no CI: `task release -- <version>` (`scripts/release.py`) raises the
-version, cuts the CHANGELOG into the notes, runs `./build.ps1` (with `AW_SIGN_COMMAND` set it
+From this machine, there is no CI: `task release -- <version> --notes <file>`
+(`scripts/release.py`) raises the version, takes the notes from the file, runs `./build.ps1` (with `AW_SIGN_COMMAND` set it
 signs), tags the commit `asset-workbench-v<version>`, and attaches
 `build\SmidjaStudio-Setup-<version>.exe` and its `.sha256` to that tag's GitHub release
 (CONTRIBUTING.md, *Releasing*). The app's update check reads the latest release (`ASSET_WORKBENCH_RELEASES` points it at another

@@ -168,8 +168,7 @@ Every Python project is its own [uv](https://docs.astral.sh/uv/) project with it
 and `.venv`; there is no workspace. The tests run in Docker: `task test` (or `python
 scripts/affected-tests.py --run`) runs those a change can break, `task test:all` every suite;
 workbench-mcp's run through its `test.sh` (`task mcp:test`).
-How a tool is built, tested and documented is in [CONTRIBUTING.md](CONTRIBUTING.md); what
-changed is in the [CHANGELOG](CHANGELOG.md).
+How a tool is built, tested and documented is in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 

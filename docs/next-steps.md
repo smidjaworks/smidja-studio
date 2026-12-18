@@ -48,8 +48,8 @@ the H3 card note); `THIRD_PARTY_NOTICES.md` and the vendored Preact's licence.
    agent's `add_picture` to project and library folders. Design first.
 9. **Rights of the bundled media**: where `samples/fox-girl.mp4` and the Sii media
    (`docs/guide/media`, `site/assets`) came from, and the licence they ship under.
-10. **Release it**: `task release -- 1.0.0` (installer README, *Release*) cuts Unreleased into the
-    notes, builds the setup, tags it and attaches it to the tag's GitHub release.
+10. **Release it**: write the notes, then `task release -- 1.0.0 --notes notes.md` (installer README,
+    *Release*) builds the setup, tags it and attaches it with the notes to the tag's GitHub release.
 
 Built since the ideas were written, so gone from here: 13A ctrl+K, 4A make the missing directions
 (mirror, Qwen edit of one frame, H3 clip), and 6A/6B/6C-budget/10A/10B/10C as the levels place
