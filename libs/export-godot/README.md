@@ -13,7 +13,8 @@ on nothing but export-model and the standard library, reads plain dicts and answ
 
 A trimmed frame keeps its registration through its `AtlasTexture`'s margin; an animation's
 speed is one frame of its most common duration, and each frame's own duration a multiple of it.
-`level_scene` takes `res://` paths already chosen (its docstring has the dict's shape). A sheet's
+`level_scene` takes `res://` paths already chosen, as a `LevelScene` (its parts `SceneLayer`,
+`SceneTiles`, `SceneSprite`, `SceneProp`, `SceneMarker`; the docstring has the shape). A sheet's
 `file` is written as given: the bare png name beside the `.tres`, or a `res://` path when the
 caller writes into a project's own art folder (`fox_res.tres` holds that case).
 

@@ -28,8 +28,79 @@ from __future__ import annotations
 
 import re
 import struct
+from typing import Required, TypedDict
 
 from ._text import number, quoted
+
+
+# The scene's parts, as level_scene reads them: every key but the file each one loads may be
+# left out.
+class SceneLayer(TypedDict, total=False):
+    """A parallax layer: its picture, how fast it scrolls and whether it repeats or is in front."""
+
+    name: str
+    texture: Required[str]
+    scroll: float
+    width: float
+    scale: float
+    repeat: bool
+    front: bool
+
+
+class SceneTiles(TypedDict, total=False):
+    """A tile layer: its ``TileSet`` and its cells ``[x, y, atlas_x, atlas_y]``."""
+
+    name: str
+    tileset: Required[str]
+    cells: list[list[int]]
+    scale: float
+
+
+class SceneSprite(TypedDict, total=False):
+    """An animated sprite: its ``SpriteFrames``, the animation it plays and where it stands."""
+
+    name: str
+    frames: Required[str]
+    animation: str
+    x: float
+    y: float
+    scale: float
+    flip: bool
+    offset: list[float]
+
+
+class SceneProp(TypedDict, total=False):
+    """A picture standing on its bottom centre, solid or not, in front or not."""
+
+    name: str
+    texture: Required[str]
+    x: float
+    y: float
+    w: float
+    h: float
+    scale: float
+    flip: bool
+    front: bool
+    solid: bool
+
+
+class SceneMarker(TypedDict, total=False):
+    name: str
+    x: float
+    y: float
+
+
+class LevelScene(TypedDict, total=False):
+    """What :func:`level_scene` writes, as the module's docstring describes it."""
+
+    name: str
+    size: list[int]
+    parallax: list[SceneLayer]
+    tiles: list[SceneTiles]
+    sprites: list[SceneSprite]
+    props: list[SceneProp]
+    markers: list[SceneMarker]
+
 
 # The first two bytes of a TileMapLayer's tile_map_data: the format it is written in.
 TILE_DATA_FORMAT = 0
@@ -57,7 +128,7 @@ def _unique(names: set[str], wanted: str) -> str:
     return name
 
 
-def tile_map_data(cells: list) -> list[int]:
+def tile_map_data(cells: list[list[int]]) -> list[int]:
     """A TileMapLayer's ``tile_map_data`` bytes for cells ``[x, y, atlas_x, atlas_y]`` of source 0."""
     data = bytearray(struct.pack("<H", TILE_DATA_FORMAT))
     for x, y, ax, ay in cells:
@@ -70,7 +141,7 @@ def tileset(
     tile: tuple[int, int],
     grid: tuple[int, int],
     *,
-    solid: list | None = None,
+    solid: list[list[int]] | None = None,
     one_way: bool = False,
 ) -> str:
     """A ``TileSet`` ``.tres`` of one atlas: ``texture`` (a ``res://`` path) cut into ``grid`` columns
@@ -123,9 +194,10 @@ class _Scene:
             self.resources[key] = str(len(self.resources) + 1)
         return self.resources[key]
 
-    def name(self, text, fallback: str) -> str:
+    def name(self, text: str | None, fallback: str) -> str:
         """A node name under the root no other node has."""
-        return _unique(self.taken, node_name(text, fallback))
+        # A missing name reads as "None", as it always has: the scenes in games keep their names.
+        return _unique(self.taken, node_name(str(text), fallback))
 
     def node(self, name: str, kind: str, parent: str, props: list[str]) -> None:
         self.nodes += ["", f'[node name="{name}" type="{kind}" parent="{parent}"]', *props]
@@ -157,20 +229,21 @@ def _scaled(props: list[str], scale: float) -> list[str]:
     return props if scale == 1 else [*props, f"scale = {_vec(scale, scale)}"]
 
 
-def _parallax(scene: _Scene, layer: dict) -> None:
+def _parallax(scene: _Scene, layer: SceneLayer) -> None:
     """A ``Parallax2D`` holding its picture, repeating when the background repeats."""
     name = scene.name(layer.get("name"), "Layer")
     scale = float(layer.get("scale") or 1)
     props = [f"scroll_scale = {_vec(float(layer.get('scroll', 1)), 1)}"]
-    if layer.get("repeat") and layer.get("width"):
-        props += [f"repeat_size = {_vec(float(layer['width']) * scale, 0)}", "repeat_times = 3"]
+    width = layer.get("width")
+    if layer.get("repeat") and width:
+        props += [f"repeat_size = {_vec(float(width) * scale, 0)}", "repeat_times = 3"]
     scene.node(name, "Parallax2D", ".", props)
     texture = scene.resource("Texture2D", layer["texture"])
     picture = [f'texture = ExtResource("{texture}")', "centered = false"]
     scene.node("Picture", "Sprite2D", name, _scaled(picture, scale))
 
 
-def _tiles(scene: _Scene, layer: dict) -> None:
+def _tiles(scene: _Scene, layer: SceneTiles) -> None:
     name = scene.name(layer.get("name"), "Tiles")
     data = ", ".join(str(b) for b in tile_map_data(layer.get("cells") or []))
     props = [
@@ -180,7 +253,7 @@ def _tiles(scene: _Scene, layer: dict) -> None:
     scene.node(name, "TileMapLayer", ".", _scaled(props, float(layer.get("scale") or 1)))
 
 
-def _prop(scene: _Scene, item: dict) -> None:
+def _prop(scene: _Scene, item: SceneProp) -> None:
     """A picture on its bottom centre: a ``Sprite2D``, in a ``StaticBody2D`` with a box when solid."""
     name = scene.name(item.get("name"), "Prop")
     scale = float(item.get("scale") or 1)
@@ -200,7 +273,7 @@ def _prop(scene: _Scene, item: dict) -> None:
     scene.node("Picture", "Sprite2D", name, picture)
 
 
-def _sprite(scene: _Scene, sprite: dict) -> None:
+def _sprite(scene: _Scene, sprite: SceneSprite) -> None:
     name = scene.name(sprite.get("name"), "Sprite")
     scale = float(sprite.get("scale") or 1)
     animation = sprite.get("animation") or "default"
@@ -212,20 +285,21 @@ def _sprite(scene: _Scene, sprite: dict) -> None:
         f"animation = &{quoted(animation)}",
         f"autoplay = {quoted(animation)}",
     ]
-    if sprite.get("offset"):
-        props.append(f"offset = {_vec(*sprite['offset'])}")
+    offset = sprite.get("offset")
+    if offset:
+        props.append(f"offset = {_vec(*offset)}")
     if sprite.get("flip"):
         props.append("flip_h = true")
     scene.node(name, "AnimatedSprite2D", ".", props)
 
 
-def _camera(scene: _Scene, size: list) -> None:
+def _camera(scene: _Scene, size: list[int]) -> None:
     limits = ["limit_left = 0", "limit_top = 0"]
     limits += [f"limit_right = {int(size[0])}", f"limit_bottom = {int(size[1])}"]
     scene.node(scene.name("Camera2D", "Camera2D"), "Camera2D", ".", limits)
 
 
-def level_scene(scene: dict) -> str:
+def level_scene(scene: LevelScene) -> str:
     """The level as a ``.tscn``: a ``Node2D`` root holding its parallax layers (back to front), tile
     layers, props, sprites and markers, and a ``Camera2D`` held inside the level's size. What is
     marked ``front`` comes after the sprites, so it is drawn over them."""
@@ -247,6 +321,7 @@ def level_scene(scene: dict) -> str:
     for marker in scene.get("markers") or []:
         at = f"position = {_vec(marker.get('x', 0), marker.get('y', 0))}"
         written.node(written.name(marker.get("name"), "Marker"), "Marker2D", ".", [at])
-    if scene.get("size"):
-        _camera(written, scene["size"])
+    size = scene.get("size")
+    if size:
+        _camera(written, size)
     return written.text(root)

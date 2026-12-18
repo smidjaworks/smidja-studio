@@ -50,7 +50,7 @@ def sprite_frames(
                 f"margin = Rect2({source['offset_x']}, {source['offset_y']}, {pad_w}, {pad_h})"
             )
         lines.append("")
-    blocks = []
+    blocks: list[str] = []
     for item in animations:
         beat = _beat(item["durations"])
         entries = ", ".join(

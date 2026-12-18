@@ -140,8 +140,7 @@ ids are used below). What was not done:
   2026-12-18). The biggest holders: `refine_runner`, `generate_stage`,
   `catalog/repository/catalog.py`, `catalog_service`, `routes/catalog.py`, all passing row dicts
   from `row()`/`load()`. Next: `load()` answers a full catalog TypedDict built on `catalog/rows.py`.
-  Not switched yet: `export-godot` (19 errors under the rules, nothing new since 2026-11-11) and the
-  tools (comfy-batch has a few new bare signatures).
+  Not switched yet: the tools (comfy-batch has a few new bare signatures).
 - **Old names kept on purpose (BE-I8/FE-I3).** The concept is *variation* in code, codes and words,
   but the wire field `variant`, the page's stored kind value `"look"`, the `LOOK*` page symbols and
   the prompt ids `look.*` stay, since stored sessions and saved prompt overrides use them. Renaming

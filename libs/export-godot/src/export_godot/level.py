@@ -13,9 +13,27 @@ a sprite's frame moves until its pivot is on the node (mirrored when it is flipp
 
 from __future__ import annotations
 
-from export_model import Level, LevelFiles, LevelSheet, Sheet, Sprite, level_path
+from export_model import (
+    Layer,
+    Level,
+    LevelFiles,
+    LevelSheet,
+    Marker,
+    Prop,
+    Sheet,
+    Sprite,
+    level_path,
+)
 
-from .scene import level_scene, tileset
+from .scene import (
+    SceneLayer,
+    SceneMarker,
+    SceneProp,
+    SceneSprite,
+    SceneTiles,
+    level_scene,
+    tileset,
+)
 from .sprite_frames import sprite_frames
 
 # The picture files Godot imports as they are.
@@ -51,7 +69,7 @@ def _sheet_frames(sheet: LevelSheet) -> tuple[str, list[str]]:
     return sprite_frames(exported, animation="default", fps=sheet["fps"]), ["default"]
 
 
-def _sprite(sprite: Sprite, frames: str, names: list[str]) -> dict:
+def _sprite(sprite: Sprite, frames: str, names: list[str]) -> SceneSprite:
     width, height = sprite["frame"]
     ox = width / 2 - sprite["pivot"][0]
     return {
@@ -66,10 +84,41 @@ def _sprite(sprite: Sprite, frames: str, names: list[str]) -> dict:
     }
 
 
+def _parallax(layer: Layer) -> SceneLayer:
+    return {
+        "name": layer["name"],
+        "texture": reference(layer["picture"]),
+        "scroll": layer["scroll"],
+        "width": layer["width"],
+        "scale": layer["scale"],
+        "repeat": layer["repeat"],
+        "front": layer["front"],
+    }
+
+
+def _prop(prop: Prop) -> SceneProp:
+    return {
+        "name": prop["name"],
+        "texture": reference(prop["picture"]),
+        "x": prop["x"],
+        "y": prop["y"],
+        "w": prop["w"],
+        "h": prop["h"],
+        "scale": prop["scale"],
+        "flip": prop["flip"],
+        "front": prop["front"],
+        "solid": prop["solid"],
+    }
+
+
+def _marker(marker: Marker) -> SceneMarker:
+    return {"name": marker["name"], "x": marker["x"], "y": marker["y"]}
+
+
 def render_level(level: Level) -> LevelFiles:
     """The level's scene, tile sets and sprite frames; the pictures are the host's."""
     files: dict[str, str] = {}
-    tiles = []
+    tiles: list[SceneTiles] = []
     for layer in level["tiles"]:
         tres = _free(files, f"{_stem(layer['picture'])}_{layer['id']}.tres")
         files[tres] = tileset(
@@ -97,23 +146,11 @@ def render_level(level: Level) -> LevelFiles:
         {
             "name": level["name"],
             "size": level["size"],
-            "parallax": [
-                {
-                    **{k: v for k, v in layer.items() if k != "picture"},
-                    "texture": reference(layer["picture"]),
-                }
-                for layer in level["layers"]
-            ],
+            "parallax": [_parallax(layer) for layer in level["layers"]],
             "tiles": tiles,
             "sprites": [_sprite(s, *sheets[s["sheet"]]) for s in level["sprites"]],
-            "props": [
-                {
-                    **{k: v for k, v in prop.items() if k != "picture"},
-                    "texture": reference(prop["picture"]),
-                }
-                for prop in level["props"]
-            ],
-            "markers": level.get("markers") or [],
+            "props": [_prop(prop) for prop in level["props"]],
+            "markers": [_marker(marker) for marker in level.get("markers") or []],
         }
     )
     return LevelFiles(files=files, primary=scene)
