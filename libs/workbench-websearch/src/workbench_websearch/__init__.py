@@ -10,7 +10,7 @@ keeps the keys, records what was asked and says no in its words.
 
 from __future__ import annotations
 
-from .providers import PROVIDERS, ProviderRegistry, SearchProvider, UnknownProvider
+from .providers import PROVIDERS, BadRegistry, ProviderRegistry, SearchProvider, UnknownProvider
 from .search import (
     OPTIONS,
     Capabilities,
@@ -46,6 +46,7 @@ from .tavily import TavilySearch
 __all__ = [
     "OPTIONS",
     "PROVIDERS",
+    "BadRegistry",
     "Capabilities",
     "FailureCode",
     "FetchedImage",
