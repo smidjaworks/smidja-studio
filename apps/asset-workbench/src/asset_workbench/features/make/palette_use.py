@@ -22,9 +22,8 @@ from sprite_packer.pixelsnap import apply_palette
 from sprite_workbench.web.errors import Invalid
 
 from ...model_prompts import Render
-from ...services.references import store_reference
+from ...services.references import ref_id, store_reference
 
-REF_PREFIX = "ref:"
 MAX_COLOURS = 16
 # A source picture slot of a pipeline is the palette's when its title says so.
 SLOT = re.compile(r"palette", re.IGNORECASE)
@@ -191,9 +190,7 @@ def apply_palette_use(
                 "palette.no_slot",
                 "this pipeline has no source picture titled 'palette' to put the colours in",
             )
-        strip = (
-            REF_PREFIX + store_reference(project, swatch_strip(use.colors), ".png").split("/", 1)[1]
-        )
+        strip = ref_id(store_reference(project, swatch_strip(use.colors), ".png"))
         for node in slots:
             sources[node] = strip
     return {

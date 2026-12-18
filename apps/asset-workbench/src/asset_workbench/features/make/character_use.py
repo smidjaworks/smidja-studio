@@ -19,10 +19,8 @@ from sprite_workbench.web.errors import Invalid
 from ...catalog.repository.refs import is_drawn_from
 from ...catalog.rows import character_of
 from ...model_prompts import Render
-from ...services.references import library_origin, remember_origin, store_reference
+from ...services.references import library_origin, ref_id, remember_origin, store_reference
 from .palette_use import SLOT, resolved_palette
-
-REF_PREFIX = "ref:"
 
 
 class CharacterUse(BaseModel):
@@ -81,7 +79,7 @@ def apply_character(
             file = Path(entry["file"])
             stored = store_reference(project, file.read_bytes(), file.suffix)
             remember_origin(project, stored, library_origin(entry))
-            files.append(REF_PREFIX + stored.split("/", 1)[1])
+            files.append(ref_id(stored))
         if not files:
             raise Invalid(
                 "character.references_not_theirs",

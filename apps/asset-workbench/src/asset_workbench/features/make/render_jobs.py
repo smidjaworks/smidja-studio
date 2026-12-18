@@ -35,7 +35,7 @@ from ...marks import MAX_TAGS
 from ...services.comfy_service import SEED_LIMIT, prompt_enhancer
 from ...services.media_knobs import media_knobs
 from ...services.progress import Job
-from ...services.references import store_reference
+from ...services.references import is_ref, ref_id, store_reference
 from .clip_canvas import ClipCanvas, canvas_png, check_fits, nearest_aspect
 from .edit_slots import check_held, check_slots, slot_sources
 from .generate_stage import source_ids
@@ -728,8 +728,7 @@ class RenderJobs:
             return {}
         refs = []
         for file in sent.values():
-            stored = store_reference(studio.folder, file.read_bytes(), file.suffix)
-            refs.append("ref:" + stored.split("/", 1)[1])
+            refs.append(ref_id(store_reference(studio.folder, file.read_bytes(), file.suffix)))
         instruction = body.instruction.strip()
         # A frame as edit shows it is numbered as edit has it, not as the set was made.
         made_from = [] if body.shown else self._frame_renders(body.set)
@@ -781,7 +780,7 @@ class RenderJobs:
 
         def edited(image_id: str) -> str:
             """What an edit of a held render is called: `<its name> · edited` (`· variant`)."""
-            if image_id.startswith("ref:"):
+            if is_ref(image_id):
                 return word
             image = studio.generate.image(image_id)
             label = image.get("label") or labels.get(image.get("prompt") or "") or ""
@@ -793,7 +792,7 @@ class RenderJobs:
             edit = {"image": image_id, "instruction": instruction}
             if body.variant:
                 return {**edit, "variant": True}
-            if image_id.startswith("ref:"):
+            if is_ref(image_id):
                 return edit
             made = own_prompt(studio.generate.image(image_id), studio.generate.image)
             return {**edit, "prompt": made["prompt"]}
@@ -853,8 +852,9 @@ class RenderJobs:
         placed = []
         for image_id in images:
             data = self.studio.generate.source_file(image_id).read_bytes()
-            stored = store_reference(self.studio.folder, canvas_png(data, canvas), ".png")
-            placed.append("ref:" + stored.split("/", 1)[1])
+            placed.append(
+                ref_id(store_reference(self.studio.folder, canvas_png(data, canvas), ".png"))
+            )
         return placed
 
     def _canvas_aspect(self, body: EditBody, workflow_path: Path) -> Overrides | None:

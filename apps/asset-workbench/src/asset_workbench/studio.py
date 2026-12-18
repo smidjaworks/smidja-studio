@@ -44,7 +44,7 @@ from .projectdir import DIRNAME, project_file
 from .recipes.recipes import Recipes
 from .recipes.runs import RecipeLine
 from .services import set_admin, sheets
-from .services.references import store_reference
+from .services.references import ref_id, store_reference
 from .services.version_holds import holds as held_versions
 from .set_rows import SetRows, fold_offer
 
@@ -756,8 +756,7 @@ class Studio:
         for image in redraw_frames.shown(bench.edit, indices):
             held = io.BytesIO()
             image.save(held, format="PNG")
-            stored = store_reference(self.folder, held.getvalue(), ".png")
-            pictures.append("ref:" + stored.split("/", 1)[1])
+            pictures.append(ref_id(store_reference(self.folder, held.getvalue(), ".png")))
         return {"set": self.active_set, "pictures": pictures}
 
     def duplicate(

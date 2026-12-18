@@ -20,7 +20,7 @@ from ....services.comfy_service import ComfyService, StoppableClient
 from ....services.describe_service import DescribeService, describe_pipeline
 from ....services.llm_service import LlmService
 from ....services.progress import Job, ProgressBoard
-from ....services.references import resolve_reference
+from ....services.references import is_ref, ref_name, resolve_reference
 from ....services.settings_service import SettingsService
 from ....studio import Studio
 from ....web.deps import (
@@ -446,9 +446,9 @@ def from_sources(
 
 def _chosen_picture(studio: Studio, render_id: str) -> dict:
     """A picture chosen for a clip: a held render, or a reference stored in the project."""
-    if render_id.startswith("ref:"):
+    if is_ref(render_id):
         try:
-            file = resolve_reference(studio.folder, render_id[4:])
+            file = resolve_reference(studio.folder, ref_name(render_id))
         except KeyError:
             raise Gone(
                 "clip.picture_not_stored",
