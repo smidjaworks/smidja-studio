@@ -66,7 +66,7 @@ function FormatKnobs({ knobs, set, format }: { knobs: FileKnobs; set: SetKnob; f
   if (format === "gif") {
     return (
       <>
-        <NumberField label={t("colors")} title={t("gif palette size")} min="2" max="256" value={knobs.colors}
+        <NumberField label={t("colours")} title={t("gif palette size")} min="2" max="256" value={knobs.colors}
           onInput={(e) => set("colors", e.currentTarget.value)} />
         <Switch label={t("dither")} title={t("dither the gif palette")} checked={knobs.dither}
           onChange={(e) => set("dither", (e.currentTarget as HTMLInputElement).checked)} />

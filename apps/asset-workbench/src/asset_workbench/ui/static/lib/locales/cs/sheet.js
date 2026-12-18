@@ -287,7 +287,6 @@ export default {
   "nearest keeps pixel art crisp": "nearest nechá pixel art ostrý",
   "dither": "dithering",
   "dither the gif palette": "ditherovat paletu gifu",
-  "colors": "barvy",
   "gif palette size": "velikost palety gifu",
   "lossless": "bezeztrátově",
   "webp: compress losslessly": "webp: komprimovat bezeztrátově",
