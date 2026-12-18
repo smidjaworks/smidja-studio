@@ -29,20 +29,18 @@ shows. The command-line tools appear only through it.
   ```powershell
   uv run --project apps/asset-workbench --with pyyaml python .claude/skills/demo-record/scripts/record_demo.py docs/demos/<slug>/scenario.yaml
   ```
-  Nothing else: no recap of the changelog and no list of features you left out, unless one
+  Nothing else: no recap of the history and no list of features you left out, unless one
   was asked for by name.
 
 ## 1. Find what is new
 
 The user may give a range (`v5.0..HEAD`), a tag, or feature names. Without any of those:
 
-1. Read the top sections of `CHANGELOG.md`: the newest version **and** `Unreleased` if it
-   has entries.
-2. Run `git describe --tags --abbrev=0 --match "v*"` to find the last release tag, then
+1. Run `git describe --tags --abbrev=0 --match "v*"` to find the last release tag, then
    `git log --oneline <tag>..HEAD` and `git diff --stat <tag>..HEAD`. Run `git status` too,
    because uncommitted work can be what the user wants to show. Ask about uncommitted work
    only if it would be the only thing in the demo.
-3. For each candidate, read the part of `apps/asset-workbench/README.md` that explains it,
+2. For each candidate, read the part of `apps/asset-workbench/README.md` that explains it,
    and the touched files under `apps/asset-workbench/src/asset_workbench/ui/static/`.
 
 Keep only what a viewer can **see** in the browser. A refactor, a schema bump, a test or a

@@ -1290,7 +1290,7 @@ PAGE = """<!doctype html>
     <div class="spacer"></div>
     <a href="../index.html">Home</a>
     <a href="{github}">GitHub</a>
-    <a href="{github}/blob/main/CHANGELOG.md">Changelog</a>
+    <a href="{github}/releases">Releases</a>
   </div>
 </footer>
 

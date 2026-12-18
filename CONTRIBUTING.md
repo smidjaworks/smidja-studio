@@ -178,16 +178,16 @@ A release is Smidja Studio's Windows setup on a GitHub release, tagged
 
 1. Pick the version: a fix raises the patch (1.0.1), anything new the minor (1.1.0); a
    `-rc.1` suffix makes a prerelease, which the update check never offers.
-2. Read `## Unreleased` in `CHANGELOG.md` as a user would: it becomes the release notes on
-   GitHub and in settings › updates. It must not be empty or longer than GitHub takes (125,000
-   characters).
-3. `task release -- 1.1.0 --dry-run` builds the setup, writes the notes to
+2. Write the notes, what changed for a user, in a Markdown file outside the repository (say
+   `notes.md`): they become the release notes on GitHub and in settings › updates. They must
+   not be empty or longer than GitHub takes (125,000 characters). `git log` since the last
+   `asset-workbench-v*` tag is where to read what changed.
+3. `task release -- 1.1.0 --notes notes.md --dry-run` builds the setup, writes the notes to
    `apps/asset-workbench/installer/build/release-notes-1.1.0.md` and puts every file back.
-4. `task release -- 1.1.0` on a clean `main` even with `origin`. It raises the version in every
+4. `task release -- 1.1.0 --notes notes.md` on a clean `main` even with `origin`. It raises the version in every
    project at the app's version and in workbench-mcp (a lib that keeps its own version, such as
    workbench-agent, is left alone). It writes the same into each `uv.lock` and checks it with
-   `uv lock --check`, then dates the changelog section under a fresh empty `## Unreleased`. It
-   builds the setup (`installer/build.ps1`: the secret scan, the smoke test, the `.sha256`) and
+   `uv lock --check`. It builds the setup (`installer/build.ps1`: the secret scan, the smoke test, the `.sha256`) and
    commits `Release 1.1.0`. After a typed `yes` it tags, pushes `main` and the tag, and makes
    the GitHub release with the setup, its `.sha256` and the notes. Last, it checks that
    `releases/latest` carries both files.

@@ -79,7 +79,7 @@ tasks:
       - gitleaks git . --no-banner --redact --pre-commit
 
   release:
-    desc: "Release Smidja Studio: task release -- 1.1.0 [--dry-run] (CONTRIBUTING.md, Releasing)"
+    desc: "Release Smidja Studio: task release -- 1.1.0 --notes notes.md [--dry-run] (CONTRIBUTING.md, Releasing)"
     cmds:
       - python scripts/release.py {{.CLI_ARGS}}
 

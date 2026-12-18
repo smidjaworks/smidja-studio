@@ -184,7 +184,6 @@ Around the code:
 - secrets before a push: [gitleaks](CONTRIBUTING.md#secrets-gitleaks)
 - a decision that changes how the projects fit together: an ADR, [docs/adr/](docs/adr/README.md)
 - what is left to build: [next-steps](docs/next-steps.md); take a built item out of it
-- what changed: [CHANGELOG.md](CHANGELOG.md), under Unreleased
 - a release or the installer: [installer](apps/asset-workbench/installer/README.md); the window
   it installs: [desktop-shell](apps/desktop-shell/README.md)
 - the user docs and the guide, the ?'s words, its runs' videos: [docs/guide](docs/guide/README.md)

@@ -1,19 +1,18 @@
 #!/usr/bin/env python3
-"""Release Smidja Studio: raise the version, cut the changelog, build the setup, tag and publish.
+"""Release Smidja Studio: raise the version, build the setup, tag and publish with the notes.
 
-    python scripts/release.py 1.0.1 --dry-run   # everything up to the tag, then put the files back
-    python scripts/release.py 1.0.1             # the release: asks before it tags and publishes
+    python scripts/release.py 1.0.1 --notes notes.md --dry-run   # up to the tag, files put back
+    python scripts/release.py 1.0.1 --notes notes.md             # asks before it tags and publishes
 
 From the repo root, on a clean, pushed main. Standard library only; needs git, uv, PowerShell and
 what `apps/asset-workbench/installer/build.ps1` needs, and for publishing an authenticated `gh`.
-The notes are the version's CHANGELOG section, which the app's update check shows too. The
-steps and why: CONTRIBUTING.md, Releasing.
+The notes are a Markdown file written for the release (what changed, for a user), which the
+app's update check shows too. The steps and why: CONTRIBUTING.md, Releasing.
 """
 
 from __future__ import annotations
 
 import argparse
-import datetime
 import hashlib
 import json
 import re
@@ -24,7 +23,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 INSTALLER = ROOT / "apps" / "asset-workbench" / "installer"
 BUILD = INSTALLER / "build"
-CHANGELOG = "CHANGELOG.md"
 TAG_PREFIX = "asset-workbench-v"
 # The workbench-mcp binary names its own version. The projects at the app's version move with it;
 # a lib that keeps its own (workbench-agent, workbench-llm, workbench-websearch) is left alone.
@@ -40,8 +38,6 @@ LOCAL_PACKAGE = re.compile(
     r'(?P<head>\[\[package\]\]\nname = "(?P<name>[^"]+)"\nversion = ")(?P<version>[^"]+)'
     r'(?P<tail>"\nsource = \{ (?:editable|directory|virtual) = )'
 )
-HEADING = re.compile(r"^## (.+)$", re.M)
-PENDING = "not tagged yet"
 NOTES_LIMIT = 120_000  # GitHub refuses a release body over 125,000 characters
 # The proxy inspects TLS; git's own OpenSSL does not know its root (memory, release review).
 PUSH = ["git", "-c", "http.sslBackend=schannel", "push"]
@@ -165,49 +161,17 @@ def project_name(path: Path) -> str:
     return version_of(path, "name")
 
 
-# -- the changelog ------------------------------------------------------------------------
+# -- the notes ----------------------------------------------------------------------------
 
 
-def sections(text: str) -> list[tuple[str, int, int, int]]:
-    """Each `## ` section: its title, where its heading starts, where its body starts and ends."""
-    found = list(HEADING.finditer(text))
-    ends = [match.start() for match in found[1:]] + [len(text)]
-    return [
-        (m.group(1).strip(), m.start(), m.end(), end) for m, end in zip(found, ends, strict=True)
-    ]
-
-
-def find_section(text: str, title: str) -> tuple[str, int, int, int] | None:
-    return next((s for s in sections(text) if s[0] == title), None)
-
-
-def cut_changelog(text: str, version: str, day: str) -> tuple[str, str]:
-    """Date the version's section and answer (the new changelog, the release notes).
-
-    A section `## <version> — not tagged yet` written ahead (the first release) is dated as it
-    stands, once Unreleased has been folded into it by hand. Otherwise Unreleased becomes the
-    version's section and an empty Unreleased goes above it.
-    """
-    if any(title.split(" ")[0] == version and PENDING not in title for title, *_ in sections(text)):
-        raise Refused(f"{CHANGELOG} already has a {version} section")
-    unreleased = find_section(text, "Unreleased")
-    if unreleased is None:
-        raise Refused(f"{CHANGELOG} has no '## Unreleased' section")
-    _, head, body, end = unreleased
-    waiting = text[body:end].strip()
-    pending = find_section(text, f"{version} — {PENDING}")
-    if pending is not None:
-        if waiting:
-            raise Refused(
-                f"fold {CHANGELOG}'s Unreleased into its {version} section first, then empty it"
-            )
-        _, p_head, p_body, p_end = pending
-        dated = f"## {version} — {day}"
-        return text[:p_head] + dated + text[p_body:], text[p_body:p_end].strip()
-    if not waiting:
-        raise Refused(f"{CHANGELOG}'s Unreleased is empty: nothing to release")
-    cut = f"## Unreleased\n\n## {version} — {day}\n\n{waiting}\n\n"
-    return text[:head] + cut + text[end:], waiting
+def read_notes(path: Path) -> str:
+    """What changed, as written for this release: the file handed in, never empty."""
+    if not path.is_file():
+        raise Refused(f"no notes at {path}: write what changed for a user first")
+    changes = path.read_text(encoding="utf-8").strip()
+    if not changes:
+        raise Refused(f"{path} is empty: nothing to release")
+    return changes
 
 
 def notes_text(changes: str, version: str) -> str:
@@ -320,13 +284,10 @@ def verify(version: str) -> None:
 # -- the run ------------------------------------------------------------------------------
 
 
-def prepare(version: str, touched: list[Path]) -> str:
-    """Raise the version and cut the changelog, adding each file written to `touched` as it
-    goes (so a failure halfway can put them back); answer the notes."""
-    log = ROOT / CHANGELOG
-    day = datetime.date.today().isoformat()
-    text, changes = cut_changelog(log.read_text(encoding="utf-8"), version, day)
-    notes = notes_text(changes, version)
+def prepare(version: str, notes_from: Path, touched: list[Path]) -> str:
+    """Raise the version, adding each file written to `touched` as it goes (so a failure
+    halfway can put them back); answer the notes."""
+    notes = notes_text(read_notes(notes_from), version)
     current = current_version(ROOT)
     say(f"raising the projects at {current} to {version}")
     moving = in_step(ROOT, current)
@@ -335,8 +296,6 @@ def prepare(version: str, touched: list[Path]) -> str:
     bump(ROOT, version, current)
     say("raising them in every uv.lock (uv lock --check)")
     relock(ROOT, names, current, version)
-    touched.append(log)
-    write(log, text)
     return notes
 
 
@@ -344,11 +303,11 @@ def restore(paths: list[Path]) -> None:
     run(["git", "checkout", "--", *(str(path.relative_to(ROOT)) for path in paths)])
 
 
-def release(version: str, dry_run: bool, reuse: bool) -> None:
+def release(version: str, notes_from: Path, dry_run: bool, reuse: bool) -> None:
     preflight(version, publish=not dry_run)
     touched: list[Path] = []
     try:
-        notes = prepare(version, touched)
+        notes = prepare(version, notes_from, touched)
         BUILD.mkdir(parents=True, exist_ok=True)
         notes_file = BUILD / f"release-notes-{version}.md"
         write(notes_file, notes)
@@ -375,6 +334,12 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("version", help="the new version, e.g. 1.0.1 (1.0.1-rc.1 is a prerelease)")
     parser.add_argument(
+        "--notes",
+        type=Path,
+        required=True,
+        help="a Markdown file: what changed in this release, written for a user",
+    )
+    parser.add_argument(
         "--dry-run", action="store_true", help="build and write the notes, then put every file back"
     )
     parser.add_argument(
@@ -382,7 +347,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
     try:
-        release(args.version, args.dry_run, args.reuse_build)
+        release(args.version, args.notes, args.dry_run, args.reuse_build)
     except Refused as refusal:
         print(f"release refused: {refusal}", file=sys.stderr)
         return 1

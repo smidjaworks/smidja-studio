@@ -75,8 +75,7 @@ hand-written check.
 - **A new dependency in the installer:** one small pure-Python wheel, picked up from the
   lockfile with no change to the build. It joins the third-party notices still owed
   (`docs/next-steps.md`).
-- **Behaviour at the edges changes** where the old checks went by the name: see the CHANGELOG
-  entries for what a person can notice.
+- **Behaviour at the edges changes** where the old checks went by the name.
 - **Not moved:** sprite-workbench's raw-body pictures (`web/routes/pack.py`, `compose.py`). Its
   stages decode the picture with Pillow at once, because they need its pixels and its size,
   and refuse there (`pack.picture_unusable`, `pack.picture_too_large`); a sniff before that
