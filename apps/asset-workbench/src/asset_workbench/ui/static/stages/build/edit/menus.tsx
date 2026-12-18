@@ -9,6 +9,7 @@ import { keyOf } from "../../../lib/keymap.js";
 import { t, tn } from "../../../lib/i18n.js";
 import { SPECS } from "./model/transform.js";
 import type { Spec } from "./model/transform.js";
+import { tidyMenu } from "../../../ui/menus.js";
 import type { MenuAction } from "../../../ui/menus.js";
 import type { PixelColour } from "./tools/index.js";
 import type { SelectionAct } from "./selecting.js";
@@ -19,20 +20,8 @@ export type MenuRow = RunItem | "divider";
 // What a builder answers: ContextMenu's label, head and items.
 export type EditMenu = { label: string; head: ComponentChildren; items: MenuRow[] };
 
-// A row, or a falsy hole a condition left, dropped by `tidy`.
+// A row, or a falsy hole a condition left, dropped by `tidyMenu` (ui/menus.tsx).
 export type Maybe = MenuRow | false | null | undefined | "" | 0;
-
-// The rows kept, no divider first, last or twice in a row.
-export function tidy(items: Maybe[]): MenuRow[] {
-  const out: MenuRow[] = [];
-  for (const item of items) {
-    if (!item) continue;
-    if (item === "divider" && (!out.length || out[out.length - 1] === "divider")) continue;
-    out.push(item);
-  }
-  while (out[out.length - 1] === "divider") out.pop();
-  return out;
-}
 
 const dot = (hex: string): JSX.Element => <span class="ctx-dot" style={{ background: hex }}></span>;
 
@@ -109,7 +98,7 @@ export function canvasMenu({ px, selected, keyed, colour, canUndo, canRedo, grid
   return {
     label: t("frame menu"),
     head: px && <CanvasHead px={px} />,
-    items: tidy([
+    items: tidyMenu<RunItem>([
       ...pixelItems(px, keyed, acts),
       "divider",
       ...selectionItems(selected, hasFrame, colour, acts),
@@ -201,7 +190,7 @@ export function tileMenu(about: TileMenuAbout, acts: TileActs): EditMenu {
   return {
     label: t("frame {n} menu", { n: index + 1 }),
     head: <span>{t("frame {n} of {count}", { n: index + 1, count })}</span>,
-    items: tidy([
+    items: tidyMenu<RunItem>([
       { id: "check", label: checked ? t("uncheck this frame") : t("check this frame"), run: () => acts.toggleChecked(index) },
       index < count - 1 && { id: "to-end", label: t("check {from} → {to}", { from: index + 1, to: count }), desc: t("to the end"), run: () => acts.checkFrom(index) },
       { id: "all", label: t("check every frame"), key: keyOf("edit", "checkAll"), run: acts.checkAll },

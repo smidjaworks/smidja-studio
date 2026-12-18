@@ -14,6 +14,19 @@ export { ContextMenu } from "./menus_context.js";
 export { findItem } from "./menus_list.js";
 export type { MenuAction } from "./menus_list.js";
 
+// A menu's rows as a host builds them, with the holes a condition left (false, null, ""), kept
+// without the holes and with no divider first, last or twice in a row.
+export function tidyMenu<R>(items: ReadonlyArray<R | "divider" | false | null | undefined | "" | 0>): (R | "divider")[] {
+  const out: (R | "divider")[] = [];
+  for (const item of items) {
+    if (!item) continue;
+    if (item === "divider" && (!out.length || out[out.length - 1] === "divider")) continue;
+    out.push(item);
+  }
+  while (out[out.length - 1] === "divider") out.pop();
+  return out;
+}
+
 // MenuButton's open state, its highlighted row and its keys.
 function useMenuButton(items: ReadonlyArray<MenuItem>, onPick: (id: string) => void, isDisabled: boolean) {
   const [isOpen, setOpen] = useState(false);
