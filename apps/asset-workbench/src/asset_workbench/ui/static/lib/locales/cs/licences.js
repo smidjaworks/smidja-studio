@@ -42,7 +42,7 @@ export default {
   "{n} files in the game's folder were made with models that are not licensed for a game you sell here, or that the app does not know. Redo them, or read those models' licences.": { one: "{n} soubor ve složce hry vytvořil model, jehož licence tady nedovoluje hru prodávat, nebo který aplikace nezná. Udělej ho znovu, nebo si přečti licenci toho modelu.", few: "{n} soubory ve složce hry vytvořily modely, jejichž licence tady nedovolují hru prodávat, nebo které aplikace nezná. Udělej je znovu, nebo si přečti licence těch modelů.", other: "{n} souborů ve složce hry vytvořily modely, jejichž licence tady nedovolují hru prodávat, nebo které aplikace nezná. Udělej je znovu, nebo si přečti licence těch modelů." },
   "what each file was made from, by its history · licences read on {date}, a summary and not legal advice · the guide's Models and licences says more": "z čeho každý soubor vznikl, podle jeho historie · licence čteny {date}, shrnutí, ne právní rada · víc říká stránka návodu Modely a licence",
   "nothing exported to the game yet": "do hry zatím nic exportováno",
-  "This tab reads the game's folder the game export last wrote to. Export the catalog's sheets into the game first.": "Tato karta čte složku hry, do které naposledy zapisoval export hry. Nejdřív exportuj listy katalogu do hry.",
+  "This tab reads the game's folder the game export last wrote to. Export the catalog's sheets into the game first.": "Tato záložka čte složku hry, do které naposledy zapisoval export hry. Nejdřív exportuj listy katalogu do hry.",
   "could not read the game's folder": "složku hry nešlo přečíst",
   "reading the game's folder…": "čtu složku hry…",
   "no sheets in the game's folder": "ve složce hry nejsou žádné listy",

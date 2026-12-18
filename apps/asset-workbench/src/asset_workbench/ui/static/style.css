@@ -3986,10 +3986,9 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .moves-assign-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; }
 @media (max-width: 760px) { .moves-picture { grid-template-columns: 1fr; } .move-row { grid-template-columns: 20px 1fr; } .move-sent { padding-left: 8px; } }
 
-/* The gallery's sort, and the badge on a render whose border is not one flat colour. */
+/* The badge on a render whose border is not one flat colour. */
 .busy-badge { position: absolute; left: 6px; bottom: 6px; padding: 1px 6px; border-radius: 10px; font-size: 11px;
   color: var(--accent-warn); background: var(--bg-panel-raised); border: 1px solid var(--accent-warn); pointer-events: auto; }
-.fchip.busy-chip { color: var(--accent-warn); }
 
 /* The export dialog's contact-sheet settings. */
 .export-contact { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px; }

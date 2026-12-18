@@ -6,7 +6,7 @@
 
 /** @type {Record<string, import("../../i18n.js").Words>} */
 export default {
-  "palette · tab {tab}": "paleta · karta {tab}",
+  "palette · tab {tab}": "paleta · záložka {tab}",
   "resize the chat": "změnit velikost chatu",
   "drag to resize the chat; double-click for its full height": "tažením změníš velikost chatu; dvojklik vrátí plnou výšku",
   // ---- the place and its canvas -------------------------------------------------

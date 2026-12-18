@@ -80,7 +80,7 @@ type TabStripProps = {
   end?: ComponentChildren;
 };
 
-export function TabStrip({ label, className = "", tabs, active, onOpen, onClose = null, closeTitle = "close this tab",
+export function TabStrip({ label, className = "", tabs, active, onOpen, onClose = null, closeTitle = t("close this tab"),
   onMenu = null, onRename = null, newLabel, newTitle, newItems, onNew, end = null }: TabStripProps): JSX.Element {
   return (
     <div class={"run-tabs" + (className ? " " + className : "")} aria-label={label}>

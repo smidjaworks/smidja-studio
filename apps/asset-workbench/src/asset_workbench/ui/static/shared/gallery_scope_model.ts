@@ -1,6 +1,6 @@
-// What the review stage narrows its renders by besides stars and tags (gallery_scope.tsx draws
-// the controls): whether they are kept, which pipeline made them, which run and which generate
-// tab; and the orders and groups the gallery shows them in. Pure: each works on the image list
+// What the picker and the assets narrow and group renders by (gallery_scope.tsx draws the
+// picker's controls): whether they are kept, which pipeline made them, which run and which
+// generate tab, and the groups they are shown in. Pure: each works on the image list
 // the stage already holds.
 
 import { locale } from "../lib/i18n.js";
@@ -53,34 +53,6 @@ export function applyScope<T extends ScopedImage>(images: T[], scope: Scope, kep
       (!scope.busy || busy.has(image.id)) &&
       (!scope.tab || tabOf(image) === scope.tab)
   );
-}
-
-// The orders the gallery can show its renders in. "as rendered" is the order they came in.
-export const SORTS: ReadonlyArray<[string, string]> = [
-  ["rendered", "as rendered"],
-  ["newest", "newest first"],
-  ["seed", "seed"],
-  ["prompt", "prompt"],
-  ["starred", "starred first"],
-  ["kept", "kept first"],
-];
-
-type Order = (a: ScopedImage, b: ScopedImage) => number;
-
-// The images in the order `sort` names; ties keep the order they came in.
-export function sortImages<T extends ScopedImage>(images: T[], sort: string, kept: ReadonlySet<string>): T[] {
-  const at = new Map(images.map((image, index) => [image.id, index]));
-  const place = (image: ScopedImage) => at.get(image.id) as number;
-  const orders: Record<string, Order> = {
-    newest: (a, b) => place(b) - place(a),
-    seed: (a, b) => (a.seed ?? Infinity) - (b.seed ?? Infinity),
-    prompt: (a, b) => (a.prompt || "").localeCompare(b.prompt || ""),
-    starred: (a, b) => Number(!!b.starred) - Number(!!a.starred),
-    kept: (a, b) => Number(kept.has(b.id)) - Number(kept.has(a.id)),
-  };
-  const order = orders[sort];
-  if (!order) return images;
-  return [...images].sort((a, b) => order(a, b) || place(a) - place(b));
 }
 
 // [name, count] pairs, most used first.
@@ -172,8 +144,3 @@ export function runLabels(runs: ReadonlyArray<{ id: string }>): string[] {
   return runs.map((run, index) => (plain.indexOf(plain[index]) !== plain.lastIndexOf(plain[index]) ? runLabel(run.id, true) : plain[index]));
 }
 
-export const KEPT: ReadonlyArray<[string, string]> = [
-  ["all", "all"],
-  ["kept", "kept"],
-  ["not", "not kept"],
-];
