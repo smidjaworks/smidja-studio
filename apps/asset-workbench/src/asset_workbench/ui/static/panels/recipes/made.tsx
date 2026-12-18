@@ -72,7 +72,7 @@ export function ParkedBand({ run, descs, steps, isBusy, onGoOn, onFinish, onAsse
     <WaitBand className="rc-parked" title={t("step {step} waits for you", { step: label })} detail={parkedDetail(run)}>
       {parked.renders && <button type="button" class="btn text small" onClick={onAssets}>{t("open assets →")}</button>}
       {isRound && <button type="button" class="btn text small" disabled={isBusy} onClick={onFinish}>{t("finish the loop")}</button>}
-      <button type="button" class="btn filled small" disabled={isBusy} onClick={onGoOn}>{isRound ? t("another round") : t("go on")}</button>
+      <button type="button" class="btn filled small" disabled={isBusy} aria-busy={isBusy} onClick={onGoOn}>{isRound ? t("another round") : t("go on")}</button>
     </WaitBand>
   );
 }

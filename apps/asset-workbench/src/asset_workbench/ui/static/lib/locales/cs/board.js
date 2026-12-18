@@ -493,4 +493,6 @@ export default {
   "moves…": "pohyby…",
   "on its page in the catalog": "na její stránce v katalogu",
   "a character first, for its sides and moves; an asset or a background": "nejdřív postava, kvůli stranám a pohybům; podklad nebo pozadí",
+  "exporting {name}…": "exportuji {name}…",
+  "bringing back {name}…": "vracím {name}…",
 };

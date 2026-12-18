@@ -50,7 +50,7 @@ export function PickFoot({ moves }: { moves: Moves }): JSX.Element {
       <span class="hint grow">{t("{picked} / {asked} picked", { picked: picked.length, asked: session.asked.length })}</span>
       <button type="button" class="btn text" onClick={() => { moves.setAskStep(2); update({ phase: "ask" }); }}>{t("← moves")}</button>
       <button type="button" class="btn tonal" disabled={action.busy || !picked.length} onClick={keep}>{t("keep {n} in assets", { n: picked.length })}</button>
-      <button type="button" class="btn filled" disabled={action.busy || !picked.length} title={picked.length ? "" : t("pick a clip first")}
+      <button type="button" class="btn filled" disabled={action.busy || !picked.length} aria-busy={action.busy} title={picked.length ? "" : t("pick a clip first")}
         onClick={() => update({ phase: "sheet", sheet: null })}>{t("keep and build the sheet…")}</button>
     </>
   );

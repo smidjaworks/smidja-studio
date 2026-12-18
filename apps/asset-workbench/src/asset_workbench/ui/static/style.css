@@ -333,6 +333,11 @@ button.activity-cell:hover { outline: 1px solid var(--border-input); outline-off
 .btn.comfy:hover:not(:disabled) { border-color: #172dd7; color: var(--text-primary); background: rgba(23, 45, 215, .12); }
 .btn.small { padding: 6px 10px; font-size: 11px; }
 .btn:disabled { opacity: .4; cursor: default; }
+/* A button whose work runs (aria-busy): it stays readable, its words say what runs, a ring turns. */
+.btn[aria-busy="true"] { opacity: 1; cursor: progress; }
+.btn[aria-busy="true"]::before { content: ""; flex: none; width: 10px; height: 10px; border: 2px solid currentColor;
+  border-right-color: transparent; border-radius: 50%; animation: jspin 1.1s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .btn[aria-busy="true"]::before { animation: none; } }
 
 .icon-btn {
   background: none; border: none; color: var(--text-secondary);
@@ -1481,6 +1486,9 @@ button.render-blocker:focus-visible { outline: 2px solid var(--accent-info); out
 .toast-count { color: var(--text-secondary); font-family: var(--font-mono); font-size: 12px; }
 .toast .icon-btn { width: 24px; height: 24px; flex: none; }
 .toast-more { pointer-events: auto; align-self: center; }
+/* A working toast: what runs, and how far when that is known (the long-work canvas, A). */
+.toast.working .toast-icon { color: var(--accent-info); }
+.toast-bar { flex: 0 0 100%; background: var(--border-subtle); }
 @keyframes toast-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 
 /* Cards: side-by-side panels a build stage lays its settings and preview on. The settings column is

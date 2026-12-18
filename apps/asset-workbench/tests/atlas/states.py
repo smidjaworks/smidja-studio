@@ -109,6 +109,13 @@ TOASTS = """async () => {
   toaster.error(new Error("could not reach ComfyUI at 127.0.0.1:8188: connection refused. Is it running?"));
 }"""
 
+WORKING = TOASTS.replace(
+    'toaster.done("copied 3 renders");\n  toaster.warn("ComfyUI is slow to answer");\n'
+    '  toaster.error(new Error("could not reach ComfyUI at 127.0.0.1:8188: connection refused. Is it running?"));',
+    'toaster.working("picking frames from seed 0", { progress: 34, detail: "decoding the video · 124 of ~360 frames",'
+    ' action: { label: "stop", onClick() {} } });\n  toaster.working("opening deer-walk…");',
+)
+
 GAME_MENU = chain(button("this game", within=".tabs .tab.on"))
 
 SHELL = [
@@ -133,6 +140,7 @@ SHELL = [
     s("shell-experimental", "shell", "experimental menu", "#/levels",
       button("experimental", within=".page-head")),
     s("shell-toasts", "shell", "toasts", "#/board", evaluate(TOASTS)),
+    s("shell-toasts-working", "shell", "toasts › work running", "#/board", evaluate(WORKING)),
     s("landing-from-idea", "shell", "landing › from an idea", "#/",
       button(re.compile("from an idea")), scene="landing"),
     s("landing-from-footage", "shell", "landing › from footage", "#/",

@@ -107,7 +107,7 @@ export function RemoveDialog({
         <span class="hint grow remove-keys"><kbd>enter</kbd> {t("remove")} · <kbd>esc</kbd> {t("keep")}</span>
         <button type="button" class="btn text" onClick={onClose}>{t("cancel")}</button>
         {confirm ? confirm({ onClick: handleYes, disabled: busy || isCounting, busy })
-          : <button type="button" class="btn filled danger" ref={yesRef} disabled={busy || isCounting} onClick={handleYes}>
+          : <button type="button" class="btn filled danger" ref={yesRef} disabled={busy || isCounting} aria-busy={busy} onClick={handleYes}>
             {busy ? t("removing…") : action || t("remove {kind}", { kind })}</button>}
       </div>
     </Dialog>

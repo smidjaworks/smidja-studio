@@ -86,7 +86,7 @@ export function ImportDialog({ files, kinds, onImport, onError, onClose }: Impor
         <span class="hint grow">{checked
           ? t("{n} of {total} will be imported and kept", { n: fresh.length, total: files.length }) : t("checking the files…")}</span>
         <button type="button" class="btn text" disabled={isBusy} onClick={onClose}>{t("cancel")}</button>
-        <button type="button" class="btn filled" disabled={fresh.length === 0 || isBusy} onClick={run}>
+        <button type="button" class="btn filled" disabled={fresh.length === 0 || isBusy} aria-busy={isBusy} onClick={run}>
           {isBusy ? t("importing…") : t("import {n}", { n: fresh.length })}</button>
       </div>
     </Dialog>

@@ -9,16 +9,22 @@
 //   showBanner.error(e);                                   // text or an Error
 //   showBanner.info("…", { action: { label: "show", onClick } });
 //   const close = showBanner.warn("…", { key: "comfy" });  // a key: one toast, changed in place
+//   const done = showBanner.working("picking frames…", { progress: 34, detail: "124 of ~360" });
+//   workingWhile(showBanner, "opening deer-walk…", promise);  // only once it has run a moment
+//
+// A working toast says what runs (a ring, a bar when `progress` is given, null while it is not
+// known): it stays until its caller takes it away, and its action is the work's stop.
 //
 // showBanner(what, true) and showBanner(what, { kind }) are the older spelling and still work.
 
 import type { ComponentChildren, JSX } from "preact";
 import { createContext } from "../vendor/preact.module.js";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "../vendor/hooks.module.js";
-import { IconAlert, IconCheck, IconInfo, IconWarn, IconX } from "./icons.js";
+import { IconAlert, IconCheck, IconInfo, IconRing, IconWarn, IconX } from "./icons.js";
+import type { IconProps } from "./icons.js";
 import { errorText, t } from "../lib/i18n.js";
 
-export type ToastKind = "info" | "done" | "warn" | "error";
+export type ToastKind = "info" | "done" | "warn" | "error" | "working";
 export type ToastAction = { label: string; onClick: () => void };
 export type ToastWhat = string | Error;
 // How a toast is shown; every field may be left out.
@@ -28,9 +34,12 @@ export type ToastOptions = {
   sticky?: boolean; // stays until closed (an error's default)
   ms?: number | null; // how long it shows, instead of its kind's time
   key?: string; // one toast per key: showing the key again changes that toast in place
+  progress?: number | null; // a working toast's bar: 0-100, null while how far is not known
+  detail?: string | null; // a working toast's second line: the count, the time
 };
 // What a call asked for, before the provider holds it.
-type ToastAsked = { text: string; kind: ToastKind; action: ToastAction | null; sticky: boolean; ms: number | null; key: string | null };
+type ToastAsked = { text: string; kind: ToastKind; action: ToastAction | null; sticky: boolean; ms: number | null; key: string | null;
+  progress: number | null | undefined; detail: string | null };
 // A toast as the provider holds it.
 type Toast = ToastAsked & {
   id: number;
@@ -43,13 +52,16 @@ type Show = (what: ToastWhat, how?: boolean | ToastOptions) => CloseToast;
 type ShowKind = (what: ToastWhat, opts?: ToastOptions) => CloseToast;
 // What useBanner() answers: call it, or one of its kinds. Every call answers how to take
 // that toast away again, for a caller whose news goes stale.
-export type Toaster = Show & { info: ShowKind; done: ShowKind; warn: ShowKind; error: ShowKind };
+export type Toaster = Show & { info: ShowKind; done: ShowKind; warn: ShowKind; error: ShowKind; working: ShowKind };
 
-// How long each kind shows; an error has no time and waits for its ×.
-const SHOWN_MS: Record<ToastKind, number | null> = { info: 6000, done: 6000, warn: 10000, error: null };
+// How long each kind shows; an error has no time and waits for its ×, a working one for its caller.
+const SHOWN_MS: Record<ToastKind, number | null> = { info: 6000, done: 6000, warn: 10000, error: null, working: null };
 // More than this and the oldest fold into "+N more".
 const AT_ONCE = 3;
-const ICONS = { info: IconInfo, done: IconCheck, warn: IconWarn, error: IconAlert };
+const IconWorking = ({ size }: IconProps) => <IconRing spin size={size} className="load-ring" />;
+const ICONS = { info: IconInfo, done: IconCheck, warn: IconWarn, error: IconAlert, working: IconWorking };
+// How long a wait runs before it is said: a quick one never flashes a toast.
+export const WORKING_DELAY = 400;
 
 let nextId = 1;
 let nextLease = 1;
@@ -67,6 +79,8 @@ export function toastOf(what: ToastWhat, how?: boolean | ToastOptions): ToastAsk
     sticky: opts.sticky ?? SHOWN_MS[kind] == null,
     ms: opts.ms || null,
     key: opts.key || null,
+    progress: opts.progress,
+    detail: opts.detail || null,
   };
 }
 
@@ -74,8 +88,18 @@ export function toastOf(what: ToastWhat, how?: boolean | ToastOptions): ToastAsk
 function toaster(show: Show): Toaster {
   const kinded = (kind: ToastKind): ShowKind => (what, opts = {}) => show(what, { ...opts, kind });
   return Object.assign((what: ToastWhat, how?: boolean | ToastOptions) => show(what, how), {
-    info: kinded("info"), done: kinded("done"), warn: kinded("warn"), error: kinded("error"),
+    info: kinded("info"), done: kinded("done"), warn: kinded("warn"), error: kinded("error"), working: kinded("working"),
   });
+}
+
+// `work` said as a working toast once it has run a moment (WORKING_DELAY), taken away when it
+// settles. What it ends with (done, an error) is the caller's to say.
+export function workingWhile<T>(toaster: Toaster, text: string, work: Promise<T>): Promise<T> {
+  let close: CloseToast | null = null;
+  const timer = setTimeout(() => { close = toaster.working(text); }, WORKING_DELAY);
+  const settle = () => { clearTimeout(timer); close?.(); };
+  work.then(settle, settle);
+  return work;
 }
 
 const BannerContext = createContext<Toaster>(toaster(() => () => {}));
@@ -87,7 +111,8 @@ function withShown(all: Toast[], toast: ToastAsked, lease: number): Toast[] {
   const until = Date.now() + (toast.ms || SHOWN_MS[toast.kind] || SHOWN_MS.info || 0);
   const same = all.find((held) => (toast.key ? held.key === toast.key : !held.key && held.text === toast.text && held.kind === toast.kind));
   if (!same) return [...all, { ...toast, id: nextId++, count: 1, until, leases: [lease] }];
-  const isRepeat = same.text === toast.text && same.kind === toast.kind;
+  // A working toast changed is its count moving on, never the same news again.
+  const isRepeat = same.text === toast.text && same.kind === toast.kind && toast.kind !== "working";
   return [...all.filter((held) => held !== same), {
     ...same, ...toast, until,
     count: isRepeat ? same.count + 1 : 1,
@@ -162,12 +187,23 @@ function ToastView({ toast, onClose }: { toast: Toast; onClose: () => void }): J
       <div class="toast-body">
         <span class="toast-text">{toast.text}</span>
         {toast.count > 1 && <span class="toast-count">×{toast.count}</span>}
+        {toast.progress !== undefined && <ToastBar progress={toast.progress} />}
+        {toast.detail && <span class="toast-count">{toast.detail}</span>}
         {action && (
           <button type="button" class="btn text small"
             onClick={() => { action.onClick(); onClose(); }}>{action.label}</button>
         )}
       </div>
       <button type="button" class="icon-btn" aria-label={t("dismiss")} title={t("dismiss")} onClick={onClose}><IconX size="sm" /></button>
+    </div>
+  );
+}
+
+// A working toast's bar: how far, or a sliding third while that is not known.
+function ToastBar({ progress }: { progress: number | null }): JSX.Element {
+  return (
+    <div class="progress-bar toast-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress ?? undefined}>
+      <span class={progress === null ? "indeterminate" : undefined} style={progress === null ? undefined : `width: ${progress}%`}></span>
     </div>
   );
 }

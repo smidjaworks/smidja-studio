@@ -90,7 +90,7 @@ function SyncTools({ plan, shown, onShown, synced, busy, onSync }: ToolsProps): 
       ]} />
       <span class="grow" />
       <span class="hint">{syncedLine(synced)}</span>
-      <button type="button" class="btn filled" disabled={busy || n === 0} onClick={onSync}>
+      <button type="button" class="btn filled" disabled={busy || n === 0} aria-busy={busy} onClick={onSync}>
         {n === 0 ? t("nothing to sync") : tn(n, "sync {n} file to Godot", "sync {n} files to Godot")}</button>
     </div>
   );

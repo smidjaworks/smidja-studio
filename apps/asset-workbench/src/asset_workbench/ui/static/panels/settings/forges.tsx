@@ -64,7 +64,7 @@ function ForgePreviewDialog({ read, onClose }: { read: Read; onClose: () => void
       </div>
       <div class="dialog-footer">
         <button type="button" class="btn text" onClick={onClose}>{t("cancel")}</button>
-        <button type="button" class="btn filled" disabled={busy} onClick={add}>{t("add forge")}</button>
+        <button type="button" class="btn filled" disabled={busy} aria-busy={busy} onClick={add}>{t("add forge")}</button>
       </div>
     </Dialog>
   );

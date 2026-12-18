@@ -54,7 +54,7 @@ export function BelongsToDialog({ set, characters, onClose, onDone }: BelongsToD
       </div>
       <div class="dialog-footer">
         <button type="button" class="btn text" onClick={onClose}>{t("cancel")}</button>
-        <button type="button" class="btn filled" disabled={busy || chosen === (set.character_id || NOBODY)} onClick={save}>{t("save")}</button>
+        <button type="button" class="btn filled" disabled={busy || chosen === (set.character_id || NOBODY)} aria-busy={busy} onClick={save}>{t("save")}</button>
       </div>
     </Dialog>
   );

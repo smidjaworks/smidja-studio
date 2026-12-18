@@ -43,7 +43,7 @@ export function LevelPictureDialog({ areaId, title, step, onPlaced, onClose }: L
       </div>
       <div class="dialog-footer">
         <button type="button" class="btn text" disabled={isBusy} onClick={onClose}>{t("cancel")}</button>
-        <button type="button" class="btn filled" disabled={!picked || isBusy} onClick={() => place(picked)}>
+        <button type="button" class="btn filled" disabled={!picked || isBusy} aria-busy={isBusy} onClick={() => place(picked)}>
           {isBusy ? t("placing…") : t("place it")}</button>
       </div>
     </Dialog>

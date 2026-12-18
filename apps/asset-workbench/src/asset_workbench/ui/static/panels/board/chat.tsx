@@ -233,7 +233,7 @@ function Proposal({ chat, message, words, onHover }: ProposalProps): JSX.Element
       </AgentCalls>
       <div class="bd-chat-turn-foot"><span class="hint grow">{t("{kept} of {all} changes · each lands as its own undo", { kept, all: changes.length })}</span>
         <button type="button" class="btn text small" disabled={chat.isBusy} onClick={chat.discard}>{t("discard")}</button>
-        <button type="button" class="btn filled small" disabled={!kept || chat.isBusy} onClick={chat.apply}>{tn(kept, "apply {n} change", "apply {n} changes")}</button></div>
+        <button type="button" class="btn filled small" disabled={!kept || chat.isBusy} aria-busy={chat.isBusy} onClick={chat.apply}>{tn(kept, "apply {n} change", "apply {n} changes")}</button></div>
     </>
   );
 }

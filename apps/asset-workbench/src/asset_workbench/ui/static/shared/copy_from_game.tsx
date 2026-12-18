@@ -133,7 +133,7 @@ export function CopyFromGame({ kind, onCopied, onClose }: CopyFromGameProps): JS
         <span class="hint">{kind === "library" ? t("the pictures stay where they are; the open game's assets list them too") : t("kept in the open game's saved prompts")}</span>
         <span class="grow"></span>
         <button type="button" class="btn text" disabled={busy} onClick={onClose}>{t("cancel")}</button>
-        <button type="button" class="btn filled" disabled={busy || chosen.size === 0} onClick={handleCopy}>
+        <button type="button" class="btn filled" disabled={busy || chosen.size === 0} aria-busy={busy} onClick={handleCopy}>
           {chosen.size ? t("copy {things}", { things: how.count(chosen.size) }) : t("copy")}</button>
       </div>
     </Dialog>

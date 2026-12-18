@@ -112,7 +112,7 @@ export function PruneSheet({ project, onClose, onDone }: PruneSheetProps): JSX.E
     <div class="dialog-footer">
       <span class="hint grow">{plan && plan.length > 0 ? t("frees {size}", { size: bytesText(bytes) }) : ""}</span>
       <button type="button" class="btn text" onClick={onClose}>{t("cancel")}</button>
-      <button type="button" class="btn filled danger" disabled={isBusy || bytes === 0} onClick={prune}>{isBusy ? t("removing…") : bytes > 0 ? t("remove {size}", { size: bytesText(bytes) }) : t("remove")}</button>
+      <button type="button" class="btn filled danger" disabled={isBusy || bytes === 0} aria-busy={isBusy} onClick={prune}>{isBusy ? t("removing…") : bytes > 0 ? t("remove {size}", { size: bytesText(bytes) }) : t("remove")}</button>
     </div>
   </Dialog>;
 }

@@ -51,7 +51,7 @@ export function ColoursTab(props: ColoursTabProps): JSX.Element {
     return (
       <Body className="colours-section">
         <EmptyState inline icon={IconPalette} title={table ? t("no colours in this set") : t("the colours are not found yet")}
-          action={<button type="button" class="btn filled small" disabled={isBusy || table === undefined} onClick={() => { colours.find(); }}>
+          action={<button type="button" class="btn filled small" disabled={isBusy || table === undefined} aria-busy={isBusy} onClick={() => { colours.find(); }}>
             {colours.isFinding ? t("finding…") : t("find the colours")}</button>}>
           {t("Every frame is read and its colours gathered into groups by hue, so a robe or a skin can change as one.")}
         </EmptyState>

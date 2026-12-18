@@ -176,7 +176,7 @@ function MergeDialog({ row, tags, onMerge, onClose }: MergeDialogProps): JSX.Ele
     </div>
     <div class="dialog-footer">
       <button type="button" class="btn text" disabled={isBusy} onClick={onClose}>{t("cancel")}</button>
-      <button type="button" class="btn filled" disabled={isBusy || !into} onClick={go}>{t("merge")}</button>
+      <button type="button" class="btn filled" disabled={isBusy || !into} aria-busy={isBusy} onClick={go}>{t("merge")}</button>
     </div>
   </Dialog>;
 }

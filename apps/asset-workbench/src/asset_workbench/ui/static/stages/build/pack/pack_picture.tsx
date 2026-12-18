@@ -56,7 +56,7 @@ export function SheetPictureDialog({ onKept, onClose }: SheetPictureDialogProps)
         <span class="hint">{t("one cell on the sheet, and an animation of one frame named after it")}</span>
         <span class="grow"></span>
         <button type="button" class="btn text" disabled={busy} onClick={onClose}>{t("cancel")}</button>
-        <button type="button" class="btn filled" disabled={!picked || busy} onClick={() => keep(picked)}>
+        <button type="button" class="btn filled" disabled={!picked || busy} aria-busy={busy} onClick={() => keep(picked)}>
           {busy ? t("keeping it…") : t("put it on the sheet")}</button>
       </div>
     </Dialog>

@@ -233,7 +233,7 @@ function NewerRenders({ ids, set, onAdd, onChoose }: NewerRendersProps): JSX.Ele
         </div>
         <div class="newer-actions">
           <button type="button" class="btn tonal small" onClick={onChoose}>{t("choose in assets")}</button>
-          <button type="button" class="btn filled small" disabled={busy} onClick={add}>
+          <button type="button" class="btn filled small" disabled={busy} aria-busy={busy} onClick={add}>
             {t("add {n} to {set}", { n: ids.length, set })}</button>
         </div>
         <span class="hint">{t("added at the end of the set; the set is not changed until you click.")}</span>

@@ -8,7 +8,8 @@ import type { BuildBase } from "./build.js";
 import { assignSavedSheet, duplicateSet, frameSubject, openFrameEdit } from "../../shared/set_make.js";
 import { runMake } from "../../shared/make_list.js";
 import { belongsLabel } from "../../shared/belongs_to.js";
-import { t } from "../../lib/i18n.js";
+import { t, tn } from "../../lib/i18n.js";
+import { workingWhile } from "../../ui/banner.js";
 import { replacedText, trimVersions, trimmedText } from "./version_keep.js";
 
 // What a derive made, said in the banner: its new size, or its height and how many were rescaled.
@@ -43,7 +44,8 @@ function recolouredLine(made: Answer<"recolourSets">): string {
 export function setActions(build: BuildBase) {
   const { props, state, showBanner, reread, sheets, newer } = build;
   const failed = (error: unknown) => showBanner.error(error as Error); // what an api call throws
-  const addNewer = () => api.build.make({ render_ids: newer, name: state!.active!, mode: "add" } as BodyOf<"buildFrameSet">) // the bar offers it only on an open set; the order has the server's default
+  const adding = tn(newer.length, "adding {n} render to {set}…", "adding {n} renders to {set}…", { set: state?.active ?? "" });
+  const addNewer = () => workingWhile(showBanner, adding, api.build.make({ render_ids: newer, name: state!.active!, mode: "add" } as BodyOf<"buildFrameSet">)) // the bar offers it only on an open set; the order has the server's default
     .then((result) => {
       showBanner.done(t("added {n} to {set}: now {count} frames", { n: newer.length, set: result.name, count: result.frames.length }));
       sheets.setAdded((count: number) => count + 1);
@@ -87,10 +89,10 @@ export function setActions(build: BuildBase) {
   };
   // A version row's ×: the same question, that version alone ticked.
   const removeVersion = (n: number) => sheets.open("versioning", { only: n });
-  const open = (setName: string) => api.build.open(setName).then(reread).catch(failed);
+  const open = (setName: string) => workingWhile(showBanner, t("opening {name}…", { name: setName }), api.build.open(setName)).then(reread).catch(failed);
   // The set bar's version select: the current switched to the chosen version (none is made),
   // every place reads it.
-  const makeCurrent = (n: number): Promise<unknown> => api.build.makeCurrent(n)
+  const makeCurrent = (n: number): Promise<unknown> => workingWhile(showBanner, t("switching to v{n}…", { n }), api.build.makeCurrent(n))
     .then((answer) => { showBanner.done(t("v{n} is the current", { n: answer.made.n })); reread(); }).catch(failed);
   return { addNewer, derive, recolour, importFrom, thisSet, open, makeCurrent, removeVersion };
 }
@@ -106,7 +108,7 @@ function editSet({ state, reread }: BuildBase): void {
 // An unchanged copy of the open set (shared/set_make.tsx).
 function duplicate({ state, showBanner, reread }: BuildBase, failed: (error: unknown) => void) {
   const open = state!; // "this set" acts only on an open set
-  duplicateSet(open.active!, open.sets.map((set) => set.name)) // "this set" acts only on an open set
+  workingWhile(showBanner, t("copying {name}…", { name: open.active! }), duplicateSet(open.active!, open.sets.map((set) => set.name))) // "this set" acts only on an open set
     .then((line) => { showBanner.done(line); reread(); }).catch(failed);
 }
 

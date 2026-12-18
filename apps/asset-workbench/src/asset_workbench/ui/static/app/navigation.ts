@@ -6,6 +6,7 @@ import * as api from "../lib/api.js";
 import { formatRoute, hashPath, setHashParams } from "../lib/route.js";
 import { setPref } from "../lib/prefs.js";
 import { t, tn } from "../lib/i18n.js";
+import { workingWhile } from "../ui/banner.js";
 import { showItem } from "../stages/catalog/catalog.js";
 import { showCharacter } from "../stages/catalog/characters.js";
 import type { View as CatalogView } from "../stages/catalog/character_head.js";
@@ -42,7 +43,7 @@ function projectOpeners(core: ShellCore) {
     projects.refresh();
   };
   const openEntry = (id: string, name?: string | null, keepPlace = false) => {
-    api.projects.open(id)
+    workingWhile(showBanner, t("opening the game…"), api.projects.open(id))
       .then((answer) => landOn(answer, id, name ?? core.steps.stageById[keyOf(id)], keepPlace))
       .catch((error) => showBanner.error(error));
   };
@@ -52,7 +53,8 @@ function projectOpeners(core: ShellCore) {
     selectTab: (id: string) => { if (id !== core.activeId) openEntry(id, undefined, true); },
     // A project closed from its tab, opened again with the label and output folder it had.
     reopen: (entry: { path: string; label: string; output_root?: string | null }) => {
-      api.projects.openPath(entry.path, { label: entry.label, output_root: entry.output_root || undefined })
+      workingWhile(showBanner, t("opening {name}…", { name: entry.label }),
+        api.projects.openPath(entry.path, { label: entry.label, output_root: entry.output_root || undefined }))
         .then(([answer, id]) => landOn(answer, id, null))
         .catch((error) => showBanner.error(error));
     },
@@ -89,14 +91,14 @@ function lineageOpeners(core: ShellCore, { landOn }: ProjectOpeners) {
     // `step` null opens the set where it would resume (the frame sets place: resumeBuildStep).
     openFrameSet: (lineage: Lineage, step: string | null = "pick") => {
       const set = lineage.set as string; // a frame set's lineage names its set
-      api.projects.openPath(pathOf(lineage))
+      const opened = api.projects.openPath(pathOf(lineage))
         .then(([, id]) =>
           api.build.open(set)
             .then(() => (lineage.sheet ? api.build.openSheet(lineage.sheet) : null))
             .then(() => (step === "compose" && lineage.base ? chooseSceneBase(lineage.base) : null))
             .then(() => Promise.all([api.state(), step ? null : api.events()]))
-            .then(([answer, log]) => landOn(answer, id, step || resumeBuildStep(log ? log.events : [], set))))
-        .catch((error) => showBanner.error(error));
+            .then(([answer, log]) => landOn(answer, id, step || resumeBuildStep(log ? log.events : [], set))));
+      workingWhile(showBanner, t("opening {name}…", { name: set }), opened).catch((error) => showBanner.error(error));
     },
     // The project at `path` made the open one, without leaving the place shown: the catalog's
     // missing directions render on the line of the project their frame set is in.
@@ -107,7 +109,7 @@ function lineageOpeners(core: ShellCore, { landOn }: ProjectOpeners) {
       return answer;
     }),
     openRenders: (lineage: Lineage) => {
-      api.projects.openPath(pathOf(lineage))
+      workingWhile(showBanner, t("opening the renders…"), api.projects.openPath(pathOf(lineage)))
         .then(([answer, id]) => { landOn(answer, id, null); core.place.setPlace("assets"); })
         .catch((error) => showBanner.error(error));
     },

@@ -508,4 +508,8 @@ export default {
   "remove the frame, or the checked frames…": "odstranit snímek, nebo označené snímky…",
   "the filmstrip has the focus": "filmový pás má fokus",
   "if the name is taken: {what}": "když je jméno obsazené: {what}",
+  "switching to v{n}…": "přepínám na v{n}…",
+  "copying {name}…": "kopíruji {name}…",
+  "adding {n} renders to {set}…": { one: "přidávám {n} vykreslený obrázek do {set}…", few: "přidávám {n} vykreslené obrázky do {set}…", other: "přidávám {n} vykreslených obrázků do {set}…" },
+  "reading the frames…": "čtu snímky…",
 };

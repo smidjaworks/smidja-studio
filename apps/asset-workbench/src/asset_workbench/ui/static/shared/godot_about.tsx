@@ -37,7 +37,7 @@ function SyncDialog({ onSynced, onClose }: SyncProps): JSX.Element {
       <div class="dialog-footer">
         <span class="hint grow">{game ? syncedLine(game.synced) : ""}</span>
         <button type="button" class="btn text" onClick={onClose}>{t("cancel")}</button>
-        <button type="button" class="btn filled" disabled={busy || n === 0} onClick={sync}>
+        <button type="button" class="btn filled" disabled={busy || n === 0} aria-busy={busy} onClick={sync}>
           {n === 0 ? t("nothing to sync") : tn(n, "sync {n} file", "sync {n} files")}</button>
       </div>
     </Dialog>
@@ -104,7 +104,7 @@ function MoveDialog({ id, onMoved, onClose }: MoveProps): JSX.Element {
       <div class="dialog-footer">
         <span class="hint grow">{plan ? t("{size} moves into {work}", { size: bytesText(plan.bytes), work: plan.work }) : ""}</span>
         <button type="button" class="btn text" onClick={onClose}>{t("cancel")}</button>
-        <button type="button" class="btn filled" disabled={busy || !plan} onClick={go}>{t("move")}</button>
+        <button type="button" class="btn filled" disabled={busy || !plan} aria-busy={busy} onClick={go}>{t("move")}</button>
       </div>
     </Dialog>
   );

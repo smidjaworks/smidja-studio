@@ -190,7 +190,7 @@ export function LevelExportDialog({ areaId, level, onExport, onClose }: LevelExp
       <div class="dialog-footer">
         <span class="hint grow">{words.foot}</span>
         <button type="button" class="btn text" onClick={onClose}>{t("cancel")}</button>
-        <button type="button" class="btn filled" disabled={isBusy || !plan || writes === 0} onClick={go}>
+        <button type="button" class="btn filled" disabled={isBusy || !plan || writes === 0} aria-busy={isBusy} onClick={go}>
           {plan && writes === 0 ? t("nothing to write") : tn(writes, "export {n} file", "export {n} files")}</button>
       </div>
     </Dialog>

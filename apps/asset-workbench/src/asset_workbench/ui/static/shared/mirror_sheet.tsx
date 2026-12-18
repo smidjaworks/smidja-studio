@@ -53,7 +53,7 @@ export function MirrorSheet({ set, taken, onClose, onDone }: MirrorSheetProps): 
       </div>
       <div class="dialog-footer">
         <button type="button" class="btn text" onClick={onClose}>{t("cancel")}</button>
-        <button type="button" class="btn filled" disabled={busy || !clean || setName.needsChoice}
+        <button type="button" class="btn filled" disabled={busy || !clean || setName.needsChoice} aria-busy={busy}
           title={takenLine(setName)} onClick={make}>{busy ? t("mirroring…") : makeLabel(clean, sent)}</button>
       </div>
     </Dialog>

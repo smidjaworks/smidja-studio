@@ -620,4 +620,6 @@ export default {
   "this PC, the 4090 box…": "tento počítač, stroj s 4090…",
   "use another connection first": "nejdřív začni používat jiné spojení",
   "use another host first": "nejdřív začni používat jiného hostitele",
+  "opening {name}…": "otevírám {name}…",
+  "opening the renders…": "otevírám vykreslené…",
 };

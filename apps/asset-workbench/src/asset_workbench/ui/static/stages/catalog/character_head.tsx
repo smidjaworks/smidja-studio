@@ -125,7 +125,7 @@ export function CharacterHead(props: CharacterHeadProps): JSX.Element {
         {live && <MakeMenu data={data} live={live} onVariant={onVariant} onNewVariation={onNewVariation} />}
         {draft.id && <ConfirmButton kind={t("character")} removal={{ kind: "character", id: draft.id, name: draft.name }} onConfirm={onRemove} />}
         {isUnsaved && <Unsaved onRevert={onRevert} />}
-        <button type="button" class="btn filled" disabled={!draft.name.trim() || isSaving} onClick={onSave}>{isFresh ? t("add") : t("save")}</button>
+        <button type="button" class="btn filled" disabled={!draft.name.trim() || isSaving} aria-busy={isSaving} onClick={onSave}>{isFresh ? t("add") : t("save")}</button>
       </div>
       {live && <FamilyStrip data={data} matrix={matrix} character={live} onChoose={onChoose} onNewVariation={onNewVariation} />}
       {live && <div class="cat-row"><Segmented label={t("show")} className="cat-views" value={view} onChange={onView} options={views(data, matrix, live, story)} /></div>}

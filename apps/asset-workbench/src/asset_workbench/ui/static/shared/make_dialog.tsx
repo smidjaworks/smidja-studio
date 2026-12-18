@@ -158,7 +158,7 @@ export function MakeDialog(props: MakeDialogProps): JSX.Element {
       <div class="dialog-footer">
         <span class="hint grow">{pictured.chosen.some((picture) => picture.kind !== "library") ? t("The pictures are kept in assets; what is made links to them.") : t("What is made links to these kept pictures.")}</span>
         <button type="button" class="btn text" disabled={busy} onClick={onClose}>{t("cancel")}</button>
-        <button type="button" class="btn filled" disabled={busy || make.isDescribing || !!why || !catalog} title={why} onClick={make.submit}>{busy ? t("adding…") : yes}</button>
+        <button type="button" class="btn filled" disabled={busy || make.isDescribing || !!why || !catalog} aria-busy={busy} title={why} onClick={make.submit}>{busy ? t("adding…") : yes}</button>
       </div>
     </Dialog>
   );

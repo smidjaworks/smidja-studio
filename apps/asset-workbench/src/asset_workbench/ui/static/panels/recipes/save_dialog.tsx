@@ -32,7 +32,7 @@ export function SaveRecipeDialog({ steps, suggested, onSaved, onClose }: SaveRec
       </div>
       <div class="dialog-footer">
         <button type="button" class="btn text" disabled={isBusy} onClick={onClose}>{t("cancel")}</button>
-        <button type="button" class="btn filled" disabled={isBusy || !name.trim()} onClick={save}>{t("save the recipe")}</button>
+        <button type="button" class="btn filled" disabled={isBusy || !name.trim()} aria-busy={isBusy} onClick={save}>{t("save the recipe")}</button>
       </div>
     </Dialog>
   );

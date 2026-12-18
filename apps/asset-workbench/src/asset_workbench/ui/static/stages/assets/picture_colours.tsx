@@ -41,6 +41,6 @@ export function ColoursView({ list, item, frame }: ColoursViewProps): JSX.Elemen
       <span class="grow"></span>
       <button type="button" class="btn text" disabled={!canUndo || action.busy} onClick={undo}>{t("undo")}</button>
       <button type="button" class="btn text" disabled={!moved} {...holds(colours.setBefore)}>{t("hold to see before")}</button>
-      <button type="button" class="btn filled" disabled={!recolour.isReady || action.busy} onClick={recolour.keep}>{action.busy ? t("saving…") : t("save a copy")}</button>
+      <button type="button" class="btn filled" disabled={!recolour.isReady || action.busy} aria-busy={action.busy} onClick={recolour.keep}>{action.busy ? t("saving…") : t("save a copy")}</button>
     </AskFrame>} />;
 }

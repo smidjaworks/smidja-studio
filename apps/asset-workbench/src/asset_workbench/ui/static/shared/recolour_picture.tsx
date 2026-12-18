@@ -84,7 +84,7 @@ function RecolourFoot({ action, isReady, onClose, onKeep }: FootProps): JSX.Elem
     <div class="dialog-footer">
       <span class="hint grow">{t("a new picture beside this one, kept in assets and linked to what it was made from")}</span>
       <button type="button" class="btn text" disabled={action.busy} onClick={onClose}>{t("cancel")}</button>
-      <button type="button" class="btn filled" disabled={!isReady || action.busy} onClick={onKeep}>{action.busy ? t("recolouring…") : t("keep the recolour")}</button>
+      <button type="button" class="btn filled" disabled={!isReady || action.busy} aria-busy={action.busy} onClick={onKeep}>{action.busy ? t("recolouring…") : t("keep the recolour")}</button>
     </div>
   );
 }

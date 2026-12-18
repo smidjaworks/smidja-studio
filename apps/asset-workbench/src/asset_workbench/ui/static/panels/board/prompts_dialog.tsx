@@ -228,7 +228,7 @@ function PromptsFooter({ dialog, finish, onClose }: { dialog: PromptsState; fini
       <span class="hint grow">{busy ? t("{step} close this and it goes on; the title bar says when it is ready", { step }) : why}</span>
       <button type="button" class="btn text" onClick={onClose}>{busy ? t("close") : t("cancel")}</button>
       <button type="button" class="btn tonal" disabled={busy || !!why} onClick={() => write(false)}>{t("write, stay here")}</button>
-      <button type="button" class="btn filled" disabled={busy || !!why} onClick={() => write(true)}>{t("write, open in generate →")}</button>
+      <button type="button" class="btn filled" disabled={busy || !!why} aria-busy={busy} onClick={() => write(true)}>{t("write, open in generate →")}</button>
     </div>
   );
 }

@@ -42,7 +42,7 @@ export function BoardPictureDialog({ sounds = false, onPicked, onClose }: BoardP
       </div>
       <div class="dialog-footer">
         <button type="button" class="btn text" disabled={isBusy} onClick={onClose}>{t("cancel")}</button>
-        <button type="button" class="btn filled" disabled={!picked || isBusy} onClick={() => put(picked)}>
+        <button type="button" class="btn filled" disabled={!picked || isBusy} aria-busy={isBusy} onClick={() => put(picked)}>
           {isBusy ? t("putting it on…") : t("put it on the board")}</button>
       </div>
     </Dialog>

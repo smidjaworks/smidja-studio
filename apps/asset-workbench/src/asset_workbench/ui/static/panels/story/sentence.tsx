@@ -113,7 +113,7 @@ function WriterFooter({ writer, onClose }: { writer: WriterState; onClose: () =>
         : wrote ? tn(wrote.steps.length, "the writer wrote {n} step", "the writer wrote {n} steps") : ""}</span>
       <button type="button" class="btn text" disabled={isAdding} onClick={onClose}>{isWriting ? t("close") : t("cancel")}</button>
       {wrote && <button type="button" class="btn tonal" disabled={busy || !clean} onClick={writer.write}>{t("write again")}</button>}
-      <button type="button" class="btn filled" disabled={busy || !clean || (!!wrote && kept.length === 0)} onClick={wrote ? writer.add : writer.write}>
+      <button type="button" class="btn filled" disabled={busy || !clean || (!!wrote && kept.length === 0)} aria-busy={busy} onClick={wrote ? writer.add : writer.write}>
         {wrote ? tn(kept.length, "add {n} step", "add {n} steps") : t("write steps")}</button>
     </div>
   );

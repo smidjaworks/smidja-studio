@@ -119,6 +119,12 @@ When nothing is running the bar says so and points you to history, where finishe
 
 Use the pin in the bar's head to keep it beside the page. Jobs and history share the right edge, so pinning one unpins the other; the other still opens over the page when you ask for it.
 
+### When something takes a while
+
+Anything that takes more than a moment tells you it has started. The button you pressed keeps its colour, shows a small turning ring, and says what it is doing, such as *saving…*. Pressing it again does nothing until it is done.
+
+Work that goes on somewhere else, or that opens another place when it is ready, shows a message at the top of the window: *picking frames from seed 0*, *opening deer-walk…*, *keeping*. It has a bar that fills as the work gets on, and **stop** when the work can be stopped. The message goes away when the work is done, and the place opens or another message says what was made. A place that is still reading what it shows says so, for example *reading the frames…*, instead of looking empty.
+
 ### Jobs as a page
 
 When the bar is too narrow, click **open as a page** in its head, or press **Shift+J** from anywhere. You can also type *jobs* in the Ctrl+K box. The page shows the same rows on the left and the one you click in full on the right. A render shows every picture as it arrives, the same view as on the render step, with **open in generate →** to go to its tab.

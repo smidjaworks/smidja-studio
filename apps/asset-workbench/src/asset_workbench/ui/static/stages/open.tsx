@@ -138,7 +138,7 @@ export function OpenDialog({ intent, closed = [], onOpened, onOpenedForFrames, o
     <div class="dialog-footer open-foot">
       <span class="open-path" title={path}>{path || t("choose a folder")}</span>
       <button class="btn text" onClick={onClose}>{t("cancel")}</button>
-      <button class="btn filled" disabled={!path || busy} onClick={openFolder}>
+      <button class="btn filled" disabled={!path || busy} aria-busy={busy} onClick={openFolder}>
         {busy ? t("opening…") : way === "frames" ? t("open on frames or video") : t("open game")}</button>
     </div>
   </Dialog>;
@@ -160,7 +160,7 @@ export function GodotOpenDialog({ path, godot, onOpened, onClose }: GodotOpenPro
     </div>
     <div class="dialog-footer">
       <button type="button" class="btn text" disabled={busy} onClick={onClose}>{t("cancel")}</button>
-      <button type="button" class="btn filled" disabled={busy} onClick={open}>{busy ? t("opening…") : t("open game")}</button>
+      <button type="button" class="btn filled" disabled={busy} aria-busy={busy} onClick={open}>{busy ? t("opening…") : t("open game")}</button>
     </div>
   </Dialog>;
 }

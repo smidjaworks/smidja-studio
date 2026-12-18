@@ -72,7 +72,7 @@ function PlanLine({ groups, target, onTarget, planner }: PlanLineProps): JSX.Ele
         <div class="rc-start-foot">
           <MadeOn groups={groups} target={target} onTarget={onTarget} />
           <span class="hint grow">{planner.isBusy ? t("planning…") : t("enter sends · shift+enter a new line")}</span>
-          <button type="button" class="btn filled small" disabled={planner.isBusy || !line.trim()} onClick={ask}>{t("plan it")}</button>
+          <button type="button" class="btn filled small" disabled={planner.isBusy || !line.trim()} aria-busy={planner.isBusy} onClick={ask}>{t("plan it")}</button>
         </div>
         {isEmpty && <span class="hint">{last.planned?.said || t("the model planned nothing")}</span>}
       </div>

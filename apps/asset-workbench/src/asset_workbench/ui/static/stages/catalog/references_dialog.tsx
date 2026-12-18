@@ -112,7 +112,7 @@ export function ReferencesDialog({ character, act, role, onClose }: ReferencesDi
       <span class="hint pk-keys">{t("click picks · shift-click a range · space shows it big")}</span>
       <span class="grow"></span>
       <button type="button" class="btn text" disabled={busy} onClick={onClose}>{t("cancel")}</button>
-      <button type="button" class="btn filled" disabled={busy || picked.length === 0} onClick={submit}>{busy ? t("adding…")
+      <button type="button" class="btn filled" disabled={busy || picked.length === 0} aria-busy={busy} onClick={submit}>{busy ? t("adding…")
         : picked.length ? tn(picked.length, "add {n} reference", "add {n} references") : t("add references")}</button>
     </>
   );

@@ -167,7 +167,7 @@ export function AskFoot({ moves, ask }: StepProps): JSX.Element {
         : t("no move chosen")}</span>
       <button type="button" class="btn text" onClick={() => moves.setAskStep(1)}>{t("← the picture")}</button>
       <button type="button" class="btn text" onClick={onClose}>{t("cancel")}</button>
-      <button type="button" class="btn filled" disabled={action.busy || !ask.isReady || isComfyDown} onClick={() => begin(moves, ask)}>{action.busy ? t("starting…")
+      <button type="button" class="btn filled" disabled={action.busy || !ask.isReady || isComfyDown} aria-busy={action.busy} onClick={() => begin(moves, ask)}>{action.busy ? t("starting…")
         : tn(chosen.length, "render {n} move", "render {n} moves")}</button>
     </>
   );

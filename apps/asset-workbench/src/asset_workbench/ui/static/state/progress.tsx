@@ -15,7 +15,8 @@
 // (JobsPill, jobs_pill.tsx) counts what runs and what waits for the person, and opens the jobs
 // bar (panels/jobs/), which lists every job as a strip; a job that ended with something to know
 // about (a failed image, a dropped connection) stays there, the pill red, until it is looked at
-// or dismissed, instead of vanishing. Nothing is drawn over the page.
+// or dismissed, instead of vanishing. A job no place on screen shows is said as a working toast
+// while it runs (working_toasts.tsx).
 //
 // This module is the provider and the hooks the page reads it by; its parts are progress_*.ts:
 // the job's shape and words (_model), the state (_store), the line (_line), track (_track),
@@ -30,6 +31,7 @@ import { lineApplier, useLineLook, useSetProject } from "./progress_line.js";
 import { useTrack } from "./progress_track.js";
 import { useCancel, useRenderControls, useShownStage } from "./progress_controls.js";
 import type { RenderLine, TrackedJob } from "./progress_model.js";
+import { WorkingToasts } from "./working_toasts.js";
 
 export { clock, heldOf, jobLine, stripDetail } from "./progress_model.js";
 export type { JobItem, RenderLine, RenderResult, TrackedJob } from "./progress_model.js";
@@ -66,6 +68,7 @@ export function ProgressProvider({ children }: ProgressProviderProps): JSX.Eleme
   return (
     <ProgressContext.Provider value={track}>
       <JobContext.Provider value={state}>
+        <WorkingToasts />
         {children}
       </JobContext.Provider>
     </ProgressContext.Provider>

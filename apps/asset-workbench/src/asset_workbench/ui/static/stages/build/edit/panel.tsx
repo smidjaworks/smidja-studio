@@ -163,7 +163,7 @@ export function EditPanel({ layout, onLayout, parts, dots, foot, own = null }: E
       <SaveButton foot={foot} label={save} />
     </div>}
     footFolded={own || <div class="panel-foot folded">
-      <button type="button" class="btn filled square" disabled={foot.busy} title={save} aria-label={save}
+      <button type="button" class="btn filled square" disabled={foot.busy} aria-busy={foot.busy} title={save} aria-label={save}
         onClick={foot.onSaveAndContinue}><IconCheck size="sm" /></button>
     </div>} />;
 }

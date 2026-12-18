@@ -106,7 +106,7 @@ export function PickFoot({ rotate }: StepProps): JSX.Element {
       <button type="button" class="btn tonal" disabled={busy || !picked.length}
         title={t("keeps them, then a clip from each, each animated on its own")}
         onClick={() => keep(() => update({ phase: "clips" }))}>{t("keep and make clips…")}</button>
-      <button type="button" class="btn filled" disabled={busy || !picked.length} title={picked.length ? "" : t("pick a view first")}
+      <button type="button" class="btn filled" disabled={busy || !picked.length} aria-busy={busy} title={picked.length ? "" : t("pick a view first")}
         onClick={() => keep(kept)}>{busy ? t("keeping…") : t("keep {n} in assets", { n: picked.length })}</button>
     </>
   );

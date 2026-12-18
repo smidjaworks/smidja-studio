@@ -81,7 +81,7 @@ export function ExportCatalog({ data, scope: start = "project", onClose }: Expor
         <span class="grow"></span>
         <button type="button" class="btn text" onClick={onClose}>{t("close")}</button>
         <button type="button" class="btn tonal" disabled={!preview} onClick={copy}>{t("copy")}</button>
-        <button type="button" class="btn filled" disabled={action.busy} onClick={download}>{t("download .{format}", { format })}</button>
+        <button type="button" class="btn filled" disabled={action.busy} aria-busy={action.busy} onClick={download}>{t("download .{format}", { format })}</button>
       </div>
     </Dialog>
   );

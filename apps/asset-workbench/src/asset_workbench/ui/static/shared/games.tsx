@@ -81,7 +81,7 @@ function SourcesBody({ sources }: { sources: Sources }): JSX.Element {
 
 function AddButtons({ sources }: { sources: Sources }): JSX.Element {
   return <><button type="button" class="btn text" onClick={() => sources.setAdding(false)}>{t("cancel")}</button>
-    <button type="button" class="btn filled" disabled={!sources.folder.path || sources.isBusy} onClick={sources.add}>{t("add this folder")}</button></>;
+    <button type="button" class="btn filled" disabled={!sources.folder.path || sources.isBusy} aria-busy={sources.isBusy} onClick={sources.add}>{t("add this folder")}</button></>;
 }
 
 export function SourcesPanel(props: SourcesOptions): JSX.Element {

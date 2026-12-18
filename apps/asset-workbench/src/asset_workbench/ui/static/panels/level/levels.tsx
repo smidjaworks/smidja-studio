@@ -113,7 +113,7 @@ function NewLevel({ presets, onMade, onClose }: NewLevelProps): JSX.Element {
       </div>
       <div class="dialog-footer">
         <button type="button" class="btn text" disabled={isBusy} onClick={onClose}>{t("cancel")}</button>
-        <button type="button" class="btn filled" disabled={isBusy || !draft.name.trim()} onClick={make}>{t("make the level")}</button>
+        <button type="button" class="btn filled" disabled={isBusy || !draft.name.trim()} aria-busy={isBusy} onClick={make}>{t("make the level")}</button>
       </div>
     </Dialog>
   );

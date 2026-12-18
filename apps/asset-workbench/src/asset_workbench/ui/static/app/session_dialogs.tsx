@@ -42,7 +42,7 @@ import { FRAME_EDIT } from "../shared/set_make.js";
 import type { FrameEditLive, FrameEditOpen } from "../shared/set_make.js";
 import { REDRAW, showRedraw } from "../stages/build/edit/redraw/session.js";
 import type { RedrawOpen } from "../stages/build/edit/redraw/session.js";
-import { useBanner } from "../ui/banner.js";
+import { useBanner, workingWhile } from "../ui/banner.js";
 import { LevelSplitDialog, SPLIT } from "../panels/level/split.js";
 import type { SplitLive, SplitOpen } from "../panels/level/split.js";
 import { BOARD_PROMPTS, PromptsDialog } from "../panels/board/prompts_dialog.js";
@@ -207,7 +207,7 @@ function RedrawDrawn({ session, shell }: DrawnProps): null {
   useEffect(() => {
     closeDialog();
     showRedraw(set);
-    api.build.open(set).then(() => {
+    workingWhile(core.showBanner, t("opening {name}…", { name: set }), api.build.open(set)).then(() => {
       core.projects.bump();
       core.place.setPlace("projects");
       core.steps.setStage(core.activeId, "edit");

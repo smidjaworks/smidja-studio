@@ -796,6 +796,24 @@ another branch.
   with a `key` is changed in place by the next show of that key (the server's *not answering*
   becomes *answers again*, refine's notice the next loop's). The stack is an `aria-live` region
   that is always there; an error is also an `alert`.
+- **Long work has a clear start** (long-work canvas 2026-12-18, A). Work that takes a while says so
+  the same way everywhere:
+  - **The working toast** (`showBanner.working(text, {progress, detail, action})`): a turning ring,
+    the words of what runs (*opening deer-walk…*), a bar when how far is known (a sliding one
+    while it is not), a count, and *stop* when the work can stop. It stays until its caller takes it
+    away; it never counts up. `workingWhile(toaster, text, promise)` shows one only once the
+    promise has run 400 ms, so a quick answer never flashes. Openers say it: a game, a frame set
+    from assets or the catalog, a sheet, a version made current, a copy, the renders, a set redrawn,
+    renders added to a set, a board exported or brought back.
+  - **A tracked job no place on screen shows** (`state/working_toasts.tsx`) is a working toast, keyed
+    by the job, while it runs: picking frames from a clip, keeping many pictures, measuring frames,
+    a board's describe. The place that shows its own job (`useJob`) and the render line (generate,
+    the jobs bar) do not; it goes when the job ends, and what it made is said by its caller.
+  - **The button pressed** keeps its look (`aria-busy`, a ring before its words) and takes no
+    second press: `useAction`'s `busy` on a primary button, and `run(task, {pending})` for a
+    working toast too.
+  - **A place still reading** shows `Loading` with what it reads (*reading the frames…*), never its
+    empty state.
 - **Server not answering** (`state/server.tsx`): the page asks `GET /health` every 5 s (3 s while
   it is down, never while the tab is hidden). Two missed asks in a row (4 s each at most) open an
   error toast, *the workbench server is not answering*, with *check again*; it stays until the

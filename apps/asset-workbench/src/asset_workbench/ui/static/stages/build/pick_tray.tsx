@@ -33,6 +33,7 @@ type PicksTrayProps = {
   onUnpick: (index: number) => void;
   onSave: () => void;
   saveLabel?: Children;
+  isSaving?: boolean; // the save runs: its button turns its ring and takes no second press
   saveTitle?: string;
   next?: Children;
   drifts?: Record<number, string>;
@@ -54,7 +55,7 @@ export function PicksTray(props: PicksTrayProps): JSX.Element {
 
 // The tray itself: the head, the picks as chips, the loop and the save.
 function PicksBar(props: PicksTrayProps): JSX.Element {
-  const { picks, frames, revision, onView, onFind, onUnpick, onSave, saveLabel, saveTitle, next, drifts = {} } = props;
+  const { picks, frames, revision, onView, onFind, onUnpick, onSave, saveLabel, saveTitle, next, drifts = {}, isSaving = false } = props;
   const nameOf = (i: number) => (frames[i] ? frames[i].name : `frame ${i + 1}`);
   const view = (i: number) => onView(Math.max(0, picks.indexOf(i)));
   return (
@@ -69,7 +70,7 @@ function PicksBar(props: PicksTrayProps): JSX.Element {
       </div>
       <PicksLoop picks={picks} revision={revision} />
       <div class="picks-save">
-        <button class="btn filled" disabled={!picks.length} onClick={onSave} title={saveTitle}>{saveLabel}</button>
+        <button class="btn filled" disabled={!picks.length || isSaving} aria-busy={isSaving} onClick={onSave} title={saveTitle}>{saveLabel}</button>
         {next && <span class="count">{next}</span>}
       </div>
     </div>

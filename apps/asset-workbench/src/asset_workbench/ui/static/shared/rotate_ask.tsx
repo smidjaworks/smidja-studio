@@ -135,7 +135,7 @@ export function AskFoot({ rotate }: StepProps): JSX.Element {
         ? `${tn(asked.length, "{n} direction", "{n} directions")} × ${tn(knobs.seeds, "{n} seed", "{n} seeds")} = ${tn(total, "{n} render", "{n} renders")}`
         : t("no direction chosen")}</span>
       <button type="button" class="btn text" onClick={onClose}>{t("cancel")}</button>
-      <button type="button" class="btn filled" disabled={action.busy || !ask.isReady || isComfyDown} onClick={() => begin(rotate, ask)}>{action.busy ? t("starting…")
+      <button type="button" class="btn filled" disabled={action.busy || !ask.isReady || isComfyDown} aria-busy={action.busy} onClick={() => begin(rotate, ask)}>{action.busy ? t("starting…")
         : tn(asked.length, "render {n} direction", "render {n} directions")}</button>
     </>
   );

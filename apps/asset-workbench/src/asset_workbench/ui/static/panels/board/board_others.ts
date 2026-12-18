@@ -7,7 +7,7 @@ import { useState } from "../../vendor/hooks.module.js";
 import { useFileInput } from "../../ui/file_input.js";
 import * as api from "../../lib/api.js";
 import { saveBlob } from "../../lib/download.js";
-import { useBanner } from "../../ui/banner.js";
+import { useBanner, workingWhile } from "../../ui/banner.js";
 import { readImageFile } from "../../shared/picker.js";
 import { t, tn } from "../../lib/i18n.js";
 import { changeBoard, readBoard } from "./ink_model.js";
@@ -115,7 +115,7 @@ function useBoardFiles({ boardId, list, onList, docs }: OthersOptions) {
   const exportBoard = (id: string, format: string) => {
     const row = list.boards.find((b) => b.id === id);
     const kept = id === boardId ? docs.flush() : Promise.resolve();
-    kept.then(() => api.board.exportZip(id, format))
+    workingWhile(showBanner, t("exporting {name}…", { name: row?.name || t("the board") }), kept.then(() => api.board.exportZip(id, format)))
       .then((blob) => {
         const file = exportFile(row?.name, format);
         saveBlob(blob, file);
@@ -124,8 +124,9 @@ function useBoardFiles({ boardId, list, onList, docs }: OthersOptions) {
       .catch((e) => showBanner.error(e));
   };
   const importBoard = (file: File) => {
-    readImageFile(file) // any file: its bytes as base64
-      .then(({ name, data }) => onList(api.board.importZip(name, data)))
+    const brought = readImageFile(file) // any file: its bytes as base64
+      .then(({ name, data }) => onList(api.board.importZip(name, data)));
+    workingWhile(showBanner, t("bringing back {name}…", { name: file.name }), brought)
       .then((next) => { if (next) showBanner.done(t("brought back {name}", { name: next.boards.find((b) => b.id === next.active)?.name || t("the board") })); })
       .catch((e) => showBanner.error(e));
   };

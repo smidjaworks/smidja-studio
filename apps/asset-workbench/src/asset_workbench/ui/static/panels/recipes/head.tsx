@@ -77,7 +77,7 @@ export function RecipesHead(props: HeadProps): JSX.Element {
 function runButtons({ recipe, run, isBusy, onStart, onStop, onResume, onAgain, draft, onRunPlan, onSave, then, onThen }: HeadProps): JSX.Element | null {
   if (run && isCutOff(run)) {
     return <><button type="button" class="btn text small" disabled={isBusy} onClick={onStop}>{t("stop the run")}</button>
-      <button type="button" class="btn filled small" disabled={isBusy} title={t("let the recipes line go on; this run goes first, from the step it was on")} onClick={onResume}>{t("resume")}</button></>;
+      <button type="button" class="btn filled small" disabled={isBusy} aria-busy={isBusy} title={t("let the recipes line go on; this run goes first, from the step it was on")} onClick={onResume}>{t("resume")}</button></>;
   }
   if (run && (isLive(run) || isWaiting(run))) return <button type="button" class="btn tonal small" disabled={isBusy} onClick={onStop}>{t("stop the run")}</button>;
   if (run && canRunAgain(run)) {
@@ -89,9 +89,9 @@ function runButtons({ recipe, run, isBusy, onStart, onStop, onResume, onAgain, d
   }
   if (!run && draft) {
     return <><button type="button" class="btn text small" disabled={isBusy} onClick={onSave}>{t("save as a recipe…")}</button>
-      <button type="button" class="btn filled small" disabled={isBusy} onClick={onRunPlan}>{t("run the plan")}</button></>;
+      <button type="button" class="btn filled small" disabled={isBusy} aria-busy={isBusy} onClick={onRunPlan}>{t("run the plan")}</button></>;
   }
-  if (!run && recipe?.takes === "board") return <button type="button" class="btn filled small" disabled={isBusy} onClick={onStart}>{t("run the recipe")}</button>;
+  if (!run && recipe?.takes === "board") return <button type="button" class="btn filled small" disabled={isBusy} aria-busy={isBusy} onClick={onStart}>{t("run the recipe")}</button>;
   return null;
 }
 

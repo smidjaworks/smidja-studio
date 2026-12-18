@@ -6,7 +6,7 @@
 import type { JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
 import { SelectBox } from "../../ui/select.js";
-import { useBanner } from "../../ui/banner.js";
+import { useBanner, workingWhile } from "../../ui/banner.js";
 import * as api from "../../lib/api.js";
 import { useAnswer } from "../../lib/hooks.js";
 import { NameDialog } from "../../shared/name_dialog.js";
@@ -27,7 +27,7 @@ export function SheetOpener({ set, sheet, onOpened }: SheetOpenerProps): JSX.Ele
   const showBanner = useBanner();
   const [isNaming, setNaming] = useState(false);
   const [list] = useAnswer(() => api.build.sheets(), [set ?? "", sheet ?? ""], { onError: showBanner.error });
-  const open = (name: string) => api.build.openSheet(name).then(onOpened).catch(showBanner.error);
+  const open = (name: string) => workingWhile(showBanner, t("opening {name}…", { name }), api.build.openSheet(name)).then(onOpened).catch(showBanner.error);
   const make = (name: string) => api.build.newSheet(name, set ?? "").then((answer) => { onOpened(); return answer; });
   const rows = list ? list.sheets : [];
   const shown = sheet ?? set ?? "";

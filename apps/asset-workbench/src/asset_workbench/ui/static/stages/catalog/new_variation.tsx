@@ -148,7 +148,7 @@ function RenderAsk(props: PartProps & { her: EditPicture }): JSX.Element {
       <div class="dialog-footer">
         <span class="hint grow">{form.mode.kept()}</span>
         <button type="button" class="btn text" onClick={props.onClose}>{t("cancel")}</button>
-        <button type="button" class="btn filled" disabled={!isReady || action.busy} title={isReady ? "" : form.mode.notReady()}
+        <button type="button" class="btn filled" disabled={!isReady || action.busy} aria-busy={action.busy} title={isReady ? "" : form.mode.notReady()}
           onClick={begin}>{form.mode.go(form.total)}</button>
       </div>
     </>
@@ -243,7 +243,7 @@ function PlainFoot({ choices, made, isHave, isReady, onClose }: PlainFootProps):
       <button type="button" class="btn text" onClick={onClose}>{t("cancel")}</button>
       {isRecolour
         ? <button type="button" class="btn filled" disabled={!isReady} onClick={made.recolour}>{t("recolour her picture…")}</button>
-        : <button type="button" class="btn filled" disabled={!isReady || !isHave || made.busy} onClick={made.make}>{t("make the variation")}</button>}
+        : <button type="button" class="btn filled" disabled={!isReady || !isHave || made.busy} aria-busy={made.busy} onClick={made.make}>{t("make the variation")}</button>}
     </div>
   );
 }

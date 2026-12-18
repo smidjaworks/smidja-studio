@@ -52,7 +52,7 @@ export function MatchBar({ measure, other, onBack, onMatched, onOtherWays }: Mat
       {why && <span class="hint" role="status">{why}</span>}
       <SelectBox variant="chip" label={t("what holds still")} value={anchor} options={anchors()} onChange={(event) => setAnchor(event.currentTarget.value as Anchor)} />
       <button type="button" class="btn text" onClick={onOtherWays}>{t("other ways…")}</button>
-      <button type="button" class="btn filled" disabled={!target || !!why || action.busy} onClick={match}>
+      <button type="button" class="btn filled" disabled={!target || !!why || action.busy} aria-busy={action.busy} onClick={match}>
         {target ? t("make it {n} px", { n: target }) : t("match size")}</button>
     </AskFrame>
   );

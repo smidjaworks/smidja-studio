@@ -112,7 +112,7 @@ export function ExportDialog({ count, onClose, onZip, onFolder, onBuild, onConta
       </div>
       <div class="dialog-footer">
         <button class="btn text" onClick={onClose}>{t("cancel")}</button>
-        <button class="btn filled" disabled={busy || (way === "folder" && !folder.trim()) || (way === "contact" && !contactFits(contact))}
+        <button class="btn filled" disabled={busy || (way === "folder" && !folder.trim()) || (way === "contact" && !contactFits(contact))} aria-busy={busy}
           onClick={handleExport}>
           {YES[way]}</button>
       </div>

@@ -192,7 +192,7 @@ export function AssignDialog(props: AssignDialogProps): JSX.Element {
       </div>
       <div class="dialog-footer">
         <button type="button" class="btn text" onClick={onClose} disabled={busy}>{t("cancel")}</button>
-        <button type="button" class="btn filled" disabled={busy || !isReady} onClick={() => assigning.assign(isReplacing)}>
+        <button type="button" class="btn filled" disabled={busy || !isReady} aria-busy={busy} onClick={() => assigning.assign(isReplacing)}>
           {isReplacing ? t("replace and assign") : animation ? t("assign {name}", { name: animation.name }) : t("assign")}</button>
       </div>
     </Dialog>

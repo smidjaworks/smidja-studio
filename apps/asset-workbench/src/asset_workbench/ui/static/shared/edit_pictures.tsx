@@ -328,7 +328,7 @@ function EditFoot({ form, busy, toGenerate, onBegin, onClose }: EditFootProps): 
         onClick={toGenerate}>{t("open in generate →")}</button>}
       <span class="hint grow">{tn(total, "{n} render on the render line", "{n} renders on the render line")} · {mode.kept()}</span>
       <button type="button" class="btn text" onClick={onClose}>{t("cancel")}</button>
-      <button type="button" class="btn filled" disabled={!isReady || busy}
+      <button type="button" class="btn filled" disabled={!isReady || busy} aria-busy={busy}
         title={!isReady ? mode.notReady() : ""} onClick={onBegin}>{mode.go(total)}</button>
     </div>
   );

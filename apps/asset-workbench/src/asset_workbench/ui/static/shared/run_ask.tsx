@@ -65,7 +65,7 @@ export function RunAskBand({ onRecipes }: RunAskBandProps): JSX.Element | null {
     <WaitBand className="run-ask" title={title} detail={parkedDetail(first)}>
       <button type="button" class="btn text small" onClick={onRecipes}>{t("open recipes →")}</button>
       {isRoundWait(first) && <button type="button" class="btn text small" disabled={busy} onClick={finish}>{t("finish the loop")}</button>}
-      <button type="button" class="btn filled small" disabled={busy} onClick={goOn}>{isRoundWait(first) ? t("another round") : t("go on")}</button>
+      <button type="button" class="btn filled small" disabled={busy} aria-busy={busy} onClick={goOn}>{isRoundWait(first) ? t("another round") : t("go on")}</button>
     </WaitBand>
   );
 }

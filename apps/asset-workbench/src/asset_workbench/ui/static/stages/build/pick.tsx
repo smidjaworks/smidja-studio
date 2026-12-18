@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import * as api from "./api.js";
 import { FrameMenu, useFrameMenu } from "./pick_menu.js";
 import { useBanner } from "../../ui/banner.js";
+import { useAction } from "../../ui/action.js";
 import { remember, remembered, useKnobs } from "./stage_hooks.js";
 import { useHistory, useUndoKeys } from "../../lib/history.js";
 import { useLatestAsk } from "../../lib/hooks.js";
@@ -94,6 +95,7 @@ function useUndoSteps(history: ReturnType<typeof useHistory<Step>>, following: {
 // may remember them) win over the server's, which start on the defaults for a set opened afresh.
 function usePickKnobs(selectionKey: string, setFrames: (frames: PickFrame[]) => void, hold: (set: Selection) => void) {
   const showBanner = useBanner();
+  const [isReading, setReading] = useState(true);
   const latestAsk = useLatestAsk(); // a regroup answered after a newer one was asked is dropped
   const knobs = useKnobs<PickKnobs>(EMPTY_KNOBS, async (next) => {
     const isLatest = latestAsk();
@@ -113,9 +115,9 @@ function usePickKnobs(selectionKey: string, setFrames: (frames: PickFrame[]) => 
       if (JSON.stringify(wanted) !== JSON.stringify(held)) knobs.notify(wanted);
       const kept = heldSelection(selectionKey, data.frames.length);
       if (kept) hold(kept);
-    }).catch((error) => showBanner.error(error));
+    }).catch((error) => showBanner.error(error)).finally(() => setReading(false));
   }, []);
-  return knobs;
+  return { knobs, isReading };
 }
 
 // How things are looked at (the zoom, the grouping knobs unfolded), shared by every project.
@@ -188,7 +190,7 @@ function usePick({ stage, only = null, standing = null }: PickStageProps) {
   const selectionKey = "pick:" + stage.input + "@" + stage.revision;
   const [frames, setFrames] = useState<PickFrame[]>([]);
   const selection = usePickSelection(selectionKey, frames);
-  const knobs = usePickKnobs(selectionKey, setFrames, selection.hold);
+  const { knobs, isReading } = usePickKnobs(selectionKey, setFrames, selection.hold);
   const sizes = usePickSizes(stage.revision);
   const settings = useSizeSettings();
   const size = sizeLineOf(sizes, selection.selected, frames.length, standing);
@@ -196,7 +198,7 @@ function usePick({ stage, only = null, standing = null }: PickStageProps) {
   const shown = only && filterOnly ? only.filter((i) => filterOnly.includes(i)) : filterOnly || only;
   const toggle = (i: number) => selection.choose((set) => toggled(set, i));
   const grid = usePickGrid({ frames, shown, choose: selection.choose, toggle });
-  return { frames, knobs, ...selection, size, settings, shown, toggle, grid, ...usePickView() };
+  return { frames, isReading, knobs, ...selection, size, settings, shown, toggle, grid, ...usePickView() };
 }
 
 export type PickPage = ReturnType<typeof usePick>;
@@ -205,20 +207,17 @@ export function PickStage(props: PickStageProps): JSX.Element {
   const { stage, onSaved = null, onContinue = null, standing = null } = props;
   const pick = usePick(props);
   const { frames, selected, size, settings, grid } = pick;
-  const showBanner = useBanner();
   const frameMenu = useFrameMenu(props.setName);
-  const save = async () => {
-    try {
-      const data = await api.pick.save([...selected].sort((a, b) => a - b));
-      showBanner.done(tn(data.written, "written to {output} ({n} frame)", "written to {output} ({n} frames)", { output: data.output }));
+  const saving = useAction();
+  const save = () => saving.run(() => api.pick.save([...selected].sort((a, b) => a - b)), {
+    say: (data) => tn(data.written, "written to {output} ({n} frame)", "written to {output} ({n} frames)", { output: data.output }),
+    onDone: () => {
       // Edit opens on its normalise dialog once, for the picks just saved.
       remember("size.arm", { armed: settings.isNormalising && size.offIndices.length > 0 });
       if (onSaved) onSaved();
       if (onContinue) onContinue();
-    } catch (error) {
-      showBanner.error(error as Error); // what an api call throws
-    }
-  };
+    },
+  });
   const count = selected.size;
   const focused = frames[grid.focus];
   return (
@@ -231,7 +230,8 @@ export function PickStage(props: PickStageProps): JSX.Element {
       {frames.length > 0 && <PicksTray picks={[...selected].sort((a, b) => a - b)} frames={frames} revision={stage.revision}
         setName={props.setName || setOfFolder(stage.input).name} heights={size.heights}
         viewAt={grid.viewing} onView={grid.setViewing} onFind={grid.find} onUnpick={(i) => pick.choose((set) => toggled(set, i, false))}
-        onSave={save} saveLabel={(count ? tn(count, "save {n} pick", "save {n} picks") : t("save picks")) + (onContinue ? " →" : "")}
+        onSave={save} isSaving={saving.busy}
+        saveLabel={saving.busy ? t("saving…") : (count ? tn(count, "save {n} pick", "save {n} picks") : t("save picks")) + (onContinue ? " →" : "")}
         saveTitle={onContinue ? t("save the picks and go on to edit") : t("save the picks")}
         // an off-size index is in the size line's scope, so it has a drift
         drifts={Object.fromEntries(size.offIndices.filter((i) => selected.has(i)).map((i) => [i, percent(size.driftOf(i)!.drift)]))}

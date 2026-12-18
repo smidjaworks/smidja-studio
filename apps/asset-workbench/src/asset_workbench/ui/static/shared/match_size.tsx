@@ -114,7 +114,7 @@ export function MatchSizeDialog({ ids, onClose, onChoose, onMatched }: MatchSize
       <div class="dialog-footer">
         <span class="hint grow">{footerText(state, isSeveral)}</span>
         <button type="button" class="btn text" onClick={onClose}>{t("cancel")}</button>
-        <button type="button" class="btn filled" disabled={action.busy || !target || !changing} onClick={confirm}>
+        <button type="button" class="btn filled" disabled={action.busy || !target || !changing} aria-busy={action.busy} onClick={confirm}>
           {isSeveral ? severalLabel(changing, knobs.keep) : t("match size")}</button>
       </div>
     </Dialog>

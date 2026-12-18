@@ -75,7 +75,7 @@ function ElsewhereFoot({ dirs, base, props }: ElsewhereFootProps): JSX.Element {
   return (
     <>
       <button type="button" class="btn text" onClick={props.onClose}>{t("cancel")}</button>
-      <button type="button" class="btn filled" disabled={dirs.busy} onClick={handleOpen}>
+      <button type="button" class="btn filled" disabled={dirs.busy} aria-busy={dirs.busy} onClick={handleOpen}>
         {t("open {project}", { project: folderName(base.project) })}</button>
     </>
   );
@@ -184,7 +184,7 @@ function AskFoot({ dirs, onClose }: FootProps): JSX.Element {
           "{renders} renders ({n} views × {seeds} seeds); {n} clips after your picks", { renders: edits.length * SEEDS, seeds: SEEDS }),
       ].filter(Boolean).join(" · ")}</span>
       <button type="button" class="btn text" onClick={onClose}>{t("cancel")}</button>
-      <button type="button" class="btn filled" disabled={dirs.busy || !isReady} onClick={dirs.begin}>{dirs.busy ? t("starting…")
+      <button type="button" class="btn filled" disabled={dirs.busy || !isReady} aria-busy={dirs.busy} onClick={dirs.begin}>{dirs.busy ? t("starting…")
         : [mirrors.length && t("make {what}", { what: mirrors.map(directionText).join(", ") }), edits.length && t("render the views")].filter(Boolean).join(", ")}</button>
     </>
   );

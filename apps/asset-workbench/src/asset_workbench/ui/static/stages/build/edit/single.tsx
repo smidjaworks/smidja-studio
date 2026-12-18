@@ -110,7 +110,7 @@ export function SingleFoot({ editor: e, single, steps }: FootProps): JSX.Element
     <div class="panel-foot">
       <button type="button" class="btn tonal small" disabled={e.busy || !!single.replaceWhy} title={single.replaceWhy || ""}
         onClick={() => setAsking(true)}>{t("replace this one…")}</button>
-      <button type="button" class="btn filled" disabled={e.busy} onClick={() => { void keep("new"); }}>{t("save as a new asset")}</button>
+      <button type="button" class="btn filled" disabled={e.busy} aria-busy={e.busy} onClick={() => { void keep("new"); }}>{t("save as a new asset")}</button>
       {asking && <ConfirmDialog title={t("replace {name}?", { name: single.label })} action={t("replace")} onConfirm={() => keep("replace")}
         onClose={() => setAsking(false)}
         body={t("The changed picture takes its place: its tags, its star and whatever uses it (the catalog, a board, a level) show it from now on. The picture it shows now is not lost: it is kept as “{name} · before”, dropped, to restore from dropped.", { name: single.label })} />}

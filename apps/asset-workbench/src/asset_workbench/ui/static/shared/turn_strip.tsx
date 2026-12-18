@@ -127,7 +127,7 @@ function Changed({ turn, target }: { turn: Turn; target: TurnTarget }): JSX.Elem
       <button type="button" class="btn text small" disabled={turn.busy} onClick={turn.undo}><IconUndo size="sm" /> {t("undo")}</button>
       <button type="button" class="btn tonal small" disabled={turn.busy || !turn.changed || !!target.replaceWhy}
         title={target.replaceWhy || ""} onClick={() => setAsking(true)}>{t("replace this one…")}</button>
-      <button type="button" class="btn filled small" disabled={turn.busy || !turn.changed}
+      <button type="button" class="btn filled small" disabled={turn.busy || !turn.changed} aria-busy={turn.busy}
         onClick={() => turn.keep("new")}>{t("save as a new asset")}</button>
       {asking && <ReplaceAsk target={target} onYes={() => turn.keep("replace")} onClose={() => setAsking(false)} />}
     </>

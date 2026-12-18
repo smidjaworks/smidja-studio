@@ -7,7 +7,7 @@ import * as api from "./api.js";
 import { actionOf, chordOf } from "../../lib/keymap.js";
 import { StageHead } from "./chrome.js";
 import { IconCheck, IconChevronDown, IconChevronUp, IconFilm, IconWarn } from "../../ui/icons.js";
-import { EmptyState } from "../../ui/empty.js";
+import { EmptyState, Loading } from "../../ui/empty.js";
 import { tileInRow } from "../../lib/gridnav.js";
 import { useRangePick } from "../../lib/range_pick.js";
 import { percent } from "./sizes.js";
@@ -263,7 +263,9 @@ type OnMenu = (event: MouseEvent, index: number) => void;
 type PickGridProps = { pick: PickPage; revision: string; marks: Record<number, Mark> | null; CellAction: ComponentType<CellActionProps> | null; onMenu?: OnMenu };
 
 export function PickGrid({ pick, revision, marks, CellAction, onMenu }: PickGridProps): JSX.Element {
-  const { frames, grid, view } = pick;
+  const { frames, grid, view, isReading } = pick;
+  // Until the folder is read there are no frames yet, which is not the same as none.
+  if (isReading) return <Loading>{t("reading the frames…")}</Loading>;
   if (!frames.length) {
     return <EmptyState icon={IconFilm} title={t("no frames found in this folder")}>{t("Pick reads the PNGs in the set's folder; this one has none. Import frames or a video into the set.")}</EmptyState>;
   }
