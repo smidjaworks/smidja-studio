@@ -246,7 +246,7 @@ def main(argv: list[str] | None = None) -> int:
             found = survey_folder(
                 args.input, flag=args.flag, target=args.target, sort=args.sort, on_progress=progress
             )
-            _print_survey(found)
+            _print_survey(found, quiet=args.quiet)
             return 0
         manifest = size_folder(
             args.input,
@@ -378,13 +378,16 @@ def _refuse_dirty_dir(output: Path, *, dry_run: bool, force: bool) -> None:
         raise UsageError(f"{output} is not empty; pass --force to write into it anyway")
 
 
-def _print_survey(found: dict) -> None:
-    """The survey as a table on stdout, and what it means on stderr."""
+def _print_survey(found: dict, *, quiet: bool) -> None:
+    """The survey as a table on stdout, and what it means on stderr (the summary, left out when
+    quiet: the table is the survey's output, as recolour's groups are)."""
     width = max([len(f["file"]) for f in found["frames"]] + [5])
     print(f"{'frame':<{width}}  height   drift")
     for frame in found["frames"]:
         off = "  off" if frame["off"] else ""
         print(f"{frame['file']:<{width}}  {frame['height']:>6}  {frame['drift']:>+6.1%}{off}")
+    if quiet:
+        return
     flagged = ", ".join(str(i + 1) for i in found["flagged"])
     count = len(found["frames"])
     print(

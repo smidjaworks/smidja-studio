@@ -126,7 +126,8 @@ moved, so its numbers would not fit them. The command says so.
 | `-q, --quiet`  | off                        | no progress or summary output                              |
 
 Without `--normalise`, `--to` or `--crop` the command only surveys; `--flag` and `--target` still
-apply, and the flags only a normalise, a resize or a crop uses are refused. Two frames that share a
+apply, and the flags only a normalise, a resize or a crop uses are refused. The survey's table is
+its output, on stdout; `-q` leaves out only what it means (the count off and the notes, on stderr). Two frames that share a
 name (`a.png`, `a.webp`) are refused, since each is written as its name's PNG.
 
 ## Output

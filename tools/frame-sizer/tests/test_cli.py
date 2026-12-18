@@ -39,6 +39,14 @@ def test_a_survey_lists_each_frames_height_and_writes_nothing(frames, tmp_path):
     assert not (tmp_path / "sized").exists()
 
 
+def test_a_quiet_survey_keeps_its_table_and_drops_the_summary(frames, tmp_path):
+    result = run_cli(frames, "-q", cwd=tmp_path)
+
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.splitlines()[4].split() == ["run_3.png", "44", "-31.2%", "off"]
+    assert result.stderr == ""
+
+
 def test_normalise_brings_the_off_frames_to_the_median_on_one_feet_line(frames, tmp_path):
     out = tmp_path / "even"
     result = run_cli(frames, "--normalise", "-o", out)
