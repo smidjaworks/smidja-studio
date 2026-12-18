@@ -116,12 +116,7 @@ def _legacy_picks(folder: Path) -> bool:
 
 
 def _files(paths: list[Path]) -> int:
-    return sum(
-        len([f for f in p.iterdir() if f.is_file() and f.suffix.lower() in frameset.IMAGE_SUFFIXES])
-        if p.is_dir()
-        else 1
-        for p in paths
-    )
+    return sum(frameset.picture_count(p) if p.is_dir() else 1 for p in paths)
 
 
 def path_bytes(path: Path) -> int:

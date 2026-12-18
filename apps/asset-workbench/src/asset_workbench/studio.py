@@ -51,7 +51,6 @@ from .set_rows import SetRows, fold_offer
 if TYPE_CHECKING:
     from sprite_workbench import Workbench
 
-IMAGE_SUFFIXES = frameset.IMAGE_SUFFIXES
 # Where a derive's frames go: the set's next version, or a new set made from it (A1).
 INTO = ("version", "set")
 # What is a different thing, always a new set: a recolour is a variation.
@@ -123,7 +122,7 @@ def project_sets(folder: str | Path, frames: str | Path | None = None) -> list[f
             {
                 "name": external.name,
                 "path": str(external),
-                "count": sum(1 for f in external.iterdir() if f.suffix.lower() in IMAGE_SUFFIXES),
+                "count": frameset.picture_count(external),
                 "created": None,
                 "updated": None,
                 "from": None,
@@ -316,7 +315,7 @@ class Studio:
                 {
                     "name": folder.name,
                     "path": str(folder),
-                    "count": sum(1 for f in folder.iterdir() if f.suffix.lower() in IMAGE_SUFFIXES),
+                    "count": frameset.picture_count(folder),
                     "created": None,
                     "updated": None,
                     "from": None,
