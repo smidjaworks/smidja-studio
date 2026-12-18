@@ -37,11 +37,12 @@ export type LightboxItem = {
   params?: RenderParams | null;
   starred?: boolean;
   tags?: string[];
-  width?: number;
-  height?: number;
+  width?: number | null;
+  height?: number | null;
   file_size?: number | null;
   kind?: string;
-  created?: number | null;
+  // When it was made: a moment, or the server's date text (dayText reads both).
+  created?: string | number | null;
   file?: string;
   // A file from the person's disk, not a render.
   imported?: boolean;

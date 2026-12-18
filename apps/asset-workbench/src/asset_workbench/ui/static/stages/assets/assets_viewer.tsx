@@ -21,7 +21,6 @@ import { Thumb } from "../../shared/thumb.js";
 import { useViewerKeys } from "../../shared/viewer_shell.js";
 import type { MarkChange } from "../../shared/lightbox_details.js";
 import type { ClipBuildRange } from "../../shared/clip_player.js";
-import type { ItemAction } from "../../shared/item_menu.js";
 import type { KeptPicture, TurnTarget } from "../../shared/use_turn.js";
 import { isPicture } from "../../shared/pipeline_kind.js";
 import { tagsOf } from "../../shared/filter_bar.js";
@@ -42,24 +41,6 @@ import type { AssetsWays, Handoffs } from "./use_handoffs.js";
 import type { AssetsList } from "./use_assets_list.js";
 import type { States } from "./use_states.js";
 
-type LightboxProps = Parameters<typeof Lightbox>[0];
-// The viewer hands back the items it was given: the assets' rows with their src (their `created`
-// is the server's date text where the viewer's type says a number, which it only shows).
-type AssetsLightboxProps = Omit<LightboxProps, "items" | "onKeep" | "onMore" | "onDelete" | "historyOf" | "editorOf" | "alsoOf" | "turnOf" | "onMark" | "suggestOf" | "onBuildClip" | "onImportClip"> & {
-  items: ViewerItem[];
-  onKeep: (item: ViewerItem) => void;
-  onMore: (item: ViewerItem) => void;
-  onDelete: (item: ViewerItem) => void;
-  historyOf: (item: ViewerItem) => ReturnType<typeof historyOf>;
-  editorOf: (item: ViewerItem) => { kind: string; id: string };
-  alsoOf: (item: ViewerItem) => ItemAction[];
-  turnOf: (item: ViewerItem) => TurnTarget | null;
-  onMark: (item: ViewerItem, change: MarkChange) => void;
-  suggestOf: (item: ViewerItem) => { library_id: string };
-  onBuildClip: (item: ViewerItem, range: ClipBuildRange) => void;
-  onImportClip: (item: ViewerItem, range: ClipBuildRange) => void;
-};
-const AssetsLightbox = Lightbox as unknown as (props: AssetsLightboxProps) => JSX.Element;
 
 type AssetsViewerProps = { list: AssetsList; viewer: Viewer; states: States; handoffs: Handoffs; onBuilt: AssetsWays["onBuilt"] };
 
@@ -164,7 +145,7 @@ function PictureStage({ list, viewer, states, handoffs, parts }: Omit<AssetsView
   // A picture kept as a new asset, or replaced: the list reads again (the viewer stays on what it shows).
   const turned = () => { changed(); pages.reload(); };
   return (
-    <AssetsLightbox items={items} index={at} place="assets" page={parts}
+    <Lightbox items={items} index={at} place="assets" page={parts}
       onIndex={viewer.setOpen} onClose={() => viewer.setOpen(null)}
       onKeep={(item) => { states.toggleKeep(item); }} kept={items[at].state === "kept"}
       onMore={handoffs.moreLike}
