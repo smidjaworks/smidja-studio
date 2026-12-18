@@ -28,6 +28,7 @@ from typing import Protocol, TypedDict, TypeVar, cast
 
 from sprite_workbench.web.errors import Conflict, Exists, Gone, Invalid, error_body
 from workbench_audit import audited_calls
+from workbench_core.jsonstore import read_json
 
 from .. import media as media_kinds
 from .. import settings
@@ -218,24 +219,15 @@ def _asked(client: object, host: str) -> dict[str, object]:
     return answer
 
 
-def _graph(path: Path) -> dict[str, object]:
-    """A workflow file's graph; empty when it is unreadable or not an object."""
-    try:
-        data = json.loads(Path(path).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return {}
-    return data if isinstance(data, dict) else {}
-
-
 def read_graph(path: Path) -> dict[str, object]:
-    """A workflow file's graph, for a reader outside this module; empty when it is unreadable."""
-    return _graph(path)
+    """A workflow file's graph; empty when it is unreadable or not an object."""
+    return read_json(Path(path))
 
 
 def _class_types(path: Path) -> set[str]:
     """The set of node class_types in a workflow, or empty if unreadable."""
     types = set()
-    for node in _graph(path).values():
+    for node in read_graph(path).values():
         if isinstance(node, dict) and isinstance(node.get("class_type"), str):
             types.add(node["class_type"])
     return types
@@ -272,7 +264,7 @@ def _source_labels(path: Path) -> list[str]:
     """The labels of a workflow's ``LoadImage`` nodes: what it needs a picture for."""
     from comfy_batch import find_source_images
 
-    graph = _graph(path)
+    graph = read_graph(path)
     if not graph:
         return []
     try:
@@ -286,7 +278,7 @@ def prompt_enhancer(path: Path) -> dict | None:
     ``find_prompt_enhancer``): an edit may skip it, which is far quicker."""
     from comfy_batch import auto_map, find_prompt_enhancer
 
-    graph = _graph(path)
+    graph = read_graph(path)
     if not graph:
         return None
     try:
@@ -347,7 +339,7 @@ ShapeRow = dict[str, str | None]
 def _nodes(path: Path) -> list[Node]:
     return [
         (n["class_type"], n.get("inputs") or {})
-        for _, n in sorted(_graph(path).items())
+        for _, n in sorted(read_graph(path).items())
         if isinstance(n, dict)
         and isinstance(n.get("class_type"), str)
         and isinstance(n.get("inputs") or {}, dict)
@@ -437,7 +429,7 @@ def _song_shape(path: Path) -> list[ShapeRow]:
         track_knobs,  # media_knobs imports comfy_batch; keep it off the import path
     )
 
-    graph = _graph(path)
+    graph = read_graph(path)
     if not graph:
         return []
     track = track_knobs({k: v for k, v in graph.items() if isinstance(v, dict)})
@@ -545,7 +537,7 @@ def _twin(directory: Path, key: str) -> Path | None:
     if not directory.is_dir():
         return None
     for path in sorted(directory.glob(f"*{_WORKFLOW_SUFFIX}"), key=lambda p: p.name.lower()):
-        graph = _graph(path)
+        graph = read_graph(path)
         if graph and graph_key(graph) == key:
             return path
     return None
@@ -824,7 +816,7 @@ class ComfyService:
             return {"live": False, "missing": {}, "values": {}}
         missing, values = {}, {}
         for entry in self.workflows(project):
-            found = check_graph(_graph(Path(entry["path"])), info)
+            found = check_graph(read_graph(Path(entry["path"])), info)
             if found["missing"]:
                 missing[entry["ref"]] = found["missing"]
             if found["values"]:
@@ -837,7 +829,7 @@ class ComfyService:
         info = self.object_info()
         if info is None:
             return {"live": False, "missing": [], "values": []}
-        return {"live": True, **check_graph(_graph(path), info)}
+        return {"live": True, **check_graph(read_graph(path), info)}
 
     def _directory(self, scope: str, project: Path | None) -> Path | None:
         if scope == "project":

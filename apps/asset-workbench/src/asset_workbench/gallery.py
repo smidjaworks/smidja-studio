@@ -7,7 +7,6 @@ The entries live in the catalog's file (``services/gallery_service.py``).
 
 from __future__ import annotations
 
-import json
 import uuid
 from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
@@ -15,6 +14,7 @@ from pathlib import Path
 from typing import TypedDict
 
 from comfy_batch import media_of
+from workbench_core.jsonstore import read_json
 
 from . import clock
 from . import media as media_kinds
@@ -27,11 +27,8 @@ from .sources import norm_file
 def manifest_of(entry: dict) -> dict:
     """The manifest saved beside a library entry's file (a sheet's atlas, an animation's
     timing); empty when there is none or it cannot be read."""
-    try:
-        manifest = json.loads(Path(entry.get("manifest_file") or "").read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return {}
-    return manifest if isinstance(manifest, dict) else {}
+    file = entry.get("manifest_file")
+    return read_json(Path(file)) if file else {}
 
 
 def make_entry(
