@@ -10,7 +10,7 @@
 
 import { KINDS, layerOf, makeLayer } from "./layers.js";
 import { HISTORY_CAP, nextSeq } from "./history.js";
-import type { Frame, HeldFrames, Layer, Layout, LayoutOp, NewLayoutOp, Pixels, Side, Slot } from "./types.js";
+import type { Frame, HeldFrames, Layer, LayerKindName, Layout, LayoutOp, NewLayoutOp, Pixels, Side, Slot } from "./types.js";
 
 export const MAX_LAYERS = 16;
 
@@ -33,7 +33,7 @@ export function defaultLayout(): Layout {
 export function layoutWire(layout: Layout): Schema<"EditLayout"> {
   return {
     // The layout holds only the kinds KINDS knows, which are the server's two.
-    layers: layout.layers.map(({ id, kind, name, visible, opacity }) => ({ id, kind: kind as "mask" | "pixels", name, visible, opacity })),
+    layers: layout.layers.map(({ id, kind, name, visible, opacity }) => ({ id, kind, name, visible, opacity })),
     active: layout.active,
   };
 }
@@ -71,12 +71,12 @@ export function conform(frame: Frame, layout: Layout): void {
 }
 
 // An id no layer of the layout has, from a kind's word: "paint-2", "mask-3".
-export function freshId(layout: Layout, kind: string): string {
+export function freshId(layout: Layout, kind: LayerKindName): string {
   const stem = kind === "mask" ? "mask" : "paint";
   for (let n = 2; ; n++) if (!slotOf(layout, `${stem}-${n}`)) return `${stem}-${n}`;
 }
 
-export function freshName(layout: Layout, kind: string): string {
+export function freshName(layout: Layout, kind: LayerKindName): string {
   const stem = kind === "mask" ? "mask" : "layer";
   const names = new Set(layout.layers.map((l) => l.name));
   for (let n = 1; ; n++) if (!names.has(`${stem} ${n}`)) return `${stem} ${n}`;

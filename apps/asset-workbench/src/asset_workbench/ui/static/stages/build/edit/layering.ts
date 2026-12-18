@@ -12,7 +12,7 @@ import {
 import { ensureLoaded } from "./store.js";
 import type { EditStore } from "./store.js";
 import type { Toaster } from "../../../ui/banner.js";
-import type { Frame, Layer, MergedData, Pixels, Slot, SlotProps } from "./model/types.js";
+import type { Frame, Layer, LayerKindName, MergedData, Pixels, Slot, SlotProps } from "./model/types.js";
 import { t } from "../../../lib/i18n.js";
 
 // How long opacity moves on one layer stay one step: a slider dragged is one change.
@@ -31,7 +31,7 @@ export type LayeringEnv = {
 
 export type Layering = {
   choose: (id: string) => void;
-  add: (kind?: string) => void;
+  add: (kind?: LayerKindName) => void;
   duplicate: (id: string) => Promise<void>;
   rename: (id: string, name: string) => void;
   toggle: (id: string) => void;
@@ -90,7 +90,7 @@ function isFull(env: LayeringEnv): boolean {
   return true;
 }
 
-function add(env: LayeringEnv, kind = "pixels"): void {
+function add(env: LayeringEnv, kind: LayerKindName = "pixels"): void {
   const { layout } = env.store;
   if (isFull(env)) return;
   const slot: Slot = { id: freshId(layout, kind), kind, name: freshName(layout, kind), visible: true, opacity: 1 };

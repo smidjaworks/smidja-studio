@@ -14,11 +14,16 @@ export type BgSettings = {
 };
 // `preset` is "source", "art", a side in pixels as a string, or "custom" for `width` x `height`
 // (which hold what is typed, so a number or the text of one).
+type Resize = Schema<"ResizeKnobs">;
 export type ResizeSettings = {
-  preset: string; width: number | string; height: number | string; fit: string; anchor: string; resample: string; trim: boolean;
+  preset: string; width: number | string; height: number | string; fit: Resize["fit"]; anchor: Resize["anchor"]; resample: Resize["resample"];
+  trim: boolean;
 };
 // `reference` is the frame whose own height is the target when `target` is "frame".
-export type CharacterSettings = { target: string; height: number | string; anchor: string; flag: number | string; resample: string; grow: boolean; reference?: number };
+export type CharacterSettings = {
+  target: string; height: number | string; anchor: Schema<"NormaliseKnobs">["anchor"]; flag: number | string;
+  resample: Schema<"NormaliseKnobs">["resample"]; grow: boolean; reference?: number;
+};
 export type AnchorSettings = { place: MarkKind; apply: string; point: string; follow: boolean; shape: string; simplify: number; convex: boolean };
 export type TransformOn = "frame" | "selection" | "every";
 export type TransformSettings = { edges: Edges; pixels: string; on: TransformOn };
@@ -138,18 +143,19 @@ export function patched(was: EditSettings, patch: SettingsPatch): EditSettings {
 
 // The size knobs as the save and the preview take them; null keeps the frames'
 // own size.
-export type ResizeKnobs = { art: true; trim: boolean } | { width: number; height: number; fit: string; anchor: string; resample: string; trim: boolean };
+export type ResizeKnobs = Pick<Resize, "fit" | "anchor" | "resample" | "trim"> & ({ art: true } | { width: number; height: number });
 
 export function resizeKnobs(resize: ResizeSettings): ResizeKnobs | null {
   const { preset, fit, anchor, resample, trim } = resize;
   if (preset === "source") return null;
-  if (preset === "art") return { art: true, trim };
+  // The art's own size reads no fit, anchor or resample: they go as the server's defaults.
+  if (preset === "art") return { art: true, fit: "pad", anchor: "centre", resample: "snap", trim };
   const width = preset === "custom" ? Number(resize.width) : Number(preset);
   const height = preset === "custom" ? Number(resize.height) : width;
   return { width, height, fit, anchor, resample, trim };
 }
 
-export type NormaliseKnobs = { target: number | null; anchor: string; flag: number; resample: string; grow: boolean; reference?: number | null };
+export type NormaliseKnobs = Schema<"NormaliseKnobs">;
 
 // The character knobs as the size survey and a normalise take them. A typed height that is
 // half entered is not a target yet, so the set's median stands in.

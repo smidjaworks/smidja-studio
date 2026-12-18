@@ -148,6 +148,15 @@ export function query(params: Record<string, QueryValue>): string {
   return pairs.length ? "?" + new URLSearchParams(pairs) : "";
 }
 
+const isQueryValue = (value: unknown): value is QueryValue =>
+  value == null || typeof value === "string" || typeof value === "number" || typeof value === "boolean";
+
+// The values of an object a query can carry (`query`), leaving out any that is not one, such as
+// knobs the server hands back as it was sent them.
+export function queryValues(values: Record<string, unknown> = {}): Record<string, QueryValue> {
+  return Object.fromEntries(Object.entries(values).filter((pair): pair is [string, QueryValue] => isQueryValue(pair[1])));
+}
+
 // ---- the routes ------------------------------------------------------------
 
 // A search's page: how it is sorted, and which slice of the matches comes back.

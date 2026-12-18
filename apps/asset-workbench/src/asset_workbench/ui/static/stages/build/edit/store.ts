@@ -17,6 +17,7 @@
 // held is laid out by it, and it is kept on the server with the work.
 
 import { getBlob } from "../api.js";
+import { queryValues } from "../../../lib/api.js";
 import { routes } from "./routes.js";
 import { imageDataOf } from "./pixels.js";
 import { KINDS, layerData, layerOf, setSource, workOf } from "./model/layers.js";
@@ -145,7 +146,7 @@ async function keptSource(frame: Frame, entry: KeptEntry): Promise<{ turned: Ima
   const turned = entry.source && entry.source.op === "transform" ? await decode(entry.source.png!) : null; // a turn is kept with its picture
   if (turned) return { turned, source: new Uint8ClampedArray(turned.data) };
   if (!entry.source) return { turned: null, source: null };
-  return { turned: null, source: new Uint8ClampedArray((await imageDataOf(await routes.keyed(frame.index, entry.source.knobs))).data) };
+  return { turned: null, source: new Uint8ClampedArray((await imageDataOf(await routes.keyed(frame.index, queryValues(entry.source.knobs)))).data) };
 }
 
 // The kept work laid on `f` (inside its one recorded swap).
