@@ -32,17 +32,16 @@ import type { JSX } from "preact";
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { useAction } from "../ui/action.js";
-import { EmptyState, GoTo } from "../ui/empty.js";
-import { SelectBox } from "../ui/select.js";
-import { Captioned, TextArea } from "../ui/fields.js";
+import { TextArea } from "../ui/fields.js";
 import { DialogError } from "../ui/dialog_error.js";
 import { Chip } from "../ui/chip.js";
 import { useProgress } from "../state/progress.js";
 import { forgetSession, openDialog, runOf, sessionId, useSessionState } from "../state/dialog_sessions.js";
 import { useLaunch } from "../state/dialog_watch.js";
-import { EDIT_PRESETS, LOOK_PRESETS, presetText, SEED_LIMIT, SNAP_COLOURS, canEdit, editPipelineChoices, startEdit } from "./edit_render.js";
+import { EDIT_PRESETS, LOOK_PRESETS, presetText, SEED_LIMIT, SNAP_COLOURS, canEdit, startEdit } from "./edit_render.js";
 import type { EditPreset } from "./edit_render.js";
 import { useEditRun } from "./edit_render.js";
+import { EditPipelineField } from "./pipeline_needs.js";
 import { Thumb } from "./thumb.js";
 import { EDIT, EDIT_MODE, LOOK, LOOK_MODE, VARIANT, VARIANT_MODE } from "./edit_modes.js";
 import type { EditMode, EditPicture, LookOpen } from "./edit_modes.js";
@@ -185,12 +184,7 @@ export function PipelineField({ form }: { form: EditForm }): JSX.Element {
   const { edits, workflow, setWorkflow } = form;
   return (
     <>
-      {edits && !edits.length
-        ? <EmptyState inline needs title={t("needs a pipeline that takes a picture")}
-          action={<GoTo href="#/game?tab=pipelines">{t("pipelines")}</GoTo>}>{t("Import an edit workflow, one with a Load Image node, like Qwen-Image edit.")}</EmptyState>
-        : <Captioned label={t("pipeline")}><SelectBox label={t("pipeline")} value={workflow}
-          options={editPipelineChoices(edits || [])}
-          onChange={(event) => setWorkflow(event.currentTarget.value)} /></Captioned>}
+      <EditPipelineField workflows={edits} workflow={workflow} onWorkflow={setWorkflow} />
       <PictureSlotRows state={form.pictureSlots} />
     </>
   );

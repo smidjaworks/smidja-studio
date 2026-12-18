@@ -12,6 +12,7 @@ import { useBanner } from "../ui/banner.js";
 import { jobLine, useJob, useProgress } from "../state/progress.js";
 import { DescribePipelineSelect, pipelineName, useDescribePipelines } from "../shared/describe_pick.js";
 import { isPicture } from "../shared/pipeline_kind.js";
+import { noDescribePipeline } from "../shared/pipeline_needs.js";
 import * as api from "../lib/api.js";
 import { InlineName } from "../ui/fields.js";
 import { LookTags } from "./gallery_look_tags.js";
@@ -193,7 +194,7 @@ function BeforeGroupingBar<T extends Shown>({ props, target, why }: { props: Loo
 export function LooksBar<T extends Shown>(props: LooksBarProps<T>): JSX.Element {
   const { state, shown, selected, onClear } = props;
   const target = lookTarget(shown.filter(isPicture), selected || new Set());
-  const why = state.pick.none ? t("no describe pipeline is set up; add one in settings") : target.why;
+  const why = state.pick.none ? noDescribePipeline() : target.why;
   if (!state.looks) return <BeforeGroupingBar props={props} target={target} why={why} />;
   return <div class="looks-tools">
     <span class="hint">{t("grouped with {pipeline}", { pipeline: pipelineName(state.looks.workflow) })}</span>

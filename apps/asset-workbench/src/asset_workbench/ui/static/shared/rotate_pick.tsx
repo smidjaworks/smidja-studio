@@ -6,7 +6,8 @@
 
 import type { JSX } from "preact";
 import { useEffect } from "../vendor/hooks.module.js";
-import { EmptyState, GoTo } from "../ui/empty.js";
+import { EmptyState } from "../ui/empty.js";
+import { GoToPipelines } from "./pipeline_needs.js";
 import { Check } from "../ui/toggles.js";
 import { Select } from "../ui/select.js";
 import { TextArea } from "../ui/fields.js";
@@ -176,7 +177,7 @@ export function ClipsFoot({ rotate }: StepProps): JSX.Element {
           options={clipWorkflows.map((one) => ({ value: one.ref, label: pipelineLabel(one) }))}
           onChange={(event) => knobs.setClipWorkflow(event.currentTarget.value)} />
         : <EmptyState inline needs title={t("needs a video pipeline that starts from a picture")}
-          action={<GoTo href="#/game?tab=pipelines">{t("pipelines")}</GoTo>}>{t("Import an image-to-video workflow.")}</EmptyState>}
+          action={<GoToPipelines />}>{t("Import an image-to-video workflow.")}</EmptyState>}
       <span class="hint grow">{t("kept in assets; each clip is built into its own frame set")}</span>
       <button type="button" class="btn text" onClick={() => update({ phase: "pick" })}>{t("← pick")}</button>
       <button type="button" class="btn filled" disabled={!isReady} onClick={() => startClips(rotate, wanted)}>

@@ -11,7 +11,6 @@ import { OptionCards } from "../ui/options.js";
 import { useState } from "../vendor/hooks.module.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { DialogError } from "../ui/dialog_error.js";
-import { DescribePipelineSelect } from "./describe_pick.js";
 import * as api from "../lib/api.js";
 import { usePref } from "../lib/prefs.js";
 import { ChipGroup } from "../ui/chip.js";
@@ -22,8 +21,8 @@ import { pad } from "../lib/format.js";
 import { Captioned } from "../ui/fields.js";
 import { IconCheck } from "../ui/icons.js";
 import { StarButton } from "./star_button.js";
-import { MatchSummary, useMatchCheck } from "./handoff_match.js";
-import type { MatchCheck, OddRender } from "./handoff_match.js";
+import { MatchField, useMatchCheck } from "./handoff_match.js";
+import type { OddRender } from "./handoff_match.js";
 import { ORDERS, THEN, ordered, sizeNote } from "./handoff_model.js";
 import type { HandoffImage } from "./handoff_model.js";
 import { IfTaken, SetNameField, freeName, takenLine, useSetName } from "./replace_set.js";
@@ -67,25 +66,6 @@ function Verdict({ odd, onLeaveOut }: VerdictProps): JSX.Element {
       <span class="lk-reason" title={odd.reason}>{odd.reason || t("the model did not say why")}</span>
       <button type="button" class="btn text small" onClick={onLeaveOut}>{t("leave out")}</button>
     </span>
-  );
-}
-
-// "Do they match": the check's button, its pipeline, its progress, and what it found.
-function MatchField({ match }: { match: MatchCheck }): JSX.Element {
-  return (
-    <div class="handoff-field lk-check" role="region" aria-label={t("do they match")}>
-      <span class="field-cap">{t("do they match")}</span>
-      <div class="handoff-choices">
-        <button type="button" class="btn tonal small" disabled={match.running || !!match.why} title={match.why}
-          onClick={match.run}>{match.result ? t("check again") : t("check they match")}</button>
-        <DescribePipelineSelect pick={match.pick} disabled={match.running} />
-        {match.running && <><span class="hint">{match.progress || t("describing the images…")}</span>
-          <button type="button" class="btn text small" onClick={match.stop}>{t("stop")}</button></>}
-        {!match.running && !match.result && <span class="hint">{match.why ||
-          t("the describe pipeline reads each image and says whether they show the same character")}</span>}
-      </div>
-      {match.result && !match.running && <MatchSummary result={match.result} />}
-    </div>
   );
 }
 
@@ -148,7 +128,8 @@ export function BuildSheet({ images, onClose, onBuilt }: BuildSheetProps): JSX.E
             <ChipGroup className="handoff-choices" label={t("order")} value={order} onChange={setOrder}
               options={ORDERS.map((one) => ({ value: one.id, label: tw(one.label), title: tw(one.hint) }))} />
           </Captioned>
-          <MatchField match={sheet.match} />
+          <MatchField match={sheet.match} hasPipeline
+            hint={t("the describe pipeline reads each image and says whether they show the same character")} />
           <FramesField sheet={sheet} />
           {note && <div class="handoff-note"><b>{t("note")}</b> {note}</div>}
           <DialogError error={problem} />

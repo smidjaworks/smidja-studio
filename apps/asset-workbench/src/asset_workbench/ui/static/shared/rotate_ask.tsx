@@ -5,7 +5,7 @@
 // and starts them.
 
 import type { JSX } from "preact";
-import { EmptyState, GoTo } from "../ui/empty.js";
+import { NoEditPipeline } from "./pipeline_needs.js";
 import { Select } from "../ui/select.js";
 import { SEED_LIMIT, canEdit, editPipelineChoices, startEdit } from "./edit_render.js";
 import { knobsBody, knobsOption } from "./edit_knobs.js";
@@ -67,8 +67,7 @@ function SourceColumn({ rotate }: StepProps): JSX.Element {
 function PipelineKnob({ rotate, ask }: AskPartProps): JSX.Element {
   const { knobs } = rotate;
   if (knobs.workflows && !ask.edits.length) {
-    return <EmptyState inline needs title={t("needs a pipeline that takes a picture")}
-      action={<GoTo href="#/game?tab=pipelines">{t("pipelines")}</GoTo>}>{t("Import an edit workflow, one with a Load Image node, like Qwen-Image edit.")}</EmptyState>;
+    return <NoEditPipeline />;
   }
   return <Select label={t("pipeline")} value={knobs.workflow} options={editPipelineChoices(ask.edits)}
     onChange={(event) => knobs.setWorkflow(event.currentTarget.value)} />;

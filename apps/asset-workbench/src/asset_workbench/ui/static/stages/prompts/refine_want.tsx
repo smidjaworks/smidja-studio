@@ -8,6 +8,7 @@ import { Select, SelectBox } from "../../ui/select.js";
 import { TextArea, TextField } from "../../ui/fields.js";
 import { IconCheck } from "../../ui/icons.js";
 import { describeOption } from "../../shared/pipeline_kind.js";
+import { NoDescribePipeline } from "../../shared/pipeline_needs.js";
 import { Chip } from "../../ui/chip.js";
 import { Thumb } from "../../shared/thumb.js";
 import { COUNTS } from "./refine_model.js";
@@ -92,6 +93,6 @@ export function WantColumn({ want, isBusy, auto, onChoose }: WantProps & { auto:
     <KeepLines want={want} isBusy={isBusy} />
     <RoundOptions want={want} isBusy={isBusy} auto={auto} />
     <p class="hint">{t("The same seed means a change in the picture comes from the prompt, not the dice.")}</p>
-    {want.isWithoutPipeline && <p class="note-warn" role="alert">{t("No describe pipeline is set up. Import a workflow with a Generate Text node from the pipeline step, or use the bundled starter.")}</p>}
+    {want.isWithoutPipeline && <NoDescribePipeline />}
   </div>;
 }

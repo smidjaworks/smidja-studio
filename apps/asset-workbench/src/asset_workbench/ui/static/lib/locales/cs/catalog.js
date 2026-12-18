@@ -26,7 +26,6 @@ export default {
   "Fox Girl": "Liščí dívka",
   "From here it is the usual build steps: open the clip in assets, build sprites from it, pick, cut out and save the sheet onto {owner}'s {type}. The slot is set to in progress.": "Odtud jsou to obvyklé kroky sestavení: otevři klip v podkladech, sestav z něj sprity, vyber, vyřízni a ulož list do {type} postavy {owner}. Slot se nastaví na rozpracovaný.",
   "Give a character a template, or any animation, in characters.": "Dej postavě šablonu nebo libovolnou animaci, v postavách.",
-  "Import an edit workflow, one with a Load Image node.": "Importuj workflow úprav, takové s uzlem Load Image.",
   "It requires no animation yet: give it a template under details, or assign one below.": "Zatím nevyžaduje žádnou animaci: dej jí šablonu v podrobnostech, nebo nějakou přiřaď níže.",
   "It was removed. The link is kept so you can see what it was.": "Bylo odstraněno. Odkaz zůstává, ať vidíš, co to bylo.",
   "Lanterns": "Lucerny",

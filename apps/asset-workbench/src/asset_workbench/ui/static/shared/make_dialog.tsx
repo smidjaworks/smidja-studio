@@ -19,10 +19,10 @@ import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { DialogError } from "../ui/dialog_error.js";
 import { useAnswer } from "../lib/hooks.js";
 import { useProgress } from "../state/progress.js";
-import { useMatchCheck } from "./handoff_match.js";
+import { MatchField, useMatchCheck } from "./handoff_match.js";
 import { describeBody, describedText, kindsOf, picturesBody, readKind, sizeBody } from "./make_model.js";
 import type { KindGroup, MakePicture } from "./make_model.js";
-import { KindNav, KindHead, LookField, MakeTop, MatchField, PicturesField } from "./make_parts.js";
+import { KindNav, KindHead, LookField, MakeTop, PicturesField } from "./make_parts.js";
 
 export { fromLibrary, fromRenders, readKind } from "./make_model.js";
 export type { MakePicture } from "./make_model.js";
@@ -151,7 +151,7 @@ export function MakeDialog(props: MakeDialogProps): JSX.Element {
           <MakeTop make={make} />
           <LookField make={make} />
           <PicturesField make={make} />
-          {make.showsMatch && <MatchField match={make.match} count={pictured.chosen.length} />}
+          {make.showsMatch && <MatchField match={make.match} hint={t("says whether they all show the same character")} />}
           <DialogError error={problem} />
         </div>
       </div>
