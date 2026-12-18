@@ -43,7 +43,7 @@ export default {
   "later": "později",
   "close and install": "zavřít a nainstalovat",
   "installing {version}… Smidja Studio opens again in a new tab when the setup is done; this one can be closed.": "instaluji {version}… Smidja Studio se po instalaci otevře v nové kartě; tuto můžeš zavřít.",
-  "This copy runs from a checkout at {folder}. Update it there, then start it again:": "Tato kopie běží z checkoutu ve složce {folder}. Aktualizujte ji tam a spusťte znovu:",
+  "This copy runs from a checkout at {folder}. Update it there, then start it again:": "Tato kopie běží z checkoutu ve složce {folder}. Aktualizuj ji tam a spusť znovu:",
   "copy": "kopírovat",
   "copied": "zkopírováno",
   "the browser would not copy": "prohlížeč odmítl kopírovat",
@@ -51,6 +51,7 @@ export default {
   "smidja studio {version} is out; you have {mine}": "vyšlo smidja studio {version}; máš {mine}",
   "see what's new…": "co je nového…",
   "updated to {to} from {from}": "aktualizováno z {from} na {to}",
+  "the setup for {to} did not finish; this is still {version}": "instalace verze {to} nedoběhla; tohle je pořád {version}",
   "{version} is out; this is {mine}": "vyšla verze {version}; tahle je {mine}",
   "see what's new →": "co je nového →",
 

@@ -35,6 +35,7 @@ import { IconChecklist } from "../../ui/icons.js";
 import { Avatar } from "../../shared/catalog_status.js";
 import { useEngines } from "../../shared/engines.js";
 import { t, tc, tn, tw, w } from "../../lib/i18n.js";
+import { noteOf, stateOf } from "./game_words.js";
 
 type Plan = Answer<"planGameExport">;
 type PlanRow = Plan["rows"][number];
@@ -244,7 +245,7 @@ function PlanRows({ exporting, plan }: GameMainProps & { plan: Plan }): JSX.Elem
     <>
       <PlanTable rows={plan.rows} isTicked={exporting.isTicked} onTick={exporting.tick} />
       {held.length > 0 && <p class="hint">{held[0].note
-        ? t("{id} is held back: {why}.", { id: held[0].id, why: held[0].note }) : t("{id} is held back.", { id: held[0].id })}{" "}
+        ? t("{id} is held back: {why}.", { id: held[0].id, why: noteOf(held[0]) }) : t("{id} is held back.", { id: held[0].id })}{" "}
         {held.length > 1 ? t("Tick it to export it anyway ({n} more held back).", { n: held.length - 1 }) : t("Tick it to export it anyway.")}</p>}
       <pre class="cat-preview" aria-label={t("assets.json")}>{plan.manifest}</pre>
     </>
@@ -260,13 +261,13 @@ function PlanTable({ rows, isTicked, onTick }: PlanTableProps): JSX.Element {
       <tbody>
         {rows.map((row) => (
           <tr key={row.animation_id}>
-            <td><Check ariaLabel={`export ${row.id}`} checked={isTicked(row)} disabled={!row.exportable}
+            <td><Check ariaLabel={t("export {id}", { id: row.id })} checked={isTicked(row)} disabled={!row.exportable}
               onChange={(e) => onTick(row, checkedOf(e))} /></td>
             <td>{row.portrait && <Avatar size="s" name={row.owner || row.id} src={api.library.thumbUrl(row.portrait, 64)} />}</td>
             <td class="mono">{row.id}<FollowsNote row={row} /></td>
             <td class="mono dim">{row.files.join(" ")}</td>
             <td class="mono">{row.size}</td>
-            <td><span class={"badge " + row.tone} title={row.note || ""}>{row.state}</span></td>
+            <td><span class={"badge " + row.tone} title={noteOf(row)}>{stateOf(row)}</span></td>
           </tr>
         ))}
       </tbody>

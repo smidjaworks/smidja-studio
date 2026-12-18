@@ -295,7 +295,8 @@ another branch.
   a new version is told once by a toast (`updates.told`) and is an *updates* row of the title bar's
   status panel (*Status* below) while it is out, adding a blue *something new* to the status bar until the section
   is opened (`updates.seen`); the nav item shows the version. After an install the new app tells
-  "updated to … from …" once (or why the setup failed). Installing refuses while a render,
+  "updated to … from …" once (or why the setup failed, in the page's words from
+  `install_failed`). Installing refuses while a render,
   another job or another copy from the install folder runs (the setup cannot close a copy with
   no window and gives up), backs up the home's `.sqlite3` files and hands the setup to the launcher (see
   the installer's README, *Updating*). About the app (`panels/about_section.tsx`, `GET /about`,

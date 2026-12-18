@@ -312,6 +312,7 @@ def test_the_next_start_says_it_was_updated_or_that_it_was_not(tmp_path):
     failed = updates.Updates(tmp_path, settings, version="1.0.0").status()
     assert failed["updated"] is None
     assert failed["install_error"] == "the setup for 1.1.0 did not finish; this is still 1.0.0"
+    assert failed["install_failed"] == {"to": "1.1.0"}
 
 
 def test_the_updated_note_once_read_is_not_shown_again(tmp_path, workbench):
@@ -327,6 +328,7 @@ def test_the_updated_note_once_read_is_not_shown_again(tmp_path, workbench):
     read = told.forget_updated()
 
     assert read["updated"] is None and read["install_error"] is None
+    assert read["install_failed"] is None
     assert updates.Updates(tmp_path, settings, version="1.1.0").status()["updated"] is None
     # Over HTTP, as the page says it was read.
     status, answer = post_json(workbench.base, "/updates/seen-updated", {})

@@ -55,7 +55,18 @@ UpdateStatus:
         - type: 'null'
     install_error:
       type: [string, 'null']
-      description: An install this app started did not finish.
+      description: An install this app started did not finish, in English.
+    install_failed:
+      oneOf:
+        - type: object
+          description: >-
+            An install this app started did not finish: the version it was to install, which the
+            page says `install_error` from in its own language. Absent before an install fails.
+          properties:
+            to:
+              type: string
+          required: [to]
+        - type: 'null'
     releases:
       type: string
       description: The page listing every release.
