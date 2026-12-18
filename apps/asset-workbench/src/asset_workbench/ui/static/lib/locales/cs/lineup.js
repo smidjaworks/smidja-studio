@@ -31,7 +31,6 @@ export default {
   "no {type} yet": "zatím bez {type}",
   "no file yet": "zatím bez souboru",
   "assign…": "přiřadit…",
-  "{side}, mirrored": "{side}, zrcadleně",
   "only {side}": "jen {side}",
   "{what}: open the player": "{what}: otevřít přehrávač",
   "{name} stands {n} px now": "{name} je teď vysoká {n} px",

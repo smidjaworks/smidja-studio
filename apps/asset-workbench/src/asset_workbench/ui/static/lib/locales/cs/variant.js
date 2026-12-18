@@ -21,11 +21,7 @@ export default {
   "they wait in assets, linked to what they were made from": "počkají v podkladech, propojené s tím, z čeho vznikly",
   "render {n} variants": { one: "vykreslit {n} variantu", few: "vykreslit {n} varianty", other: "vykreslit {n} variant" },
   "choose a pipeline and write the prompt": "vyber pipeline a napiš prompt",
-  "rendering {n} variants. Carry on; they are followed in the title bar.": {
-    one: "Vykresluji {n} variantu. Pokračuj v práci; sleduje se v titulní liště.",
-    few: "Vykresluji {n} varianty. Pokračuj v práci; sledují se v titulní liště.",
-    other: "Vykresluji {n} variant. Pokračuj v práci; sledují se v titulní liště.",
-  },
+  "rendering {n} variants. Carry on; they are followed in the title bar.": { one: "Vykresluji {n} variantu. Pokračuj v práci; sleduje se v titulní liště.", few: "Vykresluji {n} varianty. Pokračuj v práci; sledují se v titulní liště.", other: "Vykresluji {n} variant. Pokračuj v práci; sledují se v titulní liště." },
   "the variants failed: {why}": "varianty selhaly: {why}",
   "see the variants…": "zobrazit varianty…",
   "variant · {name}": "varianta · {name}",

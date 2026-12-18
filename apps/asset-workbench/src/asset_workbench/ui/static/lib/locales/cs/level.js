@@ -8,7 +8,6 @@
 /** @type {Record<string, import("../../i18n.js").Words>} */
 export default {
   // ---- the head ---------------------------------------------------------------------
-  "export…": "exportovat…",
   "export to {engine}…": "exportovat do {engine}…",
   "live · {engine}": "živě · {engine}",
   // ---- the dialog -------------------------------------------------------------------

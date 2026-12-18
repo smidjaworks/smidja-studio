@@ -66,11 +66,23 @@ def entries_of(text: str) -> dict[str, str | dict[str, str] | None]:
     return entries
 
 
+_IMPORT = re.compile(r'^import\s+(\w+)\s+from\s+"\./(\w+)/(\w+)\.js";', re.M)
+_SPREAD = re.compile(r"\.\.\.(\w+)")
+
+
+def modules(language: str) -> list[Path]:
+    """The ui modules of a language, in the order its <language>.js spreads them (a later one
+    would win a key both define, which the test forbids)."""
+    text = (LOCALES / f"{language}.js").read_text(encoding="utf-8")
+    files = {name: LOCALES / folder / f"{stem}.js" for name, folder, stem in _IMPORT.findall(text)}
+    ui = text[text.index("ui:") :]
+    return [files[name] for name in _SPREAD.findall(ui)]
+
+
 def ui_catalog(language: str) -> dict:
     words = {}
-    for path in sorted((LOCALES / language).glob("*.js")):
-        if path.name != "errors.js":
-            words.update(catalog(path))
+    for path in modules(language):
+        words.update(catalog(path))
     return words
 
 
@@ -200,3 +212,36 @@ def test_a_catalog_holds_no_sentence_nothing_asks_for():
     for language in LANGUAGES:
         stale = sorted(set(ui_catalog(language)) - set(asked))
         assert not stale, f"{language} has unused:\n" + "\n".join(stale)
+
+
+def test_every_module_is_merged_once_and_no_key_is_defined_twice():
+    for language in LANGUAGES:
+        merged = modules(language)
+        folder = sorted(p.name for p in (LOCALES / language).glob("*.js") if p.name != "errors.js")
+        assert sorted(p.name for p in merged) == folder, (
+            f"{language}.js does not spread every module once"
+        )
+        seen: dict[str, str] = {}
+        twice = []
+        for path in merged:
+            for key in catalog(path):
+                if key in seen:
+                    twice.append(f"{key!r}: {seen[key]} and {path.name}")
+                seen[key] = path.name
+        assert not twice, f"{language}: a key in two modules (the later wins):\n" + "\n".join(twice)
+
+
+def test_every_entry_is_on_one_line():
+    """An entry over several lines reads as nothing here: a plural is { one: …, few: …, other: … }
+    on its key's line."""
+    for language in LANGUAGES:
+        for path in sorted((LOCALES / language).glob("*.js")):
+            text = path.read_text(encoding="utf-8")
+            body = text[text.index("export default {") :]
+            for line in body.splitlines()[1:]:
+                stripped = line.strip()
+                if stripped in ("", "};") or stripped.startswith("//"):
+                    continue
+                assert _ENTRY.match(line) and line.rstrip().endswith(","), (
+                    f"{path.name}: {line.strip()[:60]!r} is not one entry on one line"
+                )

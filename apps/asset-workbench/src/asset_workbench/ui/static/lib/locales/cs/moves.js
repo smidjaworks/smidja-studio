@@ -19,7 +19,6 @@ export default {
   // ---- the picture: the clip's canvas (TODO canvas 2026-11-16, P2 + W1) -------------
   "1 / 2 · the picture": "1 / 2 · obrázek",
   "2 / 2 · the moves": "2 / 2 · pohyby",
-  "reading the picture…": "čtu obrázek…",
   "the clip's canvas": "plátno klipu",
   "the clip's size": "velikost klipu",
   "as the picture": "jako obrázek",
@@ -164,7 +163,6 @@ export default {
   "not wanted, in every move": "nechci, v žádném pohybu",
   "what is sent for {move} is over {max} characters; shorten it": "to, co se posílá pro {move}, má přes {max} znaků; zkrať to",
   "the character, said in every move": "postava, řečená v každém pohybu",
-  "reading its prompt…": "čtu jeho prompt…",
   "nothing is said of it: the picture shows it": "nic se o ní neříká: ukazuje ji obrázek",
   "where the character's words come from": "odkud jsou slova o postavě",
   "from its prompt": "z jeho promptu",
