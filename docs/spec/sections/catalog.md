@@ -491,7 +491,10 @@ run on the server (`POST /catalog/export/game/plan`, `/catalog/export/game`, `fe
 one of its sheet's animations exports that animation (its frames in its order, its milliseconds
 and loop, read from the library sheet's atlas), and `assets.json` names it (`"animation": "walk"`);
 one that names none plays every frame at the slot's fps. Each exported sheet carries one animation,
-named after its id.
+named after its id. A row's state and note come with `said`, a stable key for each (a slot's
+status, `set_gone`, `height_off`, `id_taken`, `changed_in_game` ...) and the values their English
+is built from; the page words them (`stages/catalog/game_words.ts`) and says a key it does not know
+in the server's English.
 
 ## Auto-tag rules
 `prompt contains fox -> tag fox`, on prompt, label, project, kind or size. A rule runs when a render

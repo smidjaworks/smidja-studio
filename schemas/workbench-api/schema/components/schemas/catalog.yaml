@@ -1106,6 +1106,22 @@ GameExportRow:
       enum: [ok, warn]
     note:
       type: string
+    said:
+      type: object
+      description: >-
+        What `state` and `note` say, for the page to put in its own words: a stable key each (a
+        slot's status, or mixed, flip, set_gone, no_frames, height_off, id_taken,
+        not_written_here, changed_in_game; a note's drift, id_taken, not_written_here,
+        changed_in_game) and the values their English is built from (percent, target, flip_of,
+        owner). A key the page does not know is said in `state`'s or `note`'s English.
+      properties:
+        state: {type: string}
+        note: {type: string}
+        params:
+          type: object
+          additionalProperties:
+            type: [string, integer]
+      required: [state, params]
     on:
       type: boolean
       description: Ticked by default.
@@ -1150,7 +1166,7 @@ GameExportRow:
       type: string
       enum: [new, update, changed]
       description: Its worst file's state; `changed` makes the row's state "changed in game" or "not written here".
-  required: [animation_id, id, files, size, state, tone, on, exportable]
+  required: [animation_id, id, files, size, state, said, tone, on, exportable]
 
 SheetAnimation:
   type: object

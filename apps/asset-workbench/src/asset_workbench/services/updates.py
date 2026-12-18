@@ -194,10 +194,13 @@ class Updates:
         if version_key(self.version) >= version_key(installing["to"]):
             data["updated"] = {"from": installing["from"], "to": self.version}
             data.pop("install_error", None)
+            data.pop("install_failed", None)
         else:
             data["install_error"] = (
                 f"the setup for {installing['to']} did not finish; this is still {self.version}"
             )
+            # What the page says it from, in its own language.
+            data["install_failed"] = {"to": installing["to"]}
         self.file.write(data)
 
     def check_setting(self) -> str:
@@ -223,6 +226,7 @@ class Updates:
             "download": dict(self._download, file=None),
             "updated": data.get("updated"),
             "install_error": data.get("install_error"),
+            "install_failed": data.get("install_failed"),
             "releases": RELEASES_PAGE,
         }
 
@@ -293,7 +297,7 @@ class Updates:
         return self.status()
 
     def forget_updated(self) -> dict:
-        self._change(updated=None, install_error=None)
+        self._change(updated=None, install_error=None, install_failed=None)
         return self.status()
 
     # ---- getting it ----

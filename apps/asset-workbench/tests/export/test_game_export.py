@@ -58,6 +58,10 @@ def test_the_export_plan_lists_a_sheet_per_approved_animation_and_holds_back_the
         and held["state"] == "height off 50%"
         and held["tone"] == "warn"
     )
+    # What the page words them from: a key for the state and the note, and their values.
+    assert rows["moss_imp/idle"]["said"] == {"state": "approved", "params": {}}
+    assert held["said"]["state"] == "height_off" and held["said"]["note"] == "drift"
+    assert held["said"]["params"]["percent"] == 50
     # The manifest previews what is ticked.
     assert list(json.loads(plan["manifest"])["moss_imp"]) == ["idle"]
     _, loose = post_json(workbench.base, "/catalog/export/game/plan", {"hold_drift": False})
@@ -156,6 +160,7 @@ def test_a_sheet_changed_in_the_game_stops_the_export_unless_kept_or_replaced(wo
         and idle["on"]
         and plan["counts"]["changed"] == 1
     )
+    assert idle["said"]["state"] == idle["said"]["note"] == "changed_in_game"
     body = {"folder": str(game), "hold_drift": False}
 
     _, asked = post_json(workbench.base, "/catalog/export/game", body)

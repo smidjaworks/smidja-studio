@@ -27,7 +27,7 @@ import { FolderField, useFolder } from "../../shared/folder_browser.js";
 import { ConflictChoice } from "../../shared/exportdialog.js";
 import { useEngines } from "../../shared/engines.js";
 import type { EngineChoice } from "../../shared/engines.js";
-import { errorText, t, tn } from "../../lib/i18n.js";
+import { errorText, t, tn, tw, w } from "../../lib/i18n.js";
 import type { Level } from "./model.js";
 
 type Plan = Schema<"LevelExportPlan">;
@@ -67,6 +67,14 @@ export const exportFolder = (level: Level): string =>
   startFolder(level.export.folder || pref<{ folder?: string } | null>("export.game", null)?.folder || "", "folder");
 
 // Godot alone until the server's list of engines is read.
+// Why a picture does not go, as features/catalog/exports/level.py (and workbench-export's target)
+// say it: a stable few of the server's words, drawn in the page's; another is said as it is.
+const WHY_HELD = new Set([
+  w("no picture"), w("its tileset has no picture"), w("nothing painted"), w("its slot is gone"), w("not approved"), w("no sheet"),
+  w("its picture is gone"), w("outside the folder"),
+]);
+const whyHeld = (why: string): string => (WHY_HELD.has(why) ? tw(why) : why);
+
 const FIRST_ENGINES: EngineChoice[] = [["godot", "Godot"]];
 
 
@@ -145,7 +153,7 @@ function ExportFiles({ plan, problem, words, conflicts, onConflicts, refused }: 
           "{n} files changed since the workbench wrote them: writing replaces what was added there.")}</p>
         <ConflictChoice keep={words.keep} value={conflicts} onChange={onConflicts} /></>}
       {plan && plan.held.length > 0 && <div class="lv-held"><span class="field-cap">{t("not going")}</span>
-        {plan.held.map((held, i) => <span key={i} class="hint"><b>{held.name}</b>: {held.why}</span>)}</div>}
+        {plan.held.map((held, i) => <span key={i} class="hint"><b>{held.name}</b>: {whyHeld(held.why)}</span>)}</div>}
       <DialogError error={refused} />
     </>
   );

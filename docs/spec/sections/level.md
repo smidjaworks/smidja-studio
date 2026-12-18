@@ -114,7 +114,7 @@ catalog's Scene (sprites + sound cues, a sword swing); a level is never called a
   since written*), that file first. Changed files are said so with a `Segmented` *keep Godot's* (*keep
   the game's*) / *replace* captioned *files changed since the workbench wrote them*
   (`ConflictChoice`, `shared/exportdialog.tsx`, the game export's too); the foot names what the engine needs (Godot 4.3, Tiled 1.10); *not going*
-  lists what stays behind and why. *export N files* writes; *nothing to write* when all is unchanged.
+  lists what stays behind and why (the server's few reasons, drawn in the page's words). *export N files* writes; *nothing to write* when all is unchanged.
   With the link on, every save writes the level, never over a file changed in Godot; a failed live
   write is a warning toast.
   In a game that lives in a Godot project ([ADR 0006](../../adr/0006-a-game-inside-its-godot-project.md)),

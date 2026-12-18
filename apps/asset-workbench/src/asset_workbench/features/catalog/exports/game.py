@@ -39,7 +39,7 @@ import tempfile
 from collections import defaultdict
 from collections.abc import Callable, Mapping
 from pathlib import Path
-from typing import NotRequired, TypedDict, cast
+from typing import Literal, NotRequired, TypedDict, cast
 
 from PIL import Image
 
@@ -170,6 +170,16 @@ class Follower(TypedDict):
     portrait: str | None
 
 
+class Said(TypedDict):
+    """What a row's ``state`` and ``note`` say, for the page to put in its own words: a stable
+    key each (a slot's status, or why the row is held back or warned of) and the values their
+    English is built from."""
+
+    state: str
+    note: NotRequired[str]
+    params: dict[str, str | int]
+
+
 class ExportRow(TypedDict):
     """One sheet of a plan: its id and files, how it is said, whether it is ticked and why not."""
 
@@ -198,6 +208,7 @@ class ExportRow(TypedDict):
     frames_played: NotRequired[int]
     cell: NotRequired[list[int]]
     note: NotRequired[str]
+    said: Said
     paths: NotRequired[list[PathState]]
     write: NotRequired[str]
     followed_by: NotRequired[list[Follower]]
@@ -614,6 +625,7 @@ def _row(
         "size": "",
         "frames": 0,
         "state": _STATE.get(animation["status"], animation["status"]),
+        "said": {"state": animation["status"], "params": {}},
         "tone": "ok",
         "on": True,
         "exportable": True,
@@ -624,8 +636,17 @@ def _row(
     }
 
 
-def _held_back(row: ExportRow, state: str) -> None:
+def _held_back(row: ExportRow, key: str, state: str, **params: str | int) -> None:
     row.update({"state": state, "tone": "warn", "on": False, "exportable": False})
+    _said(row, "state", key, params)
+
+
+def _said(
+    row: ExportRow, part: Literal["state", "note"], key: str, params: dict[str, str | int]
+) -> None:
+    """Which of the page's sentences the row's ``state`` or ``note`` is, and its values."""
+    row["said"][part] = key
+    row["said"]["params"].update(params)
 
 
 def _fill(
@@ -644,10 +665,15 @@ def _fill(
         if "stems" not in found:
             # Only a flip or a mixed animation has no stems.
             if found.get("mixed"):
-                _held_back(row, "plays frames of several sets")
+                _held_back(row, "mixed", "plays frames of several sets")
             else:
-                flip_of = found.get("flip_of")
-                _held_back(row, f"a flip of {flip_of}: give the slot that, the game mirrors it")
+                flip_of = str(found.get("flip_of"))
+                _held_back(
+                    row,
+                    "flip",
+                    f"a flip of {flip_of}: give the slot that, the game mirrors it",
+                    flip_of=flip_of,
+                )
             return False
         named = found
     if named:
@@ -660,7 +686,10 @@ def _fill(
     held = _held_set(registry, source, named) if source is not None else None
     frames = _frames(Path(held["path"])) if held else []
     if held is None or not frames:
-        _held_back(row, "set gone" if held is None else "no frames")
+        if held is None:
+            _held_back(row, "set_gone", "set gone")
+        else:
+            _held_back(row, "no_frames", "no frames")
         return False
     row["folder"] = held["path"]
     row["frames"] = len(frames)
@@ -673,8 +702,10 @@ def _fill(
     row["drift"] = percent
     if percent > DEFAULT_FLAG:
         row["note"] = f"frames stand up to {percent}% off {target} px"
+        _said(row, "note", "drift", {"percent": percent, "target": target})
         if opts["hold_drift"]:
             row.update({"state": f"height off {percent}%", "tone": "warn", "on": False})
+            _said(row, "state", "height_off", {})
     return True
 
 
@@ -704,6 +735,8 @@ def _claim_id(row: ExportRow, taken: dict[str, str], label: str) -> None:
                 "note": f"{taken[row['id']]} already has this id",
             }
         )
+        _said(row, "state", "id_taken", {"owner": taken[row["id"]]})
+        _said(row, "note", "id_taken", {})
     else:
         taken[row["id"]] = label
 
@@ -728,6 +761,9 @@ def _plan_files(target: GameFolder, row: ExportRow) -> None:
                 else "changed in the game's folder since it was exported",
             }
         )
+        key = "not_written_here" if foreign else "changed_in_game"
+        _said(row, "state", key, {})
+        _said(row, "note", key, {})
 
 
 def _first_marks(folder: str) -> dict:
