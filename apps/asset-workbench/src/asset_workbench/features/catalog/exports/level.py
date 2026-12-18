@@ -30,7 +30,6 @@ or a prop without a picture.
 
 from __future__ import annotations
 
-import io
 from collections.abc import Callable, Mapping
 from pathlib import Path
 
@@ -42,6 +41,7 @@ from workbench_export import FileSet, GameFolder, Held, slug, unique
 
 from .... import frameset
 from ....gallery import manifest_of
+from ....services import picture_file
 from ....services.gallery_service import GalleryService
 from ....services.registry import Registry
 from .. import levels
@@ -150,9 +150,7 @@ class _Gathering:
         if path.suffix.lower() in self.pictures:
             return path.read_bytes(), path.suffix.lower()
         with Image.open(path) as img:
-            out = io.BytesIO()
-            img.convert("RGBA").save(out, "PNG")
-        return out.getvalue(), ".png"
+            return picture_file.png_bytes(img.convert("RGBA")), ".png"
 
 
 def _layers(snapshot, level, area_id, picture_of, gathering: _Gathering) -> list[dict]:

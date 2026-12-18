@@ -8,6 +8,7 @@ so a bomb is answered like any other file that is no picture.
 
 from __future__ import annotations
 
+from io import BytesIO
 from pathlib import Path
 
 from PIL import Image
@@ -16,6 +17,13 @@ from sprite_workbench.web.errors import Gone, Invalid
 
 # What Pillow raises for a file that is no picture it reads.
 UNREADABLE = (OSError, ValueError, Image.DecompressionBombError)
+
+
+def png_bytes(image: Image.Image) -> bytes:
+    """``image`` written as a PNG, in memory."""
+    buffer = BytesIO()
+    image.save(buffer, "PNG")
+    return buffer.getvalue()
 
 
 def size_of(path: str | Path) -> tuple[int, int] | None:

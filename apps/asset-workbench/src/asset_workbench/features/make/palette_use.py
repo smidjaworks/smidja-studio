@@ -9,7 +9,6 @@ words and the strip are asked for, the snap is exact.
 
 from __future__ import annotations
 
-import io
 import re
 import shutil
 from pathlib import Path
@@ -22,6 +21,7 @@ from sprite_packer.pixelsnap import apply_palette
 from sprite_workbench.web.errors import Invalid
 
 from ...model_prompts import Render
+from ...services import picture_file
 from ...services.references import ref_id, store_reference
 
 MAX_COLOURS = 16
@@ -127,9 +127,7 @@ def swatch_strip(colors: list[str]) -> bytes:
     strip = Image.new("RGB", (SWATCH * len(colors), SWATCH))
     for at, colour in enumerate(colors):
         strip.paste(to_rgb(colour), (at * SWATCH, 0, (at + 1) * SWATCH, SWATCH))
-    out = io.BytesIO()
-    strip.save(out, "PNG")
-    return out.getvalue()
+    return picture_file.png_bytes(strip)
 
 
 def extract(file: Path, count: int, *, accents: str) -> list[str]:

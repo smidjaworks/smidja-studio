@@ -72,6 +72,7 @@ from .board_shapes import (
 )
 from .docsync import STORE, tell
 from .projectdir import project_file, state_dir
+from .services import picture_file
 from .vectors import REF, Vectors, clean_strokes, number, numbers_in
 
 PICTURES = "board"
@@ -860,9 +861,7 @@ class Boards:
                 w, h, fmt = img.width, img.height, (img.format or "PNG").lower()
                 ext = {"jpeg": "jpg", "png": "png", "webp": "webp", "gif": "gif"}.get(fmt)
                 if ext is None:  # another format is kept as a PNG
-                    png = BytesIO()
-                    img.save(png, "PNG")
-                    data = png.getvalue()
+                    data = picture_file.png_bytes(img)
         except (UnidentifiedImageError, OSError):
             raise Invalid("board.picture.not_image", "that is no picture") from None
         name = f"{secrets.token_hex(6)}.{ext or 'png'}"

@@ -24,6 +24,8 @@ from pydantic import BaseModel, Field
 
 from sprite_workbench.web.errors import Invalid
 
+from ...services import picture_file
+
 # The largest side a clip's canvas may have: far above what a clip model renders.
 MOST = 4096
 
@@ -132,6 +134,4 @@ def canvas_png(data: bytes, canvas: ClipCanvas) -> bytes:
     """A picture's file on the canvas, as a PNG."""
     with Image.open(io.BytesIO(data)) as picture:
         placed = on_canvas(picture, canvas)
-    out = io.BytesIO()
-    placed.save(out, "PNG")
-    return out.getvalue()
+    return picture_file.png_bytes(placed)

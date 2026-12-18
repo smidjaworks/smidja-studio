@@ -11,11 +11,12 @@ the same rounding (``ui/static/shared/send_side.ts``), so the row it shows is wh
 
 from __future__ import annotations
 
-import io
 import math
 from pathlib import Path
 
 from PIL import Image
+
+from ...services import picture_file
 
 # The modes a Lanczos resize keeps as they are; any other (a palette, 1-bit) is resized as RGBA.
 _RESIZABLE = ("RGB", "RGBA", "L", "LA")
@@ -55,6 +56,4 @@ def shrunk_png(file: Path, side: int | None) -> bytes | None:
         if size == picture.size:
             return None
         image = picture if picture.mode in _RESIZABLE else picture.convert("RGBA")
-        out = io.BytesIO()
-        image.resize(size, Image.Resampling.LANCZOS).save(out, format="PNG")
-        return out.getvalue()
+        return picture_file.png_bytes(image.resize(size, Image.Resampling.LANCZOS))

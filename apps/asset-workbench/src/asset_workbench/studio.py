@@ -13,7 +13,6 @@ set is opened, because measuring a set's frames is not.
 
 from __future__ import annotations
 
-import io
 import shutil
 import threading
 import weakref
@@ -43,7 +42,7 @@ from .preferences import Preferences
 from .projectdir import DIRNAME, project_file
 from .recipes.recipes import Recipes
 from .recipes.runs import RecipeLine
-from .services import set_admin, sheets
+from .services import picture_file, set_admin, sheets
 from .services.references import ref_id, store_reference
 from .services.version_holds import holds as held_versions
 from .set_rows import SetRows, fold_offer
@@ -753,9 +752,9 @@ class Studio:
         bench.require_revision("edit", revision)
         pictures = []
         for image in redraw_frames.shown(bench.edit, indices):
-            held = io.BytesIO()
-            image.save(held, format="PNG")
-            pictures.append(ref_id(store_reference(self.folder, held.getvalue(), ".png")))
+            pictures.append(
+                ref_id(store_reference(self.folder, picture_file.png_bytes(image), ".png"))
+            )
         return {"set": self.active_set, "pictures": pictures}
 
     def duplicate(

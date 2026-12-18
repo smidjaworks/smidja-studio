@@ -14,7 +14,6 @@ same rule, which is what lets "also its sets" lay the picture's look on them.
 
 from __future__ import annotations
 
-import io
 from pathlib import Path
 from typing import TypedDict
 
@@ -167,9 +166,7 @@ def painted(source: Source, look: colours.LookKnobs) -> bytes:
     after = recolour_image(before, table, {"groups": colours.moved(look["groups"], table)})
     if after.tobytes() == before.tobytes():
         raise Invalid("recolour.nothing_moves", "the look changes no colour of this picture")
-    buffer = io.BytesIO()
-    after.save(buffer, "PNG")
-    return buffer.getvalue()
+    return picture_file.png_bytes(after)
 
 
 def keep(

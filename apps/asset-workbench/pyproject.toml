@@ -59,6 +59,8 @@ dependencies = [
     # A palette's "from an image" and an edit's snap back to its colours read them with it,
     # so the page and the command line choose the same colours.
     "palette-extractor>=1.0.0",
+    # A level layer's seam is read in Lab by palette-extractor's to_lab, which takes an array.
+    "numpy>=2.1.0",
     # The catalog (coverage of characters, backgrounds and assets) is a per-project
     # SQLite file: SQLModel entities, with Alembic migrations that run when it opens.
     "sqlmodel>=0.0.22",

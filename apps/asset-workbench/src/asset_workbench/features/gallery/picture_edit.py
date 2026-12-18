@@ -18,6 +18,7 @@ from typing import TypedDict
 from sprite_workbench.web.errors import Invalid
 
 from ...frameset import clean_name
+from ...services import picture_file
 from ...studio import Studio
 from . import picture_match, picture_turn
 
@@ -95,7 +96,7 @@ def edited_png(
         image = picture_turn.turned(image, [crop])
     if picture_turn.same_picture(picture_turn.opened(entry), image):
         raise Invalid("picture.nothing_changes", "the picture is the same after these steps")
-    return {"data": picture_turn.png_of(image), "detail": ", ".join(said)}
+    return {"data": picture_file.png_bytes(image), "detail": ", ".join(said)}
 
 
 def close(studio: Studio, name: str, back: str | None) -> str | None:
