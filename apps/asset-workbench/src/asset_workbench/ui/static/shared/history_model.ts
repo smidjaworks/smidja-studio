@@ -16,12 +16,39 @@ export function kindWord(node: HistoryNode): string {
 
 export const nameOf = (node: HistoryNode): string => sourceOf(node).name(node);
 
+// A link's role as the server records it (the lineage's own words: build_flow.py, studio.py,
+// sprite-workbench's operations.py). A role it does not know, as a workflow's own "start frame",
+// is said as it is.
+const BACKWARD: Record<string, string> = {
+  "made from": w("made from"),
+  "kept from": w("kept from"),
+  "frames of": w("frames of"),
+  "packed from": w("packed from"),
+  "animated from": w("animated from"),
+  "composed from": w("composed from"),
+  "mirrored from": w("mirrored from"),
+  "layered from": w("layered from"),
+  "copied from": w("copied from"),
+  "edited from": w("edited from"),
+  "before the edit": w("before the edit"),
+  "background removed from": w("background removed from"),
+  "resized from": w("resized from"),
+  "normalised from": w("normalised from"),
+  "cropped from": w("cropped from"),
+  "redrawn from": w("redrawn from"),
+  "recoloured from": w("recoloured from"),
+  "more like": w("more like"),
+};
+
+const backward = (role: string): string => (BACKWARD[role] ? tw(BACKWARD[role]) : role);
+
 // How a step was used, as the rail says it: "start frame", "8 frames of", "packed from · picked, cut out".
 export function roleWords(link: HistoryLink): string {
   const role = link.role || link.op || "made from";
-  const counted = link.count && role === "frames of" ? tn(link.count, "{n} frame of", "{n} frames of") : role;
+  const counted = link.count && role === "frames of" ? tn(link.count, "{n} frame of", "{n} frames of") : backward(role);
   return link.detail ? `${counted} · ${link.detail}` : counted;
 }
+
 
 // Within a day, how long ago; older, the day.
 export function when(iso: string | undefined): string {
