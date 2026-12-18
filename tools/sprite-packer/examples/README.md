@@ -134,10 +134,10 @@ uv run pack-sprites examples/input -o examples/out/fox-walk.png --export godot -
 
 ```
 7 sprites packed into 384x384 (grid, 3x3 of 128x128 cells, 78% used)
-written to examples\outox-walk.png and examples\outox-walk.json
-godot: wrote examples\outox-walk.tres
-aseprite: wrote examples\outox-walk.aseprite.json
-unity: wrote examples\outox-walk.png.meta
+written to examples\out\fox-walk.png and examples\out\fox-walk.json
+godot: wrote examples\out\fox-walk.tres
+aseprite: wrote examples\out\fox-walk.aseprite.json
+unity: wrote examples\out\fox-walk.png.meta
 ```
 
 Each file describes the same seven rectangles in its engine's own terms, as one
@@ -177,9 +177,9 @@ uv run pack-sprites examples/input -o examples/out/fox-anims.png --export godot 
 
 ```
 7 sprites packed into 384x384 (grid, 3x3 of 128x128 cells, 78% used)
-written to examples\outox-anims.png and examples\outox-anims.json
-godot: wrote examples\outox-anims.tres
-aseprite: wrote examples\outox-anims.aseprite.json
+written to examples\out\fox-anims.png and examples\out\fox-anims.json
+godot: wrote examples\out\fox-anims.tres
+aseprite: wrote examples\out\fox-anims.aseprite.json
 animations: idle (3), run (4), hurt (1)
 ```
 

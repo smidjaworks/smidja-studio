@@ -70,7 +70,7 @@ func fromLock(ctx context.Context, path string) (string, error) {
 	return base, nil
 }
 
-// answers is whether a workbench answers at base, as desktop.running_url asks it.
+// answers is whether a workbench answers at base: its settings.json within a second.
 func answers(ctx context.Context, base string) bool {
 	ctx, cancel := context.WithTimeout(ctx, time.Second)
 	defer cancel()

@@ -19,7 +19,7 @@ folder is fixed (`drift.md` lists what is known to disagree today).
 | each class and its states   | [`components.md`](components.md)                                                                                                                                                         | review                                                                                                                                                             |
 | the system drawn            | [`reference.html`](reference.html), the live stylesheet with a theme switch                                                                                                              | it loads `style.css`, so it cannot drift                                                                                                                           |
 | the system in Claude Design | [Smidja Studio](https://claude.ai/artifact/QAfyb5a8BhExZJw7agD4cS), a Design System artifact: these tokens, the README and static previews of the shared components in the page's markup | `python scripts/design-system-artifact.py <folder>` writes its tokens and stylesheet when they move (previews by hand); canvases draw with it; resynced 2026-11-24 |
-| why it is the way it is     | [`decisions.md`](decisions.md), newest first                                                                                                                                             | a non-obvious choice is written down when it is made                                                                                                               |
+| why it is the way it is     | [`decisions.md`](decisions.md), dated                                                                                                                                                    | a non-obvious choice is written down when it is made                                                                                                               |
 | the project site            | `docs/guide/style.css` (the guide's and the site's), a hand copy of plum dusk ([below](#the-project-site))                                                                               | nothing: a changed dusk token is copied by hand                                                                                                                    |
 | a feature's proposal        | a Claude Design canvas (see CLAUDE.md, Design)                                                                                                                                           | a proposal, not a record                                                                                                                                           |
 
@@ -43,7 +43,7 @@ folder is fixed (`drift.md` lists what is known to disagree today).
   place, a stage, a dialog, a drawer, a list with a selection, a long job.
 - [**Drift**](drift.md): where the stylesheets break the rules today, counted,
   and what to do with each.
-- [**Decisions**](decisions.md): the reasoning, newest first.
+- [**Decisions**](decisions.md): the reasoning, each choice dated.
 
 ## Principles
 

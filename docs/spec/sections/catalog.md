@@ -163,8 +163,8 @@ chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in th
     story →*; one that only speaks, a line saying so in place of the quests.
   - **scenes** (`scenes.tsx`): a card per scene (its file, layers, sound chips, cues on a ruler), an
     add-by-name row, and a drawer: name, status, priority, the composed file (an animation),
-    layers bottom to top (a slot, or a name for a sprite with no slot), the cues read-only (compose
-    writes them, step 3), notes. The composed file plays (canvas C1, `scene_player.tsx`): on its
+    layers bottom to top (a slot, or a name for a sprite with no slot), the cues read-only (nothing
+    writes them yet: step 3, below), notes. The composed file plays (canvas C1, `scene_player.tsx`): on its
     card from the first frame while the card is pointed at or focused, back to the first frame
     when let go; at the drawer's top in a player with the shared `Transport` and its `n / N`, the
     cue ruler under it marking where the file is now, *view…* (the full `AnimPlayer` over the
@@ -509,14 +509,16 @@ added.
 
 ## Routes
 `features/catalog/routes/catalog.py` (reads: `catalog.json`, `framesets.json`, `frameset/thumb`, `characters/{id}/
-sizes.json`, `standing.json`, `coverage.json`, `gaps.json`, `history.json`, `removal` (what removing a
-character or an area takes with it and leaves without it); `export`, `export/game[/plan]`; the Godot
+sizes.json`, `characters/{id}/portrait-height.json`, `standing.json`, `coverage.json`, `gaps.json`,
+`history.json`, `removal` (what removing a character or an area takes with it and leaves without it);
+`export`, `export/game[/plan|/licences]`; `game` (how the game is seen); the Godot
 sync, `export/godot.json`, `export/godot/art`, `export/godot[/plan]`, is
 `features/catalog/routes/godot.py` ([game](game.md), ADR 0006),
 `dump`, `restore`, `sheet-animations`, `played` (what a library sheet or animation file plays, by
 its library id: a sheet's named animations and the frames of one, for a place that draws it live,
 such as a picture on a board; `played.py`); a `save` and `remove` per kind: anim-types (and `reorder`),
-templates, characters (and `from-images`, `add-references`, `refs/update`, `sound-tab`; a save's `sounds` replaces the list), animations (and `assign`), scenes, areas, layer-presets
+templates, characters (and `from-images`, `add-references`, `refs/update`, `sound-tab`, `items/save`,
+`variation`; a save's `sounds` replaces the list), item-slots, animations (and `assign`), scenes, areas, layer-presets
 (and `apply`), tag-rules (and `apply`), backgrounds (and `from-images`), asset-types, assets (and `from-images`), relations (a tie between two characters); `requirements/set` and
 `apply-template`). Bodies are in `catalog/models.py`.
 
@@ -535,8 +537,9 @@ templates, characters (and `from-images`, `add-references`, `refs/update`, `soun
   `useAssign` opens the assign dialog from the reel, line-up, sheets and the slot player
 - `catalog/` (`db/`, `repository/`, `coverage.py`, `vocab.py`, `seed.py`, `tag_rules.py`,
   `library_query.py`, `models.py`, `migrations/`)
-- `services/{catalog_service,catalog_database,catalog_links,catalog_assign,character_sizes,
-  character_use}.py`; `exports/{game,handoff}.py` (the game export and the hand-off)
+- `features/catalog/{catalog_service,catalog_links,catalog_assign,character_sizes}.py`,
+  `services/catalog_database.py`, `features/make/character_use.py`; `features/catalog/exports/game.py`
+  (the game export) and `exports/handoff.py` (the hand-off)
 - `static/stages/catalog/directions.ts` and `directions_dialog.tsx` (with `directions_runs.tsx`; make the missing directions), `static/shared/edit_render.tsx`
   (an `edit` render followed by a key, and its tiles), `static/shared/rotate_dialog.tsx` (with `rotate_ask.tsx`, `rotate_pick.tsx`, `rotate_model.ts`) and
   `views.ts` (change view, and the eight sides' words), `static/stages/build/moves.tsx` (make moves)
@@ -575,8 +578,7 @@ templates, characters (and `from-images`, `add-references`, `refs/update`, `soun
   character). B (a turnaround floor) and C (directions by animations) were not picked.
 - 2026-10-29, reel canvas https://claude.ai/artifact/4BRtyJ7PBrVyhVkbZQGqRV: C (all on one floor)
   built with the shared play bar; open in scene added. The canvas's *rows / stage / floor* switch
-  was not built: the floor is the only reel. The reel's words go through `t()` (`cs/catalog_play.js`);
-  the rest of the catalog still reads in English.
+  was not built: the floor is the only reel. The reel's Czech is `cs/catalog_play.js`.
 - Add to the catalog (2026-10-28, canvas C4): one dialog makes a character, an asset of a type or
   a background from pictures, wherever *make character…* was offered (`shared/make_dialog.tsx`, see
   [assets](assets.md)). An asset or a background links one picture, its `source`, so

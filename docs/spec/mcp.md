@@ -113,8 +113,8 @@ A model never names coordinates.
 The address is looked up again on every call, so a workbench started again on a new port is found:
 1. `--url`, or `WORKBENCH_URL`, when given;
 2. else `desktop.lock` in the workbench home (`ASSET_WORKBENCH_HOME`, else `~/.asset-workbench`),
-   if a workbench answers `settings.json` there. This is the desktop app's lock, read as
-   `desktop.running_url` reads it.
+   if a workbench answers `settings.json` there. This is the desktop app's lock, written by
+   `desktop.py` (`desktop.lock_path`).
 
 A workbench started from the command line writes no lock, so it needs `--url`.
 

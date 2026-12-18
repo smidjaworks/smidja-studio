@@ -1,7 +1,7 @@
 # Compose (the layers place)
 
-The rail's *layers* place (build places rethink canvas 2026-11-17). Its id is still `compose`, and an
-old `#/projects/compose/...` address still opens it (see [shell](shell.md)). Layering **makes a set**:
+The rail's *layers* place (build places rethink canvas 2026-11-17). An old `#/projects/compose/scene`
+address still opens it; a bare `#/projects/compose` opens edit (`lib/route.ts`). Layering **makes a set**:
 the way out is *make a set of it…*, no longer a composed animation file or a catalog scene.
 
 **Names.** The place is *layers*, and specs and the guide call it and its step that. Its step's id
@@ -177,9 +177,9 @@ compose/images/{name}` (one picture, the request body, as the next frame of `ima
   lets it follow the hand, ctrl+D copies the previous frame's placement, F2 renames the layer,
   ctrl+J duplicates it, `}` brings it to the front, space plays and pauses, undo and redo; the
   loop is `lib/player.ts`'s `usePlayer`, its control `shared/anim_play.tsx`'s `ViewBar` (`Transport`
-  and the view); what plays, the seam and the preview file are animate's `animate_seq.tsx`,
-  `animate_seam.tsx`, `animate_file.tsx`, the hold `holds.tsx`; the shift nudge is a knob,
-  settings › behaviour; save; the strip's rows and menu), `layers_strip.tsx` (the shared strip,
+  and the view); what plays and the seam are animate's `animate_seq.tsx` and
+  `animate_seam.tsx`, the hold `holds.tsx`; the shift nudge is a knob, settings › behaviour;
+  *make a set of it…*; the strip's rows and menu), `layers_strip.tsx` (the shared strip,
   props only; `compose_model.ts` has the stack's arithmetic: `BASE`, `stackOf`, `restacked`,
   `moved`, `toFront`, `behindBase`, `nameOf`),
   `compose_model.ts`, `compose_state.ts` (the page's hooks), `compose_rows.tsx` (the strip's rows and menu), `compose_inspector.tsx`,

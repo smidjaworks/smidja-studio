@@ -1,22 +1,23 @@
 # Next steps: what is still not done
 
 Everything below was checked against main on 2026-10-27, on 2026-11-16, on 2026-11-17
-(after the build places rethink), and on 2026-11-18 (done items taken out). It replaces
-`feature-ideas.md`, `feature-ideas-discussion.md`, `edit-next-steps.md` and `test-cleanup.md`; what those listed and
-is now built is left out. The designs are on the
+(after the build places rethink), on 2026-11-18 and on 2026-12-18 (done items taken out). It
+replaces `feature-ideas.md`, `feature-ideas-discussion.md`, `edit-next-steps.md` and
+`test-cleanup.md`; what those listed and is now built is left out. The designs are on the
 [feature ideas canvas](https://claude.ai/artifact/WRzpAJSvEEJmELdka4gzUD), each board found by its
 code at the start of its title. A picked item follows the usual flow: its section spec, a
 worktree, main fast-forwarded at the end.
 
 ## 0 · Before the public release
 
-Release review of 2026-11-23. The release ships as a git checkout (`git clone`, `uv sync`,
-`uv run asset-workbench`). The installer stays in the repository and keeps working, but no user
-page mentions it for this release. Its own items (the `.iss`'s `LicenseFile`/`AppURL`, `gh
-release`, the site's download button pointing at `releases/latest`) wait until it is the focus.
-Done on 2026-11-23: the guide, README and site describe clone-and-run; the guide's generate page
-has *Setting up ComfyUI* (each starter's model files, no custom nodes, the H3 card note);
-`THIRD_PARTY_NOTICES.md` and the vendored Preact's licence.
+Release review of 2026-11-23, brought up to date on 2026-12-18. The release is the Windows setup
+(`SmidjaStudio-Setup`, which installs the desktop window: ADR 0008, `apps/desktop-shell`); the
+README and the site send a user to the releases page, and the guide is filmed in the window. A
+git checkout (`git clone`, `uv sync`, `uv run asset-workbench`, or `task run` for the window) is
+the way on macOS and Linux and to change the code. Still open for the setup: the `.iss` has no
+`LicenseFile` or `AppURL`, and it is unsigned (installer README, *Signing*). Done on 2026-11-23:
+the guide's generate page has *Setting up ComfyUI* (each starter's model files, no custom nodes,
+the H3 card note); `THIRD_PARTY_NOTICES.md` and the vendored Preact's licence.
 
 1. **Tests green**: the flakes in §4, and `--all` passing three runs in a row with node
    installed (`tests/ui/test_types.py` skips without it).
@@ -30,7 +31,7 @@ has *Setting up ComfyUI* (each starter's model files, no custom nodes, the H3 ca
    (PG14). Ship one text-to-image workflow on a model a mid-range card runs, under a licence that
    allows selling (pick it first), with its row in `model_licences.json`.
 4. **`sheet_file` and `\` paths** in the Godot and Aseprite adapters (§6 L1-L3): Windows exports.
-5. **Upgrades by `git pull`**:
+5. **Upgrades of a checkout (`git pull`)**:
    - Back up `catalog.sqlite3` and `audit.sqlite3` before a migration whenever the revision
      changes. Today only the setup install backs up (`services/updates.py` `back_up`).
    - Keep unknown keys in `settings.json` on save. Today an older commit erases newer settings.
@@ -47,7 +48,8 @@ has *Setting up ComfyUI* (each starter's model files, no custom nodes, the H3 ca
    agent's `add_picture` to project and library folders. Design first.
 9. **Rights of the bundled media**: where `samples/fox-girl.mp4` and the Sii media
    (`docs/guide/media`, `site/assets`) came from, and the licence they ship under.
-10. **Release it**: fold Unreleased into `1.0.0`, tag, push the tag.
+10. **Release it**: `task release -- 1.0.0` (installer README, *Release*) cuts Unreleased into the
+    notes, builds the setup, tags it and attaches it to the tag's GitHub release.
 
 Built since the ideas were written, so gone from here: 13A ctrl+K, 4A make the missing directions
 (mirror, Qwen edit of one frame, H3 clip), and 6A/6B/6C-budget/10A/10B/10C as the levels place
@@ -58,7 +60,7 @@ Built since the ideas were written, so gone from here: 13A ctrl+K, 4A make the m
 | Name            | What it is                                                                                     |
 |-----------------|------------------------------------------------------------------------------------------------|
 | **derive**      | `Studio.derive`: a new linked frame set, never in place, recorded in the lineage store         |
-| **render line** | `services/render_queue.py`: the server-side queue with stop/pause/resume                       |
+| **render line** | `features/make/render_queue.py` on `jobs/line.py`: the server-side queue, stop/pause/resume    |
 | **pipeline**    | a ComfyUI workflow plus its knobs (`media_knobs`), run through `comfy_service` and comfy-batch |
 | **writer**      | `llm_service` with prompt-forge's output contracts                                             |
 | **describe**    | `describe_service`; `likeness_service` compares pictures on top of it                          |
@@ -75,9 +77,6 @@ Edit, sheet and layers as places, a set's versions (ADR 0004), the frame sets in
 *pick frames…* on a clip (P) are on main. Catalog scenes are kept (listed, played, edited,
 exported) but no longer made from layers: `compose/save` is gone. Left:
 
-- **Guide runs to re-take.** *Make her walk* (run 4) and *on the edit page* (run 8) still show the
-  old frames UI: run 4 imports the clip's frames as a set where the clip now has *pick frames…*,
-  run 8 opens edit from the compose place. Their captions say the new words; the videos do not.
 - **Words that still say scene for layers**: the palette's step label *scene*
   (`panels/command_model.ts`), the catalog's *open in scene →* (reel, scene and slot players), the
   layers place's *a scene is made on a sheet* (voice, *Names that mean two things*).
@@ -137,8 +136,8 @@ ids are used below). What was not done:
 
 - **Strict typing, the rest (BE-I7).** asset-workbench and sprite-workbench run basedpyright with
   `reportMissingTypeArgument`, `reportUnknownParameterType` and `reportExplicitAny`, and their
-  current violations sit in the baseline (asset-workbench 4439, sprite-workbench 614 on
-  2026-11-18). The biggest holders: `refine_runner`, `generate_stage`,
+  current violations sit in the baseline (asset-workbench 4189, sprite-workbench 560 on
+  2026-12-18). The biggest holders: `refine_runner`, `generate_stage`,
   `catalog/repository/catalog.py`, `catalog_service`, `routes/catalog.py`, all passing row dicts
   from `row()`/`load()`. Next: `load()` answers a full catalog TypedDict built on `catalog/rows.py`.
   Not switched yet: `export-godot` (19 errors under the rules, nothing new since 2026-11-11) and the
@@ -157,14 +156,14 @@ ids are used below). What was not done:
   `.strip-run-row` are not in it yet.
 - **Recolour yes words (UI-X7).** *keep the recolour* (a picture) and *recolour* (a new set) left
   apart: the two make different things.
-- **Open a game (6B-open).** The folder listing lists no files, so footage is not recognised by
+- **Open a game (6B-open).** In a browser (the window opens a folder picked in Windows' own file
+  window as a game at once), the folder listing lists no files, so footage is not recognised by
   content: *as a game* is preselected only when the folder holds `.asset-workbench/`, else the door
   that opened the dialog decides.
 - **Dialogs not moved to `DialogError` (UI-X4).** The pipeline dialog's load failure and the make
   dialog's describe-portrait toast still banner; the assets import dialog hands its
   error to the list (`list.fail`) and closes. (`sessions_turns` shows its error inline now.)
 - **The transform dialog's knob (UI-C1).** Its angle stays an inline `Knob`, not `Captioned`.
-- **Guide runs 4 and 8** show the old compose UI and need re-taking (see the frame places list).
 - **Untried live.** Nothing from the review was run against a real ComfyUI or LLM, and the built
   canvas rows were looked at only in screenshots (`r3`'s replace warning and the gallery's
   several-picture pick have no shot).
@@ -295,14 +294,13 @@ export played once through as one; exporting its parts to the game folder, chain
   again* after a real failure; the log selected in Explorer), and the tray's dots and words over a
   real render (the menu's line changing while it is open, pause and resume, red after a failed
   render and gone once the window is opened). The tray reads only the open game's render line:
-  another open game's renders are said only in `/busy`'s words, with no count. Not built: native folder pickers in place of typed paths, reveal in
+  another open game's renders are said only in `/busy`'s words, with no count. Not built: reveal in
   Explorer anywhere but the assets' details pane (row L, `POST /editors/reveal`: owed, that it
   selects a file whose path has a space in the real window), macOS and Linux. The window's place kept
   between starts (2026-12-04): owed by hand, a monitor unplugged or rescaled between starts.
-- **One title bar, the frameless window and the status bar** (*Desktop look 2026-12-04*, T5,
-  branch `da-bars`): no e2e or atlas run yet (written, not run); the atlas boards and the design
-  system cards (`StatusBar`, `CommandSearch`, `WindowControls`, the two tokens) not refreshed. By
-  hand in the real window: dragging by the title bar, Aero snap by dragging to an edge or corner,
+- **One title bar, the frameless window and the status bar** (*Desktop look 2026-12-04*, T5):
+  the design system cards (`StatusBar`, `CommandSearch`, `WindowControls`, the two tokens) not
+  refreshed. By hand in the real window: dragging by the title bar, Aero snap by dragging to an edge or corner,
   Win+arrows, resizing at every edge and corner, the double-click, close with unsaved work and with
   a render running (the question), the border's theme colour, the splash's and the failed page's
   caption strip, moving between monitors of different DPI, a dialog's scrim leaving the window
@@ -310,7 +308,7 @@ export played once through as one; exporting its parts to the game folder, chain
   Windows 11's snap layouts on hovering maximise (needs WebView2 composition hosting, which in
   Wails 3.1.0 drops OS file drops); places other than assets, board, prompts and levels say no
   count yet (generate, edit, sheet, layers, catalog, story, recipes).
-- **The assets' details view and details pane** (*Desktop look 2026-12-04*, row L, branch `da-list`):
+- **The assets' details view and details pane** (*Desktop look 2026-12-04*, row L):
   not looked at by eye in the real window, nor in the light and dark themes; the pane on a narrow
   window (it takes 300 px beside the list and does not give way); a row's actions at row height S.
   Not filled: a clip's length, fps and frames (L9: the list endpoint does not send them, the
@@ -374,7 +372,6 @@ export played once through as one; exporting its parts to the game folder, chain
     line keeps;
   - the viewer's before / after chips sit at the stage's corners on a wide stage, not on the
     picture;
-  - the guide's run 1 (settings and the LLM) needs re-recording for the hosts and connections.
   - Still to plan: queued generate runs showing their rows (TODO 6, canvas row Q) and browsing
     the assets place (TODO 8, row G).
 
@@ -426,15 +423,6 @@ export played once through as one; exporting its parts to the game folder, chain
   *draft with the writer* is not switched off when no writer is set up: the page is not told
   whether one is. `POST /generate/more` has no caller left on the page (`api.generate.more`) and
   refuses a render held under no prompt (every edit and variant): drop both, or let it take them.
-- 48 worktrees (45 under `.claude/worktrees/`, a scratchpad `wt`, `J:/wt-ta1`); seven are locked
-  (td18-jobs, td18-all, td18-edit, td18-migrations and three agent ones) and need
-  `git worktree unlock` before removing. Seven branches look unmerged by hash, but six are on main
-  as rebased copies (fix-source-lineage, pipeline-import-dedupe, td18-assets, td18-edit,
-  td18-guide, variant-dialog-large). The one really unmerged:
-  `worktree-library-key-hints` (81efaea, the library following the gallery: a click selects, the
-  gallery's viewer replaces the lineage drawer). It no longer rebases (library.js, lightbox.js,
-  style.css and two e2e tests conflict with 20 later commits); port it by hand onto today's
-  library. `frame-pick-methods` was dropped on 2026-10-28.
 - Model prompts (`docs/spec/model-prompts.md`, Still to move): the block heads of the builders'
   data lists. (The page's own pieces are model prompts since b1618f7e; a user's edits, settings ›
   model prompts, since 2026-11-06.)
@@ -444,7 +432,7 @@ export played once through as one; exporting its parts to the game folder, chain
 Checked against main on 2026-11-19 (63a4cdd5). The review files are gone; the ids are theirs:
 `L`/`P`/`U`/`T`/`S`/`K` from 2026-11-08 (duplicates and shape; it also carried the 2026-10-30
 duplicate review's `B`-`H` and the 2026-11-07 review's leftovers), `BE`/`UI` from 2026-11-10. The
-2026-11-19 review's batches 1-4 are on main; its batch 5 (tests) is under way. None of these change
+2026-11-19 review's batches 1-5 are on main. None of these change
 behaviour unless said; the copies meant to stay are in CONTRIBUTING.md, *Copies that stay*. Paths:
 `APP` = `apps/asset-workbench/src/asset_workbench/`, `PAGE` = its `ui/static/`, `SW` =
 `libs/sprite-workbench/src/sprite_workbench/`.
@@ -454,11 +442,13 @@ behaviour unless said; the copies meant to stay are in CONTRIBUTING.md, *Copies 
 What is left of it, place by place, below (the review file is gone; marks: **real** seen in the app,
 **design** the atlas only, **not reproduced** that game's data was in another state).
 The eight open choices, with crops of the page: [Eight open design choices](https://claude.ai/artifact/C5ZKAt4qXiKozFZn2fZEb7).
-Owed next: a design canvas for the choices it names (selected in orange or blue, one filled button
-per view, captions above in dialogs, empty states, the frame places' heads, export and zoom and
-"+ add", a connection's state, one word per thing), then the wording and layout items that follow
-from the picks. Not reproduced in the app and worth a second look with a game that has a saved sheet:
-H4 (the viewer's history tabs), H8 (sheet's animate column), layers' "0 layers".
+Picked on 2026-12-16, not built: (1) every selection blue, the board keeping orange as the
+written exception; (2) a view's most important button is the one filled; (3) a one-field dialog
+may caption beside its field; (4) empty states stay different, each place's own. Not answered: the
+frame places' heads, export and zoom and "+ add", a connection's state, one word per thing. Owed
+next: the wording and layout items that follow from the picks. Not reproduced in the app and worth
+a second look with a game that has a saved sheet: H4 (the viewer's history tabs), H8 (sheet's
+animate column), layers' "0 layers".
 
 #### Broken, still open
 
@@ -476,7 +466,8 @@ so they need new defaults and a migration), about 160 more capitalised one-sente
 
 1. **Selected and current in brand orange** where the README says blue: the board's `.bd-item.on`,
    edit's selected layer row, catalog and story list rows, sheet's playing frame card, relation
-   chips, the catalog's play button. The catalog relations map, story map and step use blue. *Needs a choice.*
+   chips, the catalog's play button. The catalog relations map, story map and step use blue.
+   Picked: blue, the board's own staying orange.
 2. **More than one filled button in a view**: catalog character (choose a portrait + save; sounds' own
    save), assets clip viewer (review + build sprites), edit colours tab, assets compare (a keep per
    column), empty states whose filled action repeats the head's filled "+".
@@ -495,10 +486,11 @@ so they need new defaults and a migration), about 160 more capitalised one-sente
    character size; licence and license; "browse…" where voice.md says choose.
 7. **Keys written three ways**: "ctrl Z" (menus), "^Z" (edit's panel buttons), ⇧ / ⌥ (combine), "Esc",
    "Ctrl+Enter"; viewers' `.lbx-hint` prose line next to the KeyHints bar.
-8. **Empty states built differently**: a "+" glyph instead of the place's icon (catalog); edit, sheet
-   and layers share edit's film empty state with two filled actions; no action at all (assets,
-   game › licences, viewer › made from, settings › palettes); eight actions on the empty board; the
-   sound picker shows a picture's empty state and chrome; the "needs a saved sheet" pages use a warning icon.
+8. **Empty states built differently** (picked: each place keeps its own; these are what to look
+   at again): a "+" glyph instead of the place's icon (catalog); edit, sheet and layers share
+   edit's film empty state with two filled actions; no action at all (assets, game › licences,
+   viewer › made from, settings › palettes); eight actions on the empty board; the sound picker
+   shows a picture's empty state and chrome; the "needs a saved sheet" pages use a warning icon.
 9. **Menus**: the tile's ⋯ menu and the viewer's make menu differ in entries, heads and order; "drop"
    under KEEP; tick rows with a trailing ✓, not a box; "show…" opens a menu; one-row menus (sheet's
    + add, assets' saved ▾); edit… uses duplicate's icon.
@@ -578,7 +570,7 @@ underlined breadcrumb; ♪ ▣ and 🔊 as icons.
 
 #### The atlas itself
 
-- recipes-empty is generate-empty: recipes is off in a new game, so `#/recipes` falls through to
+- No board shows recipes empty: recipes is off in a new game, so `#/recipes` falls through to
   generate, which opens the pipeline dialog. Neither empty state is captured.
 - board-colours holds no swatch drawer; board-colour-picker has its popover closed.
 - assets-review freezes a native `<video controls>` (the "one play control" decision): check the app.
@@ -593,25 +585,25 @@ underlined breadcrumb; ♪ ▣ and 🔊 as icons.
 | P4, P21        | `features/core/board_chat.py`, `recipes/planner.py`, `features/core/routes/agent.py`                                     | the agent turn set up twice; error codes read with `getattr` where `error_of` exists                                                                                                                                          |
 | P5             | `services/llm_models.py`, `board_tools/web.py`, `llm_service.py`, `comfy_service.py`                                     | the llm audit line and the ms helper written four times: `@audited` on the search, `clock.ms_since`                                                                                                                           |
 | P6             | `features/frames/recipe_steps.py`, `features/make/recipe_steps.py`                                                       | steps re-check their own JSON schema by hand; `recipe.no_frameset` raised three times                                                                                                                                         |
-| P7, B15        | `features/make/recipe_steps.py`, `features/refine/refine_steps.py`                                                       | non-route modules import make's route modules: a `features/make/flows.py`                                                                                                                                                     |
+| P7, B15        | `features/make/recipe_steps.py`, `features/refine/refine_steps.py`                                                       | non-route modules import make's route modules: a new `features/make/flows.py`                                                                                                                                                 |
 | P8, P9         | `jobs/line.py`, `recipes/recipes.py`, `refine/refine_runner.py`, `make/tabs.py`, `board.py`                              | 13 `_save()` + `notify_all()` pairs in the line; six per-game JSON row stores hand-rolled: one `KeptRows`                                                                                                                     |
 | P10, C4        | `refine/routes/refine.py`, `make/routes/tabs.py`, `core/routes/board.py`; `core/routes/projects.py` = `sources.py`       | bodies re-declaring `wire.IdBody`; `AddBody` = `SourceBody`                                                                                                                                                                   |
 | P11            | `features/core/routes/audit.py`, `sync.py`                                                                               | two hand-rolled SSE streams; the audit tail polls with `asyncio.sleep`, not `AuditLog.wait`                                                                                                                                   |
 | P12            | `features/make/routes/recipes.py`, `recipes/recipes.py`                                                                  | a run starts two ways; `MAX_NAME` declared twice                                                                                                                                                                              |
 | P13, P22       | `features/core/routes/board.py`, `board_pictures.py`, `board_chat.py`                                                    | a picture's file from its board source resolved twice; a chat turn reads the chat file twice                                                                                                                                  |
 | P14            | `features/make/refine_service.py`, `features/gallery/likeness_service.py`                                                | line-list checks duplicated under `refine.*` and `likeness.*`                                                                                                                                                                 |
-| P16, P17       | `features/refine/refine_runner.py` (740 lines), `features/catalog/catalog_service.py`                                    | the runner is store, steps and a test-only `line is None` path; ~30 one-line pass-throughs in the catalog service                                                                                                             |
-| P18, P19       | `catalog/repository/catalog.py` 1854, `generate_stage.py` 1437, `render_jobs.py` 1304, `board.py` 938                    | 17 modules over 600 lines; 28 functions over 60 (`create_app` 108, `_write_set_locked` 100)                                                                                                                                   |
+| P16, P17       | `features/refine/refine_runner.py` (741 lines), `features/catalog/catalog_service.py`                                    | the runner is store, steps and a test-only `line is None` path; ~30 one-line pass-throughs in the catalog service                                                                                                             |
+| P18, P19       | `catalog/repository/catalog.py` 1945, `generate_stage.py` 1456, `render_jobs.py` 1358, `board.py` 931                    | 19 modules over 600 lines; 28 functions over 60 (`Studio.derive` 122, `create_app` 107)                                                                                                                                       |
 | P20            | `make/routes/recipes.py`, `core/routes/board.py`, `frames/routes/build.py`, `catalog/routes/catalog.py`                  | recipe steps registered by importing routes; `web/app.py` should import the `recipe_steps` modules                                                                                                                            |
 | C5, C6, C7     | `catalog/{prompt,library}_query.py`, `repository/{library,prompts}.py`; `board.py` / `make/tabs.py`; `catalog/db/*`      | parallel query parsers and `_matches`; two row cleaners; `source_kind` columns ×4 (only if a mixin round-trips)                                                                                                               |
 | D9             | `features/catalog/routes/catalog.py` (13 `remove_*`), `routes/story.py` (6)                                              | same-shaped remove and reorder routes: a route factory                                                                                                                                                                        |
-| B1-B6, L8, L9  | `SW/pick.py`, `SW/animate.py`, `SW/pack.py`, `SW/web/routes/`, `tools/frame-picker/.../pick.py`                          | `BROWSER_TYPES` ×2, `frame_bytes` ×3, the thumb LRU ×3, `save.exists` ×3, `uniqueness_from_flags` ×4, thumb and frame routes per stage: one `frames.py`                                                                       |
+| B1-B6, L8, L9  | `SW/pick.py`, `SW/animate.py`, `SW/pack.py`, `SW/web/routes/`, `tools/frame-picker/.../pick.py`                          | `save.exists` ×3, `uniqueness_from_flags` ×4, thumb and frame routes per stage: one `frames.py` (`thumbs.py` shares the rest)                                                                                                 |
 | L10            | `SW` animate, compose, edit, layers, operations, pack, pick, resize, size                                                | "must be one of" refused long-hand 14 times: `refusals.one_of`                                                                                                                                                                |
 | L1-L3, L5      | `libs/export-{godot,unity,aseprite,json,tiled}`, `libs/workbench-export/{names,bundle}.py`                               | five free-name counters; `PICTURES` per adapter (tiled has `.bmp` for `.webp`); `sheet_file` mishandles a `\` path in godot and aseprite (a bug); `_render` shims                                                             |
 | L4, T1         | `libs/export-*/tests/golden/`                                                                                            | golden inputs copied per adapter, drifted from `libs/export-model/tests/fixtures/atlas.json`                                                                                                                                  |
 | L6, L7, L13    | `export-model/adapter.py`, `workbench-llm/registry.py`; `APP/services/llm_reply.py`; llm, audit, sync                    | registry words not aligned (`names()`, `_by_id`); `reply_object` copies `written_object`; unused `LayeredModels`, `audited_class`, `diff`                                                                                     |
 | L11            | `libs/workbench-sync/src/workbench_sync/store.py`                                                                        | the set-aside name `.corrupt-<epoch>`, not workbench-core's format                                                                                                                                                            |
-| L15-L17, H1-H3 | `libs/workbench-core/README.md`; `tools/prompt-forge`; `tools/sprite-packer`; `tools/frame-extractor/cli.py`             | "eight" tools (nine); an `Ask` for prompt-forge's 7 kwargs; `engines.py` re-checks what `Registry.writer` does; two brace scanners in `parse.py`; frame-extractor without `UsageError`; `pixelsnap.py` does not name its copy |
+| L15-L17, H1-H3 | `tools/prompt-forge`; `tools/sprite-packer`; `tools/frame-extractor/cli.py`                                              | an `Ask` for prompt-forge's 7 kwargs; `engines.py` re-checks what `Registry.writer` does; two brace scanners in `parse.py`; frame-extractor without `UsageError`; `pixelsnap.py` does not name its copy                       |
 | BE-G3, BE-G4   | `recipes/planner.py`, `recipes/recipes.py`                                                                               | the planner rebuilds a plan instead of editing it; recipes have no rename and no name-taken check                                                                                                                             |
 | BE-I2, BE-I3   | `features/core/routes/agent.py`, `features/make/routes/recipes.py`                                                       | `{forgotten}` where removes answer `{removed}`; recipe runs are verb paths where renders are REST paths                                                                                                                       |
 | BE-I5, BE-I8   | `libs/workbench-agent/.../log.py`, `features/core/board_chat.py`                                                         | chat `at` is epoch seconds where the app stamps ISO; chats are per-project JSON outside the `STATE` registry                                                                                                                  |
@@ -628,7 +620,7 @@ underlined breadcrumb; ♪ ▣ and 🔊 as icons.
 | U12-U14, E1, E2, E4 | `style.css`, `build.css`                                                                                                         | repeated one-flex rule bodies (`.stack`, `.one-line`); 38 raw `border-radius: 6px/8px`; the Drawer re-padded per instance; `.pdiff`/`.plib-diff`, raw checker gradients in `build.css`, `.tab .close`/`.run-tab .close` |
 | U15                 | `panels/log/log_state.ts` (2), `log.tsx`                                                                                         | three `tailAudit` EventSources per open dock: one source, many listeners                                                                                                                                                |
 | U16, C14            | `panels/board/*`                                                                                                                 | ~20 exports nothing imports                                                                                                                                                                                             |
-| U17                 | `build/compose.tsx` 408, `lib/hooks.ts` 445, `board/kinds.tsx` 356, `board/chat.tsx` 336                                         | files grown past ~250 lines                                                                                                                                                                                             |
+| U17                 | `build/compose.tsx` 408, `lib/hooks.ts` 479, `board/kinds.tsx` 356, `board/chat.tsx` 336                                         | files grown past ~250 lines                                                                                                                                                                                             |
 | C2, C16             | `state/progress_model.ts`                                                                                                        | `"en-US"` outside `lib/format.ts`                                                                                                                                                                                       |
 | D2, D5, D6          | `board/swatch.tsx`, `board/canvas_pointer.ts`, `ui/check_grid.tsx`; `shared/rotate_pick.tsx`/`catalog/directions_runs.tsx`       | an inline splice and toggles; `ViewPick`/`ClipLanding` twice                                                                                                                                                            |
 | reorder             | `panels/story/outline.tsx`, `panels/level/list.tsx`                                                                              | still on `useReorderDrag`, not `ReorderList` (component-catalog §7)                                                                                                                                                     |
@@ -642,7 +634,7 @@ underlined breadcrumb; ♪ ▣ and 🔊 as icons.
 | Id                | Where                                                                                                                                            | What is left                                                                                                                                                                 |
 |-------------------|--------------------------------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | T3, T4, T5        | `tests/refine/test_looks.py`, `test_likeness*.py`; `tests/e2e/frames/test_edit_*.py`; `tests/conftest.py`, `libs/workbench-agent/tests/fakes.py` | looks and likeness fake replies ×5; the pixel editor's page helpers (`shown`, `tool`, `at`) ×2-4; `ScriptedModel` in lib and app                                             |
-| T8, T10, T11, L12 | `e2e/make/test_pipeline_kind.py` (`_video_graph`), `_h3`/`_music` ×5, `refine/test_looks.py`; flags and agent lib tests                          | a video graph, a pipeline import and constant-reply completers for conftest; lib test helpers copied (T6, the board note helpers, is in the 2026-11-19 batch 5)              |
+| T8, T10, T11, L12 | `e2e/make/test_pipeline_kind.py` (`_video_graph`), `_h3`/`_music` ×5, `refine/test_looks.py`; flags and agent lib tests                          | a video graph, a pipeline import and constant-reply completers for conftest; lib test helpers copied (T6, the board note helpers, went with the 2026-11-19 batch 5)          |
 | S1-S4, S7-S9      | `schemas/workbench-api/schema/paths/`, `components/schemas/catalog.yaml`, `service.yaml`                                                         | `IdBody`/`Removed` wrappers inline in ~31 paths; thumb, media and peaks responses inline; `LinkInput` ×6; an inline `project`; two inline 415s; 13 components not registered |
 | S5, S6            | `components/schemas/agent-tools.yaml`; `bundle-schema.sh`, `generate-docs.sh`, `generate-types.sh`                                               | "The id of a group to put it in." ×6 (optional); the redocly wrapper copied, `generate-types.sh` re-bundles                                                                  |
 

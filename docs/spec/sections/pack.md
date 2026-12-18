@@ -13,7 +13,7 @@ its snapped zoom), and the data and animations views scroll inside the preview c
 the sheet and atlas are exactly what the command writes, plus the engine files when an engine is
 ticked. Pack reads the set's current version (see [build](build.md), *Versions*) and writes
 `sheets/<sheet>.png` and `.json`: the set's own name, or a sheet named apart. It is the *sheet*
-place of the rail; its id stays `pack`.
+place of the rail; its step's id stays `pack`.
 
 ## What the person sees
 - **Sheet opener** in the set bar (`stages/build/sheet_opener.tsx`; build places rethink canvas
@@ -69,7 +69,7 @@ place of the rail; its id stays `pack`.
   dialog, *a picture on the sheet*. A picture file dropped on the sets list (`useFileDrop`; the list
   is outlined while a file is over it) does the same. Either way the picture is sent to
   `POST /pack/pictures/{name}` and **copied into the project**, as a PNG under
-  `<output>/pack/<set>-pictures/<name>.png` (the name from the file's, letters, digits, space,
+  `<output>/pack/<sheet>-pictures/<name>.png` (the name from the file's, letters, digits, space,
   `_ . -`, up to 48; the same bytes kept twice are one file, another picture of that name gets
   `-2`, `-3`). It becomes a row like a set's: its thumbnail, `name.png`, *a picture*, count 1, the
   animation it brings (named after the picture when empty) and ×; it drags like the others. On the
@@ -152,7 +152,7 @@ Bodies are the knobs, as `KnobBody`; layout, preview and save take the host's `L
   (`useKnobs`)
 - `libs/sprite-workbench/src/sprite_workbench/pack.py` (`PackStage`, `pack_settings`, `spans`,
   `keep_picture`, `picture_file`, `ordered`, `carried_animations` with `_moves`,
-  `set_animations_for`, `sheet_sets`, `marked`, `own_span`), `chain.py` (`_pictures`), `anchors.py`;
+  `set_animations_for`, `sheet_sets`, `marked`, `own_span`), `chain.py` (the `pictures` folder it hands `PackStage`), `anchors.py`;
   `static/ui/reorder.tsx` (`ReorderList`, the rows' drag)
 - `tools/sprite-packer` is the packer, pixel snap, atlas, `animations.py` and engine writers;
   `write_sheet(paths=…)` packs files from several folders
@@ -180,7 +180,8 @@ Bodies are the knobs, as `KnobBody`; layout, preview and save take the host's `L
   set's folder (`played`, its anchors too), and game export packs a slot whose sheet animation
   is a joined set's from that set (one playing several sets' frames is held back, *plays frames of
   several sets*). Left out from the board: *one cell size: largest / each its own* (the packed
-  layout is that), *normalise…* heights across sets, and naming the sheet apart from its set.
+  layout is that), and *normalise…* heights across sets. Naming the sheet apart from its set came later, with the
+  sheet opener (build places rethink, 2026-11-17).
 - 2026-10-23, canvas *pack · animate · compose* (0B + B1 + D + E + F picked): pack and animate
   are one sheet page; an animation lives in its sheet's atlas, never apart from it.
 - Game-asset board 2 (anchors, game export) is built; board 1 (character size) too.

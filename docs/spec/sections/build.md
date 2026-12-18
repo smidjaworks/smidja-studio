@@ -316,7 +316,8 @@ whichever is open.
 
 ## Routes
 `features/frames/routes/build.py`, prefix `/build`: `state.json`, `frames/{sets,newer,build,import,mirror,
-duplicate,footprint,open,derive}`, `DELETE frames/sets/{name}`, `likeness`;
+duplicate,footprint,open,derive,shown}`, `DELETE frames/sets/{name}`, `frames/sets/{name}/{rename,fold}`,
+`layers/make-set`, `sheets`, `sheets/{open,new}`, `likeness`;
 `features/frames/routes/recolour.py`, prefix `/build/recolour` (see [edit](edit.md#routes)). The step routes
 (`/build/pick/*`, `/build/edit/*`, `/build/pack/*`, `/build/animate/*`, `/build/compose/*`,
 `/build/versions*`) are
@@ -370,7 +371,8 @@ sprite-workbench's own routers mounted whole under the prefix. Contract: `schema
   passed to the pages as `standing`, so pick, edit and normalise offer it as a target; normalise
   also takes a frame of the set as the target (TODO canvas 2026-11-18-b, S3, [edit](edit.md)).
 - Edit with a pipeline (feature ideas canvas, 4A·1 and 4A·2, 2026-10-24) is a general edit, not a
-  turnaround: the directions dialog (4A·3) is to be built on it. Not built yet: a slot left out of
+  turnaround: the catalog's missing-directions dialog (4A·3) is built on it
+  ([catalog](catalog.md)). Not built yet: a slot left out of
   the graph from the sheet, the flicker check between neighbouring frames, "the start of a clip…",
   adding a pick to the character's references, likeness scores on the results, "back to the
   set's size" and "cut out like the set". Untried on a real ComfyUI with the Qwen-Image 2.1 edit

@@ -9,8 +9,8 @@ rejected, and is not edited afterwards except to mark it *superseded* by a later
 | [0001](0001-agent-loop-on-pydantic-ai.md)          | Agents on PydanticAI (loop and providers' formats), with sessions, token usage and web search       | accepted |
 | [0002](0002-uploads-checked-by-workbench-files.md) | Files handed in are checked by one library, `workbench-files`, their content sniffed with puremagic | accepted |
 | [0003](0003-one-guide-in-docs-guide.md)            | The guide has one source, `docs/guide/`; the site keeps a generated copy, the app serves its build  | accepted |
-| [0004](0004-frame-set-versions.md)                 | A frame set's frames have versions; every stage reads the current one, edit its own base           | accepted |
-| [0005](0005-tags-one-store-one-facade.md)         | A tag is a row; one store per kind of tag, one cap of 12, one way in (`TagService`), held by a test | accepted |
-| [0006](0006-a-game-inside-its-godot-project.md)    | A game opened on a Godot project keeps its work in `smidja/` (Godot skips it); sync writes the art   | accepted |
+| [0004](0004-frame-set-versions.md)                 | A frame set's frames have versions; every stage reads the current one, edit its own base            | accepted |
+| [0005](0005-tags-one-store-one-facade.md)          | A tag is a row; one store per kind of tag, one cap of 12, one way in (`TagService`), held by a test | accepted |
+| [0006](0006-a-game-inside-its-godot-project.md)    | A game opened on a Godot project keeps its work in `smidja/` (Godot skips it); sync writes the art  | accepted |
 | [0007](0007-frame-sets-are-catalog-rows.md)        | A frame set is a catalog row with an id; every link names the id; remove is soft, rename one column | accepted |
-| [0008](0008-desktop-window-wails-shell.md)         | Installed, the app is a window: a Wails v3 shell over the Python server, which it starts and quits   | accepted |
+| [0008](0008-desktop-window-wails-shell.md)         | Installed, the app is a window: a Wails v3 shell over the Python server, which it starts and quits  | accepted |

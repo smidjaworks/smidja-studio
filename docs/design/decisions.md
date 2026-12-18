@@ -2,8 +2,10 @@
 
 A log of why the workbench UI looks and behaves the way it does where the answer
 is not obvious from the class list. [`README.md`](README.md) is the system,
-[`components.md`](components.md) the catalogue; this file is the reasoning, newest
-first, so a later change can see what it is overturning.
+[`components.md`](components.md) the catalogue; this file is the reasoning, so a later
+change can see what it is overturning. The entries headed with a date first run newest first
+(2026-12-16 down to 2026-10-05); those after them, headed with the date last, were added at the
+end in the order they were made.
 
 Scope: these decisions were made in asset-workbench. Where sprite-workbench is
 affected it is said so.
@@ -531,7 +533,7 @@ reload lost it (a copy in `waiting.json` was offered back), a dropped request le
 guessing, and a busy project refused with a 409. Picked from a Claude Design canvas
 (*Run stop / pause / resume*, option 1A of two):
 
-- **The line is the server's.** `services/render_queue.py` runs a project's renders one at a
+- **The line is the server's.** `services/render_queue.py` (now `features/make/render_queue.py`) runs a project's renders one at a
   time on a thread of its own and writes them to `render_queue.json`; the page asks and
   watches (`/renders`). That is what makes the controls reliable: they act on the server's
   render, not on a request a page holds open.
@@ -669,7 +671,8 @@ Behaviour decisions:
   box, so "increment — seed + 1 per image" is not truncated in a narrow column.
 
 Not built: hold-to-repeat on the steppers, a mobile bottom-sheet list, and model
-suggestions per provider (the provider registry only carries one default model).
+suggestions per provider (the provider registry only carries one default model; since built:
+settings › models lists each provider's models).
 
 ## 2026-10-05 · Live progress for the two long steps
 
@@ -719,7 +722,8 @@ rendering moved one notch per finished image, so on a slow model it sat still.
 
 Not built from the mockup: "write the remaining N" after a cut-off run (it needs a
 continuation prompt), and Retry on a failed tile (it needs a single-image render
-endpoint). Failures are listed as text.
+endpoint). Failures are listed as text. (Since built: a run's result renders its failed or
+unfinished images again, from its head.)
 
 ## 2026-10-05 · Connection-test errors
 

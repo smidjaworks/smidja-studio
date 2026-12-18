@@ -46,7 +46,8 @@ PNGs drawn in code, an mp4 encoded on the fly — so there are no fixture files 
 keep in step and no network access is needed. Each one tests the geometry or the
 maths directly, then runs the tool end to end and checks what landed on disk.
 
-asset-workbench's suite is large, so it runs on two workers (`-n 2`) and every
+asset-workbench's suite is large, so it runs on several workers (`-n 2` by hand, six under
+`affected-tests.py` in Docker) and every
 test carries the marker of its area (`-m frames`, `-m "make or refine"`, `-m "not e2e"`).
 `python scripts/affected-tests.py --run`, from the repo root, runs only the projects and areas
 that the diff against `main` can break (the browser tests only as the `smoke` set when no page
@@ -199,7 +200,7 @@ before the commit; after it, `git reset --hard HEAD~1` undoes an unpublished rel
 
 ## How a tool is put together
 
-All nine have the same shape:
+All ten have the same shape:
 
 ```
 sprite-packer/
@@ -241,8 +242,8 @@ Copy the shape above. The details that are easy to miss:
   `prompts/`, `renders/` and `palettes/` at the repo root and at each project's top level
   (where the tools are run from), and `out/` anywhere; a code folder of the
   same name deeper down (`features/frames/`) stays tracked.
-- The chain tools stay standalone: no tool depends on a sibling. The two
-  exceptions are the workbenches, which point at the libraries they drive
+- The chain tools stay standalone: no tool depends on a sibling. Only the
+  consumers, sprite-workbench and asset-workbench, point at the tools they drive
   with `[tool.uv.sources]` path entries — a new tool does not get to do that
   unless it, too, is a consumer rather than a stage. The one library a tool may
   take is an export adapter (`libs/export-model` and `libs/export-<engine>`):
@@ -265,7 +266,7 @@ next stage in the chain trace a frame back to its moment in the video.
 A manifest names the folder it was made from as `source.dir`, relative to the manifest's own
 folder (absolute only when no relative path reaches it, another drive), so a manifest names no
 drive or home folder and still reads when the whole tree moves. sprite-packer
-(`paths.folder_seen_from`) and animation-builder do this. frame-picker (`source.folder` as
+(`paths.folder_seen_from`), animation-builder and frame-sizer do this. frame-picker (`source.folder` as
 given), contact-sheet (`source` absolute) and frame-extractor (`path` absolute) do not yet: each
 moves to `source.dir` when it is next changed, keeping the old key readable for a while.
 

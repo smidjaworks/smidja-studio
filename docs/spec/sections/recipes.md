@@ -199,7 +199,7 @@ its steps' calls under it); the routes are logged as requests, as any changing r
 ([log](log.md)). Both removes answer `{removed: id}`.
 
 ## Code
-- `src/asset_workbench/recipes/`: `steps.py`, `plan.py`, `runs.py`, `recipes.py`, `builtin.py`.
+- `src/asset_workbench/recipes/`: `steps.py`, `plan.py`, `planner.py`, `runs.py`, `recipes.py`, `builtin.py`.
 - `src/asset_workbench/jobs/`: `line.py` (the line any long job is on), `lines.py` (a studio's).
 - `features/core/recipe_steps.py`, `features/make/recipe_steps.py`, `features/make/routes/recipes.py`,
   `features/refine/refine_runner.py` (`refine_recipe`, the `refine.*` steps).

@@ -30,7 +30,7 @@ cd sprite-workbench
 uv sync
 ```
 
-which also builds the six sibling projects, since the stages import them.
+which also builds the tools and libraries it consumes, since the stages import them.
 To use the stages, run asset-workbench:
 
 ```powershell
@@ -119,7 +119,7 @@ uv run asset-workbench
   `pixels` layer is laid over); the first wire format (`key`, `mask`,
   `paint`) a page sends is read as the stack it stands for, but a kept work
   file is read only at its current version (2): an older one is set aside. What a set can be made by
-  (remove background, resize, normalise, recolour, crop) is a registry (`operations.py`)
+  (remove background, resize, normalise, recolour, crop, redraw) is a registry (`operations.py`)
   a host's derive reads. The set's layer layout (which layers every frame
   has, in order, shown or hidden) is kept beside the work and lays each
   frame's stack out when cutouts are made (`layers.conform`).

@@ -26,6 +26,7 @@ relays. The architecture is in `docs/spec/agent-tools.md`.
 | `written.py` | `WrittenModel` (a model that writes its calls as JSON), `WrittenWords`, `Fallback` (sticks once fallen) |
 | `record.py`  | `Recorder` (the host's), `TurnRecord`, `Usage`                                                          |
 | `log.py`     | `ChatLog` over a `Store` (`read`, `write`, `turn_lock`), `you`, `said`, `history`                       |
+| `shapes.py`  | `Described`, `CallRow`, `CallError`, `Image`, `ChatLine`: the shapes a host is handed                   |
 | `errors.py`  | `Refused` and its kinds: `NoTool`, `NoPart`, `BadArgs` (with every `Problem`), `Repeated`; `Failed`     |
 
 ## Tools
@@ -128,10 +129,8 @@ turn.text, turn.calls, turn.stopped, turn.limited
 from workbench_agent import Fallback, WrittenModel, WrittenWords
 
 words = WrittenWords(
-    how=lambda tools: f"Answer with one JSON object ... The tools:
-{tools}",
-    answered=lambda tool, told: f"{tool} answered:
-{told}",
+    how=lambda tools: f"Answer with one JSON object ... The tools:\n{tools}",
+    answered=lambda tool, told: f"{tool} answered:\n{told}",
 )
 model = Fallback(built, WrittenModel(built, words), refuses=lambda e: is_no_tools(e))
 turn = await arun_turn(model, table, messages, Turn())  # or run_turn(...) with no loop

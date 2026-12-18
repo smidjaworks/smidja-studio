@@ -112,7 +112,7 @@ The rules every module keeps; `tests/ui/test_shape.py` holds the length line for
 `.ts` and `.tsx` module.
 
 - **One job per function.** A component renders. Its state, effects and server calls go in a
-  `use…` hook beside it (`useAnimateRun` for `AnimateStage`), and pure logic (what a sheet
+  `use…` hook beside it (`useAnimationEditor` for `AnimationEditor`), and pure logic (what a sheet
   holds, how a list is grouped) in a `*_model.ts` the hook and a test can both read, as the
   sheet's `pack_model.ts` and `animate_model.ts` do.
 - **Short.** A component or a hook stays near **50 lines**, a plain function near **30**, a

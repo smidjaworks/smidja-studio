@@ -298,7 +298,7 @@ per setup, shown on every generate step.
   tab does not keep the tab from closing.
 
 ## Routes
-`web/routes/`: `tabs.py` (list, new, active, rename, close, reopen, copy prompts), `generate.py` (workflows, compat, import, pipeline, params, knobs, sources,
+`features/make/routes/`: `tabs.py` (list, new, active, rename, close, reopen, copy prompts), `generate.py` (workflows, compat, import, pipeline, params, knobs, sources,
 images.json, backgrounds.json, mark, delete, export*, queue, retry, more, prompts, coverage,
 thumb, image, palette/extract, sources/keep, sources/to-gallery), `renders.py` (list, add, sweep, get, delete, pause, resume, stop, stop one,
 per-prompt actions), `comfy.py`. Contract: `schemas/workbench-api/schema/`.
@@ -315,7 +315,7 @@ per-prompt actions), `comfy.py`. Contract: `schemas/workbench-api/schema/`.
 - `static/shared/jobpanel.tsx` (with `job_render.tsx`, `job_result.tsx`, `job_parts.tsx`; what they say is
   `job_model.ts`'s), `row_render.tsx` (with `row_render_model.ts`), `imagetile.tsx` (with `pick_tile.tsx`), `pipeline_kind.tsx`, `param_kinds.tsx`, `static/state/progress.tsx`,
   `static/ui/fold_section.tsx` (`FoldSection`, `useFolds`)
-- `tabs.py`, `features/make/generate_stage.py`, `services/{render_queue,sweep,comfy_service,media_knobs,references,palette_use}.py`,
+- `features/make/{tabs,generate_stage,render_queue,sweep,palette_use}.py`, `services/{comfy_service,media_knobs,references}.py`,
   `features/make/render_jobs.py`; `tools/comfy-batch` runs the graph. `model_prompts/palette/` holds the
   palette's words (`docs/spec/model-prompts.md`).
 - Tests: `tests/make/` (`test_generate_tabs`, `test_kept_sources`, `test_music_pipeline`), `tests/e2e/make/` (`test_generate_tabs`, `test_source_well`, `test_render_controls`, `test_generate_sweep`,

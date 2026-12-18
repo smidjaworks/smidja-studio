@@ -2,9 +2,9 @@
 
 How to lay out the files of a page once it outgrows a handful of modules.
 [`preact-conventions.md`](preact-conventions.md) says how a module is written; this
-says where it lives. `asset-workbench` (about 230 modules) follows it; the build steps'
+says where it lives. `asset-workbench` (about 880 modules) follows it; the build steps'
 pages, which came from sprite-workbench, sit under `stages/build/` (edit has its own
-`model/` and `tools/`; the sheet's parts are `pack/` and `animate/`).
+`model/`, `redraw/` and `tools/`; the sheet's parts are `pack/` and `animate/`).
 
 ## What the guides agree on
 
@@ -87,7 +87,8 @@ first one has, it moves down to `shared/`.
   a file while it stays under about 300 lines. The general controls are one family to
   a file (`ui/toggles.tsx`, `ui/select.tsx`, `ui/menus.tsx`, `ui/fields.tsx`, …), never one
   `components.tsx` of everything.
-- **CSS stays in one `style.css`** for now, grouped by the same names as the folders
+- **CSS stays in one `style.css`** for now (the build pages' own rules in `build.css`, served
+  under `.build-scope`), grouped by the same names as the folders
   (a `/* ---- shared/lightbox ---- */` banner per section), because the design tokens
   are shared and a build step to bundle per-folder files is what we are avoiding.
 - **The structure is checked.** `tests/ui/test_ui_layers.py` reads every module's

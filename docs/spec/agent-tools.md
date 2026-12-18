@@ -34,7 +34,7 @@ flowchart LR
   api -- "GET/PATCH /board/boards/{id}.json<br/>POST /board/picture" --> server
   subgraph server["asset-workbench (Python)"]
     direction TB
-    routes["web/routes/board.py"]
+    routes["features/core/routes/board.py"]
     sync["docsync · workbench_sync<br/>ops, merge, rev"]
     file[("board/N.json")]
     routes --> sync --> file
@@ -86,15 +86,17 @@ flowchart LR
   order a model sees them and `<name>.md` beside it holds each one's words. `scripts/agent_tools.py`
   resolves every `$ref` into asset-workbench's tracked `agent_tools.json` (the installed app has
   no `schemas/`; a test fails while it is stale), and `GET /agent/tools` answers it in MCP's shape
-  (`name`, `description`, `inputSchema`, `outputSchema`, `annotations`), with `says` beside. The OpenAI `tools=` shape the chat sends is derived
-  from the same list (`{type: "function", function: {name, description, parameters}}`).
+  (`name`, `description`, `inputSchema`, `outputSchema`, `annotations`), with `says` beside. The
+  tools the chat offers its model are made from the same list (workbench-agent's bridge, a
+  PydanticAI `Tool` from each one's name, words and `inputSchema`).
 - **One executor.** `POST /agent/tools/{name}` checks the arguments against the schema
   (`jsonschema`), runs the handler, and answers the tool's structured result or the one error
   shape. Each call is one ops batch with its own `client`, so it is one undo on the page. The
   request is in the audit trail like any changing request.
 - **The relay.** workbench-mcp asks the server for its tools at start and forwards each call
   unchanged. A tool added on the server reaches agents without rebuilding Go; a `chatOnly` tool is
-  left out of the live list as of the built-in one. `view_picture`'s
+  left out of the live list as well as the built-in one, and `--tools` offers only the groups named
+  ([mcp](mcp.md)). `view_picture`'s
   image comes back as `{image: {data, mime}}` and the relay turns it into `ImageContent`.
 - **What there is to put on a board.** `list_pictures` (2026-11-12) names the open game's
   renders, the newest first, then what else the library keeps (`board_pictures.listed`): each
@@ -121,8 +123,8 @@ flowchart LR
   `read_board` reads it as `character c3: "Ember" (catalog 12)`. The catalog's link back to
   the board is the page's to keep ([board](sections/board.md)), so it appears when a page
   shows that board.
-- **A tie between two characters.** `relate_characters` (2026-11-17) writes the catalog, the one
-  tool that does: a tie from one character to another (`from`, `to`, each an id or a name), its `kind`
+- **A tie between two characters.** `relate_characters` (2026-11-17) writes the catalog, the first
+  tool that did: a tie from one character to another (`from`, `to`, each an id or a name), its `kind`
   (family, friend, ally, rival, enemy, mentor, serves, other), a `label` that finishes "from is
   to's ...", `both_ways` and a `note` ([catalog](catalog.md#relationships)). Two characters that
   already have a tie that way (or one both ways) get it changed, not doubled (`changed: true`).
@@ -320,7 +322,8 @@ The app's side:
   A thing added to a full board is refused (`agent.board_full`), and a relation the board did
   not keep is `agent.not_kept`; `remove` names an id twice as once.
 - `services/llm_models.py` builds the chat's PydanticAI model from the settings (an
-  `OpenAIChatModel` at the provider's base URL, every listed provider speaking OpenAI's format),
+  `OpenAIChatModel` at the provider's base URL for an OpenAI-compatible provider, an
+  `AnthropicModel` for Anthropic),
   and `AuditedModel` writes each request into the audit trail (source `llm`, action `request`,
   the model, provider and tokens). `LlmService.model(provider, model)` hands it out.
 - `features/core/board_chat.py`: the board's side of a turn. It builds what the model is sent,
@@ -330,8 +333,8 @@ The app's side:
   person watches (`add note “{title}”`), the first line whose `when` argument was given, a
   plural with `one`, and `fills` for a {name} that is not an argument as it is (`title`, `name`,
   `names`, `count`). `reads: true` is a tool that changes nothing, `destructive: true` one that
-  may undo what was made (only `remove`), `open_world: true` one that reaches the web (the two
-  `web_*`); they are listed as MCP's `annotations` (`readOnlyHint`, `idempotentHint` for a read,
+  may undo what was made (`remove`, `tidy_tags`), `open_world: true` one that reaches the web (the
+  chat's three: `web_search`, `web_read`, `add_web_picture`); they are listed as MCP's `annotations` (`readOnlyHint`, `idempotentHint` for a read,
   `destructiveHint`, `openWorldHint`, and a `title`), which the relay passes to an agent. A flag
   that is not true or false, or a key no tool takes, stops the generator. No input has a
   top-level `oneOf` (some model backends refuse one): `add_picture` says *exactly one* in words
@@ -339,7 +342,7 @@ The app's side:
   from these (`lib/agent_tools.ts`, the Czech in `lib/locales/cs/`), so a new tool needs no page
   code; `says` is not a part of the MCP tool and the relay leaves it out.
 
-A new tool is: its line in `tools.yaml` (with `says`), its words in `<name>.md`, its input and
+A new tool is: its line in `tools.yaml` (with `says` and `groups`), its words in `<name>.md`, its input and
 answer in `agent-tools.yaml`, `scripts/agent_tools.py`, a handler registered with its part, and
 the Czech of its sentence.
 

@@ -80,8 +80,8 @@ has never seen the code, and they read differently on purpose:
 A change a user would notice updates its `src/` page in the same commit. A new section in
 `GROUPS` or tool in `TOOLS` needs its page; the generator stops without
 one. `GROUPS` follows the app's rail (make, kept, plan, then what is around every place); a
-section that lives inside another in the app (the frame places under build, disk under game) is
-listed in `NESTED`, so the side list nests it and the map leaves it out.
+section that lives inside another in the app (the frame places under build, disk and godot under
+game) is listed in `NESTED`, so the side list nests it and the map leaves it out.
 
 **Page ids keep their old names.** A page is named after its section's id, not its title: the
 sheet place's page is `app-pack.md` and the layers place's `app-compose.md` (titled *Sheet* and
