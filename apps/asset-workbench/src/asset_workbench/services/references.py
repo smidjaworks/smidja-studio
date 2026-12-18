@@ -25,6 +25,8 @@ from ..frameset import IMAGE_SUFFIXES
 from ..projectdir import project_file
 
 FOLDER = "references"
+# A source id naming a stored copy, ``ref:<name>``: how a render, an edit and the page say it.
+REF_PREFIX = "ref:"
 
 # A references.json is read, changed and written by one keep at a time.
 _origins_lock = threading.Lock()
@@ -87,7 +89,8 @@ def store_reference(
 
 
 def resolve_reference(project: Path, name: str) -> Path:
-    """The stored file for a name (or ``references/<name>``); ``KeyError`` when there is none.
+    """The stored file for a name (or ``references/<name>``); ``reference.missing`` (a
+    ``Missing``) when there is none.
 
     Only a bare file name inside the folder is accepted, so a request cannot reach anything else.
     """
@@ -111,6 +114,21 @@ def stored_or_gone(project: Path, name: str) -> Path:
 
 def _bare(name: str) -> str:
     return name.split("/", 1)[1] if name.startswith(FOLDER + "/") else name
+
+
+def ref_id(stored: str) -> str:
+    """The source id of a stored copy (``references/ab12.png`` -> ``ref:ab12.png``)."""
+    return REF_PREFIX + _bare(stored)
+
+
+def is_ref(source_id: str) -> bool:
+    """Whether ``source_id`` names a stored copy rather than a held render."""
+    return source_id.startswith(REF_PREFIX)
+
+
+def ref_name(source_id: str) -> str:
+    """The stored copy's name in a ``ref:<name>`` id."""
+    return source_id.removeprefix(REF_PREFIX)
 
 
 def remember_origin(project: Path, name: str, origin: ReferenceOrigin) -> None:

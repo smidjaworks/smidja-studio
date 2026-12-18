@@ -20,7 +20,10 @@ from ....services.comfy_service import SEED_LIMIT, ComfyService
 from ....services.gallery_service import GalleryService
 from ....services.media_knobs import media_knobs
 from ....services.references import (
+    is_ref,
     library_origin,
+    ref_id,
+    ref_name,
     remember_origin,
     store_reference,
     stored_or_gone,
@@ -286,7 +289,7 @@ def keep_source(
     if entry is not None:
         remember_origin(studio.folder, stored, library_origin(entry))
     return {
-        "id": "ref:" + stored.split("/", 1)[1],
+        "id": ref_id(stored),
         "file": stored,
         "label": label,
         "from": "disk" if body.upload is not None else "library",
@@ -415,12 +418,12 @@ class ToGalleryBody(BaseModel):
 @router.post("/generate/sources/to-gallery")
 def source_to_gallery(body: ToGalleryBody, studio: Studio = Depends(get_studio)) -> dict:
     """Hold a kept source picture in the gallery too, as an image of its own (``imported``)."""
-    if not body.id.startswith("ref:"):
+    if not is_ref(body.id):
         raise Invalid(
             "source.not_addable",
             "only a picture from disk or the library can be added to the gallery",
         )
-    file = stored_or_gone(studio.folder, body.id[4:])
+    file = stored_or_gone(studio.folder, ref_name(body.id))
     return {"image": studio.generate.add_picture(file, body.label or file.name)}
 
 

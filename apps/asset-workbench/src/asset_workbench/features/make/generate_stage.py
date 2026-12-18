@@ -42,7 +42,7 @@ from ...services.catalog_database import CatalogDatabase, for_project
 from ...services.comfy_service import comfy_failure
 from ...services.file_facts import file_facts
 from ...services.library_keeper import write_whole
-from ...services.references import origin_of, resolve_reference
+from ...services.references import is_ref, origin_of, ref_name, resolve_reference
 from ...sources import norm_file
 from .made_with import MadeWith
 from .sent_size import shrunk_png
@@ -885,9 +885,9 @@ class GenerateStage:
         """What a source a render was made from is in the history: a held render; for a kept
         copy (``ref:<name>``) of a library picture, the render it was kept from while this
         project holds it, else the library entry. None for a file from disk."""
-        if not source_id.startswith("ref:"):
+        if not is_ref(source_id):
             return self._held_node(source_id)
-        origin = origin_of(self.folder, source_id[4:])
+        origin = origin_of(self.folder, ref_name(source_id))
         if origin is None:
             return None
         render_id, project = origin.get("render_id"), origin.get("project_path")
@@ -958,8 +958,8 @@ class GenerateStage:
     def source_file(self, image_id: str) -> Path:
         """The file behind a source id: a held picture, or ``ref:<name>`` for a character's
         reference copied into the project's ``references/`` folder."""
-        if image_id.startswith("ref:"):
-            return resolve_reference(self.folder, image_id[4:])
+        if is_ref(image_id):
+            return resolve_reference(self.folder, ref_name(image_id))
         return Path(self.picture(image_id, "a source image has to be a picture")["file"])
 
     def picture(self, image_id: str, why: str) -> dict:
@@ -1071,8 +1071,8 @@ class GenerateStage:
         from disk, a render gone)."""
         if not isinstance(made_from, str) or not made_from:
             return None
-        if made_from.startswith("ref:"):
-            origin = origin_of(self.folder, made_from[4:])
+        if is_ref(made_from):
+            origin = origin_of(self.folder, ref_name(made_from))
             return None if origin is None else tag_service.Owner("library", origin["library_id"])
         try:
             image = self.image(made_from)

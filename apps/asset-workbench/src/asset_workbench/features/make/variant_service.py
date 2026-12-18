@@ -20,6 +20,7 @@ from prompt_forge import parse_variations, system_prompt
 from sprite_workbench.web.errors import Invalid, Missing
 
 from ...model_prompts import Render, forge_parts
+from ...services.references import is_ref
 from .made_with import written_of
 
 MAX_PROMPT = 4000
@@ -55,7 +56,7 @@ def own_prompt(image: dict[str, object], held: Callable[[str], dict[str, object]
         if "prompt" in edit:
             return _found(str(edit["prompt"] or ""), "source")
         source = edit.get("image")
-        if not isinstance(source, str) or source.startswith("ref:") or source in seen:
+        if not isinstance(source, str) or is_ref(source) or source in seen:
             return _found("", "source")
         seen.add(source)
         try:
