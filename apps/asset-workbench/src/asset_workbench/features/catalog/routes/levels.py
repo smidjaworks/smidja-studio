@@ -325,7 +325,6 @@ def _split_picture(
             )
         return studio.generate.image(render_id)
 
-    not_on_disk = Invalid("level.split_not_on_disk", "that is no picture on disk")
     picture = one_picture(
         gallery,
         render_of,
@@ -334,8 +333,7 @@ def _split_picture(
         upload=body.upload,
         prefix="asset-workbench-split",
         not_read=_not_read,
-        not_a_picture=not_on_disk,
-        file_gone=not_on_disk,
+        not_a_picture=Invalid("level.split_not_on_disk", "that is no picture on disk"),
     )
     return picture.data, picture.filename, picture.entry_id, picture.shown
 
@@ -434,7 +432,10 @@ def _kept_layers(
     folder = level_layers.folder_for(settings.library_root(), home, area["id"])
     layers = []
     for at, raw in enumerate(answered):
-        img = level_layers.opened(raw)
+        img = level_layers.opened(
+            raw,
+            Invalid("level.split_not_picture", "ComfyUI answered something that is not a picture"),
+        )
         entry = level_layers.keep(
             gallery,
             folder,
@@ -472,7 +473,10 @@ def picture(
     if area is None:
         raise Missing("level.area_missing", "no area {id}", id=body.area_id)
     data, _, entry_id, _ = _split_picture(body, studio, gallery)
-    img = level_layers.opened(data)
+    img = level_layers.opened(
+        data,
+        Invalid("source.not_a_picture", "a source image has to be a picture, and that is not one"),
+    )
     if entry_id is None:
         name = Path(body.upload.name).stem if body.upload is not None else f"{area['name']} picture"
         entry = level_layers.keep(

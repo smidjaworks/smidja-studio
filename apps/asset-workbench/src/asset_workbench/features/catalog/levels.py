@@ -11,14 +11,12 @@ names). So a walk approved in the catalog shows in every level that uses it.
 from __future__ import annotations
 
 from collections.abc import Callable
-from pathlib import Path
-
-from PIL import Image
 
 from sprite_workbench.web.errors import Missing
 
 from ...catalog.rows import find_character
 from ...gallery import manifest_of
+from ...services import picture_file
 
 # The background types drawn, back to front by depth; the others are listed only.
 DRAWN_TYPES = ("skybox", "parallax", "scene", "overlay")
@@ -116,11 +114,10 @@ def picture(entry_id: str | None, entry_of: Callable[[str], dict | None]) -> dic
     entry = entry_of(entry_id) if entry_id else None
     if entry is None or not entry.get("file"):
         return None
-    try:
-        with Image.open(Path(entry["file"])) as img:
-            w, h = img.size
-    except OSError:
+    size = picture_file.size_of(entry["file"])
+    if size is None:
         return None
+    w, h = size
     return {"image": f"/library/image/{entry_id}", "w": w, "h": h}
 
 

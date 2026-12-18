@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import NamedTuple
 
 from comfy_batch import media_of
-from sprite_workbench.web.errors import Invalid, Refusal
+from sprite_workbench.web.errors import Gone, Invalid, Refusal
 from workbench_files import Reason, Refused
 
 from .. import uploads
@@ -40,12 +40,11 @@ def one_picture(
     prefix: str,
     not_read: Callable[[Refused], Refusal],
     not_a_picture: Refusal,
-    file_gone: Refusal,
 ) -> PictureIn:
     """The picture named by ``upload``, else ``render_id`` (``image_of`` finds the render), else
     ``library_id``; the caller has made sure one is named. A dropped file is refused as
     ``not_read`` says (``uploads.DROPPED_FILE``); a render or an entry that is no picture as
-    ``not_a_picture``, one whose file is gone as ``file_gone``."""
+    ``not_a_picture``; one whose file is gone is ``source.file_gone``."""
     if upload is not None:
         data = uploads.read(uploads.DROPPED_FILE, upload.name, upload.data, not_read).data
         suffix = Path(upload.name).suffix.lower() or ".png"
@@ -59,7 +58,7 @@ def one_picture(
     if media_of(file.name) != "image":
         raise not_a_picture
     if not file.is_file():
-        raise file_gone
+        raise Gone("source.file_gone", "that image's file is gone")
     return PictureIn(
         file.read_bytes(), f"{prefix}{file.suffix.lower() or '.png'}", file.name, entry_id
     )
@@ -95,5 +94,4 @@ def picture_to_describe(
             "describe.not_a_picture",
             "describe reads a picture, and that is a video clip or an audio track",
         ),
-        file_gone=Invalid("source.file_gone", "that image's file is gone"),
     )

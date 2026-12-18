@@ -8,24 +8,22 @@ from __future__ import annotations
 from pathlib import Path
 from typing import NotRequired, TypedDict
 
-from PIL import Image
-
 from comfy_batch import media_of
 from sprite_workbench.web.errors import Gone, Invalid
 
 from ... import media as media_kinds
 from ...board_shapes import Source
 from ...gallery import manifest_of
+from ...services import picture_file
 from ...services.gallery_service import GalleryService
 from ...studio import Studio
 
 
 def _size(path: Path) -> tuple[int, int]:
-    try:
-        with Image.open(path) as img:
-            return img.width, img.height
-    except OSError:
-        raise Invalid("board.picture.not_on_disk", "that is no picture on disk") from None
+    size = picture_file.size_of(path)
+    if size is None:
+        raise Invalid("board.picture.not_on_disk", "that is no picture on disk")
+    return size
 
 
 def uploaded(studio: Studio, name: str, data: bytes) -> dict:

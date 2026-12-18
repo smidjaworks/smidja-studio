@@ -22,10 +22,10 @@ from PIL import Image
 
 from sprite_packer.recolour import GroupTable, find_groups, recolour_image
 from sprite_workbench import colours
-from sprite_workbench.web.errors import Invalid, Missing
+from sprite_workbench.web.errors import Invalid
 
 from ... import lineage
-from ...services import tag_service
+from ...services import picture_file, tag_service
 from ...services.gallery_service import GalleryService
 from ...services.library_keeper import library_node
 from ...services.saves import Made, SaveFlow
@@ -96,16 +96,9 @@ def source_of(
 
 
 def opened(source: Source) -> Image.Image:
-    """The picture's pixels; a file that is gone or is no picture is refused."""
-    try:
-        with Image.open(source["file"]) as held:
-            return held.convert("RGBA")
-    except (OSError, ValueError):
-        raise Missing(
-            "recolour.picture_unreadable",
-            "{name} could not be read as a picture",
-            name=source["label"],
-        ) from None
+    """The picture's pixels in RGBA; a file that is gone or is no picture is refused
+    (``picture_file.opened``)."""
+    return picture_file.opened(source["file"], source["label"]).convert("RGBA")
 
 
 def facts_of(source: Source) -> Facts:
