@@ -10,7 +10,7 @@
 // the old source's edges means nothing on the new one.
 
 import { alphaOf, isBlank, makeCanvas } from "../pixels.js";
-import type { Frame, FrameWork, Layer, LayerKind, Pixels, Rect, SourceOp } from "./types.js";
+import type { Frame, FrameWork, Layer, LayerKind, LayerKindName, Pixels, Rect, SourceOp } from "./types.js";
 
 // One channel; replaces the alpha of what is under it: what stays.
 const mask: LayerKind = {
@@ -48,9 +48,9 @@ const pixels: LayerKind = {
   },
 };
 
-export const KINDS: Record<string, LayerKind> = { mask, pixels };
+export const KINDS: Record<LayerKindName, LayerKind> = { mask, pixels };
 
-export function makeLayer(frame: Frame, id: string, kind: string): Layer {
+export function makeLayer(frame: Frame, id: string, kind: LayerKindName): Layer {
   return { id, kind, data: KINDS[kind].initial(frame), visible: true, opacity: 1 };
 }
 
@@ -130,7 +130,7 @@ export function layerPng(frame: Pick<Frame, "width" | "height">, layer: Pick<Lay
 }
 
 // A layer's pixels from a PNG data URL, as `layerPng` wrote them.
-export function layerData(kind: string, image: ImageData): Pixels {
+export function layerData(kind: LayerKindName, image: ImageData): Pixels {
   return KINDS[kind].channels === 1 ? alphaOf(image.data) : new Uint8ClampedArray(image.data);
 }
 
@@ -152,8 +152,8 @@ export function workOf(frame: Frame): FrameWork | null {
       id: layer.id,
       kind: layer.kind,
       png: layerPng(frame, layer),
-      ...(layer.visible ? {} : { visible: false }),
-      ...(layer.opacity < 1 ? { opacity: layer.opacity } : {}),
+      visible: layer.visible,
+      opacity: layer.opacity,
     }));
   if (!frame.sourceOp && !layers.length) return null;
   return { source: sourceWire(frame), layers };
@@ -183,12 +183,12 @@ export const ROLES = {
   paints: (frame: Frame): Layer[] => frame.layers.filter((layer) => layer.kind === "pixels"),
 };
 
-function chosen(frame: Frame, kind: string): Layer {
+function chosen(frame: Frame, kind: LayerKindName): Layer {
   const active = frame.active ? layerOf(frame, frame.active) : null;
   return active && active.kind === kind ? active : topmost(frame, kind)!; // the layout keeps one of each kind
 }
 
-function topmost(frame: Frame, kind: string): Layer | null {
+function topmost(frame: Frame, kind: LayerKindName): Layer | null {
   for (let k = frame.layers.length - 1; k >= 0; k--) if (frame.layers[k].kind === kind) return frame.layers[k];
   return null;
 }

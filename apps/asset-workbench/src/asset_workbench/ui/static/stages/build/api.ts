@@ -170,7 +170,8 @@ export const edit = {
   // Each frame's box and their union, for the crop dialog (sprite_workbench.crop).
   cropFind: (body: BodyOf<"findCropBox">) =>
     look(body.revision ?? null, () => postJson<Answer<"findCropBox">>(BUILD + "/edit/crop/find", body)),
-  sourceUrl: (index: number, w: number, v?: Version): string => `${BUILD}/edit/source/${index}${query({ w, v })}`,
+  // `w` null is the frame at its own size.
+  sourceUrl: (index: number, w: number | null, v?: Version): string => `${BUILD}/edit/source/${index}${query({ w, v })}`,
 };
 
 export const pack = {

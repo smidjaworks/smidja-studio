@@ -17,7 +17,6 @@ import { t } from "../../../lib/i18n.js";
 // The strip's actions: the layering's, the eye's alt+click and a row's menu.
 export type LayerActs = Layering & { onSolo: (id: string) => void; onMenu: (id: string, at: Point) => void };
 
-
 type LayerThumbProps = { frame: Frame; layer?: Layer; source?: boolean; stamp: string };
 
 // The layer's pixels as a picture: a mask white on black for what stays, pixels as they are.

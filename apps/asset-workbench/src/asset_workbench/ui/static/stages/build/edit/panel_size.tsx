@@ -31,7 +31,7 @@ const RESAMPLES: Record<string, string> = {
 };
 
 // Where a frame stays put as it is fitted: resize.py knows the centre and the feet.
-const ANCHOR_CELLS = {
+const ANCHOR_CELLS: Record<number, { value: ResizeSettings["anchor"]; label: string }> = {
   4: { value: "centre", label: w("centre") },
   7: { value: "feet", label: w("feet") },
 };

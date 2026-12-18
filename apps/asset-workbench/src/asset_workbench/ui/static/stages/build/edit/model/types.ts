@@ -7,8 +7,11 @@ export type Point = { x: number; y: number };
 export type Size = { width: number; height: number };
 export type Pixels = Uint8ClampedArray<ArrayBuffer>;
 
+// What a layer is, as the schema names it: `mask` (its alpha replaces what is under it) or `pixels`.
+export type LayerKindName = Schema<"LayerWork">["kind"];
+
 // A layer of a frame: `data` holds its kind's `channels` bytes a pixel.
-export type Layer = { id: string; kind: string; data: Pixels; visible: boolean; opacity: number };
+export type Layer = { id: string; kind: LayerKindName; data: Pixels; visible: boolean; opacity: number };
 
 // What made the frame's source, null for the original: the key's knobs, or a turn (whose picture
 // goes up as `png`, model/layers.ts sourceWire).
@@ -38,7 +41,7 @@ export type NewOp = WithoutStamp<FrameOp>;
 
 // What a frame's work came to the last time it was read off its pixels (store.ts exportFrame).
 export type FrameWork = { source: SourceOp | null; layers: LayerWire[] };
-export type LayerWire = { id: string; kind: string; png: string; visible?: boolean; opacity?: number };
+export type LayerWire = Schema<"LayerWork">;
 
 // A frame record: its original pixels, its source and layer stack, its history, a version every
 // finished op bumps and `kept`, the version last kept on the server. The selection (select.ts
@@ -80,7 +83,7 @@ export type LayerKind = {
 };
 
 // The set's layer layout (layout.ts): one slot per layer every frame has, bottom first.
-export type Slot = { id: string; kind: string; name: string; visible: boolean; opacity: number };
+export type Slot = { id: string; kind: LayerKindName; name: string; visible: boolean; opacity: number };
 export type SlotProps = Partial<Pick<Slot, "name" | "visible" | "opacity">>;
 
 // `time` is when it was done; an add's, a remove's and a merge's `at` is where their layer sits.

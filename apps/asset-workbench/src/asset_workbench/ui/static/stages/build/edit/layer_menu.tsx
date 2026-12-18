@@ -4,11 +4,11 @@
 import { keyOf } from "../../../lib/keymap.js";
 import { tidyMenu } from "../../../ui/menus.js";
 import type { EditMenu, RunItem } from "./menus.js";
-import type { Slot } from "./model/types.js";
+import type { LayerKindName, Slot } from "./model/types.js";
 import { t, tn } from "../../../lib/i18n.js";
 
 export type LayerMenuActs = {
-  add: (kind: string) => void;
+  add: (kind: LayerKindName) => void;
   duplicate: (id: string) => void;
   rename: (id: string) => void;
   mergeDown: (id: string) => void;
