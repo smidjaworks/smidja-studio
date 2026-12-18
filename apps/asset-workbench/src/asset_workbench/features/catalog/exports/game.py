@@ -41,8 +41,6 @@ from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Literal, NotRequired, TypedDict, cast
 
-from PIL import Image
-
 from export_model import whole_sheet
 from sprite_workbench import anchors
 from sprite_workbench.pack import PackStage, marked
@@ -64,6 +62,7 @@ from ....catalog.repository.items import ItemRow
 from ....catalog.repository.mapper import LinkRow
 from ....catalog.rows import AnimationRow, AnimTypeRow, CharacterRow, Snapshot, find_character
 from ....frameset import ListedSet
+from ....services import picture_file
 from ....services.registry import Registry
 from ..catalog_assign import fps_of
 from ..catalog_links import known_project, set_named
@@ -693,8 +692,7 @@ def _fill(
         return False
     row["folder"] = held["path"]
     row["frames"] = len(frames)
-    with Image.open(frames[0]) as first:
-        cell = first.size
+    cell = picture_file.measured(frames[0], frames[0].name)
     row["size"] = f"{len(frames)} × {cell[1]} px"
     row["cell"] = list(cell)
     height = entity.get("effective_height") if entity and animation.get("character_id") else None
@@ -772,8 +770,7 @@ def _first_marks(folder: str) -> dict:
     paths = _frames(Path(folder))
     if not paths:
         return {}
-    with Image.open(paths[0]) as first:
-        size = first.size
+    size = picture_file.measured(paths[0], paths[0].name)
     data = anchors.frame_data(document, [(p.stem, size) for p in paths])
     return data.get(paths[0].stem, {})
 

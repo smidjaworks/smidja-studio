@@ -33,8 +33,6 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from pathlib import Path
 
-from PIL import Image
-
 from export_model import LEVEL_VERSION, Level, LevelWriter
 from sprite_workbench.web.errors import Invalid, Missing
 from workbench_export import FileSet, GameFolder, Held, slug, unique
@@ -113,9 +111,9 @@ def picture_files(
     return find
 
 
-def _size(path: Path) -> tuple[int, int]:
-    with Image.open(path) as img:
-        return img.size
+def _size(path: Path, name: str) -> tuple[int, int]:
+    """The picture's size; one that is no picture Pillow reads is refused, saying ``name``."""
+    return picture_file.measured(path, name)
 
 
 class _Gathering:
@@ -149,8 +147,7 @@ class _Gathering:
     def _picture(self, path: Path) -> tuple[bytes, str]:
         if path.suffix.lower() in self.pictures:
             return path.read_bytes(), path.suffix.lower()
-        with Image.open(path) as img:
-            return picture_file.png_bytes(img.convert("RGBA")), ".png"
+        return picture_file.png_bytes(picture_file.opened(path, path.name).convert("RGBA")), ".png"
 
 
 def _layers(snapshot, level, area_id, picture_of, gathering: _Gathering) -> list[dict]:
@@ -163,7 +160,7 @@ def _layers(snapshot, level, area_id, picture_of, gathering: _Gathering) -> list
         if path is None:
             gathering.hold(layer["name"], "no picture")
             continue
-        w, h = _size(path)
+        w, h = _size(path, layer["name"])
         layers.append(
             {
                 "name": layer["name"],
@@ -180,7 +177,7 @@ def _layers(snapshot, level, area_id, picture_of, gathering: _Gathering) -> list
 
 def _tile_layer(layer: dict, background: dict, path: Path, level: dict, gathering) -> dict:
     src = layer["src"]
-    w, h = _size(path)
+    w, h = _size(path, background["name"])
     columns, rows = max(1, w // src), max(1, h // src)
     solid = (
         []
@@ -281,7 +278,7 @@ def _props(level, entry_of, gathering: _Gathering) -> list[dict]:
         if path is None or not path.is_file():
             gathering.hold(label, "its picture is gone")
             continue
-        w, h = _size(path)
+        w, h = _size(path, label)
         props.append(
             {
                 "name": label,

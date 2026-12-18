@@ -48,7 +48,7 @@ from pathlib import Path
 from typing import TypeGuard, cast
 from urllib.parse import quote
 
-from PIL import Image, UnidentifiedImageError
+from PIL import Image
 
 from sprite_workbench.web.errors import Invalid, Missing
 from workbench_core.jsonstore import JsonFile, write_atomic_bytes
@@ -862,7 +862,7 @@ class Boards:
                 ext = {"jpeg": "jpg", "png": "png", "webp": "webp", "gif": "gif"}.get(fmt)
                 if ext is None:  # another format is kept as a PNG
                     data = picture_file.png_bytes(img)
-        except (UnidentifiedImageError, OSError):
+        except picture_file.UNREADABLE:
             raise Invalid("board.picture.not_image", "that is no picture") from None
         name = f"{secrets.token_hex(6)}.{ext or 'png'}"
         write_atomic_bytes(self.pictures / name, data)
