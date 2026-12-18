@@ -358,4 +358,5 @@ export default {
   "on some": "na některých",
   "act on them in the bar below": "co s nimi, najdeš v liště dole",
   "Click one, or move to it with the arrows, to see what it is here.": "Klikni na jeden nebo na něj přejdi šipkami a uvidíš tu, co je zač.",
+  "frame {n} of the set": "snímek {n} sady",
 };

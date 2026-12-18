@@ -343,11 +343,21 @@ step and the library place of before are this one place.
 - **Selection bar**: keep (un-keep once all are kept) / star joined, a tag box with untag, export, a *more* menu
   (edit; change view and make moves, with one picture chosen; *match size to one picture…*; add to
   the catalog, compare; each with its icon), one orange
-  **build sprites →**, then a red **remove N…** last. Build, compare, edit and the contact sheet take
+  **build sprites →** (it opens the build bar, below), then a red **remove N…** last. Build, compare, edit and the contact sheet take
   the open project's renders; what else was chosen is left out, said in the banner. It floats over the grid,
   docked above the key hints (`KeyHints dock=`), and takes no room in the flow: selecting must never
   move a tile, or the second click of a double-click lands on another image. Frame sets dock
   theirs the same way.
+- **A frame set from the selection** (`shared/build_bar.tsx`, dialog review 2026-12-17): *build
+  sprites →* (the bar's, a tile's menu, a group's, the export dialog's) selects the pictures it
+  builds and puts the build bar in the selection bar's place (`buildingBar`). The frames arrive in
+  the order the pictures were selected (`buildOrder`, sent as `order: "given"`), and each tile among
+  them wears its number (`.tile-order`); selecting another adds it at the end, and the bar goes when
+  none is left. It asks the set's name (*free* / *taken* beside it), where to go next (*pick · edit ·
+  pack*, the `handoff.then` pref the dialog shares) and *build the set*; the chips *add to it ·
+  replace it · new name* stand in the bar only while the name is taken. *other ways…* opens the
+  build dialog (`handoff.tsx`) on the same pictures: another order, *check they match*, the frames
+  listed. One clip chosen by itself still opens pick on its frames.
 - **Item dialog** (the lightbox): tabs *details*, *history*, *more like this*; actions in the header;
   an *open in* menu to external programs (Aseprite, Clip Studio Paint, Photoshop, ... from
   `editors.yaml`; the program works on a copy). A program is offered only for the file types it

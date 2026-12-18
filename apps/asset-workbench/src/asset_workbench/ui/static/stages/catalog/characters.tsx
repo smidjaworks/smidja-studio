@@ -30,6 +30,7 @@ import type { View } from "./character_head.js";
 import { CharacterList } from "./character_list.js";
 import { rowOf } from "./variation_model.js";
 import { openNewVariation } from "./new_variation.js";
+import { VariationBar } from "./variation_bar.js";
 import type { Act, CatalogData, CatalogDrawer, Character, CoverageMatrix, OpenBoard, OpenSet, OpenSoundTab } from "./state.js";
 import { t } from "../../lib/i18n.js";
 
@@ -114,10 +115,17 @@ function CharacterView({ data, matrix, character, story, view, act, open, onOpen
   return <SidesView data={data} matrix={matrix} character={character} act={act} open={open} onOpenSet={onOpenSet} />;
 }
 
-// make ▾ › a variation…, the strip's and the list's "+ a variation…": the dialog that asks
-// (new_variation.tsx, drawn by the shell), and the variation it made chosen here.
-const askVariationOf = (choose: (id: string) => void) =>
-  (base: Character): void => openNewVariation(base, { onMade: (made) => choose(made.id) });
+// make ▾ › a variation…, the strip's and the list's "+ a variation…": the bar at the page's foot
+// (variation_bar.tsx), or from it the dialog with the other ways (new_variation.tsx, drawn by the
+// shell); the variation made is chosen here.
+function useVariationAsk(choose: (id: string) => void, act: Act) {
+  const [base, setBase] = useState<Character | null>(null);
+  // Chosen once the catalog is read again, so the list and the form know it.
+  const onMade = (made: { id: string }) => { void act(Promise.resolve(made)).then(() => choose(made.id)); };
+  const bar = base && <div class="ask-float"><VariationBar key={base.id} base={base} onBack={() => setBase(null)} onMade={onMade}
+    onOtherWays={() => { setBase(null); openNewVariation(base, { onMade }); }} /></div>;
+  return { ask: setBase, bar };
+}
 
 type CharactersTabProps = CatalogWays & { data: CatalogData; matrix: CoverageMatrix; act: Act };
 
@@ -135,7 +143,8 @@ export function CharactersTab({ data, matrix, act, open, onOpenSet, onOpenBoard,
   const selected = data.characters.find((c) => c.id === chosen);
   const start = selected ? draftOf(selected) : blank(variantOf);
   const choose = (id: string) => { setVariantOf(""); setChosen(id); };
-  const onNewVariation = askVariationOf(choose);
+  const variation = useVariationAsk(choose, act);
+  const onNewVariation = variation.ask;
 
   return (
     <div class="cat-page cat-split">
@@ -146,6 +155,7 @@ export function CharactersTab({ data, matrix, act, open, onOpenSet, onOpenBoard,
         view={view} onView={setView}
         onSaved={(id) => choose(id || data.characters.find((c) => c.id !== chosen)?.id || "new")}
         onVariant={(id) => { setVariantOf(id); setChosen("new"); }} onNewVariation={onNewVariation} />
+      {variation.bar}
     </div>
   );
 }

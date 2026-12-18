@@ -1,6 +1,7 @@
 """A character's variations, made and exported (variations canvas 2026-11-17, N1 + N2).
 
-catalog › make › a variation… opens the variant dialog aimed at a new variation: from her picture
+catalog › make › a variation… opens a bar at the page's foot that takes one sentence (dialog review
+2026-12-17); its *other ways…* opens the variant dialog aimed at a new variation: from her picture
 it makes the variation (owning the types ticked) and puts the edit on the line, and the server
 gives it the first picture as the render lands; from a picture already kept nothing is rendered.
 The export dialog folders each variation under the base, and copies what one follows when asked.
@@ -31,9 +32,14 @@ def _imp_with_portrait(workbench, entry):
     return character, kinds
 
 
-def _new_variation(page):
+def _variation_bar(page):
     page.get_by_role("button", name="make a variation or a variant").click()
     page.get_by_role("menuitem", name=re.compile("^a variation…")).click()
+    return page.get_by_role("group", name="a new variation")
+
+
+def _new_variation(page):
+    _variation_bar(page).get_by_role("button", name="other ways…").click()
     return page.get_by_role("dialog", name="a new variation · Moss Imp")
 
 
@@ -82,6 +88,45 @@ def test_a_variation_from_her_picture_is_made_owning_what_was_ticked_and_gets_th
     (made,) = _variations(workbench, base)
     assert made["portrait"]["kind"] == "library"
     assert [r["ref"] for r in made["references"]] == [made["portrait"]["ref"]]
+
+
+def test_a_variation_in_one_sentence_is_named_from_it_chosen_and_gets_the_render(
+    workbench, page, tmp_path
+):
+    entries = library_of_three(workbench)
+    _edit_pipeline(workbench, tmp_path)
+    base, _ = _imp_with_portrait(workbench, entries[0])
+    open_characters(workbench, page)
+    bar = _variation_bar(page)
+
+    words = bar.get_by_role("textbox", name="Moss Imp, but…")
+    expect(words).to_be_focused()
+    go = bar.get_by_role("button", name=re.compile(r"^render \d+$"))
+    expect(go).to_be_disabled()
+    words.fill("made of embers, glowing cracks")
+    go.click()
+
+    expect(bar).to_have_count(0)
+    expect(page.locator(".toast", has_text="of the variation")).to_be_visible()
+    (made,) = _variations(workbench, base)
+    assert made["name"] == "Made of embers"
+    # It owns nothing from the start, and it is the one shown now.
+    rows = get_json(workbench.base, "/catalog.json")["animations"]
+    assert [r for r in rows if r["character_id"] == made["id"]] == []
+    expect(page.locator(".cat-form h2")).to_have_text("Moss Imp · Made of embers")
+    eventually(lambda: _variations(workbench, base)[0]["portrait"] is not None, seconds=20)
+
+
+def test_the_variation_bar_of_a_base_with_no_picture_offers_the_other_ways(workbench, page):
+    enemy(workbench, directions=1)
+    open_characters(workbench, page)
+    bar = _variation_bar(page)
+
+    expect(bar).to_contain_text("Moss Imp has no picture yet")
+    expect(bar.get_by_role("textbox")).to_have_count(0)
+    bar.get_by_role("button", name="other ways…").click()
+    expect(page.get_by_role("dialog", name="a new variation · Moss Imp")).to_be_visible()
+    expect(bar).to_have_count(0)
 
 
 def test_a_variation_from_a_picture_i_have_renders_nothing(workbench, page):

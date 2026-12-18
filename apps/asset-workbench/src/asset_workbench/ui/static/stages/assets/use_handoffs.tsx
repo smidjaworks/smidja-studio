@@ -44,7 +44,10 @@ export type AssetsWays = {
 
 // The dialogs open, each on the rows it was opened for.
 type OpenDialogs = {
+  // The dialog that builds a frame set: another order, the check they match (*other ways…*).
   building: RenderRow[];
+  // The bar in the selection bar's place that builds a frame set of the pictures selected.
+  buildingBar: true;
   extracting: RenderRow;
   makingFor: Entry[];
   comparing: string[];
@@ -65,6 +68,20 @@ type PickClip = (clip: ClipToPick) => void;
 // The clip a row is: its render (with the range its player handed over), and the row, to open again.
 export const clipOf = (item: Entry, range?: ClipBuildRange): ClipToPick => ({ render: { ...asRender(item), range }, entry: item.id });
 
+// The pictures the build bar makes a frame set of: this project's pictures selected, in the order
+// they were selected (the order the frames arrive in, numbered on their tiles).
+export function buildOrder(list: AssetsList): Entry[] {
+  const byId = new Map(list.marked.bulk.items.map((item) => [item.id, item]));
+  return [...list.marked.selected].flatMap((id) => byId.get(id) ?? []).filter((item) => list.isHere(item) && isPicture(item));
+}
+
+// Selected first, in the order they were, then the rest as given.
+function inPickOrder(chosen: Entry[], selected: ReadonlySet<string>): Entry[] {
+  const order = [...selected];
+  const at = (item: Entry) => { const index = order.indexOf(item.id); return index < 0 ? order.length : index; };
+  return [...chosen].sort((a, b) => at(a) - at(b));
+}
+
 // On to a frame set or the catalog; each leaves out what it cannot take, saying why.
 function useTakes(list: AssetsList, dialogs: Dialogs, pickClip: PickClip) {
   const { showBanner, isHere } = list;
@@ -81,7 +98,12 @@ function useTakes(list: AssetsList, dialogs: Dialogs, pickClip: PickClip) {
     const clips = renders.filter((item) => mediaOf(item) === "video");
     if (!pictures.length && clips.length === 1) { pickClip(clipOf(clips[0])); return true; }
     const taken = only(renders, isPicture, t("a frame set is made of pictures; choose a clip on its own to extract its frames"));
-    if (taken.length) dialogs.open("building", taken.map(asRender));
+    // They are selected, so the bar builds them (shared/build_bar.tsx) in the order they were.
+    if (taken.length) {
+      list.marked.selectOnly(inPickOrder(taken, list.marked.selected).map((item) => item.id));
+      dialogs.close("asking");
+      dialogs.open("buildingBar", true);
+    }
     return taken.length > 0;
   };
   const toCatalog = (chosen: Entry[]) => {
@@ -147,7 +169,11 @@ export function useHandoffs(list: AssetsList, viewer: Viewer, states: States, wa
     const keys = new Set(subjects.map((subject) => subject.key));
     return list.all.filter((item) => keys.has(subjectsOf([item])[0].key));
   };
-  const ask = (subjects: MakeSubject[]) => { list.marked.selectOnly(rowsOf(subjects).map((item) => item.id)); dialogs.open("asking", true); };
+  const ask = (subjects: MakeSubject[]) => {
+    list.marked.selectOnly(rowsOf(subjects).map((item) => item.id));
+    dialogs.close("buildingBar");
+    dialogs.open("asking", true);
+  };
   // Its sides, its moves and its colours are views of the picture's page.
   const view = (subject: MakeSubject, name: PictureView) => rowsOf([subject]).slice(0, 1).forEach((item) => viewer.openView(item, name));
   const madeContext: MakeContext = { edit: ask, view };

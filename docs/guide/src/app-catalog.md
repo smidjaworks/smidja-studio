@@ -190,7 +190,9 @@ Between the two stands a **variant**: a different body or palette of the same id
 
 ### Making a variation
 
-Choose **make ▾** in the character's head and then **a variation…**, or use **+ a variation…** in the list or the family strip. **start from** says where the variation's picture comes from:
+Choose **make ▾** in the character's head and then **a variation…**, or use **+ a variation…** in the list or the family strip. A bar comes up at the foot of the page with the character's picture. Finish the sentence it starts, for example *Moss Imp, but made of embers*, and press **render**. The variation is made at once, named after the first words you typed (rename it in its details), and the character's picture goes through an edit pipeline with your words. The chip beside the button sets how it renders. When the render lands, its first picture becomes the variation's portrait.
+
+For the other ways to start, press **other ways…** in the bar. It opens a dialog where **start from** says where the variation's picture comes from:
 
 - **her picture** renders the base's portrait through an edit pipeline. The base's own prompt is in the box for you to change, and presets such as *fire form* or *winter coat* add their words.
 - **a picture I have** uses a picture you already kept. Nothing is rendered.
