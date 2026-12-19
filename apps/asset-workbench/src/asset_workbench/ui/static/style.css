@@ -914,12 +914,15 @@ button.badge:focus-visible { outline: 2px solid var(--accent-info); outline-offs
 .pkinds button.on[class*="k-"] { color: var(--kind); }
 
 /* The build hand-off's "check they match": a verdict on each frame and a summary line. */
-.lk-same, .lk-differs { display: inline-flex; align-items: center; gap: 4px; flex: none; font-size: 11px; font-weight: 600;
-  padding: 1px 8px; border-radius: 999px; }
-.lk-same { color: var(--accent-ok); background: var(--accent-ok-bg); }
-.lk-differs { color: var(--accent-warn); background: color-mix(in srgb, var(--accent-warn) 16%, transparent); }
-.lk-differs-wrap { display: inline-flex; align-items: center; gap: 6px; min-width: 0; flex: 0 1 auto; }
-.lk-reason { font-size: 11.5px; color: var(--text-secondary); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 220px; }
+.lk-differs { display: inline-flex; align-items: center; gap: 4px; flex: none; font-size: 11px; font-weight: 600;
+  padding: 1px 8px; border-radius: 999px; color: var(--accent-warn); background: color-mix(in srgb, var(--accent-warn) 16%, transparent); }
+/* D9: a frame that differs is marked where it stands, its border warm; under "differ" it says why. */
+.ptile:has(> .lk-differs) { border-color: var(--accent-warn); }
+.ptile > .lk-differs { position: absolute; left: 6px; top: 6px; padding: 1px 6px; border-radius: 4px; font-size: 11px; font-weight: 600;
+  color: var(--accent-warn); background: var(--bg-panel-raised); box-shadow: inset 0 0 0 1px var(--accent-warn); }
+.ptile-cap:has(.lk-reason) { gap: 4px; padding-bottom: 6px; }
+.ptile-cap .lk-reason { white-space: normal; color: var(--text-secondary); }
+.ptile-cap .lk-reason + .btn { align-self: flex-start; }
 .lk-summary { margin: 4px 0 0; }
 .lk-out { display: inline-flex; align-items: center; gap: 4px; }
 
@@ -3124,9 +3127,6 @@ span.fchip > button:focus-visible { outline: 2px solid var(--accent-info); outli
 .handoff-range { gap: 10px; }
 .handoff-range .knob { flex-direction: column; align-items: stretch; gap: 4px; width: 132px; }
 .handoff-range .knob .dd { min-width: 0; }
-.handoff-frames { list-style: none; margin: 0; padding: 0; max-height: 260px; overflow-y: auto; }
-.handoff-frames li { display: flex; align-items: center; gap: 10px; padding: 4px 4px; border-bottom: 1px solid var(--border-subtle); }
-.handoff-frames img { width: 40px; height: 40px; object-fit: cover; border-radius: 4px; flex: none; }
 .handoff-frame-text { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 12px; }
 .handoff-frame-text .hint { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .handoff-note { padding: 8px 10px; border-radius: var(--radius-sm); font-size: 11.5px; line-height: 1.5;

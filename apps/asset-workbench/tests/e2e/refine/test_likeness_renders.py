@@ -54,21 +54,32 @@ def test_the_hand_off_sheet_checks_the_renders_and_an_odd_one_can_be_left_out(wo
     sheet = page.get_by_role("dialog", name="build sprites")
     expect(sheet.locator(".dialog-header")).to_contain_text("build sprites from 4 images")
 
+    # D9: the frames are the pickers' grid on the left, the decisions the column on the right.
+    frames = sheet.get_by_role("region", name="the frames")
+    expect(frames.locator(".ptile")).to_have_count(4)
+    expect(sheet.locator(".dialog-outcome")).to_contain_text(
+        "4 frames in a new set · the renders stay where they are"
+    )
+
     check = sheet.get_by_role("region", name="do they match")
     check.get_by_role("button", name="check they match").click()
-    expect(sheet.locator(".lk-same")).to_have_count(3)
-    expect(sheet.locator(".lk-differs")).to_have_count(1)
-    expect(sheet.locator(".lk-reason")).to_have_text("eyes closed, no ornament")
+    # The one that differs is marked where it stands; "differ" beside the count shows only it.
+    expect(frames.locator(".ptile .lk-differs")).to_have_count(1)
     expect(check.locator(".lk-summary")).to_contain_text(
         "3 of 4 look like the same character · they agree on face and outfit · checked with describe-qwen3vl.json"
     )
+    which = frames.get_by_role("group", name="which frames")
+    which.get_by_role("button", name=re.compile("^differ")).click()
+    expect(frames.locator(".ptile")).to_have_count(1)
+    expect(frames.locator(".lk-reason")).to_have_text("eyes closed, no ornament")
 
-    sheet.get_by_role("button", name="leave out").click()
+    frames.get_by_role("button", name="leave out").click()
     expect(sheet.locator(".dialog-header")).to_contain_text("build sprites from 3 images")
-    expect(sheet.locator(".handoff-frames li")).to_have_count(3)
+    expect(frames.locator(".ptile")).to_have_count(3)
+    expect(frames.get_by_role("group", name="which frames")).to_have_count(0)
     expect(sheet.locator(".lk-out")).to_contain_text("1 left out")
 
-    sheet.get_by_role("button", name=re.compile("^build and open")).click()
+    sheet.get_by_role("button", name="build the set").click()
     expect(sheet).to_have_count(0)
     sets = get_json(workbench.base, "/build/frames/sets")["sets"]
     assert [s["count"] for s in sets] == [3]

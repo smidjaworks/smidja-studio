@@ -1,32 +1,37 @@
 // "Build sprites": the hand-off from the make half to the build half. The
 // renders chosen in the gallery are copied into a frame set (the renders
-// themselves are never touched), and the build page opens on it. This sheet
-// names the set, orders its frames, says what will arrive, and chooses where
-// to land. "Check they match" asks the describe pipeline whether the renders show
-// the same character, and an odd one can be left out before it becomes a frame
-// (handoff_match.tsx); the order and the notes are handoff_model.ts's.
+// themselves are never touched), and the build page opens on it. The dialog is
+// D9 (approved 2026-12-19), a tool in two panes: the frames as they will arrive
+// are the pickers' grid on the left, with its S M L switch, scrolling there; the
+// name, a taken name's answer, the order, the match check and where to land are
+// the column on the right. "Check they match" asks the describe pipeline whether
+// the renders show the same character (handoff_match.tsx); the frames that differ
+// are marked where they stand, and "differ" beside the count shows only them, each
+// with why and "leave out". The order and the notes are handoff_model.ts's.
 
 import type { JSX } from "preact";
 import { OptionCards } from "../ui/options.js";
 import { useState } from "../vendor/hooks.module.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { DialogError } from "../ui/dialog_error.js";
+import { DialogFoot } from "../ui/dialog_foot.js";
+import { PaneBar, PaneScroll, TwoPane } from "../ui/two_pane.js";
+import { Segmented } from "../ui/toggles.js";
 import * as api from "../lib/api.js";
 import { usePref } from "../lib/prefs.js";
 import { ChipGroup } from "../ui/chip.js";
-import { renderRef } from "./thumb.js";
-import { Thumb } from "./thumb.js";
+import { renderRef, Thumb } from "./thumb.js";
+import { ImageTile } from "./imagetile.js";
+import { TileSize, tileClass, useTileSize } from "./tilesize.js";
 import { useAction } from "../ui/action.js";
 import { pad } from "../lib/format.js";
 import { Captioned } from "../ui/fields.js";
-import { IconCheck } from "../ui/icons.js";
-import { StarButton } from "./star_button.js";
 import { MatchField, useMatchCheck } from "./handoff_match.js";
 import type { OddRender } from "./handoff_match.js";
 import { ORDERS, THEN, ordered, sizeNote } from "./handoff_model.js";
 import type { HandoffImage } from "./handoff_model.js";
 import { IfTaken, SetNameField, freeName, takenLine, useSetName } from "./replace_set.js";
-import { t, tn, tw, tx } from "../lib/i18n.js";
+import { t, tn, tw, w } from "../lib/i18n.js";
 
 // What the sheet holds: the name, the order, what is left out, where it lands, and the build.
 function useBuildSheet(images: ReadonlyArray<HandoffImage>, onBuilt: BuildSheetProps["onBuilt"]) {
@@ -46,63 +51,91 @@ function useBuildSheet(images: ReadonlyArray<HandoffImage>, onBuilt: BuildSheetP
       { onDone: (result) => onBuilt(result, then) });
   return {
     setName, order, setOrder, then, setThen, busy, problem, leftOut, setLeftOut, match, frames,
-    cleanName, submit, isBlocked: busy || !cleanName || setName.needsChoice || frames.length === 0,
+    cleanName, submit, isBlocked: !cleanName || setName.needsChoice || frames.length === 0,
   };
 }
 
 type Sheet = ReturnType<typeof useBuildSheet>;
 
-type VerdictProps = { odd: OddRender | null; onLeaveOut: () => void };
+// The order's words beside the count.
+const ORDER_WORDS: Record<string, string> = {
+  prompt: w("in prompt order"), seed: w("lowest seed first"), given: w("as selected in assets"),
+};
 
-// One frame's verdict: the same character as the rest, or what differs and a way to leave it out.
-function Verdict({ odd, onLeaveOut }: VerdictProps): JSX.Element {
-  if (!odd) return <span class="lk-same"><IconCheck size="xs" /> {t("same")}</span>;
+type FrameTileProps = { image: HandoffImage; index: number; odd: OddRender | null; isWhy: boolean; onLeaveOut: () => void };
+
+// One frame as it will arrive: its number and seed; one that differs is marked in place, and under
+// the "differ" filter it says why and can be left out.
+function FrameTile({ image, index, odd, isWhy, onLeaveOut }: FrameTileProps): JSX.Element {
   return (
-    <span class="lk-differs-wrap">
-      <span class="lk-differs" title={odd.reason}>{t("differs")}</span>
-      <span class="lk-reason" title={odd.reason}>{odd.reason || t("the model did not say why")}</span>
-      <button type="button" class="btn text small" onClick={onLeaveOut}>{t("leave out")}</button>
-    </span>
+    <ImageTile pick thumb={<Thumb item={renderRef(image.id)} w={320} alt={image.prompt || ""} />} title={image.prompt || undefined}
+      caption={<><span class="mono">{pad(index, 3)}</span> · {t("seed {seed}", { seed: image.seed ?? "" })}</>}
+      badge={odd && <span class="lk-differs" title={odd.reason}>{t("differs")}</span>}
+      foot={odd && isWhy && <>
+        <span class="lk-reason">{odd.reason || t("the model did not say why")}</span>
+        <button type="button" class="btn tonal small" onClick={onLeaveOut}>{t("leave out")}</button>
+      </>} />
   );
 }
 
-// The frames as they will arrive, each with its verdict once checked; the ones left out can come back.
-function FramesField({ sheet }: { sheet: Sheet }): JSX.Element {
-  const { frames, match, leftOut, setLeftOut } = sheet;
+// The left pane: the count and the order, "all · differ" once a check found some, the size; the grid.
+function FramesPane({ sheet }: { sheet: Sheet }): JSX.Element {
+  const { frames, match, leftOut, setLeftOut, order } = sheet;
+  const [size, setSize] = useTileSize("handoff", "global");
+  const [isOnlyOdd, setOnlyOdd] = useState(false);
+  const odd = frames.filter((image) => match.checked(image.id) && match.oddOf(image.id));
+  const isWhy = isOnlyOdd && odd.length > 0;
+  const shown = isWhy ? odd : frames;
   return (
-    <div class="handoff-field"><span class="field-cap">{t("arrives as frames")}</span>
-      <ol class="handoff-frames">
-        {frames.map((image, index) => <li key={image.id}>
-          <Thumb item={renderRef(image.id)} w={96} />
-          <div class="handoff-frame-text">
-            <span class="mono">frame_{pad(index, 3)}</span>
-            <span class="hint" title={image.prompt}>{image.prompt}</span>
-          </div>
-          <span class="mono hint">{t("seed {seed}", { seed: image.seed ?? "" })}</span>
-          <StarButton readOnly size="sm" on={!!image.starred} onClick={undefined} />
-          {match.checked(image.id) && <Verdict odd={match.oddOf(image.id)}
-            onLeaveOut={() => setLeftOut((now) => new Set([...now, image.id]))} />}
-        </li>)}
-      </ol>
-      {leftOut.size > 0 && <span class="hint lk-out">{t("{n} left out", { n: leftOut.size })} ·
-        {" "}<button type="button" class="btn text small" onClick={() => setLeftOut(new Set())}>{t("put back")}</button></span>}
-    </div>
+    <>
+      <PaneBar>
+        <span class="field-cap">{tn(frames.length, "arrives as {n} frame", "arrives as {n} frames")}</span>
+        <span class="hint">{tw(ORDER_WORDS[order] || ORDER_WORDS.prompt)}</span>
+        {odd.length > 0 && <Segmented label={t("which frames")} value={isWhy} onChange={setOnlyOdd}
+          options={[[false, <>{t("all")} <span class="mono">{frames.length}</span></>], [true, <>{t("differ")} <span class="mono">{odd.length}</span></>]]} />}
+        {leftOut.size > 0 && <span class="hint lk-out">{t("{n} left out", { n: leftOut.size })} ·
+          {" "}<button type="button" class="btn text small" onClick={() => setLeftOut(new Set())}>{t("put back")}</button></span>}
+        <span class="grow"></span>
+        <TileSize value={size} onChange={setSize} />
+      </PaneBar>
+      <PaneScroll><div class={"pkr handoff-grid " + tileClass(size)}><div class="pkr-grid">
+        {shown.map((image) => <FrameTile key={image.id} image={image} index={frames.indexOf(image)} odd={match.checked(image.id) ? match.oddOf(image.id) : null}
+          isWhy={isWhy} onLeaveOut={() => setLeftOut((now) => new Set([...now, image.id]))} />)}
+      </div></div></PaneScroll>
+    </>
   );
 }
 
-// Where the build lands, and what happens when the name is already a set's.
-function HandoffSide({ sheet }: { sheet: Sheet }): JSX.Element {
-  const { then, setThen, setName, cleanName } = sheet;
+// The right column, in the order it is decided: name, a taken name, order, the check, then open.
+function HandoffSide({ sheet, note }: { sheet: Sheet; note: string }): JSX.Element {
+  const { then, setThen, setName, cleanName, order, setOrder } = sheet;
   return (
-    <div class="handoff-side">
-      <span class="field-cap">{t("then open")}</span>
-      <OptionCards label={t("then open")} options={THEN.map((one) => ({ id: one.id, title: tw(one.title), body: tw(one.body) }))} value={then} onChange={setThen} />
+    <>
+      <SetNameField set={setName} label={t("frame set name")} maxLength={64} />
       <IfTaken name={cleanName} isTaken={setName.isTaken} mode={setName.mode} onMode={setName.setMode} />
-      <span class="hint">{tx("Copies go to {folder} in this game. The renders stay where they are.",
-        { folder: <span class="mono">frames/{cleanName || "…"}/</span> })}{
-        setName.sent === "replace" ? " " + t("The old set is kept until the new one is complete.") : ""}</span>
-    </div>
+      <Captioned label={t("order")}>
+        <ChipGroup className="handoff-choices" label={t("order")} value={order} onChange={setOrder}
+          options={ORDERS.map((one) => ({ value: one.id, label: tw(one.label), title: tw(one.hint) }))} />
+      </Captioned>
+      <MatchField match={sheet.match} hasPipeline
+        hint={t("the describe pipeline reads each image and says whether they show the same character")} />
+      <Captioned label={t("then open")}>
+        <OptionCards label={t("then open")} options={THEN.map((one) => ({ id: one.id, title: tw(one.title), body: tw(one.body) }))} value={then} onChange={setThen} />
+      </Captioned>
+      {note && <div class="handoff-note"><b>{t("note")}</b> {note}</div>}
+      <DialogError error={sheet.problem} />
+    </>
   );
+}
+
+// The foot's sentence: where the frames go, and that the renders stay.
+function outcomeOf({ setName, frames }: Sheet): string {
+  if (setName.needsChoice) return takenLine(setName);
+  const n = frames.length;
+  const where = setName.sent === "add" ? tn(n, "{n} frame added to {name}", "{n} frames added to {name}", { name: setName.clean })
+    : setName.sent === "replace" ? tn(n, "{n} frame in place of {name}", "{n} frames in place of {name}", { name: setName.clean })
+      : tn(n, "{n} frame in a new set", "{n} frames in a new set");
+  return where + " · " + t("the renders stay where they are");
 }
 
 type BuildSheetProps = {
@@ -113,32 +146,12 @@ type BuildSheetProps = {
 
 export function BuildSheet({ images, onClose, onBuilt }: BuildSheetProps): JSX.Element {
   const sheet = useBuildSheet(images, onBuilt);
-  const { setName, order, setOrder, busy, problem, frames, then } = sheet;
-  const note = sizeNote(images);
   return (
-    <><Dialog size="medium" label={t("build sprites")} locked={busy} onClose={onClose}>
-      <DialogHeader title={tn(frames.length, "build sprites from {n} image", "build sprites from {n} images")} onClose={onClose} />
-      <div class="dialog-body handoff">
-        <div class="handoff-main">
-          <SetNameField set={setName} label={t("frame set name")} maxLength={64} />
-          <Captioned label={t("order")}>
-            <ChipGroup className="handoff-choices" label={t("order")} value={order} onChange={setOrder}
-              options={ORDERS.map((one) => ({ value: one.id, label: tw(one.label), title: tw(one.hint) }))} />
-          </Captioned>
-          <MatchField match={sheet.match} hasPipeline
-            hint={t("the describe pipeline reads each image and says whether they show the same character")} />
-          <FramesField sheet={sheet} />
-          {note && <div class="handoff-note"><b>{t("note")}</b> {note}</div>}
-          <DialogError error={problem} />
-        </div>
-        <HandoffSide sheet={sheet} />
-      </div>
-      <div class="dialog-footer">
-        <span class="hint grow">{takenLine(setName)}</span>
-        <button class="btn text" onClick={onClose}>{t("cancel")}</button>
-        <button class="btn filled" disabled={sheet.isBlocked} onClick={sheet.submit}>
-          {busy ? t("building…") : t("build and open {step}", { step: tw(THEN.find((one) => one.id === then)?.step || then) })}</button>
-      </div>
-    </Dialog></>
+    <Dialog size="tool" label={t("build sprites")} locked={sheet.busy} onClose={onClose}>
+      <DialogHeader title={tn(sheet.frames.length, "build sprites from {n} image", "build sprites from {n} images")} onClose={onClose} />
+      <TwoPane label={t("the frames")} main={<FramesPane sheet={sheet} />} side={<HandoffSide sheet={sheet} note={sizeNote(images)} />} />
+      <DialogFoot outcome={outcomeOf(sheet)} onCancel={onClose} commit={t("build the set")} busy={sheet.busy} busyLabel={t("building…")}
+        disabled={sheet.isBlocked} onCommit={sheet.submit} />
+    </Dialog>
   );
 }
