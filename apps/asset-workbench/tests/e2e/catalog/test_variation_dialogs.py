@@ -99,6 +99,35 @@ def test_a_variation_from_her_picture_is_made_owning_what_was_ticked_and_gets_th
     assert [r["ref"] for r in made["references"]] == [made["portrait"]["ref"]]
 
 
+def test_a_variation_from_items_shows_her_and_the_item_with_the_nodes_they_go_into(
+    workbench, page, tmp_path
+):
+    """D24 from items (Q19): the stage's pictures carry their node names, as the board shows."""
+    entries = library_of_three(workbench)
+    _edit_pipeline(workbench, tmp_path)
+    _imp_with_portrait(workbench, entries[0])
+    hand = {s["name"]: s["id"] for s in get_json(workbench.base, "/catalog.json")["item_slots"]}
+    post_json(
+        workbench.base,
+        "/catalog/assets/save",
+        {
+            "name": "Lantern",
+            "slot_id": hand["main hand"],
+            "source": {"kind": "library", "ref": entries[1]["id"]},
+        },
+    )
+    open_characters(workbench, page)
+    dialog = _new_variation(page)
+    dialog.get_by_role("group", name="start from").get_by_role("button", name="items").click()
+
+    figures = dialog.locator(".two-pane-main figure.fedit-fig")
+    expect(figures).to_have_count(2)
+    expect(figures.nth(0).locator("figcaption")).to_contain_text("picture 1 · her picture")
+    expect(figures.nth(0).locator("figcaption .mono")).to_have_text(re.compile(r" · 20$"))
+    expect(figures.nth(1).locator("figcaption")).to_contain_text("picture 2 · the item, Lantern")
+    expect(figures.nth(1).locator("figcaption .mono")).to_have_text(re.compile(r" · 21$"))
+
+
 def test_a_variation_in_one_sentence_is_named_from_it_chosen_and_gets_the_render(
     workbench, page, tmp_path
 ):

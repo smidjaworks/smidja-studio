@@ -5,7 +5,8 @@
 // are the pickers' grid on the left, with its S M L switch, scrolling there; the
 // name, a taken name's answer, the order, the match check and where to land are
 // the column on the right. "Check they match" asks the describe pipeline whether
-// the renders show the same character (handoff_match.tsx); the frames that differ
+// the renders show the same character (handoff_match.tsx), every frame, in batches
+// of 32 with the foot saying which, on the game's default describe pipeline; the frames that differ
 // are marked where they stand, and "differ" beside the count shows only them, each
 // with why and "leave out". The order and the notes are handoff_model.ts's.
 
@@ -26,7 +27,7 @@ import { TileSize, tileClass, useTileSize } from "./tilesize.js";
 import { useAction } from "../ui/action.js";
 import { pad } from "../lib/format.js";
 import { Captioned } from "../ui/fields.js";
-import { MatchField, useMatchCheck } from "./handoff_match.js";
+import { MatchField, checkingLine, useMatchCheck } from "./handoff_match.js";
 import type { OddRender } from "./handoff_match.js";
 import { ORDERS, THEN, ordered, sizeNote } from "./handoff_model.js";
 import type { HandoffImage } from "./handoff_model.js";
@@ -117,7 +118,7 @@ function HandoffSide({ sheet, note }: { sheet: Sheet; note: string }): JSX.Eleme
         <ChipGroup className="handoff-choices" label={t("order")} value={order} onChange={setOrder}
           options={ORDERS.map((one) => ({ value: one.id, label: tw(one.label), title: tw(one.hint) }))} />
       </Captioned>
-      <MatchField match={sheet.match} hasPipeline
+      <MatchField match={sheet.match}
         hint={t("the describe pipeline reads each image and says whether they show the same character")} />
       <Captioned label={t("then open")}>
         <OptionCards label={t("then open")} options={THEN.map((one) => ({ id: one.id, title: tw(one.title), body: tw(one.body) }))} value={then} onChange={setThen} />
@@ -128,8 +129,9 @@ function HandoffSide({ sheet, note }: { sheet: Sheet; note: string }): JSX.Eleme
   );
 }
 
-// The foot's sentence: where the frames go, and that the renders stay.
-function outcomeOf({ setName, frames }: Sheet): string {
+// The foot's sentence: where the frames go, and that the renders stay; while the check runs, its progress.
+function outcomeOf({ setName, frames, match }: Sheet): string {
+  if (match.running) return checkingLine(match);
   if (setName.needsChoice) return takenLine(setName);
   const n = frames.length;
   const where = setName.sent === "add" ? tn(n, "{n} frame added to {name}", "{n} frames added to {name}", { name: setName.clean })

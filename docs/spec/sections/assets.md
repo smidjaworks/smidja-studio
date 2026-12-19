@@ -348,7 +348,9 @@ step and the library place of before are this one place.
   words, the pickers' grid (`ImageTile pick`, number and seed) with its S M L switch (`TileSize`,
   remembered as `handoff`), scrolling on its own; on the right a 320 column in the order it is
   decided: the name (*free* / *taken*), *if the name is taken* (add to it · replace it · new
-  name), *order*, *do they match* (`MatchField`, at most 32 images a check, `CHECK_MAX`), *then
+  name), *order*, *do they match* (`MatchField`: every frame, read in even batches of at most 32, `CHECK_MAX`, one
+  after another, the field and the foot saying *batch 2 of 3*; each batch is compared within
+  itself; the game's default describe pipeline reads them, no picker), *then
   open*. After the check the frames that differ are marked where they stand (a warm border and
   *differs*), and *all N · differ N* beside the count shows only them, each with why and *leave
   out*; a frame left out can be put back from the bar. The foot says where the frames go (*N frames
@@ -376,8 +378,9 @@ step and the library place of before are this one place.
   layout's bar say *described 64 of 150 (batch 3 of 5)*), stoppable between pictures, and grouped
   together once all are described; a stopped run's descriptions are kept, so the next run
   describes only the rest. *Add to the looks* takes the same numbers from one picture up. The pick
-  page's and the hand-off sheet's likeness checks stay at 32 (`MAX_FRAMES`): they find the odd
-  ones out against the rest in one message, which batches would split. Groups are stored in
+  page's likeness check stays at 32 (`MAX_FRAMES`): it finds the odd ones out against the rest in
+  one message, which batches would split. The hand-off sheet's check asks the server 32 at most at
+  a time too, but the page sends every frame in batches until all are read (Q16, 2026-12-19). Groups are stored in
   `looks.json` (who is in each, its summary, name and id; its tags are the catalog's rows,
   `look_tags`, so renaming or removing a tag reaches a look with no file written), can be
   renamed (the group's tag chip is an `InlineName`: Enter keeps, Esc or leaving gives up) or merged, and tag their renders (`look-a` unless renamed) so a look filters in any

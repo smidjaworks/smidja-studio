@@ -15,7 +15,7 @@ Only the tabs that make sense for the job are offered. A character's portrait, f
 
 Click a picture to choose it. In a dialog, a pane beside the pictures shows the picture you are pointing at with the prompt and seed it was made from (the seed is the number a render starts from), so you can tell near-identical pictures apart. Then press the button at the foot of the dialog to use your choice, or double-click the picture, or press **Enter**. To look at a picture closely first, press **space** to enlarge it.
 
-The picture dialogs of the sheet, the board and the levels are laid out a little differently: two lines above the pictures, first where they come from (**renders** or **assets**) with a **from disk…** button at the end, which opens your computer's own file window, then the search, the filter and the tile size. The picture you choose stands on the right with its prompt; until you choose one, the right side says what it will show and the button at the foot waits.
+The picture dialogs of the sheet, the board and the levels are laid out a little differently: two lines above the pictures, first where they come from (**renders** or **assets**) with a **from disk…** button at the end, which opens your computer's own file window (you can also drop or paste a picture onto the pictures instead), then the search, the filter and the tile size. The picture you choose stands on the right with its prompt; until you choose one, the right side says what it will show and the button at the foot waits.
 
 A few pickers are quicker: when you choose generate's source image, one click picks the picture and closes the dialog.
 

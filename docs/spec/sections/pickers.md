@@ -51,7 +51,10 @@ filmstrip and compose.
   `TwoPane`. The bar is two plain lines: where from (the places' tabs, renders · assets) with
   *from disk…* at its end, a button that opens the system's own file window (no disk tab, no list the
   app draws); then search · all / starred · tags, *show…* and S / M / L. The grid takes the room left
-  and scrolls on its own. The right column (320) is `PickDetail`: the picture chosen or pointed at and
+  and scrolls on its own. Image files dropped on the left pane are taken as *from disk* (Q18,
+  2026-12-19): each goes to `onTake` as a paste's does, so through the same upload (`uploads.py`
+  on the server); a one-picture picker takes the first. While they are dragged over, a `DropVeil`
+  (*drop to add it from disk*) stands over the grid. The right column (320) is `PickDetail`: the picture chosen or pointed at and
   its prompt; before one, the empty slot says what it will show, and the commit waits. The foot is a
   `DialogFoot`: the sheet's says "one cell on the sheet, and an animation of one frame named after it"
   and its commit is *add the picture* (title *add a picture to the sheet*).

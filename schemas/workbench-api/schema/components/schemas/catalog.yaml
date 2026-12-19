@@ -1245,7 +1245,26 @@ GameExportPlan:
     counts:
       $ref: './common.yaml#/ExportCounts'
       description: The ticked rows' files by state (all zero without a folder).
-  required: [rows, manifest, engine, counts]
+    which_counts:
+      $ref: '#/GameExportWhichCounts'
+  required: [rows, manifest, engine, counts, which_counts]
+
+GameExportWhichCounts:
+  type: object
+  description: >-
+    How many sheets each "which" would list with the other options as sent, the count on each
+    of the dialog's choices: `approved`, `review` (approved and to review) and `all`.
+  properties:
+    approved:
+      type: integer
+      minimum: 0
+    review:
+      type: integer
+      minimum: 0
+    all:
+      type: integer
+      minimum: 0
+  required: [approved, review, all]
 
 LicenceVerdict:
   type: string

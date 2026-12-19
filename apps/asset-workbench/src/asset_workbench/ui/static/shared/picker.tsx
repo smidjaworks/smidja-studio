@@ -30,6 +30,7 @@ import type { PickerView, SideEntry } from "./picker_parts.js";
 import { imageFileOf } from "./picker_disk.js";
 import { useRenders } from "./renders.js";
 import { useBanner } from "../ui/banner.js";
+import { useFileDrop } from "../lib/hooks.js";
 
 export { nameOf } from "./picker_model.js";
 export type { PickerItem } from "./picker_model.js";
@@ -117,6 +118,12 @@ type PickerBodyProps = {
   lines?: boolean;
 };
 
+// A drop of image files on the left pane of a two-pane picker that offers "from disk" (D18): each
+// file goes to `onTake`, as a paste's does; one picture's picker takes the first.
+function usePaneDrop(onTake: ((file: File) => void) | null, multi: boolean, isOn: boolean) {
+  return useFileDrop((files) => (multi ? files : files.slice(0, 1)).forEach((file) => onTake && onTake(file)), !isOn || !onTake);
+}
+
 // ---- the body --------------------------------------------------------------------------------------
 //
 //   places       which tabs, in order: "renders", "library", "frameset", "disk"
@@ -142,7 +149,8 @@ type PickerBodyProps = {
 //   lines        a dialog's two panes (D18, approved 2026-12-19): the bar is two plain lines, where
 //                from (the places; "disk" a "from disk…" button that opens the system's window) and
 //                then search · filter · view; the right column is the picture pointed at or chosen
-//                and its prompt, then `aside`. The body is the dialog's whole body (a TwoPane).
+//                and its prompt, then `aside`. The body is the dialog's whole body (a TwoPane). A file
+//                dropped on the left pane is taken as one from disk, as a paste is (`onTake`).
 export function PickerBody(props: PickerBodyProps): JSX.Element {
   const { places, given, keep = null, chosen = [], multi = false, onClick, onUse = null, starredFirst = false, recent = null,
     onTake = null, onMark, useLabel, heading, place = "picker", inline = false, custom = {}, side = null, first = null, aside = null, lines = false } = props;
@@ -150,6 +158,7 @@ export function PickerBody(props: PickerBodyProps): JSX.Element {
   const pictures: Record<string, PickerItem[] | null> = { ...held, ...Object.fromEntries(Object.entries(custom).map(([id, own]) => [id, own.items])) };
   const view = usePickerView({ places, pictures, first, place });
   const pointed = usePointed(Object.values(pictures).flat().filter((item): item is PickerItem => !!item));
+  const [isDropOver, drop] = usePaneDrop(onTake, multi, lines && places.includes("disk"));
   const kept = (items: PickerItem[]) => items.filter((item) => !keep || keep(item));
   const all = kept(view.tab === "disk" ? [] : pictures[view.tab] || []);
   const narrowed = view.tab === "renders" ? applyScope(all, view.scope, NO_KEPT) : all;
@@ -163,9 +172,10 @@ export function PickerBody(props: PickerBodyProps): JSX.Element {
     counted: (id: string) => (pictures[id] ? ` ${kept(pictures[id] || []).length}` : ""),
     handleClick: (item: PickerItem, event: MouseEvent) => { pointed.clicked(item.key); onClick(item, event, flat); },
     enlarge: (item: PickerItem) => view.setOpen(flat.indexOf(item)),
+    isDropOver,
   };
   const body = (
-    <div class={"pkr " + tileClass(view.size) + (inline ? " inline" : "") + (side ? " sided" : "")}
+    <div class={"pkr " + tileClass(view.size) + (inline ? " inline" : "") + (side ? " sided" : "")} {...(lines ? drop : {})}
       onPaste={onTake ? (event) => { const file = imageFileOf(event); if (file) { event.preventDefault(); onTake(file); } } : undefined}
       onKeyDown={onUse ? (event) => {
         if (event.key === "Enter" && pointed.shown && (event.target as HTMLElement).closest(".ptile-pick")) { event.preventDefault(); onUse(pointed.shown); }

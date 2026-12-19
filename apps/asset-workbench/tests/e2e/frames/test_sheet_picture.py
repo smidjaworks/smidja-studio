@@ -85,3 +85,25 @@ def test_a_picture_joins_the_sheet_from_the_menu_or_a_drop(workbench, page, tmp_
     page.reload()
     expect(rows).to_have_count(3)
     expect(rows.nth(1)).to_contain_text("fireball.png")
+
+
+def test_a_file_dropped_on_the_picker_s_pictures_is_added_from_disk(workbench, page, tmp_path):
+    """D18, Q18: the disk tab went; a drop on the left pane takes the file as a paste does."""
+    dot_sheet(workbench, tmp_path, [14 + 9 * i for i in range(4)], "slide")
+    open_stage(page, workbench, "pack")
+    rows = page.locator(".pack-sets .pack-set")
+    expect(rows).to_have_count(1)
+    page.get_by_role("button", name="+ add").click()
+    page.get_by_role("menuitem", name="a picture…").click()
+    dialog = page.get_by_role("dialog", name="a picture on the sheet")
+
+    with page.expect_response("**/build/pack/pictures/ember.png"):
+        drop_file(
+            page,
+            dialog.locator(".two-pane-main .pkr"),
+            "ember.png",
+            png(40, 30, (200, 60, 20, 255), "RGBA"),
+        )
+    expect(dialog).to_have_count(0)
+    expect(rows).to_have_count(2)
+    expect(rows.nth(1)).to_contain_text("ember.png")
