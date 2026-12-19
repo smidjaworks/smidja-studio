@@ -51,6 +51,17 @@ def test_a_render_asked_for_while_another_runs_waits_its_turn_instead_of_being_r
     assert [e["id"] for e in entries] == [first, second]
 
 
+def test_the_line_lists_each_renders_pictures_so_far_and_the_work_left(workbench):
+    _prompts(workbench)
+    done = _ended(workbench, _ask(workbench))
+
+    line = get_json(workbench.base, "/renders")
+
+    [entry] = line["entries"]
+    assert entry["pictures"] == done["result"]["run_image_ids"] and len(entry["pictures"]) == 8
+    assert line["left"] == {"jobs": 0, "seconds": 0}
+
+
 def test_the_render_route_still_answers_with_what_it_made(workbench):
     _prompts(workbench)
 

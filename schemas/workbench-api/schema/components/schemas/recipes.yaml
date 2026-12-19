@@ -241,6 +241,11 @@ RecipeRun:
       type: [string, 'null']
     resumed:
       type: boolean
+    pictures:
+      type: array
+      description: The pictures it has made so far; a recipe run lists none (its steps' jobs do).
+      items:
+        type: string
   required: [id, kind, body, label, state]
 
 RecipeRuns:
@@ -259,6 +264,8 @@ RecipeRuns:
       type: array
       items:
         $ref: '#/RecipeRun'
+    left:
+      $ref: './render-queue.yaml#/LineLeft'
   required: [paused, reason, running, entries]
 
 RunAnswer:
