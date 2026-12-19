@@ -105,7 +105,7 @@ def test_the_table_lists_a_running_render_and_a_waiting_one_and_escape_goes_back
     expect(jobs.locator(".page-head")).to_contain_text("1 running · 1 waiting")
     states = jobs.get_by_role("group", name="show the jobs that are")
     expect(states.get_by_role("button")).to_have_text(
-        ["1running", "1waiting", "0needs you", "0failed today", "0done today"]
+        ["1running", "1waiting", "0needs you", "0failed today", "1done today"]
     )
     expect(jobs.locator(".jobs-group")).to_have_count(1)  # one line: the render line
     expect(jobs.locator(".jobs-group.render .jobs-line-head")).to_contain_text("render line · 2")
@@ -159,7 +159,7 @@ def test_a_recipe_run_is_a_row_that_opens_the_run_and_a_parked_one_waits_for_you
     expect(page.locator(".rc-tabs .run-tab.on")).to_contain_text("a fox")
 
     # Asked again, the other run's tab comes up.
-    open_jobs(page).get_by_role("button", name="answer…").click()
+    job_button(open_jobs(page).locator(".jstrip.at-you"), "answer…").click()
     expect(page.locator(".rc-tabs .run-tab.on")).to_contain_text("a deer")
 
 
@@ -215,8 +215,9 @@ def test_a_run_is_listed_with_stop_while_the_recipes_place_is_off(bare_workbench
     # The run is there with no place to open it in; the refine loop's own run is the loop's.
     expect(rows).to_have_count(1)
     expect(rows).to_contain_text("recipe · a fox")
-    expect(rows.get_by_role("button", name="answer…")).to_have_count(0)
-    rows.get_by_role("button", name="stop").click()
+    stop = job_button(rows, "stop", exact=True)
+    expect(page.get_by_role("menuitem", name="answer…")).to_have_count(0)
+    stop.click()
 
     expect(rows).to_have_count(0)
     states = {e["id"]: e["state"] for e in get_json(bare_workbench.base, "/recipe-runs")["entries"]}

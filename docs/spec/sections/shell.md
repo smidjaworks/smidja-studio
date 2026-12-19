@@ -516,8 +516,8 @@ another branch.
   whatever *show* says). A click on one lists only the rows in that state (a tile of the ended ones
   lists today's ended renders even under *now*); a click on the picked tile lets it go. A row's state
   (`states.ts`) is read from where it is listed and its tone: running (on a line or here), waiting
-  its turn, needs you (parked, held, a dialog's renders ready), failed, done (an ended render, a
-  stopped one too).
+  its turn, needs you (parked, held, a render a restart cut off, a dialog's renders ready), failed,
+  done (an ended render, a stopped one too).
   Then the table (`DataTable`, `.jobs-table`) grouped by line, each line a heading row
   (`.jobs-group <line>`, `line_head.tsx`): *render line · N*, *recipes line · N*, *other work · N*,
   then *ended · N*; beside the name *waits for you* when one of its rows does, else the work left on
