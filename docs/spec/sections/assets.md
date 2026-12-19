@@ -569,8 +569,11 @@ step and the library place of before are this one place.
   - *Add to the catalog…* (`shared/make_dialog.tsx`, catalog canvas 2026-10-28, C4; also a look
     group's button): settings' shell, the kinds in a side list on the left (a search, then
     *character*, *asset* with each asset type, *background* with each layer type), the kind's form
-    beside it. A character takes a role and every picture (one the portrait, the rest its
-    references, *check they match* for renders); an asset or a background takes width, height and
+    beside it. It opens at its full size and stays there whichever kind is picked; while the
+    catalog is read only *character* is offered, and under *asset* a loading line (*loading the
+    kinds…*) and grey rows stand where the kinds arrive (TODO canvas 2026-12-19, 6). A character
+    takes a role and every picture (one the portrait, the rest its references, *check they match*
+    for renders); an asset or a background takes width, height and
     priority and one picture, its source (the others are left out); a background an area, one there
     is or a new one by name, and whether it tiles. *Describe from the portrait* fills the look (the
     notes) and names a kind on a last line: the list marks it with a blue dot and moves to it until

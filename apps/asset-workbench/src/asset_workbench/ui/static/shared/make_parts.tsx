@@ -8,6 +8,7 @@ import { useComfyDown } from "../state/comfy.js";
 import { ComfyNotice } from "./comfy_status.js";
 import { Check, Segmented } from "../ui/toggles.js";
 import { Tabs } from "../ui/tabs.js";
+import { Loading } from "../ui/empty.js";
 import { SelectBox } from "../ui/select.js";
 import { NumberField, TextArea, TextField } from "../ui/fields.js";
 import { IconBox, IconImage, IconSearch, IconUser, IconX } from "../ui/icons.js";
@@ -47,6 +48,7 @@ export function KindNav({ kind }: { kind: KindChoice }): JSX.Element {
       {one.id === suggested && <span class="set-nav-dot testing" title={t("what describe says it is")}></span>}
     </span>] as const)] : [];
   });
+  if (kind.isLoading) nav.push(tw(GROUPS.asset.head));
   const handleSearchKey = (event: KeyboardEvent) => {
     if (event.key === "Enter" && shown.length) { event.preventDefault(); choose(shown[0].id); }
     else if (event.key === "Escape" && query) { event.preventDefault(); event.stopPropagation(); setQuery(""); }
@@ -59,9 +61,18 @@ export function KindNav({ kind }: { kind: KindChoice }): JSX.Element {
           value={query} onInput={(event) => setQuery(event.currentTarget.value)} onKeyDown={handleSearchKey} />
       </label>
       <Tabs vertical label={t("what it is")} value={picked.id} onChange={choose} tabs={nav} />
+      {kind.isLoading && <KindsLoading />}
     </nav>
   );
 }
+
+// Where the catalog's kinds will stand while it is read: a line saying so over a few grey rows.
+const KindsLoading = (): JSX.Element => (
+  <div class="make-kinds-loading">
+    <Loading inline>{t("loading the kinds…")}</Loading>
+    {[0, 1, 2, 3].map((row) => <span key={row} class="skel" aria-hidden="true"></span>)}
+  </div>
+);
 
 // The kind's name and what it makes, marked when it is what describe said.
 export function KindHead({ kind }: { kind: KindChoice }): JSX.Element {

@@ -19,6 +19,7 @@ export default {
   "add to the catalog from {n} images": { one: "přidat do katalogu z {n} obrázku", few: "přidat do katalogu ze {n} obrázků", other: "přidat do katalogu z {n} obrázků" },
   "what it is": "co to je",
   "search kinds": "hledat druhy",
+  "loading the kinds…": "načítám druhy…",
   "character": "postava",
   "asset": "podklad",
   "background": "pozadí",

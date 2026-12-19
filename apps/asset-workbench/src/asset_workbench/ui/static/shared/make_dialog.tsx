@@ -27,18 +27,19 @@ import { KindNav, KindHead, LookField, MakeTop, PicturesField } from "./make_par
 export { fromLibrary, fromRenders, readKind } from "./make_model.js";
 export type { MakePicture } from "./make_model.js";
 
-// The kind chosen in the side list, the one describe suggested, and the search over the list.
-function useKindChoice(catalog: Answer<"getCatalog"> | null, firstKind: string) {
+// The kind chosen in the side list, the one describe suggested, and the search over the list. While
+// the catalog is read only a character is offered, and the list says the rest are on their way.
+function useKindChoice(catalog: Answer<"getCatalog"> | null, isLoading: boolean, firstKind: string) {
   const [kind, setKind] = useState(firstKind);
   const [isByHand, setByHand] = useState(false);
   const [suggested, setSuggested] = useState<string | null>(null);
   const [query, setQuery] = useState("");
-  const kinds = kindsOf(catalog);
+  const kinds = isLoading ? kindsOf(null).slice(0, 1) : kindsOf(catalog);
   const picked = kinds.find((one) => one.id === kind) || kinds[0];
   const choose = (id: string) => { setKind(id); setByHand(true); };
   // Describe moves the list to the kind it named, until one is picked by hand.
   const suggest = (id: string | null) => { setSuggested(id); if (id && !isByHand) setKind(id); };
-  return { kinds, picked, group: picked.group, choose, suggested, suggest, query, setQuery };
+  return { kinds, picked, group: picked.group, choose, suggested, suggest, query, setQuery, isLoading };
 }
 
 // The pictures still in, and the one that is the portrait (an asset's or a background's source).
@@ -103,8 +104,9 @@ type MakeDialogProps = {
 // Everything the dialog holds, and the make.
 function useMakeDialog({ pictures, kind: firstKind = "character", name: firstName = "", words: firstWords = "", extra = null, onMade }: MakeDialogProps) {
   const showBanner = useBanner();
-  const [catalog] = useAnswer(() => api.catalog.read(), [], { onError: (error) => showBanner.error(error) });
-  const kind = useKindChoice(catalog, firstKind);
+  const read = useAnswer(() => api.catalog.read(), [], { onError: (error) => showBanner.error(error) });
+  const catalog = read.answer;
+  const kind = useKindChoice(catalog, read.loading, firstKind);
   const pictured = useChosenPictures(pictures);
   const fields = useMakeFields(firstName, firstWords);
   useEffect(() => { if (catalog) fields.setArea(catalog.areas[0]?.id || "new"); }, [catalog]);

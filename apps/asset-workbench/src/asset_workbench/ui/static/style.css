@@ -1263,6 +1263,12 @@ button.render-blocker:focus-visible { outline: 2px solid var(--accent-info); out
    its top, the section's page beside it, each scrolling on its own. The side list and the page
    are also the make dialog's (shared/make_dialog.tsx). */
 .dialog.settings .dialog-footer .hint { font-size: 12px; }
+/* The make dialog opens at its full size and stays there, whichever kind is picked (TODO canvas
+   2026-12-19, 6); while the kinds are read, a loading line and grey rows stand in their place. */
+.dialog.make-dialog { height: min(820px, 86vh); }
+.make-kinds-loading { display: flex; flex-direction: column; padding: 0 10px; }
+.make-kinds-loading .skel { height: 10px; margin: 9px 0; }
+.make-kinds-loading .skel:nth-of-type(2n) { width: 55%; }
 .settings-main { flex: 1; min-height: 0; display: flex; }
 .settings-nav { width: 208px; flex: none; display: flex; flex-direction: column; gap: 10px; padding: 12px 10px;
   background: var(--bg-bar); border-right: 1px solid var(--border-subtle); overflow-y: auto; }
