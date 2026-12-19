@@ -3879,6 +3879,10 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .fedit-compare-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 @media (max-width: 760px) { .fedit-look { grid-template-columns: 1fr; } }
 @media (max-width: 760px) { .fedit-body { grid-template-columns: 1fr; } }
+/* A new variation is a tool (approved 2026-12-19, D24): start from heads the left, the pictures on the stage. */
+.nv-start-hint { min-width: 0; }
+.nv .dialog-stage > .fedit-in { width: min(360px, 100%); }
+.nv .dialog-stage > .empty-inline { max-width: 420px; }
 
 /* Make the missing directions (stages/catalog/directions.js). */
 .dirs-body { display: flex; flex-direction: column; gap: 14px; }

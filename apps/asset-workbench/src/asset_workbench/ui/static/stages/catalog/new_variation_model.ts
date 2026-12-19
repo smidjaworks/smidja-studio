@@ -63,7 +63,7 @@ export const VARIATION_PRESETS = [
 export const itemsText = (name: string, slot: string): string =>
   modelPrompt("look.instruction", { name, items: modelPrompt("look.item", { n: 2, slot }) });
 
-const kept = (): string => t("the first becomes the variation's picture and the first of its gallery; all wait in assets");
+const kept = (): string => t("the first becomes the variation's picture; all wait in assets");
 const launched = (total: number): string => tn(total, "rendering {n} picture of the variation. Carry on; it is followed in the title bar.",
   "rendering {n} pictures of the variation. Carry on; they are followed in the title bar.");
 const failed = (why: string): string => t("the variation's picture failed: {why}", { why });
@@ -72,7 +72,7 @@ const jobOf = (pictures: ReadonlyArray<EditPicture>): string => t("a new variati
 // her picture: her own prompt, changed where the variation differs (a variant's box).
 export const HER_MODE: EditMode = {
   kind: VARIATION, isVariant: true, tag: "variation", title: jobOf, kept,
-  go: () => t("render the variation"), notReady: () => t("choose a pipeline, a name and write the prompt"),
+  go: (total) => t("render {n}", { n: total }), notReady: () => t("choose a pipeline, a name and write the prompt"),
   job: jobOf, launched, failed,
 };
 

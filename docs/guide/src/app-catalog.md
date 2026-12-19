@@ -217,14 +217,14 @@ Between the two stands a **variant**: a different body or palette of the same id
 
 Choose **make ▾** in the character's head and then **a variation…**, or use **+ a variation…** in the list or the family strip. A bar comes up at the foot of the page with the character's picture. Finish the sentence it starts, for example *Moss Imp, but made of embers*, and press **render**. The variation is made at once, named after the first words you typed (rename it in its details), and the character's picture goes through an edit pipeline with your words. The chip beside the button sets how it renders. When the render lands, its first picture becomes the variation's portrait.
 
-For the other ways to start, press **other ways…** in the bar. It opens a dialog where **start from** says where the variation's picture comes from:
+For the other ways to start, press **other ways…** in the bar. It opens a dialog with the pictures that go in on the left and what you decide on the right. **start from**, at the top of the left, says where the variation's picture comes from:
 
 - **her picture** renders the base's portrait through an edit pipeline. The base's own prompt is in the box for you to change, and presets such as *fire form* or *winter coat* add their words.
 - **a picture I have** uses a picture you already kept. Nothing is rendered.
 - **items** renders the portrait together with an item's picture.
 - **a recolour** opens recolour on the portrait, which makes the variation, named by the look you save.
 
-Give it a **name**, and in **its own from the start** tick the animations it will have of its own. The rest follow the base. **render the variation** makes the variation at once and puts its render on the line. You can close the dialog. When the render lands, its first picture becomes the variation's portrait and the first picture of its gallery, and the rest wait in the assets for review.
+Give it a **name**, and in **its own from the start** tick the animations it will have of its own. The rest follow the base. Under them are the prompt, the pipeline and its render options. **render** (with how many pictures) makes the variation at once and puts its render on the line. You can close the dialog. When the render lands, its first picture becomes the variation's portrait, and all of them wait in the assets for review.
 
 ### What a variation owns and what it follows
 

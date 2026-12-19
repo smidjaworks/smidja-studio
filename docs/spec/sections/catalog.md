@@ -379,7 +379,10 @@ chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in th
   offers *a variation…* (on a variation, *a variation of <base>…*, made under the base), and the
   variation bar its *other ways…*. It is the
   variant dialog aimed at a variation (the parts of `shared/edit_pictures.tsx`), a dialog session
-  drawn by the shell: *a new variation · <base>*. *start from* chooses *her picture* (her portrait
+  drawn by the shell: *a new variation · <base>*, titled *new variation of <base>*. A tool, 1120 wide
+  (approved 2026-12-19, D24; `TwoPane`): *start from* heads the left, the pictures that go in on the
+  stage under it; name and prompt lead the 320 column, the pipeline and its options close it; the
+  foot is `DialogFoot`. *start from* chooses *her picture* (her portrait
   through the edit pipeline, her own prompt in the box to change, presets *fire form*, *spirit
   form*, *crystal form*, *winter coat*, *battle-worn*, *younger* that add their words,
   `model_prompts/variation/`, and name an unnamed variation), *a picture I have* (a kept picture
@@ -389,7 +392,7 @@ chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in th
   is filled in and answered by that name). A
   *name* and *its own from the start* (chips of the base's required types; each ticked gets planned
   rows in every direction, the rest follow the base) go with the first three, and a line says a
-  different person is a character of their own, related. *render the variation* makes the variation
+  different person is a character of their own, made with *+ character* (the name's hint). *render N* makes the variation
   first (`POST /catalog/characters/variation` with `own`), then puts the edit on the line with
   `portrait_of` = its id, so the server gives it the first picture as the render lands; the dialog
   closes and the jobs pill follows it (*see the pictures…* leads to assets, to review, tagged

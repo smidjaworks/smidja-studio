@@ -1,12 +1,14 @@
-// The new-variation dialog's own fields (new_variation.tsx), beside the edit dialog's: how it
-// starts, its name, the item (from items), what it owns from the start, and the line that says a
-// different person is a character of their own.
+// The new-variation dialog's own fields (new_variation.tsx), a tool (approved 2026-12-19, D24):
+// how it starts heads the left, because it decides which pictures go in; its name (with the line
+// that says a different person is a character of their own), the item (from items) and what it
+// owns from the start stand in the column beside the edit dialog's prompt, pipeline and options.
 
 import type { JSX } from "preact";
 import { Segmented } from "../../ui/toggles.js";
 import { Captioned, TextField } from "../../ui/fields.js";
 import { SelectBox } from "../../ui/select.js";
 import { ChipGroup } from "../../ui/chip.js";
+import { PaneBar } from "../../ui/two_pane.js";
 import { t, tw } from "../../lib/i18n.js";
 import { STARTS, requiredTypes } from "./new_variation_model.js";
 import type { Start } from "./new_variation_model.js";
@@ -21,29 +23,35 @@ function startHint(start: Start): string {
   return t("recolour opens on her picture, with “a variant in the catalog” ticked");
 }
 
+// The head of the left pane: how the variation starts.
+export function StartBar({ choices }: { choices: Choices }): JSX.Element {
+  return (
+    <PaneBar>
+      <span class="field-cap">{t("start from")}</span>
+      <Segmented label={t("start from")} value={choices.start} onChange={choices.setStart}
+        options={STARTS.map(([value, label]) => [value, tw(label)])} />
+      <span class="hint nv-start-hint">{startHint(choices.start)}</span>
+    </PaneBar>
+  );
+}
+
 type VariationFieldsProps = { base: Character; data: CatalogData; choices: Choices };
 
-export function VariationFields({ base, data, choices }: VariationFieldsProps): JSX.Element {
-  const isRecolour = choices.start === "recolour";
+// Its name, and that another person is a character of their own.
+export function NameField({ base, choices }: Omit<VariationFieldsProps, "data">): JSX.Element | null {
+  if (choices.start === "recolour") return null;
   return (
-    <>
-      <Captioned label={t("start from")}>
-        <Segmented label={t("start from")} value={choices.start} onChange={choices.setStart}
-          options={STARTS.map(([value, label]) => [value, tw(label)])} />
-        <span class="hint">{startHint(choices.start)}</span>
-      </Captioned>
-      {!isRecolour && <Captioned label={t("name")}>
-        <TextField bare label={t("name")} value={choices.name} placeholder={t("Fire form")}
-          onInput={(event) => choices.setName(event.currentTarget.value)} /></Captioned>}
-      {choices.start === "items" && <ItemField choices={choices} />}
-      {!isRecolour && <OwnTypes base={base} data={data} choices={choices} />}
-      <p class="hint">{t("another person, not her in another form (a sister, a rival)? make a character with + character and relate them")}</p>
-    </>
+    <Captioned label={t("name")}>
+      <TextField bare label={t("name")} value={choices.name} placeholder={t("Fire form")}
+        onInput={(event) => choices.setName(event.currentTarget.value)} />
+      <span class="hint">{t("a form of {name} · another person (a sister, a rival) is a character of their own, made with + character", { name: base.name })}</span>
+    </Captioned>
   );
 }
 
 // The item whose picture goes in as picture 2; only items with a picture are offered.
-function ItemField({ choices }: { choices: Choices }): JSX.Element {
+export function ItemField({ choices }: { choices: Choices }): JSX.Element | null {
+  if (choices.start !== "items") return null;
   if (!choices.items.length) return <span class="hint">{t("no item has a picture yet; give one a source in the catalog's assets")}</span>;
   return (
     <Captioned label={t("item")}>
@@ -54,7 +62,8 @@ function ItemField({ choices }: { choices: Choices }): JSX.Element {
 }
 
 // The base's required types as chips: a ticked one gets planned rows for the variation now.
-function OwnTypes({ base, data, choices }: VariationFieldsProps): JSX.Element {
+export function OwnTypes({ base, data, choices }: VariationFieldsProps): JSX.Element | null {
+  if (choices.start === "recolour") return null;
   const types = requiredTypes(data, base);
   return (
     <Captioned label={t("its own from the start")}>
