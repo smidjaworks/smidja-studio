@@ -73,8 +73,8 @@ whichever is open.
   pick, and goes once the picks are saved or it is dismissed. The host's `onBack` (the shell's
   `visitPlace`) is the way back.
 - Sheets: `framesource.tsx` (import: a `form` dialog, one column (desktop look canvas
-  2026-12-04, G): *from* a video or a folder of images as chips with one hint, the path with its
-  list shut until *choose…* (a video is clicked there and named under the path), the set's name,
+  2026-12-04, G): *from* a video or a folder of images as chips with one hint, the path, typed
+  (in the desktop window *choose…*, or *choose files…* for a video, opens the system's window), the set's name,
   a video's start, end and max frames in one row, and new / add / replace under *more*, held open
   while the name is taken), `shared/mirror_sheet.tsx` (flip left-right or upside down, into a set of its own),
   `frame_edit.tsx` (edit with a pipeline…, below),

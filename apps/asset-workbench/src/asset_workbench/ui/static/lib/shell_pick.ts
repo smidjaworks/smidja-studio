@@ -2,7 +2,7 @@
 // (a page is never told where on the disk a file it was given is). The page posts
 // `pick:{id, title, start, files, kind}` and the window answers with a `smidja:picked` event,
 // {id, path}, its path empty when nothing was picked (apps/desktop-shell, internal/pick). In a
-// browser there is no such window: the caller shows the folder list (shared/folder_browser.tsx).
+// browser there is no such window: the path is typed (shared/folder_browser.tsx).
 
 import { inDesktopWindow, postToWindow } from "./shell.js";
 

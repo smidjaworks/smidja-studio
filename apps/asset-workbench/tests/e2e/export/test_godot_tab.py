@@ -20,9 +20,8 @@ def test_the_open_dialog_says_it_is_a_godot_project_and_keeps_renders_out_of_git
     page.goto(f"{bare_workbench.base}/")
     page.get_by_role("button", name=re.compile("from an idea")).click()
     dialog = page.locator(".dialog[aria-label='open a game']")
-    path = dialog.get_by_title("type or paste a path, then press Enter")
+    path = dialog.get_by_title("type or paste a path")
     path.fill(str(folder))
-    path.press("Enter")
 
     card = dialog.locator(".card", has_text="a Godot project")
     expect(card).to_contain_text("Knight Quest")

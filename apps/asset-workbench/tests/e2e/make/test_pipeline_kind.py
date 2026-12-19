@@ -118,12 +118,9 @@ def test_importing_a_workflow_says_what_kind_it_is_and_why(workbench, page, tmp_
 
     page.get_by_role("button", name=re.compile("import workflow")).click()
     browse = page.locator(".pipes-import")
-    # The first listing (the default folder) lands before the typed one, not over it.
-    expect(browse.locator(".browse-list li").first).to_be_visible()
-    path = browse.get_by_label("path")
-    path.fill(str(folder))
-    path.press("Enter")
-    browse.locator(".browse-list").get_by_role("button", name=re.compile("wan-i2v.json")).click()
+    # In a browser the workflow's path is typed, then imported.
+    browse.get_by_label("path").fill(str(folder / "wan-i2v.json"))
+    browse.get_by_role("button", name="import", exact=True).click()
 
     expect(page.locator(".toast").last).to_contain_text(
         "imported wan-i2v.json into this game: a video pipeline, since it saves with VHS_VideoCombine"

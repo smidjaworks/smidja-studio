@@ -11,7 +11,7 @@ import * as api from "../lib/api.js";
 import { useBanner } from "../ui/banner.js";
 import { Segmented } from "../ui/toggles.js";
 import { SelectBox } from "../ui/select.js";
-import { IconComfy, IconImage, IconPlus } from "../ui/icons.js";
+import { IconComfy, IconPlus } from "../ui/icons.js";
 import { FolderField, useFolder } from "./folder_browser.js";
 import { KINDS, KindTag, PipelineIcon, kindName, kindOf } from "./pipeline_kind.js";
 import { RemoveDialog } from "./remove_dialog.js";
@@ -165,9 +165,10 @@ export function PipelinesTab({ current, onCleared, onChanged }: PipelinesOptions
   const importFile = (path: string) => pipelines.copy(path, into, (wf, check) => importedLine(wf, into, check));
   return <div class="game-tab">
     <PipelinesTools workflows={workflows} only={only} onOnly={setOnly} into={into} onInto={setInto} isImporting={isImporting}
-      onImport={() => { if (isImporting) setImporting(false); else { setImporting(true); folder.browse(); } }} />
+      onImport={() => setImporting(!isImporting)} />
     {isImporting && <div class="pipes-import">
-      <FolderField folder={folder} open fileIcon={IconImage} onFile={importFile} empty={t("no subfolders or workflows here")} />
+      <FolderField folder={folder} open onFile={importFile} onEnter={(path) => path.trim() && importFile(path.trim())} />
+      <button type="button" class="btn tonal" disabled={!folder.path.trim()} onClick={() => importFile(folder.path.trim())}>{t("import")}</button>
     </div>}
     {rows.length === 0
       ? <EmptyState inline icon={IconComfy} title={only === "all" ? t("no pipelines yet") : t("no {kind} pipelines yet", { kind: kindName(only) })}>{t("Import a ComfyUI workflow.")}</EmptyState>

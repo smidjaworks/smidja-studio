@@ -334,7 +334,6 @@ export default {
   "no saved prompt matches “{query}”": "žádný uložený prompt neodpovídá „{query}“",
   "no sheets in assets yet; save one on the sheet page": "v podkladech zatím nejsou listy; ulož nějaký na stránce listu",
   "no styles yet": "zatím žádné styly",
-  "no subfolders or workflows here": "nejsou tu podsložky ani workflow",
   "no {kind} pipelines yet": "zatím žádné pipeline typu {kind}",
   "not checked": "nezkontrolováno",
   "not linked to a frame set": "nepropojeno se sadou snímků",

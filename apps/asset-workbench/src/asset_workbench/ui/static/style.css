@@ -1444,7 +1444,6 @@ button.render-blocker:focus-visible { outline: 2px solid var(--accent-info); out
 .set-stored { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border: 1px solid var(--accent-ok);
   border-radius: 12px; color: var(--accent-ok); background: var(--accent-ok-bg); font-size: 12px; }
 .set-folder-foot { display: flex; justify-content: flex-end; gap: 8px; }
-.folder-field .browse-list.set-browse { max-height: 200px; }
 .opt-cards.grid { display: grid; gap: 6px; }
 /* The themes as cards with a small window each (4B), and dark mode beside them as a switch. */
 .set-themes { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 10px; }
@@ -1511,7 +1510,7 @@ button.render-blocker:focus-visible { outline: 2px solid var(--accent-info); out
 }
 .path.placeholder { color: var(--text-tertiary); }
 
-/* The folder / preset browser: a path field, an up button, and a listing. */
+/* The path field and choose…, and the closed games' list in the open dialog. */
 .browse-bar { display: flex; gap: 8px; align-items: center; }
 .browse-bar .knob { flex: 1; }
 .browse-bar .select.text { width: 100%; }
@@ -1526,12 +1525,8 @@ button.render-blocker:focus-visible { outline: 2px solid var(--accent-info); out
 }
 .browse-row:hover { background: var(--bg-panel-raised); color: var(--text-primary); }
 .browse-row.selected { background: var(--bg-panel-raised); color: var(--accent-brand); }
-/* FolderField: the path and browse…, the list under it with up as its first row (board 2 A). */
+/* FolderField: the path, and choose… for the system's window in the desktop window. */
 .folder-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.folder-field .browse-list { border: 1px solid var(--border-strong); border-radius: var(--radius-md); padding: 4px; max-height: 260px; }
-.folder-field .browse-up .browse-row { color: var(--text-tertiary); }
-.folder-field .browse-up .browse-row:disabled { opacity: .4; cursor: default; background: none; }
-.folder-field .browse-none { padding: 6px 8px; }
 
 /* The pipeline picker: presets as selectable rows, each wearing its type icon. */
 .preset-list { display: flex; flex-direction: column; gap: 6px; }
@@ -3071,13 +3066,11 @@ span.fchip > button:focus-visible { outline: 2px solid var(--accent-info); outli
 .lbx-file .facts { margin-top: 4px; }
 @media (max-width: 760px) { .lib-search { max-width: none; } }
 
-/* The open dialog: the browser takes the dialog's height while the side lists closed projects. */
+/* The open dialog: the path on the left while the side lists closed projects. */
 @media (min-width: 761px) {
   .open-dialog { grid-template-rows: minmax(0, 1fr); }
-  .open-dialog .folder-field { flex: 1; min-height: 0; }
-  .open-dialog .handoff-main .browse-list { flex: 1; min-height: 0; max-height: none; }
 }
-.open-dialog .badge { margin-left: auto; }
+
 .open-foot .btn { flex: none; white-space: nowrap; }
 .open-foot .open-path {
   flex: 1; align-self: center; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
@@ -3487,7 +3480,8 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .game-tab { display: flex; flex-direction: column; gap: 12px; }
 .game-tab-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .game-tabs { margin-bottom: 14px; }
-.pipes-import { border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 10px; }
+.pipes-import { display: flex; gap: 8px; align-items: center; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 10px; }
+.pipes-import .folder-field { flex: 1; }
 .pipes-table tr.on > * { background: var(--bg-panel-raised); }
 .pipes-name { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
 .pipes-actions { display: flex; align-items: center; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
@@ -3541,9 +3535,7 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .btn.text.remove { color: var(--accent-danger); margin-right: auto; }
 .btn.text.remove:hover:not(:disabled) { background: var(--accent-danger-bg); color: var(--accent-danger); }
 .bulk-rule { width: 1px; height: 20px; flex: none; background: var(--border-strong); }
-.import-list { max-height: 260px; overflow-y: auto; }
-.import-list li.on button { background: var(--accent-info-bg); color: var(--text-primary); }
-/* A rendered clip being decoded: its poster and prompt, in place of the browser. */
+/* A rendered clip being decoded: its poster and prompt, in place of the path. */
 .import-clip { display: flex; gap: 10px; align-items: center; }
 .import-clip img { width: 96px; height: 96px; object-fit: cover; border-radius: 6px; background: var(--bg-panel-raised); }
 

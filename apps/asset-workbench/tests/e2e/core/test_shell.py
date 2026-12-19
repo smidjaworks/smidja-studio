@@ -76,10 +76,11 @@ def test_the_footage_door_opens_a_folder_straight_onto_the_build_start_page(bare
     page.goto(f"{wb.base}/")
     page.get_by_role("button", name=re.compile("from footage")).click()
 
-    expect(page.locator(".browse-list li").first).to_be_visible()
-    path = page.get_by_title("type or paste a path, then press Enter")
+    # In a browser the path is typed: no folder list, no choose… (that is the desktop window's).
+    path = page.get_by_title("type or paste a path")
+    expect(path).to_be_visible()
+    expect(page.locator(".dialog").get_by_role("button", name="choose…")).to_have_count(0)
     path.fill(str(wb.project))
-    path.press("Enter")
     expect(page.locator(".dialog .open-path")).to_have_text(str(wb.project))
     # From footage, the way in starts on frames, and the one yes says so (canvas 2026-11-18, 6B).
     ways = page.get_by_role("radiogroup", name="open it")
@@ -106,9 +107,8 @@ def test_a_folder_the_workbench_worked_in_opens_as_a_game_even_from_the_footage_
     (wb.project / ".asset-workbench").mkdir()
     page.goto(f"{wb.base}/")
     page.get_by_role("button", name=re.compile("from footage")).click()
-    path = page.get_by_title("type or paste a path, then press Enter")
+    path = page.get_by_title("type or paste a path")
     path.fill(str(wb.project))
-    path.press("Enter")
     expect(page.locator(".dialog .open-path")).to_have_text(str(wb.project))
     ways = page.get_by_role("radiogroup", name="open it")
     expect(ways.get_by_role("radio", name=re.compile("^as a game"))).to_have_attribute(
@@ -158,10 +158,6 @@ def test_a_medium_dialog_is_as_tall_as_the_window_lets_it_up_to_its_ceiling(
     assert round(box["width"]) == 880
     assert abs(box["height"] - tall) <= 1
     assert box["y"] >= 0 and box["y"] + box["height"] <= window[1]
-    # The folder list takes the height the dialog gained: it ends where the body does.
-    listing = dialog.locator(".browse-list").bounding_box()
-    body = dialog.locator(".dialog-body").bounding_box()
-    assert abs((listing["y"] + listing["height"]) - (body["y"] + body["height"])) <= 16
     foot = dialog.locator(".dialog-footer").bounding_box()
     assert foot["y"] + foot["height"] <= box["y"] + box["height"] + 1
 
@@ -721,9 +717,8 @@ def test_a_folder_is_chosen_as_every_folder_is_and_kept_with_use_this_folder(
     open_stage(page, workbench, "prompts")
     dialog = open_settings(page)
     dialog.get_by_role("tab", name="assets").click()
-    dialog.get_by_label("assets folder").fill(str(tmp_path))
-    dialog.get_by_label("assets folder").press("Enter")  # goes there, as every folder field does
-    dialog.get_by_role("button", name="kept-images").click()
+    # In a browser the path is typed; the desktop window's choose… asks the system's window.
+    dialog.get_by_label("assets folder").fill(str(tmp_path / "kept-images"))
     expect(dialog.get_by_label("assets folder")).to_have_value(str(tmp_path / "kept-images"))
     assert not get_json(workbench.base, "/settings.json")["library_path"].endswith("kept-images")
 

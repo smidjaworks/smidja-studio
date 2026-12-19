@@ -7,7 +7,6 @@ import * as api from "../lib/api.js";
 import { t } from "../lib/i18n.js";
 import { inDesktopWindow } from "../lib/shell.js";
 import { pickPath } from "../lib/shell_pick.js";
-import { isWorkedIn } from "../shared/folder_browser.js";
 import type { ShellCore } from "./core.js";
 import type { Studio } from "./projects.js";
 
@@ -26,16 +25,13 @@ export function landOpened(core: ShellCore, landOn: LandOn, door: Door, answer: 
 }
 
 // A folder the workbench has worked in opens as a game whichever door led to it.
-const doorOf = async (path: string, door: Door): Promise<Door> => {
-  if (door === "idea") return door;
-  const listing = await api.browse(path, "folder").catch(() => null);
-  return listing && isWorkedIn(listing.entries) ? "idea" : door;
-};
+const doorOf = (folder: Answer<"readGodotFolder"> | null, door: Door): Door => (folder?.worked ? "idea" : door);
 
 async function openPicked(core: ShellCore, landOn: LandOn, asked: Door): Promise<void> {
   const path = await pickPath({ title: t("open a game") });
   if (!path) return;
-  const [door, godot] = await Promise.all([doorOf(path, asked), api.projects.godotFolder(path).catch(() => null)]);
+  const godot = await api.projects.godotFolder(path).catch(() => null);
+  const door = doorOf(godot, asked);
   if (godot?.project && godot.gitignore.length > 0) { core.asks.setGodotAsk({ path, door, godot }); return; }
   const [answer, id] = await api.projects.openPath(path);
   landOpened(core, landOn, door, answer, id);

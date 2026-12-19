@@ -111,10 +111,8 @@ def test_from_an_idea_to_kept_renders_and_a_frame_set_on_pick(bare_workbench, pa
     page.get_by_role("button", name=re.compile("from an idea")).click()
 
     # A folder becomes the project.
-    path = page.get_by_title("type or paste a path, then press Enter")
-    # Typed at once, before the first listing (drives or home) may have arrived: it must not win.
+    path = page.get_by_title("type or paste a path")
     path.fill(str(wb.project))
-    path.press("Enter")
     dialog = page.locator(".dialog[aria-label='open a game']")
     expect(dialog.locator(".open-path")).to_have_text(str(wb.project))
     dialog.get_by_role("button", name="open game").click()

@@ -73,7 +73,7 @@ function SourcesBody({ sources }: { sources: Sources }): JSX.Element {
       stays={t("Nothing in the folder is deleted: its frames and what was built from them stay on disk, and the folder can be added again.")}
       onConfirm={() => remove(removing.id || "")} onClose={() => setRemoving(null)} />}
     {isAdding
-      ? <FolderField folder={folder} open className="import-list" label={t("footage folder")} />
+      ? <FolderField folder={folder} open label={t("footage folder")} />
       : <button type="button" class="btn tonal src-more" onClick={() => setAdding(true)}>{t("+ add a folder…")}</button>}
     <DialogError error={sources.problem} />
   </div>;

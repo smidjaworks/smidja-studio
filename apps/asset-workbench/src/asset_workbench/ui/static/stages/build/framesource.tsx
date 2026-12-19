@@ -2,15 +2,15 @@
 // half works on its own. A folder of images is copied in (natural order); a
 // video is decoded into frames. Both land in the same frame-set folder the
 // renders do, and the pick page opens on it. Given a rendered clip (`render`, from
-// the gallery's build sprites), the sheet decodes that clip: there is nothing to
-// browse, and the set is named after its prompt; "then on to a sheet" runs the clip lane
+// the gallery's build sprites), the sheet decodes that clip: there is no path to
+// give, and the set is named after its prompt; "then on to a sheet" runs the clip lane
 // (clip_lane.tsx) on what it extracted, and the sheet opens the build step it stopped at.
-// One column, as big as its fields (desktop look canvas 2026-12-04, G): from, the path (its list
-// shut until asked), the name, a video's range in one row; what a taken name does under *more*,
+// One column, as big as its fields (desktop look canvas 2026-12-04, G): from, the path (typed, or
+// chosen in the system's window in the desktop window), the name, a video's range in one row; what a taken name does under *more*,
 // held open while the name is taken.
 
 import type { JSX } from "preact";
-import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
+import { useState } from "../../vendor/hooks.module.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { DialogError } from "../../ui/dialog_error.js";
 import { useBanner } from "../../ui/banner.js";
@@ -69,20 +69,10 @@ const seconds = (value: unknown): string => (typeof value === "number" ? String(
 const rangeEnd = (render: ImportRender | null, end: "start" | "end"): string =>
   (render && render.range && render.range.label ? seconds(render.range[end]) : "");
 
-// The folder browsed for a source: browsed again when the source changes, unless it was already
-// open when the sheet opened, or a clip is extracted (nothing to browse).
-function useSourceFolder(source: Source, render: ImportRender | null, setChosen: (path: string) => void): Folder {
+// The path given for a source: a folder of images, or a video file.
+function useSourceFolder(source: Source): Folder {
   const kind = SOURCES.find((entry) => entry.id === source)!; // every Source is in SOURCES
-  const folder = useFolder(kind.pick);
-  const isOpening = useRef(true);
-  useEffect(() => {
-    setChosen("");
-    const wasOpening = isOpening.current;
-    isOpening.current = false;
-    if ((wasOpening && folder.started()) || render) return;
-    folder.browse();
-  }, [source]);
-  return folder;
+  return useFolder(kind.pick);
 }
 
 // What is asked beside the name: the range and cap, the lane.
@@ -108,13 +98,11 @@ function useImport({ source: first = "folder", sets: given, render = null, onDon
   const showBanner = useBanner();
   const track = useProgress();
   const [source, setSource] = useState<Source>(render ? "video" : first);
-  const [chosen, setChosen] = useState("");
   const fields = useImportFields(render);
   const [made, setMade] = useState<FrameSet | null>(null);
   const { busy, problem, run: act } = useAction({ inline: true });
-  const folder = useSourceFolder(source, render, setChosen);
-  // A folder is chosen by being open; a video by being clicked.
-  const target = render ? render.id : source === "folder" ? folder.path : chosen;
+  const folder = useSourceFolder(source);
+  const target = render ? render.id : folder.path.trim();
   // The name follows the source until typed (a clip's prompt, the folder's or the video's leaf);
   // the build page knows the sets there are, the gallery does not, so then they are read.
   const setName = useSetName({ given, suggest: render ? clipName(render) : leafName(target) });
@@ -132,7 +120,7 @@ function useImport({ source: first = "folder", sets: given, render = null, onDon
     });
   };
   // The chips are the answer to a taken name (shared/replace_set.tsx): nothing is asked again.
-  return { source, setSource, setName, chosen, setChosen, fields, made, busy, problem, folder, target, clean, run };
+  return { source, setSource, setName, fields, made, busy, problem, folder, target, clean, run };
 }
 
 export function ImportSheet(props: ImportSheetProps): JSX.Element {
@@ -192,12 +180,10 @@ function ClipFrom({ render }: { render: ImportRender }): JSX.Element {
   );
 }
 
-// Importing files: a folder or a video, browsed; the list opens on *choose…*, and a video is
-// clicked in it, so the one chosen is said under the path.
+// Importing files: a folder or a video, its path typed or chosen in the system's window.
 function SourceFrom({ state }: { state: ImportState }): JSX.Element {
-  const { source, setSource, folder, chosen, setChosen } = state;
+  const { source, setSource, folder } = state;
   const kind = SOURCES.find((entry) => entry.id === source)!; // every Source is in SOURCES
-  const isVideo = source === "video";
   return (
     <>
       <Captioned label={t("from")}>
@@ -205,9 +191,7 @@ function SourceFrom({ state }: { state: ImportState }): JSX.Element {
           options={SOURCES.map((entry) => [entry.id, tw(entry.label)])} />
         <span class="hint">{tw(kind.hint)}</span>
       </Captioned>
-      <FolderField folder={folder} label={t("path")} className="import-list" chosen={chosen} onFile={setChosen}
-        hint={isVideo ? <span title={chosen}>{chosen ? folderName(chosen) : t("choose a video")}</span> : null}
-        empty={isVideo ? t("no videos or subfolders here") : t("no subfolders here")} />
+      <FolderField folder={folder} label={t("path")} />
     </>
   );
 }

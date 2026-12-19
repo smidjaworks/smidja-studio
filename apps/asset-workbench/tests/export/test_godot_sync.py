@@ -93,7 +93,11 @@ def test_the_open_dialog_reads_a_project_and_the_gitignore_lines_go_in_only_when
         "worked": False,
         "gitignore": ["smidja/renders/", "smidja/frames/"],
     }
-    assert other["project"] is False and other["name"] is None
+    assert other["project"] is False and other["name"] is None and other["worked"] is False
+    # Any folder the workbench worked in says so, Godot or not: the open dialog and the system
+    # window's open choose "as a game" by it.
+    (plain / ".asset-workbench").mkdir()
+    assert get_json(bare_workbench.base, f"/projects/godot.json?path={plain}")["worked"] is True
     _open(bare_workbench, folder, gitignore=True)
     assert (folder / ".gitignore").read_text(encoding="utf-8") == (
         ".godot/\nsmidja/out/\nsmidja/renders/\nsmidja/frames/\n"

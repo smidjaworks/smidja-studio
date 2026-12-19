@@ -87,14 +87,13 @@ type ChooseProgramProps = {
   onCancel: () => void;
 };
 
-// Choosing a program by hand: the path, choose files… for the folders and programs under it.
+// Choosing a program by hand: the path, typed or chosen in the system's window.
 function ChooseProgram({ row, busy, onUse, onCancel }: ChooseProgramProps): JSX.Element {
   const [path, setPath] = useState(row.set_path || "");
   const folder = useFolder("program", { value: path, onChange: setPath });
   return (
     <div class="prog-choose">
-      <FolderField folder={folder} name={t("{name} program path", { name: row.name })} onFile={setPath} chosen={path}
-        className="set-browse" />
+      <FolderField folder={folder} name={t("{name} program path", { name: row.name })} />
       <div class="set-folder-foot">
         <button type="button" class="btn small text" onClick={onCancel}>{t("cancel")}</button>
         <button type="button" class="btn small filled" disabled={busy || !path.trim()} onClick={() => onUse(path.trim())}>{t("use this program")}</button>
