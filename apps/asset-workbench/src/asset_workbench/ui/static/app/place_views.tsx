@@ -20,7 +20,7 @@ import { GuideView } from "../panels/guide_place.js";
 import { ProjectsView } from "./step_views.js";
 import type { GenerateTabsAnswer } from "./generate_tabs.js";
 import type { Shell } from "./shell.js";
-import { sendVariant } from "./variant_generate.js";
+import { goesTo, sendMoreLike } from "./variant_generate.js";
 
 type PlaceViewProps = { shell: Shell; gameLabel: string | null };
 type PlaceViewDraw = (props: PlaceViewProps) => JSX.Element;
@@ -50,7 +50,7 @@ function AssetsPlaceView({ shell, gameLabel }: PlaceViewProps): JSX.Element {
       tabNames={tabs.names} workflows={tabs.workflows} onChanged={shell.review.bumpAssets} onBuilt={builtFromAssets(actions)}
       onCatalog={isPlace("catalog") ? actions.madeInCatalog : null}
       onRecipes={isPlace("recipes") ? () => actions.goPlace("recipes") : null}
-      onToPrompts={(row) => { sendVariant(shell, row, true); }}
+      onToPrompts={(rows) => { void sendMoreLike(shell, rows); }} moreTo={(row) => goesTo(shell, row)}
       onOpenSet={(opened) => actions.openFrameSet(opened, opened.sheet ? "pack" : "edit")}
       importing={{ kinds: kindsOn(settings), listFirst: !!settings?.import_list_first }} />
   );

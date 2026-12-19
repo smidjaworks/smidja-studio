@@ -3040,6 +3040,9 @@ span.fchip > button:focus-visible { outline: 2px solid var(--accent-info); outli
 .lbx-marks { display: flex; align-items: flex-start; gap: 8px; }
 .lbx-marks > :first-child { flex: 1; min-width: 0; }
 .lbx-more .btn.filled:not(.small) { width: 100%; justify-content: center; }
+/* Where its row goes: the pipeline that made it and the tab (TODO canvas 2026-12-19, 11c). */
+.lbx-more-to { margin: 12px 0 14px; padding: 6px 8px; }
+.lbx-more-to .hint { margin: 6px 0 0; }
 .lbx-marks .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 34px; padding: 0 12px; }
 .btn.starred { background: var(--accent-brand); color: var(--accent-brand-text); }
 .tagedit { display: flex; flex-direction: column; gap: 8px; }

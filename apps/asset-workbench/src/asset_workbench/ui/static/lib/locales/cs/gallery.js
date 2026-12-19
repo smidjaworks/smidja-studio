@@ -159,7 +159,6 @@ export default {
   "the pipeline that made it": "pipeline, která ho udělala",
   "the project it was made in": "projekt, ve kterém vznikl",
   "the saved search “{name}”": "uložené hledání „{name}“",
-  "this image has no recorded prompt to render again": "tento obrázek nemá zapsaný prompt, podle kterého by se vykreslil znovu",
   "this week": "tento týden",
   "to review": "k posouzení",
   "today": "dnes",

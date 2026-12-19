@@ -78,12 +78,14 @@ const isSongOf = (row: Row, isMusic: boolean): boolean => !!(isMusic || row.lyri
 const hasRefined = (row: Row, loop: RefineSession | null): boolean =>
   !(loop && (isBusy(loop) || loop.unseen)) && !!(row.refine && row.refine.rounds.length > 0);
 
-// What shows under a row's text: rewriting, rewritten (and keep old), refined, a song's sections, a clip's picture.
+// What shows under a row's text: where it came from, rewriting, rewritten (and keep old), refined,
+// a song's sections, a clip's picture.
 function RowUnder({ row, at, rows, loop, isMusic, shape, isWriting, acts }: RowProps): JSX.Element | null {
   const isSong = isSongOf(row, isMusic);
   const isRefined = hasRefined(row, loop);
-  if (!(row.rewriting || (row.rewritten && row.old) || isRefined || row.source || (isSong && !row.editing))) return null;
+  if (!(row.origin || row.rewriting || (row.rewritten && row.old) || isRefined || row.source || (isSong && !row.editing))) return null;
   return <div class="prow-under">
+    {row.origin && !row.rewritten && <><span class="newtag">{t("from assets")}</span><span class="hint">{row.origin}</span></>}
     {row.rewriting && <span class="hint">{t("rewriting…")}</span>}
     {row.rewritten && !row.rewriting && <span class="newtag">{t("rewritten")}</span>}
     {row.rewritten && row.old && <button type="button" class="btn text small" onClick={() => acts.keepOld(at)}>{t("keep old")}</button>}

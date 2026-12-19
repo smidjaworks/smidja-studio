@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import * as api from "../../lib/api.js";
 import { useBanner } from "../../ui/banner.js";
-import { onPromptOffer, takeOfferedPrompt } from "../../state/prompt_offer.js";
+import { onPromptOffer, takeOfferedPrompts } from "../../state/prompt_offer.js";
 import type { Offered } from "./use_offer.js";
 import { keptPlain, snapshot } from "./prompts_model.js";
 import type { BatchRow, SourcePicture } from "./prompts_model.js";
@@ -56,22 +56,22 @@ type UseBatchSyncOptions = {
   isWriting: boolean;
   onChanged?: (() => void) | null;
   onRead: (state: PromptsState) => void;
-  // Hears a row handed to the step (the details view's prompt, a variant) and which row it became.
+  // Hears the rows handed to the step (the assets' "more like this", a variant) and which row the first became.
   offered: { current: Offered | null };
 };
 
-// A prompt handed over while the step is up joins the list at once; one handed before is taken
+// Prompts handed over while the step is up join the list at once; those handed before are taken
 // by the first read. `isRead` says whether that read has answered.
 function useLiveOffer(batch: BatchRows, isRead: () => boolean, offered: UseBatchSyncOptions["offered"]): void {
   const count = useRef(0);
   count.current = batch.rows.length;
   useEffect(() => onPromptOffer(() => {
     if (!isRead()) return;
-    const offer = takeOfferedPrompt();
-    if (!offer) return;
+    const offers = takeOfferedPrompts();
+    if (!offers.length) return;
     const at = count.current;
-    batch.setRows((now) => withOffer(now, offer));
-    offered.current?.(offer, at);
+    batch.setRows((now) => withOffer(now, offers));
+    offered.current?.(offers, at);
   }), []);
 }
 
@@ -88,11 +88,11 @@ export function useBatchSync(batch: BatchRows, { isWriting, onChanged, onRead, o
   useEffect(() => {
     api.prompts.read().then((state) => {
       synced.current = snapshot(asRows(state.prompts), state.request?.image);
-      // A prompt sent from the details view joins the list as one of the person's own.
-      const offer = takeOfferedPrompt();
-      const held = withOffer(asRows(state.prompts), offer);
+      // Prompts sent from the assets join the list as the person's own.
+      const offers = takeOfferedPrompts();
+      const held = withOffer(asRows(state.prompts), offers);
       setRows((early) => loadedRows(held, early));
-      if (offer) offered.current?.(offer, held.length - 1);
+      if (offers.length) offered.current?.(offers, held.length - offers.length);
       onRead(state);
     }).catch((error) => showBanner.error(error));
   }, []);

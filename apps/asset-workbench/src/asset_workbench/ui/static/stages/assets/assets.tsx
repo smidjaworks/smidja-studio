@@ -119,8 +119,8 @@ export function AssetsView(props: AssetsViewProps): JSX.Element {
   return editing ? <PictureEditor id={editing} /> : <AssetsPlace {...props} />;
 }
 
-function AssetsPlace({ game, folder, tabNames = {}, workflows = [], onChanged, onBuilt, onCatalog, onToPrompts, onOpenSet, onRecipes = null, importing: importWays }: AssetsViewProps): JSX.Element {
-  const ways: AssetsWays = { onBuilt, onCatalog, onToPrompts, onOpenSet };
+function AssetsPlace({ game, folder, tabNames = {}, workflows = [], onChanged, onBuilt, onCatalog, onToPrompts, moreTo, onOpenSet, onRecipes = null, importing: importWays }: AssetsViewProps): JSX.Element {
+  const ways: AssetsWays = { onBuilt, onCatalog, onToPrompts, moreTo, onOpenSet };
   const names = { tab: (id: string) => tabNames[id] || id, pipeline: (workflow: string) => pipelineTitle(workflows, workflow) };
   const list = useAssetsList(folder, onChanged, names);
   const viewer = useViewer(list);

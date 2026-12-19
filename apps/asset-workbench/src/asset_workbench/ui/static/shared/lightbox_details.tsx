@@ -201,14 +201,21 @@ export function DetailsTab(props: DetailsTabProps): JSX.Element {
   );
 }
 
-type MoreCardProps = { item: LightboxItem; onMore: (item: LightboxItem) => void; buttonRef: RefObject<HTMLButtonElement | null> };
+// Where "more like this" puts the row: the pipeline that made it, and the tab it lands in.
+export type MoreTo = { pipeline: string; tab: string };
+type MoreCardProps = { item: LightboxItem; to: MoreTo | null; onMore: (item: LightboxItem) => void; buttonRef: RefObject<HTMLButtonElement | null> };
 
-// The button that hands this image's prompt to the prompts step, with the picture as the row's
-// source when the tab's pipeline takes one. `onMore(item)` opens it; the render is launched from there.
-export function MoreCard({ item, onMore, buttonRef }: MoreCardProps): JSX.Element {
+// The button that hands this asset's prompt to the prompts step of the pipeline that made it, and
+// where it goes (TODO canvas 2026-12-19, 11c). `onMore(item)` opens it; the render is launched from there.
+export function MoreCard({ item, to, onMore, buttonRef }: MoreCardProps): JSX.Element {
   return (
     <section class="lbx-block lbx-more">
-      <p class="hint">{t("opens the prompts step with this prompt added, and this picture as its source when the pipeline takes one; you launch it from there")}</p>
+      <p class="hint">{t("opens the prompts step of the pipeline that made this, with this prompt added; you launch it from there")}</p>
+      {to && <section class="lbx-block lbx-more-to">
+        <div class="lbx-label">{t("goes to")}</div>
+        <Facts items={[[t("pipeline"), to.pipeline], [t("tab"), to.tab]]} />
+        <p class="hint">{t("the picture goes along as the row's source only when that pipeline takes one; a pipeline no longer in the game falls back to an open tab of the same kind")}</p>
+      </section>}
       <button type="button" ref={buttonRef} class="btn filled" onClick={() => onMore(item)}>
         {t("add to prompts →")}</button>
     </section>

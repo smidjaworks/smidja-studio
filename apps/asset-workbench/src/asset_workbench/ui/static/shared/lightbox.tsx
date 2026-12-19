@@ -29,6 +29,7 @@ import { indexById } from "../lib/collections.js";
 import { tagsOf } from "./filter_bar.js";
 import { useMarked } from "./marks.js";
 import { DetailsTab, MoreCard } from "./lightbox_details.js";
+import type { MoreTo } from "./lightbox_details.js";
 import { useRenders } from "./renders.js";
 import type { HeldRender } from "./renders.js";
 import { LightboxFoot, LightboxTools, ShowSectionsMenu } from "./lightbox_tools.js";
@@ -77,6 +78,8 @@ export type LightboxProps<T extends LightboxItem = LightboxItem> = {
   onMark?: ((item: T, change: MarkChange) => void) | null;
   onUse?: ((item: T) => void) | null;
   onMore?: ((item: T) => void) | null;
+  // Where "more like this" puts the row: the pipeline that made it, and the tab.
+  moreTo?: ((item: T) => MoreTo | null) | null;
   onDelete?: ((item: T) => void) | null;
   historyOf?: ((item: T) => HistoryTarget) | null;
   madeFromOf?: ((item: T) => CompareTarget | null) | null;
@@ -268,7 +271,7 @@ function LightboxPanel({ props, item, tab, shown, focus }: LightboxPanelProps): 
   const { historyOf, onMore, onMark, knownTags = [], suggestOf = null, page = null } = props;
   if (tab === "history" && historyOf) return <History key={item.id} {...historyOf(item)} />;
   if (tab === "made_from" && historyOf) return <History key={item.id + ":back"} {...historyOf(item)} part="back" />;
-  if (tab === "more" && onMore) return <MoreCard item={item} onMore={onMore} buttonRef={focus.moreButton} />;
+  if (tab === "more" && onMore) return <MoreCard item={item} to={props.moreTo?.(item) ?? null} onMore={onMore} buttonRef={focus.moreButton} />;
   return <DetailsTab item={item} shown={shown} tagInput={focus.tagInput} knownTags={knownTags} suggestOf={suggestOf}
     isKept={!!props.kept} onKeep={page ? null : props.onKeep} onMark={onMark} again={page?.again}
     make={!page && props.makeOf ? props.makeOf(item) : null} onMakePicked={props.onClose} />;
