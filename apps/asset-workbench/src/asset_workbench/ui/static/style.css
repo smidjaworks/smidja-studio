@@ -1253,6 +1253,11 @@ button.render-blocker:focus-visible { outline: 2px solid var(--accent-info); out
 .form-rows .set-row-control > .fseg { flex: 1; }
 .form-rows .set-row-control > .select.text { flex: 1; min-width: 0; width: 100%; box-sizing: border-box; }
 .form-rows .form-note { margin: 12px 0 0; }
+/* What follows the rows (an empty state, a fold, a warning) stands apart from them. */
+.form-rows > :not(.set-row):not(.form-note) { margin-top: 12px; }
+/* "if the name is taken" as a row (shared/replace_set.tsx): what a replace drops goes under the chips. */
+.form-rows .set-row-control:has(> .if-taken-goes) { flex-wrap: wrap; }
+.form-rows .set-row-control > .if-taken-goes { flex-basis: 100%; text-align: right; }
 /* A list in a wide row scrolls on its own, its head held (D3's versions). */
 .form-rows-list { width: 100%; max-height: 330px; overflow: auto; border: 1px solid var(--border-strong); border-radius: 6px; }
 .form-rows-list thead th { position: sticky; top: 0; z-index: 1; background: var(--bg-panel-raised); }
@@ -2427,13 +2432,15 @@ button.log-tokens:hover { background: var(--bg-panel-hover); color: var(--text-p
 .src-more { align-self: flex-start; }
 .src-add-foot { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
 /* Copy from another game: its library as ticked tiles, or its prompts as a ticked list. */
-.copy-body { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
-.copy-tools { display: flex; gap: 10px; align-items: center; }
-.copy-tools .dd { min-width: 12em; }
-.copy-tools input { flex: 1; min-width: 0; }
-.copy-grid { --pick: 96px;
-  gap: 8px; max-height: 52vh; overflow: auto; }
-.copy-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-height: 52vh; overflow: auto; }
+/* Copy from another game (shared/copy_from_game.tsx), two panes: the game and the search over the
+   list or grid, the one pointed at and what is chosen on the right. */
+.copy-game { flex: 1; min-width: 0; max-width: 280px; }
+.copy-game .dd { width: 100%; }
+.copy-search { flex: 1; min-width: 0; max-width: 320px; }
+.copy-search input { width: 100%; box-sizing: border-box; }
+.two-pane-side .copy-detail { position: static; flex: none; align-self: stretch; }
+.copy-chosen { display: flex; flex-wrap: wrap; gap: 6px; }
+.copy-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .copy-list li { display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md); }
 .copy-list .hint { padding-left: 24px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -3614,6 +3621,9 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 /* A rendered clip being decoded: its poster and prompt, in place of the path. */
 .import-clip { display: flex; gap: 10px; align-items: center; }
 .import-clip img { width: 96px; height: 96px; object-fit: cover; border-radius: 6px; background: var(--bg-panel-raised); }
+/* Decode frames as rows: the clip named over them (stages/build/framesource.tsx). */
+.form-rows > .import-clip { margin: 8px 0 0; padding-bottom: 12px; border-bottom: 1px solid var(--border-subtle); }
+.form-rows > .import-clip img { width: 56px; height: 56px; }
 
 /* The video decode's progress card, inside the import sheet. */
 .import-job { margin: 0 14px 12px; padding: 10px 12px; border-radius: var(--radius-sm); display: flex; flex-direction: column; gap: 8px;
@@ -3854,8 +3864,6 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .key-hints.cmp-keys { position: static; margin: 0; }
 
 /* The mirrored-copy sheet (stages/build/mirror.tsx). */
-.mirror-body { display: flex; flex-direction: column; gap: 14px; }
-.mirror-body .fseg { align-self: flex-start; }
 
 /* Edit with Qwen (stages/build/frame_edit.tsx): the frame that goes in beside the form, then the results. */
 /* The picture's column grows with the dialog: about 300 in a medium one, about 400 in a large one. */

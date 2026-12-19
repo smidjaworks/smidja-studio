@@ -414,13 +414,34 @@ def test_the_prompts_place_copies_prompts_from_another_game(bare_workbench, page
 
     page.get_by_role("button", name="copy from another game…").click()
     dialog = page.get_by_role("dialog", name="copy prompts from another game")
+    # Two panes (approved 2026-12-19, D16): the game on its own line, the search and "tick all",
+    # the list; the one pointed at and what is chosen on the right.
     expect(dialog.get_by_role("combobox", name="game")).to_have_text("meadow")
-    dialog.get_by_role("checkbox", name="noon").check()
+    expect(dialog.get_by_text("1 of 1 other game")).to_be_visible()
+    dialog.get_by_role("button", name="tick all").click()
+    expect(dialog.get_by_role("checkbox", name="noon")).to_be_checked()
+    expect(dialog.get_by_role("button", name="tick all")).to_be_disabled()
+    side = dialog.locator(".two-pane-side")
+    expect(side).to_contain_text("chosen · 1")
+    expect(side).to_contain_text("a meadow at noon")
     dialog.get_by_role("button", name="copy 1 prompt").click()
 
     expect(dialog).to_have_count(0)
     expect(page.locator(".plib-page .pitem")).to_have_count(1)
     expect(page.locator(".plib-page .pitem")).to_contain_text("a meadow at noon")
+
+
+@pytest.mark.allow_problems
+def test_with_no_other_game_copy_from_another_game_is_off_and_says_why(
+    bare_workbench, page, tmp_path
+):
+    wb = bare_workbench
+    meadow = add_project(wb, tmp_path / "meadow")
+    post_json(wb.base, "/projects/open", {"id": meadow})
+    page.goto(f"{wb.base}/#/prompts")
+    expect(page.get_by_text("saved in meadow")).to_be_visible()
+    expect(page.get_by_role("button", name="copy from another game…")).to_be_disabled()
+    expect(page.locator(".plib-page").get_by_text("no other game yet")).to_be_visible()
 
 
 # ---- settings ----------------------------------------------------------------

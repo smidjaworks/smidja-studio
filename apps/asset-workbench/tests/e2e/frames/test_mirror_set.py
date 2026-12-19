@@ -32,6 +32,10 @@ def test_a_mirrored_copy_is_made_from_the_this_set_menu_and_opened(workbench, pa
     open_stage(page, workbench, "pick")
     open_mirror(page)
     sheet = page.get_by_role("dialog", name="mirrored copy")
+    # A form of three rows (approved 2026-12-19, D8): flip, the name, what a taken name does.
+    expect(sheet.locator(".dialog-header")).to_contain_text("mirror deer")
+    expect(sheet.locator(".form-rows > .set-row")).to_have_count(3)
+    expect(sheet.locator(".dialog-outcome")).to_have_text("a new set · deer stays as it is")
     name = sheet.get_by_label("new frame set")
     expect(name).to_have_value("deer-left")
     sheet.get_by_role("group", name="flip").get_by_role("button", name="upside down").click()

@@ -12,6 +12,7 @@ import { PageHead } from "../../ui/page_head.js";
 import { TileSize } from "../../shared/tilesize.js";
 import { PipelinePick } from "../../shared/pipeline_pick.js";
 import { ShowMenu } from "../../shared/show_menu.js";
+import { CopyFromGameButton } from "../../shared/copy_from_game.js";
 import { AssetsSearch, valuesOf, withValues } from "../../shared/assets_search.js";
 import type { SavedSearch } from "../../shared/assets_search.js";
 import { hasSweeps } from "../gallery_sweeps.js";
@@ -33,7 +34,7 @@ export function AssetsHead({ game, list, onImport, onCopy, onKeepShown }: Assets
       count={tn(waiting, "{n} to review", "{n} to review") + " · " + tn(list.counts.states.kept, "{n} kept", "{n} kept")}>
       <button type="button" class="btn tonal small" title={t("pictures and sounds from disk, kept at once; or drop them anywhere here")}
         onClick={onImport}>{t("import…")}</button>
-      <button type="button" class="btn tonal small" onClick={onCopy}>{t("copy from another game…")}</button>
+      <CopyFromGameButton onOpen={onCopy} />
       <button type="button" class="btn tonal small" disabled={notKept.length === 0}
         onClick={onKeepShown}>{t("keep shown ({n})", { n: notKept.length })}</button>
       <button type="button" class="btn filled small review-open" disabled={waiting === 0}

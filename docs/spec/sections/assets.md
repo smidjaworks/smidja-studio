@@ -941,7 +941,8 @@ type (`AssignDialog`, [catalog](catalog.md)). *Add to the catalog* links kept en
 (`library_ids`, `fromLibrary`, no *check they match*, which reads renders) and renders here through
 `fromRenders`; *change view* copies a kept picture into the project's sources first (its clip, when
 asked, starts from that copy). *copy from another game…* (`shared/copy_from_game.tsx`) shows another
-game's kept items to tick and copy here (`POST /library/copy`: the same file, prompt, stars and tags).
+game's kept items to tick and copy here (`POST /library/copy`: the same file, prompt, stars and tags),
+a picker in two panes (the one set's D16, approved 2026-12-19; `TwoPane`, 880 for prompts, 1120 for pictures): the game it copies from on its own line (*1 of 2 other games*), then the search, how many there are and *tick all* (S M L for pictures), then a ticked list of prompts or the pickers' grid; the right column shows the one pointed at in full and what is chosen so far (a picture clicked there is left out). With no other game the button is off and says *no other game yet* (`CopyFromGameButton`).
 Removing asks with the shared `RemoveDialog`: a render held here is deleted with its file, a kept
 item is forgotten (its file stays).
 

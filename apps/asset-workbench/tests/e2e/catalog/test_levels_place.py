@@ -185,9 +185,13 @@ def test_a_level_is_exported_as_a_tiled_map_into_any_folder_and_keeps_its_engine
 
     page.get_by_role("button", name="export…").click()
     dialog = page.get_by_role("dialog", name="export level")
-    # The engine is a chip in the body, the chosen one's hint saying what it writes (desktop look, G).
+    # A form of rows (approved 2026-12-19, L2): engine, game folder, live link; the engine's hint
+    # says what the chosen one writes.
     engines = dialog.get_by_role("radiogroup", name="engine")
     expect(dialog.locator(".dialog-header > span")).to_have_text("export level")
+    expect(dialog.locator(".form-rows > .set-row .set-row-name")).to_have_text(
+        ["engine", "game folder", "live link"]
+    )
     engines.get_by_role("radio", name="Tiled").click()
     expect(dialog.get_by_text("a .tmx map, which most engines import")).to_be_visible()
     dialog.get_by_placeholder("paste a path, or choose one").fill(str(folder))
