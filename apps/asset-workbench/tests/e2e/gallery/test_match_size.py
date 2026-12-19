@@ -65,17 +65,29 @@ def test_the_editor_matches_the_picture_to_a_reference_chosen_from_the_assets(wo
 
     single.locator(".single-bar").get_by_role("button", name="match size to…").click()
     dialog = page.get_by_role("dialog", name="match size to another picture")
-    expect(dialog).to_contain_text("this picture is of no catalog character")
-    dialog.get_by_role("button", name="choose from assets…").click()
+    expect(dialog.locator(".dialog-header")).to_contain_text("match zoomed to another picture")
+    # the reference is an empty slot on the stage until it is chosen; nothing to match yet
+    slot = dialog.locator(".dialog-stage .match-slot")
+    expect(slot).to_contain_text("this picture is of no catalog character")
+    expect(dialog.get_by_role("button", name="match size", exact=True)).to_be_disabled()
+    slot.get_by_role("button", name="choose from assets…").click()
     picker = page.get_by_role("dialog", name="choose the reference")
     expect(picker.locator(".ptile")).to_have_count(1)  # the picture being matched is not offered
     picker.locator(".ptile-pick").click()
 
-    expect(dialog.locator(".ref-strip-tile.on")).to_have_count(1)
-    expect(dialog.locator(".facts")).to_contain_text("64 px tall")
-    expect(dialog.locator(".facts")).to_contain_text("40 px tall")
-    expect(dialog.locator(".facts")).to_contain_text("×0.63")
-    expect(dialog.locator(".match-fig")).to_have_count(3)
+    # a tool (D21): this picture and the reference stand on the stage, the slot now filled
+    stage = dialog.locator(".dialog-stage")
+    expect(stage.locator(".match-fig")).to_have_count(2)
+    expect(stage).to_contain_text("this picture · 64 px tall, becomes 40 px")
+    expect(stage).to_contain_text("the reference · small · 40 px tall")
+    expect(stage.get_by_role("button", name="choose another…")).to_be_visible()
+    side = dialog.locator(".two-pane-side")
+    expect(side.locator(".facts")).to_contain_text("64 px tall")
+    expect(side.locator(".facts")).to_contain_text("40 px tall")
+    expect(side.locator(".facts")).to_contain_text("×0.63")
+    expect(dialog.locator(".dialog-footer")).to_contain_text(
+        "its character becomes as tall as the reference's when the picture is saved"
+    )
     dialog.get_by_role("button", name="match size", exact=True).click()
 
     expect(dialog).to_have_count(0)

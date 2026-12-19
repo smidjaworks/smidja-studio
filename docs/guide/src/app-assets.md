@@ -242,7 +242,7 @@ Press **c** to turn **before / after** on and off, or hold **space** to see the 
 
 ### Match size
 
-A character can come out bigger in one picture than in another, for instance in frames of a clip that zoomed in. **match size to…** (the ruler, in the editor) scales the picture so its character is as tall as in another picture, or as tall as the catalog character's standing height. The picture keeps its size and the feet stay where they were. Room that opens is see-through, and what passes the edge is cut. Pick the reference from the strip of the same character's pictures, or use **choose from assets…**.
+A character can come out bigger in one picture than in another, for instance in frames of a clip that zoomed in. **match size to…** (the ruler, in the editor) scales the picture so its character is as tall as in another picture, or as tall as the catalog character's standing height. The picture keeps its size and the feet stay where they were. Room that opens is see-through, and what passes the edge is cut. The two pictures stand side by side, a line at the top of each character. Until you pick the reference, its place holds **choose from assets…**; for a character from the catalog it starts filled with one of that character's pictures, and the others wait in a strip underneath. **choose another…** swaps it.
 
 For two pictures there is a quicker way. Click the one that has the right size, ctrl-click the other, and choose **match size to one picture…** in the bar's **more**. The bar then says how tall the first one is, and **make it 412 px** (or whatever that height is) makes a new picture of the other at that height.
 

@@ -9,6 +9,10 @@
 // (`onChoose`) and the page lays it on as the picture is kept. Several (the assets' selection,
 // S2): the dialog matches them itself (`POST /assets/picture/match`), as new assets or in their
 // place, and says what it made (`onMatched`).
+//
+// A tool (approved 2026-12-19, D21): this picture and the reference on a stage on the left, the
+// reference a slot holding "choose from assets…" until it is filled; what it is matched to, the
+// place that stays, the resample and the facts in the column on the right.
 
 import type { JSX } from "preact";
 import { useEffect, useState } from "../vendor/hooks.module.js";
@@ -18,8 +22,10 @@ import { t, tn } from "../lib/i18n.js";
 import { useAction } from "../ui/action.js";
 import { useBanner } from "../ui/banner.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
+import { DialogFoot } from "../ui/dialog_foot.js";
 import { DialogError } from "../ui/dialog_error.js";
 import { Loading } from "../ui/empty.js";
+import { TwoPane } from "../ui/two_pane.js";
 import { MatchMain, MatchSide } from "./match_size_side.js";
 import type { Anchor, Resample } from "./match_size_parts.js";
 
@@ -103,20 +109,18 @@ export function MatchSizeDialog({ ids, onClose, onChoose, onMatched }: MatchSize
     onClose();
   });
   const title = isSeveral ? t("match size to one picture") : t("match size to another picture");
-  const sub = isSeveral ? tn(ids.length, "{n} selected", "{n} selected") : measured ? measured.pictures[0].label : "";
+  const heading = isSeveral ? tn(ids.length, "match {n} picture to one picture", "match {n} pictures to one picture")
+    : measured ? t("match {name} to another picture", { name: measured.pictures[0].label }) : title;
   return (
-    <Dialog label={title} size="large" wide locked={action.busy} onClose={onClose} className="match-dialog">
-      <DialogHeader onClose={onClose} title={<>{title} <span class="hint match-sub">{sub}</span></>} />
+    <Dialog label={title} size="tool" locked={action.busy} onClose={onClose} className="match-dialog">
+      <DialogHeader onClose={onClose} title={heading} />
       {measured
-        ? <div class="dialog-body match-body"><MatchSide state={state} isSeveral={isSeveral} /><MatchMain state={state} isSeveral={isSeveral} />
-          <DialogError className="match-error" error={action.problem} /></div>
+        ? <TwoPane main={<MatchMain state={state} isSeveral={isSeveral} />}
+          side={<><MatchSide state={state} isSeveral={isSeveral} /><DialogError error={action.problem} /></>} />
         : <div class="dialog-body"><Loading inline>{t("measuring the character…")}</Loading></div>}
-      <div class="dialog-footer">
-        <span class="hint grow">{footerText(state, isSeveral)}</span>
-        <button type="button" class="btn text" onClick={onClose}>{t("cancel")}</button>
-        <button type="button" class="btn filled" disabled={action.busy || !target || !changing} aria-busy={action.busy} onClick={confirm}>
-          {isSeveral ? severalLabel(changing, knobs.keep) : t("match size")}</button>
-      </div>
+      <DialogFoot outcome={footerText(state, isSeveral)} onCancel={onClose} onCommit={confirm}
+        commit={isSeveral ? severalLabel(changing, knobs.keep) : t("match size")}
+        disabled={!target || !changing} busy={action.busy} />
     </Dialog>
   );
 }
@@ -129,8 +133,7 @@ function severalLabel(changing: number, keep: Keep): string {
 
 function footerText(state: Matching, isSeveral: boolean): string {
   if (isSeveral) return t("each picture keeps its canvas; its character is scaled to the reference's height.");
-  const name = state.measured ? state.measured.pictures[0].label : "";
   return state.knobs.by === "standing"
-    ? t("scales {name} so its character stands as tall as the catalog says.", { name })
-    : t("scales {name} so its character is as tall as the reference's.", { name });
+    ? t("its character becomes as tall as the catalog says when the picture is saved")
+    : t("its character becomes as tall as the reference's when the picture is saved");
 }
