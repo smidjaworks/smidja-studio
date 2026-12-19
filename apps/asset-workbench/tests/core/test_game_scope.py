@@ -6,7 +6,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from conftest import get_answer, get_json, post_json
+from conftest import get_answer, get_json, post_json, raw_status
 
 from asset_workbench.services.registry import Registry
 from asset_workbench.web.game_scope import belongs_to_no_game, split
@@ -153,3 +153,19 @@ def test_nothing_outside_the_registry_asks_for_the_open_game():
             'return {"entries": registry.entries(), "active": registry.active_id}',
         )
     ]
+
+
+def test_a_prefixed_request_under_a_foreign_host_is_refused_and_opens_no_game(
+    bare_workbench, tmp_path
+):
+    (tmp_path / "deer").mkdir()
+    deer = post_json(bare_workbench.base, "/projects/add", {"path": str(tmp_path / "deer")})[1][
+        "id"
+    ]
+    path = f"/games/{deer}/prompt-library.json"
+
+    assert raw_status(bare_workbench.base, path, headers={"Host": "evil.example:80"}) == 403
+    assert raw_status(bare_workbench.base, path, "POST", {"Origin": "http://evil.example"}) == 403
+
+    listed = get_json(bare_workbench.base, "/projects.json")
+    assert next(e for e in listed["entries"] if e["id"] == deer)["is_open"] is False
