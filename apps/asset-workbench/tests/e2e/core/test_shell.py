@@ -423,6 +423,8 @@ def test_the_prompts_place_copies_prompts_from_another_game(bare_workbench, page
     expect(dialog.get_by_role("button", name="tick all")).to_be_disabled()
     side = dialog.locator(".two-pane-side")
     expect(side).to_contain_text("chosen · 1")
+    # The one pointed at is shown in full: tick all points at none, so a row is pointed at.
+    dialog.locator(".copy-list li").first.hover()
     expect(side).to_contain_text("a meadow at noon")
     dialog.get_by_role("button", name="copy 1 prompt").click()
 

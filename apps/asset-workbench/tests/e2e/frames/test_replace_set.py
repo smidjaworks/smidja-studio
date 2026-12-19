@@ -31,7 +31,6 @@ def ask_to_replace(page, source) -> None:
     sheet = page.get_by_role("dialog", name="import frames")
     path = sheet.get_by_label("path")
     path.fill(str(source))
-    path.press("Enter")
     expect(path).to_have_value(str(source))
     sheet.get_by_label("frame set name").fill("deer")
     sheet.get_by_role("radio", name="replace it").click()

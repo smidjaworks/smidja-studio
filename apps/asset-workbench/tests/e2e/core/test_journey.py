@@ -51,7 +51,6 @@ def test_from_a_folder_of_images_to_a_packed_sheet_in_the_library(workbench, bro
         page.get_by_role("button", name="from a folder of images").click()
         sheet = page.get_by_role("dialog", name="import frames")
         sheet.get_by_label("path").fill(str(pics))
-        sheet.get_by_label("path").press("Enter")
         expect(sheet.get_by_label("frame set name")).to_have_value("walk")
         sheet.get_by_role("button", name="import", exact=True).click()
 

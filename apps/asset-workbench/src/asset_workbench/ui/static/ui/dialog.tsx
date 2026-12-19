@@ -11,7 +11,7 @@
 //
 // Enter presses the foot's filled button (its yes), once, for every dialog: not while the focus is
 // on a button, a link, a select or in a textarea (they take Enter themselves), nor when a field
-// already took it (a path that browses, a suggestion picked: they preventDefault), nor while that
+// already took it (a suggestion picked: it preventDefaults), nor while that
 // button is disabled. A dialog's own `onKey` is asked first.
 
 import type { ComponentChildren, JSX } from "preact";
