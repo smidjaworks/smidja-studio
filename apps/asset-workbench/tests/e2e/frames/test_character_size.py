@@ -72,12 +72,21 @@ def test_edit_measures_every_frame_flags_the_two_off_size_and_normalise_makes_a_
     dialog = page.get_by_role("dialog", name="normalise character size")
     dialog.get_by_label("flag past").fill("40")
     expect(strip).to_contain_text("even")
+    # Nothing would change: the foot says why, and the button waits.
+    expect(dialog.locator(".dialog-footer")).to_contain_text(
+        "every frame is within 40% of 64 px · tick one to rescale it anyway"
+    )
     dialog.get_by_label("flag past").fill("10")
     expect(strip).to_contain_text("2 of 6 off size")
     expect(dialog.locator(".norm-table tbody tr")).to_have_count(6)
     expect(dialog.locator(".norm-strip")).to_have_count(2)
     footer = dialog.get_by_role("button", name=re.compile(r"^normalise \d+ frames? · save v\d+$"))
     expect(footer).to_have_text("normalise 2 frames · save v2")
+    # The table shows only the frames that change on "rescaled", each count beside its word.
+    dialog.get_by_role("button", name="rescaled", exact=True).click()
+    expect(dialog.locator(".norm-table tbody tr")).to_have_count(2)
+    dialog.get_by_role("button", name="all", exact=True).click()
+    expect(dialog.locator(".norm-table tbody tr")).to_have_count(6)
 
     # A tick forces a frame either way: the crouch (frame 4) stays short.
     dialog.get_by_label("rescale frame 4").uncheck()
@@ -272,12 +281,12 @@ def test_normalise_to_a_frame_brings_the_others_to_the_frame_chosen_in_the_table
     page.locator(".size-strip").get_by_role("button", name="normalise…").click()
     dialog = page.get_by_role("dialog", name="normalise character size")
     dialog.get_by_role("button", name="a frame", exact=True).click()
-    expect(dialog.locator(".norm-side")).to_contain_text("frame 001, measured 64 px tall")
+    expect(dialog.locator(".two-pane-side")).to_contain_text("frame 001, measured 64 px tall")
     expect(dialog.locator("tr.is-reference")).to_contain_text("reference")
 
     dialog.get_by_role("button", name="004", exact=True).click()
 
-    expect(dialog.locator(".norm-side")).to_contain_text("frame 004, measured 44 px tall")
+    expect(dialog.locator(".two-pane-side")).to_contain_text("frame 004, measured 44 px tall")
     expect(dialog.locator("tr.is-reference")).to_contain_text("004")
     expect(dialog.locator(".dialog-footer")).to_contain_text("at frame 004's 44 px")
     footer = dialog.get_by_role("button", name=re.compile(r"^normalise \d+ frames? · save v\d+$"))

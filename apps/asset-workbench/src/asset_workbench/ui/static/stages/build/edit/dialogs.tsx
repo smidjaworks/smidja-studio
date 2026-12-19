@@ -60,6 +60,7 @@ function Normalising({ editor: e }: EditorProps): JSX.Element | null {
   const { Normalise } = e;
   if (!e.normalising || !Normalise) return null;
   return <Normalise character={e.settings.character} standing={e.standing || null} frames={e.frames} revision={e.stage.revision}
+    set={e.version ? e.version.set : null}
     hands={() => exportStore(e.store)} busy={e.busy} onClose={() => e.setNormalising(false)} onKnobs={e.setCharacter}
     next={e.version ? e.version.next : null}
     onNewSet={(knobs, goal) => {

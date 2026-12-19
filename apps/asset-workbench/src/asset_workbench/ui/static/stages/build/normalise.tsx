@@ -7,17 +7,22 @@
 // (sprite_workbench.size); the pictures here are the frames themselves, moved with CSS by the
 // scale and offset the server answered. The target "a frame" (TODO canvas 2026-11-18-b, S3) is one
 // frame's own height, picked by its number in the table: the frames a zoom made big go back to it.
+// A tool (approved 2026-12-19, D20): before and after and the table of frames on the left, the table
+// scrolling on its own under its filter (all · rescaled); the target, the place, the band and the
+// cell in the 320 column; the foot says why when nothing would change.
 
 import type { JSX } from "preact";
 import { useEffect, useState } from "../../vendor/hooks.module.js";
 import { Loading } from "../../ui/empty.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
+import { DialogFoot } from "../../ui/dialog_foot.js";
+import { PaneBar, PaneScroll, TwoPane } from "../../ui/two_pane.js";
 import { DialogError } from "../../ui/dialog_error.js";
 import { useAction } from "../../ui/action.js";
 import { useBanner } from "../../ui/banner.js";
 import { Check, Segmented } from "../../ui/toggles.js";
 import { Select } from "../../ui/select.js";
-import { NumberField } from "../../ui/fields.js";
+import { Captioned, NumberField } from "../../ui/fields.js";
 import * as buildApi from "./api.js";
 import { pad } from "../../lib/format.js";
 import { useAnswer } from "../../lib/hooks.js";
@@ -29,12 +34,14 @@ import type { SaveChoice } from "./edit/save_choice.js";
 import { MenuButton } from "../../ui/menus.js";
 import { t, tn } from "../../lib/i18n.js";
 
-const CELL = 96; // px: the height one frame is drawn at in the strips
+// px: the height one frame is drawn at in the strips, as large as the left allows a few frames
+const cellOf = (frames: number): number => (frames <= 4 ? 190 : 96);
 
 type Anchor = Schema<"NormaliseKnobs">["anchor"];
 type Resample = Schema<"NormaliseKnobs">["resample"];
 type Which = "median" | "standing" | "custom" | "frame";
 type View = "side" | "onion";
+type Rows = "all" | "rescaled";
 type SizeSurvey = Schema<"SizeSurvey">;
 type SizeFrame = SizeSurvey["frames"][number];
 // A survey asked with `normalise`, which always answers the line, the anchor and the scales,
@@ -72,6 +79,7 @@ type FigureProps = { index: number; frame: SizeFrame; survey: Drawn; revision: s
 // One frame drawn at the strip's scale; an `after` frame is scaled about its anchor and moved
 // onto the shared line, as the server places it.
 function Figure({ index, frame, survey, revision, after, isBare = false }: FigureProps): JSX.Element {
+  const CELL = cellOf(survey.frames.length);
   const ratio = CELL / survey.cell[1];
   const scale = after ? survey.scales[index] : null;
   const anchorAt = anchorY(frame, survey.anchor);
@@ -90,6 +98,7 @@ function Figure({ index, frame, survey, revision, after, isBare = false }: Figur
 type StripProps = { label: string; survey: Drawn; revision: string; after: boolean; isOnion: boolean };
 
 function Strip({ label, survey, revision, after, isOnion }: StripProps): JSX.Element {
+  const CELL = cellOf(survey.frames.length);
   const width = survey.cell[0] * (CELL / survey.cell[1]);
   const figures = survey.frames.map((frame, i) => <Figure key={i} index={i} frame={frame}
     survey={survey} revision={revision} after={after} isBare={isOnion} />);
@@ -151,6 +160,7 @@ type NormaliseDialogProps = {
   // The number the set's next version takes (the button's words), and "save as a new set…": the knobs
   // and the height they bring the frames to, handed on for a name to be asked.
   next?: number | null; onNewSet?: ((knobs: Schema<"NormaliseKnobs">, goal: number | string) => void) | null;
+  set?: string | null; // the set's name, for the title
 };
 
 // What the footer's button says: the frames changed, and the version they are saved as.
@@ -169,6 +179,7 @@ function useNormalise({ character, standing, revision, hands, onKnobs }: Normali
   const { knobs, set, target } = useNormaliseKnobs(character, standing, onKnobs);
   const ticks = useTicks();
   const [view, setView] = useState<View>("side");
+  const [rows, setRows] = useState<Rows>("all");
   const sent: Schema<"NormaliseKnobs"> = {
     target, anchor: knobs.anchor, flag: Number(knobs.flag) || 10, resample: knobs.resample, grow: knobs.grow,
     force: [...ticks.forced], keep: [...ticks.kept], reference: knobs.which === "frame" ? knobs.reference : null,
@@ -177,7 +188,7 @@ function useNormalise({ character, standing, revision, hands, onKnobs }: Normali
     { delay: 200, onError: (error) => showBanner.error(error) });
   const isApplied = (i: number) => !!survey && ticks.isApplied(survey, i);
   const changing = survey ? survey.frames.filter((_, i) => isApplied(i)).length : 0;
-  return { knobs, set, view, setView, sent, survey, isApplied, toggle: (i: number) => survey && ticks.toggle(survey, i), changing };
+  return { knobs, set, view, setView, rows, setRows, sent, survey, isApplied, toggle: (i: number) => survey && ticks.toggle(survey, i), changing };
 }
 
 type Normalising = ReturnType<typeof useNormalise>;
@@ -185,32 +196,34 @@ type Normalising = ReturnType<typeof useNormalise>;
 // `character` is edit's saved character knobs, the starting point; `hands()` the page's hand work;
 // `onNormalise(knobs)` makes the set (and closes the dialog when it is made).
 export function NormaliseDialog(props: NormaliseDialogProps): JSX.Element {
-  const { frames, onClose, onNormalise } = props;
+  const { onClose, onNormalise } = props;
   const state = useNormalise(props);
   const action = useAction({ inline: true });
   const busy = props.busy || action.busy;
   const { survey, changing } = state;
   const goal = survey ? survey.median : "?";
   return (
-    <Dialog label={t("normalise character size")} size="large" wide locked={busy} onClose={onClose} className="norm-dialog">
-      <DialogHeader onClose={onClose}
-        title={<>{t("normalise character size")} <span class="hint norm-sub">{tn(frames.length, "{n} frame · opens from the size strip and from “this set”",
-          "{n} frames · opens from the size strip and from “this set”")}</span></>} />
-      <div class="dialog-body norm-body">
-        <NormaliseSide state={state} standing={props.standing} goal={goal} />
-        <NormaliseMain state={state} revision={props.revision} goal={goal} problem={action.problem} />
-      </div>
-      <div class="dialog-footer">
-        <span class="hint grow">{state.knobs.which === "frame"
-          ? t("saves the set's next version at frame {n}'s {goal} px; the versions before it stay.", { n: pad(state.knobs.reference + 1, 3), goal })
-          : t("saves the set's next version at {goal} px; the versions before it stay, as with resize and remove background.", { goal })}</span>
-        <button type="button" class="btn text" onClick={onClose}>{t("cancel")}</button>
-        <SaveSplitButton disabled={busy || !survey || !changing} onClick={() => action.run(() => onNormalise(state.sent))}
+    <Dialog label={t("normalise character size")} size="tool" locked={busy} onClose={onClose} className="norm-dialog">
+      <DialogHeader onClose={onClose} title={props.set ? t("normalise {name}", { name: props.set }) : t("normalise character size")} />
+      <TwoPane main={<NormaliseMain state={state} revision={props.revision} goal={goal} problem={action.problem} />}
+        side={<NormaliseSide state={state} standing={props.standing} goal={goal} />} />
+      <DialogFoot outcome={normaliseOutcome(state, goal)} onCancel={onClose}
+        commitSlot={<SaveSplitButton disabled={busy || !survey || !changing} onClick={() => action.run(() => onNormalise(state.sent))}
           label={(choice) => (busy ? t("normalising…") : normaliseLabel(changing, props.next, choice))}
-          MenuButton={props.onNewSet ? MenuButton : null} onNewSet={props.onNewSet ? () => props.onNewSet!(state.sent, goal) : null} />
-      </div>
+          MenuButton={props.onNewSet ? MenuButton : null} onNewSet={props.onNewSet ? () => props.onNewSet!(state.sent, goal) : null} />} />
     </Dialog>
   );
+}
+
+// The foot's words: the version it makes, or, when no frame would change, why.
+function normaliseOutcome(state: Normalising, goal: number | string): string {
+  const { knobs, survey, changing } = state;
+  if (survey && !changing) {
+    return t("every frame is within {flag}% of {goal} px · tick one to rescale it anyway", { flag: Number(knobs.flag) || 10, goal });
+  }
+  return knobs.which === "frame"
+    ? t("a new version at frame {n}'s {goal} px · the versions before it stay", { n: pad(knobs.reference + 1, 3), goal })
+    : t("a new version at {goal} px · the versions before it stay", { goal });
 }
 
 type NormaliseSideProps = { state: Normalising; standing: Standing | null; goal: number | string };
@@ -222,29 +235,33 @@ function NormaliseSide({ state, standing, goal }: NormaliseSideProps): JSX.Eleme
   const standingTarget: [Which, string][] = standing ? [["standing", `${standing.name} ${standing.height}`]] : [];
   const targets: [Which, string][] = [["median", t("set median")], ...standingTarget, ["custom", t("custom")], ["frame", t("a frame")]];
   return (
-    <div class="norm-side">
-      <div class="field-cap">{t("target")}</div>
-      <Segmented label={t("target")} wide value={knobs.which} options={targets} onChange={(which: Which) => set({ which })} />
-      {knobs.which === "custom"
-        ? <NumberField label={t("height")} unit="px" min="1" max="4096" value={knobs.height}
-            onInput={(e) => set({ height: e.currentTarget.value })} />
-        : knobs.which === "standing"
-        // "standing" is offered only when there is a standing height
-        ? <p class="hint">{t("{name}'s standing height from the catalog. Every set of that character lands on the same number.", { name: standing!.name })}</p>
-        : knobs.which === "frame"
-        ? <p class="hint">{t("frame {n}, measured {goal} px tall. Click a frame's number in the table to make it the reference: the frames the camera zoomed in on are scaled back to it.", { n: pad(knobs.reference + 1, 3), goal })}</p>
-        : <p class="hint">{t("the median of the frames that have a character in them: {goal} px", { goal })}</p>}
-      <div class="field-cap">{t("place")}</div>
-      <Segmented label={t("anchor")} wide value={knobs.anchor} options={anchors()} onChange={(anchor: Anchor) => set({ anchor })} />
-      <NumberField label={t("flag past")} unit="%" min="1" max="100" value={knobs.flag}
-        title={t("a frame this far from the target is rescaled")}
-        onInput={(e) => set({ flag: e.currentTarget.value })} />
-      <Select label={t("resample")} value={knobs.resample} options={resamples()}
-        onChange={(e) => set({ resample: e.currentTarget.value as Resample })} /* the options are the Resample values */ />
+    <>
+      <Captioned label={t("target")}>
+        <Segmented label={t("target")} wide value={knobs.which} options={targets} onChange={(which: Which) => set({ which })} />
+        {knobs.which === "custom"
+          ? <NumberField label={t("height")} unit="px" min="1" max="4096" value={knobs.height}
+              onInput={(e) => set({ height: e.currentTarget.value })} />
+          : knobs.which === "standing"
+          // "standing" is offered only when there is a standing height
+          ? <p class="hint">{t("{name}'s standing height from the catalog. Every set of that character lands on the same number.", { name: standing!.name })}</p>
+          : knobs.which === "frame"
+          ? <p class="hint">{t("frame {n}, measured {goal} px tall. Click a frame's number in the table to make it the reference: the frames the camera zoomed in on are scaled back to it.", { n: pad(knobs.reference + 1, 3), goal })}</p>
+          : <p class="hint">{t("the median of the frames that have a character in them: {goal} px", { goal })}</p>}
+      </Captioned>
+      <Captioned label={t("place")}>
+        <Segmented label={t("anchor")} wide value={knobs.anchor} options={anchors()} onChange={(anchor: Anchor) => set({ anchor })} />
+      </Captioned>
+      <div class="field-col">
+        <NumberField label={t("flag past")} unit="%" min="1" max="100" value={knobs.flag}
+          title={t("a frame this far from the target is rescaled")}
+          onInput={(e) => set({ flag: e.currentTarget.value })} />
+        <Select label={t("resample")} value={knobs.resample} options={resamples()}
+          onChange={(e) => set({ resample: e.currentTarget.value as Resample })} /* the options are the Resample values */ />
+      </div>
       <Check label={cell ? t("grow the cell to fit the largest (now {width}×{height})", { width: cell[0], height: cell[1] }) : t("grow the cell to fit the largest")}
         checked={knobs.grow} onChange={(e) => set({ grow: (e.currentTarget as HTMLInputElement).checked })} /* its change comes from its checkbox */ />
       <p class="hint">{t("Frames inside the band keep their pixels. Ticking a row forces it either way, which is how a crouch stays short.")}</p>
-    </div>
+    </>
   );
 }
 
@@ -256,24 +273,43 @@ function NormaliseMain({ state, revision, goal, problem }: NormaliseMainProps): 
   const drawn = drawnOf(survey);
   const isOnion = view === "onion";
   return (
-    <div class="norm-main">
-      <div class="norm-bar">
+    <>
+      <PaneBar>
         <span class="field-cap">{t("before and after, feet aligned")}</span>
+        <span class="grow"></span>
         <Segmented label={t("view")} value={view} options={[["side", t("side by side")], ["onion", t("onion skin")]]} onChange={setView} />
-      </div>
+      </PaneBar>
       {drawn
         ? <div class="norm-strips">
             <Strip label={t("before")} survey={drawn} revision={revision} after={false} isOnion={isOnion} />
             <Strip label={t("after")} survey={drawn} revision={revision} after={true} isOnion={isOnion} />
           </div>
         : <Loading inline>{t("measuring the frames…")}</Loading>}
-      {survey && <FrameTable state={state} survey={survey} goal={goal} />}
+      {survey && <FramesBar state={state} survey={survey} />}
+      {survey && <PaneScroll><FrameTable state={state} survey={survey} goal={goal} /></PaneScroll>}
       <DialogError error={problem} />
-    </div>
+    </>
   );
 }
 
 type FrameTableProps = { state: Normalising; survey: SizeSurvey; goal: number | string };
+
+// The table's own bar: which rows it shows (all · rescaled, each with its count) and how a tick works.
+function FramesBar({ state, survey }: { state: Normalising; survey: SizeSurvey }): JSX.Element {
+  const counted = (words: string, n: number) => <>{words} <span class="mono">{n}</span></>;
+  const options: Segment[] = [
+    { value: "all", label: counted(t("all"), survey.frames.length), name: t("all") },
+    { value: "rescaled", label: counted(t("rescaled"), state.changing), name: t("rescaled") },
+  ];
+  return (
+    <PaneBar>
+      <span class="field-cap">{t("frames")}</span>
+      <Segmented label={t("frames shown")} value={state.rows} options={options} onChange={(rows: Rows) => state.setRows(rows)} />
+      <span class="grow"></span>
+      <span class="hint">{t("tick a row to rescale it, untick to leave it")}</span>
+    </PaneBar>
+  );
+}
 
 type FrameNumberProps = { state: Normalising; index: number };
 
@@ -301,6 +337,7 @@ function FrameTable({ state, survey, goal }: FrameTableProps): JSX.Element {
       <thead><tr><th>{t("frame")}</th><th>{t("height")}</th><th>{t("vs {goal} px", { goal })}</th><th>{t("scale")}</th><th class="norm-apply">{t("apply")}</th></tr></thead>
       <tbody>
         {survey.frames.map((frame, i) => {
+          if (state.rows === "rescaled" && !isApplied(i)) return null;
           const scale = survey.scales ? survey.scales[i] : null;
           return <tr key={i} class={knobs.which === "frame" && knobs.reference === i ? "is-reference" : undefined}>
             <FrameNumber state={state} index={i} />

@@ -380,6 +380,14 @@ frame that is the picture as it was is refused (`picture.nothing_changes`).
   a tick per frame to force or keep it (a crouch stays short by being unticked). Its button is
   *normalise N frames · save v<n>*, the set's next version, the same `SaveSplitButton` (*save as a new
   set…*, *<set>-h<height>* offered; the dialog closes and the name is asked).
+  A tool, titled *normalise <set>* (`Dialog size="tool"`, `TwoPane`; approved 2026-12-19, D20):
+  left, the before/after strips (*side by side* · *onion skin* in the pane's bar; a few frames
+  drawn at 190 px, more at 96) and under them the table, scrolling on its own with its head held,
+  its bar *frames* · *all N* · *rescaled N* (only the rows that change) and *tick a row to rescale
+  it, untick to leave it*; right, the 320 column: target, place, flag past and resample, grow the
+  cell, the band's hint. The foot (`DialogFoot`) says *a new version at <h> px · the versions
+  before it stay*, or, when no frame would change, why: *every frame is within <band>% of <h> px
+  · tick one to rescale it anyway*, the button held at *normalise 0 frames*.
   Reached from the size strip
   or the set bar's *character size…*, and opened once after a pick saved with *normalise on save*.
 
@@ -817,3 +825,5 @@ also in `edit.py` `SOURCE_OPS`; one op type more in the history is an entry in `
 - 2026-12-19, TODO canvas, D19: crop is a tool of the one set: the frame on a stage as large as the
   dialog allows, the strip under it, the decisions a 320 column; *after the crop* is three short
   words, the chosen one said in full under them; the title names the set.
+- 2026-12-19, TODO canvas, D20: normalise is a tool of the one set; its table gained *all ·
+  rescaled*, and the foot says why when nothing would change.
