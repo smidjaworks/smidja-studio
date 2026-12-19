@@ -1,5 +1,5 @@
 // What the assets place hands on: to compose (a frame set built or a clip's frames), the catalog,
-// a comparison, an export, a slot, match size (shared/match_size.tsx); and what a picture can become, which is the make list's
+// a comparison, an export (its menu's ways), a slot, match size (shared/match_size.tsx); and what a picture can become, which is the make list's
 // (shared/make_list.tsx: edit, in the ask bar; colours, a view of the picture's page; sides and
 // moves are a character's), the same rows on a tile's menu, the viewer and the selection bar. Each
 // hand-off holds the rows it opened a dialog for; the dialogs are assets_dialogs.tsx.
@@ -12,7 +12,8 @@ import { IconChecklist, IconFilm, IconUndo, IconX } from "../../ui/icons.js";
 import { saveBlob } from "../../lib/download.js";
 import { isPicture, mediaOf } from "../../shared/pipeline_kind.js";
 import { countText } from "../../shared/assets_search.js";
-import type { ContactSheet } from "../../shared/exportdialog.js";
+import { pickExportFolder } from "../../shared/exportdialog.js";
+import type { ContactSheet, ExportWay } from "../../shared/exportdialog.js";
 import type { ItemAction } from "../../shared/item_menu.js";
 import { makeActions } from "../../shared/make_list.js";
 import type { MakeAgain, MakeContext } from "../../shared/make_list.js";
@@ -52,7 +53,9 @@ type OpenDialogs = {
   extracting: RenderRow;
   makingFor: Entry[];
   comparing: string[];
-  exporting: Entry[];
+  // Export's two ways that ask: a contact sheet, and in a browser the folder to copy into.
+  contactFor: Entry[];
+  folderFor: Entry[];
   assigning: Entry;
   // The ask bar in the selection bar's place: what should change on the pictures selected.
   asking: true;
@@ -147,11 +150,25 @@ function useExports(list: AssetsList, only: ReturnType<typeof useTakes>["only"])
   return { exportZip, exportFolder, exportContact };
 }
 
+// Export's menu (shared/exportdialog.tsx): a zip at once, a folder from the system's window (typed in
+// a browser), a contact sheet through its dialog.
+function useExportWays(exports: ReturnType<typeof useExports>, dialogs: Dialogs) {
+  const exportAs = (way: ExportWay, chosen: Entry[]) => {
+    if (way === "zip") { void exports.exportZip(chosen); return; }
+    if (way === "contact") { dialogs.open("contactFor", chosen); return; }
+    const picked = pickExportFolder();
+    if (!picked) { dialogs.open("folderFor", chosen); return; }
+    void picked.then((folder) => (folder ? exports.exportFolder(chosen, folder) : null));
+  };
+  return exportAs;
+}
+
 export function useHandoffs(list: AssetsList, viewer: Viewer, states: States, ways: AssetsWays) {
   const dialogs = useOpen<OpenDialogs>();
   const pickClip = usePickFromClip(ways.onBuilt, list.showBanner);
   const takes = useTakes(list, dialogs, pickClip);
   const exports = useExports(list, takes.only);
+  const exportAs = useExportWays(exports, dialogs);
   const moreLike = (item: Entry) => {
     if (!item.prompt) { list.showBanner.error(t("this image has no recorded prompt to render again")); return; }
     // The picture goes along as the row's source, for a tab whose pipeline takes one.
@@ -184,7 +201,7 @@ export function useHandoffs(list: AssetsList, viewer: Viewer, states: States, wa
   const makesFor = (chosen: Entry[]): ItemAction[] => [
     ...(ways.onBuilt ? clipMenu(chosen.filter(list.isHere), dialogs, pickClip) : []),
     ...makeActions(subjectsOf(chosen), madeContext, list.fail)];
-  return { ...dialogs, ...takes, ...exports, pickClip, moreLike, makesFor, keepFor, subjectsOf, againOf, madeContext, canCatalog: !!toCatalog, canBuild: !!ways.onBuilt,
+  return { ...dialogs, ...takes, ...exports, exportAs, pickClip, moreLike, makesFor, keepFor, subjectsOf, againOf, madeContext, canCatalog: !!toCatalog, canBuild: !!ways.onBuilt,
     toCompare: (chosen: Entry[]) => dialogs.open("comparing", chosen.map((item) => item.id)) };
 }
 

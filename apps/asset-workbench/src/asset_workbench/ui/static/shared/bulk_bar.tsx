@@ -1,5 +1,5 @@
 // The bulk bar over a selection of renders or library pictures (marks.tsx's MarksBulk draws it,
-// on shared/selection_bar.tsx): keep and star, the tag box, export, the rarer actions under
+// on shared/selection_bar.tsx): keep and star, the tag box, export's menu, the rarer actions under
 // "more", build sprites, and remove.
 
 import type { JSX } from "preact";
@@ -12,6 +12,8 @@ import { isMake, isVerb, makeVerb } from "./make_list.js";
 import { AskOn } from "./ask_on.js";
 import type { EditPicture } from "./edit_modes.js";
 import { RemoveSelected, SelectionBar } from "./selection_bar.js";
+import { exportMenu } from "./exportdialog.js";
+import type { ExportWay } from "./exportdialog.js";
 
 // The rarer actions a selection bar keeps under "more", each only where it is offered: the make
 // list's rows for the selection (`make`, shared/make_list.tsx; `onMake(id)` hears one picked),
@@ -77,16 +79,18 @@ type BulkBarProps = BulkActions & {
   onUntag: (tag: string) => void;
   onClear: () => void;
   onBuild?: (() => void) | null;
-  onExport?: (() => void) | null;
+  // Export's menu: a zip, a folder, and a contact sheet where `canContact` (shared/exportdialog.tsx).
+  onExport?: ((way: ExportWay) => void) | null;
+  canContact?: boolean;
   onKeep?: (() => void) | null;
   allKept?: boolean;
   onDelete?: (() => void) | null;
 };
 
-// The selection bar of renders and library pictures. One row in groups: the count (its x clears the selection), keep (un-keep once all are kept) / star, the tag box, then export, a "more" menu for the rarer
+// The selection bar of renders and library pictures. One row in groups: the count (its x clears the selection), keep (un-keep once all are kept) / star, the tag box, then export's menu (a zip, a folder, a contact sheet), a "more" menu for the rarer
 // actions (the make list: edit with a pipeline, change view, make moves; add to the catalog, compare), the one forward step, "build sprites →", and last, after a
 // line, the red "remove N…" every selection bar ends with (RemoveSelected).
-export function BulkBar({ count, tags, allStarred, onStar, onTag, onUntag, onClear, onBuild, onExport, onKeep, allKept, onDelete, ...actions }: BulkBarProps): JSX.Element {
+export function BulkBar({ count, tags, allStarred, onStar, onTag, onUntag, onClear, onBuild, onExport, canContact = false, onKeep, allKept, onDelete, ...actions }: BulkBarProps): JSX.Element {
   const [isUntagging, setUntagging] = useState(false);
   const more = moreItems(count, actions);
   const byId: Record<string, (() => void) | null | undefined> = { match: actions.onMatch, catalog: actions.onCatalog, compare: actions.onCompare };
@@ -107,7 +111,8 @@ export function BulkBar({ count, tags, allStarred, onStar, onTag, onUntag, onCle
       </span>
       <BulkTagBox count={count} tags={tags} isUntagging={isUntagging} onUntagging={setUntagging} onTag={onTag} />
       <span class="grow"></span>
-      {onExport && <button type="button" class="btn tonal small" onClick={onExport}>{t("export {n}…", { n: count })}</button>}
+      {onExport && <MenuButton label={t("export {n}", { n: count })} caret title={t("export the selected images")}
+        items={exportMenu(canContact)} onPick={(way) => onExport(way as ExportWay)} />}
       {more.length > 0 && <MenuButton label={<>{t("more")} <IconChevronDown size="sm" /></>} title={t("more actions")} items={more} onPick={pickMore} />}
       {onBuild && <button type="button" class="btn filled small bulk-build" onClick={onBuild}>
         {t("build sprites →")}</button>}

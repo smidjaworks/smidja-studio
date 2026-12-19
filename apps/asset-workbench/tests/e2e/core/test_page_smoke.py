@@ -852,9 +852,9 @@ def test_the_search_narrows_the_renders_and_the_selection_exports_as_a_zip(workb
     search.fill("frost")
     page.locator(".gallery-tile .thumb img").nth(0).click()
     page.locator(".gallery-tile .thumb img").nth(1).click(modifiers=["Control"])
-    page.get_by_role("button", name="export 2…").click()
+    page.get_by_role("button", name="export 2", exact=True).click()
     with page.expect_download() as download:
-        page.get_by_role("button", name="download zip").click()
+        page.get_by_role("menuitem", name=re.compile(r"^download a zip")).click()
 
     assert download.value.suggested_filename == "assets.zip"
     with zipfile.ZipFile(download.value.path()) as archive:
@@ -1055,11 +1055,12 @@ def test_the_assets_narrow_by_pipeline_run_and_kept_and_copy_a_selection_to_a_fo
     tiles.nth(1).locator(".thumb img").click(modifiers=["Control"])
     target = tmp_path / "exported"
     for expected in (["manifest.json"], ["manifest-2.json"]):
-        page.get_by_role("button", name="export 2…").click()
-        dialog = page.get_by_role("dialog")
-        dialog.get_by_role("radio", name=re.compile("copy to a folder")).click()
+        # In a browser the folder is typed; the desktop window opens the system's own.
+        page.get_by_role("button", name="export 2", exact=True).click()
+        page.get_by_role("menuitem", name=re.compile(r"^copy to a folder…")).click()
+        dialog = page.get_by_role("dialog", name="copy 2 images to a folder")
         dialog.get_by_label("folder").fill(str(target))
-        dialog.get_by_role("button", name="copy to folder").click()
+        dialog.get_by_role("button", name="copy", exact=True).click()
         expect(dialog).to_have_count(0)
         assert all(name in [p.name for p in target.iterdir()] for name in expected)
 

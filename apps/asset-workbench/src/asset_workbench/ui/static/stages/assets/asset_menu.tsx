@@ -6,11 +6,13 @@
 
 import type { JSX } from "preact";
 import { ContextMenu } from "../../ui/menus.js";
-import { IconCheck, IconDice, IconStar, IconTrash } from "../../ui/icons.js";
+import { IconCheck, IconDice, IconDownload, IconStar, IconTrash } from "../../ui/icons.js";
 import { firstKeyOf } from "../../lib/keymap.js";
 import { t, tn } from "../../lib/i18n.js";
 import { assetWhat } from "../../shared/asset_tile.js";
 import { REMOVE } from "../../shared/item_menu.js";
+import { exportMenu } from "../../shared/exportdialog.js";
+import type { ExportWay } from "../../shared/exportdialog.js";
 import { isVerb, makeVerb } from "../../shared/make_list.js";
 import { useOpenIn } from "../../shared/open_in.js";
 import type { Entry } from "./assets_model.js";
@@ -66,7 +68,8 @@ function keepRows(chosen: Entry[], { states, handoffs }: Place): Row[] {
     { id: "star", label: isStarred ? t("unstar") : t("star"), key: firstKeyOf("assets", "star"), icon: <IconStar size="md" />,
       onPick: () => { states.toggleStar(chosen); } },
     ...toCatalog.map(({ id, label, onPick }) => ({ id, label, onPick })),
-    { id: "export", label: t("export…"), onPick: () => handoffs.open("exporting", chosen) },
+    { id: "export", label: t("export"), icon: <IconDownload size="md" />,
+      items: exportMenu(true).map((row) => (row === "divider" ? row : { ...row, id: "export:" + row.id })) },
   ];
 }
 
@@ -101,6 +104,7 @@ export function AssetMenu({ at, onClose, ...place }: AssetMenuProps): JSX.Elemen
     keepRows(chosen, place), awayRows(chosen, place)];
   const handlePick = (id: string) => {
     if (id.startsWith("open-in:")) programs.open(id.slice("open-in:".length));
+    else if (id.startsWith("export:")) place.handoffs.exportAs(id.slice("export:".length) as ExportWay, chosen);
     else parts.flat().find((row) => row.id === id)?.onPick?.();
   };
   return <ContextMenu key={`${at.x},${at.y}`} at={at} label={isOne ? t("more for {name}", { name: assetWhat(chosen[0]) }) : t("selected images")}
