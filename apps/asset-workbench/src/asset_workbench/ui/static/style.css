@@ -4298,6 +4298,10 @@ section:first-of-type > .cat-gh { border-top: 1px solid var(--border-subtle); }
 .cat-tools .cat-search { width: 220px; flex: none; }
 .cat-tools > .hint { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cat-split > .panel { padding: 0; overflow: hidden; }
+/* The list's second row height (asset types, setup's lists), and the one empty state centred in the detail. */
+.cat-item.small { height: 36px; }
+.cat-detail .dtable .who { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.cat-detail > .cat-empty { flex: 1; align-self: stretch; width: auto; max-width: none; margin: 0; }
 .tabstrip-sep { align-self: center; width: 1px; height: 18px; margin: 0 10px; background: var(--border-strong); flex: none; }
 /* Characters and assets: a list beside a form or a table. */
 .cat-split { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 20px; align-items: start; }

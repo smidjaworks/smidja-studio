@@ -291,9 +291,9 @@ def test_an_asset_is_added_under_a_type_and_given_an_animation(workbench, page):
     cell.get_by_role("button", name="save", exact=True).click()
 
     page.keyboard.press("Escape")
-    expect(page.locator(".cat-at:not(.head)").filter(has_text="Lantern")).to_contain_text(
-        "0 / 1 approved"
-    )
+    expect(
+        page.get_by_role("table", name="assets").locator("tbody tr").filter(has_text="Lantern")
+    ).to_contain_text("0 of 1 approved")
     assets = get_json(workbench.base, "/catalog.json")
     assert [a["name"] for a in assets["assets"]] == ["Lantern"]
     assert [(a["status"], a["direction"]) for a in assets["animations"]] == [("in_progress", "")]

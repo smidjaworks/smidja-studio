@@ -3,11 +3,14 @@
 // a new asset of that type starts as; the assets are filed under them.
 
 import type { JSX } from "preact";
-import { CatAdd, CatFrame, CatSearch } from "./frame.js";
+import { CatAdd, CatFrame, CatSearch, matches } from "./frame.js";
 import { useState } from "../../vendor/hooks.module.js";
 import { SelectBox } from "../../ui/select.js";
 import { TextField } from "../../ui/fields.js";
-import { IconPlus } from "../../ui/icons.js";
+import { IconBox, IconMore, IconPencil, IconPlus } from "../../ui/icons.js";
+import { MenuButton } from "../../ui/menus.js";
+import { DataTable, oneGroup } from "../../ui/data_table.js";
+import type { Column } from "../../ui/data_table.js";
 import { Avatar, STATUS_OPTIONS, StatusTag } from "../../shared/catalog_status.js";
 import { typePath } from "./item_drawer.js";
 import * as api from "../../lib/api.js";
@@ -61,22 +64,37 @@ function TypeForm({ data, item, parentId, act, onDone }: TypeFormProps): JSX.Ele
   );
 }
 
-type TypeTreeProps = { data: CatalogData; chosen: string; onChoose: (id: string) => void; onEdit: (id: string) => void };
+type TypeListProps = { data: CatalogData; chosen: string; onChoose: (id: string) => void };
 
-function TypeTree({ data, chosen, onChoose, onEdit }: TypeTreeProps): JSX.Element {
+// The types in the list (ok-k5): *all assets* first, then each type under its parent, each with how
+// many assets are filed under it; the short row height.
+function TypeList({ data, chosen, onChoose }: TypeListProps): JSX.Element {
   const childrenOf = (parent: string | null) => data.asset_types.filter((type) => (type.parent_id || null) === parent);
   const count = (id: string) => data.assets.filter((a) => within(data.asset_types, id).has(a.type_id)).length;
-  const branch = (parent: string | null, depth: number): JSX.Element[] => childrenOf(parent).map((type) => (
-    <div key={type.id}>
-      <div class={"cat-node" + (chosen === type.id ? " on" : "")} style={`padding-left:${8 + depth * 14}px`}>
-        <button type="button" class="cat-nodebtn" aria-pressed={chosen === type.id} onClick={() => onChoose(chosen === type.id ? "" : type.id)}>
-          <span>{type.name}</span><span class="n mono">{count(type.id)}</span></button>
-        <button type="button" class="btn text small" aria-label={t("edit {name}", { name: type.name })} onClick={() => onEdit(type.id)}>{t("edit")}</button>
-      </div>
-      {branch(type.id, depth + 1)}
-    </div>
-  ));
-  return <div class="panel cat-tree" role="tree" aria-label={t("asset types")}>{branch(null, 0)}</div>;
+  const row = (id: string, name: string, n: number, depth: number) => (
+    <button type="button" key={id || "all"} class={"cat-item small" + (chosen === id ? " on" : "")} aria-pressed={chosen === id}
+      style={depth ? `padding-left:${14 + depth * 14}px` : undefined} onClick={() => onChoose(id)}>
+      <span class="grow"><b>{name}</b></span><span class="hint mono">{n}</span></button>
+  );
+  const branch = (parent: string | null, depth: number): JSX.Element[] =>
+    childrenOf(parent).flatMap((type) => [row(type.id, type.name, count(type.id), depth), ...branch(type.id, depth + 1)]);
+  return <div class="panel" role="group" aria-label={t("asset types")}>{row("", t("all assets"), data.assets.length, 0)}{branch(null, 0)}</div>;
+}
+
+type AssetsHeadProps = { data: CatalogData; chosen: string; onType: (id: string) => void };
+
+// The detail's one head: the type (or *all assets*), what it holds, and ⋯ (a type added, this one edited).
+function AssetsHead({ data, chosen, onType }: AssetsHeadProps): JSX.Element {
+  const n = chosen ? data.assets.filter((a) => within(data.asset_types, chosen).has(a.type_id)).length : data.assets.length;
+  const items = [{ id: "new", label: t("add a type…"), icon: <IconPlus size="md" /> },
+    ...(chosen ? [{ id: chosen, label: t("edit this type…"), icon: <IconPencil size="md" /> }] : [])];
+  return (
+    <div class="cat-head"><div class="cat-row head">
+      <div class="grow"><h2>{chosen ? typePath(data.asset_types, chosen) : t("all assets")}</h2>
+        <div class="hint">{chosen ? tn(n, "{n} asset", "{n} assets") : `${t("everything that is not a character or a background")} · ${n}`}</div></div>
+      <MenuButton icon={<IconMore size="md" />} label={t("more for the asset types")} title={t("more")} items={items} onPick={onType} />
+    </div></div>
+  );
 }
 
 type AssetsTabProps = Pick<CatalogContext, "data" | "act" | "open">;
@@ -86,23 +104,17 @@ export function AssetsTab({ data, act, open }: AssetsTabProps): JSX.Element {
   const [editing, setEditing] = useState<string | null>(null); // a type id, or "new"
   const [query, setQuery] = useState("");
   const scope = chosen ? within(data.asset_types, chosen) : null;
-  const needle = query.trim().toLowerCase();
-  const shown = data.assets.filter((a) => (!scope || scope.has(a.type_id))
-    && (!needle || `${a.name} ${a.tags.join(" ")}`.toLowerCase().includes(needle)));
+  const shown = data.assets.filter((a) => (!scope || scope.has(a.type_id)) && matches(`${a.name} ${a.tags.join(" ")}`, query));
   const editedType = editing && editing !== "new" ? data.asset_types.find((type) => type.id === editing) : undefined;
+  const add = () => open({ kind: "asset", id: null, typeId: chosen });
   return (
-    <CatFrame tools={<><CatSearch label={t("find an asset")} value={query} onQuery={setQuery} />
-      <CatAdd noun={t("asset")} onAdd={() => open({ kind: "asset", id: null, typeId: chosen })} /></>}><div class="cat-split">
-      <div class="cat-list">
-        {editing === "new" && <TypeForm data={data} item={{}} parentId={chosen} act={act} onDone={() => setEditing(null)} />}
-        {editing && editing !== "new" && <TypeForm key={editing} data={data} item={editedType as AssetType} act={act} onDone={() => setEditing(null)} />}
-        <TypeTree data={data} chosen={chosen} onChoose={setChosen} onEdit={setEditing} />
-        <div class="cat-item-more"><button type="button" class="btn text small" onClick={() => setEditing("new")}><IconPlus size="sm" /> {t("type")}</button></div>
-      </div>
+    <CatFrame tools={<><CatSearch label={t("find an asset")} value={query} onQuery={setQuery} /><CatAdd noun={t("asset")} onAdd={add} /></>}><div class="cat-split">
+      <TypeList data={data} chosen={chosen} onChoose={setChosen} />
       <div class="cat-main cat-detail">
-        {chosen && <div class="cat-row head"><div class="grow"><h2>{typePath(data.asset_types, chosen)}</h2></div></div>}
-        <AssetList data={data} shown={shown} query={query} open={open} onAdd={() => open({ kind: "asset", id: null, typeId: chosen })}
-          onClear={() => { setQuery(""); setChosen(""); }} />
+        <AssetsHead data={data} chosen={chosen} onType={setEditing} />
+        {editing === "new" && <TypeForm data={data} item={{}} parentId={chosen} act={act} onDone={() => setEditing(null)} />}
+        {editedType && <TypeForm key={editing} data={data} item={editedType} act={act} onDone={() => setEditing(null)} />}
+        <AssetList data={data} shown={shown} query={query} open={open} onAdd={add} onClear={() => { setQuery(""); setChosen(""); }} />
       </div>
     </div></CatFrame>
   );
@@ -117,40 +129,34 @@ type AssetListProps = {
   onClear: () => void;
 };
 
-// The assets filed under the type picked that the search finds, or why there are none.
+// The assets filed under the type picked that the search finds, in the one table; or the one empty
+// state, centred in the detail, or why the search left none.
 function AssetList({ data, shown, query, open, onAdd, onClear }: AssetListProps): JSX.Element {
   if (data.assets.length === 0) {
     return (
-      <EmptyState icon={IconPlus} title={t("no assets yet")}
-        action={<button type="button" class="btn filled" onClick={onAdd}>{t("add an asset")}</button>}>{t("Props, items, pickups, projectiles, UI, icons and effects the game needs. Add the first one.")}</EmptyState>
+      <EmptyState className="cat-empty" icon={IconBox} title={t("no assets yet")}
+        action={<button type="button" class="btn tonal" onClick={onAdd}><IconPlus size="sm" /> {t("asset")}</button>}>{t("props, items, pickups, projectiles, UI, icons and effects the game needs")}</EmptyState>
     );
   }
-  if (shown.length === 0) {
-    return (
-      <NoMatch inline title={query.trim() ? t("no asset matches “{query}”", { query: query.trim() }) : t("no asset of this type")}
-        clear={t("clear filters, show all {n}", { n: data.assets.length })} onClear={onClear}>{query.trim()
-          ? t("The search hides every asset.") : t("Pick another type, or add one of this type.")}</NoMatch>
-    );
-  }
-  return (
-    <div class="cat-list-box">
-      <div class="cat-at head"><span>{t("asset")}</span><span>{t("type")}</span><span>{t("size")}</span><span>{t("animation")}</span><span>{t("status")}</span><span>{t("priority")}</span></div>
-      {shown.map((asset) => <AssetLine key={asset.id} data={data} asset={asset} onOpen={() => open({ kind: "asset", id: asset.id })} />)}
-    </div>
-  );
+  return <DataTable label={t("assets")} columns={assetColumns(data)} groups={oneGroup(shown)} keyOf={(a) => a.id} atOf={(a) => shown.indexOf(a)}
+    onRowClick={(_event, asset) => open({ kind: "asset", id: asset.id })}
+    empty={<NoMatch inline title={query.trim() ? t("no asset matches “{query}”", { query: query.trim() }) : t("no asset of this type")}
+      clear={t("clear filters, show all {n}", { n: data.assets.length })} onClear={onClear}>{query.trim()
+        ? t("The search hides every asset.") : t("Pick another type, or add one of this type.")}</NoMatch>} />;
 }
 
-type AssetLineProps = { data: CatalogData; asset: Asset; onOpen: () => void };
-
-function AssetLine({ data, asset, onOpen }: AssetLineProps): JSX.Element {
-  const moving = data.animations.filter((n) => n.asset_id === asset.id);
-  return (
-    <button type="button" class="cat-at" onClick={onOpen}>
-      <span class="who"><Avatar name={asset.name} size="s" /><span><b>{asset.name}</b>{asset.tags.length > 0 && <> <span class="hint">{asset.tags.join(", ")}</span></>}</span></span>
-      <span class="hint">{typePath(data.asset_types, asset.type_id) || "-"}</span>
-      <span class="mono hint">{sizeText(asset.w, asset.h) || "-"}</span>
-      <span class="hint">{moving.length ? `${moving.filter((n) => n.status === "approved").length} / ${moving.length} approved` : "-"}</span>
-      <StatusTag status={asset.status} /><span><span class={"pri " + asset.priority}>{asset.priority}</span></span>
-    </button>
-  );
+// The table's columns: the asset, its type, size, its animations approved, status and priority.
+function assetColumns(data: CatalogData): Column<Asset>[] {
+  const moving = (asset: Asset) => data.animations.filter((n) => n.asset_id === asset.id);
+  return [
+    { id: "name", label: t("asset"), cell: (a) => <span class="who"><Avatar name={a.name} size="s" /><b>{a.name}</b>{a.tags.length > 0 && <span class="hint"> {a.tags.join(", ")}</span>}</span> },
+    { id: "type", label: t("type"), width: "160px", cell: (a) => <span class="hint">{typePath(data.asset_types, a.type_id) || "–"}</span> },
+    { id: "size", label: t("size"), width: "90px", cell: (a) => <span class="mono hint">{sizeText(a.w, a.h) || "–"}</span> },
+    { id: "animation", label: t("animation"), width: "130px", cell: (a) => {
+      const all = moving(a);
+      return <span class="hint">{all.length ? t("{n} of {count} approved", { n: all.filter((n) => n.status === "approved").length, count: all.length }) : "–"}</span>;
+    } },
+    { id: "status", label: t("status"), width: "130px", cell: (a) => <StatusTag status={a.status} /> },
+    { id: "priority", label: t("priority"), width: "90px", cell: (a) => <span class={"pri " + a.priority}>{a.priority}</span> },
+  ];
 }
