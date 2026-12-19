@@ -90,6 +90,7 @@ from ..services.thumbs_cache import ThumbCache
 from ..services.updates import Updates
 from . import errors
 from .deps import get_bench, get_build_flow, get_layers
+from .game_scope import GameScope
 from .same_game import SameGame
 
 # Static's catch-all answers for everything unmatched, so it mounts last.
@@ -260,6 +261,29 @@ def _home_stores(app: FastAPI, home: Path) -> None:
     use_store(app.state.forges)
 
 
+def _middleware(app: FastAPI, registry: Registry) -> None:
+    """What every request passes through on its way to the routes, the outermost added last."""
+
+    def open_project() -> str | None:
+        # The request's game: the one its address names (GameScope, which runs outside the
+        # trail), else the active one.
+        studio = registry.current()
+        return str(studio.folder) if studio is not None else None
+
+    install_middleware(app)
+    # Only requests that change something are recorded. Quitting, the page remembering its own
+    # choices (a filter, a pane's size), and the POSTs that only preview (NOT_CHANGES) are not
+    # worth a line.
+    # Added before the trail's, so it runs inside it: a refused request is in the trail.
+    app.add_middleware(SameGame, open_game=registry.current_id)
+    app.add_middleware(
+        AuditMiddleware, project=open_project, skip=("/quit", "/preferences", *NOT_CHANGES)
+    )
+    # Outermost: a request naming its game (/games/<id>/...) is served on it, its prefix
+    # stripped, before the trail records it and the routes see it (ADR 0009).
+    app.add_middleware(GameScope, registry=registry)
+
+
 def create_app(
     *,
     registry: Registry,
@@ -304,20 +328,8 @@ def create_app(
         uninstall(audit_log)
         audit_log.close()
 
-    def open_project() -> str | None:
-        studio = registry.active()
-        return str(studio.folder) if studio is not None else None
-
     app = FastAPI(title="asset-workbench", redirect_slashes=False, lifespan=lifespan)
-    install_middleware(app)
-    # Only requests that change something are recorded. Quitting, the page remembering its own
-    # choices (a filter, a pane's size), and the POSTs that only preview (NOT_CHANGES) are not
-    # worth a line.
-    # Added before the trail's, so it runs inside it: a refused request is in the trail.
-    app.add_middleware(SameGame, open_game=lambda: registry.active_id)
-    app.add_middleware(
-        AuditMiddleware, project=open_project, skip=("/quit", "/preferences", *NOT_CHANGES)
-    )
+    _middleware(app, registry)
     app.state.registry = registry
     app.state.gallery = gallery_service
     app.state.lineage = LineageService(registry, gallery_service)

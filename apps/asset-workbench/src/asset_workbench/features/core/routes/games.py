@@ -1,12 +1,14 @@
-"""Another game's library and saved prompts, read to copy from: each game keeps its own, so
-"copy from another game…" is the way one game's pictures or prompts reach the open one."""
+"""Copying another game's library entries and saved prompts into the request's game: each game
+keeps its own, so "copy from another game…" is the way one game's pictures or prompts reach
+another. The other game's library and prompts are read under its own prefix
+(``/games/<id>/library.json``, ``/games/<id>/prompt-library.json``, web/game_scope.py), which
+answer what its window reads (ADR 0009)."""
 
 from __future__ import annotations
 
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, Query, Request
-from fastapi.responses import Response
+from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 
 from sprite_workbench.web.errors import Invalid, Missing
@@ -17,25 +19,22 @@ from ....services.catalog_database import for_project
 from ....services.gallery_service import GalleryService
 from ....services.prompt_library import PromptLibrary
 from ....services.registry import Registry
-from ....services.thumbs_cache import ThumbCache
 from ....web.deps import (
     get_gallery,
     get_home,
     get_prompt_library_writer,
     get_registry,
-    get_thumb_cache,
 )
-from ....web.imaging import thumb_response
 
 router = APIRouter()
 
 
 def other_game(registry: Registry, game_id: str) -> dict:
-    """A listed game that is not the open one. KeyError (a 404) for anything else."""
+    """A listed game that is not the request's. KeyError (a 404) for anything else."""
     entry = registry.entry(game_id)
     if entry is None:
         raise Missing("game.missing", "no game {id}", id=game_id)
-    if entry["id"] == registry.active_id:
+    if entry["id"] == registry.current_id():
         raise Invalid("game.is_open", "that is the open game")
     return entry
 
@@ -56,28 +55,6 @@ class CopyBody(BaseModel):
     ids: list[str]
 
 
-@router.get("/games/{game_id}/library.json")
-def game_library(
-    game_id: str,
-    q: str = Query("", max_length=500),
-    limit: int = Query(120, ge=1, le=1000),
-    registry: Registry = Depends(get_registry),
-) -> dict:
-    """Another game's library, newest first; ``q`` narrows it as the library's own search does."""
-    return library_of(other_game(registry, game_id)).search(q, sort="newest", limit=limit)
-
-
-@router.get("/games/{game_id}/library/thumb/{entry_id}")
-def game_library_thumb(
-    request: Request,
-    game_id: str,
-    entry_id: str,
-    w: int = Query(default=320),
-    registry: Registry = Depends(get_registry),
-    cache: ThumbCache = Depends(get_thumb_cache),
-) -> Response:
-    entry = library_of(other_game(registry, game_id)).require(entry_id)
-    return thumb_response(entry["file"], f"{game_id}:{entry_id}", w, cache, request)
 
 
 @router.post("/library/copy")
@@ -92,17 +69,6 @@ def copy_library(
     entries = [source.require(entry_id) for entry_id in body.ids]
     gallery.append(entries)
     return {"copied": len(entries)}
-
-
-@router.get("/games/{game_id}/prompts.json")
-def game_prompts(
-    game_id: str,
-    q: str = Query("", max_length=500),
-    registry: Registry = Depends(get_registry),
-    home: Path = Depends(get_home),
-) -> dict:
-    """Another game's saved prompts, newest first."""
-    return prompts_of(other_game(registry, game_id), home, q, limit=200)
 
 
 @router.post("/prompt-library/copy")
