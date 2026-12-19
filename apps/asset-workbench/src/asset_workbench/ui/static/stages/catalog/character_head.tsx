@@ -1,5 +1,5 @@
 // A character form's head (variations canvas 2026-11-17, S1): on the first line its portrait, its
-// name and facts, make ▾ (a variation, described or by hand), remove, *not saved* and add or save; under it the family strip
+// name and facts, make ▾ (a variation, described or by hand), ⋯ (remove…, ok-a3), *not saved* and add or save; under it the family strip
 // (family_strip.tsx) when it has variations or is one; then the view switch on a line of its own,
 // so a long name never wraps a word a line beside ten views. A variation's name reads under its
 // base's ("Snow Fox Noble · Fire form").
@@ -13,7 +13,7 @@ import { Avatar } from "../../shared/catalog_status.js";
 import { linkThumb, useLibrary } from "./portrait.js";
 import { tiesOf } from "./relation_model.js";
 import type { CharacterStory } from "./story_view.js";
-import { ConfirmButton } from "./fields.js";
+import { RemoveInMore } from "./fields.js";
 import { neededOf } from "./character_model.js";
 import type { CharacterDraft } from "./character_model.js";
 import { FamilyStrip } from "./family_strip.js";
@@ -62,6 +62,7 @@ export type CharacterHeadProps = {
   onRevert: () => void;
   onSave: () => unknown;
   onRemove: () => unknown;
+  onCancel: (() => void) | null;
 };
 
 // What the head says while the form holds something save has not written, and the way back.
@@ -117,17 +118,18 @@ function HeadPicture({ draft }: { draft: CharacterDraft }): JSX.Element {
 }
 
 export function CharacterHead(props: CharacterHeadProps): JSX.Element {
-  const { data, matrix, draft, live, story, view, onView, onFillIn, onNewVariation, onChoose, isSaving, isUnsaved, onRevert, onSave, onRemove } = props;
+  const { data, matrix, draft, live, story, view, onView, onFillIn, onNewVariation, onChoose, isSaving, isUnsaved, onRevert, onSave, onRemove, onCancel } = props;
   const isFresh = !draft.id;
   return (
     <div class="cat-head">
       <div class="cat-row head">
-        {!isFresh && <HeadPicture draft={draft} />}
+        {isFresh ? <span class="av l" aria-hidden="true">+</span> : <HeadPicture draft={draft} />}
         <div class="grow"><HeadName data={data} draft={draft} live={live} />
-          {!isFresh && <div class="hint">{headHint(data, matrix, draft, live)}</div>}</div>
+          <div class="hint">{isFresh ? t("not added yet") : headHint(data, matrix, draft, live)}</div></div>
         {live && <MakeMenu data={data} live={live} onFillIn={onFillIn} onNewVariation={onNewVariation} />}
-        {draft.id && <ConfirmButton kind={t("character")} removal={{ kind: "character", id: draft.id, name: draft.name }} onConfirm={onRemove} />}
-        {isUnsaved && <Unsaved onRevert={onRevert} />}
+        {draft.id && <RemoveInMore noun={t("character")} removal={{ kind: "character", id: draft.id, name: draft.name }} onConfirm={onRemove} />}
+        {isUnsaved && !isFresh && <Unsaved onRevert={onRevert} />}
+        {isFresh && onCancel && <button type="button" class="btn text" onClick={onCancel}>{t("cancel")}</button>}
         <button type="button" class="btn filled" disabled={!draft.name.trim() || isSaving} aria-busy={isSaving} onClick={onSave}>{isFresh ? t("add") : t("save")}</button>
       </div>
       {live && <FamilyStrip data={data} matrix={matrix} character={live} onChoose={onChoose} onNewVariation={onNewVariation} />}

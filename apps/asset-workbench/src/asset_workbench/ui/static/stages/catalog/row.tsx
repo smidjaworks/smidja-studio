@@ -1,10 +1,10 @@
-// The row over the catalog's page: its tabs, with counts, and a "to do" chip that opens the gap list.
+// The row over the catalog's page: its tabs in their three groups (things, views, setup), with counts, and a "to do" chip that opens the gap list.
 // It sits where a project's steps sit, so the catalog reads as a place of its own like the others.
 
 import type { JSX } from "preact";
-import { TABS } from "./state.js";
+import { TAB_GROUPS } from "./state.js";
 import type { CatalogData, CatalogState } from "./state.js";
-import { Tabs } from "../../ui/tabs.js";
+import { SEP, Tabs } from "../../ui/tabs.js";
 import { t, tw } from "../../lib/i18n.js";
 
 type CatalogTabsProps = { catalog: CatalogState };
@@ -20,7 +20,8 @@ export function CatalogTabs({ catalog }: CatalogTabsProps): JSX.Element {
   return (
     <>
       <Tabs className="cat-tabs" label={t("catalog")} value={tab} onChange={setTab}
-        tabs={TABS.map(([id, name]) => [id, <>{tw(name)}{counts[id] != null && <span class="n mono">{counts[id]}</span>}</>] as const)} />
+        tabs={TAB_GROUPS.flatMap((group, at) => [...(at ? [SEP] : []),
+          ...group.map(([id, name]) => [id, <>{tw(name)}{counts[id] != null && <span class="n mono">{counts[id]}</span>}</>] as const)])} />
       <span class="grow"></span>
       {data && <ToDo data={data} onGaps={() => setTab("gaps")} />}
     </>

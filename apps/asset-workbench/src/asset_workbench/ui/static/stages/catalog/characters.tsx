@@ -29,6 +29,7 @@ import { CharacterDetails } from "./character_details.js";
 import { CharacterHead } from "./character_head.js";
 import type { View } from "./character_head.js";
 import { CharacterList } from "./character_list.js";
+import { CatAdd, CatFrame, CatSearch, RoleFilter, matches } from "./frame.js";
 import { rowOf } from "./variation_model.js";
 import type { Act, CatalogData, CatalogDrawer, Character, CoverageMatrix, OpenBoard, OpenSet, OpenSoundTab, VariationAsk } from "./state.js";
 import { t } from "../../lib/i18n.js";
@@ -72,6 +73,7 @@ type CharacterFormProps = CatalogWays & FormStart & {
   view: View;
   onView: (view: View) => void;
   onChoose: (id: string) => void;
+  onCancel: (() => void) | null;
 };
 
 function CharacterForm(props: CharacterFormProps): JSX.Element {
@@ -82,9 +84,9 @@ function CharacterForm(props: CharacterFormProps): JSX.Element {
   const story = useCharacterStory(live?.id);
   const shown = live && view !== "details" ? { character: live, view } : null;
   return (
-    <div class="panel cat-form" aria-busy={form.isSaving ? "true" : undefined}>
+    <div class="cat-detail cat-form" aria-busy={form.isSaving ? "true" : undefined}>
       <CharacterHead data={data} matrix={matrix} draft={draft} live={live} story={story} view={view} onView={onView} onFillIn={props.onFillIn}
-        onNewVariation={props.onNewVariation} onChoose={onChoose}
+        onNewVariation={props.onNewVariation} onChoose={onChoose} onCancel={props.onCancel}
         isSaving={form.isSaving} isUnsaved={form.isUnsaved} onRevert={form.revert} onSave={form.save} onRemove={form.remove} />
       {shown
         ? <CharacterView data={data} matrix={matrix} character={shown.character} story={story} view={shown.view} act={act} open={open} onOpenSet={onOpenSet} onSoundTab={onSoundTab} onGo={onGo} onChoose={onChoose}
@@ -138,15 +140,30 @@ export function CharactersTab({ data, matrix, act, open, askVariation, onOpenSet
   // make ▾ › describe it…, the strip's and the list's "+ a variation…": the bar docked at the catalog's foot.
   const onNewVariation = (base: Character) => askVariation({ base, onMade: choose });
 
+  const filter = useCharacterFilter(data);
+  const tools = <><CatSearch label={t("find a character")} value={filter.query} onQuery={filter.setQuery} />
+    <RoleFilter value={filter.role} onChange={filter.setRole} /><CatAdd noun={t("character")} onAdd={() => choose("new")} /></>;
   return (
-    <div class="cat-page cat-split">
-      <CharacterList data={data} matrix={matrix} chosen={chosen} onChoose={choose} onNewVariation={onNewVariation} />
+    <CatFrame tools={tools}><div class="cat-split">
+      <CharacterList data={data} matrix={matrix} chosen={chosen} onChoose={choose} onNewVariation={onNewVariation}
+        isShown={filter.isShown} onClear={filter.clear} newName={variantOf ? t("New variation") : t("New character")} />
       <CharacterForm key={chosen + variantOf + (selected ? selected.updated : "")} data={data} matrix={matrix} start={start} act={act}
         draftKey={chosen + variantOf} onDraft={() => redraw((count: number) => count + 1)}
         open={open} onOpenSet={onOpenSet} onOpenBoard={onOpenBoard} onSoundTab={onSoundTab} onGo={onGo} onChoose={choose}
         view={view} onView={setView}
         onSaved={(id) => choose(id || data.characters.find((c) => c.id !== chosen)?.id || "new")}
-        onFillIn={(id) => { setVariantOf(id); setChosen("new"); }} onNewVariation={onNewVariation} />
-    </div>
+        onFillIn={(id) => { setVariantOf(id); setChosen("new"); }} onNewVariation={onNewVariation}
+        onCancel={data.characters.length ? () => choose(data.characters[0].id) : null} />
+    </div></CatFrame>
   );
+}
+
+// The toolbar's search and role: a variation is listed when it or its base is.
+function useCharacterFilter(data: CatalogData) {
+  const [query, setQuery] = useState("");
+  const [role, setRole] = useState("all");
+  const fits = (c: Character) => matches(c.name, query) && (role === "all" || c.role === role);
+  const baseOf = (c: Character) => data.characters.find((one) => one.id === c.variant_of);
+  const isShown = (c: Character) => fits(c) || (!!c.variant_of && !!baseOf(c) && fits(baseOf(c) as Character));
+  return { query, setQuery, role, setRole, isShown, clear: () => { setQuery(""); setRole("all"); } };
 }
