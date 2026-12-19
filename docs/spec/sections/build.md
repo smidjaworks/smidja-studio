@@ -72,11 +72,14 @@ whichever is open.
   (`shared/clip_pick.ts`, in memory, not across a reload), shows only while that set is open on
   pick, and goes once the picks are saved or it is dismissed. The host's `onBack` (the shell's
   `visitPlace`) is the way back.
-- Sheets: `framesource.tsx` (import: a `form` dialog, one column (desktop look canvas
-  2026-12-04, G): *from* a video or a folder of images as chips with one hint, the path with its
-  list shut until *choose…* (a video is clicked there and named under the path), the set's name,
-  a video's start, end and max frames in one row, and new / add / replace under *more*, held open
-  while the name is taken), `shared/mirror_sheet.tsx` (*mirror <set>*: flip left-right or upside down,
+- Sheets: `framesource.tsx` (import, and a clip's frames decoded: a form of rows, `FormRows` in a
+  `rows` dialog, 680 wide (approved 2026-12-19, "Dialogs, one set", L2, the decode frames board):
+  *from* a video or a folder of images as chips, its hint what each takes, and the path across its
+  row with its list shut until *choose…* (a video is clicked there and named as the row's hint); a
+  clip given is named over the rows instead (its picture, prompt and seed); then the set's name with
+  *free* or *taken* as its hint, a video's *range* (start *to* end, in seconds), *at most* so many
+  frames (empty keeps all), a clip's *then* (on to a sheet), and new / add / replace under *more*,
+  held open while the name is taken; while a video decodes the foot's cancel reads *stop* and ends it), `shared/mirror_sheet.tsx` (*mirror <set>*: flip left-right or upside down,
   into a set of its own; a form of three rows, approved 2026-12-19 D8: flip, the new set's name with
   *free* or *taken* as its hint, *if the name is taken*; the foot says *a new set · <set> stays as it
   is* and the yes is *make <name>*),

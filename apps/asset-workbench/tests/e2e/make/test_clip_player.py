@@ -111,6 +111,11 @@ def test_every_frame_of_a_range_opens_the_import_with_its_seconds(workbench, pag
     expect(sheet).to_contain_text("extract frames from the clip")
     expect(sheet.get_by_label("start")).to_have_value("0")
     expect(sheet.get_by_label("end")).to_have_value("0.146")
+    # A form of rows (approved 2026-12-19, decode frames): the clip over them, then a row each.
+    expect(sheet.get_by_role("group", name="from the clip")).to_be_visible()
+    expect(sheet.locator(".form-rows > .set-row .set-row-name")).to_have_text(
+        ["frame set name", "range", "at most", "then"]
+    )
 
 
 def _pick_range_of_four(page, workbench):

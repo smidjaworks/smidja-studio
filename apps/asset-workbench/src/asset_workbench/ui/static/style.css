@@ -3584,6 +3584,9 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 /* A rendered clip being decoded: its poster and prompt, in place of the browser. */
 .import-clip { display: flex; gap: 10px; align-items: center; }
 .import-clip img { width: 96px; height: 96px; object-fit: cover; border-radius: 6px; background: var(--bg-panel-raised); }
+/* Decode frames as rows: the clip named over them (stages/build/framesource.tsx). */
+.form-rows > .import-clip { margin: 8px 0 0; padding-bottom: 12px; border-bottom: 1px solid var(--border-subtle); }
+.form-rows > .import-clip img { width: 56px; height: 56px; }
 
 /* The video decode's progress card, inside the import sheet. */
 .import-job { margin: 0 14px 12px; padding: 10px 12px; border-radius: var(--radius-sm); display: flex; flex-direction: column; gap: 8px;
