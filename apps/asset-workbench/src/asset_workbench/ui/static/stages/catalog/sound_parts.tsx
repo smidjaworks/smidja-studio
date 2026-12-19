@@ -30,7 +30,7 @@ type SoundAddProps = {
   act: Act;
   onAdd: (trackIds: string[]) => void;
   onSoundTab?: OpenSoundTab;
-  label?: string;
+  label?: ComponentChildren;
 };
 
 // "add a sound ▾": choose files…, choose from assets…, generate….

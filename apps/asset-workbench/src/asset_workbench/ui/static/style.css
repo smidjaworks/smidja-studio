@@ -4346,6 +4346,11 @@ section:first-of-type > .cat-gh { border-top: 1px solid var(--border-subtle); }
 .cat-detail { padding: 4px 0 0 24px; border-left: 1px solid var(--border-subtle); display: flex; flex-direction: column; gap: 16px;
   min-width: 0; min-height: calc(100vh - 262px); box-sizing: border-box; }
 .cat-detail > .cat-head > .cat-row.head { min-height: 52px; margin: 0; }
+/* A thing's fields as FormRows (ui/form_rows.tsx), 680 wide, its picture in a column beside them (ok-k1). */
+.cat-detail-cols { display: grid; grid-template-columns: minmax(0, 680px) 220px; gap: 40px; align-items: start; }
+.cat-detail .dialog-body.form-rows { padding: 0; }
+.cat-detail-cols .form-rows .set-row-control > .dd { flex: 1; min-width: 0; }
+.cat-detail-cols .form-rows .cat-sprite-size > .knob > .knob-label { display: none; } /* the row's word is its caption */
 .cat-section { display: flex; flex-direction: column; gap: 12px; padding-top: 4px; }
 
 /* A character's items (stages/catalog/items_section.tsx, item_parts.tsx, item_fields.tsx): a SlotRow

@@ -80,8 +80,8 @@ def test_an_area_is_asked_about_with_the_same_table_in_the_catalog_and_the_level
         return [" ".join(text.split()) for text in rows.all_inner_texts()]
 
     open_catalog(workbench, page, "backgrounds")
-    page.get_by_role("button", name="edit Whispering Woods").click()
-    page.get_by_role("button", name="remove…").click()
+    page.get_by_role("button", name="more for Whispering Woods").click()
+    page.get_by_role("menuitem", name="remove…").click()
     question = page.get_by_role("alertdialog", name="remove Whispering Woods?")
     in_catalog = table_of(question)
     assert "its level 1" in in_catalog and "placed sprites 1" in in_catalog

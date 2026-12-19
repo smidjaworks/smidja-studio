@@ -146,7 +146,7 @@ A new character, asset or background can also be made straight from pictures in 
 
 A character's sounds each belong to one of its animations, starting on a frame of it or as it starts, or to a voice line of its own. Several sounds on the same action and frame are takes, and the game picks between them.
 
-To put sounds on an animation, open its cell and add them under the frames. Type the frame a sound starts on, and a tick marks it on the strip. In the **sounds** view, **add…** on a row takes sound files from disk (**choose files…**), tracks you already keep (**choose from assets…**), or **generate…**. That last one opens a tab in [Generate](app-generate.md) with a prompt written from the character's description and the action; you pick an audio pipeline there and link what you keep afterwards. **a voice line** names a new line with its first sound.
+To put sounds on an animation, open its cell and add them under the frames. Type the frame a sound starts on, and a tick marks it on the strip. In the **sounds** view, **+ sound** on a row takes sound files from disk (**choose files…**), tracks you already keep (**choose from assets…**), or **generate…**. That last one opens a tab in [Generate](app-generate.md) with a prompt written from the character's description and the action; you pick an audio pipeline there and link what you keep afterwards. **a voice line** names a new line with its first sound. What you add or remove there is kept at once, and a message says so; there is nothing to save.
 
 ## Line-up
 
@@ -254,9 +254,11 @@ Every character has an **items** section in its details, with a row for each slo
 
 ## Backgrounds
 
-**backgrounds** says what each area needs, layer by layer. An area is a level, a biome or a screen of the game. Areas go down the side and layers across the top, and each cell is the status of that layer in that area.
+**backgrounds** says what each area needs, layer by layer. An area is a level, a biome or a screen of the game. The areas are listed on the left; pick one to see its layers in a table, front to back, with the area's own details under them. Click a layer to open it. To see every area against every layer at once, open **coverage** and switch it to **backgrounds**.
 
-Add an area, then apply a layer preset to it. A preset, such as *Parallax forest*, makes one background to draw for each of its layers, all starting as missing. Layers the area already has are left alone, and you can add layers one by one as well. A variant of a background, such as *night* or *rain*, gets a row of its own. Click a cell to set its status, link its picture and write notes.
+**+ area** puts a new row at the top of the list and its form on the right: give it a name and a kind, pick a layer preset if you like, and press **add**.
+
+A preset, such as *Parallax forest*, makes one background to draw for each of its layers, all starting as missing. Layers the area already has are left alone, and you can add layers one by one as well. A variant of a background, such as *night* or *rain*, gets a row of its own. Click a cell to set its status, link its picture and write notes.
 
 An area's backgrounds are the layers of its level: see [Levels](app-level.md).
 

@@ -244,26 +244,32 @@ def test_the_hand_off_previews_the_markdown_and_downloads_it(workbench, page):
     expect(dialog).to_have_count(0)
 
 
-def test_a_layer_preset_applied_to_an_area_fills_the_backgrounds_grid_and_a_cell_can_be_approved(
+def test_a_layer_preset_applied_to_an_area_fills_its_layers_and_one_can_be_approved(
     workbench, page
 ):
+    """backgrounds is the catalog's frame (TODO canvas 2026-12-19, ok-k4): the areas in the list,
+    the chosen one's layers in the table, its form under them; coverage's backgrounds switch is the
+    matrix of every area against every layer (ok-k7)."""
     post_json(workbench.base, "/catalog/areas/save", {"name": "Whispering Woods", "kind": "biome"})
     open_catalog(workbench, page, "backgrounds")
 
-    page.get_by_role("button", name="edit Whispering Woods").click()
-    pick(page, "apply a preset to Whispering Woods", "Parallax forest")
+    expect(page.locator(".cat-detail h2")).to_have_text("Whispering Woods")
+    pick(page, "layer preset", "Parallax forest")
+    page.locator(".cat-detail").get_by_role("button", name="save", exact=True).click()
     expect(page.locator(".toast", has_text="layers added to Whispering Woods")).to_be_visible()
-    expect(page.locator(".cat-r.head [role=columnheader]")).to_contain_text(
-        ["sky", "far hills", "mid trees", "near trees", "foreground"], use_inner_text=True
-    )
-    row = page.locator(".cat-r[role=row]").filter(has_text="Whispering Woods")
-    expect(row.locator(".cat-pct")).to_contain_text("0 / 5")
+    layers = page.get_by_role("table", name="layers")
+    expect(layers.locator("tbody tr")).to_have_count(5)
+    expect(page.locator(".cat-item.on")).to_contain_text("0/5")
 
-    row.get_by_role("button", name="Whispering Woods sky: missing").click()
+    layers.locator("tbody tr").filter(has_text="sky").first.click()
     drawer = page.get_by_role("dialog", name=re.compile("Whispering Woods · sky"))
     pick(page, "status", "approved")
     drawer.get_by_role("button", name="save", exact=True).click()
+    expect(page.locator(".cat-item.on")).to_contain_text("1/5")
 
+    page.get_by_role("tab", name=re.compile("^coverage")).click()
+    page.get_by_role("group", name="coverage of").get_by_role("button", name="backgrounds").click()
+    row = page.locator(".cat-r[role=row]").filter(has_text="Whispering Woods")
     expect(row.locator(".cat-pct")).to_contain_text("1 / 5")
     expect(row.get_by_role("button", name="Whispering Woods sky: approved")).to_be_visible()
 

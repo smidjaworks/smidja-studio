@@ -1,62 +1,25 @@
-// The backgrounds each area needs: areas down the side, layers across the top, each cell the status of
-// that layer in that area, in the same grid as the coverage matrix. A layer preset applied to an area
+// The backgrounds each area needs. The tab is the catalog's frame (background_areas.tsx: the areas in
+// the list, the chosen one's layers and form); the matrix here, areas down the side, layers across the
+// top, each cell the status of that layer in that area, is coverage's *backgrounds* switch. A layer preset applied to an area
 // makes one background to draw per layer; layers can also be added one by one. Variants (night, rain)
 // are rows of their own, and a cell shows the lowest of them.
 
 import type { JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
-import { SelectBox } from "../../ui/select.js";
-import { TextField } from "../../ui/fields.js";
-import { IconPlus } from "../../ui/icons.js";
+import { Segmented } from "../../ui/toggles.js";
+import { AreaDetail, AreaList, approvedOf, mineOf } from "./background_areas.js";
+import { CatAdd, CatFrame, CatSearch, matches } from "./frame.js";
 import { Avatar, Ring, STATUSES, StatusTag, statusMeta } from "../../shared/catalog_status.js";
-import * as api from "../../lib/api.js";
 import { sizeText } from "../../lib/format.js";
-import { ConfirmButton, Field, FormActions } from "./fields.js";
-import { EmptyState } from "../../ui/empty.js";
-import type { Act, CatalogContext, CatalogData, CatalogDrawer } from "./state.js";
+import type { CatalogContext, CatalogData, CatalogDrawer } from "./state.js";
 import { t, tn } from "../../lib/i18n.js";
 
 type Area = Schema<"Area">;
 type Background = Schema<"Background">;
-type AreaDraft = { name: string; kind: Area["kind"]; notes: string };
 
-const AREA_KINDS = ["level", "biome", "screen"];
 const rank = (status: string): number => STATUSES.findIndex((s) => s.id === status);
 const lowest = (list: ReadonlyArray<Background>): string =>
   list.reduce((low, b) => (rank(b.status) < rank(low) ? b.status : low), "approved");
-
-type AreaFormProps = {
-  item: Partial<Area>;
-  backgrounds: Background[];
-  presets: Choice[];
-  act: Act;
-  onDone: (saved?: { id?: string } | null) => void;
-  onApply: (area: Partial<Area>, presetId: string) => void;
-};
-
-function AreaForm({ item, presets, act, onDone, onApply }: AreaFormProps): JSX.Element {
-  const [draft, setDraft] = useState<AreaDraft>({ name: item.name || "", kind: item.kind || "level", notes: item.notes || "" });
-  // A new area stays open for editing, so its layer preset is one step away.
-  const save = () =>
-    act(api.catalog.areas.save({ ...(item.id ? { id: item.id } : {}), ...draft }), t("saved {name}", { name: draft.name })).then((saved) => saved && onDone(item.id ? null : saved));
-  const remove = () => act(api.catalog.areas.remove(item.id as string), t("removed {name}, its backgrounds and its level", { name: item.name })).then((removed) => removed && onDone()); // only a saved area offers remove
-  return (
-    <div class="cat-inline panel">
-      <div class="cat-grid3">
-        <TextField label={t("area")} value={draft.name} placeholder={t("Whispering Woods")} onInput={(e) => setDraft({ ...draft, name: e.currentTarget.value })} />
-        <Field label={t("kind")}>
-          <SelectBox label={t("kind")} value={draft.kind} options={AREA_KINDS} onChange={(e) => setDraft({ ...draft, kind: e.currentTarget.value as Area["kind"] })} /></Field>
-        <TextField label={t("notes")} value={draft.notes} onInput={(e) => setDraft({ ...draft, notes: e.currentTarget.value })} />
-      </div>
-      {item.id && presets.length > 0 && <Field label={t("make its backgrounds from a layer preset")} hint={t("one to draw per layer; layers it already has are left alone")}>
-        <SelectBox label={t("apply a preset to {name}", { name: item.name })} placeholder={t("choose a preset…")} value="" options={presets}
-          onChange={(e) => onApply(item, e.currentTarget.value)} /></Field>}
-      <FormActions canSave={!!draft.name.trim()} saveLabel={item.id ? t("save") : t("add area")} onSave={save} onCancel={() => onDone()}>
-        {item.id && <ConfirmButton kind={t("area")} removal={{ kind: "area", id: item.id, name: item.name || draft.name }} onConfirm={remove} />}
-      </FormActions>
-    </div>
-  );
-}
 
 // The layer names across the top, front to back.
 function layerNames(backgrounds: ReadonlyArray<Background>): string[] {
@@ -67,36 +30,37 @@ function layerNames(backgrounds: ReadonlyArray<Background>): string[] {
 
 type BackgroundsTabProps = Pick<CatalogContext, "data" | "act" | "open">;
 
+const AREA_STATUSES: [string, string][] = [["all", t("all")], ["missing", t("missing")], ["in_progress", t("in progress")], ["approved", t("approved")]];
+
+// Where an area stands: missing while any of its backgrounds is, approved when all are, else in progress.
+function areaStatus(data: CatalogData, areaId: string): string {
+  const mine = mineOf(data, areaId);
+  if (mine.some((b) => b.status === "missing")) return "missing";
+  return mine.length && approvedOf(mine) === mine.length ? "approved" : "in_progress";
+}
+
 export function BackgroundsTab({ data, act, open }: BackgroundsTabProps): JSX.Element {
-  const [editing, setEditing] = useState<string | null>(null);
-  const presets = data.layer_presets.map((p) => ({ value: p.id, label: p.name, detail: tn(p.layers.length, "{n} layer", "{n} layers") }));
-  const apply = (area: Partial<Area>, presetId: string) =>
-    act(api.catalog.layerPresets.apply({ area_id: area.id as string, preset_id: presetId }), t("layers added to {name}", { name: area.name })); // presets are offered on a saved area
-  const formFor = (item: Partial<Area>, onDone: AreaFormProps["onDone"]) =>
-    <AreaForm key={item.id} item={item} backgrounds={data.backgrounds} presets={presets} act={act} onApply={apply} onDone={onDone} />;
+  const [chosen, setChosen] = useState<string>(() => data.areas[0]?.id ?? "new");
+  const [query, setQuery] = useState("");
+  const [status, setStatus] = useState("all");
+  const shown = data.areas.filter((a) => matches(a.name, query) && (status === "all" || areaStatus(data, a.id) === status));
+  const area = data.areas.find((a) => a.id === chosen) ?? null;
+  const tools = <><CatSearch label={t("find an area")} value={query} onQuery={setQuery} />
+    <Segmented label={t("status")} value={status} onChange={setStatus} options={AREA_STATUSES} />
+    <CatAdd noun={t("area")} onAdd={() => setChosen("new")} /></>;
   return (
-    <div class="cat-page cat-frame">
-      <div class="cat-tools"><span class="grow"></span>
-        <button type="button" class="btn text small" disabled={data.areas.length === 0} onClick={() => open({ kind: "background", id: null })}><IconPlus size="sm" /> {t("background")}</button>
-        <button type="button" class="btn tonal small" onClick={() => setEditing("new")}><IconPlus size="sm" /> {t("area")}</button></div>
-      {editing === "new" && formFor({}, (saved) => setEditing(saved && saved.id ? saved.id : null))}
-      {data.areas.length === 0 && editing !== "new"
-        ? <EmptyState icon={IconPlus} title={t("no areas yet")}
-            action={<button type="button" class="btn filled" onClick={() => setEditing("new")}>{t("add an area")}</button>}>{t("An area is a level, a biome or a screen. Add one, then apply a layer preset to make the backgrounds it needs.")}</EmptyState>
-        : (
-          <>
-            <AreaMatrix data={data} open={open} onEdit={setEditing} />
-            {editing && editing !== "new" && formFor(data.areas.find((a) => a.id === editing) as Area, () => setEditing(null))}
-            {data.backgrounds.length > 0 && <AllBackgrounds data={data} open={open} />}
-          </>
-        )}
-    </div>
+    <CatFrame tools={tools}><div class="cat-split">
+      <AreaList data={data} shown={shown} chosen={area ? chosen : "new"} onChoose={setChosen} />
+      <AreaDetail key={area ? [area.id, area.name, area.kind, area.notes].join("|") : "new"} data={data} area={area} act={act} open={open}
+        onDone={(id) => setChosen(id ?? data.areas.find((a) => a.id !== chosen)?.id ?? "new")}
+        onCancel={data.areas.length ? () => setChosen(data.areas[0].id) : null} />
+    </div></CatFrame>
   );
 }
 
 type AreaMatrixProps = { data: CatalogData; open: (drawer: CatalogDrawer) => void; onEdit: (areaId: string) => void };
 
-function AreaMatrix({ data, open, onEdit }: AreaMatrixProps): JSX.Element {
+export function AreaMatrix({ data, open, onEdit }: AreaMatrixProps): JSX.Element {
   const names = layerNames(data.backgrounds);
   const grid = `grid-template-columns: 220px repeat(${Math.max(names.length, 1)}, minmax(0, 1fr)) 150px; min-width: ${220 + names.length * 112 + 190}px`;
   return (
@@ -149,28 +113,5 @@ function AreaCell({ area, name, cell, open }: AreaCellProps): JSX.Element {
       aria-label={`${area.name} ${name}: ${statusMeta(low).label}`} onClick={() => open({ kind: "background", id: first.id })}>
       <StatusTag status={low} />
       <span class="hint">{cell.length > 1 ? tn(cell.length, "{n} variant", "{n} variants") : sizeText(first.w, first.h) || first.type}</span></button></div>
-  );
-}
-
-type AllBackgroundsProps = { data: CatalogData; open: (drawer: CatalogDrawer) => void };
-
-function AllBackgrounds({ data, open }: AllBackgroundsProps): JSX.Element {
-  const sorted = [...data.backgrounds].sort((a, b) => a.area_id.localeCompare(b.area_id) || a.depth - b.depth);
-  return (
-    <>
-      <h3 class="cat-sub">{t("all backgrounds")}</h3>
-      <div class="cat-list-box">
-        <div class="cat-bg head"><span>{t("area")}</span><span>{t("background")}</span><span>{t("type")}</span><span>{t("depth")}</span><span>{t("size")}</span><span>{t("status")}</span><span>{t("priority")}</span></div>
-        {sorted.map((b) => (
-          <button type="button" key={b.id} class="cat-bg" onClick={() => open({ kind: "background", id: b.id })}>
-            <span class="hint">{data.areas.find((a) => a.id === b.area_id)?.name}</span>
-            <span><b>{b.name}</b>{b.variant ? <> <span class="hint">{b.variant}</span></> : ""}</span>
-            <span class="hint">{b.type}{b.tileable ? " · tiles" : ""}</span><span class="mono hint">{b.depth}</span>
-            <span class="mono hint">{sizeText(b.w, b.h) || "-"}</span>
-            <StatusTag status={b.status} /><span><span class={"pri " + b.priority}>{b.priority}</span></span>
-          </button>
-        ))}
-      </div>
-    </>
   );
 }

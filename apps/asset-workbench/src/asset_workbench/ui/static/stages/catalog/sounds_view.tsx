@@ -2,10 +2,14 @@
 // animations it requires or has, then its voice lines, with the sounds on it and where each
 // starts; all, or only the actions with no sound yet. A voice line is named when its first sound
 // is added. The animation's drawer (S1) is where a sound is cued on a frame; here it is the
-// overview. Written by save, as the character's whole list.
+// overview. A sound picked or removed here is kept at once, as the character's whole list, and a
+// toast says so: no save of its own (TODO canvas 2026-12-19, ok-a4).
 
 import type { JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
+import * as api from "../../lib/api.js";
+import { IconPlus } from "../../ui/icons.js";
+import { usePref } from "../../lib/prefs.js";
 import { t, tn } from "../../lib/i18n.js";
 import { Segmented } from "../../ui/toggles.js";
 import { TextField } from "../../ui/fields.js";
@@ -36,17 +40,17 @@ type SoundsViewProps = { data: CatalogData; matrix: CoverageMatrix; character: C
 export function SoundsView({ data, matrix, character, act, onSoundTab }: SoundsViewProps): JSX.Element {
   const { byId } = useLibrary();
   const sounds = useCellSounds(character, act);
-  const [show, setShow] = useState("all");
+  // Kept across the catalog being read again, which each kept change does.
+  const [show, setShow] = usePref<string>("catalog.sounds.show", "all", { valid: (value) => value === "all" || value === "missing", scope: "global" });
   const actions = actionsOf(data, matrix, character, sounds.all);
   const missing = actions.filter((row) => !sounds.all.some(isFor(row.action)));
   const shown = show === "missing" ? missing : actions;
-  const rowProps = { character, sounds, byId, act, onSoundTab };
+  const rowProps = { character, sounds, byId, act, onSoundTab, keep: useKeepSounds(character, sounds, act) };
   return (
     <div class="cat-section snd-view">
       <div class="cat-row">
         <span class="hint grow">{tn(actions.length, "{have} of {n} action has a sound", "{have} of {n} actions have a sound", { have: actions.length - missing.length })}</span>
         <Segmented label={t("show")} value={show} onChange={setShow} options={[["all", t("all")], ["missing", t("missing {n}", { n: missing.length })]]} />
-        <button type="button" class="btn filled" disabled={!sounds.isChanged} onClick={() => sounds.save()}>{t("save")}</button>
       </div>
       <div class="set-group snd-table">
         <div class="snd-tr head"><span>{t("action")}</span><span>{t("sounds")}</span><span></span></div>
@@ -58,24 +62,34 @@ export function SoundsView({ data, matrix, character, act, onSoundTab }: SoundsV
   );
 }
 
-type RowProps = { character: Character; sounds: CellSoundsState; byId: LibraryById; act: Act; onSoundTab?: OpenSoundTab };
+type Keep = (update: (now: SoundDraft[]) => SoundDraft[], said: string) => void;
+type RowProps = { character: Character; sounds: CellSoundsState; byId: LibraryById; act: Act; onSoundTab?: OpenSoundTab; keep: Keep };
+
+// A change kept at once, the toast saying what it was.
+function useKeepSounds(character: Character, sounds: CellSoundsState, act: Act): Keep {
+  return (update, said) => {
+    const next = update(sounds.all);
+    sounds.setAll(next);
+    void act(api.catalog.characters.save({ id: character.id, sounds: next }), said);
+  };
+}
 
 // One action: its name, its sounds (each where it starts) and add….
-function SoundsRow({ row, character, sounds, byId, act, onSoundTab }: RowProps & { row: ActionRow }): JSX.Element {
+function SoundsRow({ row, character, sounds, byId, act, onSoundTab, keep }: RowProps & { row: ActionRow }): JSX.Element {
   const mine = sounds.all.filter(isFor(row.action));
-  const put = (next: SoundDraft[]) => sounds.setAll((now) => withActionSounds(now, row.action, next));
+  const put = (next: SoundDraft[], said: string) => keep((now) => withActionSounds(now, row.action, next), said);
   return (
     <div class={"snd-tr" + (mine.length ? "" : " empty")}>
       <span class="snd-action">{row.name}</span>
       <div class="snd-list">
         {mine.length === 0 && <span class="hint">{t("no sound yet")}</span>}
         {mine.map((sound, at) => (
-          <SoundRow key={at + sound.track_ref} sound={sound} at={row.key + at} byId={byId} onRemove={() => put(mine.filter((_, i) => i !== at))}>
+          <SoundRow key={at + sound.track_ref} sound={sound} at={row.key + at} byId={byId} onRemove={() => put(mine.filter((_, i) => i !== at), t("removed a sound from {action}", { action: row.name }))}>
             <span class="snd-at">{startText(sound)}</span>
           </SoundRow>))}
       </div>
-      <SoundAdd label={t("add…")} action={row.action} characterId={character.id} act={act} onSoundTab={onSoundTab}
-        onAdd={(ids) => put([...mine, ...soundsFor(row.action, ids)])} />
+      <SoundAdd label={<><IconPlus size="sm" /> {t("sound")}</>} action={row.action} characterId={character.id} act={act} onSoundTab={onSoundTab}
+        onAdd={(ids) => put([...mine, ...soundsFor(row.action, ids)], tn(ids.length, "added {n} sound to {action}", "added {n} sounds to {action}", { action: row.name }))} />
     </div>
   );
 }
@@ -84,7 +98,7 @@ const startText = (sound: SoundDraft): string =>
   sound.voice ? t("any time") : sound.frame == null ? t("as it starts") : t("frame {n}", { n: sound.frame + 1 });
 
 // + a voice line: its name, then its first sound.
-function NewVoice({ character, sounds, act, onSoundTab }: RowProps): JSX.Element {
+function NewVoice({ character, sounds, act, onSoundTab, keep }: RowProps): JSX.Element {
   const [name, setName] = useState("");
   const voice = name.trim().replace(/\s+/g, " ").slice(0, 48);
   const action: SoundAction = { voice };
@@ -94,7 +108,7 @@ function NewVoice({ character, sounds, act, onSoundTab }: RowProps): JSX.Element
       <TextField label={t("a voice line")} placeholder={t("greet, win, lose…")} value={name} onInput={(event) => setName(event.currentTarget.value)} />
       {voice && !isTaken
         ? <SoundAdd label={t("add its first sound")} action={action} characterId={character.id} act={act} onSoundTab={onSoundTab}
-            onAdd={(ids) => { sounds.setAll((now) => [...now, ...soundsFor(action, ids)]); setName(""); }} />
+            onAdd={(ids) => { keep((now) => [...now, ...soundsFor(action, ids)], t("added the voice line {name}", { name: voice })); setName(""); }} />
         : <span class="hint">{isTaken ? t("{name} is a voice line already", { name: voice }) : t("lines that belong to the character, not to one animation")}</span>}
     </div>
   );

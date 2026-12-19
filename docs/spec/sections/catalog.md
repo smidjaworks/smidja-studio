@@ -22,14 +22,19 @@ sentence: what a tab is for is said by the guide's ?) over what it shows (`CatFr
 `.cat-page.cat-frame`). A thing tab shows a 280 list beside the detail (`.cat-split`): the detail
 has no box, a rule on its left (`.cat-detail`), and one head. A view tab shows its view at the full
 width. Built so far: the toolbars of characters (*find a character*, the role, *+ character*),
-assets (*find an asset*, *+ asset*), backgrounds (*+ area*), coverage, gaps (*collapse all* and
-*hand-off…*, none filled), line-up and relations; the characters' list and detail. A new character
-is a row of its own at the top of the list (*+*, *New character*, *not added yet*), chosen, its
-form in the detail with *cancel* and *add*; once added the head says *save*. *remove…* lives in the
-head's ⋯ (`RemoveInMore`, `fields.tsx`), never beside save. Still as before inside the frame:
-setup's sections, backgrounds' matrix (the areas list and coverage's *characters / backgrounds*
-switch are drawn, ok-k4 and ok-k7, not built), the asset detail, the forms' fields (they become
-FormRows, the shared rows of the dialogs, when that part lands) and a character's other views.
+assets (*find an asset*, *+ asset*), backgrounds (*find an area*, status, *+ area*), coverage
+(first a *characters / backgrounds* switch, `coverage of`), gaps (*collapse all* and *hand-off…*,
+none filled), line-up and relations. Characters: the list and the detail, its fields as `FormRows`
+(`ui/form_rows.tsx`) 680 wide with the portrait in a 220 column beside them (`.cat-detail-cols`).
+Backgrounds (`background_areas.tsx`): the areas in the list (kind, approved/total), the chosen
+area's head (*+ background*, ⋯), its layers in the one table (`DataTable`, a click opens the
+background's drawer) and its form as FormRows (name, kind, a layer preset, notes; *save* shows when
+the form holds a change). The matrix of every area against every layer is coverage's *backgrounds*.
+A new character or area is a row of its own at the top of the list (*+*, *new …*, *not added yet*),
+chosen, its form in the detail with *cancel* and *add*; once added the head says *save*.
+*remove…* lives in the head's ⋯ (`RemoveInMore`, `fields.tsx`), never beside save. Still as
+before inside the frame: setup's sections, the asset detail and its *all assets* row, and a
+character's other views; the words table (ok-catalog-words) is not applied yet.
 
 Tabs:
 - **Coverage** (`coverage.tsx`): the matrix, characters down the side and animations across the
@@ -289,8 +294,9 @@ Tabs:
   starts, and each sound is a row (play, its wave and length, the frame it starts on, its name,
   ×), kept with the drawer's *save*. The character's *sounds* view (`sounds_view.tsx`, S2) is one
   row per action (its animations, required or made, then its voice lines), *all* or *missing N*,
-  each with its sounds, where they start and *add…*; *a voice line* names a new one with its first
-  sound; its own *save*. *add a sound ▾* (`sound_parts.tsx`) is *choose files…* (`POST
+  each with its sounds, where they start and *+ sound*; *a voice line* names a new one with its first
+  sound. A sound picked or removed there is kept at once and a toast says so (*added 1 sound to
+  idle*); it has no save of its own (ok-a4). *all* / *missing* is remembered (`catalog.sounds.show`). *add a sound ▾* (`sound_parts.tsx`) is *choose files…* (`POST
   /library/sounds`: .wav, .ogg, .mp3, .flac into the library as tracks, copied into the game's
   references first; a sound is one by its bytes that the waveform's reader reads, as import
   takes them, `uploads.SOUND_FILES`, so a text file named `.wav` is `library.not_sound`), *choose from assets…* (its tracks, each to play and tick) and
