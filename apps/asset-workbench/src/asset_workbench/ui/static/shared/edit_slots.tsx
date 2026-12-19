@@ -4,7 +4,8 @@
 // picture chosen with the picker generate's source slots use: a render, or a kept picture from
 // assets or disk (a `ref:` id). The body says it per node (`slots`).
 
-import type { JSX } from "preact";
+import type { ComponentChildren, JSX } from "preact";
+import { DialogStage } from "../ui/two_pane.js";
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { useBanner } from "../ui/banner.js";
 import { Segmented } from "../ui/toggles.js";
@@ -126,4 +127,57 @@ export function PictureSlotRows({ state, subject = "render" }: { state: PictureS
         <span class="fedit-gets">{slot.role === "edit" ? words.edited : words.gets}</span></div>))}
     <SlotPicker state={state} />
   </div>;
+}
+
+// A picture slot on the stage (a tool's, approved 2026-12-19, D22): the picture with what it is
+// and the node it goes into under it.
+function SlotFigure({ main, caption, slot, children }: { main: boolean; caption: string; slot: Slot | null; children: ComponentChildren }): JSX.Element {
+  return (
+    <figure class={"fedit-fig " + (main ? "fedit-fig-main" : "fedit-fig-ref")}>
+      {children}
+      <figcaption>{caption}{slot && <><br /><span class="mono">{slot.label} · {slot.node}</span></>}</figcaption>
+    </figure>
+  );
+}
+
+type RefFigureProps = { slot: Slot; at: number; state: PictureSlots; words: SubjectWords; picture: () => JSX.Element };
+
+// A reference on the stage: the empty slot, the picture again, or the other picture (a click
+// chooses another), and under it the switch of what it gets.
+function ReferenceFigure({ slot, at, state, words, picture }: RefFigureProps): JSX.Element {
+  const choice = state.choiceOf(slot.node);
+  const other = choice.gets === "other" && choice.picture;
+  return (
+    <div class="fedit-ref">
+      <SlotFigure main={false} slot={slot} caption={t("picture {n} · a reference", { n: at })}>
+        {other ? <button type="button" class="fedit-slot-pick" title={t("choose another picture")} onClick={() => state.setPicking(slot.node)}>
+          <SourcePicture image={other} w={256} /></button>
+          : choice.gets === "render" ? picture()
+            : <div class="fedit-empty"><span class="hint">{t("no reference: the slot is taken out of the pipeline")}</span></div>}
+      </SlotFigure>
+      <Segmented label={t("what {what} gets", { what: slot.label })} value={choice.gets} options={getsOf(words)}
+        onChange={(gets: Gets) => state.setGets(slot.node, gets)} />
+    </div>
+  );
+}
+
+type SlotStageProps = { state: PictureSlots; subject?: SlotSubject; picture: () => JSX.Element };
+
+// The pictures the pipeline takes, standing on the stage in its order: the one worked on large
+// (`picture` draws it), each reference a slot with its switch. Before a pipeline, the picture alone.
+export function SlotStage({ state, subject = "render", picture }: SlotStageProps): JSX.Element {
+  const words = wordsOf(subject);
+  const edited = (at: number, slot: Slot | null) => (
+    <SlotFigure main slot={slot} key={slot ? slot.node : "picture"}
+      caption={slot && slot.role !== "edit" ? t("picture {n} · {what}", { n: at, what: words.itself }) : t("picture {n} · {what}, as edited", { n: at, what: words.itself })}>
+      {picture()}</SlotFigure>
+  );
+  return (
+    <DialogStage>
+      {state.slots.length ? state.slots.map((slot, at) => (isReference(slot)
+        ? <ReferenceFigure key={slot.node} slot={slot} at={at + 1} state={state} words={words} picture={picture} />
+        : edited(at + 1, slot))) : edited(1, null)}
+      <SlotPicker state={state} />
+    </DialogStage>
+  );
 }

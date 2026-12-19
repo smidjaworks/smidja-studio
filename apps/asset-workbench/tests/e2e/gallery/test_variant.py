@@ -156,12 +156,14 @@ def test_each_picture_says_what_it_gets_and_generate_s_knobs_go_with_the_variant
     _gallery(workbench, page)
     dialog, _, _ = _variant(page)
 
-    rows = dialog.locator(".fedit-slot")
-    expect(rows).to_have_count(2)
-    expect(rows.first).to_contain_text("← the render · edited")
+    # a tool (D22): the pictures the pipeline takes stand on the stage with their node names
+    figures = dialog.locator(".dialog-stage .fedit-fig")
+    expect(figures).to_have_count(2)
+    expect(figures.first).to_contain_text("picture 1 · the render, as edited")
+    expect(figures.nth(1)).to_contain_text("picture 2 · a reference")
     gets = dialog.get_by_role("group", name="what Load Image gets")
     expect(gets.get_by_role("button", name="nothing")).to_have_attribute("aria-pressed", "true")
-    expect(rows.nth(1)).to_contain_text("left empty, it is taken out")
+    expect(figures.nth(1)).to_contain_text("no reference: the slot is taken out of the pipeline")
     gets.get_by_role("button", name="another picture…").click()
     picker = page.get_by_role("dialog", name="choose Load Image")
     picker.locator(".ptile-pick").first.click()
@@ -169,7 +171,7 @@ def test_each_picture_says_what_it_gets_and_generate_s_knobs_go_with_the_variant
     expect(gets.get_by_role("button", name="another picture…")).to_have_attribute(
         "aria-pressed", "true"
     )
-    expect(rows.nth(1).locator(".fedit-slot-pick img")).to_be_visible()
+    expect(figures.nth(1).locator(".fedit-slot-pick img")).to_be_visible()
 
     options = render_options(dialog)
     expect(options.get_by_role("combobox", name="size")).to_have_attribute(

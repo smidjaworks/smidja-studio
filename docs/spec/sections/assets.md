@@ -1148,6 +1148,11 @@ file shown in the file manager: the pane's *show in Explorer*). `features/make/r
   writer is set up (the page is not told); its failure is said under the box. Stored `viewer_sections` gain *make* once (settings.py,
   `grid_rows`); a place's own *show* choice (`show.viewer.<place>`) made before this does not,
   until it is reset or the section is ticked.
+- 2026-12-19, approved D22: *edit…* is a tool (`Dialog size="tool"`, `TwoPane`): the pictures
+  the pipeline takes stand on the stage with their node names (`EditStage`, `SlotStage`), each
+  reference a slot with its switch under it; with several pictures a strip under the stage
+  chooses the one shown. The column holds the pipeline, the words, the presets and the render
+  options; *open in generate →* is the foot's one second way.
 - 2026-11-16, variant canvas VA: the variant dialog (and edit with a pipeline) says what each
   picture slot gets, a reference starting with *nothing*, and its render options carry
   generate's size, seed strategy and optional parameters. A body without `slots` keeps giving

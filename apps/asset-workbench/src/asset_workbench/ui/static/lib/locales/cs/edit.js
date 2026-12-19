@@ -22,6 +22,8 @@ export default {
   "the render": "render",
   "and {n} more": "a dalších {n}",
   "the renders stay as they are; what comes back is new": "rendery zůstanou, jak jsou; co se vrátí, je nové",
+  "{n} pictures, one after the other · {name} shown": { one: "{n} obrázek, jeden po druhém · zobrazený {name}", few: "{n} obrázky, jeden po druhém · zobrazený {name}", other: "{n} obrázků, jeden po druhém · zobrazený {name}" },
+  "picture {n}": "obrázek {n}",
   "takes {n} pictures": { one: "bere {n} obrázek", few: "bere {n} obrázky", other: "bere {n} obrázků" },
   "pictures": "obrázky",
   "← the render": "← render",

@@ -2,7 +2,7 @@
 // model since canvas G2): frames of a set through a pipeline that takes a picture, with an
 // instruction ("seen from behind", "recolour the scarf red"). The picture the workflow edits is
 // the frame; a reference beside it gets nothing, the frame again or another picture, as a
-// picture's edit asks (PictureSlotRows). It runs on the project's render line (kind "edit");
+// picture's edit asks (SlotStage). It runs on the project's render line (kind "edit");
 // what comes back is held in the gallery as edits of the set. One frame: pick one of its seeds.
 // Several: one seed for all, and the results in order. Either way the pick becomes a new set
 // linked to this one; this one is never touched.
@@ -10,6 +10,10 @@
 // A session dialog (gaps canvas 2026-11-15, rows 7 and 8): any place opens it with
 // `openFrameEdit` on any set of the game (the set bar, a set's tile), it closes when its renders
 // are on the line, and the jobs pill opens it again on the results, where the new set is made.
+//
+// Asked, it is a tool (approved 2026-12-19, D22): the pictures the pipeline takes stand on the
+// stage with their node names, a reference a slot with its switch under it, the set's frames in a
+// strip below; the pipeline, the instruction, the frames and the options in the column.
 
 import type { JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
@@ -18,6 +22,8 @@ import { FRAME_EDIT } from "../../shared/set_make.js";
 import type { FrameEditOpen } from "../../shared/set_make.js";
 import { useLaunch } from "../../state/dialog_watch.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
+import { DialogFoot } from "../../ui/dialog_foot.js";
+import { PaneBar, TwoPane } from "../../ui/two_pane.js";
 import { DialogError } from "../../ui/dialog_error.js";
 import { useAction } from "../../ui/action.js";
 import { Segmented } from "../../ui/toggles.js";
@@ -27,7 +33,7 @@ import { Chip } from "../../ui/chip.js";
 import type { EditPreset } from "../../shared/edit_render.js";
 import { EditTiles, RunCompare } from "../../shared/edit_tiles.js";
 import { ResultPane, useResultLook } from "./frame_edit_compare.js";
-import { PictureSlotRows, slotsBody, usePictureSlots } from "../../shared/edit_slots.js";
+import { SlotStage, slotsBody, usePictureSlots } from "../../shared/edit_slots.js";
 import type { PictureSlots } from "../../shared/edit_slots.js";
 import { FrameStrip } from "../../shared/viewer_shell.js";
 import { EDIT_PRESETS, presetText, SNAP_COLOURS, canEdit, startEdit, useEditRun } from "../../shared/edit_render.js";
@@ -37,7 +43,6 @@ import { usePref } from "../../lib/prefs.js";
 import * as api from "../../lib/api.js";
 import { useEditPipeline } from "../../shared/edit_workflows.js";
 import { EditPipelineField } from "../../shared/pipeline_needs.js";
-import type { EditPipeline } from "../../shared/edit_workflows.js";
 import { RenderOptions } from "../../shared/render_options.js";
 import { sendBody, sendOption, useSendSide } from "../../shared/send_side.js";
 import type { SendSide } from "../../shared/send_side.js";
@@ -115,50 +120,38 @@ function EditAsk({ set, count, first, onClose, onAsk }: EditAskProps): JSX.Eleme
       ...(ask.snap ? { snap: SNAP_COLOURS } : {}), ...(isEnhanced && ask.skipEnhancer ? { skip_enhancer: true } : {}), ...sendBody(sendSide) },
     one: mode === "one", name: `${set}-${ask.suffix}`, total,
   });
+  const isOne = mode === "one";
   return (
-    <Dialog label={t("edit with a pipeline")} size="large" className="fedit" onClose={onClose}>
-      <DialogHeader title={t("edit with a pipeline")} step={set} onClose={onClose} />
-      <div class="dialog-body fedit-body">
+    <Dialog label={t("edit with a pipeline")} size="tool" className="fedit" onClose={onClose}>
+      <DialogHeader title={t("edit {set} with a pipeline", { set })} onClose={onClose} />
+      <TwoPane main={<FrameIn set={set} count={count} ask={ask} pictureSlots={pictureSlots} />} side={<>
         <ComfyNotice compact />
-        <FrameIn set={set} count={count} ask={ask} />
-        <div class="fedit-form">
-          <PipelineFields pipelines={pipelines} pictureSlots={pictureSlots} />
-          <AskFields ask={ask} count={count} isEnhanced={isEnhanced} sendSide={sendSide} />
-        </div>
-      </div>
-      <div class="dialog-footer">
-        <span class="hint grow">{mode === "one"
+        <EditPipelineField workflows={pipelines.workflows} workflow={pipelines.workflow} onWorkflow={pipelines.setWorkflow} />
+        <AskFields ask={ask} count={count} isEnhanced={isEnhanced} sendSide={sendSide} />
+      </>} />
+      <DialogFoot onCancel={onClose} onCommit={send} disabled={!isReady || isComfyDown}
+        outcome={isOne
           ? tn(total, "{n} render on the render line · you pick one · a new set", "{n} renders on the render line · you pick one · a new set")
-          : tn(total, "{n} render on the render line · a new set", "{n} renders on the render line · a new set")}</span>
-        <button type="button" class="btn text" onClick={onClose}>{t("cancel")}</button>
-        <button type="button" class="btn filled" disabled={!isReady || isComfyDown}
-          title={!isReady ? t("choose a pipeline and write an instruction") : ""}
-          onClick={send}>{tn(total, "render {n} edit", "render {n} edits")}</button>
-      </div>
+          : tn(total, "{n} render on the render line · one seed for all · a new set", "{n} renders on the render line · one seed for all · a new set")}
+        title={!isReady ? t("choose a pipeline and write an instruction") : ""}
+        commit={tn(total, "render {n} edit", "render {n} edits")} />
     </Dialog>
   );
 }
 
-// What goes in: the frame sent, and with one frame, the strip to choose it from.
-function FrameIn({ set, count, ask }: { set: string; count: number; ask: Ask }): JSX.Element {
+// What goes in (a tool's left, approved 2026-12-19, D22): the pictures the pipeline takes on the
+// stage, the frame shown the one worked on, and the strip of the set's frames under it, which
+// chooses the frame sent (one frame) or the one shown (every frame).
+function FrameIn({ set, count, ask, pictureSlots }: { set: string; count: number; ask: Ask; pictureSlots: PictureSlots }): JSX.Element {
   const { frame, setFrame, mode } = ask;
-  return (
-    <div class="fedit-in">
-      <span class="field-cap">{t("what goes in")}</span>
-      <img class="fedit-big" src={frameUrl(set, frame, 320)} alt={t("frame {n} of {set}", { n: frame + 1, set })} />
-      <span class="hint">{t("frame {n} of {set}", { n: frame + 1, set })}</span>
-      {mode === "one" && <FrameStrip className="fedit-frames" label={t("the frame to send")} count={count} index={frame}
-        onPick={setFrame} cell={(at) => <img src={frameUrl(set, at, 96)} alt="" loading="lazy" />} />}
-    </div>
-  );
-}
-
-// The pipeline to run (or where to get one), and what each picture it takes gets.
-function PipelineFields({ pipelines, pictureSlots }: { pipelines: EditPipeline; pictureSlots: PictureSlots }): JSX.Element {
+  const alt = t("frame {n} of {set}", { n: frame + 1, set });
   return (
     <>
-      <EditPipelineField workflows={pipelines.workflows} workflow={pipelines.workflow} onWorkflow={pipelines.setWorkflow} />
-      <PictureSlotRows state={pictureSlots} subject="frame" />
+      <PaneBar><span class="field-cap">{t("what goes in")}</span>
+        <span class="hint">{mode === "one" ? alt : t("every frame of {set}, one after the other · frame {n} shown", { set, n: frame + 1 })}</span></PaneBar>
+      <SlotStage state={pictureSlots} subject="frame" picture={() => <img class="fedit-big" src={frameUrl(set, frame, 320)} alt={alt} />} />
+      <FrameStrip className="fedit-frames" label={t("the frame to send")} count={count} index={frame}
+        onPick={setFrame} cell={(at) => <img src={frameUrl(set, at, 96)} alt="" loading="lazy" />} />
     </>
   );
 }
@@ -176,12 +169,12 @@ function AskFields({ ask, count, isEnhanced, sendSide }: { ask: Ask; count: numb
         {EDIT_PRESETS.map((preset) => <Chip key={preset.label} title={presetText(preset)} onClick={() => choose(preset)}>{tw(preset.label)}</Chip>)}
       </div>
       <Captioned label={t("frames")}>
-        <Segmented label={t("frames")} value={mode} onChange={setMode}
+        <Segmented label={t("frames")} wide value={mode} onChange={setMode}
           options={[["one", t("this frame")], ["all", t("every frame ({n})", { n: count })]]} />
       </Captioned>
       <span class="hint">{mode === "one"
         ? t("one frame: you pick from the seeds")
-        : t("every frame: one seed for all, so they stay alike; the set is made from them in order")}</span>
+        : t("several: one seed for all, and the results in order")}</span>
       <RenderOptions seeds={seeds} onSeeds={setSeeds} oneSeed={mode === "all"}
         snap={{ checked: snap, onChange: setSnap, label: t("snap to the set's colours ({n}, from the frame sent first)", { n: SNAP_COLOURS }) }}
         enhancer={isEnhanced ? { checked: skipEnhancer, onChange: setSkipEnhancer } : null} knobs={sendOption(sendSide)} />

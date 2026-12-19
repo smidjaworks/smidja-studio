@@ -24,6 +24,10 @@
 // and the strip's "see the edits…" leads there. The band's "again, with changes…" opens the
 // dialog on the same picture with the words it was asked with (`openAgain`).
 //
+// Asked, it is a tool (approved 2026-12-19, D22): the pictures the pipeline takes on the stage
+// with their node names (EditStage, SlotStage), the pipeline, the words and the options in the
+// column; "open in generate →" is the foot's one second way.
+//
 // Its parts (the form, the pipeline field, the words, the render options, the bodies and the
 // opened-again step) are exported for catalog › make › a variation… (stages/catalog/new_variation.tsx),
 // the same dialog aimed at a new variation of a character.
@@ -31,6 +35,9 @@
 import type { JSX } from "preact";
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
+import { DialogFoot } from "../ui/dialog_foot.js";
+import { PaneBar, TwoPane } from "../ui/two_pane.js";
+import { FrameStrip } from "./viewer_shell.js";
 import { useAction } from "../ui/action.js";
 import { TextArea } from "../ui/fields.js";
 import { DialogError } from "../ui/dialog_error.js";
@@ -55,7 +62,7 @@ import { RenderOptions, isSeedChoice } from "./render_options.js";
 import { knobsBody, knobsOption, useEditKnobs } from "./edit_knobs.js";
 import { SentChip, fullPictureUrl } from "./send_side.js";
 import type { SendSide } from "./send_side.js";
-import { PictureSlotRows, lookSlotsBody, slotsBody, usePictureSlots } from "./edit_slots.js";
+import { PictureSlotRows, SlotStage, lookSlotsBody, slotsBody, usePictureSlots } from "./edit_slots.js";
 import { t, tn, tw } from "../lib/i18n.js";
 
 export { EDIT };
@@ -169,13 +176,36 @@ export function EditInput({ pictures, one, send = null }: EditInputProps): JSX.E
   );
 }
 
-// The pipeline and the pictures it takes, or what is needed when none can edit.
-export function PipelineField({ form }: { form: EditForm }): JSX.Element {
+// The pipeline and the pictures it takes, or what is needed when none can edit; `rows` false
+// where the pictures stand on the stage instead (EditStage).
+export function PipelineField({ form, rows = true }: { form: EditForm; rows?: boolean }): JSX.Element {
   const { edits, workflow, setWorkflow } = form;
   return (
     <>
       <EditPipelineField workflows={edits} workflow={workflow} onWorkflow={setWorkflow} />
-      <PictureSlotRows state={form.pictureSlots} />
+      {rows && <PictureSlotRows state={form.pictureSlots} />}
+    </>
+  );
+}
+
+// What goes in, on a tool's left (approved 2026-12-19, D22): the pictures the pipeline takes on
+// the stage (with what the one worked on is sent at, when smaller: `send`), and with several, a
+// strip of them under it choosing the one shown.
+export function EditStage({ pictures, form, send = null }: { pictures: EditPicture[]; form: EditForm; send?: SendSide | null }): JSX.Element {
+  const [shown, setShown] = useState(0);
+  const picture = pictures[Math.min(shown, pictures.length - 1)];
+  const name = picture.label || t("the render");
+  return (
+    <>
+      <PaneBar><span class="field-cap">{t("what goes in")}</span>
+        <span class="hint">{pictures.length > 1
+          ? tn(pictures.length, "{n} picture, one after the other · {name} shown", "{n} pictures, one after the other · {name} shown", { name })
+          : t("the renders stay as they are; what comes back is new")}</span></PaneBar>
+      <SlotStage state={form.pictureSlots} picture={() => <div class="fedit-pic">
+        <Thumb className="fedit-big" src={picture.thumb} alt={name} lazy={false} />{send && pictures.length === 1 && <SentChip send={send} />}</div>} />
+      {pictures.length > 1 && <FrameStrip className="fedit-frames" label={t("pictures")} count={pictures.length} index={shown} onPick={setShown}
+        cellLabel={(at) => pictures[at].label || t("picture {n}", { n: at + 1 })}
+        cell={(at) => <Thumb src={pictures[at].thumb} alt="" />} />}
     </>
   );
 }
@@ -318,19 +348,15 @@ function useToGenerate({ id, onGenerate, onClose }: EditPicturesAskProps, form: 
 
 type EditFootProps = { form: EditForm; busy: boolean; toGenerate: (() => void) | null; onBegin: () => void; onClose: () => void };
 
-// The foot: open in generate (a prompt), what goes on the line, cancel and render.
+// The foot: what goes on the line, cancel, open in generate (a prompt, the one second way) and render.
 function EditFoot({ form, busy, toGenerate, onBegin, onClose }: EditFootProps): JSX.Element {
   const { mode, total, isReady } = form;
   return (
-    <div class="dialog-footer">
-      {toGenerate && <button type="button" class="btn text" disabled={!form.instruction.trim() || busy}
-        title={t("the picture and this prompt as a row of generate's prompts, to change and render there")}
-        onClick={toGenerate}>{t("open in generate →")}</button>}
-      <span class="hint grow">{tn(total, "{n} render on the render line", "{n} renders on the render line")} · {mode.kept()}</span>
-      <button type="button" class="btn text" onClick={onClose}>{t("cancel")}</button>
-      <button type="button" class="btn filled" disabled={!isReady || busy} aria-busy={busy}
-        title={!isReady ? mode.notReady() : ""} onClick={onBegin}>{mode.go(total)}</button>
-    </div>
+    <DialogFoot onCancel={onClose} onCommit={onBegin} busy={busy} disabled={!isReady}
+      outcome={<>{tn(total, "{n} render on the render line", "{n} renders on the render line")} · {mode.kept()}</>}
+      second={toGenerate ? { label: t("open in generate →"), onClick: toGenerate, disabled: !form.instruction.trim(),
+        title: t("the picture and this prompt as a row of generate's prompts, to change and render there") } : null}
+      title={!isReady ? mode.notReady() : ""} commit={mode.go(total)} />
   );
 }
 
@@ -348,18 +374,15 @@ function EditPicturesAsk(props: EditPicturesAskProps): JSX.Element {
   const toGenerate = useToGenerate(props, form);
   const title = mode.title(pictures);
   return (
-    <Dialog label={title} size="large" className="fedit" locked={action.busy} onClose={onClose}>
+    <Dialog label={title} size="tool" className="fedit" locked={action.busy} onClose={onClose}>
       <DialogHeader title={title} step={stepOf(form)} onClose={onClose} />
-      <div class="dialog-body fedit-body">
-        <EditInput pictures={pictures} one={form.one} send={form.knobs.send} />
-        <div class="fedit-form">
-          <PipelineField form={form} />
-          {words && <EditWords state={words} />}
-          <EditText form={form} />
-          <EditFields form={form} />
-          <DialogError error={action.problem || (props.failed ? mode.failed(props.failed) : null)} />
-        </div>
-      </div>
+      <TwoPane main={<EditStage pictures={pictures} form={form} send={form.knobs.send} />} side={<>
+        <PipelineField form={form} rows={false} />
+        {words && <EditWords state={words} />}
+        <EditText form={form} />
+        <EditFields form={form} />
+        <DialogError error={action.problem || (props.failed ? mode.failed(props.failed) : null)} />
+      </>} />
       <EditFoot form={form} busy={action.busy} toGenerate={toGenerate} onBegin={begin} onClose={onClose} />
     </Dialog>
   );
