@@ -91,6 +91,25 @@ RenderEntryResult:
         portrait: {type: boolean}
       required: [character_id, picture, portrait]
 
+AgainOf:
+  type: object
+  description: >
+    What a render asked again (`POST /generate/again`) renders, for its row on the jobs page: the
+    pipeline and the words, and the asset it is one more of, a library entry or a held render, which
+    the row leads back to. Absent on any other job.
+  properties:
+    pipeline:
+      type: string
+      description: The workflow it renders with, as the asset was made.
+    words:
+      type: string
+      description: The prompt (an edit's instruction) it is asked with, the asset's own or changed.
+    library:
+      type: [string, 'null']
+    render:
+      type: [string, 'null']
+  required: [pipeline, words, library, render]
+
 RenderEntry:
   type: object
   description: >
@@ -107,12 +126,15 @@ RenderEntry:
       type: object
       additionalProperties: true
     tab:
-      type: string
+      type: [string, 'null']
       pattern: '^[0-9]+$'
       description: >-
         The generate tab it was asked in: it renders that tab's prompts and keeps that tab's
         recipe, whichever tab is active when its turn comes. Absent on a render from before tabs
-        (the first tab's).
+        (the first tab's). A render asked again (`again`) is filed in the tab of the prompt its
+        asset is under, and in none (null) when that asset is under no prompt of this game.
+    again:
+      $ref: '#/AgainOf'
     label:
       type: string
       maxLength: 80

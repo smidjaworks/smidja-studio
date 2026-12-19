@@ -56,7 +56,7 @@ from ....web.wire import (
     zip_response,
 )
 from ...catalog.catalog_service import CatalogService
-from ..again import asked_again
+from ..again import asked_again, filed_again
 from ..backgrounds import BackgroundCheck
 from ..character_use import CharacterUse, resolved_body
 from ..flows import render_and_wait
@@ -354,8 +354,9 @@ def again(
     comfy: ComfyService = Depends(get_comfy),
     gallery: GalleryService = Depends(get_gallery),
 ) -> dict[str, object]:
-    """One more render of an asset, asked as it was (its ``made_with``) with another seed, put
-    in the project's render line (``again.py``). Answers at once with the line's entry."""
+    """One more render of an asset, asked as it was (its ``made_with``) with another seed, or with
+    the words sent, put in the project's render line (``again.py``), filed beside the asset and
+    saying what it renders (``filed_again``). Answers at once with the line's entry."""
     entry = _asset(body.render, body.library, studio, gallery)
     held = _held(entry, body.render, studio)
     kind, asked = asked_again(
@@ -368,7 +369,8 @@ def again(
     )
     comfy.require_reachable()
     label = str(entry.get("label") or "") or f"seed {body.seed}"
-    return {"render": studio.renders.submit(kind, asked, f"again: {label}")}
+    filed = filed_again(kind, asked, library=body.library, render=body.render)
+    return {"render": studio.renders.submit(kind, asked, f"again: {label}", filed=filed)}
 
 
 @router.get("/generate/own-prompt")

@@ -14,6 +14,7 @@ from typing import cast, get_args
 
 from sprite_workbench.web.errors import Gone, Invalid
 
+from ...jobs.line import Filed
 from ...marks import MAX_TAGS
 from .made_with import EditMaker, MadeAnswer, MadeWith
 from .render_jobs import MORE_IMAGE_INDEX, SOURCE_SIZE
@@ -105,4 +106,27 @@ def _items(
         "apart": True,
         # Under no prompt of this project, it is filed in no tab either.
         "tab": (held.get("tab") or MAIN) if held and isinstance(index, int) else None,
+    }
+
+
+def filed_again(
+    kind: str, body: Mapping[str, object], *, library: str | None, render: str | None
+) -> Filed:
+    """Where a render asked again is filed on the line (TODO canvas 2026-12-19, 4): in the tab of
+    the prompt it is filed under (``items``' own ``tab``), else in no tab, never the tab that
+    happens to be open; and what it renders, its pipeline and words, with the asset it leads back
+    to, so its row on the jobs page can say so."""
+    if kind == "edit":
+        words, tab = body.get("instruction"), None
+    else:
+        items = cast("list[Mapping[str, object]]", body.get("items") or [{}])
+        words, tab = items[0].get("prompt"), body.get("tab")
+    return {
+        "tab": str(tab) if tab else None,
+        "again": {
+            "pipeline": str(body.get("workflow") or ""),
+            "words": str(words or ""),
+            "library": library,
+            "render": render,
+        },
     }
