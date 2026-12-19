@@ -62,7 +62,7 @@ def render_and_wait(
     """
     comfy.require_reachable()
     entry = studio.renders.submit(kind, body, label, entry_id=watch)
-    return studio.renders.wait(entry["id"], gave_up=gave_up)
+    return studio.renders.wait(str(entry["id"]), gave_up=gave_up)
 
 
 # -- describe -------------------------------------------------------------------------------
