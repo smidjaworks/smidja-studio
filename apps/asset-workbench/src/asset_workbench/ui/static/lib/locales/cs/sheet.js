@@ -165,7 +165,7 @@ export default {
   "\"{name}\" saved on {sheet}": "\"{name}\" uloženo na {sheet}",
   "\"{name}\" saved on {sheet}, mirrored from \"{source}\"": "\"{name}\" uloženo na {sheet}, zrcadleno z \"{source}\"",
   "remove “{name}” from the sheet?": "odebrat „{name}“ z listu?",
-  "remove animation": "odebrat animaci",
+  "remove “{name}”": "odebrat „{name}“",
   "flips of it": "její zrcadlení",
   "catalog slot {slot}": "slot katalogu {slot}",
   "this set's scene, whose layers ride it": "scéna této sady, jejíž vrstvy se po ní vezou",

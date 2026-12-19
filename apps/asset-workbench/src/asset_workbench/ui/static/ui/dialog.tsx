@@ -30,7 +30,11 @@ import { t } from "../lib/i18n.js";
 //              height, 86% of the window at most 1000, for a picker, a canvas, a grid or a
 //              preview (canvas 2026-10-23, 5A); "page" a dialog that is a set of pages of
 //              its own (settings), nearly the window: 96% of its width, at most 1440, and 92% of
-//              its height (TODO 2026-11-18: settings had grown small as a large dialog)
+//              its height (TODO 2026-11-18: settings had grown small as a large dialog).
+//              The one set (approved 2026-12-19, "Dialogs, one set"), each kind by its job:
+//              "question" 440 (a remove, a yes or no), "rows" 680 (a form of FormRows,
+//              ui/form_rows.tsx), "chooser" 880 (a picker of words) and "tool" 1120 (TwoPane, ui/two_pane.tsx; a
+//              picker of pictures is a tool's width), the last two one height, min(760px, 90vh)
 // wide         a medium or large dialog whose body is a grid of pictures or clips: its width follows
 //              the window too, 94% of it, at most 1600
 // className    extra classes on the box; scrimClass on the scrim
@@ -40,7 +44,7 @@ import { t } from "../lib/i18n.js";
 type DialogProps = {
   label: string;
   onClose: () => void;
-  size?: "" | "small" | "form" | "medium" | "large" | "page";
+  size?: "" | "small" | "form" | "medium" | "large" | "page" | "question" | "rows" | "chooser" | "tool";
   wide?: boolean;
   className?: string;
   scrimClass?: string;

@@ -22,9 +22,9 @@ The sheet and layers always use the set's current version. The frame set viewer 
 
 The version select in the set bar also says how much room each version takes, at the end of its row. A version you can remove has a small **×** there. Pressing it asks first: a list of the set's versions opens with that one ticked, and **remove 1 version** removes it. Its frames are deleted and the list forgets it. Its number is never used again, so the next version you save still gets the next new number.
 
-To clear out several at once, open **this set** and choose **remove older versions…**. The same list opens with every version that can go already ticked, and the top says how much the ticked ones free. Untick any you want to keep, then press **remove N versions**. Nothing is removed until you press it.
+To clear out several at once, open **this set** and choose **remove older versions…**. The same list opens, newest first, with every version that can go already ticked, and the bottom of the window says how much the ticked ones free. **keep newest** starts at 1; raise it to leave that many of the newest versions unticked. Untick any you want to keep, then press **remove N versions**. Nothing is removed until you press it.
 
-Some versions are always kept, and the list shows them greyed out with the reason:
+Some versions are always kept, and the list shows them with a lock and the reason:
 
 - **the set's own frames**: version 1, the frames the set started with.
 - **the current**: the version every place works on now.

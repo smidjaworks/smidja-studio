@@ -30,7 +30,7 @@ def test_removing_an_animation_names_its_flips_and_the_catalog_slot_that_is_it(w
         "catalog slot Moss Imp › idle"
     )
     expect(dialog).to_contain_text("The frames themselves stay on the sheet.")
-    dialog.get_by_role("button", name="remove animation").click()
+    dialog.get_by_role("button", name="remove “anim”").click()
 
     expect(dialog).to_have_count(0)
     expect(page.get_by_role("option", name="+ new animation")).to_have_attribute(
@@ -45,7 +45,7 @@ def test_esc_keeps_the_animation(workbench, page):
 
     page.get_by_role("button", name='remove "anim" from the sheet…').click()
     dialog = page.get_by_role("alertdialog", name="remove “anim” from the sheet?")
-    expect(dialog.get_by_role("button", name="remove animation")).to_be_enabled()
+    expect(dialog.get_by_role("button", name="remove “anim”")).to_be_enabled()
     page.keyboard.press("Escape")
 
     expect(dialog).to_have_count(0)

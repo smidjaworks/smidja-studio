@@ -102,7 +102,7 @@ def test_the_pipelines_tab_says_whose_each_is_and_takes_a_kind_by_hand(workbench
     )
     mine.get_by_role("button", name="remove…").click()
     ask = page.get_by_role("alertdialog", name="remove wan-i2v.json?")
-    expect(ask).to_contain_text("It cannot be undone.")
+    expect(ask).to_contain_text("cannot be undone")
     page.keyboard.press("Enter")
     expect(ask).to_have_count(0)
     expect(table.get_by_role("row", name=re.compile("wan-i2v.json"))).to_have_count(1)

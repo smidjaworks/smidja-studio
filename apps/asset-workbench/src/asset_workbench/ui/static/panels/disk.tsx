@@ -62,7 +62,7 @@ function useDiskTab(version: number, onChanged: () => void) {
   const showBanner = useBanner();
   const asked = useAnswer(() => api.disk.overview(), [version], { onErrorShown: showBanner.error });
   const { answer: overview, reload: load } = asked;
-  const [pruning, setPruning] = useState<{ project?: string } | null>(null);
+  const [pruning, setPruning] = useState<{ project?: string; name: string } | null>(null);
   // A set row's "remove older versions…" (sets canvas 2026-11-23, D2): the set bar's question.
   const [versioning, setVersioning] = useState<VersionedSetRef | null>(null);
   const versionsGone = (): void => { setVersioning(null); load(); onChanged(); };
@@ -88,7 +88,7 @@ export function DiskTab({ game, version, onChanged }: DiskTabProps): JSX.Element
         <span class="hint">{overview !== null && `${bytesText(total)} · ${tn(sources.length, "{n} source", "{n} sources")} · `}{game
           ? t("what {game} takes, and what can be made again", { game }) : t("what this game takes, and what can be made again")}</span>
         <span class="grow"></span>
-        <button type="button" class="btn filled small" disabled={overview === null} onClick={() => setPruning({})}>{t("prune…")}</button>
+        <button type="button" class="btn filled small" disabled={overview === null} onClick={() => setPruning({ name: game || t("this game") })}>{t("prune…")}</button>
       </div>
       <div>
         {overview === null && failed
@@ -97,9 +97,9 @@ export function DiskTab({ game, version, onChanged }: DiskTabProps): JSX.Element
           ? <Loading>{t("measuring the folders…")}</Loading>
           : sources.length === 0
             ? <EmptyState icon={IconDisk} title={t("nothing on disk yet")}>{t("The game's frames, versions, cutouts and sheets show here with the room they take.")}</EmptyState>
-            : <DiskTable sources={sources} onPrune={(source) => setPruning({ project: source.path })} onVersions={setVersioning} />}
+            : <DiskTable sources={sources} onPrune={(source) => setPruning({ project: source.path, name: source.label })} onVersions={setVersioning} />}
       </div>
-      {pruning && <PruneSheet project={pruning.project ?? null} onClose={() => setPruning(null)} onDone={done} />}
+      {pruning && <PruneSheet project={pruning.project ?? null} name={pruning.name} onClose={() => setPruning(null)} onDone={done} />}
       {versioning && <RemoveVersionsDialog set={versioning} onClose={() => setVersioning(null)} onDone={versionsGone} />}
     </div>
   );

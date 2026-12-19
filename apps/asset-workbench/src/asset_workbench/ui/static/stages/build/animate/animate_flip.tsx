@@ -47,7 +47,7 @@ function useFlipEdit({ sheet, item, of, names, onStored, onRemoved }: FlipEditor
   const remove = async () => {
     if (!item) return;
     const yes = await api.askFirst({ title: t("remove “{name}” from the sheet?", { name: item.name }),
-      action: t("remove animation"), danger: true,
+      action: t("remove “{name}”", { name: item.name }), danger: true,
       remove: removeAsk(item.name, sheet.animations, t("Its mirrored frames are taken off the sheet; \"{source}\" stays.", { source: source ? source.name : item.flip_of })) });
     if (!yes) return;
     try {
