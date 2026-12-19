@@ -388,6 +388,10 @@ CATALOG = [
     *[s(f"catalog-{t}", "catalog", f"tab › {t}", f"#/catalog/{t}")
       for t in ("coverage", "characters", "lineup", "relations", "backgrounds", "assets", "gaps", "setup")],
     s("catalog-character", "catalog", "Moss Imp", CHAR, CHARACTER),
+    s("catalog-new-area", "catalog", "a new area: a row in the list, its form in the detail", "#/catalog/backgrounds",
+      button(re.compile(r"^\W*area$"))),
+    s("catalog-coverage-backgrounds", "catalog", "coverage › backgrounds", "#/catalog/coverage",
+      chain(wait(".cat-tools"), click('.cat-tools .fseg button:has-text("backgrounds")'))),
     *[s(f"catalog-character-{v}", "catalog", f"Moss Imp › {v}", CHAR, view(v))
       for v in ("gallery", "sheets", "scenes", "story", "reel", "sides", "moves", "sounds", "relations")],
     s("catalog-tinker-sides", "catalog", "Old Tinker › sides of his portrait", CHAR, tinker_view("sides")),

@@ -8,6 +8,7 @@
 // not need says so; its own are its cells, counted in its own ring.
 
 import type { JSX } from "preact";
+import { AreaMatrix } from "./backgrounds.js";
 import { useState } from "../../vendor/hooks.module.js";
 import { Segmented } from "../../ui/toggles.js";
 import { MenuButton } from "../../ui/menus.js";
@@ -51,9 +52,11 @@ export function CoverageTab({ data, matrix, open, onGo }: CoverageTabProps): JSX
   const [fold, setFold] = usePref<Fold>(VARIATIONS_PREF, "folded", { valid: (value) => value === "folded" || value === "shown", scope: "global" });
   // "hand-off" (a list for an artist) or "game" (sheets for the engine) while its dialog is open.
   const [exporting, setExporting] = useState<string | null>(null);
+  // Characters or backgrounds: the backgrounds' matrix is coverage's too (ok-k7).
+  const [of, setOf] = useState("characters");
   const characters = new Map(data.characters.map((c) => [c.id, c]));
   const rows = matrix.rows.filter((row) => isShown(row, characters.get(row.character_id), { role, isMustOnly, isHidingDone }));
-  if (data.characters.length === 0) {
+  if (data.characters.length === 0 && data.areas.length === 0) {
     return (
       <div class="cat-page"><EmptyState icon={IconPlus} title={t("no characters yet")}
         action={<button type="button" class="btn filled" onClick={() => onGo("characters")}>{t("add a character")}</button>}>{t("Add the characters the game needs, say what each should have, and see which animations an artist still owes you.")}</EmptyState></div>
@@ -62,11 +65,13 @@ export function CoverageTab({ data, matrix, open, onGo }: CoverageTabProps): JSX
   return (
     <div class="cat-page cat-frame">
       <div class="cat-tools">
+        <Segmented label={t("coverage of")} value={of} onChange={setOf} options={[["characters", t("characters")], ["backgrounds", t("backgrounds")]]} />
+        {of === "characters" && <>
         <Segmented label={t("role")} value={role} onChange={setRole} options={[["all", t("all")], ...ROLES.map((name) => [name, tw(name)])] as [string, string][]} />
         <Chip on={isMustOnly} onClick={() => setMustOnly(!isMustOnly)}>{t("must only")}</Chip>
         <Chip on={isHidingDone} onClick={() => setHidingDone(!isHidingDone)}>{t("hide complete")}</Chip>
         {matrix.rows.some((row) => row.variations.length) && <Segmented label={t("variations")} className="cat-fold" value={fold} onChange={setFold}
-          options={[["folded", t("variations: folded")], ["shown", t("shown")]]} />}
+          options={[["folded", t("variations: folded")], ["shown", t("shown")]]} />}</>}
         <span class="grow"></span>
         <MenuButton className="cat-export-menu" label={<>{t("export")} <IconChevronDown size="sm" /></>}
           title={t("hand the catalog on: a list for an artist, or the sheets for the game")}
@@ -76,7 +81,9 @@ export function CoverageTab({ data, matrix, open, onGo }: CoverageTabProps): JSX
           ]}
           onPick={setExporting} />
       </div>
-      {matrix.anim_types.length === 0
+      {of === "backgrounds"
+        ? <AreaMatrix data={data} open={open} onEdit={() => onGo("backgrounds")} />
+        : matrix.anim_types.length === 0
         ? <EmptyState inline needs title={t("needs a template")} action={<GoTo href="#/catalog/characters">{t("characters")}</GoTo>}>{t("Give a character a template, or any animation, in characters.")}</EmptyState>
         : <Matrix matrix={matrix} rows={rows} characters={characters} slotRows={new Map(data.animations.map((a) => [a.id, a]))} byId={byId} open={open} isShowingVariations={fold === "shown"}
             onClear={() => { setRole("all"); setMustOnly(false); setHidingDone(false); }} />}
