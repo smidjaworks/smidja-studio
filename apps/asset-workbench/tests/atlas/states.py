@@ -246,8 +246,9 @@ ASSETS = [
     s("assets-compare", "assets", "compare", STILLS,
       chain(select_tiles(".gallery-tile .thumb img", 3), button("more", within=".bulk", exact=True), item(re.compile("^compare")))),
     s("assets-export", "assets", "export images", STILLS,
-      chain(select_tiles(".gallery-tile .thumb img", 3), button(re.compile(r"^export \d"))))
-    ,
+      chain(select_tiles(".gallery-tile .thumb img", 3), button(re.compile(r"^export \d")))),
+    s("assets-export-contact", "assets", "export a contact sheet", STILLS,
+      chain(select_tiles(".gallery-tile .thumb img", 3), button(re.compile(r"^export \d")), item(re.compile("^contact sheet")))),
     s("assets-build-sprites", "assets", "a frame set in the bar", STILLS,
       chain(select_tiles(".gallery-tile .thumb img", 4), button(re.compile("build sprites")))),
     s("assets-build-sheet", "assets", "build sprites, other ways", STILLS,

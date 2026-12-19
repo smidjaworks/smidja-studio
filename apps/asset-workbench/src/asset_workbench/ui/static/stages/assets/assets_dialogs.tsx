@@ -4,7 +4,7 @@
 
 import type { JSX } from "preact";
 import * as api from "../../lib/api.js";
-import { ExportDialog } from "../../shared/exportdialog.js";
+import { ContactSheetDialog, FolderDialog } from "../../shared/exportdialog.js";
 import { RemoveAssets } from "./remove_assets.js";
 import { AssignDialog, assignedLine } from "../../shared/assign_dialog.js";
 import { BuildSheet } from "../../shared/handoff.js";
@@ -21,16 +21,16 @@ import type { States } from "./use_states.js";
 type AssetsDialogsProps = { list: AssetsList; states: States; handoffs: Handoffs; ways: AssetsWays };
 
 // Export, compare and remove: what is chosen, taken somewhere or let go.
-function ChosenDialogs({ list, states, handoffs, ways }: AssetsDialogsProps): JSX.Element {
+function ChosenDialogs({ list, states, handoffs }: AssetsDialogsProps): JSX.Element {
   const { all, marked } = list;
-  const { exporting, comparing } = handoffs.is;
+  const { contactFor, folderFor, comparing } = handoffs.is;
   const { removing } = states;
   return (
     <>
-      {exporting && <ExportDialog count={exporting.length} onClose={() => handoffs.close("exporting")}
-        onZip={() => handoffs.exportZip(exporting)} onFolder={(to) => handoffs.exportFolder(exporting, to)}
-        onContact={(knobs) => handoffs.exportContact(exporting, knobs)}
-        onBuild={ways.onBuilt ? () => handoffs.toBuild(exporting) : undefined} />}
+      {contactFor && <ContactSheetDialog count={contactFor.length} onClose={() => handoffs.close("contactFor")}
+        onContact={(knobs) => handoffs.exportContact(contactFor, knobs)} />}
+      {folderFor && <FolderDialog count={folderFor.length} onClose={() => handoffs.close("folderFor")}
+        onFolder={(to) => handoffs.exportFolder(folderFor, to)} />}
       {comparing && <CompareView items={all.filter((item) => comparing.includes(item.id)).map((item) => ({ ...item, src: api.library.imageUrl(item.id) }))}
         kept={new Set(all.filter((item) => item.state === "kept").map((item) => item.id))} onClose={() => handoffs.close("comparing")}
         onKeep={(item, keep) => { states.setStateOf(all.filter((one) => one.id === item.id), keep ? "kept" : "to_review"); }}

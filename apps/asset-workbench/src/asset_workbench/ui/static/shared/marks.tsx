@@ -14,6 +14,7 @@ import type { Toaster } from "../ui/banner.js";
 import { FilterBar, NO_FILTER, applyFilter, tagsOf } from "./filter_bar.js";
 import type { Filter, FilterItem, TagCount } from "./filter_bar.js";
 import { BulkBar } from "./bulk_bar.js";
+import type { ExportWay } from "./exportdialog.js";
 import { editPicture, makeItems, runMake } from "./make_list.js";
 import type { MakeContext, MakeSubject } from "./make_list.js";
 
@@ -116,7 +117,9 @@ type MarksBulkProps<T extends MarkedItem> = {
   makeOf?: ((items: T[]) => MakeSubject[]) | null;
   // What the place adds to a make (its callbacks).
   makeContext?: MakeContext;
-  onExport?: ((items: T[]) => void) | null;
+  // A way picked on export's menu, for the selection; `canContact` offers a contact sheet.
+  onExport?: ((way: ExportWay, items: T[]) => void) | null;
+  canContact?: boolean;
   onKeep?: ((items: T[]) => void) | null;
   allKept?: boolean;
   onCompare?: ((items: T[]) => void) | null;
@@ -133,7 +136,7 @@ type MarksProps<T extends MarkedItem> = Pick<MarksBulkProps<T>, "marked" | "onBu
 
 // `onBuild`, when given, adds "build sprites" to the bulk bar and is called with
 // the selected items (the gallery passes it; the library's entries are not renders).
-// `onExport` does the same for "export" (the stage opens its export dialog), and `onCompare`
+// `onExport` adds "export", a menu of ways (shared/exportdialog.tsx), and hears the way picked, and `onCompare`
 // for "compare", offered while 2 to 4 are selected. `searchable` turns on the search box.
 // `bulk={false}` leaves the selection bar out, for a page that draws it elsewhere with
 // `MarksBulk` (the gallery and library dock it above their key hints, over the grid).
@@ -149,7 +152,7 @@ export function Marks<T extends MarkedItem>({ marked, items, totals, shown, onBu
 // Each handler given, bound to the selection.
 const withAll = <T,>(items: T[], handler: ((items: T[]) => void) | null | undefined) => (handler ? () => handler(items) : undefined);
 
-export function MarksBulk<T extends MarkedItem>({ marked, onBuild, onCatalog, onMatch, makeOf, makeContext, onExport, onKeep, allKept, onCompare, onDelete }: MarksBulkProps<T>): JSX.Element | null {
+export function MarksBulk<T extends MarkedItem>({ marked, onBuild, onCatalog, onMatch, makeOf, makeContext, onExport, canContact, onKeep, allKept, onCompare, onDelete }: MarksBulkProps<T>): JSX.Element | null {
   const showBanner = useBanner();
   if (marked.selected.size === 0) return null;
   const items = marked.bulk.items;
@@ -162,7 +165,8 @@ export function MarksBulk<T extends MarkedItem>({ marked, onBuild, onCatalog, on
     onMatch={withAll(items, onMatch)}
     make={subjects && makeItems(subjects, makeContext)}
     onMake={subjects && ((id) => { runMake(id, subjects, makeContext).catch((error) => showBanner.error(error)); })}
-    onExport={withAll(items, onExport)}
+    onExport={onExport ? (way) => onExport(way, items) : undefined}
+    canContact={canContact}
     onKeep={withAll(items, onKeep)}
     allKept={allKept}
     onDelete={withAll(items, onDelete)} />;

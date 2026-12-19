@@ -68,7 +68,7 @@ step and the library place of before are this one place.
   acts on everything selected, headed *N selected*. One: *open*, *open in* (a submenu of the programs
   that open its kind of file, the one used last ticked, left out when there is none), the make list
   (below; a clip's *pick frames…* and *every frame as a set…* first), *keep*, *star*, *add to the
-  catalog…* or *assign to catalog…* (a kept sheet or animation), *export…*, *drop* or *restore*, and a
+  catalog…* or *assign to catalog…* (a kept sheet or animation), *export* (a submenu of the bar's three ways), *drop* or *restore*, and a
   red *remove…* last. Several: the make list as *make from these N* (what takes one picture stays,
   disabled, with the why), *compare N* (2 to 4), *match size to one picture…*, *build sprites →*,
   then the same keep and remove lines. Every row wears an icon (TODO canvas 2026-12-19, 8; the make
@@ -327,7 +327,7 @@ step and the library place of before are this one place.
   (`assets.tiles`, global); only a
   class on what holds the grids (`tiles-s` ...), which style.css turns into the column width. At S
   a tile is its picture alone.
-- **Selection bar**: keep (un-keep once all are kept) / star joined, a tag box with untag, export, a *more* menu
+- **Selection bar**: keep (un-keep once all are kept) / star joined, a tag box with untag, *export N ▾* (a menu, below), a *more* menu
   (edit; change view and make moves, with one picture chosen; *match size to one picture…*; add to
   the catalog, compare; each with its icon), one orange
   **build sprites →** (it opens the build bar, below), then a red **remove N…** last. Build, compare, edit and the contact sheet take
@@ -336,7 +336,7 @@ step and the library place of before are this one place.
   move a tile, or the second click of a double-click lands on another image. Frame sets dock
   theirs the same way.
 - **A frame set from the selection** (`shared/build_bar.tsx`, dialog review 2026-12-17): *build
-  sprites →* (the bar's, a tile's menu, a group's, the export dialog's) selects the pictures it
+  sprites →* (the bar's, a tile's menu, a group's) selects the pictures it
   builds and puts the build bar in the selection bar's place (`buildingBar`). The frames arrive in
   the order the pictures were selected (`buildOrder`, sent as `order: "given"`), and each tile among
   them wears its number (`.tile-order`); selecting another adds it at the end, and the bar goes when
@@ -804,8 +804,14 @@ step and the library place of before are this one place.
     assigned to a character (`POST /catalog/animations/assign`, the library's newest sheet of that
     set, the direction the picture faces, or the one slot of a one-direction character; a taken
     slot turns the button to *replace and assign*). *open the sheet →* opens pack.
-  - *Export* (`shared/exportdialog.tsx`, a `form` dialog): *how to export* as chips, a zip, a folder copy, a
-    contact sheet, or on to build, with one hint for the way chosen.
+  - *Export* (`shared/exportdialog.tsx`, approved D10 as A): a menu on the selection bar, not a dialog, its
+    rows each with an icon and one line. *download a zip* downloads at once (`assets.zip`, the images and
+    a `manifest.json`). *copy to a folder…* opens the system's folder window in the desktop window
+    (`lib/shell_pick.ts`) and copies into the folder picked; cancelled, nothing happens. In a browser it is
+    a small `rows` dialog where the folder is typed (`FolderDialog`). *contact sheet…* is the one way that
+    asks (`ContactSheetDialog`, a `rows` dialog of `FormRows`): *columns* (1 to 12), *tile* (64 to 1024 px),
+    *under each* (prompt + seed, seed only, nothing), the foot *one PNG, downloaded* and *download the
+    sheet*; its knobs are remembered. Building a frame set is no longer one of export's ways.
 - Keeping is saving: `POST /assets/state` (`kept`) writes the render to the library and records
   `kept` in the activity at once, followed (`X-Progress-Id`) when there are many. There is no
   *save kept* any more.
