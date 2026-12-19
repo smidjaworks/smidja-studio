@@ -415,7 +415,9 @@ Tabs:
   (approved 2026-12-19, D24; `TwoPane`): *start from* heads the left, the pictures that go in on the
   stage under it (from her picture, the pipeline's pictures with their node names, a reference a
   slot with its switch, `SlotStage` as edit with a pipeline has it; from items, her picture and the
-  item's); name and prompt lead the 320 column, the pipeline and its options close it; the
+  item's, each with its caption and the node it goes into, as the board shows: *picture 1 · her
+  picture* / *Load Image · 470*, *picture 2 · the item, lantern* / *Load Image · 475*, the item's
+  node the first reference left with nothing, `lookSlots`); name and prompt lead the 320 column, the pipeline and its options close it; the
   foot is `DialogFoot`. *start from* chooses *her picture* (her portrait
   through the edit pipeline, her own prompt in the box to change, presets *fire form*, *spirit
   form*, *crystal form*, *winter coat*, *battle-worn*, *younger* that add their words,

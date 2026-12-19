@@ -221,7 +221,7 @@ For the other ways to start, press **other ways…** in the bar. It opens a dial
 
 - **her picture** renders the base's portrait through an edit pipeline. The base's own prompt is in the box for you to change, and presets such as *fire form* or *winter coat* add their words.
 - **a picture I have** uses a picture you already kept. Nothing is rendered.
-- **items** renders the portrait together with an item's picture.
+- **items** renders the portrait together with an item's picture. Both stand on the left, each with what it is and, under it, the pipeline's picture slot it goes into.
 - **a recolour** opens recolour on the portrait, which makes the variation, named by the look you save.
 
 Give it a **name**, and in **its own from the start** tick the animations it will have of its own. The rest follow the base. Under them are the prompt, the pipeline and its render options. **render** (with how many pictures) makes the variation at once and puts its render on the line. You can close the dialog. When the render lands, its first picture becomes the variation's portrait, and all of them wait in the assets for review.

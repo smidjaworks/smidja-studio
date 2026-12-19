@@ -70,6 +70,14 @@ export function usePictureSlots(slots: ReadonlyArray<Slot>, workflow: string | n
 
 export type PictureSlots = ReturnType<typeof usePictureSlots>;
 
+// The slots a look's two pictures go into (lookSlotsBody): the one worked on, and the first
+// reference left with nothing, which takes the item. Null where the pipeline has none.
+export function lookSlots(state: PictureSlots): { main: Slot | null; item: Slot | null } {
+  const main = state.slots.find((slot) => !isReference(slot)) || null;
+  const item = state.slots.find((slot) => isReference(slot) && state.choiceOf(slot.node).gets === "none") || null;
+  return { main, item };
+}
+
 // What the picture being edited is called in the rows: a render (a picture's edit, a variant) or the
 // frame (a frame set's edit, every frame in turn).
 export type SlotSubject = "render" | "frame";
@@ -131,7 +139,7 @@ export function PictureSlotRows({ state, subject = "render" }: { state: PictureS
 
 // A picture slot on the stage (a tool's, approved 2026-12-19, D22): the picture with what it is
 // and the node it goes into under it.
-function SlotFigure({ main, caption, slot, children }: { main: boolean; caption: string; slot: Slot | null; children: ComponentChildren }): JSX.Element {
+export function SlotFigure({ main, caption, slot, children }: { main: boolean; caption: string; slot: Slot | null; children: ComponentChildren }): JSX.Element {
   return (
     <figure class={"fedit-fig " + (main ? "fedit-fig-main" : "fedit-fig-ref")}>
       {children}

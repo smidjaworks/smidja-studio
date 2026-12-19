@@ -46,6 +46,7 @@ export default {
   "picture {n} · {what}, as edited": "obrázek {n} · {what}, upravuje se",
   "picture {n} · {what}": "obrázek {n} · {what}",
   "picture {n} · a reference": "obrázek {n} · reference",
+  "picture {n} · the item, {name}": "obrázek {n} · předmět, {name}",
   "no reference: the slot is taken out of the pipeline": "bez reference: vstup se z pipeliny vynechá",
   "the render again, as a reference": "render znovu, jako reference",
   "a render": "render",
