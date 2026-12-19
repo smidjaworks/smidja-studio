@@ -291,9 +291,9 @@ def test_an_asset_is_added_under_a_type_and_given_an_animation(workbench, page):
     cell.get_by_role("button", name="save", exact=True).click()
 
     page.keyboard.press("Escape")
-    expect(page.locator(".cat-at:not(.head)").filter(has_text="Lantern")).to_contain_text(
-        "0 / 1 approved"
-    )
+    expect(
+        page.get_by_role("table", name="assets").locator("tbody tr").filter(has_text="Lantern")
+    ).to_contain_text("0 of 1 approved")
     assets = get_json(workbench.base, "/catalog.json")
     assert [a["name"] for a in assets["assets"]] == ["Lantern"]
     assert [(a["status"], a["direction"]) for a in assets["animations"]] == [("in_progress", "")]
@@ -307,6 +307,10 @@ def test_setup_adds_an_animation_type_and_a_template_the_characters_tab_can_use(
     page.get_by_role("button", name="save", exact=True).click()
     expect(page.locator(".cat-line").filter(has_text="block")).to_be_visible()
 
+    # setup is a list of its lists; the chosen one fills the detail (ok-k6).
+    page.get_by_role("group", name="setup").get_by_role(
+        "button", name=re.compile("^requirement templates")
+    ).click()
     page.get_by_role("button", name="template", exact=True).click()
     page.get_by_label("name", exact=True).fill("Shielded")
     page.get_by_role("button", name="block", exact=True).click()
@@ -326,6 +330,9 @@ def test_an_auto_tag_rule_is_added_in_setup_and_run_on_what_the_library_already_
     images = render(workbench, count=2)
     post_json(workbench.base, "/assets/state", {"ids": [images[0]["id"]], "state": "kept"})
     open_catalog(workbench, page, "setup")
+    page.get_by_role("group", name="setup").get_by_role(
+        "button", name=re.compile("^auto-tag rules")
+    ).click()
 
     page.get_by_role("button", name="rule", exact=True).click()
     page.get_by_label("rule value").fill("sprite")

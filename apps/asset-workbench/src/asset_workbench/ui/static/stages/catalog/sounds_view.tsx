@@ -8,7 +8,10 @@
 import type { JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
 import * as api from "../../lib/api.js";
-import { IconPlus } from "../../ui/icons.js";
+import { IconAudio, IconPlus } from "../../ui/icons.js";
+import { DataTable, oneGroup } from "../../ui/data_table.js";
+import type { Column } from "../../ui/data_table.js";
+import { EmptyState } from "../../ui/empty.js";
 import { usePref } from "../../lib/prefs.js";
 import { t, tn } from "../../lib/i18n.js";
 import { Segmented } from "../../ui/toggles.js";
@@ -48,15 +51,10 @@ export function SoundsView({ data, matrix, character, act, onSoundTab }: SoundsV
   const rowProps = { character, sounds, byId, act, onSoundTab, keep: useKeepSounds(character, sounds, act) };
   return (
     <div class="cat-section snd-view">
-      <div class="cat-row">
-        <span class="hint grow">{tn(actions.length, "{have} of {n} action has a sound", "{have} of {n} actions have a sound", { have: actions.length - missing.length })}</span>
-        <Segmented label={t("show")} value={show} onChange={setShow} options={[["all", t("all")], ["missing", t("missing {n}", { n: missing.length })]]} />
-      </div>
-      <div class="set-group snd-table">
-        <div class="snd-tr head"><span>{t("action")}</span><span>{t("sounds")}</span><span></span></div>
-        {shown.map((row) => <SoundsRow key={row.key} row={row} {...rowProps} />)}
-        {shown.length === 0 && <div class="snd-tr"><span class="hint">{t("every action has a sound")}</span></div>}
-      </div>
+      <Segmented label={t("show")} value={show} onChange={setShow} options={[["all", t("all")], ["missing", t("missing {n}", { n: missing.length })]]} />
+      <DataTable label={t("sounds")} columns={soundColumns(rowProps)} groups={oneGroup(shown)} keyOf={(row) => row.key} atOf={(row) => shown.indexOf(row)}
+        rowClass={(row) => "snd-tr" + (sounds.all.some(isFor(row.action)) ? "" : " empty")}
+        empty={<EmptyState inline icon={IconAudio} title={t("every action has a sound")} />} />
       <NewVoice {...rowProps} />
     </div>
   );
@@ -74,24 +72,37 @@ function useKeepSounds(character: Character, sounds: CellSoundsState, act: Act):
   };
 }
 
-// One action: its name, its sounds (each where it starts) and add….
-function SoundsRow({ row, character, sounds, byId, act, onSoundTab, keep }: RowProps & { row: ActionRow }): JSX.Element {
+// The one table's columns (ok-k2): the action, its sounds (each where it starts), + sound.
+function soundColumns(props: RowProps): Column<ActionRow>[] {
+  return [
+    { id: "action", label: t("action"), width: "180px", cell: (row) => <b class="snd-action">{row.name}</b> },
+    { id: "sounds", label: t("sounds"), cell: (row) => <SoundsCell row={row} {...props} /> },
+    { id: "add", label: "", name: t("add a sound"), width: "110px", cell: (row) => <AddCell row={row} {...props} /> },
+  ];
+}
+
+const putter = (row: ActionRow, keep: Keep) => (next: SoundDraft[], said: string) => keep((now) => withActionSounds(now, row.action, next), said);
+
+// An action's sounds, each where it starts, with its ×.
+function SoundsCell({ row, sounds, byId, keep }: RowProps & { row: ActionRow }): JSX.Element {
   const mine = sounds.all.filter(isFor(row.action));
-  const put = (next: SoundDraft[], said: string) => keep((now) => withActionSounds(now, row.action, next), said);
+  const put = putter(row, keep);
   return (
-    <div class={"snd-tr" + (mine.length ? "" : " empty")}>
-      <span class="snd-action">{row.name}</span>
-      <div class="snd-list">
-        {mine.length === 0 && <span class="hint">{t("no sound yet")}</span>}
-        {mine.map((sound, at) => (
-          <SoundRow key={at + sound.track_ref} sound={sound} at={row.key + at} byId={byId} onRemove={() => put(mine.filter((_, i) => i !== at), t("removed a sound from {action}", { action: row.name }))}>
-            <span class="snd-at">{startText(sound)}</span>
-          </SoundRow>))}
-      </div>
-      <SoundAdd label={<><IconPlus size="sm" /> {t("sound")}</>} action={row.action} characterId={character.id} act={act} onSoundTab={onSoundTab}
-        onAdd={(ids) => put([...mine, ...soundsFor(row.action, ids)], tn(ids.length, "added {n} sound to {action}", "added {n} sounds to {action}", { action: row.name }))} />
+    <div class="snd-list">
+      {mine.length === 0 && <span class="hint">{t("no sound yet")}</span>}
+      {mine.map((sound, at) => (
+        <SoundRow key={at + sound.track_ref} sound={sound} at={row.key + at} byId={byId} onRemove={() => put(mine.filter((_, i) => i !== at), t("removed a sound from {action}", { action: row.name }))}>
+          <span class="snd-at">{startText(sound)}</span>
+        </SoundRow>))}
     </div>
   );
+}
+
+// + sound on an action, kept at once.
+function AddCell({ row, character, sounds, act, onSoundTab, keep }: RowProps & { row: ActionRow }): JSX.Element {
+  const mine = sounds.all.filter(isFor(row.action));
+  return <SoundAdd label={<><IconPlus size="sm" /> {t("sound")}</>} action={row.action} characterId={character.id} act={act} onSoundTab={onSoundTab}
+    onAdd={(ids) => putter(row, keep)([...mine, ...soundsFor(row.action, ids)], tn(ids.length, "added {n} sound to {action}", "added {n} sounds to {action}", { action: row.name }))} />;
 }
 
 const startText = (sound: SoundDraft): string =>

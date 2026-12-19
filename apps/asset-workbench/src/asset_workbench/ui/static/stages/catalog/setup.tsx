@@ -5,6 +5,7 @@
 
 import type { ComponentChildren, JSX } from "preact";
 import { useState } from "../../vendor/hooks.module.js";
+import { CatFrame } from "./frame.js";
 import { useFileInput } from "../../ui/file_input.js";
 import { Switch } from "../../ui/toggles.js";
 import { SelectBox } from "../../ui/select.js";
@@ -20,7 +21,7 @@ import type { ListFormProps } from "./fields.js";
 import { LAYER_OPTIONS } from "../../shared/catalog_status.js";
 import { text, wholeField } from "./state.js";
 import type { Act, AnimType, CatalogData } from "./state.js";
-import { t, tn } from "../../lib/i18n.js";
+import { t, tn, tw, w } from "../../lib/i18n.js";
 
 type Template = Schema<"Template">;
 type LayerPreset = Schema<"LayerPreset">;
@@ -195,10 +196,29 @@ function Backup({ data, act }: Lists): JSX.Element {
   );
 }
 
+type SetupList = { id: string; name: string; count: (data: CatalogData) => number | null; View: (props: Lists) => JSX.Element };
+
+// Setup's lists, each a row of the frame's list (ok-k6); the chosen one fills the detail.
+const SETUP_LISTS: SetupList[] = [
+  { id: "types", name: w("animation types"), count: (data) => data.anim_types.length, View: AnimTypes },
+  { id: "templates", name: w("requirement templates"), count: (data) => data.templates.length, View: Templates },
+  { id: "presets", name: w("layer presets"), count: (data) => data.layer_presets.length, View: Presets },
+  { id: "slots", name: w("item slots"), count: (data) => data.item_slots.length, View: ItemSlots },
+  { id: "rules", name: w("auto-tag rules"), count: (data) => (data.tag_rules || []).length, View: TagRules },
+  { id: "backup", name: w("backup"), count: () => null, View: Backup },
+];
+
 export function SetupTab({ data, act }: Lists): JSX.Element {
+  const [chosen, setChosen] = useState(SETUP_LISTS[0].id);
+  const list = SETUP_LISTS.find((one) => one.id === chosen) ?? SETUP_LISTS[0];
   return (
-    <div class="cat-page cat-stack">
-      <AnimTypes data={data} act={act} /><Templates data={data} act={act} /><Presets data={data} act={act} /><ItemSlots data={data} act={act} /><TagRules data={data} act={act} /><Backup data={data} act={act} />
-    </div>
+    <CatFrame tools={<span class="hint">{t("the lists every character, area and asset draws from")}</span>}><div class="cat-split">
+      <div class="panel" role="group" aria-label={t("setup")}>
+        {SETUP_LISTS.map((one) => (
+          <button type="button" key={one.id} class={"cat-item small" + (one.id === list.id ? " on" : "")} aria-pressed={one.id === list.id} onClick={() => setChosen(one.id)}>
+            <span class="grow"><b>{tw(one.name)}</b></span>{one.count(data) !== null && <span class="hint mono">{one.count(data)}</span>}</button>))}
+      </div>
+      <div class="cat-detail cat-stack"><list.View data={data} act={act} /></div>
+    </div></CatFrame>
   );
 }
