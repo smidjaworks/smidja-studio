@@ -4406,11 +4406,8 @@ section:first-of-type > .cat-gh { border-top: 1px solid var(--border-subtle); }
   font-family: var(--font-mono); font-size: 10px; color: var(--text-tertiary); }
 .snd-frame.cued::before { content: ""; position: absolute; left: 50%; top: -6px; width: 2px; height: 10px; margin-left: -1px;
   background: var(--kind-audio); border-radius: 1px; }
-.snd-table { padding: 0; }
-.snd-tr { display: grid; grid-template-columns: 130px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 8px 12px; }
-.snd-tr + .snd-tr { border-top: 1px solid var(--border-subtle); }
-.snd-tr.head { font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--text-tertiary); }
-.snd-tr.empty { box-shadow: inset 2px 0 0 var(--border-strong); }
+/* The sounds view's rows are the one table's (DataTable, ok-k2); an action with no sound is marked at its start. */
+.dtable tr.snd-tr.empty > td:first-child { box-shadow: inset 2px 0 0 var(--border-strong); }
 .snd-action { color: var(--text-primary); overflow-wrap: anywhere; }
 .snd-voice .knob { width: 240px; }
 .snd-pick { display: flex; flex-direction: column; gap: 2px; min-height: 160px; max-height: 60vh; }
