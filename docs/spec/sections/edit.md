@@ -275,21 +275,23 @@ frame that is the picture as it was is refused (`picture.nothing_changes`).
     (*<set>-art*, *<set>-32*, *<set>-32x48* offered); under it *crop…* (below).
   - *crop…* (frame sets TODO canvas, C2; `crop_dialog.tsx`, `crop_model.ts`), from the size tab
     and a filmstrip tile's menu (*crop… · one box, found around the character*), for a host that
-    keeps versions: a large dialog laid out as *edit with a pipeline*. Left, *frame N of M · the box
-    every frame takes*, the frame at its own aspect with the box over it (`CropVeil` held: the scrim
+    keeps versions: a tool, titled *crop <set>* (`Dialog size="tool"`, `TwoPane`; approved
+    2026-12-19, D19). Left, *frame N of M · the box every frame takes* in the pane's bar, the
+    frame on a `DialogStage` as large as the dialog allows, at its own aspect, with the box over it (`CropVeil` held: the scrim
     outside, an accent-info border, eight handles; drag the box to move it, a handle to resize it,
     outside it to draw one), its size on a chip, the other cropped frames' boxes dashed, a hint, and
-    the strip of frames (`FrameStrip`), each with the box drawn when the crop takes it; a click
-    shows that frame large. Right, *find the box* (chips, one hint for the chosen): *find the character* (the
+    the strip of frames (`FrameStrip`, scrolling sideways at 30 frames), each with the box drawn when the crop takes it; a click
+    shows that frame large. Right, the 320 column in the order it is decided: *find the box* (chips, one hint for the chosen): *find the character* (the
     default; the box edit's size chip measures, `size.measure`, so it works before the background
     is removed), *everything that shows* (every pixel not see-through, specks too), *your own box*
     (a box dragged or typed is this from then on); *crop*: *this frame* · *N checked* (only when
     some are) · *every frame (N)*, the checked when some are, else every frame (one frame: its own
     box; several: the union of theirs); *room around it* (px, 4, 0-512; not for one's own box) and
-    *box* (`W×H at X, Y`, typed, read on Enter or blur); *after the crop*: *the set takes the box
-    size* (only when every frame is cropped, a set keeping one size; disabled with the reason
-    otherwise), *scale back to <cell>* (the default, by the character resample), *centre in
-    <cell>*. The foot: *N frames · a new version, vK stays as it is* (or *vK goes…* when the save
+    *box* (`W×H at X, Y`, typed, read on Enter or blur); *after the crop*, three short words with
+    the chosen one said in full under them: *box size* (*the set takes the box size, <box>*; only
+    when every frame is cropped, a set keeping one size; disabled with the reason otherwise),
+    *scale back* (the default, by the character resample; *the crop is scaled back to <cell>*),
+    *centre* (*the crop is centred in <cell>*). The foot (`DialogFoot`): *N frames · a new version, vK stays as it is* (or *vK goes…* when the save
     choice replaces), *cancel*, and the `SaveSplitButton` *crop N frames · save v<n>* (*· replace
     v<n>* on *replace*) with its caret, as edit's other saves (*save as a new set…* offers
     *<set>-crop*). The boxes come from
@@ -378,6 +380,14 @@ frame that is the picture as it was is refused (`picture.nothing_changes`).
   a tick per frame to force or keep it (a crouch stays short by being unticked). Its button is
   *normalise N frames · save v<n>*, the set's next version, the same `SaveSplitButton` (*save as a new
   set…*, *<set>-h<height>* offered; the dialog closes and the name is asked).
+  A tool, titled *normalise <set>* (`Dialog size="tool"`, `TwoPane`; approved 2026-12-19, D20):
+  left, the before/after strips (*side by side* · *onion skin* in the pane's bar; a few frames
+  drawn at 190 px, more at 96) and under them the table, scrolling on its own with its head held,
+  its bar *frames* · *all N* · *rescaled N* (only the rows that change) and *tick a row to rescale
+  it, untick to leave it*; right, the 320 column: target, place, flag past and resample, grow the
+  cell, the band's hint. The foot (`DialogFoot`) says *a new version at <h> px · the versions
+  before it stay*, or, when no frame would change, why: *every frame is within <band>% of <h> px
+  · tick one to rescale it anyway*, the button held at *normalise 0 frames*.
   Reached from the size strip
   or the set bar's *character size…*, and opened once after a pick saved with *normalise on save*.
 
@@ -812,3 +822,8 @@ also in `edit.py` `SOURCE_OPS`; one op type more in the history is an entry in `
   the anchors are moved with it; a compose's layer offsets are not. Only every frame cropped may
   take the box's size; some frames are scaled back or centred in the set's. Open: a new set made
   from a crop does not carry the moved anchors (a version does).
+- 2026-12-19, TODO canvas, D19: crop is a tool of the one set: the frame on a stage as large as the
+  dialog allows, the strip under it, the decisions a 320 column; *after the crop* is three short
+  words, the chosen one said in full under them; the title names the set.
+- 2026-12-19, TODO canvas, D20: normalise is a tool of the one set; its table gained *all ·
+  rescaled*, and the foot says why when nothing would change.

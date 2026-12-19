@@ -1,14 +1,18 @@
 // "crop…" (frame sets TODO canvas, C2): the open set's frames cut to one box, as the set's next
-// version. Laid out as "edit with a pipeline" is (frame_edit.tsx): the frame large on the left with
-// the box over it (CropVeil, held: the scrim, the eight handles, the size chip, the other frames'
-// boxes dashed) and the strip of frames under it; on the right how the box is found, which frames
-// are cropped, the room and the box in pixels, and what the frames become. The box is found by the
+// version. A tool (approved 2026-12-19, D19): the frame on a stage on the left, as large as the
+// dialog allows, with the box over it (CropVeil, held: the scrim, the eight handles, the size chip,
+// the other frames' boxes dashed) and the strip of frames under it, scrolling sideways; the 320
+// column on the right in the order it is decided: how the box is found, which frames are cropped,
+// the room and the box in pixels, and what the frames become (three short words, the chosen one
+// said in full under them). The box is found by the
 // server (crop_model.ts); the crop is the host's derive (op "crop"), which moves the anchors with it.
 // From the filmstrip's frame menu and edit's size tab.
 
 import type { JSX } from "preact";
 import { useState } from "../../../vendor/hooks.module.js";
 import { Dialog, DialogHeader } from "../../../ui/dialog.js";
+import { DialogFoot } from "../../../ui/dialog_foot.js";
+import { DialogStage, PaneBar, TwoPane } from "../../../ui/two_pane.js";
 import { DialogError } from "../../../ui/dialog_error.js";
 import { useAction } from "../../../ui/action.js";
 import { ChipGroup } from "../../../ui/chip.js";
@@ -41,15 +45,10 @@ export function CropDialog(props: CropDialogProps): JSX.Element {
   const action = useAction({ inline: true });
   const busy = props.busy || action.busy;
   return (
-    <Dialog label={t("crop")} size="large" className="fedit" locked={busy} onClose={onClose}>
-      <DialogHeader title={t("crop")} step={props.set || undefined} onClose={onClose} />
-      <div class="dialog-body fedit-body">
-        <CropIn crop={crop} count={count} revision={revision} />
-        <div class="fedit-form">
-          <CropForm crop={crop} count={count} checked={checked.length} />
-          <DialogError error={action.problem} />
-        </div>
-      </div>
+    <Dialog label={t("crop")} size="tool" className="crop-tool" locked={busy} onClose={onClose}>
+      <DialogHeader title={props.set ? t("crop {name}", { name: props.set }) : t("crop")} onClose={onClose} />
+      <TwoPane main={<CropIn crop={crop} count={count} revision={revision} />}
+        side={<><CropForm crop={crop} count={count} checked={checked.length} /><DialogError error={action.problem} /></>} />
       <CropFoot crop={crop} busy={busy} onClose={onClose}
         onCrop={() => action.run(() => props.onCrop(cropBody(crop, count, props.resample)))}
         onNewSet={props.onNewSet ? () => props.onNewSet!(cropBody(crop, count, props.resample)) : null} />
@@ -59,17 +58,18 @@ export function CropDialog(props: CropDialogProps): JSX.Element {
 
 type InProps = { crop: Cropping; count: number; revision: string };
 
-// The frame shown large with the box over it, what to do with it, and the strip to choose the frame.
+// The left pane: what it shows, the frame on its stage with the box over it, how to change the box,
+// and the strip to choose the frame shown.
 function CropIn({ crop, count, revision }: InProps): JSX.Element {
   const cell = crop.found ? crop.found.cell : null;
   return (
-    <div class="fedit-in">
-      <span class="field-cap">{t("frame {n} of {count} · the box every frame takes", { n: crop.shown + 1, count })}</span>
-      <CropPicture crop={crop} revision={revision} />
+    <>
+      <PaneBar><span class="field-cap">{t("frame {n} of {count} · the box every frame takes", { n: crop.shown + 1, count })}</span></PaneBar>
+      <DialogStage><CropPicture crop={crop} revision={revision} /></DialogStage>
       <span class="hint">{t("it starts on the character; drag the box or a handle to change it. Dashed: where the character stands on the other frames.")}</span>
       <FrameStrip className="fedit-frames" label={t("the frame shown")} count={count} index={crop.shown} onPick={crop.setShown}
         cell={(at) => <CropCell at={at} crop={crop} cell={cell} revision={revision} />} />
-    </div>
+    </>
   );
 }
 
@@ -123,7 +123,7 @@ function CropForm({ crop, count, checked }: FormProps): JSX.Element {
         <span class="hint">{findOptions().find((one) => one.id === crop.find)?.body}</span>
       </Captioned>
       <Captioned label={t("crop")}>
-        <Segmented label={t("frames")} value={crop.scope} options={scopes} onChange={(scope: CropScope) => crop.setScope(scope)} />
+        <Segmented label={t("frames")} wide={scopes.length < 3} value={crop.scope} options={scopes} onChange={(scope: CropScope) => crop.setScope(scope)} />
         <span class="hint">{t("one frame: its own box · several: one box that holds each")}</span>
       </Captioned>
       <div class="fields render-knobs">
@@ -149,19 +149,26 @@ function BoxField({ crop }: { crop: Cropping }): JSX.Element {
     onInput={(e) => setTyped(e.currentTarget.value)} onBlur={take} onEnter={take} />;
 }
 
+// What the chosen "after the crop" does, said in full under its three short words.
+function afterText(after: CropAfter, size: string, box: string): string {
+  if (after === "keep") return t("the set takes the box size, {box} · anchors and hand work move with it", { box });
+  if (after === "centre") return t("the crop is centred in {size} · anchors and hand work move with it", { size });
+  return t("the crop is scaled back to {size} · anchors and hand work move with it", { size });
+}
+
 // What the frames become: the box's size (every frame only, a set keeping one size), or the set's.
 function AfterField({ crop }: { crop: Cropping }): JSX.Element {
   const size = dims(crop.found ? crop.found.cell : null);
   const options: Segment[] = [
-    { value: "keep", label: t("the set takes the box size"), disabled: !crop.keepsSize,
+    { value: "keep", label: t("box size"), disabled: !crop.keepsSize,
       title: crop.keepsSize ? "" : t("a set keeps one size: only when every frame is cropped") },
-    ["fit", t("scale back to {size}", { size })],
-    ["centre", t("centre in {size}", { size })],
+    ["fit", t("scale back")],
+    ["centre", t("centre")],
   ];
   return (
     <Captioned label={t("after the crop")}>
-      <Segmented label={t("after the crop")} value={crop.after} options={options} onChange={(after: CropAfter) => crop.setAfter(after)} />
-      <span class="hint">{crop.box ? t("{size} · anchors and hand work move with the crop", { size: dims([crop.box[2], crop.box[3]]) }) : t("finding the box…")}</span>
+      <Segmented label={t("after the crop")} wide value={crop.after} options={options} onChange={(after: CropAfter) => crop.setAfter(after)} />
+      <span class="hint">{crop.box ? afterText(crop.after, size, dims([crop.box[2], crop.box[3]])) : t("finding the box…")}</span>
     </Captioned>
   );
 }
@@ -180,14 +187,12 @@ function CropFoot({ crop, busy, onClose, onCrop, onNewSet }: FootProps): JSX.Ele
   const choice = useSaveChoiceHere();
   const n = crop.frames.length;
   const replacing = replacesNow(choice);
+  const outcome = !choice ? tn(n, "{n} frame", "{n} frames")
+    : replacing ? tn(n, "{n} frame · v{v} goes, its number is not used again", "{n} frames · v{v} goes, its number is not used again", { v: choice.current })
+    : tn(n, "{n} frame · a new version, v{v} stays as it is", "{n} frames · a new version, v{v} stays as it is", { v: choice.current });
   return (
-    <div class="dialog-footer">
-      <span class="hint grow">{!choice ? tn(n, "{n} frame", "{n} frames")
-        : replacing ? tn(n, "{n} frame · v{v} goes, its number is not used again", "{n} frames · v{v} goes, its number is not used again", { v: choice.current })
-        : tn(n, "{n} frame · a new version, v{v} stays as it is", "{n} frames · a new version, v{v} stays as it is", { v: choice.current })}</span>
-      <button type="button" class="btn text" onClick={onClose}>{t("cancel")}</button>
-      <SaveSplitButton stacked={replacing} disabled={busy || !crop.box} onClick={onCrop} label={(here) => cropLabel(n, here)}
-        MenuButton={MenuButton} onNewSet={onNewSet} />
-    </div>
+    <DialogFoot outcome={outcome} onCancel={onClose} busy={busy}
+      commitSlot={<SaveSplitButton stacked={replacing} disabled={busy || !crop.box} onClick={onCrop} label={(here) => cropLabel(n, here)}
+        MenuButton={MenuButton} onNewSet={onNewSet} />} />
   );
 }

@@ -1,15 +1,18 @@
 // The refine panel, opened from a prompt row: say what you want, then go round (render,
 // describe, improve) until the render matches. It only proposes. The row's prompt changes
 // when you press "use ... prompt", and the stage keeps the old one for "keep old".
-// The loop itself is state/refine.tsx, and carries on with the panel closed; this is the drawing:
-// the left side here, the round on the right in refine_round.tsx, what it reads in refine_model.ts.
+// The loop itself is state/refine.tsx, and carries on with the panel closed; this is the drawing, a
+// tool: the rounds on the left (refine_left.tsx, the round in refine_round.tsx), what you want on
+// the right (refine_want.tsx), what it reads in refine_model.ts.
 
 import type { JSX } from "preact";
 import { useEffect, useState } from "../../vendor/hooks.module.js";
 import { toggledIn } from "../../lib/collections.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { DialogError } from "../../ui/dialog_error.js";
-import { MAX_AUTO, differing, isBusy, recordOf } from "../../state/refine.js";
+import { DialogFoot } from "../../ui/dialog_foot.js";
+import { PaneScroll, TwoPane } from "../../ui/two_pane.js";
+import { MAX_AUTO, isBusy, recordOf } from "../../state/refine.js";
 import { useJob } from "../../state/progress.js";
 import { PicturePicker } from "../../shared/picturepicker.js";
 import type { PictureChoice } from "../../shared/picturepicker.js";
@@ -17,12 +20,13 @@ import { ComfyNotice } from "../../shared/comfy_status.js";
 import { useComfyDown } from "../../state/comfy.js";
 import { useDescribePipelines } from "../../shared/describe_pick.js";
 import * as api from "../../lib/api.js";
-import { QUEUED, pictureChoice, stepName, stillOff, useLoops } from "./refine_model.js";
+import { QUEUED, pictureChoice, stepName, useLoops } from "./refine_model.js";
 import type { PanelPicture, Refine, RefineForm, RefineRound, RefineSession, RoundSettings } from "./refine_model.js";
 import { RoundCard, RoundSteps } from "./refine_round.js";
+import { RefineIntro, RoundsBar } from "./refine_left.js";
 import { WantColumn } from "./refine_want.js";
 import type { WantForm } from "./refine_want.js";
-import { errorText, t, tn, tx } from "../../lib/i18n.js";
+import { errorText, t, tx } from "../../lib/i18n.js";
 
 export { mergeSeen } from "./refine_model.js";
 export { RefineOnRow } from "./refine_parts.js";
@@ -102,68 +106,51 @@ function useRefinePanel({ row, slot, rules, onUse, onSave, onClose }: UseRefineP
 
 type Panel = ReturnType<typeof useRefinePanel>;
 
-// The header's row of rounds, each with how many lines differ, and what is still off.
-function RoundsBar({ rounds, shown, last, onView }: { rounds: RefineRound[]; shown: RefineRound | null; last: RefineRound | null; onView: (n: number) => void }): JSX.Element {
-  const off = last ? stillOff(last) : [];
-  return <div class="rf-rounds" role="group" aria-label={t("rounds")}>
-    {rounds.map((round) => <button type="button" key={round.n} class={"rf-hist" + (shown && shown.n === round.n ? " on" : "")}
-      aria-pressed={!!shown && shown.n === round.n} title={t("show round {n}", { n: round.n })} onClick={() => onView(round.n)}>
-      <span class="rf-n">{round.n}</span>{round.lines.length ? t("{n} of {count} differ", { n: differing(round.lines), count: round.lines.length }) : t("no verdicts")}</button>)}
-    {last && <span class={"rf-still" + (off.length ? "" : " ok")}>{
-      !last.lines.length ? "" : off.length ? t("{lines} still off", { lines: off.slice(0, 2).join(", ") }) : t("everything matches")}</span>}
-  </div>;
+// The words on the foot's left: what is missing to start, or that the row waits for a prompt to be used.
+function idleOutcome(panel: Panel): string {
+  const { want } = panel;
+  const isWanted = !!(want.target.trim() || want.picture);
+  if (!isWanted && !want.isWithoutPipeline) return t("say what you want, or choose a picture, to start");
+  return t("nothing on the row changes until you use a prompt");
 }
 
-// The footer while idle: what is missing, close, how many rounds to run unasked, use a round, and run the next.
-function IdleFoot({ panel }: { panel: Panel }): JSX.Element {
-  const { loop, want, shown, isLast, autoCount } = panel;
+// The foot while idle: close, use the round shown, and run the next. Auto-run sits beside its count.
+function IdleFoot({ panel, canRun }: { panel: Panel; canRun: boolean }): JSX.Element {
+  const { loop, shown, isLast } = panel;
   const { rounds, failure } = loop;
-  const isWanted = !!(want.target.trim() || want.picture) && !want.isWithoutPipeline;
-  const canRun = isWanted && !useComfyDown(); // a round renders, so not while ComfyUI is down (its notice says so)
   const isStarting = rounds.length === 0;
   const runLabel = failure ? t("try again") : isStarting ? t("start round 1") : t("run round {n}", { n: rounds.length + 1 });
-  return <>
-    <span class="hint grow">{isWanted || want.isWithoutPipeline ? "" : t("say what you want, or choose a picture, to start")}</span>
-    <button class="btn text" onClick={panel.close} title={rounds.length || want.target.trim() || want.picture ? t("close") : t("close, change nothing")}>{t("close")}</button>
-    <button class="btn tonal" disabled={!canRun}
-      title={tn(autoCount, "run {n} round without asking", "run {n} rounds without asking")} onClick={() => panel.runRounds(autoCount)}>
-      {tn(autoCount, "auto-run {n} round", "auto-run {n} rounds")}</button>
-    {shown && <button class="btn tonal"
-      title={t("put round {n}'s prompt on the row", { n: shown.n })} onClick={() => panel.putOnRow(shown.prompt)}>{t("use round {n}", { n: shown.n })}</button>}
-    <button class="btn filled" disabled={!canRun || (!!shown && !isLast)} onClick={() => panel.runRounds(1)}
+  const second = shown ? { label: t("use round {n}", { n: shown.n }), title: t("put round {n}'s prompt on the row", { n: shown.n }), onClick: () => panel.putOnRow(shown.prompt) } : null;
+  return <DialogFoot outcome={idleOutcome(panel)} onCancel={panel.close} cancelLabel={t("close")} second={second}
+    commitSlot={<button type="button" class="btn filled" disabled={!canRun || (!!shown && !isLast)} onClick={() => panel.runRounds(1)}
       aria-label={failure ? t("try again") : isStarting ? t("start round 1") : t("accept and run round {n}", { n: rounds.length + 1 })}>
-      {runLabel}</button>
-  </>;
+      {runLabel}</button>} />;
 }
 
-function PanelFoot({ panel }: { panel: Panel }): JSX.Element {
-  return <div class="dialog-footer rf-foot">
-    {isBusy(panel.loop)
-      ? <><span class="hint grow">{t("stopping keeps what was rendered and described so far; closing leaves it running, on the row")}</span>
-          <button class="btn text" onClick={panel.close}>{t("close")}</button>
-          <button class="btn filled" onClick={() => panel.loops.stop(panel.loop)}>{t("stop")}</button></>
-      : <IdleFoot panel={panel} />}
-  </div>;
+function PanelFoot({ panel, canRun }: { panel: Panel; canRun: boolean }): JSX.Element {
+  if (!isBusy(panel.loop)) return <IdleFoot panel={panel} canRun={canRun} />;
+  return <DialogFoot outcome={t("stopping keeps what was rendered and described so far; closing leaves it running, on the row")}
+    onCancel={panel.close} cancelLabel={t("close")} commit={t("stop")} onCommit={() => panel.loops.stop(panel.loop)} />;
 }
 
-// The round side: what starting does, the steps of a running round, why one stopped, the round shown.
+// The left pane: the rounds at its head, then what starting does, the steps of a running round,
+// why one stopped, and the round shown, which scrolls on its own.
 function RoundSide({ panel, prompt }: { panel: Panel; prompt: string }): JSX.Element {
   const { loop, job, shown, want } = panel;
   const isRunning = isBusy(loop);
   const isWaiting = (!!job && !!job.queued) || loop.phase === QUEUED;
-  return <div class="rf-round">
-    {loop.rounds.length === 0 && !isRunning && loop.step !== "failed" && <p class="hint rf-empty">{tn(want.per,
-      "Starting renders “{prompt}” {n} time, has a vision model describe the pictures, and asks the writer for a prompt closer to what you want. Nothing on the row changes until you use a prompt.",
-      "Starting renders “{prompt}” {n} times, has a vision model describe the pictures, and asks the writer for a prompt closer to what you want. Nothing on the row changes until you use a prompt.",
-      { prompt })}</p>}
+  return <>
+    <ComfyNotice what={t("refining")} />
+    {loop.rounds.length > 0 && <RoundsBar rounds={loop.rounds} shown={shown} last={panel.last} onView={panel.setViewed} />}
+    {loop.rounds.length === 0 && !isRunning && loop.step !== "failed" && <RefineIntro prompt={prompt} per={want.per} />}
     {isRunning && <RoundSteps step={loop.step} isWaiting={isWaiting} job={job} />}
     {loop.failure && !isRunning && <DialogError error={loop.failure}>{tx("Stopped at {step}: {why}. Nothing on the row changed. Trying again repeats the round.",
       { step: <b>{stepName(loop.failure.step)}</b>, why: errorText(loop.failure) })}</DialogError>}
-    {shown && <RoundCard round={shown} isLast={panel.isLast} isBusy={isRunning} isEditing={panel.isEditing}
+    {shown && <PaneScroll><RoundCard round={shown} isLast={panel.isLast} isBusy={isRunning} isEditing={panel.isEditing}
       isGone={!!panel.gone[shown.n]} onGone={() => panel.setGone((now) => ({ ...now, [shown.n]: true }))}
       proposalText={panel.proposalText} keep={want.keep} onKeep={want.toggleKeep} onEditing={panel.setEditing}
-      onProposal={(text) => panel.setEdit({ key: panel.editKey, text })} onAskAgain={panel.askAgain} onUse={panel.putOnRow} />}
-  </div>;
+      onProposal={(text) => panel.setEdit({ key: panel.editKey, text })} onAskAgain={panel.askAgain} onUse={panel.putOnRow} /></PaneScroll>}
+  </>;
 }
 
 type PictureDialogProps = { picked: PictureChoice | null; onPick: (choice: PictureChoice) => void; onUse: (choice: PictureChoice) => void; onClose: () => void };
@@ -186,26 +173,23 @@ type RefinePanelProps = UseRefinePanelOptions;
 
 // `row.refine` is what an earlier visit kept: the settings and the rounds. `onSave` hands the
 // stage the same shape back to keep on the row; `onUse(text, refine)` does that and sets the prompt.
+// A tool (approved 2026-12-19, D23): the rounds on the left, what you want and how a round runs on the right.
 export function RefinePanel(props: RefinePanelProps): JSX.Element {
   const panel = useRefinePanel(props);
   const [choosing, setChoosing] = useState<{ picked: PictureChoice | null } | null>(null); // the picker's pending choice while it is open
   const { loop, want } = panel;
   const isRunning = isBusy(loop);
-  const step = (loop.rounds.length === 0 ? t("say what you want, then start") : t("round {n}", { n: loop.rounds.length + (isRunning ? 1 : 0) }))
-    + (loop.auto ? " · " + t("auto-run, {n} left", { n: loop.auto }) : "");
+  // a round renders, so not while ComfyUI is down (its notice says so)
+  const canRun = !!(want.target.trim() || want.picture) && !want.isWithoutPipeline && !useComfyDown();
+  const auto = { count: panel.autoCount, most: MAX_AUTO, onCount: panel.setAutoCount, canRun, onRun: () => panel.runRounds(panel.autoCount) };
   return <>
-    <Dialog size="large" className="rf" label={t("refine a prompt")} onClose={panel.close}>
-      <DialogHeader title={t("refine “{name}”", { name: props.row.label })} onClose={panel.close} step={step}
-        closeTitle={isRunning ? t("close; the round carries on, and shows on the row") : t("close")}>
-        {loop.rounds.length > 0 && <RoundsBar rounds={loop.rounds} shown={panel.shown} last={panel.last} onView={panel.setViewed} />}
-      </DialogHeader>
-      <div class="dialog-body rf-body">
-        <ComfyNotice what={t("refining")} />
-        <WantColumn want={want} isBusy={isRunning} onChoose={() => setChoosing({ picked: null })}
-          auto={{ count: panel.autoCount, most: MAX_AUTO, onCount: panel.setAutoCount }} />
-        <RoundSide panel={panel} prompt={props.row.prompt} />
-      </div>
-      <PanelFoot panel={panel} />
+    <Dialog size="tool" className="rf" label={t("refine a prompt")} onClose={panel.close}>
+      <DialogHeader title={t("refine {name}", { name: props.row.label })} onClose={panel.close}
+        step={loop.auto ? t("auto-run, {n} left", { n: loop.auto }) : undefined}
+        closeTitle={isRunning ? t("close; the round carries on, and shows on the row") : t("close")} />
+      <TwoPane main={<RoundSide panel={panel} prompt={props.row.prompt} />}
+        side={<WantColumn want={want} isBusy={isRunning} onChoose={() => setChoosing({ picked: null })} auto={auto} />} />
+      <PanelFoot panel={panel} canRun={canRun} />
     </Dialog>
     {choosing && <PictureDialog picked={choosing.picked} onPick={(picked) => setChoosing({ picked })}
       onUse={(picked) => { want.setPicture(picked); setChoosing(null); }} onClose={() => setChoosing(null)} />}

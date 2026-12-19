@@ -38,6 +38,7 @@ export type NormaliseProps = {
   onNormalise: (knobs: NormaliseKnobs) => Promise<void>;
   // The number the set's next version takes, for the button's words; null for a host without.
   next?: number | null;
+  set?: string | null; // the set's name, for the title
   // "save as a new set…": the knobs go to a name asked for instead.
   onNewSet?: ((knobs: NormaliseKnobs, goal: number | string) => void) | null;
 };

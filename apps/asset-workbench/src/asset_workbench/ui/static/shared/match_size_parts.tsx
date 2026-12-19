@@ -2,7 +2,7 @@
 // its character's box drawn on it (scaled about the box's anchor for the picture after), and the
 // table of several pictures matched to one height.
 
-import type { JSX } from "preact";
+import type { ComponentChildren, JSX } from "preact";
 import * as api from "../lib/api.js";
 import { t } from "../lib/i18n.js";
 import { Thumb } from "./thumb.js";
@@ -11,7 +11,6 @@ type Height = Schema<"PictureHeight">;
 export type Anchor = NonNullable<Schema<"PictureMatchKnobs">["anchor"]>;
 export type Resample = NonNullable<Schema<"PictureMatchKnobs">["resample"]>;
 
-const SIDE = 216; // px: the longest side a picture is drawn at
 
 // The scale that brings a picture's character to `target`, two decimals as the server says it.
 export const scaleText = (height: number, target: number): string => "×" + (target / height).toFixed(2);
@@ -37,12 +36,16 @@ function anchorY(height: Height, anchor: Anchor): number {
   return anchor === "feet" ? height.top + height.height : anchor === "centre" ? height.top + height.height / 2 : height.top;
 }
 
-type FigureProps = { height: Height; caption: string; scale?: number | null; anchor?: Anchor; showBox?: boolean };
+type FigureProps = {
+  height: Height; caption: string; scale?: number | null; anchor?: Anchor; showBox?: boolean;
+  side?: number; children?: ComponentChildren;
+};
 
 // A picture on its canvas with its character's box; given a `scale`, the picture after: scaled
-// about the box's anchor line and centre, cut at the canvas, as the server lays it on.
-export function MatchFigure({ height, caption, scale = null, anchor = "feet", showBox = true }: FigureProps): JSX.Element {
-  const ratio = SIDE / Math.max(height.canvas_width, height.canvas_height);
+// about the box's anchor line and centre, cut at the canvas, as the server lays it on. `side` is the
+// longest side it is drawn at; `children` stand under the caption (the reference's "choose another…").
+export function MatchFigure({ height, caption, scale = null, anchor = "feet", showBox = true, side = 216, children }: FigureProps): JSX.Element {
+  const ratio = side / Math.max(height.canvas_width, height.canvas_height);
   const px = (value: number) => `${value * ratio}px`;
   const originX = height.left + height.width / 2;
   const move = scale
@@ -59,6 +62,7 @@ export function MatchFigure({ height, caption, scale = null, anchor = "feet", sh
         </div>
       </div>
       <figcaption>{caption}</figcaption>
+      {children}
     </figure>
   );
 }

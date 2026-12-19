@@ -256,7 +256,7 @@ whichever is open.
   reference of the project first (`references/`), so a set changed or removed while the render
   waits does not change what it edits. The node the workflow edits gets the frame; a reference
   beside it gets nothing (taken out of the workflow), the frame again or another picture, chosen
-  per slot in the dialog (`PictureSlotRows`, `slots`) as a picture's edit does. The results are held under no
+  per slot in the dialog (`SlotStage`, `slots`) as a picture's edit does. The results are held under no
   prompt and out of the last run (`retry(merge=False)`), each with `edit: {set, frame,
   instruction}`, and are recorded in the history as `edited from` the set. A restart re-asks
   an edit whole; it keeps no plan to resume from. An edit may send held pictures (`images`)
@@ -382,6 +382,17 @@ sprite-workbench's own routers mounted whole under the prefix. Contract: `schema
 - The standing height of the catalog character the set belongs to (`/catalog/standing.json`) is
   passed to the pages as `standing`, so pick, edit and normalise offer it as a target; normalise
   also takes a frame of the set as the target (TODO canvas 2026-11-18-b, S3, [edit](edit.md)).
+- Edit with a pipeline, asked (`frame_edit.tsx`, `EditAsk`): a tool (`Dialog size="tool"`,
+  `TwoPane`; approved 2026-12-19, D22), titled *edit <set> with a pipeline*. The left is *what goes
+  in*: the pictures the pipeline takes stand on a stage in its order, each with *picture N · …* and
+  its node (`<title> · <id>`) under it (`SlotStage`, `shared/edit_slots.tsx`); the frame worked on
+  large, a reference a slot (dashed and saying it is taken out while it gets nothing) with its
+  switch under it (*nothing*, *the frame*, *another picture…*; a click on the other picture chooses
+  another). The set's frames are a strip under the stage: with *this frame* it chooses the frame
+  sent, with *every frame* the one shown. The column: pipeline, instruction and its presets,
+  *frames* (*this frame*, *every frame (N)*) with one line of what it means, render options. The
+  foot says what goes on the line (*you pick one* or *one seed for all*, *a new set*); the results
+  step is as it was.
 - Edit with a pipeline (feature ideas canvas, 4A·1 and 4A·2, 2026-10-24) is a general edit, not a
   turnaround: the catalog's missing-directions dialog (4A·3) is built on it
   ([catalog](catalog.md)). Not built yet: a slot left out of

@@ -91,12 +91,18 @@ written for from pictures; a video pipeline without one takes words written for 
   tags, and a meta line with its actions. Applying a style adds its line after a prompt as one
   more clause (`withStyle`). Variations are nested under the prompt they came from.
 - **Refine panel** (`prompts/refine_panel.tsx`): say what you want, then go round (render, describe,
-  improve) until the render matches, in auto-run up to `MAX_AUTO = 5` rounds. How many is
-  *rounds to run unasked*, a `SelectBox` with the round's other settings in the body (images per
-  round, seed, describe pipeline); the foot is full-size words, *close*, *auto-run N rounds* (tonal,
-  one press), *use round N*, and the filled run (dialog consistency canvas 2026-11-18, 6A). It only proposes; "use
-  ... prompt" changes the row and the stage keeps the old one for "keep old". A row can compare its
-  rounds in a table and match a reference picture.
+  improve) until the render matches, in auto-run up to `MAX_AUTO = 5` rounds. A tool, 1120 wide
+  (approved 2026-12-19, D23; `TwoPane`): the left is what you look at. Before round 1 it shows *the
+  prompt on the row*, *a round* (its three steps, each with what it does) and a slot where round 1
+  will show (`refine_left.tsx`); once a round ran, the rounds head the left (each with how many
+  lines differ, and what is still off) and the round shown scrolls under them. The 320 column is
+  what you want, in the order it is decided (`refine_want.tsx`): the target or a picture to match,
+  the lines to keep, images per round, seed, describe pipeline, and *rounds to run unasked* (a
+  `SelectBox`) with *auto-run N rounds* beside its number. The foot (`DialogFoot`) says *nothing on
+  the row changes until you use a prompt* (or what is missing to start), then *close*, *use round N*
+  (tonal) and the filled *start round 1* / *run round N+1*; while a round runs, *stop*. It only
+  proposes; "use ... prompt" changes the row and the stage keeps the old one for "keep old". A row
+  can compare its rounds in a table and match a reference picture.
 - **Export**: download `prompts.json` for forge-prompts and comfy-batch.
 - **Forges** (TODO 2026-11-20, item 1): a target model is a *forge*, prompt-forge's formatting rules
   for one model, one Markdown file (TOML front matter between `+++` lines: `id`, `name`,

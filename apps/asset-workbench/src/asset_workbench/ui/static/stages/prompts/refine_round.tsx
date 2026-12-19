@@ -1,4 +1,4 @@
-// The refine panel's right side (refine_panel.tsx): the round being shown, with the prompt it used,
+// The refine panel's left pane (refine_panel.tsx): the round being shown, with the prompt it used,
 // its renders beside what the model saw in them, and the proposal for the next round; and, while a
 // round runs, its steps.
 

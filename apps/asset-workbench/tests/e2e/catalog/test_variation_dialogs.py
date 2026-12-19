@@ -74,7 +74,16 @@ def test_a_variation_from_her_picture_is_made_owning_what_was_ticked_and_gets_th
         "button", name="1", exact=True
     ).click()
 
-    dialog.get_by_role("button", name="render the variation").click()
+    # A tool (approved 2026-12-19, D24): start from heads the left, name and prompt lead the column.
+    expect(dialog).to_have_class(re.compile(r"\btool\b"))
+    expect(dialog.locator(".two-pane-main .pane-bar")).to_contain_text("start from")
+    side = dialog.locator(".two-pane-side")
+    expect(side.get_by_label("name", exact=True)).to_be_visible()
+    expect(side).to_contain_text("another person (a sister, a rival) is a character of their own")
+    expect(dialog.locator(".dialog-footer")).to_contain_text(
+        "the first becomes the variation's picture; all wait in assets"
+    )
+    dialog.get_by_role("button", name="render 1", exact=True).click()
     expect(dialog).to_have_count(0)
     toast = page.locator(".toast", has_text="rendering 1 picture of the variation")
     expect(toast.get_by_role("button", name="see the pictures…")).to_be_visible()

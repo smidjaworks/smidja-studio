@@ -1,4 +1,4 @@
-// The refine panel's left side (refine_panel.tsx): what you want, the picture to match, the lines
+// The refine panel's right column (refine_panel.tsx), in the order it is decided: what you want, the picture to match, the lines
 // to keep, and how each round runs (images, seed, describe pipeline).
 
 import type { JSX } from "preact";
@@ -13,7 +13,7 @@ import { Chip } from "../../ui/chip.js";
 import { Thumb } from "../../shared/thumb.js";
 import { COUNTS } from "./refine_model.js";
 import type { PanelPicture } from "./refine_model.js";
-import { t } from "../../lib/i18n.js";
+import { t, tn } from "../../lib/i18n.js";
 
 // The panel's fields and their setters (refine_panel.tsx's useWantForm).
 export type WantForm = {
@@ -38,15 +38,21 @@ export type WantForm = {
 
 type WantProps = { want: WantForm; isBusy: boolean };
 // How many rounds *auto-run* runs without asking: a setting of the round, so it sits with the
-// others (dialog consistency canvas 2026-11-18, 6A), and the foot keeps one press.
-export type AutoRounds = { count: number; most: number; onCount: (count: number) => void };
+// others (dialog consistency canvas 2026-11-18, 6A), and auto-run itself beside its number
+// (approved 2026-12-19, D23), so the foot is close, use round n and run round n+1.
+export type AutoRounds = { count: number; most: number; onCount: (count: number) => void; canRun: boolean; onRun: () => void };
 
-// The rounds auto-run runs unasked, captioned as the round's other settings.
+// The rounds auto-run runs unasked, captioned as the round's other settings, and auto-run beside it.
 function AutoRoundsField({ auto, isBusy }: { auto: AutoRounds; isBusy: boolean }): JSX.Element {
   return <div class="dsc-seg-field"><div class="field-cap">{t("rounds to run unasked")}</div>
-    <SelectBox className="rf-auto" label={t("rounds to run unasked")} value={String(auto.count)} disabled={isBusy}
-      options={Array.from({ length: auto.most }, (_, k): Choice => [String(k + 1), `${k + 1}×`])}
-      onChange={(event) => auto.onCount(Number(event.currentTarget.value))} /></div>;
+    <div class="rf-auto-row">
+      <SelectBox className="rf-auto" label={t("rounds to run unasked")} value={String(auto.count)} disabled={isBusy}
+        options={Array.from({ length: auto.most }, (_, k): Choice => [String(k + 1), `${k + 1}×`])}
+        onChange={(event) => auto.onCount(Number(event.currentTarget.value))} />
+      <button type="button" class="btn tonal small" disabled={isBusy || !auto.canRun} onClick={auto.onRun}
+        title={tn(auto.count, "run {n} round without asking", "run {n} rounds without asking")}>
+        {tn(auto.count, "auto-run {n} round", "auto-run {n} rounds")}</button>
+    </div></div>;
 }
 
 // The lines to keep, as chips that stop keeping one, and a field to type another.

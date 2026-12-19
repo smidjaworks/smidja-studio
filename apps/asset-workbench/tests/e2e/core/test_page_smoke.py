@@ -1685,6 +1685,23 @@ def test_a_render_from_a_prompt_row_keeps_the_list_and_shows_its_progress_on_gen
 # ---- refining a prompt -------------------------------------------------------
 
 
+def test_refine_is_a_tool_that_says_what_a_round_does_before_the_first(workbench, page):
+    # Approved 2026-12-19, D23: the prompt and a round's three steps on the left, what you want
+    # in the column, auto-run beside its number, and the foot close · start round 1.
+    panel = open_refine(workbench, page)
+    expect(panel).to_have_class(re.compile(r"\btool\b"))
+    left = panel.locator(".two-pane-main")
+    expect(left).to_contain_text("the prompt on the row")
+    expect(left.locator(".rf-used")).to_have_text("a sprite variation 1")
+    expect(left.locator(".rf-step")).to_have_count(3)
+    expect(left).to_contain_text("round 1 shows here")
+    side = panel.locator(".two-pane-side")
+    expect(side.get_by_role("button", name="auto-run 3 rounds")).to_be_enabled()
+    foot = panel.locator(".dialog-footer")
+    expect(foot).to_contain_text("nothing on the row changes until you use a prompt")
+    expect(foot.get_by_role("button")).to_have_count(2)
+
+
 def test_a_round_renders_describes_and_proposes_and_the_proposal_can_be_used_on_the_row(
     workbench, page
 ):
@@ -1708,7 +1725,7 @@ def test_a_round_renders_describes_and_proposes_and_the_proposal_can_be_used_on_
     expect(page.locator(".ptext").first).to_have_text("a sprite variation 1")
 
 
-def test_a_line_the_images_disagree_on_lists_what_each_said_and_rounds_sit_in_the_header(
+def test_a_line_the_images_disagree_on_lists_what_each_said_and_rounds_head_the_left_pane(
     workbench, page
 ):
     import itertools
@@ -1745,8 +1762,8 @@ def test_a_line_the_images_disagree_on_lists_what_each_said_and_rounds_sit_in_th
     pose.get_by_role("row").filter(has_text="sitting").get_by_role("button", name="keep").click()
     expect(panel.locator('[aria-label="lines to keep"]')).to_contain_text("pose: sitting")
 
-    # The rounds are in the header, with what is still off, and no strip under the card.
-    rounds = panel.locator(".dialog-header").get_by_role("group", name="rounds")
+    # The rounds head the left pane (approved 2026-12-19, D23), with what is still off.
+    rounds = panel.locator(".two-pane-main .pane-bar").get_by_role("group", name="rounds")
     expect(rounds.get_by_role("button")).to_have_count(1)
     expect(rounds).to_contain_text("1 of 2 differ")
     expect(rounds).to_contain_text("palette still off")
@@ -1758,13 +1775,14 @@ def test_auto_run_goes_round_again_and_stops_when_the_writer_has_nothing_new(wor
 
     panel.get_by_role("combobox", name="rounds to run unasked").click()
     page.get_by_role("option", name="3×").click()
-    # The count sits with the round's settings; the foot runs it in one press (canvas 2026-11-18, 6A).
+    # The count sits with the round's settings, auto-run beside it (approved 2026-12-19, D23).
     expect(
         panel.locator(".rf-opts").get_by_role("combobox", name="rounds to run unasked")
     ).to_be_visible()
     expect(panel.locator(".dialog-footer .dd")).to_have_count(0)
     expect(panel.locator(".dialog-footer .btn.small")).to_have_count(0)
-    panel.get_by_role("button", name="auto-run 3 rounds").click()
+    expect(panel.locator(".dialog-footer")).not_to_contain_text("auto-run")
+    panel.locator(".rf-opts").get_by_role("button", name="auto-run 3 rounds").click()
 
     # Round 1 proposes the forest-green prompt; round 2 renders it and gets the same proposal back,
     # so there is nothing new and the third round is not run.
@@ -1785,14 +1803,14 @@ def test_a_closed_refine_panel_reopens_on_its_rounds_and_they_are_saved_with_the
         "a fox girl with orange hair", timeout=15000
     )
 
-    panel.locator(".rf-foot").get_by_role("button", name="close", exact=True).click()
+    panel.locator(".dialog-footer").get_by_role("button", name="close", exact=True).click()
     expect(panel).to_have_count(0)
     page.get_by_role("button", name="refined · 1 round").click()
     reopened = page.get_by_role("dialog", name="refine a prompt")
     expect(reopened.get_by_label("what you want")).to_have_value("a deer with a forest-green cloak")
     expect(reopened.get_by_label("round 1")).to_contain_text("a fox girl with orange hair")
     expect(reopened.get_by_role("button", name="accept and run round 2")).to_be_enabled()
-    reopened.locator(".rf-foot").get_by_role("button", name="close", exact=True).click()
+    reopened.locator(".dialog-footer").get_by_role("button", name="close", exact=True).click()
 
     # The history goes into prompts.json with the prompt, and is there after a reload.
     on_disk = workbench.project / ".asset-workbench" / "prompts.json"
@@ -1849,7 +1867,7 @@ def test_closing_the_refine_panel_hands_the_prompts_stage_its_jobs_back(workbenc
     from conftest import StreamingCompleter
 
     panel = open_refine(workbench, page)
-    panel.locator(".rf-foot").get_by_role("button", name="close", exact=True).click()
+    panel.locator(".dialog-footer").get_by_role("button", name="close", exact=True).click()
     expect(panel).to_have_count(0)
 
     release, reached = threading.Event(), threading.Event()
@@ -1883,7 +1901,7 @@ def test_a_refine_round_carries_on_with_its_panel_closed_and_its_proposal_waits_
     panel.get_by_role("button", name="start round 1").click()
     assert reached.wait(10)
 
-    panel.locator(".rf-foot").get_by_role("button", name="close", exact=True).click()
+    panel.locator(".dialog-footer").get_by_role("button", name="close", exact=True).click()
     expect(panel).to_have_count(0)
     row = page.locator(".prow").first
     expect(row.get_by_role("status", name="refining")).to_contain_text("refining · round 1")
@@ -1923,7 +1941,7 @@ def test_show_on_a_refine_notice_brings_back_the_prompts_step_with_the_round_ope
     reopened = page.get_by_role("dialog", name="refine a prompt")
     expect(reopened.get_by_label("round 1")).to_contain_text("a fox girl with orange hair")
     expect(reopened.get_by_label("what you want")).to_have_value("a deer with a forest-green cloak")
-    reopened.locator(".rf-foot").get_by_role("button", name="close", exact=True).click()
+    reopened.locator(".dialog-footer").get_by_role("button", name="close", exact=True).click()
     # Looked at in the panel, so the row no longer holds it out; its history is on the row.
     expect(page.locator(".prow").first.get_by_role("status")).to_have_count(0)
     expect(page.get_by_role("button", name="refined · 1 round")).to_be_visible()
@@ -1934,7 +1952,7 @@ def test_a_refine_round_stopped_from_its_row_leaves_the_row_as_it_was(workbench,
     reached, release = hold_the_refine_render(workbench)
     panel.get_by_role("button", name="start round 1").click()
     assert reached.wait(10)
-    panel.locator(".rf-foot").get_by_role("button", name="close", exact=True).click()
+    panel.locator(".dialog-footer").get_by_role("button", name="close", exact=True).click()
 
     row = page.locator(".prow").first
     status = row.get_by_role("status", name="refining")
@@ -1955,14 +1973,14 @@ def test_refining_a_row_below_a_culled_one_stays_on_that_row(workbench, page):
     page.get_by_title("keep / cull").first.click()
     page.get_by_role("button", name="refine this prompt").nth(2).click()
     panel = page.get_by_role("dialog", name="refine a prompt")
-    expect(panel).to_contain_text("refine “V3”")
+    expect(panel).to_contain_text("refine V3")
     panel.get_by_label("what you want").fill("green cloak")
 
     panel.get_by_role("button", name="start round 1").click()
 
     card = panel.get_by_label("round 1")
     expect(card).to_contain_text("a sprite variation 3", timeout=15000)
-    expect(panel).to_contain_text("refine “V3”")
+    expect(panel).to_contain_text("refine V3")
 
 
 def test_refine_describes_with_the_pipeline_chosen_in_its_panel_and_remembers_it(
@@ -1992,7 +2010,7 @@ def test_refine_describes_with_the_pipeline_chosen_in_its_panel_and_remembers_it
     ]
     assert [e["workflow"] for e in described] == ["starter:describe-qwen3vl.json"] * 2
 
-    panel.locator(".rf-foot").get_by_role("button", name="close", exact=True).click()
+    panel.locator(".dialog-footer").get_by_role("button", name="close", exact=True).click()
     page.get_by_role("button", name="refined · 1 round").click()
     reopened = page.get_by_role("dialog", name="refine a prompt")
     expect(reopened.get_by_role("combobox", name="describe pipeline")).to_have_text(

@@ -835,26 +835,33 @@ in) is scaled so its character's silhouette is as tall as a reference's, on the 
 box's anchor line (feet, centre or top) stays on its row and the box's centre on its column; room
 that opens is see-through, what passes the edge is cut (`sprite_workbench.size.match_height`).
 
-- **The dialog** (`shared/match_size.tsx`, `MatchSizeDialog`): *match to* is a switch, *a
-  picture* or *the standing height* (S4). A picture: the **reference strip** offers the pictures
-  of the catalog character the (first) picture is of (`character:<id> kind:still`, the ones being
-  matched left out; the first is chosen), and *choose from assets…* any other still (a picker,
-  one click; the picture chosen joins the strip first). The standing height is the character's
-  own, else its base's; a picture of no character, or a character with none, says so. Then
-  *place* (an `AnchorGrid` of three cells: top, centre, feet, with *feet kept*, *centre kept* or
-  *top kept* beside it), *resample* (nearest, smooth), the facts (this one, reference or target,
-  scale, canvas) and the rule in one line. A match that fails is said at the end of the body
-  (`DialogError`).
-- **One picture** (the edit page of one picture, S1): *match size to another picture*, three
-  pictures: this one with its character's box, the reference, and after (this one scaled with
-  CSS about its box's anchor). *match size* hands the choice back; it is laid on as the picture is
-  kept (`edit/keep`'s `match`, before the crop; see [edit](edit.md)).
+- **The dialog** (`shared/match_size.tsx`, `MatchSizeDialog`): a tool (`Dialog size="tool"`,
+  `TwoPane`; approved 2026-12-19, D21), as tall as it needs up to the tool's height. The title
+  names the picture (*match <label> to another picture*). The left is what you look at, the right
+  a 320 column of what is decided, in order: *match to*, a switch of *a picture* or *the standing
+  height* (S4); *place* (an `AnchorGrid` of three cells: top, centre, feet, with *feet kept*,
+  *centre kept* or *top kept* beside it); *resample* (nearest, smooth); the facts (this one,
+  reference or target, scale, canvas); the rule in one line. A match that fails is said under
+  them (`DialogError`). The foot (`DialogFoot`) says what happens as the picture is saved.
+- **The reference** is a slot on the left, beside this picture: until it is filled it holds *choose
+  from assets…* (any other still, a picker, one click) and, for a picture of no catalog
+  character, why it is chosen by hand; filled, the reference with its line, its height and
+  *choose another…*. A picture of a catalog character fills it with the first of that
+  character's pictures (`character:<id> kind:still`, the ones being matched left out), and those
+  stand in a strip under the stage. The standing height is the character's own, else its base's,
+  drawn beside this picture; a picture of no character, or a character with none, says so there.
+- **One picture** (the edit page of one picture, S1): *match size to another picture*, this
+  picture and the reference on the stage, each with its character's box and the line at its
+  top; this one's caption says the height it becomes. *match size* (off until there is a
+  reference) hands the choice back; it is laid on as the picture is kept (`edit/keep`'s `match`,
+  before the crop; see [edit](edit.md)).
 - **Two** (the selection bar's *more* or the menu, with exactly two pictures selected;
   `shared/match_bar.tsx`, `MatchBar`): said in the bar. The first one picked is the measure, the
   other is made as tall, as a new asset: *make it N px*. One chip says what holds still (feet,
   centre, top); *other ways…* opens the dialog below.
-- **Several** (the selection bar's *more*, S2): *match size to one picture*, a table of the
-  pictures (measured, → the target, the scale or *kept*), *keep as* new assets or in their place,
+- **Several** (the selection bar's *more*, S2): *match size to one picture*, the reference's slot
+  over a table of the pictures on the left (measured, → the target, the scale or *kept*; the
+  table scrolls on its own), *keep as* new assets or in their place in the column,
   and *match N pictures · new assets*. Anything but a picture is left out, saying so. A picture
   already at the height is left as it is; one with nothing to measure refuses the lot
   (`size.no_character`, naming it), before anything is kept.
@@ -1019,7 +1026,7 @@ file shown in the file manager: the pane's *show in Explorer*). `features/make/r
 - `static/shared/`: `assets_search.tsx` (the search box, filters, saved; its grammar `assets_search_model.ts`), `asset_tile.tsx`, `marks.tsx` (with `bulk_bar.tsx`, `star_button.tsx`, `tag_editor.tsx`, `filter_bar.tsx`, `selection_bar.tsx`), `tag_vocab.ts`, `lightbox.tsx` (with `lightbox_details.tsx`, `lightbox_tools.tsx`), `history.tsx` (with `history_model.ts`), `open_in.tsx`, `handoff.tsx` (with `handoff_match.tsx`, `handoff_model.ts`),
   `exportdialog.tsx`, `make_dialog.tsx` (with `make_parts.tsx`, `make_model.ts`), `edit_pictures.tsx` (with `edit_workflows.ts`), `edit_render.tsx` (with `edit_tiles.tsx`, the result tiles, and `clip_hover.tsx`), `compare_view.tsx`, `rotate_dialog.tsx` (with `rotate_ask.tsx`, `rotate_pick.tsx`, `rotate_model.ts`), `views.ts`, `gallery_scope.tsx` (with `gallery_scope_model.ts`), `describe_pick.tsx`, `track_player.tsx` (with `track_audio.ts`), `clip_player.tsx` (with `clip_controls.tsx`); `static/stages/build/moves.tsx` (with `moves_picture.tsx`, `moves_canvas.ts`, `moves_canvas_view.tsx`, `moves_ask.tsx`, `moves_pick.tsx`, `moves_sheet.tsx`, `moves_assign.tsx`, `moves_model.ts`, `moves_row.tsx`, `moves_shared.tsx`, `moves_said.ts`) and `moves_seam.ts` (make moves)
 - Match size: `static/shared/match_size.tsx` (the dialog, `useMatch`), `match_size_side.tsx` (the
-  two columns), `match_size_parts.tsx` (`ReferenceStrip`, `MatchFigure`, `MatchTable`);
+  two panes), `match_size_parts.tsx` (`ReferenceStrip`, `MatchFigure`, `MatchTable`);
   `features/gallery/picture_match.py`, `AssetsService.character_of`; `sprite_workbench.size.match_height`
 - `features/gallery/`: `picture_turn.py` (the quick turn's steps and keep; the replace is
   `services/saves.py` `SaveFlow.replaced_picture`), `assets.py` (`AssetsService`), `importing.py` (`AssetsImport`: the kinds, the
@@ -1165,6 +1172,11 @@ file shown in the file manager: the pane's *show in Explorer*). `features/make/r
   writer is set up (the page is not told); its failure is said under the box. Stored `viewer_sections` gain *make* once (settings.py,
   `grid_rows`); a place's own *show* choice (`show.viewer.<place>`) made before this does not,
   until it is reset or the section is ticked.
+- 2026-12-19, approved D22: *edit…* is a tool (`Dialog size="tool"`, `TwoPane`): the pictures
+  the pipeline takes stand on the stage with their node names (`EditStage`, `SlotStage`), each
+  reference a slot with its switch under it; with several pictures a strip under the stage
+  chooses the one shown. The column holds the pipeline, the words, the presets and the render
+  options; *open in generate →* is the foot's one second way.
 - 2026-11-16, variant canvas VA: the variant dialog (and edit with a pipeline) says what each
   picture slot gets, a reference starting with *nothing*, and its render options carry
   generate's size, seed strategy and optional parameters. A body without `slots` keeps giving

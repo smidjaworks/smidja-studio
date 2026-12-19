@@ -68,7 +68,10 @@ def test_one_frame_is_rendered_with_its_seeds_and_the_one_picked_becomes_a_linke
     open_stage(page, workbench, "pick")
 
     sheet = open_edit(page)
-    expect(sheet.get_by_text("← the frame")).to_be_visible()
+    # a tool (D22): the picture the pipeline takes stands on the stage with its node's name
+    expect(sheet.locator(".dialog-header")).to_contain_text("edit deer with a pipeline")
+    expect(sheet.locator(".dialog-stage .fedit-fig-main")).to_contain_text("picture 1 · the frame")
+    expect(sheet.locator(".dialog-footer")).to_contain_text("you pick one · a new set")
     render = sheet.get_by_role("button", name="render 4 edits")
     expect(render).to_be_disabled()
     sheet.get_by_role("listbox", name="the frame to send").get_by_role(
@@ -130,6 +133,10 @@ def test_every_frame_is_edited_with_one_seed_and_made_into_a_set_in_order(
     sheet = open_edit(page)
     sheet.get_by_role("group", name="frames").get_by_role("button", name="every frame (3)").click()
     expect(render_options(sheet)).to_contain_text("one seed for all")
+    expect(sheet.locator(".pane-bar")).to_contain_text("every frame of deer, one after the other")
+    expect(sheet.locator(".dialog-footer")).to_contain_text(
+        "3 renders on the render line · one seed for all"
+    )
     sheet.get_by_role("textbox", name="instruction").fill("recolour the scarf red")
     sheet.get_by_role("button", name="render 3 edits").click()
 

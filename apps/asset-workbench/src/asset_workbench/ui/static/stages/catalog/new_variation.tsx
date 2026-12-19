@@ -14,6 +14,8 @@
 // Like every dialog that renders, it is a session (state/dialog_sessions.ts) drawn by the shell
 // (app/session_dialogs.tsx): it closes as the render goes on the line and the jobs pill follows it.
 // Asked again after a failure, the variation it made is used again, not made twice.
+// A tool (approved 2026-12-19, D24): *start from* heads the left and the pictures that go in stand
+// on the stage under it; name and prompt lead the column, the pipeline and its options close it.
 
 import type { JSX } from "preact";
 import { useEffect, useState } from "../../vendor/hooks.module.js";
@@ -21,6 +23,8 @@ import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { useAction } from "../../ui/action.js";
 import { useBanner } from "../../ui/banner.js";
 import { DialogError } from "../../ui/dialog_error.js";
+import { DialogFoot } from "../../ui/dialog_foot.js";
+import { DialogStage, TwoPane } from "../../ui/two_pane.js";
 import { EmptyState } from "../../ui/empty.js";
 import { useProgress } from "../../state/progress.js";
 import { forgetSession, openDialog, sessionId, useSessionState } from "../../state/dialog_sessions.js";
@@ -31,6 +35,8 @@ import { EditFields, EditInput, EditSent, EditText, PipelineField, bodyOf, lookB
 import type { EditForm } from "../../shared/edit_pictures.js";
 import type { EditPicture } from "../../shared/edit_modes.js";
 import { openRecolour } from "../../shared/recolour_open.js";
+import { SlotStage } from "../../shared/edit_slots.js";
+import { Thumb } from "../../shared/thumb.js";
 import * as api from "../../lib/api.js";
 import { t, tw } from "../../lib/i18n.js";
 import { useLibrary } from "./portrait.js";
@@ -38,7 +44,7 @@ import { LinkField } from "./link_field.js";
 import type { FieldLink } from "./link_field.js";
 import { HER_MODE, ITEMS_MODE, VARIATION, VARIATION_PRESETS, asPicture, itemPictures, itemsText, renders } from "./new_variation_model.js";
 import type { ItemPicture, Start } from "./new_variation_model.js";
-import { VariationFields } from "./new_variation_fields.js";
+import { ItemField, NameField, OwnTypes, StartBar } from "./new_variation_fields.js";
 import type { CatalogData, Character } from "./state.js";
 
 export { VARIATION };
@@ -100,8 +106,8 @@ function VariationAsk(props: AskProps): JSX.Element {
   const [isBusy, setBusy] = useState(false);
   const shared = { ...props, choices, her, onBusy: setBusy };
   return (
-    <Dialog label={title} size="large" className="fedit" locked={isBusy} onClose={onClose}>
-      <DialogHeader title={title} onClose={onClose} />
+    <Dialog label={title} size="tool" className="fedit nv" locked={isBusy} onClose={onClose}>
+      <DialogHeader title={t("new variation of {name}", { name: base.name })} onClose={onClose} />
       {her && renders(choices.start)
         ? <RenderAsk key={choices.start + (choices.item?.asset.id ?? "")} {...shared} her={her} />
         : <PlainAsk {...shared} />}
@@ -133,24 +139,35 @@ function RenderAsk(props: PartProps & { her: EditPicture }): JSX.Element {
   useLockWhile(action.busy, props.onBusy);
   const isReady = form.isReady && !!choices.name.trim() && (!isItems || !!choices.item);
   const onPreset = (preset: { name: string }) => { if (!choices.name.trim()) choices.setName(tw(preset.name)); };
+  // The column in the order it is decided: name and prompt lead it, the pipeline and its options close it.
+  const side = <div class="fedit-form">
+    <NameField base={base} choices={choices} />
+    <ItemField choices={choices} />
+    <EditText form={form} presets={isItems ? null : VARIATION_PRESETS} onPreset={isItems ? null : onPreset} />
+    <OwnTypes base={base} data={data} choices={choices} />
+    <PipelineField form={form} rows={isItems} />
+    <EditFields form={form} />
+    <DialogError error={action.problem || props.problem} />
+  </div>;
   return (
     <>
-      <div class="dialog-body fedit-body">
-        <EditInput pictures={pictures} one={pictures.length === 1 ? her : null} send={form.knobs.send} />
-        <div class="fedit-form">
-          <PipelineField form={form} />
-          <VariationFields base={base} data={data} choices={choices} />
-          <EditText form={form} presets={isItems ? null : VARIATION_PRESETS} onPreset={isItems ? null : onPreset} />
-          <EditFields form={form} />
-          <DialogError error={action.problem || props.problem} />
-        </div>
-      </div>
-      <div class="dialog-footer">
-        <span class="hint grow">{form.mode.kept()}</span>
-        <button type="button" class="btn text" onClick={props.onClose}>{t("cancel")}</button>
-        <button type="button" class="btn filled" disabled={!isReady || action.busy} aria-busy={action.busy} title={isReady ? "" : form.mode.notReady()}
-          onClick={begin}>{form.mode.go(form.total)}</button>
-      </div>
+      <TwoPane main={<><StartBar choices={choices} />{isItems
+        ? <DialogStage><EditInput pictures={pictures} one={pictures.length === 1 ? her : null} send={form.knobs.send} /></DialogStage>
+        : <HerStage form={form} her={her} />}</>} side={side} />
+      <DialogFoot outcome={form.mode.kept()} onCancel={props.onClose} commit={form.mode.go(form.total)} onCommit={begin}
+        disabled={!isReady} busy={action.busy} title={isReady ? "" : form.mode.notReady()} />
+    </>
+  );
+}
+
+// Her picture through a pipeline: the pictures it takes stand on the stage with their node names,
+// a reference a slot with its switch under it (D22's SlotStage).
+function HerStage({ form, her }: { form: EditForm; her: EditPicture | null }): JSX.Element {
+  return (
+    <>
+      <SlotStage state={form.pictureSlots} picture={() => <div class="fedit-pic">
+        {her && <Thumb className="fedit-big" src={her.thumb} alt={her.label || t("her picture")} lazy={false} />}</div>} />
+      <span class="hint">{t("the renders stay as they are; what comes back is new")}</span>
     </>
   );
 }
@@ -191,22 +208,20 @@ function PlainAsk(props: PartProps): JSX.Element {
   const made = useMake(props, picked);
   useLockWhile(made.busy, props.onBusy);
   const isHave = choices.start === "have";
+  const shown = isHave
+    ? <div class="fedit-in"><LinkField portrait label={t("its picture")} subject={choices.name.trim() || base.name} value={picked} onChange={setPicked} /></div>
+    : her ? <EditInput pictures={[her]} one={her} />
+    : <EmptyState inline needs title={t("{name} has no picture yet", { name: base.name })}
+      action={<button type="button" class="btn tonal small" onClick={() => choices.setStart("have")}>{t("a picture I have")}</button>}>
+      {t("Give her a portrait in details, or start from a picture you have.")}</EmptyState>;
   return (
     <>
-      <div class="dialog-body fedit-body">
-        <div class="fedit-in">
-          {isHave
-            ? <LinkField portrait label={t("its picture")} subject={choices.name.trim() || base.name} value={picked} onChange={setPicked} />
-            : her ? <EditInput pictures={[her]} one={her} />
-            : <EmptyState inline needs title={t("{name} has no picture yet", { name: base.name })}
-              action={<button type="button" class="btn tonal small" onClick={() => choices.setStart("have")}>{t("a picture I have")}</button>}>
-              {t("Give her a portrait in details, or start from a picture you have.")}</EmptyState>}
-        </div>
-        <div class="fedit-form">
-          <VariationFields base={base} data={data} choices={choices} />
+      <TwoPane main={<><StartBar choices={choices} /><DialogStage>{shown}</DialogStage></>}
+        side={<div class="fedit-form">
+          <NameField base={base} choices={choices} />
+          <OwnTypes base={base} data={data} choices={choices} />
           <DialogError error={made.problem || props.problem} />
-        </div>
-      </div>
+        </div>} />
       <PlainFoot {...props} made={made} isHave={isHave} isReady={isHave ? !!choices.name.trim() : !!her} />
     </>
   );
@@ -236,14 +251,10 @@ function useMake({ base, choices, her, onMade, onClose, id }: PartProps, picked:
 type PlainFootProps = PartProps & { made: ReturnType<typeof useMake>; isHave: boolean; isReady: boolean };
 
 function PlainFoot({ choices, made, isHave, isReady, onClose }: PlainFootProps): JSX.Element {
-  const isRecolour = choices.start === "recolour";
-  return (
-    <div class="dialog-footer">
-      <span class="hint grow">{isRecolour ? t("recolour makes the variation, named by the look") : isHave ? t("the picture becomes its portrait; nothing is rendered") : ""}</span>
-      <button type="button" class="btn text" onClick={onClose}>{t("cancel")}</button>
-      {isRecolour
-        ? <button type="button" class="btn filled" disabled={!isReady} onClick={made.recolour}>{t("recolour her picture…")}</button>
-        : <button type="button" class="btn filled" disabled={!isReady || !isHave || made.busy} aria-busy={made.busy} onClick={made.make}>{t("make the variation")}</button>}
-    </div>
-  );
+  if (choices.start === "recolour") {
+    return <DialogFoot outcome={t("recolour makes the variation, named by the look")} onCancel={onClose}
+      commit={t("recolour her picture…")} disabled={!isReady} onCommit={made.recolour} />;
+  }
+  return <DialogFoot outcome={isHave ? t("the picture becomes its portrait; nothing is rendered") : ""} onCancel={onClose}
+    commit={t("make the variation")} disabled={!isReady || !isHave} busy={made.busy} onCommit={made.make} />;
 }

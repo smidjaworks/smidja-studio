@@ -1,19 +1,23 @@
-// Match size's two columns (shared/match_size.tsx is the dialog): the side, where the reference
-// is chosen (a picture, or the catalog character's standing height) with the anchor, the
-// resample and the facts; and the main, the picture before and after (one picture) or the
-// table of the pictures matched with how they are kept (several).
+// Match size's two panes (shared/match_size.tsx is the dialog; a tool, approved 2026-12-19, D21):
+// the left, what you look at: this picture and the one it is matched to on a stage, the reference
+// a slot holding "choose from assets…" until it is filled (one picture), or the table of the
+// pictures matched under the reference (several); the right, a 320 column of what is decided:
+// what it is matched to, the place that stays, the resample, the facts.
 
-import type { JSX } from "preact";
+import type { ComponentChildren, JSX } from "preact";
 import { useState } from "../vendor/hooks.module.js";
 import { t, tn } from "../lib/i18n.js";
 import { AnchorGrid } from "../ui/anchor_grid.js";
 import { Facts } from "../ui/facts.js";
 import { Select } from "../ui/select.js";
 import { Segmented } from "../ui/toggles.js";
+import { DialogStage, PaneBar, PaneScroll } from "../ui/two_pane.js";
 import { PickOneDialog, nameOf } from "./picker.js";
 import { MatchFigure, MatchTable, ReferenceStrip, scaleText } from "./match_size_parts.js";
 import type { Anchor, Resample } from "./match_size_parts.js";
 import type { Matching } from "./match_size.js";
+
+const STAGE = 292; // px: the longest side a picture stands at on the stage
 
 // Where the box stays put, as AnchorGrid's cells: the top-centre, the centre, the bottom-centre.
 const anchorCells = (): Record<number, { value: Anchor; label: string }> => ({
@@ -25,42 +29,97 @@ const resamples = (): Choice[] => [
   { value: "nearest", label: t("nearest (pixel art)") },
   { value: "smooth", label: t("smooth (Lanczos)") },
 ];
+const keptWords = (anchor: Anchor): string => (anchor === "feet" ? t("feet kept") : anchor === "centre" ? t("centre kept") : t("top kept"));
 
-// The reference as a picture: the character's pictures, and any other from the assets.
-function ByPicture({ state }: { state: Matching }): JSX.Element {
-  const [choosing, setChoosing] = useState(false);
-  const { character, offered, knobs, set, choose, ids } = state;
+// "choose from assets…": any still of the assets as the reference, one click.
+function useChooser(state: Matching) {
+  const [isChoosing, setChoosing] = useState(false);
+  const { ids, choose } = state;
+  const picker = isChoosing && <PickOneDialog title={t("choose the reference")} places={["library"]} starredFirst={true}
+    keep={(item) => (item.kind || "still") === "still" && !ids.includes(item.id)}
+    onPick={(item) => { choose({ id: item.id, label: nameOf(item) }); setChoosing(false); }} onClose={() => setChoosing(false)} />;
+  return { open: () => setChoosing(true), picker };
+}
+
+// The reference on the stage: the picture with its line and "choose another…", or the empty slot.
+function ReferenceSlot({ state, onChoose, side = STAGE }: { state: Matching; onChoose: () => void; side?: number }): JSX.Element {
+  const { reference, character } = state;
+  if (reference) {
+    return <MatchFigure height={reference} side={side}
+      caption={t("the reference · {name} · {n} px tall", { name: reference.label, n: reference.height })}>
+      <button type="button" class="btn text small" onClick={onChoose}>{t("choose another…")}</button>
+    </MatchFigure>;
+  }
+  return (
+    <figure class="match-fig">
+      <div class="match-slot" style={`width:${side}px;height:${side}px`}>
+        <span class="hint">{character ? t("choose the picture its character is matched to")
+          : t("this picture is of no catalog character, so the reference is chosen by hand")}</span>
+        <button type="button" class="btn tonal" onClick={onChoose}>{t("choose from assets…")}</button>
+      </div>
+      <figcaption>{t("the reference")}</figcaption>
+    </figure>
+  );
+}
+
+// The catalog character's standing height beside this picture, drawn on this picture's canvas.
+function StandingFigure({ state }: { state: Matching }): JSX.Element {
+  const { character, target, offered, measured } = state;
+  if (!character) return <p class="hint match-stage-words">{t("this picture is of no catalog character; make it a character's portrait or reference in the catalog to match to its standing height.")}</p>;
+  if (!target || !offered.length) return <p class="hint match-stage-words">{t("{name} has no standing height in the catalog yet.", { name: character.name })}</p>;
+  const one = measured!.pictures[0]; // drawn once the pictures are measured
+  return <MatchFigure showBox={false} side={STAGE} height={{ ...one, id: offered[0].id, label: offered[0].label }}
+    caption={t("{name} · stands {n} px", { name: character.name, n: target })} />;
+}
+
+// One picture: this one and the reference on the stage, the character's other pictures under it.
+function MatchStage({ state }: { state: Matching }): JSX.Element {
+  const { measured, target, knobs, character, offered, set } = state;
+  const chooser = useChooser(state);
+  const one = measured!.pictures[0]; // drawn once the pictures are measured
+  const caption = target && one.height && target !== one.height
+    ? t("this picture · {n} px tall, becomes {m} px", { n: one.height, m: target })
+    : t("this picture · measured {n} px tall", { n: one.height });
   return (
     <>
-      <p class="hint">
-        {character ? t("{name}'s pictures (the same character first) · or", { name: character.name })
-          : t("this picture is of no catalog character · choose the reference")}{" "}
-        <button type="button" class="btn text small" onClick={() => setChoosing(true)}>{t("choose from assets…")}</button>
-      </p>
-      {offered.length > 0 && <ReferenceStrip pictures={offered} chosen={knobs.refId} onChoose={(id) => set({ refId: id })} />}
-      {/* *choose from assets…*: any still of the assets as the reference, one click */}
-      {choosing && <PickOneDialog title={t("choose the reference")} places={["library"]} starredFirst={true}
-        keep={(item) => (item.kind || "still") === "still" && !ids.includes(item.id)}
-        onPick={(item) => { choose({ id: item.id, label: nameOf(item) }); setChoosing(false); }} onClose={() => setChoosing(false)} />}
+      <PaneBar><span class="field-cap">{t("this picture and the one it is matched to")}</span><span class="grow"></span>
+        <span class="hint">{t("the line is the top of the character")}</span></PaneBar>
+      <DialogStage>
+        <MatchFigure height={one} side={STAGE} caption={caption} />
+        {knobs.by === "standing" ? <StandingFigure state={state} /> : <ReferenceSlot state={state} onChoose={chooser.open} />}
+      </DialogStage>
+      {knobs.by === "picture" && character && offered.length > 1 && <div class="match-strip">
+        <span class="field-cap">{t("{name}'s pictures", { name: character.name })}</span>
+        <ReferenceStrip pictures={offered} chosen={knobs.refId} onChoose={(id) => set({ refId: id })} />
+      </div>}
+      {chooser.picker}
     </>
   );
 }
 
-// The reference as the catalog character's standing height.
-function ByStanding({ state }: { state: Matching }): JSX.Element {
-  const { character } = state;
-  if (!character) return <p class="hint">{t("this picture is of no catalog character; make it a character's portrait or reference in the catalog to match to its standing height.")}</p>;
-  if (!character.standing) return <p class="hint">{t("{name} has no standing height in the catalog yet.", { name: character.name })}</p>;
+// Several: the reference over the table of the pictures, each measured and matched.
+function MatchSeveral({ state }: { state: Matching }): JSX.Element {
+  const { measured, target, knobs } = state;
+  const chooser = useChooser(state);
+  const pictures = measured!.pictures; // drawn once the pictures are measured
   return (
     <>
-      <div class="match-standing">{t("{name} · stands {n} px", { name: character.name, n: character.standing })}</div>
-      <p class="hint">{t("the character's standing height from the catalog; every picture of it lands on the same number.")}</p>
+      {knobs.by === "picture" && <div class="match-several-ref"><ReferenceSlot state={state} side={180} onChoose={chooser.open} /></div>}
+      <PaneBar><span class="field-cap">{tn(pictures.length, "{n} picture, matched to the reference", "{n} pictures, each matched to the reference")}</span></PaneBar>
+      <PaneScroll><MatchTable pictures={pictures} target={target} /></PaneScroll>
+      {chooser.picker}
     </>
   );
+}
+
+type PaneProps = { state: Matching; isSeveral: boolean };
+
+export function MatchMain({ state, isSeveral }: PaneProps): JSX.Element {
+  return isSeveral ? <MatchSeveral state={state} /> : <MatchStage state={state} />;
 }
 
 // The facts under the knobs: this picture's height, the target, the scale and the canvas.
-function MatchFacts({ state, isSeveral }: { state: Matching; isSeveral: boolean }): JSX.Element {
+function MatchFacts({ state, isSeveral }: PaneProps): JSX.Element {
   const { target, knobs, measured } = state;
   const tall = (n: number | null) => (n ? t("{n} px tall", { n }) : null);
   const targetTerm = knobs.by === "standing" ? t("target") : t("reference");
@@ -76,66 +135,25 @@ function MatchFacts({ state, isSeveral }: { state: Matching; isSeveral: boolean 
   );
 }
 
-type ColumnProps = { state: Matching; isSeveral: boolean };
+// A word over its control, in the column.
+function Field({ label, children }: { label: string; children: ComponentChildren }): JSX.Element {
+  return <div class="field-col"><div class="field-cap">{label}</div>{children}</div>;
+}
 
-export function MatchSide({ state, isSeveral }: ColumnProps): JSX.Element {
+export function MatchSide({ state, isSeveral }: PaneProps): JSX.Element {
   const { knobs, set } = state;
   return (
-    <div class="match-side">
-      <div class="field-cap">{t("match to")}</div>
-      <Segmented label={t("match to")} wide value={knobs.by}
-        options={[["picture", t("a picture")], ["standing", t("the standing height")]]} onChange={(by) => set({ by })} />
-      {knobs.by === "picture" ? <ByPicture state={state} /> : <ByStanding state={state} />}
-      <div class="field-cap">{t("place")}</div>
-      <AnchorGrid label={t("anchor")} value={knobs.anchor} options={anchorCells()} onChange={(anchor) => set({ anchor })}
-        caption={keptWords(knobs.anchor)} />
+    <>
+      <Field label={t("match to")}><Segmented label={t("match to")} wide value={knobs.by}
+        options={[["picture", t("a picture")], ["standing", t("the standing height")]]} onChange={(by) => set({ by })} /></Field>
+      <Field label={t("place")}><AnchorGrid label={t("anchor")} value={knobs.anchor} options={anchorCells()} onChange={(anchor) => set({ anchor })}
+        caption={keptWords(knobs.anchor)} /></Field>
       <Select label={t("resample")} value={knobs.resample} options={resamples()}
         onChange={(e) => set({ resample: e.currentTarget.value as Resample })} /* the options are the Resample values */ />
+      {isSeveral && <Field label={t("keep as")}><Segmented label={t("keep as")} wide value={knobs.keep}
+        options={[["new", t("new assets")], ["replace", t("in their place")]]} onChange={(keep) => set({ keep })} /></Field>}
       <MatchFacts state={state} isSeveral={isSeveral} />
-      <p class="hint">{t("The picture keeps its canvas; only the character is scaled. Room that opens is see-through, what passes the edge is cut.")}</p>
-    </div>
-  );
-}
-
-const keptWords = (anchor: Anchor): string => (anchor === "feet" ? t("feet kept") : anchor === "centre" ? t("centre kept") : t("top kept"));
-
-// One picture: this one, the reference, and this one after, the box's anchor where it was.
-function MatchFigures({ state }: { state: Matching }): JSX.Element {
-  const { measured, reference, target, knobs, character, offered } = state;
-  const one = measured!.pictures[0]; // drawn once the pictures are measured
-  const scale = target && one.height ? target / one.height : null;
-  const isStanding = knobs.by === "standing";
-  return (
-    <div class="match-figs">
-      <MatchFigure height={one} caption={t("this picture · measured {n} px tall", { n: one.height })} />
-      {!isStanding && reference && <MatchFigure height={reference}
-        caption={t("reference · {name} · {n} px tall", { name: reference.label, n: reference.height })} />}
-      {isStanding && character && target && offered.length > 0 && <MatchFigure showBox={false}
-        height={{ ...one, id: offered[0].id, label: offered[0].label }}
-        caption={t("{name} · the catalog's {n} px", { name: character.name, n: target })} />}
-      {scale && <MatchFigure height={one} scale={scale} anchor={knobs.anchor}
-        caption={t("after · {n} px tall, {kept}", { n: target || 0, kept: keptWords(knobs.anchor) })} />}
-    </div>
-  );
-}
-
-// Several: each picture, measured and matched, and whether they are kept as new or in place.
-function MatchSeveral({ state }: { state: Matching }): JSX.Element {
-  const { measured, target, knobs, set } = state;
-  const pictures = measured!.pictures; // drawn once the pictures are measured
-  return (
-    <>
-      <div class="field-cap">{tn(pictures.length, "{n} picture, matched to the reference", "{n} pictures, each matched to the reference")}</div>
-      <MatchTable pictures={pictures} target={target} />
-      <div class="match-keep">
-        <span class="hint">{t("keep as")}</span>
-        <Segmented label={t("keep as")} value={knobs.keep}
-          options={[["new", t("new assets")], ["replace", t("in their place")]]} onChange={(keep) => set({ keep })} />
-      </div>
+      <p class="hint match-note">{t("The picture keeps its canvas; only the character is scaled. Room that opens is see-through, what passes the edge is cut.")}</p>
     </>
   );
-}
-
-export function MatchMain({ state, isSeveral }: ColumnProps): JSX.Element {
-  return <div class="match-main">{isSeveral ? <MatchSeveral state={state} /> : <MatchFigures state={state} />}</div>;
 }
