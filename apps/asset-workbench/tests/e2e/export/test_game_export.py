@@ -187,7 +187,9 @@ def test_an_empty_plan_names_its_cause_by_which_sheets_were_asked_for(workbench,
         )
     ).to_be_visible()
     which = dialog.get_by_role("group", name="which sheets")
-    which.get_by_role("button", name="+ to review").click()
+    # Each choice says how many sheets it would list.
+    expect(which.get_by_role("button")).to_have_text(["approved 0", "+ to review 0", "all 1"])
+    which.get_by_role("button", name=re.compile(r"^\+ to review")).click()
     expect(dialog.get_by_text("is approved or to review.")).to_be_visible()
-    which.get_by_role("button", name="all", exact=True).click()
+    which.get_by_role("button", name=re.compile(r"^all \d")).click()
     expect(dialog.locator(".game-table tbody tr")).to_have_count(1)

@@ -544,7 +544,8 @@ assign*. *make another on this sheet →* (drawn on E2) is not built.
 Packs the catalog's approved animations into the game's folder. D11 (approved 2026-12-19): a
 `tool` dialog (1120) in two panes. On the left, tabs *what will be written N* and *assets.json*.
 The first is the list, scrolling on its own: its bar is *which sheets* (approved, + to review, all)
-as a `Segmented`, *N ready · M held back*, and *hold back sets whose height drifts* at its end; then
+as a `Segmented`, each choice with how many sheets it would list (the plan's `which_counts`, counted
+with the other options as they are, a followed type's copy a row only with *write what one follows*), *N ready · M held back*, and *hold back sets whose height drifts* at its end; then
 a row per sheet (tick, portrait, id, files, size, *in the game*, a state badge) and the first sheet
 held back with how to export it anyway. *in the game* is the plan's `write` for the row: *new*,
 *update* or *changed*, empty until a folder is chosen. With no row the empty state stands where the
