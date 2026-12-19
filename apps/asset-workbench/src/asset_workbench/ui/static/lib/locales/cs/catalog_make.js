@@ -96,8 +96,6 @@ export default {
   "a picture already kept becomes its portrait; nothing is rendered": "už uložený obrázek se stane jejím portrétem; nic se nevykresluje",
   "her picture and the item's go in; the first result becomes its portrait": "dovnitř jde její obrázek a obrázek předmětu; první výsledek se stane portrétem",
   "recolour opens on her picture, with “a variation in the catalog” ticked": "přebarvení se otevře na jejím obrázku se zaškrtnutou „variací v katalogu“",
-  "another person, not her in another form (a sister, a rival)? make a character with + character and relate them": "jiná osoba, ne ona v jiné podobě (sestra, sokyně)? vytvoř postavu přes + postava a propoj je",
-  "recolour opens on her picture, with “a variant in the catalog” ticked": "přebarvení se otevře na jejím obrázku se zaškrtnutou „variantou v katalogu“",
   "a form of {name} · another person (a sister, a rival) is a character of their own, made with + character": "podoba postavy {name} · jiná osoba (sestra, sokyně) je samostatná postava, vytvoř ji přes + postava",
   "no item has a picture yet; give one a source in the catalog's assets": "žádný předmět zatím nemá obrázek; dej některému zdroj v podkladech katalogu",
   "item": "předmět",

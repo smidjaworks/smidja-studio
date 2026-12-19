@@ -62,6 +62,8 @@ type Sheet = ReturnType<typeof useBuildSheet>;
 const ORDER_WORDS: Record<string, string> = {
   prompt: w("in prompt order"), seed: w("lowest seed first"), given: w("as selected in assets"),
 };
+// A choice's words and how many it holds.
+const counted = (words: string, n: number): JSX.Element => <>{words} <span class="mono">{n}</span></>;
 
 type FrameTileProps = { image: HandoffImage; index: number; odd: OddRender | null; isWhy: boolean; onLeaveOut: () => void };
 
@@ -93,7 +95,7 @@ function FramesPane({ sheet }: { sheet: Sheet }): JSX.Element {
         <span class="field-cap">{tn(frames.length, "arrives as {n} frame", "arrives as {n} frames")}</span>
         <span class="hint">{tw(ORDER_WORDS[order] || ORDER_WORDS.prompt)}</span>
         {odd.length > 0 && <Segmented label={t("which frames")} value={isWhy} onChange={setOnlyOdd}
-          options={[[false, <>{t("all")} <span class="mono">{frames.length}</span></>], [true, <>{t("differ")} <span class="mono">{odd.length}</span></>]]} />}
+          options={[[false, counted(t("all"), frames.length)], [true, counted(t("differ"), odd.length)]]} />}
         {leftOut.size > 0 && <span class="hint lk-out">{t("{n} left out", { n: leftOut.size })} ·
           {" "}<button type="button" class="btn text small" onClick={() => setLeftOut(new Set())}>{t("put back")}</button></span>}
         <span class="grow"></span>

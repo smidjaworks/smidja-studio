@@ -81,6 +81,10 @@ type PickerOptions = {
 type PickerPartProps = { picker: PickerView; options: PickerOptions };
 
 const labelOf = (id: string, custom: Record<string, CustomPlace> = {}): string => custom[id]?.label || tw(TABS[id as PlaceId][0]);
+// A place's tab: its name and how many pictures it holds.
+const counted = (words: string, n: number | string): JSX.Element => <>{words} <span class="mono">{n}</span></>;
+const placeTab = (picker: PickerView, custom: Record<string, CustomPlace> | undefined) =>
+  (id: string) => [id, counted(labelOf(id, custom), picker.counted(id))] as const;
 
 // The row over the grid: the places as tabs (unless they are a side list), the caller's bar,
 // what the tiles show and how big they are.
@@ -89,7 +93,7 @@ export function PickerTop({ picker, options }: PickerPartProps): JSX.Element {
   return (
     <div class="pkr-top">
       {!side && places.length > 1 && <Tabs className="pkr-tabs" label={t("where the pictures are")} value={picker.tab} onChange={picker.choose}
-        tabs={places.map((id) => [id, <>{labelOf(id, custom)} <span class="mono">{picker.counted(id)}</span></>] as const)} />}
+        tabs={places.map(placeTab(picker, custom))} />}
       <span class="grow"></span>
       {bar}
       <ShowMenu place="pickers" />
@@ -107,7 +111,7 @@ export function PickerLines({ picker, options }: PickerPartProps): JSX.Element {
     <>
       {(tabs.length > 1 || places.includes("disk") || bar) && <div class="pkr-top pkr-where">
         {tabs.length > 1 && <Tabs className="pkr-tabs" label={t("where the pictures are")} value={picker.tab} onChange={picker.choose}
-          tabs={tabs.map((id) => [id, <>{labelOf(id, custom)} <span class="mono">{picker.counted(id)}</span></>] as const)} />}
+          tabs={tabs.map(placeTab(picker, custom))} />}
         <span class="grow"></span>
         {bar}
         {places.includes("disk") && <FromDisk multi={picker.multi} onTake={(file) => options.onTake && options.onTake(file)} />}

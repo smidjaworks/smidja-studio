@@ -313,7 +313,9 @@ class Line:
 
     # ---- asking ------------------------------------------------------------------
 
-    def _new(self, kind: str, body: dict, label: str, entry_id: str | None, filed: Filed) -> dict:
+    def _new(
+        self, kind: str, body: dict[str, object], label: str, entry_id: str | None, filed: Filed
+    ) -> dict[str, object]:
         return {
             "id": entry_id or self.ID_PREFIX + uuid.uuid4().hex[:12],
             "kind": kind,
@@ -345,11 +347,11 @@ class Line:
     def submit(
         self,
         kind: str,
-        body: dict,
+        body: dict[str, object],
         label: str = "",
         entry_id: str | None = None,
         filed: Filed | None = None,
-    ) -> dict:
+    ) -> dict[str, object]:
         """Put a job at the end of the line; answers at once with its entry. ``filed`` files it
         elsewhere than the tab open now (a render asked again: beside the asset it is again of)."""
         if kind in self.CALLED:
@@ -363,7 +365,7 @@ class Line:
     def call(
         self,
         kind: str,
-        body: dict,
+        body: dict[str, object],
         work: Callable[[str], dict],
         label: str = "",
         entry_id: str | None = None,
@@ -405,7 +407,7 @@ class Line:
             entry = self._new(kind, body, label, entry_id, filed)
             self.entries.append(entry)
             if work is not None:
-                self._calls[entry["id"]] = work
+                self._calls[str(entry["id"])] = work
             self._save()
             self._changed.notify_all()
             return copy.deepcopy(entry)

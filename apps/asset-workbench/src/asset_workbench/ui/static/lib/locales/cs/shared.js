@@ -90,7 +90,6 @@ export default {
   "Stopping…": "Zastavuje se…",
   "Straight to edit, to key out the background. For a single character or item.": "Rovnou do úprav, k odstranění pozadí. Pro jednu postavu nebo předmět.",
   "The image ComfyUI is on finishes first; then the render holds.": "Obrázek, na kterém ComfyUI pracuje, se nejdřív dokončí; pak se render pozastaví.",
-  "the images and a manifest.json with prompt, seed, star and tags": "obrázky a manifest.json s promptem, seedem, hvězdičkou a štítky",
   "The images that finished are kept below.": "Hotové obrázky jsou ponechány níže.",
   "The renders the frames came from are not touched.": "Rendery, ze kterých snímky vznikly, se nemění.",
   "The rest of an interrupted render · {n} images": "Zbytek přerušeného renderu · obrázků: {n}",

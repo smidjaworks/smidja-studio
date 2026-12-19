@@ -3958,8 +3958,8 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .nv .dialog-stage > .fedit-in { width: min(360px, 100%); }
 .nv .dialog-stage > .empty-inline { max-width: 420px; }
 /* Asked, a tool (D22): the pictures the pipeline takes stand on the stage, top-aligned, with their
-   node names; a reference is a slot (dashed while empty) with its switch under it. */
-.dialog.tool.fedit { height: auto; max-height: min(760px, 90vh); }
+   node names; a reference is a slot (dashed while empty) with its switch under it. The tool's one
+   height, as every tool. */
 .dialog.fedit .dialog-stage { align-items: flex-start; }
 .fedit-ref { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
 .fedit-fig { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; flex: none; }
@@ -3969,7 +3969,7 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .fedit-fig-ref .fedit-big, .fedit-fig-ref .fedit-pic, .fedit-fig-ref .fedit-slot-pick, .fedit-empty { width: 220px; height: 220px; flex: none; }
 .fedit-fig-ref .fedit-slot-pick { max-width: none; padding: 0; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: var(--bg-panel); cursor: pointer; }
 .fedit-fig-ref .fedit-slot-pick img { width: 100%; height: 100%; object-fit: contain; }
-.fedit-empty { box-sizing: border-box; display: flex; align-items: center; justify-content: center; padding: 0 22px;
+.fedit-empty { box-sizing: border-box; display: flex; align-items: center; justify-content: center; padding: 0 20px;
   border: 1px dashed var(--border-strong); border-radius: var(--radius-md); text-align: center; }
 .dialog.tool .fedit-frames { flex: none; min-width: 0; padding: 0 0 6px; }
 
@@ -4767,12 +4767,11 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
 .norm-ref-tag { margin-left: 8px; font-size: 11px; color: var(--text-secondary); }
 
 /* Match size (shared/match_size.tsx): a picture's character brought to a reference's height. */
-/* A tool (D21): as tall as it needs up to the tool's height; the reference an empty slot until chosen. */
-.dialog.tool.match-dialog { height: auto; max-height: min(760px, 90vh); }
+/* A tool (D21), the tool's one height; the reference an empty slot until chosen. */
 .match-note, .match-stage-words { margin: 0; }
 .match-stage-words { max-width: 240px; text-align: center; }
 .match-slot { box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
-  padding: 0 22px; border: 1px dashed var(--border-strong); border-radius: var(--radius-md); text-align: center; }
+  padding: 0 20px; border: 1px dashed var(--border-strong); border-radius: var(--radius-md); text-align: center; }
 .match-strip { flex: none; display: flex; flex-direction: column; gap: 6px; }
 .match-strip .ref-strip { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 64px; overflow-x: auto; }
 .match-several-ref { flex: none; display: flex; justify-content: center; }

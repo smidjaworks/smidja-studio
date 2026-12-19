@@ -885,7 +885,7 @@ box's anchor line (feet, centre or top) stays on its row and the box's centre on
 that opens is see-through, what passes the edge is cut (`sprite_workbench.size.match_height`).
 
 - **The dialog** (`shared/match_size.tsx`, `MatchSizeDialog`): a tool (`Dialog size="tool"`,
-  `TwoPane`; approved 2026-12-19, D21), as tall as it needs up to the tool's height. The title
+  `TwoPane`; approved 2026-12-19, D21), the tool's one height as every tool. The title
   names the picture (*match <label> to another picture*). The left is what you look at, the right
   a 320 column of what is decided, in order: *match to*, a switch of *a picture* or *the standing
   height* (S4); *place* (an `AnchorGrid` of three cells: top, centre, feet, with *feet kept*,

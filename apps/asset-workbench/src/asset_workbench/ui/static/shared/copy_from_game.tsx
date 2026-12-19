@@ -14,6 +14,7 @@ import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { DialogError } from "../ui/dialog_error.js";
 import { DialogFoot } from "../ui/dialog_foot.js";
 import { PaneBar, PaneScroll, TwoPane } from "../ui/two_pane.js";
+import { Chip } from "../ui/chip.js";
 import { Check } from "../ui/toggles.js";
 import { SelectBox } from "../ui/select.js";
 import { TextField } from "../ui/fields.js";
@@ -216,7 +217,8 @@ function CopySide({ kind, copyFrom }: CopyPartProps): JSX.Element {
   const list: ComponentChildren = kind === "library"
     ? <div class="copy-chosen">{picked.map((entry) => <ImageTile pick mini key={entry.id} on thumb={thumbOf(game, entry, 104)}
       label={t("leave out {name}", { name: entry.label || entry.id })} onClick={() => toggle(entry)} />)}</div>
-    : <div class="cat-chips">{picked.map((entry) => <span key={entry.id} class="fchip on">{entry.label || entry.prompt}</span>)}</div>;
+    : <div class="cat-chips">{picked.map((entry) => <Chip key={entry.id} on title={t("leave out {name}", { name: entry.label || entry.id })}
+      onClick={() => toggle(entry)}>{entry.label || entry.prompt}</Chip>)}</div>;
   return (
     <>
       <Pointed kind={kind} copyFrom={copyFrom} />

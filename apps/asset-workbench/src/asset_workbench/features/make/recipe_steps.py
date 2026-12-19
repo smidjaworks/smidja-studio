@@ -233,7 +233,7 @@ def render(ctx: StepContext, args: dict) -> dict:
                 entry_id=job,
             )
             # A run stopped while it renders stops the render too.
-            made = studio.renders.wait(entry["id"], gave_up=ctx.stopped, stops=True)
+            made = studio.renders.wait(str(entry["id"]), gave_up=ctx.stopped, stops=True)
     if made.get("stopped") or ctx.stopped():
         raise Stopped()
     return {"tab": tab, "ids": list(made.get("run_image_ids") or []), "pipeline": ref}
